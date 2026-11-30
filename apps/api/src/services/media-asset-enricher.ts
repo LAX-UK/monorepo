@@ -1,27 +1,26 @@
-import type { Database } from "@auction/db";
-import { mediaAsset } from "@auction/db";
-import type { GalleryImage } from "@auction/types";
-import { inArray } from "drizzle-orm";
-import { findPostgresError } from "../lib/pg-error.js";
+import type {
+  ICoverAnalysisReader,
+  IMediaAssetReader,
+  MediaAssetRecord,
+} from "@auction/persistence/interfaces";
+import type { GalleryImage, Sale, SaleCoverSlotAssets } from "@auction/types";
+import {
+  buildSaleCoverSlotAssets,
+  collectCoverAnalysisHashes,
+  collectCoverSlotKeys,
+} from "../lib/sale-cover-assets.js";
 import type { IObjectStorage } from "./interfaces/object-storage.js";
 
-/** Postgres `undefined_table` (42P01): schema not yet migrated for this table. */
-function isUndefinedTableError(error: unknown): boolean {
-  return findPostgresError(error)?.code === "42P01";
-}
+import type { IMediaAssetEnricher } from "./interfaces/media-asset-enricher.js";
 
-export type MediaAssetRecord = {
-  key: string;
-  width: number;
-  height: number;
-  blurDataURL: string;
-};
+export type { MediaAssetRecord };
 
 /** Joins `media_asset` rows to catalogue image keys (SRP: metadata lookup only). */
-export class MediaAssetEnricher {
+export class MediaAssetEnricher implements IMediaAssetEnricher {
   constructor(
-    private readonly db: Database,
+    private readonly mediaAssetReader: IMediaAssetReader,
     private readonly storage?: IObjectStorage,
+    private readonly coverAnalysisReader?: ICoverAnalysisReader,
   ) {}
 
   private normalizeKey(value: string): string {
@@ -34,23 +33,7 @@ export class MediaAssetEnricher {
   async lookupByKeys(keys: readonly string[]): Promise<Map<string, MediaAssetRecord>> {
     const normalized = [...new Set(keys.map((key) => this.normalizeKey(key)).filter(Boolean))];
     if (normalized.length === 0) return new Map();
-
-    try {
-      const rows = await this.db
-        .select({
-          key: mediaAsset.key,
-          width: mediaAsset.width,
-          height: mediaAsset.height,
-          blurDataURL: mediaAsset.blurDataURL,
-        })
-        .from(mediaAsset)
-        .where(inArray(mediaAsset.key, normalized));
-
-      return new Map(rows.map((row) => [row.key, row]));
-    } catch (error) {
-      if (isUndefinedTableError(error)) return new Map();
-      throw error;
-    }
+    return this.mediaAssetReader.lookupByKeys(normalized);
   }
 
   async buildGalleryImages(
@@ -82,5 +65,28 @@ export class MediaAssetEnricher {
     });
 
     return assets.length > 0 ? assets : undefined;
+  }
+
+  async buildCoverSlotAssets(
+    sales: readonly Pick<Sale, "id" | "title" | "coverSlots" | "coverImages">[],
+    resolve: (key: string) => string,
+  ): Promise<Map<string, SaleCoverSlotAssets>> {
+    const keys = sales.flatMap((sale) => collectCoverSlotKeys(sale));
+    const hashes = sales.flatMap((sale) => collectCoverAnalysisHashes(sale));
+    const [media, analyses] = await Promise.all([
+      this.lookupByKeys(keys),
+      this.coverAnalysisReader?.lookupByHashes(hashes) ?? Promise.resolve(new Map()),
+    ]);
+    const lookups = {
+      media: (key: string) => media.get(this.normalizeKey(key)),
+      analysis: (hash: string) => analyses.get(hash),
+      resolve,
+    };
+    const out = new Map<string, SaleCoverSlotAssets>();
+    for (const sale of sales) {
+      const assets = buildSaleCoverSlotAssets(sale, lookups);
+      if (assets) out.set(sale.id, assets);
+    }
+    return out;
   }
 }

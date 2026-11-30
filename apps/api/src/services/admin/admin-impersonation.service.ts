@@ -1,25 +1,27 @@
-import type { Database } from "@auction/db";
-import { domainEvent } from "@auction/db/schema";
+import type {
+  IImpersonationSessionRepository,
+  ITransactionRunner,
+} from "@auction/persistence/interfaces";
+import type { IImpersonationDomainEventReader } from "@auction/persistence/interfaces";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
+import { ADMIN_IMPERSONATION_AGGREGATE_TYPE } from "@auction/persistence/lib";
 import { encodeActingContextCookie } from "@auction/types";
-import { and, eq } from "drizzle-orm";
 import { parseActingLegalEntityCookieFromHeader } from "../../lib/impersonation-cookie.js";
-import type { DomainEventPublisher } from "../domain-event.publisher.js";
-import { ADMIN_IMPERSONATION_AGGREGATE_TYPE } from "../impersonation-audit.service.js";
-import type { ImpersonationSessionService } from "../impersonation-session.service.js";
+import type { IDomainEventSink } from "../domain-event-sink.js";
 import type {
   AdminImpersonationLookupResult,
   AdminImpersonationRecordFailedEndResult,
   AdminImpersonationStartResult,
   IAdminImpersonationService,
 } from "../interfaces/admin-routes.js";
-import type { ILegalEntityRepository } from "../interfaces/legal-entity-repository.js";
 
 export class AdminImpersonationService implements IAdminImpersonationService {
   constructor(
-    private readonly db: Database,
+    private readonly transactionRunner: ITransactionRunner,
     private readonly legalEntityRepository: ILegalEntityRepository,
-    private readonly impersonationSessionService: ImpersonationSessionService,
-    private readonly domainEventPublisher: DomainEventPublisher,
+    private readonly impersonationSessionRepository: IImpersonationSessionRepository,
+    private readonly impersonationDomainEventReader: IImpersonationDomainEventReader,
+    private readonly domainEventSink: IDomainEventSink,
   ) {}
 
   async lookupForImpersonation(legalEntityId: string): Promise<AdminImpersonationLookupResult> {
@@ -54,28 +56,19 @@ export class AdminImpersonationService implements IAdminImpersonationService {
     if (!entity) {
       return { ok: false, status: 404, error: "not_found" };
     }
-    const prev = parseActingLegalEntityCookieFromHeader(cookieHeader);
-    const prevSessionId = prev?.i?.sid;
-    const prevEntityId = prev?.e;
+    const prevSessionId = parseActingLegalEntityCookieFromHeader(cookieHeader)?.i?.sid;
 
-    const session = await this.db.transaction(async (tx) => {
-      if (prevSessionId && prevEntityId) {
-        await this.impersonationSessionService.end(prevSessionId, "session_replaced", tx);
-        await this.domainEventPublisher.publish(tx, {
-          aggregateType: ADMIN_IMPERSONATION_AGGREGATE_TYPE,
-          aggregateId: prevSessionId,
-          eventType: "admin.impersonation_ended",
-          payload: {
-            session_id: prevSessionId,
-            end_reason: "session_replaced",
-          },
+    const session = await this.transactionRunner.runInTransaction(async (tx) => {
+      const txRepo = this.impersonationSessionRepository.forConnection(tx);
+      if (prevSessionId) {
+        await this.endOwnedSession(txRepo, tx, {
+          sessionId: prevSessionId,
           actorUserId,
-          actingLegalEntityId: prevEntityId,
-          schemaVersion: 1,
+          endReason: "session_replaced",
         });
       }
-      const row = await this.impersonationSessionService.start(actorUserId, entity.id, tx);
-      await this.domainEventPublisher.publish(tx, {
+      const row = await txRepo.start(actorUserId, entity.id);
+      await this.domainEventSink.withTx(tx).publish({
         aggregateType: ADMIN_IMPERSONATION_AGGREGATE_TYPE,
         aggregateId: row.id,
         eventType: "admin.impersonation_started",
@@ -114,27 +107,42 @@ export class AdminImpersonationService implements IAdminImpersonationService {
     actorUserId: string;
     cookieHeader: string | undefined;
   }): Promise<{ ok: true } | { ok: false; error: "no_active_impersonation" }> {
-    const cookiePayload = parseActingLegalEntityCookieFromHeader(input.cookieHeader);
-    const imp = cookiePayload?.i;
-    if (!imp?.sid || !cookiePayload?.e) {
-      return { ok: false, error: "no_active_impersonation" };
-    }
-    await this.db.transaction(async (tx) => {
-      await this.impersonationSessionService.end(imp.sid, "manual", tx);
-      await this.domainEventPublisher.publish(tx, {
-        aggregateType: ADMIN_IMPERSONATION_AGGREGATE_TYPE,
-        aggregateId: imp.sid,
-        eventType: "admin.impersonation_ended",
-        payload: {
-          session_id: imp.sid,
-          end_reason: "manual",
-        },
+    const sessionId = parseActingLegalEntityCookieFromHeader(input.cookieHeader)?.i?.sid;
+    if (!sessionId) return { ok: false, error: "no_active_impersonation" };
+    const ended = await this.transactionRunner.runInTransaction((tx) =>
+      this.endOwnedSession(this.impersonationSessionRepository.forConnection(tx), tx, {
+        sessionId,
         actorUserId: input.actorUserId,
-        actingLegalEntityId: cookiePayload.e,
-        schemaVersion: 1,
-      });
+        endReason: "manual",
+      }),
+    );
+    return ended ? { ok: true } : { ok: false, error: "no_active_impersonation" };
+  }
+
+  /** Ends the actor's own open session and audits it against the session's real target entity
+   * (never the cookie's). A session that is not the actor's, or is already ended, is left alone. */
+  private async endOwnedSession(
+    sessions: IImpersonationSessionRepository,
+    tx: Parameters<IImpersonationSessionRepository["forConnection"]>[0],
+    input: {
+      sessionId: string;
+      actorUserId: string;
+      endReason: "manual" | "session_replaced";
+    },
+  ): Promise<boolean> {
+    const row = await sessions.findById(input.sessionId);
+    if (!row || row.actorUserId !== input.actorUserId || row.endedAt) return false;
+    if (!(await sessions.endForActor(row.id, input.actorUserId, input.endReason))) return false;
+    await this.domainEventSink.withTx(tx).publish({
+      aggregateType: ADMIN_IMPERSONATION_AGGREGATE_TYPE,
+      aggregateId: row.id,
+      eventType: "admin.impersonation_ended",
+      payload: { session_id: row.id, end_reason: input.endReason },
+      actorUserId: input.actorUserId,
+      actingLegalEntityId: row.targetLegalEntityId,
+      schemaVersion: 1,
     });
-    return { ok: true };
+    return true;
   }
 
   async recordFailedEnd(input: {
@@ -143,21 +151,10 @@ export class AdminImpersonationService implements IAdminImpersonationService {
     legalEntityId: string;
   }): Promise<AdminImpersonationRecordFailedEndResult> {
     const { actorUserId, sessionId, legalEntityId } = input;
-    const [started] = await this.db
-      .select({
-        id: domainEvent.id,
-        actingLegalEntityId: domainEvent.actingLegalEntityId,
-      })
-      .from(domainEvent)
-      .where(
-        and(
-          eq(domainEvent.aggregateType, ADMIN_IMPERSONATION_AGGREGATE_TYPE),
-          eq(domainEvent.aggregateId, sessionId),
-          eq(domainEvent.eventType, "admin.impersonation_started"),
-          eq(domainEvent.actorUserId, actorUserId),
-        ),
-      )
-      .limit(1);
+    const started = await this.impersonationDomainEventReader.findStartedEvent({
+      sessionId,
+      actorUserId,
+    });
 
     if (!started) {
       return { ok: false, status: 404, error: "session_not_found" };
@@ -166,25 +163,16 @@ export class AdminImpersonationService implements IAdminImpersonationService {
       return { ok: false, status: 400, error: "legal_entity_mismatch" };
     }
 
-    const [ended] = await this.db
-      .select({ id: domainEvent.id })
-      .from(domainEvent)
-      .where(
-        and(
-          eq(domainEvent.aggregateType, ADMIN_IMPERSONATION_AGGREGATE_TYPE),
-          eq(domainEvent.aggregateId, sessionId),
-          eq(domainEvent.eventType, "admin.impersonation_ended"),
-        ),
-      )
-      .limit(1);
-
-    if (ended) {
+    if (await this.impersonationDomainEventReader.hasEndedEvent(sessionId)) {
       return { ok: true, alreadyEnded: true };
     }
 
-    await this.db.transaction(async (tx) => {
-      await this.impersonationSessionService.end(sessionId, "cookie_cleared_after_failed_end", tx);
-      await this.domainEventPublisher.publish(tx, {
+    const recorded = await this.transactionRunner.runInTransaction(async (tx) => {
+      const ended = await this.impersonationSessionRepository
+        .forConnection(tx)
+        .endForActor(sessionId, actorUserId, "cookie_cleared_after_failed_end");
+      if (!ended) return false;
+      await this.domainEventSink.withTx(tx).publish({
         aggregateType: ADMIN_IMPERSONATION_AGGREGATE_TYPE,
         aggregateId: sessionId,
         eventType: "admin.impersonation_ended",
@@ -196,7 +184,8 @@ export class AdminImpersonationService implements IAdminImpersonationService {
         actingLegalEntityId: legalEntityId,
         schemaVersion: 1,
       });
+      return true;
     });
-    return { ok: true };
+    return recorded ? { ok: true } : { ok: true, alreadyEnded: true };
   }
 }

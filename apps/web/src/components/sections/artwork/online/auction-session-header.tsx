@@ -1,10 +1,10 @@
 import type { AuctionSessionHeaderVM } from "@/components/sections/artwork/artwork-view-models";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 
 type Props = {
   vm: AuctionSessionHeaderVM;
-  /** e.g. live latency badge — aligned end, above paddle when both exist. */
+  /** Extra control aligned to the end, above the paddle when both exist. */
   rightSlot?: ReactNode;
   /** Live lifecycle pill + countdown (client). */
   stateSlot?: ReactNode;
@@ -18,7 +18,7 @@ export function AuctionSessionHeader({ vm, rightSlot, stateSlot, className }: Pr
   return (
     <header
       className={cn(
-        "sticky top-[var(--header-height)] z-20 border-b border-outline-variant/30 bg-page-bg/95 pb-4 pt-3 backdrop-blur-md transition-shadow duration-300 dark:bg-background/95",
+        "sticky top-[var(--header-offset,var(--header-height,4rem))] z-20 border-b border-outline-variant/30 bg-page-bg/95 pb-4 pt-3 backdrop-blur-md transition-shadow duration-300 dark:bg-background/95",
         className,
       )}
     >
@@ -38,7 +38,7 @@ export function AuctionSessionHeader({ vm, rightSlot, stateSlot, className }: Pr
               {rightSlot}
               {vm.paddleNumber ? (
                 <div className="flex flex-col items-end gap-0.5">
-                  <span className="font-body text-xs font-medium uppercase tracking-wide text-on-surface">
+                  <span className="font-body text-xs font-medium text-on-surface">
                     {vm.paddleNumber}
                   </span>
                   {vm.userVerified ? (

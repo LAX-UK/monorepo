@@ -3,10 +3,13 @@ import {
   EMAIL_RADIUS_PX,
   type EmailCategory,
   FONT_STACK_BODY,
-  categoryAccentColor,
+  type LaxBrandProduct,
+  emailAccentColor,
 } from "@auction/branding";
 import { Body, Container, Head, Html, Preview, Section } from "@react-email/components";
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
+import { EmailProductContext } from "../email-product.js";
+import { AccountHeader } from "./AccountHeader.js";
 import { Eyebrow } from "./Eyebrow.js";
 import { Header } from "./Header.js";
 import { DocumentHeading } from "./Heading.js";
@@ -18,6 +21,17 @@ export type LayoutProps = {
   category: EmailCategory;
   title: string;
   unsubscribeUrl?: string | null;
+  /** Footer overrides for mail that is not about an order or an account, e.g. edition alerts. */
+  footerReason?: string;
+  unsubscribeLabel?: string;
+  /** Adds a privacy notice link to the footer. */
+  privacyUrl?: string;
+  /** Where to manage what is sent, shown beside the unsubscribe link. */
+  manage?: { href: string; label: string };
+  /** `account` uses the left-aligned LAX Account lockup for security notices. */
+  header?: "wordmark" | "account";
+  /** Product the email belongs to; defaults to the one `renderEmail` resolves for the template. */
+  product?: LaxBrandProduct;
   children: ReactNode;
 };
 
@@ -27,13 +41,22 @@ export function Layout({
   category,
   title,
   unsubscribeUrl,
+  footerReason,
+  unsubscribeLabel,
+  privacyUrl,
+  manage,
+  header = "wordmark",
+  product,
   children,
 }: LayoutProps) {
-  const accent = categoryAccentColor(category);
+  const renderedFor = useContext(EmailProductContext);
+  const resolvedProduct = product ?? renderedFor;
+  const accent = emailAccentColor(resolvedProduct, category);
 
   return (
     <Html lang="en">
       <Head>
+        <title>{title}</title>
         <meta content="light" name="color-scheme" />
         <meta content="light" name="supported-color-schemes" />
       </Head>
@@ -41,11 +64,18 @@ export function Layout({
       <Body style={body}>
         <Container style={container}>
           <Section style={inner}>
-            <Header />
-            <Eyebrow category={category} label={eyebrow} />
+            {header === "account" ? <AccountHeader /> : <Header product={resolvedProduct} />}
+            <Eyebrow accentColor={accent} label={eyebrow} />
             <DocumentHeading accentColor={accent}>{title}</DocumentHeading>
             {children}
-            <LegalFooter {...(unsubscribeUrl != null ? { unsubscribeUrl } : {})} />
+            <LegalFooter
+              {...(unsubscribeUrl != null ? { unsubscribeUrl } : {})}
+              {...(footerReason ? { reason: footerReason } : {})}
+              {...(unsubscribeLabel ? { unsubscribeLabel } : {})}
+              {...(privacyUrl ? { privacyUrl } : {})}
+              {...(manage ? { manage } : {})}
+              product={resolvedProduct}
+            />
           </Section>
         </Container>
       </Body>

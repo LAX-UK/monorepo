@@ -19,7 +19,7 @@ export function LiveTicker({ label, value, className }: LiveTickerProps) {
   const inner = (
     <span className={cn("inline-flex min-w-0 max-w-full items-center gap-1.5", className)}>
       <LiveDot size="sm" />
-      <span className="min-w-0 truncate font-label text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+      <span className="min-w-0 truncate font-label text-[10px] font-bold text-on-surface-variant">
         {label}
       </span>
       <span className="shrink-0 font-headline text-sm tabular-nums text-on-surface">{value}</span>

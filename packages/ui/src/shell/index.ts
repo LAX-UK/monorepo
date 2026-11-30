@@ -1,4 +1,10 @@
+export { AdminShell } from "./admin-shell.js";
+export type {
+  AdminShellLinkProps,
+  AdminShellNavGroup,
+  AdminShellNavItem,
+  AdminShellProps,
+} from "./admin-shell.js";
 export { EntityList } from "./entity-list.js";
 export type { EntityListProps } from "./entity-list.js";
-export { EntityForm } from "./entity-form.js";
-export type { EntityFormProps, EntityFormSection } from "./entity-form.js";
+export { resolveActiveNavHref } from "./admin-nav-match.js";

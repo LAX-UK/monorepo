@@ -1,10 +1,14 @@
-import type { Database } from "@auction/db";
+import type {
+  IVenueRepository,
+  ListVenuesFilter,
+  VenueListRow,
+} from "@auction/persistence/interfaces";
 import type { CreateVenueInput, UpdateVenueInput, Venue } from "@auction/types";
+import { slugifyRecordKey } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import { VenueError } from "../lib/errors.js";
 import { findPostgresError } from "../lib/pg-error.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
-import type { IVenueRepository, ListVenuesFilter, VenueListRow } from "./interfaces/venue.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 
 type VenueMutationContext = {
   actorUserId?: string | null;
@@ -14,15 +18,6 @@ export type ListVenuesResult = {
   venues: VenueListRow[];
   total: number;
 };
-
-function slugify(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/-{2,}/g, "-");
-}
 
 function mapVenueDbError(error: unknown): VenueError | null {
   const pg = findPostgresError(error);
@@ -35,8 +30,7 @@ function mapVenueDbError(error: unknown): VenueError | null {
 export class VenueService {
   constructor(
     private readonly venues: IVenueRepository,
-    private readonly db?: Database,
-    private readonly domainEvents?: DomainEventPublisher | null,
+    private readonly domainEventSink?: IDomainEventSink | null,
   ) {}
 
   async list(filter: ListVenuesFilter = {}): Promise<ListVenuesResult> {
@@ -166,7 +160,7 @@ export class VenueService {
     value: string,
     ignoreId?: string,
   ): Promise<Result<string, VenueError>> {
-    const base = slugify(value);
+    const base = slugifyRecordKey(value);
     if (!base) {
       return err(new VenueError("Venue slug cannot be empty", 400, "venue_slug_empty"));
     }
@@ -188,8 +182,8 @@ export class VenueService {
     payload: Record<string, unknown>;
     actorUserId?: string | null;
   }): Promise<void> {
-    if (!this.domainEvents || !this.db) return;
-    await this.domainEvents.publish(this.db, {
+    if (!this.domainEventSink) return;
+    await this.domainEventSink.publish({
       aggregateType: "venue",
       aggregateId: input.aggregateId,
       eventType: input.eventType,

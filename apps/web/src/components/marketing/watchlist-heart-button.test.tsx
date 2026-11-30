@@ -26,7 +26,7 @@ describe("MarketingWatchlistHeart", () => {
     );
 
     const control = screen.getByRole("button", {
-      name: "Sign in to add The Amber Hours to your watchlist",
+      name: "Sign in to watch The Amber Hours",
     });
     expect(control.tagName).toBe("BUTTON");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
@@ -50,7 +50,7 @@ describe("MarketingWatchlistHeart", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Sign in to add The Amber Hours to your watchlist",
+        name: "Sign in to watch The Amber Hours",
       }),
     );
 
@@ -72,7 +72,7 @@ describe("MarketingWatchlistHeart", () => {
     );
 
     const control = screen.getByRole("button", {
-      name: "Sign in to add The Amber Hours to your watchlist",
+      name: "Sign in to watch The Amber Hours",
     });
     expect(control).toHaveAttribute("data-overlay-tone", "light");
     expect(control.className).toContain("backdrop-blur-sm");
@@ -93,7 +93,7 @@ describe("MarketingWatchlistHeart", () => {
     );
 
     const control = screen.getByRole("button", {
-      name: "Add The Amber Hours to your watchlist",
+      name: "Watch The Amber Hours",
     });
     expect(control).toHaveAttribute("data-overlay-tone", "light");
   });

@@ -1,15 +1,26 @@
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import type { Container } from "../container.js";
+import type { ContainerExportRoutesSlice } from "../container.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import { stubStepUpGuard } from "../testing/staff-mutation-guards.js";
 import { createExportRoutes } from "./exports.js";
 
 const userId = "user-1";
 
+function buildContainer(
+  exportHttp: ContainerExportRoutesSlice["compliance"]["exportHttp"],
+  recent = true,
+) {
+  return {
+    compliance: { exportHttp, staffStepUp: stubStepUpGuard(recent) },
+    userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+  } as unknown as ContainerExportRoutesSlice;
+}
+
 describe("export routes", () => {
   it("POST / returns sync CSV for small exports", async () => {
     const createExport = vi.fn().mockResolvedValue({
-      mode: "sync",
+      kind: "sync_stream",
       contentType: "text/csv; charset=utf-8",
       filename: "lots-export-2026-05-28.csv",
       stream: (async function* () {
@@ -17,15 +28,16 @@ describe("export routes", () => {
       })(),
     });
 
-    const container = {
-      exportService: { createExport },
-      userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    } as unknown as Container;
+    const container = buildContainer({ createExport } as never);
 
     const authenticator: IAuthenticator = {
-      getSessionUser: vi
-        .fn()
-        .mockResolvedValue({ id: userId, role: "staff", staffRole: "auction_manager" }),
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: userId,
+        role: "staff",
+        staffRoles: ["sales_manager"],
+        identitySessionId: "session-1",
+        scopes: ["bid.write"],
+      }),
     };
 
     const app = new Hono();
@@ -45,26 +57,31 @@ describe("export routes", () => {
 
   it("POST / returns 202 for async exports", async () => {
     const createExport = vi.fn().mockResolvedValue({
-      mode: "async",
-      job: {
-        id: "exp-1",
-        entityType: "lots",
-        format: "csv",
-        status: "pending",
-        progress: 0,
-        createdAt: new Date().toISOString(),
+      kind: "json",
+      status: 202,
+      body: {
+        mode: "async",
+        job: {
+          id: "exp-1",
+          entityType: "lots",
+          format: "csv",
+          status: "pending",
+          progress: 0,
+          createdAt: new Date().toISOString(),
+        },
       },
     });
 
-    const container = {
-      exportService: { createExport },
-      userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    } as unknown as Container;
+    const container = buildContainer({ createExport } as never);
 
     const authenticator: IAuthenticator = {
-      getSessionUser: vi
-        .fn()
-        .mockResolvedValue({ id: userId, role: "staff", staffRole: "auction_manager" }),
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: userId,
+        role: "staff",
+        staffRoles: ["sales_manager"],
+        identitySessionId: "session-1",
+        scopes: ["bid.write"],
+      }),
     };
 
     const app = new Hono();
@@ -83,18 +100,18 @@ describe("export routes", () => {
   });
 
   it("POST / returns 403 for authz errors", async () => {
-    const { AuthzError } = await import("../lib/errors.js");
-    const createExport = vi
-      .fn()
-      .mockRejectedValue(new AuthzError("Finance export requires finance.read", 403));
+    const createExport = vi.fn().mockResolvedValue({
+      kind: "json",
+      status: 403,
+      body: { error: "Finance export requires finance.read", code: "export_forbidden" },
+    });
 
-    const container = {
-      exportService: { createExport },
-      userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    } as unknown as Container;
+    const container = buildContainer({ createExport } as never);
 
     const authenticator: IAuthenticator = {
-      getSessionUser: vi.fn().mockResolvedValue({ id: userId, role: "client", staffRole: null }),
+      getSessionUser: vi
+        .fn()
+        .mockResolvedValue({ id: userId, role: "client", staffRoles: [], scopes: ["bid.write"] }),
     };
 
     const app = new Hono();
@@ -110,17 +127,21 @@ describe("export routes", () => {
   });
 
   it("POST /preview returns estimated rows", async () => {
-    const previewExport = vi.fn().mockResolvedValue({ estimatedRows: 12, syncMaxRows: 5000 });
+    const previewExport = vi.fn().mockResolvedValue({
+      status: 200,
+      body: { estimatedRows: 12, syncMaxRows: 5000 },
+    });
 
-    const container = {
-      exportService: { previewExport },
-      userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    } as unknown as Container;
+    const container = buildContainer({ previewExport } as never);
 
     const authenticator: IAuthenticator = {
-      getSessionUser: vi
-        .fn()
-        .mockResolvedValue({ id: userId, role: "staff", staffRole: "auction_manager" }),
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: userId,
+        role: "staff",
+        staffRoles: ["sales_manager"],
+        identitySessionId: "session-1",
+        scopes: ["bid.write"],
+      }),
     };
 
     const app = new Hono();
@@ -136,5 +157,62 @@ describe("export routes", () => {
     const body = (await res.json()) as { estimatedRows: number; syncMaxRows: number };
     expect(body.estimatedRows).toBe(12);
     expect(body.syncMaxRows).toBe(5000);
+  });
+  it("POST / asks staff for a recent sign-in and exports nothing", async () => {
+    const createExport = vi.fn();
+    const container = buildContainer({ createExport } as never, false);
+    const authenticator: IAuthenticator = {
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: userId,
+        role: "staff",
+        staffRoles: ["sales_manager"],
+        identitySessionId: "session-1",
+        scopes: ["bid.write"],
+      }),
+    };
+    const app = new Hono();
+    app.route("/exports", createExportRoutes(container, authenticator));
+
+    const res = await app.request("http://test/exports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entityType: "lots", format: "csv", filters: {} }),
+    });
+
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { code: string }).code).toBe("step_up_required");
+    expect(createExport).not.toHaveBeenCalled();
+  });
+
+  it("POST / does not ask a client for a sign-in or call Identity", async () => {
+    const createExport = vi.fn().mockResolvedValue({
+      kind: "json",
+      status: 202,
+      body: { mode: "async", job: { id: "exp-1" } },
+    });
+    const container = buildContainer({ createExport } as never, false);
+    const isRecent = vi.fn();
+    (container as unknown as { compliance: { staffStepUp: unknown } }).compliance.staffStepUp = {
+      isRecent,
+    };
+    const authenticator: IAuthenticator = {
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: userId,
+        role: "client",
+        staffRoles: [],
+        scopes: ["bid.write"],
+      }),
+    };
+    const app = new Hono();
+    app.route("/exports", createExportRoutes(container, authenticator));
+
+    const res = await app.request("http://test/exports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entityType: "lots", format: "csv", filters: {} }),
+    });
+
+    expect(res.status).toBe(202);
+    expect(isRecent).not.toHaveBeenCalled();
   });
 });

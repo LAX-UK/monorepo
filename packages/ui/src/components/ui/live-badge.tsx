@@ -1,16 +1,17 @@
 import { StatusBadge } from "./status-badge.js";
-import type { StatusBadgeProps } from "./status-badge.js";
 
 export type LiveBadgeProps = {
   className?: string;
   label?: string;
-  size?: StatusBadgeProps["size"];
 };
 
-/** Live / time-critical status pill with pulse dot — canonical ring style via StatusBadge. */
-export function LiveBadge({ className, label = "Live", size = "sm" }: LiveBadgeProps) {
+/**
+ * Something happening now: the neutral badge with the pulsing live dot. Live is a state, not an
+ * alarm, so it is never a solid red block; red stays for outbid and overdue.
+ */
+export function LiveBadge({ className, label = "Live" }: LiveBadgeProps) {
   return (
-    <StatusBadge variant="live" size={size} dot className={className}>
+    <StatusBadge tone="neutral" live className={className}>
       {label}
     </StatusBadge>
   );

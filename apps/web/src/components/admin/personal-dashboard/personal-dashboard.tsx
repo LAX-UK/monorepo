@@ -1,157 +1,175 @@
+"use client";
+
+import { CustomisePanel } from "@/components/admin/personal-dashboard/customise-panel";
+import { MetricsPeriodMenu } from "@/components/admin/personal-dashboard/metrics-period-menu";
 import {
-  type AdminHubQuickLink,
-  AdminHubQuickLinks,
-} from "@/components/admin/admin-hub-quick-links";
-import { AnomalyCalloutsWidget } from "@/components/admin/personal-dashboard/anomaly-callouts-widget";
-import { PersonalDashboardCustomizeSheet } from "@/components/admin/personal-dashboard/customize-sheet";
-import { GreetingWidget } from "@/components/admin/personal-dashboard/greeting-widget";
-import { MyQueueWidget } from "@/components/admin/personal-dashboard/my-queue-widget";
-import { OnsiteSalesRadarWidget } from "@/components/admin/personal-dashboard/onsite-sales-radar-widget";
-import type { OnsiteSalesRadarRow } from "@/components/admin/personal-dashboard/onsite-sales-radar-widget";
-import { RecentActivityWidget } from "@/components/admin/personal-dashboard/recent-activity-widget";
-import { SaleroomLiveWidget } from "@/components/admin/personal-dashboard/saleroom-live-widget";
-import { TrendKpiBandWidget } from "@/components/admin/personal-dashboard/trend-kpi-band-widget";
-import { DashboardPageHeader } from "@/components/dashboard/primitives/dashboard-page-header";
-import type { AdminActivityRow, AdminAttentionRow } from "@/lib/admin/admin-home-types";
+  RecentActivitySection,
+  SalesSection,
+} from "@/components/admin/personal-dashboard/overview-context-sections";
+import { WorkInbox } from "@/components/admin/personal-dashboard/work-inbox/work-inbox";
+import type { AdminActivityRow } from "@/lib/admin/admin-home-types";
 import type { AdminKpiPeriodDays } from "@/lib/admin/admin-kpi-period";
-import type { AdminAnomaly } from "@/lib/admin/anomaly-detection";
 import {
-  type DashboardWidgetId,
   type DashboardWidgetState,
   isDashboardWidgetVisible,
 } from "@/lib/admin/dashboard-widgets.vm";
-import type { AdminHomeKpiTrends } from "@/lib/data/http/admin-kpi-trends.server";
-import type { AdminTodayMetricsPayload } from "@/lib/data/http/admin.server";
-import type { UserStaffRole } from "@auction/types";
-import { LabelCaps } from "@auction/ui";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
+import type { SaleReadinessSlice } from "@/lib/admin/dashboard/sale-readiness.slice";
+import type { WorkInboxSlice } from "@/lib/admin/dashboard/work-inbox.slice";
+import type { WorkArea, WorkAssignment } from "@/lib/admin/dashboard/work-inbox.vm";
+import type { AdminWorkItemDomain } from "@/lib/data/http/admin-work-items.schema";
+import {
+  type AttentionItem,
+  AttentionList,
+  type Metric,
+  MetricStrip,
+  Notice,
+  PageHeader,
+  Section,
+  StaffButton,
+  type StaffLinkComponent,
+} from "@auction/staff-ui";
+import type { StaffRoles } from "@auction/types";
+import Link from "next/link";
 
-type Props = {
-  userName: string;
-  periodDays: AdminKpiPeriodDays;
+const NextLink: StaffLinkComponent = Link;
+
+export type PersonalDashboardProps = {
+  title: string;
+  actorUserId: string;
+  staffRoles: StaffRoles | undefined;
   widgets: readonly DashboardWidgetState[];
-  metrics: AdminTodayMetricsPayload;
-  trends: AdminHomeKpiTrends;
-  bidsPerMinute: number;
-  activeLotIds: readonly string[];
-  attention: readonly AdminAttentionRow[];
-  activity: readonly AdminActivityRow[];
-  anomalies: readonly AdminAnomaly[];
-  onsiteRadarRows?: readonly OnsiteSalesRadarRow[];
-  activeSaleroomSessions?: number;
+  /** The role's usual next step, the page's one primary action. */
+  primaryAction: { href: string; label: string };
+  /** A second, quieter link beside it. */
+  quickLink?: { href: string; label: string } | null;
+  /** Some data could not load; what did loads. */
   loadWarning?: string | null;
-  staffRole?: UserStaffRole | null;
-  hubLinks?: readonly AdminHubQuickLink[];
+  workInbox: WorkInboxSlice;
+  /** Client messages waiting; the card is left out when there are none. */
+  inboxQueues?: readonly AttentionItem[];
+  /** Data requests past or close to their legal due date; the card is left out when there are none. */
+  dataRequestQueues?: readonly AttentionItem[];
+  /** Failed jobs waiting for review; the card is left out when there are none. */
+  failedJobsQueues?: readonly AttentionItem[];
+  workAreas: readonly AdminWorkItemDomain[];
+  area: WorkArea;
+  assignment: WorkAssignment;
+  openItemId?: string | null;
+  periodDays: AdminKpiPeriodDays;
+  /** The role's numbers; empty when the role has none. */
+  metrics: readonly Metric[];
+  metricsPeriod: string;
+  saleReadiness: SaleReadinessSlice;
+  activeLotIds: readonly string[];
+  activity: readonly AdminActivityRow[];
+  activityUnavailable?: string | null;
 };
 
-export function PersonalDashboard({
-  userName,
-  periodDays,
-  widgets,
-  metrics,
-  trends,
-  bidsPerMinute,
-  activeLotIds,
-  attention,
-  activity,
-  anomalies,
-  onsiteRadarRows = [],
-  activeSaleroomSessions = 0,
-  loadWarning = null,
-  staffRole = null,
-  hubLinks = [],
-}: Props) {
-  const show = (id: DashboardWidgetState["id"]) => isDashboardWidgetVisible(widgets, id);
-  const orderOf = (id: DashboardWidgetId) => widgets.find((w) => w.id === id)?.order ?? 999;
-  const blocks = [
-    {
-      id: "greeting",
-      order: orderOf("greeting"),
-      node: show("greeting") ? <GreetingWidget name={userName} /> : null,
-    },
-    {
-      id: "anomalies",
-      order: orderOf("anomalies"),
-      node:
-        show("anomalies") && anomalies.length > 0 ? (
-          <AnomalyCalloutsWidget anomalies={anomalies} />
-        ) : null,
-    },
-    {
-      id: "kpi-band",
-      order: orderOf("kpi-band"),
-      node: show("kpi-band") ? (
-        <TrendKpiBandWidget
-          periodDays={periodDays}
-          metrics={metrics}
-          trends={trends}
-          bidsPerMinute={bidsPerMinute}
-        />
-      ) : null,
-    },
-    {
-      id: "queue-saleroom",
-      order: Math.min(orderOf("my-queue"), orderOf("saleroom-live")),
-      node:
-        show("my-queue") || show("saleroom-live") ? (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            {show("my-queue") ? (
-              <section className="lg:col-span-7">
-                <MyQueueWidget attention={attention} />
-              </section>
-            ) : null}
-            {show("saleroom-live") ? (
-              <aside className={show("my-queue") ? "lg:col-span-5" : "lg:col-span-12"}>
-                <SaleroomLiveWidget
-                  bidsPerMinute={bidsPerMinute}
-                  activeLotIds={activeLotIds}
-                  activeSaleroomSessions={activeSaleroomSessions}
-                />
-              </aside>
-            ) : null}
-          </div>
-        ) : null,
-    },
-    {
-      id: "onsite-radar",
-      order: orderOf("onsite-radar"),
-      node:
-        show("onsite-radar") && onsiteRadarRows.length > 0 ? (
-          <OnsiteSalesRadarWidget rows={[...onsiteRadarRows]} />
-        ) : null,
-    },
-    {
-      id: "activity",
-      order: orderOf("activity"),
-      node: show("activity") ? <RecentActivityWidget activity={activity} /> : null,
-    },
-  ]
-    .filter((block) => block.node)
-    .sort((a, b) => a.order - b.order);
+/**
+ * Bid admin's Overview, a work inbox first: the work waiting on this person, then their role's
+ * numbers with trends, then the saleroom and upcoming sales beside the latest lot activity. Each
+ * block can be hidden from Customise.
+ */
+export function PersonalDashboard(props: PersonalDashboardProps) {
+  const show = (id: DashboardWidgetState["id"]) => isDashboardWidgetVisible(props.widgets, id);
+  const inbox = props.workInbox;
+  const showPulse = show("saleroom-live");
+  const showSales = show("onsite-radar");
 
   return (
-    <div className="space-y-8">
-      <DashboardPageHeader
-        title="Your dashboard"
-        meta={<LabelCaps className="text-lot-orange">Admin · Personal</LabelCaps>}
-        description="Trend-aware KPIs, queue, anomalies, and saleroom pulse — layout saved on this device."
-        actions={<PersonalDashboardCustomizeSheet widgets={widgets} staffRole={staffRole} />}
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={props.title}
+        description="The work waiting on you, then the numbers and what changed."
+        primaryAction={
+          <StaffButton asChild variant="primary">
+            <Link href={props.primaryAction.href}>{props.primaryAction.label}</Link>
+          </StaffButton>
+        }
+        secondaryActions={
+          <>
+            {props.quickLink ? (
+              <StaffButton asChild>
+                <Link href={props.quickLink.href}>{props.quickLink.label}</Link>
+              </StaffButton>
+            ) : null}
+            <CustomisePanel widgets={props.widgets} staffRoles={props.staffRoles} />
+          </>
+        }
       />
 
-      {loadWarning ? (
-        <Alert variant="destructive">
-          <AlertTitle>Some dashboard data could not load</AlertTitle>
-          <AlertDescription>{loadWarning}</AlertDescription>
-        </Alert>
+      {props.loadWarning ? (
+        <Notice tone="warning" title="Some of Overview could not load">
+          {props.loadWarning}
+        </Notice>
       ) : null}
 
-      {hubLinks.length > 0 ? (
-        <AdminHubQuickLinks ariaLabel="Staff hub shortcuts" links={hubLinks} />
+      {props.inboxQueues && props.inboxQueues.length > 0 ? (
+        <AttentionList title="Client messages" items={props.inboxQueues} Link={NextLink} />
       ) : null}
 
-      {blocks.map((block) => (
-        <div key={block.id}>{block.node}</div>
-      ))}
+      {props.dataRequestQueues && props.dataRequestQueues.length > 0 ? (
+        <AttentionList title="Data requests" items={props.dataRequestQueues} Link={NextLink} />
+      ) : null}
+
+      {props.failedJobsQueues && props.failedJobsQueues.length > 0 ? (
+        <AttentionList title="Failed jobs" items={props.failedJobsQueues} Link={NextLink} />
+      ) : null}
+
+      {show("my-queue") ? (
+        inbox.status === "unavailable" ? (
+          <Section title="Your work">
+            <Notice tone="warning" title="Your work could not load">
+              {inbox.message}
+            </Notice>
+          </Section>
+        ) : (
+          <WorkInbox
+            items={inbox.data.items}
+            counts={inbox.data.counts}
+            areas={props.workAreas}
+            area={props.area}
+            assignment={props.assignment}
+            period={props.periodDays === 30 ? undefined : String(props.periodDays)}
+            openItemId={props.openItemId ?? null}
+            actorUserId={props.actorUserId}
+            emptyMessage={inbox.status === "empty" ? inbox.message : null}
+          />
+        )
+      ) : null}
+
+      {show("kpi-band") && props.metrics.length > 0 ? (
+        <MetricStrip
+          label="Your numbers"
+          period={props.metricsPeriod}
+          action={<MetricsPeriodMenu current={props.periodDays} />}
+          items={props.metrics}
+          Link={NextLink}
+        />
+      ) : null}
+
+      {showPulse || showSales || show("activity") ? (
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          {showPulse || showSales ? (
+            <div className="flex min-w-0 flex-col gap-6">
+              <SalesSection
+                saleReadiness={props.saleReadiness}
+                activeLotIds={props.activeLotIds}
+                showPulse={showPulse}
+                showSales={showSales}
+              />
+            </div>
+          ) : null}
+          {show("activity") ? (
+            <div className="min-w-0">
+              <RecentActivitySection
+                rows={props.activity}
+                unavailable={props.activityUnavailable ?? null}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

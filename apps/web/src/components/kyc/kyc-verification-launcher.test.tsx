@@ -5,13 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { createVeriffFrame } = vi.hoisted(() => ({
   createVeriffFrame: vi.fn(),
 }));
+const { notifyError, notifyWarning } = vi.hoisted(() => ({
+  notifyError: vi.fn(),
+  notifyWarning: vi.fn(),
+}));
 
 vi.mock("@veriff/incontext-sdk", () => ({
-  MESSAGES: {
-    FINISHED: "FINISHED",
-    SUBMITTED: "SUBMITTED",
-    CANCELED: "CANCELED",
-  },
+  MESSAGES: { FINISHED: "FINISHED", SUBMITTED: "SUBMITTED", CANCELED: "CANCELED" },
   createVeriffFrame,
 }));
 
@@ -19,9 +19,19 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
+vi.mock("@/lib/ui/notify", () => ({
+  notify: {
+    error: notifyError,
+    success: vi.fn(),
+    warning: notifyWarning,
+  },
+}));
+
 describe("KycVerificationLauncher", () => {
   beforeEach(() => {
     createVeriffFrame.mockReset();
+    notifyError.mockReset();
+    notifyWarning.mockReset();
     sessionStorage.clear();
   });
 
@@ -30,7 +40,7 @@ describe("KycVerificationLauncher", () => {
     const onStartSession = vi.fn();
     render(
       <KycVerificationLauncher
-        returnUrl="https://test.lax.bid/dashboard/verify-identity"
+        returnUrl="https://test.lax.bid/verify-identity"
         onStartSession={onStartSession}
         kycSummary={{ status: "unverified", requiresKyc: false } as never}
       />,
@@ -53,14 +63,19 @@ describe("KycVerificationLauncher", () => {
     });
     render(
       <KycVerificationLauncher
-        returnUrl="https://test.lax.bid/dashboard/verify-identity"
+        returnUrl="https://test.lax.bid/verify-identity"
         onStartSession={onStartSession}
         kycSummary={{ status: "unverified", requiresKyc: false } as never}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /start verification/i }));
     await waitFor(() => {
-      expect(screen.getByText(/verification was canceled/i)).toBeInTheDocument();
+      expect(notifyWarning).toHaveBeenCalledWith(
+        "Verification paused",
+        expect.objectContaining({
+          description: expect.stringMatching(/verification was cancelled/i),
+        }),
+      );
     });
   });
 
@@ -80,11 +95,27 @@ describe("KycVerificationLauncher", () => {
     fireEvent.click(screen.getByRole("button", { name: /start verification/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        /identity verification is temporarily unavailable/i,
+      expect(notifyError).toHaveBeenCalledWith(
+        "Couldn’t start verification",
+        expect.objectContaining({
+          description: expect.stringMatching(/identity verification is temporarily unavailable/i),
+        }),
       );
     });
     expect(createVeriffFrame).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /start verification/i })).toBeEnabled();
+  });
+  it("draws the flat primary when no variant is passed, like the wizard steps beside it (CSW-24)", () => {
+    render(
+      <KycVerificationLauncher
+        returnUrl="https://test.lax.bid/verify-identity"
+        onStartSession={vi.fn()}
+        kycSummary={{ status: "unverified", requiresKyc: false } as never}
+      />,
+    );
+    const { className } = screen.getByRole("button", { name: /start verification/i });
+    expect(className).toContain("bg-cta-bg");
+    expect(className).not.toContain("bg-primary");
+    expect(className).not.toMatch(/(^|\s)shadow(\s|$)/);
   });
 });

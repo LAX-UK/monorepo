@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { tryClaimProcessedWebhookEvent } from "../../lib/processed-webhook-event.js";
 import { VERIFF_WATCHLIST_MATCH_FOUND } from "../../lib/veriff/veriff-watchlist-fixtures.js";
+import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
+import { transactionRunnerFromDb } from "../../test/transaction-runner-from-db.js";
 import { DefaultAmlDecisionPolicy } from "./aml-decision.policy.js";
 import { AmlService } from "./aml.service.js";
 import type {
@@ -75,6 +77,9 @@ function makeService(initial: WatchlistScreeningRecord): Harness {
     async countByReviewStatus() {
       return 1;
     },
+    async summarizePendingQueue() {
+      return { total: 1, awaitingTriage: 1, triaged: 0, escalated: 0 };
+    },
     async listForUser() {
       return [record];
     },
@@ -119,7 +124,7 @@ function makeService(initial: WatchlistScreeningRecord): Harness {
     },
   };
 
-  const events = { publish: async () => {} } as never;
+  const events = mockDomainEventSink(vi.fn().mockResolvedValue(undefined)) as never;
   const provider: IScreeningProvider = {
     isConfigured: () => false,
     async enableOngoingMonitoring() {},
@@ -127,7 +132,7 @@ function makeService(initial: WatchlistScreeningRecord): Harness {
   };
 
   const service = new AmlService(
-    db,
+    transactionRunnerFromDb(db),
     { verify: () => {} } as never,
     policy,
     writer,
@@ -343,6 +348,9 @@ describe("AmlService watchlist webhook ingest", () => {
       async countByReviewStatus() {
         return 0;
       },
+      async summarizePendingQueue() {
+        return { total: 0, awaitingTriage: 0, triaged: 0, escalated: 0 };
+      },
       async listForUser() {
         return [];
       },
@@ -367,13 +375,13 @@ describe("AmlService watchlist webhook ingest", () => {
     };
 
     const service = new AmlService(
-      db,
+      transactionRunnerFromDb(db),
       { verify: () => {} } as never,
       new DefaultAmlDecisionPolicy(),
       writer,
       reader,
       holdStore,
-      { publish: async () => {} } as never,
+      mockDomainEventSink(vi.fn().mockResolvedValue(undefined)) as never,
       provider,
       null,
     );

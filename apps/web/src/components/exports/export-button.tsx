@@ -98,7 +98,7 @@ export function ExportButton({
     <Button
       type="button"
       variant={variant}
-      size="sm"
+      size="default"
       className={className ?? "min-h-9 gap-1.5 font-label text-xs"}
       disabled={disabled || loading}
       aria-busy={loading}
@@ -120,10 +120,10 @@ export function ExportButton({
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           {disabled && disabledReason ? (
-            <TooltipProvider>
+            <TooltipProvider delayDuration={400}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="inline-flex">{trigger}</span>

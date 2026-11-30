@@ -12,8 +12,14 @@ import {
 } from "@auction/validators";
 import type { z } from "zod";
 import { z as zod } from "zod";
+import { optionalBuyerPremiumRateSchema } from "./buyer-premium-rate";
+import { framedSizeIssues, readFramedCm } from "./lot-framed-size";
+import { readingZone } from "./reading-zone";
+import { missingWallTimeMessage } from "./wall-time-in-zone";
 
-const decimalString = zod.string().regex(/^\d+(\.\d{1,2})?$/, "Must be a valid decimal string");
+const decimalString = zod
+  .string()
+  .regex(/^\d+(\.\d{1,2})?$/, "Enter an amount in pounds, like 1200.00");
 
 const optionalStr = zod.union([zod.string(), zod.literal("")]);
 
@@ -32,13 +38,13 @@ function refineLotFieldsByAuctionType(
     if (!amount) {
       ctx.addIssue({
         code: zod.ZodIssueCode.custom,
-        message: "Decrement amount is required for Dutch lots",
+        message: "Enter the amount the price drops each time",
         path: ["dutchDecrementAmount"],
       });
     } else if (!decimalString.safeParse(amount).success) {
       ctx.addIssue({
         code: zod.ZodIssueCode.custom,
-        message: "Must be a valid decimal string",
+        message: "Enter an amount in pounds, like 1200.00",
         path: ["dutchDecrementAmount"],
       });
     }
@@ -46,7 +52,7 @@ function refineLotFieldsByAuctionType(
     if (!intervalRaw) {
       ctx.addIssue({
         code: zod.ZodIssueCode.custom,
-        message: "Decrement interval is required for Dutch lots",
+        message: "Enter how often the price drops, in milliseconds",
         path: ["dutchDecrementIntervalMs"],
       });
     } else {
@@ -66,13 +72,13 @@ function refineLotFieldsByAuctionType(
     if (!buyNow) {
       ctx.addIssue({
         code: zod.ZodIssueCode.custom,
-        message: "Buy now price is required",
+        message: "Enter the buy now price",
         path: ["buyNowPrice"],
       });
     } else if (!decimalString.safeParse(buyNow).success) {
       ctx.addIssue({
         code: zod.ZodIssueCode.custom,
-        message: "Must be a valid decimal string",
+        message: "Enter an amount in pounds, like 1200.00",
         path: ["buyNowPrice"],
       });
     } else {
@@ -89,33 +95,32 @@ function refineLotFieldsByAuctionType(
   }
 }
 
-const buyerPremiumRateString = zod
-  .string()
-  .regex(/^\d(\.\d{1,4})?$/, "Must be a decimal between 0 and 1")
-  .refine((s) => {
-    const n = Number.parseFloat(s);
-    return n >= 0 && n <= 1;
-  }, "Buyer premium rate must be between 0 and 1");
-
 const optionalDecimal = zod.union([decimalString, zod.literal("")]);
-const optionalBuyerPremium = zod.union([buyerPremiumRateString, zod.literal("")]);
 
 /** Aligned with admin create/edit lot pages (datetime-local strings). */
 export const adminLotFormValuesSchema = zod
   .object({
-    title: zod.string().min(1).max(500),
+    title: zod
+      .string()
+      .min(1, "Enter a title")
+      .max(500, "Shorten the title to 500 characters or fewer"),
     description: optionalStr,
     medium: optionalStr,
     dimensions: optionalStr,
+    /** The photograph shows the work in its frame, so its size is the framed size. */
+    photoIncludesFrame: zod.boolean(),
+    /** Framed size in centimetres as typed; both sides or neither. */
+    framedWidthCm: optionalStr,
+    framedHeightCm: optionalStr,
     /** Legal entity id — replaces legacy user-based sellerId. */
-    sellerLegalEntityId: zod.string().uuid("Choose a seller legal entity"),
+    sellerLegalEntityId: zod.string().uuid("Choose the seller"),
     /** Display label for the picker chip (not sent to API). */
     sellerDisplayName: zod.string().optional(),
     categoryIds: zod
       .array(zod.string().uuid())
       .min(1, "Choose at least one category")
       .max(8, "Choose no more than 8 categories"),
-    saleId: zod.string().uuid("Choose a sale"),
+    saleId: zod.string().uuid("Choose the sale this lot is in"),
     lotNumber: zod
       .union([zod.coerce.number().int().positive(), zod.literal("")])
       .nullable()
@@ -124,7 +129,7 @@ export const adminLotFormValuesSchema = zod
     startingPrice: decimalString,
     reservePrice: optionalDecimal,
     buyNowPrice: optionalDecimal,
-    buyerPremiumRate: optionalBuyerPremium,
+    buyerPremiumRate: optionalBuyerPremiumRateSchema,
     minBidIncrement: optionalDecimal,
     autoBidEnabled: zod.boolean().optional(),
     autoBidStepMin: optionalDecimal,
@@ -135,8 +140,10 @@ export const adminLotFormValuesSchema = zod
     dutchDecrementIntervalMs: optionalStr,
     images: zod.array(mediaReferenceSchema).max(50),
     imageAlts: zod.array(zod.string().max(500)).max(50),
-    startTime: zod.string().min(1, "Start time required"),
-    endTime: zod.string().min(1, "End time required"),
+    /** The sale's zone, kept in step with the chosen sale: the times below are read in it. */
+    timeZone: zod.string(),
+    startTime: zod.string().min(1, "Enter when bidding opens"),
+    endTime: zod.string().min(1, "Enter when bidding closes"),
     artistId: zod.string().uuid().nullable().optional(),
   })
   .superRefine((values, ctx) => {
@@ -161,12 +168,20 @@ export const adminLotFormValuesSchema = zod
         path: ["dimensions"],
       });
     }
-    const start = instantFromDatetimeFormString(values.startTime);
-    const end = instantFromDatetimeFormString(values.endTime);
+    for (const issue of framedSizeIssues(values.framedWidthCm, values.framedHeightCm)) {
+      ctx.addIssue({ code: zod.ZodIssueCode.custom, message: issue.message, path: [issue.field] });
+    }
+    const zone = readingZone(values.timeZone);
+    for (const name of ["startTime", "endTime"] as const) {
+      const message = missingWallTimeMessage(values[name], zone);
+      if (message) ctx.addIssue({ code: zod.ZodIssueCode.custom, message, path: [name] });
+    }
+    const start = instantFromDatetimeFormString(values.startTime, zone);
+    const end = instantFromDatetimeFormString(values.endTime, zone);
     if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end <= start) {
       ctx.addIssue({
         code: zod.ZodIssueCode.custom,
-        message: "End must be after start",
+        message: "Bidding must close after it opens",
         path: ["endTime"],
       });
     }
@@ -212,8 +227,8 @@ export function refineLotTimingForAssignedSale(
   if (!values.saleId) return;
   const sale = salesById.get(values.saleId);
   if (!sale) return;
-  const start = instantFromDatetimeFormString(values.startTime);
-  const end = instantFromDatetimeFormString(values.endTime);
+  const start = instantFromDatetimeFormString(values.startTime, readingZone(values.timeZone));
+  const end = instantFromDatetimeFormString(values.endTime, readingZone(values.timeZone));
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return;
 
   const window = {
@@ -259,6 +274,17 @@ function parseAutoBidPresetsCsv(raw: string | undefined): number[] | null | unde
   return nums;
 }
 
+/** The framed size for the API: numbers, with an update clearing it by sending null. */
+function framedSizePayload(v: AdminLotFormValues, forUpdate: boolean) {
+  const width = readFramedCm(v.framedWidthCm);
+  const height = readFramedCm(v.framedHeightCm);
+  const w = width.ok ? width.value : null;
+  const h = height.ok ? height.value : null;
+  if (w === null && h === null)
+    return forUpdate ? { framedWidthCm: null, framedHeightCm: null } : {};
+  return { framedWidthCm: w, framedHeightCm: h };
+}
+
 function buildCreateLotRaw(v: AdminLotFormValues, opts?: { forUpdate?: boolean }) {
   const lotNumberRaw =
     v.lotNumber !== null && v.lotNumber !== undefined && v.lotNumber !== ""
@@ -269,13 +295,18 @@ function buildCreateLotRaw(v: AdminLotFormValues, opts?: { forUpdate?: boolean }
     description: (v.description && String(v.description).trim()) || undefined,
     medium: (v.medium && String(v.medium).trim()) || undefined,
     dimensions: (v.dimensions && String(v.dimensions).trim()) || undefined,
+    photoIncludesFrame: v.photoIncludesFrame,
+    ...framedSizePayload(v, opts?.forUpdate === true),
     sellerLegalEntityId: v.sellerLegalEntityId.trim(),
     categoryIds: v.categoryIds,
     auctionType: v.auctionType,
     startingPrice: v.startingPrice.trim(),
     reservePrice: (v.reservePrice && String(v.reservePrice).trim()) || undefined,
     buyNowPrice: (v.buyNowPrice && String(v.buyNowPrice).trim()) || undefined,
-    buyerPremiumRate: (v.buyerPremiumRate && String(v.buyerPremiumRate).trim()) || undefined,
+    // Empty means "use the sale's premium": left out on create, cleared (null) on update.
+    buyerPremiumRate:
+      (v.buyerPremiumRate && String(v.buyerPremiumRate).trim()) ||
+      (opts?.forUpdate ? null : undefined),
     minBidIncrement: (v.minBidIncrement && String(v.minBidIncrement).trim()) || undefined,
     autoBidEnabled: v.autoBidEnabled,
     autoBidStepMin: (v.autoBidStepMin && String(v.autoBidStepMin).trim()) || undefined,
@@ -288,8 +319,8 @@ function buildCreateLotRaw(v: AdminLotFormValues, opts?: { forUpdate?: boolean }
         ? Number.parseInt(String(v.dutchDecrementIntervalMs).trim(), 10)
         : undefined,
     images: opts?.forUpdate ? v.images : v.images.length > 0 ? v.images : undefined,
-    startTime: instantFromDatetimeFormString(v.startTime),
-    endTime: instantFromDatetimeFormString(v.endTime),
+    startTime: instantFromDatetimeFormString(v.startTime, readingZone(v.timeZone)),
+    endTime: instantFromDatetimeFormString(v.endTime, readingZone(v.timeZone)),
     saleId: v.saleId,
     ...(lotNumberRaw !== undefined ? { lotNumber: lotNumberRaw } : {}),
     ...(v.artistId !== undefined ? { artistId: v.artistId } : {}),

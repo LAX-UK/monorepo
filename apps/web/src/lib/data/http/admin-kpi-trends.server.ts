@@ -36,7 +36,7 @@ async function fetchAdminKpiTrend(
     };
   } catch (err) {
     console.error(`[${logLabel}] Failed to load KPI trend:`, err);
-    return emptyKpiTrend(periodDays);
+    throw err;
   }
 }
 
@@ -50,6 +50,29 @@ export async function getAdminLotsKpiTrend(
   periodDays: AdminKpiPeriodDays,
 ): Promise<AdminKpiTrendBundle> {
   return fetchAdminKpiTrend("/admin/kpi/lots-trend", periodDays, "getAdminLotsKpiTrend");
+}
+
+/** Lots open for bidding on each day of the period. */
+export async function getAdminLotsLiveKpiTrend(
+  periodDays: AdminKpiPeriodDays,
+): Promise<AdminKpiTrendBundle> {
+  return fetchAdminKpiTrend("/admin/kpi/lots-live-trend", periodDays, "getAdminLotsLiveKpiTrend");
+}
+
+export async function getAdminLotsHammerKpiTrend(
+  periodDays: AdminKpiPeriodDays,
+): Promise<AdminKpiTrendBundle> {
+  return fetchAdminKpiTrend(
+    "/admin/kpi/lots-hammer-trend",
+    periodDays,
+    "getAdminLotsHammerKpiTrend",
+  );
+}
+
+export async function getAdminLotsEndedKpiTrend(
+  periodDays: AdminKpiPeriodDays,
+): Promise<AdminKpiTrendBundle> {
+  return fetchAdminKpiTrend("/admin/kpi/lots-ended-trend", periodDays, "getAdminLotsEndedKpiTrend");
 }
 
 export async function getAdminSalesKpiTrend(
@@ -70,22 +93,59 @@ export async function getAdminPayoutsKpiTrend(
   return fetchAdminKpiTrend("/admin/kpi/payouts-trend", periodDays, "getAdminPayoutsKpiTrend");
 }
 
+export async function getAdminSubmissionsKpiTrend(
+  periodDays: AdminKpiPeriodDays,
+): Promise<AdminKpiTrendBundle> {
+  return fetchAdminKpiTrend(
+    "/admin/kpi/submissions-trend",
+    periodDays,
+    "getAdminSubmissionsKpiTrend",
+  );
+}
+
+export type AdminHomeKpiTrendsOptions = {
+  /** Lots trend; the API only serves it to staff who can open the overview. Defaults to true. */
+  includeLots?: boolean;
+  includeSubmissions?: boolean;
+  includePayments?: boolean;
+  /** Lots open for bidding on each day, for the Live lots number. */
+  includeLiveLots?: boolean;
+};
+
 export type AdminHomeKpiTrends = {
   lots: AdminKpiTrendBundle;
   submissions: AdminKpiTrendBundle;
   payments: AdminKpiTrendBundle;
+  /** Lots open for bidding on each day; absent when not asked for or when it failed to load. */
+  liveLots?: AdminKpiTrendBundle;
 };
 
 export async function getAdminHomeKpiTrends(
   periodDays: AdminKpiPeriodDays,
+  options: AdminHomeKpiTrendsOptions = {},
 ): Promise<AdminHomeKpiTrends> {
-  const [lots, payments] = await Promise.all([
-    getAdminLotsKpiTrend(periodDays),
-    getAdminPaymentsKpiTrend(periodDays),
+  const includeLots = options.includeLots ?? true;
+  const includeSubmissions = options.includeSubmissions ?? false;
+  const includePayments = options.includePayments ?? false;
+
+  const [lots, submissions, payments, liveLots] = await Promise.all([
+    includeLots ? getAdminLotsKpiTrend(periodDays) : Promise.resolve(emptyKpiTrend(periodDays)),
+    includeSubmissions
+      ? getAdminSubmissionsKpiTrend(periodDays)
+      : Promise.resolve(emptyKpiTrend(periodDays)),
+    includePayments
+      ? getAdminPaymentsKpiTrend(periodDays)
+      : Promise.resolve(emptyKpiTrend(periodDays)),
+    // A missing live series leaves the number without its trend rather than failing the rest.
+    includeLots && options.includeLiveLots
+      ? getAdminLotsLiveKpiTrend(periodDays).catch(() => undefined)
+      : Promise.resolve(undefined),
   ]);
+
   return {
     lots,
-    submissions: lots,
+    submissions,
     payments,
+    ...(liveLots ? { liveLots } : {}),
   };
 }

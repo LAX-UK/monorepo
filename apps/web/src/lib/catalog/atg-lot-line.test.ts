@@ -17,20 +17,38 @@ describe("atgLotLine", () => {
     });
   });
 
-  it("says when it opens, never Bidding, until the sale's start", () => {
-    const lot = {
-      atgSaleState: "live",
-      atgClosed: false,
-      startTime: new Date("2026-11-29T18:00:00Z"),
-    } as const;
-    expect(atgLotLine(lot, new Date("2026-11-28T12:00:00Z"))).toEqual({
-      label: "On LAX Auctions",
-      value: "Opens Sun 29 Nov",
-    });
-    expect(atgLotLine(lot, new Date("2026-11-29T18:00:00Z"))).toEqual({
-      label: "Bidding",
-      value: "On LAX Auctions",
-    });
+  it("says when bidding opens for a lot that has not opened yet, never Bidding", () => {
+    const now = new Date("2026-11-27T12:00:00Z");
+    const line = atgLotLine(
+      {
+        atgSaleState: "live",
+        atgClosed: false,
+        startTime: new Date("2026-11-29T18:00:00Z"),
+      },
+      now,
+    );
+    expect(line).toEqual({ label: "On LAX Auctions", value: "Opens Sun 29 Nov" });
+    expect(
+      atgLotLine(
+        { atgSaleState: "live", atgClosed: false, startTime: new Date("2026-11-27T09:00:00Z") },
+        now,
+      )?.label,
+    ).toBe("Bidding");
+  });
+
+  it("reads opening from the start time alone, so a raw draft lot still says when it opens", () => {
+    const now = new Date("2026-11-27T12:00:00Z");
+    expect(
+      atgLotLine(
+        {
+          atgSaleState: "live",
+          atgClosed: false,
+          status: "draft",
+          startTime: new Date("2026-11-29T18:00:00Z"),
+        } as Parameters<typeof atgLotLine>[0],
+        now,
+      ),
+    ).toEqual({ label: "On LAX Auctions", value: "Opens Sun 29 Nov" });
   });
 
   it("shows the hammer of a sold lot, labelled hammer", () => {

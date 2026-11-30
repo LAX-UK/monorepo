@@ -22,6 +22,7 @@ describe("QUEUE_REGISTRY", () => {
   it("marks email as hidden from Bull Board UI", () => {
     expect(QUEUE_REGISTRY.email.showInUi).toBe(false);
     expect(QUEUE_REGISTRY.email.allowUiRetries).toBe(false);
+    expect(QUEUE_REGISTRY.email.producers).toEqual(["api", "worker"]);
   });
 
   it("filters env-conditional queues", () => {
@@ -54,6 +55,34 @@ describe("QUEUE_REGISTRY", () => {
     const enabled = { ...base, atgSyncEnabled: true };
     expect(listEnabledQueues(enabled).map((q) => q.name)).toContain("atg-sync");
     expect(listWorkerHeartbeatKeys(enabled)).toContain("worker:heartbeat:atg-sync");
+  });
+
+  it("watches the Zoho Books queue, with its readiness heartbeat, only when Books is configured", () => {
+    const base = { appEnv: "production" as const, marketingEventsEnabled: false };
+    expect(listEnabledQueues(base).map((q) => q.name)).not.toContain("accounting-watch");
+    expect(listWorkerHeartbeatKeys(base)).not.toContain("worker:heartbeat:accounting-watch");
+
+    const enabled = { ...base, accountingBooksEnabled: true };
+    expect(listEnabledQueues(enabled).map((q) => q.name)).toContain("accounting-watch");
+    expect(listWorkerHeartbeatKeys(enabled)).toContain("worker:heartbeat:accounting-watch");
+  });
+
+  it("reconciles Stripe fees and payouts daily only when Books is configured, with no heartbeat", () => {
+    const base = { appEnv: "production" as const, marketingEventsEnabled: false };
+    expect(listEnabledQueues(base).map((q) => q.name)).not.toContain("accounting-reconcile");
+    const enabled = { ...base, accountingBooksEnabled: true };
+    expect(listEnabledQueues(enabled).map((q) => q.name)).toContain("accounting-reconcile");
+    expect(listWorkerHeartbeatKeys(enabled)).not.toContain("worker:heartbeat:accounting-reconcile");
+  });
+
+  it("runs the Books status check nightly only when Books is configured, with no heartbeat", () => {
+    const base = { appEnv: "production" as const, marketingEventsEnabled: false };
+    expect(listEnabledQueues(base).map((q) => q.name)).not.toContain("accounting-books-status");
+    const enabled = { ...base, accountingBooksEnabled: true };
+    expect(listEnabledQueues(enabled).map((q) => q.name)).toContain("accounting-books-status");
+    expect(listWorkerHeartbeatKeys(enabled)).not.toContain(
+      "worker:heartbeat:accounting-books-status",
+    );
   });
 
   it("dedupes ATG jobs per target", () => {

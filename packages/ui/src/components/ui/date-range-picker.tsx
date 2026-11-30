@@ -1,7 +1,6 @@
 "use client";
 
-import { TZDate } from "@date-fns/tz";
-import { addDays } from "date-fns";
+import { addCalendarKeyDays } from "@auction/datetime";
 import * as React from "react";
 import type { DateRange } from "react-day-picker";
 
@@ -26,22 +25,22 @@ export type DateRangePickerProps = {
   zone?: string;
   /** Called when a preset is chosen (from/to already applied) */
   onPreset?: (preset: DateRangePreset) => void;
+  /**
+   * Which control starts highlighted. Defaults to "30d"; pass null when the value did not come
+   * from a preset, such as an empty filter, so no preset looks applied.
+   */
+  initialPreset?: DateRangePreset | null;
 };
 
 function toYmd(d: Date, zone: string): string {
   return toDateFormString(d, zone);
 }
 
-function applyPreset(preset: DateRangePreset, zone: string): DateRangeValue {
-  const end = new TZDate(new Date(), zone);
-  const endInstant = new Date(end.getTime());
-  if (preset === "today") {
-    const ymd = toYmd(endInstant, zone);
-    return { from: ymd, to: ymd };
-  }
+export function applyPreset(preset: DateRangePreset, zone: string): DateRangeValue {
+  const to = toYmd(new Date(), zone);
+  if (preset === "today") return { from: to, to };
   const days = preset === "7d" ? 7 : preset === "30d" ? 30 : preset === "90d" ? 90 : 30;
-  const start = addDays(new TZDate(endInstant, zone), -(days - 1));
-  return { from: toYmd(new Date(start.getTime()), zone), to: toYmd(endInstant, zone) };
+  return { from: addCalendarKeyDays(to, -(days - 1)), to };
 }
 
 const presets: { id: DateRangePreset; label: string }[] = [
@@ -65,8 +64,9 @@ export function DateRangePicker({
   className,
   zone = DEFAULT_AUCTION_ZONE,
   onPreset,
+  initialPreset = "30d",
 }: DateRangePickerProps) {
-  const [mode, setMode] = React.useState<DateRangePreset>("30d");
+  const [mode, setMode] = React.useState<DateRangePreset | null>(initialPreset);
 
   const apply = (preset: DateRangePreset) => {
     if (preset === "custom") {
@@ -88,9 +88,9 @@ export function DateRangePicker({
           <Button
             key={p.id}
             type="button"
-            size="sm"
+            size="default"
             variant={mode === p.id ? "default" : "outline"}
-            className="font-label text-xs uppercase tracking-widest"
+            className="font-label text-xs"
             onClick={() => apply(p.id)}
           >
             {p.label}
@@ -98,9 +98,9 @@ export function DateRangePicker({
         ))}
         <Button
           type="button"
-          size="sm"
+          size="default"
           variant={mode === "custom" ? "default" : "outline"}
-          className="font-label text-xs uppercase tracking-widest"
+          className="font-label text-xs"
           onClick={() => apply("custom")}
         >
           Custom

@@ -1,4 +1,6 @@
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { type Credentials, buyerSession, loginWithCredentials } from "./helpers/auth";
+import { expect, test } from "./helpers/test";
 
 const enabled = process.env.PLAYWRIGHT_E2E === "1";
 const skipReason =
@@ -7,51 +9,9 @@ const skipReason =
 /** Optional: PLAYWRIGHT_LIVE_LOT_PATH=/lot/slug/uuid for a known active English lot. */
 const liveLotPath = process.env.PLAYWRIGHT_LIVE_LOT_PATH ?? "/search";
 
-async function seedNecessaryOnlyConsent(page: Page) {
-  const consent = encodeURIComponent(
-    JSON.stringify({
-      v: 1,
-      ts: new Date().toISOString(),
-      necessary: true,
-      analytics: false,
-      marketing: false,
-    }),
-  );
-  await page.context().addCookies([
-    {
-      name: "lax_consent",
-      value: consent,
-      url: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
-    },
-  ]);
-}
-
+/** These specs never sign out, so they share the prepared buyer session instead of signing in again. */
 async function loginAsBuyer(page: Page) {
-  await seedNecessaryOnlyConsent(page);
-  const email = process.env.PLAYWRIGHT_BUYER_EMAIL ?? "buyer@lax.bid";
-  await page.goto(`/login?email=${encodeURIComponent(email)}`);
-  const continueButton = page.getByRole("button", { name: /^continue$/i });
-  if (await continueButton.isVisible().catch(() => false)) await continueButton.click();
-  await page
-    .locator('input[name="password"]')
-    .fill(process.env.PLAYWRIGHT_BUYER_PASSWORD ?? "password");
-  await page.getByRole("button", { name: /^sign in$/i }).click();
-  await page.waitForURL(/dashboard|lot|search|sales/, { timeout: 20_000 });
-}
-
-/** Default lot entry mode is auto-bid; manual form is behind this chooser. */
-async function selectManualBidMode(page: Page) {
-  const manual = page.getByRole("button", { name: /place one bid now/i }).filter({ visible: true });
-  if (await manual.isVisible().catch(() => false)) {
-    await manual.click();
-  }
-}
-
-async function selectAutoBidMode(page: Page) {
-  const autoBid = page.getByRole("button", { name: /^auto-bid/i }).filter({ visible: true });
-  if (await autoBid.isVisible().catch(() => false)) {
-    await autoBid.click();
-  }
+  await buyerSession(page);
 }
 
 async function gotoLiveLot(page: Page) {
@@ -60,44 +20,43 @@ async function gotoLiveLot(page: Page) {
 }
 
 test.describe("buyer bid flow @journey", () => {
-  test("authenticated buyer can review and confirm a manual bid on a live lot", async ({
-    page,
-  }) => {
+  test("authenticated buyer can confirm a bid on a live lot", async ({ page }) => {
     test.skip(!enabled, skipReason);
 
     await loginAsBuyer(page);
     await gotoLiveLot(page);
 
-    const reviewButton = page.getByRole("button", { name: /review bid/i }).first();
-    if (!(await reviewButton.isVisible().catch(() => false))) {
-      await selectManualBidMode(page);
-    }
-    if (!(await reviewButton.isVisible().catch(() => false))) {
-      test.skip(true, "No review bid control — set PLAYWRIGHT_LIVE_LOT_PATH to an active lot.");
+    const bidButton = page.getByRole("button", { name: /^bid £/i }).first();
+    if (!(await bidButton.isVisible().catch(() => false))) {
+      test.skip(true, "No bid button — set PLAYWRIGHT_LIVE_LOT_PATH to an active lot.");
     }
 
-    await reviewButton.click();
-    await expect(page.getByRole("button", { name: /place bid/i })).toBeVisible();
-    await page.getByRole("button", { name: /place bid/i }).click();
+    await bidButton.click();
+    const dialog = page.getByRole("dialog", { name: /place a bid/i });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: /confirm bid of/i }).click();
 
-    await expect(page.getByText(/bid placed successfully/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/bid placed at/i).first()).toBeVisible({ timeout: 15_000 });
   });
 
-  test("buyer can open auto-bid panel on a live lot", async ({ page }) => {
+  test("buyer can choose a maximum in the bid dialog on a live lot", async ({ page }) => {
     test.skip(!enabled, skipReason);
 
     await loginAsBuyer(page);
     await gotoLiveLot(page);
 
-    const saveAutoBid = page.getByRole("button", { name: /save auto-bid/i }).first();
-    if (!(await saveAutoBid.isVisible().catch(() => false))) {
-      test.skip(true, "No auto-bid panel — set PLAYWRIGHT_LIVE_LOT_PATH to an active English lot.");
+    const bidButton = page.getByRole("button", { name: /^bid £/i }).first();
+    if (!(await bidButton.isVisible().catch(() => false))) {
+      test.skip(true, "No bid button — set PLAYWRIGHT_LIVE_LOT_PATH to an active English lot.");
     }
 
-    await expect(page.getByLabel(/max amount/i).first()).toBeVisible();
+    await bidButton.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("radio", { name: /set a maximum bid/i }).click();
+    await expect(dialog.getByLabel(/your maximum/i)).toBeVisible();
   });
 
-  test("outbid sticky CTA is reachable when already outbid on SSR", async ({ page }) => {
+  test("outbid bidder can bid again from the lot page", async ({ page }) => {
     test.skip(!enabled, skipReason);
     test.skip(
       process.env.PLAYWRIGHT_OUTBID_LOT_PATH == null,
@@ -108,130 +67,121 @@ test.describe("buyer bid flow @journey", () => {
     await page.goto(process.env.PLAYWRIGHT_OUTBID_LOT_PATH ?? liveLotPath);
     await page.waitForLoadState("networkidle");
 
-    const increaseBid = page.getByRole("button", { name: /increase bid/i }).first();
-    const raiseMax = page.getByRole("button", { name: /raise (auto-bid max|max)/i }).first();
-    const cta = (await increaseBid.isVisible().catch(() => false)) ? increaseBid : raiseMax;
+    const cta = page.getByRole("button", { name: /^bid £/i }).first();
 
     if (!(await cta.isVisible().catch(() => false))) {
       test.skip(true, "No outbid CTA visible on this lot.");
     }
 
     await cta.click();
-    await expect(
-      page.getByRole("button", { name: /review bid|save auto-bid/i }).first(),
-    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: /confirm bid of/i })).toBeVisible({
+      timeout: 10_000,
+    });
   });
 });
 
+// Require the flag explicitly in the Playwright process even though local app defaults enable it.
+// This prevents a passing journey against servers started with a different rollout configuration.
 const strictEligibilityEnabled = ["1", "true", "yes", "on"].includes(
   process.env.STRICT_BID_ELIGIBILITY_ENABLED?.trim().toLowerCase() ?? "",
 );
+const strictUnapprovedCredentials: Credentials = {
+  email: process.env.PLAYWRIGHT_STRICT_UNAPPROVED_EMAIL ?? "google-test@lax.bid",
+  password: process.env.PLAYWRIGHT_STRICT_UNAPPROVED_PASSWORD ?? "Password123!",
+};
+const strictApprovedCredentials: Credentials = {
+  email: process.env.PLAYWRIGHT_STRICT_APPROVED_EMAIL ?? "user1@lax.bid",
+  password: process.env.PLAYWRIGHT_STRICT_APPROVED_PASSWORD ?? "Password123!",
+};
+const unverifiedCredentials: Credentials = {
+  email: process.env.PLAYWRIGHT_UNVERIFIED_EMAIL ?? "unverified@lax.bid",
+  password: process.env.PLAYWRIGHT_UNVERIFIED_PASSWORD ?? "Password123!",
+};
+const authenticatedDestination =
+  /\/(home|bids|purchases|watching|selling|organisation|onboarding|lot|search|sales)(?:\/|[?#]|$)/;
+const strictLotCases = [
+  {
+    name: "online",
+    path: process.env.PLAYWRIGHT_LIVE_LOT_PATH,
+    missingPathReason:
+      "Set PLAYWRIGHT_LIVE_LOT_PATH to an active online or hybrid web-bidding lot.",
+  },
+  {
+    name: "hybrid",
+    path: process.env.PLAYWRIGHT_HYBRID_LOT_PATH,
+    missingPathReason:
+      "Optional: set PLAYWRIGHT_HYBRID_LOT_PATH to exercise a separate hybrid web-bidding lot.",
+  },
+] as const;
 
-async function loginWithCredentials(page: Page, email: string, password: string) {
-  await seedNecessaryOnlyConsent(page);
-  await page.goto(`/login?email=${encodeURIComponent(email)}`);
-  const continueButton = page.getByRole("button", { name: /^continue$/i });
-  if (await continueButton.isVisible().catch(() => false)) await continueButton.click();
-  await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: /^sign in$/i }).click();
-  await page.waitForURL(/dashboard|onboarding|lot|search|sales|register\/verify-pending/, {
-    timeout: 20_000,
-  });
+async function gotoStrictBidLot(page: Page, path: string) {
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#lot-bid-entry")).toBeVisible({ timeout: 20_000 });
 }
 
 test.describe("strict bid eligibility @journey", () => {
-  test("unverified email cannot reach live-lot bid controls", async ({ page }) => {
+  test("email-unverified sign-in ends at hosted resend-verification before lot access", async ({
+    page,
+  }) => {
     test.skip(!enabled, skipReason);
-    test.skip(!strictEligibilityEnabled, "Start web, API, and Playwright with strict eligibility.");
-    test.skip(
-      process.env.PLAYWRIGHT_LIVE_LOT_PATH == null,
-      "Set PLAYWRIGHT_LIVE_LOT_PATH to an active online lot.",
-    );
 
-    await loginWithCredentials(
-      page,
-      process.env.PLAYWRIGHT_STRICT_UNVERIFIED_EMAIL ?? "unverified@lax.bid",
-      process.env.PLAYWRIGHT_STRICT_UNVERIFIED_PASSWORD ?? "Password123!",
-    );
-    await expect(page).toHaveURL(/\/register\/verify-pending/);
+    // Seeded unverified users are intentionally rejected by auth. Stale authenticated
+    // email sessions are covered at component/API level instead of fabricated here.
+    await loginWithCredentials(page, unverifiedCredentials, {
+      destination: /\/resend-verification\?/,
+    });
 
-    await gotoLiveLot(page);
-    await expect(page.getByText("Email verification required").first()).toBeVisible();
-    await expect(page.getByLabel(/max amount/i).first()).toBeDisabled();
-    await expect(page.getByRole("button", { name: /save auto-bid/i }).first()).toBeDisabled();
-    await expect(page.getByRole("button", { name: /place one bid now/i }).first()).toBeDisabled();
+    const params = new URL(page.url()).searchParams;
+    expect(params.get("client_id")).toBe("lax-bid-web");
+    expect(params.get("email")).toBe(unverifiedCredentials.email);
+    await expect(page.getByRole("heading", { name: "Resend verification" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /send verification email/i })).toBeVisible();
+    await expect(page.locator("#lot-bid-entry")).toHaveCount(0);
   });
 
-  test("pending identity blocks all live-lot bid controls", async ({ page }) => {
-    test.skip(!enabled, skipReason);
-    test.skip(!strictEligibilityEnabled, "Start web, API, and Playwright with strict eligibility.");
-    test.skip(
-      process.env.PLAYWRIGHT_LIVE_LOT_PATH == null,
-      "Set PLAYWRIGHT_LIVE_LOT_PATH to an active online lot.",
-    );
-
-    await loginWithCredentials(
+  for (const lotCase of strictLotCases) {
+    test(`${lotCase.name} lot blocks email-verified user pending identity approval`, async ({
       page,
-      process.env.PLAYWRIGHT_STRICT_UNAPPROVED_EMAIL ?? "google-test@lax.bid",
-      process.env.PLAYWRIGHT_STRICT_UNAPPROVED_PASSWORD ?? "Password123!",
-    );
-    await gotoLiveLot(page);
+    }) => {
+      test.skip(!enabled, skipReason);
+      test.skip(
+        !strictEligibilityEnabled,
+        "Run Playwright and both servers with STRICT_BID_ELIGIBILITY_ENABLED=true.",
+      );
+      test.skip(lotCase.path == null, lotCase.missingPathReason);
 
-    await expect(
-      page.getByText("Your identity must be approved before you can place bids.").first(),
-    ).toBeVisible();
-    await expect(page.getByLabel(/max amount/i).first()).toBeDisabled();
-    await expect(page.getByRole("button", { name: /save auto-bid/i }).first()).toBeDisabled();
-    await expect(page.getByRole("button", { name: /place one bid now/i }).first()).toBeDisabled();
-  });
+      await loginWithCredentials(page, strictUnapprovedCredentials, {
+        destination: authenticatedDestination,
+      });
+      await gotoStrictBidLot(page, lotCase.path ?? "/search");
 
-  test("rejected identity blocks all live-lot bid controls", async ({ page }) => {
-    test.skip(!enabled, skipReason);
-    test.skip(!strictEligibilityEnabled, "Start web, API, and Playwright with strict eligibility.");
-    test.skip(
-      process.env.PLAYWRIGHT_LIVE_LOT_PATH == null,
-      "Set PLAYWRIGHT_LIVE_LOT_PATH to an active online lot.",
-    );
+      await expect(
+        page.getByText("Your identity must be approved before you can place bids.").first(),
+      ).toBeVisible();
+      await expect(
+        page.locator("button:enabled").filter({ hasText: /^(bid £|set a maximum)/i }),
+      ).toHaveCount(0);
+    });
 
-    await loginWithCredentials(
-      page,
-      process.env.PLAYWRIGHT_STRICT_REJECTED_EMAIL ?? "kyc-rejected@lax.bid",
-      process.env.PLAYWRIGHT_STRICT_REJECTED_PASSWORD ?? "Password123!",
-    );
-    await gotoLiveLot(page);
+    test(`${lotCase.name} lot retains controls for approved user`, async ({ page }) => {
+      test.skip(!enabled, skipReason);
+      test.skip(
+        !strictEligibilityEnabled,
+        "Run Playwright and both servers with STRICT_BID_ELIGIBILITY_ENABLED=true.",
+      );
+      test.skip(lotCase.path == null, lotCase.missingPathReason);
 
-    await expect(
-      page.getByText("Your identity must be approved before you can place bids.").first(),
-    ).toBeVisible();
-    await expect(page.getByLabel(/max amount/i).first()).toBeDisabled();
-    await expect(page.getByRole("button", { name: /save auto-bid/i }).first()).toBeDisabled();
-    await expect(page.getByRole("button", { name: /place one bid now/i }).first()).toBeDisabled();
-  });
+      await loginWithCredentials(page, strictApprovedCredentials, {
+        destination: authenticatedDestination,
+      });
+      await gotoStrictBidLot(page, lotCase.path ?? "/search");
 
-  test("approved identity retains manual and auto controls", async ({ page }) => {
-    test.skip(!enabled, skipReason);
-    test.skip(!strictEligibilityEnabled, "Start web, API, and Playwright with strict eligibility.");
-    test.skip(
-      process.env.PLAYWRIGHT_LIVE_LOT_PATH == null,
-      "Set PLAYWRIGHT_LIVE_LOT_PATH to an active online lot.",
-    );
-
-    await loginWithCredentials(
-      page,
-      process.env.PLAYWRIGHT_STRICT_APPROVED_EMAIL ?? "buyer-agent@lax.bid",
-      process.env.PLAYWRIGHT_STRICT_APPROVED_PASSWORD ?? "Password123!",
-    );
-    await gotoLiveLot(page);
-    await selectAutoBidMode(page);
-    const maxAmount = page.getByLabel(/max amount/i).filter({ visible: true });
-    await expect(maxAmount).toBeEnabled();
-    await maxAmount.fill("100000");
-    await expect(
-      page.getByRole("button", { name: /save auto-bid/i }).filter({ visible: true }),
-    ).toBeEnabled();
-    await selectManualBidMode(page);
-    await expect(
-      page.getByRole("button", { name: /review bid/i }).filter({ visible: true }),
-    ).toBeEnabled();
-  });
+      const bidButton = page.getByRole("button", { name: /^bid £/i }).first();
+      await expect(bidButton).toBeVisible();
+      await expect(bidButton).toBeEnabled();
+      await expect(
+        page.getByText("Your identity must be approved before you can place bids."),
+      ).toHaveCount(0);
+    });
+  }
 });

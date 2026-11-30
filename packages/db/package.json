@@ -11,6 +11,22 @@
     "./schema": {
       "types": "./dist/schema/index.d.ts",
       "default": "./dist/schema/index.js"
+    },
+    "./qualified-column": {
+      "types": "./dist/lib/qualified-column.d.ts",
+      "default": "./dist/lib/qualified-column.js"
+    },
+    "./xero-token-sealing": {
+      "types": "./dist/xero-token-sealing/index.d.ts",
+      "default": "./dist/xero-token-sealing/index.js"
+    },
+    "./migrate-roles": {
+      "types": "./dist/migrate-roles.d.ts",
+      "default": "./dist/migrate-roles.js"
+    },
+    "./migrate-runner": {
+      "types": "./dist/migrate-runner.d.ts",
+      "default": "./dist/migrate-runner.js"
     }
   },
   "scripts": {
@@ -18,25 +34,49 @@
     "lint": "biome check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:auth-role-contract": "vitest run src/auth-app-role.contract.test.ts src/auth-schema-grants.contract.test.ts src/identity-field-ownership.contract.test.ts",
+    "test:api-role-contract": "vitest run src/api-app-role.contract.test.ts src/bid-profile-legacy-sync.contract.test.ts src/sale-seller-terms-reprice.contract.test.ts",
+    "test:shop-role-contract": "vitest run src/shop-app-role.contract.test.ts",
+    "test:worker-role-contract": "vitest run src/worker-app-role.contract.test.ts src/sale-seller-terms-reprice.contract.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/migrate.ts",
     "db:migrate:prod": "tsx src/migrate-prod.ts",
     "db:roles": "tsx src/migrate-roles.ts",
+    "db:configure-oidc-clients": "tsx src/scripts/configure-oidc-clients.ts",
+    "db:verify-migration-pair": "tsx src/scripts/verify-migration-pair.ts",
     "db:migrate:kit": "drizzle-kit migrate",
     "db:seed:dev": "tsx src/seed/runners/cli.ts --env=dev",
+    "db:seed:local": "tsx src/seed/runners/mark-demo-target-cli.ts local local-seed && tsx src/seed/runners/cli.ts --env=dev",
+    "db:seed:demo-topup": "tsx src/seed/runners/demo-topup-cli.ts",
+    "db:seed:check-accounts": "tsx src/seed/runners/check-accounts-cli.ts",
+    "db:seed:demo-full": "tsx src/seed/runners/demo-full-cli.ts",
+    "db:seed:mark-demo-target": "tsx src/seed/runners/mark-demo-target-cli.ts",
     "db:studio": "drizzle-kit studio",
     "db:report-email-collisions": "tsx scripts/report-email-collisions.ts",
-    "db:backfill-auth-at-rest": "tsx scripts/backfill-auth-at-rest.ts",
+    "db:backfill-auth-at-rest": "tsx src/scripts/backfill-auth-at-rest.ts",
+    "db:backfill-xero-token-sealing": "tsx src/scripts/backfill-xero-token-sealing.ts",
+    "db:backfill-payment-refund": "tsx src/scripts/backfill-payment-refund.ts",
     "db:backfill-lot-lifecycle-snapshot": "tsx src/scripts/backfill-lot-lifecycle-snapshot.ts",
+    "db:backfill-identity-addresses": "tsx src/scripts/backfill-identity-addresses.ts",
     "db:backfill-user-mobile-e164": "tsx src/scripts/backfill-user-mobile-e164.ts",
-    "db:backfill-user-registered-events": "tsx src/scripts/backfill-user-registered-events.ts",
+    "db:reconcile-identity-profiles": "tsx src/scripts/reconcile-identity-profile-drift.ts",
+    "db:report-user-read-cutover": "tsx src/scripts/report-user-read-cutover.ts",
+    "db:report-staff-role-cleanup": "tsx src/scripts/report-staff-role-cleanup.ts",
+    "db:normalise-release-lineage": "tsx src/scripts/normalise-release-lineage.ts",
+    "db:backfill-bid-milestone-events": "tsx src/scripts/backfill-bid-milestone-events.ts",
     "db:backfill-qr-code": "tsx src/scripts/backfill-qr-code.ts",
+    "db:backfill-collection-reminder-keys": "tsx src/scripts/backfill-collection-reminder-keys.ts",
     "db:seed:press-demo": "tsx scripts/seed-press-hub-demo.ts"
   },
   "dependencies": {
+    "@auction/alerts": "workspace:*",
+    "@auction/datetime": "workspace:*",
+    "@auction/domain": "workspace:*",
+    "@auction/identity-contracts": "workspace:*",
+    "@auction/identity-db": "workspace:*",
     "@auction/types": "workspace:*",
     "@auction/validators": "workspace:*",
-    "@better-auth/utils": "0.4.2",
+    "@better-auth/utils": "0.4.0",
     "drizzle-orm": "^0.45.2",
     "pg": "^8.13.1"
   },
@@ -46,6 +86,6 @@
     "drizzle-kit": "^0.31.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.0.5"
   }
 }

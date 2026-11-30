@@ -1,20 +1,25 @@
+import type { LotCardExtras } from "@/components/lot-card/lot-card-extras";
 import { CatalogByView } from "@/components/marketing/catalog-by-view";
 import { SaleroomLotListActions } from "@/components/marketing/lot-quick-look/saleroom-lot-list-actions";
 import { MarketingEmptyState } from "@/components/marketing/marketing-empty-state";
+import type { SaleroomSaleForLifecycle } from "@/components/sections/saleroom/saleroom-lot-catalog-overlay";
+import type { CatalogueRow } from "@/lib/marketing/saleroom/catalogue-rows";
 import type { CatalogLayoutView } from "@/lib/preferences/view-cookie";
-import { Button } from "@auction/ui";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SaleroomLotCard } from "./saleroom-lot-card";
 import { SaleroomLotsGrid } from "./saleroom-lots-grid";
+import { SaleroomWithdrawnRow } from "./saleroom-withdrawn-row";
 import type { SaleLotCardVM } from "./view-models";
 
 type Props = {
   view: CatalogLayoutView;
-  lots: SaleLotCardVM[];
+  rows: CatalogueRow<SaleLotCardVM>[];
+  saleForLifecycle: SaleroomSaleForLifecycle;
   isAuthenticated: boolean;
-  /** OCP: grid image overlays (watchlist + quick-look on tile). */
-  renderCorner?: (lot: SaleLotCardVM) => ReactNode;
+  /** OCP: each tile's save heart and quick look label; given, list rows get theirs too. */
+  renderExtras?: (lot: SaleLotCardVM) => LotCardExtras;
   /** OCP: callers render action slot per lot (Bid vs Results). */
   renderActions?: (lot: SaleLotCardVM) => ReactNode;
   emptyMessage?: string;
@@ -23,15 +28,16 @@ type Props = {
 
 export function SaleroomCatalogLotsByView({
   view,
-  lots,
+  rows,
+  saleForLifecycle,
   isAuthenticated,
-  renderCorner,
+  renderExtras,
   renderActions,
   emptyMessage,
   clearFiltersHref,
 }: Props) {
   const resolvedEmpty =
-    lots.length === 0 ? (
+    rows.length === 0 ? (
       <MarketingEmptyState
         variant="marketing"
         context={clearFiltersHref ? "filtered" : "noResults"}
@@ -43,9 +49,9 @@ export function SaleroomCatalogLotsByView({
         }
         action={
           clearFiltersHref ? (
-            <Button variant="cta" asChild>
-              <Link href={clearFiltersHref}>Clear filters</Link>
-            </Button>
+            <ButtonLink Link={Link} variant="primary" href={clearFiltersHref}>
+              Clear filters
+            </ButtonLink>
           ) : undefined
         }
       />
@@ -54,30 +60,36 @@ export function SaleroomCatalogLotsByView({
   return (
     <CatalogByView
       view={view}
-      items={lots}
+      items={rows}
       emptyMessage={resolvedEmpty}
       renderList={(items) => (
         <ul className="list-none divide-y divide-outline-variant/10 p-0">
-          {items.map((lot) => (
-            <li key={lot.id} className="px-0">
-              <SaleroomLotCard
-                lot={lot}
-                listActions={
-                  renderCorner ? (
-                    <SaleroomLotListActions lot={lot} isAuthenticated={isAuthenticated} />
-                  ) : undefined
-                }
-                actions={renderActions?.(lot)}
-                layout="row"
-              />
+          {items.map((entry) => (
+            <li key={entry.key} className="px-0">
+              {entry.kind === "withdrawn" ? (
+                <SaleroomWithdrawnRow row={entry.row} layout="list" />
+              ) : (
+                <SaleroomLotCard
+                  lot={entry.lot}
+                  saleForLifecycle={saleForLifecycle}
+                  listActions={
+                    renderExtras ? (
+                      <SaleroomLotListActions lot={entry.lot} isAuthenticated={isAuthenticated} />
+                    ) : undefined
+                  }
+                  actions={renderActions?.(entry.lot)}
+                  layout="row"
+                />
+              )}
             </li>
           ))}
         </ul>
       )}
       renderGrid={(items) => (
         <SaleroomLotsGrid
-          lots={items}
-          {...(renderCorner ? { renderCorner } : {})}
+          rows={items}
+          saleForLifecycle={saleForLifecycle}
+          {...(renderExtras ? { renderExtras } : {})}
           {...(renderActions ? { renderActions } : {})}
           {...(emptyMessage !== undefined ? { emptyMessage } : {})}
         />

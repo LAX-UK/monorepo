@@ -1,9 +1,8 @@
 import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
-import { type UserRole, canAccessStaffAdminShell } from "@auction/types";
 
 export const IDENTITY_ONBOARDING_PATH = "/onboarding/identity";
-export const DEFAULT_IDENTITY_ONBOARDING_DESTINATION = "/dashboard";
+export const DEFAULT_IDENTITY_ONBOARDING_DESTINATION = "/home";
 
 export const IDENTITY_ONBOARDING_STEPS = [
   { id: "why", label: "Why verify", estimatedMinutes: 1 },
@@ -75,15 +74,13 @@ export function contextualIdentityOnboardingHref(
   return buildIdentityOnboardingHref({ step: "why", next, source, lotId });
 }
 
-export function dashboardIdentityOnboardingHref(
-  next: string | null | undefined = "/dashboard",
-): string {
+export function dashboardIdentityOnboardingHref(next: string | null | undefined = "/home"): string {
   return identityOnboardingHref("why", next, "dashboard");
 }
 
 export function legacyKycVerificationHref(next: string | null | undefined): string {
   const destination = resolveIdentityOnboardingNext(next);
-  return `/dashboard/verify-identity?${new URLSearchParams({ next: destination }).toString()}`;
+  return `/verify-identity?${new URLSearchParams({ next: destination }).toString()}`;
 }
 
 export function resolveIdentityOnboardingSource(
@@ -99,30 +96,6 @@ export function resolveIdentityOnboardingSource(
     source === "condition_report"
     ? source
     : "direct";
-}
-
-export function shouldRedirectToIdentityOnboardingAfterAuth(input: {
-  enabled: boolean;
-  destination: string;
-  user: {
-    emailVerified?: boolean;
-    role: UserRole;
-    suspended?: boolean;
-    kycStatus?: "unverified" | "pending" | "approved" | "rejected";
-    signupPersona?: "individual" | "organisation" | null;
-  };
-}): boolean {
-  return (
-    input.enabled &&
-    input.user.suspended !== true &&
-    input.user.emailVerified === true &&
-    !canAccessStaffAdminShell(input.user.role) &&
-    input.user.signupPersona !== "organisation" &&
-    input.user.kycStatus !== "approved" &&
-    input.destination !== IDENTITY_ONBOARDING_PATH &&
-    !input.destination.startsWith(`${IDENTITY_ONBOARDING_PATH}/`) &&
-    !input.destination.startsWith(`${IDENTITY_ONBOARDING_PATH}?`)
-  );
 }
 
 export function shouldOfferIdentityOnboarding(input: {

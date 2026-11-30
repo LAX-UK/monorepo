@@ -1,44 +1,46 @@
-import { deriveNoSaleReason, deriveReserveStatus } from "@auction/domain";
+import { realtimeBidRecord } from "@auction/bidding-runtime";
+import { deriveNoSaleReason, deriveReserveStatus, nextBidAmount } from "@auction/domain";
 import type { Bid, Lot, LotEndedTrigger } from "@auction/types";
+import {
+  encodeBidPlacedPublicRedisMessage,
+  encodeBidPlacedSealedRedisMessage,
+  encodeLotExtendedRedisMessage,
+  encodeLotOpenedRedisMessage,
+  encodeProxyCancelledRedisMessage,
+} from "@auction/validators";
 import type { Redis } from "ioredis";
 import type {
   BidPlacedRealtimeMeta,
   IBidNotificationSender,
   ILotNotificationSender,
+  ILotOpenedNotifier,
   LotEndedRealtimeMeta,
 } from "../services/interfaces/notifications.js";
 
-export class RedisNotificationSender implements IBidNotificationSender, ILotNotificationSender {
+export class RedisNotificationSender
+  implements IBidNotificationSender, ILotNotificationSender, ILotOpenedNotifier
+{
   constructor(private readonly redis: Redis) {}
 
   async notifyBidPlaced(lot: Lot, bid: Bid, meta?: BidPlacedRealtimeMeta): Promise<void> {
     const channel = `lot:${lot.id}:events`;
     if (lot.auctionType === "sealed" && lot.status === "active") {
-      await this.redis.publish(
-        channel,
-        JSON.stringify({
-          type: "bid_placed",
-          lotId: lot.id,
-          sealed: true,
-        }),
-      );
+      await this.redis.publish(channel, encodeBidPlacedSealedRedisMessage(lot.id));
       return;
     }
+    const reserveStatus = deriveReserveStatus(lot.currentPrice, lot.reservePrice);
+    const reserveMet = reserveStatus.kind === "none" ? undefined : reserveStatus.kind === "met";
     await this.redis.publish(
       channel,
-      JSON.stringify({
-        type: "bid_placed",
+      encodeBidPlacedPublicRedisMessage({
         lotId: lot.id,
-        bid,
+        bid: realtimeBidRecord(bid),
         currentPrice: lot.currentPrice,
         emittedAt: Date.now(),
         ...(meta?.outbidUserId ? { outbidUserId: meta.outbidUserId } : {}),
+        nextBidAmount: nextBidAmount(lot),
         ...(meta?.bidCount != null ? { bidCount: meta.bidCount } : {}),
-        ...(() => {
-          const reserveStatus = deriveReserveStatus(lot.currentPrice, lot.reservePrice);
-          if (reserveStatus.kind === "none") return {};
-          return { reserveMet: reserveStatus.kind === "met" };
-        })(),
+        ...(reserveMet !== undefined ? { reserveMet } : {}),
       }),
     );
   }
@@ -47,10 +49,22 @@ export class RedisNotificationSender implements IBidNotificationSender, ILotNoti
     const channel = `lot:${lot.id}:events`;
     await this.redis.publish(
       channel,
-      JSON.stringify({
-        type: "lot_extended",
+      encodeLotExtendedRedisMessage({
         lotId: lot.id,
         newEndTime: newEndTime.toISOString(),
+        // Called once the change is saved: a lot read that starts after this already has it.
+        changedAt: new Date().toISOString(),
+      }),
+    );
+  }
+
+  async notifyLotOpened(lot: Lot): Promise<void> {
+    await this.redis.publish(
+      `lot:${lot.id}:events`,
+      encodeLotOpenedRedisMessage({
+        lotId: lot.id,
+        openedAt: new Date().toISOString(),
+        endTime: lot.endTime.toISOString(),
       }),
     );
   }
@@ -59,8 +73,7 @@ export class RedisNotificationSender implements IBidNotificationSender, ILotNoti
     const channel = `lot:${lotId}:events`;
     await this.redis.publish(
       channel,
-      JSON.stringify({
-        type: "proxy_cancelled",
+      encodeProxyCancelledRedisMessage({
         lotId,
         bidderUserId,
         ...(reason ? { reason } : {}),

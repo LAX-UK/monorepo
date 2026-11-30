@@ -4,6 +4,7 @@ export const itemSubmissionStatuses = [
   "under_review",
   "approved",
   "rejected",
+  "changes_requested",
   "withdrawn",
   "converted",
 ] as const;
@@ -46,14 +47,27 @@ export type ItemSubmission = {
   reviewedAt: Date | null;
   reviewNotes: string | null;
   rejectionReason: string | null;
+  /** What the specialist asked the seller to change, kept after resubmission for the record. */
+  changesRequestedNote?: string | null;
+  changesRequestedAt?: Date | null;
+  /** When staff last reminded the seller to verify their identity. */
+  identityReminderSentAt?: Date | null;
   convertedLotId: string | null;
   assignedToUserId?: string | null;
+  /** The member who created or last sent it; `null` for submissions from before it was recorded. */
+  submittedByUserId?: string | null;
+  /** The reference the seller quotes to a specialist, for example "C-1042". */
+  reference?: string;
+  /** The member who sent it, named, for an organisation's list ("sent by Lena Fischer"). */
+  sentBy?: { userId: string; name: string | null } | null;
   createdAt: Date;
   updatedAt: Date;
 };
 
 export type CreateItemSubmissionInput = {
   title: string;
+  /** The person creating it, recorded so an organisation can show consignors their own. */
+  submittedByUserId?: string | null | undefined;
   description?: string | undefined;
   medium?: string | undefined;
   dimensions?: string | undefined;

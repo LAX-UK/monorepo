@@ -1,126 +1,72 @@
-import { AdminEmptyState } from "@/components/admin/admin-empty-state";
-import { AdminHubQuickLinks } from "@/components/admin/admin-hub-quick-links";
-import { AdminListAlert } from "@/components/admin/admin-list-alert";
-import { AdminListKpiStrip } from "@/components/admin/admin-list-kpi-strip";
-import { AdminListShell } from "@/components/admin/admin-list-shell";
-import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
-import { CatalogListMobileSummary } from "@/components/admin/catalog/catalog-list-mobile-summary";
-import { getAdminOnsiteEvents } from "@/lib/data/http/onsite-event.server";
+import { EventRsvpsStaffList } from "@/components/admin/event-rsvps/event-rsvps-staff-list";
+import {
+  EVENT_RSVPS_LIST_PATH,
+  eventRsvpPanelRedirect,
+  queryEventRsvps,
+} from "@/lib/admin/events/event-rsvps-staff-list.vm";
+import { loadAdminEventRsvpsHubPage } from "@/lib/admin/events/load-event-rsvps-hub-page";
+import { peopleRangeSummary } from "@/lib/admin/people/clients-staff-list.vm";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { formatDateTime } from "@/lib/ui/format";
-import { Button } from "@auction/ui/components/button";
-import { Surface } from "@auction/ui/components/surface";
-import { ScanLine } from "lucide-react";
+import { formatStaffNumber } from "@auction/staff-ui";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = metadataForPrivate(
   "Event RSVPs",
   "Manage guest lists, passes, and check-in for invitation-only events.",
 );
 
-export default async function AdminEventRsvpsPage() {
-  let events: Awaited<ReturnType<typeof getAdminOnsiteEvents>> = [];
-  let loadError: string | null = null;
-
-  try {
-    events = await getAdminOnsiteEvents();
-  } catch (e) {
-    loadError = e instanceof Error ? e.message : "Could not load event RSVPs.";
-  }
-
-  const totalRsvps = events.reduce((sum, event) => sum + event.rsvpCount, 0);
-  const publishedCount = events.filter((event) => event.status === "published").length;
-
-  const empty =
-    !loadError && events.length === 0 ? (
-      <AdminEmptyState
-        title="No events yet"
-        description="Invitation-only events appear here once they are registered in the platform."
-      />
-    ) : null;
+export default async function AdminEventRsvpsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  // The event panel is gone: an old shared `?event=` link opens the event's guest list.
+  const panelRedirect = eventRsvpPanelRedirect(sp);
+  if (panelRedirect) redirect(panelRedirect);
+  const { events, publishedCount, loadError } = await loadAdminEventRsvpsHubPage();
+  const result = queryEventRsvps(events, sp);
+  const now = Date.now();
+  const upcoming = events.filter(
+    (event) => event.startsAt && new Date(event.startsAt).getTime() > now,
+  ).length;
 
   return (
-    <AdminListShell
-      layout="hub"
-      title="Event RSVPs"
-      description="Manage guest lists, passes, and check-in for invitation-only events. For live bidding, use Saleroom."
-      kpiStrip={
-        !loadError ? (
-          <AdminListKpiStrip
-            ariaLabel="Event RSVPs summary"
-            tiles={[
-              { label: "Events", value: events.length },
-              { label: "Published", value: publishedCount },
-              { label: "Total RSVPs", value: totalRsvps },
-            ]}
-          />
-        ) : null
+    <EventRsvpsStaffList
+      rows={result.rows}
+      search={sp}
+      counts={result.counts}
+      metrics={[
+        { id: "upcoming", label: "Upcoming", value: formatStaffNumber(upcoming) },
+        {
+          id: "published",
+          label: "Published",
+          value: formatStaffNumber(publishedCount),
+          href: `${EVENT_RSVPS_LIST_PATH}?status=published`,
+        },
+        {
+          id: "rsvps",
+          label: "RSVPs, all events",
+          value: formatStaffNumber(result.totalRsvps),
+        },
+      ]}
+      sort={result.sort}
+      pageSize={result.limit}
+      pagination={
+        result.rows.length > 0
+          ? {
+              summary: peopleRangeSummary(result.offset, result.rows.length, result.total, {
+                one: "event",
+                other: "events",
+              }),
+              prevHref: result.prevHref,
+              nextHref: result.nextHref,
+            }
+          : null
       }
-      mobileSummary={
-        !loadError ? (
-          <CatalogListMobileSummary
-            metrics={[
-              { id: "events", label: "Events", value: String(events.length) },
-              { id: "published", label: "Published", value: String(publishedCount) },
-              { id: "rsvps", label: "RSVPs", value: String(totalRsvps) },
-            ]}
-          />
-        ) : null
-      }
-      errorAlert={
-        loadError ? (
-          <AdminListAlert title="Could not load events">{loadError}</AdminListAlert>
-        ) : null
-      }
-      view={
-        <div className="space-y-8">
-          <AdminHubQuickLinks
-            ariaLabel="Event RSVPs quick links"
-            links={[
-              { href: "/admin/saleroom", label: "Saleroom console" },
-              { href: "/admin/sales", label: "Sales" },
-              { href: "/admin/invitations", label: "Invitations" },
-            ]}
-          />
-          {!loadError && events.length > 0 ? (
-            <Surface className="divide-y divide-border-hairline">
-              {events.map((event) => (
-                <div
-                  key={event.slug}
-                  className="flex flex-wrap items-center justify-between gap-4 p-4"
-                >
-                  <Link
-                    href={`/admin/event-rsvps/${encodeURIComponent(event.slug)}`}
-                    className="min-w-0 flex-1 space-y-1 transition-colors hover:text-on-surface"
-                  >
-                    <p className="font-medium">{event.title}</p>
-                    <p className="font-body text-xs text-on-surface-variant">{event.slug}</p>
-                    {event.startsAt ? (
-                      <p className="font-body text-xs text-on-surface-variant">
-                        Starts {formatDateTime(event.startsAt)}
-                      </p>
-                    ) : null}
-                  </Link>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <AdminStatusBadge domain="onsiteEvent" status={event.status} />
-                    <span className="font-body text-xs text-on-surface-variant">
-                      {event.rsvpCount} RSVP{event.rsvpCount === 1 ? "" : "s"}
-                    </span>
-                    <Button type="button" variant="outline" size="sm" asChild>
-                      <Link href={`/admin/event-rsvps/${encodeURIComponent(event.slug)}/check-in`}>
-                        <ScanLine className="mr-2 size-4" />
-                        Check-in
-                      </Link>
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </Surface>
-          ) : null}
-        </div>
-      }
-      empty={empty}
+      loadError={loadError}
+      filtered={result.q !== ""}
     />
   );
 }

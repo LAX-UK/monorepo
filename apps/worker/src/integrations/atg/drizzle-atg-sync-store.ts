@@ -46,6 +46,7 @@ function toLotLink(row: typeof atgLotLink.$inferSelect): AtgLotLink {
     payloadHash: row.payloadHash,
     lockedFieldsHash: row.lockedFieldsHash,
     numberOfBids: row.numberOfBids ?? 0,
+    sold: row.sold === true,
   };
 }
 
@@ -80,6 +81,7 @@ export class DrizzleAtgSyncStore implements AtgSyncStore {
       terms: saleRow.terms,
       startTime: saleRow.startTime,
       endTime: saleRow.endTime,
+      timeZone: saleRow.timeZone,
       saleStatus: saleRow.status as SaleStatus,
       buyerPremiumRate: saleRow.buyerPremiumRate,
       buyerPremiumTiers: saleRow.buyerPremiumTiers,
@@ -108,7 +110,8 @@ export class DrizzleAtgSyncStore implements AtgSyncStore {
         startingPrice: row.startingPrice,
         reservePrice: row.reservePrice,
         buyNowPrice: row.buyNowPrice,
-        buyerPremiumRate: row.buyerPremiumRate,
+        // A lot without its own premium charges the sale's, which is what ATG is sent.
+        buyerPremiumRate: row.buyerPremiumRate ?? saleRow.buyerPremiumRate,
         endTime: row.endTime,
         marketingDetails: row.marketingDetails,
         updatedAt: row.updatedAt,

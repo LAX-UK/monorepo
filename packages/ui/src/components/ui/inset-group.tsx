@@ -14,9 +14,7 @@ export function InsetGroup({ label, footer, children, className }: InsetGroupPro
   return (
     <div className={cn("space-y-2", className)}>
       {label ? (
-        <p className="px-4 font-label text-xs font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant">
-          {label}
-        </p>
+        <p className="px-4 font-label text-xs font-semibold text-on-surface-variant">{label}</p>
       ) : null}
       <Surface variant="inset" padding="none">
         {children}

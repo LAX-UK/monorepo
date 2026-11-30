@@ -1,19 +1,17 @@
 import type { DashboardWidgetId, DashboardWidgetState } from "@/lib/admin/dashboard-widgets.vm";
 import {
   AML_REVIEW_ACCESS,
-  ARTIST_WRITE_ACCESS,
   type CapabilityRequirement,
   FINANCE_ACCESS,
-  INVITATIONS_ACCESS,
   LOTS_ACCESS,
+  LOTS_READ_ACCESS,
   LOT_FULFILMENT_ACCESS,
   SALEROOM_ACCESS,
-  SALES_ACCESS,
-  SALE_CATALOG_ACCESS,
-  SUBMISSIONS_ACCESS,
+  SALE_CATALOG_READ_ACCESS,
+  SUBMISSIONS_READ_ACCESS,
+  type StaffRoles,
   USERS_DIRECTORY_ACCESS,
   type UserRole,
-  type UserStaffRole,
   userHasAccessTo,
 } from "@auction/types";
 
@@ -28,10 +26,9 @@ export const DASHBOARD_WIDGET_REQUIREMENTS: Record<
   greeting: null,
   "kpi-band": null,
   "my-queue": null,
-  anomalies: null,
   "saleroom-live": SALEROOM_ACCESS,
   "onsite-radar": SALEROOM_ACCESS,
-  activity: LOTS_ACCESS,
+  activity: LOTS_READ_ACCESS,
 };
 
 /**
@@ -41,13 +38,13 @@ export const DASHBOARD_WIDGET_REQUIREMENTS: Record<
  */
 export function allowedDashboardWidgets(
   role: UserRole,
-  staffRole: UserStaffRole | null,
+  staffRoles: StaffRoles | undefined,
   widgets: readonly DashboardWidgetState[],
 ): DashboardWidgetState[] {
   return widgets.filter((w) => {
     const req = DASHBOARD_WIDGET_REQUIREMENTS[w.id];
     if (req === null) return true;
-    return userHasAccessTo(role, staffRole, req);
+    return userHasAccessTo(role, staffRoles, req);
   });
 }
 
@@ -56,12 +53,12 @@ export function allowedDashboardWidgets(
  */
 export function isWidgetAllowed(
   role: UserRole,
-  staffRole: UserStaffRole | null,
+  staffRoles: StaffRoles | undefined,
   widgetId: DashboardWidgetId,
 ): boolean {
   const req = DASHBOARD_WIDGET_REQUIREMENTS[widgetId];
   if (req === null) return true;
-  return userHasAccessTo(role, staffRole, req);
+  return userHasAccessTo(role, staffRoles, req);
 }
 
 export type HubQuickLinkSpec = {
@@ -76,11 +73,11 @@ export type HubQuickLinkSpec = {
  */
 export const HUB_QUICK_LINK_SPECS: readonly HubQuickLinkSpec[] = [
   { href: "/admin/finance", label: "Finance", requirement: FINANCE_ACCESS },
-  { href: "/admin/sales", label: "Catalog", requirement: SALE_CATALOG_ACCESS },
+  { href: "/admin/sales", label: "Catalogue", requirement: SALE_CATALOG_READ_ACCESS },
   { href: "/admin/compliance/aml", label: "Compliance", requirement: AML_REVIEW_ACCESS },
   { href: "/admin/clients", label: "Clients", requirement: USERS_DIRECTORY_ACCESS },
   { href: "/admin/lot-fulfilment", label: "Fulfilment", requirement: LOT_FULFILMENT_ACCESS },
-  { href: "/admin/submissions", label: "Submissions", requirement: SUBMISSIONS_ACCESS },
+  { href: "/admin/submissions", label: "Submissions", requirement: SUBMISSIONS_READ_ACCESS },
 ];
 
 export type HubQuickLink = {
@@ -91,72 +88,13 @@ export type HubQuickLink = {
 /**
  * Get the hub quick links that the viewer can access.
  */
-export function hubQuickLinksFor(role: UserRole, staffRole: UserStaffRole | null): HubQuickLink[] {
-  return HUB_QUICK_LINK_SPECS.filter((spec) =>
-    userHasAccessTo(role, staffRole, spec.requirement),
-  ).map(({ href, label }) => ({ href, label }));
-}
-
-export type QuickCreateItemSpec = {
-  id: string;
-  href: string;
-  label: string;
-  iconName: "Package" | "ScrollText" | "Brush" | "UserPlus";
-  requirement: CapabilityRequirement;
-};
-
-/**
- * All possible quick-create menu items with their capability requirements.
- * Order matters for display.
- */
-export const QUICK_CREATE_SPECS: readonly QuickCreateItemSpec[] = [
-  {
-    id: "new-lot",
-    href: "/admin/lots/new",
-    label: "New lot",
-    iconName: "Package",
-    requirement: LOTS_ACCESS,
-  },
-  {
-    id: "new-sale",
-    href: "/admin/sales/new",
-    label: "New sale",
-    iconName: "ScrollText",
-    requirement: SALES_ACCESS,
-  },
-  {
-    id: "new-artist",
-    href: "/admin/artists/new",
-    label: "New artist",
-    iconName: "Brush",
-    requirement: ARTIST_WRITE_ACCESS,
-  },
-  {
-    id: "invite-user",
-    href: "/admin/invitations",
-    label: "Invite user",
-    iconName: "UserPlus",
-    requirement: INVITATIONS_ACCESS,
-  },
-];
-
-export type QuickCreateItem = {
-  id: string;
-  href: string;
-  label: string;
-  iconName: QuickCreateItemSpec["iconName"];
-};
-
-/**
- * Get the quick-create menu items that the viewer can access.
- */
-export function quickCreateItemsFor(
+export function hubQuickLinksFor(
   role: UserRole,
-  staffRole: UserStaffRole | null,
-): QuickCreateItem[] {
-  return QUICK_CREATE_SPECS.filter((spec) =>
-    userHasAccessTo(role, staffRole, spec.requirement),
-  ).map(({ id, href, label, iconName }) => ({ id, href, label, iconName }));
+  staffRoles: StaffRoles | undefined,
+): HubQuickLink[] {
+  return HUB_QUICK_LINK_SPECS.filter((spec) =>
+    userHasAccessTo(role, staffRoles, spec.requirement),
+  ).map(({ href, label }) => ({ href, label }));
 }
 
 /**
@@ -165,8 +103,28 @@ export function quickCreateItemsFor(
  */
 export function canAccess(
   role: UserRole,
-  staffRole: UserStaffRole | null,
+  staffRoles: StaffRoles | undefined,
   requirement: CapabilityRequirement,
 ): boolean {
-  return userHasAccessTo(role, staffRole, requirement);
+  return userHasAccessTo(role, staffRoles, requirement);
+}
+
+export type DashboardQuickAction = {
+  href: string;
+  label: string;
+  requirement: CapabilityRequirement | null;
+};
+
+export const DASHBOARD_GREETING_ACTIONS: readonly DashboardQuickAction[] = [
+  { href: "/admin/lots/new", label: "New lot", requirement: LOTS_ACCESS },
+  { href: "/admin/submissions", label: "Submissions", requirement: SUBMISSIONS_READ_ACCESS },
+];
+
+export function greetingActionsFor(
+  role: UserRole,
+  staffRoles: StaffRoles | undefined,
+): DashboardQuickAction[] {
+  return DASHBOARD_GREETING_ACTIONS.filter(
+    (action) => action.requirement == null || userHasAccessTo(role, staffRoles, action.requirement),
+  );
 }

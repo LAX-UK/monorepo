@@ -1,4 +1,12 @@
 import type { Database } from "@auction/db";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
+import type {
+  ILotRepository,
+  ISaleChannelReader,
+  ISaleRepository,
+} from "@auction/persistence/interfaces";
+import type { IRepositoryFactory, ITransactionRunner } from "@auction/persistence/interfaces";
+import type { IVenueRepository } from "@auction/persistence/interfaces";
 import type {
   AtgLotChannelState,
   AtgSaleOwnershipSnapshot,
@@ -8,14 +16,13 @@ import type {
 } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { AuthzError, LotError } from "../lib/errors.js";
-import type { ISaleChannelReader } from "../repositories/interfaces/sale-channel.reader.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
+import { transactionRunnerFromDb } from "../test/transaction-runner-from-db.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { ImageCleanupService } from "./image-cleanup.service.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
-import type { ILegalEntityRepository } from "./interfaces/legal-entity-repository.js";
-import type { ILotRepository, ISaleRepository } from "./interfaces/repositories.js";
-import type { IVenueRepository } from "./interfaces/venue.js";
+import type { ISalePublishService } from "./interfaces/sale-publish.js";
 import { SaleService, type SaleServiceOptions } from "./sale.service.js";
+import { SalePublishService } from "./sale/sale-publish.service.js";
 
 const TEST_ADMIN_USER_ID = "admin-1";
 const TEST_PLATFORM_CATALOG_LEGAL_ENTITY_ID = "30000000-0000-4000-9000-000000000001";
@@ -24,13 +31,64 @@ async function testResolvePlatformCatalogLegalEntityId(): Promise<string | null>
   return TEST_PLATFORM_CATALOG_LEGAL_ENTITY_ID;
 }
 
-function saleServiceOpts(
-  overrides: Omit<SaleServiceOptions, "resolvePlatformCatalogLegalEntityId"> &
-    Partial<Pick<SaleServiceOptions, "resolvePlatformCatalogLegalEntityId">>,
-): SaleServiceOptions {
+function testRepoFactory(lotRepo: ILotRepository, saleRepo: ISaleRepository): IRepositoryFactory {
+  const conn = { lot: lotRepo, bid: {} as never };
   return {
+    root: conn,
+    forConnection: () => conn,
+    forTransaction: () => ({ ...conn, sale: saleRepo, itemSubmission: {} as never }),
+    runInTransaction: async <T>(fn: (r: typeof conn, tx: Database) => Promise<T>) =>
+      fn(conn, {} as Database),
+  } as unknown as IRepositoryFactory;
+}
+
+type SaleServiceTestInput = Omit<
+  SaleServiceOptions,
+  "resolvePlatformCatalogLegalEntityId" | "salePublishService"
+> &
+  Partial<Pick<SaleServiceOptions, "resolvePlatformCatalogLegalEntityId" | "salePublishService">>;
+
+function testSalePublishService(
+  opts: SaleServiceTestInput & Pick<SaleServiceOptions, "saleRepo" | "lotRepo">,
+): ISalePublishService {
+  return new SalePublishService({
+    saleRepo: opts.saleRepo,
+    lotRepo: opts.lotRepo,
+    jobScheduler: opts.jobScheduler ?? null,
+    resolvePlatformCatalogLegalEntityId:
+      opts.resolvePlatformCatalogLegalEntityId ?? testResolvePlatformCatalogLegalEntityId,
+    imageCleanup: opts.imageCleanup,
+    saleFollowReader: opts.saleFollowReader ?? null,
+    mediaUrlResolver: opts.mediaUrlResolver,
+    catalogueMediaUrlResolver: opts.catalogueMediaUrlResolver ?? opts.mediaUrlResolver,
+    mediaAssetEnricher: opts.mediaAssetEnricher,
+    englishOnlyAuctions: opts.englishOnlyAuctions ?? false,
+    transactionRunner: opts.transactionRunner ?? null,
+    domainEventSink: opts.domainEventSink ?? null,
+    lotLifecycleRecording: opts.lotLifecycleRecording ?? null,
+    legalEntityRepository: opts.legalEntityRepository ?? null,
+    venueRepository: opts.venueRepository ?? null,
+    enforceIndividualConnectOnPublish: opts.enforceIndividualConnectOnPublish ?? false,
+    qrCodeService: opts.qrCodeService ?? null,
+    repoFactory: opts.repoFactory ?? null,
+    saleChannelReader: opts.saleChannelReader ?? null,
+  });
+}
+
+function saleServiceOpts(overrides: SaleServiceTestInput): SaleServiceOptions {
+  const base: SaleServiceTestInput & {
+    resolvePlatformCatalogLegalEntityId: SaleServiceOptions["resolvePlatformCatalogLegalEntityId"];
+  } = {
     resolvePlatformCatalogLegalEntityId: testResolvePlatformCatalogLegalEntityId,
     ...overrides,
+  };
+  if (base.transactionRunner && base.lotRepo && base.saleRepo && !base.repoFactory) {
+    base.repoFactory = testRepoFactory(base.lotRepo, base.saleRepo);
+  }
+  const salePublishService = base.salePublishService ?? testSalePublishService(base);
+  return {
+    ...base,
+    salePublishService,
   };
 }
 
@@ -44,6 +102,8 @@ function baseSale(overrides: Partial<Sale> = {}): Sale {
     deliveryMode: "onsite",
     allowOnlineBidsBeforeGoLive: false,
     streamUrl: null,
+    heroPresentation: "cover",
+    heroVideoUrl: null,
     locationName: null,
     locationAddress: null,
     locationMapUrl: null,
@@ -57,6 +117,7 @@ function baseSale(overrides: Partial<Sale> = {}): Sale {
     startTime: new Date(Date.now() + 86_400_000),
     endTime: new Date(Date.now() + 172_800_000),
     previewStartTime: null,
+    timeZone: "Europe/London",
     buyerPremiumRate: "0.25",
     buyerPremiumTiers: null,
     terms: null,
@@ -79,6 +140,8 @@ describe("SaleService.create", () => {
       deliveryMode: "onsite",
       allowOnlineBidsBeforeGoLive: false,
       streamUrl: null,
+      heroPresentation: "cover",
+      heroVideoUrl: null,
       locationName: null,
       locationAddress: null,
       locationMapUrl: null,
@@ -92,6 +155,7 @@ describe("SaleService.create", () => {
       startTime: new Date(),
       endTime: new Date(),
       previewStartTime: null,
+      timeZone: "Europe/London",
       buyerPremiumRate: "0.25",
       buyerPremiumTiers: null,
       terms: null,
@@ -151,6 +215,7 @@ describe("SaleService.create", () => {
       startTime: start,
       endTime: end,
       streamUrl: null,
+      heroVideoUrl: null,
       locationName: null,
       locationAddress: null,
       locationMapUrl: null,
@@ -198,6 +263,8 @@ describe("SaleService.create", () => {
       deliveryMode: "onsite",
       allowOnlineBidsBeforeGoLive: false,
       streamUrl: null,
+      heroPresentation: "cover",
+      heroVideoUrl: null,
       locationName: null,
       locationAddress: null,
       locationMapUrl: null,
@@ -211,6 +278,7 @@ describe("SaleService.create", () => {
       startTime: new Date(),
       endTime: new Date(),
       previewStartTime: null,
+      timeZone: "Europe/London",
       buyerPremiumRate: "0.25",
       buyerPremiumTiers: null,
       terms: null,
@@ -242,6 +310,7 @@ describe("SaleService.create", () => {
         startTime: start,
         endTime: end,
         streamUrl: null,
+        heroVideoUrl: null,
         locationName: null,
         locationAddress: null,
         locationMapUrl: null,
@@ -290,6 +359,7 @@ describe("SaleService.create", () => {
         startTime: start,
         endTime: end,
         streamUrl: null,
+        heroVideoUrl: null,
         locationName: null,
         locationAddress: null,
         locationMapUrl: null,
@@ -324,12 +394,9 @@ describe("SaleService.updateDraft", () => {
       }),
     );
 
-    const result = await svc.updateDraft(
-      "staff",
-      sale.id,
-      { coverImages: ["new.jpg"] },
-      "catalogue_manager",
-    );
+    const result = await svc.updateDraft("staff", sale.id, { coverImages: ["new.jpg"] }, [
+      "cataloguer",
+    ]);
 
     expect(result.isOk()).toBe(true);
     expect(saleRepo.update).toHaveBeenCalledWith(sale.id, { coverImages: ["new.jpg"] });
@@ -353,12 +420,7 @@ describe("SaleService.updateDraft", () => {
       }),
     );
 
-    const result = await svc.updateDraft(
-      "staff",
-      sale.id,
-      { coverImages: [] },
-      "catalogue_manager",
-    );
+    const result = await svc.updateDraft("staff", sale.id, { coverImages: [] }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
     expect(saleRepo.update).toHaveBeenCalledWith(sale.id, { coverImages: [] });
@@ -386,7 +448,7 @@ describe("SaleService.updateDraft", () => {
       "staff",
       sale.id,
       { coverImages: ["new.jpg"], title: "Renamed" },
-      "catalogue_manager",
+      ["cataloguer"],
     );
 
     expect(result.isOk()).toBe(true);
@@ -411,15 +473,90 @@ describe("SaleService.updateDraft", () => {
       }),
     );
 
-    const result = await svc.updateDraft(
-      "staff",
-      sale.id,
-      { title: "Renamed" },
-      "catalogue_manager",
-    );
+    const result = await svc.updateDraft("staff", sale.id, { title: "Renamed" }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
     expect(saleRepo.update).toHaveBeenCalledWith(sale.id, { title: "Renamed" });
+  });
+
+  it("allows unrelated partial updates to an existing video hero sale", async () => {
+    const sale = baseSale({
+      status: "scheduled",
+      heroPresentation: "video",
+      heroVideoUrl: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+    });
+    const saleRepo: ISaleRepository = {
+      findById: vi.fn().mockResolvedValue(sale),
+      update: vi.fn().mockResolvedValue({ ...sale, title: "Renamed" }),
+    } as unknown as ISaleRepository;
+    const svc = new SaleService(
+      saleServiceOpts({
+        saleRepo,
+        lotRepo: {} as ILotRepository,
+        jobScheduler: null,
+      }),
+    );
+
+    const result = await svc.updateDraft("staff", sale.id, { title: "Renamed" }, ["cataloguer"]);
+
+    expect(result.isOk()).toBe(true);
+    expect(saleRepo.update).toHaveBeenCalledWith(sale.id, { title: "Renamed" });
+  });
+
+  it("uses persisted URL when a partial patch selects video presentation", async () => {
+    const sale = baseSale({
+      status: "scheduled",
+      heroPresentation: "cover",
+      heroVideoUrl: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+    });
+    const saleRepo: ISaleRepository = {
+      findById: vi.fn().mockResolvedValue(sale),
+      update: vi.fn().mockResolvedValue({ ...sale, heroPresentation: "video" }),
+    } as unknown as ISaleRepository;
+    const svc = new SaleService(
+      saleServiceOpts({
+        saleRepo,
+        lotRepo: {} as ILotRepository,
+        jobScheduler: null,
+      }),
+    );
+
+    const result = await svc.updateDraft("staff", sale.id, { heroPresentation: "video" }, [
+      "cataloguer",
+    ]);
+
+    expect(result.isOk()).toBe(true);
+    expect(saleRepo.update).toHaveBeenCalledWith(sale.id, { heroPresentation: "video" });
+  });
+
+  it("rejects clearing the persisted URL while hero presentation remains video", async () => {
+    const sale = baseSale({
+      status: "scheduled",
+      heroPresentation: "video",
+      heroVideoUrl: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+    });
+    const saleRepo: ISaleRepository = {
+      findById: vi.fn().mockResolvedValue(sale),
+      update: vi.fn(),
+    } as unknown as ISaleRepository;
+    const svc = new SaleService(
+      saleServiceOpts({
+        saleRepo,
+        lotRepo: {} as ILotRepository,
+        jobScheduler: null,
+      }),
+    );
+
+    const result = await svc.updateDraft("staff", sale.id, { heroVideoUrl: null }, ["cataloguer"]);
+
+    expect(result.isErr()).toBe(true);
+    if (result.isErr()) {
+      expect(result.error).toMatchObject({
+        message: "Hero video URL is required when homepage hero is set to video",
+        status: 422,
+      });
+    }
+    expect(saleRepo.update).not.toHaveBeenCalled();
   });
 
   it("rejects scheduled sale patch with only disallowed fields", async () => {
@@ -440,7 +577,7 @@ describe("SaleService.updateDraft", () => {
       "staff",
       sale.id,
       { startTime: new Date("2030-01-02T12:00:00Z") },
-      "catalogue_manager",
+      ["cataloguer"],
     );
 
     expect(result.isErr()).toBe(true);
@@ -469,7 +606,7 @@ describe("SaleService.updateDraft", () => {
       }),
     );
 
-    const result = await svc.updateDraft("staff", sale.id, { streamUrl }, "catalogue_manager");
+    const result = await svc.updateDraft("staff", sale.id, { streamUrl }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
     expect(saleRepo.update).toHaveBeenCalledWith(sale.id, { streamUrl });
@@ -494,12 +631,7 @@ describe("SaleService.updateDraft", () => {
       }),
     );
 
-    const result = await svc.updateDraft(
-      "staff",
-      sale.id,
-      { streamUrl: null },
-      "catalogue_manager",
-    );
+    const result = await svc.updateDraft("staff", sale.id, { streamUrl: null }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
     expect(saleRepo.update).toHaveBeenCalledWith(sale.id, { streamUrl: null });
@@ -527,7 +659,7 @@ describe("SaleService.updateDraft", () => {
       "staff",
       sale.id,
       { streamUrl: "https://vimeo.com/event/1/embed/x" },
-      "catalogue_manager",
+      ["cataloguer"],
     );
 
     expect(result.isErr()).toBe(true);
@@ -536,15 +668,17 @@ describe("SaleService.updateDraft", () => {
     expect(saleRepo.update).not.toHaveBeenCalled();
   });
 
-  it("ignores streamUrl patch on online sale", async () => {
+  it("allows streamUrl patch on active hybrid sale", async () => {
     const sale = baseSale({
       status: "active",
-      deliveryMode: "online",
+      deliveryMode: "hybrid",
       streamUrl: null,
     });
+    const streamUrl = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+    const updated = { ...sale, streamUrl };
     const saleRepo: ISaleRepository = {
       findById: vi.fn().mockResolvedValue(sale),
-      update: vi.fn(),
+      update: vi.fn().mockResolvedValue(updated),
     } as unknown as ISaleRepository;
     const svc = new SaleService(
       saleServiceOpts({
@@ -554,15 +688,10 @@ describe("SaleService.updateDraft", () => {
       }),
     );
 
-    const result = await svc.updateDraft(
-      "staff",
-      sale.id,
-      { streamUrl: "https://www.youtube.com/watch?v=jNQXAC9IVRw" },
-      "catalogue_manager",
-    );
+    const result = await svc.updateDraft("staff", sale.id, { streamUrl }, ["cataloguer"]);
 
-    expect(result.isErr()).toBe(true);
-    expect(saleRepo.update).not.toHaveBeenCalled();
+    expect(result.isOk()).toBe(true);
+    expect(saleRepo.update).toHaveBeenCalledWith(sale.id, { streamUrl });
   });
 
   it("rejects catalogue.write staff without auction.manage when patch is not image-only", async () => {
@@ -579,7 +708,7 @@ describe("SaleService.updateDraft", () => {
       }),
     );
 
-    const result = await svc.updateDraft("staff", sale.id, { title: "Renamed" }, "staff_viewer");
+    const result = await svc.updateDraft("staff", sale.id, { title: "Renamed" }, ["read_only"]);
 
     expect(result.isErr()).toBe(true);
     if (result.isOk()) return;
@@ -677,7 +806,7 @@ describe("SaleService.updateDraft", () => {
       "staff",
       sale.id,
       { endTime: new Date("2030-06-06T18:00:00Z") },
-      "super_admin",
+      ["administrator"],
     );
 
     expect(result.isErr()).toBe(true);
@@ -750,7 +879,7 @@ describe("SaleService.updateDraft", () => {
       "staff",
       sale.id,
       { startTime: newStart, endTime: newEnd },
-      "super_admin",
+      ["administrator"],
     );
 
     expect(result.isOk()).toBe(true);
@@ -823,7 +952,7 @@ describe("SaleService.updateDraft", () => {
       "staff",
       sale.id,
       { startTime: newStart, endTime: newEnd },
-      "super_admin",
+      ["administrator"],
     );
 
     expect(result.isOk()).toBe(true);
@@ -831,6 +960,91 @@ describe("SaleService.updateDraft", () => {
       startTime: newStart,
       endTime: newEnd,
     });
+  });
+
+  it("syncs draft lots inside a transaction when schedule changes for inherited timing", async () => {
+    const oldStart = new Date("2030-06-01T10:00:00Z");
+    const oldEnd = new Date("2030-06-07T18:00:00Z");
+    const newStart = new Date("2030-06-02T10:00:00Z");
+    const newEnd = new Date("2030-06-08T18:00:00Z");
+    const sale = baseSale({
+      status: "draft",
+      deliveryMode: "onsite",
+      startTime: oldStart,
+      endTime: oldEnd,
+    });
+    const lot: Lot = {
+      id: "lot-1",
+      saleId: sale.id,
+      lotNumber: 1,
+      sellerLegalEntityId: "seller-1",
+      artistId: null,
+      title: "Blue vase",
+      description: null,
+      medium: null,
+      dimensions: null,
+      images: [],
+      categoryId: "c1",
+      auctionType: "english",
+      startingPrice: "100",
+      reservePrice: null,
+      buyNowPrice: null,
+      currentPrice: "100",
+      buyerPremiumRate: "0.25",
+      minBidIncrement: "10",
+      dutchDecrementAmount: null,
+      dutchDecrementIntervalMs: 60_000,
+      dutchLastDecrementAt: null,
+      startTime: oldStart,
+      endTime: oldEnd,
+      status: "draft",
+      winnerId: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      marketingDetails: {},
+    };
+    const lotUpdate = vi.fn().mockResolvedValue({ ...lot, startTime: newStart, endTime: newEnd });
+    const saleUpdate = vi.fn().mockResolvedValue({ ...sale, startTime: newStart, endTime: newEnd });
+    const saleRepo: ISaleRepository = {
+      findById: vi.fn().mockResolvedValue(sale),
+      update: saleUpdate,
+    } as unknown as ISaleRepository;
+    const lotRepo: ILotRepository = {
+      findBySaleId: vi.fn().mockResolvedValue([lot]),
+      update: lotUpdate,
+    } as unknown as ILotRepository;
+    const db = {
+      transaction: vi.fn(async (fn: (tx: Database) => Promise<unknown>) => fn({} as Database)),
+    } as unknown as Database;
+    const transactionRunner = transactionRunnerFromDb(db);
+    const svc = new SaleService(
+      saleServiceOpts({
+        saleRepo,
+        lotRepo,
+        jobScheduler: null,
+        transactionRunner,
+      }),
+    );
+
+    const result = await svc.updateDraft(
+      "staff",
+      sale.id,
+      { startTime: newStart, endTime: newEnd },
+      ["administrator"],
+    );
+
+    expect(result.isOk()).toBe(true);
+    expect(db.transaction).toHaveBeenCalled();
+    const lotCallOrder = lotUpdate.mock.invocationCallOrder[0];
+    const saleCallOrder = saleUpdate.mock.invocationCallOrder[0];
+    expect(lotCallOrder).toBeDefined();
+    expect(saleCallOrder).toBeDefined();
+    expect(lotCallOrder).toBeLessThan(saleCallOrder as number);
+    expect(lotUpdate).toHaveBeenCalledWith("lot-1", {
+      startTime: newStart,
+      endTime: newEnd,
+    });
+    expect(saleUpdate).toHaveBeenCalled();
   });
 
   it("does not sync non-draft lots when an onsite draft sale schedule changes", async () => {
@@ -895,7 +1109,7 @@ describe("SaleService.updateDraft", () => {
       "staff",
       sale.id,
       { startTime: newStart, endTime: newEnd },
-      "super_admin",
+      ["administrator"],
     );
 
     expect(result.isOk()).toBe(true);
@@ -904,7 +1118,7 @@ describe("SaleService.updateDraft", () => {
 });
 
 describe("SaleService.publish authorization", () => {
-  it("returns 403 when catalogue_manager staff tries to publish a sale", async () => {
+  it("returns 403 when cataloguer staff tries to publish a sale", async () => {
     const svc = new SaleService(
       saleServiceOpts({
         saleRepo: {} as ISaleRepository,
@@ -912,7 +1126,7 @@ describe("SaleService.publish authorization", () => {
         jobScheduler: null,
       }),
     );
-    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s1", "catalogue_manager");
+    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s1", ["cataloguer"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error).toBeInstanceOf(AuthzError);
@@ -971,7 +1185,14 @@ describe("SaleService.publish domain events", () => {
     } as unknown as ILotRepository;
 
     const publish = vi.fn().mockResolvedValue(undefined);
-    const db = {} as Database;
+    const domainEventSink = {
+      publish,
+      withTx: vi.fn().mockReturnValue({ publish }),
+    } as unknown as IDomainEventSink;
+    const db = {
+      transaction: vi.fn(async (fn: (tx: Database) => Promise<unknown>) => fn({} as Database)),
+    } as unknown as Database;
+    const transactionRunner = transactionRunnerFromDb(db);
 
     const svc = new SaleService(
       saleServiceOpts({
@@ -983,17 +1204,16 @@ describe("SaleService.publish domain events", () => {
           cancelLotEndJob: vi.fn(),
           rescheduleEnd: vi.fn(),
         } as ILotJobScheduler,
-        db,
-        domainEventPublisher: { publish } as DomainEventPublisher,
+        transactionRunner,
+        domainEventSink,
       }),
     );
 
-    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-pub", "super_admin");
+    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-pub", ["administrator"]);
     if (result.isErr()) {
       throw new Error(`publish failed: ${result.error.message}`);
     }
     expect(publish).toHaveBeenCalledWith(
-      db,
       expect.objectContaining({
         aggregateType: "sale",
         aggregateId: "s-pub",
@@ -1049,12 +1269,16 @@ describe("SaleService.publish domain events", () => {
       findBySaleId: vi.fn().mockResolvedValue([lot]),
     } as unknown as ILotRepository;
 
+    const seller = {
+      id: "seller-1",
+      displayName: "Jane Smith",
+      status: "approved",
+      stripeConnectPayoutsEnabled: false,
+      stripeConnectRequirementsCurrentlyDue: [],
+    };
     const legalEntityRepository = {
-      findById: vi.fn().mockResolvedValue({
-        status: "approved",
-        stripeConnectPayoutsEnabled: false,
-        stripeConnectRequirementsCurrentlyDue: [],
-      }),
+      findById: vi.fn().mockResolvedValue(seller),
+      findByIds: vi.fn().mockResolvedValue([seller]),
     } as unknown as ILegalEntityRepository;
 
     const svc = new SaleService(
@@ -1067,11 +1291,13 @@ describe("SaleService.publish domain events", () => {
       }),
     );
 
-    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-connect", "super_admin");
+    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-connect", ["administrator"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error).toBeInstanceOf(LotError);
       expect(result.error.code).toBe("connect_required");
+      // Staff are told which seller to chase.
+      expect(result.error.message).toMatch(/^Jane Smith has not set up payouts yet/);
     }
   });
 
@@ -1139,7 +1365,9 @@ describe("SaleService.publish domain events", () => {
       }),
     );
 
-    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-sched-fail", "super_admin");
+    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-sched-fail", [
+      "administrator",
+    ]);
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error).toMatchObject({
@@ -1252,7 +1480,7 @@ describe("SaleService.addLot emergency add", () => {
         description: "Catalogue description",
         images: ["img.jpg"],
       },
-      "super_admin",
+      ["administrator"],
     );
 
     expect(result.isOk()).toBe(true);
@@ -1305,7 +1533,7 @@ describe("SaleService.addLot emergency add", () => {
         startTime: lotStart,
         endTime: lotEnd,
       },
-      "super_admin",
+      ["administrator"],
     );
 
     expect(result.isErr()).toBe(true);
@@ -1359,7 +1587,7 @@ describe("SaleService.detachLot", () => {
     } as unknown as ILotRepository;
     const svc = new SaleService(saleServiceOpts({ saleRepo, lotRepo, jobScheduler: null }));
 
-    const result = await svc.detachLot("staff", sale.id, lot.id, "super_admin");
+    const result = await svc.detachLot("staff", sale.id, lot.id, ["administrator"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error.message).toContain("Only draft lots");
@@ -1389,6 +1617,8 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
       deliveryMode: "onsite",
       allowOnlineBidsBeforeGoLive: false,
       streamUrl: null,
+      heroPresentation: "cover",
+      heroVideoUrl: null,
       locationName: null,
       locationAddress: null,
       locationMapUrl: null,
@@ -1402,6 +1632,7 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
       startTime: new Date(),
       endTime: new Date(),
       previewStartTime: null,
+      timeZone: "Europe/London",
       buyerPremiumRate: "0.25",
       buyerPremiumTiers: null,
       terms: null,
@@ -1482,53 +1713,6 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
     const r = await svc.getSaleDetailForPublicApi("s-atg", undefined);
     expect(r?.data.sale.id).toBe("s-atg");
   });
-
-  it("gives each lot of a closed ATG sale its own result, and the hammer only when it sold", async () => {
-    const sale = baseSale({ id: "s-atg", status: "draft" });
-    const lot = (id: string) =>
-      ({ id, saleId: "s-atg", status: "draft", images: [] }) as unknown as Lot;
-    const saleRepo = { findById: vi.fn().mockResolvedValue(sale) } as unknown as ISaleRepository;
-    const lotRepo = {
-      findBySaleId: vi.fn().mockResolvedValue([lot("lot-1"), lot("lot-2")]),
-    } as unknown as ILotRepository;
-    const ownership: AtgSaleOwnershipSnapshot = {
-      saleStatus: "draft",
-      atgRemoteStatus: "closed",
-      atgLinked: true,
-      atgSoldLotCount: 1,
-      atgLotCount: 2,
-      atgEndedLotCount: 2,
-      sellingPlatform: "atg",
-      atgDistribution: "public_marketplace",
-    };
-    const saleChannelReader = {
-      getSaleOwnership: vi.fn().mockResolvedValue(ownership),
-      getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["s-atg", ownership]])),
-      getLotAtgState: vi.fn(),
-      getLotResults: vi.fn().mockResolvedValue(
-        new Map([
-          ["lot-1", { outcome: "sold", hammerPrice: "9200.00" }],
-          ["lot-2", { outcome: "not_sold", hammerPrice: null }],
-        ]),
-      ),
-    } as unknown as ISaleChannelReader;
-    const svc = new SaleService(
-      saleServiceOpts({ saleRepo, lotRepo, jobScheduler: null, saleChannelReader }),
-    );
-
-    const detail = await svc.getSaleDetailForPublicApi("s-atg", undefined);
-
-    expect(detail?.data.sale).toMatchObject({
-      atgAuctionState: "ended",
-      atgBiddingClosed: true,
-      atgLotCount: 2,
-      atgSoldLotCount: 1,
-    });
-    expect(detail?.data.lots.map((l) => [l.id, l.atgSold, l.atgClosed, l.atgHammerPrice])).toEqual([
-      ["lot-1", true, true, "9200.00"],
-      ["lot-2", false, true, undefined],
-    ]);
-  });
 });
 
 describe("SaleService.listSaleLotsPageForPublicApi", () => {
@@ -1597,6 +1781,8 @@ describe("SaleService.listSaleLotsPageForPublicApi", () => {
         requirePublicSale: true,
       }),
     );
+    // Visibility comes from the repository's public-catalogue condition, which also admits the
+    // draft lots of an ATG-owned sale; a fixed status list here would hide them.
     expect(listCatalogLotsBySalePage.mock.calls[0]?.[0]).not.toHaveProperty("lotStatuses");
 
     const page2 = await svc.listSaleLotsPageForPublicApi(
@@ -1625,7 +1811,7 @@ describe("SaleService.listSaleLotsPageForPublicApi", () => {
     await svc.listSaleLotsPageForPublicApi(
       "s1",
       { limit: 10, offset: 0, sort: "lot" },
-      { role: "staff", staffRole: "catalogue_manager" },
+      { role: "staff", staffRoles: ["cataloguer"] },
     );
     expect(listCatalogLotsBySalePage).toHaveBeenCalledWith({
       saleId: "s1",
@@ -1692,6 +1878,7 @@ describe("SaleService venue assignment", () => {
         startTime: new Date(Date.now() + 86_400_000),
         endTime: new Date(Date.now() + 172_800_000),
         streamUrl: null,
+        heroVideoUrl: null,
         locationName: "Custom Hall",
         locationAddress: null,
         locationMapUrl: null,
@@ -1735,6 +1922,7 @@ describe("SaleService venue assignment", () => {
       startTime: new Date(Date.now() + 86_400_000),
       endTime: new Date(Date.now() + 172_800_000),
       streamUrl: null,
+      heroVideoUrl: null,
       locationName: "Custom Hall",
       locationAddress: null,
       locationMapUrl: null,
@@ -1785,7 +1973,7 @@ describe("SaleService venue assignment", () => {
       "staff",
       sale.id,
       { locationName: "Renamed Hall", venueId: "venue-1" },
-      "super_admin",
+      ["administrator"],
     );
 
     expect(result.isOk()).toBe(true);
@@ -1796,6 +1984,235 @@ describe("SaleService venue assignment", () => {
         locationName: "Renamed Hall",
       }),
     );
+  });
+
+  describe("moving a draft sale's start time", () => {
+    const newStart = new Date("2026-12-01T10:00:00.000Z");
+
+    function setup(withTransaction: boolean) {
+      const sale = baseSale({ status: "draft" });
+      const saleRepo = {
+        findById: vi.fn().mockResolvedValue(sale),
+        update: vi.fn().mockImplementation(async (_id: string, patch: Partial<Sale>) => ({
+          ...sale,
+          ...patch,
+        })),
+      } as unknown as ISaleRepository;
+      const lotRepo = { findBySaleId: vi.fn().mockResolvedValue([]) } as unknown as ILotRepository;
+      const txPublish = vi.fn().mockResolvedValue(undefined);
+      const publish = vi.fn().mockResolvedValue(undefined);
+      const tx = { token: "tx" };
+      const runInTransaction = vi.fn(async (fn: (t: unknown) => Promise<unknown>) => fn(tx));
+      const withTx = vi.fn().mockReturnValue({ publish: txPublish });
+      const svc = new SaleService(
+        saleServiceOpts({
+          saleRepo,
+          lotRepo,
+          jobScheduler: null,
+          domainEventSink: { publish, withTx } as unknown as IDomainEventSink,
+          ...(withTransaction
+            ? { transactionRunner: { runInTransaction } as unknown as ITransactionRunner }
+            : {}),
+        }),
+      );
+      return { sale, svc, publish, txPublish, withTx, tx, runInTransaction };
+    }
+
+    it("records sale.rescheduled in the same transaction as the update", async () => {
+      const { sale, svc, publish, txPublish, withTx, tx } = setup(true);
+
+      const result = await svc.updateDraft(
+        "staff",
+        sale.id,
+        { startTime: newStart, endTime: new Date("2026-12-02T10:00:00.000Z") },
+        ["administrator"],
+        "staff-1",
+      );
+
+      expect(result.isOk()).toBe(true);
+      expect(withTx).toHaveBeenCalledWith(tx);
+      expect(publish).not.toHaveBeenCalled();
+      expect(txPublish).toHaveBeenCalledWith({
+        aggregateType: "sale",
+        aggregateId: sale.id,
+        eventType: "sale.rescheduled",
+        payload: {
+          saleId: sale.id,
+          previousStartAt: sale.startTime.toISOString(),
+          newStartAt: newStart.toISOString(),
+        },
+        actorUserId: "staff-1",
+      });
+    });
+
+    it("records it after the update when no transaction is wired", async () => {
+      const { sale, svc, publish } = setup(false);
+
+      await svc.updateDraft(
+        "staff",
+        sale.id,
+        { startTime: newStart, endTime: new Date("2026-12-02T10:00:00.000Z") },
+        ["administrator"],
+        "staff-1",
+      );
+
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "sale.rescheduled",
+          payload: expect.objectContaining({ newStartAt: newStart.toISOString() }),
+        }),
+      );
+    });
+
+    it("records nothing when the start time is saved unchanged", async () => {
+      const { sale, svc, publish, txPublish } = setup(true);
+
+      const result = await svc.updateDraft(
+        "staff",
+        sale.id,
+        { startTime: sale.startTime, title: "Renamed" },
+        ["administrator"],
+        "staff-1",
+      );
+
+      expect(result.isOk()).toBe(true);
+      expect(publish).not.toHaveBeenCalled();
+      expect(txPublish).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("test sale flag", () => {
+    function draftWithFlagRepo(status: Sale["status"], isTest: boolean) {
+      const sale = baseSale({ status, isTest });
+      const saleRepo: ISaleRepository = {
+        findById: vi.fn().mockResolvedValue(sale),
+        update: vi.fn().mockImplementation(async (_id: string, patch: Partial<Sale>) => ({
+          ...sale,
+          ...patch,
+        })),
+      } as unknown as ISaleRepository;
+      const lotRepo: ILotRepository = {
+        findBySaleId: vi.fn().mockResolvedValue([]),
+      } as unknown as ILotRepository;
+      const publish = vi.fn().mockResolvedValue(undefined);
+      const svc = new SaleService(
+        saleServiceOpts({
+          saleRepo,
+          lotRepo,
+          jobScheduler: null,
+          domainEventSink: { publish, withTx: vi.fn() } as unknown as IDomainEventSink,
+        }),
+      );
+      return { sale, saleRepo, svc, publish };
+    }
+
+    it("marks a draft sale as a test sale and records who changed it", async () => {
+      const { sale, saleRepo, svc, publish } = draftWithFlagRepo("draft", false);
+
+      const result = await svc.updateDraft(
+        "staff",
+        sale.id,
+        { isTest: true },
+        ["administrator"],
+        "staff-1",
+      );
+
+      expect(result.isOk()).toBe(true);
+      expect(saleRepo.update).toHaveBeenCalledWith(
+        sale.id,
+        expect.objectContaining({ isTest: true }),
+      );
+      expect(publish).toHaveBeenCalledWith({
+        aggregateType: "sale",
+        aggregateId: sale.id,
+        eventType: "sale.test_flag_changed",
+        payload: { isTest: true, status: "draft" },
+        actorUserId: "staff-1",
+      });
+    });
+
+    it("clears the flag on a draft sale and records it", async () => {
+      const { sale, svc, publish } = draftWithFlagRepo("draft", true);
+
+      const result = await svc.updateDraft(
+        "staff",
+        sale.id,
+        { isTest: false },
+        ["administrator"],
+        "staff-1",
+      );
+
+      expect(result.isOk()).toBe(true);
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "sale.test_flag_changed",
+          payload: { isTest: false, status: "draft" },
+        }),
+      );
+    });
+
+    it("records nothing when the flag is saved unchanged", async () => {
+      const { sale, svc, publish } = draftWithFlagRepo("draft", true);
+
+      const result = await svc.updateDraft(
+        "staff",
+        sale.id,
+        { isTest: true, title: "Renamed" },
+        ["administrator"],
+        "staff-1",
+      );
+
+      expect(result.isOk()).toBe(true);
+      expect(publish).not.toHaveBeenCalled();
+    });
+
+    it.each(["scheduled", "active", "ended"] as const)(
+      "refuses to change the flag once a sale is %s",
+      async (status) => {
+        const { sale, saleRepo, svc, publish } = draftWithFlagRepo(status, false);
+
+        const result = await svc.updateDraft(
+          "staff",
+          sale.id,
+          { isTest: true },
+          ["administrator"],
+          "staff-1",
+        );
+
+        expect(result.isErr()).toBe(true);
+        if (result.isErr()) expect(result.error.status).toBe(422);
+        expect(saleRepo.update).not.toHaveBeenCalled();
+        expect(publish).not.toHaveBeenCalled();
+      },
+    );
+
+    it("lets a published test sale keep saving other fields with the flag unchanged", async () => {
+      const { sale, svc } = draftWithFlagRepo("scheduled", true);
+
+      const result = await svc.updateDraft(
+        "staff",
+        sale.id,
+        { isTest: true, title: "Renamed" },
+        ["administrator"],
+        "staff-1",
+      );
+
+      expect(result.isOk()).toBe(true);
+    });
+
+    it("refuses staff who cannot edit sales", async () => {
+      const { sale, svc } = draftWithFlagRepo("draft", false);
+
+      const result = await svc.updateDraft(
+        "staff",
+        sale.id,
+        { isTest: true },
+        ["read_only"],
+        "staff-1",
+      );
+
+      expect(result.isErr()).toBe(true);
+    });
   });
 
   it("snapshots venue address onto the sale at publish", async () => {
@@ -1874,7 +2291,7 @@ describe("SaleService venue assignment", () => {
       }),
     );
 
-    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-pub", "super_admin");
+    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-pub", ["administrator"]);
     if (result.isErr()) {
       throw new Error(`publish failed: ${result.error.message}`);
     }
@@ -1946,7 +2363,7 @@ describe("SaleService venue assignment", () => {
       }),
     );
 
-    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-empty", "super_admin");
+    const result = await svc.publish(TEST_ADMIN_USER_ID, "staff", "s-empty", ["administrator"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error.code).toBe("onsite_location_required");
@@ -1985,7 +2402,7 @@ describe("SaleService.updateDraft — auction-day photos", () => {
       "staff",
       endedSale.id,
       { dayImages: [{ key: "day-photo-1.jpg", caption: "Lot 1 on the block" }] },
-      "super_admin",
+      ["administrator"],
     );
     expect(result.isErr()).toBe(false);
     expect(update).toHaveBeenCalledWith(
@@ -2011,7 +2428,7 @@ describe("SaleService.updateDraft — auction-day photos", () => {
       "staff",
       endedHybrid.id,
       { dayImages: [{ key: "day-2.jpg" }] },
-      "super_admin",
+      ["administrator"],
     );
     expect(result.isErr()).toBe(false);
     expect(update).toHaveBeenCalledWith(
@@ -2035,7 +2452,7 @@ describe("SaleService.updateDraft — auction-day photos", () => {
       "staff",
       endedOnline.id,
       { dayImages: [{ key: "day-3.jpg" }] },
-      "super_admin",
+      ["administrator"],
     );
     expect(result.isErr()).toBe(true);
     expect(update).not.toHaveBeenCalled();
@@ -2056,7 +2473,7 @@ describe("SaleService.updateDraft — auction-day photos", () => {
       "staff",
       scheduledSale.id,
       { dayImages: [{ key: "day-4.jpg" }] },
-      "super_admin",
+      ["administrator"],
     );
     expect(result.isErr()).toBe(true);
     expect(update).not.toHaveBeenCalled();
@@ -2081,12 +2498,9 @@ describe("SaleService.updateDraft — auction-day photos", () => {
       }),
     );
 
-    await svc.updateDraft(
-      "staff",
-      endedSale.id,
-      { dayImages: [{ key: "keep-key.jpg" }] },
-      "super_admin",
-    );
+    await svc.updateDraft("staff", endedSale.id, { dayImages: [{ key: "keep-key.jpg" }] }, [
+      "administrator",
+    ]);
     expect(enqueueRemovedMany).toHaveBeenCalledWith(
       ["old-key.jpg", "keep-key.jpg"],
       ["keep-key.jpg"],
@@ -2140,14 +2554,14 @@ describe("SaleService one-platform-per-sale guards", () => {
 
   it("refuses to publish on lax.bid while the sale is live on ATG", async () => {
     const { svc, saleRepo } = setup();
-    const result = await svc.publish("admin-1", "staff", "s1", "super_admin");
+    const result = await svc.publish("admin-1", "staff", "s1", ["administrator"]);
     expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "sale_on_atg" });
     expect(saleRepo.updateStatus).not.toHaveBeenCalled();
   });
 
   it("refuses to cancel the sale while it is live on ATG", async () => {
     const { svc, saleRepo, lotRepo } = setup();
-    const result = await svc.cancel("admin-1", "staff", "s1", "super_admin");
+    const result = await svc.cancel("admin-1", "staff", "s1", ["administrator"]);
     expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "sale_on_atg" });
     expect(lotRepo.updateStatus).not.toHaveBeenCalled();
     expect(saleRepo.updateStatus).not.toHaveBeenCalled();
@@ -2156,12 +2570,101 @@ describe("SaleService one-platform-per-sale guards", () => {
   it("refuses to detach a lot with ATG bids but allows one without", async () => {
     const blocked = setup({ linked: true, numberOfBids: 2, sold: false });
     expect(
-      (await blocked.svc.detachLot("staff", "s1", "lot-1", "super_admin"))._unsafeUnwrapErr(),
+      (await blocked.svc.detachLot("staff", "s1", "lot-1", ["administrator"]))._unsafeUnwrapErr(),
     ).toMatchObject({ status: 409, code: "lot_on_atg" });
     expect(blocked.lotRepo.clearSaleId).not.toHaveBeenCalled();
 
     const allowed = setup({ linked: true, numberOfBids: 0, sold: false });
-    expect((await allowed.svc.detachLot("staff", "s1", "lot-1", "super_admin")).isOk()).toBe(true);
+    expect((await allowed.svc.detachLot("staff", "s1", "lot-1", ["administrator"])).isOk()).toBe(
+      true,
+    );
     expect(allowed.lotRepo.clearSaleId).toHaveBeenCalledWith("lot-1");
+  });
+
+  it("serves an ATG-owned draft to the public with its selling platform and sold lots", async () => {
+    const ended: AtgSaleOwnershipSnapshot = {
+      saleStatus: "draft",
+      atgRemoteStatus: "closed",
+      atgLinked: true,
+      atgSoldLotCount: 1,
+      atgLotCount: 0,
+      atgEndedLotCount: 0,
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+    };
+    const soldLot = {
+      id: "lot-1",
+      saleId: "s1",
+      status: "draft",
+      title: "Work",
+      images: [],
+    } as unknown as Lot;
+    const otherLot = {
+      id: "lot-2",
+      saleId: "s1",
+      status: "draft",
+      title: "Other",
+      images: [],
+    } as unknown as Lot;
+    const saleRepo = {
+      findById: vi.fn().mockResolvedValue(baseSale({ status: "draft" })),
+    } as unknown as ISaleRepository;
+    const lotRepo = {
+      findBySaleId: vi.fn().mockResolvedValue([soldLot, otherLot]),
+    } as unknown as ILotRepository;
+    const svc = new SaleService(
+      saleServiceOpts({
+        saleRepo,
+        lotRepo,
+        jobScheduler: null,
+        saleChannelReader: {
+          getSaleOwnership: vi.fn(),
+          getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["s1", ended]])),
+          getLotAtgState: vi.fn(),
+          getLotResults: vi.fn().mockResolvedValue(
+            new Map([
+              ["lot-1", { outcome: "sold", hammerPrice: "9200.00" }],
+              ["lot-2", { outcome: "not_sold", hammerPrice: null }],
+            ]),
+          ),
+        },
+      }),
+    );
+
+    const detail = await svc.getSaleDetailForPublicApi("s1", undefined, undefined);
+
+    expect(detail?.data.sale).toMatchObject({ sellingPlatform: "atg", atgAuctionState: "ended" });
+    expect(
+      detail?.data.lots.map((l) => [
+        l.id,
+        "atgSold" in l ? l.atgSold : undefined,
+        "atgHammerPrice" in l ? l.atgHammerPrice : undefined,
+      ]),
+    ).toEqual([
+      ["lot-1", true, "9200.00"],
+      ["lot-2", false, undefined],
+    ]);
+  });
+
+  it("hides a plain draft sale from the public", async () => {
+    const saleRepo = {
+      findById: vi.fn().mockResolvedValue(baseSale({ status: "draft" })),
+    } as unknown as ISaleRepository;
+    const lotRepo = { findBySaleId: vi.fn().mockResolvedValue([]) } as unknown as ILotRepository;
+    const svc = new SaleService(
+      saleServiceOpts({
+        saleRepo,
+        lotRepo,
+        jobScheduler: null,
+        saleChannelReader: {
+          getSaleOwnership: vi.fn(),
+          getSaleOwnerships: vi.fn().mockResolvedValue(new Map()),
+          getLotAtgState: vi.fn(),
+          getLotResults: vi.fn().mockResolvedValue(new Map()),
+        },
+      }),
+    );
+
+    expect(await svc.getSaleDetailForPublicApi("s1", undefined, undefined)).toBeNull();
   });
 });

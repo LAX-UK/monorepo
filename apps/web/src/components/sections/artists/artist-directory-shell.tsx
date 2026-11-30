@@ -1,45 +1,41 @@
 import { CatalogViewSwitcher } from "@/components/marketing/catalog-view-switcher";
-import { MarketingCatalogHubShell } from "@/components/marketing/marketing-catalog-hub-shell";
-import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip";
+import {
+  MARKETING_HUB_BREADCRUMB_CLASS,
+  MarketingBreadcrumb,
+} from "@/components/marketing/marketing-breadcrumb";
 import { MarketingEmptyState } from "@/components/marketing/marketing-empty-state";
-import { MarketingFilterSidebar } from "@/components/marketing/marketing-filter-sidebar";
 import { MarketingListToolbar } from "@/components/marketing/marketing-list-toolbar";
 import { MarketingPromoCta } from "@/components/marketing/marketing-promo-cta";
 import { ArtistDirectoryActiveFilters } from "@/components/sections/artists/artist-directory-active-filters";
-import { ArtistDirectoryFilters } from "@/components/sections/artists/artist-directory-filters";
-import { ArtistFiltersSheet } from "@/components/sections/artists/artist-filters-sheet";
-import { ArtistsDirectoryHero } from "@/components/sections/artists/artists-directory-hero";
 import { ArtistsDirectoryPagination } from "@/components/sections/artists/artists-directory-pagination";
 import { CatalogArtistViewClient } from "@/components/sections/artists/catalog-artist-view-client";
-import { firstString } from "@/lib/admin/admin-list-params";
-import {
-  ARTIST_DIRECTORY_PRESETS,
-  type ArtistDirectoryPreset,
-  type ArtistDirectoryPresetId,
-  slugifyNationality,
-} from "@/lib/artists/directory-presets";
-import { artistDirectoryWithQuery, parseArtistDirectoryOffset } from "@/lib/artists/directory-url";
-import { getServerMyArtistWatchIds } from "@/lib/data/http/artist-watchlist.server";
-import { fetchPublicArtistBrowse } from "@/lib/data/http/artist.server";
-import { getServerSessionUser } from "@/lib/data/http/session.server";
-import {
-  MARKETING_CATALOG_FILTER_GRID,
-  MARKETING_CATALOG_FILTER_RAIL_SLOT,
-  MARKETING_CATALOG_MAIN_COLUMN,
-} from "@/lib/marketing/chrome";
-import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { MARKETING_FILTER_RAIL_STICKY } from "@/lib/marketing/filter-rail";
-import { resolveMarketingLayoutView } from "@/lib/preferences/resolve-marketing-layout-view.server";
-import type { CatalogLayoutView } from "@/lib/preferences/view-cookie";
+import type { ArtistDirectoryPreset } from "@/lib/artists/directory-presets";
+import { artistDirectoryWithQuery } from "@/lib/artists/directory-url";
+import { loadArtistDirectoryPage } from "@/lib/artists/load-artist-directory-page";
+import { SELL_A_WORK_LABEL } from "@/lib/marketing/sell-flow-copy";
 import { breadcrumbJsonLd, itemListJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import { artistPath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
-import { AlphabetJumpBar } from "@auction/ui";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { MarketingAlphabetFilter } from "@auction/marketing-ui/marketing-alphabet-filter";
+import {
+  MarketingDirectory,
+  MarketingDirectoryHeader,
+  MarketingDirectorySearch,
+} from "@auction/marketing-ui/marketing-directory";
+import {
+  type MarketingFilterLinkGroup,
+  MarketingFilterLinkGroups,
+} from "@auction/marketing-ui/marketing-filter-link-groups";
+import { MarketingLinkFilterSheet } from "@auction/marketing-ui/marketing-link-filter-sheet";
+import { MarketingSortLinks } from "@auction/marketing-ui/marketing-sort-links";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
-const PAGE_SIZE = 24;
+const SORT_OPTIONS = [
+  { value: "name_asc", label: "A–Z" },
+  { value: "popular", label: "Most lots" },
+  { value: "recent", label: "Recently added" },
+] as const;
 
 export type ArtistsDirectoryShellProps = {
   preset: ArtistDirectoryPreset;
@@ -47,294 +43,36 @@ export type ArtistsDirectoryShellProps = {
   searchParams: Record<string, string | string[] | undefined>;
 };
 
-/** Path-aware preset chip — preserves `q`, `sort` across slices. Nationality is
- * handled by canonical path-segment URLs so we don't carry it as a query param. */
-function presetChips(
-  currentId: ArtistDirectoryPresetId,
-  sp: Record<string, string | string[] | undefined>,
-  layoutView: CatalogLayoutView,
-) {
-  const carry: Record<string, string | null> = {
-    q: firstString(sp.q) ?? null,
-    sort: firstString(sp.sort) ?? null,
-    view: layoutView,
-  };
-  return ARTIST_DIRECTORY_PRESETS.filter(
-    (p) =>
-      p.id === "all" ||
-      p.id === "featured" ||
-      p.id === "living" ||
-      p.id === "historical" ||
-      p.id === "kind-brands" ||
-      p.id === "kind-makers",
-  ).map((p) => ({
-    id: p.id,
-    label: p.label,
-    href: artistDirectoryWithQuery(p.canonicalPath, {}, carry),
-    active: p.id === currentId,
-  }));
+/** Letter bucket as a path segment (`/artists/letter/a`), keeping the other filters. */
+function letterHref(preservedQuery: string, letter: string | null): string {
+  const query = preservedQuery ? `?${preservedQuery}` : "";
+  if (letter === null) return `/artists${query}`;
+  const segment = letter === "#" ? "0" : letter;
+  return `/artists/letter/${segment}${query}`;
 }
-
-const SORT_OPTIONS = [
-  { value: "name_asc", label: "A–Z" },
-  { value: "popular", label: "Most lots" },
-  { value: "recent", label: "Recently added" },
-] as const;
-type SortValue = (typeof SORT_OPTIONS)[number]["value"];
 
 /** Shared server component that renders the directory for any preset.
  * Each route (`/artists`, `/artists/featured`, `/artists/kind/[kind]`, etc.) is
  * a thin wrapper that resolves a preset and forwards `searchParams` here.
  *
- * Behavior:
- * - Server-rendered (SSR + cached) — preserves SEO + works without JS.
- * - Side filter rail uses real anchors, including facet counts from the API.
- * - Sort/page navigate via query strings; the active preset path stays intact.
- * - Empty result yields a 200 with a "Clear filters" link; the page stays
- *   `noindex` for soft-404 avoidance (callers add the meta in `generateMetadata`). */
+ * - Server-rendered (SSR + cached), so it works without JavaScript and stays crawlable.
+ * - The filter rail, the mobile sheet, sort and the A–Z bar are all real links.
+ * - An empty result yields a 200 with a "Clear filters" link; callers add `noindex`. */
 export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDirectoryShellProps) {
   const sp = searchParams;
-  const offset = parseArtistDirectoryOffset(sp);
-  const q = firstString(sp.q)?.trim();
-  // Path-segment nationality locks the slice; when locked, the query-param
-  // `nationality` is ignored so the canonical URL stays the only source of truth.
-  const nationalityFromQuery = firstString(sp.nationality)?.trim();
-  const nationality = preset.filter.nationality ?? nationalityFromQuery ?? undefined;
-  const nationalityIsLocked = Boolean(preset.filter.nationality);
-  // Path-segment decade locks the slice; when locked, the query-param `decade`
-  // is ignored so the canonical URL stays the only source of truth.
-  const decadeFromQuery = firstString(sp.decade)?.trim();
-  const decade = preset.filter.decade ?? decadeFromQuery ?? undefined;
-  const decadeIsLocked = Boolean(preset.filter.decade);
-  const hasUpcomingRaw = firstString(sp.hasUpcoming)?.trim();
-  const hasUpcoming = hasUpcomingRaw === "true" || hasUpcomingRaw === "1";
-  const categorySlug = firstString(sp.category)?.trim();
-  const sortRaw = firstString(sp.sort)?.trim();
-  const sort: "name_asc" | "popular" | "recent" =
-    sortRaw === "popular" || sortRaw === "recent" ? sortRaw : "name_asc";
-
-  const session = await getServerSessionUser();
-  const isAuthenticated = Boolean(session);
-  const layoutView: CatalogLayoutView = await resolveMarketingLayoutView({
-    routeKey: "artists",
-    category: "artists",
-    urlView: firstString(sp.view),
-    user: session,
-    fallback: "grid",
-  });
-  const watchedIds = isAuthenticated ? await getServerMyArtistWatchIds() : [];
-  const watchSet = new Set(watchedIds);
-
-  const browseParams = {
-    limit: PAGE_SIZE,
-    offset,
+  const page = await loadArtistDirectoryPage(preset, sp);
+  const { params, layoutView, isAuthenticated, watchSet, browse, carry } = page;
+  const { rows, total, facets } = browse;
+  const { filterGroups, nationalityLinks, hasUserFilters, activeFilterCount, pagination } = page;
+  const {
+    q,
     sort,
-    ...(q ? { q } : {}),
-    ...(preset.filter.kinds && preset.filter.kinds.length > 0
-      ? { kinds: preset.filter.kinds.join(",") }
-      : {}),
-    ...(preset.filter.living ? { living: true } : {}),
-    ...(preset.filter.historical ? { historical: true } : {}),
-    ...(preset.filter.featuredOnly ? { featuredOnly: true } : {}),
-    ...(preset.filter.featuredFirst ? { featuredFirst: true } : {}),
-    ...(preset.filter.letter ? { letter: preset.filter.letter } : {}),
-    ...(nationality ? { nationality } : {}),
-    ...(decade ? { decade } : {}),
-    ...(categorySlug ? { categorySlug } : {}),
-    ...(hasUpcoming ? { hasUpcoming: true } : {}),
-  };
-
-  const { rows, total, facets } = await fetchPublicArtistBrowse(browseParams);
-  const topCategories = facets.topCategories ?? [];
-
-  // Carry params survive across slice navigation. We never carry `decade` or
-  // `nationality` as query strings — when a user picks either we send them to
-  // the canonical path-segment URL, so query-params are for back-compat only.
-  const carry: Record<string, string | null> = {
-    q: q ?? null,
-    sort: sort === "name_asc" ? null : sort,
-    hasUpcoming: hasUpcoming ? "true" : null,
-    category: categorySlug ?? null,
-    view: layoutView,
-  };
-
-  // Side rail: scenario / kind groups linking to canonical paths, preserving carry params.
-  const filterGroups = [
-    {
-      id: "scenario",
-      title: "Scenario",
-      links: [
-        {
-          label: "All",
-          href: artistDirectoryWithQuery("/artists", {}, carry),
-          count: facets.total,
-          active: preset.id === "all",
-        },
-        {
-          label: "Featured",
-          href: artistDirectoryWithQuery("/artists/featured", {}, carry),
-          count: facets.featured,
-          active: preset.id === "featured",
-        },
-        {
-          label: "Living",
-          href: artistDirectoryWithQuery("/artists/living", {}, carry),
-          count: facets.living,
-          active: preset.id === "living",
-        },
-        {
-          label: "Historical",
-          href: artistDirectoryWithQuery("/artists/historical", {}, carry),
-          count: facets.historical,
-          active: preset.id === "historical",
-        },
-      ],
-    },
-    {
-      id: "kind",
-      title: "Kind",
-      links: [
-        {
-          label: "Artists",
-          href: artistDirectoryWithQuery("/artists/kind/artists", {}, carry),
-          count: facets.byKind.artist,
-          active: preset.id === "kind-artists",
-        },
-        {
-          label: "Makers & studios",
-          href: artistDirectoryWithQuery("/artists/kind/makers", {}, carry),
-          count: facets.byKind.maker,
-          active: preset.id === "kind-makers",
-        },
-        {
-          label: "Brands",
-          href: artistDirectoryWithQuery("/artists/kind/brands", {}, carry),
-          count: facets.byKind.brand,
-          active: preset.id === "kind-brands",
-        },
-        {
-          label: "Marques",
-          href: artistDirectoryWithQuery("/artists/kind/marques", {}, carry),
-          count: facets.byKind.marque,
-          active: preset.id === "kind-marques",
-        },
-      ],
-    },
-    {
-      id: "lots",
-      title: "Lots",
-      links: [
-        {
-          label: "Has upcoming lots",
-          href: artistDirectoryWithQuery(preset.canonicalPath, sp, {
-            hasUpcoming: hasUpcoming ? null : "true",
-            offset: null,
-            view: layoutView,
-          }),
-          count: facets.hasUpcoming,
-          active: hasUpcoming,
-        },
-      ],
-    },
-    ...(topCategories.length > 0 || categorySlug
-      ? [
-          {
-            id: "department",
-            title: "Department",
-            links: [
-              {
-                label: "Any department",
-                href: artistDirectoryWithQuery(preset.canonicalPath, sp, {
-                  category: null,
-                  offset: null,
-                  view: layoutView,
-                }),
-                active: !categorySlug,
-              },
-              ...topCategories.map((c) => ({
-                label: c.name,
-                href: artistDirectoryWithQuery(preset.canonicalPath, sp, {
-                  category: c.slug,
-                  offset: null,
-                  view: layoutView,
-                }),
-                count: c.count,
-                active: categorySlug === c.slug,
-              })),
-            ],
-          },
-        ]
-      : []),
-    ...(facets.topDecades.length > 0 || decadeIsLocked
-      ? [
-          {
-            id: "decade",
-            title: "Born",
-            links: [
-              {
-                label: "Any decade",
-                // When decade is locked via path-segment, "Any decade" sends
-                // the user back to the catch-all `/artists` slice — clearing
-                // the lock without losing the other carry params.
-                href: decadeIsLocked
-                  ? artistDirectoryWithQuery("/artists", {}, carry)
-                  : artistDirectoryWithQuery(preset.canonicalPath, sp, {
-                      decade: null,
-                      offset: null,
-                      view: layoutView,
-                    }),
-                active: !decade,
-              },
-              ...facets.topDecades.map((d) => ({
-                label: d.label,
-                // Decade chips always navigate to the canonical decade slice
-                // so the URL reflects the filter — better for SEO and sharing.
-                href: artistDirectoryWithQuery(`/artists/decade/${d.key}`, {}, carry),
-                count: d.count,
-                active: decade === d.key,
-              })),
-            ],
-          },
-        ]
-      : []),
-  ];
-
-  // Nationality links navigate to canonical path-segment URLs. "Any" sends
-  // the user back to the current slice (or `/artists` if nationality-locked).
-  const buildNationalityHref = (value: string | null) => {
-    if (value === null) {
-      // "Any nationality" — clear the filter
-      return nationalityIsLocked
-        ? artistDirectoryWithQuery("/artists", {}, carry)
-        : artistDirectoryWithQuery(preset.canonicalPath, sp, {
-            nationality: null,
-            offset: null,
-            view: layoutView,
-          });
-    }
-    // Navigate to canonical nationality slice
-    const slug = slugifyNationality(value);
-    return artistDirectoryWithQuery(`/artists/nationality/${slug}`, {}, carry);
-  };
-
-  const nationalityLinks =
-    facets.topNationalities.length > 0
-      ? [
-          {
-            label: "Any",
-            href: buildNationalityHref(null),
-            active: !nationality,
-          },
-          ...facets.topNationalities.map((n) => ({
-            label: n.value,
-            href: buildNationalityHref(n.value),
-            count: n.count,
-            active: nationality?.toLowerCase() === n.value.toLowerCase(),
-          })),
-        ]
-      : undefined;
-
-  const segChips = presetChips(preset.id, sp, layoutView);
+    nationalityFromQuery,
+    nationalityIsLocked,
+    decadeFromQuery,
+    decadeIsLocked,
+    hasUpcoming,
+  } = params;
 
   const baseUrl = getSiteUrl();
   const canonicalUrl = `${baseUrl}${preset.canonicalPath}`;
@@ -352,67 +90,47 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
     })),
   );
 
-  // Query-param versions of decade/nationality are the only "user filter" forms —
-  // a path-segment lock is part of the canonical slice and shouldn't trigger
-  // the clear-link.
-  const hasUserFilters =
-    Boolean(q) ||
-    Boolean(nationalityFromQuery) ||
-    Boolean(decadeFromQuery) ||
-    Boolean(categorySlug) ||
-    hasUpcoming ||
-    Boolean(sortRaw && sortRaw !== "name_asc");
-
-  // Letter facet bar: the API returns a single `#` bucket for digits + a separate `other` bucket.
-  const letterBar = (
-    <AlphabetJumpBar
-      basePath="/artists"
-      preservedQuery={new URLSearchParams(
-        Object.fromEntries(
-          Object.entries(carry).filter(([, v]) => v != null) as [string, string][],
-        ),
-      ).toString()}
-      active={preset.filter.letter}
-      letterCounts={facets.letters}
-      pathSegments
-    />
+  const preservedQuery = new URLSearchParams(
+    Object.fromEntries(Object.entries(carry).filter(([, v]) => v != null) as [string, string][]),
   );
+  preservedQuery.delete("offset");
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
-  const getPageHref = (page: number) => {
-    const nextOffset = (page - 1) * PAGE_SIZE;
-    return artistDirectoryWithQuery(
-      preset.canonicalPath,
-      sp,
-      {
-        offset: nextOffset <= 0 ? null : nextOffset,
-        view: layoutView,
-      },
-      { preserveOffset: true },
-    );
-  };
-  const rangeStart = total > 0 ? Math.min(offset + 1, total) : 0;
-  const rangeEnd = total > 0 ? Math.min(offset + rows.length, total) : 0;
-  const countLabel =
-    total > 0 ? `Showing ${rangeStart}–${rangeEnd} of ${total}` : "No artists match these filters.";
+  const sortLinks = SORT_OPTIONS.map((o) => ({
+    label: o.label,
+    active: sort === o.value,
+    href: artistDirectoryWithQuery(preset.canonicalPath, sp, {
+      sort: o.value === "name_asc" ? null : o.value,
+      offset: null,
+      view: layoutView,
+    }),
+  }));
 
-  const activeFilterCount =
-    (q ? 1 : 0) +
-    (nationalityFromQuery && !nationalityIsLocked ? 1 : 0) +
-    (decadeFromQuery && !decadeIsLocked ? 1 : 0) +
-    (categorySlug ? 1 : 0) +
-    (hasUpcoming ? 1 : 0) +
-    (sort !== "name_asc" ? 1 : 0);
+  const railGroups: MarketingFilterLinkGroup[] = [
+    ...filterGroups,
+    ...(nationalityLinks && nationalityLinks.length > 0
+      ? [{ id: "nationality", title: "Top nationalities", links: nationalityLinks }]
+      : []),
+  ];
 
-  const resultCountLabel =
-    total > 0 ? `Show ${total} artist${total === 1 ? "" : "s"}` : "Show results";
+  const breadcrumbItems =
+    preset.id === "all"
+      ? [
+          { label: "Home", href: "/" },
+          { label: "Artists", current: true as const },
+        ]
+      : [
+          { label: "Home", href: "/" },
+          { label: "Artists", href: "/artists" },
+          { label: preset.heroTitle, current: true as const },
+        ];
 
   return (
-    <MarketingCatalogHubShell
-      className="overflow-x-clip"
+    <MarketingDirectory
+      as="div"
+      railLabel="Artist directory filters"
       jsonLd={
         <>
+          <link rel="canonical" href={canonicalUrl} />
           <script type="application/ld+json" suppressHydrationWarning>
             {jsonLdScript(crumbsLd)}
           </script>
@@ -423,169 +141,150 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
           ) : null}
         </>
       }
-      hero={
-        <ArtistsDirectoryHero
-          preset={preset}
-          layoutView={layoutView}
-          sort={sort}
-          {...(q ? { q } : {})}
-          {...(nationalityFromQuery && !nationalityIsLocked ? { nationalityFromQuery } : {})}
-          nationalityIsLocked={nationalityIsLocked}
-          segChips={segChips}
-          letterBar={letterBar}
-        />
-      }
-    >
-      <section className="py-8 sm:py-12 md:py-12">
-        <link rel="canonical" href={canonicalUrl} />
-
-        <div className={MARKETING_CATALOG_FILTER_GRID}>
-          <div className={MARKETING_CATALOG_FILTER_RAIL_SLOT}>
-            <MarketingFilterSidebar
-              aria-label="Artist directory filters"
-              className={MARKETING_FILTER_RAIL_STICKY}
-            >
-              <ArtistDirectoryFilters
-                groups={filterGroups}
-                {...(nationalityLinks !== undefined ? { nationalityLinks } : {})}
-                clearHref={preset.canonicalPath}
-                hasFilters={hasUserFilters}
-              />
-            </MarketingFilterSidebar>
-          </div>
-
-          <div className={MARKETING_CATALOG_MAIN_COLUMN}>
-            <MarketingListToolbar
-              className="mb-6 rounded-none border-x-0"
-              countLabel={countLabel}
-              mobileFilterTrigger={
-                <ArtistFiltersSheet
-                  activeCount={activeFilterCount}
-                  canonicalPath={preset.canonicalPath}
-                  sort={sort}
-                  groups={filterGroups}
-                  {...(nationalityLinks !== undefined ? { nationalityLinks } : {})}
-                  clearHref={preset.canonicalPath}
-                  hasFilters={hasUserFilters}
-                  resultCountLabel={resultCountLabel}
-                />
-              }
-              sort={
-                <div className="hidden md:block">
-                  <MarketingChipStrip aria-label="Sort artists">
-                    <span
-                      aria-hidden
-                      className="mr-1 shrink-0 snap-start font-label text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant"
-                    >
-                      Sort
-                    </span>
-                    {SORT_OPTIONS.map((o) => {
-                      const active = (sort as SortValue) === o.value;
-                      const href = artistDirectoryWithQuery(preset.canonicalPath, sp, {
-                        sort: o.value === "name_asc" ? null : o.value,
-                        offset: null,
-                        view: layoutView,
-                      });
-                      return (
-                        <Link
-                          key={o.value}
-                          href={href}
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "inline-flex min-h-11 shrink-0 snap-start items-center rounded-full px-3 py-1.5 font-label text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] ring-1 transition-colors",
-                            FOCUS_RING,
-                            active
-                              ? "bg-primary text-on-primary ring-primary"
-                              : "bg-surface-container-low text-on-surface-variant ring-outline-variant/20 hover:bg-surface-container-high/80 hover:text-on-surface",
-                          )}
-                        >
-                          {o.label}
-                        </Link>
-                      );
-                    })}
-                  </MarketingChipStrip>
-                </div>
-              }
-              trailing={<CatalogViewSwitcher routeKey="artists" value={layoutView} />}
+      header={
+        <MarketingDirectoryHeader
+          breadcrumb={
+            <MarketingBreadcrumb
+              items={breadcrumbItems}
+              className={MARKETING_HUB_BREADCRUMB_CLASS}
             />
-
-            <ArtistDirectoryActiveFilters
-              state={{
-                canonicalPath: preset.canonicalPath,
-                searchParams: sp,
-                layoutView,
-                ...(q ? { q } : {}),
-                ...(nationalityFromQuery && !nationalityIsLocked ? { nationalityFromQuery } : {}),
-                nationalityIsLocked,
-                ...(decadeFromQuery && !decadeIsLocked ? { decadeFromQuery } : {}),
-                decadeIsLocked,
-                hasUpcoming,
-                sort,
+          }
+          title={preset.heroTitle}
+          description={preset.heroDescription}
+          search={
+            <MarketingDirectorySearch
+              action={preset.canonicalPath}
+              label="Search artists"
+              placeholder="Name or keyword"
+              defaultValue={q}
+              hidden={{
+                sort: sort !== "name_asc" ? sort : undefined,
+                view: layoutView,
+                nationality:
+                  nationalityFromQuery && !nationalityIsLocked ? nationalityFromQuery : undefined,
               }}
             />
-
-            {rows.length === 0 ? (
-              <MarketingEmptyState
-                variant="marketing"
-                className="rounded-2xl"
-                title="No artists match these filters."
-                description={
-                  <p className="font-body text-sm text-on-surface-variant">
-                    Try a broader scenario or clear your filters.
-                  </p>
-                }
-                action={
-                  <>
-                    <Button asChild>
-                      <Link href={preset.canonicalPath}>Clear filters</Link>
-                    </Button>
-                    <Button variant="outline" asChild>
-                      <Link href="/artists">Browse all artists</Link>
-                    </Button>
-                  </>
-                }
+          }
+          letterBar={
+            <MarketingAlphabetFilter
+              basePath="/artists"
+              active={preset.filter.letter}
+              hrefFor={(letter) => letterHref(preservedQuery.toString(), letter)}
+              counts={facets.letters}
+              includeOtherBuckets
+              ariaLabel="Jump to letter"
+            />
+          }
+        />
+      }
+      rail={
+        <MarketingFilterLinkGroups
+          groups={railGroups}
+          clearHref={preset.canonicalPath}
+          hasFilters={hasUserFilters}
+          idPrefix="rail"
+        />
+      }
+      toolbar={
+        <MarketingListToolbar
+          className="rounded-none border-x-0"
+          gutter={false}
+          countLabel={pagination.countLabel}
+          stackTrailingOnMobile
+          mobileFilterTrigger={
+            <MarketingLinkFilterSheet
+              activeCount={activeFilterCount}
+              resultLabel={pagination.resultCountLabel}
+              resetHref={preset.canonicalPath}
+            >
+              <MarketingFilterLinkGroups
+                groups={[
+                  ...railGroups,
+                  { id: "sort", title: "Sort by", links: sortLinks, selection: "single" as const },
+                ]}
+                clearHref={preset.canonicalPath}
+                hasFilters={hasUserFilters}
+                idPrefix="sheet"
               />
-            ) : (
-              <CatalogArtistViewClient
-                initialView={layoutView}
-                rows={rows}
-                watchSet={watchSet}
-                isAuthenticated={isAuthenticated}
-                profileLinkContext={{
-                  fromPath: preset.canonicalPath,
-                  searchParams: sp,
-                  layoutView,
-                }}
-              />
-            )}
-
-            {total > 0 ? (
-              <ArtistsDirectoryPagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                getPageHref={getPageHref}
-              />
-            ) : null}
-
-            <div className="mt-16">
-              <MarketingPromoCta
-                title="Submit your portfolio"
-                description="Request a valuation or submit work to be considered for an upcoming auction."
-                actions={
-                  <>
-                    <Button variant="cta" asChild>
-                      <Link href="/dashboard/submissions/new">Submit work</Link>
-                    </Button>
-                    <Button variant="outline" asChild>
-                      <Link href="/sell">Selling guide</Link>
-                    </Button>
-                  </>
-                }
-              />
-            </div>
+            </MarketingLinkFilterSheet>
+          }
+          sort={<MarketingSortLinks options={sortLinks} className="hidden md:flex" />}
+          trailing={<CatalogViewSwitcher routeKey="artists" value={layoutView} />}
+        />
+      }
+      activeFilters={
+        <ArtistDirectoryActiveFilters
+          state={{
+            canonicalPath: preset.canonicalPath,
+            searchParams: sp,
+            layoutView,
+            ...(q ? { q } : {}),
+            ...(nationalityFromQuery && !nationalityIsLocked ? { nationalityFromQuery } : {}),
+            nationalityIsLocked,
+            ...(decadeFromQuery && !decadeIsLocked ? { decadeFromQuery } : {}),
+            decadeIsLocked,
+            hasUpcoming,
+            sort,
+          }}
+        />
+      }
+      footer={
+        <>
+          {total > 0 ? (
+            <ArtistsDirectoryPagination
+              currentPage={pagination.currentPage}
+              totalPages={pagination.totalPages}
+              getPageHref={pagination.getPageHref}
+            />
+          ) : null}
+          <div className="mt-10">
+            <MarketingPromoCta
+              title="Own a work by one of these artists?"
+              description="Send it to our specialists for a valuation and a place in a coming sale."
+              actions={
+                <>
+                  <ButtonLink Link={Link} variant="primary" href="/selling/new">
+                    {SELL_A_WORK_LABEL}
+                  </ButtonLink>
+                  <ButtonLink Link={Link} variant="secondary" href="/sell">
+                    How to sell
+                  </ButtonLink>
+                </>
+              }
+            />
           </div>
-        </div>
-      </section>
-    </MarketingCatalogHubShell>
+        </>
+      }
+    >
+      {rows.length === 0 ? (
+        <MarketingEmptyState
+          variant="marketing"
+          title="No artists match these filters"
+          description="Try a broader search or clear your filters."
+          action={
+            <>
+              <ButtonLink Link={Link} variant="primary" href={preset.canonicalPath}>
+                Clear filters
+              </ButtonLink>
+              <ButtonLink Link={Link} variant="secondary" href="/artists">
+                Browse all artists
+              </ButtonLink>
+            </>
+          }
+        />
+      ) : (
+        <CatalogArtistViewClient
+          initialView={layoutView}
+          rows={rows}
+          watchSet={watchSet}
+          isAuthenticated={isAuthenticated}
+          profileLinkContext={{
+            fromPath: preset.canonicalPath,
+            searchParams: sp,
+            layoutView,
+          }}
+        />
+      )}
+    </MarketingDirectory>
   );
 }

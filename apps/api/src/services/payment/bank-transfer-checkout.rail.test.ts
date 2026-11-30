@@ -1,7 +1,9 @@
+import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
+import { InMemoryCheckoutSessionLedger } from "../../test/fake-checkout-stripe.js";
 import type { PaymentCheckoutContext } from "../interfaces/checkout-rail.js";
-import type { IPaymentWriteRepository } from "../interfaces/payment-write.js";
 import type { IStripeCustomerGateway } from "../interfaces/stripe-customer.js";
+import { CheckoutSessionLifecycle } from "../stripe/stripe-checkout-session-lifecycle.js";
 import type { IStripePaymentGateway } from "../stripe/stripe-payment-gateway.js";
 import { BankTransferCheckoutRail } from "./bank-transfer-checkout.rail.js";
 
@@ -43,7 +45,13 @@ const ctx: PaymentCheckoutContext = {
   amount: "312500.00",
   buyerLegalEntityId: "le-buyer",
   amountPence: 31_250_000,
+  invoiceLines: [
+    { kind: "hammer", label: "Hammer price", ratePercent: null, amountPence: 31_250_000 },
+  ],
 };
+
+const lifecycleFor = (gateway: IStripePaymentGateway) =>
+  new CheckoutSessionLifecycle(gateway, new InMemoryCheckoutSessionLedger(), { report: vi.fn() });
 
 describe("BankTransferCheckoutRail", () => {
   it("requires Stripe customer and creates gb_bank_transfer session", async () => {
@@ -71,6 +79,8 @@ describe("BankTransferCheckoutRail", () => {
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       }),
       findChargeIdForPayment: vi.fn(),
+      expireCheckoutSession: vi.fn().mockResolvedValue("expired"),
+      cancelPaymentIntent: vi.fn().mockResolvedValue(undefined),
       revokeOpenCheckoutForPayment: vi.fn().mockResolvedValue(undefined),
     };
     const payments = {
@@ -80,6 +90,7 @@ describe("BankTransferCheckoutRail", () => {
     const rail = new BankTransferCheckoutRail(
       { WEB_ORIGIN: "https://app.test" },
       gateway,
+      lifecycleFor(gateway),
       stripeCustomers,
       payments,
     );

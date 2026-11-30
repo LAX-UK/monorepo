@@ -53,21 +53,45 @@ const baseArtist: PublicArtistDirectoryRow = {
   createdAt: new Date("2020-01-01"),
   updatedAt: new Date("2020-01-01"),
   lotCount: 3,
+  resultCount: 0,
+  workImageUrl: null,
+  featuredWorkImageUrl: null,
 };
 
 describe("ArtistDirectoryCard", () => {
-  it("renders MediaPlaceholder when portraitUrl is null", () => {
-    render(
+  it("is a text-only card, not a hatched tile, when there is no portrait and no work", () => {
+    const { container } = render(
       <ul>
-        <ArtistDirectoryCard artist={baseArtist} watching={false} isAuthenticated={false} />
+        <ArtistDirectoryCard
+          artist={{ ...baseArtist, lotCount: 0, resultCount: 2 }}
+          watching={false}
+          isAuthenticated={false}
+        />
       </ul>,
     );
 
-    expect(screen.getByLabelText("Artist portrait placeholder")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Jane Doe" })).toBeInTheDocument();
+    expect(screen.queryByText("JD")).not.toBeInTheDocument();
+    expect(container.querySelector(".marketing-work-mat")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Jane Doe" })).toBeInTheDocument();
+    expect(screen.getByText("2 results")).toBeInTheDocument();
   });
 
-  it("compact density hides bio and view profile link", () => {
+  it("shows a representative work on the paper mat when there is no portrait", () => {
+    const { container } = render(
+      <ul>
+        <ArtistDirectoryCard
+          artist={{ ...baseArtist, workImageUrl: "https://example.com/work.jpg" }}
+          watching={false}
+          isAuthenticated={false}
+        />
+      </ul>,
+    );
+
+    expect(container.querySelector(".marketing-work-mat")).not.toBeNull();
+    expect(screen.queryByText("JD")).not.toBeInTheDocument();
+  });
+
+  it("shows the facts line and the lot count", () => {
     render(
       <ul>
         <ArtistDirectoryCard
@@ -79,15 +103,13 @@ describe("ArtistDirectoryCard", () => {
       </ul>,
     );
 
+    expect(screen.getByRole("heading", { level: 3, name: "Jane Doe" })).toBeInTheDocument();
+    expect(screen.getByText("British · b. 1980")).toBeInTheDocument();
+    expect(screen.getByText("3 lots")).toBeInTheDocument();
     expect(screen.queryByText("Painter")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: /View profile for Jane Doe/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Browse 3 lots by Jane Doe/i })).toBeInTheDocument();
-    expect(screen.getByText("b. 1980 · British")).toBeInTheDocument();
   });
 
-  it("hides the lots link when lotCount is zero", () => {
+  it("leaves out the lot count when there are no lots", () => {
     render(
       <ul>
         <ArtistDirectoryCard
@@ -98,9 +120,10 @@ describe("ArtistDirectoryCard", () => {
       </ul>,
     );
 
-    expect(
-      screen.queryByRole("link", { name: /Browse.*lots by Jane Doe/i }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /View profile for Jane Doe/i })).toBeInTheDocument();
+    expect(screen.queryByText(/lots?$/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Jane Doe" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/artist/jane-doe/artist-1"),
+    );
   });
 });

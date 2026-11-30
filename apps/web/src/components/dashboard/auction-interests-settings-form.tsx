@@ -1,13 +1,15 @@
 "use client";
 
-import { INITIAL_AUCTION_INTERESTS_SETTINGS_ACTION_STATE } from "@/app/dashboard/settings/interests/action-state";
-import { saveAuctionInterestPreferences } from "@/app/dashboard/settings/interests/actions";
+import { INITIAL_AUCTION_INTERESTS_SETTINGS_ACTION_STATE } from "@/app/(client)/settings/interests/action-state";
+import { saveAuctionInterestPreferences } from "@/app/(client)/settings/interests/actions";
 import { MediaImage } from "@/components/ui/media-image";
+import { forgetWillShowHints } from "@/lib/home-sections/for-you-hint";
 import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";
 import { notify } from "@/lib/ui/notify";
+import { reconcileBuyerInterestSelection } from "@auction/domain";
 import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
 import { Checkbox } from "@auction/ui/components/checkbox";
+import { Button } from "@auction/ui/lax/button";
 import { Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
@@ -32,6 +34,16 @@ function categorySetsEqual(left: ReadonlySet<string>, right: ReadonlySet<string>
   return left.size === right.size && [...left].every((categoryId) => right.has(categoryId));
 }
 
+function liveSelectedIds(
+  selectedIds: readonly string[],
+  categoryIdBySlug: Readonly<Record<string, string>>,
+): string[] {
+  return reconcileBuyerInterestSelection({
+    selectedIds,
+    availableCatalogIds: Object.values(categoryIdBySlug),
+  }).selectedAvailableIds;
+}
+
 function SaveInterestsButton({
   catalogIncomplete,
   hasChanges,
@@ -45,7 +57,7 @@ function SaveInterestsButton({
     <>
       <Button
         type="submit"
-        className="min-h-11 w-full sm:w-auto"
+        className="w-full sm:w-auto"
         disabled={disabled}
         aria-disabled={disabled}
       >
@@ -61,8 +73,12 @@ function SaveInterestsButton({
 
 export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategoryIds }: Props) {
   const { refresh, replace } = useRouter();
-  const [selected, setSelected] = useState(() => new Set(initialCategoryIds));
-  const [committed, setCommitted] = useState(() => new Set(initialCategoryIds));
+  const [selected, setSelected] = useState(
+    () => new Set(liveSelectedIds(initialCategoryIds, categoryIdBySlug)),
+  );
+  const [committed, setCommitted] = useState(
+    () => new Set(liveSelectedIds(initialCategoryIds, categoryIdBySlug)),
+  );
   const [actionState, formAction] = useActionState(
     saveAuctionInterestPreferences,
     INITIAL_AUCTION_INTERESTS_SETTINGS_ACTION_STATE,
@@ -75,10 +91,12 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
   const initialCategoryIdsKey = categoryIdsKey(initialCategoryIds);
 
   useEffect(() => {
-    const refreshed = new Set(categoryIdsFromKey(initialCategoryIdsKey));
+    const refreshed = new Set(
+      liveSelectedIds(categoryIdsFromKey(initialCategoryIdsKey), categoryIdBySlug),
+    );
     setSelected(refreshed);
     setCommitted(new Set(refreshed));
-  }, [initialCategoryIdsKey]);
+  }, [categoryIdBySlug, initialCategoryIdsKey]);
 
   useEffect(() => {
     if (!actionState.error) return;
@@ -93,6 +111,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
     const saved = new Set(actionState.savedCategoryIds);
     setSelected(saved);
     setCommitted(new Set(saved));
+    forgetWillShowHints();
     notify.success("Auction interests saved", {
       id: "auction-interests-settings-save-succeeded",
     });
@@ -132,7 +151,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
               <div
                 key={interest.key}
                 aria-disabled="true"
-                className="relative flex h-[190px] flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-surface opacity-60 shadow-sm sm:h-[clamp(170px,23vh,239px)]"
+                className="relative flex h-[190px] flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest text-on-surface opacity-60 shadow-sm sm:h-[clamp(170px,23vh,239px)]"
               >
                 <div className="relative min-h-0 flex-1 overflow-hidden bg-surface-container">
                   <MediaImage
@@ -147,7 +166,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
                 <span className="flex h-[62px] shrink-0 items-center justify-center px-2 text-center text-base font-semibold leading-[26px]">
                   {interest.label}
                 </span>
-                <span className="absolute right-2.5 top-2.5 rounded bg-surface/90 px-2 py-1 text-xs font-semibold text-on-surface shadow-sm">
+                <span className="absolute right-2.5 top-2.5 rounded bg-surface-container-high px-2 py-1 text-xs font-semibold text-on-surface shadow-sm">
                   Unavailable
                 </span>
               </div>
@@ -159,10 +178,12 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
             <label
               key={interest.key}
               htmlFor={controlId}
-              className={`group relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-surface shadow-sm transition-[border-color,box-shadow,transform] duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2 motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
+              // lax-card: the kit's card hover (packages/ui/src/lax/hover-press.css) lifts an
+              // unchecked card 1px; the border and shadow change at once.
+              className={`lax-card relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-surface-container-lowest text-on-surface shadow-sm transition-colors duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)] motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
                 checked
                   ? "border-primary shadow-md ring-2 ring-primary ring-offset-2"
-                  : "border-outline-variant/40 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                  : "lax-card-lift border-outline-variant/40 hover:border-primary/40 hover:shadow-md"
               }`}
             >
               <Checkbox

@@ -18,7 +18,7 @@ describe("WizardFooter", () => {
       />,
     );
 
-    expect(screen.getByTestId("wizard-next")).toHaveTextContent("Continue to Details");
+    expect(screen.getByTestId("wizard-next")).toHaveTextContent("Continue to details");
     expect(screen.getByTestId("wizard-back")).toHaveTextContent("Back");
     expect(screen.queryByTestId("wizard-finish-later")).not.toBeInTheDocument();
   });
@@ -73,5 +73,24 @@ describe("WizardFooter", () => {
       />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("offers Save and finish later as a link above the bar, for a phone", () => {
+    const onFinishLater = vi.fn();
+    render(
+      <WizardFooter
+        isLastStep={false}
+        isSubmitting={false}
+        autosaveStatus="idle"
+        lastSavedAt={null}
+        showAutosave={false}
+        onBack={vi.fn()}
+        onNext={vi.fn()}
+        canGoBack
+        onFinishLater={onFinishLater}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save and finish later" }));
+    expect(onFinishLater).toHaveBeenCalledTimes(1);
   });
 });

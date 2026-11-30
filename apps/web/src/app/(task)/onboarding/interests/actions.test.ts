@@ -1,5 +1,6 @@
 import { INITIAL_BUYER_INTERESTS_ACTION_STATE } from "@/app/(task)/onboarding/interests/action-state";
 import { completeBuyerInterests } from "@/app/(task)/onboarding/interests/actions";
+import { DashboardFetchError } from "@/lib/dashboard/dashboard-fetch-errors";
 import { replaceServerCategoryInterests } from "@/lib/data/http/category-interests.server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -8,6 +9,35 @@ vi.mock("@/lib/data/http/category-interests.server", () => ({
 }));
 
 describe("completeBuyerInterests", () => {
+  it("rejects malformed category ids before calling the API", async () => {
+    const formData = new FormData();
+    formData.set("categoryId", "not-a-uuid");
+
+    await expect(
+      completeBuyerInterests(INITIAL_BUYER_INTERESTS_ACTION_STATE, formData),
+    ).resolves.toEqual({
+      error: "Choose valid categories and try again.",
+      redirectTo: null,
+      submission: null,
+    });
+    expect(replaceServerCategoryInterests).not.toHaveBeenCalled();
+  });
+
+  it("explains an ineligible persona instead of a connection error", async () => {
+    vi.mocked(replaceServerCategoryInterests).mockRejectedValueOnce(
+      new DashboardFetchError({ slice: "settings", status: 403, code: "forbidden" }),
+    );
+    const formData = new FormData();
+    formData.set("categoryId", "11111111-1111-4111-8111-111111111111");
+
+    await expect(
+      completeBuyerInterests(INITIAL_BUYER_INTERESTS_ACTION_STATE, formData),
+    ).resolves.toMatchObject({
+      error: "Auction interests are only available for individual buyer accounts.",
+      redirectTo: null,
+    });
+  });
+
   it("returns recoverable feedback when saving fails", async () => {
     vi.mocked(replaceServerCategoryInterests).mockRejectedValueOnce(new Error("offline"));
     const formData = new FormData();
@@ -22,22 +52,43 @@ describe("completeBuyerInterests", () => {
     });
   });
 
-  it("returns confirmed analytics and navigation data only after saving succeeds", async () => {
+  it("completes onboarding with no interests when skipped and continues to identity", async () => {
     vi.mocked(replaceServerCategoryInterests).mockResolvedValueOnce({
-      categoryIds: ["11111111-1111-4111-8111-111111111111"],
+      categoryIds: [],
       onboardingCompleted: true,
-      onboardingCompletedAt: new Date().toISOString(),
+      onboardingCompletedAt: "2026-08-20T12:00:00.000Z",
     });
     const formData = new FormData();
-    formData.set("next", "/dashboard");
-    formData.set("source", "post_verify");
+    formData.set("skip", "1");
     formData.set("categoryId", "11111111-1111-4111-8111-111111111111");
+    formData.set("next", "/watching");
+    formData.set("source", "sign_in_resume");
 
     await expect(
       completeBuyerInterests(INITIAL_BUYER_INTERESTS_ACTION_STATE, formData),
-    ).resolves.toMatchObject({
+    ).resolves.toEqual({
       error: null,
-      redirectTo: expect.stringContaining("/onboarding/recommendations"),
+      redirectTo: "/onboarding/identity?next=%2Fwatching&source=sign_in_resume",
+      submission: { skipped: true, selectedCount: 0, source: "sign_in_resume" },
+    });
+    expect(replaceServerCategoryInterests).toHaveBeenLastCalledWith([]);
+  });
+
+  it("returns a client-navigable completion href after a confirmed save", async () => {
+    vi.mocked(replaceServerCategoryInterests).mockResolvedValueOnce({
+      categoryIds: ["11111111-1111-4111-8111-111111111111"],
+      onboardingCompleted: true,
+      onboardingCompletedAt: "2026-08-20T12:00:00.000Z",
+    });
+    const formData = new FormData();
+    formData.set("categoryId", "11111111-1111-4111-8111-111111111111");
+    formData.set("next", "/watching");
+
+    await expect(
+      completeBuyerInterests(INITIAL_BUYER_INTERESTS_ACTION_STATE, formData),
+    ).resolves.toEqual({
+      error: null,
+      redirectTo: "/onboarding/recommendations?next=%2Fwatching&source=post_verify",
       submission: {
         skipped: false,
         selectedCount: 1,

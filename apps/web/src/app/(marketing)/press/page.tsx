@@ -12,6 +12,7 @@ import { PressPageToolbar } from "@/components/sections/press/press-page-toolbar
 import { PressPagination } from "@/components/sections/press/press-pagination";
 import { getServerPressArchiveReader } from "@/lib/data/http/press.server";
 import { computePressHubStats } from "@/lib/marketing/press-hub-stats";
+import { resolvePressPageState } from "@/lib/marketing/press-page-state";
 import {
   PRESS_HUB_PAGE_SIZE,
   buildPressHubClampedPageQuery,
@@ -27,7 +28,7 @@ import { pressHubJsonLd } from "@/lib/seo/press/jsonld";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import { salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -82,6 +83,11 @@ export default async function PressPage({ searchParams }: PageProps) {
   const totalPages = pressHubTotalPages(meta.total);
   const includeItemList = !nonCanonical && params.page === 1 && data.length > 0;
   const hubStats = computePressHubStats(meta);
+  const pageState = resolvePressPageState({
+    matchingCount: data.length,
+    archiveTotal: meta.archiveTotal,
+    hasActiveFilters,
+  });
 
   const base = getSiteUrl();
   const crumbs = breadcrumbJsonLd([
@@ -114,12 +120,12 @@ export default async function PressPage({ searchParams }: PageProps) {
           description="We couldn't load press coverage right now. Please try again in a moment."
           action={
             <>
-              <Button variant="cta" asChild>
-                <Link href="/press">Try again</Link>
-              </Button>
-              <Button variant="outline" asChild>
-                <Link href="/">Back to home</Link>
-              </Button>
+              <ButtonLink Link={Link} variant="primary" href="/press">
+                Try again
+              </ButtonLink>
+              <ButtonLink Link={Link} variant="secondary" href="/">
+                Back to home
+              </ButtonLink>
             </>
           }
         />
@@ -129,7 +135,12 @@ export default async function PressPage({ searchParams }: PageProps) {
 
   return (
     <MarketingCatalogHubShell
-      hero={<PressHubHero lastUpdated={meta.lastUpdated} stats={hubStats} />}
+      hero={
+        <PressHubHero
+          lastUpdated={meta.lastUpdated}
+          stats={pageState.showHeroStats ? hubStats : undefined}
+        />
+      }
       footer={
         totalPages > 1 ? (
           <Suspense fallback={null}>
@@ -147,13 +158,26 @@ export default async function PressPage({ searchParams }: PageProps) {
         <section id="press-coverage" aria-labelledby="press-coverage-archive-title">
           <PressCoverageList
             items={coverageItems}
-            hasActiveFilters={hasActiveFilters}
-            toolbar={<PressPageToolbar params={params} years={years} resultCount={meta.total} />}
+            view={pageState.view}
+            toolbar={
+              pageState.showToolbar ? (
+                <PressPageToolbar params={params} years={years} resultCount={meta.total} />
+              ) : null
+            }
           />
         </section>
 
-        <PressDayMediaRail items={dayMediaItems} />
-        <PressMediaKitBlock />
+        {pageState.view === "empty" ? (
+          <>
+            <PressMediaKitBlock />
+            <PressDayMediaRail items={dayMediaItems} />
+          </>
+        ) : (
+          <>
+            <PressDayMediaRail items={dayMediaItems} />
+            <PressMediaKitBlock />
+          </>
+        )}
       </div>
     </MarketingCatalogHubShell>
   );

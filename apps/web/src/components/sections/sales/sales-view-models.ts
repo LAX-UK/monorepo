@@ -1,11 +1,18 @@
 import type { SaleCardCommon } from "@/components/sections/sales/card/types";
-import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
-import { type SalePill, atgSalePill } from "@/lib/catalog/atg-sale-pill";
+import { atgDisplaySale, atgSalePill } from "@/lib/catalog/atg-catalog-display";
+import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
 import { formatMoney } from "@/lib/format-currency";
-import { type SaleListRow, formatSaleItemsLabel, formatSaleLotsLabel } from "@/lib/sale-list-row";
-import { saleMarketingLocationLabel } from "@/lib/sale-location-label";
+import { type SaleListRow, formatSaleLotsLabel } from "@/lib/sale-list-row";
+import { saleVenueLabel } from "@/lib/sale-location-label";
 import { getSaleTypePresentation } from "@/lib/sale-type-presentation";
 import { salePath } from "@/lib/seo/url";
+import {
+  LONDON_TIME_ZONE,
+  dayKey,
+  formatDateRange,
+  formatTimeWithZone,
+  formatWeekday,
+} from "@auction/datetime";
 import type { Lot, Sale } from "@auction/types";
 import { toDisplayDate, toOptionalIsoString, toSaleCountdownEndIso } from "@auction/validators";
 
@@ -17,9 +24,9 @@ export type SaleCalendarCardVM = {
   title: string;
   coverImageUrl: string | null;
   coverImageAlt: string;
-  /** Uppercased date range only, e.g. "9–16 APRIL 2026". */
+  /** Date range in London time, e.g. "9–16 Apr 2026". */
   dateRangeLabel: string;
-  /** Uppercased start time with zone, e.g. "11:00 AM GMT". */
+  /** Start time in London time with its zone, e.g. "11:00 GMT". */
   timeLabel: string;
   /** Combined line for JSON-LD / legacy consumers. */
   dateLabel: string;
@@ -29,41 +36,19 @@ export type SaleCalendarCardVM = {
   locationLabel: string | null;
   /** ISO timestamp for live sale countdown (sale end). */
   countdownEndIso?: string;
-  /** An ATG sale that has started closing: its phase pill, in place of "Live". */
-  statusPill?: SalePill;
+  /** ISO end instant for reactive countdown self-heal on long-open pages. */
+  endTimeIso?: string;
   categoryLabel?: string;
   resultsSummary?: { hammer?: string; total?: string };
   deliveryMode: Sale["deliveryMode"];
+  /** An ATG-run sale whose lots are closing or closed: its pill, in place of "Live". */
+  statePill?: AtgSalePill;
 };
 
-function formatTimeLine(start: Date, locale = "en-GB"): string {
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZoneName: "short",
-  }).format(start);
-}
-
-function formatDateRangeLine(start: Date, end: Date, locale = "en-GB"): string {
-  const startDay = start.getDate();
-  const endDay = end.getDate();
-  const startMonth = start.getMonth();
-  const endMonth = end.getMonth();
-  const startYear = start.getFullYear();
-  const endYear = end.getFullYear();
-
-  const mon = new Intl.DateTimeFormat(locale, { month: "long" });
-  if (startYear === endYear && startMonth === endMonth && startDay === endDay) {
-    return `${startDay} ${mon.format(start)} ${startYear}`;
-  }
-  if (startYear === endYear && startMonth === endMonth) {
-    return `${startDay}–${endDay} ${mon.format(start)} ${startYear}`;
-  }
-  if (startYear === endYear) {
-    return `${startDay} ${mon.format(start)} – ${endDay} ${mon.format(end)} ${startYear}`;
-  }
-  return `${startDay} ${mon.format(start)} ${startYear} – ${endDay} ${mon.format(end)} ${endYear}`;
+/** The pill field of a sale list row, only when the sale has one. */
+function statePillOf(row: SaleListRow): { statePill: AtgSalePill } | Record<string, never> {
+  const statePill = atgSalePill(row.sale);
+  return statePill ? { statePill } : {};
 }
 
 function mapDeliveryToAuctionTypeLabel(mode: Sale["deliveryMode"]): string {
@@ -86,28 +71,24 @@ function deriveCategoryLabel(sale: Sale): string | undefined {
   return candidate?.trim() || undefined;
 }
 
-export function mapSaleToCalendarCardVM(
-  row: SaleListRow,
-  listLocale = "en-GB",
-): SaleCalendarCardVM {
+export function mapSaleToCalendarCardVM(row: SaleListRow): SaleCalendarCardVM {
   const { lots, lotCount } = row;
   const sale = atgDisplaySale(row.sale);
   const start = toDisplayDate(sale.startTime);
   const end = toDisplayDate(sale.endTime);
-  const dateRangeLabel = formatDateRangeLine(start, end, listLocale).toUpperCase();
-  const timeLabel = formatTimeLine(start, listLocale).toUpperCase();
-  const dateLabel = `${dateRangeLabel} | ${timeLabel}`;
+  const dateRangeLabel = formatDateRange(start, end, LONDON_TIME_ZONE);
+  const timeLabel = formatTimeWithZone(start, LONDON_TIME_ZONE);
+  const dateLabel = `${dateRangeLabel} · ${timeLabel}`;
 
-  const itemsLabel = formatSaleItemsLabel(lotCount);
+  const itemsLabel = formatSaleLotsLabel(lotCount);
 
   const categoryLabel = deriveCategoryLabel(sale);
   const hammer = sale.status === "ended" ? endedHammerTotal(lots) : undefined;
   const resultsSummary = hammer ? { hammer, total: hammer } : undefined;
 
-  const locationLabel = saleMarketingLocationLabel(sale);
-  const pill = atgSalePill(atgSalePhase(row.sale));
-  // An ATG sale that is closing has no LAX clock: its lots close one by one on LAX Auctions.
-  const countdownEndIso = pill ? null : toSaleCountdownEndIso(sale);
+  const locationLabel = saleVenueLabel(sale);
+  const countdownEndIso = toSaleCountdownEndIso(sale);
+  const endTimeIso = toOptionalIsoString(sale.endTime);
 
   return {
     id: sale.id,
@@ -123,10 +104,11 @@ export function mapSaleToCalendarCardVM(
     itemsLabel,
     locationLabel,
     deliveryMode: sale.deliveryMode,
+    ...(endTimeIso ? { endTimeIso } : {}),
     ...(countdownEndIso ? { countdownEndIso } : {}),
-    ...(pill ? { statusPill: pill } : {}),
     ...(categoryLabel ? { categoryLabel } : {}),
     ...(resultsSummary ? { resultsSummary } : {}),
+    ...statePillOf(row),
   };
 }
 
@@ -134,11 +116,10 @@ export function mapSaleToCalendarCardVM(
 export type FeaturedAuctionCardVM = SaleCardCommon & {
   deliveryMode: Sale["deliveryMode"];
   auctionTypeLabel: string;
-  /** Uppercase schedule line, e.g. "9–16 APRIL 2026 | 11:00 AM GMT". */
+  /** Schedule line, e.g. "9–16 Apr 2026 · 11:00 GMT". */
   dateLabel: string;
   locationLabel: string | null;
   itemsLabel: string;
-  statusPill?: SalePill;
 };
 
 /** Browse row — horizontal list on large screens, stacked mobile-first. */
@@ -147,6 +128,8 @@ export type SaleAuctionRowVM = SaleCardCommon & {
   /** First line: bold segment + remainder, e.g. type "Online Auction " + "| 9–16 April …". */
   scheduleLead: string;
   scheduleRest: string;
+  /** The start instant and the zone the schedule line quotes it in, for the visitor's own time. */
+  start?: { iso: string; zone: string };
   auctionTypeLine: string;
   itemsLabel: string;
   showRegisterButton: boolean;
@@ -158,57 +141,19 @@ export type CalendarGridCardVM = FeaturedAuctionCardVM & {
   showRegisterButton: boolean;
 };
 
-function formatDateRangeHyphenCase(start: Date, end: Date, locale = "en-GB"): string {
-  const startDay = start.getDate();
-  const endDay = end.getDate();
-  const startMonth = start.getMonth();
-  const endMonth = end.getMonth();
-  const startYear = start.getFullYear();
-  const endYear = end.getFullYear();
-  const mon = new Intl.DateTimeFormat(locale, { month: "long" });
-  if (startYear === endYear && startMonth === endMonth && startDay === endDay) {
-    return `${startDay}-${mon.format(start)} ${startYear}`;
-  }
-  if (startYear === endYear && startMonth === endMonth) {
-    return `${startDay}-${endDay} ${mon.format(start)} ${startYear}`;
-  }
-  if (startYear === endYear) {
-    return `${startDay} ${mon.format(start)} – ${endDay} ${mon.format(end)} ${startYear}`;
-  }
-  return `${startDay} ${mon.format(start)} ${startYear} – ${endDay} ${mon.format(end)} ${endYear}`;
-}
-
-function formatTimeLineShort(start: Date, locale = "en-GB"): string {
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZoneName: "short",
-  }).format(start);
-}
-
-/** Row schedule: "Online Auction " + "| 9-16 April 2026 | 11 AM BST" style. */
-function buildRowScheduleParts(
-  sale: Sale,
-  _lots: Lot[],
-  listLocale = "en-GB",
-): { lead: string; rest: string } {
+/** Row schedule: "Online auction " + "· 9–16 Apr 2026 · 11:00 BST", in the sale's own zone. */
+function buildRowScheduleParts(sale: Sale): { lead: string; rest: string } {
   const start = toDisplayDate(sale.startTime);
   const end = toDisplayDate(sale.endTime);
-  const datePart = formatDateRangeHyphenCase(start, end, listLocale);
-  const timePart = formatTimeLineShort(start, listLocale);
   const type = mapDeliveryToAuctionTypeLabel(sale.deliveryMode);
   return {
     lead: `${type} `,
-    rest: `| ${datePart} | ${timePart}`,
+    rest: `· ${formatDateRange(start, end, sale.timeZone)} · ${formatTimeWithZone(start, sale.timeZone)}`,
   };
 }
 
-export function mapSaleToFeaturedAuctionCardVM(
-  row: SaleListRow,
-  listLocale = "en-GB",
-): FeaturedAuctionCardVM {
-  const base = mapSaleToCalendarCardVM(row, listLocale);
+export function mapSaleToFeaturedAuctionCardVM(row: SaleListRow): FeaturedAuctionCardVM {
+  const base = mapSaleToCalendarCardVM(row);
   return {
     id: base.id,
     href: base.href,
@@ -221,17 +166,17 @@ export function mapSaleToFeaturedAuctionCardVM(
     itemsLabel: base.itemsLabel,
     status: base.status,
     deliveryMode: base.deliveryMode,
+    ...(base.endTimeIso ? { endTimeIso: base.endTimeIso } : {}),
     ...(base.countdownEndIso ? { countdownEndIso: base.countdownEndIso } : {}),
-    ...(base.statusPill ? { statusPill: base.statusPill } : {}),
+    ...(base.statePill ? { statePill: base.statePill } : {}),
   };
 }
 
 export function mapSaleToCalendarGridCardVM(
   row: SaleListRow,
   opts: { showRegisterButton: boolean },
-  listLocale = "en-GB",
 ): CalendarGridCardVM {
-  const featured = mapSaleToFeaturedAuctionCardVM(row, listLocale);
+  const featured = mapSaleToFeaturedAuctionCardVM(row);
   return {
     ...featured,
     lotsHref: salePath(row.sale),
@@ -245,58 +190,62 @@ export type SaleAgendaItemVM = {
   href: string;
   title: string;
   status: Sale["status"];
+  /** An ATG-run sale whose lots are closing or closed: its pill, in place of "Live". */
+  statePill?: AtgSalePill;
   /** ISO start used to group rows by month and order within a day. */
   startIso: string;
-  /** Day-of-month, e.g. "9". */
+  /** London day of the month, e.g. "9". */
   dayLabel: string;
-  /** Short weekday, e.g. "WED". */
+  /** Short weekday, e.g. "Wed". */
   weekdayLabel: string;
-  /** Uppercase start time with zone, e.g. "11:00 AM GMT". */
+  /** Start time in London time with its zone, e.g. "11:00 GMT". */
   timeLabel: string;
   auctionTypeLabel: string;
   itemsLabel: string;
   locationLabel: string | null;
+  deliveryMode: Sale["deliveryMode"];
+  endTimeIso?: string;
   /** ISO end for the live-sale countdown. */
   countdownEndIso?: string;
-  statusPill?: SalePill;
 };
 
-export function mapSaleToAgendaItemVM(row: SaleListRow, listLocale = "en-GB"): SaleAgendaItemVM {
+export function mapSaleToAgendaItemVM(row: SaleListRow): SaleAgendaItemVM {
   const { lotCount } = row;
   const sale = atgDisplaySale(row.sale);
   const start = toDisplayDate(sale.startTime);
-  const pill = atgSalePill(atgSalePhase(row.sale));
-  const countdownEndIso = pill ? null : toSaleCountdownEndIso(sale);
+  const countdownEndIso = toSaleCountdownEndIso(sale);
   const startIso = toOptionalIsoString(sale.startTime) ?? "";
+  const endTimeIso = toOptionalIsoString(sale.endTime);
   return {
     id: sale.id,
     href: salePath(sale),
     title: sale.title,
     status: sale.status,
+    deliveryMode: sale.deliveryMode,
     startIso,
-    dayLabel: String(start.getDate()),
-    weekdayLabel: new Intl.DateTimeFormat(listLocale, { weekday: "short" })
-      .format(start)
-      .toUpperCase(),
-    timeLabel: formatTimeLineShort(start, listLocale).toUpperCase(),
+    dayLabel: String(Number(dayKey(start, LONDON_TIME_ZONE).slice(8, 10))),
+    weekdayLabel: formatWeekday(start, LONDON_TIME_ZONE),
+    timeLabel: formatTimeWithZone(start, LONDON_TIME_ZONE),
     auctionTypeLabel: mapDeliveryToAuctionTypeLabel(sale.deliveryMode),
     itemsLabel: formatSaleLotsLabel(lotCount),
-    locationLabel: saleMarketingLocationLabel(sale),
+    locationLabel: saleVenueLabel(sale),
+    ...(endTimeIso ? { endTimeIso } : {}),
     ...(countdownEndIso ? { countdownEndIso } : {}),
-    ...(pill ? { statusPill: pill } : {}),
+    ...statePillOf(row),
   };
 }
 
 export function mapSaleToAuctionRowVM(
   row: SaleListRow,
   opts: { showRegisterButton: boolean },
-  listLocale = "en-GB",
 ): SaleAuctionRowVM {
-  const { lots, lotCount } = row;
+  const { lotCount } = row;
   const sale = atgDisplaySale(row.sale);
-  const { lead, rest } = buildRowScheduleParts(sale, lots, listLocale);
-  const itemsLabel = formatSaleItemsLabel(lotCount);
-  const countdownEndIso = atgSalePill(atgSalePhase(row.sale)) ? null : toSaleCountdownEndIso(sale);
+  const { lead, rest } = buildRowScheduleParts(sale);
+  const startIso = toOptionalIsoString(sale.startTime);
+  const itemsLabel = formatSaleLotsLabel(lotCount);
+  const countdownEndIso = toSaleCountdownEndIso(sale);
+  const endTimeIso = toOptionalIsoString(sale.endTime);
 
   return {
     id: sale.id,
@@ -307,11 +256,14 @@ export function mapSaleToAuctionRowVM(
     coverImageAlt: sale.title,
     scheduleLead: lead,
     scheduleRest: rest,
-    auctionTypeLine: mapDeliveryToAuctionTypeLabel(sale.deliveryMode).toUpperCase(),
+    ...(startIso ? { start: { iso: startIso, zone: sale.timeZone } } : {}),
+    auctionTypeLine: mapDeliveryToAuctionTypeLabel(sale.deliveryMode),
     itemsLabel,
     status: sale.status,
     showRegisterButton: opts.showRegisterButton,
     deliveryMode: sale.deliveryMode,
+    ...(endTimeIso ? { endTimeIso } : {}),
     ...(countdownEndIso ? { countdownEndIso } : {}),
+    ...statePillOf(row),
   };
 }

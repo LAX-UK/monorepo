@@ -17,6 +17,8 @@ export type Bid = {
   placedVia?: string | null;
   telephoneBookingId?: string | null;
   clerkUserId?: string | null;
+  /** The bidder's name or email; only a staff read of a lot's bids carries it. */
+  bidderName?: string | null;
   createdAt: Date;
 };
 

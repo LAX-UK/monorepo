@@ -4,19 +4,18 @@ import {
   clearWizardDraft,
   wizardDraftCookieKey,
 } from "@/components/admin/admin-form-wizard/wizard-draft";
-import { notifyCatalogActionFailure } from "@/components/admin/catalog/use-catalog-form-submit";
 import {
   adminCreateSaleResultAction,
-  adminPublishSaleResultAction,
   adminUpdateSaleResultAction,
 } from "@/lib/actions/admin-sales";
-import { notifyAdminFormValidationFailure } from "@/lib/admin/admin-form-validation-notify";
 import { applyCatalogZodIssueToForm } from "@/lib/admin/catalog-form-zod";
+import { adminPublishSaleResultAction } from "@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations";
 import {
   findPersistBlockingLotWindowConflicts,
   parseSaleWindowFromForm,
 } from "@/lib/admin/sale-lot-window-sync";
 import {
+  formatSaleSetupActionError,
   humanizeSetupError,
   saleSavedMessage,
   saleSetupHref,
@@ -35,6 +34,7 @@ import { useRouter } from "next/navigation";
 import type { RefObject } from "react";
 import { useCallback, useRef } from "react";
 import type { UseFormReturn } from "react-hook-form";
+import type { ZodIssue } from "zod";
 import { saleSetupZodIssuePath } from "./use-sale-setup-steps";
 
 type PersistOpts = {
@@ -43,15 +43,24 @@ type PersistOpts = {
   nextStep?: SaleSetupStepId;
 };
 
+/** Publishing went through, or failed with a message for the publish dialog (null: see the form). */
+export type SalePublishOutcome = { ok: true } | { ok: false; message: string | null };
+
+type SaveFailure = Parameters<typeof formatSaleSetupActionError>[0];
+
 type UseSaleSetupSubmitArgs = {
   form: UseFormReturn<AdminSaleFormValues>;
   saleId: string | null;
   setSaleId: (id: string | null) => void;
   lots: Lot[];
+  /** The zone the sale is saved in; null before the first save. */
+  savedTimeZone: string | null;
   wizardDraftEntityId?: string | undefined;
   wizardGoToRef: RefObject<(index: number) => void>;
   setStepNotice: (msg: string | null) => void;
   setShowFirstSaveNudge: (show: boolean) => void;
+  /** A save the form's checks stopped: the errors are on their fields and in the summary. */
+  onValidationFailure: () => void;
 };
 
 export function useSaleSetupSubmit({
@@ -59,37 +68,53 @@ export function useSaleSetupSubmit({
   saleId,
   setSaleId,
   lots,
+  savedTimeZone,
   wizardDraftEntityId,
   wizardGoToRef,
   setStepNotice,
   setShowFirstSaveNudge,
+  onValidationFailure,
 }: UseSaleSetupSubmitArgs) {
   const router = useRouter();
   const createIdempotencyKeyRef = useRef(`sale-create-${crypto.randomUUID()}`);
 
+  // Each message goes under its field, in the words the summary at the top of the form repeats.
+  const showValidationErrors = useCallback(
+    (issues: readonly ZodIssue[]) => {
+      for (const iss of issues) {
+        applyCatalogZodIssueToForm(
+          form,
+          [...iss.path],
+          humanizeSetupError({ message: iss.message }),
+          saleSetupZodIssuePath,
+        );
+      }
+      onValidationFailure();
+    },
+    [form, onValidationFailure],
+  );
+
+  // A failed save stays on the form, in the notice above it, until the next attempt.
+  const showSaveFailure = useCallback(
+    (failure: SaveFailure) => {
+      form.setError("root", { type: "server", message: formatSaleSetupActionError(failure) });
+    },
+    [form],
+  );
+
   const persistSale = useCallback(
     async (opts?: PersistOpts): Promise<string | null> => {
+      form.clearErrors("root");
       const values = form.getValues();
       if (!saleId) {
         const api = safeParseCreateSaleFromForm(values);
         if (!api.success) {
-          for (const iss of api.error.issues) {
-            applyCatalogZodIssueToForm(form, [...iss.path], iss.message, saleSetupZodIssuePath);
-          }
-          notifyAdminFormValidationFailure({ issues: api.error.issues });
+          showValidationErrors(api.error.issues);
           return null;
         }
         const r = await adminCreateSaleResultAction(api.data, createIdempotencyKeyRef.current);
         if (!r.ok) {
-          notifyCatalogActionFailure(
-            r.error,
-            {
-              ...(r.status !== undefined ? { status: r.status } : {}),
-              ...(r.errorCode !== undefined ? { errorCode: r.errorCode } : {}),
-              ...(r.meta !== undefined ? { meta: r.meta } : {}),
-            },
-            humanizeSetupError,
-          );
+          showSaveFailure(r);
           return null;
         }
         clearWizardDraft(wizardDraftCookieKey("admin_sale_new", wizardDraftEntityId ?? "new"));
@@ -105,15 +130,16 @@ export function useSaleSetupSubmit({
 
       const api = safeParseUpdateSaleFromForm(values);
       if (!api.success) {
-        for (const iss of api.error.issues) {
-          applyCatalogZodIssueToForm(form, [...iss.path], iss.message, saleSetupZodIssuePath);
-        }
-        notifyAdminFormValidationFailure({ issues: api.error.issues });
+        showValidationErrors(api.error.issues);
         return null;
       }
       const pendingWindow = parseSaleWindowFromForm(values);
       if (pendingWindow && lots.length > 0) {
-        const conflicts = findPersistBlockingLotWindowConflicts(lots, pendingWindow);
+        const conflicts = findPersistBlockingLotWindowConflicts(
+          lots,
+          pendingWindow,
+          savedTimeZone ?? pendingWindow.timeZone,
+        );
         if (conflicts.length > 0) {
           const titles = conflicts.map((c) => c.lot.title.trim() || "Untitled lot");
           setStepNotice(scheduleLotConflictPersistBlocked(titles));
@@ -123,15 +149,7 @@ export function useSaleSetupSubmit({
       }
       const r = await adminUpdateSaleResultAction(saleId, api.data);
       if (!r.ok) {
-        notifyCatalogActionFailure(
-          r.error,
-          {
-            ...(r.status !== undefined ? { status: r.status } : {}),
-            ...(r.errorCode !== undefined ? { errorCode: r.errorCode } : {}),
-            ...(r.meta !== undefined ? { meta: r.meta } : {}),
-          },
-          humanizeSetupError,
-        );
+        showSaveFailure(r);
         return null;
       }
       setStepNotice(saleSavedMessage(opts?.savedNoticeStep ?? "lots"));
@@ -147,36 +165,32 @@ export function useSaleSetupSubmit({
       lots,
       router,
       saleId,
+      savedTimeZone,
       setSaleId,
       setShowFirstSaveNudge,
       setStepNotice,
+      showSaveFailure,
+      showValidationErrors,
       wizardDraftEntityId,
       wizardGoToRef,
     ],
   );
 
   const handlePublish = useCallback(
-    async (currentSaleId: string) => {
+    async (currentSaleId: string): Promise<SalePublishOutcome> => {
       if (form.formState.isDirty) {
         const id = await persistSale({ savedNoticeStep: "review" });
-        if (!id) return false;
+        // The save's errors are on the form, so the dialog closes to show them.
+        if (!id) return { ok: false, message: null };
       }
       const r = await adminPublishSaleResultAction(currentSaleId);
       if (!r.ok) {
-        notifyCatalogActionFailure(
-          r.error,
-          {
-            ...(r.status !== undefined ? { status: r.status } : {}),
-            ...(r.errorCode !== undefined ? { errorCode: r.errorCode } : {}),
-            ...(r.meta !== undefined ? { meta: r.meta } : {}),
-          },
-          humanizeSetupError,
-        );
-        return false;
+        // Kept in the publish dialog, which stays open so the person can fix it or cancel.
+        return { ok: false, message: formatSaleSetupActionError(r) };
       }
       notify.success("Sale published");
       router.push(`/admin/sales/${currentSaleId}`);
-      return true;
+      return { ok: true };
     },
     [form.formState.isDirty, persistSale, router],
   );

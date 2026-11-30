@@ -1,12 +1,13 @@
 import type { Database } from "@auction/db";
+import type { ITransactionRunner } from "@auction/persistence/interfaces";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
+import type { ILotRepository } from "@auction/persistence/interfaces";
+import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Lot, Sale } from "@auction/types";
 import { getSaleModeCapabilities } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
-import { DrizzleLotRepository } from "../repositories/drizzle-lot.repository.js";
 import type { ILotJobScheduler } from "../services/interfaces/job-scheduler.js";
-import type { ILegalEntityRepository } from "../services/interfaces/legal-entity-repository.js";
-import type { ILotRepository } from "../services/interfaces/repositories.js";
-import type { LotLifecycleRecording } from "../services/lot-lifecycle-recording.service.js";
+import type { ILotLifecycleRecorder } from "../services/interfaces/lot-lifecycle-recorder.js";
 import { LotError } from "./errors.js";
 import { assertLotPublishable } from "./lot-publish-policy.js";
 import { resolveLotTimingForSale } from "./lot-sale-timing.js";
@@ -16,8 +17,9 @@ import { findLotsMissingSellerConnect } from "./seller-connect-readiness.js";
 export type PublishSingleLotDeps = {
   lotRepo: ILotRepository;
   jobScheduler: ILotJobScheduler | null;
-  lotLifecycleRecording?: LotLifecycleRecording | null;
-  db?: Database | null;
+  lotLifecycleRecording?: ILotLifecycleRecorder | null;
+  transactionRunner?: ITransactionRunner | null;
+  repoFactory?: IRepositoryFactory | null;
   recordLotLifecycle?: ((fn: (tx: Database) => Promise<void>) => Promise<void>) | null;
   legalEntityRepository?: ILegalEntityRepository | null;
   enforceIndividualConnectOnPublish?: boolean;
@@ -57,9 +59,10 @@ export async function publishSingleLot(
   const caps = getSaleModeCapabilities(input.sale.deliveryMode);
   let updated: Lot;
 
-  if (deps.db && deps.lotLifecycleRecording) {
-    updated = await deps.db.transaction(async (tx) => {
-      const lotRepo = new DrizzleLotRepository(tx);
+  if (deps.transactionRunner && deps.repoFactory && deps.lotLifecycleRecording) {
+    const repoFactory = deps.repoFactory;
+    updated = await deps.transactionRunner.runInTransaction(async (tx) => {
+      const lotRepo = repoFactory.forTransaction(tx).lot;
       if (alignedPatch) {
         await lotRepo.update(input.lot.id, alignedPatch);
       } else if (caps.inheritsLotTiming) {
@@ -118,7 +121,8 @@ export async function publishSingleLot(
     jobScheduler: deps.jobScheduler,
     lotRepo: deps.lotRepo,
     lotLifecycleRecording: deps.lotLifecycleRecording ?? null,
-    db: deps.db ?? null,
+    transactionRunner: deps.transactionRunner ?? null,
+    repoFactory: deps.repoFactory ?? null,
     recordLotLifecycle: deps.recordLotLifecycle ?? null,
     lotId: updated.id,
     startTime: lotStart,

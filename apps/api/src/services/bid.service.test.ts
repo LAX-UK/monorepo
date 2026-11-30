@@ -1,23 +1,37 @@
+import { NO_LOT_ENDED_SELLER_NOTICE, SaleroomOnBlockPolicy } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
+import type { IAntiShillingGuard } from "@auction/persistence/interfaces";
+import type { IBidRepository, ILotRepository } from "@auction/persistence/interfaces";
+import type { IRepositoryFactory } from "@auction/persistence/interfaces";
+import type { ISaleModeLookup } from "@auction/persistence/interfaces";
+import type { ISaleroomSessionLookup } from "@auction/persistence/interfaces";
 import type { Bid, Lot } from "@auction/types";
 import { err } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
 import { BidError } from "../lib/errors.js";
 import { LotStrategyFactory } from "../strategies/strategy.factory.js";
-import { BidService } from "./bid.service.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
-import type { IAntiShillingGuard } from "./interfaces/anti-shilling.js";
+import { mockDomainEventSink } from "../test/domain-event-sink-mock.js";
+import { BidService, type BidServiceOptions } from "./bid.service.js";
 import type { IBidEligibility } from "./interfaces/bid-eligibility.js";
 import type { ICacheProvider } from "./interfaces/cache.js";
 import type { IIdempotencyStore } from "./interfaces/idempotency-store.js";
 import type { PlaceBidInput } from "./interfaces/place-bid.js";
-import type { IBidRepository, ILotRepository } from "./interfaces/repositories.js";
-import type { IRepositoryFactory } from "./interfaces/repository-factory.js";
-import type { ISaleModeLookup } from "./interfaces/sale-mode-lookup.js";
-import type { ISaleroomSessionLookup } from "./interfaces/saleroom-session-lookup.js";
+import { NotificationFactory } from "./notification.factory.js";
 import { NotificationService } from "./notification.service.js";
 
 const CAT = "c1000001-0000-4000-8000-000000000001";
+
+function createBidService(
+  opts: Omit<BidServiceOptions, "notificationFactory" | "lotEndedSellerNotice"> &
+    Partial<Pick<BidServiceOptions, "notificationFactory" | "lotEndedSellerNotice">>,
+): BidService {
+  return new BidService({
+    notificationFactory: new NotificationFactory(),
+    // These tests do not close lots through buy-now; the seller notice has its own tests.
+    lotEndedSellerNotice: NO_LOT_ENDED_SELLER_NOTICE,
+    ...opts,
+  });
+}
 
 function lot(overrides: Partial<Lot> = {}): Lot {
   const now = new Date();
@@ -93,14 +107,17 @@ function createBid(partial: Partial<Bid> = {}): Bid {
 function baseBidRepo(overrides: Partial<IBidRepository> = {}): IBidRepository {
   return {
     create: vi.fn(),
+    findByInternalPlacementKey: vi.fn().mockResolvedValue(null),
     findHighestForLot: vi.fn(),
     listForLotSettlement: vi.fn(),
     findEligibleBidsForLotClose: vi.fn().mockResolvedValue([]),
     listForLot: vi.fn().mockResolvedValue([]),
     countForLot: vi.fn().mockResolvedValue(1),
     listForBidder: vi.fn(),
+    listForBuyerAccount: vi.fn(),
     findWinningBid: vi.fn().mockResolvedValue(null),
-    listDistinctBidderIds: vi.fn(),
+    listDistinctBidderIds: vi.fn().mockResolvedValue([]),
+    listDistinctBidderAccounts: vi.fn().mockResolvedValue([]),
     markWinningBid: vi.fn(),
     clearWinningBid: vi.fn(),
     aggregateBidderCeilings: vi.fn().mockResolvedValue(new Map<string, number>()),
@@ -125,6 +142,7 @@ function baseLotRepo(overrides: Partial<ILotRepository> = {}): ILotRepository {
     sumEndedHammer: vi.fn().mockResolvedValue({ total: "0", count: 0 }),
     updateCurrentPrice: vi.fn(),
     updateEndTime: vi.fn(),
+    extendEndTime: vi.fn(),
     updateStatus: vi.fn(),
     update: vi.fn(),
     setWinner: vi.fn(),
@@ -177,6 +195,21 @@ function createSaleroomSessionLookupMock(
   };
 }
 
+function createSaleroomOnBlockPolicy(
+  session: { status: string; currentLotId: string | null } | null = {
+    status: "live",
+    currentLotId: "auc-1",
+  },
+): SaleroomOnBlockPolicy {
+  const connReader = {
+    getSessionState: vi.fn().mockResolvedValue(session),
+  };
+  return new SaleroomOnBlockPolicy({
+    getSessionState: vi.fn().mockResolvedValue(session),
+    forConnection: vi.fn().mockReturnValue(connReader),
+  } as never);
+}
+
 function createMockFactory(
   lotRepo: ILotRepository,
   bidRepo: IBidRepository,
@@ -186,6 +219,7 @@ function createMockFactory(
   return {
     root: repos,
     forConnection: () => repos,
+    forTransaction: () => ({ ...repos, sale: {} as never, itemSubmission: {} as never }),
     runInTransaction: async <T>(fn: (r: typeof repos, tx: Database) => Promise<T>) =>
       fn(repos, mockTx as unknown as Database),
   };
@@ -207,7 +241,7 @@ describe("BidService.placeBid", () => {
       notifyProxyCancelled: vi.fn().mockResolvedValue(undefined),
     };
     const notifications = new NotificationService(bidNotif, lotNotif);
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -238,7 +272,7 @@ describe("BidService.placeBid", () => {
     const legalEntityRepository = {
       findById: vi.fn().mockResolvedValue({ id: "le-agent", status: "approved" }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, baseBidRepo()),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -283,7 +317,7 @@ describe("BidService.placeBid", () => {
     const legalEntityRepository = {
       findById: vi.fn().mockResolvedValue({ id: "le-collector", status: "connect_pending" }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -313,7 +347,7 @@ describe("BidService.placeBid", () => {
     const legalEntityRepository = {
       findById: vi.fn().mockResolvedValue({ id: "le-collector", status: "under_review" }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, baseBidRepo()),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -339,6 +373,48 @@ describe("BidService.placeBid", () => {
     expect(lotRepo.findByIdForUpdate).not.toHaveBeenCalled();
   });
 
+  it("returns actor identity errors before a lead entity status", async () => {
+    const lotRepo = baseLotRepo({
+      findByIdForUpdate: vi.fn(),
+    });
+    const bidEligibility: IBidEligibility = {
+      assertCanPlaceBid: vi
+        .fn()
+        .mockResolvedValue(
+          err(new BidError("Verify your email before bidding", 403, "email_not_verified")),
+        ),
+    };
+    const legalEntityRepository = {
+      findById: vi.fn().mockResolvedValue({ id: "le-collector", status: "lead" }),
+    };
+    const service = createBidService({
+      repos: createMockFactory(lotRepo, baseBidRepo()),
+      strategyFactory,
+      cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
+      notifications: new NotificationService(
+        { notifyBidPlaced: vi.fn() },
+        { notifyLotExtended: vi.fn(), notifyLotEnded: vi.fn(), notifyProxyCancelled: vi.fn() },
+      ),
+      lotJobs: null,
+      bidEligibility,
+      legalEntityRepository: legalEntityRepository as never,
+    });
+
+    const result = await service.placeBid({
+      placedByUserId: "u1",
+      buyerLegalEntityId: "le-collector",
+      lotId: "auc-1",
+      amount: 150,
+    });
+
+    expect(result.isErr()).toBe(true);
+    if (result.isErr()) {
+      expect(result.error.code).toBe("email_not_verified");
+    }
+    expect(legalEntityRepository.findById).not.toHaveBeenCalled();
+    expect(lotRepo.findByIdForUpdate).not.toHaveBeenCalled();
+  });
+
   it("still enforces KYC when buyer entity is connect_pending", async () => {
     const lotRepo = baseLotRepo({
       findByIdForUpdate: vi.fn(),
@@ -353,7 +429,7 @@ describe("BidService.placeBid", () => {
     const legalEntityRepository = {
       findById: vi.fn().mockResolvedValue({ id: "le-collector", status: "connect_pending" }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, baseBidRepo()),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -393,7 +469,7 @@ describe("BidService.placeBid", () => {
       notifyProxyCancelled: vi.fn().mockResolvedValue(undefined),
     };
     const notifications = new NotificationService(bidNotif, lotNotif);
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -419,7 +495,7 @@ describe("BidService.placeBid", () => {
       notifyProxyCancelled: vi.fn().mockResolvedValue(undefined),
     };
     const notifications = new NotificationService(bidNotif, lotNotif);
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -452,7 +528,7 @@ describe("BidService.placeBid", () => {
       { notifyBidPlaced },
       { notifyLotExtended, notifyLotEnded, notifyProxyCancelled: vi.fn() },
     );
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -489,7 +565,7 @@ describe("BidService.placeBid", () => {
       bidderSharesSellerLegalEntity: vi.fn(),
       violatesAntiShilling: vi.fn().mockResolvedValue(true),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -537,7 +613,7 @@ describe("BidService.placeBid", () => {
       bidderSharesSellerLegalEntity: vi.fn(),
       violatesAntiShilling: vi.fn().mockResolvedValue(false),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -610,14 +686,14 @@ describe("BidService.placeBid", () => {
         .fn()
         .mockImplementation((ctx) => Promise.resolve(ctx.bidderUserId === "seller-member")),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
       notifications,
       lotJobs: null,
       antiShillingGuard,
-      domainEventPublisher: { publish: domainPublish } as unknown as DomainEventPublisher,
+      domainEventSink: mockDomainEventSink(domainPublish),
     });
 
     const result = await service.placeBid(personalBid("buyer-1", "auc-1", 150, 200));
@@ -637,7 +713,6 @@ describe("BidService.placeBid", () => {
       "anti_shilling_violation",
     );
     expect(domainPublish).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({
         eventType: "bid.proxy_cancelled",
         payload: expect.objectContaining({ reason: "anti_shilling_violation" }),
@@ -692,7 +767,7 @@ describe("BidService.placeBid", () => {
       { notifyBidPlaced: vi.fn().mockResolvedValue(undefined) },
       { notifyLotExtended: vi.fn(), notifyLotEnded: vi.fn(), notifyProxyCancelled: vi.fn() },
     );
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -741,7 +816,7 @@ describe("BidService.placeBid", () => {
       { notifyBidPlaced: vi.fn().mockResolvedValue(undefined) },
       { notifyLotExtended: vi.fn(), notifyLotEnded: vi.fn(), notifyProxyCancelled: vi.fn() },
     );
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -788,7 +863,7 @@ describe("BidService.placeBid", () => {
       { notifyLotExtended: vi.fn(), notifyLotEnded, notifyProxyCancelled: vi.fn() },
     );
     const cancelLotJobs = vi.fn().mockResolvedValue(undefined);
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -820,7 +895,7 @@ describe("BidService.placeBid", () => {
       { notifyBidPlaced: vi.fn() },
       { notifyLotExtended: vi.fn(), notifyLotEnded: vi.fn(), notifyProxyCancelled: vi.fn() },
     );
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -858,7 +933,7 @@ describe("BidService.placeBid", () => {
     const saleModeLookup: ISaleModeLookup = {
       findSaleModeForLot: vi.fn().mockResolvedValue("onsite"),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -892,7 +967,7 @@ describe("BidService.placeBid", () => {
     const saleModeLookup: ISaleModeLookup = {
       findSaleModeForLot: vi.fn().mockResolvedValue("onsite"),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -935,7 +1010,7 @@ describe("BidService.placeBid", () => {
     const saleModeLookup: ISaleModeLookup = {
       findSaleModeForLot: vi.fn().mockResolvedValue("online"),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -964,7 +1039,7 @@ describe("BidService.placeBid", () => {
     const saleModeLookup: ISaleModeLookup = {
       findSaleModeForLot: vi.fn().mockResolvedValue("hybrid"),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -998,6 +1073,11 @@ describe("BidService.placeBid", () => {
       create: vi.fn().mockResolvedValue(created),
       markWinningBid: vi.fn().mockResolvedValue(undefined),
       listDistinctBidderIds: vi.fn().mockResolvedValue(["buyer-1", "buyer-2"]),
+      listDistinctBidderAccounts: vi
+        .fn()
+        .mockResolvedValue(
+          ["buyer-1", "buyer-2"].map((userId) => ({ userId, legalEntityId: null })),
+        ),
     });
     const cache: ICacheProvider = { set: vi.fn(), get: vi.fn(), del: vi.fn() };
     const notifyBidPlaced = vi.fn().mockResolvedValue(undefined);
@@ -1008,7 +1088,7 @@ describe("BidService.placeBid", () => {
     );
     const cancelLotJobs = vi.fn().mockResolvedValue(undefined);
     const stageDispatch = vi.fn().mockResolvedValue(undefined);
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -1055,7 +1135,7 @@ describe("BidService.placeBid", () => {
     });
     const notifyLotExtended = vi.fn().mockResolvedValue(undefined);
     const rescheduleEnd = vi.fn().mockResolvedValue(undefined);
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1072,7 +1152,7 @@ describe("BidService.placeBid", () => {
 
     const result = await service.placeBid(personalBid("bidder-1", "auc-1", 150));
     expect(result.isOk()).toBe(true);
-    expect(lotRepo.updateEndTime).toHaveBeenCalledOnce();
+    expect(lotRepo.extendEndTime).toHaveBeenCalledOnce();
     expect(notifyLotExtended).toHaveBeenCalledOnce();
     expect(rescheduleEnd).toHaveBeenCalledOnce();
   });
@@ -1096,7 +1176,7 @@ describe("BidService.placeBid", () => {
       skipAntiSnipe: true,
       enforceOnBlock: true,
     });
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(
         lotRepo,
         bidRepo,
@@ -1110,6 +1190,7 @@ describe("BidService.placeBid", () => {
       ),
       lotJobs: { rescheduleEnd: vi.fn(), cancelLotJobs: vi.fn() },
       saleroomSessionLookup,
+      saleroomOnBlockPolicy: createSaleroomOnBlockPolicy({ status: "live", currentLotId: "auc-1" }),
       bidPolicy: {
         antiSnipingWindowMs: 120_000,
         antiSnipingExtensionMs: 30_000,
@@ -1118,7 +1199,7 @@ describe("BidService.placeBid", () => {
 
     const result = await service.placeBid(personalBid("bidder-1", "auc-1", 150));
     expect(result.isOk()).toBe(true);
-    expect(lotRepo.updateEndTime).not.toHaveBeenCalled();
+    expect(lotRepo.extendEndTime).not.toHaveBeenCalled();
     expect(saleroomSessionLookup.shouldSkipAntiSnipeForLot).toHaveBeenCalledWith("auc-1");
   });
 
@@ -1140,7 +1221,7 @@ describe("BidService.placeBid", () => {
       skipAntiSnipe: true,
       enforceOnBlock: true,
     });
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(
         lotRepo,
         bidRepo,
@@ -1154,6 +1235,7 @@ describe("BidService.placeBid", () => {
       ),
       lotJobs: null,
       saleroomSessionLookup,
+      saleroomOnBlockPolicy: createSaleroomOnBlockPolicy({ status: "live", currentLotId: "auc-1" }),
     });
 
     const result = await service.placeBid(personalBid("bidder-1", "auc-1", 150));
@@ -1173,7 +1255,7 @@ describe("BidService.placeBid", () => {
       skipAntiSnipe: true,
       enforceOnBlock: true,
     });
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(
         lotRepo,
         baseBidRepo(),
@@ -1187,6 +1269,10 @@ describe("BidService.placeBid", () => {
       ),
       lotJobs: null,
       saleroomSessionLookup,
+      saleroomOnBlockPolicy: createSaleroomOnBlockPolicy({
+        status: "live",
+        currentLotId: "other-lot",
+      }),
     });
 
     const result = await service.placeBid(personalBid("bidder-1", "auc-1", 150));
@@ -1208,7 +1294,7 @@ describe("BidService.placeBid", () => {
       skipAntiSnipe: true,
       enforceOnBlock: true,
     });
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(
         lotRepo,
         baseBidRepo(),
@@ -1222,6 +1308,10 @@ describe("BidService.placeBid", () => {
       ),
       lotJobs: null,
       saleroomSessionLookup,
+      saleroomOnBlockPolicy: createSaleroomOnBlockPolicy({
+        status: "paused",
+        currentLotId: "auc-1",
+      }),
     });
 
     const result = await service.placeBid(personalBid("bidder-1", "auc-1", 150));
@@ -1243,7 +1333,7 @@ describe("BidService.placeBid", () => {
       skipAntiSnipe: false,
       enforceOnBlock: true,
     });
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, baseBidRepo(), createMockTxWithSaleroomSession(null)),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1253,6 +1343,7 @@ describe("BidService.placeBid", () => {
       ),
       lotJobs: null,
       saleroomSessionLookup,
+      saleroomOnBlockPolicy: createSaleroomOnBlockPolicy(null),
     });
 
     const result = await service.placeBid(personalBid("bidder-1", "auc-1", 150));
@@ -1280,7 +1371,7 @@ describe("BidService.placeBid", () => {
       skipAntiSnipe: false,
       enforceOnBlock: false,
     });
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo, createMockTxWithSaleroomSession(null)),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1290,6 +1381,7 @@ describe("BidService.placeBid", () => {
       ),
       lotJobs: null,
       saleroomSessionLookup,
+      saleroomOnBlockPolicy: createSaleroomOnBlockPolicy({ status: "live", currentLotId: "auc-1" }),
     });
 
     const result = await service.placeBid(personalBid("bidder-1", "auc-1", 150));
@@ -1301,7 +1393,7 @@ describe("BidService.placeBid", () => {
     const now = Date.now();
     let endTime = new Date(now + 60_000);
     const created = createBid({ amount: "150.00" });
-    const updateEndTime = vi.fn().mockImplementation(async (_id: string, next: Date) => {
+    const extendEndTime = vi.fn().mockImplementation(async (_id: string, next: Date) => {
       endTime = next;
     });
     const lotRepo = baseLotRepo({
@@ -1311,14 +1403,14 @@ describe("BidService.placeBid", () => {
           endTime,
         }),
       ),
-      updateEndTime,
+      extendEndTime,
     });
     const bidRepo = baseBidRepo({
       create: vi.fn().mockResolvedValue(created),
       markWinningBid: vi.fn(),
     });
     const rescheduleEnd = vi.fn().mockResolvedValue(undefined);
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1335,7 +1427,7 @@ describe("BidService.placeBid", () => {
 
     await service.placeBid(personalBid("bidder-1", "auc-1", 150));
     await service.placeBid(personalBid("bidder-2", "auc-1", 160));
-    expect(updateEndTime).toHaveBeenCalledTimes(2);
+    expect(extendEndTime).toHaveBeenCalledTimes(2);
     expect(rescheduleEnd).toHaveBeenCalledTimes(2);
   });
 
@@ -1352,7 +1444,7 @@ describe("BidService.placeBid", () => {
     const bidRepo = baseBidRepo({
       findWinningBid: vi.fn().mockResolvedValue(previousWinner),
     });
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1387,7 +1479,7 @@ describe("BidService.placeBid", () => {
       findWinningBid: vi.fn().mockResolvedValue(previousWinner),
       markWinningBid: vi.fn().mockResolvedValue(undefined),
     });
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1427,7 +1519,7 @@ describe("BidService.placeBid", () => {
       markWinningBid: vi.fn(),
     });
     const stageDispatch = vi.fn().mockResolvedValue(undefined);
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1480,18 +1572,18 @@ describe("BidService.placeBid", () => {
           buyerLegalEntityId: "buyer-high",
           ceiling: "10000.00",
           autoBidStepAmount: "1.00",
-          maxCreatedAt: new Date("2020-01-01T00:00:00Z"),
+          ceilingSetAt: new Date("2020-01-01T00:00:00Z"),
         },
         {
           bidderId: "buyer-low",
           buyerLegalEntityId: "buyer-low",
           ceiling: "5000.00",
           autoBidStepAmount: "1.00",
-          maxCreatedAt: new Date("2020-01-02T00:00:00Z"),
+          ceilingSetAt: new Date("2020-01-02T00:00:00Z"),
         },
       ]),
     });
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1533,7 +1625,7 @@ describe("BidService.placeBidWithIdempotency", () => {
       { notifyBidPlaced: vi.fn() },
       { notifyLotExtended: vi.fn(), notifyLotEnded: vi.fn(), notifyProxyCancelled: vi.fn() },
     );
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache,
@@ -1585,7 +1677,7 @@ describe("BidService.placeBidWithIdempotency", () => {
         status: "approved",
       }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1632,7 +1724,7 @@ describe("BidService.placeBidWithIdempotency", () => {
       ensurePersonalEntity: vi.fn().mockResolvedValue({ id: "buyer-le", status: "approved" }),
       findById: vi.fn().mockResolvedValue({ id: "buyer-le", status: "approved" }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1693,7 +1785,7 @@ describe("BidService.placeBidWithIdempotency", () => {
         status: "approved",
       }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, baseBidRepo()),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1739,7 +1831,7 @@ describe("BidService.placeBidWithIdempotency", () => {
         status: "approved",
       }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
@@ -1782,7 +1874,7 @@ describe("BidService.placeBidWithIdempotency", () => {
       ensurePersonalEntity: vi.fn().mockResolvedValue({ id: "buyer-le", status: "approved" }),
       findById: vi.fn().mockResolvedValue({ id: "buyer-le", status: "approved" }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, bidRepo),
       strategyFactory,
       cache: {
@@ -1825,7 +1917,7 @@ describe("BidService.placeBidWithIdempotency", () => {
       ensurePersonalEntity: vi.fn().mockResolvedValue({ id: "buyer-le", status: "approved" }),
       findById: vi.fn().mockResolvedValue({ id: "buyer-le", status: "approved" }),
     };
-    const service = new BidService({
+    const service = createBidService({
       repos: createMockFactory(lotRepo, baseBidRepo()),
       strategyFactory,
       cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },

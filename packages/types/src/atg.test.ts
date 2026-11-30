@@ -6,7 +6,6 @@ import {
   atgLotOutcome,
   atgLotSellingBadge,
   atgLotStatusLabel,
-  atgOpenLotCount,
   atgReadinessBlockers,
   atgSaleSellingBadge,
   canChangeAtgAuctionType,
@@ -17,6 +16,7 @@ import {
   isAtgBiddingEnded,
   isLotOnAtg,
   isSaleOnAtg,
+  isSaleZoneFixedByAtg,
   resolveSaleSellingPlatform,
   toAtgSaleSellingSummary,
 } from "./atg.js";
@@ -392,6 +392,28 @@ describe("ATG auction type availability", () => {
   });
 });
 
+describe("isSaleZoneFixedByAtg", () => {
+  it.each(["created", "approved", "published"] as const)(
+    "is fixed while ATG is %s",
+    (remoteStatus) => {
+      expect(isSaleZoneFixedByAtg({ remoteStatus, sellingPlatform: "atg" })).toBe(true);
+    },
+  );
+
+  it("is fixed for an ATG-owned sale after it closed", () => {
+    expect(isSaleZoneFixedByAtg({ remoteStatus: "closed", sellingPlatform: "atg" })).toBe(true);
+  });
+
+  it("stays editable when ATG has not got the auction", () => {
+    expect(isSaleZoneFixedByAtg({ remoteStatus: null, sellingPlatform: "free" })).toBe(false);
+    expect(isSaleZoneFixedByAtg({ remoteStatus: "pending", sellingPlatform: "free" })).toBe(false);
+    expect(isSaleZoneFixedByAtg({ remoteStatus: "closed", sellingPlatform: "cancelled" })).toBe(
+      false,
+    );
+    expect(isSaleZoneFixedByAtg({ remoteStatus: null, sellingPlatform: "lax" })).toBe(false);
+  });
+});
+
 describe("ATG lot outcome and close advice", () => {
   it("reads polled lots as open, sold or not sold", () => {
     expect(atgLotOutcome({ remoteStatus: null, sold: null })).toBe("open");
@@ -418,133 +440,111 @@ describe("ATG lot outcome and close advice", () => {
     ).toBe(true);
   });
 
-  const lot = (
-    remoteStatus: string | null,
-    atgLotId: string | null = "a",
-    lotNumber: number | null = null,
-  ) =>
+  const lot = (remoteStatus: string, lotNumber: number | null, atgLotId: string | null = "a") =>
     ({
       remoteStatus,
       sold: remoteStatus === "4",
       atgLotId,
       lotNumber,
-      title: `Title ${remoteStatus}`,
+      title: `Work ${lotNumber}`,
     }) as never;
   const row = (endTimeUtc: string | null) => ({ endTimeUtc }) as never;
-  const saleEndsAt = "2026-12-13T19:00:00Z";
-  const at = (iso: string) => new Date(iso);
-  const published = { remoteStatus: "published" as const, results: [], saleEndsAt };
 
-  it("is ready once every sent lot has ended, with the last lot's time", () => {
-    const advice = atgCloseAdvice(
-      {
-        ...published,
-        lots: [lot("4"), lot("2"), lot("0", null)],
-        results: [row("2026-12-13T19:10:00Z"), row("2026-12-13T19:42:00Z"), row(null)],
-      },
-      at("2026-12-13T19:50:00Z"),
+  const SALE = { endTime: new Date("2026-12-13T19:00:00Z"), now: new Date("2026-12-13T19:10:00Z") };
+  const later = { ...SALE, now: new Date("2026-12-13T19:45:00Z") };
+  const published = (lots: unknown[], results: unknown[] = []) =>
+    ({ remoteStatus: "published" as const, lots, results }) as never;
+
+  it("asks staff to close once every lot has ended, naming the latest end", () => {
+    const view = published(
+      [lot("4", 1), lot("2", 2), lot("0", 3, null)],
+      [row("2026-12-13T19:10:00Z"), row("2026-12-13T19:42:00Z"), row(null)],
     );
-    expect(advice).toMatchObject({
+    expect(atgCloseAdvice(view, SALE)).toEqual({
       kind: "ready",
-      sentCount: 2,
-      endedCount: 2,
       lastLotEndedAt: "2026-12-13T19:42:00.000Z",
     });
   });
 
-  it("only informs while lots are closing", () => {
-    const advice = atgCloseAdvice(
-      {
-        ...published,
-        lots: [lot("4"), lot("1"), lot("0")],
-        results: [row("2026-12-13T19:05:00Z")],
-      },
-      at("2026-12-13T19:10:00Z"),
-    );
-    expect(advice).toMatchObject({ kind: "progress", sentCount: 3, endedCount: 1 });
+  it("is information only while lots are still ending, shortly after the sale's end", () => {
+    const view = published([lot("4", 1), lot("2", 2), lot("1", 3), lot("0", 4)]);
+    expect(atgCloseAdvice(view, SALE)).toEqual({ kind: "closing", endedCount: 2, totalCount: 4 });
   });
 
-  it("a slow normal close is not a stall: a lot ended 15 minutes ago, long after the sale end", () => {
-    const advice = atgCloseAdvice(
-      { ...published, lots: [lot("4"), lot("1")], results: [row("2026-12-13T20:05:00Z")] },
-      at("2026-12-13T20:20:00Z"),
-    );
-    expect(advice?.kind).toBe("progress");
+  it("is quiet before any lot has ended", () => {
+    expect(atgCloseAdvice(published([lot("1", 1), lot("0", 2)]), SALE)).toBeNull();
   });
 
-  it("a real stall: nothing has ended for over 30 minutes, so staff are asked to check", () => {
-    const view = {
-      ...published,
-      lots: [lot("4"), lot("1", "a", 3)],
-      results: [row("2026-12-13T19:40:00Z")],
-    };
-    expect(atgCloseAdvice(view, at("2026-12-13T20:10:00Z"))?.kind).toBe("progress");
-    expect(atgCloseAdvice(view, at("2026-12-13T20:11:00Z"))).toMatchObject({
+  it("names, per lot, the open lots with a status LAX does not recognise", () => {
+    const view = published([lot("4", 1), lot("9", 12), lot("7", 14)]);
+    expect(atgCloseAdvice(view, SALE)).toEqual({
       kind: "check",
-      stalledLots: [{ lotNumber: 3, title: "Title 1" }],
-      unknownStatusLots: [],
+      unrecognisedLots: ["Lot 12", "Lot 14"],
+      overdueLots: [],
+      lastLotEndedAt: null,
     });
   });
 
-  it("measures the stall from the sale end when no lot end has a time", () => {
-    const view = { ...published, lots: [lot("4"), lot("1")] };
-    expect(atgCloseAdvice(view, at("2026-12-13T19:30:00Z"))?.kind).toBe("progress");
-    expect(atgCloseAdvice(view, at("2026-12-13T19:31:00Z"))?.kind).toBe("check");
+  it("names a lot by its title when it has no number", () => {
+    const view = published([lot("4", 1), lot("9", null)]);
+    expect(atgCloseAdvice(view, SALE)).toMatchObject({ unrecognisedLots: ["Work null"] });
   });
 
-  it("asks to check when every open lot has a status LAX does not know", () => {
-    const advice = atgCloseAdvice(
-      {
-        ...published,
-        lots: [lot("4"), lot("9", "a", 9), lot("7", "a", 7)],
-        results: [row("2026-12-13T19:10:00Z")],
-      },
-      at("2026-12-13T19:20:00Z"),
-    );
-    expect(advice).toMatchObject({
-      kind: "check",
-      unknownStatusLots: [
-        { lotNumber: 9, title: "Title 9" },
-        { lotNumber: 7, title: "Title 7" },
-      ],
-      stalledLots: [],
-    });
+  it("does not ask while open lots include a recognised status, within 30 minutes of the end", () => {
+    const view = published([lot("4", 1), lot("1", 2), lot("9", 3)]);
+    expect(atgCloseAdvice(view, SALE)).toMatchObject({ kind: "closing" });
   });
 
-  it("a lot with a null status is not read yet: never unrecognised", () => {
-    const advice = atgCloseAdvice(
-      {
-        ...published,
-        lots: [lot("4"), lot(null, "a", 8), lot(null, "a", 9)],
-        results: [row("2026-12-13T19:00:00Z")],
-      },
-      at("2026-12-13T19:50:00Z"),
-    );
-    expect(advice).toMatchObject({ kind: "check", unknownStatusLots: [] });
-    expect(advice?.stalledLots).toHaveLength(2);
-  });
-
-  it("an unpolled lot before the sale opens or ends says nothing, and check waits for the sale end", () => {
-    const view = { ...published, lots: [lot(null), lot(null)] };
-    expect(atgCloseAdvice(view, at("2026-12-12T10:00:00Z"))).toBeNull();
-    const early = {
-      ...published,
-      lots: [lot("4"), lot("9", "a", 3)],
-      results: [row("2026-12-13T17:00:00Z")],
+  it("treats a status not read yet as unknown to LAX, never as unrecognised", () => {
+    const unpolled = { remoteStatus: null, sold: null, atgLotId: "a", lotNumber: 1, title: "W" };
+    const before = {
+      endTime: new Date("2026-12-13T19:00:00Z"),
+      now: new Date("2026-12-13T18:00:00Z"),
     };
-    expect(atgCloseAdvice(early, at("2026-12-13T18:30:00Z"))?.kind).toBe("progress");
+    expect(atgCloseAdvice(published([unpolled as never]), before)).toBeNull();
+    expect(atgCloseAdvice(published([unpolled as never]), SALE)).toBeNull();
   });
 
-  it("says nothing before any lot has ended, or unless the auction is published", () => {
-    const now = at("2026-12-13T20:00:00Z");
-    expect(atgCloseAdvice({ ...published, lots: [lot("1"), lot("0")] }, now)).toBeNull();
+  it("stays quiet during a slow normal close, one lot ending each minute", () => {
+    const lots = Array.from({ length: 120 }, (_, i) => lot(i < 31 ? "4" : "1", i + 1));
+    const ends = Array.from({ length: 31 }, (_, i) =>
+      row(`2026-12-13T19:${String(i + 1).padStart(2, "0")}:00Z`),
+    );
+    const now = { endTime: SALE.endTime, now: new Date("2026-12-13T19:31:00Z") };
+    expect(atgCloseAdvice(published(lots, ends), now)).toMatchObject({ kind: "closing" });
+  });
+
+  it("shows the check state when nothing has ended for 30 minutes", () => {
+    const lots = [lot("4", 1), lot("1", 2), lot("1", 3)];
+    const ends = [row("2026-12-13T19:05:00Z")];
+    const stalled = { endTime: SALE.endTime, now: new Date("2026-12-13T19:36:00Z") };
+    expect(atgCloseAdvice(published(lots, ends), stalled)).toEqual({
+      kind: "check",
+      unrecognisedLots: [],
+      overdueLots: ["Lot 2", "Lot 3"],
+      lastLotEndedAt: "2026-12-13T19:05:00.000Z",
+    });
+    const justUnder = { endTime: SALE.endTime, now: new Date("2026-12-13T19:35:00Z") };
+    expect(atgCloseAdvice(published(lots, ends), justUnder)).toMatchObject({ kind: "closing" });
+  });
+
+  it("names open lots when nothing has ended 30 minutes after the sale's end, apart from unrecognised ones", () => {
+    const view = published([lot("4", 1), lot("1", 2), lot("0", 3), lot("9", 4)]);
+    expect(atgCloseAdvice(view, later)).toEqual({
+      kind: "check",
+      unrecognisedLots: ["Lot 4"],
+      overdueLots: ["Lot 2", "Lot 3"],
+      lastLotEndedAt: null,
+    });
+    const exactly = { ...SALE, now: new Date("2026-12-13T19:30:00Z") };
+    expect(atgCloseAdvice(view, exactly)).toMatchObject({ kind: "closing" });
+  });
+
+  it("gives no advice once closed, or with no lots sent", () => {
     expect(
-      atgCloseAdvice({ ...published, remoteStatus: "closed", lots: [lot("2")] }, now),
+      atgCloseAdvice({ ...published([lot("2", 1)]), remoteStatus: "closed" }, SALE),
     ).toBeNull();
-    expect(atgCloseAdvice({ ...published, lots: [] }, now)).toBeNull();
-  });
-
-  it("counts the lots still open", () => {
-    expect(atgOpenLotCount([lot("4"), lot("1"), lot("0"), lot("0", null)])).toBe(2);
+    expect(atgCloseAdvice(published([]), SALE)).toBeNull();
+    expect(atgCloseAdvice(published([lot("2", 1, null)]), SALE)).toBeNull();
   });
 });

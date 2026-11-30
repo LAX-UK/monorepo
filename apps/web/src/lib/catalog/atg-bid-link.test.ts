@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
 import { atgBidHref, atgSignInFirstEnabled } from "./atg-bid-link";
 
 const SALE_LINK = "https://auctions.lax.bid/auctions/9846/laxc10004";
@@ -38,7 +41,7 @@ describe("atgBidHref with sign-in first on", () => {
 
   it("goes through the authorise address and lands on the sale's page", () => {
     vi.stubEnv("ATG_SSO_LINKS_ENABLED", "true");
-    vi.stubEnv("NEXT_PUBLIC_AUTH_URL", "https://account.lax.bid");
+    vi.stubEnv("OIDC_ISSUER_URL", "https://account.lax.bid");
     const url = new URL(atgBidHref({ atgWhiteLabelUrl: SALE_LINK }));
     expect(`${url.origin}${url.pathname}`).toBe("https://account.lax.bid/account/authorise/");
     expect(url.searchParams.get("tenantId")).toBe("auctions.lax.bid");
@@ -50,7 +53,7 @@ describe("atgBidHref with sign-in first on", () => {
 
   it("lands on the home when no sale link is known", () => {
     vi.stubEnv("ATG_SSO_LINKS_ENABLED", "true");
-    vi.stubEnv("NEXT_PUBLIC_AUTH_URL", "https://account.lax.bid");
+    vi.stubEnv("OIDC_ISSUER_URL", "https://account.lax.bid");
     expect(new URL(atgBidHref({})).searchParams.get("returnUrl")).toBe("/");
   });
 });

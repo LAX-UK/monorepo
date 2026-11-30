@@ -1,21 +1,98 @@
+import type { HeldSettlementSale, SettlementPeriodRefusal } from "@auction/domain";
 import type {
   CreatePayoutAdjustmentInput,
   Payout,
   PayoutLine,
   PayoutLineKind,
   PayoutStatus,
+  StaffRoles,
 } from "@auction/types";
 import type { InitiateTransferResult } from "./stripe-connect.js";
 
 /** Aggregate row used by the seller "next payout" tile. */
+/** How a sale is named on the preview: its lot and the agreement its rate comes from. */
+export type PendingPreviewSaleLabel = {
+  lotNumber: number | null;
+  lotTitle: string | null;
+  agreement: {
+    reference: string;
+    submissionId: string;
+    signedAt: Date | null;
+    source: "online" | "recorded";
+  } | null;
+};
+
+/** One waiting sale on the settlement preview, every figure from its snapshot, in pence. */
+export type PendingPreviewSale = PendingPreviewSaleLabel &
+  (
+    | {
+        kind: "ready";
+        paymentId: string;
+        lotId: string;
+        hammerPence: number;
+        commissionBps: number;
+        commissionPence: number;
+        commissionVatTreatment: "standard" | "not_registered";
+        commissionVatBps: number;
+        commissionVatPence: number;
+        refundChargePence: number;
+        netPence: number;
+      }
+    | {
+        kind: "held";
+        paymentId: string;
+        lotId: string | null;
+        reason: import("@auction/domain").SellerTermsHeldReason;
+        hammerPence: number | null;
+      }
+  );
+
+/** A released private-sale deal the run would pay, in pence. */
+export type PendingPreviewDeal = {
+  dealId: string;
+  reference: string;
+  pricePence: number;
+  commissionPence: number;
+  costsPence: number;
+  netPence: number;
+};
+
+/** The preview a person confirmed: the run refuses to pay anything else. */
+export type ConfirmedSettlement = {
+  netPence: number;
+  paymentIds: readonly string[];
+  dealIds: readonly string[];
+};
+
+/** The preview's totals: the ready lines and the deals added up, nothing else. */
+export type PendingPreviewTotals = {
+  hammerPence: number;
+  commissionPence: number;
+  commissionVatPence: number;
+  refundChargePence: number;
+  /** The deals' prices, less their commission and costs, are in `dealsNetPence`. */
+  dealsNetPence: number;
+  /** What the seller receives: the ready sales and the deals. */
+  netPence: number;
+};
+
 export type PendingPayoutPreview = {
+  /** Every waiting sale, ready or held, in capture order. */
+  sales?: PendingPreviewSale[];
+  /** Every released private-sale deal the run would pay. */
+  deals?: PendingPreviewDeal[];
+  totals?: PendingPreviewTotals;
   /** Sum of payments captured but not yet allocated to a payout. */
   pendingGross: string;
   pendingPlatformFee: string;
   pendingNet: string;
   /** Number of payments that would be in the next payout. */
   paymentCount: number;
+  /** Paid sales the next payout would leave out, because their seller terms are held. */
+  heldCount?: number;
   currency: string;
+  /** Capture time of the oldest payment waiting, when any is. */
+  earliestCapturedAt?: Date | null;
 };
 
 export type PayoutWithLines = Payout & { lines: PayoutLine[] };
@@ -28,21 +105,29 @@ export type ListPayoutsFilter = {
 
 export type AdminListPayoutsFilter = ListPayoutsFilter & {
   legalEntityId?: string;
+  /** A payout reference (PO-YYYY-XXXXXXXX), the start of a payout id, or a seller name. */
+  search?: string;
 };
 
 export type CreateSettlementInput = {
   legalEntityId: string;
-  /** Inclusive UTC start of period. */
-  periodStart: Date;
-  /** Inclusive UTC end of period. */
+  /** A start later than where the last settled period ended; left out, the run continues from it. */
+  periodStart?: Date;
+  /** Inclusive UTC end of period: the moment the run is made. */
   periodEnd: Date;
-  /** Optional override of the platform fee rate (decimal, e.g. 0.18). */
-  platformFeeRateOverride?: number;
+  /** Why staff ran it, kept in the audit event. */
+  reason?: string;
+  /** What the person confirmed from the preview; the run pays exactly this or refuses. */
+  confirmed?: ConfirmedSettlement;
 };
 
 export type CreateSettlementResult =
-  | { ok: true; payout: PayoutWithLines }
-  | { ok: false; reason: "no_pending_payments" };
+  | { ok: true; payout: PayoutWithLines; heldSales?: HeldSettlementSale[] }
+  | {
+      ok: false;
+      reason: "no_pending_payments" | "figures_changed" | SettlementPeriodRefusal;
+      heldSales?: HeldSettlementSale[];
+    };
 
 export type BulkPayoutSettlementItemResult = {
   legalEntityId: string;
@@ -80,7 +165,8 @@ export type BulkSettlementEntityOutcomeLog = {
     | "transfer_failed"
     | "connect_not_ready"
     | "committed_no_transfer"
-    | "transfer_skipped";
+    | "transfer_skipped"
+    | "transfer_blocked";
   reason?: string;
   stripeTransferId?: string;
   stripeErrorCode?: string;
@@ -99,6 +185,8 @@ export type BulkSettlementWithTransfersResult = {
 
 export type MarkPaidInput = {
   stripeTransferId: string;
+  /** Why staff marked it paid, kept in the audit event. */
+  reason: string;
 };
 
 export type StripeTransferReconciliationInput = {
@@ -129,6 +217,12 @@ export type StripeTransferReconciliationInput = {
 /** Generic permission failure surfaced from the payout service. Mapped to a
  * 403 (`forbidden`) by the routes layer.
  */
+/** The staff member reversing a payout, with the roles in force for this request. */
+export type PayoutReversalActor = {
+  readonly userId: string;
+  readonly staffRoles: StaffRoles;
+};
+
 export class PayoutPermissionError extends Error {
   readonly code: string;
   constructor(code: string) {
@@ -155,7 +249,7 @@ export class PayoutStatusTransitionError extends Error {
   }
 }
 
-export interface IPayoutService {
+export interface IPayoutSellerService {
   /** Seller-side: list payouts for the acting legal entity. */
   listForLegalEntity(legalEntityId: string, filter?: ListPayoutsFilter): Promise<Payout[]>;
 
@@ -166,37 +260,22 @@ export interface IPayoutService {
    * are not yet linked to a payout. Used for the "next payout" tile.
    */
   previewPending(legalEntityId: string): Promise<PendingPayoutPreview>;
+}
 
+export interface IPayoutAdminService {
   /** Admin: list payouts across all entities, with optional filter. */
   adminList(filter?: AdminListPayoutsFilter): Promise<Payout[]>;
 
-  /** Admin: roll captured payments for an entity into a single payout
-   * (settlement). Returns `no_pending_payments` when there is nothing to
-   * settle.
-   */
-  createSettlement(
-    actorUserId: string | null,
-    input: CreateSettlementInput,
-  ): Promise<CreateSettlementResult>;
+  /** Admin: paginated list with filtered global summary. */
+  adminListPage(
+    filter: AdminListPayoutsFilter & { limit: number; offset: number },
+  ): Promise<import("../admin/admin-payout-list-query.service.js").AdminPayoutListPage>;
 
-  /** Finance automation: create a settlement payout for every legal entity
-   * that currently has unlinked captured payments (`actorUserId` null for cron).
-   */
-  runBulkSettlement(
-    actorUserId: string | null,
-    opts?: { periodEnd?: Date },
-  ): Promise<BulkPayoutSettlementResult>;
-
-  /** Bulk cron: per legal entity, commit settlement (payout + lines +
-   * `payout.settlement_created`) in one DB transaction, then attempt Stripe
-   * transfer outside the transaction. Processes resume rows (`scheduled`, no
-   * transfer id, positive net) in a second pass. Continues after per-entity failures.
-   */
-  runBulkSettlementWithTransfers(
-    actorUserId: string | null,
-    port: BulkSettlementTransferPort,
-    opts?: { periodEnd?: Date },
-  ): Promise<BulkSettlementWithTransfersResult>;
+  /** Admin: preview pending settlement for one legal entity. */
+  adminSettlementPreview(legalEntityId: string): Promise<{
+    pending: PendingPayoutPreview;
+    openPayout: Payout | null;
+  }>;
 
   /** Admin: append a manual adjustment line. Adjustments require both a
    * `note` and a positive/negative `amount`. The payout's `gross / fee /
@@ -215,17 +294,73 @@ export interface IPayoutService {
    */
   markPaid(actorUserId: string, payoutId: string, input: MarkPaidInput): Promise<Payout>;
 
+  /** Admin: a blocked payout takes a Stripe transfer staff checked: `transfer_blocked` → `in_transit`. */
+  adoptBlockedTransfer(
+    actorUserId: string,
+    payoutId: string,
+    input: { stripeTransferId: string; reason: string },
+  ): Promise<Payout>;
+
+  /** Admin: a blocked payout goes back to `failed` for a retry: `transfer_blocked` → `failed`. */
+  releaseBlockedPayout(
+    actorUserId: string,
+    payoutId: string,
+    input: { reason: string; noLiveTransferConfirmed: true },
+  ): Promise<Payout>;
+
+  /**
+   * Manual reversal bookkeeping (does not call Stripe). Needs `payout.reverse`, and the actor
+   * must not have processed the payout.
+   */
+  adminManualReverse(
+    actor: PayoutReversalActor,
+    payoutId: string,
+    input: { reason: string },
+  ): Promise<Payout>;
+}
+
+export interface IPayoutSettlementService {
+  /** Admin: roll captured payments for an entity into a single payout
+   * (settlement). Returns `no_pending_payments` when there is nothing to
+   * settle.
+   */
+  createSettlement(
+    actorUserId: string | null,
+    input: CreateSettlementInput,
+  ): Promise<CreateSettlementResult>;
+
+  /** Finance automation: create a settlement payout for every legal entity
+   * that currently has unlinked captured payments (`actorUserId` null for cron).
+   */
+  runBulkSettlement(
+    actorUserId: string | null,
+    opts?: { periodEnd?: Date },
+  ): Promise<BulkPayoutSettlementResult>;
+
+  /** Bulk settlement + transfer: per legal entity, commit settlement (payout +
+   * lines + `payout.settlement_created`) in one DB transaction, then attempt
+   * Stripe transfer outside the transaction. Processes resume rows (`scheduled`,
+   * no transfer id, positive net) in a second pass. Continues after per-entity failures.
+   */
+  runBulkSettlementWithTransfers(
+    actorUserId: string | null,
+    port: BulkSettlementTransferPort,
+    opts?: { periodEnd?: Date },
+  ): Promise<BulkSettlementWithTransfersResult>;
+}
+
+export interface IPayoutMaintenanceService {
   /** Stripe Connect webhook reconciliation (`transfer.created`, `transfer.updated`,
    * `transfer.reversed`). Transfers complete synchronously so transfer.created
    * maps to status "paid". Idempotent: missing payouts are ignored because
    * webhook delivery can race settlement creation.
    */
   reconcileStripeTransfer(input: StripeTransferReconciliationInput): Promise<Payout | null>;
-
-  /** Admin-only manual reversal bookkeeping (does not call Stripe). */
-  adminManualReverse(
-    actorUserId: string,
-    payoutId: string,
-    input: { reason: string },
-  ): Promise<Payout>;
 }
+
+/** Composite payout port — prefer segregated interfaces for new callers. */
+export interface IPayoutService
+  extends IPayoutSellerService,
+    IPayoutAdminService,
+    IPayoutSettlementService,
+    IPayoutMaintenanceService {}

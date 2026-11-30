@@ -59,6 +59,20 @@ const RESUBMISSION_GUIDANCE: Record<number, string> = {
   635: "Include both your face and identity document photos.",
 };
 
+const GENERIC_RESUBMISSION_GUIDANCE =
+  "Use good lighting, keep the document flat, and follow the on-screen prompts.";
+
+/**
+ * Our own wording for what to fix, chosen by reason code. Unlike the provider's free-text reason,
+ * it holds nothing about the person, so it is safe to store in emails and notifications.
+ */
+export function resubmissionGuidanceFor(reasonCode: number | null): string {
+  return (
+    (reasonCode != null ? RESUBMISSION_GUIDANCE[reasonCode] : undefined) ??
+    GENERIC_RESUBMISSION_GUIDANCE
+  );
+}
+
 /** Veriff resubmission limit — same session URL must not be reused. */
 export const VERIFF_RESUBMISSION_LIMIT_REASON_CODE = 539;
 
@@ -83,10 +97,7 @@ function guidanceForReason(reason: string | null, reasonCode: number | null): st
 
 function resubmitDetail(reason: string | null, reasonCode: number | null): string {
   const issue = guidanceForReason(reason, reasonCode);
-  const guidance =
-    reasonCode != null && RESUBMISSION_GUIDANCE[reasonCode]
-      ? RESUBMISSION_GUIDANCE[reasonCode]
-      : "Use good lighting, keep the document flat, and follow the on-screen prompts.";
+  const guidance = resubmissionGuidanceFor(reasonCode);
   if (issue && issue !== guidance) {
     return `${issue} ${guidance}`;
   }
@@ -99,12 +110,24 @@ export function readVeriffReasonCode(
   return readVeriffDecision(decisionPayload).reasonCode ?? null;
 }
 
+export function readKycCallbackUrl(decisionPayload: Record<string, unknown> | null): string | null {
+  const url = decisionPayload?.callbackUrl;
+  return typeof url === "string" && url.length > 0 ? url : null;
+}
+
 export function shouldReuseKycSessionUrl(input: {
   latestSessionStatus: KycVerification["status"] | null;
   decisionPayload: Record<string, unknown> | null;
+  expectedCallbackUrl?: string;
 }): boolean {
   const sessionUrl = readKycSessionUrl(input.decisionPayload);
   if (!sessionUrl) return false;
+  if (
+    input.expectedCallbackUrl &&
+    readKycCallbackUrl(input.decisionPayload) !== input.expectedCallbackUrl
+  ) {
+    return false;
+  }
 
   if (input.latestSessionStatus === "created") return true;
 
@@ -119,17 +142,13 @@ export function readKycSessionUrl(decisionPayload: Record<string, unknown> | nul
   return typeof url === "string" && url.length > 0 ? url : null;
 }
 
-export function readKycCallbackUrl(decisionPayload: Record<string, unknown> | null): string | null {
-  const url = decisionPayload?.callbackUrl;
-  return typeof url === "string" && url.length > 0 ? url : null;
-}
-
 export function mergeKycDecisionPayload(
   existing: Record<string, unknown> | null | undefined,
   incoming: Record<string, unknown>,
 ): Record<string, unknown> {
-  const sessionUrl = readKycSessionUrl(existing ?? null) ?? readKycSessionUrl(incoming);
-  const callbackUrl = readKycCallbackUrl(existing ?? null) ?? readKycCallbackUrl(incoming);
+  const existingPayload = existing ?? null;
+  const sessionUrl = readKycSessionUrl(existingPayload) ?? readKycSessionUrl(incoming);
+  const callbackUrl = readKycCallbackUrl(existingPayload) ?? readKycCallbackUrl(incoming);
   return {
     ...incoming,
     ...(sessionUrl ? { sessionUrl } : {}),

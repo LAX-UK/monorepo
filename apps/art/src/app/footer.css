@@ -1,0 +1,30 @@
+.art-footer__logo .lax-lockup {
+  width: auto;
+  height: 3.75rem;
+  max-width: 100%;
+}
+
+/* Lockup heights come from the shared constants (LOCKUP_HEIGHTS) via --lockup-h. */
+.art-header__logo .lax-lockup {
+  width: auto;
+  height: var(--lockup-h, 2.5rem);
+}
+
+/* The ".ART" tag beside the phone mark takes the same tone as the mark. */
+.art-lockup__tag {
+  color: var(--color-brand-900);
+  font-family: var(--font-label, inherit);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* The brand's light cream in dark, as the mark itself (.lax-logo), not the page's text ink. */
+html.dark .art-lockup__tag {
+  color: var(--color-brand-light-cream);
+}
+
+[data-header-tone="on-dark"] .art-lockup__tag,
+html.dark [data-header-tone="on-dark"] .art-lockup__tag {
+  color: var(--color-hero-foreground);
+}

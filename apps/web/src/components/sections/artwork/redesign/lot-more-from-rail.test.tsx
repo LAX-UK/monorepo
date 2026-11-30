@@ -3,11 +3,13 @@ import type {
   LotRelatedRailVM,
 } from "@/components/sections/artwork/artwork-view-models";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LotMoreFromRail } from "./lot-more-from-rail";
 
-vi.mock("@/lib/time/use-client-clock", () => ({
-  useClientClock: () => Date.parse("2026-01-01T12:00:00.000Z"),
+vi.mock("@/lib/time/use-clock", () => ({
+  useClockNow: () => Date.parse("2026-01-01T12:00:00.000Z"),
+  useCountdownTick: () => Date.parse("2026-01-01T12:00:00.000Z"),
+  useCountdown: () => null,
 }));
 
 vi.mock("@/components/marketing/lot-quick-look/lot-quick-look-trigger", () => ({
@@ -61,17 +63,30 @@ const rail: LotRelatedRailVM = {
       imageUrl: "https://example.com/a.jpg",
       lotNumber: 2,
       title: "Related Lot A",
-      artistOrSellerName: "Artist One",
+      artistName: "Artist One",
       estimateLine: "$1,000 – $2,000",
-      currentPrice: "900.00",
-      endTime: "2026-06-01T18:00:00.000Z",
-      status: "active",
+      saleId: "sale-1",
       sellerId: "seller-1",
     },
   ],
+  premiumSale: null,
 };
 
+const liveFields = {
+  currentBidLabel: "Current bid",
+  currentBidValue: "$900",
+  endTime: "2026-06-01T18:00:00.000Z",
+  status: "active",
+};
+
+const liveRead = vi.fn();
+vi.mock("@/lib/marketing/artwork/lot-rail-live.client", () => ({
+  useLotRailLive: () => liveRead(),
+}));
+
 describe("LotMoreFromRail", () => {
+  beforeEach(() => liveRead.mockReturnValue(new Map([["lot-a", liveFields]])));
+
   it("renders watchlist heart on compact cards", () => {
     render(
       <LotMoreFromRail rail={rail} isAuthenticated watchedLotIds={["lot-a"]} density="compact" />,
@@ -116,38 +131,29 @@ describe("LotMoreFromRail", () => {
 
     expect(screen.queryByRole("link", { name: /^bid$/i })).not.toBeInTheDocument();
   });
-});
 
-describe("LotMoreFromRail, a lot run on ATG", () => {
-  const atgRail: LotRelatedRailVM = {
-    ...rail,
-    cards: [
-      {
-        id: "lot-atg",
-        href: "/lot/test/lot-atg",
-        imageUrl: null,
-        lotNumber: 7,
-        title: "ATG lot",
-        artistOrSellerName: "Artist",
-        estimateLine: "£6,000 – £8,000",
-        currentPrice: "777.00",
-        atgLine: { label: "Bidding", value: "On LAX Auctions" },
-        endTime: "2026-06-01T18:00:00.000Z",
-        status: "active",
-        sellerId: "seller-1",
-      } satisfies LotRailCardVM,
-    ],
-  };
+  it.each(["rich", "compact"] as const)(
+    "draws placeholders, not a price, before the live read lands (%s)",
+    (density) => {
+      liveRead.mockReturnValue(null);
+      render(<LotMoreFromRail rail={rail} isAuthenticated watchedLotIds={[]} density={density} />);
 
-  it("shows the ATG line, never the LAX bid or a closing time, and offers no Bid or Watch", () => {
-    const { container } = render(
-      <LotMoreFromRail rail={atgRail} isAuthenticated={false} watchedLotIds={[]} />,
-    );
-    expect(screen.getByText("On LAX Auctions")).toBeInTheDocument();
-    expect(container.textContent).not.toContain("777");
-    expect(screen.queryByText(/Closing:/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Bid" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /watch|follow/i })).not.toBeInTheDocument();
-    expect(screen.queryByTestId("watchlist-lot-atg")).not.toBeInTheDocument();
-  });
+      expect(screen.getByTestId("rail-price-pending")).toBeInTheDocument();
+      expect(screen.queryByText("$900")).not.toBeInTheDocument();
+      expect(screen.queryByText("Current bid")).not.toBeInTheDocument();
+      // The estimate and the title are the page's own.
+      expect(screen.getByText("Related Lot A")).toBeInTheDocument();
+    },
+  );
+
+  it.each(["rich", "compact"] as const)(
+    "shows the live price once the read lands (%s)",
+    (density) => {
+      render(<LotMoreFromRail rail={rail} isAuthenticated watchedLotIds={[]} density={density} />);
+
+      expect(screen.queryByTestId("rail-price-pending")).not.toBeInTheDocument();
+      expect(screen.getByText("$900")).toBeInTheDocument();
+      if (density === "rich") expect(screen.getByText("Current bid")).toBeInTheDocument();
+    },
+  );
 });

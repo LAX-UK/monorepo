@@ -1,19 +1,34 @@
+import type { ILegalEntityConnectRepository } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { ConnectLifecyclePromoter } from "./connect-lifecycle-promoter.js";
 
-function makeDbWithLifecycleUpdate(returning: unknown[]) {
-  const returningFn = vi.fn().mockResolvedValue(returning);
-  const where = vi.fn().mockReturnValue({ returning: returningFn });
-  const set = vi.fn().mockReturnValue({ where });
-  const update = vi.fn().mockReturnValue({ set });
-  return { db: { update } as never, set, where, returningFn };
+function makeConnectRepositoryMocks() {
+  const updateStripeConnectFlags = vi.fn().mockResolvedValue(undefined);
+  const applyConnectStatusTransition = vi.fn().mockResolvedValue({ id: "e1", status: "approved" });
+  const repo = {
+    updateStripeConnectFlags,
+    applyConnectStatusTransition,
+  };
+  const connectRepository = {
+    forConnection: vi.fn().mockReturnValue(repo),
+  } as unknown as ILegalEntityConnectRepository;
+  return { connectRepository, updateStripeConnectFlags, applyConnectStatusTransition, repo };
+}
+
+function makeDomainEventSink() {
+  const publish = vi.fn().mockResolvedValue(undefined);
+  return {
+    publish,
+    withTx: vi.fn().mockReturnValue({ publish }),
+  };
 }
 
 describe("ConnectLifecyclePromoter", () => {
   it("promotes connect_pending to approved when Stripe account is configured", async () => {
-    const publish = vi.fn();
-    const promoter = new ConnectLifecyclePromoter({ publish } as never);
-    const { db, set } = makeDbWithLifecycleUpdate([{ id: "e1", status: "approved" }]);
+    const domainEventSink = makeDomainEventSink();
+    const { connectRepository, applyConnectStatusTransition } = makeConnectRepositoryMocks();
+    const promoter = new ConnectLifecyclePromoter(connectRepository, domainEventSink as never);
+    const db = {} as never;
 
     await promoter.applyStripeAccountFlags(
       {
@@ -32,14 +47,16 @@ describe("ConnectLifecyclePromoter", () => {
       db,
     );
 
-    expect(set).toHaveBeenCalledWith(
+    expect(applyConnectStatusTransition).toHaveBeenCalledWith(
       expect.objectContaining({
-        status: "approved",
-        stripeConnectPayoutsEnabled: true,
+        legalEntityId: "e1",
+        expectedStatus: "connect_pending",
+        nextStatus: "approved",
       }),
-    );
-    expect(publish).toHaveBeenCalledWith(
       db,
+    );
+    expect(domainEventSink.withTx).toHaveBeenCalledWith(db);
+    expect(domainEventSink.withTx(db).publish).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: "legal_entity.lifecycle_progressed",
         payload: expect.objectContaining({ reason: "stripe_connect_ready" }),
@@ -48,16 +65,21 @@ describe("ConnectLifecyclePromoter", () => {
   });
 
   it("demotes approved to connect_pending when requirements become due", async () => {
-    const publish = vi.fn();
-    const promoter = new ConnectLifecyclePromoter({ publish } as never);
-    const { db, set } = makeDbWithLifecycleUpdate([{ id: "e1", status: "connect_pending" }]);
+    const domainEventSink = makeDomainEventSink();
+    const { connectRepository, applyConnectStatusTransition } = makeConnectRepositoryMocks();
+    applyConnectStatusTransition.mockResolvedValue({ id: "e1", status: "connect_pending" });
+    const promoter = new ConnectLifecyclePromoter(connectRepository, domainEventSink as never);
+    const db = {} as never;
 
     await promoter.applyStripeAccountFlags(
       {
         id: "acct_1",
-        charges_enabled: false,
-        payouts_enabled: true,
-        requirements: { currently_due: ["external_account"], disabled_reason: null },
+        charges_enabled: true,
+        payouts_enabled: false,
+        requirements: {
+          currently_due: ["individual.verification.document"],
+          disabled_reason: null,
+        },
       } as never,
       {
         id: "e1",
@@ -69,63 +91,42 @@ describe("ConnectLifecyclePromoter", () => {
       db,
     );
 
-    expect(set).toHaveBeenCalledWith(
+    expect(applyConnectStatusTransition).toHaveBeenCalledWith(
       expect.objectContaining({
-        status: "connect_pending",
+        nextStatus: "connect_pending",
+        expectedStatus: "approved",
       }),
-    );
-    expect(publish).toHaveBeenCalledWith(
       db,
+    );
+    expect(domainEventSink.withTx(db).publish).toHaveBeenCalledWith(
       expect.objectContaining({
-        eventType: "legal_entity.lifecycle_progressed",
         payload: expect.objectContaining({ reason: "stripe_connect_requirements_due" }),
       }),
     );
   });
 
-  it("does not promote or demote LAX-managed entities", async () => {
-    const publish = vi.fn();
-    const promoter = new ConnectLifecyclePromoter({ publish } as never);
-    const { db, set } = makeDbWithLifecycleUpdate([]);
+  it("updates flags only when status unchanged", async () => {
+    const domainEventSink = makeDomainEventSink();
+    const { connectRepository, updateStripeConnectFlags } = makeConnectRepositoryMocks();
+    const promoter = new ConnectLifecyclePromoter(connectRepository, domainEventSink as never);
+    const db = {} as never;
 
     await promoter.applyStripeAccountFlags(
       {
         id: "acct_1",
-        charges_enabled: false,
-        payouts_enabled: false,
-        requirements: { currently_due: ["external_account"], disabled_reason: null },
-      } as never,
-      {
-        id: "e1",
-        kind: "organisation",
-        status: "connect_pending",
-        stripeConnectAccountId: "acct_1",
-        isLaxManaged: true,
-      } as never,
-      db,
-    );
-
-    expect(set).toHaveBeenCalledWith(
-      expect.not.objectContaining({
-        status: expect.anything(),
-      }),
-    );
-    expect(publish).not.toHaveBeenCalled();
-  });
-
-  it("no-ops lifecycle when status already matches configured state", async () => {
-    const publish = vi.fn();
-    const promoter = new ConnectLifecyclePromoter({ publish } as never);
-    const where = vi.fn().mockResolvedValue(undefined);
-    const set = vi.fn().mockReturnValue({ where });
-    const db = { update: vi.fn().mockReturnValue({ set }) } as never;
-
-    await promoter.applyStripeAccountFlags(
-      {
-        id: "acct_1",
-        charges_enabled: false,
+        charges_enabled: true,
         payouts_enabled: true,
-        requirements: { currently_due: [], disabled_reason: null },
+        requirements: {
+          currently_due: [],
+          disabled_reason: null,
+          errors: [
+            {
+              requirement: "company.tax_id",
+              code: "invalid_tax_id_format",
+              reason: "Tax IDs must be a unique set of 9 numbers without dashes.",
+            },
+          ],
+        },
       } as never,
       {
         id: "e1",
@@ -137,32 +138,20 @@ describe("ConnectLifecyclePromoter", () => {
       db,
     );
 
-    expect(set).toHaveBeenCalledWith(expect.not.objectContaining({ status: expect.anything() }));
-    expect(publish).not.toHaveBeenCalled();
-  });
-
-  it("skips lifecycle event when concurrent webhook wins the status transition", async () => {
-    const publish = vi.fn();
-    const promoter = new ConnectLifecyclePromoter({ publish } as never);
-    const { db } = makeDbWithLifecycleUpdate([]);
-
-    await promoter.applyStripeAccountFlags(
-      {
-        id: "acct_1",
-        charges_enabled: false,
-        payouts_enabled: true,
-        requirements: { currently_due: [], disabled_reason: null },
-      } as never,
-      {
-        id: "e1",
-        kind: "individual",
-        status: "connect_pending",
-        stripeConnectAccountId: "acct_1",
-        isLaxManaged: false,
-      } as never,
+    expect(updateStripeConnectFlags).toHaveBeenCalledWith(
+      "e1",
+      expect.objectContaining({
+        stripeConnectRequirementsErrors: [
+          {
+            requirement: "company.tax_id",
+            code: "invalid_tax_id_format",
+            reason: "Tax IDs must be a unique set of 9 numbers without dashes.",
+          },
+        ],
+      }),
       db,
     );
-
-    expect(publish).not.toHaveBeenCalled();
+    expect(domainEventSink.publish).not.toHaveBeenCalled();
+    expect(domainEventSink.withTx).not.toHaveBeenCalled();
   });
 });

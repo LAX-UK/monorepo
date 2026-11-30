@@ -1,11 +1,19 @@
 import { formatMoney } from "@/lib/format-currency";
+import {
+  BUYER_PREMIUM_CONDITIONS_HREF,
+  CONDITIONS_OF_SALE_LABEL,
+} from "@/lib/lot/buyer-premium-copy";
+import { lotShowsBidAction } from "@/lib/lot/lot-bid-action";
 import { lotDetailsReserveLine } from "@/lib/lot/reserve-presentation";
+import { lotAuctionTypeLabel } from "@/lib/presenters/lot-auction-type-presentation";
 import type { Lot, PublicLotView } from "@auction/types";
 import Link from "next/link";
 import { Fragment } from "react";
 
 type Props = {
   lot: Lot | PublicLotView;
+  /** The premium the lot charges, in words (`lotBuyerPremiumCopy`); `null` leaves the line out. */
+  premiumTerms: string | null;
   /** Min next bid and sale end (live auction UX preserved) */
   minNextBid: string;
   saleEndLocalLabel: string;
@@ -16,10 +24,11 @@ type Props = {
   variant?: "default" | "accordion";
 };
 
-/** Figma “LOT DETAILS” block: catalog + reserve + open/close, plus policy links.
+/** Figma “Lot details” block: catalog + reserve + open/close, plus policy links.
  */
 export function LotDetailsInline({
   lot,
+  premiumTerms,
   minNextBid,
   saleEndLocalLabel,
   currentPrice,
@@ -27,9 +36,14 @@ export function LotDetailsInline({
   variant = "default",
 }: Props) {
   const embedded = variant === "accordion";
-  const specParts = [lot.auctionType.replaceAll("_", " "), lot.medium, lot.dimensions].filter(
-    Boolean,
-  );
+  // Once the lot has ended the live figures (next bid, reserve progress) no longer apply.
+  const biddingOpen = lotShowsBidAction(lot.status);
+  // Medium and size read as the cataloguer wrote them; the auction type is a registry label.
+  const specParts = [
+    `${lotAuctionTypeLabel(lot.auctionType)} auction`,
+    lot.medium,
+    lot.dimensions,
+  ].filter(Boolean);
 
   return (
     <section
@@ -39,7 +53,7 @@ export function LotDetailsInline({
       {embedded ? null : (
         <h2
           id="inline-lot-details"
-          className="text-center text-lg font-medium uppercase leading-[21px] text-on-surface"
+          className="text-center text-lg font-medium leading-[21px] text-on-surface"
         >
           Lot details
         </h2>
@@ -55,27 +69,30 @@ export function LotDetailsInline({
             {specParts.map((p, i) => (
               <Fragment key={p}>
                 {i > 0 ? " · " : null}
-                <span className="capitalize">{p}</span>
+                <span>{p}</span>
               </Fragment>
             ))}
           </li>
         ) : null}
         <li>Opening bid: {formatMoney(lot.startingPrice)}</li>
-        <li>Current high bid: {formatMoney(currentPrice)}</li>
-        <li>Minimum next bid: {formatMoney(minNextBid)}</li>
-        <li>Reserve: {lotDetailsReserveLine(hasReserve)}</li>
-        <li>Closes: {saleEndLocalLabel}</li>
+        {biddingOpen ? (
+          <>
+            <li>Current high bid: {formatMoney(currentPrice)}</li>
+            <li>Minimum next bid: {formatMoney(minNextBid)}</li>
+            <li>Reserve: {lotDetailsReserveLine(hasReserve)}</li>
+          </>
+        ) : null}
         <li>
-          Buyer&apos;s premium: {((Number(lot.buyerPremiumRate) || 0) * 100).toFixed(0)}% on the
-          hammer
+          {biddingOpen ? "Closes" : "Closed"}: {saleEndLocalLabel}
         </li>
+        {premiumTerms ? <li>Buyer&apos;s premium: {premiumTerms}</li> : null}
       </ul>
       <div className="flex flex-wrap gap-4">
         <Link
-          href="/terms"
+          href={BUYER_PREMIUM_CONDITIONS_HREF}
           className="text-center text-base font-semibold leading-6 tracking-[0.8px] text-on-surface underline"
         >
-          Conditions of Business
+          {CONDITIONS_OF_SALE_LABEL}
         </Link>
         <Link
           href="/faq"
@@ -87,7 +104,7 @@ export function LotDetailsInline({
           href="/shipping"
           className="text-center text-base font-semibold leading-6 tracking-[0.8px] text-on-surface underline"
         >
-          Shipping &amp; Logistics
+          Shipping &amp; logistics
         </Link>
       </div>
     </section>

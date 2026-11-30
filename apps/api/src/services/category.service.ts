@@ -1,37 +1,45 @@
-import type { Database } from "@auction/db";
-import type { AdminCategory, Category } from "@auction/types";
-import { normalizeCategoryHierarchy, validateCategoryParent } from "@auction/validators";
-import { CategoryError } from "../lib/errors.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
 import type {
   CreateCategoryInput,
   ICategoryRepository,
   UpdateCategoryInput,
-} from "./interfaces/category.js";
+} from "@auction/persistence/interfaces";
+import type {
+  AdminCategoriesListSummary,
+  AdminCategory,
+  AdminCategoryListResult,
+  Category,
+} from "@auction/types";
+import { slugifyRecordKey } from "@auction/types";
+import { normalizeCategoryHierarchy, validateCategoryParent } from "@auction/validators";
+import { CategoryError } from "../lib/errors.js";
+import { findPostgresError } from "../lib/pg-error.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
+import type { ICategoryService } from "./interfaces/category-service.js";
 
-function slugify(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/-{2,}/g, "-");
-}
+const CATEGORY_IN_USE_MESSAGE =
+  "Archive categories that are already used by lots, sales, submissions, or buyer interests";
 
 type CategoryMutationContext = {
   actorUserId?: string | null;
 };
 
-export class CategoryService {
+export class CategoryService implements ICategoryService {
   constructor(
     private readonly categories: ICategoryRepository,
-    private readonly db?: Database,
-    private readonly domainEvents?: DomainEventPublisher | null,
+    private readonly domainEventSink?: IDomainEventSink | null,
   ) {}
 
   async list(): Promise<Category[]> {
     const categories = await this.categories.findAll();
     return normalizeCategoryHierarchy(categories);
+  }
+
+  async listWithPublishedLots(): Promise<Category[]> {
+    const [categories, idsWithLots] = await Promise.all([
+      this.list(),
+      this.categories.findIdsWithPublishedLots(),
+    ]);
+    return categories.filter((c) => idsWithLots.has(c.id));
   }
 
   async validateParent(categoryId: string, parentId: string | null | undefined): Promise<void> {
@@ -49,9 +57,24 @@ export class CategoryService {
       const source = categories.find((row) => row.id === category.id);
       return {
         ...category,
-        usage: source?.usage ?? { lots: 0, sales: 0, submissions: 0, total: 0 },
+        usage: source?.usage ?? { lots: 0, sales: 0, submissions: 0, interests: 0, total: 0 },
       };
     });
+  }
+
+  async listPageForAdmin(options: {
+    includeArchived?: boolean;
+    q?: string;
+    limit: number;
+    offset: number;
+  }): Promise<AdminCategoryListResult> {
+    return this.categories.findPageForAdmin(options);
+  }
+
+  async summarizeForAdmin(
+    options: { includeArchived?: boolean } = {},
+  ): Promise<AdminCategoriesListSummary> {
+    return this.categories.summarizeForAdmin(options);
   }
 
   async getForAdmin(id: string): Promise<AdminCategory | null> {
@@ -112,12 +135,20 @@ export class CategoryService {
   async delete(id: string, ctx: CategoryMutationContext = {}): Promise<void> {
     const usage = await this.categories.usageFor(id);
     if (usage.total > 0) {
-      throw new CategoryError(
-        "Archive categories that are already used by lots, sales, or submissions",
-      );
+      throw new CategoryError(CATEGORY_IN_USE_MESSAGE);
     }
     const existing = await this.categories.findById(id);
-    const deleted = await this.categories.delete(id);
+    let deleted: boolean;
+    try {
+      deleted = await this.categories.delete(id);
+    } catch (error) {
+      // A reference can be inserted after the usage check. Translate the
+      // database constraint instead of leaking an opaque 500.
+      if (findPostgresError(error)?.code === "23503") {
+        throw new CategoryError(CATEGORY_IN_USE_MESSAGE);
+      }
+      throw error;
+    }
     if (!deleted) throw new CategoryError("Category not found");
     await this.publishEvent({
       aggregateId: id,
@@ -133,8 +164,8 @@ export class CategoryService {
     payload: Record<string, unknown>;
     actorUserId?: string | null;
   }): Promise<void> {
-    if (!this.domainEvents || !this.db) return;
-    await this.domainEvents.publish(this.db, {
+    if (!this.domainEventSink) return;
+    await this.domainEventSink.publish({
       aggregateType: "category",
       aggregateId: input.aggregateId,
       eventType: input.eventType,
@@ -144,7 +175,7 @@ export class CategoryService {
   }
 
   private async uniqueSlug(value: string, ignoreId?: string): Promise<string> {
-    const base = slugify(value);
+    const base = slugifyRecordKey(value);
     if (!base) throw new CategoryError("Category slug cannot be empty");
 
     for (let index = 0; index < 100; index += 1) {

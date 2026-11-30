@@ -1,29 +1,30 @@
 import { LegalH2, LegalPage, LegalUL } from "@/components/marketing/legal-page";
 import { PolicyHubLayout } from "@/components/marketing/policy-hub-layout";
 import {
-  SITE_BUSINESS_ADDRESS_LINES,
-  SITE_LEGAL_COMPANY_NUMBER,
-  SITE_LEGAL_NAME,
   SITE_NAME,
+  SITE_SEO_NAME,
   SITE_SUPPORT_EMAIL,
+  legalEntityFor,
+  legalOperatorSentence,
 } from "@/lib/brand";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { policyHubPageJsonLd } from "@/lib/seo/jsonld";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
+import { LEGAL_DOCUMENT_SETS, formatLegalDocumentDate } from "@auction/identity-contracts";
+import { EmailLink } from "@auction/marketing-ui/email-text";
 import type { Metadata } from "next";
+
+const OPERATOR = legalEntityFor("bid");
+const CONTROLLER_ADDRESS_LINES = [
+  OPERATOR.name,
+  ...(OPERATOR.companyNumber ? [`Company number ${OPERATOR.companyNumber}`] : []),
+  ...OPERATOR.registeredAddress.lines,
+];
 import Link from "next/link";
 
-/** The operating company is the controller; the gallery's name leads SITE_BUSINESS_ADDRESS_LINES. */
-const CONTROLLER_ADDRESS_LINES = [
-  SITE_LEGAL_NAME,
-  `Company number ${SITE_LEGAL_COMPANY_NUMBER}`,
-  ...SITE_BUSINESS_ADDRESS_LINES.slice(1),
-];
-
 export const metadata: Metadata = metadataForStatic({
-  title: "Privacy Notice",
-  description:
-    "Privacy Notice for LAX.BID, operated by London Auction Xchange LTD, and how personal data is collected, used, and protected.",
+  title: "Privacy notice",
+  description: `Privacy notice for ${SITE_SEO_NAME} and how personal data is collected, used, and protected.`,
   path: "/privacy",
 });
 
@@ -179,14 +180,14 @@ const marketingUses = [
   "event invitations",
   "editorial updates",
   "platform announcements",
-  "selected marketing communications relating to LAX.BID and its associated services",
+  "selected marketing communications relating to LAX Bid and its associated services",
 ] as const;
 
 const legitimateInterests = [
   "operating a secure auction platform",
   "preventing fraud and misuse",
   "verifying bidders and sellers",
-  "protecting buyers, sellers, and LAX.BID",
+  "protecting buyers, sellers, and LAX Bid",
   "managing disputes and legal claims",
   "improving the platform",
   "maintaining business records",
@@ -235,23 +236,24 @@ export default function PrivacyPage() {
       <script type="application/ld+json" suppressHydrationWarning>
         {policyHubPageJsonLd({
           path: "/privacy",
-          breadcrumbName: "Privacy Notice",
+          breadcrumbName: "Privacy notice",
           pageName: "Privacy notice",
-          description:
-            "Privacy Notice for LAX.BID, operated by London Auction Xchange LTD, and how personal data is collected, used, and protected.",
+          description: `Privacy notice for ${SITE_SEO_NAME} and how personal data is collected, used, and protected.`,
         })}
       </script>
       <LegalPage
         title="Privacy notice"
         toc={[...toc]}
-        lastUpdated="21 April 2026"
+        lastUpdated={formatLegalDocumentDate(
+          LEGAL_DOCUMENT_SETS["london-auction-xchange"].privacy.effectiveOn,
+        )}
         kicker={null}
         dividerUnderDate
         embedded
       >
         <p>
-          This Privacy Notice explains how {SITE_LEGAL_NAME}, trading as {SITE_NAME}, collects,
-          uses, stores, shares, and protects personal data when you use our website, register for an
+          This Privacy Notice explains how {OPERATOR.name}, trading as {SITE_NAME}, collects, uses,
+          stores, shares, and protects personal data when you use our website, register for an
           account, bid in an auction, consign property, purchase or sell a lot, contact us,
           subscribe to communications, or otherwise interact with our platform.
         </p>
@@ -261,6 +263,10 @@ export default function PrivacyPage() {
           operate the platform, manage auctions and transactions, comply with legal obligations,
           prevent fraud, support buyers and sellers, and provide a secure and professional auction
           experience.
+        </p>
+        <p>
+          You sign in to {SITE_NAME} with your LAX Account. {legalOperatorSentence("account")} This
+          notice covers LAX Bid and the account details LAX Bid uses.
         </p>
         <p>For the purposes of UK data protection law, the data controller is:</p>
         <address className="not-italic">
@@ -273,10 +279,7 @@ export default function PrivacyPage() {
         </address>
         <p>
           For privacy enquiries, please contact{" "}
-          <a href={`mailto:${SITE_SUPPORT_EMAIL}`} className={MARKETING_PROSE_LINK}>
-            {SITE_SUPPORT_EMAIL}
-          </a>
-          .
+          <EmailLink address={SITE_SUPPORT_EMAIL} className={MARKETING_PROSE_LINK} />.
         </p>
 
         <LegalH2 id="information-we-collect" className="scroll-mt-28">
@@ -449,11 +452,11 @@ export default function PrivacyPage() {
           subprocessors list.
         </p>
         <p>
-          You can manage cookie preferences through the in-site banner and{" "}
+          You can manage cookie settings through the in-site banner and{" "}
           <Link href="/cookies" className={MARKETING_PROSE_LINK}>
             Cookie policy
           </Link>
-          , through the <strong>Cookie preferences</strong> link in the site footer, through your
+          , through the <strong>Cookie settings</strong> link in the site footer, through your
           browser settings, and through dashboard preferences where applicable.
         </p>
 
@@ -465,10 +468,7 @@ export default function PrivacyPage() {
           permitted to do so under applicable law. You can opt out of marketing at any time by
           clicking the unsubscribe link in our emails, updating your account or dashboard
           preferences, or contacting us at{" "}
-          <a href={`mailto:${SITE_SUPPORT_EMAIL}`} className={MARKETING_PROSE_LINK}>
-            {SITE_SUPPORT_EMAIL}
-          </a>
-          .
+          <EmailLink address={SITE_SUPPORT_EMAIL} className={MARKETING_PROSE_LINK} />.
         </p>
         <p>
           Opting out of marketing will not prevent us from sending important service communications,
@@ -488,10 +488,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           To exercise your rights, please contact{" "}
-          <a href={`mailto:${SITE_SUPPORT_EMAIL}`} className={MARKETING_PROSE_LINK}>
-            {SITE_SUPPORT_EMAIL}
-          </a>
-          . We may need to verify your identity before responding to a rights request.
+          <EmailLink address={SITE_SUPPORT_EMAIL} className={MARKETING_PROSE_LINK} />. We may need
+          to verify your identity before responding to a rights request.
         </p>
 
         <LegalH2 id="security" className="scroll-mt-28">
@@ -551,10 +549,7 @@ export default function PrivacyPage() {
         </LegalH2>
         <p>
           For privacy, data protection, or account-data enquiries, please contact{" "}
-          <a href={`mailto:${SITE_SUPPORT_EMAIL}`} className={MARKETING_PROSE_LINK}>
-            {SITE_SUPPORT_EMAIL}
-          </a>
-          .
+          <EmailLink address={SITE_SUPPORT_EMAIL} className={MARKETING_PROSE_LINK} />.
         </p>
         <p>
           For complaints, please contact{" "}

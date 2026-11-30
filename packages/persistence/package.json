@@ -15,6 +15,14 @@
     "./repositories": {
       "types": "./dist/repositories/index.d.ts",
       "default": "./dist/repositories/index.js"
+    },
+    "./lib": {
+      "types": "./dist/lib/index.d.ts",
+      "default": "./dist/lib/index.js"
+    },
+    "./bid-user-profile-sync": {
+      "types": "./dist/bid-user-profile-sync.d.ts",
+      "default": "./dist/bid-user-profile-sync.js"
     }
   },
   "scripts": {
@@ -24,15 +32,20 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@auction/bidding-runtime": "workspace:*",
+    "@auction/accounting-domain": "workspace:*",
+    "@auction/alerts": "workspace:*",
+    "@auction/artwork-register-contracts": "workspace:*",
+    "@auction/datetime": "workspace:*",
     "@auction/db": "workspace:*",
     "@auction/domain": "workspace:*",
     "@auction/types": "workspace:*",
-    "drizzle-orm": "^0.45.2"
+    "@auction/validators": "workspace:*",
+    "drizzle-orm": "^0.45.2",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "typescript": "^5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.0.5"
   }
 }

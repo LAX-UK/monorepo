@@ -1,7 +1,10 @@
-import type { CatalogActiveFilterChip } from "@/components/admin/catalog/catalog-active-filters-row";
-import { buildListHref, firstString } from "@/lib/admin/admin-list-params";
-
-type SearchParams = Record<string, string | string[] | undefined>;
+import { firstString, parseListSearchParams } from "@/lib/admin/admin-list-params";
+import type { CatalogActiveFilterChip } from "@/lib/admin/catalog/types";
+import { type SearchParams, omitParamsHref } from "@/lib/admin/filter-chips/shared";
+import type { AdminListQueryBase } from "@/lib/admin/i-admin-list-controller";
+import { searchChipLabel } from "@auction/staff-ui";
+import { adminInvitationsListSortValues } from "@auction/validators";
+import type { AdminInvitationsListSort } from "@auction/validators";
 
 const INVITATION_STATUSES = ["pending", "accepted", "revoked", "expired"] as const;
 export type InvitationListStatus = (typeof INVITATION_STATUSES)[number];
@@ -18,26 +21,49 @@ export type InvitationsListFilters = {
   status?: InvitationListStatus;
 };
 
+export type InvitationListSort = AdminInvitationsListSort;
+export const INVITATIONS_DEFAULT_SORT: InvitationListSort = "created_desc";
+
+/** Full invitations list query (pagination + filters) — single parse for RSC and controllers. */
+export type InvitationsListQuery = AdminListQueryBase & {
+  status?: InvitationListStatus;
+  /** Always set: the URL value, or the default order. */
+  sort: InvitationListSort;
+};
+
 function isInvitationStatus(s: string | undefined): s is InvitationListStatus {
   return s != null && (INVITATION_STATUSES as readonly string[]).includes(s);
 }
 
-function omitParamsHref(basePath: string, sp: SearchParams, omit: readonly string[]): string {
-  const patch: Record<string, string | null> = { offset: "0" };
-  for (const key of omit) {
-    patch[key] = null;
-  }
-  return buildListHref(basePath, sp, patch);
+function parseInvitationsSort(raw: string | undefined): InvitationListSort {
+  return adminInvitationsListSortValues.find((s) => s === raw) ?? INVITATIONS_DEFAULT_SORT;
 }
 
-export function parseInvitationsListFilters(sp: SearchParams): InvitationsListFilters {
-  const q = firstString(sp.q)?.trim();
+/** Parse invitations list URL params once (pagination, search, status). */
+export function parseInvitationsListQuery(sp: SearchParams): InvitationsListQuery {
+  const base = parseListSearchParams(sp);
   const statusRaw = firstString(sp.status);
   const status = isInvitationStatus(statusRaw) ? statusRaw : undefined;
   return {
-    ...(q ? { q } : {}),
+    ...base,
+    limit: Math.min(200, base.limit),
+    sort: parseInvitationsSort(base.sort),
     ...(status ? { status } : {}),
   };
+}
+
+export function invitationsListFiltersFromQuery(
+  query: InvitationsListQuery,
+): InvitationsListFilters {
+  return {
+    ...(query.q ? { q: query.q } : {}),
+    ...(query.status ? { status: query.status } : {}),
+  };
+}
+
+/** @deprecated Prefer parseInvitationsListQuery + invitationsListFiltersFromQuery */
+export function parseInvitationsListFilters(sp: SearchParams): InvitationsListFilters {
+  return invitationsListFiltersFromQuery(parseInvitationsListQuery(sp));
 }
 
 export function countInvitationsListActiveFilters(filters: InvitationsListFilters): number {
@@ -61,7 +87,7 @@ export function buildInvitationsActiveFilterChips(
   if (filters.q?.trim()) {
     chips.push({
       id: "q",
-      label: `Search: ${filters.q.trim()}`,
+      label: searchChipLabel(filters.q),
       clearHref: omitParamsHref(basePath, sp, ["q"]),
     });
   }

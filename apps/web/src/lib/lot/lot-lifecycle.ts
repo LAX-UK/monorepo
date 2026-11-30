@@ -1,18 +1,15 @@
-import { classifyLotTimerState } from "@/components/lot-timer";
-import type { Lot, Sale } from "@auction/types";
-import { isSaleroomGatedForOnlineBids, toLotCardTimingVM } from "@auction/validators";
+import { classifyLotTimerState } from "@/lib/lot/classify-lot-timer-state";
+import { lotWasSold } from "@/lib/lot/lot-outcome";
+import type { LotLifecycleKind as DomainLotLifecycleKind } from "@auction/domain";
+import type { Lot, LotTimingSource, Sale } from "@auction/types";
+import {
+  isSaleroomDeliveryMode,
+  isSaleroomGatedForOnlineBids,
+  toLotCardTimingVM,
+} from "@auction/validators";
 
-export type LotLifecycleKind =
-  | "preLaunch"
-  | "scheduled"
-  | "live"
-  | "extended"
-  | "liveSaleroom"
-  | "saleroomPaused"
-  | "endedSold"
-  | "endedNoSale"
-  | "cancelled"
-  | "withdrawn";
+/** The kinds, and the copy table keyed by them, live in the domain: one source for every surface. */
+export type LotLifecycleKind = DomainLotLifecycleKind;
 
 export type LotLifecycle = {
   kind: LotLifecycleKind;
@@ -27,12 +24,17 @@ export type LifecycleBadgeVM = {
   label: string;
   tone: LifecycleBadgeTone;
   pulse: boolean;
+  /** When set, the badge links here (for example to the site where bidding takes place). */
+  href?: string;
 };
 
-type LotLifecycleLot = Pick<
-  Lot,
-  "status" | "startTime" | "endTime" | "winnerId" | "currentPrice" | "id"
->;
+type LotLifecycleLot = Pick<Lot, "status" | "winnerId" | "currentPrice" | "id"> &
+  LotTimingSource & {
+    /** Public lot payloads hide the buyer and say only whether the lot sold. */
+    hasWinner?: boolean | undefined;
+    /** The winner did not pay and the lot is being offered on: it has ended, with no result yet. */
+    resultPending?: boolean | undefined;
+  };
 
 type LotLifecycleSale =
   | (Pick<Sale, "status" | "deliveryMode"> & Partial<Pick<Sale, "allowOnlineBidsBeforeGoLive">>)
@@ -53,6 +55,11 @@ export function classifyLotLifecycle(
     isOnBlock?: boolean;
     /** When true, treat active lots as saleroom-gated even before Go Live. */
     saleroomGated?: boolean;
+    /**
+     * When true, a lot whose clock has run out but that the server has not closed is "closing",
+     * not ended: the page never declares a result from the device clock.
+     */
+    confirmClose?: boolean;
   },
 ): LotLifecycle {
   if (lot.status === "voided") {
@@ -69,8 +76,9 @@ export function classifyLotLifecycle(
   }
 
   if (lot.status === "ended") {
-    if (lot.winnerId) {
-      return { kind: "endedSold", msLeft: null, winnerId: lot.winnerId };
+    if (lot.resultPending) return { kind: "endedPending", msLeft: null };
+    if (lotWasSold(lot)) {
+      return { kind: "endedSold", msLeft: null, winnerId: lot.winnerId ?? null };
     }
     return { kind: "endedNoSale", msLeft: null };
   }
@@ -82,19 +90,45 @@ export function classifyLotLifecycle(
   if (timer.kind === "opensSoon") {
     return { kind: "scheduled", msLeft: timer.msLeft };
   }
-  if (timer.kind === "live") {
-    if (opts?.saleroomSessionPaused) {
+
+  const saleroomSessionPaused = opts?.saleroomSessionPaused === true;
+  const saleroomSessionRunning = opts?.saleroomSessionActive === true || saleroomSessionPaused;
+
+  // Session opts originate from the saleroom live provider, which only wraps
+  // saleroom sales. When the parent sale is known we still verify it is a
+  // saleroom delivery mode so a non-saleroom sale can never be forced under
+  // saleroom control; when the sale is unknown (null) we trust the session
+  // signal. This keeps the live and closed clock branches consistent.
+  const saleSupportsSaleroom = sale == null || isSaleroomDeliveryMode(sale.deliveryMode);
+  const saleroomSessionControls = saleroomSessionRunning && saleSupportsSaleroom;
+
+  // Saleroom lots close by clerk hammer / no-sale, not by the catalog clock.
+  // While a session is live or paused, non-terminal lots (active or scheduled
+  // queue) stay under saleroom control even after `endTime` passes.
+  const underSaleroomControl =
+    (lot.status === "active" &&
+      (timer.kind === "live"
+        ? saleroomGated || saleroomSessionControls
+        : timer.kind === "closed" && saleroomSessionControls)) ||
+    (lot.status === "scheduled" && timer.kind === "closed" && saleroomSessionControls);
+
+  if (underSaleroomControl) {
+    if (saleroomSessionPaused) {
       return { kind: "saleroomPaused", msLeft: null };
     }
-    if (saleroomGated || opts?.saleroomSessionActive) {
-      return { kind: "liveSaleroom", msLeft: null };
-    }
+    return { kind: "liveSaleroom", msLeft: null };
+  }
+
+  if (timer.kind === "live") {
     if (opts?.recentlyExtended) {
       return { kind: "extended", msLeft: timer.msLeft };
     }
     return { kind: "live", msLeft: timer.msLeft };
   }
   if (timer.kind === "closed") {
+    if (opts?.confirmClose && (lot.status === "active" || lot.status === "scheduled")) {
+      return { kind: "closing", msLeft: 0 };
+    }
     if (lot.winnerId) {
       return { kind: "endedSold", msLeft: null, winnerId: lot.winnerId };
     }
@@ -105,7 +139,7 @@ export function classifyLotLifecycle(
   }
 
   if (lot.status === "scheduled") {
-    const startMs = new Date(lot.startTime).getTime();
+    const startMs = new Date(lot.startTime ?? Number.NaN).getTime();
     if (Number.isFinite(startMs) && startMs > nowMs) {
       return { kind: "scheduled", msLeft: startMs - nowMs };
     }
@@ -127,6 +161,8 @@ export function lifecycleBadge(lifecycle: LotLifecycle): LifecycleBadgeVM {
       return { label: "Live now", tone: "live", pulse: true };
     case "extended":
       return { label: "Extended", tone: "warn", pulse: true };
+    case "closing":
+      return { label: "Closing", tone: "warn", pulse: false };
     case "liveSaleroom":
       return { label: "Live in saleroom", tone: "live", pulse: true };
     case "saleroomPaused":
@@ -135,6 +171,8 @@ export function lifecycleBadge(lifecycle: LotLifecycle): LifecycleBadgeVM {
       return { label: "Sold", tone: "ended", pulse: false };
     case "endedNoSale":
       return { label: "No sale", tone: "ended", pulse: false };
+    case "endedPending":
+      return { label: "Ended", tone: "ended", pulse: false };
     case "cancelled":
       return { label: "Cancelled", tone: "muted", pulse: false };
     case "withdrawn":

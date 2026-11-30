@@ -53,14 +53,13 @@ describe("evaluateBidPolicies", () => {
       {
         id: "first",
         evaluate: () => ({
-          kind: "block",
+          kind: "block" as const,
           viewId: "x",
           presentation: {
-            tone: "neutral",
+            tone: "neutral" as const,
             title: "Blocked",
-            detail: "First policy blocked",
+            detail: "Blocked",
           },
-          render: () => null,
         }),
       },
       { id: "second", evaluate: secondEvaluate },

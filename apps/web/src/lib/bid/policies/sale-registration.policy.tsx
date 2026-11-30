@@ -1,6 +1,6 @@
 import { SaleroomRegisterToBid } from "@/components/sections/saleroom/saleroom-register-to-bid";
-import type { BidPolicy, BidPolicyContext, BidPolicyDecision } from "@/lib/bid/policies/types";
 import { blockBid } from "./block-decision";
+import type { BidPolicy, BidPolicyContext, BidPolicyDecision } from "./types";
 
 const REGISTRATION_PREVIEW =
   "After approval, you can place a one-time bid or set an auto-bid for this sale.";
@@ -25,7 +25,7 @@ export const saleRegistrationPolicy: BidPolicy = {
         title: "Registration pending",
         detail:
           "Your registration for this sale is awaiting approval. You can bid once our team approves your paddle.",
-        action: { kind: "status", label: "Awaiting approval", shortLabel: "Pending" },
+        action: { kind: "panel", label: "View status", shortLabel: "View status" },
         preview: REGISTRATION_PREVIEW,
       });
     }

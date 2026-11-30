@@ -1,9 +1,12 @@
 "use client";
 
-import { authClient } from "@/lib/auth-client";
+import { postAuthBroadcast } from "@/lib/auth/auth-broadcast";
+import { preventFedcmSilentAccess } from "@/lib/auth/fedcm/prevent-silent-access.client";
 import { useRefetchAppSession } from "@/lib/auth/use-refetch-app-session";
+import { requestBffLogout } from "@/lib/data/http/auth-session.client";
 import { clearClientActingLegalEntityId } from "@/lib/legal-entity/client-acting-context";
 import { clearPendingEntityInviteAction } from "@/lib/legal-entity/pending-invite-cookie.actions";
+import { clearTabAccountNotice } from "@/lib/navigation/account-notice-tab.client";
 import { notify } from "@/lib/ui/notify";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -25,16 +28,24 @@ export function useLogout(options?: UseLogoutOptions) {
     onBeforeNavigate?.();
     setPending(true);
     try {
-      const { error } = await authClient.signOut();
-      if (error) {
-        notify.error(error.message ?? "Could not sign out");
+      await preventFedcmSilentAccess();
+      const result = await requestBffLogout();
+      if (!result.ok) {
+        notify.error("Could not sign out");
         return;
       }
+      postAuthBroadcast({ type: "signed-out" });
       await refetchSession();
       clearClientActingLegalEntityId();
+      // The tab's own account notice goes with the account choice.
+      clearTabAccountNotice();
       await clearPendingEntityInviteAction();
-      router.push(redirectTo);
-      router.refresh();
+      if (result.redirectTo) {
+        window.location.assign(result.redirectTo);
+      } else {
+        router.push(redirectTo);
+        router.refresh();
+      }
     } catch {
       notify.error("Could not sign out");
     } finally {

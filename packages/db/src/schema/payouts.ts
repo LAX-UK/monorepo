@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -13,6 +14,8 @@ import {
 import { user } from "./auth.js";
 import { legalEntity } from "./legal-entities.js";
 import { payment } from "./payments.js";
+import { privateSaleDeal } from "./private-sale-deal.js";
+import { saleSellerTerms } from "./sale-seller-terms.js";
 
 export const legalEntityPayoutMethod = pgTable(
   "legal_entity_payout_method",
@@ -49,6 +52,14 @@ export const payout = pgTable(
     platformFee: numeric("platform_fee", { precision: 18, scale: 2 }).notNull(),
     stripeFee: numeric("stripe_fee", { precision: 18, scale: 2 }).notNull(),
     netAmount: numeric("net_amount", { precision: 18, scale: 2 }).notNull(),
+    /**
+     * The hammer, commission and VAT on commission of the lot sales on the payout, from their
+     * seller-terms snapshots. Written together; empty on payouts made before payouts were paid
+     * from the snapshot, which keep their stored figures.
+     */
+    hammerAmount: numeric("hammer_amount", { precision: 18, scale: 2 }),
+    commissionAmount: numeric("commission_amount", { precision: 18, scale: 2 }),
+    commissionVatAmount: numeric("commission_vat_amount", { precision: 18, scale: 2 }),
     currency: text("currency").notNull().default("GBP"),
     status: text("status").notNull().default("scheduled"),
     stripeTransferId: text("stripe_transfer_id").unique(),
@@ -71,8 +82,12 @@ export const payout = pgTable(
     ),
     check("payout_currency_gbp", sql`${table.currency} = 'GBP'`),
     check(
+      "payout_seller_terms_totals_ck",
+      sql`(${table.hammerAmount} IS NULL AND ${table.commissionAmount} IS NULL AND ${table.commissionVatAmount} IS NULL) OR (${table.hammerAmount} IS NOT NULL AND ${table.commissionAmount} IS NOT NULL AND ${table.commissionVatAmount} IS NOT NULL AND ${table.hammerAmount} >= 0 AND ${table.commissionAmount} >= 0 AND ${table.commissionVatAmount} >= 0)`,
+    ),
+    check(
       "payout_status_check",
-      sql`${table.status} IN ('scheduled', 'in_transit', 'paid', 'failed', 'reversed', 'clawback_pending')`,
+      sql`${table.status} IN ('scheduled', 'in_transit', 'paid', 'failed', 'reversed', 'clawback_pending', 'transfer_blocked')`,
     ),
   ],
 );
@@ -87,6 +102,22 @@ export const payoutLine = pgTable(
     paymentId: uuid("payment_id").references(() => payment.id, {
       onDelete: "restrict",
     }),
+    /** The private sale deal a sale line settles, in place of a lot payment. */
+    privateSaleDealId: uuid("private_sale_deal_id").references(() => privateSaleDeal.id, {
+      onDelete: "restrict",
+    }),
+    /** The seller-terms snapshot a lot's sale line pays: the line's amount is its hammer. */
+    sellerTermsId: uuid("seller_terms_id").references(() => saleSellerTerms.id, {
+      onDelete: "restrict",
+    }),
+    /**
+     * On a refund line: the buyer's refund, in pence, that the line answers for. The seller is
+     * charged back only their share of it, so the line's amount alone cannot say how much of the
+     * buyer's refund the seller's ledger has already taken into account. Zero or more on a line
+     * charging a refund; negative on a line giving back a refund that failed (the buyer refund it
+     * reverses, with an amount of zero or more). Lines are always added up with their sign.
+     */
+    buyerRefundPence: bigint("buyer_refund_pence", { mode: "number" }),
     amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
     kind: text("kind").notNull(),
     createdByUserId: text("created_by_user_id").references(() => user.id, {
@@ -104,6 +135,10 @@ export const payoutLine = pgTable(
     uniqueIndex("payout_line_sale_payment_uidx")
       .on(table.paymentId)
       .where(sql`${table.kind} = 'sale' AND ${table.paymentId} IS NOT NULL`),
+    // A deal is settled by one sale line, ever.
+    uniqueIndex("payout_line_sale_deal_uidx")
+      .on(table.privateSaleDealId)
+      .where(sql`${table.kind} = 'sale' AND ${table.privateSaleDealId} IS NOT NULL`),
     uniqueIndex("payout_line_source_event_uidx")
       .on(table.payoutId, table.paymentId, table.kind, table.sourceEventId)
       .where(sql`${table.sourceEventId} IS NOT NULL`),
@@ -118,8 +153,28 @@ export const payoutLine = pgTable(
       "payout_line_payment_required",
       sql`(
         ${table.kind} = 'adjustment'
-        OR ${table.kind} IN ('refund', 'dispute', 'chargeback')
+        OR ${table.kind} IN ('refund', 'dispute', 'chargeback', 'reversal')
         OR ${table.paymentId} IS NOT NULL
+        OR ${table.privateSaleDealId} IS NOT NULL
+      )`,
+    ),
+    index("payout_line_seller_terms_idx")
+      .on(table.sellerTermsId)
+      .where(sql`${table.sellerTermsId} IS NOT NULL`),
+    check(
+      "payout_line_seller_terms_sale_ck",
+      sql`${table.sellerTermsId} IS NULL OR (${table.kind} = 'sale' AND ${table.paymentId} IS NOT NULL)`,
+    ),
+    check(
+      "payout_line_buyer_refund_ck",
+      sql`${table.buyerRefundPence} IS NULL OR (${table.kind} = 'refund' AND (${table.buyerRefundPence} >= 0 OR ${table.amount} >= 0))`,
+    ),
+    // A line settles a lot payment or a deal, never both, and only a sale line settles a deal.
+    check(
+      "payout_line_one_subject",
+      sql`(
+        ${table.privateSaleDealId} IS NULL
+        OR (${table.paymentId} IS NULL AND ${table.kind} = 'sale')
       )`,
     ),
   ],

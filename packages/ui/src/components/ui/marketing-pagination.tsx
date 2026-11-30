@@ -1,4 +1,5 @@
 import * as React from "react";
+import { TAP_AREA } from "../../lib/tap-area.js";
 import { cn } from "../../lib/utils.js";
 
 export type MarketingPaginationPage = {
@@ -66,16 +67,22 @@ export function MarketingPagination({
         {prev.href ? (
           Link({
             href: prev.href,
-            className:
-              "flex items-center gap-4 font-label text-xs uppercase tracking-[0.2em] text-on-surface-variant transition-colors hover:text-primary focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+            className: cn(
+              TAP_AREA,
+              "flex items-center gap-4 font-label text-xs text-on-surface-variant transition-colors hover:text-primary focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+            ),
             children: prev.label ?? "Previous",
           })
         ) : (
-          <span className="flex cursor-not-allowed items-center gap-4 font-label text-xs uppercase tracking-[0.2em] text-on-surface-variant/40">
+          <button
+            type="button"
+            disabled
+            className="flex cursor-not-allowed items-center gap-4 font-label text-xs text-on-surface-variant/40"
+          >
             {prev.label ?? "Previous"}
-          </span>
+          </button>
         )}
-        <div className="flex items-center gap-6 md:gap-8">
+        <div className="flex items-center gap-6 pointer-coarse:gap-7 md:gap-8">
           {pages.map((p) => (
             <React.Fragment key={p.page}>
               {Link(
@@ -84,7 +91,8 @@ export function MarketingPagination({
                       href: p.href,
                       "aria-current": "page" as const,
                       className: cn(
-                        "font-label text-xs uppercase tracking-[0.2em] transition-colors focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                        TAP_AREA,
+                        "font-label text-xs transition-colors focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                         "font-bold text-primary",
                       ),
                       children: String(p.page).padStart(2, "0"),
@@ -92,7 +100,8 @@ export function MarketingPagination({
                   : {
                       href: p.href,
                       className: cn(
-                        "font-label text-xs uppercase tracking-[0.2em] transition-colors focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                        TAP_AREA,
+                        "font-label text-xs transition-colors focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                         "text-on-surface-variant hover:text-on-surface",
                       ),
                       children: String(p.page).padStart(2, "0"),
@@ -101,18 +110,17 @@ export function MarketingPagination({
             </React.Fragment>
           ))}
           {showEllipsis ? (
-            <span
-              className="font-label text-xs uppercase tracking-[0.2em] text-on-surface-variant"
-              aria-hidden
-            >
+            <span className="font-label text-xs text-on-surface-variant" aria-hidden>
               …
             </span>
           ) : null}
           {trailingPage
             ? Link({
                 href: trailingPage.href,
-                className:
-                  "font-label text-xs uppercase tracking-[0.2em] text-on-surface-variant transition-colors hover:text-on-surface focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                className: cn(
+                  TAP_AREA,
+                  "font-label text-xs text-on-surface-variant transition-colors hover:text-on-surface focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                ),
                 children: String(trailingPage.page).padStart(2, "0"),
               })
             : null}
@@ -120,14 +128,20 @@ export function MarketingPagination({
         {next.href ? (
           Link({
             href: next.href,
-            className:
-              "flex items-center gap-4 font-label text-xs uppercase tracking-[0.2em] text-on-surface transition-colors hover:text-primary focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+            className: cn(
+              TAP_AREA,
+              "flex items-center gap-4 font-label text-xs text-on-surface transition-colors hover:text-primary focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+            ),
             children: next.label ?? "Next",
           })
         ) : (
-          <span className="flex cursor-not-allowed items-center gap-4 font-label text-xs uppercase tracking-[0.2em] text-on-surface-variant/40">
+          <button
+            type="button"
+            disabled
+            className="flex cursor-not-allowed items-center gap-4 font-label text-xs text-on-surface-variant/40"
+          >
             {next.label ?? "Next"}
-          </span>
+          </button>
         )}
       </div>
     </nav>

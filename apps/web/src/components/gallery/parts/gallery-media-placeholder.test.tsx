@@ -17,14 +17,14 @@ describe("GalleryMediaPlaceholder", () => {
     expect(container.firstElementChild).toHaveClass("dark:bg-surface-container-low");
   });
 
-  it("uses dark tone for lightbox variant", () => {
+  it("uses the fixed dark tone for lightbox variant, whatever the page theme", () => {
     const { container } = render(<GalleryMediaPlaceholder variant="lightbox" />);
-    expect(container.firstElementChild).toHaveClass("bg-surface-container-low");
+    expect(container.firstElementChild).toHaveAttribute("data-lax-scheme", "dark");
     expect(container.firstElementChild).not.toHaveClass("dark:bg-surface-container-low");
   });
 
-  it("applies pulse when loading", () => {
+  it("draws the shared skeleton when loading", () => {
     const { container } = render(<GalleryMediaPlaceholder variant="inline" loading />);
-    expect(container.firstElementChild).toHaveClass("animate-pulse");
+    expect(container.firstElementChild).toHaveClass("lax-skeleton");
   });
 });

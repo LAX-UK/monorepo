@@ -1,48 +1,54 @@
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
+import { IdentityAccountSecurityHttpApplicationService } from "../services/identity/identity-account-security-http-application.service.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
-import { createAuthRoutes } from "./auth.js";
-
-function buildFakeAuthDb(hasCredential: boolean) {
-  return {
-    select: vi.fn(() => ({
-      from: vi.fn(() => ({
-        where: vi.fn(() => ({
-          limit: vi.fn(async () => (hasCredential ? [{ id: "cred-1" }] : [])),
-        })),
-      })),
-    })),
-  };
-}
+import { createProductAuthRoutes } from "./auth.js";
 
 function mountAuth(opts: {
-  authDb: object;
+  hasCredential?: boolean;
   getSessionUser?: IAuthenticator["getSessionUser"];
 }) {
   const authenticator: IAuthenticator = {
     getSessionUser:
-      opts.getSessionUser ?? vi.fn(async () => ({ id: "u1", role: "client" as const })),
+      opts.getSessionUser ??
+      vi.fn(async () => ({
+        id: "u1",
+        role: "client" as const,
+        staffRoles: [],
+        scopes: ["bid.read"],
+      })),
+  };
+  const authCredentialReader = {
+    hasCredentialAccount: vi.fn(async () => opts.hasCredential ?? false),
   };
   const container = {
     env: { WEB_ORIGIN: "http://localhost:3000" },
-    authDb: opts.authDb,
     redis: null,
     authenticator,
     userSuspensionChecker: { isSuspended: vi.fn(async () => false) },
-    auth: { api: { getSession: vi.fn(async () => null) } },
-    authAuditPublisher: { publish: vi.fn(async () => {}) },
-    db: {},
-    emailService: { enqueue: vi.fn() },
-    userService: {},
+    identityRoutes: {
+      accountSecurityHttp: new IdentityAccountSecurityHttpApplicationService({
+        env: { WEB_ORIGIN: "http://localhost:3000" } as never,
+        identityIssuer: {
+          signUpEmail: vi.fn(),
+          sendVerificationEmail: vi.fn(),
+          requestPasswordReset: vi.fn(),
+          requestMagicLink: vi.fn(),
+        } as never,
+        emailService: {} as never,
+        authAuditPublisher: { publish: vi.fn(async () => {}) },
+        authCredentialReader,
+      }),
+    },
   };
-  const app = new Hono().route("/auth", createAuthRoutes(container as never));
+  const app = new Hono().route("/auth", createProductAuthRoutes(container as never));
   return { app };
 }
 
 describe("GET /auth/password-status", () => {
   it("returns 401 without a session", async () => {
     const { app } = mountAuth({
-      authDb: buildFakeAuthDb(false),
+      hasCredential: false,
       getSessionUser: vi.fn(async () => null),
     });
     const res = await app.request("/auth/password-status");
@@ -50,7 +56,7 @@ describe("GET /auth/password-status", () => {
   });
 
   it("returns hasPassword true when a credential account exists", async () => {
-    const { app } = mountAuth({ authDb: buildFakeAuthDb(true) });
+    const { app } = mountAuth({ hasCredential: true });
     const res = await app.request("/auth/password-status", {
       headers: { cookie: "better-auth.session_token=test" },
     });
@@ -59,7 +65,7 @@ describe("GET /auth/password-status", () => {
   });
 
   it("returns hasPassword false when no credential account exists", async () => {
-    const { app } = mountAuth({ authDb: buildFakeAuthDb(false) });
+    const { app } = mountAuth({ hasCredential: false });
     const res = await app.request("/auth/password-status", {
       headers: { cookie: "better-auth.session_token=test" },
     });

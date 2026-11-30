@@ -1,18 +1,11 @@
 "use client";
 
 import { formatMoney } from "@/lib/format-currency";
-import { useClientClock } from "@/lib/time/use-client-clock";
+import { useClockNow } from "@/lib/time/use-clock";
 
-export type BidHistoryEntry = {
-  id: string;
-  bidderId: string;
-  amount: string;
-  at: number;
-  /** Proxy/engine-raised bid when true. */
-  isAutoBid?: boolean;
-  /** Bid origin channel when known (web, saleroom, telephone, absentee). */
-  placedVia?: string | null;
-};
+import type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
+
+export type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
 
 type Props = {
   entries: BidHistoryEntry[];
@@ -37,13 +30,11 @@ function formatRelative(at: number, nowMs: number): string {
 
 export function BidHistory({ entries, hideHeading = false, compact = false }: Props) {
   // `null` during SSR + first client render so relative-time text matches; ticks after mount.
-  const nowMs = useClientClock(30_000);
+  const nowMs = useClockNow(30_000);
   return (
     <div className={compact ? "" : "mt-10 border-t border-border-hairline pt-10"}>
       {hideHeading ? null : (
-        <h3 className="mb-4 font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-          Bid history
-        </h3>
+        <h3 className="mb-4 font-label text-xs text-on-surface-variant">Bid history</h3>
       )}
       {entries.length === 0 ? (
         <output className="block font-body text-sm text-on-surface-variant">No bids yet.</output>
@@ -61,7 +52,7 @@ export function BidHistory({ entries, hideHeading = false, compact = false }: Pr
               <div className="min-w-0">
                 <span className="block text-on-surface-variant">{maskBidder(e.bidderId)}</span>
                 <span
-                  className="font-label text-xs uppercase tracking-wider text-on-surface-variant/80"
+                  className="font-label text-xs text-on-surface-variant/80"
                   suppressHydrationWarning
                 >
                   {nowMs == null ? "\u00A0" : formatRelative(e.at, nowMs)}

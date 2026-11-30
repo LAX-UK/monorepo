@@ -1,8 +1,8 @@
+import type { ICategoryRepository } from "@auction/persistence/interfaces";
 import type { Category } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { CategoryError } from "../lib/errors.js";
 import { CategoryService } from "./category.service.js";
-import type { ICategoryRepository } from "./interfaces/category.js";
 
 const rootId = "00000000-0000-4000-8000-000000000001";
 const childId = "00000000-0000-4000-8000-000000000002";
@@ -39,16 +39,74 @@ function createSut(categories: Category[]) {
     if (!existing) return null;
     return category({ ...existing, ...input });
   });
+  const findPageForAdmin = vi.fn().mockResolvedValue({ rows: [], total: 0 });
+  const summarizeForAdmin = vi.fn().mockResolvedValue({
+    totalCount: 0,
+    activeCount: 0,
+    archivedCount: 0,
+    usageTotals: { lots: 0, sales: 0, submissions: 0 },
+    mostUsedCategory: null,
+  });
+  const usageFor = vi.fn().mockResolvedValue({
+    lots: 0,
+    sales: 0,
+    submissions: 0,
+    interests: 0,
+    total: 0,
+  });
+  const remove = vi.fn().mockResolvedValue(true);
+  const findIdsWithPublishedLots = vi.fn().mockResolvedValue(new Set<string>());
   const repo = {
+    findAll,
+    findIdsWithPublishedLots,
+    findById,
+    findBySlug,
+    create,
+    update,
+    findPageForAdmin,
+    summarizeForAdmin,
+    usageFor,
+    delete: remove,
+  } as unknown as ICategoryRepository;
+  const service = new CategoryService(repo);
+  return {
+    service,
     findAll,
     findById,
     findBySlug,
     create,
     update,
-  } as unknown as ICategoryRepository;
-  const service = new CategoryService(repo);
-  return { service, findAll, findById, findBySlug, create, update };
+    findPageForAdmin,
+    summarizeForAdmin,
+    usageFor,
+    remove,
+    findIdsWithPublishedLots,
+  };
 }
+
+describe("CategoryService.listWithPublishedLots", () => {
+  it("keeps only categories that hold a published lot, so empty placeholders stay off public filters", async () => {
+    const rows = [
+      category({ id: rootId, name: "Drawings", slug: "drawings" }),
+      category({ id: childId, name: "Name of the category", slug: "placeholder" }),
+    ];
+    const { service, findIdsWithPublishedLots } = createSut(rows);
+    findIdsWithPublishedLots.mockResolvedValue(new Set([rootId]));
+
+    await expect(service.listWithPublishedLots()).resolves.toEqual([rows[0]]);
+  });
+});
+
+describe("CategoryService admin list", () => {
+  it("delegates paginated listing and global summary to persistence", async () => {
+    const { service, findPageForAdmin, summarizeForAdmin } = createSut([]);
+    await service.listPageForAdmin({ q: "paint", limit: 25, offset: 50 });
+    await service.summarizeForAdmin({ includeArchived: true });
+
+    expect(findPageForAdmin).toHaveBeenCalledWith({ q: "paint", limit: 25, offset: 50 });
+    expect(summarizeForAdmin).toHaveBeenCalledWith({ includeArchived: true });
+  });
+});
 
 describe("CategoryService.list", () => {
   it("returns valid category hierarchy unchanged", async () => {
@@ -140,6 +198,33 @@ describe("CategoryService.create", () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Contemporary Art", slug: "contemporary-art" }),
     );
+  });
+});
+
+describe("CategoryService.delete", () => {
+  it("blocks delete when buyer interests still reference the category", async () => {
+    const rows = [category({ id: childId, name: "Paintings", slug: "paintings" })];
+    const { service, usageFor, remove } = createSut(rows);
+    usageFor.mockResolvedValue({
+      lots: 0,
+      sales: 0,
+      submissions: 0,
+      interests: 3,
+      total: 3,
+    });
+
+    await expect(service.delete(childId)).rejects.toBeInstanceOf(CategoryError);
+    await expect(service.delete(childId)).rejects.toThrow(/buyer interests/i);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("maps a concurrent foreign-key reference to the category-in-use error", async () => {
+    const rows = [category({ id: childId, name: "Paintings", slug: "paintings" })];
+    const { service, remove } = createSut(rows);
+    const foreignKeyError = Object.assign(new Error("foreign key violation"), { code: "23503" });
+    remove.mockRejectedValue(new Error("query failed", { cause: foreignKeyError }));
+
+    await expect(service.delete(childId)).rejects.toThrow(/buyer interests/i);
   });
 });
 

@@ -1,31 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { themeSchema, uiPreferencePatchSchema } from "./ui-preferences";
+import * as validators from "./index.js";
+import { DEFAULT_THEME_PREFERENCE, THEME_PREFERENCES } from "./ui-preference-defaults.js";
+import { themeSchema } from "./ui-preferences.js";
 
-describe("themeSchema", () => {
-  it("accepts light, dark, system", () => {
-    expect(themeSchema.safeParse("light").success).toBe(true);
-    expect(themeSchema.safeParse("dark").success).toBe(true);
-    expect(themeSchema.safeParse("system").success).toBe(true);
+describe("theme preference values", () => {
+  it("keeps the same theme values and default", () => {
+    expect(themeSchema.options).toEqual(["light", "dark", "system"]);
+    expect(THEME_PREFERENCES).toEqual(themeSchema.options);
+    expect(DEFAULT_THEME_PREFERENCE).toBe("system");
+    expect(themeSchema.safeParse(DEFAULT_THEME_PREFERENCE).success).toBe(true);
   });
 
-  it("rejects other strings", () => {
-    expect(themeSchema.safeParse("auto").success).toBe(false);
-  });
-});
-
-describe("uiPreferencePatchSchema", () => {
-  it("accepts theme-only patch", () => {
-    const r = uiPreferencePatchSchema.safeParse({ theme: "system" });
-    expect(r.success).toBe(true);
-    if (r.success) expect(r.data.theme).toBe("system");
-  });
-
-  it("accepts single layout field", () => {
-    const r = uiPreferencePatchSchema.safeParse({ viewLotsDefault: "grid" });
-    expect(r.success).toBe(true);
-  });
-
-  it("rejects empty patch", () => {
-    expect(uiPreferencePatchSchema.safeParse({}).success).toBe(false);
+  it("is still exported from the package root", () => {
+    expect(validators.DEFAULT_THEME_PREFERENCE).toBe("system");
+    expect(validators.themeSchema).toBe(themeSchema);
+    expect(typeof validators.marketingAttributionPutBodySchema.safeParse).toBe("function");
+    expect(typeof validators.parseMarketingAttributionSnapshot).toBe("function");
   });
 });

@@ -1,6 +1,11 @@
-import type { Database } from "@auction/db";
-import type { ArtistDeleteEligibility, UserRole } from "@auction/types";
-import { normalizeUserStaffRole, roleHasCapability } from "@auction/types";
+import type { ITransactionRunner } from "@auction/persistence/interfaces";
+import type {
+  DbTransaction,
+  IArtistDeleteGuards,
+  IArtistDeleteRepository,
+} from "@auction/persistence/interfaces";
+import type { ArtistDeleteEligibility, StaffRoles, UserRole } from "@auction/types";
+import { NO_STAFF_ROLES, roleHasCapability } from "@auction/types";
 import { artistDeleteConfirmationPhrase } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { ArtistError, AuthzError } from "../lib/errors.js";
@@ -10,19 +15,14 @@ import {
   listArtistDeleteWarnings,
   validateArtistDelete,
 } from "./artist-delete.policy.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
-import type {
-  DbTransaction,
-  IArtistDeleteGuards,
-  IArtistDeleteRepository,
-} from "./interfaces/artist-delete.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 
 export class ArtistDeleteService {
   constructor(
     private readonly guards: IArtistDeleteGuards,
     private readonly repo: IArtistDeleteRepository,
-    private readonly db: Database,
-    private readonly domainEvents: DomainEventPublisher | null,
+    private readonly transactionRunner: ITransactionRunner,
+    private readonly domainEvents: IDomainEventSink | null,
   ) {}
 
   async getDeleteEligibility(artistId: string): Promise<ArtistDeleteEligibility | null> {
@@ -48,26 +48,20 @@ export class ArtistDeleteService {
     userRole: string,
     artistId: string,
     confirmationPhrase: string,
-    userStaffRole?: string | null,
+    userStaffRoles?: StaffRoles | undefined,
   ): Promise<Result<void, ArtistError | AuthzError>> {
-    if (
-      !roleHasCapability(
-        userRole as UserRole,
-        "artist.delete",
-        normalizeUserStaffRole(userStaffRole ?? undefined),
-      )
-    ) {
+    if (!roleHasCapability(userRole as UserRole, "artist.delete", userStaffRoles)) {
       return err(
         new AuthzError("Only staff with artist.delete can delete artist profiles", 403, {
           code: "missing_capability",
           required: ["artist.delete"],
-          actor: { role: userRole, staffRole: userStaffRole ?? null },
+          actor: { role: userRole, staffRoles: userStaffRoles ?? NO_STAFF_ROLES },
         }),
       );
     }
 
     try {
-      return await this.db.transaction(async (tx) =>
+      return await this.transactionRunner.runInTransaction(async (tx) =>
         this.executeDeleteInTx(tx, {
           actorUserId,
           artistId,
@@ -126,7 +120,7 @@ export class ArtistDeleteService {
     guards: Awaited<ReturnType<IArtistDeleteGuards["countDeleteGuards"]>>,
   ): Promise<void> {
     if (!this.domainEvents) return;
-    await this.domainEvents.publish(tx, {
+    await this.domainEvents.withTx(tx).publish({
       aggregateType: "artist",
       aggregateId: artist.id,
       eventType: "artist.deleted",

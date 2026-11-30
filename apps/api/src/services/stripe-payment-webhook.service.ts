@@ -1,710 +1,284 @@
-import type { Database } from "@auction/db";
-import { domainEvent, payment } from "@auction/db/schema";
-import { and, eq, sql } from "drizzle-orm";
+import type {
+  IPaymentWebhookLookupReader,
+  ITransactionRunner,
+} from "@auction/persistence/interfaces";
+import type {
+  IPaymentRefundLedger,
+  IPaymentWriteRepository,
+  IRefundReversalLedger,
+} from "@auction/persistence/interfaces";
+import type { IPayoutRepository } from "@auction/persistence/interfaces";
 import type Stripe from "stripe";
-import { gbpAmountToPence } from "../lib/decimal-money.js";
-import { tryClaimProcessedStripeEvent } from "../lib/stripe-processed-event.js";
-import { recordMoneyPathEvent } from "../middleware/metrics.js";
-import { DrizzlePayoutRepository } from "../repositories/drizzle-payout.repository.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
+import type { IDisputeWebhookRecorder } from "./disputes/dispute-case-recorder.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
+import type { IErrorReporter } from "./interfaces/error-handling.js";
 import type { IPaymentCaptureService } from "./interfaces/payment-capture.js";
-import type { IPaymentWriteRepository } from "./interfaces/payment-write.js";
 import type { IPayoutAdjustmentService } from "./interfaces/payout-adjustment.js";
-import type { IPayoutRepository } from "./interfaces/payout-repository.js";
-import { chargeIdFromPaymentIntent } from "./stripe/stripe-charge-id.js";
+import {
+  type IUnappliedMoneyRecorder,
+  NO_UNAPPLIED_MONEY_RECORDER,
+} from "./payment/unapplied-money.recorder.js";
+import {
+  type TransferCheckDeps,
+  handleCashBalanceTransactionCreated,
+} from "./stripe-webhook/cash-balance-transaction.handler.js";
+import { handleChargeRefunded } from "./stripe-webhook/checkout-refund-handlers.js";
+import {
+  type PaymentGroupWebhookDeps,
+  createPaymentWebhookHandlers,
+} from "./stripe-webhook/create-payment-webhook-handlers.js";
+import { handleCustomerBalanceFundsAvailable } from "./stripe-webhook/customer-balance-unapplied.handler.js";
+import {
+  type DealPaymentWebhookDeps,
+  dealChargeRefunded,
+  withDealPaymentHandlers,
+} from "./stripe-webhook/deal-payment-webhook-handlers.js";
+import type { StripePaymentWebhookDeps } from "./stripe-webhook/payment-webhook-lookup.js";
+import type { PaymentWebhookResult } from "./stripe-webhook/payment-webhook-types.js";
+import {
+  PaymentIntentRequiresActionHandler,
+  ReferenceNotingHandler,
+} from "./stripe-webhook/transfer-reference.js";
+import type { UnappliedMoneyRefundHandler } from "./stripe-webhook/unapplied-money-refund.handler.js";
+import type { IChargeRefundsReader } from "./stripe/stripe-charge-refunds.js";
 
-type PaymentWebhookResult = {
-  processed: boolean;
-  action?:
-    | "dispute_created"
-    | "dispute_funds_withdrawn"
-    | "dispute_closed"
-    | "refund_received"
-    | "payment_intent_succeeded"
-    | "payment_intent_succeeded_terminal_blocked"
-    | "payment_intent_processing"
-    | "payment_intent_partially_funded"
-    | "payment_intent_failed"
-    | "payment_intent_canceled"
-    | "checkout_session_async_payment_failed"
-    | "skipped";
-  reason?: string;
+export type { PaymentWebhookResult } from "./stripe-webhook/payment-webhook-types.js";
+
+import type { IPaymentCaptureGate } from "@auction/finance-runtime";
+
+/** Without the refund record no refund can be measured or kept, so the webhook fails and is retried. */
+const UNWIRED_PAYMENT_REFUNDS: IPaymentRefundLedger & IRefundReversalLedger = {
+  recordInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
+  lockPaymentInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
+  sumRefundedPenceInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
+  hasStripeRefundInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
+  reversedRefundIdsInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
+  recordReversalInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
 };
 
-const PAYMENT_WEBHOOK_EVENT_SOURCE = "stripe_payment_webhook";
-
-/** Service for handling Stripe payment-related webhooks. */
+/** Routes Stripe payment webhooks to segregated handlers (no business logic). */
 export class StripePaymentWebhookService {
+  private readonly deps: StripePaymentWebhookDeps;
+  private readonly handlers: ReturnType<typeof createPaymentWebhookHandlers>;
+  private readonly requiresAction: PaymentIntentRequiresActionHandler | null;
+
   constructor(
-    private readonly db: Database,
-    private readonly payments: IPaymentWriteRepository,
-    private readonly payoutRepository: IPayoutRepository,
-    private readonly payoutAdjustments: IPayoutAdjustmentService,
-    private readonly paymentCapture: IPaymentCaptureService,
-    private readonly domainEventPublisher: DomainEventPublisher,
-  ) {}
+    transactionRunner: ITransactionRunner,
+    paymentWebhookLookup: IPaymentWebhookLookupReader,
+    payments: IPaymentWriteRepository,
+    payoutRepository: IPayoutRepository,
+    payoutAdjustments: IPayoutAdjustmentService,
+    paymentCapture: IPaymentCaptureService,
+    domainEventSink: IDomainEventSink,
+    private readonly disputes: IDisputeWebhookRecorder,
+    private readonly paymentGroups: PaymentGroupWebhookDeps | null = null,
+    private readonly dealPayments: DealPaymentWebhookDeps | null = null,
+    unappliedMoney: IUnappliedMoneyRecorder | null = null,
+    private readonly unappliedRefunds: UnappliedMoneyRefundHandler | null = null,
+    paymentEligibility: IPaymentCaptureGate | null = null,
+    paymentRefunds: (IPaymentRefundLedger & IRefundReversalLedger) | null = null,
+    errorReporter?: IErrorReporter,
+    private readonly transferChecks: TransferCheckDeps | null = null,
+    chargeRefunds: IChargeRefundsReader | null = null,
+    options: { paymentEligibilityRequired?: boolean } = {},
+  ) {
+    this.deps = {
+      transactionRunner,
+      paymentWebhookLookup,
+      payments,
+      payoutRepository,
+      paymentRefunds: paymentRefunds ?? UNWIRED_PAYMENT_REFUNDS,
+      payoutAdjustments,
+      paymentCapture,
+      domainEventSink,
+      unappliedMoney: unappliedMoney ?? NO_UNAPPLIED_MONEY_RECORDER,
+      paymentEligibility,
+      paymentEligibilityRequired: options.paymentEligibilityRequired === true,
+      ...(errorReporter ? { errorReporter } : {}),
+      ...(chargeRefunds ? { chargeRefunds } : {}),
+    };
+    const handlers = createPaymentWebhookHandlers(this.deps, paymentGroups);
+    const routed = dealPayments ? withDealPaymentHandlers(handlers, dealPayments) : handlers;
+    const references = transferChecks?.references;
+    this.handlers = references
+      ? {
+          ...routed,
+          paymentIntentProcessing: new ReferenceNotingHandler(
+            routed.paymentIntentProcessing,
+            references,
+            transferChecks?.groups ?? null,
+            errorReporter,
+          ),
+          paymentIntentPartiallyFunded: new ReferenceNotingHandler(
+            routed.paymentIntentPartiallyFunded,
+            references,
+            transferChecks?.groups ?? null,
+            errorReporter,
+          ),
+        }
+      : routed;
+    this.requiresAction = references
+      ? new PaymentIntentRequiresActionHandler(
+          references,
+          transferChecks?.groups ?? null,
+          errorReporter,
+        )
+      : null;
+  }
+
+  /** A bank-transfer intent shows its transfer instructions: the reference is kept. */
+  async handlePaymentIntentRequiresAction(
+    event: Stripe.Event,
+    paymentIntent: Stripe.PaymentIntent,
+  ): Promise<PaymentWebhookResult> {
+    if (!this.requiresAction) return { processed: false };
+    return this.requiresAction.handle(event, paymentIntent);
+  }
 
   async handlePaymentIntentSucceeded(
     event: Stripe.Event,
     paymentIntent: Stripe.PaymentIntent,
   ): Promise<PaymentWebhookResult> {
-    const paymentId = paymentIntent.metadata?.paymentId;
-    if (!paymentId) {
-      return { processed: true, action: "skipped", reason: "missing_payment_id_metadata" };
-    }
-
-    const paymentRow = await this.payments.findById(paymentId);
-    if (!paymentRow) {
-      recordMoneyPathEvent("stripe_payment_webhook_payment_not_found");
-      return { processed: false, action: "skipped", reason: "payment_not_found" };
-    }
-
-    const expectedPence = gbpAmountToPence(paymentRow.amount);
-    if (paymentIntent.amount !== expectedPence) {
-      recordMoneyPathEvent("payment_intent_amount_mismatch");
-      return { processed: false, action: "skipped", reason: "amount_mismatch" };
-    }
-
-    const chargeId = chargeIdFromPaymentIntent(paymentIntent);
-
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      if (paymentRow.status === "cancelled" || paymentRow.status === "refunded") {
-        recordMoneyPathEvent("stripe_succeeded_for_terminal_payment");
-        console.error(
-          JSON.stringify({
-            msg: "stripe_succeeded_for_terminal_payment",
-            paymentId,
-            lotId: paymentRow.lotId,
-            statusBefore: paymentRow.status,
-            stripePaymentIntentId: paymentIntent.id,
-            stripeChargeId: chargeId,
-          }),
-        );
-        await this.domainEventPublisher.publish(tx, {
-          aggregateType: "payment",
-          aggregateId: paymentId,
-          eventType: "payment.capture_blocked_terminal_status",
-          payload: {
-            paymentId,
-            lotId: paymentRow.lotId,
-            buyerUserId: paymentRow.paidByUserId ?? paymentRow.buyerId ?? null,
-            statusBefore: paymentRow.status,
-            stripePaymentIntentId: paymentIntent.id,
-            stripeChargeId: chargeId,
-            amountCents: expectedPence,
-          },
-          actorUserId: null,
-          actingLegalEntityId: paymentRow.buyerLegalEntityId ?? null,
-        });
-        return {
-          processed: true,
-          action: "payment_intent_succeeded_terminal_blocked",
-          reason: "payment_terminal_status",
-        };
-      }
-
-      await this.paymentCapture.capture({
-        paymentId,
-        via: "stripe_checkout_webhook",
-        stripeChargeId: chargeId,
-        stripePaymentIntentId: paymentIntent.id,
-        requireApply: true,
-        tx,
-      });
-
-      return { processed: true, action: "payment_intent_succeeded" };
-    });
+    return this.handlers.paymentIntentSucceeded.handle(event, paymentIntent);
   }
 
   async handlePaymentIntentProcessing(
     event: Stripe.Event,
     paymentIntent: Stripe.PaymentIntent,
   ): Promise<PaymentWebhookResult> {
-    const paymentId = paymentIntent.metadata?.paymentId;
-    if (!paymentId) {
-      return { processed: true, action: "skipped", reason: "missing_payment_id_metadata" };
-    }
-
-    const paymentRow = await this.payments.findById(paymentId);
-    if (!paymentRow) {
-      recordMoneyPathEvent("stripe_payment_webhook_payment_not_found");
-      return { processed: false, action: "skipped", reason: "payment_not_found" };
-    }
-
-    const expectedPence = gbpAmountToPence(paymentRow.amount);
-    if (paymentIntent.amount !== expectedPence) {
-      recordMoneyPathEvent("payment_intent_amount_mismatch");
-      return { processed: false, action: "skipped", reason: "amount_mismatch" };
-    }
-
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      await this.payments.applyAuthorizedInTransaction(tx, paymentId);
-      recordMoneyPathEvent("payment_intent_processing");
-      return { processed: true, action: "payment_intent_processing" };
-    });
+    return this.handlers.paymentIntentProcessing.handle(event, paymentIntent);
   }
 
   async handlePaymentIntentPartiallyFunded(
     event: Stripe.Event,
     paymentIntent: Stripe.PaymentIntent,
   ): Promise<PaymentWebhookResult> {
-    const paymentId = paymentIntent.metadata?.paymentId;
-    if (!paymentId) {
-      return { processed: true, action: "skipped", reason: "missing_payment_id_metadata" };
-    }
-
-    const paymentRow = await this.payments.findById(paymentId);
-    if (!paymentRow) {
-      recordMoneyPathEvent("stripe_payment_webhook_payment_not_found");
-      return { processed: false, action: "skipped", reason: "payment_not_found" };
-    }
-
-    const expectedPence = gbpAmountToPence(paymentRow.amount);
-    if (paymentIntent.amount !== expectedPence) {
-      recordMoneyPathEvent("payment_intent_amount_mismatch");
-      return { processed: false, action: "skipped", reason: "amount_mismatch" };
-    }
-
-    const amountRemainingCents =
-      paymentIntent.next_action?.display_bank_transfer_instructions?.amount_remaining ??
-      Math.max(0, paymentIntent.amount - (paymentIntent.amount_received ?? 0));
-
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      await this.payments.applyAuthorizedInTransaction(tx, paymentId);
-
-      await this.domainEventPublisher.publish(tx, {
-        aggregateType: "payment",
-        aggregateId: paymentId,
-        eventType: "payment.bank_transfer_partially_funded",
-        payload: {
-          paymentId,
-          lotId: paymentRow.lotId,
-          buyerUserId: paymentRow.paidByUserId ?? paymentRow.buyerId ?? null,
-          amountCents: expectedPence,
-          amountRemainingCents,
-          currency: paymentIntent.currency?.toUpperCase() ?? "GBP",
-        },
-        actorUserId: null,
-        actingLegalEntityId: paymentRow.buyerLegalEntityId ?? null,
-      });
-
-      recordMoneyPathEvent("payment_intent_partially_funded");
-      return { processed: true, action: "payment_intent_partially_funded" };
-    });
+    return this.handlers.paymentIntentPartiallyFunded.handle(event, paymentIntent);
   }
 
   async handlePaymentIntentFailed(
     event: Stripe.Event,
     paymentIntent: Stripe.PaymentIntent,
   ): Promise<PaymentWebhookResult> {
-    const paymentId = paymentIntent.metadata?.paymentId;
-    if (!paymentId) {
-      return { processed: true, action: "skipped", reason: "missing_payment_id_metadata" };
-    }
-
-    const paymentRow = await this.payments.findById(paymentId);
-    if (!paymentRow) {
-      recordMoneyPathEvent("stripe_payment_webhook_payment_not_found");
-      return { processed: false, action: "skipped", reason: "payment_not_found" };
-    }
-
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      await this.domainEventPublisher.publish(tx, {
-        aggregateType: "payment",
-        aggregateId: paymentId,
-        eventType: "payment.checkout_failed",
-        payload: {
-          paymentId,
-          lotId: paymentRow.lotId,
-          buyerUserId: paymentRow.paidByUserId ?? paymentRow.buyerId ?? null,
-          stripePaymentIntentId: paymentIntent.id,
-          statusBefore: paymentRow.status,
-        },
-        actorUserId: null,
-        actingLegalEntityId: paymentRow.buyerLegalEntityId ?? null,
-      });
-
-      recordMoneyPathEvent("payment_intent_failed");
-      return { processed: true, action: "payment_intent_failed" };
-    });
+    return this.handlers.paymentIntentFailed.handle(event, paymentIntent);
   }
 
   async handlePaymentIntentCanceled(
     event: Stripe.Event,
     paymentIntent: Stripe.PaymentIntent,
   ): Promise<PaymentWebhookResult> {
-    const paymentId = paymentIntent.metadata?.paymentId;
-    if (!paymentId) {
-      return { processed: true, action: "skipped", reason: "missing_payment_id_metadata" };
-    }
-
-    const paymentRow = await this.payments.findById(paymentId);
-    if (!paymentRow) {
-      recordMoneyPathEvent("stripe_payment_webhook_payment_not_found");
-      return { processed: false, action: "skipped", reason: "payment_not_found" };
-    }
-
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      const cancelled = await this.payments.applyCancelledInTransaction(tx, paymentId);
-      if (cancelled) {
-        await this.domainEventPublisher.publish(tx, {
-          aggregateType: "payment",
-          aggregateId: paymentId,
-          eventType: "payment.cancelled",
-          payload: {
-            lotId: paymentRow.lotId,
-            buyerUserId: paymentRow.paidByUserId ?? paymentRow.buyerId ?? null,
-            reason: "stripe_payment_intent_canceled",
-          },
-          actorUserId: null,
-          actingLegalEntityId: paymentRow.buyerLegalEntityId ?? null,
-        });
-      }
-
-      recordMoneyPathEvent("payment_intent_canceled");
-      return { processed: true, action: "payment_intent_canceled" };
-    });
+    return this.handlers.paymentIntentCanceled.handle(event, paymentIntent);
   }
 
   async handleCheckoutSessionAsyncPaymentFailed(
     event: Stripe.Event,
     session: Stripe.Checkout.Session,
   ): Promise<PaymentWebhookResult> {
-    const paymentId = session.metadata?.paymentId;
-    if (!paymentId) {
-      return { processed: true, action: "skipped", reason: "missing_payment_id_metadata" };
-    }
-
-    const paymentRow = await this.payments.findById(paymentId);
-    if (!paymentRow) {
-      recordMoneyPathEvent("stripe_payment_webhook_payment_not_found");
-      return { processed: false, action: "skipped", reason: "payment_not_found" };
-    }
-
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      const cancelled = await this.payments.applyCancelledInTransaction(tx, paymentId);
-      if (cancelled) {
-        await this.domainEventPublisher.publish(tx, {
-          aggregateType: "payment",
-          aggregateId: paymentId,
-          eventType: "payment.cancelled",
-          payload: {
-            lotId: paymentRow.lotId,
-            buyerUserId: paymentRow.paidByUserId ?? paymentRow.buyerId ?? null,
-            reason: "stripe_checkout_async_payment_failed",
-          },
-          actorUserId: null,
-          actingLegalEntityId: paymentRow.buyerLegalEntityId ?? null,
-        });
-      }
-
-      recordMoneyPathEvent("checkout_session_async_payment_failed");
-      return { processed: true, action: "checkout_session_async_payment_failed" };
-    });
+    return this.handlers.checkoutSessionAsyncPaymentFailed.handle(event, session);
   }
 
-  async handleDisputeCreated(
+  async handleCheckoutSessionExpired(
+    event: Stripe.Event,
+    session: Stripe.Checkout.Session,
+  ): Promise<PaymentWebhookResult> {
+    return this.handlers.checkoutSessionExpired.handle(event, session);
+  }
+
+  handleDisputeCreated(
     event: Stripe.Event,
     dispute: Stripe.Dispute,
   ): Promise<PaymentWebhookResult> {
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
-      if (!chargeId) {
-        return { processed: false, reason: "missing_charge_id" };
-      }
-
-      const paymentRow = await this.findPaymentRow(tx, { chargeId });
-      if (!paymentRow) {
-        await this.recordUnmatchedDispute(tx, event, dispute, chargeId);
-        return { processed: true, action: "skipped", reason: "no_matching_payment" };
-      }
-
-      await this.domainEventPublisher.publish(tx, {
-        aggregateType: "payment",
-        aggregateId: paymentRow.id,
-        eventType: "payment.dispute_opened",
-        payload: {
-          stripeDisputeId: dispute.id,
-          stripeChargeId: chargeId,
-          amountCents: dispute.amount,
-          currency: dispute.currency,
-          reason: dispute.reason ?? null,
-          sellerLegalEntityId: paymentRow.sellerLegalEntityId,
-        },
-        actorUserId: null,
-        actingLegalEntityId: paymentRow.sellerLegalEntityId,
-      });
-
-      return { processed: true, action: "dispute_created" };
-    });
+    return this.disputes.record("created", event, dispute);
   }
 
-  async handleDisputeFundsWithdrawn(
+  handleDisputeUpdated(
     event: Stripe.Event,
     dispute: Stripe.Dispute,
   ): Promise<PaymentWebhookResult> {
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
-      if (!chargeId) {
-        return { processed: false, reason: "missing_charge_id" };
-      }
-
-      const paymentRow = await this.findPaymentRow(tx, { chargeId });
-      if (!paymentRow) {
-        await this.recordUnmatchedDispute(tx, event, dispute, chargeId);
-        return { processed: true, action: "skipped", reason: "no_matching_payment" };
-      }
-
-      const negativeAmount = (-dispute.amount / 100).toFixed(2);
-      await this.payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback({
-        legalEntityId: paymentRow.sellerLegalEntityId,
-        paymentId: paymentRow.id,
-        amount: negativeAmount,
-        kind: "dispute",
-        sourceEventId: event.id,
-        note: `Dispute funds withdrawn: ${dispute.id}`,
-        tx,
-      });
-
-      await this.domainEventPublisher.publish(tx, {
-        aggregateType: "payment",
-        aggregateId: paymentRow.id,
-        eventType: "payment.dispute_funds_withdrawn",
-        payload: {
-          stripeDisputeId: dispute.id,
-          stripeChargeId: chargeId,
-          amountCents: dispute.amount,
-          currency: dispute.currency,
-          sellerLegalEntityId: paymentRow.sellerLegalEntityId,
-        },
-        actorUserId: null,
-        actingLegalEntityId: paymentRow.sellerLegalEntityId,
-      });
-
-      return { processed: true, action: "dispute_funds_withdrawn" };
-    });
+    return this.disputes.record("updated", event, dispute);
   }
 
-  async handleDisputeClosed(
+  handleDisputeFundsWithdrawn(
     event: Stripe.Event,
     dispute: Stripe.Dispute,
   ): Promise<PaymentWebhookResult> {
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
-      if (!chargeId) {
-        return { processed: false, reason: "missing_charge_id" };
-      }
-
-      const paymentRow = await this.findPaymentRow(tx, { chargeId });
-      if (!paymentRow) {
-        await this.recordUnmatchedDispute(tx, event, dispute, chargeId);
-        return { processed: true, action: "skipped", reason: "no_matching_payment" };
-      }
-
-      const outcome =
-        dispute.status === "won" ? "won" : dispute.status === "lost" ? "lost" : "closed";
-
-      if (dispute.status === "won") {
-        if (await this.hasRecordedDisputeWithdrawal(tx, paymentRow.id, dispute.id)) {
-          const reversalAmount = (dispute.amount / 100).toFixed(2);
-          await this.payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback({
-            legalEntityId: paymentRow.sellerLegalEntityId,
-            paymentId: paymentRow.id,
-            amount: reversalAmount,
-            kind: "dispute",
-            sourceEventId: `${event.id}:won_reversal`,
-            note: `Dispute won — reverse clawback: ${dispute.id}`,
-            tx,
-          });
-        } else {
-          console.warn(
-            JSON.stringify({
-              msg: "stripe_dispute_won_without_clawback",
-              stripeEventId: event.id,
-              stripeDisputeId: dispute.id,
-              stripeChargeId: chargeId,
-              paymentId: paymentRow.id,
-            }),
-          );
-        }
-      }
-
-      await this.domainEventPublisher.publish(tx, {
-        aggregateType: "payment",
-        aggregateId: paymentRow.id,
-        eventType: "payment.dispute_closed",
-        payload: {
-          stripeDisputeId: dispute.id,
-          stripeChargeId: chargeId,
-          outcome,
-          amountCents: dispute.amount,
-          currency: dispute.currency,
-          sellerLegalEntityId: paymentRow.sellerLegalEntityId,
-        },
-        actorUserId: null,
-        actingLegalEntityId: paymentRow.sellerLegalEntityId,
-      });
-
-      return { processed: true, action: "dispute_closed" };
-    });
+    return this.disputes.record("funds_withdrawn", event, dispute);
   }
 
+  handleDisputeFundsReinstated(
+    event: Stripe.Event,
+    dispute: Stripe.Dispute,
+  ): Promise<PaymentWebhookResult> {
+    return this.disputes.record("funds_reinstated", event, dispute);
+  }
+
+  handleDisputeClosed(event: Stripe.Event, dispute: Stripe.Dispute): Promise<PaymentWebhookResult> {
+    return this.disputes.record("closed", event, dispute);
+  }
+
+  /**
+   * A charge was refunded, or one of its refunds changed: unapplied money, a deal's payment, a
+   * Pay several charge and a single invoice are each measured against the refunds Stripe lists as
+   * succeeded on the charge. The refund reconcile job settles a watched refund through here too.
+   */
   async handleChargeRefunded(
     event: Stripe.Event,
     charge: Stripe.Charge,
   ): Promise<PaymentWebhookResult> {
-    return this.db.transaction(async (tx) => {
-      const { claimed } = await tryClaimProcessedStripeEvent(
-        tx,
-        event.id,
-        PAYMENT_WEBHOOK_EVENT_SOURCE,
-      );
-      if (!claimed) {
-        return { processed: false, action: "skipped", reason: "duplicate_event" };
-      }
-
-      const paymentRow = await this.findPaymentRow(tx, {
-        chargeId: charge.id,
-        paymentIntentId:
-          typeof charge.payment_intent === "string"
-            ? charge.payment_intent
-            : (charge.payment_intent?.id ?? null),
-        paymentId: charge.metadata?.paymentId ?? null,
-      });
-      if (!paymentRow) {
-        return { processed: true, action: "skipped", reason: "no_matching_payment" };
-      }
-
-      const payoutRepo = tx === this.db ? this.payoutRepository : new DrizzlePayoutRepository(tx);
-      const cumulativeRefundedCents = charge.amount_refunded ?? charge.amount ?? 0;
-      const priorRefundedCents = await payoutRepo.sumRefundLineCentsForPayment(paymentRow.id);
-      const deltaCents = cumulativeRefundedCents - priorRefundedCents;
-
-      if (deltaCents <= 0) {
-        return { processed: true, action: "skipped", reason: "no_new_refund_amount" };
-      }
-
-      const isFullRefund = cumulativeRefundedCents >= (charge.amount ?? cumulativeRefundedCents);
-      if (isFullRefund) {
-        await this.payments.applyRefundedInTransaction(tx, paymentRow.id, null);
-      }
-
-      const negativeAmount = (-deltaCents / 100).toFixed(2);
-      await this.payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback({
-        legalEntityId: paymentRow.sellerLegalEntityId,
-        paymentId: paymentRow.id,
-        amount: negativeAmount,
-        kind: "refund",
-        sourceEventId: event.id,
-        note: `Refund: ${charge.id}`,
-        tx,
-      });
-
-      await this.domainEventPublisher.publish(tx, {
-        aggregateType: "payment",
-        aggregateId: paymentRow.id,
-        eventType: "payment.refunded",
-        payload: {
-          stripeChargeId: charge.id,
-          amountCents: deltaCents,
-          cumulativeRefundedCents,
-          currency: charge.currency,
-          sellerLegalEntityId: paymentRow.sellerLegalEntityId,
-          via: "stripe_webhook",
-        },
-        actorUserId: null,
-        actingLegalEntityId: paymentRow.sellerLegalEntityId,
-      });
-
-      return { processed: true, action: "refund_received" };
-    });
+    const unapplied = await this.unappliedRefunds?.handle(event, charge);
+    if (unapplied) return unapplied;
+    const deal = this.dealPayments
+      ? await dealChargeRefunded(this.dealPayments, event, charge, this.chargeRefundsReader())
+      : null;
+    if (deal) return deal;
+    const grouped = await this.paymentGroups?.chargeEvents.chargeRefunded(event, charge);
+    return grouped ?? handleChargeRefunded(this.deps, event, charge);
   }
 
   /**
-   * A dispute whose charge matches no payment row still has a response deadline at Stripe.
-   * Record it as a domain event (the notification fanout alerts ops) so it cannot go unseen.
-   * Runs inside the claimed transaction, so each Stripe event is recorded once.
+   * A refund changed status (`charge.refund.updated`). A Pay several charge is reconciled from
+   * the refund alone; any other charge is read again from Stripe and settled exactly as on
+   * `charge.refunded`, so a pending refund that succeeded is counted and one that failed after
+   * it was counted is taken back. The endpoint need not be subscribed to this event: the refund
+   * reconcile job reaches the same path for every refund it watches.
    */
-  private async recordUnmatchedDispute(
-    tx: Database,
+  async handleChargeRefundUpdated(
     event: Stripe.Event,
-    dispute: Stripe.Dispute,
-    chargeId: string,
-  ): Promise<void> {
-    const dueBy = dispute.evidence_details?.due_by;
-    const payload = {
-      stripeEventId: event.id,
-      stripeEventType: event.type,
-      stripeDisputeId: dispute.id,
-      stripeChargeId: chargeId,
-      amountCents: dispute.amount,
-      currency: dispute.currency,
-      reason: dispute.reason ?? null,
-      status: dispute.status,
-      evidenceDueAt: typeof dueBy === "number" ? new Date(dueBy * 1000).toISOString() : null,
-      livemode: dispute.livemode,
-    };
-    recordMoneyPathEvent("stripe_dispute_unmatched");
-    console.error(JSON.stringify({ msg: "stripe_dispute_unmatched", ...payload }));
-    await this.domainEventPublisher.publish(tx, {
-      aggregateType: "stripe_dispute",
-      aggregateId: dispute.id,
-      eventType: "payment.dispute_unmatched",
-      payload,
-      actorUserId: null,
-      actingLegalEntityId: null,
-    });
+    refund: Stripe.Refund,
+  ): Promise<PaymentWebhookResult> {
+    const grouped = await this.paymentGroups?.chargeEvents.refundUpdated(event, refund);
+    if (grouped) return grouped;
+    const chargeId =
+      typeof refund.charge === "string" ? refund.charge : (refund.charge?.id ?? null);
+    if (!chargeId) return { processed: true, action: "skipped", reason: "missing_charge_id" };
+    const charge = await this.chargeRefundsReader().retrieveCharge(chargeId);
+    return this.handleChargeRefunded(event, charge);
   }
 
-  /**
-   * True when `charge.dispute.funds_withdrawn` clawed back this dispute from the seller.
-   * The clawback line and this event are written in the same transaction; payout lines
-   * aggregate per payment, so the event is the per-dispute record.
-   */
-  private async hasRecordedDisputeWithdrawal(
-    db: Database,
-    paymentId: string,
-    disputeId: string,
-  ): Promise<boolean> {
-    const [row] = await db
-      .select({ id: domainEvent.id })
-      .from(domainEvent)
-      .where(
-        and(
-          eq(domainEvent.aggregateType, "payment"),
-          eq(domainEvent.aggregateId, paymentId),
-          eq(domainEvent.eventType, "payment.dispute_funds_withdrawn"),
-          sql`${domainEvent.payload}->>'stripeDisputeId' = ${disputeId}`,
-        ),
-      )
-      .limit(1);
-    return Boolean(row);
+  private chargeRefundsReader(): IChargeRefundsReader {
+    if (!this.deps.chargeRefunds) throw new Error("Charge refunds are not wired");
+    return this.deps.chargeRefunds;
   }
 
-  private async findPaymentRow(
-    db: Database,
-    opts: {
-      chargeId?: string | null;
-      paymentIntentId?: string | null;
-      paymentId?: string | null;
-    },
-  ) {
-    if (opts.paymentId) {
-      const byId = await this.selectPaymentRow(db, eq(payment.id, opts.paymentId));
-      if (byId) return byId;
-    }
-    if (opts.chargeId) {
-      const byCharge = await this.selectPaymentRow(db, eq(payment.stripeChargeId, opts.chargeId));
-      if (byCharge) return byCharge;
-    }
-    if (opts.paymentIntentId) {
-      const byPi = await this.selectPaymentRow(
-        db,
-        eq(payment.stripePaymentIntentId, opts.paymentIntentId),
-      );
-      if (byPi) return byPi;
-    }
-    return null;
+  /** Money moved in a buyer's transfer balance: checked for a transfer applied to another invoice. */
+  async handleCashBalanceTransactionCreated(
+    event: Stripe.Event,
+    txn: Stripe.CustomerCashBalanceTransaction,
+  ): Promise<PaymentWebhookResult> {
+    if (!this.transferChecks) return { processed: false };
+    return handleCashBalanceTransactionCreated(this.deps, this.transferChecks, event, txn);
   }
 
-  private async selectPaymentRow(db: Database, where: ReturnType<typeof eq>) {
-    const [row] = await db
-      .select({
-        id: payment.id,
-        sellerLegalEntityId: payment.sellerLegalEntityId,
-        status: payment.status,
-        amount: payment.amount,
-      })
-      .from(payment)
-      .where(where)
-      .limit(1);
-    if (!row || !row.sellerLegalEntityId) return null;
-    return {
-      id: row.id,
-      sellerLegalEntityId: row.sellerLegalEntityId,
-      status: row.status,
-      amount: String(row.amount),
-    };
+  /** A bank transfer reached the buyer's Stripe balance and Stripe could not apply it. */
+  handleCashBalanceFundsAvailable(
+    event: Stripe.Event,
+    balance: Stripe.CashBalance,
+  ): Promise<PaymentWebhookResult> {
+    return handleCustomerBalanceFundsAvailable(
+      this.deps,
+      event,
+      balance,
+      this.paymentGroups?.groups ?? null,
+    );
   }
 }

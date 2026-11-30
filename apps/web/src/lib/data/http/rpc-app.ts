@@ -26,17 +26,27 @@ export type RpcApp = {
           query?: Record<string, string>;
         }) => Promise<Response>;
       };
+      "bid-history": {
+        $get: (args: {
+          param: { id: string };
+          query?: Record<string, string>;
+        }) => Promise<Response>;
+      };
+      me: {
+        $get: (
+          args: { param: { id: string } },
+          options?: { headers?: Record<string, string> },
+        ) => Promise<Response>;
+      };
       "watch-count": {
         $get: (args: { param: { id: string } }) => Promise<Response>;
       };
-      "auto-bid": {
-        $get: (args: { param: { id: string } }) => Promise<Response>;
-        $put: (args: {
+      "absentee-bids": {
+        $post: (args: {
           param: { id: string };
-          json: { maxAutoBidAmount: number; autoBidStepAmount: number };
+          json: { buyerLegalEntityId: string; maxAmount: number };
           header?: Record<string, string>;
         }) => Promise<Response>;
-        $delete: (args: { param: { id: string } }) => Promise<Response>;
       };
     };
   };
@@ -48,7 +58,13 @@ export type RpcApp = {
   };
   bids: {
     $post: (args: {
-      json: { lotId: string; amount: number; maxAutoBidAmount?: number };
+      json: {
+        lotId: string;
+        amount: number;
+        maxAutoBidAmount?: number;
+        autoBidStepAmount?: number;
+        seenNextBid?: string;
+      };
       header?: Record<string, string>;
     }) => Promise<Response>;
   };
@@ -81,6 +97,9 @@ export type RpcApp = {
   };
   categories: {
     $get: () => Promise<Response>;
+    "with-published-lots": {
+      $get: () => Promise<Response>;
+    };
   };
   payments: {
     $post: (args: { json: { lotId: string } }) => Promise<Response>;

@@ -1,24 +1,13 @@
 "use client";
 
-import { ConditionReportRequestForm } from "@/components/sections/artwork/redesign/condition-report-request-form";
+import { preloadConditionReportRequestForm } from "@/components/sections/artwork/redesign/condition-report-request-form.lazy";
+import { LotConditionReportStatePanel } from "@/components/sections/artwork/redesign/lot-condition-report-state-panel";
 import type { ConditionReportCardState } from "@/lib/condition-report/derive-condition-report-card-state";
-import { contextualIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
 import type { ConditionReportRequestFormValues } from "@auction/validators";
 import { ChevronDown, FileSearch, X } from "lucide-react";
-import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
-
-type Props = {
-  state: ConditionReportCardState;
-  onSubmitRequest: (values: ConditionReportRequestFormValues) => Promise<boolean>;
-  submitting: boolean;
-  apiErrorMessage: string | null;
-  onHide: () => void;
-  onRestore: () => void;
-  isDismissed: boolean;
-};
 
 function CardShell({
   tone,
@@ -42,51 +31,62 @@ function CardShell({
   );
 }
 
+/** Starts fetching the request form when its panel's trigger is approached or focused. */
+function warmRequestForm() {
+  preloadConditionReportRequestForm().catch(() => {});
+}
+
 export function LotConditionReportRestoreLink({ onRestore }: { onRestore: () => void }) {
   return (
     <Button
       type="button"
-      variant="link"
-      size="link"
+      variant="ghost"
+      size="sm"
       onClick={onRestore}
-      className="font-body text-xs font-medium text-link underline-offset-2 hover:underline"
+      className="underline underline-offset-4"
     >
       Show condition report
     </Button>
   );
 }
 
+function headerSummary(state: ConditionReportCardState): string {
+  switch (state.kind) {
+    case "published":
+      return "Condition report available";
+    case "notSignedIn":
+      return "Sign in to request a report";
+    case "emailVerificationRequired":
+      return "Verify email to request";
+    case "kycRequired":
+      return "Verify identity to request";
+    default:
+      return "Request a specialist condition report";
+  }
+}
+
 export function LotConditionReportCard({
   state,
   onSubmitRequest,
-  submitting,
-  apiErrorMessage,
   onHide,
   onRestore,
   isDismissed,
-}: Props) {
+}: {
+  state: ConditionReportCardState;
+  onSubmitRequest: (values: ConditionReportRequestFormValues) => Promise<boolean>;
+  onHide: () => void;
+  onRestore: () => void;
+  isDismissed: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
+  // Only these states show the request form, so only these fetch it.
+  const offersRequestForm =
+    state.kind === "canRequest" || state.kind === "submitting" || state.kind === "submitError";
 
   if (isDismissed) {
     return <LotConditionReportRestoreLink onRestore={onRestore} />;
   }
-
-  const showForm =
-    state.kind === "canRequest" || state.kind === "submitting" || state.kind === "submitError";
-
-  const headerSummary = (() => {
-    switch (state.kind) {
-      case "published":
-        return "Condition report available";
-      case "notSignedIn":
-        return "Sign in to request a report";
-      case "kycRequired":
-        return "Verify identity to request";
-      default:
-        return "Request a specialist condition report";
-    }
-  })();
 
   const shellTone = state.kind === "published" ? "primary" : "neutral";
 
@@ -97,12 +97,14 @@ export function LotConditionReportCard({
         <Button
           type="button"
           variant="ghost"
-          className="flex min-w-0 flex-1 items-center gap-2 text-left font-body text-sm font-medium text-on-surface"
+          className="flex min-w-0 flex-1 items-center gap-2 text-left font-body text-on-surface"
           aria-expanded={expanded}
           aria-controls={panelId}
           onClick={() => setExpanded((e) => !e)}
+          onPointerEnter={offersRequestForm ? warmRequestForm : undefined}
+          onFocus={offersRequestForm ? warmRequestForm : undefined}
         >
-          <span className="min-w-0 flex-1">{headerSummary}</span>
+          <span className="min-w-0 flex-1">{headerSummary(state)}</span>
           <ChevronDown
             className={cn(
               "size-4 shrink-0 text-on-surface-variant transition-transform",
@@ -114,9 +116,9 @@ export function LotConditionReportCard({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-md"
           onClick={onHide}
-          className="shrink-0 rounded p-1 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+          className="shrink-0 p-1 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
           aria-label="Hide condition report for this lot"
         >
           <X className="size-4" aria-hidden />
@@ -125,83 +127,13 @@ export function LotConditionReportCard({
 
       {expanded ? (
         <div id={panelId} className="space-y-3 border-t border-outline-variant/30 px-4 pb-4 pt-3">
-          <StateBody
+          <LotConditionReportStatePanel
             state={state}
             onSubmitRequest={onSubmitRequest}
-            submitting={submitting}
-            apiErrorMessage={apiErrorMessage}
-            showForm={showForm}
+            apiErrorMessage={state.kind === "submitError" ? state.message : null}
           />
         </div>
       ) : null}
     </CardShell>
   );
-}
-
-function StateBody({
-  state,
-  onSubmitRequest,
-  submitting,
-  apiErrorMessage,
-  showForm,
-}: {
-  state: ConditionReportCardState;
-  onSubmitRequest: (values: ConditionReportRequestFormValues) => Promise<boolean>;
-  submitting: boolean;
-  apiErrorMessage: string | null;
-  showForm: boolean;
-}) {
-  switch (state.kind) {
-    case "published":
-      return (
-        <>
-          {state.summary ? <p className="text-on-surface-variant">{state.summary}</p> : null}
-          <Button asChild size="sm" className="min-h-11 w-full">
-            <a href={state.downloadUrl} target="_blank" rel="noreferrer">
-              View condition report (PDF)
-            </a>
-          </Button>
-        </>
-      );
-
-    case "notSignedIn":
-      return (
-        <>
-          <p className="text-on-surface-variant">
-            Request a formal condition report prepared by our specialists before you bid.
-          </p>
-          <Button asChild variant="outline" size="sm" className="min-h-11 w-full">
-            <Link href={`/login?next=${encodeURIComponent(state.loginNextPath)}`}>
-              Sign in to request
-            </Link>
-          </Button>
-        </>
-      );
-
-    case "kycRequired":
-      return (
-        <>
-          <p className="text-on-surface-variant">
-            {state.feedback ?? "Verify your identity to request a condition report for this lot."}
-          </p>
-          <Button asChild variant="outline" size="sm" className="min-h-11 w-full">
-            <Link href={contextualIdentityOnboardingHref(state.loginNextPath, "condition_report")}>
-              Verify to request a condition report
-            </Link>
-          </Button>
-        </>
-      );
-
-    case "submitError":
-    case "canRequest":
-    case "submitting":
-      if (!showForm) return null;
-      return (
-        <ConditionReportRequestForm
-          onSubmitRequest={onSubmitRequest}
-          submitting={submitting || state.kind === "submitting"}
-          apiErrorMessage={apiErrorMessage}
-        />
-      );
-  }
 }

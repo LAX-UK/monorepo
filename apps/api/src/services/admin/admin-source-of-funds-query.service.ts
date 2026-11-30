@@ -1,15 +1,16 @@
-import type { Database } from "@auction/db";
-import { sourceOfFunds, user } from "@auction/db/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import type { ISourceOfFundsDocumentReviewRepository } from "@auction/persistence/interfaces";
+import type { ISourceOfFundsDocumentRepository } from "@auction/persistence/interfaces";
+import type { IAdminUserReader } from "@auction/persistence/interfaces";
+import type {
+  AdminSourceOfFundsListSummary,
+  ISourceOfFundsRepository,
+} from "@auction/persistence/interfaces";
 import type {
   AdminSourceOfFundsDetailDto,
   AdminSourceOfFundsListRowDto,
 } from "../../admin/admin-route-dtos.js";
-import type { ISourceOfFundsDocumentReviewRepository } from "../../repositories/drizzle-source-of-funds-document-review.repository.js";
-import type { ISourceOfFundsDocumentRepository } from "../../repositories/drizzle-source-of-funds-document.repository.js";
 import type { MediaUrlResolver } from "../media-url-resolver.js";
-import { SourceOfFundsSettlementReadService } from "../source-of-funds/source-of-funds-settlement-read.service.js";
-import type { ISourceOfFundsRepository } from "../source-of-funds/source-of-funds.types.js";
+import type { SourceOfFundsSettlementReadService } from "../source-of-funds/source-of-funds-settlement-read.service.js";
 import type { SourceOfFundsStatus } from "../source-of-funds/source-of-funds.types.js";
 
 function majorToPence(major: string): number {
@@ -35,59 +36,97 @@ export interface IAdminSourceOfFundsQueryService {
     limit: number,
     offset: number,
   ): Promise<{ rows: AdminSourceOfFundsListRowDto[]; total: number }>;
+  getPage(input: {
+    status: SourceOfFundsStatus;
+    limit: number;
+    offset: number;
+  }): Promise<{
+    rows: AdminSourceOfFundsListRowDto[];
+    total: number;
+    offset: number;
+    limit: number;
+    summary: AdminSourceOfFundsListSummary;
+  }>;
   getDetail(caseId: string): Promise<AdminSourceOfFundsDetailDto | null>;
   listForUser(userId: string, limit?: number): Promise<AdminSourceOfFundsListRowDto[]>;
 }
 
 export class AdminSourceOfFundsQueryService implements IAdminSourceOfFundsQueryService {
-  private readonly settlementRead: SourceOfFundsSettlementReadService;
-
   constructor(
     private readonly caseRepo: ISourceOfFundsRepository,
     private readonly docRepo: ISourceOfFundsDocumentRepository,
     private readonly reviewRepo: ISourceOfFundsDocumentReviewRepository,
-    private readonly db: Database,
+    private readonly adminUserReader: IAdminUserReader,
+    private readonly settlementRead: SourceOfFundsSettlementReadService,
     private readonly mediaUrlResolver: MediaUrlResolver,
-  ) {
-    this.settlementRead = new SourceOfFundsSettlementReadService(db);
-  }
+  ) {}
 
   async listEnriched(
     status: SourceOfFundsStatus,
     limit: number,
     offset: number,
   ): Promise<{ rows: AdminSourceOfFundsListRowDto[]; total: number }> {
-    const [cases, total] = await Promise.all([
-      this.caseRepo.listByStatus(status, limit, offset),
-      this.caseRepo.countByStatus(status),
+    const page = await this.getPage({ status, limit, offset });
+    return { rows: page.rows, total: page.total };
+  }
+
+  async getPage(input: {
+    status: SourceOfFundsStatus;
+    limit: number;
+    offset: number;
+  }): Promise<{
+    rows: AdminSourceOfFundsListRowDto[];
+    total: number;
+    offset: number;
+    limit: number;
+    summary: AdminSourceOfFundsListSummary;
+  }> {
+    const [cases, summary] = await Promise.all([
+      this.caseRepo.listByStatus(input.status, input.limit, input.offset),
+      this.caseRepo.summarizeByStatus(input.status),
     ]);
 
     if (cases.length === 0) {
-      return { rows: [], total };
+      return {
+        rows: [],
+        total: summary.total,
+        offset: input.offset,
+        limit: input.limit,
+        summary,
+      };
     }
 
     const userIds = [...new Set(cases.map((c) => c.userId))];
-    const [buyers, summaries, pendingCounts] = await Promise.all([
+    const caseIds = cases.map((c) => c.id);
+    const [buyers, summaries, pendingCounts, documentCounts] = await Promise.all([
       this.loadBuyers(userIds),
       this.settlementRead.summarizeForBuyersBatch(userIds),
-      this.countPendingCasesByUser(userIds),
+      this.caseRepo.countPendingByUserIds(userIds),
+      this.loadSubmittedDocumentCounts(caseIds),
     ]);
 
     const rows: AdminSourceOfFundsListRowDto[] = cases.map((c) => {
       const buyer = buyers.get(c.userId);
-      const summary = summaries.get(c.userId);
+      const settlementSummary = summaries.get(c.userId);
       return {
         ...c,
         buyerEmail: buyer?.email ?? null,
         buyerName: buyer?.name ?? null,
         buyerLabel: buyerLabelFrom(buyer?.name ?? null, buyer?.email ?? null) ?? "Unknown buyer",
-        settlementSummary: summary?.settlementSummary ?? null,
-        settlementItemCount: summary?.settlementItemCount ?? 0,
+        settlementSummary: settlementSummary?.settlementSummary ?? null,
+        settlementItemCount: settlementSummary?.settlementItemCount ?? 0,
         pendingCasesForBuyer: pendingCounts.get(c.userId) ?? 0,
+        submittedDocumentCount: documentCounts.get(c.id) ?? 0,
       };
     });
 
-    return { rows, total };
+    return {
+      rows,
+      total: summary.total,
+      offset: input.offset,
+      limit: input.limit,
+      summary,
+    };
   }
 
   async getDetail(caseId: string): Promise<AdminSourceOfFundsDetailDto | null> {
@@ -171,19 +210,13 @@ export class AdminSourceOfFundsQueryService implements IAdminSourceOfFundsQueryS
   }
 
   async listForUser(userId: string, limit = 20): Promise<AdminSourceOfFundsListRowDto[]> {
-    const cases = await this.db
-      .select()
-      .from(sourceOfFunds)
-      .where(eq(sourceOfFunds.userId, userId))
-      .orderBy(sql`${sourceOfFunds.createdAt} DESC`)
-      .limit(limit);
-
+    const cases = await this.caseRepo.listForUser(userId, limit);
     if (cases.length === 0) return [];
 
     const [buyers, summaries, pendingCounts] = await Promise.all([
       this.loadBuyers([userId]),
       this.settlementRead.summarizeForBuyersBatch([userId]),
-      this.countPendingCasesByUser([userId]),
+      this.caseRepo.countPendingByUserIds([userId]),
     ]);
 
     const buyer = buyers.get(userId);
@@ -196,15 +229,10 @@ export class AdminSourceOfFundsQueryService implements IAdminSourceOfFundsQueryS
       settlementSummary: summary?.settlementSummary ?? null,
       settlementItemCount: summary?.settlementItemCount ?? 0,
       pendingCasesForBuyer: pendingCounts.get(userId) ?? 0,
+      submittedDocumentCount: 0,
     }));
   }
 
-  /**
-   * Map submitted documents to DTOs WITHOUT embedding presigned URLs. Staff
-   * downloads must go through the dedicated, audited download endpoint
-   * (short-TTL presigned GET + `document_downloaded` audit event), so the
-   * detail payload never carries a long-lived link to sensitive evidence.
-   */
   private resolveSubmittedDocuments(
     docs: Awaited<ReturnType<ISourceOfFundsDocumentRepository["listActiveForCase"]>>,
     reviews: Awaited<ReturnType<ISourceOfFundsDocumentReviewRepository["listForCase"]>>,
@@ -240,43 +268,32 @@ export class AdminSourceOfFundsQueryService implements IAdminSourceOfFundsQueryS
     });
   }
 
+  private async loadSubmittedDocumentCounts(
+    caseIds: readonly string[],
+  ): Promise<Map<string, number>> {
+    const out = new Map<string, number>();
+    if (caseIds.length === 0) return out;
+    const counts = await Promise.all(
+      caseIds.map(async (caseId) => ({
+        caseId,
+        count: await this.docRepo.countActiveForCase(caseId),
+      })),
+    );
+    for (const { caseId, count } of counts) {
+      out.set(caseId, count);
+    }
+    return out;
+  }
+
   private async loadBuyers(
     userIds: readonly string[],
   ): Promise<Map<string, { email: string | null; name: string | null }>> {
     const out = new Map<string, { email: string | null; name: string | null }>();
     if (userIds.length === 0) return out;
 
-    const rows = await this.db
-      .select({ id: user.id, email: user.email, name: user.name })
-      .from(user)
-      .where(inArray(user.id, [...new Set(userIds)]));
-
+    const rows = await this.adminUserReader.getByIds([...new Set(userIds)]);
     for (const row of rows) {
       out.set(row.id, { email: row.email ?? null, name: row.name ?? null });
-    }
-    return out;
-  }
-
-  private async countPendingCasesByUser(userIds: readonly string[]): Promise<Map<string, number>> {
-    const out = new Map<string, number>();
-    if (userIds.length === 0) return out;
-
-    const rows = await this.db
-      .select({
-        userId: sourceOfFunds.userId,
-        n: sql<number>`count(*)::int`,
-      })
-      .from(sourceOfFunds)
-      .where(
-        and(
-          inArray(sourceOfFunds.userId, [...new Set(userIds)]),
-          eq(sourceOfFunds.status, "pending"),
-        ),
-      )
-      .groupBy(sourceOfFunds.userId);
-
-    for (const row of rows) {
-      out.set(row.userId, row.n);
     }
     return out;
   }

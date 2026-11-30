@@ -1,12 +1,17 @@
+import type { ILotSoftDeleteGuardReader } from "@auction/persistence/interfaces";
+import type {
+  ILotRepository,
+  ISaleChannelReader,
+  ISaleRepository,
+} from "@auction/persistence/interfaces";
 import type { Lot, Sale } from "@auction/types";
 import { bulkLotDeleteConfirmationPhrase, lotDeleteConfirmationPhrase } from "@auction/validators";
 import { describe, expect, it, vi } from "vitest";
 import { AuthzError, LotError } from "../lib/errors.js";
-import type { ISaleChannelReader } from "../repositories/interfaces/sale-channel.reader.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
+import { CatalogSoftDeleteOrchestrator } from "./catalog/catalog-soft-delete-orchestrator.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
 import type { ILotSoftDeleteSideEffects } from "./interfaces/lot-soft-delete.js";
-import type { ILotRepository, ISaleRepository } from "./interfaces/repositories.js";
 import { LotSoftDeleteService } from "./lot-soft-delete.service.js";
 
 function baseLot(overrides: Partial<Lot> = {}): Lot {
@@ -51,6 +56,8 @@ function baseSale(overrides: Partial<Sale> = {}): Sale {
     deliveryMode: "onsite",
     allowOnlineBidsBeforeGoLive: false,
     streamUrl: null,
+    heroPresentation: "cover",
+    heroVideoUrl: null,
     locationName: null,
     locationAddress: null,
     locationMapUrl: null,
@@ -64,6 +71,7 @@ function baseSale(overrides: Partial<Sale> = {}): Sale {
     startTime: new Date(),
     endTime: new Date(),
     previewStartTime: null,
+    timeZone: "Europe/London",
     buyerPremiumRate: "0.25",
     buyerPremiumTiers: null,
     terms: null,
@@ -73,6 +81,29 @@ function baseSale(overrides: Partial<Sale> = {}): Sale {
   };
 }
 
+function createService(input: {
+  lotRepo?: ILotRepository;
+  saleRepo?: ISaleRepository;
+  guardReader?: ILotSoftDeleteGuardReader;
+  sideEffects?: ILotSoftDeleteSideEffects;
+  jobScheduler?: ILotJobScheduler | null;
+  db?: unknown;
+  domainEventSink?: IDomainEventSink | null;
+  saleChannelReader?: ISaleChannelReader;
+}) {
+  const jobScheduler = input.jobScheduler ?? null;
+  const domainEventSink = input.domainEventSink ?? null;
+  const orchestrator = new CatalogSoftDeleteOrchestrator(jobScheduler, domainEventSink as never);
+  return new LotSoftDeleteService(
+    input.lotRepo ?? ({} as ILotRepository),
+    input.saleRepo ?? ({} as ISaleRepository),
+    input.guardReader ?? ({} as ILotSoftDeleteGuardReader),
+    input.sideEffects ?? ({} as ILotSoftDeleteSideEffects),
+    orchestrator,
+    input.saleChannelReader ?? null,
+  );
+}
+
 describe("LotSoftDeleteService", () => {
   it("soft deletes draft lot and cancels lot jobs", async () => {
     const lotRow = baseLot();
@@ -80,6 +111,10 @@ describe("LotSoftDeleteService", () => {
     const cancelLotJobs = vi.fn().mockResolvedValue(undefined);
     const softDeleteLot = vi.fn().mockResolvedValue(undefined);
     const publish = vi.fn().mockResolvedValue(undefined);
+    const domainEventSink = {
+      publish,
+      withTx: vi.fn().mockReturnValue({ publish }),
+    } as unknown as IDomainEventSink;
 
     const lotRepo = {
       findById: vi.fn().mockResolvedValue(lotRow),
@@ -87,30 +122,29 @@ describe("LotSoftDeleteService", () => {
     const saleRepo = {
       findById: vi.fn().mockResolvedValue(saleRow),
     } as unknown as ISaleRepository;
-    const sideEffects = {
+    const guardReader = {
       countGuardsForLot: vi
         .fn()
         .mockResolvedValue({ bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 }),
-      softDeleteLot,
-    } as unknown as ILotSoftDeleteSideEffects;
+    } as unknown as ILotSoftDeleteGuardReader;
+    const sideEffects = { softDeleteLot } as unknown as ILotSoftDeleteSideEffects;
     const jobScheduler = { cancelLotJobs } as unknown as ILotJobScheduler;
-    const domainEventPublisher = { publish } as unknown as DomainEventPublisher;
 
-    const svc = new LotSoftDeleteService(
+    const svc = createService({
       lotRepo,
       saleRepo,
+      guardReader,
       sideEffects,
       jobScheduler,
-      {} as never,
-      domainEventPublisher,
-    );
+      domainEventSink,
+    });
 
     const result = await svc.softDelete(
       "admin-1",
       "staff",
       "l1",
       lotDeleteConfirmationPhrase("Evening lot"),
-      "auction_manager",
+      ["sales_manager"],
     );
     expect(result.isOk()).toBe(true);
     expect(cancelLotJobs).toHaveBeenCalledWith("l1");
@@ -118,26 +152,18 @@ describe("LotSoftDeleteService", () => {
       expect.objectContaining({ lotId: "l1", actorUserId: "admin-1" }),
     );
     expect(publish).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({ eventType: "lot.soft_deleted", aggregateId: "l1" }),
     );
   });
 
   it("denies client role", async () => {
-    const svc = new LotSoftDeleteService(
-      {} as ILotRepository,
-      {} as ISaleRepository,
-      {} as ILotSoftDeleteSideEffects,
-      null,
-      null,
-      null,
-    );
+    const svc = createService({});
     const result = await svc.softDelete(
       "u1",
       "client",
       "l1",
       lotDeleteConfirmationPhrase("Evening lot"),
-      null,
+      [],
     );
     expect(result.isErr()).toBe(true);
     if (result.isErr()) expect(result.error).toBeInstanceOf(AuthzError);
@@ -145,20 +171,13 @@ describe("LotSoftDeleteService", () => {
 
   it("returns not found for missing lot", async () => {
     const lotRepo = { findById: vi.fn().mockResolvedValue(null) } as unknown as ILotRepository;
-    const svc = new LotSoftDeleteService(
-      lotRepo,
-      {} as ISaleRepository,
-      {} as ILotSoftDeleteSideEffects,
-      null,
-      null,
-      null,
-    );
+    const svc = createService({ lotRepo });
     const result = await svc.softDelete(
       "admin-1",
       "staff",
       "missing",
       lotDeleteConfirmationPhrase("Evening lot"),
-      "auction_manager",
+      ["sales_manager"],
     );
     expect(result.isErr()).toBe(true);
     if (result.isErr()) expect(result.error).toBeInstanceOf(LotError);
@@ -167,21 +186,10 @@ describe("LotSoftDeleteService", () => {
   it("rejects confirmation phrase mismatch", async () => {
     const lotRow = baseLot({ title: "Evening lot" });
     const lotRepo = { findById: vi.fn().mockResolvedValue(lotRow) } as unknown as ILotRepository;
-    const svc = new LotSoftDeleteService(
-      lotRepo,
-      {} as ISaleRepository,
-      {} as ILotSoftDeleteSideEffects,
-      null,
-      null,
-      null,
-    );
-    const result = await svc.softDelete(
-      "admin-1",
-      "staff",
-      "l1",
-      "DELETE wrong title",
-      "auction_manager",
-    );
+    const svc = createService({ lotRepo });
+    const result = await svc.softDelete("admin-1", "staff", "l1", "DELETE wrong title", [
+      "sales_manager",
+    ]);
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error).toBeInstanceOf(LotError);
@@ -202,28 +210,31 @@ describe("LotSoftDeleteService", () => {
     const saleRepo = {
       findById: vi.fn().mockResolvedValue(saleRow),
     } as unknown as ISaleRepository;
-    const sideEffects = {
+    const guardReader = {
       countGuardsForLot: vi
         .fn()
         .mockResolvedValue({ bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 }),
-      softDeleteLot,
-    } as unknown as ILotSoftDeleteSideEffects;
+    } as unknown as ILotSoftDeleteGuardReader;
+    const sideEffects = { softDeleteLot } as unknown as ILotSoftDeleteSideEffects;
 
-    const svc = new LotSoftDeleteService(
+    const svc = createService({
       lotRepo,
       saleRepo,
+      guardReader,
       sideEffects,
-      { cancelLotJobs } as unknown as ILotJobScheduler,
-      null,
-      { publish } as unknown as DomainEventPublisher,
-    );
+      jobScheduler: { cancelLotJobs } as unknown as ILotJobScheduler,
+      domainEventSink: {
+        publish,
+        withTx: vi.fn().mockReturnValue({ publish }),
+      } as unknown as IDomainEventSink,
+    });
 
     const result = await svc.softDelete(
       "admin-1",
       "staff",
       "l1",
       lotDeleteConfirmationPhrase("Evening lot"),
-      "auction_manager",
+      ["sales_manager"],
     );
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
@@ -240,30 +251,21 @@ describe("LotSoftDeleteService", () => {
     const guardsMap = new Map([
       ["l1", { bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 }],
     ]);
-    const sideEffects = {
-      countGuardsForLot: vi.fn(),
+    const guardReader = {
       countGuardsForLots: vi.fn().mockResolvedValue(guardsMap),
-      softDeleteLot: vi.fn(),
-    } as unknown as ILotSoftDeleteSideEffects;
+    } as unknown as ILotSoftDeleteGuardReader;
     const saleRepo = {
       findByIds: vi.fn().mockResolvedValue([saleRow]),
     } as unknown as ISaleRepository;
 
-    const svc = new LotSoftDeleteService(
-      {} as ILotRepository,
-      saleRepo,
-      sideEffects,
-      null,
-      null,
-      null,
-    );
+    const svc = createService({ saleRepo, guardReader });
 
     const result = await svc.getDeleteEligibilityBatch([draftLot, activeLot]);
 
     expect(result.size).toBe(1);
     expect(result.get("l1")?.canDelete).toBe(true);
     expect(result.has("l2")).toBe(false);
-    expect(sideEffects.countGuardsForLots).toHaveBeenCalledWith([{ lotId: "l1", saleId: "s1" }]);
+    expect(guardReader.countGuardsForLots).toHaveBeenCalledWith([{ lotId: "l1", saleId: "s1" }]);
   });
 
   it("bulkSoftDelete deletes eligible lots and skips ineligible with per-id errors", async () => {
@@ -279,34 +281,37 @@ describe("LotSoftDeleteService", () => {
       findById: vi.fn().mockResolvedValue(saleRow),
       findByIds: vi.fn().mockResolvedValue([saleRow]),
     } as unknown as ISaleRepository;
-    const sideEffects = {
-      countGuardsForLot: vi
-        .fn()
-        .mockResolvedValue({ bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 }),
+    const guardReader = {
       countGuardsForLots: vi.fn().mockResolvedValue(
         new Map([
           ["l1", { bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 }],
           ["l2", { bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 }],
         ]),
       ),
-      softDeleteLot,
-    } as unknown as ILotSoftDeleteSideEffects;
+    } as unknown as ILotSoftDeleteGuardReader;
+    const sideEffects = { softDeleteLot } as unknown as ILotSoftDeleteSideEffects;
 
-    const svc = new LotSoftDeleteService(
+    const svc = createService({
       lotRepo,
       saleRepo,
+      guardReader,
       sideEffects,
-      { cancelLotJobs: vi.fn(), cancelLotEndJob: vi.fn() } as unknown as ILotJobScheduler,
-      null,
-      { publish: vi.fn() } as unknown as DomainEventPublisher,
-    );
+      jobScheduler: {
+        cancelLotJobs: vi.fn(),
+        cancelLotEndJob: vi.fn(),
+      } as unknown as ILotJobScheduler,
+      domainEventSink: {
+        publish: vi.fn(),
+        withTx: vi.fn().mockReturnValue({ publish: vi.fn() }),
+      } as unknown as IDomainEventSink,
+    });
 
     const result = await svc.bulkSoftDelete(
       "admin-1",
       "staff",
       ["l1", "l2"],
       bulkLotDeleteConfirmationPhrase(2),
-      "auction_manager",
+      ["sales_manager"],
     );
 
     expect(result.isOk()).toBe(true);
@@ -319,21 +324,10 @@ describe("LotSoftDeleteService", () => {
   });
 
   it("bulkSoftDelete rejects wrong confirmation phrase", async () => {
-    const svc = new LotSoftDeleteService(
-      {} as ILotRepository,
-      {} as ISaleRepository,
-      {} as ILotSoftDeleteSideEffects,
-      null,
-      null,
-      null,
-    );
-    const result = await svc.bulkSoftDelete(
-      "admin-1",
-      "staff",
-      ["l1"],
-      "DELETE 1 DRAFT LOT",
-      "auction_manager",
-    );
+    const svc = createService({});
+    const result = await svc.bulkSoftDelete("admin-1", "staff", ["l1"], "DELETE 1 DRAFT LOT", [
+      "sales_manager",
+    ]);
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error.status).toBe(400);
@@ -358,25 +352,28 @@ describe("LotSoftDeleteService ATG guard", () => {
   function setup(numberOfBids: number) {
     const softDeleteLot = vi.fn().mockResolvedValue(undefined);
     const guards = { bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 };
-    const svc = new LotSoftDeleteService(
-      {
+    const publish = vi.fn().mockResolvedValue(undefined);
+    const svc = createService({
+      lotRepo: {
         findById: vi.fn().mockResolvedValue(baseLot()),
         findBySaleId: vi.fn().mockResolvedValue([baseLot(), baseLot({ id: "l2" })]),
       } as unknown as ILotRepository,
-      {
+      saleRepo: {
         findById: vi.fn().mockResolvedValue(baseSale()),
         findByIds: vi.fn().mockResolvedValue([baseSale()]),
       } as unknown as ISaleRepository,
-      {
+      guardReader: {
         countGuardsForLot: vi.fn().mockResolvedValue(guards),
         countGuardsForLots: vi.fn().mockResolvedValue(new Map([["l1", guards]])),
-        softDeleteLot,
-      } as unknown as ILotSoftDeleteSideEffects,
-      { cancelLotJobs: vi.fn() } as unknown as ILotJobScheduler,
-      {} as never,
-      { publish: vi.fn() } as unknown as DomainEventPublisher,
-      atgReader(numberOfBids),
-    );
+      } as unknown as ILotSoftDeleteGuardReader,
+      sideEffects: { softDeleteLot } as unknown as ILotSoftDeleteSideEffects,
+      jobScheduler: { cancelLotJobs: vi.fn() } as unknown as ILotJobScheduler,
+      domainEventSink: {
+        publish,
+        withTx: vi.fn().mockReturnValue({ publish }),
+      } as unknown as IDomainEventSink,
+      saleChannelReader: atgReader(numberOfBids),
+    });
     return { svc, softDeleteLot };
   }
 
@@ -387,7 +384,7 @@ describe("LotSoftDeleteService ATG guard", () => {
       "staff",
       "l1",
       lotDeleteConfirmationPhrase("Evening lot"),
-      "auction_manager",
+      ["sales_manager"],
     );
     expect(single._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "lot_on_atg" });
 
@@ -396,7 +393,7 @@ describe("LotSoftDeleteService ATG guard", () => {
       "staff",
       ["l1"],
       bulkLotDeleteConfirmationPhrase(1),
-      "auction_manager",
+      ["sales_manager"],
     );
     expect(bulk._unsafeUnwrap()).toMatchObject({
       failed: 1,
@@ -412,7 +409,7 @@ describe("LotSoftDeleteService ATG guard", () => {
       "staff",
       "l1",
       lotDeleteConfirmationPhrase("Evening lot"),
-      "auction_manager",
+      ["sales_manager"],
     );
     expect(result.isOk()).toBe(true);
     expect(softDeleteLot).toHaveBeenCalled();

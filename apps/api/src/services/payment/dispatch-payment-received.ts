@@ -1,7 +1,7 @@
-import type { ILegalEntityNotificationRecipientReader } from "../interfaces/legal-entity-notification-recipients.js";
-import type { ILotFulfilmentPaymentHook } from "../interfaces/lot-fulfilment-payment-hook.js";
-import type { IPaymentWriteRepository } from "../interfaces/payment-write.js";
-import type { ILotRepository } from "../interfaces/repositories.js";
+import type { ILegalEntityNotificationRecipientReader } from "@auction/persistence/interfaces";
+import type { ILotFulfilmentPaymentHook } from "@auction/persistence/interfaces";
+import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
+import type { ILotRepository } from "@auction/persistence/interfaces";
 import { resolveLegalEntityNotificationRecipients } from "../legal-entity-notification-routing.js";
 import { notificationRowToPayload } from "../notification-payload.js";
 import type { NotificationDispatcher } from "../notification.dispatcher.js";
@@ -16,6 +16,8 @@ export async function dispatchPaymentReceived(deps: {
   notificationDispatcher: NotificationDispatcher | null;
   notificationFactory: NotificationFactory;
   legalEntityNotificationRecipients: ILegalEntityNotificationRecipientReader | null;
+  /** `false` when the buyer gets one receipt for several invoices instead (sent by the caller). */
+  notifyBuyer?: boolean;
 }): Promise<void> {
   const { payment: p } = deps;
   await deps.lotFulfilmentHooks?.onPaymentCaptured(p.lotId, p.id);
@@ -25,10 +27,14 @@ export async function dispatchPaymentReceived(deps: {
   const paidByUserId = p.paidByUserId ?? p.buyerId;
   if (!paidByUserId) return;
 
-  await deps.notificationDispatcher.dispatch(
-    paidByUserId,
-    notificationRowToPayload(deps.notificationFactory.createPaymentReceived(lot, paidByUserId)),
-  );
+  if (deps.notifyBuyer !== false) {
+    await deps.notificationDispatcher.dispatch(
+      paidByUserId,
+      notificationRowToPayload(
+        deps.notificationFactory.createPaymentReceived(lot, paidByUserId, p.amount),
+      ),
+    );
+  }
 
   const financeRecipients = await resolveLegalEntityNotificationRecipients(
     deps.legalEntityNotificationRecipients,

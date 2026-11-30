@@ -1,7 +1,17 @@
+import {
+  BidError,
+  type IBidAuthority,
+  type IBidIdentityEligibilityGate,
+} from "@auction/bidding-runtime";
+import type { ITelephoneBookingUserPhoneReader } from "@auction/persistence/interfaces";
+import type { ITelephoneBidBookingDetailReader } from "@auction/persistence/interfaces";
+import type { ITelephoneBidBookingRepository } from "@auction/persistence/interfaces";
+import type { ILotRepository, ISaleRepository } from "@auction/persistence/interfaces";
 import type { TelephoneBidBooking } from "@auction/types";
+import { err } from "neverthrow";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ITelephoneBidBookingRepository } from "../repositories/interfaces/telephone-bid-booking.repository.js";
-import { TelephoneBidBookingService } from "./telephone-bid-booking.service.js";
+import { fakeBidAuthority } from "../testing/fake-bid-authority.js";
+import { buildTelephoneBidBookingService } from "./telephone-bid-booking.service.js";
 
 const baseBooking = (): TelephoneBidBooking => ({
   id: "booking-1",
@@ -26,73 +36,6 @@ const baseBooking = (): TelephoneBidBooking => ({
   confirmedAt: null,
   updatedAt: new Date(),
 });
-
-function mockDb(
-  overrides: {
-    sale?: { deliveryMode: string; status: string } | null;
-    mobile?: string | null;
-    phoneNumber?: string | null;
-    phoneNumberVerified?: boolean;
-    lots?: Array<{ id: string }>;
-  } = {},
-) {
-  const saleRow = overrides.sale ?? { deliveryMode: "onsite", status: "scheduled" };
-  const mobile = "mobile" in overrides ? overrides.mobile : "+447700900123";
-  const phoneNumber = "phoneNumber" in overrides ? overrides.phoneNumber : (mobile ?? null);
-  const phoneNumberVerified =
-    "phoneNumberVerified" in overrides ? overrides.phoneNumberVerified : true;
-  const lots = overrides.lots ?? [{ id: "lot-1" }];
-
-  const chain = () => ({
-    from: vi.fn().mockReturnValue({
-      where: vi.fn().mockReturnValue({
-        limit: vi.fn().mockImplementation(async () => {
-          return [];
-        }),
-      }),
-    }),
-  });
-
-  const db = {
-    select: vi.fn().mockImplementation((fields: Record<string, unknown>) => {
-      const keys = Object.keys(fields);
-      if (keys.includes("deliveryMode")) {
-        return {
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue(saleRow ? [saleRow] : []),
-            }),
-          }),
-        };
-      }
-      if (keys.includes("phoneNumber") || keys.includes("mobile")) {
-        return {
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([
-                {
-                  phoneNumber,
-                  phoneNumberVerified,
-                  mobile,
-                },
-              ]),
-            }),
-          }),
-        };
-      }
-      if (keys.includes("id") && keys.length === 1) {
-        return {
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockResolvedValue(lots),
-          }),
-        };
-      }
-      return chain();
-    }),
-  };
-
-  return db as never;
-}
 
 function mockRepo(
   overrides: Partial<ITelephoneBidBookingRepository> = {},
@@ -123,6 +66,96 @@ function mockLegalEntity() {
   } as never;
 }
 
+function mockSaleRepo(
+  sale: { deliveryMode: string; status: string } | null = {
+    deliveryMode: "onsite",
+    status: "scheduled",
+  },
+): ISaleRepository {
+  return {
+    findById: vi.fn().mockResolvedValue(
+      sale
+        ? {
+            id: "sale-1",
+            deliveryMode: sale.deliveryMode,
+            status: sale.status,
+          }
+        : null,
+    ),
+  } as never;
+}
+
+function mockLotRepo(
+  lots: Array<{ id: string; saleId: string; deletedAt: null }> = [
+    { id: "lot-1", saleId: "sale-1", deletedAt: null },
+  ],
+): ILotRepository {
+  return {
+    findByIds: vi.fn().mockResolvedValue(lots),
+  } as never;
+}
+
+function mockUserPhoneReader(
+  overrides: {
+    phoneNumber?: string | null;
+    phoneNumberVerified?: boolean;
+  } = {},
+) {
+  const phoneNumber = "phoneNumber" in overrides ? overrides.phoneNumber : "+447700900123";
+  const phoneNumberVerified =
+    "phoneNumberVerified" in overrides ? overrides.phoneNumberVerified : true;
+
+  return {
+    findByUserId: vi.fn().mockResolvedValue({
+      phoneNumber,
+      phoneNumberVerified,
+    }),
+  } satisfies ITelephoneBookingUserPhoneReader;
+}
+
+function mockDetailReader(): ITelephoneBidBookingDetailReader {
+  return {
+    enrichForUser: vi.fn().mockImplementation(async (booking) => ({
+      ...booking,
+      saleTitle: "Test sale",
+      linkedBids: [],
+    })),
+  };
+}
+
+function createService(input: {
+  repo?: ITelephoneBidBookingRepository;
+  legalEntity?: ReturnType<typeof mockLegalEntity>;
+  sale?: { deliveryMode: string; status: string } | null;
+  lots?: Array<{ id: string; saleId: string; deletedAt: null }>;
+  phone?: {
+    phoneNumber?: string | null;
+    phoneNumberVerified?: boolean;
+  };
+  identityEligibilityGate?: IBidIdentityEligibilityGate;
+  bidAuthority?: IBidAuthority;
+  domainEventSink?: { publish: ReturnType<typeof vi.fn>; withTx: ReturnType<typeof vi.fn> };
+}) {
+  return buildTelephoneBidBookingService({
+    repo: input.repo ?? mockRepo(),
+    detailReader: mockDetailReader(),
+    saleRepo: mockSaleRepo(input.sale),
+    lotRepo: mockLotRepo(input.lots),
+    userPhoneReader: mockUserPhoneReader(input.phone),
+    legalEntityRepository: input.legalEntity ?? mockLegalEntity(),
+    bidAuthority: input.bidAuthority ?? fakeBidAuthority("owner"),
+    identityEligibilityGate: input.identityEligibilityGate ?? null,
+    domainEventSink: (input.domainEventSink ?? null) as never,
+  });
+}
+
+function rejectingIdentityGate(error: BidError): IBidIdentityEligibilityGate {
+  return {
+    assertSelfServiceEligible: vi.fn().mockResolvedValue(err(error)),
+    assertValidatedOperatorEligible: vi.fn(),
+  };
+}
+
 describe("TelephoneBidBookingService", () => {
   let repo: ITelephoneBidBookingRepository;
 
@@ -130,12 +163,48 @@ describe("TelephoneBidBookingService", () => {
     repo = mockRepo();
   });
 
-  it("rejects request when sale is online", async () => {
-    const service = new TelephoneBidBookingService(
-      mockDb({ sale: { deliveryMode: "online", status: "scheduled" } }),
-      repo,
-      mockLegalEntity(),
+  it("records who approved a limit increase and the old and new maximum", async () => {
+    const pending = {
+      ...baseBooking(),
+      authorizedMax: "1000.00",
+      limitIncreaseRequestedAt: new Date(),
+      limitIncreaseAmount: "2500.00",
+    };
+    repo = mockRepo({
+      findById: vi.fn().mockResolvedValue(pending),
+      update: vi.fn().mockResolvedValue({
+        ...pending,
+        authorizedMax: "2500.00",
+        limitIncreaseRequestedAt: null,
+        limitIncreaseAmount: null,
+      }),
+    });
+    const domainEventSink = { publish: vi.fn().mockResolvedValue(undefined), withTx: vi.fn() };
+    const service = createService({ repo, domainEventSink });
+
+    const result = await service.approveLimitIncrease({
+      bookingId: pending.id,
+      staffUserId: "clerk-1",
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(domainEventSink.publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "telephone_booking.limit_increase_approved",
+        actorUserId: "clerk-1",
+        payload: expect.objectContaining({
+          previousAuthorizedMax: "1000.00",
+          newAuthorizedMax: "2500.00",
+        }),
+      }),
     );
+  });
+
+  it("rejects request when sale is online", async () => {
+    const service = createService({
+      repo,
+      sale: { deliveryMode: "online", status: "scheduled" },
+    });
     const result = await service.requestBooking({
       userId: "user-1",
       saleId: "sale-1",
@@ -147,12 +216,44 @@ describe("TelephoneBidBookingService", () => {
     }
   });
 
-  it("creates booking for valid hybrid request", async () => {
-    const service = new TelephoneBidBookingService(
-      mockDb({ sale: { deliveryMode: "hybrid", status: "scheduled" } }),
+  it.each(["viewer", "finance", "consignor"] as const)(
+    "refuses a telephone line for a %s bidding for the organisation",
+    async (role) => {
+      const service = createService({
+        repo,
+        sale: { deliveryMode: "hybrid", status: "scheduled" },
+        bidAuthority: fakeBidAuthority(role),
+      });
+      const result = await service.requestBooking({
+        userId: "user-1",
+        saleId: "sale-1",
+        buyerLegalEntityId: "le-1",
+      });
+      expect(result.isErr() && result.error.code).toBe("bid_role_not_permitted");
+      expect(repo.insert).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses a maximum above a buyer agent's authorisation limit", async () => {
+    const service = createService({
       repo,
-      mockLegalEntity(),
-    );
+      sale: { deliveryMode: "hybrid", status: "scheduled" },
+      bidAuthority: fakeBidAuthority("buyer_agent", [{ saleId: "sale-1", bidLimit: "1000.00" }]),
+    });
+    const result = await service.requestBooking({
+      userId: "user-1",
+      saleId: "sale-1",
+      buyerLegalEntityId: "le-1",
+      authorizedMax: 5000,
+    });
+    expect(result.isErr() && result.error.code).toBe("bid_limit_exceeded");
+  });
+
+  it("creates booking for valid hybrid request", async () => {
+    const service = createService({
+      repo,
+      sale: { deliveryMode: "hybrid", status: "scheduled" },
+    });
     const result = await service.requestBooking({
       userId: "user-1",
       saleId: "sale-1",
@@ -164,12 +265,33 @@ describe("TelephoneBidBookingService", () => {
     expect(repo.insert).toHaveBeenCalledOnce();
   });
 
-  it("rejects request without profile phone", async () => {
-    const service = new TelephoneBidBookingService(
-      mockDb({ mobile: null, phoneNumber: null, phoneNumberVerified: false }),
+  it.each([
+    ["email_not_verified", 403, /verify your email/i],
+    ["kyc_required", 402, /complete identity verification/i],
+  ] as const)("rejects request when identity gate fails with %s", async (code, status, message) => {
+    const service = createService({
       repo,
-      mockLegalEntity(),
-    );
+      sale: { deliveryMode: "hybrid", status: "scheduled" },
+      identityEligibilityGate: rejectingIdentityGate(new BidError("blocked", status, code)),
+    });
+    const result = await service.requestBooking({
+      userId: "user-1",
+      saleId: "sale-1",
+      buyerLegalEntityId: "le-1",
+    });
+    expect(result.isErr()).toBe(true);
+    if (result.isErr()) {
+      expect(result.error).toMatchObject({ status, code });
+      expect(result.error.message).toMatch(message);
+    }
+    expect(repo.insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects request without profile phone", async () => {
+    const service = createService({
+      repo,
+      phone: { phoneNumber: null, phoneNumberVerified: false },
+    });
     const result = await service.requestBooking({
       userId: "user-1",
       saleId: "sale-1",
@@ -182,11 +304,10 @@ describe("TelephoneBidBookingService", () => {
   });
 
   it("rejects request with unverified profile phone", async () => {
-    const service = new TelephoneBidBookingService(
-      mockDb({ phoneNumberVerified: false }),
+    const service = createService({
       repo,
-      mockLegalEntity(),
-    );
+      phone: { phoneNumberVerified: false },
+    });
     const result = await service.requestBooking({
       userId: "user-1",
       saleId: "sale-1",
@@ -199,7 +320,7 @@ describe("TelephoneBidBookingService", () => {
   });
 
   it("creates booking for valid onsite request", async () => {
-    const service = new TelephoneBidBookingService(mockDb(), repo, mockLegalEntity());
+    const service = createService({ repo });
     const result = await service.requestBooking({
       userId: "user-1",
       saleId: "sale-1",
@@ -212,10 +333,13 @@ describe("TelephoneBidBookingService", () => {
   });
 
   it("allows connect_pending buyer entity to request booking", async () => {
-    const service = new TelephoneBidBookingService(mockDb(), repo, {
-      findActiveMembership: vi.fn().mockResolvedValue({ role: "individual" }),
-      findById: vi.fn().mockResolvedValue({ id: "le-1", status: "connect_pending" }),
-    } as never);
+    const service = createService({
+      repo,
+      legalEntity: {
+        findActiveMembership: vi.fn().mockResolvedValue({ role: "individual" }),
+        findById: vi.fn().mockResolvedValue({ id: "le-1", status: "connect_pending" }),
+      } as never,
+    });
     const result = await service.requestBooking({
       userId: "user-1",
       saleId: "sale-1",
@@ -228,10 +352,13 @@ describe("TelephoneBidBookingService", () => {
   });
 
   it("rejects under_review buyer entity", async () => {
-    const service = new TelephoneBidBookingService(mockDb(), repo, {
-      findActiveMembership: vi.fn().mockResolvedValue({ role: "individual" }),
-      findById: vi.fn().mockResolvedValue({ id: "le-1", status: "under_review" }),
-    } as never);
+    const service = createService({
+      repo,
+      legalEntity: {
+        findActiveMembership: vi.fn().mockResolvedValue({ role: "individual" }),
+        findById: vi.fn().mockResolvedValue({ id: "le-1", status: "under_review" }),
+      } as never,
+    });
     const result = await service.requestBooking({
       userId: "user-1",
       saleId: "sale-1",
@@ -249,7 +376,7 @@ describe("TelephoneBidBookingService", () => {
     repo = mockRepo({
       findByIdForUser: vi.fn().mockResolvedValue({ ...baseBooking(), status: "confirmed" }),
     });
-    const service = new TelephoneBidBookingService(mockDb(), repo, mockLegalEntity());
+    const service = createService({ repo });
     const result = await service.cancelByBuyer({
       bookingId: "booking-1",
       userId: "user-1",
@@ -268,7 +395,7 @@ describe("TelephoneBidBookingService", () => {
         authorizedMax: "1000.00",
       }),
     });
-    const service = new TelephoneBidBookingService(mockDb(), repo, mockLegalEntity());
+    const service = createService({ repo });
     const result = await service.assertBookingAllowsTelephoneBid({
       bookingId: "booking-1",
       saleId: "sale-1",
@@ -278,6 +405,8 @@ describe("TelephoneBidBookingService", () => {
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error.code).toBe("authorized_max_exceeded");
+      // The maximum travels with the refusal so the clerk is told it.
+      expect(result.error.details).toEqual({ limitKind: "telephone", limit: "1000.00" });
     }
   });
 
@@ -289,7 +418,7 @@ describe("TelephoneBidBookingService", () => {
         lotIds: ["lot-1"],
       }),
     });
-    const service = new TelephoneBidBookingService(mockDb(), repo, mockLegalEntity());
+    const service = createService({ repo });
     const result = await service.assertBookingAllowsTelephoneBid({
       bookingId: "booking-1",
       saleId: "sale-1",
@@ -307,7 +436,7 @@ describe("TelephoneBidBookingService", () => {
         lotIds: [],
       }),
     });
-    const service = new TelephoneBidBookingService(mockDb(), repo, mockLegalEntity());
+    const service = createService({ repo });
     const result = await service.assertBookingAllowsTelephoneBid({
       bookingId: "booking-1",
       saleId: "sale-1",
@@ -325,7 +454,7 @@ describe("TelephoneBidBookingService", () => {
         lotIds: ["lot-1"],
       }),
     });
-    const service = new TelephoneBidBookingService(mockDb(), repo, mockLegalEntity());
+    const service = createService({ repo });
     const result = await service.assertBookingAllowsTelephoneBid({
       bookingId: "booking-1",
       saleId: "sale-1",

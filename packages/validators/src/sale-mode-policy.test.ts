@@ -5,6 +5,8 @@ import {
   isSaleroomGatedForOnlineBids,
   saleModeAllowsBidding,
   saleModeAllowsOperatorBidding,
+  saleModeBidChannels,
+  saleModeEndsManually,
   saleModeInheritsLotTiming,
 } from "./sale-mode-policy.js";
 
@@ -31,6 +33,8 @@ describe("sale-mode-policy", () => {
   });
 
   it("online does not inherit lot timing or saleroom delivery", () => {
+    const online = getSaleModeCapabilities("online");
+    expect(online.allowsStreamUrl).toBe(false);
     expect(saleModeInheritsLotTiming("online")).toBe(false);
     expect(isSaleroomDeliveryMode("online")).toBe(false);
   });
@@ -43,5 +47,21 @@ describe("sale-mode-policy", () => {
       isSaleroomGatedForOnlineBids({ deliveryMode: "hybrid", allowOnlineBidsBeforeGoLive: true }),
     ).toBe(false);
     expect(isSaleroomGatedForOnlineBids({ deliveryMode: "online" })).toBe(false);
+  });
+
+  it("exposes bid channel visibility per delivery mode", () => {
+    expect(saleModeBidChannels("online")).toEqual({ online: true, room: false, phone: false });
+    expect(saleModeBidChannels("onsite")).toEqual({ online: false, room: true, phone: true });
+    expect(saleModeBidChannels("hybrid")).toEqual({ online: true, room: true, phone: true });
+    expect(getSaleModeCapabilities("online").bidChannels.online).toBe(true);
+  });
+
+  it("lets staff end every saleroom sale, hybrid included, and no online sale", () => {
+    expect(saleModeEndsManually("onsite")).toBe(true);
+    expect(saleModeEndsManually("hybrid")).toBe(true);
+    expect(saleModeEndsManually("online")).toBe(false);
+    for (const mode of ["online", "onsite", "hybrid"] as const) {
+      expect(saleModeEndsManually(mode)).toBe(isSaleroomDeliveryMode(mode));
+    }
   });
 });

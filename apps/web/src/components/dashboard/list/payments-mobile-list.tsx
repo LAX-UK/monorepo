@@ -11,23 +11,11 @@ import {
   manualReviewQueueEyebrow,
 } from "@/lib/admin/compliance-manual-review";
 import type { PaymentDisplayRow } from "@/lib/data/view-models/dashboard-payments.vm";
+import { paymentDisplayDotStatus } from "@/lib/presenters/payment-status";
 import { lotPath } from "@/lib/seo/url";
-import { Button } from "@auction/ui/components/button";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
-
-function statusVariant(tone: PaymentDisplayRow["statusTone"]) {
-  switch (tone) {
-    case "success":
-      return "success" as const;
-    case "danger":
-      return "danger" as const;
-    case "info":
-      return "info" as const;
-    case "neutral":
-      return "neutral" as const;
-  }
-}
 
 function PrimaryAction({ row }: { row: PaymentDisplayRow }) {
   const action = row.primaryAction;
@@ -38,7 +26,7 @@ function PrimaryAction({ row }: { row: PaymentDisplayRow }) {
     return (
       <Link
         href={action.href}
-        className="inline-flex min-h-11 items-center text-xs font-semibold text-warning underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 items-center text-xs font-semibold text-warning-on-surface underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         title={`${isComplianceManualReviewReason(action.reason) ? "Compliance" : "Finance"} review required`}
       >
         {manualReviewQueueEyebrow(action.reason)}
@@ -47,7 +35,7 @@ function PrimaryAction({ row }: { row: PaymentDisplayRow }) {
   }
   if (action.kind === "pay") {
     return (
-      <Button variant="primary" size="sm" asChild>
+      <Button variant="primary" size="md" asChild>
         <Link href={action.href}>{action.label}</Link>
       </Button>
     );
@@ -103,9 +91,10 @@ export function PaymentsMobileList({ rows }: Props) {
                 <span className="text-base font-semibold tabular-nums text-on-surface">
                   {row.amountLabel}
                 </span>
-                <StatusBadge variant={statusVariant(row.statusTone)} size="sm">
-                  {row.statusLabel}
-                </StatusBadge>
+                {(() => {
+                  const presentation = paymentDisplayDotStatus(row.statusLabel, row.statusTone);
+                  return <DotStatusPill label={presentation.label} tone={presentation.tone} />;
+                })()}
               </>
             }
             footer={<PrimaryAction row={row} />}

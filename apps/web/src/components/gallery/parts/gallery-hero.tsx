@@ -6,6 +6,7 @@ import { MediaImage } from "@/components/ui/media-image";
 import { useOverlayTone } from "@/components/ui/overlay-tone-context";
 import { overlayPillClasses, overlayToneProps } from "@/lib/ui/overlay-tone-classes";
 import type { GalleryImage } from "@auction/types";
+import { Button } from "@auction/ui/components/button";
 import {
   Carousel,
   type CarouselApi,
@@ -13,15 +14,14 @@ import {
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
-} from "@auction/ui";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+} from "@auction/ui/components/carousel";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@auction/ui/components/tooltip";
+import { cn } from "@auction/ui/lib/utils";
 import { Maximize2 } from "lucide-react";
 
 type Props = {
@@ -31,6 +31,18 @@ type Props = {
 
 const frostedNavArrowClasses =
   "pointer-events-auto top-1/2 hidden size-10 -translate-y-1/2 rounded-full border-[color:var(--overlay-border)] bg-[color:var(--overlay-bg)] text-[color:var(--overlay-fg)] opacity-0 shadow-md backdrop-blur-sm transition-opacity hover:opacity-100 group-hover:opacity-100 motion-reduce:transition-none md:flex disabled:pointer-events-none disabled:opacity-0";
+
+/**
+ * The slides either side of the current one, wrapping because the carousel loops. Embla clips
+ * its slides, so the browser never lazy-loads them as they come into view: they are loaded
+ * eagerly (without the priority hint, which belongs to the current slide only), so a swipe lands
+ * on a picture and not on the loading mat.
+ */
+export function isNeighbour(slide: number, current: number, count: number): boolean {
+  if (count < 2 || slide === current) return false;
+  const distance = Math.abs(slide - current);
+  return distance === 1 || distance === count - 1;
+}
 
 function galleryImageMediaProps(img: GalleryImage, priority: boolean) {
   const props: {
@@ -46,7 +58,7 @@ function galleryImageMediaProps(img: GalleryImage, priority: boolean) {
 
 /** Full-bleed Embla hero with expand control. */
 export function GalleryHero({ setCarouselApi, className }: Props) {
-  const { images, index, openLightbox, openViewAll, priorityIndices } = useGalleryContext();
+  const { images, index, openLightbox, openViewAll } = useGalleryContext();
   const hasMany = images.length > 1;
   const current = images[index] ?? images[0];
 
@@ -84,8 +96,9 @@ export function GalleryHero({ setCarouselApi, className }: Props) {
                   src={img.src}
                   alt={img.alt ?? ""}
                   label={GALLERY_MEDIA_PLACEHOLDER_LABEL}
-                  priority={priorityIndices.has(i)}
-                  {...galleryImageMediaProps(img, priorityIndices.has(i))}
+                  priority={i === index}
+                  {...(isNeighbour(i, index, images.length) ? { loading: "eager" as const } : {})}
+                  {...galleryImageMediaProps(img, i === index)}
                   imgClassName="cursor-zoom-in bg-surface-container-low object-contain transition-transform duration-1000 motion-safe:group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   sizes="(min-width: 1024px) 58vw, 100vw"
                   onClick={openLightbox}
@@ -165,7 +178,7 @@ function HeroControlsCluster({
   const tone = useOverlayTone("bottomRight");
   const pillBase = cn(
     overlayPillClasses(tone),
-    "pointer-events-auto inline-flex h-auto items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-xs font-semibold uppercase tracking-wide shadow-md transition-opacity hover:opacity-90 motion-reduce:transition-none",
+    "pointer-events-auto inline-flex h-auto items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-xs font-medium shadow-md transition-opacity hover:opacity-90 motion-reduce:transition-none",
   );
 
   return (
@@ -174,7 +187,7 @@ function HeroControlsCluster({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="default"
           className={cn(pillBase, "hidden md:inline-flex")}
           {...overlayToneProps(tone)}
           onClick={onViewAll}
@@ -187,7 +200,7 @@ function HeroControlsCluster({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="default"
             data-lightbox-opener="true"
             className={pillBase}
             {...overlayToneProps(tone)}

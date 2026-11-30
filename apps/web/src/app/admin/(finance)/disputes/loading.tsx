@@ -1,14 +1,11 @@
-import { FinanceListPageSkeleton } from "@/components/admin/finance/finance-list-states";
+import { ListPageSkeleton } from "@auction/staff-ui";
 
 export default function DisputesLoading() {
   return (
-    <FinanceListPageSkeleton
-      title="Payment disputes"
-      description="Loading disputes…"
-      kpiTiles={0}
-      showFilterBar={false}
-      tableRows={8}
-      tableColumns={5}
+    <ListPageSkeleton
+      title="Disputes"
+      description="Card disputes on Bid payments. Allocate each one to the right invoices before the deadline."
+      columns={["Dispute", "Allocation", "Respond by", "Buyer", "Amount", "Status"]}
     />
   );
 }

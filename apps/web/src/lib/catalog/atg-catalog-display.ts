@@ -1,10 +1,13 @@
 import { type AtgLotResult, atgLotResult } from "@/lib/catalog/atg-lot-result";
 import {
   ATG_LOT_CLOSED_LABEL,
+  ATG_SALE_PILL,
   type AtgSalePhase,
+  type AtgSalePill,
   atgLotBadgeLabel,
 } from "@/lib/catalog/atg-public-copy";
-import type { LifecycleBadgeVM } from "@/lib/lot/lot-lifecycle";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
+import type { LotBadgeCopy } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
 
@@ -35,6 +38,11 @@ export function atgCatalogState(sale: AtgSaleFields | null | undefined): "live" 
   return sale.atgAuctionState === "ended" ? "ended" : "live";
 }
 
+/** An ATG-run sale: read-only on lax.bid, whatever its phase. */
+export function isAtgReadOnlyCatalogSale(sale: AtgSaleFields | null | undefined): boolean {
+  return atgCatalogState(sale) !== null;
+}
+
 /**
  * Where an ATG-run sale stands for a visitor. Null for LAX and free sales. The single place that
  * decides the phase; every public surface reads it.
@@ -56,13 +64,36 @@ export function atgSalePhase(
   return new Date(sale.endTime).getTime() <= now.getTime() ? "closing" : "live";
 }
 
-/** Pill tone of a lot that has not ended: neutral while open or closing, never LAX's red live. */
-const ATG_OPEN_BADGE_TONE: Record<Exclude<AtgSalePhase, "ended">, LifecycleBadgeVM["tone"]> = {
-  before: "upcoming",
-  live: "muted",
-  closing: "muted",
-  finished: "ended",
-};
+/**
+ * The state pill of an ATG-run sale once its lots are open, closing or closed: "Live", "Closing
+ * now" or "Bidding closed", never "Live" after bidding has finished. Null before the opening and
+ * after the auction is closed, where the sale's own status reads right.
+ */
+export function atgSalePill(
+  sale: AtgPhaseFields | null | undefined,
+  now: Date = new Date(),
+): AtgSalePill | null {
+  return atgPhasePill(atgSalePhase(sale, now));
+}
+
+/** The pill for a phase already read (see {@link atgSalePill}). */
+export function atgPhasePill(phase: AtgSalePhase | null): AtgSalePill | null {
+  return phase === "live" || phase === "closing" || phase === "finished"
+    ? ATG_SALE_PILL[phase]
+    : null;
+}
+
+/**
+ * What the sale page's hero knows of a sale run on ATG: the count of lots sent to ATG ("· 151
+ * lots"), which stays in every phase. The hero shows no LAX clock or live count for such a sale.
+ */
+export function atgHeroFacts(
+  sale: (AtgSaleFields & Pick<Sale, "atgLotCount">) | null | undefined,
+): { lotsLabel: string | null } | null {
+  if (!sale || atgCatalogState(sale) === null) return null;
+  const count = sale.atgLotCount;
+  return { lotsLabel: count ? `· ${count === 1 ? "1 lot" : `${count} lots`}` : null };
+}
 
 function liveStatus(startTime: Date | string, now: Date): "scheduled" | "active" {
   return new Date(startTime).getTime() > now.getTime() ? "scheduled" : "active";
@@ -88,16 +119,16 @@ export function atgLotBadge(
   result: AtgLotResult,
   startTime: Date,
   now: Date = new Date(),
-): LifecycleBadgeVM {
-  if (result.kind === "sold") return { label: "Sold", tone: "ended", pulse: false };
-  if (result.kind === "not_sold") return { label: "Not sold", tone: "ended", pulse: false };
+): LotBadgeCopy {
+  if (result.kind === "sold") return { label: "Sold", tone: "neutral", dot: false };
+  if (result.kind === "not_sold") return { label: "Not sold", tone: "neutral", dot: false };
   if (result.kind === "closed" || phase === "ended" || phase === "finished") {
-    return { label: ATG_LOT_CLOSED_LABEL, tone: "ended", pulse: false };
+    return { label: ATG_LOT_CLOSED_LABEL, tone: "neutral", dot: false };
   }
   return {
     label: atgLotBadgeLabel(phase, startTime, now),
-    tone: ATG_OPEN_BADGE_TONE[phase],
-    pulse: false,
+    tone: phase === "before" ? "info" : "neutral",
+    dot: phase === "live" || phase === "closing",
   };
 }
 
@@ -112,7 +143,7 @@ export function atgDisplayLot<T extends Lot>(
 ): T {
   const state = atgCatalogState(sale);
   const tagged =
-    state && lot.status === "draft" && !lot.atgSaleState ? { ...lot, atgSaleState: state } : lot;
+    state && lot.status === "draft" && !isAtgRunLot(lot) ? { ...lot, atgSaleState: state } : lot;
   return displayLotForState(tagged, now);
 }
 

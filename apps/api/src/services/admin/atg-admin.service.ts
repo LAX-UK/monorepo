@@ -1,3 +1,9 @@
+import type {
+  IAtgLinkReader,
+  IAtgSaleLinkWriter,
+  IAtgSaleSettingsWriter,
+  IAtgSaleroomLinkWriter,
+} from "@auction/persistence/interfaces";
 import {
   ATG_SYNC_JOB_NAMES,
   type AtgSyncJob,
@@ -18,13 +24,12 @@ import {
   isAtgAuctionTypeAvailable,
 } from "@auction/types";
 import { parseWhiteLabelSaleLink, whiteLabelHost } from "@auction/validators";
-import type { IAtgLinkReader } from "../../repositories/interfaces/atg-link.reader.js";
-import type { IAtgSaleSettingsWriter } from "../../repositories/interfaces/atg-sale-settings.writer.js";
 import type {
   AtgAdminError,
   AtgEnqueueResult,
   AtgSaleLinkResult,
   AtgSaleSettingsInput,
+  AtgSaleroomLinkResult,
   AtgSettingsResult,
   IAtgAdminService,
 } from "../interfaces/atg-admin-service.js";
@@ -115,6 +120,19 @@ function settingsConflict(
   return null;
 }
 
+function saleLinkConflict(view: AtgSaleSyncView): Pick<AtgAdminError, "code" | "message"> | null {
+  if (view.saleCancelled) {
+    return { code: "sale_cancelled", message: "A cancelled sale cannot have a LAX Auctions link." };
+  }
+  if (!canPushOrPublishSaleOnAtg(view.sellingPlatform)) {
+    return {
+      code: "sale_on_lax",
+      message: "This sale is bid on lax.bid, so it has no LAX Auctions link.",
+    };
+  }
+  return null;
+}
+
 /** Structured audit log line for staff settings changes (the row keeps the latest actor). */
 export type AtgSettingsAuditLog = { info(obj: Record<string, unknown>, msg: string): void };
 
@@ -122,6 +140,8 @@ export class AtgAdminService implements IAtgAdminService {
   constructor(
     private readonly reader: IAtgLinkReader,
     private readonly settingsWriter: IAtgSaleSettingsWriter,
+    private readonly saleLinkWriter: IAtgSaleLinkWriter,
+    private readonly saleroomLinkWriter: IAtgSaleroomLinkWriter,
     /** Null when ATG_SYNC_ENABLED is off. */
     private readonly queue: AtgSyncQueueProducer | null,
     private readonly whiteLabelBaseUrl: string | null,
@@ -243,28 +263,9 @@ export class AtgAdminService implements IAtgAdminService {
       };
     }
     const link = whiteLabelUrl?.trim() ? whiteLabelUrl : null;
-    // A link can only be set on a sale ATG runs or may run: not one LAX publishes, nor a cancelled
-    // one. Clearing is allowed in every state, so a stale link can always be removed.
-    if (link && view.saleCancelled) {
-      return {
-        ok: false,
-        error: {
-          status: 409,
-          code: "sale_cancelled",
-          message: "Cancelled sales have no LAX Auctions page.",
-        },
-      };
-    }
-    if (link && !canPushOrPublishSaleOnAtg(view.sellingPlatform)) {
-      return {
-        ok: false,
-        error: {
-          status: 409,
-          code: "sale_on_lax",
-          message: "This sale is published on lax.bid, so it has no LAX Auctions page.",
-        },
-      };
-    }
+    // Clearing is always allowed; a link is only for a sale ATG can run.
+    const blocked = link ? saleLinkConflict(view) : null;
+    if (blocked) return { ok: false, error: { status: 409, ...blocked } };
     const normalised = link
       ? parseWhiteLabelSaleLink(link, whiteLabelHost(this.whiteLabelBaseUrl))
       : null;
@@ -279,13 +280,41 @@ export class AtgAdminService implements IAtgAdminService {
       };
     }
     if (normalised !== view.whiteLabelUrl) {
-      await this.settingsWriter.saveWhiteLabelUrl(saleId, normalised, actorUserId, this.now());
+      await this.saleLinkWriter.saveWhiteLabelUrl(saleId, normalised, actorUserId, this.now());
       this.audit.info(
         { action: "atg_sale_link_updated", saleId, actorUserId, to: normalised },
         "atg_admin_mutation",
       );
     }
     return { ok: true, whiteLabelUrl: normalised };
+  }
+
+  /** The sale's the-saleroom page: ATG never reads it, so it can change in any state. */
+  async updateSaleroomLink(
+    saleId: string,
+    url: string | null,
+    actorUserId: string,
+  ): Promise<AtgSaleroomLinkResult> {
+    const view = await this.reader.getSaleView(saleId);
+    if (!view) {
+      return {
+        ok: false,
+        error: { status: 404, code: "sale_not_found", message: "Sale not found" },
+      };
+    }
+    if (url === view.saleroomUrl) return { ok: true, saleroomUrl: url };
+    await this.saleroomLinkWriter.saveSaleroomUrl(saleId, url, this.now());
+    this.audit.info(
+      {
+        action: "atg_saleroom_link_updated",
+        saleId,
+        actorUserId,
+        from: view.saleroomUrl,
+        to: url,
+      },
+      "atg_admin_mutation",
+    );
+    return { ok: true, saleroomUrl: url };
   }
 
   private async enqueue(

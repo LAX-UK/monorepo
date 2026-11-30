@@ -1,26 +1,27 @@
 import { ArtistReviewTab } from "@/components/admin/artist-detail/tabs/review-tab";
-import { CatalogDetailActionError } from "@/components/admin/catalog/catalog-detail-action-error";
-import { getAdminArtistById } from "@/lib/data/http/admin.server";
+import { loadAdminArtistReviewPage } from "@/lib/admin/artists/load-artist-review-page";
+import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
+import { ARTIST_REVIEW_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { notFound, redirect } from "next/navigation";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
 };
 
-export default async function AdminArtistReviewPage({ params, searchParams }: Props) {
+export default async function AdminArtistReviewPage({ params }: Props) {
   const { id } = await params;
-  const sp = await searchParams;
-  const artist = await getAdminArtistById(id);
-  if (!artist) notFound();
-  if (artist.status !== "pending") {
+  await requireAdminCapability(ARTIST_REVIEW_ACCESS, `/admin/artists/${id}`);
+  const model = await loadAdminArtistReviewPage(id);
+  if (!model) notFound();
+  if (model.artist.status !== "pending") {
     redirect(`/admin/artists/${id}`);
   }
 
   return (
-    <>
-      <CatalogDetailActionError error={sp.error} title="Could not review artist" />
-      <ArtistReviewTab artistId={id} currentStatus={artist.status} />
-    </>
+    <ArtistReviewTab
+      artistId={model.artistId}
+      displayName={model.artist.displayName}
+      currentStatus={model.artist.status}
+    />
   );
 }

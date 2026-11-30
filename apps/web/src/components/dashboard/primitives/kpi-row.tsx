@@ -1,10 +1,11 @@
+import type { KpiRowTile } from "@/lib/admin/kpi-row-tile.types";
 import { type AccentTrack, accentHeroBorderClass } from "@/lib/dashboard/accent-track";
-import { cn } from "@auction/ui";
-import { KpiTile, type KpiTileProps } from "@auction/ui/components/kpi-tile";
+import { KpiTile } from "@auction/ui/components/kpi-tile";
 import { StatStrip } from "@auction/ui/components/stat-strip";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
-export type KpiRowTile = KpiTileProps & { id?: string; href?: string };
+export type { KpiRowTile };
 
 export type KpiRowProps = {
   tiles: readonly KpiRowTile[];
@@ -12,9 +13,11 @@ export type KpiRowProps = {
   variant?: "default" | "hero";
   /** When true, skip outer chrome (for use inside OverviewHeroBand). */
   embedded?: boolean;
-  columns?: 4 | 5 | 6;
+  columns?: 3 | 4 | 5 | 6;
   sticky?: boolean;
   track?: AccentTrack;
+  /** `plain` for client pages: sentence-case labels that wrap rather than truncate. */
+  text?: "label" | "plain";
   className?: string;
   /** Extra responsive grid classes merged into the underlying `StatStrip`. */
   stripClassName?: string;
@@ -29,6 +32,7 @@ export function KpiRow({
   columns = 4,
   sticky,
   track = "buying",
+  text = "label",
   className,
   stripClassName,
   "aria-label": ariaLabel = "Summary at a glance",
@@ -38,7 +42,9 @@ export function KpiRow({
       ? "md:grid-cols-3 lg:grid-cols-6 xl:grid-cols-6"
       : columns === 5
         ? "md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-        : "md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4";
+        : columns === 3
+          ? "md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3"
+          : "md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4";
 
   const showHeroChrome = variant === "hero" && !embedded;
 
@@ -58,13 +64,19 @@ export function KpiRow({
         {tiles.map((tile, index) => {
           const { id, href, ...tileProps } = tile;
           const content = (
-            <KpiTile {...tileProps} clickable={Boolean(href) || tileProps.clickable === true} />
+            <KpiTile
+              {...tileProps}
+              clickable={Boolean(href) || tileProps.clickable === true}
+              variant={tileProps.variant ?? "default"}
+              text={tileProps.text ?? text}
+            />
           );
           if (href) {
             return (
               <Link
                 key={id ?? `${String(tile.label)}-${index}`}
                 href={href}
+                data-kpi-tile-index={index}
                 className="block h-full min-w-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {content}
@@ -72,7 +84,11 @@ export function KpiRow({
             );
           }
           return (
-            <div key={id ?? `${String(tile.label)}-${index}`} className="h-full min-w-0">
+            <div
+              key={id ?? `${String(tile.label)}-${index}`}
+              data-kpi-tile-index={index}
+              className="h-full min-w-0"
+            >
               {content}
             </div>
           );

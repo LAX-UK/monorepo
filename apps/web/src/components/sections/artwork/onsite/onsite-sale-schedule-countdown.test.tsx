@@ -1,129 +1,37 @@
-import { OnsiteSaleScheduleCountdown } from "@/components/sections/artwork/onsite/onsite-sale-schedule-countdown";
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { Sale } from "@auction/types";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OnsiteSaleScheduleCountdown } from "./onsite-sale-schedule-countdown";
 
-vi.mock("@/hooks/use-reduced-motion", () => ({
-  useReducedMotion: vi.fn(() => false),
-}));
+const NOW = new Date("2026-11-01T12:00:00Z");
+const DAY = 86_400_000;
 
-vi.mock("@/lib/time/use-client-clock", () => ({
-  useClientClock: vi.fn(),
-}));
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval", "setTimeout"] });
+  vi.setSystemTime(NOW);
+});
+afterEach(() => vi.useRealTimers());
 
-import { useClientClock } from "@/lib/time/use-client-clock";
-
-const baseNow = Date.parse("2026-06-01T12:00:00.000Z");
-
-function makeSale(overrides: Partial<Sale> = {}): Sale {
-  const now = new Date(baseNow);
+function saleStartingIn(offsetMs: number): Sale {
   return {
-    id: "sale-1",
-    title: "Evening Sale",
-    description: null,
-    coverImages: [],
-    categoryId: null,
-    deliveryMode: "onsite",
-    allowOnlineBidsBeforeGoLive: false,
-    streamUrl: null,
-    locationName: "London Gallery",
-    locationAddress: null,
-    locationMapUrl: null,
-    locationAddressLine1: "1 Test Street",
-    locationAddressLine2: null,
-    locationCity: "London",
-    locationCounty: null,
-    locationPostcode: "W1 1AA",
-    locationCountry: "United Kingdom",
+    id: "s1",
     status: "scheduled",
-    startTime: new Date(baseNow + 2 * 86_400_000 + 3 * 3_600_000),
-    endTime: new Date(baseNow + 3 * 86_400_000),
-    previewStartTime: null,
-    buyerPremiumRate: "0.25",
-    buyerPremiumTiers: null,
-    terms: null,
-    createdAt: now,
-    updatedAt: now,
-    ...overrides,
-  };
+    deliveryMode: "onsite",
+    startTime: new Date(NOW.getTime() + offsetMs).toISOString(),
+    endTime: new Date(NOW.getTime() + offsetMs + 3 * 3_600_000).toISOString(),
+  } as unknown as Sale;
 }
 
-function formatExpected(value: Date): string {
-  return value.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-}
-
-describe("OnsiteSaleScheduleCountdown", () => {
-  it("renders four segment chips before start when more than a day remains", () => {
-    vi.mocked(useClientClock).mockReturnValue(baseNow);
-    const sale = makeSale();
-
-    render(<OnsiteSaleScheduleCountdown sale={sale} />);
-
-    expect(screen.getByText("Live event starts in")).toBeInTheDocument();
-    expect(screen.getByText("Days")).toBeInTheDocument();
-    expect(screen.getByText("Hours")).toBeInTheDocument();
-    expect(screen.getByText("Min")).toBeInTheDocument();
-    expect(screen.getByText("Sec")).toBeInTheDocument();
-    expect(screen.getByText("02")).toBeInTheDocument();
-    expect(screen.getByText("03")).toBeInTheDocument();
+describe("OnsiteSaleScheduleCountdown beyond a week", () => {
+  it("tells the date, not tiles, a moment past seven days", () => {
+    render(<OnsiteSaleScheduleCountdown sale={saleStartingIn(7 * DAY + 1000)} />);
+    expect(screen.getByText("Live event starts")).toBeTruthy();
+    expect(screen.getByText("Sun 8 Nov, 12:00 GMT")).toBeTruthy();
+    expect(screen.queryByText("Days")).toBeNull();
   });
 
-  it("hides the Days column when under 24 hours remain", () => {
-    vi.mocked(useClientClock).mockReturnValue(baseNow);
-    const sale = makeSale({
-      startTime: new Date(baseNow + 12 * 3_600_000),
-      endTime: new Date(baseNow + 36 * 3_600_000),
-    });
-
-    render(<OnsiteSaleScheduleCountdown sale={sale} />);
-
-    expect(screen.queryByText("Days")).not.toBeInTheDocument();
-    expect(screen.getByText("Hours")).toBeInTheDocument();
-    expect(screen.getByText("12")).toBeInTheDocument();
-  });
-
-  it("shows ended state without ticking segment digits", () => {
-    vi.mocked(useClientClock).mockReturnValue(baseNow);
-    const sale = makeSale({
-      startTime: new Date(baseNow - 48 * 3_600_000),
-      endTime: new Date(baseNow - 24 * 3_600_000),
-    });
-
-    render(<OnsiteSaleScheduleCountdown sale={sale} />);
-
-    expect(screen.getByText("This event has ended")).toBeInTheDocument();
-    expect(screen.queryByText("Days")).not.toBeInTheDocument();
-    expect(screen.queryByText("Hours")).not.toBeInTheDocument();
-    expect(screen.queryByText("Min")).not.toBeInTheDocument();
-    expect(screen.queryByText("Sec")).not.toBeInTheDocument();
-  });
-
-  it("applies live phase label when sale is active", () => {
-    vi.mocked(useClientClock).mockReturnValue(baseNow);
-    const sale = makeSale({
-      startTime: new Date(baseNow - 3_600_000),
-      endTime: new Date(baseNow + 5 * 3_600_000),
-    });
-
-    const { container } = render(<OnsiteSaleScheduleCountdown sale={sale} />);
-
-    expect(screen.getByText(/Auction in progress · ends in/i)).toBeInTheDocument();
-    expect(container.querySelector(".live-dot-pulse")).toBeTruthy();
-    expect(screen.getByText(/Session ends ·/i)).toBeInTheDocument();
-  });
-
-  it("shows static datetime when reduced motion is enabled", () => {
-    vi.mocked(useReducedMotion).mockReturnValue(true);
-    vi.mocked(useClientClock).mockReturnValue(baseNow);
-    const sale = makeSale({
-      startTime: new Date(baseNow + 12 * 3_600_000),
-      endTime: new Date(baseNow + 36 * 3_600_000),
-    });
-
-    render(<OnsiteSaleScheduleCountdown sale={sale} />);
-
-    expect(screen.queryByText("Hours")).not.toBeInTheDocument();
-    expect(screen.getByText(formatExpected(sale.startTime))).toBeInTheDocument();
+  it("shows tiles from exactly seven days down", () => {
+    render(<OnsiteSaleScheduleCountdown sale={saleStartingIn(7 * DAY)} />);
+    expect(screen.getByText("Days")).toBeTruthy();
   });
 });

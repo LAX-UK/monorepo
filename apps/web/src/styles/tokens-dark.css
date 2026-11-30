@@ -1,0 +1,233 @@
+/* Light theme: native controls match semantic tokens */
+html {
+  color-scheme: light;
+}
+
+/* Dark theme: semantic tokens derived from Brand Identity v1.0 */
+html.dark {
+  color-scheme: dark;
+  --color-accent-brand: var(--color-accent-gold);
+  /* Marketing surfaces in dark */
+  --color-page-bg: #121414;
+  --color-surface-paper: var(--brand-paper-on-dark);
+  --color-footer-bg: #0d0f0f;
+  --color-footer-soft: #0d0f0f;
+  --color-nav-border: #333534;
+  --color-hero-cream: #1e2020;
+  --color-nav-text: var(--color-brand-light-cream);
+  --color-cta-bg: var(--brand-paper);
+  --color-cta-on: var(--color-brand-obsidian);
+  --color-scrim-hero: rgba(0, 0, 0, 0.62);
+  --color-scrim-hero-mid: rgba(0, 0, 0, 0.5);
+  --color-scrim-hero-strong: rgba(0, 0, 0, 0.72);
+  --color-scrim-hero-soft: rgba(0, 0, 0, 0.5);
+  --color-scrim-auth: rgba(255, 255, 255, 0.06);
+  --color-hero-foreground: #fafafa;
+  --color-on-success: #0d1117;
+
+  --color-logo-ink: var(--color-brand-light-cream);
+  --color-surface-container-high: #383a39;
+  --color-surface-container-low: #2d2f2e;
+  --color-on-primary-fixed-variant: var(--color-accent-gold);
+  --color-primary: var(--brand-paper);
+  --color-outline: var(--color-brand-light-gray);
+  --color-on-secondary-fixed-variant: #e0e0e0;
+  --color-surface-dim: #141616;
+  --color-secondary: color-mix(in srgb, var(--color-brand-midnight) 45%, white);
+  --color-on-error: #690005;
+  --color-tertiary: #b0b1b1;
+  /* Error text uses the LAX danger text tone, which also reads on the dark error container and
+     under the dark on-error label. */
+  --color-error: var(--lax-danger-fg);
+  --color-surface-tint: color-mix(in srgb, var(--color-brand-midnight) 75%, white);
+  --color-surface-container: #333534;
+  --color-on-tertiary-container: #e2e3e3;
+  --color-on-tertiary-fixed-variant: #d1d0d0;
+  --color-surface-container-highest: #3e403f;
+  --color-tertiary-fixed-dim: #7a7a7a;
+  --color-error-container: #93000a;
+  --color-on-tertiary-fixed: #e3e2e2;
+  --color-tertiary-fixed: #2e3131;
+  --color-primary-container: color-mix(in srgb, var(--color-brand-midnight) 35%, black);
+  --color-primary-fixed-dim: color-mix(in srgb, var(--color-accent-gold) 55%, black);
+  --color-secondary-container: color-mix(in srgb, var(--color-brand-midnight) 25%, black);
+  --color-on-primary-container: var(--color-brand-light-cream);
+  --color-inverse-surface: #e4e2de;
+  --color-on-secondary-fixed: #e8e7e7;
+  --color-on-secondary: var(--color-brand-obsidian);
+  --color-on-secondary-container: #e8e7e7;
+  --color-on-error-container: #ffdad4;
+  --color-surface-bright: #343636;
+  --color-surface-variant: #444746;
+  --color-on-primary-fixed: var(--color-brand-light-cream);
+  --color-secondary-fixed-dim: #7a7878;
+  --color-primary-fixed: color-mix(in srgb, var(--color-accent-gold) 25%, black);
+  --color-on-primary: var(--color-brand-obsidian);
+  --color-surface: #1a1c1c;
+  --color-on-tertiary: #ffffff;
+  --color-inverse-on-surface: #1a1c1c;
+  --color-outline-variant: #5c5a54;
+  --color-divider-soft: var(--color-outline-variant);
+  --color-surface-container-lowest: #0f1111;
+  --color-tertiary-container: #5e6363;
+  --color-secondary-fixed: #8e8d8d;
+  --color-inverse-primary: var(--color-brand-midnight);
+  --color-background: #121414;
+  --color-link: color-mix(in srgb, var(--color-brand-midnight) 45%, white);
+  --color-product-accent: var(--color-link);
+
+  --color-warning: oklch(0.78 0.12 85);
+  --color-on-warning: oklch(0.18 0.03 85);
+  --color-danger: oklch(0.72 0.14 25);
+  --color-on-danger: oklch(0.15 0.02 25);
+  --color-positive: oklch(0.72 0.12 145);
+  --color-on-positive: oklch(0.15 0.02 145);
+  --color-negative: oklch(0.72 0.14 25);
+  --color-neutral-delta: oklch(0.65 0.02 250);
+  --color-trend-line: oklch(0.7 0.06 250 / 0.4);
+
+  /* Dashboard shell chrome — mirror @theme shell tokens in globals.css */
+  --color-shell-search-bg: var(--color-surface-container-low);
+  --color-shell-stroke: var(--color-nav-border);
+  --color-nav-active-bg: var(--color-secondary-container);
+  --color-nav-active-border: var(--color-secondary);
+
+  /* Platform role categorical badges — dark theme */
+  --color-role-client-bg: #1a3a5c;
+  --color-role-client-fg: #90caf9;
+  --color-role-administrator-bg: #4a1942;
+  --color-role-administrator-fg: #f48fb1;
+  --color-role-sales-manager-bg: #4a2c00;
+  --color-role-sales-manager-fg: #ffcc80;
+  --color-role-saleroom-clerk-bg: #311b92;
+  --color-role-saleroom-clerk-fg: #b39ddb;
+  --color-role-cataloguer-bg: #1a237e;
+  --color-role-cataloguer-fg: #9fa8da;
+  --color-role-specialist-bg: #1b4332;
+  --color-role-specialist-fg: #a5d6a7;
+  --color-role-client-services-bg: #33691e;
+  --color-role-client-services-fg: #c5e1a5;
+  --color-role-finance-bg: #004d40;
+  --color-role-finance-fg: #80cbc4;
+  --color-role-fulfilment-bg: #4a2600;
+  --color-role-fulfilment-fg: #ffb74d;
+  --color-role-compliance-bg: #4a3800;
+  --color-role-compliance-fg: #ffca28;
+  --color-role-read-only-bg: #37474f;
+  --color-role-read-only-fg: #cfd8dc;
+  --color-role-staff-legacy-bg: #424242;
+  --color-role-staff-legacy-fg: #e0e0e0;
+
+  /* Signup persona categorical badges — dark theme */
+  --color-persona-individual-bg: #1b4332;
+  --color-persona-individual-fg: #a5d6a7;
+  --color-persona-organisation-bg: #1a3a5c;
+  --color-persona-organisation-fg: #90caf9;
+  --color-persona-unset-bg: #37474f;
+  --color-persona-unset-fg: #cfd8dc;
+}
+
+@keyframes bidPriceBump {
+  0% {
+    transform: scale(1.04);
+    color: var(--color-accent-gold);
+  }
+  100% {
+    transform: scale(1);
+    color: var(--color-primary);
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wipe-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes zoom-bg {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.live-dot-pulse {
+  animation: pulse-dot var(--motion-duration-pulse) var(--motion-ease-standard) infinite;
+}
+
+.fade-up,
+.fade-up-d1,
+.fade-up-d2,
+.fade-up-d3,
+.fade-up-d4 {
+  animation: fade-up var(--motion-duration-lg, 520ms) var(--motion-ease-emphasize) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.fade-up-d1 {
+  --reveal-delay: 150ms;
+}
+
+.fade-up-d2 {
+  --reveal-delay: 280ms;
+}
+
+.fade-up-d3 {
+  --reveal-delay: 420ms;
+}
+
+.fade-up-d4 {
+  --reveal-delay: 550ms;
+}
+
+.wipe-in {
+  animation: wipe-in var(--motion-duration-xl) var(--motion-duration-md)
+    var(--motion-ease-emphasize) both;
+}
+
+.zoom-bg {
+  animation: zoom-bg var(--motion-duration-2xl) var(--motion-ease-emphasize) both;
+}
+
+.tick-in {
+  animation: tick var(--motion-duration-md, 320ms) var(--motion-ease-decelerate) both;
+}

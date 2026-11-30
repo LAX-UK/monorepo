@@ -1,0 +1,518 @@
+/* The edition page in the gallery direction: the full container, the work on the paper wall,
+   a dated delivery line, then the artist and the gallery team. */
+
+.shop-page--edition {
+  max-width: var(--container-max, 90rem);
+}
+
+/* The sold-out alert is the target of a card's "Get alerts"; keep it clear of the header. */
+#edition-alert {
+  scroll-margin-top: calc(var(--header-height, 7rem) + var(--shop-space-6));
+}
+
+/* ── Dated delivery line ─────────────────────────────────────────────────────────────────── */
+.shop-buy__fact-strong {
+  font-weight: 500;
+}
+
+.shop-buy__fact-quiet {
+  color: var(--color-on-surface-variant);
+}
+
+/* ── Disclosure ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.shop-disclosure {
+  border-top: 1px solid var(--color-border-hairline);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.shop-disclosure__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--shop-space-4);
+  min-height: 3rem;
+  border-radius: var(--radius-control);
+  font-size: var(--shop-text-md);
+  font-weight: 600;
+  color: var(--color-on-surface);
+  list-style: none;
+  cursor: pointer;
+}
+
+.shop-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.shop-disclosure__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-on-surface-variant);
+  transition: transform var(--motion-duration-sm) ease;
+}
+
+.shop-disclosure[open] .shop-disclosure__icon {
+  transform: rotate(180deg);
+}
+
+.shop-disclosure__body {
+  margin: 0;
+  padding-bottom: var(--shop-space-4);
+  font-size: var(--shop-text-md);
+  line-height: 1.5rem;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-page--edition .shop-gallery-team {
+  margin-top: var(--shop-space-16);
+}
+
+@media (min-width: 64rem) {
+  .shop-page--edition .shop-gallery-team {
+    margin-top: var(--shop-space-24);
+  }
+}
+
+/* One commerce action, the full width of the buy column. */
+.shop-page--edition .shop-buy__action .shop-buy__button {
+  width: 100%;
+}
+
+/* ── More about this edition: a phone disclosure, always open from tablet width ──────────── */
+.shop-more-about {
+  border-top: 1px solid var(--color-border-hairline);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.shop-more-about[open] .shop-disclosure__icon {
+  transform: rotate(180deg);
+}
+
+.shop-more-about__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-8);
+  padding-bottom: var(--shop-space-6);
+}
+
+@media (max-width: 47.99rem) {
+  .shop-more-about__body > .shop-product__section:first-child {
+    border-top: 0;
+  }
+}
+
+@media (min-width: 48rem) {
+  .shop-more-about {
+    border: 0;
+  }
+
+  .shop-more-about__summary {
+    display: none;
+  }
+
+  .shop-more-about__body {
+    padding-bottom: 0;
+  }
+}
+
+/* ── The edition page: the stage, the sticky buy column, the facts, then the closing rows ───── */
+.shop-edition {
+  display: grid;
+  gap: var(--shop-space-8);
+  grid-template-areas:
+    "stage"
+    "buy"
+    "details";
+}
+
+.shop-edition__stage {
+  grid-area: stage;
+  min-width: 0;
+}
+
+.shop-edition__buy {
+  grid-area: buy;
+  min-width: 0;
+}
+
+.shop-edition__details {
+  grid-area: details;
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-10);
+  min-width: 0;
+}
+
+/* 7 of 12 columns for the stage; the buy column holds under the header while the facts scroll. */
+@media (min-width: 64rem) {
+  .shop-edition {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-areas:
+      "stage stage stage stage stage stage stage buy buy buy buy buy"
+      "details details details details details details details buy buy buy buy buy";
+    column-gap: var(--shop-space-12);
+    align-items: start;
+  }
+
+  .shop-edition__buy {
+    position: sticky;
+    top: calc(var(--header-offset, var(--header-height, 4rem)) + var(--shop-space-4));
+    grid-row: 1 / span 2;
+  }
+}
+
+/* The stage: the paper mat up to 72vh, with the work at about 86% of it. */
+.shop-page--edition .shop-gallery__stage {
+  aspect-ratio: 1 / 1;
+  max-height: 72vh;
+  width: 100%;
+}
+
+.shop-page--edition .shop-gallery__mat {
+  inset: 7%;
+}
+
+.shop-page--edition .shop-scale {
+  padding: 7% 7% var(--shop-space-12);
+}
+
+.shop-page--edition .shop-gallery__thumbs {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+
+/* Buy column */
+.shop-edition-buy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-5);
+}
+
+.shop-edition-buy__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-2);
+}
+
+.shop-edition-buy__heading p {
+  margin: 0;
+}
+
+.shop-edition-buy .shop-product__title {
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+
+.shop-edition-buy__year {
+  font-weight: 400;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-edition-buy__meta {
+  color: var(--color-on-surface-variant);
+  font-size: var(--shop-text-md);
+}
+
+.shop-edition-buy .shop-buy {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.shop-edition-buy .shop-buy__amount {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.shop-buy__delivery {
+  color: var(--color-on-surface-variant);
+  font-size: var(--shop-text-sm);
+  line-height: 1.5;
+}
+
+.shop-buy__in-basket-line {
+  display: flex;
+  align-items: center;
+  gap: var(--shop-space-2);
+  min-height: 3rem;
+  font-weight: 500;
+}
+
+.shop-buy__in-basket-line.is-bar {
+  min-height: 0;
+}
+
+/* Facts and the work */
+.shop-edition-section__title {
+  margin: 0 0 var(--shop-space-4);
+  font-size: var(--shop-text-lg);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.shop-edition-facts,
+.shop-edition-about {
+  display: flex;
+  flex-direction: column;
+}
+
+.shop-edition-facts > .shop-edition-section__title,
+.shop-edition-about > .shop-edition-section__title {
+  margin-bottom: var(--shop-space-4);
+}
+
+.shop-edition-facts__also {
+  margin-top: var(--shop-space-5);
+}
+
+.shop-edition-facts__also-title {
+  margin: 0 0 var(--shop-space-2);
+  font-size: var(--shop-text-sm);
+  font-weight: 600;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-edition-facts__also-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-edition-facts__also-trailing {
+  color: var(--color-on-surface-variant);
+}
+
+.shop-edition-facts__original {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--shop-space-1);
+  align-self: flex-start;
+  margin-top: var(--shop-space-5);
+  min-height: 2.75rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.shop-edition-facts__original-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.shop-edition-about__prose {
+  margin: 0 0 var(--shop-space-5);
+  line-height: 1.6;
+}
+
+/* The artist and more by them, on the page's rhythm */
+.shop-edition-artist {
+  margin-top: var(--shop-space-16);
+  max-width: 48rem;
+}
+
+.shop-edition-more {
+  margin-top: var(--shop-space-16);
+}
+
+.shop-edition-more__row[data-count="2"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--shop-space-6);
+  align-items: stretch;
+}
+
+/* The lone edition fills its half of the pair instead of a quarter of it. */
+.shop-edition-more__row[data-count="2"] .shop-catalogue__list--four {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shop-edition-more__tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--shop-space-2);
+  min-height: 12rem;
+  padding: var(--shop-space-6);
+  background: var(--color-surface-paper);
+  font-weight: 500;
+}
+
+.shop-edition-more__tile-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.shop-edition-more__all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--shop-space-2);
+  margin-top: var(--shop-space-6);
+  min-height: 2.75rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* ---- Framing: the choice under the price, the frame drawn round the picture, the details sheet. ---- */
+
+/* Frame finishes are materials, not theme colours, so they look the same in light and dark. */
+:root {
+  --shop-frame-black_wood: #1d1d1d; /* THEME_FIXED_CONTRAST: frame and mount are physical materials */
+  --shop-frame-white_wood: #f6f5f1; /* THEME_FIXED_CONTRAST: frame and mount are physical materials */
+  --shop-frame-natural_oak: #b48b5a; /* THEME_FIXED_CONTRAST: frame and mount are physical materials */
+}
+
+.shop-framing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-3);
+  margin-block: var(--shop-space-6);
+}
+
+.shop-framing__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--shop-space-3);
+}
+
+.shop-framing__title {
+  font-family: var(--font-label, inherit);
+  font-size: var(--shop-text-md);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.shop-framing__details-link {
+  min-height: 2.75rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: var(--shop-text-sm);
+  cursor: pointer;
+}
+
+.shop-framing__intro {
+  font-size: var(--shop-text-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.shop-framing__swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.625rem;
+  border-radius: 0.25rem;
+  vertical-align: -0.1875rem;
+  background-color: var(--shop-frame-natural_oak);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); /* THEME_FIXED_CONTRAST: frame and mount are physical materials */
+}
+
+.shop-framing__swatch[data-frame="black_wood"] {
+  background-color: var(--shop-frame-black_wood);
+}
+
+.shop-framing__swatch[data-frame="white_wood"] {
+  background-color: var(--shop-frame-white_wood);
+}
+
+.shop-framing__swatch[data-frame="natural_oak"] {
+  background-color: var(--shop-frame-natural_oak);
+}
+
+.shop-buy__hint,
+.shop-buy__framed {
+  font-size: var(--shop-text-sm);
+  line-height: 1.25rem;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-buy__framed-label {
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.shop-buy__action .shop-buy__hint {
+  margin-top: var(--shop-space-2);
+}
+
+/* The frame drawn round the whole view: a moulding, then a white mount, then the print. It is an
+   illustration, so it takes no more of the stage than the plain mat does. */
+.shop-page--edition .shop-gallery__mat[data-frame] {
+  inset: 3%;
+  background: #fff; /* THEME_FIXED_CONTRAST: frame and mount are physical materials */
+  border: clamp(0.5rem, 2.2vw, 0.875rem) solid var(--shop-frame-natural_oak);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14), 0 0.5rem 1.25rem rgb(0 0 0 / 0.18); /* THEME_FIXED_CONTRAST: frame and mount are physical materials */
+}
+
+.shop-page--edition .shop-gallery__mat[data-frame="black_wood"] {
+  border-color: var(--shop-frame-black_wood);
+}
+
+.shop-page--edition .shop-gallery__mat[data-frame="white_wood"] {
+  border-color: var(--shop-frame-white_wood);
+}
+
+.shop-page--edition .shop-gallery__mat[data-frame="natural_oak"] {
+  border-color: var(--shop-frame-natural_oak);
+}
+
+/* The print sits inside the white mount. */
+.shop-page--edition .shop-gallery__mat[data-frame] > * {
+  inset: 9%;
+  width: auto;
+  height: auto;
+}
+
+.shop-gallery__framed-note {
+  margin-top: var(--shop-space-2);
+  font-size: var(--shop-text-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.shop-framing-details__title {
+  font-family: var(--font-headline, inherit);
+  font-size: var(--shop-text-lg);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.shop-framing-details__intro,
+.shop-framing-details__note {
+  font-size: var(--shop-text-sm);
+  line-height: 1.25rem;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-framing-details__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-6);
+  margin-block: var(--shop-space-6);
+}
+
+.shop-framing-details__name {
+  margin-bottom: var(--shop-space-2);
+  font-size: var(--shop-text-md);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.shop-framing-details__row {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: var(--shop-space-3);
+  padding-block: var(--shop-space-2);
+  border-top: 1px solid var(--color-border-hairline);
+  font-size: var(--shop-text-sm);
+}
+
+.shop-framing-details__row dt {
+  color: var(--color-on-surface-variant);
+}
+
+.shop-framing-details__row dd {
+  color: var(--color-on-surface);
+}

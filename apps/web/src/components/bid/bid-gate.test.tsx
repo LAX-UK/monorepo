@@ -61,11 +61,10 @@ describe("BidGate", () => {
           kind: "block",
           viewId: "test-block",
           presentation: {
-            tone: "neutral",
+            tone: "warning",
             title: "Policy blocked",
-            detail: "Test blocker",
+            detail: "Blocked by test policy",
           },
-          render: () => <p>Policy blocked</p>,
         }),
       },
     ];
@@ -77,7 +76,9 @@ describe("BidGate", () => {
         loginNextPath="/x"
         policies={policies}
       >
-        {({ decision }) => (decision.kind === "block" ? decision.render() : <span>child</span>)}
+        {({ decision }) =>
+          decision.kind === "block" ? <p>{decision.presentation.title}</p> : <span>child</span>
+        }
       </BidGate>,
     );
     expect(screen.getByText("Policy blocked")).toBeInTheDocument();

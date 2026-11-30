@@ -1,36 +1,32 @@
-import { CatalogDetailTabPanel } from "@/components/admin/catalog";
-import { CatalogDomainEventsTimeline } from "@/components/admin/catalog/catalog-domain-events-timeline";
+import { AuditTimeline } from "@/components/admin/audit/audit-timeline";
 import { venueDetailTabHref } from "@/components/admin/venue-detail/venue-detail-types";
-import { getAdminDomainEventsForAggregate } from "@/lib/data/http/admin.server";
+import { ExportButton } from "@/components/exports/export-button";
+import type { AdminDomainEventRow } from "@/lib/data/http/admin.server";
+import { Section } from "@auction/staff-ui";
 
 type Props = {
   venueId: string;
+  events: readonly AdminDomainEventRow[];
 };
 
-export function VenueActivityTab({ venueId }: Props) {
+export function VenueActivityTab({ venueId, events }: Props) {
   return (
-    <CatalogDetailTabPanel
+    <Section
       title="Activity"
-      description="Timeline of changes and key events for this venue."
+      description={`${events.length} ${events.length === 1 ? "event" : "events"} on this venue, newest first.`}
+      action={
+        <ExportButton
+          entityType="domain-events"
+          filters={{ aggregateType: "venue", aggregateId: venueId }}
+        />
+      }
     >
-      <ActivityContent venueId={venueId} />
-    </CatalogDetailTabPanel>
-  );
-}
-
-async function ActivityContent({ venueId }: { venueId: string }) {
-  const events = await getAdminDomainEventsForAggregate({
-    aggregateType: "venue",
-    aggregateId: venueId,
-    limit: 100,
-  }).catch(() => []);
-
-  return (
-    <CatalogDomainEventsTimeline
-      events={events}
-      exportFilters={{ aggregateType: "venue", aggregateId: venueId }}
-      showTechnicalDetails={false}
-    />
+      <AuditTimeline
+        label="Venue activity"
+        events={events}
+        empty="No activity recorded for this venue yet."
+      />
+    </Section>
   );
 }
 

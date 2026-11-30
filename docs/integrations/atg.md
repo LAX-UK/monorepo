@@ -1,8 +1,10 @@
 # ATG (Global Auction Platform) integration
 
 LAX pushes sales, lots and lot images to its ATG White Label through the GAP API and polls
-ATG for lot status, bids, results and winners. The integration ships on `release` behind
-`ATG_SYNC_ENABLED` (off by default) and runs only in the worker; the API only enqueues jobs.
+ATG for lot status, bids, results and winners. The integration is behind `ATG_SYNC_ENABLED`
+(off by default) and runs only in the worker; the API only enqueues jobs. It was first built on
+`release` (production) and is re-expressed on `main` in `main`'s layers; see
+`docs/engineering/release-main-parity.md` for the lineage.
 
 - GAP API: `https://api.globalauctionplatform.com` (HTTP Basic Auth, email + password)
 - Swagger (OpenAPI 2): `https://api.globalauctionplatform.com/swagger/docs/v1`
@@ -30,12 +32,12 @@ flowchart LR
 | Lot sync | `atg-lot-syncer.ts` (create, update, adopt, delete lots; bid-lock and image checks) |
 | Startup check | `atg-config-check.ts` (increment set and default category against ATG) |
 | Persistence port / adapter | `atg-sync-store.ts` / `drizzle-atg-sync-store.ts` |
-| Composition root | `apps/worker/src/index.ts` (`loadAtgRuntimeConfig` → service, queue, worker) |
-| Jobs | `packages/queues` `ATG_SYNC_QUEUE_NAME`, `ATG_SYNC_JOB_NAMES`, `atgSyncJobId` |
+| Composition | `apps/worker/src/container/create-atg-sync-runtime.ts` (`loadAtgRuntimeConfig` → service) and `workers/register-atg-sync-worker.ts` (queue, consumer, tick) |
+| Jobs | `packages/queues` `ATG_SYNC_QUEUE_NAME`, `ATG_SYNC_JOB_NAMES`, `atgSyncJobId`; the queue is registered only while the flag is on |
 | Image check | `atg-image-inspector.ts` (`HEAD` each new image URL: JPG, under 10 MB) |
-| API | `routes/atg-admin.ts`, `services/admin/atg-admin.service.ts`, `repositories/drizzle-atg-link.reader.ts`, `repositories/drizzle-atg-sale-settings.writer.ts` |
-| Admin UI | sale detail **ATG** tab (`tabs/atg-tab.tsx`, `atg/atg-settings-section.tsx`), lot overview `AtgLotStatus` |
-| Schema | `packages/db/src/schema/atg-sync.ts`, migrations `0132_atg_sync_links.sql`, `0134_atg_sale_settings.sql` |
+| API | `apps/api/src/routes/admin/atg.routes.ts` → `services/admin/atg-admin.service.ts` → `IAtgLinkReader` and `IAtgSaleSettingsWriter` (`DrizzleAtgLinkReader`, `DrizzleAtgSaleSettingsWriter` in `packages/persistence`) |
+| Admin UI | `apps/web`: sale detail **ATG** tab (`components/admin/sale-detail/tabs/atg-tab.tsx`, `components/admin/atg/atg-settings-section.tsx`), lot overview `AtgLotStatus` |
+| Schema | `packages/db/src/schema/atg-sync.ts`, migrations `0131a_atg_sync_links.sql` (release `0132_atg_sync_links`) and `0234_atg_sale_settings.sql` |
 
 ### Jobs
 
@@ -82,13 +84,19 @@ stays ATG-owned; duplicate the sale in LAX to relist unsold lots.
 Guard messages say what to do next: a live auction must be closed on ATG first; a sale or lot
 that sold on ATG stays as it is and is settled manually
 ([ATG manual settlement](../runbooks/atg-manual-settlement.md)). SSOT:
-`apps/api/src/services/sale-channel-guards.ts`. The admin sale page hides Publish, Cancel and
-Delete for ATG-owned sales and explains why.
+`apps/api/src/services/sale-channel-guards.ts`, called from the sale publish pipeline
+(`services/sale/sale-publish.pipeline.ts`), sale cancel (`sale-publish.service.ts`), lot detach
+(`sale/sale-lot-membership.ts`), lot cancel and sale move (`lot/lot-lifecycle.ts`,
+`lot/lot-update.ts`) and the soft-delete services. The admin sale page and the sales list keep
+Publish, Cancel and Delete visible but disabled for ATG-owned sales, with the reason, following
+the same summary as the badge below.
 
-**Admin "where this sells" badge.** The sale and lot headers show where bidding happens, next to
-the status badge; ATG badges link to the sale's ATG tab and carry a tooltip. Labels come from
+**Admin "where this sells" badge.** The sale and lot headers show where bidding happens, as a
+second kit `StatusBadge` in the header's status slot; ATG badges link to the sale's ATG tab, and
+every badge explains itself in a `StaffTooltip` and to screen readers. Labels come from
 `atgSaleSellingBadge()` / `atgLotSellingBadge()` in `packages/types/src/atg.ts`, which read the
-same ownership inputs as the guards:
+same ownership inputs as the guards; tones come from `staffSellingPlatformStatus()` in
+`apps/web/src/lib/admin/staff-kit-status.ts` (lax.bid neutral, ATG info, a lot sync error danger):
 
 | Sale state | Badge |
 | --- | --- |
@@ -101,9 +109,12 @@ same ownership inputs as the guards:
 
 A lot pushed to ATG shows "On ATG · <status>" with the GetLots labels, or "On ATG · Sync error";
 a lot in a LAX-owned sale shows "lax.bid". The sales and lots lists add a compact **ATG** marker
-to rows with an ATG badge. Data comes from `GET /admin/integrations/atg/selling/sales?ids=` and
-`/selling/lots?ids=` (`auction.manage`, up to 200 ids, one request per page), which work while
-ATG sync is off, so ownership still shows when links exist.
+beside the status of rows with an ATG badge; only draft rows are looked up. Data comes from
+`GET /admin/integrations/atg/selling/sales?ids=` and `/selling/lots?ids=` (`auction.manage`, up
+to 200 ids, one request per page), which work while ATG sync is off, so ownership still shows
+when links exist. The reader is
+`DrizzleAtgLinkReader.getSaleSellingSummaries` / `getLotSellingSummaries` in
+`packages/persistence`; the web reads it through `apps/web/src/lib/data/http/atg.server.ts`.
 
 **Public lax.bid:** ATG-owned sales stay LAX `draft` but appear in the catalogue as read-only.
 Public reads add `sellingPlatform` and `atgAuctionState` (`live` while published, `ended`
@@ -111,10 +122,10 @@ once closed with sales) to the sale, `atgSold` to its lots after it ends, and `a
 lots in public lot lists. Status filters include them (`scheduled`/`active` → live on ATG,
 `ended` → ended on ATG). The web shows them as upcoming, live or ended
 (`apps/web/src/lib/catalog/atg-catalog-display.ts`), hides LAX register, telephone and bid
-UI, and links to the sale's page on LAX Auctions (the ATG tab's "LAX Auctions sale link", validated
-to the white-label host), else to `ATG_WHITE_LABEL_BASE_URL` (default `https://auctions.lax.bid`; the web app
+UI, and links to `ATG_WHITE_LABEL_BASE_URL` (default `https://auctions.lax.bid`; the web app
 reads it server-side). Lot cards show "On ATG" or Sold / No sale instead of LAX prices. SQL
-helpers: `apps/api/src/repositories/atg-public-catalog.sql.ts`.
+helpers: `packages/persistence/src/repositories/atg-public-catalog.sql.ts`; visibility in code:
+`isPublicCatalogSale` / `isPublicCatalogLot` in `@auction/validators`.
 
 **Worker:** run a **single** `atg-sync` consumer at **concurrency 1** (BullMQ job de-duplication
 relies on stable job ids). Each linked sale runs three independent steps per tick (push, approval
@@ -144,8 +155,8 @@ sign-up and login.
 
 ### Automatic re-sync (design note)
 
-The plan described enqueueing a push from API sale/lot update paths. The release build instead
-lets `atg.tick` detect changes: a linked sale is re-pushed when `sale.updated_at`, or any
+Enqueueing a push from the API sale and lot update paths was considered and rejected. Instead
+`atg.tick` detects changes: a linked sale is re-pushed when `sale.updated_at`, or any
 lot's `updated_at` / `deleted_at` (lots in the sale or previously linked to it), is newer than
 `atg_auction_link.last_synced_at`. This keeps the many sale/lot write paths free of ATG
 coupling, survives Redis outages, and catches edits made outside the API. The cost is up to one
@@ -173,8 +184,8 @@ sizes), `UpdateLotCatalogue`, `RemoveLotImage` (see image gotcha).
 ## Field mapping
 
 **Sale → auction.** `Title` (max 250), `ClientsAuctionId` = sale UUID (ATG does not support custom IDs; nothing relies on it), `SaleDates` and (timed
-formats) `TimedStart` / `TimedFirstLotEnds` from the sale schedule, `TimezoneId` (Windows ID
-from `ATG_TIMEZONE`), `Currency` GBP, `CountryCode` UK, `IncrementSetId`, optional `ClientId`,
+formats) `TimedStart` / `TimedFirstLotEnds` from the sale schedule, `TimezoneId` (the sale's own
+time zone as a Windows ID, from the CLDR table in `@auction/datetime`), `Currency` GBP, `CountryCode` UK, `IncrementSetId`, optional `ClientId`,
 `BuyersPremium` as a percentage (LAX stores `0.2500` → `25`), venue address fields (clipped to
 GAP limits), `ImportantInformation` = sale description, `Terms`. One `AuctionListings` entry
 with `PlatformCode`, `AuctionTypeAndListing` (the sale's ATG auction type), `CategoryName`
@@ -312,35 +323,34 @@ by hand ([ATG manual settlement](../runbooks/atg-manual-settlement.md)).
 | `ATG_INCREMENT_SET_ID` | worker | — | UUID. Required when enabled. |
 | `ATG_DEFAULT_CATEGORY` | worker | — | Required when enabled. |
 | `ATG_ARTIST_PLACEMENT` | worker | `description` | Or `title_prefix`. |
-| `ATG_TIMEZONE` | worker | `Europe/London` | IANA; must have a Windows mapping. |
 | `ATG_POLL_INTERVAL_MS` | worker | `120000` | 30000–240000 (queue readiness goes stale after 5 minutes). |
 | `ATG_WHITE_LABEL_BASE_URL` | api, web | — (web: `https://auctions.lax.bid`) | Link shown on the ATG tab and on public ATG sale and lot pages. Production: `https://auctions.lax.bid` once the hostname is live (see below). |
-| `ATG_SSO_LINKS_ENABLED` | web | `false` | When `true`, Register and Bid buttons for LAX Auctions open through the auth service's authorise address (tenant = the white-label host, landing on the sale's page) so visitors arrive signed in. Keep off until a real sign-in succeeds. Set on the web component of the app spec with `doctl apps update` until it is in Terraform. The host of `ATG_WHITE_LABEL_BASE_URL` must equal `ATG_SSO_TENANT_ID`, since the platform names that host as its tenant. |
+| `ATG_SSO_LINKS_ENABLED` | web | `false` | `true` makes the Register and Bid buttons on LAX Auctions sales and lots open our authorise address first (tenant = the White Label host, callback `/External/Callback`, return path = the sale page), so a visitor arrives signed in. Leave off until LAX Auctions accepts our sign-in token. The sale page itself is the staff-entered "LAX Auctions sale link" on the sale's ATG tab (`white_label_url`); without it the buttons open the White Label home. The White Label host (`ATG_WHITE_LABEL_BASE_URL`) must equal `ATG_SSO_TENANT_ID`; a sale link is accepted only on that host. |
 
 `ATG_AUCTION_TYPE`, `ATG_LISTING_PRIVATE` and `ATG_APPROVE_BEFORE_PUBLISH` are retired: the
 first two are per-sale settings now, and ATG approves auctions itself. The worker ignores them
 if still set. The workflows no longer pass `atg_listing_private`; the variable can be removed
-from `infra/terraform/ephemeral/prod` (and the `auction-infra` copy) separately.
+from `terraform/ephemeral/prod` (and the `release` mirror) separately.
 
 The worker also needs `S3_PUBLIC_BASE_URL` when enabled. Production values come from the
 `atg_*` Terraform variables in `terraform/ephemeral/prod`. "Terraform apply prod" runs the copy
 of the workflow on the dispatched branch, and the two branches read different Terraform:
 
-- dispatched from `release`: this repository's `infra/terraform` (ATG changes on this branch);
-- dispatched from `main`: `auction-infra` `main` (ATG changes in `auction-infra` #41).
+- dispatched from `release`: the `infra/terraform` mirror in that branch;
+- dispatched from `main`: `auction-infra` `main`, which carries the ATG settings, the
+  `atg-white-label` module and the `atg-cookie-shield` Worker.
 
-Both write the same state, so the two copies must stay identical. Until both are merged, an
-apply from the branch without the ATG changes removes them again. The workflow passes
+Both write the same state, so the two copies must stay identical. The workflow passes
 GitHub secrets `ATG_API_USERNAME` / `ATG_API_PASSWORD` and repository variables
 `ATG_SYNC_ENABLED`, `ATG_CLIENT_ID`, `ATG_PLATFORM_CODE`, `ATG_INCREMENT_SET_ID`,
 `ATG_DEFAULT_CATEGORY` and `ATG_WHITE_LABEL_BASE_URL` as
-`TF_VAR_atg_*`. Two more repository variables drive the persistent layer:
+`TF_VAR_atg_*`; "Terraform apply test" reads the same names from the `test` environment. Two more repository variables drive the persistent layer:
 `ATG_ACM_VALIDATION_ENABLED` and `ATG_WHITE_LABEL_ENABLED` (see "White Label hostname" below).
 
 ## Production runbook
 
-1. **Deploy dark.** Merge to `release` with `ATG_SYNC_ENABLED=false`. Migrations 0132 and 0134
-   run in the migrate job; `db:roles` grants `worker_app` the two tables (`api_app` already has
+1. **Deploy dark.** Deploy with `ATG_SYNC_ENABLED=false`. Migrations `0131a` and `0234` run in
+   the migrate job (see "Migration lineage" below); `db:roles` grants `worker_app` the two tables (`api_app` already has
    full access, which the settings endpoint needs). Check `/admin/sales/<id>/atg` shows "ATG
    sync is turned off" and that the ATG settings can be saved.
 2. **Create the API user.** An authorised LAX operator adds a dedicated user in GAP Toolbox →
@@ -391,8 +401,8 @@ permanently until fixed in LAX; foreign-currency estimates are skipped, not fail
 ATG's docs mention testing against a staging stack (`st-gaplive-eu`), but neither the staging
 base URL nor credentials have been supplied. Once they are, run the worker locally with
 `ATG_API_BASE_URL` pointed at staging and the staging credentials, and repeat the smoke test with
-publishing enabled. No code change is needed. `main`'s test environment can get the same
-variables when this work is ported to `main`.
+publishing enabled. No code change is needed. `main`'s test environment can be given the same
+variables, with `ATG_SYNC_ENABLED=true` on both the API and the worker.
 
 ## Zoho Inventory (not built)
 
@@ -406,31 +416,28 @@ Xero or Zoho owns invoicing.
 
 ## Migration lineage
 
-`0132_atg_sync_links` was applied in production with journal `when` **`1788000007500`**: after
-release `0131` (`1788000007000`) and before `main`'s `0132_domain_event_delivery`
+Release applied `0132_atg_sync_links` in production with journal `when` **`1788000007500`**:
+after release `0131` (`1788000007000`) and before `main`'s `0132_domain_event_delivery`
 (`1788000008000`). The migrator only applies migrations newer than the last recorded
-`created_at`, so sharing `main`'s timestamp would have made production skip `main`'s 0132 after an
-upgrade. `main` registers the **byte-identical** SQL as `0131a_atg_sync_links` at the same
-`when`, so the production row's hash matches.
+`created_at`, so sharing `main`'s timestamp would have made production skip `main`'s 0132.
 
-Per-sale settings are `0134_atg_sale_settings` on `release` and `0234_atg_sale_settings` on
-`main`: **byte-identical SQL** (including `atg_approved_at`) and the same journal `when`,
-**`1795593600000`**. Production records the row at that stamp, so when `main` is promoted its
-`0234` row matches by hash and nothing re-applies. The stamp sorts after `release`'s
-`0133_two_factor_lockout_columns` (`1788000008000`) and after `main`'s
-`0233_shop_order_reference_and_progress`, so neither side skips the other's migrations. The SQL is
-additive and idempotent (`IF NOT EXISTS`; the constraint `DO` blocks ignore `duplicate_object`).
-The earlier draft stamp `1788000007750` was never released and must not be used.
+`main` registers the **byte-identical** SQL as `0131a_atg_sync_links` at the same `when`, between
+its `0131` and `0132` entries, so production's ledger row matches by hash. `main`'s own
+databases were migrated before that entry existed, so the migrator would otherwise stop with
+"Migration history is missing 1788000007500 before applied timestamp ...".
+`packages/db/src/late-registered-migrations.ts` lists the stamp; the runner applies it in place
+(the SQL is additive and idempotent) and records the ledger row, while a row with a different
+hash still fails closed. On promotion, ledger normalisation archives production's release row
+and the runner adopts `0131a` without running it again
+(`packages/db/src/release-lineage-mapping.ts`); see `docs/engineering/release-main-parity.md`.
 
-Other things to carry when `main` absorbs `release`:
+`WORKER_FULL_TABLES` in `packages/db/src/migrate-roles.ts` keeps both ATG tables.
 
-- `WORKER_FULL_TABLES` in `packages/db/src/migrate-roles.ts` keeps both ATG tables;
-- the sale detail `ATG` tab and the admin route mount differ between the branches (`release` uses
-  its own admin components, `main` the staff kit), so expect conflicts there;
-- `release` mirrors the ATG Terraform and the cookie-shield Worker into its in-repo `infra/`
-  (`ephemeral/prod`, `persistent/prod`, `modules/atg-white-label`,
-  `infra/workers/atg-cookie-shield`). `main` has no `infra/` and reads `auction-infra`, which
-  carries the same files.
+Per-sale settings (`0234_atg_sale_settings`) land on `main` first, with journal `when`
+**`1795593600000`**, after `0233_shop_order_reference_and_progress`. The SQL is additive and
+idempotent (`IF NOT EXISTS`; the constraint `DO` blocks ignore `duplicate_object`). A backport to
+`release` must carry the **byte-identical** SQL and the same `when`, so production's ledger row
+matches `main`'s when `main` is promoted; see `docs/engineering/release-main-parity.md`.
 
 ## White Label hostname (`auctions.lax.bid`)
 
@@ -540,8 +547,11 @@ pattern and the Worker tests.
   challenge), strict origin TLS, and Workers plan limits.
 - ATG sees Cloudflare IPs unless it reads `CF-Connecting-IP` (open question 10).
 
-**Later, on `main`.** Once D15's host-only sessions reach production, the Worker becomes defence
-in depth. Tracked in `docs/engineering/release-main-parity.md` on `main`.
+**On `main`.** `main`'s sessions are host-only (`__Host-lax-bid-session`), so they never reach
+`auctions.lax.bid`, and the acting-entity cookie `lax_acting_legal_entity_id` is host-only too
+(`apps/web/src/lib/legal-entity/`). A lingering `Domain=.lax.bid` copy from older deployments is
+expired by the client on the next page load. Once `main` is production, the Worker is defence in
+depth. Tracked in `docs/engineering/release-main-parity.md`.
 
 **Related: header login link.** The White Label header's login already goes to its own
 `/Membership/SignUpOrIn` page, not `lax.bid/login`. ATG only allows header changes once a year
@@ -564,7 +574,7 @@ after Step 7, so keep it that way until SSO (Step 9) exists.
 | Visibility | The White Label mirrors The Saleroom: public auctions appear on both | `public_marketplace` = both sites; no White-Label-only option |
 | Invoicing | LAX (the auction house) invoices; registration rules and deposits are set in Toolbox | [Manual settlement](../runbooks/atg-manual-settlement.md) |
 | Premium | Single rate only in Toolbox | Banded or per-lot rates fail the push |
-| Fees on top of hammer | Premium + 20% VAT, internet surcharge (ATG's commission passed on, 3% timed) + 20% VAT: 33.6% on a 25% premium (Seller Support, Nov 2026) | Sent on every auction (`atg-fees.ts`); added to [manual settlement](../runbooks/atg-manual-settlement.md) |
+| Fees on top of hammer | Premium + 20% VAT, internet surcharge (ATG's commission passed on, 3% timed) + 20% VAT: 33.6% on a 25% premium (Seller Support, Nov 2026) | Rates live in one place, `packages/types/src/atg-fees.ts`: the worker sends them on every auction and the lax.bid sale and lot panels print them (the total comes from `atgBuyerCharges`); added to [manual settlement](../runbooks/atg-manual-settlement.md) |
 | Artist | Anywhere in the title or description | `ATG_ARTIST_PLACEMENT` |
 | IDs | Custom auction and lot IDs are not supported; ATG returns its own IDs | Links store ATG's IDs; `ClientsAuctionId` is still sent but nothing relies on it |
 | Lost creates | Check Toolbox | Automatic lookup by `ClientsAuctionId` when `ATG_CLIENT_ID` is set; otherwise runbook "Lost auction creates" |

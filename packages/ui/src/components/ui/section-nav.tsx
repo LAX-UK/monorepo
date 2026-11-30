@@ -30,7 +30,7 @@ export type SectionNavProps = {
 
 const linkClassName = (active: boolean) =>
   cn(
-    "block rounded-md border-l-4 px-3 py-2.5 font-label text-xs font-medium uppercase tracking-widest transition-colors",
+    "block rounded-md border-l-4 px-3 py-2.5 font-label text-xs font-medium transition-colors",
     active
       ? "border-primary bg-surface-container-low text-on-surface"
       : "border-transparent text-on-surface-variant hover:bg-surface-container-low/80 hover:text-on-surface",

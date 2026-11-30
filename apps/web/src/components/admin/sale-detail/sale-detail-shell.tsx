@@ -1,44 +1,63 @@
-import { AdminPinPageButton } from "@/components/admin/admin-pin-page-button";
-import { AdminSaleHeaderActions } from "@/components/admin/admin-sale-header-actions";
-import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
+"use client";
+
 import { SellingPlatformBadge } from "@/components/admin/atg/selling-platform-badge";
-import {
-  CatalogBreadcrumbs,
-  CatalogDetailMobileMeta,
-  CatalogDetailShell,
-  CatalogDetailStickyMiniBar,
-  CatalogDetailTabNav,
-} from "@/components/admin/catalog";
-import { CatalogPostCreateSessionRoot } from "@/components/admin/catalog/catalog-post-create-session";
-import { CatalogWhatsNextBanner } from "@/components/admin/catalog/catalog-whats-next-banner";
-import { AdminSaleEditableTitle } from "@/components/admin/editable-titles";
 import { AdminQrCodeButton } from "@/components/admin/qr-code/admin-qr-code-button";
-import { SaleDetailMobileLifecycleTrailing } from "@/components/admin/sale-detail-mobile-lifecycle-trailing";
-import { SaleContextRail } from "@/components/admin/sale-detail/sale-context-rail";
-import { SaleDetailConnectNotice } from "@/components/admin/sale-detail/sale-detail-connect-notice";
-import { isSaleLiveish, venueOneLiner } from "@/components/admin/sale-detail/sale-detail-helpers";
 import { SaleDetailReadinessProvider } from "@/components/admin/sale-detail/sale-detail-readiness-context";
-import { saleDetailTabHref } from "@/components/admin/sale-detail/sale-detail-types";
-import { SaleSetupProgressChip } from "@/components/admin/sale-detail/sale-setup-progress-chip";
+import { SaleDetailSectionNav } from "@/components/admin/sale-detail/sale-detail-section-nav";
+import { type SaleActionTarget, useSaleActions } from "@/components/admin/sales/use-sale-actions";
+import { ListRecordPager } from "@/components/admin/staff/list-record-pager";
+import { StaffEditableTitle } from "@/components/admin/staff/staff-editable-title";
 import {
-  buildSaleDetailNavActions,
-  saleNavItemsToMobileBar,
-} from "@/lib/admin/build-sale-lifecycle-mobile-actions";
+  isPalettePinned,
+  pushPaletteRecent,
+  togglePalettePinned,
+} from "@/components/layout/palette/palette-cookie-client";
+import { adminUpdateSaleTitleFieldAction } from "@/lib/actions/admin/field-updates";
 import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
+import {
+  adminSaleDetailTabHref,
+  adminSaleEditHref,
+  adminSaleroomHref,
+} from "@/lib/admin/catalog-route-helpers";
 import {
   computeSaleDetailReadiness,
   saleDetailCanPublish,
-  saleDetailReadinessDismissKey,
 } from "@/lib/admin/compute-sale-detail-readiness";
 import type { ConnectRequiredByLotId } from "@/lib/admin/connect-readiness";
 import { saleSetupResumeHref } from "@/lib/admin/sale-setup";
-import type { AdminDomainEventRow, AdminSaleListRow } from "@/lib/data/http/admin.server";
+import { buildSaleDetailNav } from "@/lib/admin/sales/build-sale-detail-nav";
+import { isSaleLiveish, venueOneLiner } from "@/lib/admin/sales/sale-detail-helpers";
+import {
+  firstBlockedSeller,
+  saleDetailNotice,
+  saleEditLink,
+} from "@/lib/admin/sales/sale-detail-page.vm";
+import { staffStatus } from "@/lib/admin/staff-kit-status";
+import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
+import { SALEROOM_ACCESS, SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
+import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import { salePath } from "@/lib/seo/url";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
+import {
+  DetailPage,
+  MetaItem,
+  Notice,
+  type OverflowAction,
+  OverflowMenu,
+  StaffBreadcrumbs,
+  StaffButton,
+  StaffDate,
+  type StaffLinkComponent,
+  StatusBadge,
+} from "@auction/staff-ui";
 import { type AtgSaleSellingSummary, atgSaleSellingBadge } from "@auction/types";
-import { Badge } from "@auction/ui";
 import { isSaleroomDeliveryMode } from "@auction/validators";
-import type { ReactNode } from "react";
-import { Suspense } from "react";
+import { CalendarDays, ExternalLink, Pencil, Pin, QrCode } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
+
+const NextLink: StaffLinkComponent = Link;
 
 type Props = {
   saleId: string;
@@ -47,16 +66,27 @@ type Props = {
   pendingRegistrationCount?: number | null;
   pendingTelephoneBookingCount?: number | null;
   documentCount?: number | null;
-  activityEvents?: readonly AdminDomainEventRow[];
   canManageSales?: boolean;
   connectRequiredByLotId?: ConnectRequiredByLotId;
-  /** Precomputed in layout — avoids duplicate readiness work in rail and overview. */
+  /** Precomputed in the layout, so the overview and header share one readiness. */
   draftSetupReadiness?: CatalogReadinessResult | null;
+  /** Open problems on the overview, for its tab count. */
+  overviewAttentionCount?: number;
   /** Where the sale sells (lax.bid or ATG), from the shared ownership rule. */
   selling?: AtgSaleSellingSummary | null;
+  linkedEventSlug?: string | null;
+  linkedEventTitle?: string | null;
+  /** Previous and Next through the list the sale was opened from. */
+  pager?: ListRecordPagerModel | null;
   children: ReactNode;
 };
 
+/**
+ * A sale's page on the staff record template: where it sits, what it is (title, status, format,
+ * dates, venue, lots), its next step as the one primary action (publish a draft, open the
+ * saleroom of a live sale), the rest in the overflow menu with the lifecycle actions last, each
+ * confirmed through the kit, one notice for what blocks it, and its sections as tabs.
+ */
 export function SaleDetailShell({
   saleId,
   bundle,
@@ -64,50 +94,30 @@ export function SaleDetailShell({
   pendingRegistrationCount = null,
   pendingTelephoneBookingCount = null,
   documentCount = null,
-  activityEvents = [],
   canManageSales = false,
   connectRequiredByLotId,
   draftSetupReadiness: draftSetupReadinessProp,
+  overviewAttentionCount = 0,
   selling = null,
+  linkedEventSlug = null,
+  linkedEventTitle = null,
+  pager = null,
   children,
 }: Props) {
+  const router = useRouter();
+  const pathname = usePathname() ?? `/admin/sales/${saleId}`;
+  const searchParams = useSearchParams();
   const { sale, lots } = bundle;
   const liveish = isSaleLiveish(sale);
-  const venueLine = venueOneLiner(sale);
+  const venue = venueOneLiner(sale);
   const publicHref = salePath({ id: sale.id, title: sale.title });
-
-  const canEditDraftSale = sale.status === "draft" && canManageSales;
-  const blockedByAtg = selling?.sellingPlatform === "atg";
+  const status = staffStatus("sale", sale.status);
+  const sellingOnAtg = selling?.sellingPlatform === "atg";
   const sellingBadge = selling ? atgSaleSellingBadge(selling) : null;
-  const canPublishOnLax = sale.status === "draft" && canManageSales;
-  const canPublish = canPublishOnLax && !blockedByAtg;
-  const publishBlockedProps = blockedByAtg
-    ? { publishBlockedReason: "This sale is selling on ATG, so it can't be published on lax.bid." }
-    : {};
-  const canUnpublish = sale.status === "scheduled" && canManageSales;
-  const canCancel =
-    canManageSales &&
-    !blockedByAtg &&
-    (sale.status === "draft" || sale.status === "scheduled" || sale.status === "active");
-  const canDelete = canManageSales && !blockedByAtg && bundle.deleteEligibility?.canDelete === true;
-  const deleteBlockers =
-    sale.status === "draft" || sale.status === "scheduled"
-      ? [
-          ...(blockedByAtg ? ["This sale is selling on ATG. Close it on ATG first."] : []),
-          ...(bundle.deleteEligibility?.blockers ?? []),
-        ]
-      : [];
   const isSaleroom = isSaleroomDeliveryMode(sale.deliveryMode);
-  const canMarkOnsiteEnded =
-    canManageSales && isSaleroom && (sale.status === "active" || sale.status === "scheduled");
-
   const pendingRegs =
     liveish && pendingRegistrationCount != null && pendingRegistrationCount > 0
       ? pendingRegistrationCount
-      : 0;
-  const pendingTelephone =
-    isSaleroom && pendingTelephoneBookingCount != null && pendingTelephoneBookingCount > 0
-      ? pendingTelephoneBookingCount
       : 0;
 
   const setupReadiness =
@@ -120,79 +130,14 @@ export function SaleDetailShell({
           pendingRegistrationCount: pendingRegs > 0 ? pendingRegs : null,
           ...(connectRequiredByLotId ? { connectRequiredByLotId } : {}),
         });
-
-  const publishReady = sale.status === "draft" && saleDetailCanPublish(setupReadiness);
-
-  const tabSpecs = [
-    {
-      id: "overview",
-      label: "Overview",
-      href: saleDetailTabHref(saleId, "overview"),
-    },
-    {
-      id: "schedule",
-      label: "Schedule",
-      href: saleDetailTabHref(saleId, "schedule"),
-    },
-    {
-      id: "lots",
-      label: `Lots (${lots.length})`,
-      href: saleDetailTabHref(saleId, "lots"),
-      ...(sale.status === "draft" && lots.length === 0 ? { badge: "warning" as const } : {}),
-    },
-    {
-      id: "documents",
-      label: `Documents (${documentCount ?? 0})`,
-      href: saleDetailTabHref(saleId, "documents"),
-    },
-    {
-      id: "registrations",
-      label: liveish ? `Registrations (${registrationCount ?? 0})` : "Registrations",
-      href: saleDetailTabHref(saleId, "registrations"),
-      ...(pendingRegs > 0 ? { badge: "pending" as const } : {}),
-    },
-    ...(isSaleroom
+  const deleteBlockers =
+    sale.status === "draft" || sale.status === "scheduled"
       ? [
-          {
-            id: "operations",
-            label: "Operations",
-            href: saleDetailTabHref(saleId, "operations"),
-          },
-          {
-            id: "telephone-bookings",
-            label: "Telephone",
-            href: saleDetailTabHref(saleId, "telephone-bookings"),
-            ...(pendingTelephone > 0 ? { badge: "pending" as const } : {}),
-          },
-          {
-            id: "media",
-            label: "Auction day",
-            href: saleDetailTabHref(saleId, "media"),
-          },
+          ...(sellingOnAtg ? ["This sale is selling on ATG. Close it on ATG first."] : []),
+          ...(bundle.deleteEligibility?.blockers ?? []),
         ]
-      : []),
-    {
-      id: "press",
-      label: "Press",
-      href: saleDetailTabHref(saleId, "press"),
-    },
-    ...(canManageSales
-      ? [
-          {
-            id: "atg",
-            label: "ATG",
-            href: saleDetailTabHref(saleId, "atg"),
-          },
-        ]
-      : []),
-    {
-      id: "activity",
-      label: "Activity",
-      href: saleDetailTabHref(saleId, "activity"),
-    },
-  ];
-
-  const draftSetupHref =
+      : [];
+  const setupHref =
     sale.status === "draft"
       ? saleSetupResumeHref(saleId, {
           sale,
@@ -200,167 +145,200 @@ export function SaleDetailShell({
           pendingRegistrationCount,
           ...(connectRequiredByLotId ? { connectRequiredByLotId } : {}),
         })
-      : undefined;
+      : null;
+  const seller = firstBlockedSeller(lots, connectRequiredByLotId);
+  const connectRequired = seller.blocked || searchParams.get("error_code") === "connect_required";
 
-  const saleNav = buildSaleDetailNavActions({
-    saleId,
-    publicHref,
-    canEdit: canEditDraftSale,
-    liveish,
-    isDraft: sale.status === "draft",
-    canManageSales,
-    ...(sale.status === "draft" && !canEditDraftSale && draftSetupHref ? { draftSetupHref } : {}),
+  const onConnectRequired = useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("error_code", "connect_required");
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }, [router, searchParams]);
+  const afterDelete = useCallback(() => router.push("/admin/sales"), [router]);
+  const saleActions = useSaleActions({ canManageSales }, { afterDelete, onConnectRequired });
+
+  const target: SaleActionTarget = {
+    id: saleId,
+    title: sale.title,
+    status: sale.status,
+    saleroom: isSaleroom,
+    canDelete: bundle.deleteEligibility?.canDelete === true,
+    sellingOnAtg,
+    publishBlockedReason: connectRequired
+      ? "A seller's payout account is not ready"
+      : saleDetailCanPublish(setupReadiness)
+        ? null
+        : "Finish the sale's setup first",
+  };
+  const lifecycle = saleActions.actionsFor(target);
+  const publish = lifecycle.find((action) => action.id === "publish") ?? null;
+
+  const [qrOpen, setQrOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => setPinned(isPalettePinned("route", pathname)), [pathname]);
+  const togglePin = () => {
+    const entry = { kind: "route" as const, id: pathname, href: pathname, label: sale.title };
+    const next = togglePalettePinned(entry);
+    if (next) pushPaletteRecent(entry);
+    setPinned(next);
+  };
+
+  const overflow: OverflowAction[] = [
+    {
+      id: "view",
+      label: "View on site",
+      icon: ExternalLink,
+      onSelect: () => window.open(publicHref, "_blank", "noopener"),
+    },
+    {
+      id: "qr",
+      label: "Marketing QR code",
+      icon: QrCode,
+      onSelect: () => setQrOpen(true),
+      requires: SALES_ACCESS,
+    },
+    ...(linkedEventSlug
+      ? [
+          {
+            id: "event",
+            label: `Open RSVP event${linkedEventTitle ? `: ${linkedEventTitle}` : ""}`,
+            icon: CalendarDays,
+            href: `/admin/event-rsvps/${encodeURIComponent(linkedEventSlug)}`,
+          },
+        ]
+      : []),
+    {
+      id: "pin",
+      label: pinned ? "Unpin from sidebar" : "Pin to sidebar",
+      icon: Pin,
+      onSelect: togglePin,
+    },
+    ...lifecycle.filter((action) => action.id !== "publish"),
+  ];
+
+  const notice = saleDetailNotice({
+    status: sale.status,
+    connectRequired,
+    blockedSellerLegalEntityId: seller.sellerLegalEntityId,
+    sellingOnAtg,
+    readiness: setupReadiness,
+    setupHref,
   });
-  const mobileActions = saleNavItemsToMobileBar(saleNav.barActions);
+
+  const editLink = saleEditLink({
+    status: sale.status,
+    canManage: canManageSales,
+    liveish,
+    editHref: adminSaleEditHref(saleId),
+    setupHref,
+    setupOpen: Boolean(setupReadiness && setupReadiness.percent < 100),
+    notice,
+  });
+  const editButton = editLink ? (
+    <StaffButton asChild variant="secondary" icon={<Pencil aria-hidden />} requires={SALES_ACCESS}>
+      <Link href={editLink.href}>{editLink.label}</Link>
+    </StaffButton>
+  ) : null;
+  const primary = publish ? (
+    <StaffButton
+      variant="primary"
+      requires={SALES_ACCESS}
+      {...(publish.disabledReason ? { disabledReason: publish.disabledReason } : {})}
+      onClick={() => publish.onSelect?.()}
+    >
+      Publish sale
+    </StaffButton>
+  ) : liveish ? (
+    <StaffButton asChild variant="primary" requires={SALEROOM_ACCESS}>
+      <Link href={adminSaleroomHref(saleId)}>Open saleroom</Link>
+    </StaffButton>
+  ) : null;
+
+  const navGroups = buildSaleDetailNav({
+    saleId,
+    deliveryMode: sale.deliveryMode,
+    liveish,
+    lotCount: lots.length,
+    registrationCount,
+    pendingRegistrationCount: pendingRegs,
+    pendingTelephoneBookingCount: pendingTelephoneBookingCount ?? 0,
+    documentCount,
+    overviewAttentionCount,
+    canManageSales,
+  });
 
   return (
-    <CatalogPostCreateSessionRoot>
-      <CatalogDetailShell
+    <>
+      <DetailPage
+        {...(pager ? { pager: <ListRecordPager pager={pager} noun="sale" /> } : {})}
         breadcrumbs={
-          <CatalogBreadcrumbs
-            segments={[{ label: "Sales", href: "/admin/sales" }, { label: sale.title }]}
+          <StaffBreadcrumbs
+            Link={NextLink}
+            items={[{ label: "Sales", href: "/admin/sales" }, { label: sale.title }]}
           />
         }
-        eyebrow="Sale"
         title={
-          <AdminSaleEditableTitle saleId={saleId} value={sale.title} editable={canManageSales} />
+          <StaffEditableTitle
+            value={sale.title}
+            label="sale"
+            editable={canManageSales}
+            onSave={adminUpdateSaleTitleFieldAction.bind(null, saleId)}
+          />
         }
-        {...(venueLine ? { description: venueLine } : {})}
-        meta={
-          <div className="flex flex-wrap items-center gap-2">
-            <AdminStatusBadge domain="sale" status={sale.status} />
-            <Badge variant="secondary" className="capitalize">
-              {sale.deliveryMode}
-            </Badge>
+        reference={{ value: saleId, label: "Sale ID" }}
+        status={
+          <>
+            <StatusBadge tone={status.tone} live={status.live ?? false}>
+              {status.label}
+            </StatusBadge>
             {sellingBadge ? (
               <SellingPlatformBadge
                 badge={sellingBadge}
-                atgHref={canManageSales ? saleDetailTabHref(saleId, "atg") : null}
+                atgHref={canManageSales ? adminSaleDetailTabHref(saleId, "atg") : null}
               />
             ) : null}
-            {sale.status === "draft" && setupReadiness && draftSetupHref ? (
-              <SaleSetupProgressChip readiness={setupReadiness} setupHref={draftSetupHref} />
-            ) : null}
-          </div>
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <AdminPinPageButton label={sale.title} />
-            {canManageSales ? (
-              <AdminQrCodeButton entityType="sale" entityId={saleId} title={sale.title} />
-            ) : null}
-            <AdminSaleHeaderActions
-              saleId={saleId}
-              saleTitle={sale.title}
-              canEdit={canEditDraftSale}
-              canPublish={canPublish}
-              showPublishMenuItem={canPublishOnLax}
-              publishReady={publishReady}
-              {...publishBlockedProps}
-              canUnpublish={canUnpublish}
-              canCancel={canCancel}
-              canDelete={canDelete}
-              canMarkOnsiteEnded={canMarkOnsiteEnded}
-              showSaleroomLink={liveish}
-            />
-          </div>
-        }
-        mobileActions={mobileActions}
-        mobileActionBarTrailing={
-          <SaleDetailMobileLifecycleTrailing
-            saleId={saleId}
-            saleTitle={sale.title}
-            canPublish={canPublish}
-            showPublishMenuItem={canPublishOnLax}
-            publishReady={publishReady}
-            {...publishBlockedProps}
-            canUnpublish={canUnpublish}
-            canCancel={canCancel}
-            canDelete={canDelete}
-            canMarkOnsiteEnded={canMarkOnsiteEnded}
-          />
-        }
-        mobileMeta={
-          <CatalogDetailMobileMeta
-            entityId={saleId}
-            updatedAt={sale.updatedAt}
-            publicHref={publicHref}
-            publicLabel="View on site"
-            status={<AdminStatusBadge domain="sale" status={sale.status} />}
-            quickLinks={[
-              ...(liveish ? [{ label: "Open saleroom", href: `/admin/saleroom/${saleId}` }] : []),
-            ]}
-            primaryAction={
-              saleNav.primaryMetaAction ? (
-                <a
-                  href={saleNav.primaryMetaAction.href}
-                  className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-link hover:underline"
-                >
-                  {saleNav.primaryMetaAction.label}
-                </a>
-              ) : undefined
-            }
-          />
-        }
-        aside={
-          <SaleContextRail
-            saleId={saleId}
-            sale={sale}
-            lots={lots}
-            liveish={liveish}
-            registrationCount={registrationCount}
-            activityEvents={activityEvents}
-            deleteBlockers={deleteBlockers}
-            canManageSales={canManageSales}
-            draftSetupReadiness={setupReadiness}
-            quickRailItems={saleNav.quickRailItems}
-            {...(connectRequiredByLotId ? { connectRequiredByLotId } : {})}
-            {...(draftSetupHref ? { draftSetupHref } : {})}
-            status={<AdminStatusBadge domain="sale" status={sale.status} />}
-            publicHref={publicHref}
-          />
-        }
-        stickySubnav={
-          <>
-            <CatalogDetailTabNav
-              tabs={tabSpecs}
-              entityKind="sale"
-              entityId={saleId}
-              aria-label="Sale sections"
-            />
-            <CatalogDetailStickyMiniBar
-              items={[
-                {
-                  id: "status",
-                  label: "Status",
-                  value: <AdminStatusBadge domain="sale" status={sale.status} />,
-                },
-                { id: "lots", label: "Lots", value: lots.length },
-                {
-                  id: "publish",
-                  label: "Publish",
-                  value: publishReady ? "Ready" : sale.status === "draft" ? "Not ready" : "—",
-                },
-              ]}
-            />
           </>
         }
+        meta={
+          <>
+            <MetaItem label="Format">{deliveryModeShortLabel(sale.deliveryMode)}</MetaItem>
+            {sale.startTime ? (
+              <MetaItem label="Opens">
+                <StaffDate value={sale.startTime} withTime />
+              </MetaItem>
+            ) : null}
+            {sale.endTime ? (
+              <MetaItem label="Closes">
+                <StaffDate value={sale.endTime} withTime />
+              </MetaItem>
+            ) : null}
+            {venue ? <MetaItem label="Venue">{venue}</MetaItem> : null}
+          </>
+        }
+        primaryAction={primary}
+        secondaryActions={editButton}
+        overflow={<OverflowMenu label="More sale actions" Link={NextLink} actions={overflow} />}
+        editRequires={SALES_ACCESS}
+        notice={
+          notice ? (
+            <Notice
+              tone={notice.tone}
+              title={notice.title}
+              alert={notice.tone === "danger"}
+              actions={
+                notice.action ? (
+                  <StaffButton asChild size="sm" variant="secondary">
+                    <Link href={notice.action.href}>{notice.action.label}</Link>
+                  </StaffButton>
+                ) : null
+              }
+            >
+              {notice.body}
+            </Notice>
+          ) : null
+        }
+        tabs={<SaleDetailSectionNav saleId={saleId} groups={navGroups} />}
       >
-        <Suspense fallback={null}>
-          <SaleDetailConnectNotice
-            lots={lots}
-            {...(connectRequiredByLotId ? { connectRequiredByLotId } : {})}
-          />
-        </Suspense>
-        {setupReadiness ? (
-          <Suspense fallback={null}>
-            <CatalogWhatsNextBanner
-              entityLabel="sale"
-              readiness={setupReadiness}
-              dismissKey={saleDetailReadinessDismissKey(saleId)}
-            />
-          </Suspense>
-        ) : null}
         <SaleDetailReadinessProvider
           draftSetupReadiness={setupReadiness}
           deleteBlockers={deleteBlockers}
@@ -368,7 +346,17 @@ export function SaleDetailShell({
         >
           {children}
         </SaleDetailReadinessProvider>
-      </CatalogDetailShell>
-    </CatalogPostCreateSessionRoot>
+      </DetailPage>
+      {canManageSales ? (
+        <AdminQrCodeButton
+          entityType="sale"
+          entityId={saleId}
+          title={sale.title}
+          open={qrOpen}
+          onOpenChange={setQrOpen}
+        />
+      ) : null}
+      {saleActions.dialogs}
+    </>
   );
 }

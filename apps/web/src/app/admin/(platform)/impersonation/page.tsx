@@ -1,41 +1,21 @@
 import { AdminImpersonateForm } from "@/components/admin/admin-impersonate-form";
-import { AdminPanelPage } from "@/components/admin/admin-panel-page";
-import { Button } from "@auction/ui/components/button";
-import { Surface } from "@auction/ui/components/surface";
-import { ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { FormPage } from "@auction/staff-ui";
+import type { Metadata } from "next";
 
-export default async function AdminImpersonationPage() {
+export const metadata: Metadata = metadataForPrivate(
+  "Support session",
+  "Act as a legal entity to help its members.",
+);
+
+/** Start a support session as a legal entity, for platform admins (the layout checks access). */
+export default function AdminImpersonationPage() {
   return (
-    <AdminPanelPage
-      title="Impersonate organisation"
-      description="Search for a legal entity you are not a member of. A four-hour support session starts; owners and admins are emailed automatically. Sellers complete payout setup in-app at Payout setup — no hosted Stripe redirect required."
-      actions={
-        <div className="flex flex-wrap gap-2">
-          <Button variant="ctaLink" asChild>
-            <Link href="/admin/legal-entities" className="inline-flex items-center gap-1">
-              Legal entities
-              <ChevronRight className="size-4" aria-hidden />
-            </Link>
-          </Button>
-          <Button variant="ctaLink" asChild>
-            <Link href="/admin/legal-entities?stripe=1" className="inline-flex items-center gap-1">
-              Stripe requirements
-              <ChevronRight className="size-4" aria-hidden />
-            </Link>
-          </Button>
-        </div>
-      }
+    <FormPage
+      title="Support session"
+      description="Act as a legal entity to help its members. You can also start one from a legal entity's page."
     >
-      <Surface variant="section" padding="md" className="space-y-4 border-border-hairline">
-        <div className="space-y-1">
-          <h3 className="font-headline text-lg font-semibold text-on-surface">Start session</h3>
-          <p className="font-body text-sm text-on-surface-variant">
-            Choose an entity from search to start a support session.
-          </p>
-        </div>
-        <AdminImpersonateForm />
-      </Surface>
-    </AdminPanelPage>
+      <AdminImpersonateForm />
+    </FormPage>
   );
 }

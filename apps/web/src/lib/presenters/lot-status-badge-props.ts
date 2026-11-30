@@ -8,8 +8,7 @@ export type LotStatusBadgeInputs = LotTimerInputs & {
   winnerId?: string | null | undefined;
   /** List-row sold flag when buyer id is omitted from public summaries. */
   hasWinner?: boolean;
-  /** Run on ATG: LAX shows no status badge or clock for it. */
-  external?: true;
+  resultPending?: boolean | undefined;
 };
 
 export type LotStatusBadgeSource = {
@@ -18,8 +17,7 @@ export type LotStatusBadgeSource = {
   endTime: Lot["endTime"] | LotCardTimingVM["endTime"];
   winnerId?: string | null | undefined;
   hasWinner?: boolean;
-  /** Set on lots of a sale run on ATG (see `Lot`). */
-  atgSaleState?: Lot["atgSaleState"] | undefined;
+  resultPending?: boolean | undefined;
 };
 
 /** Lot VM → timer inputs + winnerId for `LotStatusBadge`. */
@@ -42,6 +40,6 @@ export function lotStatusBadgeProps(lot: LotStatusBadgeSource): LotStatusBadgeIn
     ...timing,
     ...(lot.winnerId !== undefined ? { winnerId: lot.winnerId } : {}),
     ...(lot.hasWinner !== undefined ? { hasWinner: lot.hasWinner } : {}),
-    ...(lot.atgSaleState !== undefined ? { external: true as const } : {}),
+    ...(lot.resultPending ? { resultPending: true } : {}),
   };
 }

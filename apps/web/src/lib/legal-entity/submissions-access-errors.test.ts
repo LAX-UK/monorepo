@@ -8,8 +8,8 @@ import {
 describe("buildSubmissionsAccessFailure", () => {
   it("maps not_a_member_of_legal_entity to actionable copy", () => {
     const failure = buildSubmissionsAccessFailure(403, "not_a_member_of_legal_entity");
-    expect(failure.title).toBe("Wrong organisation context");
-    expect(failure.message).toContain("personal profile");
+    expect(failure.title).toBe("Cannot sell as this organisation");
+    expect(failure.message).toContain("personal account");
     expect(failure.actions.some((a) => a.kind === "use_personal_profile")).toBe(true);
   });
 
@@ -21,7 +21,7 @@ describe("buildSubmissionsAccessFailure", () => {
 
   it("falls back for unknown codes", () => {
     const failure = buildSubmissionsAccessFailure(500, "unexpected");
-    expect(failure.title).toBe("Could not load submissions");
+    expect(failure.title).toBe("Your consignments couldn't be loaded");
     expect(failure.actions.length).toBeGreaterThan(0);
   });
 });

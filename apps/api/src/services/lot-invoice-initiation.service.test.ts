@@ -1,18 +1,14 @@
-import type { Database } from "@auction/db";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
+import type { IPaymentWriteRepository, PaymentRecord } from "@auction/persistence/interfaces";
+import type { ILotRepository, IUserRepository } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
+import { inMemoryInvoiceRaiser } from "../testing/in-memory-bid-invoices.js";
+import { sellerTermsForTests } from "../testing/seller-terms.js";
 import type { ISettlementCompliancePolicy } from "./aml/settlement-compliance.policy.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { IInvoiceAccountingProvider } from "./interfaces/invoice-accounting.js";
-import type { ILegalEntityRepository } from "./interfaces/legal-entity-repository.js";
 import type { INotificationOutboxService } from "./interfaces/notification-outbox.js";
-import type { IPaymentWriteRepository, PaymentRecord } from "./interfaces/payment-write.js";
-import type { IPlatformFeePolicy } from "./interfaces/platform-fee.js";
-import type {
-  ILotRepository,
-  ISaleRepository,
-  IUserRepository,
-} from "./interfaces/repositories.js";
 import { LotInvoiceInitiationService } from "./lot-invoice-initiation.service.js";
 import { NotificationFactory } from "./notification.factory.js";
 import { PaymentTierPolicy, parsePaymentTierLimits } from "./payment/payment-tier.policy.js";
@@ -45,40 +41,43 @@ function buildService(
     legalEntities?: Partial<ILegalEntityRepository>;
     outbox?: Partial<INotificationOutboxService>;
     accounting?: Partial<IInvoiceAccountingProvider>;
-    domainEvents?: Partial<DomainEventPublisher>;
+    domainEvents?: Partial<IDomainEventSink>;
   } = {},
 ) {
   const stageDispatch = vi.fn().mockResolvedValue(undefined);
   const publish = vi.fn().mockResolvedValue(undefined);
   const ensureInvoiceForPayment = vi.fn().mockResolvedValue({ ok: true });
 
+  const payments = {
+    findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+    findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+    create: vi.fn().mockResolvedValue({
+      id: "pay-new",
+      lotId: baseLot.id,
+      amount: "1250.00",
+      createdAt: new Date("2026-06-26T12:00:00.000Z"),
+    } as PaymentRecord),
+    ...overrides.payments,
+  } as unknown as IPaymentWriteRepository;
+  const { raiser } = inMemoryInvoiceRaiser(
+    (row) => payments.create(row),
+    { findById: vi.fn().mockResolvedValue({ id: baseLot.saleId, buyerPremiumTiers: null }) },
+    () => new Date("2026-06-26T12:00:00.000Z"),
+  );
+
   const service = new LotInvoiceInitiationService(
     {
       findById: vi.fn().mockResolvedValue(baseLot),
       ...overrides.lots,
     } as unknown as ILotRepository,
-    {
-      findById: vi.fn().mockResolvedValue(null),
-    } as unknown as ISaleRepository,
-    {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      create: vi.fn().mockResolvedValue({
-        id: "pay-new",
-        lotId: baseLot.id,
-        amount: "1250.00",
-        createdAt: new Date("2026-06-26T12:00:00.000Z"),
-      } as PaymentRecord),
-      ...overrides.payments,
-    } as unknown as IPaymentWriteRepository,
+    raiser,
+    payments,
     {
       evaluate: vi.fn().mockResolvedValue({ hold: false, reason: null }),
       ...overrides.settlement,
     } as unknown as ISettlementCompliancePolicy,
     tierPolicy,
-    {
-      computePlatformFeeFromPence: vi.fn().mockResolvedValue("62.50"),
-    } as unknown as IPlatformFeePolicy,
+    sellerTermsForTests({ platformFee: "62.50" }),
     {
       isConfigured: vi.fn().mockReturnValue(true),
       ensureInvoiceForPayment,
@@ -90,7 +89,8 @@ function buildService(
     new NotificationFactory(),
     {
       publish: overrides.domainEvents?.publish ?? publish,
-    } as unknown as DomainEventPublisher,
+      withTx: vi.fn().mockReturnValue({ publish: overrides.domainEvents?.publish ?? publish }),
+    } as IDomainEventSink,
     {
       ensureAwaitingPayment: vi.fn().mockResolvedValue(undefined),
       onPaymentCaptured: vi.fn().mockResolvedValue(undefined),
@@ -106,7 +106,7 @@ function buildService(
         .fn()
         .mockResolvedValue({ id: "buyer-1", email: "buyer@example.com", name: "Buyer" }),
     } as unknown as IUserRepository,
-    {} as Database,
+    { forInvoice: async ({ winnerUserId }) => [winnerUserId] },
   );
 
   return {
@@ -121,7 +121,7 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
   it("no-ops when an open payment already exists", async () => {
     const { service } = buildService({
       payments: {
-        findOpenByLotAndBuyer: vi.fn().mockResolvedValue({ id: "pay-existing" }),
+        findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue({ id: "pay-existing" }),
       },
     });
     const result = await service.ensureForLot(baseLot.id);
@@ -129,6 +129,7 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
       created: false,
       reason: "payment_already_exists",
       paymentId: "pay-existing",
+      lotId: baseLot.id,
     });
   });
 
@@ -139,7 +140,7 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
       },
     });
     const result = await service.ensureForLot(baseLot.id);
-    expect(result).toEqual({ created: false, reason: "no_winner" });
+    expect(result).toEqual({ created: false, reason: "no_winner", lotId: baseLot.id });
   });
 
   it("creates pending payment, stages payment_due with dueDate, and calls Xero", async () => {
@@ -173,7 +174,6 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
     const result = await service.ensureForLot(baseLot.id);
     expect(result.created).toBe(true);
     expect(publish).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({ eventType: "payment.requires_manual_review" }),
     );
     expect(stageDispatch).not.toHaveBeenCalled();
@@ -186,7 +186,7 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
           code: "23505",
           message: 'duplicate key value violates unique constraint "payment_lot_buyer_open_unique"',
         }),
-        findOpenByLotAndBuyer: vi
+        findOpenByLotAndBuyerAccount: vi
           .fn()
           .mockResolvedValueOnce(null)
           .mockResolvedValueOnce({ id: "pay-raced" }),
@@ -196,6 +196,7 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
     expect(result).toEqual({
       created: false,
       reason: "payment_already_exists",
+      lotId: baseLot.id,
       paymentId: "pay-raced",
     });
   });

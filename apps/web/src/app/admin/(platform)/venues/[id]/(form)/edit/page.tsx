@@ -1,68 +1,64 @@
-import {
-  CatalogBreadcrumbs,
-  CatalogDetailActionError,
-  CatalogFormShell,
-} from "@/components/admin/catalog";
-import { AdminVenueForm } from "@/components/admin/venue-form";
-import { CATALOG_FORM_IDS } from "@/lib/admin/catalog-form-ids";
-import { loadAdminVenueDetail } from "@/lib/admin/load-venue-detail";
+import { StaffBreadcrumbs } from "@/components/admin/staff/staff-breadcrumbs";
+import { VenueEditForm } from "@/components/admin/venue-detail/venue-edit-form";
+import { loadAdminVenueEditPage } from "@/lib/admin/venues/load-venue-edit-page";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { FormPage, Notice, StaffButtonLink } from "@auction/staff-ui";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const detail = await loadAdminVenueDetail(id);
-  return metadataForPrivate(`Edit ${detail.venue.name}`, "Update venue details.");
+  const page = await loadAdminVenueEditPage(id);
+  return metadataForPrivate(`Edit ${page.venue.name}`, "Update venue details.");
 }
 
-export default async function AdminVenueEditPage({ params, searchParams }: Props) {
+export default async function AdminVenueEditPage({ params }: Props) {
   const { id } = await params;
-  const sp = await searchParams;
-  const detail = await loadAdminVenueDetail(id);
-  const { venue, salesUsingCount, legalEntityDisplayName } = detail;
+  const page = await loadAdminVenueEditPage(id);
+  const { venue, salesUsingCount, legalEntityDisplayName } = page;
+  const isArchived = venue.status === "archived";
 
   return (
-    <CatalogFormShell
+    <FormPage
       breadcrumbs={
-        <CatalogBreadcrumbs
-          segments={[
+        <StaffBreadcrumbs
+          items={[
             { label: "Venues", href: "/admin/venues" },
-            { label: venue.name, href: `/admin/venues/${id}` },
+            { label: venue.name, href: page.detailHref },
             { label: "Edit" },
           ]}
         />
       }
-      title="Edit venue"
-      description="Update reusable gallery and branch details used by future onsite sales."
-      mobileActions={[
-        {
-          id: "save",
-          label: "Save changes",
-          variant: "primary",
-          htmlForm: CATALOG_FORM_IDS.venue,
-        },
-        {
-          id: "cancel",
-          label: "Cancel",
-          variant: "secondary",
-          href: `/admin/venues/${id}`,
-        },
-      ]}
+      title={`Edit ${venue.name}`}
+      description="Update the reusable gallery or branch details that onsite sales draw on."
+      notice={
+        isArchived ? (
+          <Notice
+            tone="info"
+            title="This venue is archived and cannot be edited"
+            actions={
+              <StaffButtonLink size="sm" variant="secondary" href={page.detailHref} Link={Link}>
+                Back to venue
+              </StaffButtonLink>
+            }
+          >
+            Sales already held there keep it, but it cannot be chosen for new sales.
+          </Notice>
+        ) : null
+      }
     >
-      <CatalogDetailActionError error={sp.error} title="Could not save venue" />
-      <AdminVenueForm
-        mode="edit"
-        venue={venue}
-        legalEntityDisplayName={legalEntityDisplayName ?? null}
-        salesUsingCount={salesUsingCount}
-        cancelHref={`/admin/venues/${id}`}
-        isArchived={venue.status === "archived"}
-      />
-    </CatalogFormShell>
+      {isArchived ? null : (
+        <VenueEditForm
+          venue={venue}
+          legalEntityDisplayName={legalEntityDisplayName ?? null}
+          salesUsingCount={salesUsingCount}
+          cancelHref={page.detailHref}
+        />
+      )}
+    </FormPage>
   );
 }

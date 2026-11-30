@@ -1,7 +1,9 @@
 "use client";
 
-import { cn } from "@auction/ui";
 import { Combobox } from "@auction/ui/components/combobox";
+import { FieldError } from "@auction/ui/lax/field";
+import { fieldBox } from "@auction/ui/lax/styles";
+import { cn } from "@auction/ui/lib/utils";
 import { getPhoneCountryOptions } from "@auction/validators";
 import type { PhoneInputValues } from "@auction/validators";
 import type { CountryCode } from "libphonenumber-js";
@@ -28,6 +30,16 @@ export type PhoneNumberFieldProps = {
   /** Auth sign-in: floating label + unified underline row matching password field. */
   variant?: "default" | "auth";
   "aria-describedby"?: string;
+  /**
+   * Whether the error announces itself (`role="alert"`). Pass `false` when the form has an
+   * error summary, which is then the only alert; the error stays linked to the input.
+   */
+  announceError?: boolean;
+  /**
+   * `lax`: looks like the lax kit's `Field` with a 44px `TextInput` (label, hint, box, text and
+   * error row), for forms built from `Field`. Opt-in, so existing forms keep their look.
+   */
+  appearance?: "default" | "lax";
 };
 
 export function PhoneNumberField({
@@ -42,15 +54,24 @@ export function PhoneNumberField({
   error,
   variant = "default",
   "aria-describedby": ariaDescribedBy,
+  announceError = true,
+  appearance = "default",
 }: PhoneNumberFieldProps) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
-  const describedBy = [ariaDescribedBy, description ? `${id ?? "phone"}-hint` : null]
-    .filter(Boolean)
-    .join(" ");
 
   const displayError = error ?? localError;
   const numberId = useMemo(() => id ?? "phone-number", [id]);
+  const errorId = `${numberId}-error`;
+  const describedBy = [
+    ariaDescribedBy,
+    description ? `${numberId}-hint` : null,
+    displayError ? errorId : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const lax = appearance === "lax";
+  const errorRole = announceError ? ("alert" as const) : undefined;
   const countryId = `${numberId}-country`;
   // Auth row always shows the dial-code picker — keep the label shrunken above the row
   // so it never collides with "+44".
@@ -134,13 +155,16 @@ export function PhoneNumberField({
       {...(displayError ? { "aria-invalid": true as const } : {})}
       {...(describedBy ? { "aria-describedby": describedBy } : {})}
       className={cn(
-        "min-w-0 flex-1 border-0 bg-transparent outline-none placeholder:text-on-surface-variant/60 focus-visible:outline-none disabled:cursor-not-allowed",
+        "min-w-0 flex-1 border-0 bg-transparent outline-none focus-visible:outline-none disabled:cursor-not-allowed",
+        !lax && "placeholder:text-on-surface-variant/60",
         variant === "auth"
           ? cn(
               "pb-1 font-footer-links text-base leading-6 tracking-[0.5px] text-on-surface",
               !floatLabel && "placeholder:text-transparent",
             )
-          : "py-2 font-body text-sm text-on-surface",
+          : lax
+            ? "h-full text-lax-field placeholder:text-lax-subtle"
+            : "py-2 font-body text-base text-on-surface md:text-sm",
       )}
     />
   );
@@ -166,7 +190,7 @@ export function PhoneNumberField({
           <label
             htmlFor={numberId}
             className={cn(
-              "pointer-events-none absolute left-0 font-footer-links text-on-surface-variant transition-all duration-150",
+              "pointer-events-none absolute left-0 font-footer-links text-on-surface-variant",
               floatLabel
                 ? "top-0 text-xs leading-[18px] tracking-[0.16px]"
                 : "top-4 text-base leading-6 tracking-[0.5px]",
@@ -177,7 +201,7 @@ export function PhoneNumberField({
           <div className="flex items-end gap-2 pt-5 pb-2">{phoneRow}</div>
         </div>
         {displayError ? (
-          <p className="mt-1 font-footer-links text-xs text-error" role="alert">
+          <p id={errorId} className="mt-1 font-footer-links text-xs text-error" role={errorRole}>
             {displayError}
           </p>
         ) : null}
@@ -186,28 +210,48 @@ export function PhoneNumberField({
   }
 
   return (
-    <div className="space-y-2">
-      <label htmlFor={numberId} className="font-label text-sm font-medium text-on-surface">
+    <div className={lax ? "flex min-w-0 flex-col gap-1.5" : "space-y-2"}>
+      <label
+        htmlFor={numberId}
+        className={
+          lax
+            ? "text-lax-ui font-medium text-lax-fg"
+            : "font-label text-sm font-medium text-on-surface"
+        }
+      >
         {label}
       </label>
       {description ? (
-        <p id={`${numberId}-hint`} className="font-body text-sm text-on-surface-variant">
+        <p
+          id={`${numberId}-hint`}
+          className={
+            lax ? "-mt-1 text-lax-12 text-lax-muted" : "font-body text-sm text-on-surface-variant"
+          }
+        >
           {description}
         </p>
       ) : null}
       <div
-        className={cn(
-          "flex min-h-11 items-center rounded-md border bg-surface-container-lowest px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20",
-          displayError
-            ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
-            : "border-outline-variant/30",
-          disabled ? "opacity-60" : "",
-        )}
+        className={
+          lax
+            ? cn(fieldBox, "h-lax-control-lg lax-target")
+            : cn(
+                "flex min-h-11 items-center rounded-md border bg-surface-container-lowest px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20",
+                displayError
+                  ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
+                  : "border-outline-variant/30",
+                disabled ? "opacity-60" : "",
+              )
+        }
       >
         {phoneRow}
       </div>
-      {displayError ? (
-        <p className="font-body text-sm text-destructive" role="alert">
+      {displayError && lax ? (
+        <FieldError id={errorId} announce={announceError}>
+          {displayError}
+        </FieldError>
+      ) : displayError ? (
+        <p id={errorId} className="font-body text-sm text-destructive" role={errorRole}>
           {displayError}
         </p>
       ) : null}

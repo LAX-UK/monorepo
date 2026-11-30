@@ -10,12 +10,20 @@ import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
 import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
 import Video from "yet-another-react-lightbox/plugins/video";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
+import { lightboxRender } from "./lightbox-render";
+import { LIGHTBOX_STYLES } from "./lightbox-styles";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import "yet-another-react-lightbox/plugins/thumbnails.css";
 
 const DEFAULT_PLUGINS = [Video, Zoom, Thumbnails, Counter, Fullscreen, Captions];
+
+/**
+ * The day gallery's loading and error placeholders: the LAX hatch, not the library's spinner,
+ * named as the day gallery's thumbnails name their placeholders.
+ */
+const DAY_MEDIA_LIGHTBOX_RENDER = lightboxRender("Auction day photo");
 
 /** Infer a video MIME type from the URL extension. Defaults to "video/mp4". */
 function videoMimeFromSrc(src: string): "video/mp4" | "video/webm" {
@@ -95,13 +103,12 @@ export function MediaLightbox({
       index={index}
       slides={slides}
       plugins={plugins}
+      render={DAY_MEDIA_LIGHTBOX_RENDER}
       video={{ controls: true, playsInline: true }}
       animation={animation ?? { fade: 250, swipe: 300 }}
       on={{ view: ({ index: i }) => onIndexChange(i) }}
       carousel={{ finite: items.length <= 1 }}
-      styles={{
-        container: { backgroundColor: "rgb(0 0 0 / 0.92)" },
-      }}
+      styles={LIGHTBOX_STYLES}
       controller={{ closeOnBackdropClick: true }}
     />
   );

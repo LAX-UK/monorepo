@@ -1,8 +1,10 @@
-import type { Database } from "@auction/db";
+import type { DbTransaction, ITransactionRunner } from "@auction/persistence/interfaces";
+import type { ILotRepository } from "@auction/persistence/interfaces";
+import type { IWatchlistRepository, WatchlistRow } from "@auction/persistence/interfaces";
+import type { MarketingEvent } from "@auction/types";
 import type { Lot } from "@auction/types";
 import { publicSortPrice } from "../lib/lot-public-view.js";
-import type { ILotRepository } from "./interfaces/repositories.js";
-import type { IWatchlistRepository, WatchlistRow } from "./interfaces/watchlist.js";
+import type { IMarketingEventService } from "./interfaces/marketing-event-service.js";
 
 export type WatchlistWithLot = {
   watchlistId: string;
@@ -23,15 +25,41 @@ export class WatchlistService {
   constructor(
     private readonly watchlist: IWatchlistRepository,
     private readonly lots: ILotRepository,
+    private readonly transactionRunner: ITransactionRunner,
+    private readonly marketingEvents: IMarketingEventService,
   ) {}
 
-  async add(userId: string, lotId: string, conn?: Database): Promise<WatchlistRow | null> {
+  async addWithMarketingEvent(
+    userId: string,
+    lotId: string,
+    event: MarketingEvent,
+  ): Promise<WatchlistRow> {
+    return this.transactionRunner.runInTransaction(async (tx) => {
+      const added = await this.add(userId, lotId, tx);
+      if (!added) throw new Error("watchlist_insert_failed");
+      await this.marketingEvents.stage(event, tx);
+      return added;
+    });
+  }
+
+  async removeWithMarketingEvent(
+    userId: string,
+    lotId: string,
+    event: MarketingEvent,
+  ): Promise<void> {
+    await this.transactionRunner.runInTransaction(async (tx) => {
+      await this.remove(userId, lotId, tx);
+      await this.marketingEvents.stage(event, tx);
+    });
+  }
+
+  async add(userId: string, lotId: string, conn?: DbTransaction): Promise<WatchlistRow | null> {
     const lot = await this.lots.findById(lotId);
     if (!lot) return null;
     return this.watchlist.add(userId, lotId, conn);
   }
 
-  remove(userId: string, lotId: string, conn?: Database): Promise<void> {
+  remove(userId: string, lotId: string, conn?: DbTransaction): Promise<void> {
     return this.watchlist.remove(userId, lotId, conn);
   }
 

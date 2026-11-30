@@ -3,8 +3,8 @@
 import { MediaImage } from "@/components/ui/media-image";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
 import type { SaleDayMedia } from "@auction/types";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
 import { PlayCircleIcon } from "lucide-react";
 
 export type DayMediaThumbnailVariant = "inline" | "sheet";
@@ -15,6 +15,8 @@ export type DayMediaThumbnailProps = {
   total: number;
   saleTitle: string;
   variant?: DayMediaThumbnailVariant;
+  /** Pointer or focus arrives: a chance to fetch what opening will need. */
+  onIntent?: () => void;
   onClick: () => void;
 };
 
@@ -42,6 +44,7 @@ export function DayMediaThumbnail({
   total,
   saleTitle,
   variant = "inline",
+  onIntent,
   onClick,
 }: DayMediaThumbnailProps) {
   const isVideo = item.mediaType === "video";
@@ -53,12 +56,14 @@ export function DayMediaThumbnail({
       type="button"
       variant="ghost"
       className={cn(
-        "group relative h-auto w-full overflow-hidden bg-surface-container-low p-0 hover:bg-surface-container-low",
-        isSheet ? "rounded-md" : "rounded-lg",
+        // lax-card: the kit's card hover (packages/ui/src/lax/hover-press.css) zooms the photo.
+        "lax-card group relative h-auto w-full overflow-hidden bg-surface-container-low p-0 in-data-[lax-density=client]:px-0 hover:bg-surface-container-low",
+        isSheet ? "" : "",
         FOCUS_RING,
       )}
       aria-label={thumbnailLabel(item, index, total, saleTitle)}
       onClick={onClick}
+      {...(onIntent ? { onPointerEnter: onIntent, onFocus: onIntent } : {})}
     >
       <div className="aspect-square w-full overflow-hidden">
         {isVideo ? (
@@ -81,15 +86,11 @@ export function DayMediaThumbnail({
             alt={item.alt ?? `${saleTitle} — auction day photo ${index + 1}`}
             label="Auction day photo"
             sizes={imageSizes}
-            className={cn(
-              "h-full w-full object-cover",
-              !isSheet &&
-                "transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03] motion-reduce:group-hover:scale-100",
-            )}
+            // The photo's box zooms, so the image inside keeps its own load fade.
+            className={cn("h-full w-full object-cover", !isSheet && "lax-card-zoom")}
             {...(item.width ? { width: item.width } : {})}
             {...(item.height ? { height: item.height } : {})}
             {...(item.blurDataURL ? { blurDataURL: item.blurDataURL } : {})}
-            priority={!isSheet && index === 0}
           />
         )}
       </div>

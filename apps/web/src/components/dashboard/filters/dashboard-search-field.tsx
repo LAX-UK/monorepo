@@ -1,7 +1,6 @@
 "use client";
 
 import { urlTitleSearchSchema } from "@/lib/forms/schemas/url-search";
-import { cn } from "@auction/ui";
 import {
   Form,
   FormControl,
@@ -11,6 +10,7 @@ import {
   FormMessage,
 } from "@auction/ui/components/form";
 import { Input } from "@auction/ui/components/input";
+import { cn } from "@auction/ui/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -83,7 +83,7 @@ export function DashboardSearchField({
             <FormItem className="space-y-2">
               <FormLabel
                 htmlFor={id}
-                className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary"
+                className="font-label text-sm font-medium text-on-surface-variant"
               >
                 {label}
               </FormLabel>

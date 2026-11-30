@@ -7,8 +7,11 @@ const mocks = vi.hoisted(() => ({
   pathname: "/",
   search: "",
   session: { user: null as { id: string } | null, pending: false },
-  trackMarketingPrompt: vi.fn(),
-  trackSellCtaClick: vi.fn(),
+  analytics: {
+    onImpression: vi.fn(),
+    onDismiss: vi.fn(),
+    onCta: vi.fn(),
+  },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -20,13 +23,12 @@ vi.mock("@/lib/auth/use-app-session", () => ({
   useAppSession: () => mocks.session,
 }));
 
-vi.mock("@/lib/analytics/events", () => ({
-  trackMarketingPrompt: mocks.trackMarketingPrompt,
-}));
-
-vi.mock("@/lib/analytics/sell-funnel", () => ({
-  trackSellCtaClick: mocks.trackSellCtaClick,
-}));
+// The dialog is loaded on demand in the app; these tests are about when a prompt is due, so the
+// loader resolves at once to the (mocked) dialog below.
+vi.mock("next/dynamic", async () => {
+  const { MarketingPromptDialog } = await import("./marketing-prompt-dialog");
+  return { default: () => MarketingPromptDialog };
+});
 
 vi.mock("./marketing-prompt-dialog", () => ({
   MarketingPromptDialog: ({
@@ -79,6 +81,10 @@ function memoryStorage(): Storage {
   };
 }
 
+function renderOrchestrator() {
+  return render(<MarketingPromptOrchestrator enabled analytics={mocks.analytics} />);
+}
+
 describe("MarketingPromptOrchestrator", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -93,8 +99,9 @@ describe("MarketingPromptOrchestrator", () => {
     mocks.pathname = "/";
     mocks.search = "";
     mocks.session = { user: null, pending: false };
-    mocks.trackMarketingPrompt.mockReset();
-    mocks.trackSellCtaClick.mockReset();
+    mocks.analytics.onImpression.mockReset();
+    mocks.analytics.onDismiss.mockReset();
+    mocks.analytics.onCta.mockReset();
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
   });
 
@@ -102,9 +109,17 @@ describe("MarketingPromptOrchestrator", () => {
     vi.useRealTimers();
   });
 
+  it("does not prompt on the first eligible page load", () => {
+    renderOrchestrator();
+    advance(45_000);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(mocks.analytics.onImpression).not.toHaveBeenCalled();
+  });
+
   it("waits for active dwell and three eligible guest pages", () => {
-    const view = render(<MarketingPromptOrchestrator enabled />);
-    const rerender = () => view.rerender(<MarketingPromptOrchestrator enabled />);
+    const view = renderOrchestrator();
+    const rerender = () =>
+      view.rerender(<MarketingPromptOrchestrator enabled analytics={mocks.analytics} />);
 
     advance(45_000);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -114,15 +129,17 @@ describe("MarketingPromptOrchestrator", () => {
 
     navigate("/artists", rerender);
     expect(screen.getByRole("dialog", { name: "signup prompt" })).toBeInTheDocument();
-    expect(mocks.trackMarketingPrompt).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "impression", variant: "signup" }),
+    expect(mocks.analytics.onImpression).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: "signup" }),
+      "/artists",
     );
   });
 
   it("records selling intent and waits until a later eligible route", () => {
     mocks.pathname = "/sell";
-    const view = render(<MarketingPromptOrchestrator enabled />);
-    const rerender = () => view.rerender(<MarketingPromptOrchestrator enabled />);
+    const view = renderOrchestrator();
+    const rerender = () =>
+      view.rerender(<MarketingPromptOrchestrator enabled analytics={mocks.analytics} />);
 
     advance(16_000);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -137,10 +154,10 @@ describe("MarketingPromptOrchestrator", () => {
     expect(screen.getByRole("dialog", { name: "selling prompt" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(mocks.trackMarketingPrompt).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "cta", trigger: "sell-content", variant: "selling" }),
+    expect(mocks.analytics.onCta).toHaveBeenCalledWith(
+      expect.objectContaining({ trigger: "sell-content", variant: "selling" }),
+      "/search",
     );
-    expect(mocks.trackSellCtaClick).toHaveBeenCalledWith("contextual_marketing_prompt");
   });
 
   it("pauses dwell while hidden and defers to an existing dialog", () => {
@@ -156,8 +173,9 @@ describe("MarketingPromptOrchestrator", () => {
       }),
     );
 
-    const view = render(<MarketingPromptOrchestrator enabled />);
-    const rerender = () => view.rerender(<MarketingPromptOrchestrator enabled />);
+    const view = renderOrchestrator();
+    const rerender = () =>
+      view.rerender(<MarketingPromptOrchestrator enabled analytics={mocks.analytics} />);
     advance(10_000);
     navigate("/artists", rerender);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -186,18 +204,18 @@ describe("MarketingPromptOrchestrator", () => {
         sellingIntentTrigger: null,
       }),
     );
-    const view = render(<MarketingPromptOrchestrator enabled />);
-    const rerender = () => view.rerender(<MarketingPromptOrchestrator enabled />);
+    const view = renderOrchestrator();
+    const rerender = () =>
+      view.rerender(<MarketingPromptOrchestrator enabled analytics={mocks.analytics} />);
 
     navigate("/artists", rerender);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(mocks.analytics.onDismiss).toHaveBeenCalledOnce();
 
-    navigate("/archive", rerender);
+    navigate("/results", rerender);
     advance(5_000);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(
-      mocks.trackMarketingPrompt.mock.calls.filter(([input]) => input.action === "impression"),
-    ).toHaveLength(1);
+    expect(mocks.analytics.onImpression).toHaveBeenCalledOnce();
   });
 });

@@ -1,23 +1,36 @@
 "use client";
 
+import { useIsLg } from "@/hooks/use-is-lg";
+import { useConsent } from "@/lib/analytics/consent/context";
 import { dismissActingContextTooltip } from "@/lib/legal-entity/acting-context.actions";
-import { Button } from "@auction/ui/components/button";
-import { useState, useTransition } from "react";
+import { useSignInNoticeActive } from "@/lib/ui/first-visit-overlays";
+import { Popover, PopoverAnchor, PopoverContent } from "@auction/ui/components/popover";
+import { Button } from "@auction/ui/lax/button";
+import { type ReactNode, useId, useState, useTransition } from "react";
 
 type Props = {
   /** Initial visibility — driven by `user.hasSeenActingContextTooltip` SSR. */
   initiallyVisible: boolean;
+  /** The account switcher the hint points at. */
+  children: ReactNode;
 };
 
-/** Small popover-style hint shown the first time a user lands in the app
- * after gaining access to multiple legal entities. Auto-dismisses on
- * interaction and persists the dismissal to the API.
+/**
+ * The one-time "Switch between your accounts" hint under the account switcher, the first time a
+ * person lands in the workspace with more than one account. It renders in a portal anchored to
+ * the switcher, so the sidebar never clips it, and only where the sidebar shows (on phones the
+ * switcher heads the menu sheet instead). Any interaction dismisses it, and the dismissal is kept.
  */
-export function ActingAsTooltip({ initiallyVisible }: Props) {
+export function ActingAsTooltip({ initiallyVisible, children }: Props) {
   const [visible, setVisible] = useState(initiallyVisible);
   const [pending, startTransition] = useTransition();
+  const { showBanner: cookieBannerShowing } = useConsent();
+  const signInNoticeActive = useSignInNoticeActive();
+  const sidebarShown = useIsLg();
+  const titleId = useId();
 
-  if (!visible) return null;
+  // One overlay at a time: the sign-in notice, then the cookie banner, then this hint.
+  const open = visible && sidebarShown && !signInNoticeActive && !cookieBannerShowing;
 
   function handleDismiss() {
     setVisible(false);
@@ -27,20 +40,37 @@ export function ActingAsTooltip({ initiallyVisible }: Props) {
   }
 
   return (
-    <output
-      className="absolute right-0 top-full z-50 mt-2 w-72 rounded-md border bg-surface p-3 shadow-lg"
-      aria-live="polite"
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) handleDismiss();
+      }}
     >
-      <p className="text-sm font-medium">You can act on behalf of others</p>
-      <p className="mt-1 text-sm text-on-surface-variant">
-        Switch the current legal entity from this menu to bid, consign, or manage payouts on behalf
-        of an organisation you belong to.
-      </p>
-      <div className="mt-3 flex justify-end">
-        <Button type="button" onClick={handleDismiss} disabled={pending}>
-          Got it
-        </Button>
-      </div>
-    </output>
+      <PopoverAnchor asChild>{children}</PopoverAnchor>
+      <PopoverContent
+        side="bottom"
+        align="start"
+        sideOffset={8}
+        collisionPadding={16}
+        aria-labelledby={titleId}
+        // A hint shown on arrival never takes focus away from the page.
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        className="w-72 rounded-lg border-shell-stroke bg-surface-container-lowest p-3 text-on-surface shadow-lg"
+        data-testid="account-switcher-hint"
+      >
+        <p id={titleId} className="font-body text-sm font-medium">
+          Switch between your accounts
+        </p>
+        <p className="mt-1 font-body text-sm text-on-surface-variant">
+          Use this menu to move between your personal account and your organisations when you bid,
+          consign or manage payouts.
+        </p>
+        <div className="mt-3 flex justify-end">
+          <Button type="button" variant="primary" onClick={handleDismiss} disabled={pending}>
+            Got it
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -1,20 +1,13 @@
-import type { Database } from "@auction/db";
-import { sale, user } from "@auction/db/schema";
-import type { TelephoneBidBooking } from "@auction/types";
-import { eq } from "drizzle-orm";
-import type { INotificationWriteRepository } from "./interfaces/notification-write.js";
+import type { IUserRepository } from "@auction/persistence/interfaces";
+import type { INotificationWriteRepository } from "@auction/persistence/interfaces";
+import type { ISaleRepository } from "@auction/persistence/interfaces";
+import { SALES_ACCESS, type TelephoneBidBooking, adminRoutes } from "@auction/types";
 import type { ITransactionalMailer } from "./interfaces/transactional-mail.js";
-
-async function listStaffOpsEmails(db: Database, fallback?: string): Promise<string[]> {
-  const rows = await db.select({ email: user.email }).from(user).where(eq(user.role, "staff"));
-  const emails = rows.map((r) => r.email).filter((e): e is string => Boolean(e?.trim()));
-  if (emails.length > 0) return [...new Set(emails)];
-  return fallback ? [fallback] : [];
-}
 
 export class TelephoneBookingNotifier {
   constructor(
-    private readonly db: Database,
+    private readonly userRepo: IUserRepository,
+    private readonly saleRepo: ISaleRepository,
     private readonly mailer: ITransactionalMailer,
     private readonly notifications: INotificationWriteRepository,
     private readonly webOrigin: string,
@@ -23,30 +16,28 @@ export class TelephoneBookingNotifier {
 
   private adminSaleUrl(saleId: string): string {
     const base = this.webOrigin.replace(/\/$/, "");
-    return `${base}/admin/sales/${saleId}/telephone-bookings`;
+    return `${base}${adminRoutes.sale.telephoneBookings(saleId)}`;
   }
 
   private buyerDetailUrl(bookingId: string): string {
     const base = this.webOrigin.replace(/\/$/, "");
-    return `${base}/dashboard/telephone-bids/${bookingId}`;
+    return `${base}/bids/telephone/${bookingId}`;
   }
 
   private async saleTitle(saleId: string): Promise<string> {
-    const [row] = await this.db
-      .select({ title: sale.title })
-      .from(sale)
-      .where(eq(sale.id, saleId))
-      .limit(1);
+    const row = await this.saleRepo.findById(saleId);
     return row?.title ?? "Sale";
   }
 
   private async buyerEmail(userId: string): Promise<string | null> {
-    const [row] = await this.db
-      .select({ email: user.email })
-      .from(user)
-      .where(eq(user.id, userId))
-      .limit(1);
+    const row = await this.userRepo.findById(userId);
     return row?.email?.trim() ?? null;
+  }
+
+  private async staffOpsEmails(): Promise<string[]> {
+    const emails = await this.userRepo.listStaffEmailsWithAccess(SALES_ACCESS);
+    if (emails.length > 0) return emails;
+    return this.opsSupportEmail ? [this.opsSupportEmail] : [];
   }
 
   async notifyRequested(booking: TelephoneBidBooking): Promise<void> {
@@ -57,7 +48,7 @@ export class TelephoneBookingNotifier {
         ? `${booking.lotIds.length} lot(s) of interest`
         : "Sale-wide line (no lots specified yet)";
 
-    const recipients = await listStaffOpsEmails(this.db, this.opsSupportEmail);
+    const recipients = await this.staffOpsEmails();
     await Promise.all(
       recipients.map((to) =>
         this.mailer.send({
@@ -88,6 +79,7 @@ export class TelephoneBookingNotifier {
       {
         userId: booking.userId,
         type: "telephone_booking_confirmed",
+        legalEntityId: booking.buyerLegalEntityId,
         title: "Telephone line confirmed",
         message: `Your telephone bidding line for ${title} is confirmed. We will call ${booking.phoneE164} before your lot opens.`,
       },
@@ -117,6 +109,7 @@ export class TelephoneBookingNotifier {
       {
         userId: booking.userId,
         type: "telephone_booking_cancelled",
+        legalEntityId: booking.buyerLegalEntityId,
         title: "Telephone line cancelled",
         message: `Your telephone bidding line for ${title} was cancelled.${reason ? ` ${reason}` : ""}`,
       },
@@ -146,6 +139,7 @@ export class TelephoneBookingNotifier {
       {
         userId: booking.userId,
         type: "telephone_limit_increase_approved",
+        legalEntityId: booking.buyerLegalEntityId,
         title: "Telephone limit updated",
         message: `Your authorized telephone limit for ${title} is now ${cap ?? "updated"}.`,
       },

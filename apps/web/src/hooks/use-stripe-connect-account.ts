@@ -5,6 +5,7 @@ import {
   ensureStripeConnectAccountAction,
   syncStripeConnectAction,
 } from "@/lib/actions/stripe-connect.actions";
+import { canOnboard } from "@/lib/connect/connect-workspace-flags";
 import type { StripeConnectStatus } from "@/lib/data/http/stripe-connect.server";
 import {
   getConnectGapState,
@@ -13,12 +14,9 @@ import {
   shouldSkipConnect,
 } from "@auction/connect";
 import type { ConnectGapState } from "@auction/connect";
+import type { LegalEntityMemberRole, StripeConnectRequirementError } from "@auction/types";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
-
-function canOnboard(role: string): boolean {
-  return role === "owner" || role === "admin";
-}
 
 function mergeStatusFromSync(
   prev: StripeConnectStatus | null,
@@ -26,14 +24,16 @@ function mergeStatusFromSync(
     ready: boolean;
     payoutsEnabled: boolean;
     requirementsDue: string[];
+    requirementsErrors: StripeConnectRequirementError[];
     disabledReason: string | null;
   },
 ): StripeConnectStatus {
   return {
-    stripeAccountId: prev?.stripeAccountId ?? null,
+    accountLinked: prev?.accountLinked ?? false,
     chargesEnabled: prev?.chargesEnabled ?? false,
     payoutsEnabled: synced.payoutsEnabled,
     requirementsCurrentlyDue: synced.requirementsDue,
+    requirementsErrors: synced.requirementsErrors,
     disabledReason: synced.disabledReason,
     ready: synced.ready,
     syncDegraded: false,
@@ -43,7 +43,7 @@ function mergeStatusFromSync(
 type Input = {
   status: StripeConnectStatus | null;
   legalEntityId?: string | undefined;
-  memberRole: string;
+  memberRole: LegalEntityMemberRole;
   entityStatus: string;
   isLaxManaged: boolean;
   kycApproved: boolean;
@@ -84,9 +84,10 @@ export function useStripeConnectAccount({
       getConnectGapState(
         {
           status: entityStatus,
-          stripeConnectAccountId: localStatus?.stripeAccountId ?? null,
+          stripeConnectAccountLinked: localStatus?.accountLinked ?? false,
           stripeConnectPayoutsEnabled: localStatus?.payoutsEnabled ?? false,
           stripeConnectRequirementsCurrentlyDue: localStatus?.requirementsCurrentlyDue ?? [],
+          stripeConnectRequirementsErrors: localStatus?.requirementsErrors ?? [],
           stripeConnectDisabledReason: localStatus?.disabledReason ?? null,
           isLaxManaged,
         },
@@ -115,7 +116,7 @@ export function useStripeConnectAccount({
       connectEnforced &&
       kycApproved &&
       canOnboard(memberRole) &&
-      !localStatus?.stripeAccountId &&
+      !localStatus?.accountLinked &&
       ensureAttempted &&
       !ensureError;
     if (!awaitingAccount) {
@@ -129,21 +130,21 @@ export function useStripeConnectAccount({
     ensureAttempted,
     ensureError,
     kycApproved,
-    localStatus?.stripeAccountId,
+    localStatus?.accountLinked,
     memberRole,
   ]);
 
   useEffect(() => {
     if (shouldSkipConnect({ isLaxManaged }) || !connectEnforced || !kycApproved) return;
     if (!canOnboard(memberRole)) return;
-    if (localStatus?.stripeAccountId || ensureAttempted) return;
+    if (localStatus?.accountLinked || ensureAttempted) return;
     runEnsureAccount();
   }, [
     connectEnforced,
     ensureAttempted,
     isLaxManaged,
     kycApproved,
-    localStatus?.stripeAccountId,
+    localStatus?.accountLinked,
     memberRole,
     runEnsureAccount,
   ]);

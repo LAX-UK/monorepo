@@ -1,0 +1,526 @@
+.text-link {
+  color: var(--color-link);
+}
+
+.shop-account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.shop-account-list__row {
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  padding: 1rem 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.shop-account-list__facts {
+  display: grid;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+@media (min-width: 36rem) {
+  .shop-account-list__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.shop-account-list__facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.shop-account-list__facts dt {
+  font-size: 0.75rem;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-account-list__facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.shop-account-list__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* Account area: "Your orders" plus seller tools. Outfit for interface text, Montserrat titles. */
+.shop-account {
+  --shop-account-control-border: color-mix(
+    in srgb,
+    var(--color-on-surface) 55%,
+    var(--color-page-bg)
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 75rem;
+  margin-inline: auto;
+  font-family: var(--font-supporting);
+}
+
+.shop-account__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.shop-account__header .shop-page-header {
+  width: auto;
+  flex: 1 1 18rem;
+}
+
+.shop-account .shop-account__settings {
+  min-height: 2.75rem;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--shop-account-control-border);
+  border-radius: var(--radius-card);
+  font-family: var(--font-supporting);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-on-surface);
+}
+
+.shop-account .shop-account__settings:hover {
+  background: var(--color-surface-container-low);
+}
+
+.shop-account__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.shop-account__section-title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-headline);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-on-surface);
+}
+
+.shop-account-nav {
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.shop-account-nav__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-account-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-on-surface-variant);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.shop-account-nav__link:hover {
+  color: var(--color-on-surface);
+}
+
+.shop-account-nav__link.is-active {
+  border-bottom-color: var(--color-primary);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.shop-order-thumb {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface-variant);
+}
+
+.shop-order-thumb--48 {
+  width: 3rem;
+  height: 3rem;
+}
+
+.shop-order-thumb--64 {
+  width: 4rem;
+  height: 4rem;
+}
+
+/* The whole artwork shows, on the mat, as everywhere else in Shop. */
+.shop-order-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.shop-order-thumb__placeholder {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.shop-orders-table {
+  width: 100%;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  font-size: 0.9375rem;
+}
+
+.shop-orders-table th {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border-hairline);
+  background: var(--color-surface-container-low);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-orders-table th:nth-child(3),
+.shop-orders-table__total {
+  text-align: right;
+}
+
+.shop-orders-table td {
+  padding: 1rem;
+  vertical-align: middle;
+  color: var(--color-on-surface);
+}
+
+.shop-orders-table__row {
+  position: relative;
+}
+
+.shop-orders-table__row + .shop-orders-table__row td {
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.shop-orders-table__row:hover {
+  background: var(--color-surface-container-low);
+}
+
+.shop-orders-table__item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.shop-orders-table__names {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--shop-space-1);
+}
+
+.shop-orders-table__link {
+  font-weight: 600;
+  color: var(--color-on-surface);
+  text-decoration: none;
+}
+
+.shop-orders-table__reference {
+  color: var(--color-on-surface-variant);
+  font-size: var(--shop-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The title link covers the row, so the whole row opens the order. */
+.shop-orders-table__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.shop-orders-table__link:focus-visible {
+  outline: none;
+}
+
+.shop-orders-table__link:focus-visible::after {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -2px;
+}
+
+.shop-orders-table__placed {
+  white-space: nowrap;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-orders-table__total {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shop-orders-table__refund {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-on-surface-variant);
+}
+
+@media (max-width: 47.99rem) {
+  .shop-orders-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .shop-orders-table tbody {
+    display: block;
+  }
+
+  .shop-orders-table__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "item status"
+      "placed total";
+    gap: 0.5rem 1rem;
+    padding: 1rem;
+  }
+
+  .shop-orders-table__row + .shop-orders-table__row {
+    border-top: 1px solid var(--color-border-hairline);
+  }
+
+  .shop-orders-table td,
+  .shop-orders-table__row + .shop-orders-table__row td {
+    display: block;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .shop-orders-table__order {
+    grid-area: item;
+  }
+
+  .shop-orders-table__status {
+    grid-area: status;
+    align-self: center;
+    justify-self: end;
+  }
+
+  .shop-orders-table td.shop-orders-table__placed {
+    grid-area: placed;
+    padding-left: 4rem;
+    font-size: 0.875rem;
+  }
+
+  .shop-orders-table__total {
+    grid-area: total;
+  }
+}
+
+.shop-account-skeleton__crumb {
+  width: 10rem;
+  height: 0.75rem;
+}
+
+.shop-account-skeleton__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+}
+
+.shop-account-skeleton__row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.shop-account-skeleton__row + .shop-account-skeleton__row {
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.shop-account-skeleton__thumb {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0;
+}
+
+.shop-account-skeleton__text {
+  flex: 1;
+  max-width: 20rem;
+  height: 1rem;
+}
+
+.shop-account-skeleton__dot {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-pill);
+}
+
+.shop-account-skeleton__pill {
+  width: 6rem;
+  height: 1.5rem;
+  border-radius: var(--radius-pill);
+}
+
+.shop-catalogue__artist-link {
+  position: relative;
+  z-index: 1;
+  font-size: 0.875rem;
+  color: var(--color-on-surface-variant);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Unsubscribe page for edition alert emails: one short message and one decision. */
+.shop-unsubscribe {
+  display: flex;
+  max-width: 35rem;
+  flex-direction: column;
+  gap: var(--shop-space-6);
+}
+
+.shop-unsubscribe__form,
+.shop-unsubscribe__done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-3);
+  padding: var(--shop-space-6);
+  border: 1px solid var(--color-border-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.shop-unsubscribe__done {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.shop-unsubscribe__done-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  color: var(--color-success);
+}
+
+.shop-unsubscribe__lead {
+  margin: 0;
+  color: var(--color-on-surface);
+  font-size: var(--shop-text-lg);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.shop-unsubscribe__body {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+  font-size: var(--shop-text-md);
+  line-height: 1.5;
+}
+
+.shop-unsubscribe__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--shop-space-3);
+}
+
+.shop-unsubscribe__form .shop-unsubscribe__actions {
+  margin-top: var(--shop-space-2);
+}
+
+/* Edition alerts in Your orders. */
+.shop-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-4);
+  margin-top: var(--shop-space-12);
+  scroll-margin-top: calc(var(--header-height, 4rem) + var(--shop-space-6));
+}
+
+.shop-alerts__heading {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.shop-alerts__intro {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+  font-size: var(--shop-text-sm);
+}
+
+.shop-alerts__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border-hairline);
+}
+
+.shop-alerts__row {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  gap: var(--shop-space-4);
+  align-items: center;
+  padding: var(--shop-space-4) 0;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.shop-alerts__thumb {
+  position: relative;
+  width: 4rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--color-surface-container-low);
+}
+
+.shop-alerts__thumb img {
+  object-fit: contain;
+}
+
+.shop-alerts__title {
+  margin: 0;
+  color: var(--color-on-surface);
+  font-size: var(--shop-text-md);
+  font-weight: 500;
+}
+
+.shop-alerts__meta {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+  font-size: var(--shop-text-sm);
+}
+
+.shop-alerts__stopped {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+  font-size: var(--shop-text-sm);
+}

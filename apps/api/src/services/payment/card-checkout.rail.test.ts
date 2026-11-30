@@ -1,7 +1,9 @@
+import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
+import { InMemoryCheckoutSessionLedger } from "../../test/fake-checkout-stripe.js";
 import type { PaymentCheckoutContext } from "../interfaces/checkout-rail.js";
-import type { IPaymentWriteRepository } from "../interfaces/payment-write.js";
 import type { MediaUrlResolver } from "../media-url-resolver.js";
+import { CheckoutSessionLifecycle } from "../stripe/stripe-checkout-session-lifecycle.js";
 import type { IStripePaymentGateway } from "../stripe/stripe-payment-gateway.js";
 import { CardCheckoutRail } from "./card-checkout.rail.js";
 
@@ -50,7 +52,11 @@ const ctx: PaymentCheckoutContext = {
   amount: "125.00",
   buyerLegalEntityId: "le-buyer",
   amountPence: 12_500,
+  invoiceLines: [{ kind: "hammer", label: "Hammer price", ratePercent: null, amountPence: 12_500 }],
 };
+
+const lifecycleFor = (gateway: IStripePaymentGateway) =>
+  new CheckoutSessionLifecycle(gateway, new InMemoryCheckoutSessionLedger(), { report: vi.fn() });
 
 describe("CardCheckoutRail", () => {
   it("creates card session with line items and no customer_balance", async () => {
@@ -69,10 +75,13 @@ describe("CardCheckoutRail", () => {
       retrieveCheckoutSession: vi.fn().mockResolvedValue({
         id: "cs_1",
         status: "open",
+        payment_intent: "pi_1",
         url: "https://checkout.stripe.com/card",
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       }),
       findChargeIdForPayment: vi.fn(),
+      expireCheckoutSession: vi.fn().mockResolvedValue("expired"),
+      cancelPaymentIntent: vi.fn().mockResolvedValue(undefined),
       revokeOpenCheckoutForPayment: vi.fn().mockResolvedValue(undefined),
     };
     const payments = {
@@ -87,6 +96,7 @@ describe("CardCheckoutRail", () => {
     const rail = new CardCheckoutRail(
       { WEB_ORIGIN: "https://app.test" },
       gateway,
+      lifecycleFor(gateway),
       payments,
       mediaUrlResolver,
     );
@@ -102,10 +112,7 @@ describe("CardCheckoutRail", () => {
         lotId: "lot-1",
         amountCents: 12_500,
         buyerEmail: "buyer@test.com",
-        lineItems: expect.arrayContaining([
-          expect.objectContaining({ name: expect.stringContaining("Hammer price") }),
-          expect.objectContaining({ name: expect.stringContaining("Buyer's premium") }),
-        ]),
+        lineItems: [expect.objectContaining({ unitAmountCents: 12_500 })],
         paymentIntentDescription: expect.stringContaining("Test lot"),
         statementDescriptorSuffix: "LOT 1",
       }),
@@ -123,11 +130,18 @@ describe("CardCheckoutRail", () => {
       retrievePaymentIntent: vi.fn(),
       retrieveCheckoutSession: vi.fn(),
       findChargeIdForPayment: vi.fn(),
+      expireCheckoutSession: vi.fn().mockResolvedValue("expired"),
+      cancelPaymentIntent: vi.fn().mockResolvedValue(undefined),
       revokeOpenCheckoutForPayment: vi.fn().mockResolvedValue(undefined),
     };
-    const rail = new CardCheckoutRail({ WEB_ORIGIN: "https://app.test" }, gateway, {
-      updateStripePaymentIntentId: vi.fn(),
-    } as unknown as IPaymentWriteRepository);
+    const rail = new CardCheckoutRail(
+      { WEB_ORIGIN: "https://app.test" },
+      gateway,
+      lifecycleFor(gateway),
+      {
+        updateStripePaymentIntentId: vi.fn(),
+      } as unknown as IPaymentWriteRepository,
+    );
 
     const result = await rail.createCheckout(ctx);
     expect(result.checkoutUrl).toBeNull();

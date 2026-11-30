@@ -1,251 +1,149 @@
-import { AdminSectionLabel } from "@/components/admin/admin-section-label";
-import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
-import { AdminTechnicalIdDisclosure } from "@/components/admin/admin-technical-id-disclosure";
-import { CollapsibleSection } from "@/components/ui/collapsible-section";
-import {
-  formatEmailDeliverabilityStatus,
-  formatSignupPersona,
-  formatUserRole,
-} from "@/lib/admin/admin-user-presenters";
-import { formatAdminUserDate } from "@/lib/admin/format-admin-user-date";
-import { relativeFromIso } from "@/lib/admin/relative-time";
-import { staffRoleLabel } from "@/lib/admin/staff-role-presenter";
+import { formatEmailDeliverabilityStatus, formatUserRole } from "@/lib/admin/admin-user-presenters";
+import { formatBirthDate } from "@/lib/admin/people/format-birth-date";
+import { signInMethodFacts } from "@/lib/admin/people/sign-in-method-facts";
+import { staffStatus } from "@/lib/admin/staff-kit-status";
 import { formatAmlHoldReason } from "@/lib/admin/status-badge-variants";
 import type { AdminUserDetailPayload } from "@/lib/data/http/admin.server";
-import type { UserStaffRole } from "@auction/types";
-import { Surface } from "@auction/ui/components/surface";
+import { formatSignupPersona } from "@/lib/presenters/signup-persona/signup-persona-registry";
+import {
+  type KeyValueItem,
+  KeyValueList,
+  Section,
+  StaffDate,
+  StatusBadge,
+} from "@auction/staff-ui";
 import { formatPhoneDisplay } from "@auction/validators";
-import type { ReactNode } from "react";
 
-function ProfileSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <Surface variant="quiet" padding="md" className="space-y-3">
-      <AdminSectionLabel>{title}</AdminSectionLabel>
-      {children}
-    </Surface>
-  );
+const LINK = "underline underline-offset-2";
+
+function dateTime(value: string | null) {
+  return value ? <StaffDate value={value} withTime className="text-staff-fg" /> : null;
 }
 
+/** Who the person is and how their account stands, as two kit sections of plain facts. */
 export function AdminUserProfilePanel({ user }: { user: AdminUserDetailPayload }) {
   const isStaff = user.role === "staff";
-  const mobileDisplay = formatPhoneDisplay(user.mobile);
+  const mobile = formatPhoneDisplay(user.mobile);
+  const holdReason = formatAmlHoldReason(user.amlHoldReason);
 
-  const hasAdvancedDetails =
-    Boolean(user.image) ||
-    Boolean(user.currentKycSessionId) ||
-    Boolean(user.emailStatusChangedAt) ||
-    Boolean(user.pendingNewEmail);
+  const profile: KeyValueItem[] = [
+    { label: "Full name", value: user.name },
+    {
+      label: "Mobile",
+      value: mobile ? `${mobile}${user.mobileCountry ? ` (${user.mobileCountry})` : ""}` : null,
+    },
+    { label: "Date of birth", value: formatBirthDate(user.dateOfBirth) },
+    { label: "Account type", value: formatUserRole(user.role) },
+    // A staff member's roles have their own section on the record.
+    ...(isStaff ? [] : [{ label: "Signed up as", value: formatSignupPersona(user.signupPersona) }]),
+    { label: "Last updated", value: dateTime(user.updatedAt) },
+    ...(user.suspendedAt ? [{ label: "Suspended", value: dateTime(user.suspendedAt) }] : []),
+    ...(user.suspendedReason ? [{ label: "Suspension reason", value: user.suspendedReason }] : []),
+    ...(user.deletionRequestedAt
+      ? [{ label: "Deletion requested", value: dateTime(user.deletionRequestedAt) }]
+      : []),
+    ...(user.image
+      ? [
+          {
+            label: "Profile photo",
+            value: (
+              <a href={user.image} target="_blank" rel="noopener noreferrer" className={LINK}>
+                View photo
+              </a>
+            ),
+          },
+        ]
+      : []),
+    { label: "User ID", value: user.id, copyValue: user.id },
+  ];
+
+  const security: KeyValueItem[] = [
+    { label: "Email address", value: user.emailVerified ? "Verified" : "Not verified" },
+    { label: "Email delivery", value: formatEmailDeliverabilityStatus(user.emailStatus) },
+    ...(user.emailStatusChangedAt
+      ? [{ label: "Delivery changed", value: dateTime(user.emailStatusChangedAt) }]
+      : []),
+    ...(user.pendingNewEmail
+      ? [
+          {
+            label: "Pending email change",
+            value: user.emailChangeExpiresAt ? (
+              <>
+                {user.pendingNewEmail}, expires {dateTime(user.emailChangeExpiresAt)}
+              </>
+            ) : (
+              user.pendingNewEmail
+            ),
+          },
+        ]
+      : []),
+    {
+      label: "Two-step verification",
+      value: user.securityStatusAvailable ? (user.twoFactorEnabled ? "On" : "Off") : "Unavailable",
+    },
+    ...(isStaff
+      ? []
+      : [
+          ...(user.kycVerifiedAt
+            ? [{ label: "Identity verified", value: dateTime(user.kycVerifiedAt) }]
+            : []),
+          { label: "Identity retries", value: String(user.kycRetryCount), numeric: true },
+          ...(user.currentKycSessionId
+            ? [
+                {
+                  label: "Current identity session ID",
+                  value: user.currentKycSessionId,
+                  copyValue: user.currentKycSessionId,
+                },
+              ]
+            : []),
+          ...(user.amlHoldStatus && user.amlHoldStatus !== "none"
+            ? [
+                {
+                  label: "AML hold",
+                  value: (
+                    <>
+                      <StatusBadge tone={staffStatus("amlHold", user.amlHoldStatus).tone}>
+                        {staffStatus("amlHold", user.amlHoldStatus).label}
+                      </StatusBadge>
+                      {holdReason ? ` ${holdReason}` : ""}
+                      {user.amlHoldAt ? <> since {dateTime(user.amlHoldAt)}</> : null}
+                    </>
+                  ),
+                },
+              ]
+            : []),
+        ]),
+  ];
 
   return (
-    <div className="space-y-4">
-      <ProfileSection title="Identity">
-        <dl className="grid gap-3 text-sm md:grid-cols-2">
-          {mobileDisplay ? (
-            <div>
-              <dt className="font-label text-[10px] uppercase text-on-surface-variant">Mobile</dt>
-              <dd>
-                {mobileDisplay}
-                {user.mobileCountry ? (
-                  <span className="text-on-surface-variant"> ({user.mobileCountry})</span>
-                ) : null}
-              </dd>
-            </div>
-          ) : null}
-          {user.dateOfBirth ? (
-            <div>
-              <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-                Date of birth
-              </dt>
-              <dd>{user.dateOfBirth}</dd>
-            </div>
-          ) : null}
-        </dl>
-      </ProfileSection>
-
-      <ProfileSection title="Account">
-        <dl className="grid gap-3 text-sm md:grid-cols-2">
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">Role</dt>
-            <dd>{formatUserRole(user.role)}</dd>
-          </div>
-          {isStaff ? (
-            <div>
-              <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-                Staff role
-              </dt>
-              <dd>{staffRoleLabel(user.staffRole as UserStaffRole | null)}</dd>
-            </div>
-          ) : null}
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">Persona</dt>
-            <dd>{formatSignupPersona(user.signupPersona)}</dd>
-          </div>
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">Created</dt>
-            <dd>{formatAdminUserDate(user.createdAt)}</dd>
-          </div>
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">Last seen</dt>
-            <dd>{relativeFromIso(user.updatedAt)}</dd>
-          </div>
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">Status</dt>
-            <dd>
-              {user.suspendedAt ? `Suspended · ${formatAdminUserDate(user.suspendedAt)}` : "Active"}
-            </dd>
-          </div>
-          {user.suspendedReason ? (
-            <div className="md:col-span-2">
-              <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-                Suspension reason
-              </dt>
-              <dd className="text-error">{user.suspendedReason}</dd>
-            </div>
-          ) : null}
-          {user.deletionRequestedAt ? (
-            <div className="md:col-span-2">
-              <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-                Deletion requested
-              </dt>
-              <dd className="text-warning">{formatAdminUserDate(user.deletionRequestedAt)}</dd>
-            </div>
-          ) : null}
-        </dl>
-      </ProfileSection>
-
-      <ProfileSection title="Verification">
-        <dl className="grid gap-3 text-sm md:grid-cols-2">
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">Email</dt>
-            <dd className="flex items-center gap-2">
-              <AdminStatusBadge
-                domain="kyc"
-                status={user.emailVerified ? "approved" : "pending"}
-                label={user.emailVerified ? "Verified" : "Unverified"}
-                size="sm"
-              />
-            </dd>
-          </div>
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-              Email deliverability
-            </dt>
-            <dd>{formatEmailDeliverabilityStatus(user.emailStatus)}</dd>
-          </div>
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">KYC</dt>
-            <dd>
-              <AdminStatusBadge domain="kyc" status={user.kycStatus ?? ""} size="sm" />
-            </dd>
-          </div>
-          {user.kycVerifiedAt ? (
-            <div>
-              <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-                KYC verified
-              </dt>
-              <dd>{formatAdminUserDate(user.kycVerifiedAt)}</dd>
-            </div>
-          ) : null}
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-              KYC retries
-            </dt>
-            <dd>{user.kycRetryCount}</dd>
-          </div>
-          {user.amlHoldStatus && user.amlHoldStatus !== "none" ? (
-            <div className="md:col-span-2">
-              <dt className="font-label text-[10px] uppercase text-on-surface-variant">AML hold</dt>
-              <dd className="flex flex-wrap items-center gap-2">
-                <AdminStatusBadge domain="amlHold" status={user.amlHoldStatus} size="sm" />
-                {formatAmlHoldReason(user.amlHoldReason) ? (
-                  <span className="text-sm text-on-surface-variant">
-                    {formatAmlHoldReason(user.amlHoldReason)}
-                  </span>
-                ) : null}
-                {user.amlHoldAt ? (
-                  <span className="text-xs text-on-surface-variant">
-                    since {formatAdminUserDate(user.amlHoldAt)}
-                  </span>
-                ) : null}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      </ProfileSection>
-
-      <ProfileSection title="Security">
-        <dl className="grid gap-3 text-sm md:grid-cols-2">
-          <div>
-            <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-              Two-factor authentication
-            </dt>
-            <dd>
-              <AdminStatusBadge
-                domain="kyc"
-                status={user.twoFactorEnabled ? "approved" : "unverified"}
-                label={user.twoFactorEnabled ? "Enabled" : "Disabled"}
-                size="sm"
-              />
-            </dd>
-          </div>
-        </dl>
-      </ProfileSection>
-
-      {hasAdvancedDetails ? (
-        <CollapsibleSection title="Advanced details">
-          <dl className="grid gap-3 p-4 text-sm md:grid-cols-2">
-            {user.image ? (
-              <div className="md:col-span-2">
-                <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-                  Avatar URL
-                </dt>
-                <dd className="break-all text-xs">{user.image}</dd>
-              </div>
-            ) : null}
-            {user.currentKycSessionId ? (
-              <div className="md:col-span-2">
-                <AdminTechnicalIdDisclosure
-                  triggerLabel="Show Veriff session ID"
-                  items={[
-                    {
-                      label: "Current Veriff session",
-                      value: user.currentKycSessionId,
-                      copyLabel: "Veriff session ID",
-                    },
-                  ]}
-                />
-              </div>
-            ) : null}
-            {user.emailStatusChangedAt ? (
-              <div>
-                <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-                  Email status changed
-                </dt>
-                <dd>{formatAdminUserDate(user.emailStatusChangedAt)}</dd>
-              </div>
-            ) : null}
-            {user.pendingNewEmail ? (
-              <div className="md:col-span-2">
-                <dt className="font-label text-[10px] uppercase text-on-surface-variant">
-                  Pending email change
-                </dt>
-                <dd className="break-all">{user.pendingNewEmail}</dd>
-                {user.emailChangeExpiresAt ? (
-                  <p className="text-xs text-on-surface-variant">
-                    Expires {formatAdminUserDate(user.emailChangeExpiresAt)}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-          </dl>
-        </CollapsibleSection>
-      ) : null}
-    </div>
+    <>
+      <Section
+        id="profile"
+        title="Profile"
+        description="Contact details and account."
+        className="scroll-mt-20"
+      >
+        <KeyValueList items={profile} columns={2} />
+      </Section>
+      <Section
+        id="security"
+        title={isStaff ? "Security" : "Security and verification"}
+        description={
+          isStaff ? "Sign-in protection." : "Email, two-step verification and the identity check."
+        }
+        className="scroll-mt-20"
+      >
+        <KeyValueList items={security} columns={2} />
+      </Section>
+      <Section
+        id="sign-in-methods"
+        title="Sign-in methods"
+        description="Which ways this person can sign in. Read only."
+        className="scroll-mt-20"
+      >
+        <KeyValueList items={signInMethodFacts(user.signInMethodKinds)} columns={2} />
+      </Section>
+    </>
   );
 }

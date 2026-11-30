@@ -6,17 +6,19 @@ import {
 } from "@/components/marketing/marketing-breadcrumb";
 import { MarketingPromoCta } from "@/components/marketing/marketing-promo-cta";
 import { PolicyHubLayout } from "@/components/marketing/policy-hub-layout";
+import { buildHostedLoginStartHref } from "@/lib/auth/hosted-login-start-href";
+import { SITE_SEO_NAME } from "@/lib/brand";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
-import { Button } from "@auction/ui";
+import { MarketingSectionReveal } from "@auction/marketing-ui/motion/index";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = metadataForStatic({
-  title: "Buying at LAX.BID",
-  description:
-    "How to buy at LAX.BID by London Art Exchange: browse auctions, register, verify your identity, bid, settle payment, and arrange shipping or collection.",
+  title: "Buying at LAX Bid",
+  description: `How to buy at ${SITE_SEO_NAME}: browse auctions, register, verify your identity, bid, settle payment, and arrange shipping or collection.`,
   path: "/buy",
 });
 
@@ -24,7 +26,7 @@ export default function BuyPage() {
   const jsonLdText = jsonLdScript(
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
-      { name: "Buying at LAX.BID", path: "/buy" },
+      { name: "Buying at LAX Bid", path: "/buy" },
     ]),
   );
 
@@ -34,7 +36,7 @@ export default function BuyPage() {
         {jsonLdText}
       </script>
       <LegalPage
-        title="Buying at LAX.BID"
+        title="Buying at LAX Bid"
         breadcrumb={
           <MarketingBreadcrumb
             items={[
@@ -48,7 +50,7 @@ export default function BuyPage() {
         embedded
       >
         <p>
-          Before you bid, create a LAX.BID account, set up your buyer profile, and accept our{" "}
+          Before you bid, create a LAX Bid account, set up your buyer profile, and accept our{" "}
           <Link href="/terms" className={MARKETING_PROSE_LINK}>
             Conditions of Business
           </Link>
@@ -62,12 +64,12 @@ export default function BuyPage() {
           description="Create an account to register and start bidding, or browse upcoming auctions."
           actions={
             <>
-              <Button variant="cta" asChild>
-                <Link href="/register">Create account</Link>
-              </Button>
-              <Button variant="outline" asChild>
-                <Link href="/sales">Browse auctions</Link>
-              </Button>
+              <ButtonLink variant="primary" href={buildHostedLoginStartHref({ intent: "signup" })}>
+                Create account
+              </ButtonLink>
+              <ButtonLink Link={Link} variant="secondary" href="/sales">
+                Browse auctions
+              </ButtonLink>
             </>
           }
         />
@@ -76,7 +78,9 @@ export default function BuyPage() {
           <h2 className="font-headline text-[length:var(--text-display-sm)] font-semibold text-on-surface">
             How buying works
           </h2>
-          <BuyJourneySection />
+          <MarketingSectionReveal index={0}>
+            <BuyJourneySection />
+          </MarketingSectionReveal>
         </div>
 
         <MarketingPromoCta
@@ -85,12 +89,12 @@ export default function BuyPage() {
           description="Browse the FAQ or contact client services if you need help with registration or verification."
           actions={
             <>
-              <Button variant="cta" asChild>
-                <Link href="/sales">Browse auctions</Link>
-              </Button>
-              <Button variant="outline" asChild>
-                <Link href="/faq">View FAQ</Link>
-              </Button>
+              <ButtonLink Link={Link} variant="primary" href="/sales">
+                Browse auctions
+              </ButtonLink>
+              <ButtonLink Link={Link} variant="secondary" href="/faq">
+                View FAQ
+              </ButtonLink>
             </>
           }
         />

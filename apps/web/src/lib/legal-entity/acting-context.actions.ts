@@ -2,17 +2,21 @@
 
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
 
+import { usesBidAsClient } from "@/lib/auth/client-audience";
 import { authedServerFetch } from "@/lib/data/http/authed-fetch.server";
 import { getServerApiBase } from "@/lib/data/http/hc-server";
+import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { resolveOrgModuleEnabledFromRequest } from "@/lib/legal-entity/org-module-host.server";
-import { decodeActingContextCookie } from "@auction/types";
+import { STAFF_STEP_UP_REQUIRED } from "@auction/identity-contracts";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { ACTING_LEGAL_ENTITY_COOKIE } from "./client-acting-context";
+import { listMyAccounts } from "./acting-context.server";
+import { writeActingAccountCookie } from "./acting-cookie.server";
+import { ACTING_LEGAL_ENTITY_COOKIE, readActingCookie } from "./client-acting-context";
+import { rememberAccount } from "./remembered-account.server";
 
-const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 const IMPERSONATION_COOKIE_MAX_AGE = 60 * 60 * 5;
 
 type ApiFailureRead = { summary: string; error?: string; code?: string };
@@ -52,68 +56,59 @@ async function readImpersonationSnapshot(): Promise<{
   const jar = await cookies();
   const raw = jar.get(ACTING_LEGAL_ENTITY_COOKIE)?.value;
   if (!raw) return null;
-  let decoded: ReturnType<typeof decodeActingContextCookie> = null;
-  try {
-    decoded = decodeActingContextCookie(decodeURIComponent(raw.trim()));
-  } catch {
-    decoded = decodeActingContextCookie(raw.trim());
-  }
-  if (!decoded?.i?.sid || !decoded.e) return null;
-  return { sessionId: decoded.i.sid, legalEntityId: decoded.e };
+  const cookie = readActingCookie(raw);
+  if (!cookie?.viewSessionId) return null;
+  return { sessionId: cookie.viewSessionId, legalEntityId: cookie.accountId };
 }
 
 type SwitchResult =
   | { ok: true }
   | { ok: false; error: "not_a_member" | "unauthenticated" | "unknown" };
 
-/** Switches the acting legal entity by setting the cookie. Validation
- * (membership) is enforced server-side: we hit `GET /legal-entities/:id`
- * which 403s if the caller is not an active member.
- * * Pass `null` to clear the cookie (falls back to personal entity).
+/** The person's own legal entity, for "switch to personal". */
+async function findPersonalAccountId(): Promise<string | null> {
+  const lookup = await listMyAccounts();
+  return lookup.ok ? (lookup.accounts.find((m) => m.kind === "individual")?.id ?? null) : null;
+}
+
+/**
+ * Switches the account this browser uses Bid as, and remembers it on the person's profile so
+ * other devices open in it too. Membership is checked by the API (`GET /legal-entities/:id`
+ * refuses non-members). Pass `null` for the person's own account.
  */
 export async function switchActingLegalEntity(legalEntityId: string | null): Promise<SwitchResult> {
   return instrumentServerAction("switchActingLegalEntity", async () => {
-    const jar = await cookies();
-    const cookieDomain = process.env.COOKIE_DOMAIN;
+    const targetId = legalEntityId ?? (await findPersonalAccountId());
+    if (!targetId) return { ok: false, error: "unknown" };
 
-    if (legalEntityId === null) {
-      jar.set(ACTING_LEGAL_ENTITY_COOKIE, "", {
-        path: "/",
-        maxAge: 0,
-        sameSite: "lax",
-        ...(cookieDomain ? { domain: cookieDomain } : {}),
-      });
-      revalidatePath("/", "layout");
-      revalidatePath("/dashboard/organisations");
-      revalidatePath("/dashboard/invitations");
-      return { ok: true };
-    }
-
-    const res = await authedServerFetch(`/legal-entities/${legalEntityId}`, {
+    const res = await authedServerFetch(`/legal-entities/${targetId}`, {
       cache: "no-store",
     });
     if (res.status === 401) return { ok: false, error: "unauthenticated" };
     if (res.status === 403) return { ok: false, error: "not_a_member" };
     if (!res.ok) return { ok: false, error: "unknown" };
 
+    const body = (await res.json().catch(() => null)) as {
+      data?: { kind?: string; membership?: { isImpersonation?: boolean } };
+    } | null;
+    // Staff who are viewing this account as the client are not members of it: answering the
+    // read-only view is not a switch, and writing a plain choice would orphan the view session.
+    if (body?.data?.membership?.isImpersonation === true) {
+      return { ok: false, error: "not_a_member" };
+    }
+
     // Kill switch: never allow switching into an org context while the org
     // module is disabled (the UI hides orgs, but guard the action too).
-    const body = (await res.json().catch(() => null)) as { data?: { kind?: string } } | null;
     if (body?.data?.kind === "organisation") {
       const orgModuleEnabled = await resolveOrgModuleEnabledFromRequest();
       if (!orgModuleEnabled) return { ok: false, error: "not_a_member" };
     }
 
-    jar.set(ACTING_LEGAL_ENTITY_COOKIE, legalEntityId, {
-      path: "/",
-      maxAge: ONE_YEAR_SECONDS,
-      sameSite: "lax",
-      httpOnly: false,
-      ...(cookieDomain ? { domain: cookieDomain } : {}),
-    });
+    await writeActingAccountCookie(targetId);
+    // Staff have no client accounts to come back to, so nothing is remembered for them.
+    const user = await getServerSessionUser();
+    if (user && usesBidAsClient(user)) await rememberAccount(targetId);
     revalidatePath("/", "layout");
-    revalidatePath("/dashboard/organisations");
-    revalidatePath("/dashboard/invitations");
     return { ok: true };
   });
 }
@@ -150,12 +145,10 @@ export async function endAdminImpersonationAction(): Promise<void> {
     }
 
     const jar = await cookies();
-    const cookieDomain = process.env.COOKIE_DOMAIN;
     jar.set(ACTING_LEGAL_ENTITY_COOKIE, "", {
       path: "/",
       maxAge: 0,
       sameSite: "lax",
-      ...(cookieDomain ? { domain: cookieDomain } : {}),
     });
     revalidatePath("/", "layout");
 
@@ -209,6 +202,9 @@ export async function startAdminImpersonation(
       if (res.status === 503 && p.code === "database_schema_incomplete") {
         return { ok: false, error: "schema_incomplete", message: p.summary };
       }
+      if (res.status === 403 && p.code === STAFF_STEP_UP_REQUIRED) {
+        return { ok: false, error: STAFF_STEP_UP_REQUIRED, message: p.summary };
+      }
       const err =
         res.status === 401
           ? "unauthorized"
@@ -231,13 +227,12 @@ export async function startAdminImpersonation(
     }
 
     const jar = await cookies();
-    const cookieDomain = process.env.COOKIE_DOMAIN;
     jar.set(ACTING_LEGAL_ENTITY_COOKIE, encodeURIComponent(actingCookie), {
       path: "/",
       maxAge: IMPERSONATION_COOKIE_MAX_AGE,
       sameSite: "lax",
       httpOnly: false,
-      ...(cookieDomain ? { domain: cookieDomain } : {}),
+      secure: process.env.NODE_ENV === "production",
     });
     revalidatePath("/", "layout");
     return { ok: true };

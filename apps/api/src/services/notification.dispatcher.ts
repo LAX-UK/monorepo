@@ -1,9 +1,17 @@
+import {
+  notificationIgnoresQuietHours,
+  notificationIsMutable,
+  notificationSilencedByMute,
+} from "@auction/domain";
+import type {
+  INotificationAccountMuteReader,
+  INotificationPreferenceReader,
+} from "@auction/persistence/interfaces";
 import type {
   INotificationChannel,
   NotificationChannelKind,
   NotificationPayload,
 } from "./interfaces/notification-channel.js";
-import type { INotificationPreferenceReader } from "./interfaces/notification-preference.js";
 import type { IQuietHoursChecker } from "./quiet-hours.checker.js";
 
 export class NotificationDispatchError extends Error {
@@ -16,12 +24,14 @@ export class NotificationDispatchError extends Error {
   }
 }
 
-/** Orchestrates notification delivery with preference + quiet-hours gates. */
+/** Orchestrates notification delivery with mute, preference and quiet-hours gates. */
 export class NotificationDispatcher {
   constructor(
     private readonly channels: INotificationChannel[],
     private readonly preferences: INotificationPreferenceReader,
     private readonly quietHours: IQuietHoursChecker,
+    /** Organisations the recipient muted get no delivery on any channel. */
+    private readonly mutes: INotificationAccountMuteReader | null = null,
   ) {}
 
   /** Best-effort delivery: channel failures are logged and skipped. */
@@ -39,11 +49,15 @@ export class NotificationDispatcher {
     payload: NotificationPayload,
     mode: "best_effort" | "strict",
   ): Promise<void> {
+    if (await this.isSilencedByMute(userId, payload)) return;
     const prefs = await this.preferences.getForUser(userId);
-    const quiet =
-      prefs?.quietStart && prefs?.quietEnd
-        ? this.quietHours.isQuietTime(prefs.quietStart, prefs.quietEnd)
-        : false;
+    const quiet = prefs
+      ? this.quietHours.isQuietTime({
+          start: prefs.quietStart,
+          end: prefs.quietEnd,
+          timeZone: prefs.quietTimeZone,
+        })
+      : false;
 
     const failedChannels: string[] = [];
 
@@ -64,6 +78,14 @@ export class NotificationDispatcher {
     }
   }
 
+  /** Informational notices about a muted account are silenced; required notices never are. */
+  private async isSilencedByMute(userId: string, payload: NotificationPayload) {
+    if (!this.mutes || payload.legalEntityId == null || !notificationIsMutable(payload.type)) {
+      return false;
+    }
+    return notificationSilencedByMute(payload, await this.mutes.listMutedAccountIds(userId));
+  }
+
   private async shouldDeliver(
     userId: string,
     type: string,
@@ -75,7 +97,8 @@ export class NotificationDispatcher {
     if (kind === "in_app") {
       return this.preferences.isChannelEnabled(userId, type, "in_app");
     }
-    if (quiet) return false;
+    // Quiet hours hold back every notice except security alerts that cannot wait.
+    if (quiet && !notificationIgnoresQuietHours(type)) return false;
     return this.preferences.isChannelEnabled(userId, type, kind as NotificationChannelKind);
   }
 }

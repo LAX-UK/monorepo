@@ -1,7 +1,4 @@
-import {
-  BuyerRecommendationsEmptyRedirect,
-  BuyerRecommendationsViewTracker,
-} from "@/components/onboarding/buyer-onboarding-analytics";
+import { BuyerRecommendationsViewTracker } from "@/components/onboarding/buyer-onboarding-analytics";
 import {
   BuyerOnboardingShell,
   onboardingActions,
@@ -60,7 +57,19 @@ export default async function BuyerRecommendationsPage({
     ).then((categoryRows) => categoryRows.flat()),
   );
   if (rows.length === 0) {
-    return <BuyerRecommendationsEmptyRedirect source={source} href={identityHref} />;
+    return (
+      <BuyerOnboardingShell
+        title="Recommended lots"
+        description="We don’t have live lots in your selected categories yet. Continue to identity verification whenever you are ready."
+        progress={2}
+        backHref={`/onboarding/interests?${new URLSearchParams({ next, source }).toString()}`}
+      >
+        <BuyerRecommendationsViewTracker source={source} empty />
+        <div className={onboardingActions}>
+          <RecommendationsContinueLink href={identityHref} source={source} />
+        </div>
+      </BuyerOnboardingShell>
+    );
   }
   const lots = rows.map(toLotCardVM);
   const firstLot = lots[0];
@@ -85,7 +94,7 @@ export default async function BuyerRecommendationsPage({
           <article key={lot.id} className="flex min-w-0 flex-col gap-4">
             <Link
               href={lot.href}
-              className="group rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
+              className="lax-card group rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
             >
               <div className="relative aspect-[1.03] overflow-hidden bg-ink shadow-sm sm:h-[clamp(180px,30vh,300px)] sm:aspect-auto">
                 <MediaImage
@@ -94,11 +103,11 @@ export default async function BuyerRecommendationsPage({
                   label="Lot artwork"
                   sizes="(min-width: 1024px) 317px, (min-width: 640px) 31vw, 92vw"
                   className="h-full"
-                  imgClassName="transition-[opacity,transform] duration-500 motion-reduce:transition-none group-hover:scale-[1.025]"
+                  imgClassName="lax-card-zoom"
                   priority={index === 0}
                   tone="dark"
                 />
-                <span className="absolute left-3 top-3 rounded bg-secondary/90 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-on-secondary">
+                <span className="absolute left-3 top-3 rounded bg-secondary/90 px-2 py-1 text-xs font-semibold text-on-secondary">
                   {lot.lotLabel}
                 </span>
               </div>

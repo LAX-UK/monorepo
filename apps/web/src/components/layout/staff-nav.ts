@@ -1,54 +1,83 @@
 import type { AppShellNavItem } from "@/components/layout/app-shell-nav-item";
+import { inboxNavCount } from "@/lib/admin/consignment-inbox/inbox-presenters";
+import { dataRequestsNavCount } from "@/lib/admin/data-requests/data-requests.vm";
+import { STAFF_ACCESS_REVIEW_PATH } from "@/lib/admin/people/staff-access-review.vm";
 import {
   type AdminNavCounts,
   EMPTY_ADMIN_NAV_COUNTS,
 } from "@/lib/data/http/admin-nav-counts.types";
+import { canOpenAdminRoute } from "@/lib/navigation/admin-route-access";
 /**
  * Single source of truth for staff (platform + finance shell) sidebar navigation.
  * Grouped for accordion UI; flattened for command palette and legacy consumers.
  */
 import {
+  ACCOUNTING_QUEUE_READ_ACCESS,
   AML_REVIEW_ACCESS,
-  ANALYTICS_ACCESS,
   ARTISTS_ACCESS,
-  CATEGORIES_ACCESS,
-  CONDITION_REPORTS_ACCESS,
-  CONVEYOR_ACCESS,
+  AUDIT_DOMAIN_EVENTS_ACCESS,
+  CATEGORIES_READ_ACCESS,
+  COLLECTIONS_PAGE_ACCESS,
+  COLLECTIONS_READ_ACCESS,
+  CONDITION_REPORTS_READ_ACCESS,
+  CONSIGNMENT_INBOX_READ_ACCESS,
+  DATA_REQUESTS_MANAGE_ACCESS,
+  DELIVERIES_READ_ACCESS,
+  ENQUIRIES_ACCESS,
+  FAILED_JOBS_ANY_SOURCE_READ_ACCESS,
   FINANCE_ACCESS,
   INVITATIONS_ACCESS,
   LEGAL_ENTITY_BROWSE_ACCESS,
-  LOTS_ACCESS,
+  LOTS_READ_ACCESS,
   LOT_FULFILMENT_ACCESS,
   ONBOARDING_QUEUES_ACCESS,
   PLATFORM_ADMIN_ACCESS,
+  PRIVATE_SALE_DEALS_READ_ACCESS,
+  PURCHASE_PROBLEMS_ACCESS,
   SALEROOM_ACCESS,
-  SALE_CATALOG_ACCESS,
+  SALES_READ_ACCESS,
+  SALE_CATALOG_READ_ACCESS,
+  STAFF_ACCESS_REVIEW_ACCESS,
   STAFF_OVERVIEW_ACCESS,
-  SUBMISSIONS_ACCESS,
+  SUBMISSIONS_READ_ACCESS,
   USERS_DIRECTORY_ACCESS,
-  VENUES_ACCESS,
+  VENUES_READ_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
 import type { NavBadgeTone } from "@/lib/shell/contracts";
-import type { CapabilityRequirement, UserRole, UserStaffRole } from "@auction/types";
-import { userHasAccessTo } from "@auction/types";
+import {
+  type CapabilityRequirement,
+  type StaffRoles,
+  type UserRole,
+  userHasAccessTo,
+} from "@auction/types";
 import {
   AlertTriangle,
   Banknote,
-  BarChart3,
   Brush,
   Building2,
+  CalendarClock,
+  ClipboardCheck,
   ClipboardList,
+  FileLock2,
   Gauge,
+  Handshake,
+  History,
+  House,
+  Inbox,
+  KeyRound,
+  Link2Off,
   ListTree,
   Mail,
   MapPin,
   MonitorPlay,
-  MonitorSmartphone,
   MoreHorizontal,
   Package,
+  PackageCheck,
+  PackageX,
   PartyPopper,
   Plug,
   ScrollText,
+  ServerCrash,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
@@ -73,6 +102,11 @@ export type StaffNavItemSpec = {
   badgeTone?: NavBadgeTone;
   match?: (pathname: string) => boolean;
   requirement: CapabilityRequirement;
+  /**
+   * Who the badge is for, when the page is open to more people than the work it counts (Finance
+   * opens Collections for Storage but has no hand-over tabs). Others see the item without it.
+   */
+  badgeRequirement?: CapabilityRequirement;
 };
 
 function navBadge(
@@ -80,6 +114,16 @@ function navBadge(
   tone: NavBadgeTone = "default",
 ): Pick<StaffNavItemSpec, "badge" | "badgeTone"> | Record<string, never> {
   return count > 0 ? { badge: count, badgeTone: tone } : {};
+}
+
+function dataRequestsBadge(
+  counts: AdminNavCounts,
+): Pick<StaffNavItemSpec, "badge" | "badgeTone"> | Record<string, never> {
+  const badge = dataRequestsNavCount({
+    dueSoon: counts.dataRequestsDueSoon,
+    overdue: counts.dataRequestsOverdue,
+  });
+  return badge ? { badge: badge.count, badgeTone: badge.tone } : {};
 }
 
 export type StaffNavGroupSpec = {
@@ -92,21 +136,36 @@ export type StaffNavGroupSpec = {
 
 function filterNavItem(
   role: UserRole,
-  staffRole: UserStaffRole | null | undefined,
+  staffRoles: StaffRoles | undefined,
   item: StaffNavItemSpec,
 ): boolean {
-  return userHasAccessTo(role, staffRole ?? null, item.requirement);
+  return canOpenAdminRoute(role, staffRoles, item.href, item.requirement);
+}
+
+/** The item as this person sees it: without a badge counting work they cannot act on. */
+function badgeFor(
+  role: UserRole,
+  staffRoles: StaffRoles | undefined,
+  item: StaffNavItemSpec,
+): StaffNavItemSpec {
+  if (!item.badgeRequirement || userHasAccessTo(role, staffRoles, item.badgeRequirement)) {
+    return item;
+  }
+  const { badge: _badge, badgeTone: _tone, ...rest } = item;
+  return rest;
 }
 
 function filterGroups(
   role: UserRole,
-  staffRole: UserStaffRole | null | undefined,
+  staffRoles: StaffRoles | undefined,
   groups: readonly StaffNavGroupSpec[],
 ): StaffNavGroupSpec[] {
   return groups
     .map((g) => ({
       ...g,
-      items: g.items.filter((item) => filterNavItem(role, staffRole, item)),
+      items: g.items
+        .filter((item) => filterNavItem(role, staffRoles, item))
+        .map((item) => badgeFor(role, staffRoles, item)),
     }))
     .filter((g) => g.items.length > 0);
 }
@@ -124,14 +183,14 @@ function buildStaffNavGroupSpecs(
           label: "Submissions",
           icon: Upload,
           badge: pendingSubmissionCount,
-          requirement: SUBMISSIONS_ACCESS,
+          requirement: SUBMISSIONS_READ_ACCESS,
         }
       : {
           id: "submissions",
           href: "/admin/submissions",
           label: "Submissions",
           icon: Upload,
-          requirement: SUBMISSIONS_ACCESS,
+          requirement: SUBMISSIONS_READ_ACCESS,
         };
 
   return [
@@ -149,17 +208,20 @@ function buildStaffNavGroupSpecs(
           requirement: STAFF_OVERVIEW_ACCESS,
         },
         {
-          id: "analytics",
-          href: "/admin/analytics",
-          label: "Analytics",
-          icon: BarChart3,
-          requirement: ANALYTICS_ACCESS,
+          // A daily queue, so it sits in the top block: the count is the unanswered client
+          // messages this person has.
+          id: "inbox",
+          href: "/admin/inbox",
+          label: "Inbox",
+          icon: Inbox,
+          requirement: CONSIGNMENT_INBOX_READ_ACCESS,
+          ...navBadge(inboxNavCount(navCounts.inboxWaitingForYou) ?? 0, "warning"),
         },
       ],
     },
     {
       id: "catalog",
-      title: "Catalog",
+      title: "Catalogue",
       icon: Package,
       items: [
         {
@@ -167,27 +229,37 @@ function buildStaffNavGroupSpecs(
           href: "/admin/sales",
           label: "Sales",
           icon: ScrollText,
-          requirement: SALE_CATALOG_ACCESS,
+          requirement: SALE_CATALOG_READ_ACCESS,
         },
         {
           id: "lots",
           href: "/admin/lots",
           label: "Lots",
           icon: Package,
-          match: (pathname) =>
-            pathname === "/admin/lots" ||
-            (pathname.startsWith("/admin/lots/") &&
-              !pathname.startsWith("/admin/lots/withdrawals")),
-          requirement: LOTS_ACCESS,
+          match: (pathname) => pathname === "/admin/lots" || pathname.startsWith("/admin/lots/"),
+          requirement: LOTS_READ_ACCESS,
           ...navBadge(navCounts.withdrawalsPending, "warning"),
         },
         submissions,
+        {
+          // Works sold by private treaty, from the offer to the seller's payout.
+          id: "private-sales",
+          href: "/admin/private-sales",
+          label: "Private sales",
+          icon: Handshake,
+          match: exactOrNested("/admin/private-sales"),
+          requirement: PRIVATE_SALE_DEALS_READ_ACCESS,
+          ...navBadge(
+            navCounts.privateSalesAttention,
+            navCounts.privateSalesUrgent > 0 ? "danger" : "warning",
+          ),
+        },
         {
           id: "condition-reports",
           href: "/admin/condition-reports",
           label: "Condition reports",
           icon: ClipboardList,
-          requirement: CONDITION_REPORTS_ACCESS,
+          requirement: CONDITION_REPORTS_READ_ACCESS,
           ...navBadge(navCounts.conditionReportsPending, "warning"),
         },
       ],
@@ -216,14 +288,6 @@ function buildStaffNavGroupSpecs(
           requirement: SALEROOM_ACCESS,
         },
         {
-          id: "conveyor",
-          href: "/admin/conveyor",
-          label: "Submission pipeline",
-          icon: Workflow,
-          match: (pathname) => pathname.startsWith("/admin/conveyor"),
-          requirement: CONVEYOR_ACCESS,
-        },
-        {
           id: "lot-fulfilment",
           href: "/admin/lot-fulfilment",
           label: "Lot fulfilment",
@@ -233,6 +297,27 @@ function buildStaffNavGroupSpecs(
           ...navBadge(navCounts.lotFulfilmentPending, "warning"),
         },
         {
+          id: "deliveries",
+          href: "/admin/deliveries",
+          label: "Deliveries",
+          icon: PackageCheck,
+          match: (pathname) => pathname.startsWith("/admin/deliveries"),
+          requirement: DELIVERIES_READ_ACCESS,
+          // Buyers waiting for a price (NAV-3); the same number as the Waiting for a price tab.
+          ...navBadge(navCounts.deliveriesWaiting, "warning"),
+        },
+        {
+          id: "collections",
+          href: "/admin/collections",
+          label: "Collections",
+          icon: CalendarClock,
+          match: (pathname) => pathname.startsWith("/admin/collections"),
+          requirement: COLLECTIONS_PAGE_ACCESS,
+          // Hand-overs are the desk tabs' work; Finance sees only the Storage tab.
+          badgeRequirement: COLLECTIONS_READ_ACCESS,
+          ...navBadge(navCounts.collectionsToHandOver, "warning"),
+        },
+        {
           id: "onboarding-issues",
           href: "/admin/onboarding-issues",
           label: "Onboarding issues",
@@ -240,6 +325,23 @@ function buildStaffNavGroupSpecs(
           match: (pathname) => pathname.startsWith("/admin/onboarding-issues"),
           requirement: ONBOARDING_QUEUES_ACCESS,
           ...navBadge(navCounts.onboardingIssuesTotal, "warning"),
+        },
+        {
+          id: "audit-log",
+          href: "/admin/audit",
+          label: "Audit log",
+          icon: History,
+          match: (pathname) => pathname.startsWith("/admin/audit"),
+          requirement: AUDIT_DOMAIN_EVENTS_ACCESS,
+        },
+        {
+          id: "failed-jobs",
+          href: "/admin/failed-jobs",
+          label: "Failed jobs",
+          icon: ServerCrash,
+          match: (pathname) => pathname.startsWith("/admin/failed-jobs"),
+          requirement: FAILED_JOBS_ANY_SOURCE_READ_ACCESS,
+          ...navBadge(navCounts.failedJobsNeedsReview ?? 0, "warning"),
         },
       ],
     },
@@ -266,6 +368,16 @@ function buildStaffNavGroupSpecs(
           requirement: AML_REVIEW_ACCESS,
           ...navBadge(navCounts.sourceOfFundsPending, "warning"),
         },
+        {
+          // Open requests that are overdue or due within 7 days; nothing when none is close.
+          id: "compliance-data-requests",
+          href: "/admin/compliance/data-requests",
+          label: "Data requests",
+          icon: FileLock2,
+          match: (pathname) => pathname.startsWith("/admin/compliance/data-requests"),
+          requirement: DATA_REQUESTS_MANAGE_ACCESS,
+          ...dataRequestsBadge(navCounts),
+        },
       ],
     },
     {
@@ -274,14 +386,20 @@ function buildStaffNavGroupSpecs(
       icon: WalletCards,
       items: [
         {
+          id: "finance-overview",
+          href: "/admin/finance",
+          label: "Finance overview",
+          icon: Gauge,
+          match: (pathname) => pathname === "/admin/finance",
+          requirement: FINANCE_ACCESS,
+        },
+        {
           id: "payments",
           href: "/admin/payments",
           label: "Payments",
           icon: WalletCards,
           match: (pathname) =>
-            pathname === "/admin/payments" ||
-            (pathname.startsWith("/admin/payments/") &&
-              !pathname.startsWith("/admin/payments/manual-review")),
+            pathname === "/admin/payments" || pathname.startsWith("/admin/payments/"),
           requirement: FINANCE_ACCESS,
           ...navBadge(navCounts.manualReviewCount, "danger"),
         },
@@ -300,6 +418,13 @@ function buildStaffNavGroupSpecs(
           icon: Banknote,
           requirement: FINANCE_ACCESS,
           ...navBadge(navCounts.payoutsFailed, "danger"),
+        },
+        {
+          id: "accounting",
+          href: "/admin/finance/accounting",
+          label: "Accounting",
+          icon: ScrollText,
+          requirement: ACCOUNTING_QUEUE_READ_ACCESS,
         },
         {
           id: "xero",
@@ -328,6 +453,44 @@ function buildStaffNavGroupSpecs(
           label: "Staff",
           icon: ShieldCheck,
           requirement: USERS_DIRECTORY_ACCESS,
+          // The directory and staff records; the access review has its own item.
+          match: (pathname) =>
+            exactOrNested("/admin/staff")(pathname) &&
+            !exactOrNested(STAFF_ACCESS_REVIEW_PATH)(pathname),
+        },
+        {
+          id: "staff-access",
+          href: STAFF_ACCESS_REVIEW_PATH,
+          label: "Access review",
+          match: exactOrNested(STAFF_ACCESS_REVIEW_PATH),
+          icon: ClipboardCheck,
+          requirement: STAFF_ACCESS_REVIEW_ACCESS,
+        },
+        {
+          // Enquiries from the contact form and the private sales page; the count is the new
+          // ones waiting for this person, and warns once one is past its reply time.
+          id: "enquiries",
+          href: "/admin/enquiries",
+          label: "Enquiries",
+          icon: Mail,
+          match: exactOrNested("/admin/enquiries"),
+          requirement: ENQUIRIES_ACCESS,
+          ...navBadge(
+            navCounts.enquiriesWaiting,
+            navCounts.enquiriesLate > 0 ? "warning" : "default",
+          ),
+        },
+        {
+          // Problems buyers report with a paid purchase. It sits beside Enquiries: both are
+          // client services answering a person, and the work item opens here. The count is the
+          // reports nobody has taken on yet.
+          id: "purchase-problems",
+          href: "/admin/purchase-problems",
+          label: "Purchase problems",
+          icon: PackageX,
+          match: exactOrNested("/admin/purchase-problems"),
+          requirement: PURCHASE_PROBLEMS_ACCESS,
+          ...navBadge(navCounts.purchaseProblemsOpen, "warning"),
         },
         {
           id: "legal-entities",
@@ -336,6 +499,7 @@ function buildStaffNavGroupSpecs(
           icon: Building2,
           match: (pathname) => pathname.startsWith("/admin/legal-entities"),
           requirement: LEGAL_ENTITY_BROWSE_ACCESS,
+          ...navBadge(navCounts.legalEntityStripeRequirementsCount, "warning"),
         },
         {
           id: "invitations",
@@ -346,10 +510,10 @@ function buildStaffNavGroupSpecs(
           ...navBadge(navCounts.invitationsPending, "default"),
         },
         {
-          id: "impersonation",
-          href: "/admin/impersonation",
-          label: "Impersonate",
-          icon: MonitorSmartphone,
+          id: "security",
+          href: "/admin/settings/security",
+          label: "Security",
+          icon: KeyRound,
           requirement: PLATFORM_ADMIN_ACCESS,
         },
       ],
@@ -364,7 +528,7 @@ function buildStaffNavGroupSpecs(
           href: "/admin/categories",
           label: "Categories",
           icon: ListTree,
-          requirement: CATEGORIES_ACCESS,
+          requirement: CATEGORIES_READ_ACCESS,
         },
         {
           id: "venues",
@@ -372,7 +536,7 @@ function buildStaffNavGroupSpecs(
           label: "Venues",
           icon: MapPin,
           match: (pathname) => pathname.startsWith("/admin/venues"),
-          requirement: VENUES_ACCESS,
+          requirement: VENUES_READ_ACCESS,
         },
         {
           id: "artists",
@@ -382,6 +546,20 @@ function buildStaffNavGroupSpecs(
           ...(pendingArtistCount > 0 ? { badge: pendingArtistCount } : {}),
           requirement: ARTISTS_ACCESS,
         },
+        {
+          id: "home-page",
+          href: "/admin/settings/home-page",
+          label: "Home page",
+          icon: House,
+          requirement: SALES_READ_ACCESS,
+        },
+        {
+          id: "unlinked-originals",
+          href: "/admin/settings/unlinked-originals",
+          label: "Unlinked originals",
+          icon: Link2Off,
+          requirement: LOTS_READ_ACCESS,
+        },
       ],
     },
   ];
@@ -390,13 +568,13 @@ function buildStaffNavGroupSpecs(
 export function getStaffNavGroups(
   role: UserRole,
   pendingSubmissionCount: number,
-  staffRole?: UserStaffRole | null,
+  staffRoles?: StaffRoles | undefined,
   pendingArtistCount = 0,
   navCounts?: AdminNavCounts,
 ): StaffNavGroupSpec[] {
   return filterGroups(
     role,
-    staffRole,
+    staffRoles,
     buildStaffNavGroupSpecs(pendingSubmissionCount, pendingArtistCount, navCounts),
   );
 }
@@ -404,7 +582,7 @@ export function getStaffNavGroups(
 /** Flat sidebar items (legacy / mobile bottom sheet). */
 export function getStaffNavItems(
   role: UserRole,
-  staffRole: UserStaffRole | null | undefined,
+  staffRoles: StaffRoles | undefined,
   pendingSubmissionCount = 0,
   pendingArtistCount = 0,
   navCounts?: AdminNavCounts,
@@ -412,7 +590,7 @@ export function getStaffNavItems(
   return getStaffNavGroups(
     role,
     pendingSubmissionCount,
-    staffRole,
+    staffRoles,
     pendingArtistCount,
     navCounts,
   ).flatMap((g) => g.items.map((spec) => staffNavItemToAppShellItem(spec)));
@@ -422,7 +600,7 @@ export function getStaffNavItems(
 export function getStaffNavParentLabel(
   pathname: string,
   role: UserRole,
-  staffRole: UserStaffRole | null | undefined,
+  staffRoles: StaffRoles | undefined,
   pendingSubmissionCount = 0,
   pendingArtistCount = 0,
   navCounts?: AdminNavCounts,
@@ -430,7 +608,7 @@ export function getStaffNavParentLabel(
   const items = getStaffNavGroups(
     role,
     pendingSubmissionCount,
-    staffRole,
+    staffRoles,
     pendingArtistCount,
     navCounts,
   ).flatMap((g) => g.items);
@@ -456,7 +634,7 @@ const FINANCE_MOBILE_TAB_IDS = ["payments", "disputes", "payouts", "xero"] as co
 /** Primary staff routes for the mobile bottom bar (max 5). */
 export function getStaffMobileBottomTabs(
   role: UserRole,
-  staffRole: UserStaffRole | null | undefined,
+  staffRoles: StaffRoles | undefined,
   pendingSubmissionCount = 0,
   pendingArtistCount = 0,
   financeOnly = false,
@@ -465,7 +643,7 @@ export function getStaffMobileBottomTabs(
   const allowed = new Set<string>(financeOnly ? FINANCE_MOBILE_TAB_IDS : STAFF_MOBILE_TAB_IDS);
   const items = getStaffNavItems(
     role,
-    staffRole,
+    staffRoles,
     pendingSubmissionCount,
     pendingArtistCount,
     navCounts,
@@ -495,4 +673,24 @@ export function staffNavItemToAppShellItem(spec: StaffNavItemSpec): AppShellNavI
     ...(spec.badge !== undefined ? { badge: spec.badge } : {}),
     ...(spec.badgeTone !== undefined ? { badgeTone: spec.badgeTone } : {}),
   };
+}
+
+/** The admin root: every staff page sits under it, so it names only itself, never a descendant. */
+const ADMIN_ROOT = "/admin";
+
+/**
+ * The navigation item a path belongs to (longest matching link), whatever the person's role:
+ * the page's name and the capability it needs, e.g. to explain an access refusal. A detail
+ * route resolves to its parent section; a route with no section of its own resolves to null
+ * (the Dashboard is matched only by `/admin` itself).
+ */
+export function findStaffNavItemForPath(pathname: string): StaffNavItemSpec | null {
+  const path = pathname.split(/[?#]/)[0] ?? pathname;
+  let best: StaffNavItemSpec | null = null;
+  for (const item of buildStaffNavGroupSpecs(0).flatMap((group) => group.items)) {
+    const matches =
+      path === item.href || (item.href !== ADMIN_ROOT && path.startsWith(`${item.href}/`));
+    if (matches && (!best || item.href.length > best.href.length)) best = item;
+  }
+  return best;
 }

@@ -4,6 +4,24 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+const preloadForm = vi.fn();
+vi.mock(
+  "@/components/sections/artwork/redesign/condition-report-request-form.lazy",
+  async (importOriginal) => {
+    const original =
+      await importOriginal<
+        typeof import("@/components/sections/artwork/redesign/condition-report-request-form.lazy")
+      >();
+    return {
+      ...original,
+      preloadConditionReportRequestForm: () => {
+        preloadForm();
+        return original.preloadConditionReportRequestForm();
+      },
+    };
+  },
+);
+
 vi.mock("next/link", () => ({
   default: ({
     children,
@@ -23,8 +41,6 @@ const onSubmitRequest = vi.fn().mockResolvedValue(true);
 
 const baseProps = {
   onSubmitRequest,
-  submitting: false,
-  apiErrorMessage: null,
   onHide: vi.fn(),
   onRestore: vi.fn(),
   isDismissed: false,
@@ -38,12 +54,12 @@ describe("LotConditionReportCard", () => {
   it("renders published download link when expanded", () => {
     const state = deriveConditionReportCardState({
       show: true,
-      lotEligible: true,
       isAuthenticated: true,
-      kycApproved: true,
+      emailVerified: true,
+      userEmail: "buyer@example.com",
+      kycStatus: "approved",
       kycFeedback: null,
       loginNextPath: "/lot/x",
-      dashboardHref: "/dashboard/condition-reports",
       published: { downloadUrl: "https://cdn.example.com/report.pdf", summary: "Good" },
       buyerRequest: null,
       uiPhase: "idle",
@@ -64,13 +80,30 @@ describe("LotConditionReportCard", () => {
     expect(screen.getByRole("button", { name: /show condition report/i })).toBeInTheDocument();
   });
 
-  it("expands panel and exposes request form", () => {
+  it("starts fetching the request form when the trigger is approached or focused", () => {
+    preloadForm.mockClear();
+    render(<LotConditionReportCard {...baseProps} state={{ kind: "canRequest" }} />);
+    const trigger = screen.getByRole("button", { name: /request a specialist/i });
+    fireEvent.pointerEnter(trigger);
+    expect(preloadForm).toHaveBeenCalledTimes(1);
+    fireEvent.focus(trigger);
+    expect(preloadForm).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not fetch the form for a state that never shows it", () => {
+    preloadForm.mockClear();
+    render(<LotConditionReportCard {...baseProps} state={{ kind: "notSignedIn" } as never} />);
+    for (const button of screen.getAllByRole("button")) fireEvent.pointerEnter(button);
+    expect(preloadForm).not.toHaveBeenCalled();
+  });
+
+  it("expands panel and exposes request form, fetched when the panel opens", async () => {
     render(<LotConditionReportCard {...baseProps} state={{ kind: "canRequest" }} />);
     const trigger = screen.getByRole("button", { name: /request a specialist/i });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByLabelText(/note for specialists/i)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/note for specialists/i)).toBeInTheDocument();
   });
 });
 
@@ -79,12 +112,12 @@ describe("derive hides card after request", () => {
     expect(
       deriveConditionReportCardState({
         show: true,
-        lotEligible: true,
         isAuthenticated: true,
-        kycApproved: true,
+        emailVerified: true,
+        userEmail: "buyer@example.com",
+        kycStatus: "approved",
         kycFeedback: null,
         loginNextPath: "/lot/x",
-        dashboardHref: "/dashboard/condition-reports",
         published: null,
         buyerRequest: {
           id: "req-1",

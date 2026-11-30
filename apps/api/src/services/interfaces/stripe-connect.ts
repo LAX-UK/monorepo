@@ -1,5 +1,10 @@
 import type { Database } from "@auction/db";
-import type { LegalEntity } from "@auction/types";
+import type {
+  InitiateTransferOptions,
+  InitiateTransferResult,
+  TransferAdoptionVerification,
+} from "@auction/finance-runtime";
+import type { LegalEntity, LegalEntityMemberRole } from "@auction/types";
 import type Stripe from "stripe";
 
 export type ConnectClientConfig = {
@@ -9,6 +14,8 @@ export type ConnectClientConfig = {
 
 export type ConnectSessionSurface = "onboarding" | "management";
 
+import type { StripeConnectRequirementError } from "@auction/types";
+
 export type ConnectAccountStatus = {
   /** Stripe account id (acct_…) when present. */
   stripeAccountId: string | null;
@@ -16,6 +23,8 @@ export type ConnectAccountStatus = {
   payoutsEnabled: boolean;
   /** Stripe `requirements.currently_due` field. */
   requirementsCurrentlyDue: string[];
+  /** Stripe `requirements.errors` from the last sync. */
+  requirementsErrors: StripeConnectRequirementError[];
   /** Stripe `requirements.disabled_reason` when the account is blocked. */
   disabledReason: string | null;
   /** True when the account is active and ready to receive payouts. */
@@ -34,24 +43,12 @@ export type AccountLink = {
   expiresAt: Date;
 };
 
-/** result of initiating a Stripe Connect transfer for a payout. */
-export type InitiateTransferResult =
-  | { ok: true; stripeTransferId: string }
-  | {
-      ok: false;
-      reason:
-        | "stripe_not_configured"
-        | "internal_misconfiguration"
-        | "payout_not_found"
-        | "payout_already_processed"
-        | "entity_not_found"
-        | "no_connect_account"
-        | "connect_not_ready"
-        | "negative_net_amount"
-        | "stripe_error";
-      stripeErrorCode?: string;
-      stripeErrorMessage?: string;
-    };
+/** Transfer initiation types: the one definition lives in `@auction/finance-runtime`. */
+export type {
+  InitiateTransferOptions,
+  InitiateTransferResult,
+  TransferAdoptionVerification,
+} from "@auction/finance-runtime";
 
 export class StripeConnectNotConfiguredError extends Error {
   constructor() {
@@ -93,7 +90,7 @@ export interface IConnectSessionProvider {
   getClientConfig(): ConnectClientConfig;
   createAccountSession(
     legalEntityId: string,
-    role: string,
+    role: LegalEntityMemberRole,
     surface: ConnectSessionSurface,
   ): Promise<{ clientSecret: string }>;
 }
@@ -103,8 +100,25 @@ export interface IConnectTransferInitiator {
   handleTransferEvent(event: Stripe.Event): Promise<{ processed: boolean }>;
   initiateTransfer(
     payoutId: string,
-    opts?: { keepScheduledOnTransferFailure?: boolean },
+    opts?: InitiateTransferOptions,
   ): Promise<InitiateTransferResult>;
+  /** Fetches the transfer from Stripe and checks it against the payout; changes nothing. */
+  verifyTransferForAdoption(
+    payoutId: string,
+    stripeTransferId: string,
+  ): Promise<TransferAdoptionVerification>;
+}
+
+/** Initiates platform → seller Stripe Connect transfers for scheduled payouts. */
+export interface IConnectTransferInitiationService {
+  initiateTransfer(
+    payoutId: string,
+    opts?: InitiateTransferOptions,
+  ): Promise<InitiateTransferResult>;
+  verifyTransferForAdoption(
+    payoutId: string,
+    stripeTransferId: string,
+  ): Promise<TransferAdoptionVerification>;
 }
 
 export interface IStripeConnectService

@@ -1,4 +1,5 @@
-import { LotActivityTab } from "@/components/admin/lot-detail/tabs/activity-tab";
+import { LotActivityTabBoard } from "@/components/admin/lot-detail/lot-activity-tab-board";
+import { loadAdminLotActivityPage } from "@/lib/admin/lots/load-lot-activity-page";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -6,5 +7,6 @@ type Props = {
 
 export default async function AdminLotActivityPage({ params }: Props) {
   const { id } = await params;
-  return <LotActivityTab lotId={id} />;
+  const model = await loadAdminLotActivityPage(id);
+  return <LotActivityTabBoard lotId={model.lotId} events={model.events} />;
 }

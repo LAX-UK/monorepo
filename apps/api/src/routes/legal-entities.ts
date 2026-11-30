@@ -1,7 +1,12 @@
+import type { StaffRoles } from "@auction/types";
 import { declineLegalEntityInvitationBodySchema } from "@auction/validators";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { Container } from "../container.js";
+import type { ContainerLegalEntityRoutesSlice } from "../container.js";
+import {
+  respondIdentityRawJson,
+  respondIdentityRouteOutcome,
+} from "../lib/identity-route-response.js";
 import { parseActingLegalEntityCookieFromHeader } from "../lib/impersonation-cookie.js";
 import { zValidator } from "../lib/z-validator.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
@@ -15,164 +20,212 @@ const invitationIdParamSchema = z.object({
   id: z.string().uuid(),
 });
 
-function invitationOutcomeStatus(code: string): 400 | 403 | 404 {
-  switch (code) {
-    case "invitation_not_found":
-    case "member_not_found":
-      return 404;
-    case "invitation_email_mismatch":
-      return 403;
-    default:
-      return 400;
-  }
-}
+const rememberAccountBodySchema = z.object({
+  legalEntityId: z.string().uuid(),
+});
 
-export function createLegalEntityRoutes(container: Container, authenticator: IAuthenticator) {
+const recordAccountParamSchema = z.object({
+  kind: z.enum(["consignment", "purchase", "reoffer"]),
+  id: z.string().uuid(),
+});
+
+/** The raw token from an invitation email; the same bounds as accepting it. */
+const invitationTokenBodySchema = z.object({ token: z.string().min(10).max(200) });
+
+/** Ten seconds, private: the web app keeps the same answer as long, per session. */
+const MEMBERSHIPS_CACHE_CONTROL = "private, max-age=10";
+
+const restoreAccountBodySchema = z.object({
+  /** The account this browser last used; `null` on a new device. */
+  candidateId: z.string().uuid().nullable(),
+});
+
+export function createLegalEntityRoutes(
+  container: ContainerLegalEntityRoutesSlice,
+  authenticator: IAuthenticator,
+) {
   const requireAuth = createRequireAuth(authenticator, {
     isSuspended: (id) => container.userSuspensionChecker.isSuspended(id),
   });
+  const legalEntityHttp = container.identityRoutes.legalEntityHttp;
   const r = new Hono<{
-    Variables: { userId?: string; userRole?: string; userStaffRole?: string | null };
+    Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles | undefined };
   }>();
 
-  /** GET /legal-entities/me — list every active membership for the user. */
+  /**
+   * Every account the person may use. Read on every signed-in page, so it is a cheap private
+   * read: it may be kept briefly per session (never by a shared cache), and the rate limiter
+   * gives it a per-session budget (see `rate-limit.ts`).
+   */
   r.get("/me", requireAuth, async (c) => {
     const userId = c.get("userId") as string;
-    let memberships = await container.legalEntityRepository.listActiveMembershipsForUser(userId);
-    if (memberships.length === 0) {
-      try {
-        await container.personalLegalEntityResolver.resolveForUser(userId);
-        memberships = await container.legalEntityRepository.listActiveMembershipsForUser(userId);
-      } catch {
-        return c.json(
-          { error: "personal_entity_unavailable", code: "personal_entity_unavailable", data: [] },
-          503,
-        );
-      }
-      if (memberships.length === 0) {
-        return c.json(
-          { error: "personal_entity_unavailable", code: "personal_entity_unavailable", data: [] },
-          503,
-        );
-      }
+    const outcome = await legalEntityHttp.listMyMemberships({ userId });
+    if (outcome.kind === "err" && outcome.error.code === "personal_entity_unavailable") {
+      c.header("Cache-Control", "no-store");
+      return c.json(
+        { error: "personal_entity_unavailable", code: "personal_entity_unavailable", data: [] },
+        503,
+      );
     }
-    return c.json({ data: memberships });
+    if (outcome.kind === "ok") {
+      c.header("Cache-Control", MEMBERSHIPS_CACHE_CONTROL);
+      c.header("Vary", "Authorization, Cookie");
+    }
+    return respondIdentityRouteOutcome(c, outcome);
   });
 
-  /** GET /legal-entities/invitations/mine — pending entity invites for the user's email. */
+  /** What an invitation link is, for the signed-in person who opened it. Changes nothing. */
+  r.post(
+    "/invitations/preview",
+    requireAuth,
+    zValidator("json", invitationTokenBodySchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const { token } = c.req.valid("json");
+      const outcome = await legalEntityHttp.previewInvitationByToken({ userId, token });
+      c.header("Cache-Control", "no-store");
+      return respondIdentityRouteOutcome(c, outcome);
+    },
+  );
+
   r.get("/invitations/mine", requireAuth, async (c) => {
-    if (!container.orgModuleGate.isEnabled()) {
-      return c.json({ data: [] });
-    }
     const userId = c.get("userId") as string;
-    const u = await container.userService.getById(userId);
-    if (!u) {
+    const outcome = await legalEntityHttp.listPendingInvitations({ userId });
+    if (outcome.kind === "err" && outcome.error.code === "user_not_found") {
       return c.json({ error: "user_not_found" }, 404);
     }
-    const data = await container.pendingInvitationsReader.listForEmail(u.email, new Date());
-    return c.json({ data });
+    return respondIdentityRouteOutcome(c, outcome);
   });
 
-  /** POST /legal-entities/invitations/:id/accept */
   r.post(
     "/invitations/:id/accept",
     requireAuth,
     zValidator("param", invitationIdParamSchema),
     async (c) => {
-      if (!container.orgModuleGate.isEnabled()) {
-        const body = container.orgModuleGate.disabledResponse();
-        return c.json(body, 403);
-      }
       const userId = c.get("userId") as string;
       const { id } = c.req.valid("param");
-      const u = await container.userService.getById(userId);
-      if (!u) {
+      const outcome = await legalEntityHttp.acceptInvitationById({ userId, invitationId: id });
+      if (outcome.kind === "err" && outcome.error.message === "user_not_found") {
         return c.json({ error: "user_not_found" }, 404);
       }
-      const result = await container.invitationLifecycleService.acceptById(userId, u.email, id);
-      if (!result.ok) {
-        return c.json({ error: result.code }, invitationOutcomeStatus(result.code));
-      }
-      if (result.kind !== "accepted") {
-        return c.json({ error: "unexpected_invitation_outcome" }, 500);
-      }
-      return c.json({ data: { legalEntityId: result.legalEntityId, member: result.member } }, 201);
+      return respondIdentityRouteOutcome(c, outcome, 201);
     },
   );
 
-  /** POST /legal-entities/invitations/:id/decline */
   r.post(
     "/invitations/:id/decline",
     requireAuth,
     zValidator("param", invitationIdParamSchema),
     zValidator("json", declineLegalEntityInvitationBodySchema),
     async (c) => {
-      if (!container.orgModuleGate.isEnabled()) {
-        const body = container.orgModuleGate.disabledResponse();
-        return c.json(body, 403);
-      }
       const userId = c.get("userId") as string;
       const { id } = c.req.valid("param");
       const body = c.req.valid("json");
-      const u = await container.userService.getById(userId);
-      if (!u) {
+      const outcome = await legalEntityHttp.declineInvitation({
+        userId,
+        invitationId: id,
+        reason: body.reason ?? null,
+      });
+      if (outcome.kind === "err" && outcome.error.message === "user_not_found") {
         return c.json({ error: "user_not_found" }, 404);
       }
-      const result = await container.invitationLifecycleService.decline(
-        userId,
-        u.email,
-        id,
-        body.reason ?? null,
-      );
-      if (!result.ok) {
-        const status =
-          result.code === "invitation_not_found"
-            ? 404
-            : result.code === "invitation_email_mismatch"
-              ? 403
-              : 400;
-        return c.json({ error: result.code }, status);
-      }
-      return c.json({ data: { declined: true } });
+      return respondIdentityRouteOutcome(c, outcome);
     },
   );
 
-  /** GET /legal-entities/:id — full legal entity row.
-   * Caller must be an active member; non-members get 403 (not 404, to avoid
-   * leaking existence).
+  /** Remember the account the person now uses Bid as, so every device opens in it. */
+  r.put(
+    "/me/remembered-account",
+    requireAuth,
+    zValidator("json", rememberAccountBodySchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const { legalEntityId } = c.req.valid("json");
+      const outcome = await container.identityRoutes.rememberedAccount.remember(
+        userId,
+        legalEntityId,
+      );
+      if (!outcome.ok) return c.json({ error: outcome.reason, code: outcome.reason }, 403);
+      return c.json({ data: { legalEntityId } });
+    },
+  );
+
+  /**
+   * The account Bid should open in: this browser's, else the remembered one, while the person
+   * may still use it; otherwise their personal account, naming the organisation they lost.
    */
+  r.post(
+    "/me/remembered-account/restore",
+    requireAuth,
+    zValidator("json", restoreAccountBodySchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const { candidateId } = c.req.valid("json");
+      const restored = await container.identityRoutes.rememberedAccount.restore(
+        userId,
+        candidateId,
+      );
+      if (!restored) {
+        return c.json(
+          { error: "personal_entity_unavailable", code: "personal_entity_unavailable" },
+          503,
+        );
+      }
+      return c.json({ data: restored });
+    },
+  );
+
+  /** Which of the person's accounts a consignment or purchase belongs to. */
+  r.get(
+    "/me/record-account/:kind/:id",
+    requireAuth,
+    zValidator("param", recordAccountParamSchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const { kind, id } = c.req.valid("param");
+      const outcome = await container.identityRoutes.recordAccount.accountFor(userId, kind, id);
+      if (outcome.kind === "not_found")
+        return c.json({ error: "not_found", code: "not_found" }, 404);
+      if (outcome.kind === "no_access") {
+        return c.json({ error: "not_a_member", code: "not_a_member" }, 403);
+      }
+      return c.json({ data: { legalEntityId: outcome.legalEntityId } });
+    },
+  );
+
   r.get("/:id", requireAuth, zValidator("param", legalEntityIdParamSchema), async (c) => {
     const userId = c.get("userId") as string;
     const userRole = c.get("userRole");
-    const userStaffRole = c.get("userStaffRole");
+    const userStaffRoles = c.get("userStaffRoles");
     const { id } = c.req.valid("param");
-    const result = await container.legalEntityAccessService.getLegalEntityDetailForUser({
+    const result = await legalEntityHttp.getLegalEntityDetail({
       userId,
-      userRole,
-      userStaffRole,
+      ...(userRole !== undefined ? { userRole } : {}),
+      ...(userStaffRoles !== undefined ? { userStaffRoles } : {}),
       legalEntityId: id,
       actingLegalEntityCookie: parseActingLegalEntityCookieFromHeader(c.req.header("Cookie")),
     });
-    return c.json(result.body, result.status);
+    return respondIdentityRawJson(c, result.body, result.status);
   });
 
   return r;
 }
 
-/** Mounted under /users to keep the user-preference endpoint colocated with
- * other `/users/me/*` endpoints.
- */
-export function createActingContextUserRoutes(container: Container, authenticator: IAuthenticator) {
+export function createActingContextUserRoutes(
+  container: ContainerLegalEntityRoutesSlice,
+  authenticator: IAuthenticator,
+) {
   const requireAuth = createRequireAuth(authenticator, {
     isSuspended: (id) => container.userSuspensionChecker.isSuspended(id),
   });
   const r = new Hono<{ Variables: { userId?: string; userRole?: string } }>();
 
-  /** POST /users/me/acting-context-tooltip — mark first-time tooltip dismissed. */
   r.post("/me/acting-context-tooltip", requireAuth, async (c) => {
     const userId = c.get("userId") as string;
-    await container.userService.markActingContextTooltipSeen(userId);
-    return c.json({ data: { dismissed: true } });
+    const outcome = await container.identityRoutes.legalEntityHttp.markActingContextTooltipSeen({
+      userId,
+    });
+    return respondIdentityRouteOutcome(c, outcome);
   });
 
   return r;

@@ -1,13 +1,12 @@
-import { PeopleListPageSkeleton } from "@/components/admin/people/people-list-states";
+import { ListPageSkeleton } from "@auction/staff-ui";
 
 export default function AdminOnboardingIssuesLoading() {
   return (
-    <PeopleListPageSkeleton
-      title="Onboarding & verification queues"
-      description="Loading queues…"
-      kpiTiles={0}
-      showFilterBar={false}
-      showTabBar
+    <ListPageSkeleton
+      title="Onboarding issues"
+      description="Entities, artists, KYC sessions, lead organisations and documents waiting on staff."
+      metrics={3}
+      columns={["Entity", "Status", "Waiting", "Created"]}
     />
   );
 }

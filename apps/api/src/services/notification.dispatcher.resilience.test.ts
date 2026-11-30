@@ -1,10 +1,10 @@
+import type { INotificationPreferenceReader } from "@auction/persistence/interfaces";
+import { defaultNotificationPreference } from "@auction/persistence/lib";
 import { describe, expect, it, vi } from "vitest";
-import { defaultNotificationPreference } from "../lib/notification-preference-keys.js";
 import type {
   INotificationChannel,
   NotificationPayload,
 } from "./interfaces/notification-channel.js";
-import type { INotificationPreferenceReader } from "./interfaces/notification-preference.js";
 import { NotificationDispatcher } from "./notification.dispatcher.js";
 
 class FailingChannel implements INotificationChannel {
@@ -50,6 +50,7 @@ describe("NotificationDispatcher resilience", () => {
 
     await dispatcher.dispatch("user_1", {
       type: "outbid",
+      legalEntityId: null,
       title: "Outbid",
       message: "Another bidder is ahead",
     });
@@ -66,6 +67,7 @@ describe("NotificationDispatcher resilience", () => {
     await expect(
       dispatcher.dispatch("user_1", {
         type: "outbid",
+        legalEntityId: null,
         title: "Outbid",
         message: "Another bidder is ahead",
       }),
@@ -83,6 +85,7 @@ describe("NotificationDispatcher resilience", () => {
     await expect(
       dispatcher.dispatchStrict("user_1", {
         type: "outbid",
+        legalEntityId: null,
         title: "Outbid",
         message: "Another bidder is ahead",
       }),

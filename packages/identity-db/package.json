@@ -1,0 +1,77 @@
+{
+  "name": "@auction/identity-db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema/index.d.ts",
+      "default": "./dist/schema/index.js"
+    },
+    "./schema/auth": {
+      "types": "./dist/schema/auth.d.ts",
+      "default": "./dist/schema/auth.js"
+    },
+    "./schema/oauth": {
+      "types": "./dist/schema/oauth.d.ts",
+      "default": "./dist/schema/oauth.js"
+    },
+    "./schema/jwks-key": {
+      "types": "./dist/schema/jwks-key.d.ts",
+      "default": "./dist/schema/jwks-key.js"
+    },
+    "./schema/ssf": {
+      "types": "./dist/schema/ssf.d.ts",
+      "default": "./dist/schema/ssf.js"
+    },
+    "./schema/security": {
+      "types": "./dist/schema/security.d.ts",
+      "default": "./dist/schema/security.js"
+    },
+    "./schema/outbox": {
+      "types": "./dist/schema/outbox.d.ts",
+      "default": "./dist/schema/outbox.js"
+    },
+    "./pg": {
+      "types": "./dist/pg/index.d.ts",
+      "default": "./dist/pg/index.js"
+    },
+    "./schema/access-policy": {
+      "types": "./dist/schema/access-policy.d.ts",
+      "default": "./dist/schema/access-policy.js"
+    },
+    "./schema/address": {
+      "types": "./dist/schema/address.d.ts",
+      "default": "./dist/schema/address.js"
+    },
+    "./schema/subject-export": {
+      "types": "./dist/schema/subject-export.d.ts",
+      "default": "./dist/schema/subject-export.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "biome check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@auction/identity-contracts": "workspace:^",
+    "better-auth": "1.6.22",
+    "drizzle-orm": "^0.45.2",
+    "pg": "^8.13.1"
+  },
+  "peerDependencies": {
+    "drizzle-orm": "^0.45.2"
+  },
+  "devDependencies": {
+    "@auction/config-ts": "workspace:*",
+    "@types/pg": "^8.11.10",
+    "typescript": "^5.7.3",
+    "vitest": "^3.2.6"
+  }
+}

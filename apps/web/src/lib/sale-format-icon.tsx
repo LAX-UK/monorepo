@@ -8,8 +8,8 @@ export function saleFormatIcon(iconName: IconName): LucideIcon {
   return iconName === "Laptop" ? Laptop : MapPin;
 }
 
-export function saleFormatIconToneClass(mode: SaleFormatExplainerViewModel["mode"]): string {
-  return mode === "onsite"
-    ? "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400"
-    : "bg-brand-500/10 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400";
-}
+/**
+ * The sale-format icon chip is neutral for every format: the icon and title already say which
+ * format it is, and Bid's only accent is navy.
+ */
+export const SALE_FORMAT_ICON_TONE_CLASS = "bg-surface-container text-on-surface-variant";

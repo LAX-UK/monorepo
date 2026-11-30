@@ -2,13 +2,13 @@ import { MarketingCatalogToolbarSkeleton } from "@/components/marketing/marketin
 import { MarketingDetailShell } from "@/components/marketing/marketing-detail-shell";
 import { MarketingListSkeleton } from "@/components/marketing/marketing-list-skeleton";
 import { MARKETING_PAGE_SHELL, SALE_ANCHOR_STICKY_CLASS } from "@/lib/marketing/chrome";
-import { readSkeletonView } from "@/lib/preferences/skeleton-view.server";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 
-const pulse = "animate-pulse rounded bg-surface-container-high";
+const pulse = "lax-skeleton rounded bg-surface-container-high";
 
-export default async function SaleroomCatalogLoading() {
-  const view = await readSkeletonView("sales-lot", "grid");
+/** Session-free like the page it stands in for (CO-7): the default grid, not a saved preference. */
+export default function SaleroomCatalogLoading() {
+  const view = "grid" as const;
 
   return (
     <MarketingDetailShell
@@ -41,7 +41,7 @@ export default async function SaleroomCatalogLoading() {
         className={cn(SALE_ANCHOR_STICKY_CLASS, "border-b border-outline-variant/30 bg-page-bg/90")}
         aria-hidden
       >
-        <div className="mx-auto flex max-w-[var(--container-max,1440px)] gap-4 px-8 py-3 md:px-10 lg:px-14">
+        <div className="mx-auto flex max-w-[var(--container-max,1440px)] gap-4 px-4 py-3 md:px-6 lg:px-10">
           <div className={cn(pulse, "h-5 w-20")} />
           <div className={cn(pulse, "h-5 w-24")} />
           <div className={cn(pulse, "h-5 w-20")} />

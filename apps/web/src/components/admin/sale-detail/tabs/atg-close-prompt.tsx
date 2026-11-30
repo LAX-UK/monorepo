@@ -1,98 +1,86 @@
-import { formatDateTime } from "@/lib/ui/format";
-import {
-  type AtgCloseAdvice,
-  type AtgOpenLotRef,
-  type AtgSaleSyncView,
-  atgCloseAdvice,
-} from "@auction/types";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
+import { Notice, StaffButton, StaffDate } from "@auction/staff-ui";
+import { type AtgCloseAdvice, type AtgSaleSyncView, atgCloseAdvice } from "@auction/types";
 
 type Props = {
-  view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results" | "saleEndsAt">;
+  view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results">;
+  saleEndTime: Date;
   busy: boolean;
   /** Left out for staff who cannot close the auction: they still see the prompt. */
   onClose?: (() => void) | undefined;
-  /** The server's time: the check depends on it, and a browser clock can be wrong. */
+  /** The server's moment the advice is read at: the browser clock is never used. */
   now: Date;
 };
 
-const MAX_NAMED_LOTS = 5;
-const lotName = (lot: AtgOpenLotRef) => (lot.lotNumber != null ? String(lot.lotNumber) : lot.title);
-
-/** "Lot 12", "Lots 12 and 14", "Lots 1, 2, 3, 4, 5 and 146 more": the lots a sentence is about. */
-function lotList(lots: readonly AtgOpenLotRef[]): string {
-  const names = lots.slice(0, MAX_NAMED_LOTS).map(lotName);
-  const more = lots.length - names.length;
-  if (more > 0) return `Lots ${names.join(", ")} and ${more} more`;
-  if (names.length === 1) return `Lot ${names[0]}`;
-  const last = names[names.length - 1];
-  return `Lots ${names.slice(0, -1).join(", ")} and ${last}`;
+/** "Lot 12", "Lot 12 and Lot 14", "Lot 12, Lot 14 and 2 more": the lots the sentence is about. */
+function lotNames(names: readonly string[]): string {
+  const shown = names.slice(0, 3);
+  const more = names.length - shown.length;
+  if (more > 0) return `${shown.join(", ")} and ${more} more`;
+  if (shown.length <= 2) return shown.join(" and ");
+  return `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
 }
 
-/** What is wrong with the lots still open when the prompt asks staff to check them. */
-function checkLines(advice: AtgCloseAdvice): string[] {
-  const lines: string[] = [];
-  if (advice.unknownStatusLots.length > 0) {
-    const many = advice.unknownStatusLots.length > 1;
-    lines.push(
-      `${lotList(advice.unknownStatusLots)} ${many ? "show" : "shows"} a status LAX doesn't recognise.`,
+function checkLine(advice: Extract<AtgCloseAdvice, { kind: "check" }>): string {
+  const { unrecognisedLots: unknown, overdueLots: overdue } = advice;
+  const parts: string[] = [];
+  if (unknown.length > 0) {
+    parts.push(
+      `${lotNames(unknown)} ${unknown.length === 1 ? "shows" : "show"} a status LAX doesn't recognise.`,
     );
   }
-  if (advice.stalledLots.length > 0) {
-    const many = advice.stalledLots.length > 1;
-    lines.push(
-      `${lotList(advice.stalledLots)} ${many ? "are" : "is"} still open and no lot has ended in the last 30 minutes.`,
+  if (overdue.length > 0) {
+    parts.push(
+      `${lotNames(overdue)} ${overdue.length === 1 ? "is" : "are"} still open, and no lot has ended for 30 minutes.`,
     );
   }
-  lines.push("Check in Toolbox that they have ended, then close.");
-  return lines;
+  return `${parts.join(" ")} Check in Toolbox that they have ended, then close.`;
 }
 
-function Progress({ advice }: { advice: AtgCloseAdvice }) {
+function CloseAction({ busy, onClose }: { busy: boolean; onClose: () => void }) {
+  // The same look as the destructive Close on ATG button in the actions below: one style only.
   return (
-    <Alert>
-      <AlertTitle>
-        Lots are closing on ATG: {advice.endedCount} of {advice.sentCount} ended
-      </AlertTitle>
-      <AlertDescription>
-        Lots close one by one. The auction can be closed once every lot has ended.
-      </AlertDescription>
-    </Alert>
+    <StaffButton size="sm" variant="danger-secondary" loading={busy} onClick={onClose}>
+      Close on ATG
+    </StaffButton>
   );
 }
 
 /**
- * Shown once lots of a published auction have ended on ATG. While lots are closing it only says
- * how many have ended. Once nothing is open ("ready"), or the close has stalled ("check"), it asks
- * staff to close, with the same Close action and confirm as the rest of the tab.
+ * What staff should know about closing, once lots have ended on ATG. While lots are still ending
+ * on their own it is information only. It asks staff to close when every lot has ended, or when
+ * the only lots left open are overdue or have a status LAX does not know (named, to check first).
  */
-export function AtgClosePrompt({ view, busy, onClose, now }: Props) {
-  const advice = atgCloseAdvice(view, now);
+export function AtgClosePrompt({ view, saleEndTime, busy, onClose, now }: Props) {
+  const advice = atgCloseAdvice(view, { endTime: saleEndTime, now });
   if (!advice) return null;
-  if (advice.kind === "progress") return <Progress advice={advice} />;
+  if (advice.kind === "closing") {
+    return (
+      <Notice
+        tone="info"
+        title={`Lots are closing on ATG: ${advice.endedCount} of ${advice.totalCount} ended`}
+      >
+        Nothing to do yet. This page updates as ATG reports each lot.
+      </Notice>
+    );
+  }
   const ready = advice.kind === "ready";
   return (
-    <Alert variant="warning">
-      <AlertTitle>
-        {ready ? "Bidding has ended on ATG. Close the auction." : "Check the open lots on ATG."}
-      </AlertTitle>
-      <AlertDescription className="space-y-3">
-        <p>
-          {ready && advice.lastLotEndedAt
-            ? `The last lot closed at ${formatDateTime(advice.lastLotEndedAt)}. `
-            : null}
-          {ready
-            ? "Until you close it, lax.bid says bidding has closed and results are to follow. "
-            : `${checkLines(advice).join(" ")} `}
-          Closing shows the results on lax.bid and starts settlement. Closing can't be undone.
-        </p>
-        {onClose ? (
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-            Close on ATG
-          </Button>
-        ) : null}
-      </AlertDescription>
-    </Alert>
+    <Notice
+      tone="warning"
+      title={
+        ready ? "Bidding has ended on ATG. Close the auction." : "Check the lots still open on ATG"
+      }
+      {...(onClose ? { actions: <CloseAction busy={busy} onClose={onClose} /> } : {})}
+    >
+      {advice.lastLotEndedAt ? (
+        <>
+          The latest lot closed at <StaffDate value={advice.lastLotEndedAt} withTime />.{" "}
+        </>
+      ) : null}
+      {ready
+        ? "Until you close it, lax.bid says bidding has closed and results are to follow. "
+        : `${checkLine(advice)} `}
+      Closing shows the results on lax.bid and starts settlement. Closing can't be undone.
+    </Notice>
   );
 }

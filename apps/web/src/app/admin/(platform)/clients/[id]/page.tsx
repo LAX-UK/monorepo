@@ -1,11 +1,16 @@
 import { buildAdminClientDetailTabs } from "@/components/admin/admin-client-detail-tabs";
-import { AdminUserDetailShell } from "@/components/admin/admin-user-detail-shell";
+import { PeopleDetailShell } from "@/components/admin/people-detail-shell";
 import { loadAdminClientDetail } from "@/lib/admin/load-admin-client-detail";
+import { loadPeopleRecordPager } from "@/lib/admin/people/load-people-record-pager";
+import { peopleListHrefFromRecord } from "@/lib/admin/people/people-record-href";
 import { getAdminUserById } from "@/lib/data/http/admin.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -16,21 +21,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   );
 }
 
-export default async function AdminClientDetailPage({ params }: Props) {
+export default async function AdminClientDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const bundle = await loadAdminClientDetail(id);
+  const sp = await searchParams;
+  const listHref = peopleListHrefFromRecord("/admin/clients", sp);
+  const [bundle, pager] = await Promise.all([
+    loadAdminClientDetail(id),
+    loadPeopleRecordPager("/admin/clients", id, sp),
+  ]);
 
   return (
-    <AdminUserDetailShell
+    <PeopleDetailShell
       user={bundle.user}
-      listHref="/admin/clients"
+      listHref={listHref}
       listLabel="Clients"
+      pager={pager}
+      access={{
+        canModerate: bundle.canModerate,
+        canModerateStaff: bundle.canModerateStaff,
+        canManageRoles: bundle.canManageRoles,
+        emailChange: bundle.emailChange,
+      }}
       attentionItems={bundle.attentionItems}
-      railContext={bundle.railContext}
-      summaryMetrics={bundle.summaryMetrics}
       legalEntitiesForActions={bundle.legalEntitiesForActions}
-      showAccountControls={bundle.canManageRoles}
-      showDangerZone={bundle.canModerate}
+      organisationsDenied={!bundle.canViewOrganisations}
       tabs={buildAdminClientDetailTabs(bundle)}
     />
   );

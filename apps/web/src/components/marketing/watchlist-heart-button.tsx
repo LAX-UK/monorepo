@@ -10,8 +10,8 @@ import {
   resolveOverlayChrome,
 } from "@/lib/ui/overlay-tone-classes";
 import { useWatchlistToggle } from "@/lib/watchlist/use-watchlist-toggle";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
@@ -86,7 +86,7 @@ export function MarketingWatchlistHeart({
         onClick={onLoginClick}
         className={cn(shellClass, positionClass, className)}
         {...(useOverlayChrome ? overlayProps : {})}
-        aria-label={`Sign in to add ${lotTitle} to your watchlist`}
+        aria-label={`Sign in to watch ${lotTitle}`}
       >
         <Heart className="size-5 fill-transparent stroke-current" aria-hidden />
       </Button>

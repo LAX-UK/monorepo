@@ -1,0 +1,58 @@
+/**
+ * Brand Identity v1.0 — shared CSS primitives for product apps (Shop, Event, email HTML).
+ * Values mirror packages/branding/src/brand-identity.ts
+ */
+:root {
+  --brand-obsidian: #000000;
+  /* Product accents, declared once (PRODUCT_ACCENTS and PRODUCT_ACCENTS_ON_DARK in
+     brand-identity.ts; tests/brand-identity.test.ts keeps them equal). One accent per product:
+     navy is Bid only, aubergine Shop only, teal LAX Account only (the hosted sign-in is Account's
+     page). lax.art has no accent and uses ink. The on-dark values are the same hue re-tuned for
+     dark surfaces. A product reads only its own accent, plus another product's when it sets that
+     product's name in its colour. */
+  --brand-accent-bid: #091f5b;
+  --brand-accent-bid-on-dark: #a5b7e9;
+  --brand-accent-shop: #5a2a5c;
+  --brand-accent-shop-on-dark: #d6a8d4;
+  --brand-accent-account: #0f766e;
+  --brand-accent-account-on-dark: #2dd4bf;
+  /* Account's primary button on dark: a calmer teal than the bright accent, which glares as a
+     filled block (ACCOUNT_CTA_ON_DARK). Obsidian text on it is 8.4:1. */
+  --brand-accent-account-cta-on-dark: #14b8a6;
+  /* LAX Bid accent only: the earlier names of --brand-accent-bid and its dark value. */
+  --brand-midnight: var(--brand-accent-bid);
+  /* Bid's navy re-tuned for dark surfaces (PRODUCT_ACCENTS_ON_DARK.bid), for Bid's name as text. */
+  --brand-midnight-on-dark: var(--brand-accent-bid-on-dark);
+  --brand-light-gray: #b8b9c0;
+  --brand-light-cream: #f2f1df;
+  /* Warm paper: the soft off-white behind artwork and editorial bands on lax.art and Shop, and its
+     dark-mode equivalent, a quiet near-black (BRAND_SURFACES in brand-identity.ts). Products map
+     it to --color-surface-paper. */
+  --brand-paper: #f6f4ee;
+  --brand-paper-on-dark: #1a1b1a;
+  /* Dark mode keeps a work's edge on its mat: a hairline inside the mat and a soft shadow under
+     the image (BRAND_SURFACES.workMatEdgeOnDark). Products map them to --color-work-mat-edge and
+     --filter-work-mat-image. */
+  --brand-work-mat-edge-on-dark: #2f302f;
+  --brand-work-lift-on-dark: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45))
+    drop-shadow(0 10px 18px rgb(0 0 0 / 0.55));
+  /* Edge of a text field, select or search box: 3:1 or more on every product's page, surface and
+     container tints (BRAND_FIELD_EDGE in brand-identity.ts). Products map it to
+     --color-input-border. */
+  --brand-field-edge: #808080;
+  --brand-field-edge-on-dark: #858585;
+  --brand-accent-gold: #d4af37;
+  --brand-ink: #191919;
+  /* Status text and glyphs on the info, warning and danger tints (status pills), 4.5:1 or more
+     on the tint. Every product maps --color-*-on-surface to these, light and dark. They are the
+     LAX system's status text (--lax-*-fg in lax-system.css), spelled out for products whose
+     themes do not use light-dark(); tests/lax-system.test.ts keeps them equal. */
+  --status-info-ink: #2550b4;
+  --status-info-ink-on-dark: #9dbcf7;
+  --status-warning-ink: #7d4a00;
+  --status-warning-ink-on-dark: #f2c46d;
+  --status-danger-ink: #a8261b;
+  --status-danger-ink-on-dark: #f6a49c;
+  --font-primary: Montserrat, Helvetica, Arial, sans-serif;
+  --font-secondary: Outfit, Montserrat, Helvetica, Arial, sans-serif;
+}

@@ -2,67 +2,69 @@
 
 import { SaleroomPendingSubmit } from "@/components/admin/saleroom-pending-form";
 import { LotOutcomeControls } from "@/features/saleroom/components/clerk-console/lot-outcome-controls";
+import { clerkAdvance } from "@/features/saleroom/lib/clerk-commands.client";
 import type { ClerkActionPolicy } from "@/features/saleroom/types/clerk-console.types";
-import { adminSaleroomAdvanceAction } from "@/lib/actions/admin";
 import { formatLotRunListLabel } from "@/lib/saleroom/sort-lots-for-run-list";
 import type { Lot } from "@auction/types";
-import { cn } from "@auction/ui/lib/utils";
 
 type Props = {
   saleId: string;
+  /** The lot on the block, which hammer and pass name. */
+  currentLotId: string | null;
   canHammer: boolean;
   sessionLive: boolean;
   nextLot: Lot | null;
   policy: ClerkActionPolicy;
 };
 
-export function ClerkLiveActionBar({ saleId, canHammer, sessionLive, nextLot, policy }: Props) {
-  if (!sessionLive || (!policy.advanceInDock && !policy.hammerInDock)) return null;
+type DockProps = Props & {
+  /** True when the form is empty and the reserve is met: Hammer is then the one primary action. */
+  hammerPrimary?: boolean;
+};
 
-  const advanceFormId = `saleroom-advance-next-bar-${saleId}`;
+/**
+ * The actions a clerk takes every lot, docked under the bid form in the Lot on block panel so
+ * nothing sits beneath them: bring the next lot up, then hammer or pass it. Between lots the
+ * one primary action is Advance; on the block it is Hammer only when it is the natural next
+ * step (see `hammerPrimary`), so it never competes with Place paddle bid.
+ */
+export function ClerkLiveActionBar({
+  saleId,
+  currentLotId,
+  canHammer,
+  sessionLive,
+  nextLot,
+  policy,
+  hammerPrimary = false,
+}: DockProps) {
+  if (!sessionLive || (!policy.advanceInDock && !policy.hammerInDock)) return null;
+  const hammerShown = policy.hammerInDock && canHammer;
 
   return (
-    <div
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant/25 bg-surface-container-low/95 shadow-lg backdrop-blur-sm",
-        "p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
-      )}
+    <section
+      aria-label="Lot actions"
+      className="flex flex-wrap items-center gap-2 border-t border-staff-line-subtle pt-4"
     >
-      <div
-        className={cn(
-          "mx-auto flex max-w-4xl gap-2",
-          "flex-col lg:flex-row lg:items-center lg:justify-end",
-        )}
-      >
-        {policy.advanceInDock && nextLot ? (
-          <form
-            id={advanceFormId}
-            action={adminSaleroomAdvanceAction}
-            className="lg:flex-1 lg:max-w-sm"
-          >
-            <input type="hidden" name="saleId" value={saleId} />
-            <input type="hidden" name="lotId" value={nextLot.id} />
-            <SaleroomPendingSubmit
-              formId={advanceFormId}
-              pendingLabel="Advancing…"
-              variant="outline"
-              className="min-h-11 w-full"
-              disabled={!sessionLive}
-              aria-disabled={!sessionLive}
-            >
-              Advance next ({formatLotRunListLabel(nextLot)})
-            </SaleroomPendingSubmit>
-          </form>
-        ) : null}
-        {policy.hammerInDock && canHammer ? (
-          <LotOutcomeControls
-            saleId={saleId}
-            canHammer={canHammer}
-            compact
-            className="lg:shrink-0"
-          />
-        ) : null}
-      </div>
-    </div>
+      {policy.advanceInDock && nextLot ? (
+        <SaleroomPendingSubmit
+          pendingLabel="Advancing…"
+          variant={hammerShown ? "secondary" : "primary"}
+          size="lg"
+          disabled={!sessionLive}
+          onRun={() => clerkAdvance({ saleId, lotId: nextLot.id })}
+        >
+          Advance next ({formatLotRunListLabel(nextLot)})
+        </SaleroomPendingSubmit>
+      ) : null}
+      {hammerShown ? (
+        <LotOutcomeControls
+          saleId={saleId}
+          lotId={currentLotId}
+          canHammer={canHammer}
+          compact
+          hammerVariant={hammerPrimary ? "primary" : "secondary"}
+        />
+      ) : null}
+    </section>
   );
 }

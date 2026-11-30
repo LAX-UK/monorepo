@@ -1,7 +1,7 @@
+import type { IPaymentCheckoutSessionStore } from "@auction/persistence/interfaces";
 import Stripe from "stripe";
 import type { Env } from "../../env.js";
 import type { IStripeClientFactory } from "../../lib/stripe-client.js";
-import { StripeClientFactory } from "../../lib/stripe-client.js";
 import { executeWithStripeRetries } from "../../lib/stripe-retries.js";
 import { buildStripeCheckoutCustomText } from "../payment/stripe-checkout-product-display.js";
 import type {
@@ -10,15 +10,61 @@ import type {
   CreateCheckoutSessionResult,
 } from "./stripe-checkout-session.types.js";
 
-export type StripeRefundInput = {
-  chargeId: string;
+/**
+ * What a refund is made against: the charge, or, for money that arrived without a recorded charge
+ * (held money), the PaymentIntent that took it.
+ */
+export type StripeRefundSource =
+  | { chargeId: string; paymentIntentId?: undefined }
+  | { paymentIntentId: string; chargeId?: undefined };
+
+/** The Stripe parameter that names what is refunded: the charge, else the PaymentIntent. */
+function refundTarget(source: StripeRefundSource): { charge: string } | { payment_intent: string } {
+  return source.chargeId !== undefined
+    ? { charge: source.chargeId }
+    : { payment_intent: source.paymentIntentId };
+}
+
+export type StripeRefundInput = StripeRefundSource & {
   /** Amount in smallest currency unit (e.g. pence). Omit for full refund. */
   amount?: number;
   reason?: Stripe.RefundCreateParams["reason"];
+  /**
+   * The invoice's payment, for a charge that settled several invoices: it goes on the refund so
+   * the refund webhook knows which invoice it belongs to, and into the idempotency key so equal
+   * refunds on two invoices of one charge stay distinct.
+   */
+  paymentId?: string;
+  /**
+   * The courier quote, for a refund of the delivery charged in the payment: the refund webhook
+   * attributes it to the delivery and never to an invoice, so no seller payout is clawed back.
+   * Takes the place of `paymentId` in the refund's metadata.
+   */
+  deliveryQuoteId?: string;
+  /**
+   * Which of several part refunds of one payment this is (the amount already returned), so two
+   * part refunds of the same amount are two refunds, not one repeated.
+   */
+  sequence?: number;
+  /**
+   * The staff courier refund request this refund carries out (`payment_group_delivery_refund`),
+   * with `deliveryQuoteId`. It goes on the refund's metadata, and it alone makes the idempotency
+   * key: a retry of the same request is the same refund, and every new request (one after a
+   * failed or cancelled refund too) is a new one.
+   */
+  deliveryRefundId?: string;
 };
 
 export type StripeRefundGatewayResult =
-  | { kind: "created"; refundId: string }
+  | {
+      kind: "created";
+      refundId: string;
+      /** Stripe's status for the refund: only `succeeded` has returned the money yet. */
+      status: string;
+      amountPence: number;
+      /** The charge the refund went against; known when the refund was made by PaymentIntent. */
+      chargeId?: string | null;
+    }
   | { kind: "already_refunded" };
 
 export type {
@@ -28,10 +74,8 @@ export type {
   StripeCheckoutLineItem,
 } from "./stripe-checkout-session.types.js";
 
-export interface IStripePaymentGateway {
+export interface IStripeCheckoutGateway {
   isConfigured(): boolean;
-  capturePaymentIntent(paymentIntentId: string): Promise<Stripe.PaymentIntent>;
-  createRefund(input: StripeRefundInput): Promise<StripeRefundGatewayResult>;
   createCardCheckoutSession(
     input: CreateCheckoutSessionInput,
   ): Promise<CreateCheckoutSessionResult>;
@@ -40,6 +84,14 @@ export interface IStripePaymentGateway {
   ): Promise<CreateCheckoutSessionResult>;
   retrievePaymentIntent(paymentIntentId: string): Promise<Stripe.PaymentIntent>;
   retrieveCheckoutSession(sessionId: string): Promise<Stripe.Checkout.Session>;
+  /**
+   * Closes one Checkout session; one already closed or completed is left as it is. Returns the
+   * session's status once done ("expired" only when it is closed; "complete" when the buyer
+   * finished it first), or null when Stripe is not configured.
+   */
+  expireCheckoutSession(sessionId: string): Promise<Stripe.Checkout.Session["status"]>;
+  /** Cancels a PaymentIntent; one already cancelled, or gone, is left as it is. */
+  cancelPaymentIntent(paymentIntentId: string): Promise<void>;
   findChargeIdForPayment(paymentId: string): Promise<string | null>;
   /** Expire open Checkout sessions and cancel a cancellable PaymentIntent for this payment. */
   revokeOpenCheckoutForPayment(
@@ -48,11 +100,32 @@ export interface IStripePaymentGateway {
   ): Promise<void>;
 }
 
+export interface IStripeCaptureRefundGateway {
+  isConfigured(): boolean;
+  capturePaymentIntent(paymentIntentId: string): Promise<Stripe.PaymentIntent>;
+  createRefund(input: StripeRefundInput): Promise<StripeRefundGatewayResult>;
+}
+
+export interface IStripePaymentGateway
+  extends IStripeCheckoutGateway,
+    IStripeCaptureRefundGateway {}
+
 export class StripePaymentGateway implements IStripePaymentGateway {
   private readonly stripeFactory: IStripeClientFactory;
 
-  constructor(env: Pick<Env, "STRIPE_SECRET_KEY">, stripeFactory?: IStripeClientFactory) {
-    this.stripeFactory = stripeFactory ?? new StripeClientFactory(env);
+  constructor(
+    _env: Pick<Env, "STRIPE_SECRET_KEY">,
+    stripeFactory: IStripeClientFactory,
+    /**
+     * Every Checkout session opened for an invoice. A card session has no payment intent until
+     * the buyer confirms it, so this ledger is the only way to find the ones still open.
+     */
+    private readonly checkoutSessions: Pick<
+      IPaymentCheckoutSessionStore,
+      "listSessions" | "markClosed"
+    > | null = null,
+  ) {
+    this.stripeFactory = stripeFactory;
   }
 
   private get stripe() {
@@ -95,18 +168,40 @@ export class StripePaymentGateway implements IStripePaymentGateway {
     if (!stripe) {
       throw new Error("StripePaymentGateway: refund called while not configured");
     }
-    const idempotencyKey = `refund:${input.chargeId}:${input.amount ?? "full"}`;
+    const step = input.sequence === undefined ? "" : `:${input.sequence}`;
+    // The charge when there is one; a PaymentIntent keeps its own prefix so the two never collide.
+    const source = input.chargeId ?? `pi:${input.paymentIntentId}`;
+    const idempotencyKey = input.deliveryRefundId
+      ? `refund:${source}:delivery-refund:${input.deliveryRefundId}`
+      : input.deliveryQuoteId
+        ? `refund:${source}:delivery:${input.deliveryQuoteId}:${input.amount ?? "full"}${step}`
+        : input.paymentId
+          ? `refund:${source}:${input.paymentId}:${input.amount ?? "full"}${step}`
+          : `refund:${source}:${input.amount ?? "full"}${step}`;
     return executeWithStripeRetries(async () => {
       try {
         const params: Stripe.RefundCreateParams = {
-          charge: input.chargeId,
+          ...refundTarget(input),
           reason: input.reason ?? "requested_by_customer",
         };
         if (input.amount !== undefined) {
           params.amount = input.amount;
         }
+        if (input.deliveryQuoteId) {
+          params.metadata = input.deliveryRefundId
+            ? { deliveryQuoteId: input.deliveryQuoteId, deliveryRefundId: input.deliveryRefundId }
+            : { deliveryQuoteId: input.deliveryQuoteId };
+        } else if (input.paymentId) {
+          params.metadata = { paymentId: input.paymentId };
+        }
         const refund = await stripe.refunds.create(params, { idempotencyKey });
-        return { kind: "created", refundId: refund.id };
+        return {
+          kind: "created",
+          refundId: refund.id,
+          status: refund.status ?? "",
+          amountPence: refund.amount,
+          chargeId: typeof refund.charge === "string" ? refund.charge : (refund.charge?.id ?? null),
+        };
       } catch (err) {
         if (err instanceof Stripe.errors.StripeError && err.code === "charge_already_refunded") {
           return { kind: "already_refunded" };
@@ -241,6 +336,41 @@ export class StripePaymentGateway implements IStripePaymentGateway {
     return executeWithStripeRetries(() => stripe.checkout.sessions.retrieve(sessionId));
   }
 
+  async expireCheckoutSession(sessionId: string): Promise<Stripe.Checkout.Session["status"]> {
+    const stripe = this.stripe;
+    if (!stripe) return null;
+    const session = await executeWithStripeRetries(() =>
+      stripe.checkout.sessions.retrieve(sessionId),
+    );
+    if (session.status !== "open") return session.status;
+    const expired = await executeWithStripeRetries(() =>
+      stripe.checkout.sessions.expire(sessionId),
+    );
+    return expired.status;
+  }
+
+  /**
+   * An intent that is already cancelled, or gone, needs nothing. One in any other state (for
+   * example processing or succeeded) may still take money, so that failure is raised, not hidden.
+   */
+  async cancelPaymentIntent(piId: string): Promise<void> {
+    const stripe = this.stripe;
+    if (!stripe) return;
+    try {
+      await executeWithStripeRetries(() =>
+        stripe.paymentIntents.cancel(piId, {}, { idempotencyKey: `cancel:${piId}` }),
+      );
+    } catch (err) {
+      if (!(err instanceof Stripe.errors.StripeError)) throw err;
+      if (err.code === "resource_missing") return;
+      if (err.code === "payment_intent_unexpected_state") {
+        const current = await executeWithStripeRetries(() => stripe.paymentIntents.retrieve(piId));
+        if (current.status === "canceled") return;
+      }
+      throw err;
+    }
+  }
+
   async revokeOpenCheckoutForPayment(
     paymentId: string,
     paymentIntentId: string | null | undefined,
@@ -258,49 +388,68 @@ export class StripePaymentGateway implements IStripePaymentGateway {
       }
     };
 
-    const cancelIntentIfOpen = async (piId: string) => {
+    const cancelIntentIfOpen = (piId: string) => this.cancelPaymentIntent(piId);
+
+    // Every step is tried, so one that fails never leaves the intent fundable or the other
+    // sessions open. The first failure is raised once all have been tried.
+    let failure: unknown;
+    const attempt = async (step: () => Promise<void>) => {
       try {
-        await executeWithStripeRetries(() =>
-          stripe.paymentIntents.cancel(piId, {}, { idempotencyKey: `cancel:${piId}` }),
-        );
+        await step();
       } catch (err) {
-        if (
-          err instanceof Stripe.errors.StripeError &&
-          (err.code === "payment_intent_unexpected_state" || err.code === "resource_missing")
-        ) {
-          return;
-        }
-        throw err;
+        failure ??= err;
       }
     };
 
-    if (paymentIntentId) {
-      await expireOpenSessionsForIntent(paymentIntentId);
-      await cancelIntentIfOpen(paymentIntentId);
-      return;
-    }
+    // First, so a buyer holding the page of a session that has no intent yet cannot pay it.
+    await attempt(() => this.expireRecordedSessions(paymentId));
 
-    try {
-      const intents = await executeWithStripeRetries(() =>
-        stripe.paymentIntents.search({
-          query: `metadata['paymentId']:'${paymentId}'`,
-          limit: 5,
-        }),
-      );
-      for (const pi of intents.data) {
-        if (
-          pi.status !== "requires_payment_method" &&
-          pi.status !== "requires_confirmation" &&
-          pi.status !== "requires_action"
-        ) {
-          continue;
+    if (paymentIntentId) {
+      await attempt(() => expireOpenSessionsForIntent(paymentIntentId));
+      await attempt(() => cancelIntentIfOpen(paymentIntentId));
+    } else {
+      await attempt(async () => {
+        const intents = await executeWithStripeRetries(() =>
+          stripe.paymentIntents.search({
+            query: `metadata['paymentId']:'${paymentId}'`,
+            limit: 5,
+          }),
+        );
+        for (const pi of intents.data) {
+          if (
+            pi.status !== "requires_payment_method" &&
+            pi.status !== "requires_confirmation" &&
+            pi.status !== "requires_action"
+          ) {
+            continue;
+          }
+          await attempt(() => expireOpenSessionsForIntent(pi.id));
+          await attempt(() => cancelIntentIfOpen(pi.id));
         }
-        await expireOpenSessionsForIntent(pi.id);
-        await cancelIntentIfOpen(pi.id);
-      }
-    } catch {
-      // Search API may be unavailable; best-effort only.
+      });
     }
+    if (failure) throw failure;
+  }
+
+  /**
+   * Closes every session of the invoice's ledger that is not yet known closed. One that was
+   * completed first is left as it is (it carries money). Every session is tried before the first
+   * failure is raised, so one that cannot be closed never leaves the others open.
+   */
+  private async expireRecordedSessions(paymentId: string): Promise<void> {
+    if (!this.checkoutSessions) return;
+    const sessions = await this.checkoutSessions.listSessions(paymentId);
+    let failure: unknown;
+    for (const { stripeSessionId, closedAt } of sessions) {
+      if (closedAt) continue;
+      try {
+        const status = await this.expireCheckoutSession(stripeSessionId);
+        if (status === "expired") await this.checkoutSessions.markClosed(stripeSessionId);
+      } catch (err) {
+        failure ??= err;
+      }
+    }
+    if (failure) throw failure;
   }
 
   async findChargeIdForPayment(paymentId: string): Promise<string | null> {

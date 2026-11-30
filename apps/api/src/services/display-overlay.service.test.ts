@@ -3,18 +3,18 @@ import { DisplayOverlayService } from "./display-overlay.service.js";
 
 describe("DisplayOverlayService", () => {
   it("publishes overlay and records domain event on setOverlay", async () => {
-    const returning = vi.fn().mockResolvedValue([{ id: "session-1" }]);
-    const where = vi.fn().mockReturnValue({ returning });
-    const set = vi.fn().mockReturnValue({ where });
-    const update = vi.fn().mockReturnValue({ set });
+    const saleroomDisplaySessionRepo = {
+      setDisplayOverlay: vi.fn().mockResolvedValue({ updated: true }),
+      clearDisplayOverlay: vi.fn(),
+    };
 
     const publisher = { publishDisplayControl: vi.fn().mockResolvedValue(undefined) };
-    const domainEvents = { publish: vi.fn().mockResolvedValue(undefined) };
+    const domainEventSink = { publish: vi.fn().mockResolvedValue(undefined), withTx: vi.fn() };
 
     const service = new DisplayOverlayService({
-      db: { update } as never,
+      saleroomDisplaySessionRepo,
       publisher: publisher as never,
-      domainEvents: domainEvents as never,
+      domainEventSink: domainEventSink as never,
     });
 
     const result = await service.setOverlay({
@@ -24,12 +24,15 @@ describe("DisplayOverlayService", () => {
     });
 
     expect(result.isOk()).toBe(true);
+    expect(saleroomDisplaySessionRepo.setDisplayOverlay).toHaveBeenCalledWith({
+      saleId: "sale-1",
+      overlay: expect.objectContaining({ kind: "fair_warning" }),
+    });
     expect(publisher.publishDisplayControl).toHaveBeenCalledWith(
       "sale-1",
       expect.objectContaining({ kind: "fair_warning" }),
     );
-    expect(domainEvents.publish).toHaveBeenCalledWith(
-      expect.anything(),
+    expect(domainEventSink.publish).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: "saleroom.display.overlay_set",
         actorUserId: "staff-1",
@@ -38,18 +41,18 @@ describe("DisplayOverlayService", () => {
   });
 
   it("publishes clear and records domain event on clearOverlay", async () => {
-    const returning = vi.fn().mockResolvedValue([{ id: "session-1" }]);
-    const where = vi.fn().mockReturnValue({ returning });
-    const set = vi.fn().mockReturnValue({ where });
-    const update = vi.fn().mockReturnValue({ set });
+    const saleroomDisplaySessionRepo = {
+      setDisplayOverlay: vi.fn(),
+      clearDisplayOverlay: vi.fn().mockResolvedValue({ updated: true }),
+    };
 
     const publisher = { publishDisplayControl: vi.fn().mockResolvedValue(undefined) };
-    const domainEvents = { publish: vi.fn().mockResolvedValue(undefined) };
+    const domainEventSink = { publish: vi.fn().mockResolvedValue(undefined), withTx: vi.fn() };
 
     const service = new DisplayOverlayService({
-      db: { update } as never,
+      saleroomDisplaySessionRepo,
       publisher: publisher as never,
-      domainEvents: domainEvents as never,
+      domainEventSink: domainEventSink as never,
     });
 
     const result = await service.clearOverlay({
@@ -58,12 +61,12 @@ describe("DisplayOverlayService", () => {
     });
 
     expect(result.isOk()).toBe(true);
+    expect(saleroomDisplaySessionRepo.clearDisplayOverlay).toHaveBeenCalledWith("sale-1");
     expect(publisher.publishDisplayControl).toHaveBeenCalledWith(
       "sale-1",
       expect.objectContaining({ kind: "clear" }),
     );
-    expect(domainEvents.publish).toHaveBeenCalledWith(
-      expect.anything(),
+    expect(domainEventSink.publish).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: "saleroom.display.overlay_clear",
         actorUserId: "staff-1",
