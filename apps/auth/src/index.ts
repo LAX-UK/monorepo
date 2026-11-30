@@ -95,6 +95,7 @@ const services = createOidcRouteServices({
   authSecret: env.BETTER_AUTH_SECRET,
   recentStepUpMaxAgeSec: AUTH_TIMINGS.recentPasswordProofMaxAgeSec,
   environment: env.APP_ENV,
+  deliveryOriginOverrides: env.IDENTITY_DELIVERY_ORIGIN_OVERRIDES,
   log,
   onSessionlessToken: (clientId) => {
     metrics.tokenExchangeSessionlessTokens.inc({ client_id: clientId });

@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import { DELETION_ELIGIBILITY_PRODUCTS } from "@auction/identity-contracts";
 import { z } from "zod";
+import { parseDeliveryOriginOverrides } from "./infrastructure/delivery-origin-overrides.js";
 import {
   atgSsoEnvShape,
   refineAtgSsoEnv,
@@ -58,6 +59,25 @@ const envSchema = z
       .array(z.enum(DELETION_ELIGIBILITY_PRODUCTS))
       .min(1, "must name at least one product")
       .optional()),
+    /**
+     * Where back-channel logout and security-event deliveries are sent when the endpoint stored
+     * for a client should be reached by another address (for example an internal service URL
+     * while the public hosts answer 503). Comma list of `<public https origin>=<origin>` pairs:
+     * `https://lax.bid=http://web:3000,https://account.lax.bid=http://account:3040`. Only an exact
+     * scheme, host and port match is rewritten (path and query kept); stored endpoints and token
+     * audiences do not change. Unset: every delivery goes to its stored endpoint.
+     */
+    IDENTITY_DELIVERY_ORIGIN_OVERRIDES: z
+      .preprocess(emptyToUndefined, z.string().optional())
+      .transform((raw, ctx) => {
+        const parsed = parseDeliveryOriginOverrides(raw);
+        if (!parsed.ok) {
+          for (const message of parsed.errors)
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+          return z.NEVER;
+        }
+        return parsed.overrides;
+      }),
     IDENTITY_DELETION_ELIGIBILITY_TIMEOUT_MS: z.coerce
       .number()
       .int()
@@ -374,6 +394,15 @@ const envSchema = z
               path: ["WEB_ORIGINS"],
             });
           }
+        }
+      }
+      for (const target of e.IDENTITY_DELIVERY_ORIGIN_OVERRIDES.values()) {
+        if (target.includes("localhost") || target.includes("127.0.0.1")) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `IDENTITY_DELIVERY_ORIGIN_OVERRIDES must not reference localhost in production: ${target}`,
+            path: ["IDENTITY_DELIVERY_ORIGIN_OVERRIDES"],
+          });
         }
       }
       if (!e.AUTH_DEK_KEY?.trim()) {

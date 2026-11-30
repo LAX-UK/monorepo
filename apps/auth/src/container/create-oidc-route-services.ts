@@ -3,6 +3,7 @@ import type { IdentityDatabase } from "@auction/identity-db";
 import type { Redis } from "ioredis";
 import type pino from "pino";
 import { createIdentityJwtSigner } from "../infrastructure/create-identity-jwt-signer.js";
+import type { DeliveryOriginOverrides } from "../infrastructure/delivery-origin-overrides.js";
 import type { JwksProvider } from "../infrastructure/jwks-provider.js";
 import { DrizzleOidcRpSessionRepository } from "../infrastructure/oidc-session-adapters.js";
 import { createTokenExchangePorts } from "../infrastructure/token-exchange-adapters.js";
@@ -20,6 +21,7 @@ export function createOidcRouteServices(options: {
   authSecret: string;
   recentStepUpMaxAgeSec: number;
   environment: "development" | "test" | "production";
+  deliveryOriginOverrides?: DeliveryOriginOverrides;
   onBackchannelOutcome?: (outcome: "delivered" | "retry_scheduled" | "failed") => void;
   log?: pino.Logger;
   onSessionlessToken?: (clientId: RegisteredOidcClientId) => void;
@@ -35,6 +37,9 @@ export function createOidcRouteServices(options: {
     jwks: options.jwks,
     identityJwtSigner,
     recentStepUpMaxAgeSec: options.recentStepUpMaxAgeSec,
+    ...(options.deliveryOriginOverrides
+      ? { deliveryOriginOverrides: options.deliveryOriginOverrides }
+      : {}),
     ...(options.onBackchannelOutcome ? { onBackchannelOutcome: options.onBackchannelOutcome } : {}),
     ...(options.log
       ? {
@@ -69,6 +74,9 @@ export function createOidcRouteServices(options: {
       issuer: options.issuer.replace(/\/+$/, ""),
       identityJwtSigner,
       environment: options.environment,
+      ...(options.deliveryOriginOverrides
+        ? { deliveryOriginOverrides: options.deliveryOriginOverrides }
+        : {}),
     }),
   };
 }

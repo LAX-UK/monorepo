@@ -1,5 +1,6 @@
 import { type IdentityDatabase, createDrizzleSubjectStatusReader } from "@auction/identity-db";
 import type { Redis } from "ioredis";
+import type { DeliveryOriginOverrides } from "../infrastructure/delivery-origin-overrides.js";
 import {
   DrizzleBackchannelLogoutDeliveryRepository,
   DrizzleRpLogoutRepository,
@@ -31,6 +32,7 @@ export function createOidcPhase3Services(options: {
   jwks: JwksProvider;
   identityJwtSigner: IdentityJwtSigner;
   recentStepUpMaxAgeSec: number;
+  deliveryOriginOverrides?: DeliveryOriginOverrides;
   onBackchannelOutcome?: (outcome: "delivered" | "retry_scheduled" | "failed") => void;
   onCorrelationFailure?: (reason: OidcCorrelationFailureReason) => void;
 }) {
@@ -57,7 +59,7 @@ export function createOidcPhase3Services(options: {
       new DrizzleBackchannelLogoutDeliveryRepository(options.db),
       options.issuer,
       signer,
-      new HttpBackchannelLogoutDispatcher(),
+      new HttpBackchannelLogoutDispatcher(fetch, options.deliveryOriginOverrides),
       undefined,
       options.onBackchannelOutcome,
     ),
