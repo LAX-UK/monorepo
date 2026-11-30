@@ -2,12 +2,14 @@
  * Production's migration ledger, as written by the approved `release` head, and what main does
  * with each release row when main is promoted.
  *
- * Release and main share migrations 0000–0127 byte for byte (same tag, `when` and hash). Above
- * that, release wrote nine rows whose stamps collide with, or sit between, main's own
- * migrations. Ledger normalisation (`release-lineage-normalisation.ts`) moves those nine rows
- * into `drizzle.__release_lineage_archive`, so the ledger ends at main 0127. The migration
- * runner then applies main from 0128 and, for each release row marked `adopt`, records main's
- * migration without running its SQL again (`release-lineage-adoption.ts`).
+ * Release and main share migrations 0000–0127 as journals (same tag, `when` and SQL), but
+ * production's ledger for them differs from main's journal in four places
+ * (`PRODUCTION_LEDGER_CORRECTIONS`). Above 0127, release wrote nine rows whose stamps collide
+ * with, or sit between, main's own migrations. Ledger normalisation
+ * (`release-lineage-normalisation.ts`) corrects the four rows, then moves the nine rows into
+ * `drizzle.__release_lineage_archive`, so the ledger ends as main's journal does at 0127. The
+ * migration runner then applies main from 0128 and, for each release row marked `adopt`,
+ * records main's migration without running its SQL again (`release-lineage-adoption.ts`).
  */
 
 /** The `release` commit production runs; normalisation refuses any other head. */
@@ -118,6 +120,136 @@ export const APPROVED_RELEASE_ROWS: readonly ApprovedReleaseRow[] = [
     },
   },
 ];
+
+/** A schema object that must already exist before a `record` correction is planned. */
+export type RequiredObject =
+  | { kind: "table"; name: string }
+  | { kind: "index"; name: string }
+  | { kind: "constraint"; table: string; name: string };
+
+/**
+ * How production's ledger differs from main's journal for a migration both branches ship.
+ * Production's schema is the same; only the ledger row differs. Each correction is pinned by
+ * stamp and hash, so anything else in the ledger still refuses.
+ *
+ * - `restamp`: production ran the SQL and recorded it at `productionWhen`; main re-stamped the
+ *   migration to `mainWhen` afterwards.
+ * - `rehash`: production recorded the original file at `when`; main edited the file since
+ *   (the hash changed, the schema effect did not).
+ * - `record`: production never wrote a ledger row, but the objects the SQL creates exist.
+ */
+export type ProductionLedgerCorrection =
+  | {
+      kind: "restamp";
+      tag: string;
+      reason: string;
+      hash: string;
+      productionWhen: number;
+      mainWhen: number;
+    }
+  | {
+      kind: "rehash";
+      tag: string;
+      reason: string;
+      when: number;
+      productionHash: string;
+      mainHash: string;
+    }
+  | {
+      kind: "record";
+      tag: string;
+      reason: string;
+      when: number;
+      hash: string;
+      requiredObjects: readonly RequiredObject[];
+    };
+
+export const PRODUCTION_LEDGER_CORRECTIONS: readonly ProductionLedgerCorrection[] = [
+  {
+    kind: "record",
+    tag: "0055_buyer_agent_unique_and_placed_via_check",
+    reason:
+      "Release's migrator compares only the last applied stamp, so it never wrote this row; the objects exist.",
+    when: 1781100000000,
+    hash: "fa04e4d0d155f97fe39d1047363833697356044f5d571b78f00efeffbb7728b1",
+    requiredObjects: [
+      { kind: "constraint", table: "bid", name: "bid_placed_via_check" },
+      { kind: "index", name: "buyer_agent_auth_active_uidx" },
+      { kind: "index", name: "buyer_agent_auth_entity_user_active_idx" },
+    ],
+  },
+  {
+    kind: "restamp",
+    tag: "0069_kyc_veriff",
+    reason: "Production ran it at 1782500000000; main re-stamped the same SQL to 1782450000000.",
+    hash: "13c976786ff309f2cb4caf5ff410bd333493b692a682ccf76e2160cb75442cd8",
+    productionWhen: 1782500000000,
+    mainWhen: 1782450000000,
+  },
+  {
+    kind: "record",
+    tag: "0077_saved_search",
+    reason:
+      "Release's migrator compares only the last applied stamp, so it never wrote this row; the objects exist.",
+    when: 1783250000000,
+    hash: "1369fe620c4ae839efe0326241e503491abc171a092712295d3428983582075c",
+    requiredObjects: [
+      { kind: "table", name: "saved_search" },
+      { kind: "index", name: "saved_search_user_id_idx" },
+      { kind: "constraint", table: "saved_search", name: "saved_search_user_id_user_id_fk" },
+    ],
+  },
+  {
+    kind: "rehash",
+    tag: "0098_onsite_event_platform",
+    reason:
+      "Production ran the original file; main later changed only a gala label in seed data, which 0110 fixes in production.",
+    when: 1785300000000,
+    productionHash: "97170cf7d0e6a6c280c694e2c137e71bb2d7eb992de95d2ac3ac87225d812c14",
+    mainHash: "45163add35adbdb56883a553ef30def7500c3064a48a4a995545a5e1e75876aa",
+  },
+];
+
+/** A correction as stored: the ledger row before and after. `original*` is null for a `record`. */
+export type CorrectionTransition = {
+  originalCreatedAt: number | null;
+  originalHash: string | null;
+  newCreatedAt: number;
+  newHash: string;
+};
+
+export function correctionTransition(correction: ProductionLedgerCorrection): CorrectionTransition {
+  switch (correction.kind) {
+    case "restamp":
+      return {
+        originalCreatedAt: correction.productionWhen,
+        originalHash: correction.hash,
+        newCreatedAt: correction.mainWhen,
+        newHash: correction.hash,
+      };
+    case "rehash":
+      return {
+        originalCreatedAt: correction.when,
+        originalHash: correction.productionHash,
+        newCreatedAt: correction.when,
+        newHash: correction.mainHash,
+      };
+    case "record":
+      return {
+        originalCreatedAt: null,
+        originalHash: null,
+        newCreatedAt: correction.when,
+        newHash: correction.hash,
+      };
+  }
+}
+
+/** Stable key for a required object, shared by the planner and the catalog adapter. */
+export function requiredObjectKey(object: RequiredObject): string {
+  return object.kind === "constraint"
+    ? `constraint:${object.table}.${object.name}`
+    : `${object.kind}:${object.name}`;
+}
 
 export type ReleaseLineageAdoption = {
   releaseTag: string;
