@@ -696,6 +696,12 @@ These are not in the promotion checklist today. Each one needs confirming in the
 | --- | --- | --- |
 | `db:configure-oidc-clients`, run by hand: `pnpm --filter @auction/db db:configure-oidc-clients` with `NODE_ENV=production`, the owner database URL, `OIDC_CLIENT_SECRET_LAX_BID_WEB`, `OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB` and `OIDC_DISABLED_CLIENT_IDS=lax-shop-web,lax-art-web,lax-shop-admin` (#1757) | After migrate, before web takes traffic | `packages/db/src/scripts/configure-oidc-clients.ts`; test runs it in `scripts/ci/run-test-ephemeral-predeploy-migrate.sh`. **No production job runs it.** Disabling a client does not end tokens or sessions it already holds; that has no effect here, because the three disabled clients never had production tokens |
 | `db:backfill-auth-at-rest` (inventory → `--apply` → `--verify`) | Before main's auth starts, if anything is pending | `docs/runbooks/auth-go-live-rollout.md`, step 3 |
+
+The auth-at-rest backfill runs through the **Auth at-rest maintenance (prod)** workflow
+(`.github/workflows/auth-at-rest-maintenance-prod.yml`), so nobody handles `AUTH_DEK_KEY`: run it with
+mode `inventory`, then `apply` (which inventories, snapshots the JWKS, applies and verifies), then
+`verify`. Each run needs the backup/PITR confirmation and the word `production`, and only one run
+executes at a time.
 | `db:backfill-xero-token-sealing` (`--apply`, `--verify`) | After old api/worker are gone and new ones run with `XERO_TOKEN_DEK_KEY` | Script header, `packages/db/src/scripts/backfill-xero-token-sealing.ts` |
 | `db:report-user-read-cutover`, `db:reconcile-identity-profiles`, `scripts/ci/verify-identity-directory-drift.mjs` | After migrate (read-only checks) | `packages/db/package.json` |
 | `db:backfill-identity-addresses` | After migrate (catches addresses `0224` skipped) | `packages/db/package.json` |
