@@ -1,21 +1,11 @@
 import { AtgEditAlert } from "@/components/admin/atg/atg-edit-alert";
-import { CatalogBreadcrumbs } from "@/components/admin/catalog";
+import { LotDocumentsTabBoard } from "@/components/admin/lot-detail/lot-documents-tab-board";
 import { AdminLotForm } from "@/components/admin/lot-form";
-import { LotDocumentsSection } from "@/components/admin/lot-form/lot-documents-section";
 import { LotEditFormLayout } from "@/components/admin/lot-form/lot-edit-form-layout";
 import { AdminLotMarketingForm } from "@/components/admin/lot-marketing-form";
+import { StaffBreadcrumbs } from "@/components/admin/staff/staff-breadcrumbs";
 import { CATALOG_FORM_IDS } from "@/lib/admin/catalog-form-ids";
-import { loadAdminLotRecord } from "@/lib/admin/load-lot-detail";
-import { getLotFormAssignableSales } from "@/lib/admin/lot-form-sales";
-import { getAdminArtistList } from "@/lib/data/http/admin.server";
-import { getAtgSaleSellingPlatform } from "@/lib/data/http/atg.server";
-import { getServerCategoryReader } from "@/lib/data/http/categories.server";
-import { getServerLotDocuments } from "@/lib/data/http/lot-documents.server";
-import { getServerSessionUser } from "@/lib/data/http/session.server";
-import { isEnglishOnlyAuctionsLocked } from "@/lib/feature-flags/english-only-auctions";
-import { lotToAdminLotFormValues } from "@/lib/forms/schemas/admin-lot-defaults";
-import { SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
-import { type UserRole, userHasAccessTo } from "@auction/types";
+import { loadAdminLotEditPage } from "@/lib/admin/lots/load-lot-edit-page";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
@@ -31,51 +21,29 @@ type Props = {
 
 export default async function AdminEditLotLayout({ params, children }: Props) {
   const { id } = await params;
-  const auction = await loadAdminLotRecord(id);
-  const [categories, salesResult, artistList, lotDocuments] = await Promise.all([
-    (async () => (await getServerCategoryReader()).tree())(),
-    getLotFormAssignableSales(auction?.saleId).catch(() => getLotFormAssignableSales()),
-    getAdminArtistList({ includeArchived: false, limit: 200 }),
-    getServerLotDocuments(id),
-  ]);
-  const sales = salesResult.sales;
-  const artists = artistList.rows;
-  if (auction.status === "ended" || auction.status === "cancelled" || auction.status === "voided") {
-    redirect(`/admin/lots/${id}`);
+  const page = await loadAdminLotEditPage(id);
+
+  if (page.redirectTo) {
+    redirect(page.redirectTo);
   }
 
-  const isDraft = auction.status === "draft";
-  const canEditCore = isDraft || auction.status === "scheduled";
-  const englishOnlyAuctionsLocked = isEnglishOnlyAuctionsLocked();
-
-  let atgEditAlert: ReactNode = null;
-  if (auction.saleId && isDraft) {
-    const user = await getServerSessionUser();
-    const canSeeAtg =
-      user != null && userHasAccessTo(user.role as UserRole, user.staffRole ?? null, SALES_ACCESS);
-    if (
-      canSeeAtg &&
-      (await getAtgSaleSellingPlatform({ id: auction.saleId, status: "draft" })) === "atg"
-    ) {
-      atgEditAlert = <AtgEditAlert saleId={auction.saleId} />;
-    }
-  }
+  const { auction, canEditCore, isDraft } = page;
 
   return (
     <Suspense fallback={<LotEditFormLayoutFallback />}>
-      {atgEditAlert}
       <LotEditFormLayout
         lotId={id}
         canEditCore={canEditCore}
-        title={isDraft ? "Edit draft" : canEditCore ? "Edit lot" : "Edit catalog copy"}
+        title={isDraft ? "Edit draft" : canEditCore ? "Edit lot" : "Edit catalogue copy"}
         description={
           canEditCore
-            ? "Switch sections to edit auction setup, catalog copy, or staff documents."
-            : "Catalog copy and documents only — core auction fields are locked while live."
+            ? "Each section saves on its own."
+            : "The lot is live, so only its catalogue copy and documents can change."
         }
+        notice={page.atgSaleId ? <AtgEditAlert saleId={page.atgSaleId} /> : null}
         breadcrumbs={
-          <CatalogBreadcrumbs
-            segments={[
+          <StaffBreadcrumbs
+            items={[
               { label: "Lots", href: "/admin/lots" },
               { label: auction.title, href: `/admin/lots/${id}` },
               { label: "Edit" },
@@ -88,11 +56,11 @@ export default async function AdminEditLotLayout({ params, children }: Props) {
                 <AdminLotForm
                   mode="edit"
                   lotId={id}
-                  defaultValues={lotToAdminLotFormValues(auction)}
-                  categories={categories}
-                  sales={sales}
-                  artists={artists}
-                  englishOnlyAuctionsLocked={englishOnlyAuctionsLocked}
+                  defaultValues={page.defaultValues}
+                  categories={page.categories}
+                  sales={page.sales}
+                  artists={page.artists}
+                  englishOnlyAuctionsLocked={page.englishOnlyAuctionsLocked}
                   htmlFormId={CATALOG_FORM_IDS.lot}
                   showArtistField={false}
                   lotEditSection="auction"
@@ -104,13 +72,13 @@ export default async function AdminEditLotLayout({ params, children }: Props) {
           <AdminLotMarketingForm
             lotId={id}
             marketingDetails={auction.marketingDetails}
-            artists={artists}
+            artists={page.artists}
             artistId={auction.artistId ?? null}
             htmlFormId={CATALOG_FORM_IDS.lotMarketing}
             lotEditSection="catalog"
           />
         }
-        documentsSection={<LotDocumentsSection lotId={id} initialDocuments={lotDocuments} />}
+        documentsSection={<LotDocumentsTabBoard lotId={id} initialDocuments={page.lotDocuments} />}
       />
       {children}
     </Suspense>

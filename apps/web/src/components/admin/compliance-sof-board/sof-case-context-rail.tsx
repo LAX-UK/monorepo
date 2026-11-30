@@ -1,14 +1,13 @@
-import { AdminTechnicalIdDisclosure } from "@/components/admin/admin-technical-id-disclosure";
 import { SofNextActionCallout } from "@/components/admin/compliance-sof-board/sof-next-action-callout";
+import { SofReopenButton } from "@/components/admin/compliance-sof-board/sof-reopen-button";
 import { SofRequestDocumentsForm } from "@/components/admin/compliance-sof-board/sof-request-documents-form";
 import {
   ComplianceDecideForm,
   ComplianceTriageForm,
 } from "@/components/admin/compliance/compliance-review-forms";
-import { ConfirmFormSubmit } from "@/components/admin/confirm-form-submit";
-import { sofReopenAction } from "@/lib/actions/compliance";
 import type { AdminSourceOfFundsDetail } from "@/lib/data/http/compliance.server";
 import type { AdminSofTableRow } from "@/lib/data/view-models/admin-sof-table.vm";
+import { Section } from "@auction/staff-ui";
 
 type Props = {
   row: AdminSofTableRow;
@@ -18,13 +17,23 @@ type Props = {
   currentUserId: string;
 };
 
-export function SofCaseContextRail({ row, detail, canTriage, canDecide, currentUserId }: Props) {
+/**
+ * The review workflow: what happens next, asking the buyer for evidence, the analyst's triage and
+ * the MLRO's decision. Only a pending case can be worked; a rejected one can be reopened.
+ */
+export function SofCaseReviewActionsSection({
+  row,
+  detail,
+  canTriage,
+  canDecide,
+  currentUserId,
+}: Props) {
   const readOnly = row.status !== "pending";
-  const reopenFormId = `sof-reopen-${row.id}`;
   const documentsAlreadyRequested = detail.documentRequest.requestedAt != null;
+  const triageDone = !!row.triageRecommendation;
 
   return (
-    <div className="space-y-4">
+    <>
       <SofNextActionCallout
         row={row}
         detail={detail}
@@ -33,12 +42,19 @@ export function SofCaseContextRail({ row, detail, canTriage, canDecide, currentU
         currentUserId={currentUserId}
       />
 
-      {!readOnly && canTriage && !documentsAlreadyRequested ? (
-        <SofRequestDocumentsForm caseId={row.id} />
-      ) : !readOnly && canTriage && documentsAlreadyRequested ? (
-        <p className="rounded-lg border border-outline-variant/40 bg-surface-container-low/40 px-4 py-3 font-body text-sm text-on-surface-variant">
-          Document request sent — awaiting buyer upload.
-        </p>
+      {!readOnly && canTriage ? (
+        documentsAlreadyRequested ? (
+          <p className="text-staff-sm text-staff-muted">
+            Document request sent — awaiting buyer upload.
+          </p>
+        ) : (
+          <Section
+            title="Request documents"
+            description="Ask the buyer for evidence of where the money comes from."
+          >
+            <SofRequestDocumentsForm caseId={row.id} />
+          </Section>
+        )
       ) : null}
 
       {!readOnly ? (
@@ -47,13 +63,13 @@ export function SofCaseContextRail({ row, detail, canTriage, canDecide, currentU
             entityId={row.id}
             entityKind="sof"
             canTriage={canTriage}
-            triageDone={!!row.triageRecommendation}
+            triageDone={triageDone}
           />
           <ComplianceDecideForm
             entityId={row.id}
             entityKind="sof"
             canDecide={canDecide}
-            triageDone={!!row.triageRecommendation}
+            triageDone={triageDone}
             triagedByUserId={row.triagedByUserId}
             currentUserId={currentUserId}
           />
@@ -61,27 +77,10 @@ export function SofCaseContextRail({ row, detail, canTriage, canDecide, currentU
       ) : null}
 
       {row.status === "rejected" && canDecide ? (
-        <form id={reopenFormId} action={sofReopenAction}>
-          <input type="hidden" name="caseId" value={row.id} />
-          <ConfirmFormSubmit
-            formId={reopenFormId}
-            variant="outline"
-            confirmTitle="Reopen rejected case?"
-            confirmBody="Maker-checker fields will be cleared and the case returns to pending review."
-            confirmLabel="Reopen"
-            tone="warning"
-          >
-            Reopen for review
-          </ConfirmFormSubmit>
-        </form>
+        <div>
+          <SofReopenButton caseId={row.id} />
+        </div>
       ) : null}
-
-      <AdminTechnicalIdDisclosure
-        items={[
-          { label: "Case ID", value: row.id },
-          { label: "User ID", value: row.userId },
-        ]}
-      />
-    </div>
+    </>
   );
 }

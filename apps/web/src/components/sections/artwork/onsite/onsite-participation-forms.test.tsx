@@ -1,0 +1,55 @@
+import { OnsiteAbsenteeBidForm } from "@/components/sections/artwork/onsite/onsite-participation-forms";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const submitAbsenteeBidRequest = vi.fn();
+vi.mock("@/app/(marketing)/lot/[slug]/[id]/onsite-participation-actions", () => ({
+  submitAbsenteeBidRequest: (...args: unknown[]) => submitAbsenteeBidRequest(...args),
+}));
+
+const ctx = { saleTitle: "Evening Sale", lotNumber: 12, lotTitle: "Harbour", lotUrl: "https://x" };
+
+function openForm() {
+  render(<OnsiteAbsenteeBidForm ctx={ctx} />);
+  fireEvent.click(screen.getByRole("button", { name: "Submit Bid Form" }));
+  return screen.getByRole("dialog");
+}
+
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+describe("OnsiteAbsenteeBidForm", () => {
+  beforeEach(() => {
+    submitAbsenteeBidRequest.mockReset();
+    submitAbsenteeBidRequest.mockResolvedValue({ ok: false, error: "Not now" });
+  });
+
+  it("is a money field with a leading £ and the decimal keypad", () => {
+    openForm();
+    const amount = screen.getByLabelText("Maximum hammer bid");
+    expect(amount).toHaveAttribute("inputmode", "decimal");
+    expect(amount.parentElement?.textContent).toContain("£");
+  });
+
+  it("sends £5,000 typed with a comma as 500,000 pence, not 500 (CSW-12)", async () => {
+    openForm();
+    fill("Maximum hammer bid", "5,000");
+    fill("Full name", "Ada Lovelace");
+    fill("Email", "ada@example.com");
+    fill("Phone", "07700 900123");
+    fill("Billing address", "1 Test Street, London");
+    fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+    await waitFor(() => expect(submitAbsenteeBidRequest).toHaveBeenCalledTimes(1));
+    expect(submitAbsenteeBidRequest.mock.calls[0]?.[1]).toMatchObject({
+      maxHammerBidPence: 500_000,
+    });
+  });
+
+  it("asks for the maximum when it is left empty", async () => {
+    openForm();
+    fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+    expect(await screen.findByText("Enter your maximum hammer bid")).toBeInTheDocument();
+    expect(submitAbsenteeBidRequest).not.toHaveBeenCalled();
+  });
+});

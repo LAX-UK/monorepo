@@ -4,12 +4,17 @@
  */
 
 import { PLATFORM_DEFAULT_CURRENCY } from "@/lib/money/currency";
+import {
+  calendarYear,
+  formatDate as datetimeFormatDate,
+  formatTime,
+  runtimeTimeZone,
+} from "@auction/datetime";
 
 const DEFAULT_MONEY_LOCALE = "en-GB";
 const DEFAULT_DATE_LOCALE = "en-GB";
 
 const moneyFormatters = new Map<string, Intl.NumberFormat>();
-const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function moneyFormatter(currency: string, locale = DEFAULT_MONEY_LOCALE): Intl.NumberFormat {
   const key = `${locale}:${currency}`;
@@ -17,19 +22,6 @@ function moneyFormatter(currency: string, locale = DEFAULT_MONEY_LOCALE): Intl.N
   if (!fmt) {
     fmt = new Intl.NumberFormat(locale, { style: "currency", currency });
     moneyFormatters.set(key, fmt);
-  }
-  return fmt;
-}
-
-function dateFormatter(
-  options: Intl.DateTimeFormatOptions,
-  locale = DEFAULT_DATE_LOCALE,
-): Intl.DateTimeFormat {
-  const key = `${locale}:${JSON.stringify(options)}`;
-  let fmt = dateFormatters.get(key);
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat(locale, options);
-    dateFormatters.set(key, fmt);
   }
   return fmt;
 }
@@ -63,33 +55,72 @@ function normalizeCurrencyCode(raw: string): string {
   return /^[A-Z]{3}$/.test(code) ? code : PLATFORM_DEFAULT_CURRENCY;
 }
 
+/** "19 May": the day and short month in the runtime zone, without the year. */
+function dayAndMonth(d: Date): string {
+  return datetimeFormatDate(d, runtimeTimeZone()).replace(/ \d{4}$/, "");
+}
+
+function twoDigitYear(d: Date): string {
+  return String(calendarYear(d, runtimeTimeZone())).slice(-2);
+}
+
 /** Short date, e.g. 19 May 2026 */
-export function formatDate(
-  value: Date | string | number | null | undefined,
-  locale = DEFAULT_DATE_LOCALE,
-): string {
+export function formatDate(value: Date | string | number | null | undefined): string {
   const d = toDate(value);
   if (!d) return "—";
-  return dateFormatter({ day: "numeric", month: "short", year: "numeric" }, locale).format(d);
+  return datetimeFormatDate(d, runtimeTimeZone());
+}
+
+/**
+ * `formatDate` for a date inside a sentence: its spaces are non-breaking, so a line never wraps
+ * between "4" and "Nov 2026". Use it for display text; keep `formatDate` for values compared or
+ * parsed elsewhere.
+ */
+export function formatDateInline(value: Date | string | number | null | undefined): string {
+  return formatDate(value).replace(/ /g, " ");
+}
+
+/**
+ * A payout period as "1 Jan 2026 → 22 Jun 2026". Settlements that cover everything up to the end
+ * date are stored with an epoch start (1 Jan 1970); that reads as "Up to 22 Jun 2026".
+ */
+export function formatPeriod(
+  start: Date | string | number | null | undefined,
+  end: Date | string | number | null | undefined,
+): string {
+  const from = toDate(start);
+  const to = toDate(end);
+  const openStart = from == null || from.getTime() < 86_400_000;
+  if (openStart) return to ? `Up to ${formatDate(to)}` : "—";
+  return `${formatDate(from)} → ${formatDate(to)}`;
+}
+
+/** Dense table date with 2-digit year, e.g. 19 May 26 */
+export function formatDateShort(value: Date | string | number | null | undefined): string {
+  const d = toDate(value);
+  if (!d) return "—";
+  return `${dayAndMonth(d)} ${twoDigitYear(d)}`;
 }
 
 /** Date + time for staff tables and detail panels */
-export function formatDateTime(
+export function formatDateTime(value: Date | string | number | null | undefined): string {
+  const d = toDate(value);
+  if (!d) return "—";
+  const zone = runtimeTimeZone();
+  return `${datetimeFormatDate(d, zone)}, ${formatTime(d, zone)}`;
+}
+
+/** Compact date + time for table secondary lines (drops year when same as reference). */
+export function formatDateTimeShort(
   value: Date | string | number | null | undefined,
-  locale = DEFAULT_DATE_LOCALE,
+  reference: Date = new Date(),
 ): string {
   const d = toDate(value);
   if (!d) return "—";
-  return dateFormatter(
-    {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    },
-    locale,
-  ).format(d);
+  const zone = runtimeTimeZone();
+  const sameYear = calendarYear(d, zone) === calendarYear(reference, zone);
+  const day = dayAndMonth(d);
+  return `${sameYear ? day : `${day} ${twoDigitYear(d)}`}, ${formatTime(d, zone)}`;
 }
 
 /** Relative time, e.g. "3 hours ago" */
@@ -109,7 +140,28 @@ export function formatRelativeTime(
   if (absHr < 24) return rtf.format(Math.round(diffMs / 3_600_000), "hour");
   const absDay = Math.round(absHr / 24);
   if (absDay < 30) return rtf.format(Math.round(diffMs / 86_400_000), "day");
-  return formatDate(d, locale);
+  return formatDate(d);
+}
+
+/**
+ * When something happened, measured from `now`: relative within the last day ("3 hours ago",
+ * "just now"), otherwise the date in the house style ("29 Oct 2026"). A time ahead of `now`
+ * (clock skew) reads as "just now" rather than a date in the future.
+ */
+export function formatEventTime(
+  value: Date | string | number | null | undefined,
+  now: Date,
+  locale = DEFAULT_DATE_LOCALE,
+): string {
+  const d = toDate(value);
+  if (!d) return "—";
+  const elapsedMs = now.getTime() - d.getTime();
+  if (elapsedMs >= 24 * 3_600_000) return formatDateInline(d);
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const minutes = Math.floor(Math.max(elapsedMs, 0) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return rtf.format(-minutes, "minute");
+  return rtf.format(-Math.floor(minutes / 60), "hour");
 }
 
 /** Percent, e.g. 12.5% */
@@ -149,6 +201,33 @@ export function formatCompactMoney(
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(amount);
+}
+
+/**
+ * Money for a KPI tile: whole pounds below 100k, compact above, so the value fits a tile
+ * without truncating ("£83,750", "£1.2m"). Zero reads "£0".
+ */
+export function formatKpiMoney(
+  amount: number | string | null | undefined,
+  currency = PLATFORM_DEFAULT_CURRENCY,
+  locale = DEFAULT_MONEY_LOCALE,
+): string {
+  const n = typeof amount === "string" ? Number.parseFloat(amount) : amount;
+  if (n == null || !Number.isFinite(n)) return "—";
+  const code = normalizeCurrencyCode(currency);
+  if (Math.abs(n) < 100_000) {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: code,
+      maximumFractionDigits: 0,
+    }).format(n);
+  }
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: code,
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(n);
 }
 
 /** Em dash for empty table cells and null values */

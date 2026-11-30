@@ -1,12 +1,9 @@
-import { domainEvent, lot, projectorState } from "@auction/db/schema";
 import type { IEmailService } from "@auction/email";
-import { and, eq, gt } from "drizzle-orm";
+import { LOTS_READ_ACCESS, adminRoutes } from "@auction/types";
 import type pino from "pino";
-import { listStaffOpsRecipients } from "../lib/staff-ops-email-recipients.js";
+import type { ProjectorRunContext } from "./lib/projector.types.js";
 
 const PROJECTOR_NAME = "lot_voided_anti_shilling_admin_notify";
-
-type Db = typeof import("@auction/db").createDb extends (url: string) => infer T ? T : never;
 
 type VoidedPayload = {
   reason?: string;
@@ -14,37 +11,27 @@ type VoidedPayload = {
 };
 
 export async function processLotVoidedAntiShillingAdminNotify(options: {
-  db: Db;
+  ctx: ProjectorRunContext;
   log: pino.Logger;
   emailService: IEmailService;
   supportContactEmail: string;
-  adminEmailAddress?: string | undefined;
   webOrigin: string;
 }): Promise<void> {
-  const { db, log, emailService, supportContactEmail, adminEmailAddress, webOrigin } = options;
+  const { ctx, log, emailService, supportContactEmail, webOrigin } = options;
+  const {
+    projectorStateRepo,
+    domainEventReader,
+    lotNotifyReader,
+    staffOpsRecipientReader,
+    adminEmailAddress,
+  } = ctx;
 
-  await db
-    .insert(projectorState)
-    .values({ projectorName: PROJECTOR_NAME, lastProcessedEventId: 0 })
-    .onConflictDoNothing();
+  const cursor = await projectorStateRepo.getCursor(PROJECTOR_NAME);
 
-  const [cursorRow] = await db
-    .select({ last: projectorState.lastProcessedEventId })
-    .from(projectorState)
-    .where(eq(projectorState.projectorName, PROJECTOR_NAME))
-    .limit(1);
-  const cursor = cursorRow?.last ?? 0;
-
-  const rows = await db
-    .select({
-      id: domainEvent.id,
-      aggregateId: domainEvent.aggregateId,
-      payload: domainEvent.payload,
-    })
-    .from(domainEvent)
-    .where(and(gt(domainEvent.id, cursor), eq(domainEvent.eventType, "lot.voided")))
-    .orderBy(domainEvent.id)
-    .limit(50);
+  const rows = await domainEventReader.listAfterCursor(cursor, {
+    eventTypes: ["lot.voided"],
+    limit: 50,
+  });
 
   if (rows.length === 0) {
     return;
@@ -62,14 +49,9 @@ export async function processLotVoidedAntiShillingAdminNotify(options: {
 
     const lotId = row.aggregateId;
     try {
-      const [lotRow] = await db
-        .select({ title: lot.title })
-        .from(lot)
-        .where(eq(lot.id, lotId))
-        .limit(1);
-      const lotTitle = lotRow?.title ?? "Lot";
+      const lotTitle = (await lotNotifyReader.getLotTitle(lotId)) ?? "Lot";
 
-      const staffOps = await listStaffOpsRecipients(db);
+      const staffOps = await staffOpsRecipientReader.listRecipients(LOTS_READ_ACCESS);
       if (staffOps.length > 0) {
         for (const s of staffOps) {
           await emailService.enqueue({
@@ -79,7 +61,7 @@ export async function processLotVoidedAntiShillingAdminNotify(options: {
             vars: {
               lotTitle,
               lotId,
-              adminLotUrl: `${base}/admin/lots/${lotId}`,
+              adminLotUrl: `${base}${adminRoutes.lot(lotId)}`,
               supportContactEmail,
             },
             category: "transactional",
@@ -94,7 +76,7 @@ export async function processLotVoidedAntiShillingAdminNotify(options: {
           vars: {
             lotTitle,
             lotId,
-            adminLotUrl: `${base}/admin/lots/${lotId}`,
+            adminLotUrl: `${base}${adminRoutes.lot(lotId)}`,
             supportContactEmail,
           },
           category: "transactional",
@@ -109,9 +91,6 @@ export async function processLotVoidedAntiShillingAdminNotify(options: {
   }
 
   if (maxId > cursor) {
-    await db
-      .update(projectorState)
-      .set({ lastProcessedEventId: maxId, updatedAt: new Date(), lastError: null })
-      .where(eq(projectorState.projectorName, PROJECTOR_NAME));
+    await projectorStateRepo.advanceCursor(PROJECTOR_NAME, maxId);
   }
 }

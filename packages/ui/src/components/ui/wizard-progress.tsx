@@ -2,6 +2,7 @@
 
 import { List } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { ProgressBar } from "../../lax/progress-bar.js";
 import { cn } from "../../lib/utils.js";
 import {
   BottomSheet,
@@ -39,6 +40,11 @@ export type WizardProgressProps = {
   sidebarContent?: ReactNode;
   /** "bar" only: show "Up next: {label}" hint. */
   showUpNext?: boolean;
+  /**
+   * "bar" only: page actions ("Save and finish later") in the step-text row, so they line up
+   * with "Step n of m" and the bar runs the full width under both.
+   */
+  actions?: ReactNode;
   className?: string;
 };
 
@@ -52,7 +58,7 @@ function StepHeader({
   stepCount: number;
 }) {
   return (
-    <p className="font-label text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant">
+    <p className="font-label text-xs font-medium text-on-surface-variant">
       Step {currentIndex + 1} of {stepCount}
       {current?.label ? ` · ${current.label}` : ""}
       {current?.estimatedMinutes != null ? ` · ~${current.estimatedMinutes} min` : ""}
@@ -89,7 +95,7 @@ function WizardStepChips({
           <>
             <span
               className={cn(
-                "flex size-6 shrink-0 items-center justify-center rounded-full font-label text-[10px] font-bold",
+                "flex size-6 shrink-0 items-center justify-center rounded-full font-label text-xs font-bold",
                 active && "bg-primary text-on-primary",
                 done && !active && "bg-success/15 text-success",
                 !active && !done && "bg-surface-container-high text-on-surface-variant",
@@ -98,9 +104,7 @@ function WizardStepChips({
             >
               {done ? "✓" : index + 1}
             </span>
-            <span className="font-label text-[11px] font-semibold uppercase tracking-wide">
-              {step.label}
-            </span>
+            <span className="font-label text-xs font-semibold">{step.label}</span>
           </>
         );
 
@@ -165,6 +169,7 @@ export function WizardProgress({
   variant = "bar",
   enableMobileSheet = false,
   sidebarContent,
+  actions,
   showUpNext = false,
   className,
 }: WizardProgressProps) {
@@ -200,8 +205,8 @@ export function WizardProgress({
 
   return (
     <nav aria-label="Form steps" className={cn("mb-6", className)}>
-      <div className="flex items-center gap-1">
-        <div className="min-w-0 flex-1 px-1">
+      <div className="flex items-center gap-2" data-wizard-progress-row>
+        <div className="min-w-0 flex-1">
           <StepHeader current={current} currentIndex={currentIndex} stepCount={stepCount} />
           {showUpNext && nextLabel ? (
             <p className="truncate font-body text-xs text-on-surface-variant">
@@ -249,16 +254,13 @@ export function WizardProgress({
             </BottomSheetContent>
           </BottomSheet>
         ) : null}
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
-      <div
-        className="mt-2 h-1 w-full overflow-hidden rounded-full bg-surface-container-high"
-        aria-hidden
-      >
-        <div
-          className="h-full bg-primary transition-[width] duration-200 ease-out"
-          style={{ width: `${progressPercent}%` }}
-        />
-      </div>
+      <ProgressBar
+        percent={progressPercent}
+        className="mt-2 h-1 bg-surface-container-high"
+        fillClassName="rounded-none bg-primary"
+      />
     </nav>
   );
 }

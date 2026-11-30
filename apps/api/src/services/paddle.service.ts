@@ -1,13 +1,11 @@
-import type { Database } from "@auction/db";
-import { lot } from "@auction/db/schema";
-import { eq } from "drizzle-orm";
+import { type IBidAuthority, bidAuthorityError } from "@auction/bidding-runtime";
+import { buyerEntityCanBid, organisationBidRefusalMessage } from "@auction/domain";
+import type { ILegalEntityRepository, IPaddleRepository } from "@auction/persistence/interfaces";
+import type { ILotRepository } from "@auction/persistence/interfaces";
+import { isPaddleUniqueViolation } from "@auction/persistence/lib";
 import { type Result, err, ok } from "neverthrow";
 import { Counter, Histogram } from "prom-client";
 import { BidError } from "../lib/errors.js";
-import {
-  type IPaddleRepository,
-  isPaddleUniqueViolation,
-} from "../repositories/drizzle-paddle.repository.js";
 import type { ICacheProvider } from "./interfaces/cache.js";
 
 const PADDLE_START = 100;
@@ -59,8 +57,10 @@ export type PaddleBidResolution = {
 export class PaddleService {
   constructor(
     private readonly repo: IPaddleRepository,
-    private readonly db: Database,
+    private readonly lotRepo: ILotRepository,
     private readonly cache: ICacheProvider | null,
+    private readonly bidAuthority: IBidAuthority,
+    private readonly legalEntityRepository: ILegalEntityRepository,
     private readonly hasActiveSelfServiceSession?: (
       saleId: string,
       userId: string,
@@ -88,6 +88,24 @@ export class PaddleService {
         402,
         "kyc_required",
       );
+    }
+    const entity = await this.legalEntityRepository.findById(reg.buyerLegalEntityId);
+    if (!entity) return this.err("Legal entity not found", 404);
+    if (!buyerEntityCanBid(entity.status)) {
+      return this.err(
+        organisationBidRefusalMessage(entity.status) ?? "Legal entity is not authorised to bid",
+        403,
+        "entity_not_authorised",
+      );
+    }
+    const authority = await this.bidAuthority.resolve({
+      userId: reg.userId,
+      legalEntityId: reg.buyerLegalEntityId,
+      saleId: input.saleId,
+    });
+    if (!authority.allowed) {
+      const { message, status, code } = bidAuthorityError(authority.reason);
+      return this.err(message, status, code);
     }
 
     let paddleNumber = input.paddleNumber;
@@ -195,11 +213,7 @@ export class PaddleService {
     lotId: string;
   }): Promise<Result<PaddleBidResolution, BidError>> {
     const started = Date.now();
-    const [lotRow] = await this.db
-      .select({ saleId: lot.saleId })
-      .from(lot)
-      .where(eq(lot.id, input.lotId))
-      .limit(1);
+    const lotRow = await this.lotRepo.findById(input.lotId);
     if (!lotRow?.saleId || lotRow.saleId !== input.saleId) {
       return err(new BidError("Lot does not belong to this sale", 400));
     }

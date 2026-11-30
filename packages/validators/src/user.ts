@@ -1,36 +1,37 @@
 import { userEmailStatuses, userKycStatuses, userRoles, userStaffRoles } from "@auction/types";
 import { z } from "zod";
 import { mediaReferenceSchema } from "./media.js";
-import { phoneCountrySchema, phoneInputSchema } from "./mobile.js";
-import { resolvePhoneFromBody } from "./phone/resolve.js";
 
+/** Whether live Identity security fields were available for this response. */
+export const securityStatusAvailableSchema = z.boolean();
+
+const PHONE_MANAGED_MESSAGE = "Phone is managed in LAX Account";
+
+/** Bid profile patch — identity-owned phone is managed via LAX Account / auth, not bid_user_profile. */
 export const updateProfileSchema = z
   .object({
     name: z.string().min(1).max(200).optional(),
-    firstName: z.string().trim().min(1).max(100).optional(),
-    lastName: z.string().trim().min(1).max(100).optional(),
     image: mediaReferenceSchema.nullable().optional(),
-    phone: phoneInputSchema.nullable().optional(),
-    /** @deprecated Prefer `phone`. */
-    mobile: z.string().trim().max(32).nullable().optional(),
-    mobileCountry: phoneCountrySchema.optional(),
+    phone: z.unknown().optional(),
+    mobile: z.unknown().optional(),
+    mobileCountry: z.unknown().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.phone === null && data.mobile === null) return;
-    const r = resolvePhoneFromBody(data);
-    if (!r.ok) {
-      ctx.addIssue({ code: "custom", message: r.message, path: r.path });
+    if (data.phone !== undefined) {
+      ctx.addIssue({ code: "custom", message: PHONE_MANAGED_MESSAGE, path: ["phone"] });
+    }
+    if (data.mobile !== undefined) {
+      ctx.addIssue({ code: "custom", message: PHONE_MANAGED_MESSAGE, path: ["mobile"] });
+    }
+    if (data.mobileCountry !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        message: PHONE_MANAGED_MESSAGE,
+        path: ["mobileCountry"],
+      });
     }
   })
-  .transform((data) => {
-    const { phone: _phone, mobile: _legacy, mobileCountry: _legacyCc, ...rest } = data;
-    if (data.phone === null && data.mobile === null) {
-      return { ...rest, mobile: null as string | null, mobileCountry: null as string | null };
-    }
-    const r = resolvePhoneFromBody(data);
-    if (!r.ok || !r.value) return rest;
-    return { ...rest, mobile: r.value.e164, mobileCountry: r.value.country };
-  });
+  .transform(({ phone: _p, mobile: _m, mobileCountry: _c, ...rest }) => rest);
 
 /** RHF: display name only. */
 export const updateProfileNameFormSchema = z.object({
@@ -94,7 +95,6 @@ export const adminUserListSortEnum = z.enum([
   "created_asc",
   "name_asc",
   "name_desc",
-  "last_active_desc",
   "kyc_status",
 ]);
 
@@ -141,22 +141,18 @@ export const adminUserListQuerySchema = z
         return out.length ? out : undefined;
       }),
     persona: adminUserListPersonaFilterEnum.optional(),
-    twoFactor: adminUserListTriStateSchema.optional(),
     deletionRequested: z.enum(["1"]).optional(),
     hasMobile: adminUserListTriStateSchema.optional(),
     createdFrom: adminUserListIsoDateSchema.optional(),
     createdTo: adminUserListIsoDateSchema.optional(),
     kycVerifiedFrom: adminUserListIsoDateSchema.optional(),
     kycVerifiedTo: adminUserListIsoDateSchema.optional(),
-    lastActiveFrom: adminUserListIsoDateSchema.optional(),
-    lastActiveTo: adminUserListIsoDateSchema.optional(),
     sort: adminUserListSortEnum.optional().default("created_desc"),
   })
   .superRefine((data, ctx) => {
     const ranges: [string | undefined, string | undefined, string][] = [
       [data.createdFrom, data.createdTo, "created"],
       [data.kycVerifiedFrom, data.kycVerifiedTo, "kycVerified"],
-      [data.lastActiveFrom, data.lastActiveTo, "lastActive"],
     ];
     for (const [from, to, label] of ranges) {
       if (from && to && from > to) {
@@ -178,34 +174,93 @@ export const adminUserListQuerySchema = z
 
 export type AdminUserListQuery = z.infer<typeof adminUserListQuerySchema>;
 
+const LOOKUP_IDS_MAX = 50;
+const LOOKUP_IDS_QUERY_MAX = LOOKUP_IDS_MAX * 192;
+
 /** Batch lookup for admin tables (payments buyer labels, lot bids, etc.). */
 export const adminUserIdsLookupQuerySchema = z.object({
   ids: z
     .string()
     .trim()
     .min(1)
-    .max(2000)
+    .max(LOOKUP_IDS_QUERY_MAX)
     .transform((raw) =>
       raw
         .split(",")
         .map((part) => part.trim())
         .filter(Boolean),
     )
-    .pipe(z.array(z.string().uuid()).min(1).max(50)),
+    // Account ids are opaque strings (the issuer's and seeded ones are not UUIDs), like `userIdParamSchema`.
+    .pipe(z.array(z.string().min(1).max(191)).min(1).max(LOOKUP_IDS_MAX)),
 });
 
 export type AdminUserIdsLookupQuery = z.infer<typeof adminUserIdsLookupQuerySchema>;
 
+/** A suspension names why, so the audit entry can answer it later. */
+export const ADMIN_SUSPEND_REASON_MIN = 10;
+export const ADMIN_SUSPEND_REASON_MAX = 500;
 export const adminSuspendBodySchema = z.object({
-  reason: z.string().max(500).optional(),
+  reason: z.string().trim().min(ADMIN_SUSPEND_REASON_MIN).max(ADMIN_SUSPEND_REASON_MAX),
 });
 
-export const adminBulkUsersBodySchema = z.object({
-  ids: z.array(z.string().min(1).max(191)).min(1).max(50),
-  op: z.enum(["suspend", "unsuspend"]),
-  reason: z.string().max(500).optional(),
+/** A reason is required so the audit entry says why someone's sign-in protection was removed. */
+export const ADMIN_TWO_FACTOR_RESET_REASON_MIN = 10;
+export const adminResetTwoFactorBodySchema = z.object({
+  reason: z.string().trim().min(ADMIN_TWO_FACTOR_RESET_REASON_MIN).max(500),
 });
 
-export const adminAnalyticsQuerySchema = z.object({
-  days: z.coerce.number().int().min(1).max(365).optional().default(30),
+/** Why an account was moved to a new address, and what staff relied on to know who was asking. */
+export const ADMIN_EMAIL_CHANGE_REASON_MIN = 10;
+export const ADMIN_EMAIL_CHANGE_REFERENCE_MIN = 3;
+export const ADMIN_EMAIL_CHANGE_REFERENCE_MAX = 100;
+export const adminStaffEmailChangeBodySchema = z.object({
+  newEmail: z.string().trim().toLowerCase().email("Enter a valid email address").max(254),
+  reason: z.string().trim().min(ADMIN_EMAIL_CHANGE_REASON_MIN).max(500),
+  proof: z.discriminatedUnion("kind", [
+    /** The caller's name and date of birth matched the verified KYC record. */
+    z.object({ kind: z.literal("kyc_match"), kycSessionId: z.string().trim().min(1).max(191) }),
+    /** A fresh ID check was done; the reference says where it can be found. */
+    z.object({
+      kind: z.literal("id_check"),
+      reference: z
+        .string()
+        .trim()
+        .min(ADMIN_EMAIL_CHANGE_REFERENCE_MIN, "Enter the reference of the ID check")
+        .max(ADMIN_EMAIL_CHANGE_REFERENCE_MAX),
+    }),
+  ]),
 });
+export type AdminStaffEmailChangeBody = z.infer<typeof adminStaffEmailChangeBodySchema>;
+
+/** Withdrawing a staff-started change that is waiting for its link: the reason is kept in the audit log. */
+export const adminStaffEmailChangeCancelBodySchema = z.object({
+  reason: z.string().trim().min(ADMIN_EMAIL_CHANGE_REASON_MIN).max(500),
+});
+export type AdminStaffEmailChangeCancelBody = z.infer<typeof adminStaffEmailChangeCancelBodySchema>;
+
+/**
+ * The verified details staff compare with what the caller says. Only the name and date of birth
+ * leave the KYC record; ID numbers and documents stay where they are.
+ */
+export type AdminEmailChangeKycRecord = {
+  sessionId: string;
+  firstName: string;
+  lastName: string;
+  /** ISO date (YYYY-MM-DD). */
+  dateOfBirth: string;
+  verifiedAt: string | null;
+};
+
+export const adminBulkUsersBodySchema = z
+  .object({
+    ids: z.array(z.string().min(1).max(191)).min(1).max(50),
+    op: z.enum(["suspend", "unsuspend"]),
+    reason: z.string().trim().max(ADMIN_SUSPEND_REASON_MAX).optional(),
+  })
+  .refine(
+    (body) => body.op !== "suspend" || (body.reason?.length ?? 0) >= ADMIN_SUSPEND_REASON_MIN,
+    {
+      path: ["reason"],
+      message: `A reason of at least ${ADMIN_SUSPEND_REASON_MIN} characters is required to suspend`,
+    },
+  );

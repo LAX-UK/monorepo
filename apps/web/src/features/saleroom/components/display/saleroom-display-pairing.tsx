@@ -18,7 +18,7 @@ export function SaleroomDisplayPairing({ saleId, start, phase, message, onBegin 
     <div className="flex min-h-dvh flex-col items-center justify-center bg-neutral-950 px-6 text-white">
       {phase === "waiting" && start ? (
         <div className="max-w-lg text-center">
-          <p className="text-sm uppercase tracking-[0.25em] text-white/50">Connect this display</p>
+          <p className="text-sm text-white/50">Connect this display</p>
           <p className="mt-6 text-6xl font-bold tracking-[0.35em]">{start.userCode}</p>
           <p className="mt-6 text-lg text-white/60">
             Ask staff to enter this code in the clerk console for sale{" "}

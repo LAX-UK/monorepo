@@ -1,5 +1,6 @@
 "use client";
 
+import { isClientAreaPath } from "@/lib/navigation/client-routes";
 import { Button } from "@auction/ui/components/button";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -45,7 +46,7 @@ export function PwaInstallPrompt() {
 
   useEffect(() => {
     if (!deferredPrompt || isDismissed()) return;
-    if (pathname.startsWith("/dashboard")) {
+    if (isClientAreaPath(pathname)) {
       setVisible(true);
     }
   }, [pathname, deferredPrompt]);
@@ -75,7 +76,7 @@ export function PwaInstallPrompt() {
       // biome-ignore lint/a11y/useSemanticElements: non-modal install CTA; native dialog showModal is heavier
       role="dialog"
       aria-label="Install LAX app"
-      className="fixed inset-x-4 bottom-[calc(var(--bottom-chrome-total,0px)+1rem)] z-[var(--z-banner,50)] mx-auto max-w-md rounded-lg border border-outline bg-surface-container-low p-4 shadow-lg"
+      className="fixed inset-x-4 bottom-[calc(var(--bottom-chrome-total,0px)+var(--cookie-dock-height,0px)+var(--lax-bottom-bar-space,0px)+1rem)] z-[var(--z-banner,50)] mx-auto max-w-md rounded-lg border border-outline bg-surface-container-low p-4 shadow-lg"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -90,16 +91,16 @@ export function PwaInstallPrompt() {
           size="icon"
           onClick={onDismiss}
           className="shrink-0 text-on-surface-variant"
-          aria-label="Dismiss install prompt"
+          aria-label="Close"
         >
           <X className="size-4" aria-hidden />
         </Button>
       </div>
       <div className="mt-3 flex gap-2">
-        <Button type="button" size="sm" disabled={busy} onClick={() => void onInstall()}>
+        <Button type="button" size="default" disabled={busy} onClick={() => void onInstall()}>
           {busy ? "Installing…" : "Install"}
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onDismiss}>
+        <Button type="button" size="default" variant="ghost" onClick={onDismiss}>
           Not now
         </Button>
       </div>

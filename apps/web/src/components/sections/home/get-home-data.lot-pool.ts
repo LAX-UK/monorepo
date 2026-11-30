@@ -1,66 +1,115 @@
-import type { HeroStateVM } from "@/components/sections/home/home-view-models";
-import { atgDisplayListLot } from "@/lib/catalog/atg-catalog-display";
-import { isPublicLotStatus } from "@/lib/catalog/public-catalog-visibility";
-import type { Lot } from "@auction/types";
-import type { HomeUrgencySection } from "./get-home-data.types";
+import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
+import { allocateHomeLots } from "@auction/domain";
+import type { Lot, Sale } from "@auction/types";
+
+export type HomePageLotsInput = {
+  /**
+   * The hang's candidates in hanging order (the lead sale's featured lots first, then its top
+   * lots). The hang claims its lots before the rail, and stays empty when fewer than
+   * `HOME_HANG_MIN_WORKS` can hang.
+   */
+  hangLots?: readonly Lot[];
+  hangLimit?: number;
+  /** The lead sale's lots in the order the rail should show them. */
+  railLots?: readonly Lot[];
+  railLimit: number;
+  /** Fewest lots that make a rail; fewer and it stays empty and claims nothing. */
+  railMin: number;
+  /** The rail shows whole rows: its count is rounded down to a multiple of this. */
+  railRow: number;
+  /** The year's notable sold lots in the order to take them, for the notable results row. */
+  notableLots?: readonly Lot[];
+  notableLimit?: number;
+  notableMin?: number;
+  /** The notable row shows whole rows, like the rail. */
+  notableRow?: number;
+  /** The last sale's sold lots, best first, for the results band. */
+  resultsLots?: readonly Lot[];
+  resultsLimit: number;
+  resultsMin: number;
+  /** The lots the hero shows or credits. They are placed first, so nothing below repeats them. */
+  heroLots?: readonly Lot[];
+};
+
+/** The hang needs two works with photographs: one is already the hero's work. */
+export const HOME_HANG_MIN_WORKS = 2;
+
+/** Sale ids pinned to the home page, in `homePinOrder`. */
+export function homePinnedSaleIds(
+  sales: ReadonlyArray<Pick<Sale, "id" | "homePinOrder">>,
+): string[] {
+  return sales
+    .filter((s): s is typeof s & { homePinOrder: number } => typeof s.homePinOrder === "number")
+    .sort((a, b) => a.homePinOrder - b.homePinOrder)
+    .map((s) => s.id);
+}
 
 /**
- * Whether a lot belongs on the home strips. A lot run on ATG is a LAX draft, so it is read by the
- * status its ATG state gives it: open or upcoming belong, closed ones do not. Every other lot
- * follows the public catalogue rule.
+ * Every lot appears once on the page, by priority: the hero, the hang under it, the sale rail,
+ * the results band, then the notable results. The band comes first so it keeps its four lot
+ * cards (spec section 1); the notable results take the year's best of what is left.
  */
-function isHomePoolLot(lot: Lot): boolean {
-  if (lot.atgSaleState) return lot.status === "active" || lot.status === "scheduled";
-  return isPublicLotStatus(lot.status);
+export function allocateHomePageLots(input: HomePageLotsInput): PlacedLots {
+  const placed = place(input);
+  const rail = Math.floor(placed.rail.length / input.railRow) * input.railRow;
+  const notableRow = input.notableRow ?? 1;
+  const notable = Math.floor(placed.notable.length / notableRow) * notableRow;
+  if (rail === placed.rail.length && notable === placed.notable.length) return placed;
+  // Lots left over from an unfinished last row go back to the pool for the sections after it.
+  return place({ ...input, railLimit: rail, notableLimit: notable });
 }
 
-/** Merge active + scheduled lots for lower home strips; active order preserved first. */
-export function buildHomeCatalogLotPool(activeLots: Lot[], scheduledLots: Lot[]): Lot[] {
-  const seen = new Set<string>();
-  const merged: Lot[] = [];
-  for (const raw of [...activeLots, ...scheduledLots]) {
-    const lot = atgDisplayListLot(raw);
-    if (!isHomePoolLot(lot) || seen.has(lot.id)) continue;
-    seen.add(lot.id);
-    merged.push(lot);
-  }
-  return merged;
+export type PlacedLots = { hang: Lot[]; rail: Lot[]; notable: Lot[]; results: Lot[] };
+
+function place({
+  hangLots = [],
+  hangLimit = 0,
+  railLots = [],
+  railLimit,
+  railMin,
+  notableLots = [],
+  notableLimit = 0,
+  notableMin = 1,
+  resultsLots = [],
+  resultsLimit,
+  resultsMin,
+  heroLots = [],
+}: HomePageLotsInput): PlacedLots {
+  const slots = allocateHomeLots<Lot>([
+    { key: "hero", candidates: heroLots, limit: heroLots.length },
+    { key: "hang", candidates: hangLots, limit: hangLimit, min: HOME_HANG_MIN_WORKS },
+    { key: "rail", candidates: railLots, limit: railLimit, min: railMin },
+    { key: "results", candidates: resultsLots, limit: resultsLimit, min: resultsMin },
+    { key: "notable", candidates: notableLots, limit: notableLimit, min: notableMin },
+  ]);
+  return {
+    hang: slots.hang ?? [],
+    rail: slots.rail ?? [],
+    notable: slots.notable ?? [],
+    results: slots.results ?? [],
+  };
 }
 
-export type HomeLowerStripPickInput = {
-  pool: Lot[];
-  heroState: HeroStateVM;
-  urgencySection: HomeUrgencySection;
-};
+/**
+ * The ids of every lot the page placed: the cover's, and each slot `allocateHomePageLots` filled.
+ * It reads the slots off the result, so a section added to the allocation is claimed without
+ * anyone remembering to list it. The Coming up strips leave these lots out (each lot appears once).
+ */
+export function claimedLotIds(placed: PlacedLots, coverLots: readonly Lot[]): Set<string> {
+  return new Set([...coverLots, ...Object.values(placed).flat()].map((lot) => lot.id));
+}
 
-type PickOpts = {
-  /** When true, ignore the urgency strip's exclusions (second pass). */
-  relaxUrgencyExclusion?: boolean;
-};
-
-/** Candidates for Editor's Picks — hero- and urgency-aware, with fallback. */
-export function pickHomeLowerStripCandidates(
-  input: HomeLowerStripPickInput,
-  opts: PickOpts = {},
-): Lot[] {
-  const excludeIds = new Set<string>();
-
-  if (input.heroState.kind === "fallbackLot" && input.heroState.lot.id !== "placeholder") {
-    excludeIds.add(input.heroState.lot.id);
-  }
-
-  // Lots already in the urgency strip (ending soon, live now or upcoming) are not repeated.
-  if (!opts.relaxUrgencyExclusion) {
-    for (const vm of input.urgencySection.lots) {
-      excludeIds.add(vm.id);
-    }
-  }
-
-  const candidates = input.pool.filter((lot) => !excludeIds.has(lot.id));
-
-  if (candidates.length === 0 && input.pool.length > 0 && !opts.relaxUrgencyExclusion) {
-    return pickHomeLowerStripCandidates(input, { relaxUrgencyExclusion: true });
-  }
-
-  return candidates;
+/**
+ * The sales whose lots the Coming up strips need read: the first `comingUp.max` coming-up sales,
+ * only while the section shows, and none the page already reads (no sale is read twice).
+ */
+export function planComingUpStripReads(
+  state: { sections: readonly string[]; comingUpSaleIds: readonly string[] },
+  alreadyReadSaleIds: Iterable<string>,
+): string[] {
+  if (!state.sections.includes("comingUp")) return [];
+  const read = new Set(alreadyReadSaleIds);
+  return [...new Set(state.comingUpSaleIds.slice(0, HOME_SECTION_LIMITS.comingUp.max))].filter(
+    (id) => !read.has(id),
+  );
 }

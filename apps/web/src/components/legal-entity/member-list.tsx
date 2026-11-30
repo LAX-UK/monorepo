@@ -1,219 +1,202 @@
 "use client";
 
-import { TypedConfirmationDialog } from "@/components/admin/typed-confirmation-dialog";
+import { LeaveOrganisationDialog } from "@/components/organisation-team/leave-organisation-dialog";
+import { ListNoResults } from "@/components/workspace/list-states";
+import { updateMemberRoleAction } from "@/lib/legal-entity/member-management.actions";
+import type { MemberRowView } from "@/lib/legal-entity/member-row.vm";
 import {
-  type MemberRow,
-  removeMemberAction,
-  transferPrimaryAdminAction,
-  updateMemberRoleAction,
-} from "@/lib/legal-entity/member-management.actions";
+  ROLE_CHANGE_UNDO_MS,
+  type RoleChangePorts,
+  changeMemberRole,
+} from "@/lib/legal-entity/role-change-flow";
+import {
+  type MemberRoleFilter,
+  filterMemberRows,
+  memberRoleFilterOptions,
+} from "@/lib/organisation-team/member-filter";
+import { organisationRoleLabel } from "@/lib/presenters/organisation-role/organisation-role-presentation";
+import { notify } from "@/lib/ui/notify";
 import type { LegalEntityMemberRole } from "@auction/types";
-import { legalEntityMemberRoles } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
-import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
-import { Loader2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { RecordList } from "@auction/ui/components/record-row";
+import { ListSearch } from "@auction/ui/lax/list-toolbar";
+import { SelectMenu } from "@auction/ui/lax/select-menu";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChangeRoleDialog } from "./members/change-role-dialog";
+import { MemberRow } from "./members/member-row";
+import { RemoveMemberDialog } from "./members/remove-member-dialog";
+import { TransferOwnershipDialog } from "./members/transfer-ownership-dialog";
 
 type Props = {
   legalEntityId: string;
-  members: MemberRow[];
-  /** True when the current viewer holds a role in {owner, admin}. */
-  viewerIsAdmin: boolean;
-  /** True when the current viewer is the primary admin. */
-  viewerIsPrimaryAdmin: boolean;
-  /** Current viewer's user.id, used to disable self-targeting actions. */
-  viewerUserId: string;
+  organisationName: string;
+  rows: readonly MemberRowView[];
 };
 
-type PendingDialog =
-  | { kind: "remove"; memberId: string; phrase: string }
-  | { kind: "transfer"; memberId: string; phrase: string };
+type OpenDialog =
+  | { kind: "role"; row: MemberRowView }
+  | { kind: "remove"; row: MemberRowView }
+  | { kind: "transfer"; row: MemberRowView; confirmPhrase: string }
+  | { kind: "leave" };
 
-function needsTypedRemove(role: LegalEntityMemberRole): boolean {
-  return role === "owner" || role === "admin";
+function withEntry<T>(map: Readonly<Record<string, T>>, key: string, value: T | null) {
+  const next = { ...map };
+  if (value === null) delete next[key];
+  else next[key] = value;
+  return next;
 }
 
-export function MemberList({
-  legalEntityId,
-  members,
-  viewerIsAdmin,
-  viewerIsPrimaryAdmin,
-  viewerUserId,
-}: Props) {
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
-  const [dialog, setDialog] = useState<PendingDialog | null>(null);
-  const [simpleRemove, setSimpleRemove] = useState<{ memberId: string; memberName: string } | null>(
-    null,
+/**
+ * The team: search by name or email and a role filter, then one row per person. Changing a role,
+ * removing someone, handing over ownership and leaving each open a dialog; a role change gets a
+ * success toast and Undo once the server agrees. A dialog opens after the row's menu
+ * has closed, so the menu handing focus back never closes it.
+ */
+export function MemberList({ legalEntityId, organisationName, rows }: Props) {
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<MemberRoleFilter>("all");
+  const [shown, setShown] = useState<Record<string, LegalEntityMemberRole>>({});
+  const busyRef = useRef<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  // Who the server has removed, hidden at once: the refreshed list follows, but the row does not
+  // wait for it to say what the server already confirmed.
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+
+  // Fresh rows from the server are the truth: drop what the pickers held, except mid-change.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the server sends new rows.
+  useEffect(() => {
+    setShown((map) => {
+      const kept = Object.entries(map).filter(([memberId]) => busyRef.current[memberId]);
+      return kept.length === Object.keys(map).length ? map : Object.fromEntries(kept);
+    });
+  }, [rows]);
+
+  const ports = useMemo<RoleChangePorts>(
+    () => ({
+      update: (memberId, role) => updateMemberRoleAction(legalEntityId, memberId, role),
+      show: (memberId, role) => setShown((map) => withEntry(map, memberId, role)),
+      busy: (memberId, value) => {
+        busyRef.current = withEntry<boolean>(busyRef.current, memberId, value ? true : null);
+      },
+      rowError: (memberId, message) => setErrors((map) => withEntry(map, memberId, message)),
+      toast: (copy, onUndo) => {
+        const description = copy.description ? { description: copy.description } : {};
+        if (onUndo) {
+          notify.action(copy.title, {
+            ...description,
+            duration: ROLE_CHANGE_UNDO_MS,
+            actionLabel: "Undo",
+            onAction: onUndo,
+          });
+        } else {
+          notify.success(copy.title, description);
+        }
+      },
+    }),
+    [legalEntityId],
   );
 
-  function handleRoleChange(memberId: string, role: LegalEntityMemberRole) {
-    setError(null);
-    setRowErrors((prev) => {
-      const next = { ...prev };
-      delete next[memberId];
-      return next;
-    });
-    startTransition(async () => {
-      const res = await updateMemberRoleAction(legalEntityId, memberId, role);
-      if (!res.ok) setRowErrors((prev) => ({ ...prev, [memberId]: res.error }));
-    });
-  }
-
-  function handleRemoveClick(m: MemberRow) {
-    setError(null);
-    if (needsTypedRemove(m.role)) {
-      setDialog({
-        kind: "remove",
-        memberId: m.id,
-        phrase: `REMOVE ${m.user.name}`,
-      });
-      return;
-    }
-    setSimpleRemove({ memberId: m.id, memberName: m.user.name });
-  }
-
-  function handleTransferClick(m: MemberRow) {
-    setError(null);
-    setDialog({
-      kind: "transfer",
-      memberId: m.id,
-      phrase: `TRANSFER PRIMARY TO ${m.user.name}`,
-    });
-  }
+  const open = (next: OpenDialog) => window.setTimeout(() => setDialog(next), 0);
+  const present = rows.filter((row) => !removed.has(row.id));
+  const visible = filterMemberRows(present, { query, role: roleFilter });
+  const filtering = query.trim() !== "" || roleFilter !== "all";
 
   return (
-    <div className="space-y-3">
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <ul className="space-y-3 lg:divide-y lg:rounded-md lg:border lg:bg-surface lg:space-y-0">
-        {members.map((m) => {
-          const isSelf = m.userId === viewerUserId;
-          const canEdit = viewerIsAdmin && !m.isPrimaryAdmin && !isSelf;
-          const canTransfer = viewerIsPrimaryAdmin && !m.isPrimaryAdmin;
-          const pendingInvitation = !m.acceptedAt;
-          const rowError = rowErrors[m.id];
-          return (
-            <li
-              key={m.id}
-              className="rounded-lg border border-outline-variant/20 bg-surface-container-lowest p-4 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-3 lg:flex lg:flex-wrap lg:items-center lg:gap-3"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{m.user.name}</p>
-                <p className="truncate text-xs text-on-surface-variant">
-                  {m.user.email}
-                  {pendingInvitation ? " · pending invite" : ""}
-                  {m.isPrimaryAdmin ? " · primary admin" : ""}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {canEdit ? (
-                  <Select
-                    value={m.role}
-                    onValueChange={(v) => handleRoleChange(m.id, v as LegalEntityMemberRole)}
-                  >
-                    <SelectTrigger className="w-36">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {legalEntityMemberRoles.map((role) => (
-                        <SelectItem key={role} value={role}>
-                          {role}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <span className="rounded-full border px-2 py-0.5 text-xs">{m.role}</span>
-                )}
-                {canTransfer && (
-                  <Button
-                    type="button"
-                    variant="tertiary"
-                    onClick={() => handleTransferClick(m)}
-                    disabled={pending}
-                  >
-                    Make primary
-                  </Button>
-                )}
-                {canEdit && (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    onClick={() => handleRemoveClick(m)}
-                    disabled={pending}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </div>
-              {rowError ? <p className="mt-2 w-full text-sm text-destructive">{rowError}</p> : null}
-            </li>
-          );
-        })}
-      </ul>
-      {pending && (
-        <p className="flex items-center gap-2 text-xs text-on-surface-variant">
-          <Loader2 className="size-3 animate-spin" /> Saving…
-        </p>
-      )}
+    <div className="flex flex-col gap-4">
+      {present.length > 1 ? (
+        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+          <div className="flex min-w-0 md:max-w-[340px] md:flex-1">
+            <ListSearch
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search by name or email"
+            />
+          </div>
+          <SelectMenu
+            label="Role"
+            value={roleFilter}
+            onValueChange={setRoleFilter}
+            options={memberRoleFilterOptions(present)}
+            className="w-full md:w-44"
+          />
+        </div>
+      ) : null}
 
-      {dialog ? (
-        <TypedConfirmationDialog
-          open
-          onOpenChange={(o) => {
-            if (!o) setDialog(null);
-          }}
-          title={dialog.kind === "transfer" ? "Transfer primary admin" : "Remove member"}
-          description={
-            dialog.kind === "transfer"
-              ? "You will be demoted to admin. This cannot be undone without the new primary admin."
-              : "This removes the member from the organisation."
-          }
-          actionLabel={dialog.kind === "transfer" ? "Transfer primary" : "Remove member"}
-          confirmationPhrase={dialog.phrase}
-          severity="danger"
-          onConfirm={async () => {
-            const d = dialog;
-            setError(null);
-            if (d.kind === "remove") {
-              const res = await removeMemberAction(legalEntityId, d.memberId, {
-                confirmationPhrase: d.phrase,
-              });
-              if (!res.ok) throw new Error(res.error);
-              return;
-            }
-            const res = await transferPrimaryAdminAction(legalEntityId, d.memberId, d.phrase);
-            if (!res.ok) throw new Error(res.error);
+      {visible.length === 0 && filtering ? (
+        <ListNoResults
+          query={query.trim()}
+          onClear={() => {
+            setQuery("");
+            setRoleFilter("all");
           }}
         />
+      ) : (
+        <RecordList aria-label={`Members of ${organisationName}`}>
+          {visible.map((row) => (
+            <MemberRow
+              key={row.id}
+              row={row}
+              organisationName={organisationName}
+              shownRole={organisationRoleLabel(shown[row.id] ?? row.role)}
+              error={errors[row.id] ?? null}
+              onChangeRole={() => open({ kind: "role", row })}
+              onTransfer={() => {
+                if (row.transfer) {
+                  open({ kind: "transfer", row, confirmPhrase: row.transfer.confirmPhrase });
+                }
+              }}
+              onRemove={() => open({ kind: "remove", row })}
+              onLeave={() => open({ kind: "leave" })}
+            />
+          ))}
+        </RecordList>
+      )}
+
+      {dialog?.kind === "role" && dialog.row.roleOptions ? (
+        <ChangeRoleDialog
+          organisationName={organisationName}
+          member={{ id: dialog.row.id, name: dialog.row.name }}
+          currentRole={shown[dialog.row.id] ?? dialog.row.role}
+          roleOptions={dialog.row.roleOptions.map((option) => option.value)}
+          onConfirm={async (role) => {
+            const { id, name } = dialog.row;
+            const result = await changeMemberRole(
+              ports,
+              { id, name },
+              shown[id] ?? dialog.row.role,
+              role,
+              organisationName,
+            );
+            // A refusal is shown in the dialog, which stays open; the row has no need to repeat it.
+            if (!result.ok) ports.rowError(id, null);
+            return result;
+          }}
+          onClose={() => setDialog(null)}
+        />
       ) : null}
-      {simpleRemove ? (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setSimpleRemove(null);
-          }}
-          title="Remove member"
-          body={`Remove ${simpleRemove.memberName} from this organisation?`}
-          confirmLabel="Remove"
-          tone="danger"
-          loading={pending}
-          onConfirm={() => {
-            const target = simpleRemove;
-            setSimpleRemove(null);
-            startTransition(async () => {
-              const res = await removeMemberAction(legalEntityId, target.memberId);
-              if (!res.ok) setError(res.error);
-            });
-          }}
+      {dialog?.kind === "remove" ? (
+        <RemoveMemberDialog
+          legalEntityId={legalEntityId}
+          organisationName={organisationName}
+          member={{ id: dialog.row.id, name: dialog.row.name }}
+          onRemoved={() => setRemoved((ids) => new Set(ids).add(dialog.row.id))}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "transfer" ? (
+        <TransferOwnershipDialog
+          legalEntityId={legalEntityId}
+          organisationName={organisationName}
+          member={{ id: dialog.row.id, name: dialog.row.name }}
+          confirmPhrase={dialog.confirmPhrase}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === "leave" ? (
+        <LeaveOrganisationDialog
+          legalEntityId={legalEntityId}
+          organisationName={organisationName}
+          onClose={() => setDialog(null)}
         />
       ) : null}
     </div>

@@ -1,3 +1,5 @@
+import { NEWSLETTER_SUBMIT_FAILED_MESSAGE } from "@/lib/newsletter/newsletter-failure";
+
 /** Closed set of client-normalised auth failure reasons (never show Better Auth raw `code` / stack strings in UI). */
 export const AUTH_ERROR_CODES = [
   "unknown",
@@ -21,6 +23,7 @@ export const AUTH_ERROR_CODES = [
   "backup_code_invalid",
   "two_factor_enable_failed",
   "two_factor_disable_failed",
+  "two_factor_required_by_policy",
   "two_factor_backup_regenerate_failed",
   "two_factor_unexpected_response",
   "newsletter_submit_failed",
@@ -41,9 +44,11 @@ export const AUTH_ERROR_CODES = [
   "account_deletion_open_payouts",
   "recent_auth_required",
   "credential_required",
+  "step_up_required",
   "session_not_found",
   "session_cannot_delete_current",
   "verification_email_failed",
+  "onboarding_required",
 ] as const;
 
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
@@ -67,17 +72,19 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
   reset_password_failed: "We could not reset your password. Please request a new link.",
   reset_token_invalid: "This reset link has expired or was already used. Request a new one below.",
   totp_invalid: "That code is not valid. Try again.",
-  two_factor_session_expired:
-    "Your two-factor sign-in session expired. Please sign in again and enter your code.",
+  two_factor_session_expired: "Your sign-in timed out. Please sign in again and enter your code.",
   backup_code_invalid: "That backup code is not valid. Try again.",
   two_factor_enable_failed:
-    "We could not start two-factor setup. Check your password and try again.",
+    "We could not start two-step verification setup. Check your password and try again.",
   two_factor_disable_failed:
-    "We could not turn off two-factor authentication. Check your password and try again.",
+    "We could not turn off two-step verification. Check your password and try again.",
+  two_factor_required_by_policy:
+    "Your organisation or LAX staff policy requires two-step verification, so it can't be turned off.",
   two_factor_backup_regenerate_failed:
     "We could not generate new backup codes. Check your password and try again.",
-  two_factor_unexpected_response: "Something went wrong with two-factor setup. Please try again.",
-  newsletter_submit_failed: "We could not subscribe you right now. Please try again later.",
+  two_factor_unexpected_response:
+    "Something went wrong with two-step verification setup. Please try again.",
+  newsletter_submit_failed: NEWSLETTER_SUBMIT_FAILED_MESSAGE,
   session_required: "You need to be signed in to do that.",
   user_not_found: "We could not find that account.",
   email_change_same_email: "The new address must be different from your current email.",
@@ -100,10 +107,12 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
   recent_auth_required:
     "For your security, please confirm your password again before continuing. You can do this from your security settings.",
   credential_required: "This action requires a password on your account.",
+  step_up_required: "Confirm it is you to continue. Sign in again, then repeat the action.",
   session_not_found: "That session could not be found.",
   session_cannot_delete_current:
     "You cannot remove the session you are currently using from here. Use sign out instead.",
   verification_email_failed: "Could not send verification email. Please try again.",
+  onboarding_required: "Finish setting up your account before continuing.",
 };
 
 function sanitiseRegistrationDetail(raw: string): string {
@@ -157,6 +166,7 @@ export function mapBetterAuthSecondaryFailure(input: {
   if (raw.includes("RATE") || raw.includes("TOO_MANY") || msg.includes("too many")) {
     return "rate_limited";
   }
+  if (raw === "TWO_FACTOR_REQUIRED_BY_POLICY") return "two_factor_required_by_policy";
   if (raw.includes("INVALID_TWO_FACTOR") || raw.includes("TWO_FACTOR_COOKIE")) {
     return "two_factor_session_expired";
   }

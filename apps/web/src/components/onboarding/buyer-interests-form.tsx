@@ -12,11 +12,12 @@ import { MediaImage } from "@/components/ui/media-image";
 import type { FullBuyerOnboardingSource } from "@/lib/kyc/buyer-onboarding";
 import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";
 import { notify } from "@/lib/ui/notify";
+import { reconcileBuyerInterestSelection } from "@auction/domain";
 import { Button } from "@auction/ui/components/button";
 import { Checkbox } from "@auction/ui/components/checkbox";
 import { Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 type Props = {
@@ -26,7 +27,11 @@ type Props = {
   initialCategoryIds: readonly string[];
 };
 
-function BuyerInterestActions() {
+function BuyerInterestActions({
+  selectedCount,
+}: {
+  selectedCount: number;
+}) {
   const { pending } = useFormStatus();
 
   return (
@@ -52,15 +57,23 @@ function BuyerInterestActions() {
       </Button>
       <span className="sr-only" aria-live="polite">
         {pending ? "Saving your interests" : ""}
+        {selectedCount > 0 ? `${selectedCount} selected` : ""}
       </span>
     </div>
   );
 }
 
 export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCategoryIds }: Props) {
-  const router = useRouter();
-  const handledRedirect = useRef<string | null>(null);
-  const [selected, setSelected] = useState(() => new Set(initialCategoryIds));
+  const { replace } = useRouter();
+  const [selected, setSelected] = useState(
+    () =>
+      new Set(
+        reconcileBuyerInterestSelection({
+          selectedIds: initialCategoryIds,
+          availableCatalogIds: Object.values(categoryIdBySlug),
+        }).selectedAvailableIds,
+      ),
+  );
   const [actionState, formAction] = useActionState(
     completeBuyerInterests,
     INITIAL_BUYER_INTERESTS_ACTION_STATE,
@@ -75,17 +88,10 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
   }, [actionState.error]);
 
   useEffect(() => {
-    if (
-      !actionState.redirectTo ||
-      !actionState.submission ||
-      handledRedirect.current === actionState.redirectTo
-    ) {
-      return;
-    }
-    handledRedirect.current = actionState.redirectTo;
+    if (!actionState.redirectTo || !actionState.submission) return;
     trackBuyerInterestsSubmission(actionState.submission);
-    router.replace(actionState.redirectTo);
-  }, [actionState.redirectTo, actionState.submission, router]);
+    replace(actionState.redirectTo);
+  }, [actionState.redirectTo, actionState.submission, replace]);
 
   return (
     <form action={formAction} className="flex w-full flex-col gap-8 sm:gap-10">
@@ -105,10 +111,12 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
             <label
               key={interest.key}
               htmlFor={controlId}
-              className={`group relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition-[border-color,box-shadow,transform] duration-200 motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
+              // lax-card: the kit's card hover (packages/ui/src/lax/hover-press.css) lifts an
+              // unchecked card 1px and zooms its picture; the border and shadow change at once.
+              className={`lax-card relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-surface-container-lowest shadow-sm transition-colors duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)] motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
                 checked
-                  ? "border-[#081f5b] shadow-md ring-2 ring-[#081f5b] ring-offset-2"
-                  : "border-[#e1e1e1] hover:-translate-y-0.5 hover:border-[#9aa7c7] hover:shadow-md"
+                  ? "border-primary shadow-md ring-2 ring-primary ring-offset-2 ring-offset-surface"
+                  : "lax-card-lift border-shell-stroke hover:border-outline hover:shadow-md"
               }`}
             >
               <Checkbox
@@ -132,7 +140,7 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
                   label={interest.label}
                   sizes="(min-width: 1024px) 232px, (min-width: 640px) 46vw, 44vw"
                   className="h-full"
-                  imgClassName="transition-[opacity,transform] duration-500 motion-reduce:transition-none group-hover:scale-[1.025]"
+                  imgClassName="lax-card-zoom"
                   priority={index === 0}
                 />
               </div>
@@ -143,7 +151,7 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
                 aria-hidden
                 className={`absolute right-2.5 top-2.5 flex size-6 items-center justify-center border transition-colors ${
                   checked
-                    ? "border-[#081f5b] bg-[#081f5b] text-white shadow-sm"
+                    ? "border-primary bg-primary text-on-primary shadow-sm"
                     : "border-white bg-black/10 shadow-sm backdrop-blur-[2px]"
                 }`}
               >
@@ -156,7 +164,7 @@ export function BuyerInterestsForm({ next, source, categoryIdBySlug, initialCate
       <span className="sr-only" role="alert" aria-live="assertive">
         {actionState.error}
       </span>
-      <BuyerInterestActions />
+      <BuyerInterestActions selectedCount={selected.size} />
     </form>
   );
 }

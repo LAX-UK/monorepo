@@ -138,6 +138,19 @@ describe("shouldReuseKycSessionUrl", () => {
     ).toBe(false);
   });
 
+  it("does not reuse a session created for a different callback URL", () => {
+    expect(
+      shouldReuseKycSessionUrl({
+        latestSessionStatus: "created",
+        expectedCallbackUrl: "https://lax.bid/onboarding/identity",
+        decisionPayload: {
+          sessionUrl: "https://magic.veriff.me/v/abc",
+          callbackUrl: "https://lax.bid/verify-identity",
+        },
+      }),
+    ).toBe(false);
+  });
+
   it("skips reuse when resubmission limit reason code is 539", () => {
     expect(
       shouldReuseKycSessionUrl({
@@ -161,11 +174,11 @@ describe("shouldReuseKycSessionUrl", () => {
 });
 
 describe("mergeKycDecisionPayload", () => {
-  it("preserves session and callback URLs across webhook updates", () => {
+  it("preserves sessionUrl and callbackUrl across webhook updates", () => {
     const merged = mergeKycDecisionPayload(
       {
         sessionUrl: "https://magic.veriff.me/v/abc",
-        callbackUrl: "https://lax.bid/lots/lot-1",
+        callbackUrl: "https://test.lax.bid/verify-identity",
       },
       {
         status: "success",
@@ -173,7 +186,7 @@ describe("mergeKycDecisionPayload", () => {
       },
     );
     expect(readKycSessionUrl(merged)).toBe("https://magic.veriff.me/v/abc");
-    expect(readKycCallbackUrl(merged)).toBe("https://lax.bid/lots/lot-1");
+    expect(readKycCallbackUrl(merged)).toBe("https://test.lax.bid/verify-identity");
     expect(merged.verification).toBeDefined();
   });
 });

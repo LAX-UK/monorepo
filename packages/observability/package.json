@@ -19,6 +19,14 @@
     "./next-error-digest": {
       "types": "./dist/next-error-digest.d.ts",
       "default": "./dist/next-error-digest.js"
+    },
+    "./next-sentry-options": {
+      "types": "./dist/next-sentry-options.d.ts",
+      "default": "./dist/next-sentry-options.js"
+    },
+    "./next-size-build": {
+      "types": "./dist/next-size-build.d.ts",
+      "default": "./dist/next-size-build.js"
     }
   },
   "scripts": {
@@ -28,13 +36,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@sentry/core": "^10.51.0",
-    "@sentry/node": "^10.51.0",
-    "bullmq-otel": "^1.1.0"
+    "@sentry/core": "10.51.0",
+    "@sentry/node": "10.51.0"
   },
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "typescript": "^5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.6"
   }
 }

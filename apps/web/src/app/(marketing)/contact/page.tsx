@@ -6,35 +6,39 @@ import {
 } from "@/components/marketing/marketing-breadcrumb";
 import { PolicyHubLayout } from "@/components/marketing/policy-hub-layout";
 import {
-  SITE_BUSINESS_ADDRESS_INLINE,
-  SITE_BUSINESS_ADDRESS_LINES,
   SITE_CONTACT_EMAIL,
   SITE_PRESS_EMAIL,
+  SITE_SEO_NAME,
   SITE_SUPPORT_EMAIL,
   SITE_TELEPHONE_DISPLAY,
   SITE_TELEPHONE_HREF,
+  legalEntityFor,
 } from "@/lib/brand";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript, localBusinessJsonLd } from "@/lib/seo/structured-data";
+import { EmailLink } from "@auction/marketing-ui/email-text";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+/** LAX Bid's operator: the registered office named on this page. */
+const BID_OPERATOR = legalEntityFor("bid");
+
 export const metadata: Metadata = metadataForStatic({
   title: "Contact",
-  description:
-    "Contact LAX.BID by London Art Exchange for bidding, consignments, platform support, press, and media.",
+  description: `Contact ${SITE_SEO_NAME} for bidding, consignments, platform support, press, and media.`,
   path: "/contact",
 });
 
 export default async function ContactPage({
   searchParams,
 }: {
-  searchParams: Promise<{ intent?: string; type?: string }>;
+  searchParams: Promise<{ intent?: string; type?: string; sale?: string }>;
 }) {
   const sp = await searchParams;
   const intent = sp.intent ?? null;
   const type = sp.type ?? null;
+  const sale = sp.sale ?? null;
   const crumbs = breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Contact", path: "/contact" },
@@ -68,12 +72,10 @@ export default async function ContactPage({
           contact our team directly.
         </p>
 
-        <LegalH2>Client Services</LegalH2>
+        <LegalH2>Client services</LegalH2>
         <p>
           General enquiries:{" "}
-          <a href={`mailto:${SITE_CONTACT_EMAIL}`} className={MARKETING_PROSE_LINK}>
-            {SITE_CONTACT_EMAIL}
-          </a>
+          <EmailLink address={SITE_CONTACT_EMAIL} className={MARKETING_PROSE_LINK} />
         </p>
         <p>
           Telephone:{" "}
@@ -89,24 +91,18 @@ export default async function ContactPage({
           available on a continuous basis.
         </p>
         <p>
-          Email:{" "}
-          <a href={`mailto:${SITE_SUPPORT_EMAIL}`} className={MARKETING_PROSE_LINK}>
-            {SITE_SUPPORT_EMAIL}
-          </a>
+          Email: <EmailLink address={SITE_SUPPORT_EMAIL} className={MARKETING_PROSE_LINK} />
         </p>
 
-        <LegalH2>Press &amp; Media</LegalH2>
+        <LegalH2>Press &amp; media</LegalH2>
         <p>For press enquiries, editorial features, or partnership discussions, please contact:</p>
         <p>
-          Email:{" "}
-          <a href={`mailto:${SITE_PRESS_EMAIL}`} className={MARKETING_PROSE_LINK}>
-            {SITE_PRESS_EMAIL}
-          </a>
+          Email: <EmailLink address={SITE_PRESS_EMAIL} className={MARKETING_PROSE_LINK} />
         </p>
 
-        <LegalH2>Registered Office</LegalH2>
+        <LegalH2>Registered office</LegalH2>
         <address className="not-italic">
-          {SITE_BUSINESS_ADDRESS_LINES.map((line) => (
+          {[BID_OPERATOR.name, ...BID_OPERATOR.registeredAddress.lines].map((line) => (
             <span key={line}>
               {line}
               <br />
@@ -124,16 +120,16 @@ export default async function ContactPage({
         <p className="text-on-surface-variant">
           Our team will respond in due course with the relevant information or next steps.
         </p>
-        <ContactForm intent={intent} sellType={type} />
+        <ContactForm intent={intent} sellType={type} sale={sale} />
 
-        <aside className="mt-10 border-t border-divider-soft pt-6 font-body text-sm text-on-surface-variant">
-          For bidding support during live phases, signed-in collectors can reach us through their{" "}
-          <Link href="/dashboard" className={MARKETING_PROSE_LINK}>
-            dashboard
-          </Link>{" "}
-          notifications channel. See also{" "}
+        <div className="mt-10 border-t border-divider-soft pt-6 font-body text-sm text-on-surface-variant">
+          For bidding support during a live sale, signed-in collectors can reach us through{" "}
+          <Link href="/notifications" className={MARKETING_PROSE_LINK}>
+            Notifications
+          </Link>
+          . See also{" "}
           <Link href="/shipping" className={MARKETING_PROSE_LINK}>
-            Shipping &amp; Logistics
+            Shipping &amp; logistics
           </Link>{" "}
           and{" "}
           <Link href="/faq" className={MARKETING_PROSE_LINK}>
@@ -141,8 +137,8 @@ export default async function ContactPage({
           </Link>
           .
           <br />
-          Registered office: {SITE_BUSINESS_ADDRESS_INLINE}
-        </aside>
+          Registered office: {BID_OPERATOR.name}, {BID_OPERATOR.registeredAddress.inline}.
+        </div>
       </LegalPage>
     </PolicyHubLayout>
   );

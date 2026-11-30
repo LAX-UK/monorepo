@@ -1,66 +1,68 @@
+import { isClientAreaPath } from "@/lib/navigation/client-routes";
 /** Fixed bottom chrome height tokens (match globals.css). */
 export const BOTTOM_CHROME = {
-  bid: "5rem",
   tab: "var(--bottom-nav-height, 4rem)",
+  /** Until the dock has measured itself (first paint), a card's worth of space. */
   consent: "5.5rem",
 } as const;
-
-/** Fixed checkout pay bar height (matches checkout-lot-mobile-chrome). */
-export const CHECKOUT_PAY_BAR = "4.5rem";
 
 export type BottomChromeState = {
   consentBannerVisible: boolean;
   /** Dashboard mobile tab bar is mounted on this route. */
   dashboardTabBarActive: boolean;
-  /** Marketing sticky bid bar may appear (lot / saleroom pages). */
-  marketingBidBarRoute: boolean;
-  /** When false, do not reserve bid-bar bottom padding on marketing routes. */
-  marketingBidBarActive?: boolean | undefined;
-  /** Lot checkout uses a fixed pay bar instead of the tab bar. */
-  fixedPayBarRoute: boolean;
   /** Tab bar is hidden (wizard / lot checkout) — do not reserve tab height. */
   hideDashboardTabBar: boolean;
 };
 
 export function consentOffset(visible: boolean): string {
-  return visible ? BOTTOM_CHROME.consent : "0px";
+  return visible ? `var(--cookie-dock-height, ${BOTTOM_CHROME.consent})` : "0px";
 }
 
+/**
+ * Padding for fixed bars only. The cookie dock, and the lot page's phone bar stacked in it, are
+ * reserved once, on the body.
+ */
 export function pageBottomPadding(state: BottomChromeState): string {
-  const consent = consentOffset(state.consentBannerVisible);
-  if (state.fixedPayBarRoute) {
-    return `calc(${CHECKOUT_PAY_BAR} + 1rem + env(safe-area-inset-bottom, 0px) + ${consent})`;
-  }
   if (state.dashboardTabBarActive && !state.hideDashboardTabBar) {
-    return `calc(${BOTTOM_CHROME.tab} + 1rem + env(safe-area-inset-bottom, 0px) + ${consent})`;
+    return `calc(${BOTTOM_CHROME.tab} + 1rem + env(safe-area-inset-bottom, 0px))`;
   }
-  if (state.marketingBidBarRoute && state.marketingBidBarActive !== false) {
-    return `calc(${BOTTOM_CHROME.bid} + 1.5rem + ${consent})`;
-  }
-  return `calc(1.5rem + ${consent})`;
+  return "1.5rem";
 }
 
-export function isMarketingBidBarRoute(pathname: string): boolean {
-  if (pathname.startsWith("/lot/")) return true;
-  const segments = pathname.split("/").filter(Boolean);
-  return segments[0] === "sales" && segments.length >= 3;
+/**
+ * Whether the public docked tab bar (Home, Auctions, Search, Watching, Account) belongs on this
+ * route. Never inside the signed-in account area, which has its own approved phone bar (only one
+ * bar shows at a time), and never on pay and checkout routes, where the page's own pay bar owns
+ * the bottom edge. The space the bar takes is the shared `--lax-bottom-bar-space`, reserved once
+ * at the end of the page; nothing else pads for it.
+ */
+export function showsPublicBottomBar(pathname: string): boolean {
+  if (isClientAreaPath(pathname)) return false;
+  return !/^\/(?:pay|checkout)(?:\/|$)/.test(pathname);
 }
 
 export function isDashboardTabBarRoute(pathname: string): boolean {
-  return pathname.startsWith("/dashboard");
+  return isClientAreaPath(pathname);
 }
 
-/** Single-lot checkout — fixed pay bar replaces tab bar on mobile. */
-export function isFixedPayBarRoute(pathname: string): boolean {
-  return /^\/dashboard\/checkout\/[^/]+$/.test(pathname);
-}
-
-/** Routes that hide the dashboard tab bar while mounted. */
+/**
+ * Routes that hide the dashboard tab bar for as long as they are open. The Pay page is not one:
+ * its phone bar hides the tab bar only while it is shown.
+ */
 export function isHideDashboardTabBarRoute(pathname: string): boolean {
-  if (isFixedPayBarRoute(pathname)) return true;
-  if (pathname.startsWith("/dashboard/submissions/new")) return true;
-  if (/^\/dashboard\/submissions\/[^/]+$/.test(pathname)) return true;
+  if (pathname.startsWith("/selling/new")) return true;
+  if (/^\/selling\/consignments\/[^/]+$/.test(pathname)) return true;
   return false;
+}
+
+/**
+ * Where a workspace toast sits on a phone: above the workspace tab bar and the safe area, plus
+ * 1rem, as public pages clear their bar (`BOTTOM_BAR_TOAST_MOBILE_OFFSET`). Routes that hide the
+ * tab bar keep the toaster's own offset. Passed as the toaster's `mobileOffset`.
+ */
+export function workspaceToastMobileOffset(pathname: string): { bottom: string } | undefined {
+  if (isHideDashboardTabBarRoute(pathname)) return undefined;
+  return { bottom: `calc(${BOTTOM_CHROME.tab} + env(safe-area-inset-bottom, 0px) + 1rem)` };
 }
 
 /** Mobile bulk action bar bottom offset when dashboard tab bar is visible. */

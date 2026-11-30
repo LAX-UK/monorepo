@@ -8,11 +8,12 @@ import {
   overlayToneProps,
   resolveOverlayChrome,
 } from "@/lib/ui/overlay-tone-classes";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
 import { Eye } from "lucide-react";
 import { type MouseEvent, useRef } from "react";
 import { useLotQuickLookOptional } from "./lot-quick-look-context";
+import { preloadLotQuickLookDialog } from "./lot-quick-look-dialog.lazy";
 import type { LotQuickLookOpenOptions, LotQuickLookVM } from "./types";
 
 type LayoutMode = "overlay" | "inline";
@@ -69,8 +70,11 @@ export function LotQuickLookTrigger({
       ref={triggerRef}
       type="button"
       variant="ghost"
-      size="icon"
+      size="icon-md"
       onClick={handleClick}
+      onPointerEnter={() => void preloadLotQuickLookDialog()}
+      onFocus={() => void preloadLotQuickLookDialog()}
+      onTouchStart={() => void preloadLotQuickLookDialog()}
       className={cn(shell, className, "[&_svg]:pointer-events-none [&_svg]:size-5")}
       {...(useOverlayChrome ? overlayToneProps(overlayTone) : {})}
       aria-label={label}

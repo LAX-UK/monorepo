@@ -1,14 +1,12 @@
-import { FinanceListPageSkeleton } from "@/components/admin/finance/finance-list-states";
+import { ListPageSkeleton } from "@auction/staff-ui";
 
 export default function PayoutsLoading() {
   return (
-    <FinanceListPageSkeleton
+    <ListPageSkeleton
       title="Payouts"
-      description="Loading payouts…"
-      kpiTiles={4}
-      tableRows={8}
-      tableColumns={7}
-      showReadinessBand
+      description="Seller payouts. Run settlement, add adjustments, mark transfers as paid and reverse payouts."
+      metrics={4}
+      columns={["Period", "Status", "Seller", "Net", "Paid"]}
     />
   );
 }

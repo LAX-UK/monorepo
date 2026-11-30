@@ -4,6 +4,7 @@ import { markContextualKycGateNavigation } from "@/components/onboarding/buyer-o
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import { contextualIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
 import { kycLinkActionLabel } from "@/lib/kyc/kyc-link-action-copy";
+import { laxAccountUrl } from "@/lib/lax-account-url";
 import {
   type TelephoneBookingSnapshot,
   telephoneBookingStatusLabel,
@@ -49,7 +50,8 @@ export function TelephoneParticipationGate({
 }: Props) {
   const loginHref = `/login?next=${encodeURIComponent(loginNextPath)}`;
   const kycHref = contextualIdentityOnboardingHref(loginNextPath, "telephone");
-  const profileHref = `/dashboard/settings/profile?next=${encodeURIComponent(loginNextPath)}`;
+  // The verified mobile number is kept in LAX Account.
+  const profileHref = laxAccountUrl("/account/profile");
 
   if (!isAuthenticated) {
     return (
@@ -57,7 +59,7 @@ export function TelephoneParticipationGate({
         <p className="font-body text-xs text-on-surface-variant">
           Sign in to request a live telephone bidding line for this sale.
         </p>
-        <Button size="sm" variant="outline" className="w-full gap-1.5" asChild>
+        <Button size="default" variant="outline" className="w-full gap-1.5" asChild>
           <Link href={loginHref}>
             Sign in <ArrowRight className="size-3" />
           </Link>
@@ -72,7 +74,7 @@ export function TelephoneParticipationGate({
         {kycFeedback?.detail ? (
           <p className="font-body text-xs text-on-surface-variant">{kycFeedback.detail}</p>
         ) : null}
-        <Button size="sm" variant="outline" className="w-full gap-1.5" asChild>
+        <Button size="default" variant="outline" className="w-full gap-1.5" asChild>
           <Link
             href={kycHref}
             onClick={() => markContextualKycGateNavigation("telephone", loginNextPath)}
@@ -93,7 +95,7 @@ export function TelephoneParticipationGate({
             ? "Verify your contact number so our team can reach you on the telephone line."
             : "Add and verify a contact number so our team can reach you on the line."}
         </p>
-        <Button size="sm" variant="outline" className="w-full gap-1.5" asChild>
+        <Button size="default" variant="outline" className="w-full gap-1.5" asChild>
           <Link href={profileHref}>
             {mobile?.trim() ? "Verify mobile number" : "Add mobile number"}{" "}
             <ArrowRight className="size-3" />
@@ -116,7 +118,7 @@ export function TelephoneParticipationGate({
         <p className="font-body text-xs text-on-surface-variant">
           Set up a buyer profile before requesting a telephone line.
         </p>
-        <Button size="sm" variant="outline" className="w-full" asChild>
+        <Button size="default" variant="outline" className="w-full" asChild>
           <Link href="/onboarding/organisation">Set up buyer profile</Link>
         </Button>
       </div>
@@ -137,10 +139,10 @@ export function TelephoneParticipationGate({
         </div>
         <p className="font-body text-xs text-on-surface-variant">
           You already have a telephone booking for this sale. Track status and request limit changes
-          from your dashboard.
+          from your account.
         </p>
-        <Button size="sm" variant="outline" className="w-full" asChild>
-          <Link href={`/dashboard/telephone-bids/${existingBooking.id}`}>View booking</Link>
+        <Button size="default" variant="outline" className="w-full" asChild>
+          <Link href={`/bids/telephone/${existingBooking.id}`}>View booking</Link>
         </Button>
       </div>
     );

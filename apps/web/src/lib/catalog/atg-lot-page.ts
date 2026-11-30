@@ -4,47 +4,54 @@ import {
   type AtgLotResult,
   type AtgPanelLot,
   atgLotFactsOf,
+  atgLotResult,
   atgLotResultIn,
 } from "@/lib/catalog/atg-lot-result";
 import type { AtgSalePhase } from "@/lib/catalog/atg-public-copy";
-import type { LifecycleBadgeVM } from "@/lib/lot/lot-lifecycle";
+import type { LotBadgeCopy } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 
 type AtgPageSale = Parameters<typeof atgSalePhase>[0] & Pick<Sale, "startTime">;
 
 /** What the lot page of a lot run on ATG draws in place of the LAX price block. */
 export type AtgLotPageState = {
-  phase: AtgSalePhase;
+  /** Null when the lot's sale did not load: only the lot's own tags are known. */
+  phase: AtgSalePhase | null;
   result: AtgLotResult;
-  badge: LifecycleBadgeVM;
+  badge: LotBadgeCopy;
   lot: AtgPanelLot;
 };
 
+/** What a private enquiry calls the lot. */
+type AtgLotNaming = Partial<Pick<Lot, "title" | "lotNumber">>;
+
+function lotNaming(lot: AtgLotNaming): AtgLotNaming {
+  return {
+    ...(lot.title !== undefined ? { title: lot.title } : {}),
+    ...(lot.lotNumber !== undefined ? { lotNumber: lot.lotNumber } : {}),
+  };
+}
+
+const NEUTRAL_BADGE: LotBadgeCopy = { label: "On LAX Auctions", tone: "neutral", dot: false };
+
 /**
- * The state pill and panel facts of a lot page for an ATG-run lot, from the sale's phase and the
- * lot's ATG tags (read from the sale's lots, which the API tags). The result is worked out here,
- * once: a lot without tags is open before the auction closes and merely "closed" after it, never
- * guessed as sold or unsold. Null when LAX runs the lot.
+ * The same state for a lot that is run on ATG (its own tags say so) when its sale did not load.
+ * There is no phase to read, so the badge and panel say only where the lot is bid on, or its
+ * result. The lot page never falls back to LAX bidding for such a lot.
  */
-export function atgLotPageState(
-  auction: Pick<Lot, "id" | "startingPrice" | "endTime">,
-  sale: AtgPageSale,
-  saleLots: ReadonlyArray<Pick<Lot, "id"> & AtgLotFacts> | null,
+export function atgLotNeutralState(
+  auction: Pick<Lot, "id" | "startingPrice" | "endTime"> & AtgLotNaming & AtgLotFacts,
   estimateLine: string | null,
   now: Date,
-): AtgLotPageState | null {
-  const phase = atgSalePhase(sale, now);
-  if (!phase) return null;
-  const tagged = saleLots?.find((l) => l.id === auction.id);
-  const result = atgLotResultIn(
-    tagged ? atgLotFactsOf(tagged) : {},
-    phase === "ended" || phase === "finished",
-  );
+): AtgLotPageState {
+  const result = atgLotResult(atgLotFactsOf(auction)) ?? ({ kind: "open" } as const);
   return {
-    phase,
+    phase: null,
     result,
-    badge: atgLotBadge(phase, result, sale.startTime, now),
+    badge:
+      result.kind === "open" ? NEUTRAL_BADGE : atgLotBadge("ended", result, auction.endTime, now),
     lot: {
+      ...lotNaming(auction),
       id: auction.id,
       startingPrice: auction.startingPrice,
       estimateLine,
@@ -54,15 +61,47 @@ export function atgLotPageState(
   };
 }
 
-/** What search engines are told about an ATG-run lot's offer while it can still be bid on. */
-export type AtgSchemaOffer = { availability: string };
+/**
+ * The state pill and panel facts of a lot page for an ATG-run lot, from the sale's phase and the
+ * lot's ATG tags (read from the sale's lots, which the API tags). The result is worked out here,
+ * once: a lot without tags is open before the auction closes and merely "closed" after it, never
+ * guessed as sold or unsold. Null when LAX runs the lot.
+ */
+export function atgLotPageState(
+  auction: Pick<Lot, "id" | "startingPrice" | "endTime"> & AtgLotNaming,
+  sale: AtgPageSale,
+  saleLots: ReadonlyArray<Pick<Lot, "id"> & AtgLotFacts> | null,
+  estimateLine: string | null,
+  now: Date,
+): AtgLotPageState | null {
+  const phase = atgSalePhase(sale, now);
+  if (!phase) return null;
+  const tagged = saleLots?.find((l) => l.id === auction.id);
+  const result = atgLotResultIn(tagged ? atgLotFactsOf(tagged) : {}, phase);
+  return {
+    phase,
+    result,
+    badge: atgLotBadge(phase, result, sale.startTime, now),
+    lot: {
+      ...lotNaming(auction),
+      id: auction.id,
+      startingPrice: auction.startingPrice,
+      estimateLine,
+      endTime: auction.endTime,
+      result,
+    },
+  };
+}
 
 /**
- * The structured-data offer of an ATG-run lot: the starting price with PreOrder before opening and
- * InStock while open. Once the lot is closed, sold or not sold there is no offer at all (null):
- * LAX holds no price for it and the outcome is on the page.
+ * The offer an ATG lot's structured data makes: while the lot is open or upcoming, its starting
+ * price and whether it can be had. Once it has closed, whatever the result, no offer at all: LAX
+ * holds no price for it, and an offer with no price is not valid.
  */
-export function atgSchemaOffer(phase: AtgSalePhase, result: AtgLotResult): AtgSchemaOffer | null {
+export function atgSchemaOffer(
+  phase: AtgSalePhase,
+  result: AtgLotResult,
+): { availability: string } | null {
   if (result.kind !== "open") return null;
   return {
     availability: phase === "before" ? "https://schema.org/PreOrder" : "https://schema.org/InStock",

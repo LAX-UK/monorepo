@@ -1,7 +1,4 @@
-type Category = {
-  id: string;
-  slug: string;
-};
+type Category = { id: string; slug: string };
 
 export function recommendationCategoryIds(
   selectedCategoryIds: readonly string[],

@@ -1,7 +1,7 @@
+import type { ILotRepository } from "@auction/persistence/interfaces";
+import type { IWatchlistRepository } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
-import type { ILotRepository } from "./interfaces/repositories.js";
-import type { IWatchlistRepository } from "./interfaces/watchlist.js";
 import { WatchlistService } from "./watchlist.service.js";
 
 const lotA = { id: "lot-a", status: "active", categoryIds: ["cat-1"] } as Lot;
@@ -21,7 +21,12 @@ describe("WatchlistService.listWithLots", () => {
       ]),
     } as unknown as IWatchlistRepository;
 
-    const service = new WatchlistService(watchlist, lots);
+    const service = new WatchlistService(
+      watchlist,
+      lots,
+      { runInTransaction: async (fn) => fn({} as never) },
+      { stage: vi.fn(), emit: vi.fn(), enqueue: vi.fn() },
+    );
     const rows = await service.listWithLots("user-1");
 
     expect(findByIds).toHaveBeenCalledTimes(1);
@@ -65,7 +70,12 @@ describe("WatchlistService.listWithLots price sorts", () => {
           rows.map((l, i) => ({ id: `w${i}`, lotId: l.id, createdAt: new Date(2026, 0, i + 1) })),
         ),
     } as unknown as IWatchlistRepository;
-    return new WatchlistService(watchlist, lots);
+    return new WatchlistService(
+      watchlist,
+      lots,
+      { runInTransaction: async (fn) => fn({} as never) },
+      { stage: vi.fn(), emit: vi.fn(), enqueue: vi.fn() },
+    );
   }
 
   it("sorts an open sealed lot by its starting price, not its hidden high bid", async () => {

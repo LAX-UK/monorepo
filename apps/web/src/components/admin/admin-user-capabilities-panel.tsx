@@ -1,69 +1,51 @@
-import { AdminEmptyState } from "@/components/admin/admin-empty-state";
 import {
   capabilityDescription,
   capabilityLabel,
   groupCapabilitiesForDisplay,
 } from "@/lib/admin/capability-presenter";
-import { listCapabilitiesForStaffRole } from "@/lib/admin/staff-capabilities";
-import { staffRoleLabel } from "@/lib/admin/staff-role-presenter";
-import type { UserStaffRole } from "@auction/types";
+import { listCapabilitiesForStaffRoles } from "@/lib/admin/staff-capabilities";
+import { staffRolesLabel } from "@/lib/admin/staff-role-presenter";
+import { EmptyState, KeyValueList, Section } from "@auction/staff-ui";
+import type { StaffRoles } from "@auction/types";
 
-export function AdminUserCapabilitiesPanel({
-  staffRole,
-}: {
-  staffRole: UserStaffRole | null;
-}) {
-  const caps = listCapabilitiesForStaffRole(staffRole);
+/**
+ * What a person's roles let them do in LAX Bid, added together and grouped by area, from the
+ * current policy matrix.
+ */
+export function AdminUserCapabilitiesPanel({ staffRoles }: { staffRoles: StaffRoles }) {
+  const groups = groupCapabilitiesForDisplay(listCapabilitiesForStaffRoles(staffRoles));
+  const roles = staffRolesLabel(staffRoles);
 
-  if (staffRole == null) {
+  if (groups.length === 0) {
     return (
-      <AdminEmptyState
-        title="Legacy full access"
-        description="No internal staff role is set. This account uses pre–18 June behaviour until a narrow role is assigned."
-      />
+      <Section id="permissions" title="Permissions" className="scroll-mt-20" bodyClassName="p-0">
+        <EmptyState
+          headingLevel="h3"
+          title="No permissions yet"
+          description="Permissions come from Bid roles. Add a role to give this person access to Bid admin."
+        />
+      </Section>
     );
   }
-
-  if (caps.length === 0) {
-    return (
-      <AdminEmptyState
-        title="No capabilities"
-        description={`Role “${staffRoleLabel(staffRole)}” has no mapped capabilities in the current policy matrix.`}
-      />
-    );
-  }
-
-  const groups = groupCapabilitiesForDisplay(caps);
 
   return (
-    <div className="space-y-6">
-      <p className="font-body text-sm text-on-surface-variant">
-        Capabilities granted to{" "}
-        <span className="font-medium capitalize text-on-surface">{staffRoleLabel(staffRole)}</span>{" "}
-        in the current policy matrix.
-      </p>
-      {groups.map((group) => (
-        <section key={group.id} className="space-y-3">
-          <h3 className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-            {group.label}
-          </h3>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {group.capabilities.map((cap) => (
-              <li
-                key={cap}
-                className="rounded-md border border-border-hairline bg-surface-container-lowest px-3 py-3"
-              >
-                <p className="font-body text-sm font-medium text-on-surface">
-                  {capabilityLabel(cap)}
-                </p>
-                <p className="mt-1 font-body text-xs text-on-surface-variant">
-                  {capabilityDescription(cap)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
+    <>
+      {groups.map((group, index) => (
+        <Section
+          key={group.id}
+          {...(index === 0 ? { id: "permissions" } : {})}
+          title={group.label}
+          description={`${group.capabilities.length} ${group.capabilities.length === 1 ? "permission" : "permissions"} from ${roles}`}
+          className="scroll-mt-20"
+        >
+          <KeyValueList
+            items={group.capabilities.map((capability) => ({
+              label: capabilityLabel(capability),
+              value: capabilityDescription(capability),
+            }))}
+          />
+        </Section>
       ))}
-    </div>
+    </>
   );
 }

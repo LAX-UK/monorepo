@@ -1,18 +1,15 @@
 import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { DomainStatusBadge } from "@/components/ui/domain-status-badge";
 import { MediaImage } from "@/components/ui/media-image.server";
-import { formatMoney } from "@/lib/format-currency";
+import { archiveLotResult } from "@/lib/archive/archive-lot-result";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
+import { LONDON_TIME_ZONE, formatMonthYear } from "@auction/datetime";
 import type { Lot } from "@auction/types";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
-function lotNo(id: string): string {
-  return id.replace(/-/g, "").slice(0, 6).toUpperCase();
-}
-
 function closingCaption(endTime: Date): string {
-  return new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(endTime);
+  return formatMonthYear(endTime, LONDON_TIME_ZONE, { short: true });
 }
 
 type Props = {
@@ -31,15 +28,19 @@ export function PastAuctionCard({
   isOwner = false,
 }: Props) {
   const img = auction.images[0];
+  const result = archiveLotResult(auction);
+  const caption = [result.lotNumberLabel, closingCaption(auction.endTime)]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <div className={`group ${gridOffsetClass}`}>
+    <div className={`lax-card group ${gridOffsetClass}`}>
       <Link href={href} prefetch={false} className={cn("block rounded-sm", FOCUS_RING)}>
         <div className="relative mb-4 aspect-[4/5] overflow-hidden bg-surface-container-low md:mb-8">
           <MediaImage
             src={img}
             alt={`${auction.title} — past auction lot`}
             label="Lot artwork"
-            imgClassName="transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+            imgClassName="lax-card-zoom"
             sizes="(max-width: 768px) 50vw, (max-width: 1024px) 50vw, 33vw"
           />
         </div>
@@ -49,11 +50,11 @@ export function PastAuctionCard({
               <DomainStatusBadge
                 domain="lot"
                 status={auction.status}
-                context={{ lot: { winnerId: auction.winnerId } }}
+                context={{ lot: result.statusContext }}
                 size="sm"
               />
-              <span className="font-label text-[0.55rem] uppercase tracking-[0.15em] text-on-surface-variant md:text-[0.625rem] md:tracking-[0.2em]">
-                Lot No. {lotNo(auction.id)} · {closingCaption(auction.endTime)}
+              <span className="font-label text-[0.55rem] text-on-surface-variant md:text-xs">
+                {caption}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
@@ -62,18 +63,20 @@ export function PastAuctionCard({
               </h3>
               <OwnerBadge owned={isOwner} />
             </div>
-            <p className="hidden text-sm font-light text-on-surface-variant md:block">
+            <p className="hidden text-sm font-normal text-on-surface-variant md:block">
               {sellerName}
             </p>
           </div>
-          <div className="shrink-0 text-right">
-            <span className="mb-0.5 block font-label text-[0.55rem] uppercase tracking-[0.15em] text-on-surface-variant md:mb-1 md:text-[0.625rem] md:tracking-[0.2em]">
-              Hammer price
-            </span>
-            <span className="font-headline text-base tabular-nums text-on-surface md:text-xl">
-              {formatMoney(auction.currentPrice)}
-            </span>
-          </div>
+          {result.hammer ? (
+            <div className="shrink-0 text-right">
+              <span className="mb-0.5 block font-label text-[0.55rem] text-on-surface-variant md:mb-1 md:text-xs">
+                {result.hammer.label}
+              </span>
+              <span className="font-headline text-base tabular-nums text-on-surface md:text-xl">
+                {result.hammer.value}
+              </span>
+            </div>
+          ) : null}
         </div>
       </Link>
     </div>

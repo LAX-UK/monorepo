@@ -14,10 +14,6 @@ vi.mock("@/lib/ui/notify", () => ({
   notify: { success: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("@/lib/admin/admin-form-validation-notify", () => ({
-  notifyAdminFormValidationFailure: vi.fn(),
-}));
-
 function formStub() {
   return {
     clearErrors: vi.fn(),
@@ -69,6 +65,7 @@ describe("submitSaleForm schedule persist gate", () => {
     await submitSaleForm(baseValues({ deliveryMode: "onsite" }), {
       saleId: "sale-1",
       isDraft: true,
+      savedTimeZone: "Europe/London",
       lots: [staleLot()],
       form: formStub() as never,
       formSchema: {} as never,
@@ -95,6 +92,7 @@ describe("submitSaleForm schedule persist gate", () => {
     await submitSaleForm(baseValues({ deliveryMode: "hybrid", streamUrl: "https://vimeo.com/1" }), {
       saleId: "sale-1",
       isDraft: true,
+      savedTimeZone: "Europe/London",
       lots: [staleLot()],
       form: formStub() as never,
       formSchema: {} as never,
@@ -115,6 +113,7 @@ describe("submitSaleForm schedule persist gate", () => {
     await submitSaleForm(baseValues({ deliveryMode: "online" }), {
       saleId: "sale-1",
       isDraft: true,
+      savedTimeZone: "Europe/London",
       lots: [staleLot()],
       form: formStub() as never,
       formSchema: {} as never,
@@ -132,6 +131,7 @@ describe("submitSaleForm schedule persist gate", () => {
     await submitSaleForm(baseValues({ deliveryMode: "online" }), {
       saleId: "sale-1",
       isDraft: true,
+      savedTimeZone: "Europe/London",
       lots: [],
       form: formStub() as never,
       formSchema: {} as never,

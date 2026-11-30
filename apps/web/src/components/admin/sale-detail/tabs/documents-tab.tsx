@@ -1,22 +1,59 @@
-import { CatalogDetailTabPanel } from "@/components/admin/catalog";
-import { SaleDocumentsSection } from "@/components/admin/sale-form/sale-documents-section";
+"use client";
+
+import { SaleDocumentsPanel } from "@/components/admin/sale-form/sale-documents-panel";
+import {
+  downloadSaleDocumentsCsv,
+  matchesSaleDocumentSearch,
+} from "@/lib/admin/exports/sale-files-csv";
+import { CsvExportMenu } from "@auction/staff-ui";
+import { TableSearch } from "@auction/staff-ui";
 import type { EntityDocument } from "@auction/types";
+import { useState } from "react";
 
 type Props = {
   saleId: string;
+  saleTitle: string;
   documents: EntityDocument[];
+  canManage?: boolean;
 };
 
-export function SaleDocumentsTab({ saleId, documents }: Props) {
+/**
+ * The sale's documents tab: a search across both groups and an export that follows it, then
+ * bidder-facing and staff-only files, each listed once.
+ */
+export function SaleDocumentsTab({ saleId, saleTitle, documents, canManage = true }: Props) {
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
+  const matches = (doc: EntityDocument) => matchesSaleDocumentSearch(doc, query);
+  const shown = searching ? documents.filter(matches) : documents;
+
   return (
-    <CatalogDetailTabPanel
-      title="Documents"
-      description="Staff attachments for this sale — terms, condition disclaimers, and operational files."
-      framed={false}
-    >
-      <div className="rounded-xl border border-border-hairline bg-surface-container-low/40 p-6">
-        <SaleDocumentsSection saleId={saleId} initialDocuments={documents} />
-      </div>
-    </CatalogDetailTabPanel>
+    <div className="flex flex-col gap-4">
+      {documents.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TableSearch
+            label="Search documents"
+            placeholder="Search by name, file or type"
+            value={query}
+            onSearch={setQuery}
+            live
+          />
+          <CsvExportMenu
+            noun="documents"
+            shown={shown.length}
+            total={documents.length}
+            onExport={(scope) =>
+              downloadSaleDocumentsCsv(scope === "shown" ? shown : documents, saleTitle)
+            }
+          />
+        </div>
+      ) : null}
+      <SaleDocumentsPanel
+        saleId={saleId}
+        documents={documents}
+        canManage={canManage}
+        {...(searching ? { matches } : {})}
+      />
+    </div>
   );
 }

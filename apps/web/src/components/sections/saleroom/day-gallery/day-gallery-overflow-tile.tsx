@@ -2,8 +2,8 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
 
 export type DayGalleryOverflowTileProps = {
   overflowCount: number;
@@ -12,6 +12,8 @@ export type DayGalleryOverflowTileProps = {
   /** Optional preview image shown blurred beneath the overlay. */
   backgroundSrc?: string | null;
   onClick: () => void;
+  /** The tile is pointed at or focused: a chance to fetch what pressing it opens. */
+  onIntent?: () => void;
 };
 
 export function DayGalleryOverflowTile({
@@ -20,6 +22,7 @@ export function DayGalleryOverflowTile({
   hasVideos,
   backgroundSrc,
   onClick,
+  onIntent,
 }: DayGalleryOverflowTileProps) {
   const mediaNoun = hasVideos ? "photos and videos" : "photographs";
 
@@ -28,11 +31,13 @@ export function DayGalleryOverflowTile({
       type="button"
       variant="ghost"
       className={cn(
-        "group relative aspect-square h-auto w-full overflow-hidden rounded-lg bg-surface-container p-0 hover:bg-surface-container",
+        "group relative aspect-square h-auto w-full overflow-hidden bg-surface-container p-0 in-data-[lax-density=client]:px-0 hover:bg-surface-container",
         FOCUS_RING,
       )}
       aria-label={`View all ${total} auction day ${mediaNoun}`}
       onClick={onClick}
+      onPointerEnter={onIntent}
+      onFocus={onIntent}
     >
       {backgroundSrc ? (
         <MediaImage
@@ -47,9 +52,7 @@ export function DayGalleryOverflowTile({
 
       <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/55 px-3 text-center">
         <span className="font-headline text-2xl font-semibold text-white">+{overflowCount}</span>
-        <span className="mt-1 font-body text-xs font-medium uppercase tracking-wide text-white/90">
-          more
-        </span>
+        <span className="mt-1 font-body text-xs font-medium text-white/90">more</span>
       </div>
     </Button>
   );

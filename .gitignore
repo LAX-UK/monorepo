@@ -1,11 +1,13 @@
 node_modules
 .pnpm-store
 .tmp
+tmp/
 .turbo
 dist
 .next
 .env
 .env.local
+.local/
 *.log
 .DS_Store
 coverage
@@ -14,8 +16,38 @@ coverage
 *.tsbuildinfo
 playwright-report
 test-results
+apps/web/.vitest-reports
+apps/web/e2e/.auth
+apps/shop-admin/e2e/.auth
 .cursor/
+.specify/
+specs/
+docs/SPEC_KIT_WORKFLOW.md
+docs/SPEC_PILOT_CANDIDATES.md
+/infra/
 apps/event/.upload/
 
 # Pre-go-live audit artifact — keep local only (do not commit or stage).
 docs/audits/pre-go-live-audit.md
+
+# Local refactor scorecard — keep out of GitHub history.
+progress.md
+actionlint
+jar.txt
+apps/account/e2e/.auth
+
+# Reports built from live data hold buyers' names and emails: keep local only (see docs/reports/README.md).
+docs/reports/*
+!docs/reports/README.md
+**/*reconciliation*.json
+**/*reconciliation*.csv
+**/*snapshot*.csv
+
+# Redis dumps written by a local redis-server started in the repo root.
+dump.rdb
+
+# Lighthouse CI reports
+.lighthouseci/
+
+# Playwright blob reports from local runs
+blob-report/

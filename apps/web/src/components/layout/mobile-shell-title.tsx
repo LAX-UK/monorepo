@@ -1,10 +1,9 @@
 "use client";
 
 import type { BreadcrumbItem } from "@/components/dashboard/primitives/breadcrumbs";
-import { resolveMobileHeaderTitleModel } from "@/lib/navigation/mobile-header-context";
 import type { MobileShellTitleModel } from "@/lib/navigation/mobile-shell-title";
-import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
+import { cn } from "@auction/ui/lib/utils";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 
@@ -35,21 +34,14 @@ export function MobileShellTitle({ items, model: modelOverride, className }: Pro
       ) : null}
       <div className="min-w-0 flex-1">
         {model.eyebrow ? (
-          <p className="truncate font-label text-[10px] font-semibold uppercase tracking-[0.16em] text-on-surface-variant">
+          <p className="truncate font-label text-[10px] font-semibold text-on-surface-variant">
             {model.eyebrow}
           </p>
         ) : null}
         <h1 className="truncate font-headline text-base font-semibold leading-tight text-on-surface">
           {model.title}
         </h1>
-        {model.contextLine ? (
-          <p className="truncate font-body text-[11px] leading-tight text-on-surface-variant">
-            {model.contextLine}
-          </p>
-        ) : null}
       </div>
     </div>
   );
 }
-
-export { resolveMobileHeaderTitleModel };

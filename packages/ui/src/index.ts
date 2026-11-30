@@ -1,4 +1,17 @@
 export { cn } from "./lib/utils.js";
+export {
+  MONEY_RANGE_SEPARATOR,
+  formatEstimateRange,
+  formatGbp,
+  formatGbpWhole,
+  formatPenceAsPounds,
+  formatPriceRange,
+  parsePounds,
+  parsePoundsToPence,
+} from "./lib/money.js";
+export type { ParsedPence } from "./lib/money.js";
+export { readCookie } from "./lib/read-cookie.js";
+export { TAP_AREA } from "./lib/tap-area.js";
 export { Alert, AlertDescription, AlertTitle, alertVariants } from "./components/ui/alert.js";
 export {
   Breadcrumb,
@@ -9,7 +22,8 @@ export {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "./components/ui/breadcrumb.js";
-export { Button, buttonVariants } from "./components/ui/button.js";
+export { BUTTON_SIZES, Button, buttonVariants } from "./components/ui/button.js";
+export type { ButtonProps, ButtonSize } from "./components/ui/button.js";
 export { Checkbox } from "./components/ui/checkbox.js";
 export { FloatingLabelInput } from "./components/ui/floating-label-input.js";
 export { LiveDot } from "./components/ui/live-dot.js";
@@ -41,6 +55,11 @@ export {
   useFormField,
 } from "./components/ui/form.js";
 export { Input } from "./components/ui/input.js";
+export {
+  type FieldVariant,
+  fieldVariantBoxed,
+  fieldVariantUnderline,
+} from "./components/ui/field-variant.js";
 export { Label } from "./components/ui/label.js";
 export {
   Select,
@@ -54,6 +73,12 @@ export {
   SelectTrigger,
   SelectValue,
 } from "./components/ui/select.js";
+export { LabelledSelect } from "./components/ui/labelled-select.js";
+export type {
+  LabelledSelectProps,
+  SelectAccessibleName,
+  SelectOption,
+} from "./components/ui/labelled-select.js";
 export { Skeleton } from "./components/ui/skeleton.js";
 export {
   Table,
@@ -124,9 +149,20 @@ export {
   BottomSheetTitle,
   BottomSheetDescription,
 } from "./components/ui/bottom-sheet.js";
-export { DataTable } from "./components/ui/data-table.js";
+export {
+  AccessDeniedState,
+  accessDeniedLine,
+  accessDeniedTitle,
+} from "./components/ui/access-denied-state.js";
+export type { AccessDeniedStateProps } from "./components/ui/access-denied-state.js";
 export { EmptyState } from "./components/ui/empty-state.js";
 export type { EmptyStateProps } from "./components/ui/empty-state.js";
+export { LAX_ILLUSTRATION_NAMES, LaxIllustration } from "./components/ui/lax-illustration.js";
+export type {
+  LaxIllustrationName,
+  LaxIllustrationProps,
+  LaxIllustrationSize,
+} from "./components/ui/lax-illustration.js";
 export { PageHeader } from "./components/ui/page-header.js";
 export type { PageHeaderProps } from "./components/ui/page-header.js";
 export { PaginationFooter } from "./components/ui/pagination-footer.js";
@@ -135,16 +171,29 @@ export { TableSkeleton } from "./components/ui/table-skeleton.js";
 export type { TableSkeletonProps } from "./components/ui/table-skeleton.js";
 export { AlphabetJumpBar } from "./components/ui/alphabet-jump-bar.js";
 export type { AlphabetJumpBarProps, LetterFacet } from "./components/ui/alphabet-jump-bar.js";
-export { StatusBadge, statusBadgeVariants } from "./components/ui/status-badge.js";
-export type { StatusBadgeProps } from "./components/ui/status-badge.js";
+export {
+  STATUS_BADGE_DEFAULT_SHAPE,
+  STATUS_BADGE_TONE_CLASSES,
+  StatusBadge,
+  statusBadgeVariants,
+} from "./components/ui/status-badge.js";
+export type {
+  StatusBadgeProps,
+  StatusBadgeShape,
+  StatusBadgeTone,
+} from "./components/ui/status-badge.js";
+export { COUNT_PILL_MAX, CountPill, formatCountPill } from "./components/ui/count-pill.js";
+export type { CountPillProps, CountPillTone } from "./components/ui/count-pill.js";
 export { Sparkline } from "./components/ui/sparkline.js";
 export type { SparklineProps } from "./components/ui/sparkline.js";
 export { KpiTile } from "./components/ui/kpi-tile.js";
+export { KpiCard } from "./components/ui/kpi-card.js";
 export type {
   KpiTileProps,
   KpiTileSemanticTone,
   KpiTileTone,
 } from "./components/ui/kpi-tile.js";
+export type { KpiCardProps } from "./components/ui/kpi-card.js";
 export { Toolbar } from "./components/ui/toolbar.js";
 export type { ToolbarProps } from "./components/ui/toolbar.js";
 export { SectionNav } from "./components/ui/section-nav.js";
@@ -163,10 +212,57 @@ export type {
   DateRangePreset,
   DateRangeValue,
 } from "./components/ui/date-range-picker.js";
-export { Toaster } from "./components/ui/sonner.js";
+export { TOAST_SUCCESS_COLOURS, Toaster } from "./components/ui/sonner.js";
+export { toast } from "sonner";
 export { SidebarInset, SidebarTrigger } from "./components/ui/sidebar.js";
 export { FilterChip } from "./components/ui/filter-chip.js";
 export type { FilterChipProps } from "./components/ui/filter-chip.js";
+export { FilterChipGroup } from "./components/ui/filter-chip-group.js";
+export type {
+  FilterChipGroupItem,
+  FilterChipGroupProps,
+} from "./components/ui/filter-chip-group.js";
+export { DotStatusPill, TONE_SHELL } from "./components/ui/dot-status-pill.js";
+export type { DotStatusPillProps, DotStatusPillTone } from "./components/ui/dot-status-pill.js";
+export { MediaPlaceholder } from "./components/ui/media-placeholder.js";
+export type { MediaPlaceholderProps } from "./components/ui/media-placeholder.js";
+export { DeliveryModePill } from "./components/ui/delivery-mode-pill.js";
+export type {
+  DeliveryModePillProps,
+  DeliveryModeTagKey,
+} from "./components/ui/delivery-mode-pill.js";
+export { DeliveryModeTagIcon } from "./components/ui/delivery-mode-tag-icon.js";
+export {
+  DELIVERY_MODE_SHELL,
+  DELIVERY_MODE_TAG_VARIANT,
+} from "./components/ui/delivery-mode-tag-variant.js";
+export type {
+  DeliveryModeTagGlyph,
+  DeliveryModeTagVariant,
+} from "./components/ui/delivery-mode-tag-variant.js";
+export { LotAuctionTypePill } from "./components/ui/lot-auction-type-pill.js";
+export type {
+  LotAuctionTypePillProps,
+  LotAuctionTypeTagKey,
+} from "./components/ui/lot-auction-type-pill.js";
+export { LotAuctionTypeTagIcon } from "./components/ui/lot-auction-type-tag-icon.js";
+export {
+  LOT_AUCTION_TYPE_SHELL,
+  LOT_AUCTION_TYPE_TAG_VARIANT,
+} from "./components/ui/lot-auction-type-tag-variant.js";
+export type {
+  LotAuctionTypeTagGlyph,
+  LotAuctionTypeTagVariant,
+} from "./components/ui/lot-auction-type-tag-variant.js";
+export { StatusTagIcon, STATUS_TAG_ICON_TONES } from "./components/ui/status-tag-icon.js";
+export {
+  presentationToDotStatus,
+  statusBadgeVariantToDotTone,
+} from "./lib/status-presentation-bridge.js";
+export type {
+  StatusBadgeVariant,
+  StatusPresentationInput,
+} from "./lib/status-presentation-bridge.js";
 export { SegmentToggle } from "./components/ui/segment-toggle.js";
 export type { SegmentToggleOption, SegmentToggleProps } from "./components/ui/segment-toggle.js";
 export { ViewSwitcher } from "./components/ui/view-switcher.js";
@@ -184,8 +280,6 @@ export { TocNav } from "./components/ui/toc-nav.js";
 export type { TocNavItem, TocNavProps } from "./components/ui/toc-nav.js";
 export { SectionCta } from "./components/ui/section-cta.js";
 export type { SectionCtaProps } from "./components/ui/section-cta.js";
-export { StickyBidBar } from "./components/ui/sticky-bid-bar.js";
-export type { StickyBidBarProps } from "./components/ui/sticky-bid-bar.js";
 export { CompareDelta } from "./components/ui/compare-delta.js";
 export type { CompareDeltaProps, CompareDeltaTone } from "./components/ui/compare-delta.js";
 export { StatStrip } from "./components/ui/stat-strip.js";
@@ -201,6 +295,13 @@ export type {
 export { WizardNav } from "./components/ui/wizard-nav.js";
 export type { WizardNavLayout, WizardNavProps } from "./components/ui/wizard-nav.js";
 export { wizardContinueLabel } from "./lib/wizard-copy.js";
+export { RadioCardGroup } from "./components/ui/radio-card-group.js";
+export type { RadioCardGroupProps, RadioCardOption } from "./components/ui/radio-card-group.js";
+export { SelectionSummaryStrip } from "./components/ui/selection-summary-strip.js";
+export type { SelectionSummaryStripProps } from "./components/ui/selection-summary-strip.js";
+export { AuthOrDivider } from "./components/ui/auth-or-divider.js";
+export type { AuthOrDividerProps } from "./components/ui/auth-or-divider.js";
+export { useFocusOnMount } from "./hooks/use-focus-on-mount.js";
 export { WizardContextStrip } from "./components/ui/wizard-context-strip.js";
 export type {
   WizardContextStripProps,
@@ -208,7 +309,10 @@ export type {
 } from "./components/ui/wizard-context-strip.js";
 export { BulkActionBar } from "./components/ui/bulk-action-bar.js";
 export type { BulkActionBarProps } from "./components/ui/bulk-action-bar.js";
-export { InlineActionMenu } from "./components/ui/inline-action-menu.js";
+export {
+  INLINE_ACTION_MENU_TOKENS,
+  InlineActionMenu,
+} from "./components/ui/inline-action-menu.js";
 export type {
   InlineActionMenuItem,
   InlineActionMenuProps,
@@ -224,6 +328,7 @@ export type {
 } from "./components/ui/entity-table-shell.js";
 export { Badge, badgeVariants } from "./components/ui/badge.js";
 export { Progress } from "./components/ui/progress.js";
+export { ProgressRing, type ProgressRingProps } from "./components/ui/progress-ring.js";
 export {
   Avatar,
   AvatarImage,
@@ -288,6 +393,14 @@ export { Surface, surfaceVariants } from "./components/ui/surface.js";
 export type { SurfaceProps } from "./components/ui/surface.js";
 export { ListRow } from "./components/ui/list-row.js";
 export type { ListRowProps } from "./components/ui/list-row.js";
+export { InertOutside } from "./components/ui/inert-outside.js";
+export { RecordList, RecordRow, RecordRowMedia } from "./components/ui/record-row.js";
+export type {
+  RecordFigure,
+  RecordListProps,
+  RecordRowMediaProps,
+  RecordRowProps,
+} from "./components/ui/record-row.js";
 export { InsetGroup } from "./components/ui/inset-group.js";
 export type { InsetGroupProps } from "./components/ui/inset-group.js";
 export { LoadingButton, AsyncButton } from "./components/ui/loading-button.js";
@@ -300,6 +413,8 @@ export type {
   FilterRowProps,
   FilterRowToggleItem,
 } from "./components/ui/filter-row.js";
+export { ScrollRow } from "./components/ui/scroll-row.js";
+export type { ScrollRowProps } from "./components/ui/scroll-row.js";
 export { SectionTabs } from "./components/ui/section-tabs.js";
 export type { SectionTabItem, SectionTabsProps } from "./components/ui/section-tabs.js";
 export { ConfirmDialog } from "./components/ui/confirm-dialog.js";
@@ -315,6 +430,12 @@ export { Combobox } from "./components/ui/combobox.js";
 export type { ComboboxOption, ComboboxProps } from "./components/ui/combobox.js";
 export { AsyncCombobox } from "./components/ui/async-combobox.js";
 export type { AsyncComboboxHit, AsyncComboboxProps } from "./components/ui/async-combobox.js";
+export { RelationPicker } from "./components/ui/relation-picker.js";
+export type {
+  RelationItem,
+  RelationPickerProps,
+  RelationSearchPage,
+} from "./components/ui/relation-picker.js";
 export { FileUploadTrigger } from "./components/ui/file-upload-trigger.js";
 export type { FileUploadTriggerProps } from "./components/ui/file-upload-trigger.js";
 export { UploadProgress } from "./components/ui/upload-progress.js";
@@ -333,7 +454,6 @@ export {
   toDateFormString,
   toDatetimeFormString,
   toTimeFormString,
-  tzDateFromParts,
   zonedInstantToDatetimeFormString,
 } from "./lib/datetime/index.js";
 export type {
@@ -342,5 +462,11 @@ export type {
   TimeFormString,
   ZonedInstant,
 } from "./lib/datetime/index.js";
-export { EntityList, EntityForm } from "./shell/index.js";
-export type { EntityListProps, EntityFormProps, EntityFormSection } from "./shell/index.js";
+export { AdminShell, EntityList } from "./shell/index.js";
+export type {
+  AdminShellLinkProps,
+  AdminShellNavGroup,
+  AdminShellNavItem,
+  AdminShellProps,
+  EntityListProps,
+} from "./shell/index.js";

@@ -1,7 +1,8 @@
 "use client";
 
 import { MarketingSectionHeader } from "@/components/marketing/marketing-section-header";
-import { Button, DisplayHeading } from "@auction/ui";
+import { DisplayHeading } from "@auction/ui/components/typography";
+import { Button } from "@auction/ui/lax/button";
 import { ChevronRight } from "lucide-react";
 
 export type DayGallerySectionHeaderProps = {
@@ -9,6 +10,8 @@ export type DayGallerySectionHeaderProps = {
   total: number;
   showViewAll: boolean;
   onViewAll: () => void;
+  /** The control is pointed at or focused: a chance to fetch what pressing it opens. */
+  onIntent?: () => void;
 };
 
 export function DayGallerySectionHeader({
@@ -16,6 +19,7 @@ export function DayGallerySectionHeader({
   total,
   showViewAll,
   onViewAll,
+  onIntent,
 }: DayGallerySectionHeaderProps) {
   return (
     <MarketingSectionHeader
@@ -34,13 +38,14 @@ export function DayGallerySectionHeader({
         showViewAll ? (
           <Button
             type="button"
-            variant="chevron"
-            className="inline-flex items-center gap-[11px] py-[18px] text-base font-semibold leading-6 tracking-[0.05em] text-on-surface"
+            variant="ghost"
             onClick={onViewAll}
+            onPointerEnter={onIntent}
+            onFocus={onIntent}
           >
             <span>View all ({total})</span>
             <span className="sr-only"> auction day media</span>
-            <ChevronRight className="size-5 shrink-0" aria-hidden />
+            <ChevronRight aria-hidden />
           </Button>
         ) : null
       }

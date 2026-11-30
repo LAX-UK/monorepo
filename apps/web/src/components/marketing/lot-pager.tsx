@@ -1,5 +1,5 @@
 import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
@@ -37,7 +37,7 @@ export function LotPager({ prevHref, nextHref, positionLabel, className }: Props
         </span>
       )}
       {positionLabel ? (
-        <span className="min-w-14 text-center font-label text-[0.7rem] font-semibold uppercase tracking-wider text-on-surface-variant tabular-nums">
+        <span className="min-w-14 text-center font-label text-xs font-medium text-on-surface-variant tabular-nums">
           {positionLabel}
         </span>
       ) : null}

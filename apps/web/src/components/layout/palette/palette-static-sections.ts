@@ -12,18 +12,19 @@ import type { PaletteSection } from "@/components/layout/palette/types";
 import type { SessionUser } from "@/lib/data/contracts";
 import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
 import { EMPTY_ADMIN_NAV_COUNTS } from "@/lib/data/http/admin-nav-counts.types";
+import type { NavActivity } from "@/lib/marketing/nav-activity";
 import type { ShellRole } from "@/lib/shell/contracts";
-import type { ClientWorkspaceMode } from "@/lib/workspace/client-workspace-mode";
 
 type BuildStaticSectionsInput = {
   variant: "marketing" | "dashboard" | "admin";
   query: string;
   sessionUser: SessionUser | null;
   shellRole: ShellRole;
-  clientWorkspaceMode: ClientWorkspaceMode;
   pendingSubmissionCount: number;
   pendingArtistCount: number;
   navCounts: AdminNavCounts;
+  /** What the public lists hold; the marketing palette lists only the live ones that do. */
+  navActivity?: NavActivity;
 };
 
 export function buildStaticPaletteSections(input: BuildStaticSectionsInput): PaletteSection[] {
@@ -32,11 +33,11 @@ export function buildStaticPaletteSections(input: BuildStaticSectionsInput): Pal
     input.variant,
     input.query,
     input.sessionUser,
-    input.clientWorkspaceMode,
     input.pendingSubmissionCount,
     input.pendingArtistCount,
     true,
     input.navCounts,
+    input.navActivity,
   );
 
   const sections: PaletteSection[] = [];

@@ -1,0 +1,147 @@
+{
+  "$comment": "Read by scripts/check-staff-list-template.mjs. `pending`: list pages still to move onto ListPage; delete an entry when its page moves. `exempt`: pages under a list-level route that are not lists (overviews, hubs, settings, live tools, redirects). `extraListRoutes`: list pages under a dynamic segment. `rowOpenPending`: list pages on ListPage that do not yet declare what a row opens (DataTable `rowHref` for the record's page, or `useQueuePanel` for a work queue); delete an entry when its list adopts one. `rowOpenNone`: lists whose rows open no record (settings lists edited in a dialog).",
+  "extraListRoutes": ["lax-admin:editorial/[kind]/page.tsx"],
+  "exempt": [
+    {
+      "page": "bid-admin:(platform)/(dashboard)/page.tsx",
+      "reason": "Overview: work inbox"
+    },
+    {
+      "page": "bid-admin:(finance)/finance/page.tsx",
+      "reason": "Finance hub"
+    },
+    {
+      "page": "bid-admin:(shared)/no-access/page.tsx",
+      "reason": "Access-denied state"
+    },
+    {
+      "page": "bid-admin:(shared)/kit/page.tsx",
+      "reason": "Component sheet: the shared elements in every state"
+    },
+    {
+      "page": "bid-admin:(finance)/integrations/xero/page.tsx",
+      "reason": "Integration settings"
+    },
+    {
+      "page": "bid-admin:(finance)/payouts/settlement/page.tsx",
+      "reason": "Settlement run workflow"
+    },
+    {
+      "page": "bid-admin:(platform)/impersonation/page.tsx",
+      "reason": "Support tool"
+    },
+    {
+      "page": "bid-admin:(platform)/saleroom/page.tsx",
+      "reason": "Live sale console"
+    },
+    {
+      "page": "bid-admin:(shared)/collections/page.tsx",
+      "reason": "Settings: weekly hours, rules, storage terms and closures for collecting works"
+    },
+    {
+      "page": "bid-admin:(platform)/settings/security/page.tsx",
+      "reason": "Settings"
+    },
+    {
+      "page": "bid-admin:(platform)/settings/home-page/page.tsx",
+      "reason": "Settings: the home page's still selling picture"
+    },
+    {
+      "page": "bid-admin:(platform)/settings/unlinked-originals/page.tsx",
+      "reason": "Settings: a switch with the short report that tells staff when to turn it on"
+    },
+    {
+      "page": "lax-admin:page.tsx",
+      "reason": "Redirects to Overview"
+    },
+    {
+      "page": "lax-admin:overview/page.tsx",
+      "reason": "Overview: work inbox"
+    },
+    {
+      "page": "lax-admin:editorial/page.tsx",
+      "reason": "Editorial hub"
+    },
+    {
+      "page": "lax-admin:editorial/home/page.tsx",
+      "reason": "Home placements editor"
+    },
+    {
+      "page": "lax-admin:editorial/featured/page.tsx",
+      "reason": "Featured on home list editor"
+    },
+    {
+      "page": "lax-admin:framing/page.tsx",
+      "reason": "Framing catalogue: a short fixed list of options, not a searchable work list"
+    },
+    {
+      "page": "lax-admin:settings/page.tsx",
+      "reason": "Settings"
+    },
+    {
+      "page": "lax-admin:settings/delivery-regions/page.tsx",
+      "reason": "Settings editor: four fixed regions and a country list"
+    }
+  ],
+  "pending": [],
+  "rowOpenPending": [
+    {
+      "page": "bid-admin:(finance)/disputes/page.tsx",
+      "reason": "Opens its page already through onRowOpen; moves to rowHref"
+    },
+    {
+      "page": "bid-admin:(finance)/finance/accounting/page.tsx",
+      "reason": "Queue panel (pull request 4, Bid admin queues)"
+    },
+    {
+      "page": "bid-admin:(platform)/compliance/data-requests/page.tsx",
+      "reason": "Opens its page already through onRowOpen; moves to rowHref"
+    },
+    {
+      "page": "bid-admin:(platform)/compliance/source-of-funds/page.tsx",
+      "reason": "Opens its page already through onRowOpen; moves to rowHref"
+    },
+    {
+      "page": "bid-admin:(platform)/enquiries/page.tsx",
+      "reason": "Opens its page already through onRowOpen; moves to rowHref"
+    },
+    {
+      "page": "bid-admin:(platform)/inbox/page.tsx",
+      "reason": "Opens its page already through onRowOpen; moves to rowHref"
+    },
+    {
+      "page": "bid-admin:(platform)/purchase-problems/page.tsx",
+      "reason": "Opens its page already through onRowOpen; moves to rowHref"
+    },
+    {
+      "page": "bid-admin:(shared)/failed-jobs/page.tsx",
+      "reason": "Opens its page already through onRowOpen; moves to rowHref"
+    },
+    {
+      "page": "bid-admin:(shared)/private-sales/page.tsx",
+      "reason": "Opens its page already through onRowOpen; moves to rowHref"
+    },
+    {
+      "page": "lax-admin:leads/page.tsx",
+      "reason": "Opens its page already through onRowOpen; moves to rowHref"
+    }
+  ],
+  "rowOpenNone": [
+    {
+      "page": "bid-admin:(platform)/inbox/saved-replies/page.tsx",
+      "reason": "Small settings list: a row opens its edit dialog"
+    },
+    {
+      "page": "lax-admin:from-zoho/page.tsx",
+      "reason": "Tabs open a page, a dialog or nothing by tab; already follows the rule"
+    },
+    {
+      "page": "lax-admin:help/categories/page.tsx",
+      "reason": "No page: a row opens its edit dialog (pull request 5)"
+    },
+    {
+      "page": "lax-admin:staff/page.tsx",
+      "reason": "Read-only: roles are in the row and managed in Bid admin; the name links to the Bid admin staff page"
+    }
+  ]
+}

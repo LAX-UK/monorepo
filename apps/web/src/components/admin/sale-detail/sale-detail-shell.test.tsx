@@ -1,202 +1,152 @@
+import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
-import { type AtgSaleSellingSummary, toAtgSaleSellingSummary } from "@auction/types";
-import { TooltipProvider } from "@auction/ui/components/tooltip";
-import { render, screen, within } from "@testing-library/react";
+import { StaffTooltipProvider } from "@auction/staff-ui";
+import { type AtgRemoteStatus, type SaleStatus, toAtgSaleSellingSummary } from "@auction/types";
+import { render as baseRender, fireEvent, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SaleDetailShell } from "./sale-detail-shell";
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
-  usePathname: () => "/admin/sales/s1",
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/admin/sales/sale_1",
 }));
-
-vi.mock("@/components/admin/catalog", () => ({
-  CatalogBreadcrumbs: ({ segments }: { segments: { label: string }[] }) => (
-    <nav>{segments.map((s) => s.label).join(" / ")}</nav>
-  ),
-  CatalogDetailMobileMeta: () => null,
-  CatalogDetailShell: ({
-    actions,
-    aside,
-    meta,
-    children,
-  }: {
-    actions?: React.ReactNode;
-    aside?: React.ReactNode;
-    meta?: React.ReactNode;
-    children?: React.ReactNode;
-  }) => (
-    <div>
-      <div data-testid="meta">{meta}</div>
-      <div data-testid="actions">{actions}</div>
-      <div data-testid="aside">{aside}</div>
-      {children}
-    </div>
-  ),
-  CatalogDetailStickyMiniBar: () => null,
-  CatalogDetailTabNav: () => null,
+vi.mock("@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations", () => ({
+  adminCancelSaleResultAction: vi.fn(),
+  adminMarkSaleEndedResultAction: vi.fn(),
+  adminPublishSaleResultAction: vi.fn(),
+  adminSaleAnnouncePreviewAction: vi.fn().mockResolvedValue({ ok: true, data: { subscribers: 3 } }),
+  adminUnpublishSaleResultAction: vi.fn(),
 }));
-
-vi.mock("@/components/admin/admin-sale-header-actions", () => ({
-  AdminSaleHeaderActions: ({
-    canPublish,
-    canEdit,
-  }: {
-    canPublish?: boolean;
-    canEdit?: boolean;
-  }) => (
-    <div data-testid="header-actions">
-      {canPublish ? <span>Publish sale</span> : null}
-      {canEdit ? <span>Edit draft</span> : null}
-    </div>
-  ),
+vi.mock("@/lib/actions/admin-sales", () => ({ adminSoftDeleteSaleResultAction: vi.fn() }));
+vi.mock("@/lib/actions/admin/field-updates", () => ({
+  adminUpdateSaleTitleFieldAction: vi.fn(),
 }));
-
-vi.mock("@/components/admin/sale-detail/sale-detail-connect-notice", () => ({
-  SaleDetailConnectNotice: () => null,
+vi.mock("@/lib/ui/notify", () => ({
+  notify: { success: vi.fn(), error: vi.fn(), action: vi.fn() },
 }));
-
-vi.mock("@/components/admin/sale-detail/sale-context-rail", () => ({
-  SaleContextRail: () => <aside data-testid="context-rail" />,
+vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
+  redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
-
-vi.mock("@/components/admin/sale-detail-mobile-lifecycle-trailing", () => ({
-  SaleDetailMobileLifecycleTrailing: () => null,
-}));
-
-vi.mock("@/components/admin/editable-titles", () => ({
-  AdminSaleEditableTitle: ({ value }: { value: string }) => <h1>{value}</h1>,
-}));
-
-vi.mock("@/components/admin/admin-pin-page-button", () => ({
-  AdminPinPageButton: () => null,
-}));
-
 vi.mock("@/components/admin/qr-code/admin-qr-code-button", () => ({
-  AdminQrCodeButton: () => <button type="button">QR code</button>,
+  AdminQrCodeButton: () => null,
 }));
 
-const baseBundle = {
-  sale: {
-    id: "s1",
-    title: "Test sale",
-    status: "draft" as const,
-    deliveryMode: "online" as const,
-    startTime: new Date(Date.now() + 86_400_000),
-    endTime: new Date(Date.now() + 172_800_000),
-    previewStartTime: null,
-    streamUrl: null,
-    locationMapUrl: null,
-    locationName: null,
-    locationAddress: null,
-    locationAddressLine1: null,
-    locationAddressLine2: null,
-    locationCity: null,
-    locationCounty: null,
-    locationPostcode: null,
-    locationCountry: null,
-    buyerPremiumRate: "0.25",
-    buyerPremiumTiers: [],
-    updatedAt: new Date(),
-    createdAt: new Date(),
-    images: [],
-    description: null,
-    slug: "test-sale",
-    marketingDetails: {},
-  },
-  lots: [],
-  deleteEligibility: { canDelete: true, blockers: [] },
-} as unknown as AdminSaleListRow;
+const ready: CatalogReadinessResult = { items: [], completeCount: 4, totalCount: 4, percent: 100 };
 
-describe("SaleDetailShell", () => {
-  it("hides publish and edit actions when canManageSales is false", () => {
-    render(
-      <SaleDetailShell saleId="s1" bundle={baseBundle} canManageSales={false}>
-        <p>Tab content</p>
-      </SaleDetailShell>,
-    );
-    expect(screen.queryByText("Publish sale")).not.toBeInTheDocument();
-    expect(screen.queryByText("Edit draft")).not.toBeInTheDocument();
-    expect(screen.queryByText("QR code")).not.toBeInTheDocument();
-    expect(screen.getByText("Tab content")).toBeInTheDocument();
+function bundle(status: SaleStatus): AdminSaleListRow {
+  return {
+    sale: {
+      id: "sale_1",
+      title: "Autumn Contemporary",
+      status,
+      deliveryMode: "online",
+      startTime: new Date("2026-11-12T18:00:00.000Z"),
+      endTime: new Date("2026-11-12T21:00:00.000Z"),
+    },
+    lots: [],
+    deleteEligibility: { canDelete: true, confirmationPhrase: null, guards: {}, blockers: [] },
+  } as unknown as AdminSaleListRow;
+}
+
+function selling(
+  saleStatus: SaleStatus,
+  link: {
+    remoteStatus?: AtgRemoteStatus | null;
+    soldLotCount?: number;
+    approvedAt?: string | null;
+  } = {},
+) {
+  return toAtgSaleSellingSummary({
+    saleStatus,
+    atgRemoteStatus: link.remoteStatus ?? null,
+    atgLinked: link.remoteStatus != null,
+    atgSoldLotCount: link.soldLotCount ?? 0,
+    atgApprovedAt: link.approvedAt ?? null,
+  });
+}
+
+const render = (ui: ReactElement) => baseRender(<StaffTooltipProvider>{ui}</StaffTooltipProvider>);
+
+function renderShell(status: SaleStatus, summary: ReturnType<typeof selling> | null) {
+  return render(
+    <SaleDetailShell
+      saleId="sale_1"
+      bundle={bundle(status)}
+      canManageSales
+      draftSetupReadiness={ready}
+      selling={summary}
+    >
+      <p>Overview</p>
+    </SaleDetailShell>,
+  );
+}
+
+const badge = () => document.querySelector("[data-selling-platform]");
+
+describe("SaleDetailShell reference", () => {
+  it("puts the sale ID beside the title, copyable in one click", () => {
+    renderShell("draft", null);
+    expect(screen.getByText("sale_1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy sale ID" })).toBeInTheDocument();
+  });
+});
+
+describe("SaleDetailShell selling badge", () => {
+  it.each([
+    ["draft", {}, null],
+    ["scheduled", {}, "lax.bid"],
+    ["active", {}, "lax.bid"],
+    ["ended", {}, "lax.bid"],
+    ["draft", { remoteStatus: "created" }, "ATG · Draft"],
+    [
+      "draft",
+      { remoteStatus: "created", approvedAt: "2026-10-20T10:00:00.000Z" },
+      "ATG · Approved",
+    ],
+    ["draft", { remoteStatus: "published" }, "ATG · Live"],
+    ["draft", { remoteStatus: "closed", soldLotCount: 2 }, "ATG · Ended"],
+    ["draft", { remoteStatus: "closed" }, "ATG · Closed"],
+    ["cancelled", { remoteStatus: "created" }, null],
+  ] as const)("a %s sale linked as %j shows %s", (status, link, label) => {
+    renderShell(status, selling(status, link));
+    if (label === null) {
+      expect(badge()).toBeNull();
+      return;
+    }
+    expect(badge()).toHaveTextContent(label);
   });
 
-  it("shows publish and edit actions when canManageSales is true", () => {
-    render(
-      <SaleDetailShell saleId="s1" bundle={baseBundle} canManageSales>
-        <p>Tab content</p>
-      </SaleDetailShell>,
-    );
-    expect(screen.getByText("Publish sale")).toBeInTheDocument();
-    expect(screen.getByText("Edit draft")).toBeInTheDocument();
-    expect(screen.getByText("QR code")).toBeInTheDocument();
+  it("links an ATG badge to the sale's ATG tab and explains it to screen readers", () => {
+    renderShell("draft", selling("draft", { remoteStatus: "published" }));
+    const link = within(badge() as HTMLElement).getByRole("link");
+    expect(link).toHaveAttribute("href", "/admin/sales/sale_1/atg");
+    expect(link).toHaveAccessibleDescription(/Publish, cancel and delete are disabled here/);
   });
 
-  describe("selling platform badge", () => {
-    const summary = (
-      input: Partial<Parameters<typeof toAtgSaleSellingSummary>[0]>,
-    ): AtgSaleSellingSummary =>
-      toAtgSaleSellingSummary({
-        saleStatus: "draft",
-        atgRemoteStatus: null,
-        atgLinked: false,
-        atgSoldLotCount: 0,
-        atgApprovedAt: null,
-        ...input,
-      });
-    const renderWith = (selling: AtgSaleSellingSummary | null, canManageSales = true) =>
-      render(
-        <TooltipProvider>
-          <SaleDetailShell
-            saleId="s1"
-            bundle={baseBundle}
-            canManageSales={canManageSales}
-            selling={selling}
-          >
-            <p>Tab content</p>
-          </SaleDetailShell>
-        </TooltipProvider>,
-      );
+  it("does not link a lax.bid badge, but keeps it focusable for its explanation", () => {
+    renderShell("scheduled", selling("scheduled"));
+    expect(within(badge() as HTMLElement).queryByRole("link")).toBeNull();
+    expect(badge()?.querySelector("[tabindex='0']")).toHaveAccessibleDescription(
+      /Bidding happens on lax.bid/,
+    );
+  });
 
-    it("shows nothing for an unlinked draft", () => {
-      renderWith(summary({}));
-      expect(screen.getByTestId("meta").querySelector("[data-selling-platform]")).toBeNull();
-    });
+  it("disables Publish with the ATG reason while ATG owns the sale", () => {
+    renderShell("draft", selling("draft", { remoteStatus: "published" }));
+    expect(screen.getByRole("button", { name: /publish sale/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
 
-    it("shows lax.bid without a link for a sale selling on lax.bid", () => {
-      renderWith(summary({ saleStatus: "scheduled" }));
-      const meta = within(screen.getByTestId("meta"));
-      expect(meta.getByText("lax.bid").closest("a")).toBeNull();
-      expect(meta.getByText("lax.bid").closest("[tabindex='0']")).toHaveAccessibleDescription(
-        /lax\.bid/,
-      );
-    });
-
-    it("links a live ATG sale to its ATG tab, explains it, and hides publish", () => {
-      renderWith(summary({ atgLinked: true, atgRemoteStatus: "published" }));
-      const link = within(screen.getByTestId("meta")).getByRole("link", { name: "ATG · Live" });
-      expect(link).toHaveAttribute("href", "/admin/sales/s1/atg");
-      expect(link).toHaveAccessibleDescription(/ATG White Label \(auctions\.lax\.bid\)/);
-      expect(screen.queryByText("Publish sale")).not.toBeInTheDocument();
-    });
-
-    it.each([
-      [{ atgRemoteStatus: "created" as const }, "ATG · Draft"],
-      [
-        { atgRemoteStatus: "created" as const, atgApprovedAt: "2026-10-20T10:00:00Z" },
-        "ATG · Approved",
-      ],
-      [{ atgRemoteStatus: "closed" as const, atgSoldLotCount: 3 }, "ATG · Ended"],
-      [{ atgRemoteStatus: "closed" as const }, "ATG · Closed"],
-    ])("labels %o as %s", (input, label) => {
-      renderWith(summary({ atgLinked: true, ...input }));
-      expect(within(screen.getByTestId("meta")).getByText(label)).toBeInTheDocument();
-    });
-
-    it("shows nothing extra for a cancelled sale", () => {
-      renderWith(summary({ saleStatus: "cancelled", atgLinked: true, atgRemoteStatus: "created" }));
-      expect(screen.getByTestId("meta").querySelector("[data-selling-platform]")).toBeNull();
-    });
+  it("leaves Publish enabled for a linked draft ATG does not own", async () => {
+    renderShell("draft", selling("draft", { remoteStatus: "closed" }));
+    const publish = screen.getByRole("button", { name: /publish sale/i });
+    expect(publish).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(publish);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 });

@@ -19,17 +19,14 @@ Use this checklist before promoting Veriff KYC to production. Run against the **
 - [ ] `KYC_ONBOARDING_ENABLED` enables the `/onboarding/identity` experience and typed entry URLs; it does **not** force KYC on every login
 - [ ] `FULL_BUYER_ONBOARDING_ENABLED` enables the one-time interests → recommendations → optional KYC path for newly verified individuals
   - Docker Compose: set both in the production environment file consumed by `docker-compose.prod.yml`
-  - Terraform: apply both flags as false initially; they are web-only runtime switches
-- [ ] `STRICT_BID_ELIGIBILITY_ENABLED` has the same explicit value on API and web
-  - Test defaults to `true`; production defaults to `false` for a dark launch
-  - Enable production only after migrations, Veriff credentials/webhooks, and the strict-on scenarios below pass; update API and web in one Terraform apply
+  - Managed Terraform configuration lives in the private infrastructure repository; apply both flags as false there initially
 
 ## 1. Session creation and InContext flow
 
 - [ ] With `FULL_BUYER_ONBOARDING_ENABLED=true`, a newly verified individual completes interests → recommendations (or skips recommendations when no active lot exists) → optional KYC; abandoned interests resume on login until submitted
 - [ ] With `KYC_ONBOARDING_ENABLED=true`, a newly verified individual reaches `/onboarding/identity` after optional personalization; staff, consumed invitations, and organisation users retain their existing destinations
 - [ ] Normal login by an email-verified unapproved individual reaches the originally requested safe destination; KYC is not forced on every login
-- [ ] Restricted actions (bid, registration, telephone, and threshold-gated condition report) route to `/onboarding/identity` with the attempted action preserved in `next`
+- [ ] Restricted actions (bid threshold, registration, telephone, condition report) route to `/onboarding/identity` with the attempted action preserved in `next`
 - [ ] Approved, staff, organisation, suspended, and email-unverified accounts retain their existing post-login destinations
 - [ ] Why verify → Get ready → Verify preserves a safe `next` destination
 - [ ] Skip / Finish later returns to `next`; dashboard shows a proactive resume prompt to an unapproved individual
@@ -75,20 +72,22 @@ Use this checklist before promoting Veriff KYC to production. Run against the **
 
 ### Strict self-service bid eligibility
 
-- [ ] With `STRICT_BID_ELIGIBILITY_ENABLED=true`, an unverified email sees **Email verification required** before KYC state
-- [ ] **Send verification email** reports success/failure and returns to the same lot
-- [ ] Email-verified users with non-approved KYC see identity-approval copy
-- [ ] Identity links preserve `next`, `source=bid_gate`, and lot id
-- [ ] Manual, auto, full/compact sticky, and video-compact surfaces expose no enabled bid action while blocked
-- [ ] Structured `email_not_verified` and `kyc_required` API errors show matching recovery controls
-- [ ] An email-verified, KYC-approved user can bid
-- [ ] Organisation `admin`, `finance`, `owner`, and `buyer_agent` members are blocked unless the acting user has verified email and approved personal KYC
+- [ ] With `STRICT_BID_ELIGIBILITY_ENABLED=true`, an authenticated user whose email is not verified sees **Email verification required** before any KYC state
+- [ ] **Send verification email** reports success/failure and returns to the same lot after verification
+- [ ] An email-verified user with KYC `unverified`, `pending`, or `rejected` sees copy stating identity approval is required before bidding
+- [ ] Identity links preserve `next`, `source=bid_gate`, and the lot id
+- [ ] Sale registration and telephone-line requests return `403 email_not_verified` / `402 kyc_required` for the same users, and create no rows
+- [ ] Production release: confirm `STRICT_BID_ELIGIBILITY_ENABLED=true` is set in the prod environment (code default is off in production)
+- [ ] Manual, auto-bid, full/compact mobile sticky, and video-compact surfaces expose no enabled Bid, Review, Confirm, or auto-bid save action while blocked
+- [ ] API fallbacks for `email_not_verified` and `kyc_required` show the same actionable recovery controls
+- [ ] An email-verified user with KYC `approved` can bid
+- [ ] Organisation `admin`, `finance`, `owner`, and `buyer_agent` members are blocked unless the acting user has verified email and approved personal KYC; organisation KYB/status remains a separate gate
 - [ ] `connect_pending` organisations remain bid-eligible when the actor is approved; unfinished Stripe Connect does not block buying
 
-## 5. Non-bid KYC gates
+## 5. Hard-approved gate (non-bid flows)
 
 - [ ] Saleroom registration blocked until `kycStatus === approved`; CTA shows Veriff feedback detail when pending/resubmit/rejected
-- [ ] Condition report request remains threshold-gated when strict bidding is on; above-threshold unapproved users see the KYC CTA, while below-threshold behavior is unchanged
+- [ ] Condition report request blocked until approved; CTA shows Veriff feedback detail when available
 - [ ] Org onboarding identity step: submit disabled until approved; `?kyc=complete` shows submitted phase
 
 ## 6. Edge cases
@@ -113,7 +112,7 @@ Use this checklist before promoting Veriff KYC to production. Run against the **
 - [ ] Re-delivering the **same** watchlist payload does not double-process (content-hash idempotency)
 - [ ] Invalid / unsigned watchlist payload returns 400 / 401 (not 500)
 - [ ] An MLRO escalation email (`aml-compliance-review-notice`) is enqueued to compliance recipients (idempotent per screening + recipient)
-- [ ] MLRO (`compliance_officer`) sees pending screenings at `GET /admin/compliance/aml/screenings`
+- [ ] MLRO (`compliance`) sees pending screenings at `GET /admin/compliance/aml/screenings`
 - [ ] **Two-stage maker-checker**: analyst triages via `POST /admin/compliance/aml/screenings/:id/triage` (no hold change); MLRO decides via `POST /admin/compliance/aml/screenings/:id/decide`
 - [ ] MLRO **clear** (decide) lifts the hold and re-enrolls monitoring; **block** is terminal
 - [ ] `decide` without a prior triage → 409 `aml_triage_required`; same user triaging then deciding → 403 `aml_review_same_as_triager`
@@ -132,33 +131,12 @@ Use this checklist before promoting Veriff KYC to production. Run against the **
 ## 10. Onboarding rollout, monitoring, and rollback
 
 - [ ] Record the pre-launch registration → KYC session created → submitted → approved baseline
-- [ ] Set GitHub environment variables `KYC_ONBOARDING_ENABLED`, `FULL_BUYER_ONBOARDING_ENABLED`, and `STRICT_BID_ELIGIBILITY_ENABLED`; the Terraform plan/apply/drift workflows forward them to the ephemeral application layer
-- [ ] Enable the environment-global flags in the test environment first; verify no increase in session-start or webhook failures
+- [ ] Enable the flag for internal/test accounts; verify no increase in session-start or webhook failures
 - [ ] Confirm analytics contain only step/source/event metadata—no user IDs, provider URLs, tokens, document data, or other PII
 - [ ] Monitor onboarding views, skips, recommendation continues, contextual gate triggers/returns, Veriff cancel/reload, session creation, submission, approval, decision latency, and support reports
-- [ ] Before migration `0131`, run the buyer-interest catalogue preflight below. Expect the eight rows to be active after deployment. If a required slug exists with `archived = true`, stop and resolve that catalogue-policy decision instead of reactivating it automatically.
-
-  ```sql
-  SELECT "id", "slug", "archived"
-  FROM "category"
-  WHERE "slug" IN (
-    'paintings',
-    'watches-clocks',
-    'jewellery',
-    'coins-medals',
-    'sculpture',
-    'antiques',
-    'memorabilia',
-    'mixed-media'
-  )
-  ORDER BY "slug";
-  ```
-
-- [ ] After migration `0131`, rerun the query and verify exactly eight rows, eight distinct IDs, and `archived = false` for every row before enabling full buyer onboarding.
-- [ ] Enable the same environment-global values in production only after the test environment passes the checks above; these flags do not provide per-account cohorts
-- [ ] Configuration rollback: set `STRICT_BID_ELIGIBILITY_ENABLED=false` on API and web first, then `FULL_BUYER_ONBOARDING_ENABLED=false`, then `KYC_ONBOARDING_ENABLED=false`; redeploy/restart API and web and verify legacy bidding, post-verify, and dashboard behavior
+- [ ] Expand to all eligible users only after the internal cohort passes the checks above
+- [ ] Configuration rollback: set `FULL_BUYER_ONBOARDING_ENABLED=false` first, then `KYC_ONBOARDING_ENABLED=false`, redeploy/restart web, then verify old post-verify and dashboard behavior
 - [ ] Code rollback is required only if shared routing, KYC launcher behavior, threshold enforcement, or webhook processing regresses
-- [ ] Migration `0131` rollback is intentionally non-destructive: leave shared category rows in place because interests, lots, sales, submissions, or artists may already reference them.
 
 ## Sign-off
 

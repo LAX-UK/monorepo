@@ -1,124 +1,150 @@
 "use client";
 
-import { ConfirmFormSubmit } from "@/components/admin/confirm-form-submit";
 import { SaleroomPendingSubmit } from "@/components/admin/saleroom-pending-form";
-import type { ClerkLivePhase } from "@/features/saleroom/lib/clerk-live-phase";
+import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import {
-  adminSaleroomCloseAction,
-  adminSaleroomGoLiveAction,
-  adminSaleroomPauseAction,
-  adminSaleroomResumeAction,
-} from "@/lib/actions/admin";
+  clerkClose,
+  clerkGoLive,
+  clerkPause,
+  clerkResume,
+} from "@/features/saleroom/lib/clerk-commands.client";
+import type { ClerkLivePhase } from "@/features/saleroom/lib/clerk-live-phase";
+import { resolveClerkSessionControls } from "@/features/saleroom/lib/clerk-session-controls";
+import type { ActionResult } from "@/lib/forms/form-result";
 import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-status";
-import { cn } from "@auction/ui/lib/utils";
+import { StaffButton, cn } from "@auction/staff-ui";
+import { useCallback, useState } from "react";
 
 type Props = {
   saleId: string;
   livePhase: ClerkLivePhase;
   sessionStatus: PublicSaleroomSessionStatus["status"];
   sticky?: boolean;
+  /**
+   * Re-reads the session from the server. Called after every control, whether the server took
+   * it or refused it, so the buttons show the state the server confirmed.
+   */
+  confirmFromServer?: () => Promise<unknown>;
 };
 
-export function ClerkSessionToolbar({ saleId, livePhase, sessionStatus, sticky = false }: Props) {
-  const canGoLive =
-    sessionStatus === "none" || sessionStatus === "ended" || sessionStatus === "pending";
-  const canPause = sessionStatus === "live";
-  const canResume = sessionStatus === "paused";
-  const canClose = sessionStatus === "live" || sessionStatus === "paused";
+/**
+ * Takes the room live, pauses and resumes it, and closes it. Once the sale is running the bar
+ * stays under the top bar while the page scrolls, so Pause is always in reach.
+ */
+export function ClerkSessionToolbar({
+  saleId,
+  livePhase,
+  sessionStatus,
+  sticky = false,
+  confirmFromServer,
+}: Props) {
+  const confirm = useStaffConfirm();
+  const [confirming, setConfirming] = useState(false);
+  const { canGoLive, canPause, canResume, canClose } = resolveClerkSessionControls({
+    status: sessionStatus,
+    confirming,
+  });
+
+  // Holds every control until the server has been asked again what state the room is in: the
+  // realtime event for this change can be missed (the socket joins after it was sent), and a
+  // console left on the old state offers Pause on a room the server has already paused.
+  const runControl = useCallback(
+    async <T,>(action: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> => {
+      setConfirming(true);
+      try {
+        return await action();
+      } finally {
+        try {
+          await confirmFromServer?.();
+        } finally {
+          setConfirming(false);
+        }
+      }
+    },
+    [confirmFromServer],
+  );
+  const concluded = livePhase === "concluded";
 
   return (
     <div
       className={cn(
-        "space-y-3",
         sticky &&
-          "sticky top-0 z-20 -mx-4 border-b border-outline-variant/20 bg-surface/95 px-4 py-3 backdrop-blur-sm md:-mx-8 md:px-8",
+          "sticky top-13 z-20 -mx-4 border-b border-staff-line bg-staff-canvas px-4 py-3 md:-mx-8 md:px-8",
       )}
     >
-      <p className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-        Session
-      </p>
-      <div className="flex flex-wrap items-center gap-2" aria-label="Saleroom session controls">
+      <section aria-label="Session controls" className="flex flex-wrap items-center gap-2">
         {livePhase === "setup" ? (
-          <div className="flex flex-wrap gap-2">
-            <form id={`saleroom-go-live-${saleId}`} action={adminSaleroomGoLiveAction}>
-              <input type="hidden" name="saleId" value={saleId} />
-              <SaleroomPendingSubmit
-                formId={`saleroom-go-live-${saleId}`}
-                pendingLabel="Going live…"
-                variant="default"
-                className="min-h-11"
-                disabled={!canGoLive}
-                aria-disabled={!canGoLive}
-              >
-                Go live
-              </SaleroomPendingSubmit>
-            </form>
+          <>
+            <SaleroomPendingSubmit
+              pendingLabel="Going live…"
+              variant="primary"
+              size="lg"
+              disabled={!canGoLive}
+              onRun={() => runControl(() => clerkGoLive({ saleId }))}
+            >
+              Go live
+            </SaleroomPendingSubmit>
             {canResume ? (
-              <form id={`saleroom-resume-setup-${saleId}`} action={adminSaleroomResumeAction}>
-                <input type="hidden" name="saleId" value={saleId} />
-                <SaleroomPendingSubmit
-                  formId={`saleroom-resume-setup-${saleId}`}
-                  pendingLabel="Resuming…"
-                  variant="default"
-                  className="min-h-11"
-                  disabled={!canResume}
-                  aria-disabled={!canResume}
-                >
-                  Resume
-                </SaleroomPendingSubmit>
-              </form>
+              <SaleroomPendingSubmit
+                pendingLabel="Resuming…"
+                variant="secondary"
+                size="lg"
+                onRun={() => runControl(() => clerkResume({ saleId }))}
+              >
+                Resume
+              </SaleroomPendingSubmit>
             ) : null}
-          </div>
+          </>
         ) : null}
         {livePhase === "paused" ? (
-          <form id={`saleroom-resume-${saleId}`} action={adminSaleroomResumeAction}>
-            <input type="hidden" name="saleId" value={saleId} />
-            <SaleroomPendingSubmit
-              formId={`saleroom-resume-${saleId}`}
-              pendingLabel="Resuming…"
-              variant="default"
-              className="min-h-11"
-              disabled={!canResume}
-              aria-disabled={!canResume}
-            >
-              Resume
-            </SaleroomPendingSubmit>
-          </form>
+          <SaleroomPendingSubmit
+            pendingLabel="Resuming…"
+            variant="primary"
+            size="lg"
+            disabled={!canResume}
+            onRun={() => runControl(() => clerkResume({ saleId }))}
+          >
+            Resume
+          </SaleroomPendingSubmit>
         ) : null}
         {livePhase === "betweenLots" || livePhase === "selling" ? (
-          <form id={`saleroom-pause-${saleId}`} action={adminSaleroomPauseAction}>
-            <input type="hidden" name="saleId" value={saleId} />
-            <SaleroomPendingSubmit
-              formId={`saleroom-pause-${saleId}`}
-              pendingLabel="Pausing…"
-              variant="secondary"
-              className="min-h-11"
-              disabled={!canPause}
-              aria-disabled={!canPause}
-            >
-              Pause
-            </SaleroomPendingSubmit>
-          </form>
+          <SaleroomPendingSubmit
+            pendingLabel="Pausing…"
+            variant="secondary"
+            size="lg"
+            disabled={!canPause}
+            onRun={() => runControl(() => clerkPause({ saleId }))}
+          >
+            Pause
+          </SaleroomPendingSubmit>
         ) : null}
         {livePhase !== "setup" ? (
-          <form id={`saleroom-close-${saleId}`} action={adminSaleroomCloseAction}>
-            <input type="hidden" name="saleId" value={saleId} />
-            <ConfirmFormSubmit
-              formId={`saleroom-close-${saleId}`}
-              variant="secondary"
-              confirmTitle="Close saleroom session?"
-              confirmBody="Bidders will no longer see live updates until you go live again."
-              confirmLabel="Close session"
-              tone="warning"
-              className="min-h-11"
-              disabled={!canClose}
-              aria-disabled={!canClose}
-            >
-              Close session
-            </ConfirmFormSubmit>
-          </form>
+          <StaffButton
+            variant={concluded ? "primary" : "secondary"}
+            size="lg"
+            disabled={!canClose}
+            onClick={() =>
+              confirm.ask({
+                title: "Close the saleroom session?",
+                description: concluded
+                  ? "The sale is finished. Closing ends live updates for bidders and staff."
+                  : "Bidders and staff stop receiving live updates until you go live again.",
+                confirmLabel: "Close session",
+                cancelLabel: "Keep session open",
+                tone: concluded ? "default" : "danger",
+                success: "Saleroom session closed",
+                run: async () => {
+                  const result = await runControl(() => clerkClose({ saleId }));
+                  return result.ok ? { ok: true } : { ok: false, error: result.error };
+                },
+              })
+            }
+          >
+            Close session
+          </StaffButton>
         ) : null}
-      </div>
+      </section>
+      {confirm.dialog}
     </div>
   );
 }

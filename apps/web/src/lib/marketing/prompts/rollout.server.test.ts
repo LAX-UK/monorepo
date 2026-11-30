@@ -1,26 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { areMarketingPromptsEnabled } from "./rollout.server";
 
-describe("marketing prompt rollout", () => {
+describe("areMarketingPromptsEnabled", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it("defaults on outside production and off in production", () => {
-    vi.stubEnv("MARKETING_PROMPTS_ENABLED", "");
-    vi.stubEnv("NODE_ENV", "test");
-    expect(areMarketingPromptsEnabled()).toBe(true);
-
-    vi.stubEnv("NODE_ENV", "production");
-    expect(areMarketingPromptsEnabled()).toBe(false);
-  });
-
-  it("honors an explicit production switch", () => {
-    vi.stubEnv("NODE_ENV", "production");
+  it("honours an explicit true flag", () => {
     vi.stubEnv("MARKETING_PROMPTS_ENABLED", "true");
     expect(areMarketingPromptsEnabled()).toBe(true);
+  });
 
-    vi.stubEnv("MARKETING_PROMPTS_ENABLED", "false");
+  it("honours an explicit false flag", () => {
+    vi.stubEnv("MARKETING_PROMPTS_ENABLED", "0");
     expect(areMarketingPromptsEnabled()).toBe(false);
   });
 });

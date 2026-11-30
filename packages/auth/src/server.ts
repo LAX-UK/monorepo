@@ -23,26 +23,27 @@
  * the DB-backed session cookie TTL (`session.expiresIn` / `updateAge` below).
  */
 
-import type { Database } from "@auction/db";
-import { session as sessionTable } from "@auction/db/schema";
-import type { IEmailService } from "@auction/email";
-import type { IPhoneVerificationService } from "@auction/sms";
+import { ACCOUNT_ACTION_DONE_PATH } from "@auction/identity-contracts";
 import { betterAuth } from "better-auth";
-import { count, eq } from "drizzle-orm";
+import type { AuthHookDeps } from "./auth-hooks/auth-hook-deps.js";
+import { buildDatabaseHooks } from "./auth-hooks/database-hooks.js";
 import { AUTH_TIMINGS, DEFAULT_JWT_AUDIENCE } from "./auth-timings.js";
-import { parseAuthDekKey } from "./crypto/dek.js";
-import { createEnvelopeCrypto } from "./crypto/envelope.js";
-import { resetPhoneVerifiedIfNumberChanged } from "./phone-number-plugin.js";
+import { AUTH_IP_ADDRESS_HEADERS } from "./client-ip-headers.js";
+import { type AuthLifecycleCallbacks, DISABLED_AUTH_ENDPOINT_PATHS } from "./contracts.js";
+import { type PasskeyConfig, type PasskeyPorts, buildPasskeyPlugin } from "./passkey-plugin.js";
+import type { AuthDatabase } from "./phone-number-plugin.js";
+import type { AuthPorts } from "./ports/index.js";
 import {
-  buildDrizzleDatabase,
   buildEmailAndPasswordBlock,
   buildEmailVerificationBlock,
   buildJwtAndOidcPlugins,
 } from "./server-plugins.js";
-import { assertUserNotSuspendedForSession } from "./session-suspended-guard.js";
+import { buildSocialSignInPolicyPlugin } from "./social-sign-in-plugin.js";
 
 export type AuthEnv = {
-  db: Database;
+  /** Better Auth database adapter from `buildDrizzleDatabase` in apps/auth. */
+  database: AuthDatabase;
+  ports: AuthPorts;
   secret: string;
   /** e.g. http://localhost:3001 */
   baseURL: string;
@@ -51,55 +52,119 @@ export type AuthEnv = {
   trustedOrigins?: string[] | undefined;
   /** Set to true to allow cookies over HTTP (non-HTTPS). Only for testing! */
   allowInsecureCookies?: boolean;
-  cookieDomain?: string | undefined;
   webOrigin?: string | undefined;
   googleClientId?: string | undefined;
   googleClientSecret?: string | undefined;
   appleClientId?: string | undefined;
   /** Apple client secret JWT. If absent, Apple is feature-flagged off. */
   appleClientSecret?: string | undefined;
-  email?: IEmailService | undefined;
-  phoneVerification?: IPhoneVerificationService | undefined;
   requireEmailVerification?: boolean | undefined;
-  /** `aud` claim for JWTs consumed by `lax-api` (Bearer). OIDC clients may use separate audiences via issuer config. */
+  /** First-party JWT `aud` claim consumed by product APIs. */
   jwtAudience?: string | undefined;
-  /** When set (64 hex or base64 of 32 bytes), envelope-encrypts OAuth tokens, 2FA secrets, and JWKS private keys at rest. */
-  authDekKey?: string | undefined;
+  /** TOTP issuer label shown in authenticator apps. */
+  totpIssuer?: string | undefined;
+  /** URL for the sessions settings page linked from password-reset emails. */
+  sessionsSettingsUrl?: string | undefined;
+  /**
+   * Passkeys, when this environment offers them: the issuer's host and origin, and what the
+   * plugin writes back. Absent, no passkey endpoint exists at all.
+   */
+  passkey?: { config: PasskeyConfig; ports: PasskeyPorts } | undefined;
+  /** Called when the facts a Google or Apple sign-in depends on cannot be read; the sign-in fails closed. */
+  onSocialPolicyReadFailed?: ((error: unknown) => void) | undefined;
   /** Called after password reset succeeds — revoke all other sessions; returns count of revoked rows (optional; wired in apps/api). */
   revokeAllSessions?: ((userId: string) => Promise<number>) | undefined;
   /** Invoked from `databaseHooks.user.create.after` for every new auth user (email + OAuth).
    * The api wires this to provision the user's personal legal entity (Phase B / SE-P24).
    * Errors are caught + logged and never block account creation.
    */
-  onUserCreated?:
-    | ((authUser: { id: string; email: string; name: string }) => Promise<void>)
-    | undefined;
+  onUserCreated?: AuthLifecycleCallbacks["onUserCreated"];
   /** Called after the first account row is created. OAuth signup attribution uses
    * this because Better Auth creates the user before its provider account.
    */
-  onAccountCreated?:
-    | ((account: { userId: string; providerId: string }) => Promise<void>)
-    | undefined;
+  onAccountCreated?: AuthLifecycleCallbacks["onAccountCreated"];
   /** Invoked from `emailVerification.afterEmailVerification` when the user confirms their email. */
-  onEmailVerified?:
-    | ((authUser: { id: string; email: string; name: string }) => Promise<void>)
+  onEmailVerified?: AuthLifecycleCallbacks["onEmailVerified"];
+  /** Invoked from `databaseHooks.user.update.after` when canonical profile fields change. */
+  onUserUpdated?:
+    | ((authUser: {
+        id: string;
+        email: string;
+        name: string;
+        phoneNumber?: string | null;
+        phoneNumberVerified?: boolean | null;
+        image?: string | null;
+      }) => Promise<void>)
     | undefined;
   /**
-   * When `true`, `databaseHooks.session.create.after` fires a `new-device-login` email
-   * for every new session. Enabled in production; leave unset in tests.
+   * When `true`, `databaseHooks.session.create.after` reports every new session so the issuer
+   * can email about sign-ins from a device it has not seen recently. Enabled in production;
+   * leave unset in tests.
    */
   enableNewDeviceLoginEmail?: boolean | undefined;
+  /** See `AuthHookDeps.sessionExpiry`. */
+  sessionExpiry?: AuthHookDeps["sessionExpiry"];
+  /** Hash of the private device marker a request carries, or null (see AuthHookDeps). */
+  readDeviceHash?: ((headers: Headers | undefined) => string | null) | undefined;
+  /** Forgets a browser's marker when it signs itself out (see AuthHookDeps). */
+  forgetDeviceMarker?:
+    | ((input: { userId: string; deviceHash: string }) => Promise<void>)
+    | undefined;
+  /** When true, `databaseHooks.user.create.before` rejects all new auth users. */
+  blockNewUserRegistration?: boolean | undefined;
+  breachedPasswordChecker?: import("./ports/breached-password-checker.js").BreachedPasswordChecker;
+  /** Request-scoped claims resolver used by the OIDC authorization-code flow. */
+  resolveOidcIdTokenClaims?:
+    | ((input: {
+        subjectId: string;
+        clientId: string;
+      }) => Promise<{
+        sid?: string;
+        auth_time?: number;
+        acr?: string;
+        amr?: string[];
+        lax_staff_platforms?: ("bid" | "shop")[];
+      }>)
+    | undefined;
 };
 
 export type Auth = {
   handler: (request: Request) => Promise<Response>;
   api: {
+    getJwks(): Promise<{ keys: unknown[] }>;
     getSession(input: {
       headers: Headers;
       query?: { disableCookieCache?: boolean };
     }): Promise<{
-      user?: { id?: string; role?: string | null; staffRole?: string | null } | null;
+      session?: { id?: string } | null;
+      user?: { id?: string; twoFactorEnabled?: boolean | null } | null;
     } | null>;
+    /**
+     * Server-only: the HTTP route `/link-social` is switched off (see DISABLED_AUTH_ENDPOINT_PATHS).
+     * The issuer's account-action hand-off calls this for the person whose session `headers` carry,
+     * and answers with the response so the round trip's cookies can be passed on.
+     */
+    linkSocialAccount(input: {
+      headers: Headers;
+      body: {
+        provider: "google" | "apple";
+        callbackURL: string;
+        errorCallbackURL: string;
+        disableRedirect: true;
+        /** Kept in the link's state; `{ accountAction: true }` marks the issuer's hand-off. */
+        additionalData?: Record<string, unknown>;
+      };
+      asResponse: true;
+    }): Promise<Response>;
+    /** Server-only (no HTTP route): decrypts the stored backup codes for a user. */
+    viewBackupCodes(input: { body: { userId: string } }): Promise<{ backupCodes: string[] }>;
+    /**
+     * Server-only (no HTTP route): replaces the stored backup codes and returns the new ones, or
+     * null when the person has no two-step verification. See buildRegenerateBackupCodesPlugin.
+     */
+    regenerateBackupCodes(input: {
+      body: { userId: string };
+    }): Promise<{ backupCodes: string[] | null }>;
     signUpEmail(input: {
       body: { name: string; email: string; password: string; callbackURL?: string };
     }): Promise<{
@@ -111,8 +176,6 @@ export type Auth = {
     sendVerificationEmail(input: {
       body: { email: string; callbackURL?: string };
     }): Promise<unknown>;
-    /** Deletes the request's session; the response's Set-Cookie clears it in the browser. */
-    signOut(input: { headers: Headers; asResponse: true }): Promise<Response>;
   };
 } & Record<string, unknown>;
 
@@ -146,38 +209,84 @@ export function createAuth(env: AuthEnv): Auth {
   const issuer = env.issuerURL ?? env.baseURL;
   const socialProviders = createSocialProviders(env);
   const jwtAudience = env.jwtAudience ?? DEFAULT_JWT_AUDIENCE;
-  const envelope =
-    env.authDekKey && env.authDekKey.trim().length > 0
-      ? createEnvelopeCrypto(parseAuthDekKey(env.authDekKey.trim()))
-      : undefined;
+  const totpIssuer = env.totpIssuer ?? "LAX";
+  const sessionsSettingsUrl =
+    env.sessionsSettingsUrl ??
+    `${(env.webOrigin ?? "https://lax.bid").replace(/\/$/, "")}/dashboard/settings/sessions`;
+  const { ports } = env;
+  const hookDeps: AuthHookDeps = {
+    ports: {
+      subjectStatusReader: ports.subjectStatusReader,
+      accountLinkReader: ports.accountLinkReader,
+      phoneNumberStore: ports.phoneNumberStore,
+      email: ports.email,
+      securityNotices: ports.securityNotices,
+      twoFactorPolicyStore: ports.twoFactorPolicyStore,
+      events: ports.events,
+    },
+    onUserCreated: env.onUserCreated,
+    onAccountCreated: env.onAccountCreated,
+    onUserUpdated: env.onUserUpdated,
+    enableNewDeviceLoginEmail: env.enableNewDeviceLoginEmail,
+    readDeviceHash: env.readDeviceHash,
+    forgetDeviceMarker: env.forgetDeviceMarker,
+    blockNewUserRegistration: env.blockNewUserRegistration,
+    sessionExpiry: env.sessionExpiry,
+    revokeAllSessions: env.revokeAllSessions,
+    onSocialPolicyReadFailed: env.onSocialPolicyReadFailed,
+  };
 
   return betterAuth({
     secret: env.secret,
     baseURL: issuer,
     basePath: "/api/auth",
+    disabledPaths: [...DISABLED_AUTH_ENDPOINT_PATHS],
+    // A refused link or provider round trip ends on the issuer's own page, with the code only;
+    // without this the library shows its own page or a bare JSON error.
+    onAPIError: { errorURL: `${issuer}${ACCOUNT_ACTION_DONE_PATH}` },
     trustedOrigins: env.trustedOrigins,
-    database: buildDrizzleDatabase(env.db, envelope),
+    database: env.database,
+    // Rate limiting is enforced once, at the issuer boundary, by the
+    // Redis-backed createAuthIssuerRateLimitMiddleware using
+    // AUTH_RATE_LIMIT_POLICY. Better Auth's production default is an
+    // independent per-process memory limiter and must remain disabled.
+    rateLimit: { enabled: false },
     socialProviders,
     account: {
       accountLinking: {
         enabled: true,
         /** Empty: do not treat Google/Apple as "trusted" for linking without `email_verified`. */
         trustedProviders: [],
+        /** Better Auth only counts account rows; we enforce the full sign-in pool in delete.before. */
+        allowUnlinkingAll: true,
+        /**
+         * An existing account whose own email was never confirmed reaches our link policy
+         * instead of being refused before it (SM5). The policy in `account.create.before` is the
+         * only gate for that case; the provider's own email must still be verified.
+         */
+        requireLocalEmailVerified: false,
+        /**
+         * SM3: a link the person starts from Security, after confirming it is them, may use a
+         * different address (Apple's "Hide my email", or a Google address that is not the LAX
+         * one). It affects only those links: Better Auth's own link endpoints are switched off,
+         * so the issuer's hand-off is the one way in, and sign-in never joins by a different
+         * address (that is decided by the policy in `account.create.before`).
+         */
+        allowDifferentEmails: true,
+      },
+      additionalFields: {
+        /** The address the provider reported, sealed at rest by the database adapter. */
+        providerEmail: { type: "string", required: false, input: false },
+        providerEmailHidden: {
+          type: "boolean",
+          required: false,
+          defaultValue: false,
+          input: false,
+        },
       },
     },
     user: {
       additionalFields: {
-        role: {
-          type: "string",
-          required: false,
-          defaultValue: "client",
-          input: false,
-        },
-        staffRole: {
-          type: "string",
-          required: false,
-          input: false,
-        },
         phoneNumber: {
           type: "string",
           required: false,
@@ -189,144 +298,22 @@ export function createAuth(env: AuthEnv): Auth {
           defaultValue: false,
           input: false,
         },
-        mobileCountry: {
-          type: "string",
-          required: false,
-          input: false,
-        },
       },
     },
     emailAndPassword: buildEmailAndPasswordBlock({
-      email: env.email,
+      email: ports.email,
+      credentialEmail: ports.credentialEmail,
+      securityNotices: ports.securityNotices,
       requireEmailVerification: env.requireEmailVerification,
       revokeAllSessions: env.revokeAllSessions,
-      webOrigin: env.webOrigin,
+      sessionsSettingsUrl,
     }),
     emailVerification: buildEmailVerificationBlock({
-      email: env.email,
+      email: ports.email,
+      credentialEmail: ports.credentialEmail,
       onEmailVerified: env.onEmailVerified,
     }),
-    databaseHooks: {
-      account: {
-        create: {
-          after: async (authAccount) => {
-            if (!env.onAccountCreated) return;
-            try {
-              await env.onAccountCreated({
-                userId: authAccount.userId,
-                providerId: authAccount.providerId,
-              });
-            } catch (err) {
-              console.error("[auth.account.create.after] onAccountCreated failed", {
-                userId: authAccount.userId,
-                providerId: authAccount.providerId,
-                error: err instanceof Error ? err.message : String(err),
-              });
-            }
-          },
-        },
-      },
-      user: {
-        create: {
-          after: async (authUser) => {
-            if (env.onUserCreated) {
-              try {
-                await env.onUserCreated({
-                  id: authUser.id,
-                  email: authUser.email,
-                  name: authUser.name,
-                });
-              } catch (err) {
-                console.error("[auth.user.create.after] onUserCreated failed", {
-                  userId: authUser.id,
-                  error: err instanceof Error ? err.message : String(err),
-                });
-              }
-            }
-            if (!authUser.emailVerified) return;
-            env.email
-              ?.enqueue({
-                template: "welcome",
-                to: authUser.email,
-                userId: authUser.id,
-                category: "transactional",
-                vars: { userName: authUser.name },
-              })
-              .catch((err: unknown) => {
-                console.error("[auth] enqueue welcome failed", {
-                  userId: authUser.id,
-                  error: err instanceof Error ? err.message : String(err),
-                });
-              });
-          },
-        },
-        update: {
-          before: async (userData) => {
-            if (!("phoneNumber" in userData)) return;
-            const userId = (userData as { id?: string }).id;
-            if (!userId) return;
-            const existing = await env.db.query.user.findFirst({
-              where: (u, { eq }) => eq(u.id, userId),
-              columns: { phoneNumber: true },
-            });
-            const nextPhone =
-              userData.phoneNumber === null || userData.phoneNumber === undefined
-                ? null
-                : String(userData.phoneNumber);
-            await resetPhoneVerifiedIfNumberChanged(
-              env.db,
-              userId,
-              existing?.phoneNumber,
-              nextPhone,
-            );
-          },
-        },
-      },
-      session: {
-        create: {
-          before: async (sess) => {
-            await assertUserNotSuspendedForSession(env.db, sess.userId);
-          },
-          after: async (sess) => {
-            if (!env.enableNewDeviceLoginEmail) return;
-            // Count all sessions for this user (the new one is already committed).
-            // If count === 1 this is the very first session — the user just registered.
-            // Don't send a "new device login" email in that case; they already receive
-            // a welcome / email-verification email and the duplicate is confusing.
-            const countResult = await env.db
-              .select({ value: count() })
-              .from(sessionTable)
-              .where(eq(sessionTable.userId, sess.userId));
-            const sessionCount = countResult[0]?.value ?? 0;
-            if (sessionCount <= 1) return;
-            const userRow = await env.db.query.user.findFirst({
-              where: (u, { eq }) => eq(u.id, sess.userId),
-              columns: { email: true, name: true },
-            });
-            if (!userRow) return;
-            const when = new Date(sess.createdAt);
-            env.email
-              ?.enqueue({
-                template: "new-device-login",
-                to: userRow.email,
-                userId: sess.userId,
-                category: "auth",
-                vars: {
-                  userName: userRow.name,
-                  whenDisplay: when.toUTCString(),
-                  deviceSummary: (sess as { userAgent?: string | null }).userAgent ?? null,
-                },
-              })
-              .catch((err: unknown) => {
-                console.error("[auth] enqueue new-device-login failed", {
-                  userId: sess.userId,
-                  error: err instanceof Error ? err.message : String(err),
-                });
-              });
-          },
-        },
-      },
-    },
+    databaseHooks: buildDatabaseHooks(hookDeps),
     session: {
       expiresIn: AUTH_TIMINGS.sessionExpiresSec,
       updateAge: AUTH_TIMINGS.sessionUpdateAgeSec,
@@ -335,36 +322,54 @@ export function createAuth(env: AuthEnv): Auth {
         maxAge: 300,
       },
     },
-    plugins: buildJwtAndOidcPlugins({
-      db: env.db,
-      issuer,
-      webOrigin: env.webOrigin,
-      jwtAudience,
-      envelope,
-      email: env.email,
-      phoneVerification: env.phoneVerification,
-      onEmailVerified: env.onEmailVerified,
-    }),
+    plugins: [
+      ...(env.passkey ? [buildPasskeyPlugin(env.passkey.config, env.passkey.ports)] : []),
+      buildSocialSignInPolicyPlugin(hookDeps),
+      ...buildJwtAndOidcPlugins({
+        jwksStore: ports.jwksStore,
+        accountLinkReader: ports.accountLinkReader,
+        phoneNumberStore: ports.phoneNumberStore,
+        issuer,
+        webOrigin: env.webOrigin,
+        jwtAudience,
+        totpIssuer,
+        credentialEmail: ports.credentialEmail,
+        securityNotices: ports.securityNotices,
+        phoneVerification: ports.sms,
+        onEmailVerified: env.onEmailVerified,
+        resolveOidcIdTokenClaims: env.resolveOidcIdTokenClaims,
+        breachedPasswordChecker: env.breachedPasswordChecker,
+      }),
+    ],
     advanced: {
       useSecureCookies: env.allowInsecureCookies ? false : undefined,
-      crossSubDomainCookies: env.cookieDomain
-        ? {
-            enabled: true,
-            domain: env.cookieDomain,
-          }
-        : undefined,
-      defaultCookieAttributes: env.cookieDomain
-        ? {
-            domain: env.cookieDomain,
-            sameSite: "lax",
-            secure: true,
-          }
-        : undefined,
+      ipAddress: {
+        ipAddressHeaders: [...AUTH_IP_ADDRESS_HEADERS],
+      },
     },
-  }) as Auth;
+  }) as unknown as Auth;
 }
 
 export { AUTH_TIMINGS, DEFAULT_JWT_AUDIENCE } from "./auth-timings.js";
+export {
+  applyAuthNoStoreHeaders,
+  AUTH_NO_STORE_HEADERS,
+  AUTH_RATE_LIMIT_POLICY,
+  AUTH_ROUTE_PATH,
+  DISABLED_AUTH_ENDPOINT_PATHS,
+  buildOidcDiscoveryDocument,
+  buildTrustedAuthOrigins,
+  createAuthNoStoreMiddleware,
+  createAuthLifecycleCallbacks,
+  JWKS_PATH,
+  normalizeAuthIssuerUrl,
+  OIDC_DISCOVERY_PATH,
+  type AuthLifecycleAccount,
+  type AuthLifecycleAdapters,
+  type AuthLifecycleCallbacks,
+  type AuthLifecycleUser,
+  type OidcDiscoveryDocument,
+} from "./contracts.js";
 export {
   runSignInTurnstileGate,
   isSignInEmailPost,
@@ -373,3 +378,9 @@ export {
 } from "./sign-in-turnstile-gate.js";
 export { verifyTurnstileResponse } from "./turnstile-siteverify.js";
 export { stampLastPasswordAuthFromSignInResponse } from "./stamp-last-password-auth.js";
+export {
+  assertCanUnlinkAccount,
+  shouldBlockLastAccountUnlink,
+  shouldNotifySocialAccountLinked,
+  SOCIAL_ACCOUNT_LINK_SIGNUP_THRESHOLD_MS,
+} from "./account-linking.js";

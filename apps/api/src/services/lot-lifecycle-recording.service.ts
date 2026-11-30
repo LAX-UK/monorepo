@@ -1,35 +1,28 @@
 import type { Database } from "@auction/db";
-import { bid, lot } from "@auction/db/schema";
-import type { Lot, LotStatus } from "@auction/types";
-import { eq, sql } from "drizzle-orm";
+import type { Lot } from "@auction/types";
 import type {
   LotAttachedToSalePayload,
   LotCancelledPayload,
   LotCreatedPayload,
   LotDetachedFromSalePayload,
-  LotEndedPayload,
+  LotEventPayload,
   LotEventType,
   LotReturnedToInventoryPayload,
 } from "../domain/lot-events.js";
 import type {
+  ILotLifecycleRecorder,
+  LotReofferEventType,
+} from "./interfaces/lot-lifecycle-recorder.js";
+import type {
   LotLifecycleEventRecorder,
   RecordLotLifecycleInput,
 } from "./lot-lifecycle-event-recorder.js";
+import type { RecordCreatedInput, RecordEndedInput } from "./lot-lifecycle-recording.types.js";
 
-export type RecordCreatedInput = {
-  lot: Pick<Lot, "id" | "status" | "saleId" | "sellerLegalEntityId">;
-  source: LotCreatedPayload["source"];
-  actorUserId?: string | null;
-};
-
-export type RecordEndedInput = {
-  lot: Pick<Lot, "id" | "status" | "saleId" | "sellerLegalEntityId">;
-  payload: LotEndedPayload;
-  actorUserId?: string | null;
-};
+export type { RecordCreatedInput, RecordEndedInput } from "./lot-lifecycle-recording.types.js";
 
 /** Shared recording helpers used by lot/sale/lifecycle services. */
-export class LotLifecycleRecording {
+export class LotLifecycleRecording implements ILotLifecycleRecorder {
   constructor(private readonly recorder: LotLifecycleEventRecorder) {}
 
   async recordCreated(tx: Database, input: RecordCreatedInput): Promise<void> {
@@ -226,6 +219,52 @@ export class LotLifecycleRecording {
     });
   }
 
+  async recordWithdrawalDeclined(
+    tx: Database,
+    lotRow: Pick<Lot, "id" | "status" | "saleId" | "sellerLegalEntityId">,
+    sellerLegalEntityId: string,
+    reason: string,
+    actorUserId: string,
+  ): Promise<void> {
+    await this.recordStatusEvent(tx, {
+      lot: lotRow,
+      eventType: "lot.withdrawal_declined",
+      payload: { sellerLegalEntityId, reason },
+      actorUserId,
+    });
+  }
+
+  async recordBuyerDefaulted(
+    tx: Database,
+    lotRow: Pick<Lot, "id" | "saleId" | "sellerLegalEntityId">,
+    payload: LotEventPayload<"lot.buyer_defaulted">,
+    actorUserId: string,
+  ): Promise<void> {
+    // The lot stays ended while the invoice is voided; where it goes next is recorded separately.
+    await this.recordStatusEvent(tx, {
+      lot: { ...lotRow, status: "ended" },
+      eventType: "lot.buyer_defaulted",
+      payload,
+      actorUserId,
+    });
+  }
+
+  async recordReoffer<T extends LotReofferEventType>(
+    tx: Database,
+    lotRow: Pick<Lot, "id" | "saleId" | "sellerLegalEntityId">,
+    eventType: T,
+    payload: LotEventPayload<T>,
+    actorUserId: string | null,
+  ): Promise<void> {
+    // The lot keeps its ended status through the whole offer; where the offer goes is the payload.
+    await this.recordStatusEvent(tx, {
+      lot: { ...lotRow, status: "ended" },
+      eventType,
+      payload,
+      actorUserId,
+    });
+  }
+
   async recordReturnedToInventory(
     tx: Database,
     lotRow: Pick<Lot, "id" | "sellerLegalEntityId">,
@@ -251,26 +290,4 @@ export class LotLifecycleRecording {
       },
     });
   }
-}
-
-export async function resetLotForInventoryReturn(
-  tx: Database,
-  lotId: string,
-  _fromStatus: LotStatus,
-): Promise<void> {
-  await tx
-    .update(lot)
-    .set({
-      status: "draft",
-      saleId: null,
-      lotNumber: null,
-      winnerId: null,
-      buyerLegalEntityId: null,
-      currentPrice: sql`${lot.startingPrice}`,
-      voidedReason: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(lot.id, lotId));
-
-  await tx.update(bid).set({ isWinning: false }).where(eq(bid.lotId, lotId));
 }

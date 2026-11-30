@@ -1,5 +1,5 @@
 import { MARKETING_CATALOG_GUTTER } from "@/lib/marketing/chrome";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 
 type Props = {
   showDesktopFilters?: boolean;
@@ -11,7 +11,7 @@ type Props = {
   className?: string;
 };
 
-const pulse = "animate-pulse rounded bg-surface-container-high";
+const pulse = "lax-skeleton rounded bg-surface-container-high";
 
 /** Loading placeholder for sticky marketing catalogue toolbars (single-row mobile layout). */
 export function MarketingCatalogToolbarSkeleton({
@@ -25,7 +25,7 @@ export function MarketingCatalogToolbarSkeleton({
     <>
       <div
         className={cn(
-          "-mx-8 border-b border-border-hairline bg-surface/85 py-1.5 md:-mx-10 md:py-2 lg:-mx-14",
+          "-mx-4 border-b border-border-hairline bg-surface/85 py-1.5 md:-mx-6 md:py-2 lg:-mx-10",
           className,
         )}
       >

@@ -1,40 +1,25 @@
-import type { Database } from "@auction/db";
-import { legalEntity } from "@auction/db/schema";
+import { isStripeAccountConfigured } from "@auction/connect";
+import { holdStartAt, organisationStateAllows, payHeldSinceAfter } from "@auction/domain";
 import type { IEmailService } from "@auction/email";
+import type { InvoiceDueDateExtender } from "@auction/finance-runtime";
+import type {
+  ILegalEntityLifecycleAdminRepository,
+  ILegalEntityMemberRepository,
+  ITransactionRunner,
+  LegalEntityLifecycleRow,
+} from "@auction/persistence/interfaces";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { LegalEntityStatus } from "@auction/types";
-import { eq } from "drizzle-orm";
 import { type Result, err, ok } from "neverthrow";
 import {
   type LifecycleAdminOp,
   nextStatusForLifecycleOp,
 } from "../lib/legal-entity-lifecycle-transitions.js";
 import { enqueueOrgLifecycleMemberEmails } from "../lib/org-lifecycle-notifications.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
+import { lifecycleDomainEventTypeForOp } from "./legal-entity-lifecycle-domain-events.js";
 
-/** Distinct `domain_events.event_type` per admin lifecycle operation.
- * `start_review` maps to `legal_entity.review_started` (past-tense, matches
- * `artist.reviewed` / `legal_entity.docs_requested`).
- */
-export function lifecycleDomainEventTypeForOp(op: LifecycleAdminOp): string {
-  switch (op) {
-    case "request_docs":
-      return "legal_entity.docs_requested";
-    case "start_review":
-      return "legal_entity.review_started";
-    case "approve":
-      return "legal_entity.approved";
-    case "restrict":
-      return "legal_entity.restricted";
-    case "reject":
-      return "legal_entity.rejected";
-    case "archive":
-      return "legal_entity.archived";
-    default: {
-      const _exhaustive: never = op;
-      return _exhaustive;
-    }
-  }
-}
+export { lifecycleDomainEventTypeForOp } from "./legal-entity-lifecycle-domain-events.js";
 
 export type LegalEntityLifecycleFailure = {
   code: string;
@@ -48,14 +33,51 @@ export type LegalEntityLifecycleAdminOptions = {
   /** after approve when entity lands in `connect_pending`, refresh Stripe Connect state. */
   onApproveToConnectPending?: (legalEntityId: string) => Promise<void>;
   emailService?: IEmailService;
+  legalEntityRepository?: ILegalEntityRepository;
+  memberRepository?: ILegalEntityMemberRepository;
   webOrigin?: string;
   supportContactEmail?: string;
+  /** Moves invoice due dates when an organisation held from paying is cleared to pay. */
+  invoiceTerms?: Pick<InvoiceDueDateExtender, "extendOpenInvoices">;
 };
+
+function resolveStatusReason(
+  op: LifecycleAdminOp,
+  navLocked: { requiresReason: boolean },
+  reason?: string | null,
+): string | null {
+  if (navLocked.requiresReason && reason?.trim()) {
+    return reason.trim();
+  }
+  if ((op === "request_docs" || op === "lift_restriction") && reason?.trim()) {
+    return reason.trim();
+  }
+  if (op === "reject") {
+    return reason?.trim() ?? null;
+  }
+  return null;
+}
+
+/** The transitions that explain themselves to the members; every other one clears the message. */
+const CLIENT_MESSAGE_OPS: ReadonlySet<LifecycleAdminOp> = new Set(["restrict", "reject"]);
+
+/** The message members read for this transition, or `null` when it carries none. */
+function resolveClientMessage(op: LifecycleAdminOp, clientMessage?: string | null): string | null {
+  if (!CLIENT_MESSAGE_OPS.has(op)) return null;
+  const trimmed = clientMessage?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/** The Connect promoter's readiness rule, so a lifted restriction never outruns Stripe. */
+function isConnectReady(row: LegalEntityLifecycleRow): boolean {
+  return isStripeAccountConfigured(row);
+}
 
 export class LegalEntityLifecycleAdminService {
   constructor(
-    private readonly db: Database,
-    private readonly publisher: DomainEventPublisher,
+    private readonly transactionRunner: ITransactionRunner,
+    private readonly lifecycleRepo: ILegalEntityLifecycleAdminRepository,
+    private readonly publisher: IDomainEventSink,
     private readonly options: LegalEntityLifecycleAdminOptions = {},
   ) {}
 
@@ -64,19 +86,15 @@ export class LegalEntityLifecycleAdminService {
     entityId: string,
     op: LifecycleAdminOp,
     reason?: string | null,
+    clientMessage?: string | null,
   ): Promise<Result<{ id: string; status: LegalEntityStatus }, LegalEntityLifecycleFailure>> {
-    const preRows = await this.db
-      .select()
-      .from(legalEntity)
-      .where(eq(legalEntity.id, entityId))
-      .limit(1);
-    const pre = preRows[0];
+    const pre = await this.lifecycleRepo.findById(entityId);
     if (!pre) {
       return err({ code: "not_found", message: "Legal entity not found", status: 404 });
     }
 
-    const preStatus = pre.status as LegalEntityStatus;
-    const nav = nextStatusForLifecycleOp(preStatus, op);
+    const preStatus = pre.status;
+    const nav = nextStatusForLifecycleOp(preStatus, op, { connectReady: isConnectReady(pre) });
     if (!nav) {
       return err({
         code: "invalid_transition",
@@ -95,18 +113,12 @@ export class LegalEntityLifecycleAdminService {
       }
     }
 
-    const result = await this.db.transaction(async (tx) => {
-      const lockedRows = await tx
-        .select()
-        .from(legalEntity)
-        .where(eq(legalEntity.id, entityId))
-        .for("update")
-        .limit(1);
-      const row = lockedRows[0];
+    const result = await this.transactionRunner.runInTransaction(async (tx) => {
+      const row = await this.lifecycleRepo.findByIdForUpdate(tx, entityId);
       if (!row) {
         return err({ code: "not_found", message: "Legal entity not found", status: 404 });
       }
-      const lockedStatus = row.status as LegalEntityStatus;
+      const lockedStatus = row.status;
       if (lockedStatus !== preStatus) {
         return err({
           code: "concurrent_modification",
@@ -115,7 +127,9 @@ export class LegalEntityLifecycleAdminService {
         });
       }
 
-      const navLocked = nextStatusForLifecycleOp(lockedStatus, op);
+      const navLocked = nextStatusForLifecycleOp(lockedStatus, op, {
+        connectReady: isConnectReady(row),
+      });
       if (!navLocked) {
         return err({
           code: "invalid_transition",
@@ -124,25 +138,39 @@ export class LegalEntityLifecycleAdminService {
         });
       }
 
-      await tx
-        .update(legalEntity)
-        .set({
-          status: navLocked.next,
-          statusChangedAt: new Date(),
-          statusChangedByUserId: actorUserId,
-          statusReason:
-            navLocked.requiresReason && reason?.trim()
-              ? reason.trim()
-              : op === "request_docs" && reason?.trim()
-                ? reason.trim()
-                : op === "reject"
-                  ? (reason?.trim() ?? null)
-                  : null,
-          updatedAt: new Date(),
-        })
-        .where(eq(legalEntity.id, entityId));
+      await this.lifecycleRepo.applyTransitionUpdate(tx, {
+        entityId,
+        actorUserId,
+        nextStatus: navLocked.next,
+        statusReason: resolveStatusReason(op, navLocked, reason),
+        clientMessage: resolveClientMessage(op, clientMessage),
+        payHeldSince: payHeldSinceAfter({
+          from: lockedStatus,
+          to: navLocked.next,
+          heldSince: row.payHeldSince ?? null,
+          at: new Date(),
+        }),
+      });
 
-      await this.publisher.publish(tx, {
+      // An organisation that could not pay (documents asked for or under review) now can: the
+      // term of its unpaid invoices runs from now, moved in the same transaction.
+      if (
+        !organisationStateAllows(lockedStatus, "pay") &&
+        organisationStateAllows(navLocked.next, "pay")
+      ) {
+        await this.options.invoiceTerms?.extendOpenInvoices(
+          {
+            kind: "account",
+            legalEntityId: entityId,
+            // Held since it last stopped being able to pay; never recorded means from the start.
+            holdStartedAt: holdStartAt(row.payHeldSince),
+          },
+          new Date(),
+          tx,
+        );
+      }
+
+      await this.publisher.withTx(tx).publish({
         aggregateType: "legal_entity",
         aggregateId: entityId,
         eventType: lifecycleDomainEventTypeForOp(op),
@@ -172,18 +200,24 @@ export class LegalEntityLifecycleAdminService {
       await this.options.onApproveToConnectPending(entityId);
     }
 
-    if (result.isOk() && this.options.emailService) {
+    if (
+      result.isOk() &&
+      this.options.emailService &&
+      this.options.legalEntityRepository &&
+      this.options.memberRepository
+    ) {
       const webOrigin = this.options.webOrigin?.replace(/\/$/, "") ?? "";
       const supportContactEmail = this.options.supportContactEmail ?? "";
       if (op === "approve") {
         await enqueueOrgLifecycleMemberEmails({
-          db: this.db,
+          legalEntityRepository: this.options.legalEntityRepository,
+          memberRepository: this.options.memberRepository,
           emailService: this.options.emailService,
           legalEntityId: entityId,
           template: "legal-entity-approved-notice",
           vars: {
-            dashboardUrl: `${webOrigin}/dashboard`,
-            connectUrl: `${webOrigin}/dashboard/organisations/${entityId}/connect`,
+            dashboardUrl: `${webOrigin}/home`,
+            connectUrl: `${webOrigin}/organisation/payouts?account=${entityId}`,
             supportContactEmail,
           },
           idempotencyPrefix: `legal-entity-approved:${entityId}`,
@@ -191,13 +225,14 @@ export class LegalEntityLifecycleAdminService {
       }
       if (op === "reject") {
         await enqueueOrgLifecycleMemberEmails({
-          db: this.db,
+          legalEntityRepository: this.options.legalEntityRepository,
+          memberRepository: this.options.memberRepository,
           emailService: this.options.emailService,
           legalEntityId: entityId,
           template: "legal-entity-rejected-notice",
           vars: {
             rejectionReason: reason?.trim() ?? null,
-            dashboardUrl: `${webOrigin}/dashboard/organisations`,
+            dashboardUrl: `${webOrigin}/organisations`,
             supportContactEmail,
           },
           idempotencyPrefix: `legal-entity-rejected:${entityId}`,
@@ -205,12 +240,13 @@ export class LegalEntityLifecycleAdminService {
       }
       if (op === "request_docs") {
         await enqueueOrgLifecycleMemberEmails({
-          db: this.db,
+          legalEntityRepository: this.options.legalEntityRepository,
+          memberRepository: this.options.memberRepository,
           emailService: this.options.emailService,
           legalEntityId: entityId,
           template: "legal-entity-docs-requested-notice",
           vars: {
-            docsUrl: `${webOrigin}/dashboard/organisations/${entityId}/documents`,
+            docsUrl: `${webOrigin}/organisation/documents?account=${entityId}`,
             supportContactEmail,
           },
           idempotencyPrefix: `legal-entity-docs-requested:${entityId}`,

@@ -1,6 +1,5 @@
 "use client";
 
-import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
 import {
   SUBMISSION_FINISH_LATER_LABEL,
   SUBMISSION_LEAVE_WITHOUT_SAVING_HINT,
@@ -13,22 +12,23 @@ import {
   BottomSheetTitle,
   BottomSheetTrigger,
 } from "@auction/ui/components/bottom-sheet";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { MoreVertical } from "lucide-react";
 import { useState } from "react";
 
 type Props = {
   isSubmitting: boolean;
+  /** False on the last step, which has its own "Save and finish later". */
+  showFinishLater?: boolean;
   onFinishLater: () => void;
   onLeaveWithoutSaving: () => void;
-  onWithdraw?: () => void;
 };
 
 export function WizardHeaderActions({
   isSubmitting,
+  showFinishLater = true,
   onFinishLater,
   onLeaveWithoutSaving,
-  onWithdraw,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -37,41 +37,21 @@ export function WizardHeaderActions({
     onLeaveWithoutSaving();
   };
 
-  const withdraw = () => {
-    setMenuOpen(false);
-    onWithdraw?.();
-  };
-
   return (
     <>
       <div className="hidden shrink-0 items-center gap-2 sm:flex">
-        {onWithdraw ? (
-          <ConfirmActionButton
+        {showFinishLater ? (
+          <Button
             type="button"
-            variant="secondaryOutline"
-            size="sm"
-            className="font-label text-xs uppercase tracking-wider"
+            variant="secondary"
+            size="md"
             disabled={isSubmitting}
-            confirmTitle="Withdraw submission"
-            confirmBody="Withdraw this submission? You can start a new submission later if needed."
-            confirmLabel="Withdraw"
-            onConfirmed={withdraw}
-            data-testid="wizard-withdraw"
+            onClick={onFinishLater}
+            data-testid="wizard-finish-later"
           >
-            Withdraw
-          </ConfirmActionButton>
+            {SUBMISSION_FINISH_LATER_LABEL}
+          </Button>
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="font-label text-xs uppercase tracking-wider"
-          disabled={isSubmitting}
-          onClick={onFinishLater}
-          data-testid="wizard-finish-later"
-        >
-          {SUBMISSION_FINISH_LATER_LABEL}
-        </Button>
       </div>
 
       <BottomSheet open={menuOpen} onOpenChange={setMenuOpen}>
@@ -79,8 +59,8 @@ export function WizardHeaderActions({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
-            className="min-h-11 min-w-11 sm:hidden"
+            size="icon-md"
+            className="sm:hidden"
             aria-label="More actions"
             data-testid="wizard-actions-menu"
           >
@@ -94,38 +74,6 @@ export function WizardHeaderActions({
             </BottomSheetTitle>
           </BottomSheetHeader>
           <ul className="mt-4 flex flex-col gap-1 px-6 pb-6">
-            <li>
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-12 w-full justify-start font-body text-base"
-                disabled={isSubmitting}
-                onClick={() => {
-                  setMenuOpen(false);
-                  onFinishLater();
-                }}
-                data-testid="wizard-finish-later-mobile"
-              >
-                {SUBMISSION_FINISH_LATER_LABEL}
-              </Button>
-            </li>
-            {onWithdraw ? (
-              <li>
-                <ConfirmActionButton
-                  type="button"
-                  variant="ghost"
-                  className="h-12 w-full justify-start font-body text-base text-on-surface-variant"
-                  disabled={isSubmitting}
-                  confirmTitle="Withdraw submission"
-                  confirmBody="Withdraw this submission? You can start a new submission later if needed."
-                  confirmLabel="Withdraw"
-                  onConfirmed={withdraw}
-                  data-testid="wizard-withdraw-mobile"
-                >
-                  Withdraw
-                </ConfirmActionButton>
-              </li>
-            ) : null}
             <li>
               <Button
                 type="button"

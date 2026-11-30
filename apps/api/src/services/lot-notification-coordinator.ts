@@ -1,5 +1,5 @@
+import type { INotificationWriteRepository } from "@auction/persistence/interfaces";
 import type { ILotNotificationCoordinator } from "./interfaces/lot-notifications.js";
-import type { INotificationWriteRepository } from "./interfaces/notification-write.js";
 import type { IUserNotificationPublisher } from "./interfaces/user-notification-publisher.js";
 
 export class LotNotificationCoordinator implements ILotNotificationCoordinator {
@@ -11,12 +11,13 @@ export class LotNotificationCoordinator implements ILotNotificationCoordinator {
   async notifyLotCancelled(args: {
     lotId: string;
     title: string;
-    recipientIds: string[];
+    recipients: { userId: string; legalEntityId: string | null }[];
   }): Promise<void> {
     if (!this.notificationWrite || !this.userNotificationPublisher) return;
     const persisted = await this.notificationWrite.createMany(
-      args.recipientIds.map((userId) => ({
+      args.recipients.map(({ userId, legalEntityId }) => ({
         userId,
+        legalEntityId,
         type: "lot_cancelled",
         title: "Lot cancelled",
         message: `The lot "${args.title}" has been cancelled.`,

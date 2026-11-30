@@ -1,10 +1,10 @@
 import { SaleLifecycleBadge } from "@/components/marketing/sale-lifecycle-badge";
 import { SaleScheduleBadges } from "@/components/marketing/sale-status-badge";
 import { SaleTypeBadge } from "@/components/marketing/sale-type-badge";
-import type { SalePill } from "@/lib/catalog/atg-sale-pill";
 import type { SaleFormatExplainerContext } from "@/lib/sale-format-explainer";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
-import { cn } from "@auction/ui";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
+import { cn } from "@auction/ui/lib/utils";
 
 type Props = {
   status: Sale["status"] | "voided";
@@ -12,6 +12,8 @@ type Props = {
   dateLabel: string;
   isLive: boolean;
   startsSoon?: boolean;
+  /** When the sale opens, for the badge of a scheduled sale. */
+  opensAt?: Date | string | null;
   locationLabel?: string | null;
   /** When true, render `SaleScheduleBadges` above the meta row (home tiles). */
   withScheduleRow?: boolean;
@@ -25,8 +27,6 @@ type Props = {
   showDate?: boolean;
   size?: "sm" | "md";
   className?: string;
-  /** Set by an ATG sale's phase: shown instead of the status badge. */
-  statusPill?: SalePill | undefined;
 };
 
 /** Shared lifecycle + format + date meta row for sale cards and hero. */
@@ -36,6 +36,7 @@ export function SaleMetaBadges({
   dateLabel,
   isLive,
   startsSoon = false,
+  opensAt,
   locationLabel,
   withScheduleRow = false,
   showLifecycleBadge = true,
@@ -45,37 +46,28 @@ export function SaleMetaBadges({
   showDate = true,
   size = "sm",
   className,
-  statusPill,
 }: Props) {
   const showRegistryLifecycle =
-    showLifecycleBadge &&
-    (statusPill != null || status === "active" || status === "scheduled" || status === "ended");
+    showLifecycleBadge && (status === "active" || status === "scheduled" || status === "ended");
   const dateClass =
     size === "sm"
-      ? "font-body text-xs font-normal uppercase leading-snug text-on-surface-variant sm:text-sm"
-      : "font-body text-xs font-normal uppercase text-on-surface-variant sm:text-sm";
+      ? "font-body text-xs font-normal leading-snug text-on-surface-variant sm:text-sm"
+      : "font-body text-xs font-normal text-on-surface-variant sm:text-sm";
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {withScheduleRow ? <SaleScheduleBadges isLive={isLive} startsSoon={startsSoon} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         {!withScheduleRow && showRegistryLifecycle ? (
-          <SaleLifecycleBadge status={status} size={size} pill={statusPill} />
-        ) : null}
-        {!withScheduleRow && startsSoon && !isLive && status === "scheduled" ? (
-          <SaleLifecycleBadge status="scheduled" label="Starts soon" size={size} />
+          <SaleLifecycleBadge status={status} opensAt={opensAt} />
         ) : null}
         <SaleTypeBadge
           deliveryMode={deliveryMode}
-          size={size}
-          isLive={isLive}
           withExplainer={withExplainer}
           {...(explainerContext ? { explainerContext } : {})}
         />
         {showOnlineBiddingGatedBadge ? (
-          <span className="inline-flex items-center rounded border border-outline-variant/50 bg-surface-container-low px-2 py-0.5 font-label text-[0.6rem] font-semibold uppercase tracking-wider text-on-surface-variant">
-            Online bidding opens when live
-          </span>
+          <StatusBadge tone="neutral">Online bidding opens when live</StatusBadge>
         ) : null}
         {showDate ? (
           <div

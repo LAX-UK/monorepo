@@ -46,6 +46,23 @@ export type SaleroomLotProgress = {
   totalLots: number;
 };
 
+/**
+ * The refs a cached page carries hold placeholder statuses (the bid state is read live). Lay the
+ * live catalogue read, then the realtime hammer/no-sale patches, over them so every surface counts
+ * completed lots from the same current status.
+ */
+export function withLiveLotStatuses(
+  lots: readonly SaleroomLotRef[],
+  liveCards: ReadonlyMap<string, { status: string }> | null,
+  endedLotPatches: Readonly<Record<string, { status: string }>> | null,
+): SaleroomLotRef[] {
+  return lots.map((lot) => {
+    const status =
+      endedLotPatches?.[lot.id]?.status ?? liveCards?.get(lot.id)?.status ?? lot.status;
+    return status ? { ...lot, status } : lot;
+  });
+}
+
 export function countSaleroomLotProgress(lots: readonly SaleroomLotRef[]): SaleroomLotProgress {
   return {
     totalLots: lots.length,
@@ -103,7 +120,7 @@ export function saleroomLiveNoLotCaption(completedLots: number, totalLots: numbe
 
 /** Shared bid CTA styling for saleroom on-block surfaces. */
 export const saleroomBidNowCtaClassName =
-  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-sm bg-cta-bg px-4 py-3 font-label text-xs font-bold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-cta-on";
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-sm bg-cta-bg px-4 py-3 font-label text-xs font-bold text-cta-on";
 
 export type SaleroomMobileSummaryBarMode =
   | { kind: "on_block"; lot: SaleroomLotRef; progressLabel: string | null }

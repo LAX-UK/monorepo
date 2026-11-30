@@ -1,16 +1,20 @@
 import { SaleroomLotCard } from "@/components/sections/saleroom/saleroom-lot-card";
+import type { SaleroomSaleForLifecycle } from "@/components/sections/saleroom/saleroom-lot-catalog-overlay";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/components/lot-card/lot-card-bidder-state", () => ({
+  LotCardBidderState: () => null,
+}));
 
 vi.mock("next/image", () => ({
   default: (props: { alt: string }) => <img alt={props.alt} />,
 }));
 
-vi.mock("@/components/marketing/lot-status-badge", () => ({
-  LotStatusBadge: () => <span data-testid="lot-status-badge" />,
-  LotStatusTimer: ({ layout }: { layout?: string }) => (
-    <span data-testid="lot-status-timer" data-layout={layout ?? "overlay"} />
+vi.mock("@/components/sections/saleroom/saleroom-lot-catalog-overlay", () => ({
+  SaleroomLotCatalogOverlay: ({ layout }: { layout?: string }) => (
+    <span data-testid="saleroom-lot-catalog-overlay" data-layout={layout ?? "overlay"} />
   ),
 }));
 
@@ -30,6 +34,12 @@ beforeEach(() => {
   });
 });
 
+const hybridSaleForLifecycle: SaleroomSaleForLifecycle = {
+  status: "active",
+  deliveryMode: "hybrid",
+  allowOnlineBidsBeforeGoLive: true,
+};
+
 const lot: SaleLotCardVM = {
   id: "lot-1",
   href: "/lot/test/1",
@@ -37,9 +47,17 @@ const lot: SaleLotCardVM = {
   title: "Test lot",
   imageUrl: "https://example.com/lot.jpg",
   imageAlt: "Test",
+  displayStyle: "wall",
   estimateValue: "£1,000",
   currentBidLabel: "Current bid",
   currentBidValue: "£500",
+  cardLine: {
+    label: "Current bid",
+    value: "£500",
+    time: "none",
+    startsAt: null,
+    endsAt: null,
+  },
   bidsCountLabel: null,
   closingLabel: null,
   isLive: true,
@@ -53,15 +71,22 @@ const lot: SaleLotCardVM = {
 };
 
 describe("SaleroomLotCard", () => {
-  it("renders overlay timer inside the tile image link", () => {
+  it("renders the saleroom overlay on the tile's picture, and quick look beside it", () => {
     const { container } = render(
-      <SaleroomLotCard lot={lot} cornerAction={<span data-testid="corner">Corner</span>} />,
+      <SaleroomLotCard
+        lot={lot}
+        saleForLifecycle={hybridSaleForLifecycle}
+        extras={{ quickLook: <span data-testid="corner">Corner</span> }}
+      />,
     );
 
-    const imageLink = screen.getByRole("link", { name: "Lot 1: Test lot" });
-    const timer = screen.getByTestId("lot-status-timer");
-    expect(imageLink).toContainElement(timer);
-    expect(timer).toHaveAttribute("data-layout", "overlay");
+    const picture = screen.getByTestId("lot-card-media");
+    const overlay = screen.getByTestId("saleroom-lot-catalog-overlay");
+    expect(picture).toContainElement(overlay);
+    // No picture link: the title is the card's one link, stretched over the picture.
+    expect(picture.querySelector("a")).toBeNull();
+    expect(screen.getByTestId("lot-card").querySelectorAll("a[data-card-link]")).toHaveLength(1);
+    expect(overlay).toHaveAttribute("data-layout", "overlay");
     expect(screen.getByTestId("corner")).toBeInTheDocument();
     expect(container.querySelector("[data-overlay-resolved]")).toBeInTheDocument();
   });
@@ -70,6 +95,7 @@ describe("SaleroomLotCard", () => {
     const { container } = render(
       <SaleroomLotCard
         lot={lot}
+        saleForLifecycle={hybridSaleForLifecycle}
         layout="row"
         listActions={<span data-testid="list-actions">Actions</span>}
       />,
@@ -82,45 +108,21 @@ describe("SaleroomLotCard", () => {
     expect(container.querySelector(".pointer-events-none.absolute.inset-0")).toBeNull();
   });
 
-  it("reserves equal text block heights on tile cards", () => {
-    const { container } = render(
-      <SaleroomLotCard lot={{ ...lot, lotLabel: null, artistOrMedium: null }} />,
-    );
-
-    const titleLink = container.querySelector("a.min-h-12");
-    expect(titleLink).toBeInTheDocument();
-    expect(titleLink?.textContent).toBe("Test lot");
-
-    const labels = screen.getAllByText("Lot");
-    expect(labels.some((el) => el.className.includes("invisible"))).toBe(true);
-
-    const artistLine = titleLink?.parentElement?.querySelector("p.min-h-4");
-    expect(artistLine).toBeInTheDocument();
-  });
-
-  it("leads with the hammer of a sold ATG lot and shows the estimate second, with no badge or clock", () => {
+  it("clamps a long title to two lines and pins the price block to the bottom of the tile", () => {
     const { container } = render(
       <SaleroomLotCard
-        lot={{
-          ...lot,
-          status: "ended",
-          isLive: false,
-          external: true,
-          priceEmphasis: "currentBid",
-          currentBidLabel: "Sold",
-          currentBidValue: "£9,200 hammer",
-        }}
+        lot={{ ...lot, lotLabel: null, artistOrMedium: null }}
+        saleForLifecycle={hybridSaleForLifecycle}
       />,
     );
-    const text = container.textContent ?? "";
-    expect(text.indexOf("Sold")).toBeLessThan(text.indexOf("Estimate"));
-    expect(screen.queryByTestId("lot-status-badge")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("lot-status-timer")).not.toBeInTheDocument();
-  });
 
-  it("keeps the estimate first for an ordinary lot", () => {
-    const { container } = render(<SaleroomLotCard lot={lot} />);
-    const text = container.textContent ?? "";
-    expect(text.indexOf("Estimate")).toBeLessThan(text.indexOf("Current bid"));
+    const title = screen.getByRole("heading", { name: "Test lot" });
+    expect(title.className).toContain("line-clamp-2");
+    expect(title.className).not.toContain("min-h");
+    expect(within(title).getByRole("link", { name: "Test lot" })).toHaveAttribute("href", lot.href);
+    // The foot (estimate, price, button) is pinned to the bottom of the card (styles/lot-card.css).
+    expect(
+      container.querySelector(".lot-card-foot [data-testid='lot-card-line']"),
+    ).toBeInTheDocument();
   });
 });

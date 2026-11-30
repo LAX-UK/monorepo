@@ -1,21 +1,19 @@
 import "server-only";
 
+import { clientAreaRedirectFor } from "@/lib/auth/client-audience";
 import { resolveServerPostAuthDestination } from "@/lib/auth/post-auth-destination.server";
 import { isRequireEmailVerificationServer } from "@/lib/auth/require-email-verification.server";
 import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 import { isSellerSubmissionPath, sellLoginRedirect } from "@/lib/auth/seller-submission-path";
 import type { SessionUser } from "@/lib/data/contracts";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
-import {
-  type UserRole,
-  canAccessStaffAdminShell,
-  staffRoleDefaultDestination,
-} from "@auction/types";
+import { laxAccountUrl } from "@/lib/lax-account-url";
+import { isViewingAsClient } from "@/lib/legal-entity/acting-context.server";
+import { type UserRole, canAccessStaffAdminShell } from "@auction/types";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-/** `any`: signed-in pages open to clients and staff alike (no shell redirect). */
-export type AuthenticatedShell = "client" | "staff" | "any";
+export type AuthenticatedShell = "client" | "staff";
 
 /** Ensures a valid session for protected areas. Handles stale edge cookie loop (`x-lax-auth-edge`).
  */
@@ -23,6 +21,11 @@ export async function requireAuthenticatedUser(opts: {
   shell: AuthenticatedShell;
   /** `next` query value for unauthenticated redirect to `/login`. */
   loginNext: string;
+  /**
+   * Let staff stay on a client page that has its own answer for them (a page that explains why a
+   * staff account can't be used), instead of sending them to their admin area.
+   */
+  staffStay?: boolean;
 }): Promise<SessionUser> {
   const h = await headers();
   const fromAuthEdge = h.get("x-lax-auth-edge") === "1";
@@ -62,23 +65,18 @@ export async function requireAuthenticatedUser(opts: {
   }
 
   const role = user.role as UserRole;
-  const staff = user.staffRole ?? null;
 
-  if (
-    opts.shell === "client" &&
-    canAccessStaffAdminShell(role) &&
-    !isSellerSubmissionPath(opts.loginNext)
-  ) {
-    const dest = staffRoleDefaultDestination(role, staff);
-    const destPath = dest.split("?")[0] ?? dest;
-    const loginPath = opts.loginNext.split("?")[0] ?? opts.loginNext;
-    if (destPath !== loginPath) {
-      redirect(dest);
-    }
+  // Staff never use Bid as a client, including the submission form: specialists work on a
+  // client's consignment from admin. Support may view an account as its client, read-only.
+  if (opts.shell === "client" && !opts.staffStay) {
+    const staffDestination = clientAreaRedirectFor(user, opts.loginNext, {
+      viewingAsClient: await isViewingAsClient(user.role, user.staffRoles),
+    });
+    if (staffDestination) redirect(staffDestination);
   }
 
   if (opts.shell === "staff" && !canAccessStaffAdminShell(role)) {
-    redirect("/dashboard");
+    redirect("/home");
   }
 
   return user;
@@ -168,6 +166,6 @@ export async function redirectIfAuthenticated(opts: {
         }),
       );
     }
-    redirect("/dashboard/settings/account?changePassword=1&welcome=back");
+    redirect(laxAccountUrl("/account/security"));
   }
 }

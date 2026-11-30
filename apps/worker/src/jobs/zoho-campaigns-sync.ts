@@ -1,8 +1,8 @@
-import type { Database } from "@auction/db";
-import { newsletterSignupLog } from "@auction/db/schema";
-import { eq } from "drizzle-orm";
+import { emailHash } from "@auction/email";
 import type pino from "pino";
 import type { WorkerEnv } from "../env.js";
+import type { INewsletterSignupSyncRepository } from "../interfaces/newsletter-signup-sync.repository.js";
+import type { IZohoCampaignsOptOutLiftRepository } from "../interfaces/zoho-campaigns-suppression.repository.js";
 
 export type ZohoCampaignsSyncJobData = {
   signupLogId: string;
@@ -10,22 +10,22 @@ export type ZohoCampaignsSyncJobData = {
 };
 
 export async function zohoCampaignsSyncJob({
-  db,
+  newsletterSignupSyncRepo,
+  optOutLift,
   env,
   log,
   data,
 }: {
-  db: Database;
+  newsletterSignupSyncRepo: INewsletterSignupSyncRepository;
+  /** Lifts an old Campaigns marketing opt-out once the person is on the list again. */
+  optOutLift: IZohoCampaignsOptOutLiftRepository;
   env: WorkerEnv;
   log: pino.Logger;
   data: ZohoCampaignsSyncJobData;
 }) {
   if (!env.ZOHO_CAMPAIGNS_API_KEY || !env.ZOHO_CAMPAIGNS_LIST_KEY) {
     log.warn({ signupLogId: data.signupLogId }, "Zoho Campaigns env not configured");
-    await db
-      .update(newsletterSignupLog)
-      .set({ status: "failed", zohoResponseCode: null })
-      .where(eq(newsletterSignupLog.id, data.signupLogId));
+    await newsletterSignupSyncRepo.markFailed(data.signupLogId);
     return;
   }
 
@@ -45,18 +45,19 @@ export async function zohoCampaignsSyncJob({
   });
 
   if (res.ok) {
-    await db
-      .update(newsletterSignupLog)
-      .set({ status: "pushed", zohoResponseCode: res.status })
-      .where(eq(newsletterSignupLog.id, data.signupLogId));
+    await newsletterSignupSyncRepo.markPushed(data.signupLogId, res.status);
+    // Signing up for the newsletter is asking for mail, so an earlier Campaigns opt-out no longer
+    // holds. The push is done and recorded, so a failed lift is logged, not retried with the push.
+    try {
+      await optOutLift.liftOptOut(emailHash(data.email), new Date());
+    } catch (err) {
+      log.error({ err, signupLogId: data.signupLogId }, "newsletter signup opt-out lift failed");
+    }
     return;
   }
 
   if (res.status >= 400 && res.status < 500) {
-    await db
-      .update(newsletterSignupLog)
-      .set({ status: "rejected", zohoResponseCode: res.status })
-      .where(eq(newsletterSignupLog.id, data.signupLogId));
+    await newsletterSignupSyncRepo.markRejected(data.signupLogId, res.status);
     return;
   }
 

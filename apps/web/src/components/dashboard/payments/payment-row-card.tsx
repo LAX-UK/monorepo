@@ -4,24 +4,12 @@ import {
   manualReviewQueueEyebrow,
 } from "@/lib/admin/compliance-manual-review";
 import type { PaymentDisplayRow } from "@/lib/data/view-models/dashboard-payments.vm";
+import { paymentDisplayDotStatus } from "@/lib/presenters/payment-status";
 import { lotPath } from "@/lib/seo/url";
-import { Button } from "@auction/ui/components/button";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
 import { Surface } from "@auction/ui/components/surface";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
-
-function statusVariant(tone: PaymentDisplayRow["statusTone"]) {
-  switch (tone) {
-    case "success":
-      return "success" as const;
-    case "danger":
-      return "danger" as const;
-    case "info":
-      return "info" as const;
-    case "neutral":
-      return "neutral" as const;
-  }
-}
 
 function PrimaryActionCell({ row }: { row: PaymentDisplayRow }) {
   const action = row.primaryAction;
@@ -33,7 +21,7 @@ function PrimaryActionCell({ row }: { row: PaymentDisplayRow }) {
     return (
       <Link
         href={action.href}
-        className="inline-flex min-h-11 items-center text-xs font-semibold text-warning underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 items-center text-xs font-semibold text-warning-on-surface underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         title={`View details — ${isCompliance ? "compliance" : "finance"} review required`}
       >
         {manualReviewQueueEyebrow(action.reason)}
@@ -42,9 +30,9 @@ function PrimaryActionCell({ row }: { row: PaymentDisplayRow }) {
   }
   if (action.kind === "pay") {
     return (
-      <Button variant="primary" asChild className="min-h-11 px-4 py-2 text-[10px]">
-        <Link href={action.href}>{action.label}</Link>
-      </Button>
+      <ButtonLink variant="primary" Link={Link} href={action.href}>
+        {action.label}
+      </ButtonLink>
     );
   }
   return (
@@ -89,9 +77,10 @@ export function PaymentRowCard({ row }: { row: PaymentDisplayRow }) {
             {row.amountLabel}
           </div>
           <div className="flex items-center justify-end">
-            <StatusBadge variant={statusVariant(row.statusTone)} size="sm">
-              {row.statusLabel}
-            </StatusBadge>
+            {(() => {
+              const presentation = paymentDisplayDotStatus(row.statusLabel, row.statusTone);
+              return <DotStatusPill label={presentation.label} tone={presentation.tone} />;
+            })()}
           </div>
           <div className="flex justify-end">
             <PrimaryActionCell row={row} />

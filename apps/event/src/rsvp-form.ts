@@ -1,3 +1,4 @@
+import { formatWeekdayDateTime } from "@auction/datetime";
 import {
   CATALOGUE_URL,
   EVENTS_EMAIL,
@@ -207,7 +208,7 @@ export class RsvpFormController {
     error.hidden = true;
     form.append(error);
 
-    const submit = button("CONTINUE", () => undefined, { primary: true }) as HTMLButtonElement;
+    const submit = button("Continue", () => undefined, { primary: true }) as HTMLButtonElement;
     submit.type = "submit";
     form.append(submit);
 
@@ -242,7 +243,7 @@ export class RsvpFormController {
     fragment.append(list);
 
     const row = el("div", "rsvp-actions");
-    row.append(linkButton("CREATE ACCOUNT", registerUrlForEmail(email), true));
+    row.append(linkButton("Create account", registerUrlForEmail(email), true));
     row.append(button("Use a different email", () => this.onChangeEmail()));
     fragment.append(row);
 
@@ -263,15 +264,7 @@ export class RsvpFormController {
     if (!startsAt) return null;
     const date = new Date(startsAt);
     if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleString("en-GB", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: "Europe/London",
-    });
+    return formatWeekdayDateTime(date, "Europe/London");
   }
 
   private renderSuccess() {
@@ -444,7 +437,7 @@ export class RsvpFormController {
     }
     form.append(error);
 
-    const submit = button(existing ? "UPDATE RSVP" : "CONFIRM ATTENDANCE", () => undefined, {
+    const submit = button(existing ? "Update RSVP" : "Confirm attendance", () => undefined, {
       primary: true,
     }) as HTMLButtonElement;
     submit.type = "submit";

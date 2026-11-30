@@ -1,452 +1,344 @@
 "use client";
 
-import { FilterEmptyState } from "@/components/app/filter-empty-state";
 import { DashboardListPage } from "@/components/dashboard/dashboard-list-page";
-import { DashboardSliceErrorAlert } from "@/components/dashboard/dashboard-slice-error-alert";
-import { DashboardFilterResultsAnnouncer } from "@/components/dashboard/filters";
-import type { InboxTab } from "@/components/dashboard/notifications/inbox-tab";
-import { NotificationsTypeFilterToolbar } from "@/components/dashboard/notifications/notifications-type-filter-toolbar";
-import { DashboardEmptyState } from "@/components/dashboard/primitives/dashboard-empty-state";
-import { DashboardErrorAlert } from "@/components/dashboard/primitives/dashboard-error-alert";
-import { SectionTabsNav } from "@/components/dashboard/section-tabs-nav";
-import { DASHBOARD_CTA, DASHBOARD_EMPTY } from "@/lib/dashboard/dashboard-copy";
-import type { DashboardSliceFailure } from "@/lib/dashboard/dashboard-fetch-errors";
 import {
-  buildNotificationsHref,
-  hasNotificationsActiveFilters,
-  parseNotificationsParams,
-} from "@/lib/dashboard/filters/notifications/notifications-filters";
-import { notify } from "@/lib/ui/notify";
-import type { UserNotification } from "@auction/types";
-import { BulkActionBar } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
-import { Surface } from "@auction/ui/components/surface";
-import { CheckCheck, RefreshCcw } from "lucide-react";
+  ListEmpty,
+  ListLoadError,
+  ListNoResults,
+  ListSkeleton,
+} from "@/components/workspace/list-states";
+import {
+  INBOX_TABS,
+  INBOX_TAB_LABEL,
+  type InboxAccount,
+  type InboxQuery,
+  type InboxTab,
+  NOTIFICATION_TYPES,
+  inboxCleared,
+  inboxHref,
+  inboxNarrowed,
+  inboxTypeLabel,
+} from "@/lib/notifications/inbox-query";
+import { type NeedsActionView, searchNeedsAction } from "@/lib/notifications/needs-action";
+import { Button } from "@auction/ui/lax/button";
+import { Field } from "@auction/ui/lax/field";
+import { FilterSheet, ListToolbar } from "@auction/ui/lax/list-toolbar";
+import { NativeSelect } from "@auction/ui/lax/native-select";
+import { Notice } from "@auction/ui/lax/notice";
+import { SelectionBar } from "@auction/ui/lax/selection-bar";
+import type { TabNavItem } from "@auction/ui/lax/tabs";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  countByType,
-  groupByDateBand,
-  notificationTypePresenter,
-} from "./notifications/notification-presenters";
+import { useEffect, useState } from "react";
+import { NeedsActionRow } from "./notifications/needs-action-row";
 import { NotificationRow } from "./notifications/notification-row";
-import { NotificationsSkeleton } from "./notifications/notifications-skeleton";
-import { useNotificationsInbox } from "./notifications/use-notifications-inbox";
+import {
+  type InboxBoardInput,
+  type InboxCounts,
+  useNotificationsInboxBoard,
+} from "./notifications/use-notifications-inbox-board";
 
-function parseTab(raw: string | null): InboxTab {
-  if (raw === "unread" || raw === "archived") return raw;
-  return "all";
+const EMPTY: Record<InboxTab, { title: string; description: string }> = {
+  needs_action: {
+    title: "Nothing needs you",
+    description: "Outbids, invoices and agreements that need you appear here first.",
+  },
+  all: {
+    title: "No notifications yet",
+    description: "Bids, purchases and selling updates for every account you belong to appear here.",
+  },
+  unread: { title: "Nothing unread", description: "You're up to date. Everything is under All." },
+  archived: {
+    title: "Nothing archived",
+    description: "Notifications you archive are kept here.",
+  },
+};
+
+const ANY = "any";
+
+function tabCount(
+  tab: InboxTab,
+  counts: InboxCounts | null,
+  needsAction: NeedsActionView | null,
+): number | null {
+  // The tab counts the tasks Home lists, from the same reader, so the two always agree.
+  if (tab === "needs_action") {
+    return needsAction ? needsAction.rows.length : (counts?.needsAction ?? 0);
+  }
+  if (!counts) return null;
+  if (tab === "unread") return counts.unread;
+  return null;
 }
 
-function tabHref(pathname: string, params: URLSearchParams, tab: InboxTab): string {
-  const next = new URLSearchParams(params.toString());
-  if (tab === "all") next.delete("tab");
-  else next.set("tab", tab);
-  next.delete("view");
-  const qs = next.toString();
-  return qs ? `${pathname}?${qs}` : pathname;
-}
-
+/**
+ * Notifications for every account the person belongs to: Needs action first, then All, Unread
+ * and Archived, each with its own address. Rows carry their account; opening one for another
+ * account switches to it with a notice. Search, a type filter and an account picker narrow the
+ * list; rows are picked to mark read or archive together, and a row's menu mutes an organisation.
+ */
 export function NotificationsInboxBoard({
-  pageMeta,
-  loadFailure = null,
-  initialPage,
-}: {
-  pageMeta: ReactNode;
-  loadFailure?: DashboardSliceFailure | null;
-  initialPage?: {
-    tab: InboxTab;
-    type: string;
-    items: UserNotification[];
-    hasMore: boolean;
-  };
+  paused,
+  needsAction,
+  ...input
+}: InboxBoardInput & {
+  /** The account in use is paused: notifications still arrive, and the page says so. */
+  paused: string | null;
+  /**
+   * What the account in use needs, from the one Needs-you reader. `null` for an account the
+   * reader does not cover; Needs action then lists the notifications that ask for something.
+   */
+  needsAction: NeedsActionView | null;
 }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const tab = parseTab(searchParams.get("tab"));
-  const tabParam = searchParams.get("tab");
-  const typeParam = searchParams.get("type");
-  const notificationFilters = parseNotificationsParams({
-    ...(tabParam ? { tab: tabParam } : {}),
-    ...(typeParam ? { type: typeParam } : {}),
-  });
-  const typeFilter = notificationFilters.type;
-
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [liveMessage, setLiveMessage] = useState<string>("");
-  const liveTimeoutRef = useRef<number | null>(null);
-
-  const announceArrival = useCallback((n: UserNotification) => {
-    setLiveMessage(`New notification: ${n.title}`);
-    notify.info(n.title, { description: n.message, id: `inbox-${n.id}` });
-    if (liveTimeoutRef.current !== null) window.clearTimeout(liveTimeoutRef.current);
-    liveTimeoutRef.current = window.setTimeout(() => setLiveMessage(""), 4000);
-  }, []);
-
+  const board = useNotificationsInboxBoard(input);
+  const { query, setQuery, counts } = board;
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draft, setDraft] = useState(query);
   useEffect(() => {
-    return () => {
-      if (liveTimeoutRef.current !== null) window.clearTimeout(liveTimeoutRef.current);
+    if (filterOpen) setDraft(query);
+  }, [filterOpen, query]);
+
+  const multiAccount = board.accounts.options.length > 1;
+  const accountOptions: { value: InboxAccount; label: string }[] = [
+    { value: "all", label: "All accounts" },
+    ...board.accounts.options.map((option) => ({
+      value: (option.kind === "personal" ? "personal" : option.id) as InboxAccount,
+      label: option.name,
+    })),
+  ];
+  const tabs: TabNavItem[] = INBOX_TABS.map((id) => {
+    const count = tabCount(id, counts, needsAction);
+    return {
+      id,
+      label: INBOX_TAB_LABEL[id],
+      href: inboxHref({ ...query, tab: id }),
+      // A lone 0 says nothing; only a number worth acting on is shown.
+      ...(count ? { count } : {}),
     };
-  }, []);
-
-  const {
-    items,
-    loading,
-    loadingMore,
-    hasMore,
-    error,
-    loadMore,
-    retry,
-    markRead,
-    markReadMany,
-    markAllRead,
-    archive,
-    archiveMany,
-  } = useNotificationsInbox({
-    tab,
-    type: typeFilter,
-    onRealtimeArrival: announceArrival,
-    ...(initialPage ? { initialPage } : {}),
   });
-
-  useEffect(() => {
-    if (selected.size === 0) return;
-    setSelected((current) => {
-      const ids = new Set(items.map((i) => i.id));
-      const next = new Set<string>();
-      for (const id of current) if (ids.has(id)) next.add(id);
-      return next.size === current.size ? current : next;
-    });
-  }, [items, selected.size]);
-
-  const groups = useMemo(() => groupByDateBand(items), [items]);
-  const typeCounts = useMemo(() => countByType(items), [items]);
-  const unreadCount = useMemo(() => items.filter((n) => !n.read).length, [items]);
-
-  const toggleSelect = useCallback((id: string) => {
-    setSelected((s) => {
-      const next = new Set(s);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  const handleMarkRead = useCallback(
-    (id: string) => {
-      void markRead(id);
-    },
-    [markRead],
-  );
-
-  const handleArchive = useCallback(
-    async (id: string) => {
-      const ok = await archive(id);
-      if (ok) {
-        setSelected((s) => {
-          if (!s.has(id)) return s;
-          const next = new Set(s);
-          next.delete(id);
-          return next;
-        });
-        notify.success("Archived");
-      }
-    },
-    [archive],
-  );
-
-  const handleMarkAllRead = useCallback(async () => {
-    const ok = await markAllRead();
-    if (ok) notify.success("All notifications marked as read");
-  }, [markAllRead]);
-
-  const handleBulkMarkRead = useCallback(async () => {
-    const ids = Array.from(selected);
-    if (ids.length === 0) return;
-    const result = await markReadMany(ids);
-    if (result.fulfilled > 0) {
-      notify.success(ids.length === 1 ? "Marked as read" : `${result.fulfilled} marked as read`);
-      setSelected(new Set());
-    }
-  }, [markReadMany, selected]);
-
-  const handleBulkArchive = useCallback(async () => {
-    const ids = Array.from(selected);
-    if (ids.length === 0) return;
-    const { fulfilled, rejected } = await archiveMany(ids);
-    if (rejected > 0 && fulfilled > 0) {
-      notify.warning(`Archived ${fulfilled} of ${ids.length}`, {
-        description: `Could not archive ${rejected}. Try again on those rows.`,
-      });
-    } else if (rejected > 0) {
-      notify.error("Could not archive selected", {
-        description: "Please try again.",
-      });
-    } else if (fulfilled > 0) {
-      notify.success(ids.length === 1 ? "Archived" : `Archived ${fulfilled}`);
-    }
-    setSelected((current) => {
-      if (current.size === 0) return current;
-      const next = new Set(current);
-      for (const id of ids) next.delete(id);
-      return next;
-    });
-  }, [archiveMany, selected]);
-
-  const tabs = useMemo(
-    () => [
-      {
-        href: tabHref(pathname, searchParams, "all"),
-        label: "All",
-        isActive: tab === "all",
-      },
-      {
-        href: tabHref(pathname, searchParams, "unread"),
-        label: "Unread",
-        isActive: tab === "unread",
-        ...(unreadCount > 0 ? { badge: unreadCount } : {}),
-      },
-      {
-        href: tabHref(pathname, searchParams, "archived"),
-        label: "Archived",
-        isActive: tab === "archived",
-      },
-    ],
-    [pathname, searchParams, tab, unreadCount],
-  );
-
-  const counterLine = useMemo(() => {
-    if (loading) return "Loading notifications…";
-    if (items.length === 0) return "No notifications loaded";
-    if (unreadCount === 0) return `${items.length} loaded - all caught up`;
-    return `${unreadCount} unread - ${items.length} loaded`;
-  }, [items.length, loading, unreadCount]);
-
-  const markAllReadAction = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      disabled={loading || unreadCount === 0}
-      onClick={() => void handleMarkAllRead()}
-      className="gap-2 font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-primary hover:bg-primary/10"
-    >
-      <CheckCheck className="size-3.5" aria-hidden />
-      Mark all read
-    </Button>
-  );
+  // The reader's tasks are for the account in use, so the account picker and the type filter
+  // (which narrow notifications) do not apply to them; search does.
+  const readerTab = needsAction !== null && query.tab === "needs_action";
+  const accountLabel = accountOptions.find((o) => o.value === query.account)?.label;
+  const chips = readerTab
+    ? []
+    : [
+        ...(query.type ? [{ id: "type", label: inboxTypeLabel(query.type) ?? query.type }] : []),
+        ...(query.account !== "all" && accountLabel
+          ? [{ id: "account", label: accountLabel }]
+          : []),
+      ];
+  const narrowed = inboxNarrowed(query);
+  const clearAll = () => setQuery(inboxCleared(query));
+  const unread = counts?.unread ?? board.rows.filter((row) => row.unread).length;
 
   return (
     <DashboardListPage
-      meta={pageMeta}
       title="Notifications"
-      description="Bids, wins, payments, and saved-lot updates. Live when you are online."
-      actions={loadFailure ? undefined : markAllReadAction}
-      tabs={
-        loadFailure ? undefined : (
-          <Surface variant="inset" padding="sm">
-            <SectionTabsNav
-              variant="underline"
-              ariaLabel="Notification inbox"
-              sticky={false}
-              items={tabs}
-            />
-          </Surface>
-        )
+      description={
+        readerTab && needsAction
+          ? `What is waiting on you at ${needsAction.account.name}.`
+          : "For every account you belong to. Opening one switches to its account."
       }
-      toolbar={
-        loadFailure ? undefined : (
-          <NotificationsTypeFilterToolbar
-            filters={notificationFilters}
-            typeCounts={typeCounts}
-            totalCount={items.length}
-            loading={loading}
-            actions={
-              <Button type="button" variant="tertiary" asChild>
-                <Link href="/dashboard/settings/notifications">Notification settings</Link>
-              </Button>
-            }
-          />
+      actions={
+        board.error || unread === 0 ? undefined : (
+          <Button onClick={() => void board.markAllRead()}>Mark all as read</Button>
         )
-      }
-      errorAlert={
-        loadFailure ? (
-          <DashboardSliceErrorAlert failure={loadFailure} />
-        ) : error ? (
-          <DashboardErrorAlert title="Could not load notifications" message={error}>
-            <Button type="button" variant="outline" size="sm" onClick={() => void retry()}>
-              <RefreshCcw className="mr-2 size-3.5" aria-hidden />
-              Try again
-            </Button>
-          </DashboardErrorAlert>
-        ) : undefined
       }
     >
-      <div className="min-w-0 pb-[var(--page-bottom-padding)]">
-        <output className="sr-only" aria-live="polite" aria-atomic="true">
-          {liveMessage}
-        </output>
-
-        {loadFailure ? null : (
-          <>
-            {!loading ? (
-              <DashboardFilterResultsAnnouncer count={items.length} entityLabel="notifications" />
-            ) : null}
-
-            <p className="font-body text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant">
-              {counterLine}
-            </p>
-
-            <div className="mt-3">
-              <BulkActionBar count={selected.size} offsetBottomChrome>
-                <Button
-                  type="button"
-                  variant="primary"
-                  className="min-h-11"
-                  onClick={() => void handleBulkMarkRead()}
-                >
-                  Mark read
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondaryOutline"
-                  className="min-h-11"
-                  onClick={() => void handleBulkArchive()}
-                >
-                  Archive
-                </Button>
-                <Button
-                  type="button"
-                  variant="tertiary"
-                  className="min-h-11"
-                  onClick={() => setSelected(new Set())}
-                >
-                  Clear
-                </Button>
-              </BulkActionBar>
-            </div>
-
-            <div>
-              {loading ? (
-                <NotificationsSkeleton rows={6} />
-              ) : items.length === 0 ? (
-                <InboxEmptyState tab={tab} filters={notificationFilters} />
-              ) : (
-                <div className="space-y-6" aria-label="Notification groups">
-                  {groups.map((group) => (
-                    <section key={group.band} aria-labelledby={`band-${group.band}`}>
-                      <h2
-                        id={`band-${group.band}`}
-                        className="mb-2 px-1 font-label text-[11px] font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant"
-                      >
-                        {group.band}
-                      </h2>
-                      <div className="overflow-hidden rounded-xl border border-border-hairline bg-surface-container-lowest shadow-sm">
-                        <ul
-                          aria-label={`${group.band} notifications`}
-                          className="divide-y divide-outline-variant/10"
-                        >
-                          {group.items.map((item) => (
-                            <NotificationRow
-                              key={item.id}
-                              item={item}
-                              presentation={notificationTypePresenter(item.type)}
-                              selected={selected.has(item.id)}
-                              selectionActive={selected.size > 0}
-                              onToggleSelect={toggleSelect}
-                              onMarkRead={handleMarkRead}
-                              onArchive={(id) => void handleArchive(id)}
-                            />
-                          ))}
-                        </ul>
-                      </div>
-                    </section>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {!loading && !error && hasMore ? (
-              <div className="mt-8 flex justify-center">
-                <Button
-                  type="button"
-                  variant="secondaryOutline"
-                  disabled={loadingMore}
-                  onClick={() => void loadMore()}
-                >
-                  {loadingMore ? "Loading…" : "Load more"}
-                </Button>
-              </div>
-            ) : null}
-
-            <p className="mt-10 font-body text-sm text-on-surface-variant">
-              Tip: enable browser push in{" "}
-              <Link
-                href="/dashboard/settings/notifications"
-                className="text-link underline-offset-2 hover:underline"
-              >
-                notification settings
-              </Link>
-              .
-            </p>
-          </>
-        )}
+      <output className="sr-only" aria-live="polite" aria-atomic="true">
+        {board.liveMessage}
+      </output>
+      <div className="flex flex-col gap-4">
+        {paused ? (
+          <Notice tone="info" title="Notifications still arrive while an account is paused.">
+            {paused} is paused, so some actions wait. You can still open every notification.
+          </Notice>
+        ) : null}
+        <ListToolbar
+          tabs={{
+            items: tabs,
+            activeId: query.tab,
+            label: "Notifications",
+            Link,
+            overflow: "scroll",
+          }}
+          search={{
+            value: board.search,
+            onValueChange: board.setSearch,
+            placeholder: "Search notifications",
+          }}
+          {...(readerTab
+            ? {}
+            : { filter: { count: chips.length, open: filterOpen, onOpenChange: setFilterOpen } })}
+          {...(multiAccount && !readerTab
+            ? {
+                sort: (
+                  <NativeSelect<InboxAccount>
+                    aria-label="Account"
+                    className="w-[200px] max-md:hidden"
+                    value={query.account}
+                    onValueChange={(account) => setQuery({ ...query, account })}
+                    options={accountOptions}
+                  />
+                ),
+              }
+            : {})}
+          chips={{
+            filters: chips,
+            onRemove: (id) =>
+              setQuery(id === "type" ? { ...query, type: "" } : { ...query, account: "all" }),
+            onClearAll: clearAll,
+          }}
+        />
+        <SelectionBar
+          count={board.selected.size}
+          noun={["notification", "notifications"]}
+          onClear={board.clearSelection}
+        >
+          <Button onClick={() => void board.bulkMarkRead()}>Mark as read</Button>
+          {query.tab === "archived" ? null : (
+            <Button variant="primary" onClick={() => void board.bulkArchive()}>
+              Archive
+            </Button>
+          )}
+        </SelectionBar>
+        <InboxList
+          board={board}
+          query={query}
+          narrowed={narrowed}
+          onClear={clearAll}
+          needsAction={needsAction}
+        />
       </div>
+      <FilterSheet
+        open={filterOpen}
+        onOpenChange={setFilterOpen}
+        onApply={() => setQuery(draft)}
+        onClear={() => setDraft({ ...draft, type: "", account: "all" })}
+      >
+        <Field label="Type" optional quiet>
+          <NativeSelect
+            value={draft.type || ANY}
+            onValueChange={(value) => setDraft({ ...draft, type: value === ANY ? "" : value })}
+            options={[
+              { value: ANY, label: "Every type" },
+              ...NOTIFICATION_TYPES.map((t) => ({ value: t.id, label: t.label })),
+            ]}
+          />
+        </Field>
+        {multiAccount ? (
+          <Field label="Account" optional quiet>
+            <NativeSelect<InboxAccount>
+              value={draft.account}
+              onValueChange={(account) => setDraft({ ...draft, account })}
+              options={accountOptions}
+            />
+          </Field>
+        ) : null}
+      </FilterSheet>
     </DashboardListPage>
   );
 }
 
-type InboxEmptyStateProps = {
-  tab: InboxTab;
-  filters: ReturnType<typeof parseNotificationsParams>;
-};
-
-function InboxEmptyState({ tab, filters }: InboxEmptyStateProps) {
-  if (hasNotificationsActiveFilters(filters) && filters.type) {
-    return (
-      <FilterEmptyState
-        segment="dashboard"
-        entity="notifications"
-        clearFiltersHref={buildNotificationsHref(filters, { type: null })}
-      />
-    );
-  }
-  if (tab === "unread") {
-    return (
-      <DashboardEmptyState
-        title="No unread notifications"
-        description="You're up to date. Switch to All to see your full history."
-        action={
-          <Button type="button" variant="secondaryOutline" asChild>
-            <Link href="/dashboard/notifications">View all</Link>
-          </Button>
-        }
-      />
-    );
-  }
-  if (tab === "archived") {
-    return (
-      <DashboardEmptyState
-        title="Nothing archived"
-        description="Archived notifications appear here. Archive a row to move it out of the active inbox."
-        action={
-          <Button type="button" variant="secondaryOutline" asChild>
-            <Link href="/dashboard/notifications">Back to All</Link>
-          </Button>
-        }
-      />
+/**
+ * Needs action from the one Needs-you reader: the account's tasks as notification rows. A
+ * reader that did not answer says so, and an empty one says nothing needs the person.
+ */
+function NeedsActionList({
+  view,
+  q,
+  onClear,
+}: {
+  view: NeedsActionView;
+  q: string;
+  onClear: () => void;
+}) {
+  if (view.failed) return <ListLoadError />;
+  const rows = searchNeedsAction(view.rows, q);
+  if (rows.length === 0) {
+    return q ? (
+      <ListNoResults query={q} onClear={onClear} />
+    ) : (
+      <ListEmpty illustration="plinth" {...EMPTY.needs_action} />
     );
   }
   return (
-    <DashboardEmptyState
-      title={DASHBOARD_EMPTY.notifications.title}
-      description={DASHBOARD_EMPTY.notifications.description}
-      action={
-        <Button type="button" variant="secondaryOutline" asChild>
-          <Link href="/search">{DASHBOARD_CTA.browseLiveAuctions}</Link>
-        </Button>
-      }
-    />
+    <ul
+      aria-label="Needs action"
+      className="divide-y divide-lax-line-subtle overflow-hidden rounded-lax-card border border-lax-line bg-lax-surface"
+    >
+      {rows.map((row) => (
+        <NeedsActionRow key={row.key} row={row} account={view.account} />
+      ))}
+    </ul>
+  );
+}
+
+function InboxList({
+  board,
+  query,
+  narrowed,
+  onClear,
+  needsAction,
+}: {
+  board: ReturnType<typeof useNotificationsInboxBoard>;
+  query: InboxQuery;
+  narrowed: boolean;
+  onClear: () => void;
+  needsAction: NeedsActionView | null;
+}) {
+  if (needsAction && query.tab === "needs_action") {
+    return <NeedsActionList view={needsAction} q={query.q} onClear={onClear} />;
+  }
+  if (board.error) return <ListLoadError onRetry={() => void board.retry()} />;
+  if (board.loading) return <ListSkeleton label="Loading your notifications" rows={4} />;
+  if (board.rows.length === 0) {
+    return narrowed ? (
+      <ListNoResults query={query.q} onClear={onClear} />
+    ) : (
+      <ListEmpty illustration="plinth" {...EMPTY[query.tab]} />
+    );
+  }
+  const actions = {
+    onOpened: board.opened,
+    onNavigate: board.navigate,
+    onMarkRead: board.markRead,
+    onArchive: (row: Parameters<typeof board.archive>[0]) => void board.archive(row),
+    onMute: (row: Parameters<typeof board.archive>[0], muted: boolean) =>
+      void board.setMute(row, muted),
+  };
+  return (
+    <div className="flex flex-col">
+      {board.groups.map((group, index) => (
+        <section key={group.band} aria-labelledby={`band-${group.band}`}>
+          <h2
+            id={`band-${group.band}`}
+            className={`${index === 0 ? "pt-0" : "pt-4"} pb-2 text-lax-12 font-medium text-lax-muted`}
+          >
+            {group.band}
+          </h2>
+          <ul className="divide-y divide-lax-line-subtle overflow-hidden rounded-lax-card border border-lax-line bg-lax-surface">
+            {group.rows.map((row) => (
+              <NotificationRow
+                key={row.id}
+                row={row}
+                archived={query.tab === "archived"}
+                selection={{
+                  selected: board.selected.has(row.id),
+                  onSelectedChange: (on) => board.toggleSelect(row.id, on),
+                }}
+                actions={actions}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {board.hasMore ? (
+        <div className="flex justify-center pt-6">
+          <Button loading={board.loadingMore} onClick={() => void board.loadMore()}>
+            Show older notifications
+          </Button>
+        </div>
+      ) : null}
+    </div>
   );
 }

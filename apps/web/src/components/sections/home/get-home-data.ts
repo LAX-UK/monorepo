@@ -1,215 +1,80 @@
 import "server-only";
 
+import { getHomeCover, neutralHomeCover } from "@/components/sections/home/get-home-cover";
 import {
-  HOME_CATALOG_FETCH_LIMIT,
-  HOME_EDITORS_PICKS_LIMIT,
-  HOME_ENDING_SOON_LIMIT,
-  HOME_LIVE_NOW_LIMIT,
-  HOME_UPCOMING_LIMIT,
-} from "@/components/sections/home/get-home-data.constants";
-import {
-  buildHomeCatalogLotPool,
-  pickHomeLowerStripCandidates,
+  allocateHomePageLots,
+  claimedLotIds,
+  homePinnedSaleIds,
+  planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type {
   HomeJsonLdListEntry,
   HomePageData,
-  HomeUrgencySection,
 } from "@/components/sections/home/get-home-data.types";
-import { lotsEndingSoon, nextUpcomingLots } from "@/components/sections/home/home-urgency-helpers";
+import { getHomeExtras } from "@/components/sections/home/get-home-extras";
+import { getHomeHangSales } from "@/components/sections/home/get-home-hang";
 import {
-  type HeroLotVM,
-  type HeroStateVM,
-  type LotCardVM,
-  createHeroFallbackVm,
-  toEditorsPickLotCardVMs,
-  toEndingSoonLotCardVMs,
-  toHeroLotVM,
-  toHeroSaleSlideVM,
-  toHomeUpcomingAuctionTileVMs,
-} from "@/components/sections/home/home-view-models";
-import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
-import type { ListLotsParams } from "@/lib/data/contracts";
-import { CATALOGUE_FETCH_POLICIES, catalogueFetch } from "@/lib/data/http/catalogue-fetch";
-import { getServerApiBase } from "@/lib/data/http/hc-server";
-import { buildLotListQuery } from "@/lib/data/http/lots.server";
-import { parseLot } from "@/lib/data/http/parse";
+  fetchHomeSales,
+  fetchHomeSellingStaffImage,
+} from "@/components/sections/home/home-fetchers";
+import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
+import { cachedResolveArtistNames } from "@/lib/data/artist-names.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
-import { type SaleListRow, parseSaleListRowApiPayload } from "@/lib/sale-list-row";
-import { getSaleDeliveryModeLabel } from "@/lib/sale-type-presentation";
-import { lotPath, salePath } from "@/lib/seo/url";
-import type { Lot, Sale } from "@auction/types";
-import { parseStreamEmbedUrl } from "@auction/validators";
+import { buildHomeHang, hangSaleIds, planHomeHang } from "@/lib/hang/home-hang";
+import { buildLiveNow } from "@/lib/hang/live-now";
+import {
+  type HomeSectionsSource,
+  buildHomeSections,
+  homeSellingNeedsStaffImage,
+} from "@/lib/home-sections/build-home-sections";
+import { departmentKeyOf } from "@/lib/home-sections/departments";
+import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
+import { catalogueOrder, notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
+import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
+import type { SaleListRow } from "@/lib/sale-list-row";
+import { type HomeSaleFacts, liveTabSaleIds, resolveHomeState } from "@auction/domain";
+import { HANG_MAX_WORKS } from "@auction/marketing-ui/hang/hang-layout";
+import type { Lot } from "@auction/types";
 import { cache } from "react";
 
-export {
-  HOME_CATALOG_FETCH_LIMIT,
-  HOME_EDITORS_PICKS_LIMIT,
-  HOME_ENDING_SOON_LIMIT,
-  HOME_LIVE_NOW_LIMIT,
-  HOME_UPCOMING_LIMIT,
-} from "@/components/sections/home/get-home-data.constants";
+export { HOME_UPCOMING_LIMIT } from "@/components/sections/home/get-home-data.constants";
 export type {
   HomeJsonLdListEntry,
   HomePageData,
-  HomeUrgencySection,
 } from "@/components/sections/home/get-home-data.types";
 
-type HomeSaleListQuery = {
-  status?: Sale["status"];
-  statuses?: Sale["status"][];
-  categoryId?: string;
-  limit?: number;
-  offset?: number;
-  sort?: "createdDesc" | "startAsc";
-};
+import { HOME_UPCOMING_LIMIT } from "@/components/sections/home/get-home-data.constants";
 
-function jsonLdListEntriesFromLots(lots: Lot[]): HomeJsonLdListEntry[] {
-  return lots.map((lot) => ({ title: lot.title, href: lotPath(lot) }));
-}
+/** Lots a home section may show: on sale, coming up or sold. Withdrawn and draft lots never. */
+const HOME_LOT_STATUSES: ReadonlySet<Lot["status"]> = new Set(["active", "scheduled", "ended"]);
 
-function jsonLdListEntriesFromLotCardVMs(vms: LotCardVM[]): HomeJsonLdListEntry[] {
-  return vms.map((l) => ({ title: l.title, href: l.href }));
-}
-
-function buildHomeSalesQuery(params: HomeSaleListQuery): Record<string, string> {
-  const q: Record<string, string> = {
-    limit: String(params.limit ?? 24),
-    offset: String(params.offset ?? 0),
+/** What the home state needs to know about a sale, with how many of its lots sold. */
+function homeSaleFacts(row: SaleListRow): HomeSaleFacts {
+  if (row.sale.status !== "ended") return row.sale;
+  const summary = row.resultsSummary;
+  return {
+    ...row.sale,
+    // Final figures give the count; a sale still settling has no results to show yet.
+    soldLotCount: summary?.state === "final" ? summary.soldCount : summary ? null : undefined,
   };
-  if (params.statuses?.length) q.statuses = params.statuses.join(",");
-  else if (params.status) q.status = params.status;
-  if (params.categoryId) q.categoryId = params.categoryId;
-  if (params.sort) q.sort = params.sort;
-  return q;
 }
 
-async function fetchHomeLots(params: ListLotsParams): Promise<Lot[]> {
-  const qs = new URLSearchParams(buildLotListQuery(params));
-  const res = await catalogueFetch(
-    `${getServerApiBase()}/lots?${qs.toString()}`,
-    CATALOGUE_FETCH_POLICIES.home,
-  );
-  if (!res.ok) throw new Error(`Failed to list home lots: ${res.status}`);
-  const body = (await res.json()) as { data: unknown[] };
-  return body.data.map(parseLot);
+function showable(lots: readonly Lot[] | undefined): Lot[] {
+  return (lots ?? []).filter((lot) => HOME_LOT_STATUSES.has(lot.status));
 }
 
-async function fetchHomeSales(params: HomeSaleListQuery = {}): Promise<SaleListRow[]> {
-  const qs = new URLSearchParams(buildHomeSalesQuery(params));
-  const res = await catalogueFetch(
-    `${getServerApiBase()}/sales?${qs.toString()}`,
-    CATALOGUE_FETCH_POLICIES.home,
-  );
-  if (!res.ok) throw new Error(`Failed to list home sales: ${res.status}`);
-  const body = (await res.json()) as { data: unknown[] };
-  return body.data.map(parseSaleListRowApiPayload);
-}
-
-function liveNowLots(lots: Lot[], excludeLotId: string | null): Lot[] {
-  const active = lots.filter(
-    (l) => l.status === "active" && (!excludeLotId || l.id !== excludeLotId),
-  );
-  active.sort((a, b) => {
-    const ea = a.endTime instanceof Date ? a.endTime.getTime() : Date.parse(String(a.endTime));
-    const eb = b.endTime instanceof Date ? b.endTime.getTime() : Date.parse(String(b.endTime));
-    return ea - eb;
-  });
-  return active.slice(0, HOME_LIVE_NOW_LIMIT);
-}
-
-function buildUrgencySection(
-  upcoming: Lot[],
-  featuredLot: Lot | null,
-  endingSoonWithoutHero: Lot[],
-  scheduledLots: Lot[],
-): HomeUrgencySection {
-  if (endingSoonWithoutHero.length > 0) {
-    return {
-      variant: "endingSoon",
-      lots: toEndingSoonLotCardVMs(endingSoonWithoutHero.slice(0, HOME_ENDING_SOON_LIMIT)),
-    };
+/** The lead sale's lots in the order its rail reads, for the sections that have a rail. */
+function railCandidates(
+  state: { state: string; sections: readonly string[] },
+  lots: readonly Lot[],
+  featuredLotIds: readonly string[],
+): Lot[] {
+  if (state.sections.includes("topLotsOfSale")) return soldOrder(lots);
+  if (state.sections.includes("inThisSale") || state.sections.includes("highlightsFromNextSale")) {
+    return catalogueOrder(lots, featuredLotIds);
   }
-  const live = liveNowLots(upcoming, featuredLot?.id ?? null);
-  if (live.length > 0) {
-    return {
-      variant: "liveNow",
-      lots: toEndingSoonLotCardVMs(live),
-    };
-  }
-  const upcomingLots = nextUpcomingLots(scheduledLots, HOME_ENDING_SOON_LIMIT);
-  if (upcomingLots.length > 0) {
-    return {
-      variant: "upcoming",
-      lots: toEndingSoonLotCardVMs(upcomingLots),
-    };
-  }
-  return { variant: "none", lots: [] };
-}
-
-async function resolveHomeHeroState(heroVm: HeroLotVM): Promise<HeroStateVM> {
-  try {
-    const activeRows = await fetchHomeSales({ status: "active", limit: 10 });
-    for (const row of activeRows) {
-      const { sale } = row;
-      if (sale.deliveryMode !== "onsite") continue;
-      if (!sale.streamUrl) continue;
-      const embed = parseStreamEmbedUrl(sale.streamUrl);
-      if (!embed) continue;
-      const modeLabel = getSaleDeliveryModeLabel("onsite");
-      return {
-        kind: "live",
-        saleId: sale.id,
-        saleTitle: sale.title,
-        embedSrc: embed.src,
-        provider: embed.provider,
-        modeLabel,
-        saleroomHref: salePath(sale),
-        ...(embed.provider === "youtube" && embed.videoId
-          ? {
-              videoId: embed.videoId,
-              ...(embed.startSeconds !== undefined ? { startSeconds: embed.startSeconds } : {}),
-            }
-          : {}),
-        posterImageUrl: sale.coverImages[0] ?? null,
-        posterImageMobileUrl: sale.coverImages[1] ?? null,
-        posterImageDesktopWideUrl: sale.coverImages[2] ?? null,
-      };
-    }
-
-    const rotatorRows = await fetchHomeSales({
-      statuses: ["scheduled", "active"],
-      sort: "startAsc",
-      limit: 5,
-    });
-    if (rotatorRows.length > 0) {
-      return {
-        kind: "rotator",
-        slides: rotatorRows.map((r) => toHeroSaleSlideVM(r.sale)),
-      };
-    }
-  } catch (err) {
-    console.error("[getHomeData] hero sale load failed", err);
-  }
-
-  return { kind: "fallbackLot", lot: heroVm };
-}
-
-function buildEditorsPickLots(
-  activeLots: Lot[],
-  scheduledLots: Lot[],
-  heroState: HeroStateVM,
-  urgencySection: HomeUrgencySection,
-) {
-  const catalogPool = buildHomeCatalogLotPool(activeLots, scheduledLots);
-  const candidates = pickHomeLowerStripCandidates({
-    pool: catalogPool,
-    heroState,
-    urgencySection,
-  });
-
-  return toEditorsPickLotCardVMs(candidates.slice(0, HOME_EDITORS_PICKS_LIMIT));
+  return [];
 }
 
 export const getHomeData = cache(async (): Promise<HomePageData> => {
@@ -220,84 +85,163 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   const isAuthenticated = Boolean(session);
   const watchedLotIds = Array.from(watchedSet);
 
-  let activeLots: Lot[] = [];
-  let scheduledLots: Lot[] = [];
   let salesRows: SaleListRow[] = [];
+  let endedRows: SaleListRow[] = [];
+  let salesLoaded = true;
   try {
-    const filtered: ListLotsParams = {
-      limit: HOME_CATALOG_FETCH_LIMIT,
-      status: "active",
-      sort: "endingAsc",
-    };
-    const [activeFetched, scheduled] = await Promise.all([
-      fetchHomeLots(filtered),
-      fetchHomeLots({ limit: HOME_CATALOG_FETCH_LIMIT, status: "scheduled" }),
-    ]);
-    scheduledLots = scheduled;
-    activeLots = activeFetched;
     salesRows = await fetchHomeSales({
       statuses: ["scheduled", "active"],
       sort: "startAsc",
       limit: 12,
     });
   } catch (err) {
+    salesLoaded = false;
     console.error("[getHomeData] data load failed", err);
   }
+  try {
+    // "The last 12 months" is the newest 12 ended sales within the results window: a cap on the
+    // reads (one lot read per sale), generous at today's cadence of a sale or two a month.
+    endedRows = await fetchHomeSales({ status: "ended", sort: "endDesc", limit: 12 });
+  } catch (err) {
+    console.error("[getHomeData] ended sales load failed", err);
+  }
 
-  const featuredLot = activeLots[0] ?? scheduledLots[0] ?? null;
-  const firstSale = salesRows[0] ?? null;
-  const saleTitleForHero =
-    featuredLot && firstSale && featuredLot.saleId === firstSale.sale.id
-      ? firstSale.sale.title
-      : (firstSale?.sale.title ?? null);
+  // A sale run on ATG is a LAX draft: read as upcoming, live or ended, so the home state and cover
+  // lead with it like any other sale (bidding itself stays on LAX Auctions).
+  const phaseNow = new Date();
+  const rows = [...salesRows, ...endedRows].map((row) => ({
+    ...row,
+    sale: atgDisplaySale(row.sale, phaseNow),
+    atgPhase: atgSalePhase(row.sale, phaseNow),
+  }));
+  const allSales = rows.map((row) => row.sale);
+  const homeState = resolveHomeState({
+    sales: rows.map(homeSaleFacts),
+    now: new Date(),
+    pinnedSaleIds: homePinnedSaleIds(allSales),
+  });
+  const leadSale = allSales.find((sale) => sale.id === homeState.leadSaleId);
+  const now = new Date();
 
-  const heroVm: HeroLotVM = featuredLot
-    ? toHeroLotVM(featuredLot, saleTitleForHero, { saleId: featuredLot.saleId ?? null })
-    : createHeroFallbackVm();
-  const endingSoon = lotsEndingSoon(activeLots);
-  const endingSoonWithoutHero = featuredLot
-    ? endingSoon.filter((l) => l.id !== featuredLot.id)
-    : endingSoon;
-  const endingSoonRowIds = new Set(
-    endingSoonWithoutHero.slice(0, HOME_ENDING_SOON_LIMIT).map((l) => l.id),
+  const resultsSaleId = homeState.sections.includes("recentResults")
+    ? homeState.resultsBandSaleIds[0]
+    : undefined;
+  // The selling band shows works sold in the newest sale with results.
+  const sellingSaleId = homeState.sections.includes("selling")
+    ? homeState.resultsBandSaleIds[0]
+    : undefined;
+  // The notable results rank the year's sold lots, so every sale in the results band is read.
+  const notableSaleIds = homeState.sections.includes("notableResults")
+    ? homeState.resultsBandSaleIds
+    : [];
+  // Read alongside the lots: the departments' categories also name each notable lot's department.
+  const extrasRead = getHomeExtras(homeState.sections);
+  const pageSaleIds = new Set([
+    ...coverSaleIds(homeState, allSales),
+    ...hangSaleIds(homeState),
+    ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
+    ...(resultsSaleId ? [resultsSaleId] : []),
+    ...(sellingSaleId ? [sellingSaleId] : []),
+  ]);
+  // The Coming up cards' preview strips read their sales' lots in the same parallel read.
+  const stripSaleIds = planComingUpStripReads(homeState, [...pageSaleIds, ...notableSaleIds]);
+  const loadedAll = await getHomeHangSales(
+    [...new Set([...pageSaleIds, ...notableSaleIds, ...stripSaleIds])],
+    rows,
   );
-  const upcomingAfterHero = activeLots.filter(
-    (l) => l.id !== featuredLot?.id && !endingSoonRowIds.has(l.id),
+  const extras = await extrasRead;
+  // The sales read only for the strips or the notable results stay out of the maps the other
+  // sections draw from, so the departments' pictures and the cover see the same sales as before.
+  const loaded = loadedAll.filter((entry) => !stripSaleIds.includes(entry.sale.id));
+  const comingUpLots = new Map(
+    loadedAll
+      .filter((entry) => stripSaleIds.includes(entry.sale.id))
+      .map((entry) => [entry.sale.id, showable(entry.lots)]),
   );
-  const urgencySection = buildUrgencySection(
-    activeLots,
-    featuredLot,
-    endingSoonWithoutHero,
-    scheduledLots,
-  );
-  const jsonLdListFallback =
-    urgencySection.variant === "upcoming" && urgencySection.lots.length > 0
-      ? jsonLdListEntriesFromLotCardVMs(urgencySection.lots)
-      : jsonLdListEntriesFromLots(upcomingAfterHero.slice(0, HOME_UPCOMING_LIMIT));
+  const allLots = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
+  const lotsBySale = new Map([...allLots].filter(([id]) => pageSaleIds.has(id)));
+  const hangPlan = planHomeHang(homeState, loaded);
+  // A failed read must not look like a quiet season: the cover then says nothing about any sale.
+  const cover = salesLoaded
+    ? await getHomeCover({ state: homeState, sales: rows, lotsBySale, now })
+    : neutralHomeCover();
 
-  // A sale run on ATG is a LAX draft: read as upcoming or live, so the home leads with it like any
-  // other sale (its bidding stays on LAX Auctions).
-  const upcomingSales = salesRows.slice(0, HOME_UPCOMING_LIMIT).map((r) => atgDisplaySale(r.sale));
-  const upcomingAuctionTiles = toHomeUpcomingAuctionTileVMs(salesRows).slice(
-    0,
-    HOME_UPCOMING_LIMIT,
+  const allocated = allocateHomePageLots({
+    heroLots: cover.lots,
+    hangLots: hangPlan?.candidates ?? [],
+    hangLimit: HANG_MAX_WORKS,
+    railLots: railCandidates(
+      homeState,
+      homeState.leadSaleId ? (lotsBySale.get(homeState.leadSaleId) ?? []) : [],
+      leadSale?.featuredLotIds ?? [],
+    ),
+    railLimit: HOME_SECTION_LIMITS.lotRail.max,
+    railMin: HOME_SECTION_LIMITS.lotRail.min,
+    railRow: HOME_SECTION_LIMITS.lotRail.row,
+    notableLots: notableOrder(
+      notableSaleIds.flatMap((id) => allLots.get(id) ?? []),
+      HOME_SECTION_LIMITS.notableResults.perDepartment,
+      departmentKeyOf(extras.categories),
+    ),
+    notableLimit: HOME_SECTION_LIMITS.notableResults.max,
+    notableMin: HOME_SECTION_LIMITS.notableResults.min,
+    notableRow: HOME_SECTION_LIMITS.notableResults.row,
+    resultsLots: soldOrder(resultsSaleId ? (lotsBySale.get(resultsSaleId) ?? []) : []),
+    resultsLimit: HOME_SECTION_LIMITS.resultsLots.max,
+    resultsMin: HOME_SECTION_LIMITS.resultsLots.min,
+  });
+  const hang = buildHomeHang(hangPlan, allocated.hang, now);
+  const liveNow = buildLiveNow(
+    homeState,
+    loaded,
+    hang,
+    new Set(cover.lots.map((lot) => lot.id)),
+    now,
   );
 
-  const heroState = await resolveHomeHeroState(heroVm);
-  const editorsPickLots = buildEditorsPickLots(
-    activeLots,
-    scheduledLots,
-    heroState,
-    urgencySection,
+  const summary = rows.find((row) => row.sale.id === resultsSaleId)?.resultsSummary;
+  const topLot = summary?.state === "final" ? summary.topLot : null;
+  const topLotArtistId = topLot
+    ? lotsBySale.get(resultsSaleId ?? "")?.find((lot) => lot.id === topLot.lotId)?.artistId
+    : undefined;
+  const artistNames = await cachedResolveArtistNames([
+    ...allocated.rail.map((lot) => lot.artistId),
+    ...allocated.notable.map((lot) => lot.artistId),
+    ...allocated.results.map((lot) => lot.artistId),
+    topLotArtistId,
+  ]);
+
+  const sectionsSource: HomeSectionsSource = {
+    state: homeState,
+    now,
+    rows,
+    lotsBySale,
+    placed: { rail: allocated.rail, notable: allocated.notable, results: allocated.results },
+    claimedLotIds: claimedLotIds(allocated, cover.lots),
+    comingUpLots,
+    artistNames,
+    ...extras,
+  };
+  // Staff's still is read only when no sold work or coming-up highlight can fill the band.
+  const sections = buildHomeSections(
+    homeSellingNeedsStaffImage(sectionsSource)
+      ? { ...sectionsSource, sellingStaffImage: await fetchHomeSellingStaffImage() }
+      : sectionsSource,
   );
+
+  const rail = sections.inThisSale ?? sections.highlightsFromNextSale ?? sections.topLotsOfSale;
+  const jsonLdListFallback: HomeJsonLdListEntry[] =
+    rail?.lots.map((lot) => ({ title: lot.title, href: lot.href })) ?? [];
+  const upcomingSales = salesRows.slice(0, HOME_UPCOMING_LIMIT).map((row) => row.sale);
 
   return {
-    heroState,
+    homeState,
+    hang,
+    liveNow,
+    cover,
+    sections,
     jsonLdListFallback,
-    urgencySection,
-    upcomingAuctionTiles,
     upcomingSales,
-    editorsPickLots,
     isAuthenticated,
     watchedLotIds,
   };

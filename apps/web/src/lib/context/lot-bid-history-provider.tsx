@@ -1,14 +1,12 @@
 "use client";
 
 import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
+import { useLotBidHydrateQuery } from "@/hooks/lot-bid/use-lot-bid-hydrate-query";
 import { useLotRealtime } from "@/hooks/use-lot-realtime";
-import { fetchLotBidHistory } from "@/lib/bid/fetch-lot-bid-history.client";
-import { type LotBidSnapshot, fetchLotBidSnapshot } from "@/lib/bid/fetch-lot-bid-snapshot.client";
+import type { LotBidSnapshot } from "@/lib/bid/fetch-lot-bid-snapshot.client";
 import {
-  type LotBidHistoryState,
   type OwnBidInput,
   reduceOnBidUpdate,
-  reduceOnHydrate,
   reduceOnOwnBid,
 } from "@/lib/bid/lot-bid-history-reducer";
 import type { OwnBidEchoGuard } from "@/lib/bid/own-bid-echo-guard";
@@ -19,7 +17,21 @@ import {
 } from "@/lib/connection/live-connectivity-copy";
 import { useLiveConnectivityNoticeReporterOptional } from "@/lib/connection/live-connectivity-notice";
 import { useOnlineLotLifecycle } from "@/lib/context/online-lot-lifecycle";
-import type { BidUpdateEvent, Lot, LotEndedEvent } from "@auction/types";
+import {
+  type LotBidHydrateData,
+  fetchLotBidHydrate,
+  isLiveLotBidHydrate,
+  lotBidKeys,
+  pendingLotBidHydrate,
+} from "@/lib/data/queries/lot-bid";
+import { heardIsNewer, readsAsExtended, reconcileEnd } from "@/lib/lot-page/reconcile-end";
+import { useQueryCacheState } from "@/lib/query/use-query-cache-state";
+import { parseLotExtension } from "@/lib/realtime/lot-extension";
+import { announceLotLead } from "@/lib/realtime/lot-lead-signal";
+import { parseLotOpened } from "@/lib/realtime/lot-opened";
+import { browserClockSync } from "@/lib/time/browser-clock-sync.client";
+import type { BidUpdateEvent, LotEndedEvent } from "@auction/types";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   type ReactNode,
   createContext,
@@ -28,13 +40,16 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
 } from "react";
 
-/** How often to silently re-sync lot bid state while the tab is mounted. */
-const RESYNC_INTERVAL_MS = 15_000;
-
 type LotBidHistoryContextValue = {
+  /**
+   * False until the first live (no-store) read lands. Until then nothing below is the lot's real
+   * state: the page draws placeholders, starts no clock and keeps bidding shut (CO-7).
+   */
+  live: boolean;
+  /** The lot's live status, close, winner and result, as last read or heard. */
+  snapshot: LotBidSnapshot;
   entries: BidHistoryEntry[];
   currentPrice: string;
   leadingBidderId: string | null;
@@ -50,49 +65,140 @@ type LotBidHistoryContextValue = {
 
 const LotBidHistoryContext = createContext<LotBidHistoryContextValue | null>(null);
 
-function deriveLeadingBidderId(entries: BidHistoryEntry[]): string | null {
-  if (entries.length === 0) return null;
-  const sorted = [...entries].sort((a, b) => {
-    const na = Number.parseFloat(a.amount);
-    const nb = Number.parseFloat(b.amount);
-    if (nb !== na) return nb - na;
-    return b.at - a.at;
-  });
-  return sorted[0]?.bidderId ?? null;
-}
-
 type ProviderProps = {
   lotId: string;
-  initialHistory: BidHistoryEntry[];
-  initialCurrentPrice: string;
-  initialLeadingBidderId?: string | null;
   currentUserId?: string | null;
   children: ReactNode;
 };
 
-/** Single source of truth for lot bid history and live price on the marketing page. */
-export function LotBidHistoryProvider({
-  lotId,
-  initialHistory,
-  initialCurrentPrice,
-  initialLeadingBidderId = null,
-  currentUserId = null,
-  children,
-}: ProviderProps) {
+function hydrateDataToContext(
+  data: LotBidHydrateData,
+): Omit<LotBidHistoryContextValue, "applyOwnBid" | "setEndedWinner" | "refreshFromServer"> {
+  return {
+    live: isLiveLotBidHydrate(data),
+    snapshot: data.snapshot,
+    entries: data.entries,
+    currentPrice: data.snapshot.currentPrice,
+    leadingBidderId: data.leadingBidderId,
+    latestSnapshotReserveMet: data.reserveMet,
+  };
+}
+
+/**
+ * Single source of truth for lot bid history and live price on the marketing page. It takes no
+ * server state: the page is built from cached reads, so it starts from a placeholder and the
+ * first no-store read (then the socket) fills it.
+ */
+export function LotBidHistoryProvider({ lotId, currentUserId = null, children }: ProviderProps) {
+  const queryClient = useQueryClient();
   const onlineLifecycle = useOnlineLotLifecycle();
   const noticeReporter = useLiveConnectivityNoticeReporterOptional();
   const localOwnBidRef = useRef<OwnBidEchoGuard | null>(null);
   const ownBidEchoGuardRef = onlineLifecycle?.ownBidEchoGuardRef ?? localOwnBidRef;
 
-  const [state, setState] = useState<LotBidHistoryState>(() => ({
-    entries: initialHistory,
-    currentPrice: initialCurrentPrice,
-    leadingBidderId: initialLeadingBidderId,
-  }));
-  const [latestSnapshotReserveMet, setLatestSnapshotReserveMet] = useState<boolean | undefined>(
-    undefined,
+  const initialHydrate = useMemo(() => pendingLotBidHydrate(), []);
+
+  const { refetch } = useLotBidHydrateQuery(lotId, {
+    initialData: initialHydrate,
+  });
+  const hydrateData = useQueryCacheState(lotBidKeys.hydrate(lotId), initialHydrate);
+
+  const patchHydrateCache = useCallback(
+    (updater: (prev: LotBidHydrateData) => LotBidHydrateData) => {
+      queryClient.setQueryData<LotBidHydrateData>(lotBidKeys.hydrate(lotId), (prev) =>
+        updater(prev ?? initialHydrate),
+      );
+    },
+    [queryClient, lotId, initialHydrate],
   );
-  const lotStatusRef = useRef<Lot["status"] | null>(null);
+
+  /**
+   * The latest close this page has applied, and the server's stamp on what it came from (a read's
+   * `asOf`, an event's `changedAt`). A read taken after staff moved the close wins over a cached
+   * later close; one from before cannot undo it. Unstamped, a live lot's close only moves later.
+   */
+  const appliedEndRef = useRef<number | null>(null);
+  const appliedAtRef = useRef<number | null>(null);
+  const noteEnd = useCallback(
+    (
+      endMs: number,
+      status: LotBidSnapshot["status"],
+      opts: {
+        source?: "snapshot" | "event";
+        extendedUntil?: string | null;
+        atMs?: number | null;
+      } = {},
+    ) => {
+      const atMs = opts.atMs ?? null;
+      const knownAtMs = appliedAtRef.current;
+      if (atMs !== null && (knownAtMs === null || atMs > knownAtMs)) appliedAtRef.current = atMs;
+      // The first close the page hears is the close, not an extension. A lot that a late bid had
+      // already extended before this page loaded still reads as extended, from the first render.
+      if (appliedEndRef.current === null) {
+        appliedEndRef.current = endMs;
+        if (readsAsExtended(endMs, opts.extendedUntil, status)) {
+          onlineLifecycle?.seedExtended(endMs);
+        } else {
+          onlineLifecycle?.setLiveEndTimeMs(endMs);
+        }
+        return;
+      }
+      const newer = heardIsNewer(knownAtMs, atMs, opts.source ?? "snapshot");
+      const result = reconcileEnd(appliedEndRef.current, endMs, status, newer);
+      appliedEndRef.current = result.endMs;
+      if (result.extension) {
+        onlineLifecycle?.applyExtension({
+          endTimeMs: result.endMs,
+          addedMs: result.extension.addedMs,
+        });
+      } else {
+        onlineLifecycle?.setLiveEndTimeMs(result.endMs);
+      }
+    },
+    [onlineLifecycle],
+  );
+
+  const applyLifecycleFromSnapshot = useCallback(
+    (snapshot: LotBidSnapshot) => {
+      noteEnd(new Date(snapshot.endTime).getTime(), snapshot.status, {
+        extendedUntil: snapshot.extendedUntil ?? null,
+        atMs: snapshot.asOf ? Date.parse(snapshot.asOf) : null,
+      });
+      if (snapshot.status === "ended") {
+        // An ended lot carries its result: the winner comes with the status, so the header
+        // never reads a sold lot as "No sale" before a realtime event names the winner.
+        onlineLifecycle?.setLiveLotEnded({
+          winnerId: snapshot.winnerId ?? null,
+          noSale: snapshot.winnerId == null,
+        });
+      } else {
+        onlineLifecycle?.setLiveLotStatus(snapshot.status);
+      }
+    },
+    [onlineLifecycle, noteEnd],
+  );
+
+  const live = isLiveLotBidHydrate(hydrateData);
+  const leading = Boolean(live && currentUserId && hydrateData.leadingBidderId === currentUserId);
+  useEffect(() => {
+    // Tells the header's outbid prompt where the bidder stands, so it clears when they lead.
+    if (live && currentUserId) announceLotLead({ lotId, leading });
+  }, [live, currentUserId, lotId, leading]);
+  useEffect(() => {
+    // The placeholder is not the lot's state: nothing is applied from it.
+    if (!live) return;
+    applyLifecycleFromSnapshot(hydrateData.snapshot);
+  }, [live, hydrateData.snapshot, applyLifecycleFromSnapshot]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && hydrateData.snapshot.status !== "ended") {
+        void refetch();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [refetch, hydrateData.snapshot.status]);
 
   const applyOwnBid = useCallback(
     (bid: OwnBidInput) => {
@@ -103,60 +209,85 @@ export function LotBidHistoryProvider({
         leadingBidderId: bidderId || null,
         at: Date.now(),
       };
-      setState((prev) => reduceOnOwnBid(prev, bid));
+      patchHydrateCache((prev) => {
+        const nextState = reduceOnOwnBid(
+          {
+            entries: prev.entries,
+            currentPrice: prev.snapshot.currentPrice,
+            leadingBidderId: prev.leadingBidderId,
+          },
+          bid,
+        );
+        return {
+          ...prev,
+          entries: nextState.entries,
+          leadingBidderId: nextState.leadingBidderId,
+          snapshot: {
+            ...prev.snapshot,
+            currentPrice: nextState.currentPrice,
+          },
+        };
+      });
     },
-    [ownBidEchoGuardRef],
+    [ownBidEchoGuardRef, patchHydrateCache],
   );
 
-  const setEndedWinner = useCallback((winnerId: string | null, currentPrice: string) => {
-    setState((prev) => ({
-      ...prev,
-      currentPrice,
-      leadingBidderId: winnerId,
-    }));
-  }, []);
-
-  const hydrateFromServer = useCallback(
-    async (opts?: { silent?: boolean }): Promise<{
-      ok: boolean;
-      snapshot?: LotBidSnapshot;
-    }> => {
-      const noticeId = lotHydrateNoticeId(lotId);
-      const [lotSnap, bidEntries] = await Promise.all([
-        fetchLotBidSnapshot(lotId),
-        fetchLotBidHistory(lotId),
-      ]);
-      if (!lotSnap || !bidEntries) {
-        if (!opts?.silent) {
-          noticeReporter?.reportNotice({
-            id: noticeId,
-            message: LIVE_CONNECTIVITY_COPY.lotHydrateFailed,
-          });
-        }
-        return { ok: false };
-      }
-      lotStatusRef.current = lotSnap.status;
-      const leadingBidderId =
-        lotSnap.status === "ended"
-          ? (lotSnap.winnerId ?? deriveLeadingBidderId(bidEntries))
-          : deriveLeadingBidderId(bidEntries);
-      setState((prev) =>
-        reduceOnHydrate(prev, {
-          currentPrice: lotSnap.currentPrice,
-          leadingBidderId,
-          entries: bidEntries,
-        }),
-      );
-      const endMs = new Date(lotSnap.endTime).getTime();
-      onlineLifecycle?.setLiveEndTimeMs(endMs);
-      onlineLifecycle?.setLiveLotStatus(lotSnap.status);
-      noticeReporter?.clearNotice(noticeId);
-      if (lotSnap.reserveMet !== undefined) {
-        setLatestSnapshotReserveMet(lotSnap.reserveMet);
-      }
-      return { ok: true, snapshot: lotSnap };
+  const setEndedWinner = useCallback(
+    (winnerId: string | null, currentPrice: string) => {
+      patchHydrateCache((prev) => ({
+        ...prev,
+        leadingBidderId: winnerId,
+        snapshot: {
+          ...prev.snapshot,
+          currentPrice,
+          status: "ended",
+          winnerId,
+        },
+      }));
     },
-    [lotId, onlineLifecycle, noticeReporter],
+    [patchHydrateCache],
+  );
+
+  const refreshFromServerNow = async (opts?: { silent?: boolean }): Promise<{
+    ok: boolean;
+    snapshot?: LotBidSnapshot;
+  }> => {
+    const noticeId = lotHydrateNoticeId(lotId);
+    const hydrated = await fetchLotBidHydrate(lotId);
+    if (!hydrated) {
+      if (!opts?.silent) {
+        noticeReporter?.reportNotice({
+          id: noticeId,
+          message: LIVE_CONNECTIVITY_COPY.lotHydrateFailed,
+        });
+      }
+      return { ok: false };
+    }
+
+    applyLifecycleFromSnapshot(hydrated.snapshot);
+    // The cache keeps the close the page settled on: a read from before a late bid must not
+    // move it back, and one taken after staff moved the close forward does.
+    const applied = appliedEndRef.current;
+    queryClient.setQueryData(
+      lotBidKeys.hydrate(lotId),
+      applied !== null && applied !== new Date(hydrated.snapshot.endTime).getTime()
+        ? { ...hydrated, snapshot: { ...hydrated.snapshot, endTime: new Date(applied) } }
+        : hydrated,
+    );
+    noticeReporter?.clearNotice(noticeId);
+
+    return { ok: true, snapshot: hydrated.snapshot };
+  };
+
+  /**
+   * Always the latest read, behind one function that never changes: the effects that call it (the
+   * "closing" back-off in `lot-time-effects`) must not restart each time the lifecycle moves.
+   */
+  const refreshRef = useRef(refreshFromServerNow);
+  refreshRef.current = refreshFromServerNow;
+  const refreshFromServer = useCallback(
+    (opts?: { silent?: boolean }) => refreshRef.current(opts),
+    [],
   );
 
   useLotRealtime(lotId, {
@@ -166,54 +297,101 @@ export function LotBidHistoryProvider({
         ownBidEchoGuardRef.current,
         currentUserId ?? null,
       );
-      setState((prev) => reduceOnBidUpdate(prev, e, { skipPriceLeader }));
+      patchHydrateCache((prev) => {
+        const nextState = reduceOnBidUpdate(
+          {
+            entries: prev.entries,
+            currentPrice: prev.snapshot.currentPrice,
+            leadingBidderId: prev.leadingBidderId,
+          },
+          e,
+          { skipPriceLeader },
+        );
+        return {
+          ...prev,
+          entries: nextState.entries,
+          leadingBidderId: nextState.leadingBidderId,
+          snapshot: skipPriceLeader
+            ? prev.snapshot
+            : {
+                ...prev.snapshot,
+                currentPrice: nextState.currentPrice,
+              },
+        };
+      });
     },
     onLotEnded: (p) => {
       const ev = p as LotEndedEvent;
-      lotStatusRef.current = "ended";
-      setState((prev) => ({
+      patchHydrateCache((prev) => ({
         ...prev,
-        currentPrice: ev.currentPrice,
         leadingBidderId: ev.winnerId ?? null,
+        snapshot: {
+          ...prev.snapshot,
+          currentPrice: ev.currentPrice,
+          status: "ended",
+          winnerId: ev.winnerId ?? null,
+        },
+      }));
+    },
+    onLotExtended: (payload) => {
+      const extension = parseLotExtension(payload);
+      if (!extension) return;
+      if (extension.serverNowMs !== null) {
+        browserClockSync().observeServerNow(extension.serverNowMs);
+      }
+      // A close that did not move is one already applied (the event arrives under two names, back
+      // to back, so this reads the ref, not the last render). An earlier one is the staff moving the
+      // close forward, and an upcoming lot follows staff either way. Before the first live read the
+      // page has no close to move; that read brings it.
+      if (appliedEndRef.current === null) return;
+      if (extension.endTimeMs === appliedEndRef.current) return;
+      const status =
+        queryClient.getQueryData<LotBidHydrateData>(lotBidKeys.hydrate(lotId))?.snapshot.status ??
+        "active";
+      noteEnd(extension.endTimeMs, status, {
+        source: "event",
+        atMs: extension.changedAtMs ?? null,
+      });
+      const endMs = appliedEndRef.current;
+      patchHydrateCache((prev) => ({
+        ...prev,
+        snapshot: { ...prev.snapshot, endTime: new Date(endMs) },
+      }));
+    },
+    onLotOpened: (payload) => {
+      const opened = parseLotOpened(payload);
+      if (opened?.serverNowMs != null) browserClockSync().observeServerNow(opened.serverNowMs);
+      // Before the first live read the page has no state to move; that read brings it.
+      if (appliedEndRef.current === null) return;
+      const cached = queryClient.getQueryData<LotBidHydrateData>(lotBidKeys.hydrate(lotId));
+      // Only an upcoming lot opens: one already open or ended is never moved back by this event.
+      if (cached?.snapshot.status !== "scheduled") return;
+      // An event from an older publisher names no close: one read, as for any missed event.
+      if (!opened || opened.endTimeMs === null) {
+        void refreshFromServer({ silent: true });
+        return;
+      }
+      noteEnd(opened.endTimeMs, "scheduled", { source: "event", atMs: opened.openedAtMs });
+      onlineLifecycle?.setLiveLotStatus("active");
+      const endMs = appliedEndRef.current;
+      patchHydrateCache((prev) => ({
+        ...prev,
+        snapshot: { ...prev.snapshot, status: "active", endTime: new Date(endMs) },
       }));
     },
     onReconnect: () => {
-      void hydrateFromServer();
+      void refreshFromServer();
     },
   });
 
-  useEffect(() => {
-    const silentHydrate = () => {
-      if (lotStatusRef.current === "ended") return;
-      void hydrateFromServer({ silent: true });
-    };
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        silentHydrate();
-      }
-    };
-
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    const intervalId = setInterval(silentHydrate, RESYNC_INTERVAL_MS);
-
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      clearInterval(intervalId);
-    };
-  }, [hydrateFromServer]);
-
   const value = useMemo(
     (): LotBidHistoryContextValue => ({
-      entries: state.entries,
-      currentPrice: state.currentPrice,
-      leadingBidderId: state.leadingBidderId,
-      latestSnapshotReserveMet,
+      ...hydrateDataToContext(hydrateData),
       applyOwnBid,
       setEndedWinner,
-      refreshFromServer: hydrateFromServer,
+      refreshFromServer,
     }),
-    [state, latestSnapshotReserveMet, applyOwnBid, setEndedWinner, hydrateFromServer],
+    [hydrateData, applyOwnBid, setEndedWinner, refreshFromServer],
   );
 
   return <LotBidHistoryContext.Provider value={value}>{children}</LotBidHistoryContext.Provider>;

@@ -1,8 +1,7 @@
 "use client";
 
 import { isEditableTarget } from "@/lib/hotkeys/is-editable-target";
-import { cn } from "@auction/ui";
-import { StickySaveBar } from "@auction/ui";
+import { FormActions, cn } from "@auction/staff-ui";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { WizardStepIndicator, type WizardStepSpec } from "./step-indicator";
@@ -30,6 +29,7 @@ import {
   registerWizardMobilePrimary,
   resetWizardStepSync,
 } from "./wizard-step-sync";
+import { WizardVerticalStepper } from "./wizard-vertical-stepper";
 
 export type AdminFormWizardProps = {
   steps: readonly WizardStepSpec[];
@@ -58,6 +58,8 @@ export type AdminFormWizardProps = {
   onStepBack?: (toIndex: number) => void;
   /** Hide duplicate sticky submit on mobile when CatalogMobileActionBar submits the form. */
   hideStickyOnMobile?: boolean;
+  /** When false, action bar sits inline after step content (staff must scroll to reach it). */
+  stickyActions?: boolean;
   /** When true, submitSlot is shown on every step (edit flows). */
   showSubmitOnAllSteps?: boolean;
   /** Exposes goTo for submit-time navigation to the first invalid step. */
@@ -66,6 +68,11 @@ export type AdminFormWizardProps = {
   mobilePrimaryAction?: WizardMobilePrimaryAction | null;
   /** Custom mobile cancel (overrides static cancel href). */
   mobileCancelAction?: WizardMobileCancelAction | null;
+  /**
+   * `sidebar`: form body left, vertical stepper right on lg+ (sale wizard layout).
+   * `default`: horizontal step chips above the form.
+   */
+  layout?: "default" | "sidebar";
 };
 
 /** Multi-step admin form shell with step indicator, navigation, and sticky actions. */
@@ -82,11 +89,13 @@ export function AdminFormWizard({
   onDraftResume,
   onBeforeNext,
   hideStickyOnMobile = false,
+  stickyActions = true,
   showSubmitOnAllSteps = false,
   onStepControl,
   onStepBack,
   mobilePrimaryAction = null,
   mobileCancelAction = null,
+  layout = "default",
 }: AdminFormWizardProps) {
   const draftKey = draft ? wizardDraftCookieKey(draft.entityKind, draft.entityId) : null;
   const { stepIndex, goNext, goPrev, goTo, isFirst, isLast, setDirty } = useWizardState(
@@ -257,9 +266,20 @@ export function AdminFormWizard({
 
   const stepBody = typeof children === "function" ? children(stepIndex) : children;
   const nextStepLabel = steps[stepIndex + 1]?.label;
+  const useSidebar = layout === "sidebar";
+
+  const indicatorProps = {
+    steps,
+    currentIndex: stepIndex,
+    onStepClick: (index: number) => void handleStepClick(index),
+    stepNavigationDisabled: stepJumpPending || pending,
+  };
+  const saveStatus = draftKey ? (
+    <WizardDraftSaveIndicator status={draftSaveStatus} savedAt={draftSavedAt} />
+  ) : null;
 
   return (
-    <div className={className ?? "space-y-8"}>
+    <div className={cn("flex flex-col gap-6", className)}>
       {showResume && storedDraft ? (
         <WizardResumeBanner
           draft={storedDraft}
@@ -275,37 +295,42 @@ export function AdminFormWizard({
           }}
         />
       ) : null}
-      <div className="border-b border-border-hairline pb-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <WizardStepIndicator
-            steps={steps}
-            currentIndex={stepIndex}
-            onStepClick={(index) => void handleStepClick(index)}
-            stepNavigationDisabled={stepJumpPending || pending}
-          />
-          {draftKey ? (
-            <WizardDraftSaveIndicator status={draftSaveStatus} savedAt={draftSavedAt} />
-          ) : null}
+      {useSidebar ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-start lg:gap-8">
+          {/* One step list: above the form on small screens, beside it from lg. */}
+          <aside className="flex flex-col gap-2 lg:sticky lg:top-24 lg:order-last lg:gap-4">
+            <WizardVerticalStepper {...indicatorProps} />
+            {saveStatus}
+          </aside>
+          <div className="flex min-w-0 flex-col gap-6">{stepBody}</div>
         </div>
-      </div>
-      <div className="min-h-[12rem]">{stepBody}</div>
-      <StickySaveBar className={cn(hideStickyOnMobile && "hidden md:block")}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {leadingSlot ?? <span />}
-          <div ref={submitRef}>
-            <WizardActions
-              isFirst={isFirst}
-              isLast={isLast}
-              onBack={handleBack}
-              onNext={() => void handleNext()}
-              submitSlot={submitSlot}
-              showSubmitOnAllSteps={showSubmitOnAllSteps}
-              pending={pending}
-              {...(nextStepLabel ? { nextLabel: nextStepLabel } : {})}
-            />
+      ) : (
+        <>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <WizardStepIndicator {...indicatorProps} />
+            {saveStatus}
           </div>
+          {stepBody}
+        </>
+      )}
+      <FormActions
+        sticky={stickyActions}
+        start={leadingSlot}
+        {...(stickyActions && hideStickyOnMobile ? { className: "hidden lg:flex" } : {})}
+      >
+        <div ref={submitRef} className="contents">
+          <WizardActions
+            isFirst={isFirst}
+            isLast={isLast}
+            onBack={handleBack}
+            onNext={() => void handleNext()}
+            submitSlot={submitSlot}
+            showSubmitOnAllSteps={showSubmitOnAllSteps}
+            pending={pending}
+            {...(nextStepLabel ? { nextLabel: nextStepLabel } : {})}
+          />
         </div>
-      </StickySaveBar>
+      </FormActions>
     </div>
   );
 }

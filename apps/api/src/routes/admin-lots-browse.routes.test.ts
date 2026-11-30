@@ -37,14 +37,17 @@ describe("admin lots browse routes", () => {
           isSuspended: vi.fn().mockResolvedValue(false),
           reconcileAdminRequestCookie: vi.fn().mockResolvedValue(undefined),
         },
+        lots: { listAttachable },
       },
-      adminLotBrowseService: { listAttachable },
     } as unknown as Container;
 
     const authenticator: IAuthenticator = {
-      getSessionUser: vi
-        .fn()
-        .mockResolvedValue({ id: staffUserId, role: "staff", staffRole: "super_admin" }),
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: staffUserId,
+        role: "staff",
+        staffRoles: ["administrator"],
+        scopes: ["bid.read"],
+      }),
     };
 
     const app = new Hono();
@@ -75,8 +78,8 @@ describe("admin lots browse routes", () => {
           isSuspended: vi.fn().mockResolvedValue(false),
           reconcileAdminRequestCookie: vi.fn().mockResolvedValue(undefined),
         },
+        lots: { listAttachable: vi.fn() },
       },
-      adminLotBrowseService: { listAttachable: vi.fn() },
     } as unknown as Container;
 
     const authenticator: IAuthenticator = {

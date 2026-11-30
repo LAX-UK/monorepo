@@ -1,8 +1,13 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-button";
 import { VerifyEmailSuccessRedirect } from "@/components/auth/verify-email-success-redirect";
 import { VerifyPendingActions } from "@/components/auth/verify-pending-actions";
-import { resolvePostVerifyDestination } from "@/lib/auth/post-verify-destination";
-import { tryConsumePendingInviteAfterVerify } from "@/lib/auth/post-verify-invite.server";
+import {
+  describePostVerifyNextStep,
+  resolvePostVerifyDestination,
+} from "@/lib/auth/post-verify-destination";
+import { pendingInvitationAfterVerify } from "@/lib/auth/post-verify-invite.server";
+import { LAX_PRODUCT_NAMES } from "@/lib/brand";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { isFullBuyerOnboardingEnabled } from "@/lib/kyc/full-buyer-onboarding-rollout.server";
 import { isIdentityOnboardingEnabled } from "@/lib/kyc/identity-onboarding-rollout.server";
@@ -21,7 +26,7 @@ import { redirect } from "next/navigation";
 
 export const metadata: Metadata = metadataForPrivate(
   "Verify email",
-  "Confirm your London Art Exchange account email address.",
+  "Confirm your LAX Account email address.",
 );
 
 export default async function VerifyEmailPage({
@@ -53,10 +58,7 @@ export default async function VerifyEmailPage({
   const destination =
     sessionUser && canAccessStaffAdminShell(sessionUser.role as UserRole)
       ? {
-          href: staffRoleDefaultDestination(
-            sessionUser.role as UserRole,
-            sessionUser.staffRole ?? null,
-          ),
+          href: staffRoleDefaultDestination(sessionUser.role as UserRole, sessionUser.staffRoles),
           label: "Continue to admin",
         }
       : resolvePostVerifyDestination({
@@ -72,7 +74,10 @@ export default async function VerifyEmailPage({
                   sessionUser.categoryInterestsOnboardingCompletedAt,
               }
             : {}),
+          ...(sessionUser?.kycStatus !== undefined ? { kycStatus: sessionUser.kycStatus } : {}),
         });
+
+  const resendEmail = email || sessionUser?.email || "";
 
   if (error) {
     return (
@@ -88,10 +93,13 @@ export default async function VerifyEmailPage({
                 This verification link is no longer valid. Send a new link and try again.
               </AlertDescription>
             </Alert>
-            {email ? (
-              <VerifyPendingActions email={email} />
+            {resendEmail ? (
+              <VerifyPendingActions
+                email={resendEmail}
+                {...(queryNext ? { next: queryNext } : {})}
+              />
             ) : (
-              <Button asChild variant="cta" size="xl" className="font-headline shadow-none">
+              <Button asChild {...TASK_PRIMARY_BUTTON}>
                 <Link href="/login">Return to sign in</Link>
               </Button>
             )}
@@ -112,10 +120,13 @@ export default async function VerifyEmailPage({
           description="Open the verification link we sent to your inbox to finish setting up your account."
         >
           <div className="flex flex-col gap-6">
-            {email ? (
-              <VerifyPendingActions email={email} {...(queryNext ? { next: queryNext } : {})} />
+            {resendEmail ? (
+              <VerifyPendingActions
+                email={resendEmail}
+                {...(queryNext ? { next: queryNext } : {})}
+              />
             ) : (
-              <Button asChild variant="cta" size="xl" className="font-headline shadow-none">
+              <Button asChild {...TASK_PRIMARY_BUTTON}>
                 <Link href="/login">Return to sign in</Link>
               </Button>
             )}
@@ -125,11 +136,10 @@ export default async function VerifyEmailPage({
     );
   }
 
+  // An invited person goes on to the invitation itself; it is accepted only from that page.
   if (sessionUser?.id && orgModuleEnabled) {
-    const consumed = await tryConsumePendingInviteAfterVerify(queryInvite);
-    if (consumed) {
-      redirect(consumed.redirectTo);
-    }
+    const invitation = await pendingInvitationAfterVerify(queryInvite);
+    if (invitation) redirect(invitation);
   }
 
   return (
@@ -137,17 +147,14 @@ export default async function VerifyEmailPage({
       <AuthLayout
         chrome="task"
         title="Email verified"
-        description="Your account email has been confirmed. You can continue to your dashboard."
+        description={describePostVerifyNextStep(destination.href)}
       >
         <div className="flex flex-col gap-6">
-          <output
-            className="block rounded-sm border border-primary/30 bg-primary-container/15 px-4 py-3 font-footer-links text-sm text-on-surface dark:border-outline-variant dark:bg-surface-container"
-            aria-live="polite"
-          >
-            Email verified — you&apos;re ready to use London Art Exchange.
-          </output>
+          <p className="rounded-sm border border-primary/30 bg-primary-container/15 px-4 py-3 font-footer-links text-sm text-on-surface dark:border-outline-variant dark:bg-surface-container">
+            Email verified — your {LAX_PRODUCT_NAMES.account} is secured.
+          </p>
           <VerifyEmailSuccessRedirect href={destination.href} />
-          <Button asChild variant="cta" size="xl" className="font-headline shadow-none">
+          <Button asChild {...TASK_PRIMARY_BUTTON}>
             <Link href={destination.href} prefetch>
               {destination.label}
             </Link>

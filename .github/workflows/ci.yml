@@ -2,16 +2,865 @@ name: CI
 
 on:
   push:
-    branches: [main, master, release]
+    # main: every main commit carries its own CI run, which the deploy gate
+    # (scripts/ci/require-ci-success-for-sha.mjs) requires; merges that skip the merge queue
+    # would otherwise leave the commit without one and block the test deploy.
+    branches: [release, main]
   pull_request:
-    branches: [main, master, release]
+    branches: [main, master]
+  merge_group:
+    branches: [main, master]
+
+permissions:
+  contents: read
+  id-token: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SSF_DELIVERY_ENABLED: "false"
+  SSF_DELIVERY_TIMEOUT_MS: "5000"
+  SSF_DELIVERY_MAX_ATTEMPTS: "8"
+  # Affected-task base: the merge group's base, or the previous main commit on a push to main.
+  TURBO_SCM_BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before) || '' }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_CACHE: ${{ vars.TURBO_TEAM != '' && (github.event_name == 'merge_group' && 'local:rw,remote:rw' || github.event_name == 'pull_request' && 'local:rw,remote:r' || 'local:rw,remote:rw') || 'local:rw' }}
+  TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
 
 jobs:
-  verify:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Turborepo remote cache
+        if: vars.TURBO_TEAM != '' && github.event_name != 'merge_group'
+        uses: ./.github/actions/setup-turbo-remote-cache
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+
+      - name: Biome root check
+        run: pnpm exec biome check .
+
+      # The gitleaks and actionlint binaries come from the actions cache (seeded from main by
+      # seed-lint-binaries-cache.yml), so a GitHub release outage cannot drop a pull request from
+      # the merge queue. The versions and checksums are pinned in the action.
+      - name: Set up lint binaries
+        uses: ./.github/actions/setup-lint-binaries
+
+      - name: Queue registry lint
+        run: node scripts/lint-queue-registry.mjs
+
+      # OSS binary — avoids gitleaks/gitleaks-action@v2 org license requirement (GITLEAKS_LICENSE).
+      - name: Gitleaks secret scan
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            log_opts="${PR_BASE_SHA}..${PR_HEAD_SHA}"
+          elif [[ -z "$PUSH_BEFORE_SHA" || "$PUSH_BEFORE_SHA" =~ ^0+$ ]]; then
+            log_opts="-1 $GITHUB_SHA"
+          else
+            log_opts="${PUSH_BEFORE_SHA}..${GITHUB_SHA}"
+          fi
+          "$HOME/.cache/lint-bin/gitleaks" detect --source . --log-opts="$log_opts" --verbose --redact
+
+      - name: UI guardrails
+        run: pnpm lint:ui-guardrails
+
+      - name: Client boundary
+        run: pnpm lint:client-boundary
+
+      - name: Admin capability drift
+        run: pnpm lint:admin-capability-drift
+
+      - name: Web guardrails
+        run: pnpm lint:web-guardrails && pnpm lint:web-hop-links
+
+      - name: Admin lib boundaries
+        run: pnpm lint:lib-admin-boundaries
+
+      - name: Staff UI guardrails
+        run: pnpm lint:staff-legacy-shell && pnpm lint:bid-public-kit && pnpm lint:web-barrel-imports && pnpm lint:staff-route-composition && pnpm lint:staff-list-template
+
+      - name: Date and time guard
+        run: pnpm lint:datetime
+
+      - name: E2E portfolio guard
+        run: pnpm lint:e2e-portfolio
+
+      - name: E2E tag guard
+        run: pnpm lint:e2e-tags
+
+      - name: Zod schema transform lint
+        run: pnpm lint:z-schema-transform
+
+      - name: Vitest mock hygiene
+        run: pnpm lint:test-mocks
+
+      - name: Client copy (no system terms)
+        run: pnpm lint:client-copy
+
+      - name: Brand name
+        run: pnpm lint:brand-name
+
+      - name: Seller commission (one calculator)
+        run: pnpm lint:seller-commission
+
+      - name: Compositor-only motion
+        run: pnpm lint:compositor
+
+      - name: Route JavaScript budget rule
+        run: pnpm lint:route-js-budget
+
+      - name: Legal names (from branding source only)
+        run: pnpm lint:legal-names
+
+      - name: Lint
+        run: pnpm turbo run lint --affected
+
+      - name: Dependency graph (no circular)
+        run: pnpm lint:deps
+
+      - name: Package layer direction
+        run: node scripts/check-layers.mjs && node scripts/check-shop-api-layers.mjs
+
+      - name: Shop architecture and asset budgets
+        run: pnpm ci:shop-architecture
+
+      - name: thelax.art SEO migration tooling
+        run: pnpm ci:seo-migration
+
+      - name: Docker patchedDependencies context
+        run: pnpm ci:docker-patches
+
+      - name: Identity exit criteria
+        run: pnpm ci:identity-exit-criteria
+
+      - name: Build identity-contracts for CI script imports
+        run: pnpm --filter @auction/identity-contracts build
+
+      - name: Terraform prod plan/apply var parity
+        run: node scripts/ci/verify-terraform-prod-var-parity.mjs
+
+      - name: Build domain for the home Lighthouse state-plan tests
+        run: pnpm --filter @auction/domain... build
+
+      - name: CI script unit tests
+        run: node --test scripts/ci/verify-terraform-prod-var-parity.test.mjs scripts/ci/verify-staging-migrate-contract.test.mjs scripts/ci/verify-auth-terraform-env.test.mjs scripts/ci/assert-app-platform-spec.test.mjs scripts/ci/pipeline-stats.test.mjs scripts/ci/deploy-component-paths.test.mjs scripts/ci/resolve-affected-deploy-components.test.mjs scripts/ci/build-expected-releases.test.mjs scripts/ci/patch-app-platform-image-tags.test.mjs scripts/ci/report-deploy-failure.test.mjs scripts/ci/resolve-live-app-image-tags.test.mjs scripts/ci/digitalocean-app-rollback-api.test.mjs scripts/ci/staging-deploy-smoke.test.mjs scripts/ci/verify-identity-boundary.test.mjs scripts/ci/verify-terraform-plan-safe.test.mjs scripts/ci/oidc-authorize-response.test.mjs scripts/ci/provision-identity-acceptance-users.test.mjs scripts/ci/staff-totp-at-rest-bootstrap.test.mjs scripts/ci/http-diagnostics.test.mjs scripts/ci/e2e-session-state.test.mjs scripts/ci/e2e-sign-out.test.mjs scripts/ci/require-node-version.test.mjs scripts/ci/verify-reusable-workflow-permissions.test.mjs scripts/ci/verify-build-memory.test.mjs scripts/ci/verify-prod-client-ip-topology.test.mjs scripts/ci/home-lighthouse/*.test.mjs
+
+      - name: Reusable workflow permission contracts
+        run: node scripts/ci/verify-reusable-workflow-permissions.mjs
+
+      - name: Orphan CI scripts report
+        run: pnpm ci:orphan-scripts-report
+
+      - name: Actionlint workflow contracts
+        run: |
+          "$HOME/.cache/lint-bin/actionlint" -shellcheck=""
+
+      - name: Identity lockfile determinism contracts
+        run: node --test scripts/identity/identity-lockfile.test.mjs
+
+      - name: API route DIP coverage
+        run: node apps/api/scripts/check-route-dip-coverage.mjs
+
+      - name: Typecheck
+        run: pnpm turbo run typecheck --affected
+
+  identity-portability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: identity_paths
+        with:
+          filters: |
+            identity:
+              - apps/auth/**
+              - packages/auth/**
+              - packages/identity-contracts/**
+              - packages/identity-db/**
+              - packages/observability/**
+              - packages/config-ts/**
+              - patches/**
+              - scripts/identity/**
+              - scripts/ci/prepare-identity-lockfile.mjs
+              - scripts/ci/verify-identity-extractability.mjs
+              - scripts/check-layers.mjs
+              - package.json
+              - pnpm-lock.yaml
+
+      - name: Skip (no Identity paths changed)
+        if: steps.identity_paths.outputs.identity != 'true'
+        run: echo "Identity portability checks skipped."
+
+      - uses: pnpm/action-setup@v4
+        if: steps.identity_paths.outputs.identity == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.identity_paths.outputs.identity == 'true'
+        with:
+          node-version-file: .nvmrc
+
+      - name: Verify Identity dependency closure
+        if: steps.identity_paths.outputs.identity == 'true'
+        run: pnpm ci:identity-extractability
+
+  build-packages:
+    # Builds every workspace package once and shares the local turbo cache with downstream jobs
+    # (see .github/actions/restore-turbo-build-cache). Cache hits replay the same outputs; a miss
+    # falls back to a normal build, so no downstream job loses coverage.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Turborepo remote cache
+        if: vars.TURBO_TEAM != '' && github.event_name != 'merge_group'
+        uses: ./.github/actions/setup-turbo-remote-cache
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+
+      - name: Build workspace packages
+        run: pnpm turbo run build --filter='./packages/*'
+
+      - name: Upload shared turbo cache
+        uses: actions/upload-artifact@v4
+        with:
+          name: turbo-cache-packages
+          path: .turbo/cache
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 1
+          if-no-files-found: warn
+
+  test:
+    needs: build-packages
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      MIGRATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_OWNER: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      SHOP_APP_DB_PASSWORD: postgres
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch base for turbo affected
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            git fetch origin main:main
+          else
+            git fetch origin "${{ github.event.merge_group.base_sha }}"
+          fi
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Turborepo remote cache
+        if: vars.TURBO_TEAM != '' && github.event_name != 'merge_group'
+        uses: ./.github/actions/setup-turbo-remote-cache
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+
+      - name: Build db package dependencies
+        run: pnpm turbo run build --filter=@auction/db...
+
+      - name: Migrate test database
+        run: pnpm --filter @auction/db db:migrate
+      - name: Apply application role grants
+        run: pnpm --filter @auction/db db:roles
+      - name: Verify executable migration rollback pairs
+        run: node scripts/ci/verify-migration-pairs.mjs
+
+      - name: Test affected packages (excluding web, api and shop-api)
+        # One package at a time: shared auction_ci Postgres (migrations, role grants, shop integration).
+        # shop-api runs sharded in its own job below (same suite, own database per shard).
+        run: pnpm turbo run test --affected --filter=!@auction/web --filter=!@auction/api --filter=!@auction/shop-api --summarize --concurrency=1
+
+      - name: Runtime ownership smoke gates
+        # The smoke suites import several workspace packages by their built output; cache hits replay them.
+        run: pnpm turbo run build --filter='./packages/*' && node scripts/ci/run-runtime-ownership-smoke-gates.mjs
+
+      - name: Domain event smoke gates
+        run: node scripts/ci/run-domain-event-smoke-gates.mjs
+
+      - name: Cutover readiness defaults
+        run: node scripts/ci/verify-cutover-readiness.mjs
+  ui-chromium:
+    # The kit's motion suites (packages/ui/src/lax/motion-resolved.test.ts for overlays,
+    # hover-press-resolved.test.ts for card hover, button press, the hang shadow layer and Shop's
+    # print lift, skeleton-resolved.test.ts for the loading skeleton and image-fade-resolved.test.ts
+    # for the lazy-image load fade and first-screen images) read what Chromium
+    # resolves from the real stylesheets. It runs here, on a runner Playwright's Chromium
+    # supports (ubuntu-latest is 26.04, which it does not; the browser gates pin 24.04 too), and
+    # only when @auction/ui or one of the stylesheets the suite loads has changed. In the `test`
+    # job the suite finds no browser and skips; here LAX_REQUIRE_CHROMIUM makes that a failure.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch base for turbo affected
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            git fetch origin main:main
+          else
+            git fetch origin "${{ github.event.merge_group.base_sha }}"
+          fi
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Detect whether the overlay motion suite is affected
+        id: affected
+        env:
+          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'main' }}
+        run: |
+          set -euo pipefail
+          pnpm turbo run test --affected --filter=@auction/ui --dry-run=json > /tmp/affected.json
+          css_inputs=(packages/branding/public/lax-system.css packages/staff-ui/src/theme.css apps/shop/src/app/edition-card.css apps/shop/src/app/home.css packages/marketing-ui/src/marketing-ui.css)
+          if jq -e '.tasks[] | select(.taskId == "@auction/ui#test")' /tmp/affected.json > /dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event_name }}" != "push" ]] &&
+            [[ -n "$(git diff --name-only "$BASE"...HEAD -- "${css_inputs[@]}")" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "@auction/ui and its stylesheet inputs not affected; skipping the Chromium suite."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache Playwright browsers
+        if: steps.affected.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install pinned Chromium
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm --filter @auction/ui exec playwright install chromium --with-deps
+
+      - name: Kit motion suites in Chromium
+        if: steps.affected.outputs.run == 'true'
+        env:
+          LAX_REQUIRE_CHROMIUM: "1"
+        run: pnpm --filter @auction/ui exec vitest run src/lax/motion-resolved.test.ts src/lax/hover-press-resolved.test.ts src/lax/skeleton-resolved.test.ts src/lax/image-fade-resolved.test.ts --maxWorkers=2
+
+  identity-boundary:
+    name: identity boundary conformance
+    needs: build-packages
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      MIGRATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_OWNER: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      SHOP_APP_DB_PASSWORD: postgres
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Turborepo remote cache
+        if: vars.TURBO_TEAM != '' && github.event_name != 'merge_group'
+        uses: ./.github/actions/setup-turbo-remote-cache
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+
+      - name: Build db package dependencies
+        run: pnpm turbo run build --filter=@auction/db...
+
+      - name: Migrate test database
+        run: pnpm --filter @auction/db db:migrate
+      - name: Apply application role grants
+        run: pnpm --filter @auction/db db:roles
+
+      - name: Identity boundary conformance
+        run: pnpm ci:identity-boundary
+
+  web-vitest:
+    needs: build-packages
+    name: web vitest (${{ matrix.shard }}/8)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    services:
+      # Real Redis for apps/web *.redis.integration.test.ts (gated on REDIS_URL).
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      CI: "true"
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch base for turbo affected
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            git fetch origin main:main
+          else
+            git fetch origin "${{ github.event.merge_group.base_sha }}"
+          fi
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Turborepo remote cache
+        if: vars.TURBO_TEAM != '' && github.event_name != 'merge_group'
+        uses: ./.github/actions/setup-turbo-remote-cache
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+
+      - name: Vitest shard
+        run: |
+          set -euo pipefail
+          pnpm turbo run test --affected --filter=@auction/web --dry-run=json > /tmp/affected.json
+          if ! jq -e '.tasks[] | select(.taskId == "@auction/web#test")' /tmp/affected.json > /dev/null; then
+            echo "Web tests not affected; skipping shard ${{ matrix.shard }}/8."
+            exit 0
+          fi
+          pnpm turbo run build --filter=@auction/web^...
+          pnpm --filter @auction/web exec vitest run --shard=${{ matrix.shard }}/8
+
+  api-vitest:
+    needs: build-packages
+    name: api vitest (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      MIGRATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_OWNER: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      SHOP_APP_DB_PASSWORD: postgres
+      REDIS_URL: redis://127.0.0.1:6379
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch base for turbo affected
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            git fetch origin main:main
+          else
+            git fetch origin "${{ github.event.merge_group.base_sha }}"
+          fi
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Turborepo remote cache
+        if: vars.TURBO_TEAM != '' && github.event_name != 'merge_group'
+        uses: ./.github/actions/setup-turbo-remote-cache
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+
+      - name: Build db package dependencies
+        run: pnpm turbo run build --filter=@auction/db...
+
+      - name: Migrate test database
+        run: pnpm --filter @auction/db db:migrate
+      - name: Apply application role grants
+        run: pnpm --filter @auction/db db:roles
+
+      - name: Vitest shard
+        run: |
+          set -euo pipefail
+          pnpm turbo run test --affected --filter=@auction/api --dry-run=json > /tmp/affected.json
+          if ! jq -e '.tasks[] | select(.taskId == "@auction/api#test")' /tmp/affected.json > /dev/null; then
+            echo "API tests not affected; skipping shard ${{ matrix.shard }}/2."
+            exit 0
+          fi
+          pnpm turbo run build --filter=@auction/api^...
+          pnpm --filter @auction/api exec vitest run --shard=${{ matrix.shard }}/2
+
+  shop-api-vitest:
+    needs: build-packages
+    name: shop-api vitest (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      MIGRATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_OWNER: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      SHOP_APP_DB_PASSWORD: postgres
+      REDIS_URL: redis://127.0.0.1:6379
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch base for turbo affected
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            git fetch origin main:main
+          else
+            git fetch origin "${{ github.event.merge_group.base_sha }}"
+          fi
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Setup Turborepo remote cache
+        if: vars.TURBO_TEAM != '' && github.event_name != 'merge_group'
+        uses: ./.github/actions/setup-turbo-remote-cache
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+
+      - name: Detect whether shop-api tests are affected
+        id: affected
+        run: |
+          set -euo pipefail
+          pnpm turbo run test --affected --filter=@auction/shop-api --dry-run=json > /tmp/affected.json
+          if jq -e '.tasks[] | select(.taskId == "@auction/shop-api#test")' /tmp/affected.json > /dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "shop-api tests not affected; skipping shard ${{ matrix.shard }}/4."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build shop-api dependencies
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm turbo run build --filter=@auction/shop-api^...
+
+      - name: Migrate test database
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm --filter @auction/db db:migrate
+
+      - name: Apply application role grants
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm --filter @auction/db db:roles
+
+      - name: Vitest shard
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm --filter @auction/shop-api exec vitest run --shard=${{ matrix.shard }}/4
+
+  shop-v1-paths:
+    runs-on: ubuntu-latest
+    outputs:
+      shop_v1: ${{ steps.filter.outputs.shop_v1 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: filter
+        with:
+          filters: |
+            shop_v1:
+              - "apps/shop/**"
+              - "apps/shop-api/**"
+              - "apps/shop-identity/**"
+              - "apps/auth/**"
+              - "packages/shop-domain/**"
+              - "packages/shop-contracts/**"
+              - "packages/types/**"
+              - "packages/identity-contracts/**"
+              - "packages/db/**"
+              - "scripts/ci/run-shop-v1-postgres-integration.mjs"
+              - ".github/workflows/ci.yml"
+              - ".github/workflows/e2e-pr.yml"
+              - ".github/workflows/shop-staging-acceptance.yml"
+
+  shop-v1-phase-smoke:
+    # Four independent suites run as parallel parts; the job name keeps the shop-v1-phase-smoke prefix.
+    name: shop-v1-phase-smoke (${{ matrix.part }})
+    needs: [shop-v1-paths, build-packages]
+    if: needs.shop-v1-paths.outputs.shop_v1 == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [contracts, integration, admin-routes, shop-build]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      MIGRATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_OWNER: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      SHOP_APP_DB_PASSWORD: postgres
+      SHOP_V1_INTEGRATION_REQUIRED: "true"
+      SHOP_ADMIN_ENABLED: "true"
+      SHOP_PAYOUTS_ENABLED: "true"
+      SHOP_THIRD_PARTY_ENABLED: "true"
+      SHOP_ORIGINALS_ENABLED: "true"
+      SHOP_MERCHANDISE_ENABLED: "true"
+      SHOP_EDITORIAL_ENABLED: "true"
+      SHOP_EDITORIAL_PREVIEW_SECRET: ci-editorial-preview-secret-minimum-32-chars
+      SHOP_CANCELLATION_DAYS_AFTER_POSSESSION: "14"
+      DOMAIN_EVENT_PUBLISH_VALIDATE: "enforce"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+
+      # --- contracts: shop-domain + migration contract tests ---
+      - name: Build db package
+        if: matrix.part != 'shop-build'
+        run: pnpm turbo run build --filter=@auction/db...
+      - name: Migrate test database
+        if: matrix.part != 'shop-build'
+        run: pnpm --filter @auction/db db:migrate
+      - name: Apply application role grants
+        if: matrix.part != 'shop-build'
+        run: pnpm --filter @auction/db db:roles
+      - name: Shop domain + db contract tests
+        if: matrix.part == 'contracts'
+        run: |
+          pnpm --filter @auction/shop-domain test
+          pnpm --filter @auction/db test -- migration-0182 migration-0185 migration-0186 migration-0193 migration-0194
+
+      # --- integration: shop-api Postgres integration ---
+      - name: Build shop-api dependency graph
+        if: matrix.part == 'integration' || matrix.part == 'admin-routes'
+        run: pnpm turbo run build --filter=@auction/shop-api...
+      - name: Shop-api Postgres integration (no skips)
+        if: matrix.part == 'integration'
+        run: node scripts/ci/run-shop-v1-postgres-integration.mjs
+      # --- admin-routes: shop-api admin auth route tests (phase flags on) ---
+      - name: Shop-api admin auth route tests (phase flags on)
+        if: matrix.part == 'admin-routes'
+        run: pnpm --filter @auction/shop-api exec vitest run src/routes/admin --reporter=verbose
+
+      # --- shop-build: shop package build (includes phase1 e2e spec) ---
+      - name: Shop package build (includes phase1 e2e spec)
+        if: matrix.part == 'shop-build'
+        run: pnpm turbo run build --filter=@auction/shop...
+
+  worker-role-contract:
+    needs: build-packages
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -28,11 +877,16 @@ jobs:
           --health-retries=5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_OWNER: postgresql://postgres:postgres@localhost:5432/auction_ci
       MIGRATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_WORKER: postgresql://worker_app:postgres@localhost:5432/auction_ci
+      WORKER_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      AUTH_APP_DB_PASSWORD: postgres
+      WORKER_ROLE_CONTRACT_REQUIRED: "true"
+      CI: "true"
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
 
@@ -44,50 +898,655 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+
+      - name: Build db package dependencies
+        run: pnpm turbo run build --filter=@auction/db...
+
       - name: Migrate test database
         run: pnpm --filter @auction/db db:migrate
 
-      - name: Biome root check
-        run: pnpm exec biome check .
+      - name: Seed worker role contract probes
+        run: pnpm --filter @auction/db exec tsx scripts/seed-worker-role-contract-probes.ts
 
-      - name: Queue registry lint
-        run: node scripts/lint-queue-registry.mjs
+      - name: Apply application role grants
+        run: pnpm --filter @auction/db db:roles
 
-      - name: Verify web build args match Terraform
-        run: |
-          set -euo pipefail
-          chmod +x scripts/ci/web-build-args.sh
-          for env in test prod; do
-            ENVIRONMENT="$env" ./scripts/ci/web-build-args.sh verify-origin
-          done
+      - name: Worker app role contract
+        run: pnpm --filter @auction/db test -- worker-app-role
 
-      # OSS binary — avoids gitleaks/gitleaks-action@v2 org license requirement (GITLEAKS_LICENSE).
-      - name: Gitleaks secret scan
+      # Runs the worker's own repositories as worker_app, so a missing grant fails here and not as
+      # `permission denied` in production. Skipped everywhere else, where that role is not set up.
+      - name: Build worker dependencies
+        run: pnpm turbo run build --filter=@auction/worker^...
+
+      - name: Worker repositories as worker_app
+        run: pnpm --filter @auction/worker exec vitest run --maxWorkers=2 src/container/worker-role-contract.integration.test.ts src/container/worker-store-role-contract.integration.test.ts src/container/worker-inline-db-role-contract.integration.test.ts src/repositories/drizzle-collect-by.reader.role.integration.test.ts src/repositories/drizzle-qr-code-scan-purge.repository.integration.test.ts src/jobs/purge-email-snapshots.integration.test.ts src/anonymisation/email-outbox-erasure.integration.test.ts src/anonymisation/notification-erasure.integration.test.ts src/anonymisation/bid-anonymisation-role-contract.integration.test.ts src/anonymisation/enquiry-erasure-role.integration.test.ts src/jobs/queued-email-retry.integration.test.ts src/reoffer/reoffer-clock.integration.test.ts src/integrations/zoho/fulfilment/drizzle-print-group-facts.reader.integration.test.ts src/integrations/zoho/fulfilment/drizzle-order-fulfilment-facts.reader.integration.test.ts src/integrations/zoho/catalogue/catalogue-sync.integration.test.ts src/integrations/zoho/catalogue/migration/catalogue-migration.integration.test.ts src/integrations/zoho/catalogue/catalogue-live.integration.test.ts src/integrations/zoho/catalogue/bid-items.integration.test.ts src/integrations/zoho/fulfilment/order-run-facts.integration.test.ts src/integrations/crm/crm-shop-order-sync.integration.test.ts src/integrations/crm/crm-deal-naming-reader.integration.test.ts
+
+  auth-role-contract:
+    needs: build-packages
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_OWNER: postgresql://postgres:postgres@localhost:5432/auction_ci
+      DATABASE_URL_AUTH: postgresql://auth_app:postgres@localhost:5432/auction_ci
+      DATABASE_URL_API: postgresql://api_app:postgres@localhost:5432/auction_ci
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      WORKER_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      AUTH_APP_DB_PASSWORD: postgres
+      SHOP_APP_DB_PASSWORD: postgres
+      AUTH_ROLE_CONTRACT_REQUIRED: "true"
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+      - name: Build db package dependencies
+        run: pnpm turbo run build --filter=@auction/db...
+
+      - name: Migrate test database
+        run: pnpm --filter @auction/db db:migrate
+
+      - name: Apply application role grants
+        run: pnpm --filter @auction/db db:roles
+      - name: Auth app role and schema contracts
+        run: pnpm --filter @auction/db test:auth-role-contract
+      - name: API app role contract
+        run: pnpm --filter @auction/db test:api-role-contract
+      - name: Shop app role contract
+        run: pnpm --filter @auction/db test:shop-role-contract
+
+      # Runs the Bid API's webhook handlers as api_app, so a missing grant on the event claims
+      # fails here and not as `permission denied` in production.
+      - name: Build API dependencies
+        run: pnpm turbo run build --filter=@auction/api^...
+
+      - name: Bid API webhook handlers as api_app
+        run: pnpm --filter @auction/api exec vitest run --maxWorkers=2 src/test/webhook-duplicate-delivery/webhook-duplicate-delivery.integration.test.ts
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_API }}
+
+      # The unlinked originals report reads lax.art's artworks by column grant; run the reader's own
+      # queries as api_app, so a lost grant fails here and not as a 500 on the Bid admin page.
+      - name: Unlinked originals report as api_app
+        run: pnpm --filter @auction/persistence exec vitest run --maxWorkers=2 src/repositories/artwork-register/register-integrity.integration.test.ts
+
+      # The invoice raise locks the lot (FOR UPDATE) before inserting; run it under both app roles
+      # that raise invoices, so a lost grant fails here and not as `permission denied` at lot end.
+      - name: Invoice raise lot lock as api_app
+        run: pnpm --filter @auction/api exec vitest run --maxWorkers=2 src/services/payment/lot-invoice-lot-moved.integration.test.ts
+        env:
+          INVOICE_RAISE_DATABASE_URL: ${{ env.DATABASE_URL_API }}
+      - name: Invoice raise lot lock as worker_app
+        run: pnpm --filter @auction/api exec vitest run --maxWorkers=2 src/services/payment/lot-invoice-lot-moved.integration.test.ts
+        env:
+          INVOICE_RAISE_DATABASE_URL: postgresql://worker_app:postgres@localhost:5432/auction_ci
+
+  build:
+    needs: build-packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      # Reads the PR's current title and labels for the route JavaScript base-vs-head step.
+      pull-requests: read
+    # Size-measurement build settings, shared by this PR's build and its base build below. The
+    # browser Sentry SDK only initialises, and only ships its start-up code, when a DSN is inlined
+    # at build time: production images get the real DSNs, these builds get placeholders on a
+    # reserved host so the route budgets measure what visitors download. ROUTE_JS_SIZE_BUILD pins
+    # the Sentry release name and fixes webpack's tie order (see each app's next.config.ts and
+    # packages/observability/src/next-size-build.ts), and the server actions key below is a fixed,
+    # all-zero placeholder: these otherwise change per commit or per build and move route sizes.
+    # Nothing is deployed from these builds and nothing can reach that host; deploy builds keep
+    # their real release and a key Next generates (docs/engineering/route-js-budgets.md).
+    env:
+      # The Sentry build plugin makes the Bid app build need more than Node's default heap.
+      NODE_OPTIONS: --max-old-space-size=6144
+      # How many turbo build tasks run at once, here and in the route JavaScript base and self-check
+      # builds (scripts/route-js-size-build-base.sh). Every task gets the heap above, and one Next
+      # app build alone peaks at about 4.5 GB. A PR that touches a package every app depends on
+      # (packages/db, shop-contracts) makes all five Next apps affected; turbo's default runs them
+      # all at once, which overruns the 16 GB runner, and the kernel's OOM killer then takes the
+      # runner itself: the Build step goes silent, no log is uploaded, and the job hangs until
+      # GitHub gives up on the runner. Two at a time stays inside the runner's memory
+      # (scripts/ci/verify-build-memory.test.mjs keeps this and the heap within it).
+      BUILD_CONCURRENCY: "2"
+      NEXT_PUBLIC_SENTRY_DSN_WEB: https://budget@sentry.invalid/1
+      NEXT_PUBLIC_SENTRY_DSN_SHOP: https://budget@sentry.invalid/2
+      NEXT_PUBLIC_SENTRY_DSN_ART: https://budget@sentry.invalid/3
+      NEXT_PUBLIC_SENTRY_DSN_ACCOUNT: https://budget@sentry.invalid/4
+      ROUTE_JS_SIZE_BUILD: "1"
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch base for turbo affected
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         run: |
-          set -euo pipefail
-          GITLEAKS_VERSION=8.30.1
-          curl -sSLf "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            log_opts="${PR_BASE_SHA}..${PR_HEAD_SHA}"
-          elif [[ -z "$PUSH_BEFORE_SHA" || "$PUSH_BEFORE_SHA" =~ ^0+$ ]]; then
-            log_opts="-1 $GITHUB_SHA"
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            git fetch origin main:main
           else
-            log_opts="${PUSH_BEFORE_SHA}..${GITHUB_SHA}"
+            git fetch origin "${{ github.event.merge_group.base_sha }}"
           fi
-          ./gitleaks detect --source . --log-opts="$log_opts" --verbose --redact
 
-      - name: Lint
-        run: pnpm turbo run lint
+      - uses: pnpm/action-setup@v4
 
-      - name: Typecheck
-        run: pnpm turbo run typecheck
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
 
-      - name: Test
-        run: pnpm turbo run test
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
+      - name: Setup Turborepo remote cache
+        if: vars.TURBO_TEAM != '' && github.event_name != 'merge_group'
+        uses: ./.github/actions/setup-turbo-remote-cache
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+
+      # Uses the size-measurement settings in the job's env (see above).
       - name: Build
-        run: pnpm turbo run build
+        run: pnpm turbo run build --affected --concurrency="$BUILD_CONCURRENCY"
+
+      # lax.art's home page must stay prerendered (static or ISR, regenerated within 5 minutes);
+      # it turns dynamic as soon as anything in its render reads cookies, headers or the session.
+      # Reads the build output above; skipped when the affected build left lax.art out.
+      - name: lax.art home is prerendered
+        run: node apps/art/scripts/check-prerendered-routes.mjs --skip-unbuilt
+
+      # Reads the .next output the Build step just produced; it never rebuilds. Apps the affected
+      # build skipped are reported and left out. Groups with `enforce: true` fail the job when a
+      # route is over budget; the others warn.
+      - name: Route JavaScript budgets
+        run: pnpm check:route-js-budget
+
+      # Exact start-up JavaScript of every route this build produced, in bytes, for the base-vs-head
+      # table below (docs/engineering/route-js-budgets.md, "Base vs head").
+      - name: Route JavaScript size report
+        run: node scripts/route-js-size-report.mjs --label "$(git rev-parse --short=10 HEAD)" --out "$RUNNER_TEMP/route-js-head.json"
+
+      # The base is the main commit GitHub merged this PR onto for the run (the first parent of the
+      # test merge commit it checks out), so the table shows this PR's change and nothing else.
+      # Only apps this run built are compared, and only those that exist at the base
+      # (scripts/route-js-size-base.mjs, tested). The measuring scripts are copied out of the
+      # checkout first: the base build below checks other commits out in place.
+      - name: Route JavaScript base
+        id: route_js_base
+        if: github.event_name == 'pull_request'
+        run: |
+          if git rev-parse -q --verify HEAD^2 >/dev/null; then
+            base_sha=$(git rev-parse HEAD^1)
+          else
+            base_sha=$(git merge-base HEAD main)
+          fi
+          git diff --name-only "$base_sha" HEAD > "$RUNNER_TEMP/route-js-changed-files.txt"
+          mkdir -p "$RUNNER_TEMP/route-js-tools"
+          cp scripts/route-js-*.mjs scripts/route-js-*.sh scripts/route-js-budgets.json "$RUNNER_TEMP/route-js-tools/"
+          node scripts/route-js-size-base.mjs plan --head-report "$RUNNER_TEMP/route-js-head.json" --base "$base_sha" \
+            --changed-files "$RUNNER_TEMP/route-js-changed-files.txt"
+          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Route JS base: $base_sha"
+
+      # A base report is reused while the base commit, the apps, the measuring scripts and the
+      # size-build settings (this workflow's env, turbo.json) are the same: a re-run, or a push to
+      # this PR before main moves. v2: reports from v1 were built in a worktree at another path.
+      - name: Restore base route JavaScript report
+        id: route_js_base_cache
+        if: steps.route_js_base.outputs.apps != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/route-js-base.json
+          key: route-js-size-v2-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
+
+      # Builds the same apps at the base with the same size-build settings, in this same checkout
+      # path (scripts/route-js-size-build-base.sh): the head's report is already written, so the
+      # script checks the base out here with a clean install, builds and reports it, then checks
+      # the head back out. The path matters: Next derives server action ids from module paths, so
+      # a base built anywhere else differs from the head by tens of bytes per route. Workspace
+      # packages replay from this job's turbo cache, and apps from the remote cache when CI already
+      # built them (in this same workspace path).
+      - name: Build the base for route JavaScript
+        id: route_js_base_build
+        if: steps.route_js_base.outputs.apps != '' && steps.route_js_base_cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ steps.route_js_base.outputs.sha }}
+          BASE_APPS: ${{ steps.route_js_base.outputs.apps }}
+          BASE_FILTERS: ${{ steps.route_js_base.outputs.filters }}
+        run: |
+          tools="$RUNNER_TEMP/route-js-tools"
+          bash "$tools/route-js-size-build-base.sh" --sha "$BASE_SHA" --apps "$BASE_APPS" --filters "$BASE_FILTERS" \
+            --tools "$tools" --out "$RUNNER_TEMP/route-js-base.json"
+
+      - name: Save base route JavaScript report
+        if: steps.route_js_base_build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/route-js-base.json
+          key: route-js-size-v2-${{ steps.route_js_base.outputs.sha }}-${{ steps.route_js_base.outputs.key }}-${{ hashFiles('scripts/route-js-*', 'scripts/route-js-budgets.json', '.github/workflows/ci.yml', 'turbo.json') }}
+
+      # Prints the per-route base-vs-head table in the job summary. It reports growth for every PR
+      # and fails only motion or performance work (a label or title word, or a changed motion
+      # source file) that grows any route or adds one: those promise no route JavaScript growth
+      # (docs/design/motion.md). The budget and ratchet step above is unchanged and still decides
+      # every other PR.
+      - name: Route JavaScript base vs head
+        if: steps.route_js_base.outputs.apps != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_TITLE: ${{ github.event.pull_request.title }}
+          EVENT_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          # The PR's current title and labels, so a label added after the push counts on a re-run.
+          if pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" 2>/dev/null); then
+            PR_TITLE=$(jq -r '.title' <<<"$pr")
+            PR_LABELS=$(jq -c '[.labels[].name]' <<<"$pr")
+          else
+            PR_TITLE=$EVENT_TITLE
+            PR_LABELS=$EVENT_LABELS
+          fi
+          export PR_TITLE PR_LABELS
+          changed="$RUNNER_TEMP/route-js-changed-files.txt"
+          if [[ ! -f "$RUNNER_TEMP/route-js-base.json" ]]; then
+            node scripts/route-js-size-base.mjs missing-base --changed-files "$changed"
+            exit $?
+          fi
+          node scripts/route-js-size-compare.mjs --base "$RUNNER_TEMP/route-js-base.json" --head "$RUNNER_TEMP/route-js-head.json" \
+            --changed-files "$changed"
+
+      # Self-check of the table, for PRs that change what a size build depends on (this workflow,
+      # turbo.json, the measuring scripts, an app's next.config, the toolchain or the lockfile):
+      # builds the head a second time through the base route, without any cache, and requires
+      # "0 of N routes changed" and byte-identical client scripts in every app. It proves the base
+      # route measures like for like; when it fails, this run's table is not trusted (fail closed).
+      - name: Route JavaScript self-check
+        if: steps.route_js_base.outputs.self_check == 'true'
+        env:
+          HEAD_SHA: ${{ steps.route_js_base.outputs.head_sha }}
+          HEAD_APPS: ${{ steps.route_js_base.outputs.head_apps }}
+          HEAD_FILTERS: ${{ steps.route_js_base.outputs.head_filters }}
+        run: |
+          tools="$RUNNER_TEMP/route-js-tools"
+          bash "$tools/route-js-size-build-base.sh" --sha "$HEAD_SHA" --apps "$HEAD_APPS" --filters "$HEAD_FILTERS" \
+            --tools "$tools" --out "$RUNNER_TEMP/route-js-self.json" --force
+          node scripts/route-js-size-compare.mjs --base "$RUNNER_TEMP/route-js-self.json" --head "$RUNNER_TEMP/route-js-head.json" \
+            --require-unchanged --heading "Route JS: self-check (the head built again through the base route)"
+
+  docker-images:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: auth
+            dockerfile: apps/auth/Dockerfile
+          - component: shop-identity
+            dockerfile: apps/shop-identity/Dockerfile
+          - component: shop
+            dockerfile: apps/shop/Dockerfile
+          - component: shop-api
+            dockerfile: apps/shop-api/Dockerfile
+          - component: web
+            dockerfile: apps/web/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: docker_paths
+        with:
+          filters: |
+            docker:
+              - "**/Dockerfile"
+              - "apps/*/package.json"
+              - "package.json"
+              - "pnpm-lock.yaml"
+
+      - name: Skip (no Docker context changed)
+        if: steps.docker_paths.outputs.docker != 'true'
+        run: echo "Docker image smoke builds skipped."
+
+      - name: Set up Docker Buildx (Public ECR)
+        id: buildx_ecr
+        if: steps.docker_paths.outputs.docker == 'true'
+        continue-on-error: true
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: image=public.ecr.aws/vend/moby/buildkit:buildx-stable-1
+
+      - name: Set up Docker Buildx (Docker Hub fallback)
+        if: steps.docker_paths.outputs.docker == 'true' && steps.buildx_ecr.outcome == 'failure'
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: image=moby/buildkit:buildx-stable-1
+
+      - name: Add swap for web image build
+        if: steps.docker_paths.outputs.docker == 'true' && matrix.component == 'web'
+        run: |
+          sudo swapoff -a || true
+          sudo fallocate -l 8G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=8192
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+
+      - name: Build ${{ matrix.component }} image
+        if: steps.docker_paths.outputs.docker == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=ci-${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=ci-${{ matrix.component }}
+          load: ${{ matrix.component == 'web' }}
+          tags: ci-${{ matrix.component }}:smoke
+
+      # The web image's standalone output once shipped without sharp's musl addon and libvips, so OG
+      # JPEG cards silently fell back to PNG. Load sharp in the runtime image, as the server would.
+      - name: Check sharp loads in the web image
+        if: steps.docker_paths.outputs.docker == 'true' && matrix.component == 'web'
+        run: |
+          docker run --rm --entrypoint sh ci-web:smoke -c 'cd /app/apps/web && node -e "const s=require(\"sharp\");s({create:{width:2,height:2,channels:3,background:\"#fff\"}}).jpeg().toBuffer().then(b=>{if(!b.length)process.exit(1);console.log(\"sharp\",s.versions.sharp,\"ok\")})"'
+
+  identity-acceptance-preflight:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      MIGRATION_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: identity_paths
+        with:
+          filters: |
+            identity:
+              - apps/auth/**
+              - packages/auth/**
+              - packages/identity-contracts/**
+              - packages/identity-db/**
+              - packages/observability/**
+              - packages/config-ts/**
+              - patches/**
+              - scripts/identity/**
+              - scripts/ci/prepare-identity-lockfile.mjs
+              - scripts/ci/verify-identity-extractability.mjs
+              - scripts/check-layers.mjs
+              - package.json
+              - pnpm-lock.yaml
+
+      - name: Skip (no Identity paths changed)
+        if: steps.identity_paths.outputs.identity != 'true'
+        run: echo "Identity acceptance preflight skipped."
+
+      - uses: pnpm/action-setup@v4
+        if: steps.identity_paths.outputs.identity == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.identity_paths.outputs.identity == 'true'
+        with:
+          node-version: "22"
+          cache: pnpm
+      - if: steps.identity_paths.outputs.identity == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Hermetic Identity acceptance preflight
+        if: steps.identity_paths.outputs.identity == 'true'
+        run: pnpm ci:identity-acceptance-preflight
+
+  home-lighthouse-paths:
+    runs-on: ubuntu-latest
+    outputs:
+      home: ${{ steps.filter.outputs.home }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: filter
+        with:
+          filters: |
+            home:
+              - "apps/web/**"
+              - "apps/api/**"
+              - "packages/marketing-ui/**"
+              - "packages/ui/**"
+              - "packages/branding/**"
+              - "packages/domain/**"
+              - "packages/validators/**"
+              - "packages/types/**"
+              - "packages/db/**"
+              - "scripts/ci/home-lighthouse/**"
+              - "scripts/ci/start-e2e-web.mjs"
+              - "pnpm-lock.yaml"
+              - ".github/workflows/ci.yml"
+
+  # Speed budget for the Bid homepage (docs/design/bid-home-ux.md, H14): LCP 2.0s, CLS 0.05 and
+  # TBT 200ms on a mobile and a desktop profile, in each of the five home states. One build and
+  # one server; scripts/ci/home-lighthouse moves the seeded sales into each state in turn.
+  home-lighthouse:
+    needs: [home-lighthouse-paths, build-packages]
+    if: needs.home-lighthouse-paths.outputs.home == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      CI: "true"
+      NODE_OPTIONS: --max-old-space-size=6144
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      REDIS_URL: redis://127.0.0.1:6379
+      BETTER_AUTH_SECRET: ci-auth-secret-at-least-sixteen-characters
+      AUTH_DEK_KEY: "0707070707070707070707070707070707070707070707070707070707070707"
+      CHECK_IN_TOKEN_SECRET: ci-api-token-secret-at-least-sixteen-characters
+      IDENTITY_MACHINE_CLIENT_ID: api-service
+      IDENTITY_MACHINE_CLIENT_SECRET: ci-identity-machine-secret-at-least-32
+      API_PUBLIC_URL: http://localhost:3001
+      OIDC_ISSUER_URL: http://localhost:3003
+      OIDC_INTERNAL_BASE_URL: http://localhost:3003
+      OIDC_CLIENT_SECRET_LAX_BID_WEB: ci-bid-web-client-secret-at-least-32
+      BID_BFF_SESSION_ENCRYPTION_KEY: "0808080808080808080808080808080808080808080808080808080808080808"
+      AUTH_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      SHOP_APP_DB_PASSWORD: postgres
+      WORKER_APP_DB_PASSWORD: postgres
+      WEB_ORIGIN: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_AUTH_URL: http://localhost:3003
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      LAX_BID_PUBLIC_URL: http://localhost:3000
+      ALLOW_HTTP_COOKIES: "true"
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      APP_ENV: development
+      STRICT_BID_ELIGIBILITY_ENABLED: "false"
+      KYC_ONBOARDING_ENABLED: "false"
+      FULL_BUYER_ONBOARDING_ENABLED: "false"
+      MARKETING_PROMPTS_ENABLED: "false"
+      PLAYWRIGHT_BASE_URL: http://localhost:3000
+      # A CI-only value, not a secret: the web app's purge route reads it, and the gate calls the
+      # route after each state change so the page shows the new state at once.
+      WEB_REVALIDATE_SECRET: ci-home-lighthouse-revalidate-secret
+      # Freezes the planned states. With "worker" the API starts neither the lot-lifecycle consumer
+      # nor its in-process sweep (apps/api/src/index.ts), and this job starts no worker, so nothing
+      # re-derives sale status from the seeded lots while a state is measured.
+      LIFECYCLE_EXECUTION_OWNER: worker
+      # The fixture pictures' throwaway certificate (fixture-server.mjs), trusted by the web app's
+      # image route and by run.mjs only.
+      FIXTURE_CERT_DIR: /tmp/home-lighthouse-fixtures
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install pinned Chromium
+        run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - name: Migrate and seed
+        run: |
+          pnpm --filter @auction/db... build
+          pnpm --filter @auction/db db:migrate
+          pnpm --filter @auction/db db:seed:local
+          DATABASE_URL_OWNER="$DATABASE_URL" pnpm --filter @auction/db db:roles
+          DATABASE_URL_AUTH="$DATABASE_URL" \
+            OIDC_CLIENT_IDS=lax-bid-web \
+            OIDC_CLIENT_SECRET_LAX_BID_WEB="$OIDC_CLIENT_SECRET_LAX_BID_WEB" \
+            pnpm --filter @auction/db db:configure-oidc-clients
+      - name: Point seeded pictures at the local fixtures
+        run: node scripts/ci/home-lighthouse/use-fixture-images.mjs
+      - name: Serve the fixture pictures on test.lax.bid, locally
+        run: |
+          mkdir -p "$FIXTURE_CERT_DIR" /tmp/lighthouse-logs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=test.lax.bid" \
+            -addext "subjectAltName=DNS:test.lax.bid" \
+            -keyout "$FIXTURE_CERT_DIR/key.pem" -out "$FIXTURE_CERT_DIR/cert.pem"
+          echo "127.0.0.1 test.lax.bid" | sudo tee -a /etc/hosts
+          node scripts/ci/home-lighthouse/fixture-server.mjs "$FIXTURE_CERT_DIR/key.pem" "$FIXTURE_CERT_DIR/cert.pem" \
+            > /tmp/lighthouse-logs/fixtures.log 2>&1 &
+          npx --yes wait-on@8.0.5 tcp:127.0.0.1:8443 --timeout 30000
+          curl --fail --silent --show-error --cacert "$FIXTURE_CERT_DIR/cert.pem" -o /dev/null \
+            https://test.lax.bid:8443/demo/home-lighthouse/fixture-a.jpg
+      - name: Build Bid
+        run: >-
+          pnpm turbo run build --concurrency=2
+          --filter=@auction/api
+          --filter=@auction/auth-app
+          --filter=@auction/web
+      - name: Start stack
+        run: |
+          PORT=3001 pnpm --filter @auction/api start > /tmp/lighthouse-logs/api.log 2>&1 &
+          PORT=3003 pnpm --filter @auction/auth-app start > /tmp/lighthouse-logs/auth.log 2>&1 &
+          PORT=3000 NODE_EXTRA_CA_CERTS="$FIXTURE_CERT_DIR/cert.pem" node scripts/ci/start-e2e-web.mjs > /tmp/lighthouse-logs/web.log 2>&1 &
+          npx --yes wait-on@8.0.5 http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live --timeout 120000
+      - name: Lighthouse on the home page in each state
+        run: |
+          CHROME_PATH="$(pnpm --filter @auction/web exec node -e "console.log(require('@playwright/test').chromium.executablePath())" | tail -n 1)" \
+            NODE_EXTRA_CA_CERTS="$FIXTURE_CERT_DIR/cert.pem" \
+            node scripts/ci/home-lighthouse/run.mjs
+      - name: Lighthouse summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f .lighthouseci/home/summary.md ]; then
+            cat .lighthouseci/home/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-lighthouse-reports
+          path: |
+            .lighthouseci/home
+            /tmp/lighthouse-logs
+          if-no-files-found: warn
+          retention-days: 7
+
+  ci-result:
+    name: ci-result
+    runs-on: ubuntu-latest
+    needs:
+      - static-checks
+      - identity-portability
+      - build-packages
+      - test
+      - ui-chromium
+      - identity-boundary
+      - api-vitest
+      - web-vitest
+      - shop-api-vitest
+      - shop-v1-phase-smoke
+      - worker-role-contract
+      - auth-role-contract
+      - build
+      - docker-images
+      - identity-acceptance-preflight
+      - home-lighthouse-paths
+      - home-lighthouse
+    if: always()
+    steps:
+      - name: Fail if any CI job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "One or more CI jobs failed or were cancelled."
+          exit 1
+      - name: All CI jobs passed
+        run: echo "All CI jobs passed."

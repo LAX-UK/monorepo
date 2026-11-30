@@ -1,20 +1,19 @@
-import type { UserStaffRole } from "@auction/types";
-import { userStaffRoles } from "@auction/types";
+import {
+  staffRoleFilterOptions,
+  staffRoleLabel,
+} from "@/lib/presenters/platform-role/platform-role-registry";
+import { type StaffRoles, normalizeStaffRoles } from "@auction/types";
 
-const STAFF_ROLE_LABELS: Partial<Record<UserStaffRole, string>> = {
-  client_advisor: "Client advisor",
-  operations: "Operations",
-};
+export { staffRoleFilterOptions, staffRoleLabel };
 
-/** Human-readable label for internal staff roles. */
-export function staffRoleLabel(role: UserStaffRole | null | undefined): string {
-  if (role == null) return "Default (legacy full)";
-  return STAFF_ROLE_LABELS[role] ?? role.replace(/_/g, " ");
+const ROLE_LIST = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" });
+
+/**
+ * Every role a person holds, for headers and badges: "Cataloguer and Fulfilment". Falls back to
+ * "No staff role" for someone who holds none.
+ */
+export function staffRolesLabel(roles: StaffRoles | undefined): string {
+  const held = normalizeStaffRoles(roles ?? []);
+  if (held.length === 0) return "No staff role";
+  return ROLE_LIST.format(held.map((role) => staffRoleLabel(role)));
 }
-
-export const staffRoleFilterOptions: { value: UserStaffRole; label: string }[] = userStaffRoles.map(
-  (value) => ({
-    value,
-    label: staffRoleLabel(value),
-  }),
-);

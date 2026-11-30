@@ -5,6 +5,8 @@ export type AdminNavCounts = {
   manualReviewCount: number;
   onboardingIssuesTotal: number;
   lotFulfilmentPending: number;
+  /** Collections booked for today that staff have yet to hand over. */
+  collectionsToHandOver: number;
   withdrawalsPending: number;
   disputesOpen: number;
   payoutsFailed: number;
@@ -15,6 +17,9 @@ export type AdminNavCounts = {
   amlScreeningsPending: number;
   sourceOfFundsPending: number;
   telephoneBookingsPending: number;
+  legalEntityStripeRequirementsCount: number;
+  /** Background jobs that ran out of attempts and wait for review on Failed jobs. */
+  failedJobsNeedsReview: number;
 };
 
 export type AdminNavCountsDeps = {
@@ -24,6 +29,7 @@ export type AdminNavCountsDeps = {
   getManualReviewCount: () => Promise<number>;
   getOnboardingIssuesTotal: () => Promise<number>;
   getLotFulfilmentPending: () => Promise<number>;
+  getCollectionsToHandOver: () => Promise<number>;
   getWithdrawalsPending: () => Promise<number>;
   getDisputesOpen: () => Promise<number>;
   getPayoutsFailed: () => Promise<number>;
@@ -34,9 +40,11 @@ export type AdminNavCountsDeps = {
   getAmlScreeningsPending: () => Promise<number>;
   getSourceOfFundsPending: () => Promise<number>;
   getTelephoneBookingsPending: () => Promise<number>;
+  getLegalEntityStripeRequirements: () => Promise<number>;
+  getFailedJobsNeedsReview: () => Promise<number>;
 };
 
-const NAV_COUNTS_CACHE_KEY = "admin:nav-counts:v1";
+const NAV_COUNTS_CACHE_KEY = "admin:nav-counts:v3";
 
 /**
  * Nav badge counts for the admin sidebar.
@@ -108,6 +116,7 @@ export class AdminNavCountsService {
       manualReviewCount,
       onboardingIssuesTotal,
       lotFulfilmentPending,
+      collectionsToHandOver,
       withdrawalsPending,
       disputesOpen,
       payoutsFailed,
@@ -118,6 +127,8 @@ export class AdminNavCountsService {
       amlScreeningsPending,
       sourceOfFundsPending,
       telephoneBookingsPending,
+      legalEntityStripeRequirementsCount,
+      failedJobsNeedsReview,
     ] = await Promise.all([
       wrapWithLogging("submissionsPending", this.deps.getSubmissionsPending),
       wrapWithLogging("artistsPending", this.deps.getArtistsPending),
@@ -125,6 +136,7 @@ export class AdminNavCountsService {
       wrapWithLogging("manualReviewCount", this.deps.getManualReviewCount),
       wrapWithLogging("onboardingIssuesTotal", this.deps.getOnboardingIssuesTotal),
       wrapWithLogging("lotFulfilmentPending", this.deps.getLotFulfilmentPending),
+      wrapWithLogging("collectionsToHandOver", this.deps.getCollectionsToHandOver),
       wrapWithLogging("withdrawalsPending", this.deps.getWithdrawalsPending),
       wrapWithLogging("disputesOpen", this.deps.getDisputesOpen),
       wrapWithLogging("payoutsFailed", this.deps.getPayoutsFailed),
@@ -135,6 +147,11 @@ export class AdminNavCountsService {
       wrapWithLogging("amlScreeningsPending", this.deps.getAmlScreeningsPending),
       wrapWithLogging("sourceOfFundsPending", this.deps.getSourceOfFundsPending),
       wrapWithLogging("telephoneBookingsPending", this.deps.getTelephoneBookingsPending),
+      wrapWithLogging(
+        "legalEntityStripeRequirementsCount",
+        this.deps.getLegalEntityStripeRequirements,
+      ),
+      wrapWithLogging("failedJobsNeedsReview", this.deps.getFailedJobsNeedsReview),
     ]);
 
     return {
@@ -144,6 +161,7 @@ export class AdminNavCountsService {
       manualReviewCount,
       onboardingIssuesTotal,
       lotFulfilmentPending,
+      collectionsToHandOver,
       withdrawalsPending,
       disputesOpen,
       payoutsFailed,
@@ -154,6 +172,8 @@ export class AdminNavCountsService {
       amlScreeningsPending,
       sourceOfFundsPending,
       telephoneBookingsPending,
+      legalEntityStripeRequirementsCount,
+      failedJobsNeedsReview,
     };
   }
 }

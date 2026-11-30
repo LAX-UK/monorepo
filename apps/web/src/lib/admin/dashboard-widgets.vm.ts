@@ -1,12 +1,13 @@
-import type { UserStaffRole } from "@auction/types";
+import { getDashboardProfile } from "@/lib/admin/dashboard-profile-registry";
+import type { StaffRoles } from "@auction/types";
 
 export const ADMIN_DASHBOARD_WIDGETS_COOKIE = "lax_admin_dashboard_widgets";
+export const ADMIN_DASHBOARD_WIDGETS_COOKIE_VERSION = 3 as const;
 
 export type DashboardWidgetId =
   | "greeting"
   | "kpi-band"
   | "my-queue"
-  | "anomalies"
   | "saleroom-live"
   | "onsite-radar"
   | "activity";
@@ -17,43 +18,47 @@ export type DashboardWidgetState = {
   hidden: boolean;
 };
 
+type VersionedDashboardWidgetsCookie = {
+  v: typeof ADMIN_DASHBOARD_WIDGETS_COOKIE_VERSION;
+  widgets: Partial<DashboardWidgetState>[];
+};
+
 export const DEFAULT_DASHBOARD_WIDGETS: readonly DashboardWidgetState[] = [
   { id: "greeting", order: 0, hidden: false },
   { id: "kpi-band", order: 1, hidden: false },
   { id: "my-queue", order: 2, hidden: false },
-  { id: "anomalies", order: 3, hidden: false },
-  { id: "saleroom-live", order: 4, hidden: false },
-  { id: "onsite-radar", order: 5, hidden: false },
-  { id: "activity", order: 6, hidden: false },
+  { id: "saleroom-live", order: 3, hidden: false },
+  { id: "onsite-radar", order: 4, hidden: false },
+  { id: "activity", order: 5, hidden: false },
 ] as const;
 
-/** Role-specific first-visit layout when no saved cookie exists. */
-export const DEFAULT_DASHBOARD_WIDGETS_BY_STAFF_ROLE: Partial<
-  Record<UserStaffRole, readonly DashboardWidgetState[]>
-> = {
-  super_admin: [
-    { id: "greeting", order: 0, hidden: false },
-    { id: "kpi-band", order: 1, hidden: false },
-    { id: "my-queue", order: 2, hidden: false },
-    { id: "anomalies", order: 3, hidden: false },
-    { id: "saleroom-live", order: 4, hidden: true },
-    { id: "onsite-radar", order: 5, hidden: true },
-    { id: "activity", order: 6, hidden: true },
-  ],
-};
+const SECONDARY_WIDGET_IDS = new Set<DashboardWidgetId>([
+  "saleroom-live",
+  "onsite-radar",
+  "activity",
+]);
 
+function widgetsFromProfile(staffRoles: StaffRoles | undefined): DashboardWidgetState[] {
+  const profile = getDashboardProfile(staffRoles);
+  const secondary = new Set(profile.secondaryWidgets);
+  return DEFAULT_DASHBOARD_WIDGETS.map((widget) => ({
+    ...widget,
+    hidden: SECONDARY_WIDGET_IDS.has(widget.id) ? !secondary.has(widget.id) : widget.hidden,
+  }));
+}
+
+/** Role-specific first-visit layout when no saved cookie exists. */
 export function defaultDashboardWidgetsForStaffRole(
-  staffRole: UserStaffRole | null | undefined,
+  staffRoles: StaffRoles | undefined,
 ): readonly DashboardWidgetState[] {
-  if (staffRole == null) return DEFAULT_DASHBOARD_WIDGETS;
-  return DEFAULT_DASHBOARD_WIDGETS_BY_STAFF_ROLE[staffRole] ?? DEFAULT_DASHBOARD_WIDGETS;
+  return widgetsFromProfile(staffRoles);
 }
 
 export function mergeDashboardWidgets(
   saved: readonly Partial<DashboardWidgetState>[] | null | undefined,
-  staffRole?: UserStaffRole | null,
+  staffRoles?: StaffRoles | undefined,
 ): DashboardWidgetState[] {
-  const base = defaultDashboardWidgetsForStaffRole(staffRole);
+  const base = defaultDashboardWidgetsForStaffRole(staffRoles);
   const byId = new Map<DashboardWidgetId, DashboardWidgetState>();
   for (const def of base) {
     byId.set(def.id, { ...def });
@@ -71,22 +76,48 @@ export function mergeDashboardWidgets(
   return [...byId.values()].sort((a, b) => a.order - b.order);
 }
 
+function parseLegacyCookieArray(raw: string): Partial<DashboardWidgetState>[] | null {
+  const parsed = JSON.parse(raw) as unknown;
+  if (!Array.isArray(parsed)) return null;
+  return parsed as Partial<DashboardWidgetState>[];
+}
+
+function parseVersionedCookie(raw: string): Partial<DashboardWidgetState>[] | null {
+  const parsed = JSON.parse(raw) as unknown;
+  if (
+    parsed != null &&
+    typeof parsed === "object" &&
+    "v" in parsed &&
+    (parsed as VersionedDashboardWidgetsCookie).v === ADMIN_DASHBOARD_WIDGETS_COOKIE_VERSION &&
+    Array.isArray((parsed as VersionedDashboardWidgetsCookie).widgets)
+  ) {
+    return (parsed as VersionedDashboardWidgetsCookie).widgets;
+  }
+  return null;
+}
+
 export function parseDashboardWidgetsCookie(
   raw: string | null | undefined,
-  staffRole?: UserStaffRole | null,
+  staffRoles?: StaffRoles | undefined,
 ): DashboardWidgetState[] {
-  if (!raw?.trim()) return mergeDashboardWidgets(null, staffRole);
+  if (!raw?.trim()) return mergeDashboardWidgets(null, staffRoles);
   try {
-    const parsed = JSON.parse(raw) as Partial<DashboardWidgetState>[];
-    if (!Array.isArray(parsed)) return mergeDashboardWidgets(null, staffRole);
-    return mergeDashboardWidgets(parsed, staffRole);
+    const versioned = parseVersionedCookie(raw);
+    if (versioned) return mergeDashboardWidgets(versioned, staffRoles);
+    const legacy = parseLegacyCookieArray(raw);
+    if (legacy) return mergeDashboardWidgets(legacy, staffRoles);
+    return mergeDashboardWidgets(null, staffRoles);
   } catch {
-    return mergeDashboardWidgets(null, staffRole);
+    return mergeDashboardWidgets(null, staffRoles);
   }
 }
 
 export function serializeDashboardWidgetsCookie(widgets: readonly DashboardWidgetState[]): string {
-  return JSON.stringify(widgets);
+  const payload: VersionedDashboardWidgetsCookie = {
+    v: ADMIN_DASHBOARD_WIDGETS_COOKIE_VERSION,
+    widgets: widgets.map(({ id, order, hidden }) => ({ id, order, hidden })),
+  };
+  return JSON.stringify(payload);
 }
 
 export function isDashboardWidgetVisible(

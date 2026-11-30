@@ -1,197 +1,165 @@
 "use client";
 
-import { notificationHref } from "@/lib/notifications/notification-link";
-import type { UserNotification } from "@auction/types";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
-import { Checkbox } from "@auction/ui/components/checkbox";
+import { AccountTile } from "@/components/layout/account-switcher/account-tile";
+import { hopUrl, isHopHref } from "@/lib/navigation/hop-href";
+import type { InboxAccountTag, InboxRowView } from "@/lib/notifications/inbox-row.vm";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@auction/ui/components/dropdown-menu";
-import { MoreHorizontal } from "lucide-react";
+  InlineActionMenu,
+  type InlineActionMenuItem,
+} from "@auction/ui/components/inline-action-menu";
+import { Checkbox } from "@auction/ui/lax/checkbox";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
-import type { NotificationPresentation, NotificationTone } from "./notification-presenters";
-import { relativeTime } from "./notification-presenters";
+import { inboxFullTime, inboxTime } from "./inbox-time";
+import { notificationTypePresenter } from "./notification-presenters";
 
-/** Tailwind class fragments for each {@link NotificationTone}. Centralised
- * here so colour decisions live next to the row component that uses them.
- */
-const TONE_STYLES: Record<NotificationTone, { bg: string; fg: string; ring: string }> = {
-  neutral: {
-    bg: "bg-surface-container-high/70",
-    fg: "text-on-surface",
-    ring: "ring-outline-variant/30",
-  },
-  info: {
-    bg: "bg-tertiary-container/40",
-    fg: "text-on-tertiary-container",
-    ring: "ring-tertiary/30",
-  },
-  success: {
-    bg: "bg-success/15",
-    fg: "text-success",
-    ring: "ring-success/30",
-  },
-  warn: {
-    bg: "bg-primary-container/30",
-    fg: "text-primary",
-    ring: "ring-primary/30",
-  },
-  danger: {
-    bg: "bg-error/15",
-    fg: "text-error",
-    ring: "ring-error/30",
-  },
+export type NotificationRowActions = {
+  /** The row was opened by its link: it is read now. */
+  onOpened: (row: InboxRowView) => void;
+  /** "Open" in the menu: go to it. */
+  onNavigate: (row: InboxRowView) => void;
+  onMarkRead: (row: InboxRowView) => void;
+  onArchive: (row: InboxRowView) => void;
+  onMute: (row: InboxRowView, muted: boolean) => void;
 };
 
-export type NotificationRowProps = {
-  item: UserNotification;
-  presentation: NotificationPresentation;
-  selected: boolean;
-  selectionActive: boolean;
-  onToggleSelect: (id: string) => void;
-  onMarkRead: (id: string) => void;
-  onArchive: (id: string) => void;
-};
+/** "Northbank Gallery" or "Personal", with the account's tile, under the row's line. */
+export function AccountTag({ account }: { account: InboxAccountTag }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-lax-12 font-medium text-lax-fg">
+      <AccountTile account={account} size="xs" />
+      <span className="truncate">{account.name}</span>
+    </span>
+  );
+}
 
-/** Dumb row component. No fetching, no URL state, no global side effects.
- *
- * Layout: tinted type icon - title/message/meta block - inline action -
- * overflow menu. Selection checkbox sits to the very left and only appears
- * on hover/focus unless any row is already selected (then it stays visible).
+/**
+ * One notification: what it is about (its type), what happened, the account it belongs to and
+ * when. A bar at its start and a bolder title mark it unread. The whole row opens it; the box
+ * picks it for several at once (wide screens), and the "…" menu holds every action, phones
+ * included.
  */
 export function NotificationRow({
-  item,
-  presentation,
-  selected,
-  selectionActive,
-  onToggleSelect,
-  onMarkRead,
-  onArchive,
-}: NotificationRowProps) {
-  const unread = !item.read;
-  const tone = TONE_STYLES[presentation.tone];
-  const { Icon, label } = presentation;
-  const href = notificationHref(item);
+  row,
+  archived,
+  selection,
+  actions,
+}: {
+  row: InboxRowView;
+  /** Archived notifications cannot be archived again. */
+  archived: boolean;
+  selection: { selected: boolean; onSelectedChange: (selected: boolean) => void };
+  actions: NotificationRowActions;
+}) {
+  const { Icon, label } = notificationTypePresenter(row.type);
+  const when = inboxTime(row.createdAt);
+  const time = (className: string) => (
+    <time
+      dateTime={row.createdAt.toISOString()}
+      title={inboxFullTime(row.createdAt)}
+      className={cn("text-lax-13 tabular-nums text-lax-muted", className)}
+    >
+      {when}
+    </time>
+  );
+  const menu: InlineActionMenuItem[] = [
+    ...(row.href
+      ? [{ type: "item" as const, label: "Open", onSelect: () => actions.onNavigate(row) }]
+      : []),
+    ...(row.unread
+      ? [{ type: "item" as const, label: "Mark as read", onSelect: () => actions.onMarkRead(row) }]
+      : []),
+    ...(archived
+      ? []
+      : [{ type: "item" as const, label: "Archive", onSelect: () => actions.onArchive(row) }]),
+    ...(row.mute
+      ? [
+          { type: "separator" as const },
+          {
+            type: "item" as const,
+            label: row.mute.muted
+              ? `Notify me about ${row.mute.name} again`
+              : `Don't notify me about ${row.mute.name}`,
+            onSelect: () => actions.onMute(row, !row.mute?.muted),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <li
-      aria-label={unread ? `Unread: ${item.title}` : item.title}
+      data-unread={row.unread || undefined}
       className={cn(
-        "group relative flex items-start gap-3 border-b border-border-hairline px-4 py-4 transition-colors last:border-b-0 hover:bg-surface-container-high/40 focus-within:bg-surface-container-high/40",
-        unread
-          ? "border-l-2 border-l-primary/70 bg-primary-container/5"
-          : "border-l-2 border-l-transparent",
+        "group/row relative flex items-start gap-3 py-3 pr-2 pl-4 md:items-center md:gap-4 md:pr-3 md:pl-5",
+        "min-h-[72px] md:min-h-16",
+        "motion-safe:transition-colors motion-safe:duration-150",
+        row.href && "hover:bg-lax-hover",
+        selection.selected && "bg-lax-selected hover:bg-lax-selected",
+        "has-[[data-row-link]:focus-visible]:outline-2 has-[[data-row-link]:focus-visible]:-outline-offset-2 has-[[data-row-link]:focus-visible]:outline-lax-focus has-[[data-row-link]:focus-visible]:outline-solid",
+        row.unread &&
+          "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-lax-fg",
       )}
     >
-      <div
-        className={cn(
-          "flex shrink-0 items-center pt-1",
-          selectionActive
-            ? "opacity-100"
-            : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
-        )}
-      >
+      <span className="relative z-10 -my-2 -ml-2 hidden size-11 shrink-0 items-center justify-center md:inline-flex">
         <Checkbox
-          checked={selected}
-          onCheckedChange={() => onToggleSelect(item.id)}
-          aria-label={`Select notification: ${item.title}`}
+          checked={selection.selected}
+          onCheckedChange={(checked) => selection.onSelectedChange(checked === true)}
+          aria-label={`Select: ${row.title}`}
         />
-      </div>
-
-      <div
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-full ring-1",
-          tone.bg,
-          tone.ring,
-        )}
+      </span>
+      <span
         aria-hidden
+        className="grid size-8 shrink-0 place-items-center rounded-lax-control bg-lax-sunken text-lax-muted shadow-[inset_0_0_0_1px_var(--lax-line)]"
       >
-        <Icon className={cn("size-4", tone.fg)} />
-      </div>
-
+        <Icon className="size-4" strokeWidth={1.75} />
+      </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <p
-            className={cn(
-              "font-headline text-sm text-on-surface",
-              unread ? "font-semibold" : "font-medium text-on-surface-variant",
-            )}
-          >
-            {href ? (
-              <Link
-                href={href}
-                className="underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
-                onClick={() => {
-                  if (unread) onMarkRead(item.id);
-                }}
-              >
-                {item.title}
-              </Link>
-            ) : (
-              item.title
-            )}
-          </p>
-          <time
-            dateTime={item.createdAt.toISOString()}
-            title={item.createdAt.toLocaleString()}
-            className="shrink-0 font-label text-[11px] uppercase tracking-wider tabular-nums text-on-surface-variant"
-          >
-            {relativeTime(item.createdAt)}
-          </time>
-        </div>
         <p
           className={cn(
-            "mt-1 line-clamp-2 font-body text-sm text-on-surface-variant",
-            item.read ? "opacity-80" : "",
+            "text-lax-14 text-lax-fg md:truncate",
+            row.unread ? "font-semibold" : "font-medium",
           )}
         >
-          {item.message}
+          <span className="sr-only">
+            {row.unread ? "Unread. " : ""}
+            {label}:{" "}
+          </span>
+          {isHopHref(row.href) ? (
+            // The switch hop is a server route: a plain link, so it is a full load and never prefetched.
+            <a
+              href={hopUrl(row.href)}
+              data-row-link
+              className="after:absolute after:inset-0 focus-visible:outline-none"
+              onClick={() => actions.onOpened(row)}
+            >
+              {row.title}
+            </a>
+          ) : row.href ? (
+            <Link
+              href={row.href}
+              data-row-link
+              className="after:absolute after:inset-0 focus-visible:outline-none"
+              onClick={() => actions.onOpened(row)}
+            >
+              {row.title}
+            </Link>
+          ) : (
+            row.title
+          )}
         </p>
-        <p className="mt-1 font-label text-[11px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant/80">
-          {label}
+        {row.message ? (
+          <p className="line-clamp-2 text-lax-13 text-lax-muted md:truncate md:[display:block]">
+            {row.message}
+          </p>
+        ) : null}
+        <p className="mt-1.5 flex min-w-0 items-center gap-3">
+          <AccountTag account={row.account} />
+          {time("md:hidden")}
         </p>
       </div>
-
-      <div className="flex shrink-0 items-center gap-1">
-        {href ? (
-          <Button variant="ctaLink" asChild>
-            <Link
-              href={href}
-              onClick={() => {
-                if (unread) onMarkRead(item.id);
-              }}
-            >
-              View
-            </Link>
-          </Button>
-        ) : unread ? (
-          <Button type="button" variant="ctaLink" onClick={() => onMarkRead(item.id)}>
-            Mark read
-          </Button>
-        ) : null}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-9 rounded-md text-on-surface hover:bg-surface-container-high"
-              aria-label={`Row actions for ${item.title}`}
-            >
-              <MoreHorizontal className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem disabled={!unread} onSelect={() => onMarkRead(item.id)}>
-              Mark as read
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onArchive(item.id)}>Archive</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <div className="relative z-10 flex shrink-0 items-center gap-1 md:gap-3">
+        {time("hidden w-12 text-right md:block")}
+        <InlineActionMenu label={`More for ${row.title}`} items={menu} />
       </div>
     </li>
   );

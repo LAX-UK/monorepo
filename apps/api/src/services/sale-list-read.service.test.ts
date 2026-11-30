@@ -1,4 +1,4 @@
-import type { Lot, Sale } from "@auction/types";
+import type { Lot, Sale, StaffRoles } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { SaleListReadService } from "./sale-list-read.service.js";
 
@@ -65,7 +65,50 @@ describe("SaleListReadService", () => {
     expect(data[0]?.previewLots).toHaveLength(4);
     expect(resolveManyUnique).toHaveBeenCalledTimes(1);
   });
+});
 
+describe("SaleListReadService results summaries", () => {
+  it("attaches the summary of each visible sale and null when it has none", async () => {
+    const ended = { ...sale("s-ended"), status: "ended" } as Sale;
+    const saleRepo = { list: vi.fn(async () => [ended, sale("s-live")]) };
+    const lotRepo = {
+      countLotsBySaleIds: vi.fn(async () => new Map<string, number>()),
+      findPreviewLotsBySaleIds: vi.fn(async () => []),
+    };
+    const summary = {
+      state: "final" as const,
+      lotCount: 10,
+      soldCount: 8,
+      currency: "GBP",
+      totalWithPremium: "12000.00",
+      topLot: null,
+      endedAt: "2026-10-31T18:00:00.000Z",
+    };
+    const summarise = vi.fn(async () => new Map([["s-ended", summary]]));
+    const svc = new SaleListReadService(
+      saleRepo as never,
+      lotRepo as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(async () => []),
+        buildGalleryImagesWithLookup: vi.fn(async () => []),
+      } as never,
+      null,
+      { summarise },
+    );
+
+    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0, status: "ended" });
+
+    expect(summarise).toHaveBeenCalledTimes(1);
+    expect(data.map((row) => [row.sale.id, row.resultsSummary])).toEqual([
+      ["s-ended", summary],
+      ["s-live", null],
+    ]);
+  });
+});
+
+describe("SaleListReadService ATG-owned drafts", () => {
   function atgListService(distribution: "public_marketplace" | "private_test") {
     const atgDraft = { ...sale("s-atg"), status: "draft" } as Sale;
     const plainDraft = { ...sale("s-draft"), status: "draft" } as Sale;
@@ -103,12 +146,7 @@ describe("SaleListReadService", () => {
         buildGalleryImages: vi.fn(async () => []),
         buildGalleryImagesWithLookup: vi.fn(async () => []),
       } as never,
-      {
-        getSaleOwnerships,
-        getLotResults: vi.fn(
-          async () => new Map([["l-atg", { outcome: "sold" as const, hammerPrice: "9200.00" }]]),
-        ),
-      },
+      { getSaleOwnerships, getLotResults: vi.fn(async () => new Map()) },
     );
     return { svc, saleRepo, getSaleOwnerships };
   }
@@ -130,17 +168,6 @@ describe("SaleListReadService", () => {
     expect(data.map((row) => row.sale.id)).toEqual(["s1", "s-atg"]);
     expect(data[1]?.sale.sellingPlatform).toBe("atg");
     expect(data[1]?.previewLots.map((l) => l.id)).toEqual(["l-atg"]);
-  });
-
-  it("tags the preview lots of an ATG-run sale like its lot list, with no result before close", async () => {
-    const { svc } = atgListService("public_marketplace");
-
-    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 });
-
-    const preview = data[1]?.previewLots[0];
-    expect(preview).toMatchObject({ atgSaleState: "live", atgClosed: true });
-    expect(preview).not.toHaveProperty("atgSold");
-    expect(preview).not.toHaveProperty("atgHammerPrice");
   });
 
   it("excludes draft sales, including private-test ATG drafts, from the public list", async () => {
@@ -171,5 +198,198 @@ describe("SaleListReadService", () => {
     const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 });
 
     expect(data.map((row) => row.sale.id)).toEqual(["s1"]);
+  });
+});
+
+describe("SaleListReadService title search", () => {
+  const build = () => {
+    const saleRepo = { list: vi.fn(async () => [sale("s1")]) };
+    const lotRepo = {
+      countLotsBySaleIds: vi.fn(async () => new Map<string, number>()),
+      findPreviewLotsBySaleIds: vi.fn(async () => []),
+    };
+    const svc = new SaleListReadService(
+      saleRepo as never,
+      lotRepo as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(async () => []),
+        buildGalleryImagesWithLookup: vi.fn(async () => []),
+      } as never,
+    );
+    return { svc, saleRepo };
+  };
+
+  it("passes the text on and keeps test sales out for the public", async () => {
+    const { svc, saleRepo } = build();
+
+    await svc.listForPublicApi({ q: "winter", limit: 3, offset: 0 });
+
+    expect(saleRepo.list).toHaveBeenCalledWith(
+      expect.objectContaining({ q: "winter", excludeTestSales: true }),
+    );
+  });
+
+  it("does not offer a hidden sale status to the public, whatever the text", async () => {
+    const { svc, saleRepo } = build();
+
+    await svc.listForPublicApi({ q: "winter", status: "draft", limit: 3, offset: 0 });
+
+    expect(saleRepo.list).toHaveBeenCalledWith(expect.objectContaining({ statuses: [] }));
+  });
+});
+
+describe("SaleListReadService preview lots with an open result", () => {
+  // Lot 1 defaulted and was re-awarded to the next bidder, who has not paid yet: the row holds the
+  // new buyer and the offer price, but the result is still open.
+  const pending = {
+    ...lotRow("l-pending", "s-ended"),
+    status: "ended",
+    startingPrice: "100.00",
+    currentPrice: "900.00",
+    winnerId: "next-bidder",
+    buyerLegalEntityId: "next-account",
+  } as Lot;
+  const sold = {
+    ...lotRow("l-sold", "s-ended"),
+    status: "ended",
+    startingPrice: "100.00",
+    currentPrice: "500.00",
+    winnerId: "buyer",
+    buyerLegalEntityId: "buyer-account",
+  } as Lot;
+  const serviceWith = (pendingAmong: (ids: string[]) => Promise<Set<string>>) =>
+    new SaleListReadService(
+      { list: vi.fn(async () => [{ ...sale("s-ended"), status: "ended" } as Sale]) } as never,
+      {
+        countLotsBySaleIds: vi.fn(async () => new Map([["s-ended", 2]])),
+        findPreviewLotsBySaleIds: vi.fn(async () => [pending, sold]),
+      } as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(async () => []),
+        buildGalleryImagesWithLookup: vi.fn(async () => []),
+      } as never,
+      null,
+      null,
+      { pendingAmong: vi.fn(pendingAmong) },
+    );
+
+  it("shows the public an open result as ended, with no buyer and no price", async () => {
+    const pendingAmong = vi.fn(async () => new Set(["l-pending"]));
+    const { data } = await serviceWith(pendingAmong).listForPublicApi({ limit: 20, offset: 0 });
+    const [first, second] = data[0]?.previewLots ?? [];
+    expect(pendingAmong).toHaveBeenCalledWith(["l-pending", "l-sold"]);
+    expect(first).toMatchObject({
+      id: "l-pending",
+      currentPrice: "100.00",
+      hasWinner: false,
+      resultPending: true,
+    });
+    expect(second).toMatchObject({ id: "l-sold", currentPrice: "500.00", hasWinner: true });
+    expect(second).not.toHaveProperty("resultPending");
+  });
+
+  it("shows staff the real buyer and price without asking which results are open", async () => {
+    const pendingAmong = vi.fn(async () => new Set(["l-pending"]));
+    const { data } = await serviceWith(pendingAmong).listForPublicApi(
+      { limit: 20, offset: 0 },
+      { role: "staff", staffRoles: ["cataloguer"] },
+    );
+    expect(pendingAmong).not.toHaveBeenCalled();
+    expect(data[0]?.previewLots[0]).toMatchObject({ currentPrice: "900.00", hasWinner: true });
+  });
+});
+
+describe("SaleListReadService sold preview lots", () => {
+  it("prices a sold, invoiced preview lot from its invoice, in one read", async () => {
+    const ended = { ...sale("s1"), status: "ended", buyerPremiumRate: "0.25" } as Sale;
+    const sold = {
+      ...lotRow("sold", "s1"),
+      status: "ended",
+      winnerId: "buyer",
+      currentPrice: "1000.00",
+      buyerPremiumRate: null,
+    } as Lot;
+    const lotRepo = {
+      countLotsBySaleIds: vi.fn(async () => new Map<string, number>()),
+      findPreviewLotsBySaleIds: vi.fn(async () => [sold, lotRow("live", "s1")]),
+    };
+    const invoices = {
+      findInvoicedSalePrices: vi.fn(
+        async () =>
+          new Map([
+            ["sold", { hammerPence: 100_000, premiumPence: 20_000, pricingPolicyId: null }],
+          ]),
+      ),
+    };
+    const svc = new SaleListReadService(
+      { list: vi.fn(async () => [ended]) } as never,
+      lotRepo as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      { lookupByKeys: vi.fn(async () => new Map()), buildGalleryImages: vi.fn() } as never,
+      null,
+      null,
+      null,
+      invoices,
+    );
+
+    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 });
+
+    expect(invoices.findInvoicedSalePrices).toHaveBeenCalledWith(["sold"]);
+    // The sale's 25% today would say £1,250; the invoice charged £1,200.
+    expect(data[0]?.previewLots[0]?.checkoutPricing?.totalMajor).toBe("1200.00");
+  });
+});
+
+describe("SaleListReadService sealed preview lots", () => {
+  const lot = (id: string, over: Partial<Lot>): Lot =>
+    ({
+      ...lotRow(id, "s1"),
+      startingPrice: "100.00",
+      currentPrice: "750.00",
+      auctionType: "sealed",
+      ...over,
+    }) as Lot;
+  const lots = [
+    lot("open-sealed", {}),
+    lot("closed-sealed", { status: "ended", winnerId: "w" }),
+    lot("open-english", { auctionType: "english" }),
+  ];
+  const run = (viewer?: { role?: string; staffRoles?: StaffRoles }) =>
+    new SaleListReadService(
+      { list: vi.fn(async () => [sale("s1")]) } as never,
+      {
+        countLotsBySaleIds: vi.fn(async () => new Map([["s1", 3]])),
+        findPreviewLotsBySaleIds: vi.fn(async () => lots),
+      } as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(async () => []),
+        buildGalleryImagesWithLookup: vi.fn(async () => []),
+      } as never,
+    )
+      .listForPublicApi({ limit: 20, offset: 0 }, viewer)
+      .then(({ data }) => Object.fromEntries((data[0]?.previewLots ?? []).map((l) => [l.id, l])));
+
+  it("shows an anonymous viewer the starting price of an open sealed lot only", async () => {
+    const byId = await run();
+    expect(byId["open-sealed"]?.currentPrice).toBe("100.00");
+    expect(byId["closed-sealed"]?.currentPrice).toBe("750.00");
+    expect(byId["open-english"]?.currentPrice).toBe("750.00");
+  });
+
+  it("masks for a signed-in client too", async () => {
+    const byId = await run({ role: "client" });
+    expect(byId["open-sealed"]?.currentPrice).toBe("100.00");
+  });
+
+  it("shows staff the real price of an open sealed lot", async () => {
+    const byId = await run({ role: "staff", staffRoles: ["cataloguer"] });
+    expect(byId["open-sealed"]?.currentPrice).toBe("750.00");
+    expect(byId["open-english"]?.currentPrice).toBe("750.00");
   });
 });

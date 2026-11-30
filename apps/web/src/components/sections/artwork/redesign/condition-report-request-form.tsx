@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@auction/ui/components/button";
 import {
   Form,
   FormControl,
@@ -10,6 +9,7 @@ import {
   FormMessage,
 } from "@auction/ui/components/form";
 import { Textarea } from "@auction/ui/components/textarea";
+import { Button } from "@auction/ui/lax/button";
 import {
   CONDITION_REPORT_REQUEST_NOTE_MAX,
   type ConditionReportRequestFormValues,
@@ -77,7 +77,7 @@ export function ConditionReportRequestForm({
             name="requestNote"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="font-label text-xs font-bold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant">
+                <FormLabel className="font-label text-xs font-medium text-on-surface-variant">
                   Note for specialists (optional)
                 </FormLabel>
                 <FormControl>
@@ -85,7 +85,7 @@ export function ConditionReportRequestForm({
                     {...field}
                     maxLength={CONDITION_REPORT_REQUEST_NOTE_MAX}
                     placeholder="e.g. focus on frame, signature, or restoration"
-                    className="min-h-20 font-body text-sm"
+                    className="min-h-20 font-body"
                     disabled={busy}
                   />
                 </FormControl>
@@ -105,9 +105,9 @@ export function ConditionReportRequestForm({
             </p>
           ) : null}
           <Button
+            variant="primary"
             type="submit"
-            size="sm"
-            className="min-h-11 w-full"
+            className="w-full"
             disabled={busy}
             aria-busy={busy}
           >
@@ -116,7 +116,7 @@ export function ConditionReportRequestForm({
           <p className="text-center text-xs text-on-surface-variant">
             Track progress anytime in{" "}
             <Link
-              href="/dashboard/condition-reports"
+              href="/bids#condition-reports"
               className="font-semibold text-link underline-offset-2 hover:underline"
             >
               My condition reports

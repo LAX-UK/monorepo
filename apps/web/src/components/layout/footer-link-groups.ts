@@ -1,39 +1,69 @@
-import type { FooterLink } from "@/components/layout/footer-column";
-import { footerLegalRoutes, policyRouteLabel } from "@/components/marketing/policy-routes";
+import { BID_COOKIE_PREFERENCES_HREF } from "@/components/layout/cookie-preferences-href";
+import { PRIVATE_SALES_PATH } from "@/lib/marketing/private-sales";
 import { calendarSalesHref } from "@/lib/marketing/sales-calendar-params";
 import { sellDepartmentsAnchorHref } from "@/lib/marketing/sell-departments";
 import { sellIntakeHref } from "@/lib/marketing/sell-intake";
+import type { LaxProductLinkVm } from "@auction/lax-ecosystem";
+import { buildFooterLegalColumn } from "@auction/marketing-ui/footer-legal-column";
+import type { MarketingFooterColumn } from "@auction/marketing-ui/marketing-footer";
 
-export const serviceLinks: FooterLink[] = [
-  { href: sellIntakeHref(), label: "Sell with Us" },
-  { href: sellDepartmentsAnchorHref(), label: "Departments we review" },
-  { href: "/contact", label: "Client services" },
-  { href: "/archive", label: "Past auctions" },
-];
+/** The column whose links follow the session; the footer draws its list in the browser. */
+export const BID_FOOTER_ACCOUNT_COLUMN_ID = "account";
 
-/** Mockup-aligned groupings — additive; rendered as the default footer grid
- * but old groupings stay exported for callers that prefer them.
+/**
+ * Shared LAX footer order: site navigation, account, LAX products, legal (Connect is appended by
+ * the shell). The Account column carries no links here: they depend on who is signed in, so the
+ * footer fills it from `bidFooterAccountLinks` in the browser.
  */
-export const auctionsLinks: FooterLink[] = [
-  { href: calendarSalesHref({ tab: "upcoming" }), label: "Upcoming" },
-  { href: "/archive", label: "Past auctions" },
-  { href: "/artists", label: "Artists" },
-  { href: "/search", label: "Search" },
-];
-
-export const companyLinks: FooterLink[] = [
-  { href: "/about", label: "About" },
-  { href: "/press", label: "Press" },
-  { href: "/contact", label: "Contact" },
-  { href: "/buy", label: "Buy" },
-  { href: "/sell", label: "Sell" },
-  { href: "/faq", label: "FAQ" },
-];
-
-export const legalLinks: FooterLink[] = footerLegalRoutes.map((route) => ({
-  href: route.href,
-  label: policyRouteLabel(route),
-}));
-
-/** Mockup-aligned services column kept as a sibling for /shipping etc. */
-export const servicesMockupLinks: FooterLink[] = serviceLinks;
+export function buildBidFooterColumns(
+  crossProductLinks: readonly LaxProductLinkVm[],
+): MarketingFooterColumn[] {
+  const columns: MarketingFooterColumn[] = [
+    {
+      id: "auctions",
+      title: "Auctions",
+      links: [
+        { href: calendarSalesHref({ tab: "upcoming" }), label: "Upcoming" },
+        { href: "/results", label: "Results" },
+        { href: "/artists", label: "Artists" },
+        { href: "/search", label: "Search" },
+        { href: "/buy", label: "How to buy" },
+      ],
+    },
+    {
+      id: "selling",
+      title: "Selling",
+      links: [
+        { href: "/sell", label: "How to sell" },
+        { href: sellIntakeHref(), label: "Submit a consignment" },
+        { href: sellDepartmentsAnchorHref(), label: "Departments" },
+        { href: PRIVATE_SALES_PATH, label: "Private sales" },
+      ],
+    },
+    { id: BID_FOOTER_ACCOUNT_COLUMN_ID, title: "Account", links: [] },
+    {
+      id: "company",
+      title: "Company",
+      links: [
+        { href: "/about", label: "About" },
+        { href: "/press", label: "Press" },
+      ],
+    },
+  ];
+  if (crossProductLinks.length > 0) {
+    columns.push({
+      id: "lax-products",
+      title: "LAX products",
+      links: crossProductLinks.map((link) => ({ href: link.href, label: link.label })),
+    });
+  }
+  const legal = buildFooterLegalColumn("bid", {
+    index: "/legal",
+    terms: "/terms",
+    privacy: "/privacy",
+    cookies: "/cookies",
+    cookiePreferences: BID_COOKIE_PREFERENCES_HREF,
+  });
+  if (legal) columns.push(legal);
+  return columns;
+}

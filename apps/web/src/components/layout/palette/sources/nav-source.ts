@@ -3,11 +3,19 @@ import type { PaletteItem, PaletteSection } from "@/components/layout/palette/ty
 import { getStaffNavGroups } from "@/components/layout/staff-nav";
 import type { SessionUser } from "@/lib/data/contracts";
 import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
+import { VISITOR_ALERTS_HREF } from "@/lib/marketing/mega-menu-catalog";
+import {
+  NO_NAV_ACTIVITY,
+  type NavActivity,
+  type NavActivityKey,
+} from "@/lib/marketing/nav-activity";
+import { PRIVATE_SALES_PATH } from "@/lib/marketing/private-sales";
+import { canOpenAdminRoute } from "@/lib/navigation/admin-route-access";
+import { bidSettingsHref } from "@/lib/navigation/settings-links";
 import {
   AML_REVIEW_ACCESS,
   ARTISTS_ACCESS,
   CONDITION_REPORTS_ACCESS,
-  CONVEYOR_ACCESS,
   FINANCE_ACCESS,
   LOTS_ACCESS,
   LOT_FULFILMENT_ACCESS,
@@ -16,13 +24,9 @@ import {
   SALES_ACCESS,
   SUBMISSIONS_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
-import {
-  buildClientBuyingPaletteSections,
-  buildClientSellingPaletteSections,
-} from "@/lib/shell/client-nav-palette";
+import { buildClientPaletteSections } from "@/lib/shell/client-nav-palette";
 import type { ShellRole } from "@/lib/shell/contracts";
-import type { ClientWorkspaceMode } from "@/lib/workspace/client-workspace-mode";
-import { type UserRole, type UserStaffRole, userHasAccessTo } from "@auction/types";
+import { type UserRole, userHasAccessTo } from "@auction/types";
 import {
   Brush,
   ClipboardList,
@@ -37,18 +41,55 @@ import {
   WalletCards,
 } from "lucide-react";
 
-const marketingSections: PaletteSection[] = [
-  {
-    id: "pages",
-    heading: "Pages",
-    items: [
-      { id: "m-upcoming", href: "/", label: "Upcoming auctions", hint: "Home", kind: "page" },
-      { id: "m-search", href: "/search", label: "Search lots", kind: "page" },
-      { id: "m-archive", href: "/archive", label: "Past auctions", kind: "page" },
-      { id: "m-artists", href: "/artists", label: "Browse artists", kind: "page" },
-    ],
-  },
-];
+type MarketingPaletteLink = PaletteItem & { requires?: NavActivityKey };
+
+/** The public pages, in the order the main navigation lists them. */
+function buildMarketingSections(activity: NavActivity, signedIn: boolean): PaletteSection[] {
+  const links: MarketingPaletteLink[] = [
+    {
+      id: "m-live",
+      href: "/sales?tab=live",
+      label: "Live now",
+      kind: "page",
+      requires: "liveSales",
+    },
+    {
+      id: "m-ending-soon",
+      href: "/search?ending=24h",
+      label: "Ending soon",
+      kind: "page",
+      requires: "endingSoon",
+    },
+    {
+      id: "m-upcoming",
+      href: "/sales",
+      label: "Upcoming auctions",
+      hint: "Auctions",
+      kind: "page",
+    },
+    { id: "m-results", href: "/results", label: "Results", kind: "page" },
+    { id: "m-artists", href: "/artists", label: "Browse artists", kind: "page" },
+    { id: "m-search", href: "/search", label: "Search lots", kind: "page" },
+    { id: "m-sell", href: "/sell", label: "Sell with LAX", hint: "Sell", kind: "page" },
+    {
+      id: "m-private-sales",
+      href: PRIVATE_SALES_PATH,
+      label: "Private sales",
+      hint: "Sell",
+      kind: "page",
+    },
+    {
+      id: "m-alerts",
+      href: signedIn ? bidSettingsHref("alerts") : VISITOR_ALERTS_HREF,
+      label: "Auction alerts",
+      kind: "page",
+    },
+  ];
+  const items = links
+    .filter((link) => link.requires === undefined || activity[link.requires])
+    .map(({ requires: _requires, ...item }) => item);
+  return [{ id: "pages", heading: "Pages", items }];
+}
 
 type QuickActionSpec = {
   id: string;
@@ -81,7 +122,7 @@ const QUICK_ACTION_SPECS: QuickActionSpec[] = [
   {
     id: "qa-submissions",
     href: "/admin/submissions",
-    label: "Submissions queue",
+    label: "Review submissions",
     icon: Upload,
     requirement: SUBMISSIONS_ACCESS,
     platformOnly: true,
@@ -89,21 +130,21 @@ const QUICK_ACTION_SPECS: QuickActionSpec[] = [
   {
     id: "qa-manual-review",
     href: "/admin/payments?manualReview=1",
-    label: "Manual review queue",
+    label: "Manual review",
     icon: WalletCards,
     requirement: FINANCE_ACCESS,
   },
   {
     id: "qa-disputes",
     href: "/admin/disputes",
-    label: "Disputes queue",
+    label: "Open disputes",
     icon: WalletCards,
     requirement: FINANCE_ACCESS,
   },
   {
     id: "qa-onboarding",
     href: "/admin/onboarding-issues",
-    label: "Onboarding queues",
+    label: "Onboarding issues",
     icon: ClipboardList,
     requirement: ONBOARDING_QUEUES_ACCESS,
     platformOnly: true,
@@ -111,7 +152,7 @@ const QUICK_ACTION_SPECS: QuickActionSpec[] = [
   {
     id: "qa-aml",
     href: "/admin/compliance/aml",
-    label: "AML screening queue",
+    label: "AML screenings",
     icon: Shield,
     requirement: AML_REVIEW_ACCESS,
     platformOnly: true,
@@ -119,7 +160,7 @@ const QUICK_ACTION_SPECS: QuickActionSpec[] = [
   {
     id: "qa-sof",
     href: "/admin/compliance/source-of-funds",
-    label: "Source of Funds queue",
+    label: "Source of Funds cases",
     icon: Shield,
     requirement: AML_REVIEW_ACCESS,
     platformOnly: true,
@@ -130,14 +171,6 @@ const QUICK_ACTION_SPECS: QuickActionSpec[] = [
     label: "Condition reports",
     icon: FileSearch,
     requirement: CONDITION_REPORTS_ACCESS,
-    platformOnly: true,
-  },
-  {
-    id: "qa-conveyor",
-    href: "/admin/conveyor",
-    label: "Conveyor pipeline",
-    icon: ClipboardList,
-    requirement: CONVEYOR_ACCESS,
     platformOnly: true,
   },
   {
@@ -187,11 +220,11 @@ function buildStaffAdminPaletteSections(
   navCounts?: AdminNavCounts,
 ): PaletteSection[] {
   const role = sessionUser.role as UserRole;
-  const staffRole = (sessionUser.staffRole ?? null) as UserStaffRole | null;
+  const staffRoles = sessionUser.staffRoles;
   const groups = getStaffNavGroups(
     role,
     pendingSubmissionCount,
-    staffRole,
+    staffRoles,
     pendingArtistCount,
     navCounts,
   );
@@ -204,14 +237,16 @@ export function buildQuickActionsSection(
   pendingArtistCount = 0,
 ): PaletteSection {
   const role = sessionUser.role as UserRole;
-  const staffRole = (sessionUser.staffRole ?? null) as UserStaffRole | null;
+  const staffRoles = sessionUser.staffRoles;
   const isFinanceShell = shellRole === "finance";
 
   const items: PaletteItem[] = [];
   for (const spec of QUICK_ACTION_SPECS) {
     if (spec.platformOnly && isFinanceShell) continue;
     if (spec.financeOnly && !isFinanceShell) continue;
-    if (spec.requirement && !userHasAccessTo(role, staffRole, spec.requirement)) continue;
+    if (spec.href.startsWith("/admin")) {
+      if (!canOpenAdminRoute(role, staffRoles, spec.href, spec.requirement)) continue;
+    } else if (spec.requirement && !userHasAccessTo(role, staffRoles, spec.requirement)) continue;
     if (spec.id === "qa-pending-artists" && pendingArtistCount <= 0) continue;
 
     const item: PaletteItem = {
@@ -256,17 +291,15 @@ export function buildNavPaletteSections(
   variant: "marketing" | "dashboard" | "admin",
   query: string,
   sessionUser?: SessionUser | null,
-  clientWorkspaceMode: ClientWorkspaceMode = "buying",
   pendingSubmissionCount = 0,
   pendingArtistCount = 0,
   orgModuleEnabled = true,
   navCounts?: AdminNavCounts,
+  navActivity: NavActivity = NO_NAV_ACTIVITY,
 ): PaletteSection[] {
   const base =
     variant === "dashboard"
-      ? clientWorkspaceMode === "selling"
-        ? buildClientSellingPaletteSections(orgModuleEnabled)
-        : buildClientBuyingPaletteSections(orgModuleEnabled)
+      ? buildClientPaletteSections(orgModuleEnabled)
       : variant === "admin" && sessionUser
         ? buildStaffAdminPaletteSections(
             sessionUser,
@@ -276,7 +309,7 @@ export function buildNavPaletteSections(
           )
         : variant === "admin"
           ? []
-          : marketingSections;
+          : buildMarketingSections(navActivity, sessionUser != null);
   const out: PaletteSection[] = [];
   for (const sec of base) {
     const items = filterItems(sec.items, query);

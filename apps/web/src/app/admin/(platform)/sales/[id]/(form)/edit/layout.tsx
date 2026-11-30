@@ -1,17 +1,11 @@
 import { AdminSaleForm } from "@/components/admin/admin-sale-form";
-import { CatalogBreadcrumbs } from "@/components/admin/catalog";
-import { CatalogFormShell } from "@/components/admin/catalog/catalog-form-shell";
+import { StaffBreadcrumbs } from "@/components/admin/staff/staff-breadcrumbs";
 import { CATALOG_FORM_IDS } from "@/lib/admin/catalog-form-ids";
-import { loadAdminSaleDetail } from "@/lib/admin/load-sale-detail";
+import { loadAdminSaleEditPage } from "@/lib/admin/sales/load-sale-edit-page";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
-import { getServerCategoryReader } from "@/lib/data/http/categories.server";
-import { getServerSaleDocuments } from "@/lib/data/http/sale-documents.server";
-import { isEnglishOnlyAuctionsLocked } from "@/lib/feature-flags/english-only-auctions";
-import {
-  buildCoverImagePreviewMap,
-  saleToAdminSaleFormValues,
-} from "@/lib/forms/schemas/admin-sale-defaults";
 import { SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
+import { FormPage } from "@auction/staff-ui";
+import { isSaleTimeZoneLocked } from "@auction/validators";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -22,53 +16,41 @@ type Props = {
 export default async function AdminEditSaleLayout({ params, children }: Props) {
   const { id } = await params;
   await requireAdminCapability(SALES_ACCESS, `/admin/sales/${id}/edit`);
-  const bundle = await loadAdminSaleDetail(id);
-  const { sale, lots } = bundle;
-  const [categories, saleDocuments] = await Promise.all([
-    (async () => (await getServerCategoryReader()).tree())(),
-    getServerSaleDocuments(id),
-  ]);
-  const englishOnlyAuctionsLocked = isEnglishOnlyAuctionsLocked();
-
-  const previewUrlByKey = buildCoverImagePreviewMap(
-    sale.coverImages,
-    "coverImagePresentedUrls" in sale
-      ? (sale as { coverImagePresentedUrls?: string[] }).coverImagePresentedUrls
-      : undefined,
-  );
+  const page = await loadAdminSaleEditPage(id);
 
   return (
     <>
-      <CatalogFormShell
+      <FormPage
         breadcrumbs={
-          <CatalogBreadcrumbs
-            segments={[
+          <StaffBreadcrumbs
+            items={[
               { label: "Sales", href: "/admin/sales" },
-              { label: sale.title, href: `/admin/sales/${id}` },
+              { label: page.sale.title, href: `/admin/sales/${id}` },
               { label: "Edit" },
             ]}
           />
         }
         title="Edit sale"
-        wizardMobile={{
-          formId: CATALOG_FORM_IDS.sale,
-          submitLabel: "Save",
-          cancelHref: `/admin/sales/${id}`,
-          alwaysShowSubmit: true,
-        }}
+        description={
+          page.sale.status === "draft"
+            ? "Changes apply when you save."
+            : "The sale is published, so its schedule, format and buyer's premium are fixed."
+        }
       >
         <AdminSaleForm
           saleId={id}
-          saleStatus={sale.status}
-          defaultValues={saleToAdminSaleFormValues(sale)}
-          categories={categories}
-          englishOnlyAuctionsLocked={englishOnlyAuctionsLocked}
-          initialSaleDocuments={saleDocuments}
-          previewUrlByKey={previewUrlByKey}
+          saleStatus={page.sale.status}
+          timeZoneLocked={isSaleTimeZoneLocked(page.sale)}
+          timeZoneFixedByAtg={page.zoneFixedByAtg}
+          defaultValues={page.defaultValues}
+          categories={page.categories}
+          englishOnlyAuctionsLocked={page.englishOnlyAuctionsLocked}
+          initialSaleDocuments={page.saleDocuments}
+          previewUrlByKey={page.previewUrlByKey}
           htmlFormId={CATALOG_FORM_IDS.sale}
-          lots={lots}
+          lots={page.lots}
         />
-      </CatalogFormShell>
+      </FormPage>
       {children}
     </>
   );

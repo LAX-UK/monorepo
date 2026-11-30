@@ -32,7 +32,8 @@ export function StaffGlobalHotkeys() {
 
   useHotkey({
     id: "hotkey-help",
-    keys: "shift+/",
+    keys: "Shift+?",
+    alternateKeys: ["?"],
     label: "Keyboard shortcuts",
     description: "Show keyboard shortcuts",
     group: "Navigation",
@@ -51,6 +52,16 @@ export function StaffGlobalHotkeys() {
     group: "Go to",
     scope: "global",
     handler: go("/admin"),
+  });
+
+  useHotkey({
+    id: "nav-inbox",
+    keys: "g i",
+    label: "Inbox",
+    description: "Go to inbox",
+    group: "Go to",
+    scope: "global",
+    handler: go("/admin/inbox"),
   });
 
   useHotkey({
@@ -106,8 +117,8 @@ export function StaffGlobalHotkeys() {
   useHotkey({
     id: "nav-queue",
     keys: "g q",
-    label: "My queue",
-    description: "Go to staff home / my queue",
+    label: "Needs attention",
+    description: "Go to staff home / needs attention",
     group: "Go to",
     scope: "global",
     handler: go("/admin"),
@@ -146,8 +157,8 @@ export function StaffGlobalHotkeys() {
   useHotkey({
     id: "nav-aml",
     keys: "g b",
-    label: "AML queue",
-    description: "Go to AML screening queue",
+    label: "AML screenings",
+    description: "Go to AML screenings",
     group: "Go to",
     scope: "global",
     handler: go("/admin/compliance/aml"),
@@ -164,20 +175,10 @@ export function StaffGlobalHotkeys() {
   });
 
   useHotkey({
-    id: "nav-conveyor",
-    keys: "g v",
-    label: "Conveyor",
-    description: "Go to conveyor pipeline",
-    group: "Go to",
-    scope: "global",
-    handler: go("/admin/conveyor"),
-  });
-
-  useHotkey({
     id: "nav-onboarding",
     keys: "g n",
     label: "Onboarding",
-    description: "Go to onboarding queues",
+    description: "Go to onboarding issues",
     group: "Go to",
     scope: "global",
     handler: go("/admin/onboarding-issues"),

@@ -1,57 +1,35 @@
-import { CatalogBreadcrumbs, CatalogFormShell } from "@/components/admin/catalog";
-import { CatalogDetailActionError } from "@/components/admin/catalog/catalog-detail-action-error";
-import { categoryDetailTabHref } from "@/components/admin/category-detail/category-detail-types";
 import { CategoryEditForm } from "@/components/admin/category-detail/category-edit-form";
-import { CATALOG_FORM_IDS } from "@/lib/admin/catalog-form-ids";
-import { loadAdminCategoryDetail } from "@/lib/admin/load-category-detail";
-import { getAdminCategoryList } from "@/lib/data/http/admin.server";
+import { StaffBreadcrumbs } from "@/components/admin/staff/staff-breadcrumbs";
+import { loadAdminCategoryEditPage } from "@/lib/admin/categories/load-category-edit-page";
+import { FormPage } from "@auction/staff-ui";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
 };
 
-export default async function AdminCategoryEditPage({ params, searchParams }: Props) {
+export default async function AdminCategoryEditPage({ params }: Props) {
   const { id } = await params;
-  const sp = await searchParams;
-  const category = await loadAdminCategoryDetail(id);
-  const allCategories = await getAdminCategoryList({ includeArchived: true });
-  const overviewHref = categoryDetailTabHref(id, "overview");
+  const page = await loadAdminCategoryEditPage(id);
 
   return (
-    <CatalogFormShell
-      className="max-w-7xl"
+    <FormPage
       breadcrumbs={
-        <CatalogBreadcrumbs
-          segments={[
+        <StaffBreadcrumbs
+          items={[
             { label: "Categories", href: "/admin/categories" },
-            { label: category.name, href: overviewHref },
+            { label: page.category.name, href: page.overviewHref },
             { label: "Edit" },
           ]}
         />
       }
-      title="Edit category"
-      mobileActions={[
-        {
-          id: "save",
-          label: "Save changes",
-          variant: "primary",
-          htmlForm: CATALOG_FORM_IDS.category,
-        },
-        {
-          id: "cancel",
-          label: "Cancel",
-          variant: "secondary",
-          href: overviewHref,
-        },
-      ]}
+      title={`Edit ${page.category.name}`}
+      description="Change where the category sits in the tree, its picture and copy, or archive it. A category nothing uses can be deleted from its page."
     >
-      <CatalogDetailActionError error={sp.error} title="Could not save category" />
       <CategoryEditForm
-        category={category}
-        allCategories={allCategories}
-        cancelHref={overviewHref}
+        category={page.category}
+        allCategories={page.allCategories}
+        cancelHref={page.overviewHref}
       />
-    </CatalogFormShell>
+    </FormPage>
   );
 }

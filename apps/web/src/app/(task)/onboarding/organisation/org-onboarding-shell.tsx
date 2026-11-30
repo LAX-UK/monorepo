@@ -12,8 +12,8 @@ import {
   orgOnboardingStepKeyFromPathname,
 } from "@/lib/legal-entity/org-onboarding-steps";
 import type { OrgOnboardingStepKey } from "@auction/types";
-import { LabelCaps } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
+import { LabelCaps } from "@auction/ui/components/typography";
 import { WizardProgress } from "@auction/ui/components/wizard-progress";
 import type { PublicOrganisationSubkind } from "@auction/validators";
 import Link from "next/link";
@@ -95,7 +95,7 @@ export function OrgOnboardingShell({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="space-y-1">
             <LabelCaps>Organisation onboarding</LabelCaps>
-            <p className="font-label text-xs font-bold uppercase tracking-[0.2em] text-on-surface-variant">
+            <p className="font-label text-xs font-bold text-on-surface-variant">
               {orgLabel ? (
                 <span className="text-on-surface">{orgLabel}</span>
               ) : entityId ? (
@@ -135,8 +135,8 @@ export function OrgOnboardingShell({
             />
           </div>
         </div>
-        <Button asChild variant="ghost" size="sm" className="shrink-0 self-start sm:self-auto">
-          <Link href="/dashboard/organisations">{WIZARD_COPY.finishLater}</Link>
+        <Button asChild variant="ghost" size="default" className="shrink-0 self-start sm:self-auto">
+          <Link href="/organisations">{WIZARD_COPY.finishLater}</Link>
         </Button>
       </div>
 

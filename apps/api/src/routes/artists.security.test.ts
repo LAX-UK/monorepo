@@ -1,9 +1,10 @@
+import { normalizeStaffRoles } from "@auction/types";
 import { Hono } from "hono";
-import { err, ok } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
 import { ArtistError } from "../lib/errors.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import { stubCatalogRouteServices } from "../testing/stub-catalog-route-services.js";
 import { createArtistRoutes } from "./artists.js";
 
 const artistId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
@@ -11,40 +12,26 @@ const intoId = "bbbbbbbb-cccc-dddd-eeee-ffffffffffff";
 
 function mountApp(role: string, staffRole?: string) {
   const app = new Hono();
-  const artistRegistryService = {
-    review: vi.fn(),
-    merge: vi.fn(),
-    addAlias: vi.fn(),
-    proposeMatches: vi.fn(),
-    proposeMatchesForAdmin: vi.fn(),
-    findById: vi.fn(),
-    create: vi.fn(),
-  };
-  const artistProfileService = {
-    listPublic: vi.fn().mockResolvedValue([]),
-  };
-  const artistDeleteService = {
-    getDeleteEligibility: vi.fn(),
-    delete: vi.fn(),
-  };
+  const artistHttp = stubCatalogRouteServices().artistHttp;
   const container = {
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    artistRegistryService,
-    artistProfileService,
-    artistDeleteService,
+    catalogRoutes: stubCatalogRouteServices({ artistHttp }),
   } as unknown as Container;
   const authenticator: IAuthenticator = {
-    getSessionUser: vi
-      .fn()
-      .mockResolvedValue({ id: "u1", role, ...(staffRole ? { staffRole } : {}) }),
+    getSessionUser: vi.fn().mockResolvedValue({
+      id: "u1",
+      role,
+      staffRoles: normalizeStaffRoles([staffRole]),
+      scopes: ["bid.read", "bid.write"],
+    }),
   };
   app.route("/artists", createArtistRoutes(container, authenticator));
-  return { app, artistRegistryService, artistDeleteService };
+  return { app, artistHttp };
 }
 
 describe("artist admin routes — platform administrator gate", () => {
   it("returns 403 for POST /artists/:id/review when user is client", async () => {
-    const { app, artistRegistryService } = mountApp("client");
+    const { app, artistHttp } = mountApp("client");
 
     const res = await app.request(`/artists/${artistId}/review`, {
       method: "POST",
@@ -55,11 +42,11 @@ describe("artist admin routes — platform administrator gate", () => {
     expect(res.status).toBe(403);
     const body = (await res.json()) as { error?: string };
     expect(body.error).toBe("Forbidden");
-    expect(artistRegistryService.review).not.toHaveBeenCalled();
+    expect(artistHttp.review).not.toHaveBeenCalled();
   });
 
-  it("returns 403 for POST /artists/:id/merge when user is finance staff (finance_ops)", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "finance_ops");
+  it("returns 403 for POST /artists/:id/merge when user is finance staff (finance)", async () => {
+    const { app, artistHttp } = mountApp("staff", "finance");
 
     const res = await app.request(`/artists/${artistId}/merge`, {
       method: "POST",
@@ -71,12 +58,15 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(403);
-    expect(artistRegistryService.merge).not.toHaveBeenCalled();
+    expect(artistHttp.mergeWithConfirmation).not.toHaveBeenCalled();
   });
 
-  it("allows POST /artists/:id/review for staff (super_admin)", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "super_admin");
-    artistRegistryService.review.mockResolvedValue({ id: artistId, status: "approved" });
+  it("allows POST /artists/:id/review for staff (administrator)", async () => {
+    const { app, artistHttp } = mountApp("staff", "administrator");
+    vi.mocked(artistHttp.review).mockResolvedValue({
+      status: 200,
+      body: { data: { id: artistId, status: "approved" } },
+    });
 
     const res = await app.request(`/artists/${artistId}/review`, {
       method: "POST",
@@ -85,20 +75,23 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(artistRegistryService.review).toHaveBeenCalledWith("u1", artistId, {
-      decision: "approved",
+    expect(artistHttp.review).toHaveBeenCalledWith({
+      userId: "u1",
+      id: artistId,
+      body: { decision: "approved" },
     });
   });
 
-  it("allows POST /artists/:id/merge for staff (super_admin)", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "super_admin");
-    artistRegistryService.findById.mockResolvedValue({
-      id: intoId,
-      displayName: "Canonical Name",
-    });
-    artistRegistryService.merge.mockResolvedValue({
-      merged: { id: artistId },
-      remaining: { id: intoId },
+  it("allows POST /artists/:id/merge for staff (administrator)", async () => {
+    const { app, artistHttp } = mountApp("staff", "administrator");
+    vi.mocked(artistHttp.mergeWithConfirmation).mockResolvedValue({
+      status: 200,
+      body: {
+        data: {
+          merged: { id: artistId },
+          remaining: { id: intoId },
+        },
+      },
     });
 
     const res = await app.request(`/artists/${artistId}/merge`, {
@@ -112,18 +105,25 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(artistRegistryService.merge).toHaveBeenCalledWith("u1", {
+    expect(artistHttp.mergeWithConfirmation).toHaveBeenCalledWith({
+      userId: "u1",
       fromArtistId: artistId,
-      intoArtistId: intoId,
-      reason: "duplicate catalogue entry",
+      body: {
+        intoArtistId: intoId,
+        reason: "duplicate catalogue entry",
+        confirmationPhrase: "MERGE INTO Canonical Name",
+      },
     });
   });
 
   it("returns 400 when merge confirmation phrase is wrong", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "super_admin");
-    artistRegistryService.findById.mockResolvedValue({
-      id: intoId,
-      displayName: "Canonical Name",
+    const { app, artistHttp } = mountApp("staff", "administrator");
+    vi.mocked(artistHttp.mergeWithConfirmation).mockResolvedValue({
+      status: 400,
+      body: {
+        error: "confirmation_mismatch",
+        message: "Type exactly: MERGE INTO Canonical Name",
+      },
     });
 
     const res = await app.request(`/artists/${artistId}/merge`, {
@@ -137,11 +137,19 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(artistRegistryService.merge).not.toHaveBeenCalled();
+    expect(artistHttp.mergeWithConfirmation).toHaveBeenCalledWith({
+      userId: "u1",
+      fromArtistId: artistId,
+      body: {
+        intoArtistId: intoId,
+        reason: "duplicate catalogue entry",
+        confirmationPhrase: "MERGE",
+      },
+    });
   });
 
   it("returns 403 for POST /artists/propose-matches when user is client", async () => {
-    const { app, artistRegistryService } = mountApp("client");
+    const { app, artistHttp } = mountApp("client");
 
     const res = await app.request("/artists/propose-matches", {
       method: "POST",
@@ -152,11 +160,11 @@ describe("artist admin routes — platform administrator gate", () => {
     expect(res.status).toBe(403);
     const body = (await res.json()) as { error?: string };
     expect(body.error).toBe("Forbidden");
-    expect(artistRegistryService.proposeMatchesForAdmin).not.toHaveBeenCalled();
+    expect(artistHttp.proposeMatchesForAdmin).not.toHaveBeenCalled();
   });
 
-  it("returns 403 for POST /artists/propose-matches when user is finance staff (finance_ops)", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "finance_ops");
+  it("returns 403 for POST /artists/propose-matches when user is finance staff (finance)", async () => {
+    const { app, artistHttp } = mountApp("staff", "finance");
 
     const res = await app.request("/artists/propose-matches", {
       method: "POST",
@@ -165,15 +173,14 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(403);
-    expect(artistRegistryService.proposeMatchesForAdmin).not.toHaveBeenCalled();
+    expect(artistHttp.proposeMatchesForAdmin).not.toHaveBeenCalled();
   });
 
-  it("allows POST /artists/propose-matches for staff (super_admin)", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "super_admin");
-    artistRegistryService.proposeMatchesForAdmin.mockResolvedValue({
-      exact: [],
-      alias: [],
-      fuzzy: [],
+  it("allows POST /artists/propose-matches for staff (administrator)", async () => {
+    const { app, artistHttp } = mountApp("staff", "administrator");
+    vi.mocked(artistHttp.proposeMatchesForAdmin).mockResolvedValue({
+      status: 200,
+      body: { data: { exact: [], alias: [], fuzzy: [] } },
     });
 
     const res = await app.request("/artists/propose-matches", {
@@ -183,13 +190,14 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(artistRegistryService.proposeMatchesForAdmin).toHaveBeenCalledWith("u1", {
-      name: "Banksy",
+    expect(artistHttp.proposeMatchesForAdmin).toHaveBeenCalledWith({
+      userId: "u1",
+      body: { name: "Banksy" },
     });
   });
 
   it("returns 403 for POST /artists/:id/aliases when user is client", async () => {
-    const { app, artistRegistryService } = mountApp("client");
+    const { app, artistHttp } = mountApp("client");
 
     const res = await app.request(`/artists/${artistId}/aliases`, {
       method: "POST",
@@ -198,11 +206,11 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(403);
-    expect(artistRegistryService.addAlias).not.toHaveBeenCalled();
+    expect(artistHttp.addAlias).not.toHaveBeenCalled();
   });
 
-  it("returns 403 for POST /artists/:id/aliases when user is finance staff (finance_ops)", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "finance_ops");
+  it("returns 403 for POST /artists/:id/aliases when user is finance staff (finance)", async () => {
+    const { app, artistHttp } = mountApp("staff", "finance");
 
     const res = await app.request(`/artists/${artistId}/aliases`, {
       method: "POST",
@@ -211,12 +219,15 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(403);
-    expect(artistRegistryService.addAlias).not.toHaveBeenCalled();
+    expect(artistHttp.addAlias).not.toHaveBeenCalled();
   });
 
-  it("allows POST /artists/:id/aliases for staff (super_admin)", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "super_admin");
-    artistRegistryService.addAlias.mockResolvedValue({ id: "alias-1", alias: "Known As" });
+  it("allows POST /artists/:id/aliases for staff (administrator)", async () => {
+    const { app, artistHttp } = mountApp("staff", "administrator");
+    vi.mocked(artistHttp.addAlias).mockResolvedValue({
+      status: 201,
+      body: { data: { id: "alias-1", alias: "Known As" } },
+    });
 
     const res = await app.request(`/artists/${artistId}/aliases`, {
       method: "POST",
@@ -225,16 +236,16 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(201);
-    expect(artistRegistryService.addAlias).toHaveBeenCalledWith(
-      "u1",
-      artistId,
-      "Known As",
-      undefined,
-    );
+    expect(artistHttp.addAlias).toHaveBeenCalledWith({
+      userId: "u1",
+      id: artistId,
+      alias: "Known As",
+      kind: undefined,
+    });
   });
 
   it("returns 403 for POST /artists when user is client", async () => {
-    const { app, artistRegistryService } = mountApp("client");
+    const { app, artistHttp } = mountApp("client");
 
     const res = await app.request("/artists", {
       method: "POST",
@@ -243,11 +254,11 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(403);
-    expect(artistRegistryService.create).not.toHaveBeenCalled();
+    expect(artistHttp.create).not.toHaveBeenCalled();
   });
 
-  it("returns 403 for POST /artists when user is finance staff (finance_ops)", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "finance_ops");
+  it("returns 403 for POST /artists when user is finance staff (finance)", async () => {
+    const { app, artistHttp } = mountApp("staff", "finance");
 
     const res = await app.request("/artists", {
       method: "POST",
@@ -256,17 +267,22 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(403);
-    expect(artistRegistryService.create).not.toHaveBeenCalled();
+    expect(artistHttp.create).not.toHaveBeenCalled();
   });
 
-  it("allows POST /artists for staff super_admin (records creator id)", async () => {
-    const { app, artistRegistryService } = mountApp("staff", "super_admin");
-    artistRegistryService.create.mockResolvedValue({
-      id: artistId,
-      displayName: "New Artist",
-      slug: "new-artist",
-      kind: "artist",
-      status: "pending",
+  it("allows POST /artists for staff administrator (records creator id)", async () => {
+    const { app, artistHttp } = mountApp("staff", "administrator");
+    vi.mocked(artistHttp.create).mockResolvedValue({
+      status: 201,
+      body: {
+        data: {
+          id: artistId,
+          displayName: "New Artist",
+          slug: "new-artist",
+          kind: "artist",
+          status: "pending",
+        },
+      },
     });
 
     const res = await app.request("/artists", {
@@ -276,16 +292,16 @@ describe("artist admin routes — platform administrator gate", () => {
     });
 
     expect(res.status).toBe(201);
-    expect(artistRegistryService.create).toHaveBeenCalledWith("u1", {
-      displayName: "New Artist",
-      kind: "artist",
+    expect(artistHttp.create).toHaveBeenCalledWith({
+      userId: "u1",
+      body: { displayName: "New Artist", kind: "artist" },
     });
   });
 });
 
 describe("artist delete routes — artist.delete gate", () => {
   it("returns 403 for DELETE /artists/:id when user is specialist", async () => {
-    const { app, artistDeleteService } = mountApp("staff", "specialist");
+    const { app, artistHttp } = mountApp("staff", "specialist");
 
     const res = await app.request(`/artists/${artistId}`, {
       method: "DELETE",
@@ -294,12 +310,12 @@ describe("artist delete routes — artist.delete gate", () => {
     });
 
     expect(res.status).toBe(403);
-    expect(artistDeleteService.delete).not.toHaveBeenCalled();
+    expect(artistHttp.delete).not.toHaveBeenCalled();
   });
 
-  it("allows DELETE /artists/:id for catalogue_manager", async () => {
-    const { app, artistDeleteService } = mountApp("staff", "catalogue_manager");
-    artistDeleteService.delete.mockResolvedValue(ok(undefined));
+  it("allows DELETE /artists/:id for cataloguer", async () => {
+    const { app, artistHttp } = mountApp("staff", "cataloguer");
+    vi.mocked(artistHttp.delete).mockResolvedValue({ kind: "no_content" });
 
     const res = await app.request(`/artists/${artistId}`, {
       method: "DELETE",
@@ -308,45 +324,49 @@ describe("artist delete routes — artist.delete gate", () => {
     });
 
     expect(res.status).toBe(204);
-    expect(artistDeleteService.delete).toHaveBeenCalled();
+    expect(artistHttp.delete).toHaveBeenCalled();
   });
 
-  it("returns 403 for GET delete-eligibility when user is staff_viewer", async () => {
-    const { app, artistDeleteService } = mountApp("staff", "staff_viewer");
+  it("returns 403 for GET delete-eligibility when user is read_only", async () => {
+    const { app, artistHttp } = mountApp("staff", "read_only");
 
     const res = await app.request(`/artists/${artistId}/delete-eligibility`);
 
     expect(res.status).toBe(403);
-    expect(artistDeleteService.getDeleteEligibility).not.toHaveBeenCalled();
+    expect(artistHttp.getDeleteEligibility).not.toHaveBeenCalled();
   });
 
-  it("allows GET delete-eligibility for super_admin", async () => {
-    const { app, artistDeleteService } = mountApp("staff", "super_admin");
-    artistDeleteService.getDeleteEligibility.mockResolvedValue({
-      canDelete: true,
-      blockers: [],
-      warnings: [],
-      confirmationPhrase: "DELETE Test",
-      guards: { lotCount: 0, mergeDependentCount: 0, watchlistCount: 0 },
+  it("allows GET delete-eligibility for administrator", async () => {
+    const { app, artistHttp } = mountApp("staff", "administrator");
+    vi.mocked(artistHttp.getDeleteEligibility).mockResolvedValue({
+      status: 200,
+      body: {
+        data: {
+          canDelete: true,
+          blockers: [],
+          warnings: [],
+          confirmationPhrase: "DELETE Test",
+          guards: { lotCount: 0, mergeDependentCount: 0, watchlistCount: 0 },
+        },
+      },
     });
 
     const res = await app.request(`/artists/${artistId}/delete-eligibility`);
 
     expect(res.status).toBe(200);
-    expect(artistDeleteService.getDeleteEligibility).toHaveBeenCalledWith(artistId);
+    expect(artistHttp.getDeleteEligibility).toHaveBeenCalledWith({ id: artistId });
   });
 
   it("returns 400 when delete confirmation phrase is wrong", async () => {
-    const { app, artistDeleteService } = mountApp("staff", "catalogue_manager");
-    artistDeleteService.delete.mockResolvedValue(
-      err(
-        new ArtistError(
-          "Type exactly: DELETE Canonical Name",
-          400,
-          "artist_delete_phrase_mismatch",
-        ),
+    const { app, artistHttp } = mountApp("staff", "cataloguer");
+    vi.mocked(artistHttp.delete).mockResolvedValue({
+      kind: "err",
+      error: new ArtistError(
+        "Type exactly: DELETE Canonical Name",
+        400,
+        "artist_delete_phrase_mismatch",
       ),
-    );
+    });
 
     const res = await app.request(`/artists/${artistId}`, {
       method: "DELETE",
@@ -360,14 +380,13 @@ describe("artist delete routes — artist.delete gate", () => {
   });
 
   it("returns 422 when delete is blocked by policy", async () => {
-    const { app, artistDeleteService } = mountApp("staff", "super_admin");
-    artistDeleteService.delete.mockResolvedValue(
-      err(
-        new ArtistError("This artist is attributed to 2 lots", 422, "artist_delete_blocked", [
-          "This artist is attributed to 2 lots",
-        ]),
-      ),
-    );
+    const { app, artistHttp } = mountApp("staff", "administrator");
+    vi.mocked(artistHttp.delete).mockResolvedValue({
+      kind: "err",
+      error: new ArtistError("This artist is attributed to 2 lots", 422, "artist_delete_blocked", [
+        "This artist is attributed to 2 lots",
+      ]),
+    });
 
     const res = await app.request(`/artists/${artistId}`, {
       method: "DELETE",

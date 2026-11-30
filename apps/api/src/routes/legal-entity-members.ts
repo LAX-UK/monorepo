@@ -1,54 +1,58 @@
-import { legalEntityMember, user } from "@auction/db/schema";
+import { MEMBER_CHANGE_DENIAL_MESSAGE } from "@auction/domain";
 import {
   inviteLegalEntityMemberSchema,
   updateLegalEntityMemberRoleSchema,
 } from "@auction/validators";
-import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { Container } from "../container.js";
+import type { ContainerLegalEntityMemberRoutesSlice } from "../container.js";
+import {
+  respondIdentityError,
+  respondIdentityRouteOutcome,
+} from "../lib/identity-route-response.js";
 import { zValidator } from "../lib/z-validator.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
+import { requireEntityCapability } from "../middleware/require-entity-capability.js";
 import type { LegalEntityContext } from "../middleware/require-legal-entity-context.js";
+import {
+  PASSWORD_REQUIRED_POLICY,
+  createRequireRecentPasswordAuth,
+} from "../middleware/require-recent-password-auth.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
-import { MemberPermissionError } from "../services/interfaces/member-management.js";
+import { TwoFactorPolicyForbiddenError } from "../services/security/two-factor-policy.service.js";
 
 const memberIdParam = z.object({ memberId: z.string().uuid() });
+const invitationIdParam = z.object({ invitationId: z.string().uuid() });
+const twoFactorPolicyBodySchema = z.object({ required: z.boolean() });
 const acceptBodySchema = z.object({ token: z.string().min(10).max(200) });
 const transferBodySchema = z.object({
   memberId: z.string().uuid(),
   confirmationPhrase: z.string().min(1).max(500),
 });
 
-const ADMIN_ROLES_FOR_TYPED_REMOVE = new Set(["owner", "admin"]);
-
-function permissionErrorStatus(code: string): 400 | 403 | 404 | 409 {
-  switch (code) {
-    case "not_a_member":
-    case "insufficient_role":
-    case "only_primary_admin_can_transfer":
-    case "cannot_demote_primary_admin":
-    case "cannot_remove_primary_admin":
-    case "cannot_transfer_to_self":
-      return 403;
-    case "already_a_member":
-      return 409;
-    case "member_not_found":
-    case "target_member_not_found":
-    case "invitation_not_found":
-      return 404;
-    case "invitation_email_mismatch":
-      return 403;
-    default:
-      return 400;
-  }
-}
-
-export function createLegalEntityMemberRoutes(container: Container, authenticator: IAuthenticator) {
+export function createLegalEntityMemberRoutes(
+  container: ContainerLegalEntityMemberRoutesSlice,
+  authenticator: IAuthenticator,
+) {
   const requireAuth = createRequireAuth(authenticator, {
     isSuspended: (id) => container.userSuspensionChecker.isSuspended(id),
   });
   const requireContext = container.requireLegalEntityContext;
+  const requireRecentPasswordAuth = createRequireRecentPasswordAuth(
+    container,
+    PASSWORD_REQUIRED_POLICY,
+  );
+  const memberHttp = container.identityRoutes.legalEntityMemberHttp;
+  // Names, emails and roles are for the people who run the team; each change is then decided
+  // by the member change policy in the service.
+  const requireReadMembers = requireEntityCapability(
+    "entity.members.read",
+    "Only owners and admins can see the member list.",
+  );
+  const requireManageMembers = requireEntityCapability(
+    "entity.members.manage",
+    MEMBER_CHANGE_DENIAL_MESSAGE.cannot_manage_members,
+  );
   const r = new Hono<{
     Variables: {
       userId?: string;
@@ -57,44 +61,46 @@ export function createLegalEntityMemberRoutes(container: Container, authenticato
     };
   }>();
 
-  /** GET /legal-entities/members — list active members for the acting entity. */
-  r.get("/members", requireAuth, requireContext, async (c) => {
+  r.get("/members", requireAuth, requireContext, requireReadMembers, async (c) => {
     const ctx = c.get("legalEntityContext") as LegalEntityContext;
-    const members = await container.memberManagementService.listMembers(ctx.legalEntityId);
-    return c.json({ data: members });
+    const outcome = await memberHttp.listMembers({ legalEntityId: ctx.legalEntityId });
+    return respondIdentityRouteOutcome(c, outcome);
   });
 
-  /** POST /legal-entities/members — invite by email (admin / owner only). */
+  /**
+   * The owners by name, for any member: a page a member's role can't open says whom to ask
+   * ("Need access? Ask an owner: Maya Okafor"). Names only; emails stay with the member list.
+   */
+  r.get("/members/owners", requireAuth, requireContext, async (c) => {
+    const ctx = c.get("legalEntityContext") as LegalEntityContext;
+    const outcome = await memberHttp.listOwnerContacts({ legalEntityId: ctx.legalEntityId });
+    return respondIdentityRouteOutcome(c, outcome);
+  });
+
   r.post(
     "/members",
     requireAuth,
     requireContext,
+    requireManageMembers,
     zValidator("json", inviteLegalEntityMemberSchema),
     async (c) => {
       const userId = c.get("userId") as string;
       const ctx = c.get("legalEntityContext") as LegalEntityContext;
       const body = c.req.valid("json");
-      try {
-        const result = await container.invitationLifecycleService.invite(
-          userId,
-          ctx.legalEntityId,
-          body,
-        );
-        return c.json({ data: result }, 201);
-      } catch (err) {
-        if (err instanceof MemberPermissionError) {
-          return c.json({ error: err.code }, permissionErrorStatus(err.code));
-        }
-        throw err;
-      }
+      const outcome = await memberHttp.inviteMember({
+        userId,
+        legalEntityId: ctx.legalEntityId,
+        body,
+      });
+      return respondIdentityRouteOutcome(c, outcome, 201);
     },
   );
 
-  /** PATCH /legal-entities/members/:memberId — change role. */
   r.patch(
     "/members/:memberId",
     requireAuth,
     requireContext,
+    requireManageMembers,
     zValidator("param", memberIdParam),
     zValidator("json", updateLegalEntityMemberRoleSchema),
     async (c) => {
@@ -102,159 +108,158 @@ export function createLegalEntityMemberRoutes(container: Container, authenticato
       const ctx = c.get("legalEntityContext") as LegalEntityContext;
       const { memberId } = c.req.valid("param");
       const body = c.req.valid("json");
-      try {
-        const updated = await container.memberManagementService.updateRole(
-          userId,
-          ctx.legalEntityId,
-          memberId,
-          body,
-        );
-        return c.json({ data: updated });
-      } catch (err) {
-        if (err instanceof MemberPermissionError) {
-          return c.json({ error: err.code }, permissionErrorStatus(err.code));
-        }
-        throw err;
-      }
+      const outcome = await memberHttp.updateMemberRole({
+        userId,
+        legalEntityId: ctx.legalEntityId,
+        memberId,
+        body,
+      });
+      return respondIdentityRouteOutcome(c, outcome);
     },
   );
 
-  /** DELETE /legal-entities/members/:memberId — soft remove. */
   r.delete(
     "/members/:memberId",
     requireAuth,
     requireContext,
+    requireManageMembers,
     zValidator("param", memberIdParam),
     async (c) => {
       const userId = c.get("userId") as string;
       const ctx = c.get("legalEntityContext") as LegalEntityContext;
       const { memberId } = c.req.valid("param");
-      let confirmationPhrase: string | undefined;
-      const ct = c.req.header("content-type") ?? "";
-      if (ct.includes("application/json")) {
-        try {
-          const raw = await c.req.json();
-          confirmationPhrase =
-            typeof raw === "object" && raw && "confirmationPhrase" in raw
-              ? String((raw as { confirmationPhrase?: unknown }).confirmationPhrase ?? "")
-              : undefined;
-        } catch {
-          // ignore invalid JSON
-        }
+      const outcome = await memberHttp.removeMember({
+        userId,
+        legalEntityId: ctx.legalEntityId,
+        memberId,
+      });
+      if (outcome.kind === "err") {
+        return respondIdentityError(c, outcome.error);
       }
-
-      const [targetRow] = await container.db
-        .select({
-          role: legalEntityMember.role,
-          memberName: user.name,
-        })
-        .from(legalEntityMember)
-        .innerJoin(user, eq(user.id, legalEntityMember.userId))
-        .where(
-          and(
-            eq(legalEntityMember.id, memberId),
-            eq(legalEntityMember.legalEntityId, ctx.legalEntityId),
-            isNull(legalEntityMember.removedAt),
-          ),
-        )
-        .limit(1);
-
-      if (targetRow && ADMIN_ROLES_FOR_TYPED_REMOVE.has(targetRow.role)) {
-        const expected = `REMOVE ${targetRow.memberName}`;
-        if (confirmationPhrase !== expected) {
-          return c.json(
-            {
-              error: "confirmation_required",
-              message: `Type exactly: ${expected}`,
-            },
-            400,
-          );
-        }
-      }
-
-      try {
-        await container.memberManagementService.removeMember(userId, ctx.legalEntityId, memberId);
-        return c.json({ data: { removed: true } });
-      } catch (err) {
-        if (err instanceof MemberPermissionError) {
-          return c.json({ error: err.code }, permissionErrorStatus(err.code));
-        }
-        throw err;
-      }
+      return respondIdentityRouteOutcome(c, outcome);
     },
   );
 
-  /** POST /legal-entities/members/transfer-primary-admin */
   r.post(
-    "/members/transfer-primary-admin",
+    "/members/transfer-ownership",
     requireAuth,
     requireContext,
+    requireManageMembers,
     zValidator("json", transferBodySchema),
     async (c) => {
       const userId = c.get("userId") as string;
       const ctx = c.get("legalEntityContext") as LegalEntityContext;
       const body = c.req.valid("json");
-      const [targetRow] = await container.db
-        .select({ memberName: user.name })
-        .from(legalEntityMember)
-        .innerJoin(user, eq(user.id, legalEntityMember.userId))
-        .where(
-          and(
-            eq(legalEntityMember.id, body.memberId),
-            eq(legalEntityMember.legalEntityId, ctx.legalEntityId),
-            isNull(legalEntityMember.removedAt),
-          ),
-        )
-        .limit(1);
-      const expected = targetRow ? `TRANSFER PRIMARY TO ${targetRow.memberName}` : "";
-      if (!targetRow || body.confirmationPhrase !== expected) {
-        return c.json(
-          {
-            error: "confirmation_mismatch",
-            message: targetRow ? `Type exactly: ${expected}` : "member_not_found",
-          },
-          400,
-        );
+      const outcome = await memberHttp.transferOwnership({
+        userId,
+        legalEntityId: ctx.legalEntityId,
+        memberId: body.memberId,
+        confirmationPhrase: body.confirmationPhrase,
+      });
+      if (outcome.kind === "err") {
+        return respondIdentityError(c, outcome.error);
       }
+      return respondIdentityRouteOutcome(c, outcome);
+    },
+  );
+
+  /** Any member leaves the acting organisation; the last owner is refused with a reason key. */
+  r.post("/members/leave", requireAuth, requireContext, async (c) => {
+    const userId = c.get("userId") as string;
+    const ctx = c.get("legalEntityContext") as LegalEntityContext;
+    const outcome = await memberHttp.leave({ userId, legalEntityId: ctx.legalEntityId });
+    if (outcome.kind === "err") {
+      return respondIdentityError(c, outcome.error);
+    }
+    return respondIdentityRouteOutcome(c, outcome);
+  });
+
+  r.get("/invitations", requireAuth, requireContext, requireReadMembers, async (c) => {
+    const ctx = c.get("legalEntityContext") as LegalEntityContext;
+    const outcome = await memberHttp.listInvitations({ legalEntityId: ctx.legalEntityId });
+    return respondIdentityRouteOutcome(c, outcome);
+  });
+
+  r.delete(
+    "/invitations/:invitationId",
+    requireAuth,
+    requireContext,
+    requireManageMembers,
+    zValidator("param", invitationIdParam),
+    async (c) => {
+      const ctx = c.get("legalEntityContext") as LegalEntityContext;
+      const outcome = await memberHttp.withdrawInvitation({
+        userId: c.get("userId") as string,
+        legalEntityId: ctx.legalEntityId,
+        invitationId: c.req.valid("param").invitationId,
+      });
+      return respondIdentityRouteOutcome(c, outcome);
+    },
+  );
+
+  r.post(
+    "/invitations/:invitationId/restore",
+    requireAuth,
+    requireContext,
+    requireManageMembers,
+    zValidator("param", invitationIdParam),
+    async (c) => {
+      const ctx = c.get("legalEntityContext") as LegalEntityContext;
+      const outcome = await memberHttp.restoreInvitation({
+        userId: c.get("userId") as string,
+        legalEntityId: ctx.legalEntityId,
+        invitationId: c.req.valid("param").invitationId,
+      });
+      return respondIdentityRouteOutcome(c, outcome);
+    },
+  );
+
+  r.get("/two-factor-policy", requireAuth, requireContext, async (c) => {
+    const ctx = c.get("legalEntityContext") as LegalEntityContext;
+    try {
+      return c.json({ data: await container.identityRoutes.orgTwoFactorPolicy.readOrgPolicy(ctx) });
+    } catch (error) {
+      if (error instanceof TwoFactorPolicyForbiddenError)
+        return c.json({ error: "forbidden" }, 403);
+      throw error;
+    }
+  });
+
+  r.put(
+    "/two-factor-policy",
+    requireAuth,
+    requireContext,
+    zValidator("json", twoFactorPolicyBodySchema),
+    // Relaxing the requirement lowers every member's protection, so it needs a recent sign-in,
+    // as turning off the staff requirement does. Turning it on needs nothing extra.
+    async (c, next) => {
+      if (c.req.valid("json").required) return next();
+      return requireRecentPasswordAuth(c, next);
+    },
+    async (c) => {
+      const ctx = c.get("legalEntityContext") as LegalEntityContext;
+      const { required } = c.req.valid("json");
       try {
-        const result = await container.memberManagementService.transferPrimaryAdmin(
-          userId,
-          ctx.legalEntityId,
-          body.memberId,
-        );
-        return c.json({ data: result });
-      } catch (err) {
-        if (err instanceof MemberPermissionError) {
-          return c.json({ error: err.code }, permissionErrorStatus(err.code));
+        return c.json({
+          data: await container.identityRoutes.orgTwoFactorPolicy.setOrgPolicy(ctx, required),
+        });
+      } catch (error) {
+        if (error instanceof TwoFactorPolicyForbiddenError) {
+          return c.json({ error: "forbidden" }, 403);
         }
-        throw err;
+        throw error;
       }
     },
   );
 
-  /** POST /legal-entities/invitations/accept — accept an entity-scoped invite
-   * after sign-in / sign-up. Doesn't require X-Legal-Entity-Id (the entity
-   * is encoded in the token).
-   */
   r.post("/invitations/accept", requireAuth, zValidator("json", acceptBodySchema), async (c) => {
-    if (!container.orgModuleGate.isEnabled()) {
-      const body = container.orgModuleGate.disabledResponse();
-      return c.json(body, 403);
-    }
     const userId = c.get("userId") as string;
     const body = c.req.valid("json");
-    const u = await container.userService.getById(userId);
-    if (!u) {
+    const outcome = await memberHttp.acceptInvitationByToken({ userId, token: body.token });
+    if (outcome.kind === "err" && outcome.error.message === "user_not_found") {
       return c.json({ error: "user_not_found" }, 404);
     }
-    const result = await container.invitationLifecycleService.accept(userId, u.email, body.token);
-    if (!result.ok) {
-      return c.json({ error: result.code }, permissionErrorStatus(result.code));
-    }
-    if (result.kind !== "accepted") {
-      return c.json({ error: "unexpected_invitation_outcome" }, 500);
-    }
-    return c.json({ data: { legalEntityId: result.legalEntityId, member: result.member } }, 201);
+    return respondIdentityRouteOutcome(c, outcome, 201);
   });
 
   return r;

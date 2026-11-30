@@ -1,16 +1,18 @@
 "use client";
 
 import { openCommandPalette } from "@/components/layout/command-palette-events";
+import { ShellChromeIconButton } from "@/components/layout/shell-chrome-icon-button";
 import { ChromeIconButton } from "@/components/marketing/chrome-icon-button";
 import { KbdHint } from "@/components/marketing/kbd-hint";
+import type { ChromeSurface } from "@/lib/layout/chrome-surface";
 import {
   SITE_HEADER_CHROME,
   type SiteHeaderTone,
   headerChromeIconClass,
   headerSearchTriggerClass,
 } from "@/lib/layout/header-chrome-tone";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
 import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -44,14 +46,16 @@ const HEADER_SEARCH_BAR_FROM: Record<
   },
 };
 
+type HeaderSearchLayout = "pill" | "icon" | "both";
+
 type PaletteTriggerProps = {
   className?: string;
   tone?: SiteHeaderTone;
-  /** Desktop bar vs mobile drawer row. */
-  variant?: "bar" | "drawer";
+  variant?: "bar";
   /** Min viewport width where the full search bar replaces the icon trigger. */
   fullBarFrom?: HeaderSearchBarFrom;
   onOpen?: () => void;
+  surface?: ChromeSurface;
 };
 
 export function HeaderSearchPaletteTrigger({
@@ -60,6 +64,7 @@ export function HeaderSearchPaletteTrigger({
   variant = "bar",
   fullBarFrom = "xl",
   onOpen,
+  surface = "marketing",
 }: PaletteTriggerProps) {
   const [isMac, setIsMac] = useState(true);
 
@@ -72,32 +77,22 @@ export function HeaderSearchPaletteTrigger({
     openCommandPalette();
   };
 
-  if (variant === "drawer") {
+  if (surface === "shell" && variant === "bar") {
     return (
       <Button
         type="button"
         variant="ghost"
         onClick={open}
         className={cn(
-          "h-auto min-h-11 w-full justify-start gap-2 rounded-none border-b px-0 py-0 text-left hover:bg-transparent",
-          headerSearchTriggerClass(tone, className),
+          "hidden w-full max-w-[20.75rem] items-center justify-start gap-3 border border-shell-stroke bg-shell-search-bg text-left font-normal text-on-surface-variant hover:bg-shell-search-bg/90 lg:flex",
+          className,
         )}
         aria-haspopup="dialog"
         aria-label="Search"
       >
-        <Search
-          className={cn(SITE_HEADER_CHROME, "site-header-search-icon shrink-0")}
-          aria-hidden
-        />
-        <span
-          className={cn(
-            SITE_HEADER_CHROME,
-            "site-header-search-placeholder min-w-0 flex-1 truncate py-2 font-label text-sm font-medium leading-[21px]",
-          )}
-        >
-          Search lots, artists, sales…
-        </span>
-        <KbdHint className={cn(SITE_HEADER_CHROME, "site-header-search-kbd shrink-0")}>
+        <Search className="size-5 shrink-0 text-on-surface-variant" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">Search...</span>
+        <KbdHint className="hidden text-on-surface-variant/80 sm:inline">
           {isMac ? "⌘K" : "Ctrl+K"}
         </KbdHint>
       </Button>
@@ -110,7 +105,7 @@ export function HeaderSearchPaletteTrigger({
       variant="ghost"
       onClick={open}
       className={cn(
-        "min-h-11 min-w-0 flex-1 items-center justify-start gap-2 rounded-none border-b px-0 py-0 text-left transition-[border-color,color,opacity] duration-300 ease-out hover:bg-transparent motion-reduce:transition-none",
+        "min-w-0 flex-1 items-center justify-start gap-2 rounded-none border-b text-left transition-[border-color,color,opacity] duration-300 ease-out hover:bg-transparent motion-reduce:transition-none",
         HEADER_SEARCH_BAR_FROM[fullBarFrom].default.bar,
         headerSearchTriggerClass(tone, className),
       )}
@@ -124,12 +119,25 @@ export function HeaderSearchPaletteTrigger({
           "site-header-search-placeholder min-w-0 flex-1 truncate py-2 font-label text-sm font-medium leading-[21px]",
         )}
       >
-        Search lots, artists, sales…
+        Search lots, artists and sales
       </span>
       <KbdHint className={cn(SITE_HEADER_CHROME, "site-header-search-kbd hidden sm:inline")}>
         {isMac ? "⌘K" : "Ctrl+K"}
       </KbdHint>
     </Button>
+  );
+}
+
+function HeaderSearchShellIconTrigger({ className }: { className?: string }) {
+  return (
+    <ShellChromeIconButton
+      label="Open command palette"
+      className={cn("shrink-0 lg:hidden", className)}
+      onClick={openCommandPalette}
+      aria-haspopup="dialog"
+    >
+      <Search className="size-4" aria-hidden />
+    </ShellChromeIconButton>
   );
 }
 
@@ -169,29 +177,39 @@ function HeaderSearchIconTrigger({
 export function HeaderSearchTrigger({
   className = "",
   tone = "on-light",
-  showIcon = false,
   fullBarFrom = "xl",
   iconFrom = "default",
+  surface = "marketing",
+  layout = "pill",
 }: {
   className?: string;
   tone?: SiteHeaderTone;
-  /** Icon-only trigger below `fullBarFrom` (marketing header). */
-  showIcon?: boolean;
   fullBarFrom?: HeaderSearchBarFrom;
   /** `lg` shows the icon from lg until `fullBarFrom` (staff shell gap). */
   iconFrom?: HeaderSearchIconFrom;
+  surface?: ChromeSurface;
+  /** `pill` — bar only; `icon` — icon only; `both` — responsive icon + bar. */
+  layout?: HeaderSearchLayout;
 }) {
+  const showShellIcon = surface === "shell" && (layout === "icon" || layout === "both");
+  const showMarketingIcon = surface === "marketing" && (layout === "icon" || layout === "both");
+  const showPill = layout === "pill" || layout === "both";
+
   return (
     <>
-      {showIcon ? (
+      {showShellIcon ? <HeaderSearchShellIconTrigger /> : null}
+      {showMarketingIcon ? (
         <HeaderSearchIconTrigger tone={tone} fullBarFrom={fullBarFrom} iconFrom={iconFrom} />
       ) : null}
-      <HeaderSearchPaletteTrigger
-        className={className}
-        tone={tone}
-        variant="bar"
-        fullBarFrom={fullBarFrom}
-      />
+      {showPill ? (
+        <HeaderSearchPaletteTrigger
+          className={className}
+          tone={tone}
+          variant="bar"
+          fullBarFrom={fullBarFrom}
+          surface={surface}
+        />
+      ) : null}
     </>
   );
 }

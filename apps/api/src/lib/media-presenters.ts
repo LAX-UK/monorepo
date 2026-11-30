@@ -3,12 +3,15 @@ import type {
   ItemSubmission,
   Lot,
   Sale,
+  SaleCoverSlotAssets,
   SaleDayMedia,
   SaleDayMediaRef,
   SaleDayPhoto,
 } from "@auction/types";
-import type { MediaAssetEnricher, MediaAssetRecord } from "../services/media-asset-enricher.js";
-import type { MediaUrlResolver } from "../services/media-url-resolver.js";
+import type { IMediaAssetEnricher } from "../services/interfaces/media-asset-enricher.js";
+import type { IMediaUrlResolver } from "../services/interfaces/media-url-resolver.js";
+import type { MediaAssetRecord } from "../services/media-asset-enricher.js";
+import { collectCoverSlotKeys } from "./sale-cover-assets.js";
 
 function collectUniqueKeys(keys: readonly string[]): string[] {
   const out = new Set<string>();
@@ -25,6 +28,20 @@ function collectLotImageKeys(lots: readonly Lot[]): string[] {
 
 function collectSaleCoverKeys(sales: readonly Sale[]): string[] {
   return collectUniqueKeys(sales.flatMap((row) => row.coverImages));
+}
+
+function collectSaleCoverSlotKeys(sales: readonly Sale[]): string[] {
+  return collectUniqueKeys(sales.flatMap((row) => collectCoverSlotKeys(row)));
+}
+
+/** Cover slots with resolved addresses and the measured scrim, by sale id. */
+async function presentCoverSlots(
+  enricher: IMediaAssetEnricher | undefined,
+  sales: readonly Sale[],
+  resolvedMap: Map<string, string>,
+): Promise<Map<string, SaleCoverSlotAssets> | undefined> {
+  if (!enricher?.buildCoverSlotAssets) return undefined;
+  return enricher.buildCoverSlotAssets(sales, (key) => resolvedMap.get(key.trim()) ?? key);
 }
 
 function collectSaleDayImageKeys(sales: readonly Sale[]): string[] {
@@ -78,7 +95,7 @@ function mergeDayMediaAssets(
 }
 
 async function enrichImageAssets(
-  enricher: MediaAssetEnricher | undefined,
+  enricher: IMediaAssetEnricher | undefined,
   keys: readonly string[],
   resolved: readonly string[],
 ) {
@@ -87,7 +104,7 @@ async function enrichImageAssets(
 }
 
 async function buildGalleryFromBatch(
-  enricher: MediaAssetEnricher | undefined,
+  enricher: IMediaAssetEnricher | undefined,
   keys: readonly string[],
   resolvedUrls: readonly string[],
   assetLookup: Map<string, MediaAssetRecord>,
@@ -97,7 +114,7 @@ async function buildGalleryFromBatch(
 }
 
 async function resolveKeysBatch(
-  resolver: MediaUrlResolver | undefined,
+  resolver: IMediaUrlResolver | undefined,
   keys: readonly string[],
 ): Promise<Map<string, string>> {
   if (!keys.length) return new Map();
@@ -112,9 +129,9 @@ function applyResolvedKeys(keys: readonly string[], resolved: Map<string, string
 }
 
 export async function presentLotImages(
-  resolver: MediaUrlResolver | undefined,
+  resolver: IMediaUrlResolver | undefined,
   row: Lot,
-  enricher?: MediaAssetEnricher,
+  enricher?: IMediaAssetEnricher,
 ): Promise<Lot> {
   const keys = row.images;
   if (!resolver) {
@@ -128,9 +145,9 @@ export async function presentLotImages(
 }
 
 export async function presentLotsImages(
-  resolver: MediaUrlResolver | undefined,
+  resolver: IMediaUrlResolver | undefined,
   rows: Lot[],
-  enricher?: MediaAssetEnricher,
+  enricher?: IMediaAssetEnricher,
 ): Promise<Lot[]> {
   if (rows.length === 0) return [];
   const allKeys = collectLotImageKeys(rows);
@@ -154,17 +171,22 @@ export async function presentLotsImages(
 }
 
 export async function presentSaleImages(
-  resolver: MediaUrlResolver | undefined,
+  resolver: IMediaUrlResolver | undefined,
   row: Sale,
-  enricher?: MediaAssetEnricher,
+  enricher?: IMediaAssetEnricher,
 ): Promise<Sale> {
   const coverKeys = row.coverImages;
   const dayRefs = row.dayImages ?? [];
-  const allKeys = collectUniqueKeys([...coverKeys, ...collectSaleDayImageKeys([row])]);
+  const allKeys = collectUniqueKeys([
+    ...coverKeys,
+    ...collectSaleDayImageKeys([row]),
+    ...collectSaleCoverSlotKeys([row]),
+  ]);
 
   const resolvedMap = await resolveKeysBatch(resolver, allKeys);
   const coverImages = applyResolvedKeys(coverKeys, resolvedMap);
   const coverImageAssets = await enrichImageAssets(enricher, coverKeys, coverImages);
+  const coverSlotAssets = (await presentCoverSlots(enricher, [row], resolvedMap))?.get(row.id);
 
   let dayImageAssets: SaleDayMedia[] | undefined;
   if (dayRefs.length > 0) {
@@ -186,6 +208,7 @@ export async function presentSaleImages(
     ...row,
     ...(resolver ? { coverImages } : {}),
     ...(coverImageAssets ? { coverImageAssets } : {}),
+    ...(coverSlotAssets ? { coverSlotAssets } : {}),
     ...(dayImageAssets ? { dayImageAssets } : {}),
   };
 }
@@ -198,16 +221,21 @@ export type SaleAdminImages = Sale & {
 };
 
 export async function presentSaleAdminImages(
-  resolver: MediaUrlResolver | undefined,
+  resolver: IMediaUrlResolver | undefined,
   row: Sale,
-  enricher?: MediaAssetEnricher,
+  enricher?: IMediaAssetEnricher,
 ): Promise<SaleAdminImages> {
   const coverKeys = row.coverImages;
   const dayRefs = row.dayImages ?? [];
   const dayKeys = dayRefs.map((r) => r.key);
-  const allKeys = collectUniqueKeys([...coverKeys, ...collectSaleDayImageKeys([row])]);
+  const allKeys = collectUniqueKeys([
+    ...coverKeys,
+    ...collectSaleDayImageKeys([row]),
+    ...collectSaleCoverSlotKeys([row]),
+  ]);
 
   const resolvedMap = await resolveKeysBatch(resolver, allKeys);
+  const coverSlotAssets = (await presentCoverSlots(enricher, [row], resolvedMap))?.get(row.id);
 
   const coverImagePresentedUrls = resolver
     ? applyResolvedKeys(coverKeys, resolvedMap)
@@ -239,6 +267,7 @@ export async function presentSaleAdminImages(
     coverImages: coverKeys,
     coverImagePresentedUrls,
     dayImagePresentedUrls,
+    ...(coverSlotAssets ? { coverSlotAssets } : {}),
     ...(coverImageAssets ? { coverImageAssets } : {}),
     ...(dayImageAssets ? { dayImageAssets } : {}),
   };
@@ -250,9 +279,9 @@ export type LotAdminImages = Lot & {
 };
 
 export async function presentLotAdminImages(
-  resolver: MediaUrlResolver | undefined,
+  resolver: IMediaUrlResolver | undefined,
   row: Lot,
-  enricher?: MediaAssetEnricher,
+  enricher?: IMediaAssetEnricher,
 ): Promise<LotAdminImages> {
   const keys = row.images;
   const resolvedMap = await resolveKeysBatch(resolver, keys);
@@ -267,9 +296,9 @@ export async function presentLotAdminImages(
 }
 
 export async function presentSalesWithLotsImages(
-  resolver: MediaUrlResolver | undefined,
+  resolver: IMediaUrlResolver | undefined,
   rows: { sale: Sale; lots: Lot[] }[],
-  enricher?: MediaAssetEnricher,
+  enricher?: IMediaAssetEnricher,
 ): Promise<{ sale: Sale; lots: Lot[] }[]> {
   if (!resolver && !enricher) return rows;
   if (rows.length === 0) return [];
@@ -277,12 +306,18 @@ export async function presentSalesWithLotsImages(
   const saleKeys = collectSaleCoverKeys(rows.map((r) => r.sale));
   const saleDayKeys = collectSaleDayImageKeys(rows.map((r) => r.sale));
   const lotKeys = collectLotImageKeys(rows.flatMap((r) => r.lots));
-  const allKeys = collectUniqueKeys([...saleKeys, ...saleDayKeys, ...lotKeys]);
+  const slotKeys = collectSaleCoverSlotKeys(rows.map((r) => r.sale));
+  const allKeys = collectUniqueKeys([...saleKeys, ...saleDayKeys, ...lotKeys, ...slotKeys]);
 
   const [resolvedMap, assetLookup] = await Promise.all([
     resolveKeysBatch(resolver, allKeys),
     enricher ? enricher.lookupByKeys(allKeys) : Promise.resolve(new Map()),
   ]);
+  const coverSlotsBySale = await presentCoverSlots(
+    enricher,
+    rows.map((r) => r.sale),
+    resolvedMap,
+  );
 
   return Promise.all(
     rows.map(async ({ sale, lots }) => {
@@ -332,11 +367,13 @@ export async function presentSalesWithLotsImages(
         }),
       );
 
+      const slotAssets = coverSlotsBySale?.get(sale.id);
       return {
         sale: {
           ...sale,
           coverImages,
           ...(coverImageAssets ? { coverImageAssets } : {}),
+          ...(slotAssets ? { coverSlotAssets: slotAssets } : {}),
           ...(dayImageAssets ? { dayImageAssets } : {}),
         },
         lots: presentedLots,
@@ -346,9 +383,9 @@ export async function presentSalesWithLotsImages(
 }
 
 export async function presentSubmissionImages(
-  resolver: MediaUrlResolver | undefined,
+  resolver: IMediaUrlResolver | undefined,
   row: ItemSubmission,
-  enricher?: MediaAssetEnricher,
+  enricher?: IMediaAssetEnricher,
 ): Promise<ItemSubmission> {
   const keys = row.images;
   if (!resolver) {
@@ -362,9 +399,9 @@ export async function presentSubmissionImages(
 }
 
 export async function presentSubmissionsImages(
-  resolver: MediaUrlResolver | undefined,
+  resolver: IMediaUrlResolver | undefined,
   rows: ItemSubmission[],
-  enricher?: MediaAssetEnricher,
+  enricher?: IMediaAssetEnricher,
 ): Promise<ItemSubmission[]> {
   return Promise.all(rows.map((row) => presentSubmissionImages(resolver, row, enricher)));
 }

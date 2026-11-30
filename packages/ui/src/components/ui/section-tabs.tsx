@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils.js";
+import { ScrollRow } from "./scroll-row.js";
 
 export type SectionTabItem<Id extends string = string> = {
   id: Id;
@@ -32,7 +33,7 @@ export type SectionTabsProps<Id extends string = string> = {
 
 const underlineLinkClass = (isActive: boolean) =>
   cn(
-    "-mb-px inline-flex min-h-[var(--tap-target-min,44px)] shrink-0 items-center gap-2 border-b-2 pb-2 font-label text-sm font-medium uppercase tracking-[var(--text-label-caps-tracking-tight,0.18em)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+    "-mb-px inline-flex min-h-[var(--tap-target-min,44px)] shrink-0 items-center gap-2 border-b-2 pb-2 font-label text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
     isActive
       ? "border-on-surface text-on-surface"
       : "border-transparent text-on-surface-variant hover:text-on-surface",
@@ -40,11 +41,35 @@ const underlineLinkClass = (isActive: boolean) =>
 
 const pillLinkClass = (isActive: boolean) =>
   cn(
-    "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-label text-xs font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+    "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-label text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
     isActive
       ? "border-primary/35 bg-primary-container/45 text-primary shadow-sm"
       : "border-border-hairline bg-surface-container-lowest text-on-surface-variant hover:border-primary/25 hover:bg-surface-container-high hover:text-on-surface",
   );
+
+/**
+ * Underline tabs stay on one line. When they do not fit (on a phone) the row scrolls sideways
+ * (see `ScrollRow`). The scroller pads its edges so a focus ring is never clipped.
+ */
+function UnderlineScroller({
+  sticky,
+  children,
+}: {
+  sticky: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ScrollRow
+      data-tabs-scroller
+      className={cn(
+        "-mx-1 px-1 pt-1 pb-1",
+        sticky && "sticky top-0 z-10 bg-surface/95 py-2 backdrop-blur-sm",
+      )}
+    >
+      {children}
+    </ScrollRow>
+  );
+}
 
 /** Section navigation — underline (default) or pill tabs; framework-agnostic via `renderLink`. */
 export function SectionTabs<Id extends string>({
@@ -65,14 +90,13 @@ export function SectionTabs<Id extends string>({
           className,
         )
       : cn(
-          "flex w-full flex-wrap gap-4 border-b border-border-soft sm:gap-6",
-          sticky && "sticky top-0 z-10 bg-surface/95 py-2 backdrop-blur-sm",
+          "flex w-max min-w-full flex-nowrap gap-4 border-b border-border-soft sm:gap-6",
           className,
         );
 
   const inner =
     variant === "pill" ? (
-      <div className="flex min-w-max items-center gap-2">{renderItems()}</div>
+      <div className="flex min-w-[max-content] items-center gap-2">{renderItems()}</div>
     ) : (
       renderItems()
     );
@@ -116,9 +140,10 @@ export function SectionTabs<Id extends string>({
     });
   }
 
-  return (
+  const nav = (
     <nav aria-label={ariaLabel} className={navClass}>
       {inner}
     </nav>
   );
+  return variant === "pill" ? nav : <UnderlineScroller sticky={sticky}>{nav}</UnderlineScroller>;
 }

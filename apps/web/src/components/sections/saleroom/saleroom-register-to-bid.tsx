@@ -1,10 +1,16 @@
 "use client";
 
-import { kycLinkActionLabel } from "@/components/kyc/kyc-copy";
 import { useOverlayTone, useOverlayToneContext } from "@/components/ui/overlay-tone-context";
 import { OverlayToneText } from "@/components/ui/overlay-tone-text";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
-import { contextualIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
+import { registerForSale } from "@/lib/data/http/sale-registration.client";
+import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
+import { registerToBidAction } from "@/lib/sale/sale-primary-viewer-action";
+import {
+  type AgentRegistrationErrors,
+  bidLimitForApi,
+  validateAgentRegistration,
+} from "@/lib/saleroom/agent-registration-input";
 import {
   BID_LIMIT_FIELD_LABEL,
   bidLimitFieldHelp,
@@ -16,24 +22,20 @@ import {
   saleroomHeroActionSizing,
 } from "@/lib/ui/overlay-tone-classes";
 import type { LegalEntityMemberRole } from "@auction/types";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
+import { Button } from "@auction/ui/lax/button";
+import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
+import { NativeSelect } from "@auction/ui/lax/native-select";
+import { Notice } from "@auction/ui/lax/notice";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useMemo, useState } from "react";
 
 type Entity = { id: string; displayName: string; memberRole: LegalEntityMemberRole };
 
-export type SaleroomRegisterToBidLayout = "default" | "button" | "form";
+export type SaleroomRegisterToBidLayout = "default" | "form";
 
 type RegisterToBidBaseProps = {
   saleId: string;
@@ -45,6 +47,8 @@ type RegisterToBidBaseProps = {
     buyerLegalEntityId: string;
     status: string;
     bidLimit?: string | null;
+    paddleNumber?: number | null;
+    checkedInAt?: string | null;
   }[];
   kycApproved: boolean;
   kycFeedback?: KycUserFeedbackDto | null;
@@ -55,10 +59,6 @@ type RegisterToBidBaseProps = {
 type Props = RegisterToBidBaseProps & {
   layout?: SaleroomRegisterToBidLayout;
 };
-
-function apiBase(): string {
-  return process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:3001";
-}
 
 function agentEntitiesFrom(buyerEntities: Entity[]) {
   return buyerEntities.filter((e) => e.memberRole === "buyer_agent");
@@ -117,36 +117,47 @@ export function RegisterHelperText({
   );
 }
 
-function RegisterOutlineLink({ href, children }: { href: string; children: ReactNode }) {
+export function RegisterOutlineLink({ href, children }: { href: string; children: ReactNode }) {
   const inFrame = useOverlayToneContext() != null;
   const overlayTone = useOverlayTone("contentBlock");
+  const useFullPageNav = href.startsWith("/api/auth/login");
   if (inFrame) {
+    const className = cn(
+      overlayOutlineButtonClasses(
+        overlayTone,
+        cn(saleroomHeroActionSizing, "shrink-0 justify-center"),
+      ),
+      "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-brand",
+    );
+    if (useFullPageNav) {
+      return (
+        <a href={href} className={className} {...overlayToneProps(overlayTone)}>
+          {children}
+        </a>
+      );
+    }
     return (
-      <Link
-        href={href}
-        className={cn(
-          overlayOutlineButtonClasses(
-            overlayTone,
-            cn(saleroomHeroActionSizing, "shrink-0 justify-center"),
-          ),
-          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-brand",
-        )}
-        {...overlayToneProps(overlayTone)}
-      >
+      <Link href={href} className={className} {...overlayToneProps(overlayTone)}>
         {children}
       </Link>
     );
   }
   return (
-    <Button
-      asChild
-      variant="outline"
-      size="md"
-      className={cn(saleroomHeroActionSizing, "shrink-0")}
-    >
-      <Link href={href}>{children}</Link>
+    <Button asChild variant="secondary" className={cn(saleroomHeroActionSizing, "shrink-0")}>
+      {useFullPageNav ? <a href={href}>{children}</a> : <Link href={href}>{children}</Link>}
     </Button>
   );
+}
+
+/** The summary's lines, in the order the fields appear on the page. */
+function registrationSummary(
+  errors: AgentRegistrationErrors,
+  fieldIds: { entityId: string; bidLimit: string },
+): ErrorSummaryItem[] {
+  const items: ErrorSummaryItem[] = [];
+  if (errors.entityId) items.push({ fieldId: fieldIds.entityId, message: errors.entityId });
+  if (errors.bidLimit) items.push({ fieldId: fieldIds.bidLimit, message: errors.bidLimit });
+  return items;
 }
 
 function AgentRegistrationForm({
@@ -167,12 +178,29 @@ function AgentRegistrationForm({
   const [bidLimit, setBidLimit] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<AgentRegistrationErrors>({});
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [loading, setLoading] = useState(false);
 
+  const fieldIds = {
+    entityId: `register-entity-${saleId}`,
+    bidLimit: `register-bid-limit-${saleId}`,
+  };
+  const summary = registrationSummary(fieldErrors, fieldIds);
+  useErrorPageTitle(summary.length > 0);
   const selectedStatus = entityId ? statusByLe.get(entityId) : undefined;
+
+  function clearFieldError(field: keyof AgentRegistrationErrors) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const { [field]: _cleared, ...rest } = current;
+      return rest;
+    });
+  }
 
   function onEntityChange(id: string) {
     setEntityId(id);
+    if (id) clearFieldError("entityId");
     const reg = myRegistrations.find((r) => r.buyerLegalEntityId === id);
     setBidLimit(reg?.bidLimit?.replace(/\.00$/, "") ?? "");
   }
@@ -181,28 +209,22 @@ function AgentRegistrationForm({
     e.preventDefault();
     setMessage(null);
     setError(null);
-    if (!entityId) {
-      setError("Choose the legal entity you are bidding as.");
+    const checked = validateAgentRegistration({ entityId, bidLimit });
+    if (!checked.ok) {
+      setFieldErrors(checked.errors);
+      setFailedSubmits((count) => count + 1);
       return;
     }
+    setFieldErrors({});
     setLoading(true);
     try {
       const body: { buyerLegalEntityId: string; bidLimit?: number } = {
-        buyerLegalEntityId: entityId,
+        buyerLegalEntityId: checked.entityId,
       };
-      const n = Number.parseFloat(bidLimit);
-      if (bidLimit.trim() !== "" && Number.isFinite(n) && n > 0) {
-        body.bidLimit = n;
-      }
-      const res = await fetch(`${apiBase()}/sales/${encodeURIComponent(saleId)}/register`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const payload = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
-      if (!res.ok) {
-        setError(payload.error ?? "Could not submit registration");
+      if (checked.bidLimitPence !== null) body.bidLimit = bidLimitForApi(checked.bidLimitPence);
+      const result = await registerForSale(saleId, body);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
       setMessage(
@@ -219,66 +241,56 @@ function AgentRegistrationForm({
   return (
     <form
       onSubmit={(e) => void onSubmit(e)}
+      noValidate
       className="flex w-full min-w-0 max-w-md flex-col gap-2 rounded-md border border-outline-variant/30 bg-surface-container-low/40 p-3 sm:max-w-sm"
     >
-      <p className="font-label text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-        Register to bid (buyer agents)
-      </p>
+      <p className="font-label text-xs text-on-surface-variant">Register to bid (buyer agents)</p>
       <p className="font-body text-xs text-on-surface-variant">
         For organisations bidding as agents on this sale. Private collectors can bid online after
         sign-in and identity verification — no separate registration.
       </p>
-      <div className="space-y-1">
-        <Label htmlFor={`register-entity-${saleId}`} className="font-body text-xs text-secondary">
-          Buying as
-        </Label>
-        <Select value={entityId} onValueChange={onEntityChange} required>
-          <SelectTrigger
-            id={`register-entity-${saleId}`}
-            className="w-full font-body text-sm"
-            aria-required="true"
-          >
-            <SelectValue placeholder="Select legal entity…" />
-          </SelectTrigger>
-          <SelectContent>
-            {agentEntities.map((e) => (
-              <SelectItem key={e.id} value={e.id}>
-                {e.displayName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <ErrorSummary errors={summary} focusKey={failedSubmits} />
+      <Field label="Buying as" id={fieldIds.entityId} error={fieldErrors.entityId}>
+        <NativeSelect
+          value={entityId}
+          onValueChange={onEntityChange}
+          options={[
+            { value: "", label: "Select an account…" },
+            ...agentEntities.map((e) => ({ value: e.id, label: e.displayName })),
+          ]}
+        />
+      </Field>
       {entityId && selectedStatus ? (
         <p className="font-body text-xs text-secondary">
           Status for this sale:{" "}
           <span className="font-medium text-on-surface">{selectedStatus}</span>
         </p>
       ) : null}
-      <div className="space-y-1">
-        <Label
-          htmlFor={`register-bid-limit-${saleId}`}
-          className="font-body text-xs text-secondary"
-        >
-          {BID_LIMIT_FIELD_LABEL}
-        </Label>
-        <Input
-          id={`register-bid-limit-${saleId}`}
-          type="number"
-          min={0}
-          step="0.01"
-          className="font-body text-sm"
+      <Field
+        label={BID_LIMIT_FIELD_LABEL}
+        description={bidLimitFieldHelp(saleCurrency)}
+        optional
+        id={fieldIds.bidLimit}
+        error={fieldErrors.bidLimit}
+      >
+        <TextInput
+          inputMode="decimal"
+          autoComplete="off"
           value={bidLimit}
-          onChange={(ev) => setBidLimit(ev.target.value)}
+          onChange={(ev) => {
+            setBidLimit(ev.target.value);
+            clearFieldError("bidLimit");
+          }}
           placeholder={bidLimitFieldPlaceholder(saleCurrency)}
         />
-        <p className="font-body text-xs text-on-surface-variant">
-          {bidLimitFieldHelp(saleCurrency)}
-        </p>
-      </div>
-      {error ? <p className="font-body text-xs text-destructive">{error}</p> : null}
-      {message ? <p className="font-body text-xs text-primary">{message}</p> : null}
-      <Button type="submit" disabled={loading} className="min-h-11 w-full sm:w-auto" size="sm">
+      </Field>
+      {error ? (
+        <Notice tone="danger" alert title="We couldn't submit your registration">
+          {error}
+        </Notice>
+      ) : null}
+      {message ? <Notice tone="success" title={message} /> : null}
+      <Button variant="primary" type="submit" disabled={loading} className="w-full sm:w-auto">
         {loading ? "Submitting…" : "Submit registration"}
       </Button>
     </form>
@@ -336,68 +348,47 @@ export function SaleroomRegisterToBid({
     );
   }
 
-  if (layout === "button") {
-    if (!isAuthenticated) {
-      return (
-        <RegisterOutlineLink href={`/login?next=${encodeURIComponent(loginNextPath)}`}>
-          Register to bid
-        </RegisterOutlineLink>
-      );
-    }
+  // The hero shows the link itself (from `salePrimaryViewerAction`); this keeps the words that go
+  // with it where the sale page has no hero (the lot page's bid gate).
+  const action = registerToBidAction({
+    saleHref: loginNextPath,
+    isAuthenticated,
+    kycApproved,
+    kycFeedback,
+    buyerEntities,
+    orgModuleEnabled,
+  });
+  const link = action ? (
+    <RegisterOutlineLink href={action.href}>{action.label}</RegisterOutlineLink>
+  ) : null;
 
-    if (!kycApproved) {
-      const verifyHref = contextualIdentityOnboardingHref(loginNextPath, "registration");
-      const verifyLabel = kycFeedback
-        ? kycLinkActionLabel(kycFeedback, "long")
-        : "Verify identity to bid";
-      return <RegisterOutlineLink href={verifyHref}>{verifyLabel}</RegisterOutlineLink>;
-    }
-
-    if (buyerEntities.length === 0) {
-      if (!orgModuleEnabled) return null;
-      return (
-        <RegisterOutlineLink href="/onboarding/organisation">
-          Set up a buyer profile
-        </RegisterOutlineLink>
-      );
-    }
-
-    if (agentEntities.length === 0) return null;
-
-    return <RegisterOutlineLink href="#register-to-bid">Register to bid →</RegisterOutlineLink>;
-  }
-
-  // layout === "default"
-  if (!isAuthenticated) {
-    return (
-      <RegisterOutlineLink href={`/login?next=${encodeURIComponent(loginNextPath)}`}>
-        Register to bid
-      </RegisterOutlineLink>
-    );
-  }
+  if (!isAuthenticated) return link;
 
   if (!kycApproved) {
-    const verifyHref = contextualIdentityOnboardingHref(loginNextPath, "registration");
-    const verifyLabel = kycFeedback
-      ? kycLinkActionLabel(kycFeedback, "long")
-      : "Verify identity to bid";
-
     return (
       <div className="flex min-w-0 max-w-md flex-col gap-2 sm:max-w-sm">
         {kycFeedback?.detail ? <RegisterHelperText>{kycFeedback.detail}</RegisterHelperText> : null}
-        <RegisterOutlineLink href={verifyHref}>{verifyLabel}</RegisterOutlineLink>
+        {link}
       </div>
     );
   }
 
   if (buyerEntities.length === 0) {
-    if (!orgModuleEnabled) {
-      return <RegisterHelperText>Organisation buyer profiles are coming soon.</RegisterHelperText>;
-    }
     return (
-      <RegisterOutlineLink href="/onboarding/organisation">
-        Set up a buyer profile
-      </RegisterOutlineLink>
+      link ?? <RegisterHelperText>Organisation buyer profiles are coming soon.</RegisterHelperText>
+    );
+  }
+
+  const assignedPaddle = myRegistrations.find(
+    (registration) => registration.status === "approved" && registration.paddleNumber != null,
+  )?.paddleNumber;
+
+  if (assignedPaddle != null) {
+    return (
+      <RegisterHelperText>
+        Your in-room paddle:{" "}
+        <strong className="font-headline tabular-nums text-on-surface">{assignedPaddle}</strong>
+      </RegisterHelperText>
     );
   }
 

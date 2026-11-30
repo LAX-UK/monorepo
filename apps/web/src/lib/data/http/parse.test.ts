@@ -60,6 +60,15 @@ describe("ATG fields", () => {
     expect(bad).not.toHaveProperty("atgHammerPrice");
   });
 
+  it("keeps the sale's page on LAX Auctions when there is one", () => {
+    const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
+    expect(parseSale({ ...saleRow, atgWhiteLabelUrl: link })).toMatchObject({
+      atgWhiteLabelUrl: link,
+    });
+    expect(parseSale({ ...saleRow, atgWhiteLabelUrl: "" })).not.toHaveProperty("atgWhiteLabelUrl");
+    expect(parseSale({ ...saleRow, atgWhiteLabelUrl: 5 })).not.toHaveProperty("atgWhiteLabelUrl");
+  });
+
   it("keeps the ATG bidding and lot counts on sales", () => {
     expect(
       parseSale({ ...saleRow, atgBiddingClosed: true, atgLotCount: 151, atgSoldLotCount: 112 }),
@@ -67,6 +76,27 @@ describe("ATG fields", () => {
     const bad = parseSale({ ...saleRow, atgBiddingClosed: "x", atgLotCount: -1 });
     expect(bad).not.toHaveProperty("atgBiddingClosed");
     expect(bad).not.toHaveProperty("atgLotCount");
+  });
+
+  it("keeps a strict premium rate for the charges line, never a default", () => {
+    expect(parseSale({ ...saleRow, atgBuyerPremiumRate: "0.10" })).toMatchObject({
+      atgBuyerPremiumRate: "0.10",
+    });
+    for (const bad of ["10%", "", null, 0.1, undefined]) {
+      expect(parseSale({ ...saleRow, atgBuyerPremiumRate: bad })).not.toHaveProperty(
+        "atgBuyerPremiumRate",
+      );
+    }
+  });
+
+  it("keeps a the-saleroom address on an ATG sale and drops any other", () => {
+    const link = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+    expect(parseSale({ ...saleRow, atgSaleroomUrl: link })).toMatchObject({
+      atgSaleroomUrl: link,
+    });
+    for (const other of ["https://evil.example/x", "javascript:alert(1)", "", null, 7]) {
+      expect(parseSale({ ...saleRow, atgSaleroomUrl: other })).not.toHaveProperty("atgSaleroomUrl");
+    }
   });
 });
 

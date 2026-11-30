@@ -1,28 +1,11 @@
-import { PLATFORM_DEFAULT_CURRENCY, formatMoney } from "@/lib/format-currency";
-import { salesCalendarTabLabel } from "@/lib/marketing/marketing-status-filters";
+import { PLATFORM_DEFAULT_CURRENCY, formatMoney, formatWholeMoney } from "@/lib/format-currency";
+import { PRIVATE_SALES_PATH } from "@/lib/marketing/private-sales";
 import { getSaleDeliveryModeLabel } from "@/lib/sale-type-presentation";
 import type { SaleDeliveryMode } from "@auction/types";
 
-/** Primary navigation tabs from `calendar.html` (marketing calendar). */
-export const CALENDAR_PRIMARY_TABS = [
-  "upcoming",
-  "live",
-  "results",
-  "newLots",
-  "privateSales",
-] as const;
+/** The calendar's sections. Retired sections are handled by `resolveRetiredCalendarTabHref`. */
+export const CALENDAR_PRIMARY_TABS = ["upcoming", "live", "results"] as const;
 export type CalendarPrimaryTab = (typeof CALENDAR_PRIMARY_TABS)[number];
-
-export type CalendarPrimaryTabDefinition = {
-  id: CalendarPrimaryTab;
-  label: string;
-};
-
-const CALENDAR_PRIMARY_TAB_DEFINITIONS: readonly CalendarPrimaryTabDefinition[] =
-  CALENDAR_PRIMARY_TABS.map((id) => ({
-    id,
-    label: salesCalendarTabLabel(id),
-  }));
 
 export type CalendarSalesUrlParams = {
   tab?: CalendarPrimaryTab;
@@ -70,16 +53,21 @@ export function resolveDefaultCalendarPrimaryTab(hasLiveSales: boolean): Calenda
   return hasLiveSales ? "live" : "upcoming";
 }
 
-/** Tab nav definitions; Live Now leads when active sales exist. */
-export function getCalendarPrimaryTabDefinitions(
-  hasLiveSales: boolean,
-): CalendarPrimaryTabDefinition[] {
-  if (!hasLiveSales) {
-    return [...CALENDAR_PRIMARY_TAB_DEFINITIONS];
+/**
+ * Where a retired calendar section now lives, or null when the URL does not ask for one.
+ * New lots is a sort on search; private sales are an enquiry page under Sell.
+ */
+export function resolveRetiredCalendarTabHref(
+  sp: Record<string, string | string[] | undefined>,
+): string | null {
+  switch (firstString(sp.tab)?.toLowerCase()) {
+    case "newlots":
+      return "/search?sort=createdDesc";
+    case "privatesales":
+      return PRIVATE_SALES_PATH;
+    default:
+      return null;
   }
-  const live = CALENDAR_PRIMARY_TAB_DEFINITIONS.find((t) => t.id === "live");
-  if (!live) return [...CALENDAR_PRIMARY_TAB_DEFINITIONS];
-  return [live, ...CALENDAR_PRIMARY_TAB_DEFINITIONS.filter((t) => t.id !== "live")];
 }
 
 export function parseDeliveryMode(
@@ -283,6 +271,14 @@ export function calendarPriceRangeLabel(state: CalendarSalesUrlState): string | 
     return `Up to ${formatMoney(state.maxPrice, PLATFORM_DEFAULT_CURRENCY)}`;
   }
   return null;
+}
+
+/**
+ * The price slider's live range, in whole pounds with the symbol first and a spaced en dash
+ * ("£500 – £5,000"): the slider moves in whole pounds, so pennies would only be noise.
+ */
+export function calendarPriceSliderLabel(low: number, high: number): string {
+  return `${formatWholeMoney(low, PLATFORM_DEFAULT_CURRENCY)} – ${formatWholeMoney(high, PLATFORM_DEFAULT_CURRENCY)}`;
 }
 
 export type CalendarActiveFilterChip = {

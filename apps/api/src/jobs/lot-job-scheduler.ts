@@ -1,4 +1,4 @@
-import { LOT_LIFECYCLE_QUEUE_NAME, createBullQueueOptions } from "@auction/queues";
+import { LOT_LIFECYCLE_QUEUE_NAME, createBullQueueOptions, deferJobUntil } from "@auction/queues";
 import { type ConnectionOptions, type Job, Queue, Worker } from "bullmq";
 import type { ILotJobScheduler } from "../services/interfaces/job-scheduler.js";
 
@@ -15,7 +15,8 @@ export class LotJobScheduler implements ILotJobScheduler {
   constructor(
     private readonly connection: ConnectionOptions,
     private readonly onActivate: (lotId: string) => Promise<void>,
-    private readonly onEnd: (lotId: string) => Promise<void>,
+    /** `deferUntil` when the lot has not reached its end: the job is put back to wait for it. */
+    private readonly onEnd: (lotId: string) => Promise<{ deferUntil?: Date }>,
   ) {
     this.queue = new Queue<LotJobData>(
       LOT_LIFECYCLE_QUEUE_NAME,
@@ -26,13 +27,18 @@ export class LotJobScheduler implements ILotJobScheduler {
   createWorker(): Worker<LotJobData> {
     return new Worker<LotJobData>(
       LOT_LIFECYCLE_QUEUE_NAME,
-      async (job: Job<LotJobData>) => {
-        const id = job.data.lotId;
-        if (job.name === "activate") await this.onActivate(id);
-        if (job.name === "end") await this.onEnd(id);
-      },
+      (job: Job<LotJobData>, token?: string) => this.process(job, token),
       createBullQueueOptions(LOT_LIFECYCLE_QUEUE_NAME, { connection: this.connection }),
     );
+  }
+
+  private async process(job: Job<LotJobData>, token: string | undefined): Promise<void> {
+    const id = job.data.lotId;
+    if (job.name === "activate") await this.onActivate(id);
+    if (job.name === "end") {
+      const { deferUntil } = await this.onEnd(id);
+      if (deferUntil) await deferJobUntil(job, token, deferUntil);
+    }
   }
 
   async scheduleLot(lotId: string, startTime: Date, endTime: Date): Promise<void> {

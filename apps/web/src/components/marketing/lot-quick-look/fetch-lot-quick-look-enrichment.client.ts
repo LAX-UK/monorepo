@@ -1,26 +1,10 @@
 import { getBrowserHc } from "@/lib/data/http/hc-browser";
 import { parseLotDetail } from "@/lib/data/http/parse";
+import type { LotQuickLookEnrichment } from "./enrichment-types";
 import { lotQuickLookEnrichmentFromLot } from "./lot-quick-look-enrichment";
 import type { LotQuickLookVM } from "./types";
 
-export type LotQuickLookEnrichment = Partial<
-  Pick<
-    LotQuickLookVM,
-    | "medium"
-    | "images"
-    | "estimateLabel"
-    | "estimateValue"
-    | "status"
-    | "startTime"
-    | "endTime"
-    | "currentBidLabel"
-    | "currentBidValue"
-    | "dimensions"
-    | "minNextBidLabel"
-    | "minNextBidValue"
-    | "buyersPremiumHint"
-  >
->;
+export type { LotQuickLookEnrichment } from "./enrichment-types";
 
 /** Background fetch for extra images, medium, and pricing when absent on the card VM. */
 export async function fetchLotQuickLookEnrichment(
@@ -42,15 +26,6 @@ export function mergeLotQuickLookEnrichment(
   enrichment: LotQuickLookEnrichment | null,
 ): LotQuickLookVM {
   if (!enrichment) return vm;
-  // The lot read is LAX's own record of a lot run on ATG: only its pictures and facts apply.
-  if (vm.external) {
-    return {
-      ...vm,
-      ...(enrichment.medium ? { medium: enrichment.medium } : {}),
-      ...(enrichment.images?.length ? { images: enrichment.images } : {}),
-      ...(enrichment.dimensions ? { dimensions: enrichment.dimensions } : {}),
-    };
-  }
   return {
     ...vm,
     ...(enrichment.status ? { status: enrichment.status } : {}),

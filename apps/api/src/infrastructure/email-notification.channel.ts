@@ -1,20 +1,63 @@
+import { LONDON_TIME_ZONE } from "@auction/datetime";
 import type { TemplateName, TemplateVarsByName } from "@auction/email";
+import { RecipientClock, formatMoneyMajor } from "@auction/email";
+import type { IEmailService } from "@auction/email";
+import type {
+  IInvoiceDetailsReader,
+  IRecipientZoneReader,
+  IUserRepository,
+} from "@auction/persistence/interfaces";
+import { notificationTypeToTemplate } from "@auction/persistence/lib";
 import type { BillToContext } from "@auction/types";
-import { createUnsubscribeToken } from "../lib/email-unsubscribe-token.js";
-import { notificationTypeToTemplate } from "../lib/notification-preference-keys.js";
-import type { IEmailService } from "../services/interfaces/email.js";
+import {
+  OPT_OUT_TYPES,
+  type OptOutType,
+  createUnsubscribeToken,
+} from "../lib/email-unsubscribe-token.js";
 import type {
   INotificationChannel,
   NotificationPayload,
 } from "../services/interfaces/notification-channel.js";
-import type { IUserRepository } from "../services/interfaces/repositories.js";
 import {
   notificationLotTitle,
   notificationLotWebPath,
   notificationWebPath,
 } from "../services/notification-payload.js";
 
-const OPT_OUTABLE = new Set(["outbid", "lot_won", "lot_ended_seller"]);
+/** Where a person goes with a question about an unpaid purchase. */
+const SUPPORT_EMAIL = "support@lax.bid";
+
+const OPT_OUTABLE: ReadonlySet<string> = new Set(OPT_OUT_TYPES);
+
+/** The first word of a person's name, for "Hi Maya"; `null` when there is none. */
+function firstName(name: string): string | null {
+  return name.trim().split(/\s+/)[0] || null;
+}
+
+const PAYMENT_METHOD_WORDS: Record<"card" | "bank_transfer", string> = {
+  card: "Card",
+  bank_transfer: "Bank transfer",
+};
+
+/** The receipt's invoice lines and payment method when one payment settled several invoices. */
+function receiptBreakdown(meta: NotificationPayload["meta"]): {
+  lines?: { title: string; amount: string }[];
+  paymentMethod?: string;
+} {
+  const lines = meta?.receiptLines;
+  return {
+    ...(lines?.length
+      ? {
+          lines: lines.map((line) => ({
+            title:
+              line.lotNumber != null ? `Lot ${line.lotNumber} · ${line.lotTitle}` : line.lotTitle,
+            amount: formatMoneyMajor(line.amount, meta?.currency) ?? line.amount,
+          })),
+        }
+      : {}),
+    ...(meta?.paymentMethod ? { paymentMethod: PAYMENT_METHOD_WORDS[meta.paymentMethod] } : {}),
+  };
+}
 
 export class EmailNotificationChannel implements INotificationChannel {
   readonly channelKind = "email" as const;
@@ -24,6 +67,13 @@ export class EmailNotificationChannel implements INotificationChannel {
     private readonly users: IUserRepository,
     private readonly apiBaseUrl: string,
     private readonly unsubscribeSecret: string,
+    /** An organisation's billing email: invoices are copied there. */
+    private readonly invoiceDetails: IInvoiceDetailsReader,
+    /** Where each recipient's LAX Account says they are, so times show on their clock too. */
+    private readonly zones: IRecipientZoneReader,
+    /** LAX Account's time zone setting: the link in the footer under a local time. */
+    private readonly changeZoneUrl: string,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   supports(type: string): boolean {
@@ -33,14 +83,57 @@ export class EmailNotificationChannel implements INotificationChannel {
   async send(userId: string, payload: NotificationPayload): Promise<void> {
     const template = notificationTypeToTemplate(payload.type) as TemplateName | null;
     if (!template) return;
+    // The receipt is worded for the buyer ("we received your payment"); the seller side of the same
+    // event has no email template, so sellers are told in-app and by push only.
+    if (template === "payment-receipt" && payload.meta?.audience === "seller") return;
     const recipient = await this.users.findById(userId);
     if (!recipient) return;
+    const clock = new RecipientClock(
+      (await this.zones.zonesFor([userId])).get(userId) ?? null,
+      this.now(),
+      this.changeZoneUrl,
+    );
     await this.email.enqueue({
       template,
       to: recipient.email,
       userId,
       category: "transactional",
-      vars: this.varsFor(template, payload, recipient.name, userId) as never,
+      ...(payload.meta?.emailIdempotencyKey
+        ? { idempotencyKey: payload.meta.emailIdempotencyKey }
+        : {}),
+      vars: this.varsFor(template, payload, recipient.name, userId, clock) as never,
+    });
+    if (template === "payment-invoice" || template === "payment-reminder") {
+      await this.copyInvoiceToBilling(template, payload, recipient.email);
+    }
+  }
+
+  /**
+   * An organisation's invoice also goes to the billing email its finance team set, once per
+   * payment, unless that is the member's own address. The member keeps their copy: there is no
+   * cc in the outbox, so the billing inbox gets its own message.
+   */
+  private async copyInvoiceToBilling(
+    template: "payment-invoice" | "payment-reminder",
+    payload: NotificationPayload,
+    memberEmail: string,
+  ) {
+    if (!payload.legalEntityId) return;
+    const details = await this.invoiceDetails.find(payload.legalEntityId);
+    const billingEmail = details?.billingEmail;
+    if (!billingEmail || billingEmail.toLowerCase() === memberEmail.toLowerCase()) return;
+    const invoice = payload.meta?.paymentId ?? payload.meta?.invoiceNumber ?? payload.lotId ?? null;
+    // Once per invoice for the invoice email, once per step for each reminder.
+    const step = template === "payment-reminder" ? payload.meta?.reminderStep : undefined;
+    const key = invoice ? `${invoice}${step ? `:${step}` : ""}` : null;
+    await this.email.enqueue({
+      template,
+      to: billingEmail,
+      recipientResolution: "snapshot",
+      category: "transactional",
+      ...(key ? { idempotencyKey: `${template}-billing:${payload.legalEntityId}:${key}` } : {}),
+      // The billing inbox is not the member: it has no saved zone, so it sees official times only.
+      vars: this.varsFor(template, payload, "", "", this.officialOnlyClock()) as never,
     });
   }
 
@@ -49,6 +142,7 @@ export class EmailNotificationChannel implements INotificationChannel {
     payload: NotificationPayload,
     userName: string,
     userId: string,
+    clock: RecipientClock,
   ): TemplateVarsByName[TemplateName] {
     const lotUrl = this.lotUrl(payload);
     const lotTitle = notificationLotTitle(payload);
@@ -59,19 +153,25 @@ export class EmailNotificationChannel implements INotificationChannel {
           userName,
           lotTitle,
           lotUrl,
-          currentBid: payload.message,
+          currentBid: formatMoneyMajor(payload.meta?.bidAmount, payload.meta?.currency),
           unsubscribeUrl,
         };
       case "lot-won": {
         const m = payload.meta;
+        const hammerPrice = formatMoneyMajor(m?.hammerPrice, m?.currency);
+        const totalDue = formatMoneyMajor(m?.totalDue, m?.currency);
         return {
           userName,
           lotTitle,
           lotUrl,
-          winningBid: payload.message,
+          winningBid: formatMoneyMajor(m?.bidAmount ?? m?.hammerPrice, m?.currency),
+          // The call to action is paying for this lot, not browsing it.
+          paymentUrl: payload.lotId
+            ? `${this.baseUrl()}/purchases/checkout/${encodeURIComponent(payload.lotId)}`
+            : `${this.baseUrl()}/purchases/checkout`,
           unsubscribeUrl,
-          ...(typeof m?.hammerPrice === "string" ? { hammerPrice: m.hammerPrice } : {}),
-          ...(typeof m?.totalDue === "string" ? { totalDue: m.totalDue } : {}),
+          ...(hammerPrice ? { hammerPrice } : {}),
+          ...(totalDue ? { totalDue } : {}),
         };
       }
       case "lot-ended-seller":
@@ -79,13 +179,26 @@ export class EmailNotificationChannel implements INotificationChannel {
           userName,
           lotTitle,
           lotUrl,
+          outcome: payload.meta?.outcome === "sold" ? "sold" : "unsold",
+          hammerPrice: formatMoneyMajor(payload.meta?.hammerPrice, payload.meta?.currency),
+          saleUrl: `${this.baseUrl()}/selling/consignments`,
           unsubscribeUrl,
+        };
+      case "lot-fulfilment-update":
+        return {
+          userName,
+          lotTitle,
+          heading: payload.title,
+          message: payload.message,
+          purchaseUrl: `${this.baseUrl()}/purchases`,
         };
       case "payment-receipt":
         return {
           userName,
           lotTitle,
-          amount: payload.message,
+          amount: formatMoneyMajor(payload.meta?.amount, payload.meta?.currency),
+          receiptUrl: `${this.baseUrl()}/purchases`,
+          ...receiptBreakdown(payload.meta),
         };
       case "payment-invoice": {
         const m = payload.meta;
@@ -94,13 +207,14 @@ export class EmailNotificationChannel implements INotificationChannel {
         const dueDate = typeof m?.dueDate === "string" ? m.dueDate : undefined;
         const base = this.apiBaseUrl.replace(/\/$/, "");
         const invoiceUrl =
-          m?.invoiceUrl && /^https?:\/\//i.test(m.invoiceUrl) ? m.invoiceUrl : `${base}/dashboard`;
+          m?.invoiceUrl && /^https?:\/\//i.test(m.invoiceUrl) ? m.invoiceUrl : `${base}/home`;
         const billTo: BillToContext = {
           kind: "individual",
           billToName: userName,
           addressLines: [],
           vatLine: null,
           addressIncomplete: true,
+          poReference: null,
         };
         return {
           userName,
@@ -125,7 +239,7 @@ export class EmailNotificationChannel implements INotificationChannel {
         const submissionUrl = this.absoluteWebPath(payload);
         const submissionId = payload.submissionId;
         const resubmitUrl = submissionId
-          ? `${this.apiBaseUrl.replace(/\/$/, "")}/dashboard/submissions/new?fromRejected=${encodeURIComponent(submissionId)}`
+          ? `${this.apiBaseUrl.replace(/\/$/, "")}/selling/new?fromRejected=${encodeURIComponent(submissionId)}`
           : submissionUrl;
         return {
           userName,
@@ -135,6 +249,34 @@ export class EmailNotificationChannel implements INotificationChannel {
           reasonSummary: payload.message.includes(": ")
             ? payload.message.split(": ").slice(1).join(": ")
             : null,
+          unsubscribeUrl,
+        };
+      }
+      case "submission-changes-requested": {
+        return {
+          userName,
+          submissionTitle: payload.message.match(/"(.+?)"/)?.[1] ?? "Your item",
+          submissionUrl: this.absoluteWebPath(payload),
+          note: payload.message.includes(": ")
+            ? payload.message.split(": ").slice(1).join(": ")
+            : null,
+          unsubscribeUrl,
+        };
+      }
+      case "consignment-agreement-reminder": {
+        return {
+          userName,
+          submissionTitle: payload.message.match(/"(.+?)"/)?.[1] ?? "Your item",
+          submissionUrl: this.absoluteWebPath(payload),
+          unsubscribeUrl,
+        };
+      }
+      case "consignment-update": {
+        return {
+          userName,
+          heading: payload.title,
+          message: payload.message,
+          submissionUrl: this.absoluteWebPath(payload),
           unsubscribeUrl,
         };
       }
@@ -148,9 +290,124 @@ export class EmailNotificationChannel implements INotificationChannel {
           unsubscribeUrl,
         };
       }
+      case "watched-lot-reminder": {
+        const reminder = payload.meta?.watchedLotReminder;
+        const closes = reminder?.closesAt ? new Date(reminder.closesAt) : null;
+        const closesAt =
+          closes && !Number.isNaN(closes.getTime())
+            ? clock.moment(closes, reminder?.saleTimeZone ?? LONDON_TIME_ZONE)
+            : null;
+        return {
+          userName,
+          lotTitle,
+          lotUrl,
+          unsubscribeUrl,
+          kind: reminder?.kind ?? "hour_before_close",
+          note: reminder?.note ?? null,
+          closesAt,
+          ...(closesAt && clock.zoneNote ? { zoneNote: clock.zoneNote } : {}),
+        };
+      }
+      case "payment-reminder": {
+        const m = payload.meta;
+        const dueAt = m?.dueAt ? new Date(m.dueAt) : null;
+        const due =
+          dueAt && !Number.isNaN(dueAt.getTime()) ? clock.moment(dueAt, LONDON_TIME_ZONE) : null;
+        return {
+          userName,
+          step: m?.reminderStep ?? "overdue",
+          lotTitle,
+          ...(m?.privateSale ? { itemLabel: "Work" as const } : {}),
+          amount: formatMoneyMajor(m?.amount, m?.currency) ?? payload.message,
+          dueDate: m?.dueDate ?? "",
+          ...(due ? { due } : {}),
+          ...(due && clock.zoneNote ? { zoneNote: clock.zoneNote } : {}),
+          payUrl: payload.lotId
+            ? `${this.baseUrl()}/purchases/checkout/${encodeURIComponent(payload.lotId)}`
+            : `${this.baseUrl()}/purchases`,
+          supportContactEmail: SUPPORT_EMAIL,
+          held: m?.heldReason ?? null,
+          actionUrl:
+            m?.heldReason === "identity_verification_required"
+              ? `${this.baseUrl()}/verify-identity`
+              : null,
+        };
+      }
+      case "buyer-default-notice": {
+        const m = payload.meta;
+        const audience =
+          m?.audience === "seller" || m?.audience === "underbidder" ? m.audience : "buyer";
+        const target = {
+          buyer: { url: `${this.baseUrl()}/purchases`, label: "View your purchases" },
+          seller: {
+            url: `${this.baseUrl()}/selling/consignments`,
+            label: "View your consignments",
+          },
+          underbidder: { url: lotUrl, label: "View the lot" },
+        }[audience];
+        return {
+          userName,
+          audience,
+          lotTitle,
+          amount: formatMoneyMajor(m?.amount, m?.currency) ?? "",
+          outcome: m?.defaultOutcome ?? "returned_to_inventory",
+          buyerRestricted: m?.buyerRestricted === true,
+          actionUrl: target.url,
+          actionLabel: target.label,
+          supportContactEmail: SUPPORT_EMAIL,
+        };
+      }
+      case "payout-bank-changed-notice":
+        return {
+          userName,
+          entityName: payload.meta?.organisationName ?? "your organisation",
+          bankLast4: payload.meta?.bankLast4 ?? null,
+          payoutsUrl: `${this.baseUrl()}/organisation/payouts`,
+        };
+      case "access-requested-notice": {
+        const ask = payload.meta?.accessRequest;
+        return {
+          recipientFirstName: firstName(userName),
+          requesterName: ask?.requesterName ?? "A member",
+          entityName: payload.meta?.organisationName ?? "your organisation",
+          requested: ask?.requested ?? "more access",
+          reason: ask?.reason ?? null,
+          teamUrl: this.accountUrl(payload, "/team"),
+        };
+      }
+      case "access-request-decided-notice": {
+        const ask = payload.meta?.accessRequest;
+        return {
+          recipientFirstName: firstName(userName),
+          entityName: payload.meta?.organisationName ?? "your organisation",
+          approved: ask?.approved === true,
+          grantedRole: ask?.grantedRole ?? null,
+          note: ask?.note ?? null,
+          workspaceUrl: this.accountUrl(payload, "/home"),
+        };
+      }
       default:
         throw new Error(`Notification payload cannot render template ${template}`);
     }
+  }
+
+  private officialOnlyClock(): RecipientClock {
+    return new RecipientClock(null, this.now(), this.changeZoneUrl);
+  }
+
+  private baseUrl(): string {
+    return this.apiBaseUrl.replace(/\/$/, "");
+  }
+
+  /**
+   * A workspace page opened in the notice's account: the switch to it happens on arrival, the
+   * same way opening the notification in the product does.
+   */
+  private accountUrl(payload: NotificationPayload, path: string): string {
+    const account = payload.legalEntityId
+      ? `?account=${encodeURIComponent(payload.legalEntityId)}`
+      : "";
+    return `${this.baseUrl()}${path}${account}`;
   }
 
   private lotUrl(payload: NotificationPayload): string {
@@ -170,7 +427,7 @@ export class EmailNotificationChannel implements INotificationChannel {
         ? {
             scope: "type",
             userId,
-            notificationType: type as "outbid" | "lot_won" | "lot_ended_seller",
+            notificationType: type as OptOutType,
           }
         : { scope: "global", userId },
       this.unsubscribeSecret,

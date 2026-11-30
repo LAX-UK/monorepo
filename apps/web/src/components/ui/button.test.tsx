@@ -26,7 +26,7 @@ describe("Button", () => {
   it("merges className onto asChild output", () => {
     render(
       <Button variant="secondaryOutline" asChild className="w-full">
-        <a href="/dashboard/submissions/new">New submission</a>
+        <a href="/selling/new">New submission</a>
       </Button>,
     );
     const link = screen.getByRole("link", { name: /new submission/i });
@@ -35,13 +35,13 @@ describe("Button", () => {
     expect(link.className).toMatch(/rounded-md/);
   });
 
-  it("uses lg size when specified", () => {
+  it("uses the 44px lg size when specified", () => {
     render(
       <Button variant="primary" size="lg">
         Large CTA
       </Button>,
     );
-    expect(screen.getByRole("button", { name: /large cta/i }).className).toMatch(/min-h-12/);
+    expect(screen.getByRole("button", { name: /large cta/i }).className).toMatch(/min-h-11/);
   });
 
   it("skips block size min-height for link-shaped variants", () => {

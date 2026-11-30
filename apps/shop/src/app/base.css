@@ -1,0 +1,379 @@
+@import "tailwindcss";
+@import "@auction/branding/brand-primitives.css" layer(base);
+@import "@auction/branding/lax-system.css" layer(base);
+@import "@auction/ui/lax-theme.css";
+@import "@auction/marketing-ui/marketing-ui.css";
+@import "@auction/marketing-ui/marketing-header.css" layer(base);
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source "../../../../packages/ui/src/**/*.{ts,tsx}";
+@source "../../../../packages/marketing-ui/src/**/*.{ts,tsx}";
+@source "../../../../packages/branding/src/**/*.ts";
+
+@theme {
+  --color-brand-200: var(--brand-light-gray);
+  --color-brand-100: #d1d1d1;
+  --color-brand-300: #757575;
+  --color-brand-400: #474747;
+  --color-brand-800: #0a0a0a;
+  --color-brand-900: var(--color-brand-obsidian);
+  --color-brand-obsidian: var(--brand-obsidian);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-light-gray: var(--brand-light-gray);
+  --color-brand-light-cream: var(--brand-light-cream);
+  --color-accent-gold: var(--brand-accent-gold);
+  --color-page-bg: #ffffff;
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  /* Text, muted text and the status colours alias the LAX system's role tokens
+     (packages/branding/public/lax-system.css), so LAX Shop draws the same ink, grey, red and green
+     as every LAX product. The tokens are light-dark() pairs and follow the scheme set on <html>. */
+  --color-on-surface: var(--lax-fg);
+  --color-on-surface-variant: var(--lax-muted);
+  --color-on-background: var(--color-on-surface);
+  --color-primary: var(--color-brand-obsidian);
+  --color-on-primary: #ffffff;
+  /* LAX colour rule (docs/DESIGN_SYSTEM.md): Shop's accent is aubergine (PRODUCT_ACCENTS.shop in
+     @auction/branding). It colours the .SHOP tag, the active-nav bar, links, focus rings and
+     selected filter chips. Primary buttons stay ink and status colours never take it.
+     10.9:1 on white, 9.4:1 on #eeeeee. */
+  --color-product-accent: #5a2a5c;
+  --color-secondary: var(--color-brand-ink);
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: var(--color-surface-container-low);
+  --color-on-secondary-container: var(--color-on-surface);
+  --color-primary-container: var(--color-surface-container-high);
+  --color-surface-container: #eeeeee;
+  --color-surface-container-low: #f3f3f3;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-high: #e8e8e8;
+  /* Warm paper, shared with lax.art (--brand-paper in @auction/branding). */
+  --color-surface-paper: var(--brand-paper);
+  /* Works sit on the paper, as on lax.art (cards, the edition stage, basket thumbnails). */
+  --color-work-mat: var(--color-surface-paper);
+  --color-outline-variant: color-mix(in srgb, var(--color-brand-light-gray) 50%, white);
+  --color-error: var(--lax-danger);
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #410002;
+  --color-lot-orange: #e17100;
+  --color-live-red: #e83030;
+  --color-success: var(--lax-success-fg);
+  --color-success-container: oklch(0.94 0.06 145);
+  --color-on-success-container: #0b3d1a;
+  --color-info: #2f62cf;
+  --color-info-container: #e4f2ff;
+  --color-warning: oklch(0.48 0.14 55);
+  --color-warning-container: oklch(0.94 0.06 85);
+  --color-info-on-surface: var(--status-info-ink);
+  --color-warning-on-surface: var(--status-warning-ink);
+  --color-danger-on-surface: var(--status-danger-ink);
+  --color-danger: oklch(0.52 0.2 25);
+  --color-danger-container: oklch(0.94 0.04 25);
+  --color-alert-surface: color-mix(
+    in srgb,
+    var(--color-brand-light-cream) 40%,
+    var(--color-surface)
+  );
+  --color-alert-border: color-mix(
+    in srgb,
+    var(--color-brand-obsidian) 20%,
+    var(--color-outline-variant)
+  );
+  /* Links take the accent and stay underlined, so colour is never the only cue. */
+  --color-link: var(--color-product-accent);
+  --color-ring: var(--color-brand-obsidian);
+  --color-cta-bg: var(--color-brand-obsidian);
+  --color-cta-on: var(--color-brand-light-cream);
+  --color-border-hairline: color-mix(in srgb, var(--color-brand-light-gray) 60%, white);
+  /* Form controls: the shared field edge, at least 3:1 against every Shop surface (WCAG 1.4.11). */
+  --color-input-border: var(--brand-field-edge);
+  --color-control-border-hover: #4d4d4d;
+  --color-control-bg: var(--color-surface-container-lowest);
+  --color-control-bg-disabled: var(--color-surface-container-low);
+  --color-control-border-disabled: var(--color-brand-light-gray);
+  --color-cta-bg-hover: color-mix(in srgb, var(--color-cta-bg) 82%, var(--color-cta-on));
+  --color-cta-bg-pressed: color-mix(in srgb, var(--color-cta-bg) 70%, var(--color-cta-on));
+
+  /* shadcn/ui variable bridge — selective @auction/ui on account and commerce flows */
+  --color-foreground: var(--color-on-surface);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-secondary-foreground: var(--color-on-secondary);
+  --color-accent: var(--color-surface-container-high);
+  --color-accent-foreground: var(--color-on-surface);
+  --color-muted: var(--color-surface-container);
+  --color-muted-foreground: var(--color-on-surface-variant);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-on-surface);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-on-surface);
+  --color-border: var(--color-outline-variant);
+  --color-input: var(--color-input-border);
+  --color-destructive: var(--color-error);
+  --color-destructive-foreground: var(--color-on-error);
+
+  /* Radius scale: controls 6px, cards and panels 12px, pills full. Artwork images are square.
+     The Tailwind steps map onto it so shared components follow the same scale. */
+  --radius-control: 0.375rem;
+  --radius-card: 0.75rem;
+  --radius-pill: 9999px;
+  --radius-xs: var(--radius-control);
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+
+  --container-max: 90rem;
+  --container-inner: 86rem;
+  /* The header before the page measures it: the 56px bar and hairline (and the status area on a
+     notched phone); 109px with the top bar. */
+  --header-height: calc(57px + env(safe-area-inset-top, 0px));
+  --page-bottom-padding: 3rem;
+  --color-footer-bg: #ededef;
+  --color-nav-border: #e6e8eb;
+  --color-nav-text: var(--color-brand-obsidian);
+  --color-hero-foreground: #ffffff;
+  --color-scrim-hero-mid: rgba(0, 0, 0, 0.4);
+  --color-scrim-hero-strong: rgba(0, 0, 0, 0.88);
+  --text-display-lg: clamp(2rem, 4vw, 3rem);
+  --text-display-md: clamp(1.5rem, 3vw, 2rem);
+  --text-display-sm: clamp(1.125rem, 2vw, 1.375rem);
+  --text-title-section: clamp(1.5rem, 2.8vw, 2.5rem);
+  /* Shop labels are sentence case with normal tracking. */
+  --text-label-caps-tracking: normal;
+  --text-label-caps-tracking-tight: normal;
+  /* Montserrat is the display face (page titles and section headings). Outfit is the interface
+     face: body, controls, labels, navigation, tables, prices and badges. */
+  --font-headline: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-supporting: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-footer-links: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --header-height: 109px;
+  }
+}
+
+:root {
+  --auth-column: 528px;
+  /* The kit empty-state drawing (`text-lax-plate`) in the product accent, both themes. */
+  --lax-plate-ink: var(--color-product-accent);
+  --color-cta-bg: var(--color-brand-obsidian);
+  --color-cta-on: var(--color-brand-light-cream);
+  /* Warm paper: the mat behind artwork and the gallery-wall bands. The family's shared paper
+     (--color-surface-paper, from --brand-paper), so Shop and lax.art match in both themes. */
+  --color-paper: var(--color-surface-paper);
+  /* Soft shadow that lifts a print off its mat; a filter, so it follows a contained image. */
+  --filter-artwork-lift: drop-shadow(0 1px 1px rgb(20 16 10 / 0.1))
+    drop-shadow(0 8px 14px rgb(20 16 10 / 0.16));
+  --filter-work-mat-image: var(--filter-artwork-lift);
+  /* The white border of a print hung on the paper wall, and its shadow. */
+  --color-passe-partout: color-mix(in srgb, var(--color-brand-light-cream) 20%, white);
+  --shadow-hung-print: 0 1px 2px rgb(20 16 10 / 0.1), 0 10px 24px -8px rgb(20 16 10 / 0.22);
+  /* Section spacing rhythm — parity with Bid marketing (docs/marketing-design-language.md). */
+  --section-spacing: 5rem;
+  --section-spacing-tight: 3rem;
+  --section-spacing-loose: 7.5rem;
+  /* Spacing scale (4px base). Shop layout tokens below are set from it. */
+  --shop-space-1: 0.25rem;
+  --shop-space-2: 0.5rem;
+  --shop-space-3: 0.75rem;
+  --shop-space-4: 1rem;
+  --shop-space-5: 1.25rem;
+  --shop-space-6: 1.5rem;
+  --shop-space-8: 2rem;
+  --shop-space-10: 2.5rem;
+  --shop-space-12: 3rem;
+  --shop-space-16: 4rem;
+  --shop-space-24: 6rem;
+  --shop-page-gutter: var(--shop-space-4);
+  --shop-section-gap: var(--shop-space-12);
+  --shop-section-spacing: var(--shop-space-12);
+  --shop-motion-duration: 0.45s;
+  --shop-header-max: 90rem;
+  --shop-header-inline: 2.5rem;
+  --shop-nav-label: 0.875rem;
+  --shop-nav-leading: 1.3125rem;
+  --shop-card-pad-x: var(--shop-space-4);
+  --shop-card-pad-y: var(--shop-space-4);
+  --shop-card-gap: var(--shop-space-3);
+  /* Type scale for interface text (Outfit). 12px is the floor. */
+  --shop-text-xs: 0.75rem;
+  --shop-text-sm: 0.875rem;
+  --shop-text-md: 1rem;
+  --shop-text-lg: 1.125rem;
+  /* Button scale, the family's two heights: commerce actions (buy, checkout, pay) are 44px and
+     standard actions 36px. Buttons take them from the kit's size prop; these tokens serve the
+     few links drawn by hand. */
+  --shop-button-commerce-height: 2.75rem;
+  --shop-button-commerce-text: 0.875rem;
+  --shop-button-standard-height: 2.25rem;
+  --shop-button-standard-text: 0.875rem;
+  --shop-control-height: 2.75rem;
+  --motion-duration-sm: var(--lax-motion-enter);
+  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
+     150ms fallback. */
+  --motion-duration-fast: var(--lax-motion-hover);
+  --motion-duration-md: var(--lax-motion-settle);
+  --motion-duration-lg: var(--lax-motion-reveal);
+  --motion-duration-xl: var(--lax-motion-reveal-slow);
+  --motion-ease-emphasize: var(--lax-ease-emphasize);
+  --motion-ease-decelerate: var(--lax-ease-decelerate);
+}
+
+/* On a touch screen the standard 36px action grows to the 44px commerce height. */
+@media (pointer: coarse) {
+  :root {
+    --shop-button-standard-height: var(--shop-button-commerce-height);
+  }
+}
+
+/* Page gutter 16 / 24 / 40px — pairs with MARKETING_PAGE_GUTTER_X (@auction/branding). */
+@media (min-width: 48rem) {
+  :root {
+    --shop-page-gutter: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --shop-page-gutter: 2.5rem;
+  }
+}
+
+.shop-home-shell {
+  width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--color-page-bg);
+  color: var(--color-on-surface);
+  font-family: var(--font-body);
+}
+
+.shop-focus-ring:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -0.0625rem;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.shop-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.shop-skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+  --color-page-bg: #121414;
+  --color-background: #121414;
+  --color-surface: #1a1c1c;
+  --color-primary: var(--brand-paper);
+  --color-on-primary: var(--color-brand-obsidian);
+  --color-cta-bg: var(--brand-paper);
+  --color-cta-on: var(--color-brand-obsidian);
+  /* Light aubergine on dark surfaces: 9.2:1 on #121414, 6.7:1 on #2d2f2e. */
+  --color-product-accent: #d6a8d4;
+  --color-secondary: var(--color-brand-light-cream);
+  --color-on-secondary: var(--color-brand-obsidian);
+  --color-secondary-container: var(--color-surface-container);
+  --color-on-secondary-container: #e8e7e7;
+  --color-primary-container: var(--color-surface-container-high);
+  --color-surface-container: #333534;
+  --color-surface-container-low: #2d2f2e;
+  --color-surface-container-lowest: #0f1111;
+  --color-surface-container-high: #383a39;
+  --color-surface-paper: var(--brand-paper-on-dark);
+  --color-outline-variant: #5c5a54;
+  --color-brand-100: #5c5a54;
+  --color-live-red: #ff6b6b;
+  --color-success-container: oklch(0.28 0.06 145);
+  --color-on-success-container: #c8efd4;
+  --color-accent-blue: #2b7fff;
+  --color-info: color-mix(in srgb, var(--color-accent-blue) 50%, white);
+  --color-info-container: color-mix(
+    in srgb,
+    var(--color-accent-blue) 25%,
+    var(--color-surface-container)
+  );
+  --color-warning: oklch(0.78 0.12 85);
+  --color-warning-container: oklch(0.28 0.06 85);
+  --color-info-on-surface: var(--status-info-ink-on-dark);
+  --color-warning-on-surface: var(--status-warning-ink-on-dark);
+  --color-danger-on-surface: var(--status-danger-ink-on-dark);
+  --color-danger: oklch(0.72 0.14 25);
+  --color-danger-container: oklch(0.28 0.08 25);
+  /* On dark, error text uses the LAX danger text tone, which also reads on the dark error
+     container and under the dark on-error label. */
+  --color-error: var(--lax-danger-fg);
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+  --color-alert-surface: color-mix(
+    in srgb,
+    var(--color-surface-container-low) 85%,
+    var(--color-surface)
+  );
+  --color-alert-border: color-mix(in srgb, var(--color-outline-variant) 70%, transparent);
+  --color-link: var(--color-product-accent);
+  --color-ring: var(--color-brand-light-cream);
+  --color-border-hairline: color-mix(in srgb, var(--color-outline-variant) 40%, transparent);
+  --color-input-border: var(--brand-field-edge-on-dark);
+  --color-control-border-hover: #b3b3b3;
+  --color-control-border-disabled: #5c5a54;
+  --color-footer-bg: #0d0f0f;
+  --filter-artwork-lift: var(--brand-work-lift-on-dark);
+  /* The dark paper sits almost on the page tone: a hairline keeps each work's edge. */
+  --color-work-mat-edge: var(--brand-work-mat-edge-on-dark);
+  --color-passe-partout: color-mix(in srgb, var(--color-brand-light-cream) 92%, black);
+  --shadow-hung-print: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 28px -8px rgb(0 0 0 / 0.7);
+  --color-nav-border: #333534;
+  --color-nav-text: var(--color-brand-light-cream);
+  --color-hero-foreground: #fafafa;
+  --color-foreground: var(--color-on-surface);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-secondary-foreground: var(--color-on-secondary);
+  --color-accent: var(--color-surface-container-high);
+  --color-accent-foreground: var(--color-on-surface);
+  --color-muted: var(--color-surface-container);
+  --color-muted-foreground: var(--color-on-surface-variant);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-on-surface);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-on-surface);
+  --color-border: var(--color-outline-variant);
+  --color-input: var(--color-input-border);
+  --color-destructive: var(--color-error);
+  --color-destructive-foreground: var(--color-on-error);
+}

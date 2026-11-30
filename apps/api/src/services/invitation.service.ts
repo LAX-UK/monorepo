@@ -1,26 +1,44 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import {
-  type UserRole,
-  type UserStaffRole,
-  normalizeUserStaffRole,
-  roleHasCapability,
-} from "@auction/types";
-import { type Result, err, ok } from "neverthrow";
-import type { IEmailService } from "./interfaces/email.js";
+import type { IEmailService } from "@auction/email";
 import type {
   IUserInvitationRepository,
   InvitationAdminListFilters,
   InvitationAdminListRow,
-} from "./interfaces/invitation.js";
-import type { IUserRepository } from "./interfaces/repositories.js";
+} from "@auction/persistence/interfaces";
+import type { IUserRepository } from "@auction/persistence/interfaces";
+import {
+  LAX_ADMIN_ROLE_RULES,
+  LAX_STAFF_PLATFORMS,
+  type LaxStaffGrant,
+  type UserRole,
+  type UserStaffRole,
+  bidStaffRolesFromGrants,
+  checkStaffRoleSet,
+  laxAdminRolesFromGrants,
+  laxStaffRoleOption,
+  normalizeLaxStaffGrants,
+  primaryStaffRole,
+  staffRoleRefusalMessage,
+} from "@auction/types";
+import { type Result, err, ok } from "neverthrow";
+import type { InviterAuthority } from "./inviter-authority.js";
 
 export type InvitationError = { message: string; status: number };
 
 export type CreateInvitationInput = {
   actorUserId: string;
   email: string;
-  targetRole: UserRole;
+  /** Legacy single-platform shape; ignored when `grants` is non-empty. */
+  targetRole?: UserRole;
   targetStaffRole?: UserStaffRole | null;
+  /** Staff role per LAX platform. Any grant makes this a staff invitation. */
+  grants?: readonly { product: string; role: string }[];
+};
+
+type ResolvedInvitationAccess = {
+  targetRole: UserRole;
+  targetStaffRole: UserStaffRole | null;
+  grants: LaxStaffGrant[];
 };
 
 function hashToken(token: string): string {
@@ -37,6 +55,74 @@ function isUniqueViolation(e: unknown): boolean {
   return typeof e === "object" && e !== null && (e as { code?: unknown }).code === "23505";
 }
 
+/** Path the invitee lands on after accepting, listing the platforms they can now open. */
+export function invitationWelcomePath(grants: readonly LaxStaffGrant[]): string {
+  const platforms = [...new Set(grants.map((g) => g.product))].join(",");
+  return platforms ? `/invitations/welcome?platforms=${platforms}` : "/invitations/welcome";
+}
+
+function resolveInvitationAccess(
+  input: Pick<CreateInvitationInput, "targetRole" | "targetStaffRole" | "grants">,
+): Result<ResolvedInvitationAccess, InvitationError> {
+  if (input.grants && input.grants.length > 0) {
+    const normalized = normalizeLaxStaffGrants(input.grants);
+    if (!normalized.ok) return err({ message: normalized.message, status: 400 });
+    const bidRoles = bidStaffRolesFromGrants(normalized.grants);
+    // The same role rules as giving the roles one by one on the staff record.
+    const together = checkStaffRoleSet(bidRoles);
+    if (!together.ok) return err({ message: staffRoleRefusalMessage(together), status: 400 });
+    const laxTogether = LAX_ADMIN_ROLE_RULES.checkSet(laxAdminRolesFromGrants(normalized.grants));
+    if (!laxTogether.ok) {
+      return err({
+        message: staffRoleRefusalMessage({ ...laxTogether, product: "shop" }),
+        status: 400,
+      });
+    }
+    return ok({
+      targetRole: bidRoles.length > 0 ? "staff" : "client",
+      targetStaffRole: primaryStaffRole(bidRoles),
+      grants: normalized.grants,
+    });
+  }
+  const targetRole = input.targetRole ?? "client";
+  if (targetRole !== "staff" && input.targetStaffRole != null) {
+    return err({ message: "targetStaffRole is only valid for staff invitations", status: 400 });
+  }
+  if (targetRole === "staff") {
+    if (input.targetStaffRole == null) {
+      return err({ message: "targetStaffRole is required for staff invitations", status: 400 });
+    }
+    return ok({
+      targetRole,
+      targetStaffRole: input.targetStaffRole,
+      grants: [{ product: "bid", role: input.targetStaffRole }],
+    });
+  }
+  return ok({ targetRole, targetStaffRole: null, grants: [] });
+}
+
+const ROLE_LIST = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" });
+
+/** One email row per platform: its roles by name, and what the role does when there is one. */
+function emailGrantRows(grants: readonly LaxStaffGrant[]) {
+  if (grants.length === 0) {
+    return [{ platform: "London Art Exchange", role: "Client account" }];
+  }
+  return LAX_STAFF_PLATFORMS.flatMap((platform) => {
+    const options = grants
+      .filter((g) => g.product === platform.product)
+      .map((g) => laxStaffRoleOption(g.product, g.role) ?? { label: g.role, summary: null });
+    if (options.length === 0) return [];
+    return [
+      {
+        platform: platform.label,
+        role: ROLE_LIST.format(options.map((option) => option.label)),
+        summary: options.length === 1 ? (options[0]?.summary ?? null) : null,
+      },
+    ];
+  });
+}
+
 /**
  * Admin lifecycle of platform invitations (create / list / revoke / resend / preview).
  * Registration-time validation and consumption live in InvitationConsumptionService.
@@ -47,23 +133,24 @@ export class InvitationService {
     private readonly users: IUserRepository,
     private readonly email: IEmailService,
     private readonly webOrigin: string,
+    private readonly inviters: Pick<InviterAuthority, "standing">,
   ) {}
 
-  private inviteLink(token: string): string {
+  private inviteLink(token: string, grants: readonly LaxStaffGrant[], existingAccount: boolean) {
     const base = this.webOrigin.replace(/\/$/, "");
-    return `${base}/register?invite=${encodeURIComponent(token)}`;
+    if (existingAccount) {
+      return `${base}/invitations/accept/${encodeURIComponent(token)}`;
+    }
+    const params = new URLSearchParams({ invite: token, next: invitationWelcomePath(grants) });
+    return `${base}/register?${params.toString()}`;
   }
 
   private async requireInviteCapability(
     actorUserId: string,
   ): Promise<Result<{ name: string | null }, InvitationError>> {
-    const actor = await this.users.findById(actorUserId);
-    const actorRole = (actor?.role ?? "client") as UserRole;
-    const actorStaff = normalizeUserStaffRole(actor?.staffRole ?? undefined);
-    if (!roleHasCapability(actorRole, "user.invite", actorStaff)) {
-      return err({ message: "Forbidden", status: 403 });
-    }
-    return ok({ name: actor?.name ?? null });
+    const standing = await this.inviters.standing(actorUserId);
+    if (!standing.mayInvite) return err({ message: "Forbidden", status: 403 });
+    return ok({ name: standing.name });
   }
 
   /** Best-effort invite email: a queue outage must not lose the created invitation
@@ -73,21 +160,22 @@ export class InvitationService {
     token: string;
     email: string;
     inviterName: string | null;
-    targetRole: UserRole;
-    targetStaffRole: UserStaffRole | null;
+    grants: readonly LaxStaffGrant[];
     expiresAt: Date;
   }): Promise<void> {
     try {
+      const existingAccount = (await this.users.findByEmail(args.email)) != null;
       const { outboxId } = await this.email.enqueue({
-        template: "invite",
+        template: "access-invite",
         to: args.email,
         category: "transactional",
         vars: {
-          inviteUrl: this.inviteLink(args.token),
+          scope: "staff",
           inviterName: args.inviterName,
           inviteeEmail: args.email,
-          role: args.targetRole,
-          staffRole: args.targetStaffRole,
+          grants: emailGrantRows(args.grants),
+          existingAccount,
+          actionUrl: this.inviteLink(args.token, args.grants, existingAccount),
           expiresAt: args.expiresAt.toISOString(),
         },
       });
@@ -106,21 +194,14 @@ export class InvitationService {
     const actor = await this.requireInviteCapability(input.actorUserId);
     if (actor.isErr()) return err(actor.error);
 
-    if (input.targetRole !== "staff" && input.targetStaffRole != null) {
-      return err({
-        message: "targetStaffRole is only valid for staff invitations",
-        status: 400,
-      });
-    }
-    const targetStaff = input.targetRole === "staff" ? (input.targetStaffRole ?? null) : null;
-    if (input.targetRole === "staff" && targetStaff == null) {
-      return err({ message: "targetStaffRole is required for staff invitations", status: 400 });
-    }
+    const access = resolveInvitationAccess(input);
+    if (access.isErr()) return err(access.error);
+    const { targetRole, targetStaffRole, grants } = access.value;
 
     const email = input.email.trim().toLowerCase();
 
-    const existingUser = await this.users.findByEmail(email);
-    if (existingUser) {
+    // Existing accounts can receive staff access; a client invite would grant nothing.
+    if (grants.length === 0 && (await this.users.findByEmail(email))) {
       return err({ message: "A user with this email already exists", status: 409 });
     }
     const existingInvite = await this.invites.findPendingPlatformByEmail(email);
@@ -139,14 +220,15 @@ export class InvitationService {
       await this.invites.insert({
         id,
         email,
-        targetRole: input.targetRole,
-        targetStaffRole: targetStaff,
+        targetRole,
+        targetStaffRole,
         tokenHash: hashToken(token),
         status: "pending",
         expiresAt,
         acceptedAt: null,
         acceptedUserId: null,
         createdByUserId: input.actorUserId,
+        grants,
       });
     } catch (e) {
       // Partial unique index race: another admin created the invite concurrently.
@@ -164,8 +246,7 @@ export class InvitationService {
       token,
       email,
       inviterName: actor.value.name,
-      targetRole: input.targetRole,
-      targetStaffRole: targetStaff,
+      grants,
       expiresAt,
     });
 
@@ -178,6 +259,7 @@ export class InvitationService {
         email: string;
         targetRole: UserRole;
         targetStaffRole: UserStaffRole | null;
+        grants: LaxStaffGrant[];
         expiresAt: Date;
         entityScoped: boolean;
       },
@@ -197,6 +279,7 @@ export class InvitationService {
       email: row.email,
       targetRole: row.targetRole,
       targetStaffRole: row.targetStaffRole,
+      grants: await this.invites.listGrants(row.id),
       expiresAt: row.expiresAt,
       entityScoped: row.targetLegalEntityId != null,
     });
@@ -258,9 +341,12 @@ export class InvitationService {
 
     const token = randomBytes(32).toString("base64url");
     const expiresAt = addDays(new Date(), 7);
+    // The resender's authority was just checked, so the invitation now carries theirs: the
+    // standing check on acceptance reads it from the person who last sent it.
     const patch: Parameters<IUserInvitationRepository["updateStatus"]>[1] = {
       tokenHash: hashToken(token),
       expiresAt,
+      createdByUserId: input.actorUserId,
     };
     if (row.status === "expired") {
       patch.status = "pending";
@@ -273,8 +359,7 @@ export class InvitationService {
       token,
       email: row.email,
       inviterName: actor.value.name,
-      targetRole: row.targetRole,
-      targetStaffRole: row.targetStaffRole,
+      grants: await this.invites.listGrants(row.id),
       expiresAt,
     });
 

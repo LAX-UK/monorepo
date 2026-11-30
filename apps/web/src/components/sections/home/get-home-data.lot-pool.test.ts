@@ -1,12 +1,9 @@
 import {
-  buildHomeCatalogLotPool,
-  pickHomeLowerStripCandidates,
+  allocateHomePageLots,
+  claimedLotIds,
+  homePinnedSaleIds,
+  planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
-import type { HomeUrgencySection } from "@/components/sections/home/get-home-data.types";
-import {
-  type HeroStateVM,
-  toEndingSoonLotCardVMs,
-} from "@/components/sections/home/home-view-models";
 import type { Lot } from "@auction/types";
 import { describe, expect, it } from "vitest";
 
@@ -40,248 +37,199 @@ const baseLot = (overrides: Partial<Lot> = {}): Lot => ({
   ...overrides,
 });
 
-describe("buildHomeCatalogLotPool", () => {
-  it("merges active then scheduled and dedupes by id", () => {
-    const active = [baseLot({ id: "a" }), baseLot({ id: "b" })];
-    const scheduled = [
-      baseLot({ id: "b", status: "scheduled" }),
-      baseLot({ id: "c", status: "scheduled" }),
-    ];
-    expect(buildHomeCatalogLotPool(active, scheduled).map((l) => l.id)).toEqual(["a", "b", "c"]);
+const lots = (n: number, prefix = "lot") =>
+  Array.from({ length: n }, (_, i) => baseLot({ id: `${prefix}-${i}` }));
+const ids = (xs: Lot[]) => xs.map((l) => l.id);
+const sizes = { railLimit: 8, railMin: 4, railRow: 4, resultsLimit: 4, resultsMin: 2 };
+
+describe("allocateHomePageLots", () => {
+  it("reserves the hero's lots first, so nothing below repeats them", () => {
+    const pool = lots(12);
+    const { hang, rail } = allocateHomePageLots({
+      ...sizes,
+      heroLots: [pool[0] as Lot],
+      hangLots: pool.slice(0, 4),
+      hangLimit: 12,
+      railLots: pool,
+    });
+    expect(ids(hang)).toEqual(["lot-1", "lot-2", "lot-3"]);
+    expect(ids(rail)).toEqual([
+      "lot-4",
+      "lot-5",
+      "lot-6",
+      "lot-7",
+      "lot-8",
+      "lot-9",
+      "lot-10",
+      "lot-11",
+    ]);
   });
 
-  it("excludes draft lots even when callers pass them", () => {
-    const active = [baseLot({ id: "draft-1", status: "draft" })];
-    const scheduled = [
-      baseLot({ id: "sched-1", status: "scheduled" }),
-      baseLot({ id: "draft-2", status: "draft" }),
-    ];
-    expect(buildHomeCatalogLotPool(active, scheduled).map((l) => l.id)).toEqual(["sched-1"]);
+  it("gives the hang its lots before the rail, and keeps the hanging order", () => {
+    const pool = lots(10);
+    const { hang, rail } = allocateHomePageLots({
+      ...sizes,
+      hangLots: [pool[5] as Lot, pool[1] as Lot, pool[2] as Lot],
+      hangLimit: 12,
+      railLots: pool,
+    });
+    expect(ids(hang)).toEqual(["lot-5", "lot-1", "lot-2"]);
+    expect(ids(rail)).not.toContain("lot-5");
+    expect(ids(rail)).toHaveLength(4);
+  });
+
+  it("leaves the hang empty, claiming nothing, with fewer than two lots to hang", () => {
+    const pool = lots(8);
+    const { hang, rail } = allocateHomePageLots({
+      ...sizes,
+      hangLots: [pool[0] as Lot],
+      hangLimit: 12,
+      railLots: pool,
+    });
+    expect(hang).toEqual([]);
+    expect(ids(rail)).toContain("lot-0");
+  });
+
+  it("hides the rail, and releases its lots, when fewer than the minimum remain", () => {
+    const pool = lots(4);
+    const { rail, results } = allocateHomePageLots({
+      ...sizes,
+      hangLots: pool.slice(0, 2),
+      hangLimit: 12,
+      railLots: pool,
+      resultsLots: pool,
+    });
+    expect(rail).toEqual([]);
+    expect(ids(results)).toEqual(["lot-2", "lot-3"]);
+  });
+
+  it("gives the results band lots the rail did not use, up to its limit", () => {
+    const rail = lots(8, "rail");
+    const sold = lots(10, "sold");
+    const placed = allocateHomePageLots({
+      ...sizes,
+      railLots: rail,
+      resultsLots: [...rail, ...sold],
+    });
+    expect(ids(placed.results)).toEqual(["sold-0", "sold-1", "sold-2", "sold-3"]);
+  });
+
+  it("rounds the rail down to whole rows and gives the rest to the results band", () => {
+    const pool = lots(6);
+    const { rail, results } = allocateHomePageLots({ ...sizes, railLots: pool, resultsLots: pool });
+    expect(ids(rail)).toEqual(["lot-0", "lot-1", "lot-2", "lot-3"]);
+    expect(ids(results)).toEqual(["lot-4", "lot-5"]);
+  });
+
+  it("respects the hang limit", () => {
+    const pool = lots(20);
+    expect(allocateHomePageLots({ ...sizes, hangLots: pool, hangLimit: 12 }).hang).toHaveLength(12);
+  });
+
+  it("is empty when the page has no candidates", () => {
+    expect(allocateHomePageLots(sizes)).toEqual({ hang: [], rail: [], notable: [], results: [] });
   });
 });
 
-describe("Editor's Picks draft regression", () => {
-  it("shows scheduled only when active is empty and drafts were mistakenly included in fetch", () => {
-    const activeLots: Lot[] = [];
-    const scheduledLots = [
-      baseLot({ id: "sched-1", status: "scheduled" }),
-      baseLot({ id: "sched-2", status: "scheduled" }),
-    ];
-    const mistakenDrafts = [
-      baseLot({ id: "draft-1", status: "draft" }),
-      baseLot({ id: "draft-2", status: "draft" }),
-    ];
-    const pool = buildHomeCatalogLotPool([...activeLots, ...mistakenDrafts], scheduledLots);
-    const urgencySection: HomeUrgencySection = { variant: "none", lots: [] };
-    const picked = pickHomeLowerStripCandidates({
-      pool,
-      heroState: { kind: "rotator", slides: [] },
-      urgencySection,
-    });
-    expect(picked.every((l) => l.status !== "draft")).toBe(true);
-    expect(picked.map((l) => l.id)).toEqual(["sched-1", "sched-2"]);
-  });
-});
-
-describe("pickHomeLowerStripCandidates", () => {
-  it("keeps scheduled lots when hero is rotator and active pool is a single lot", () => {
-    const active = [baseLot({ id: "active-only", status: "active" })];
-    const scheduled = [
-      baseLot({ id: "sched-1", status: "scheduled" }),
-      baseLot({ id: "sched-2", status: "scheduled" }),
-    ];
-    const pool = buildHomeCatalogLotPool(active, scheduled);
-    const urgencySection: HomeUrgencySection = {
-      variant: "upcoming",
-      lots: toEndingSoonLotCardVMs(scheduled),
-    };
-
-    const picked = pickHomeLowerStripCandidates({
-      pool,
-      heroState: {
-        kind: "rotator",
-        slides: [
-          {
-            id: "sale-1",
-            href: "/sales/sale-1",
-            title: "Sale",
-            dateLabel: "Jan 2026",
-            coverImageUrl: null,
-            coverImageAlt: "Sale",
-            modeBadge: "Online",
-          },
-        ],
-      },
-      urgencySection,
-    });
-
-    // The upcoming strip already shows sched-1 and sched-2, so they are not repeated.
-    expect(picked.map((l) => l.id)).toEqual(["active-only"]);
-  });
-
-  it("repeats no lot of the live-now or upcoming strip, and falls back when nothing else is left", () => {
-    const lots = [baseLot({ id: "a" }), baseLot({ id: "b" }), baseLot({ id: "c" })];
-    const heroState: HeroStateVM = { kind: "rotator", slides: [] };
-    const some: HomeUrgencySection = {
-      variant: "liveNow",
-      lots: toEndingSoonLotCardVMs([lots[0] as Lot]),
-    };
+describe("homePinnedSaleIds", () => {
+  it("orders pinned sales by pin order and skips unpinned ones", () => {
     expect(
-      pickHomeLowerStripCandidates({ pool: lots, heroState, urgencySection: some }).map(
-        (l) => l.id,
-      ),
-    ).toEqual(["b", "c"]);
-    const all: HomeUrgencySection = { variant: "upcoming", lots: toEndingSoonLotCardVMs(lots) };
-    expect(
-      pickHomeLowerStripCandidates({ pool: lots, heroState, urgencySection: all }).map((l) => l.id),
+      homePinnedSaleIds([
+        { id: "c", homePinOrder: 3 },
+        { id: "x", homePinOrder: null },
+        { id: "a", homePinOrder: 1 },
+        { id: "y" },
+        { id: "b", homePinOrder: 2 },
+      ]),
     ).toEqual(["a", "b", "c"]);
   });
+});
 
-  it("relaxes ending-soon exclusions when a thin live catalogue would otherwise be empty", () => {
-    const endingSoonEnd = new Date("2026-01-02T06:00:00.000Z");
-    const lots = [
-      baseLot({ id: "hero", endTime: endingSoonEnd, status: "active" }),
-      baseLot({ id: "es-1", endTime: endingSoonEnd, status: "active" }),
-      baseLot({ id: "es-2", endTime: endingSoonEnd, status: "active" }),
-      baseLot({ id: "es-3", endTime: endingSoonEnd, status: "active" }),
-      baseLot({ id: "es-4", endTime: endingSoonEnd, status: "active" }),
-    ];
-    const urgencyLots = lots.slice(1);
-    const urgencySection: HomeUrgencySection = {
-      variant: "endingSoon",
-      lots: toEndingSoonLotCardVMs(urgencyLots),
-    };
+describe("notable results in the lot pool", () => {
+  const notableSizes = { notableLimit: 8, notableMin: 4, notableRow: 4 };
 
-    const picked = pickHomeLowerStripCandidates({
-      pool: lots,
-      heroState: {
-        kind: "fallbackLot",
-        lot: {
-          id: "hero",
-          href: "/lots/hero",
-          title: "Hero lot",
-          artistName: "Artist",
-          priceLabel: "Estimate",
-          priceFormatted: "£1",
-          currentBidFormatted: "£1",
-          bidCountDisplay: "—",
-          heroImageUrl: null,
-          imageAlt: "Hero",
-          auctionDateLabel: "Live",
-          saleMetaLine: "Sale",
-          featuredHeading: "Featured",
-          lotLabel: "Lot 1",
-          isAuctionLive: true,
-        },
-      },
-      urgencySection,
+  it("leaves the results band its lots, so the best of the last sale are not in both", () => {
+    const pool = lots(30, "n");
+    const { notable, results } = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      notableLots: pool.slice(0, 12),
+      resultsLots: pool.slice(0, 10),
+      resultsMin: 4,
     });
-
-    expect(picked.length).toBeGreaterThan(0);
-    expect(picked.map((l) => l.id)).toEqual(["es-1", "es-2", "es-3", "es-4"]);
+    expect(ids(results)).toEqual(["n-0", "n-1", "n-2", "n-3"]);
+    expect(ids(notable)).toEqual(["n-4", "n-5", "n-6", "n-7", "n-8", "n-9", "n-10", "n-11"]);
   });
 
-  it("excludes ending-soon urgency lots when enough catalogue depth remains", () => {
-    const farEnd = new Date("2026-01-10T12:00:00.000Z");
-    const soonEnd = new Date("2026-01-02T06:00:00.000Z");
-    const endingSoonLots = [
-      baseLot({ id: "es-1", endTime: soonEnd, status: "active" }),
-      baseLot({ id: "es-2", endTime: soonEnd, status: "active" }),
-    ];
-    const remainder = [
-      baseLot({ id: "pick-1", endTime: farEnd, status: "active" }),
-      baseLot({ id: "pick-2", endTime: farEnd, status: "active" }),
-    ];
-    const pool = [...endingSoonLots, ...remainder];
-    const urgencySection: HomeUrgencySection = {
-      variant: "endingSoon",
-      lots: toEndingSoonLotCardVMs(endingSoonLots),
-    };
-
-    const picked = pickHomeLowerStripCandidates({
-      pool,
-      heroState: { kind: "rotator", slides: [] },
-      urgencySection,
+  it("keeps nothing back for a results band that cannot fill its four cards", () => {
+    const pool = lots(10, "n");
+    const { notable, results } = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      notableLots: pool,
+      resultsLots: pool.slice(0, 2),
+      resultsMin: 4,
     });
-
-    expect(picked.map((l) => l.id)).toEqual(["pick-1", "pick-2"]);
+    expect(results).toEqual([]);
+    expect(ids(notable)).toHaveLength(8);
   });
 
-  it("excludes fallbackLot hero lot from candidates", () => {
-    const lots = [
-      baseLot({ id: "hero", status: "active" }),
-      baseLot({ id: "other", status: "active" }),
-    ];
-    const picked = pickHomeLowerStripCandidates({
-      pool: lots,
-      heroState: {
-        kind: "fallbackLot",
-        lot: {
-          id: "hero",
-          href: "/lots/hero",
-          title: "Hero lot",
-          artistName: "Artist",
-          priceLabel: "Estimate",
-          priceFormatted: "£1",
-          currentBidFormatted: "£1",
-          bidCountDisplay: "—",
-          heroImageUrl: null,
-          imageAlt: "Hero",
-          auctionDateLabel: "Live",
-          saleMetaLine: "Sale",
-          featuredHeading: "Featured",
-          lotLabel: "Lot 1",
-          isAuctionLive: true,
-        },
-      },
-      urgencySection: { variant: "none", lots: [] },
+  it("claims nothing with fewer than four, and never repeats a lot of the rail or hero", () => {
+    const pool = lots(8, "n");
+    const few = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      heroLots: pool.slice(0, 5),
+      notableLots: pool,
     });
-
-    expect(picked.map((l) => l.id)).toEqual(["other"]);
+    expect(few.notable).toEqual([]);
+    const enough = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      heroLots: pool.slice(0, 2),
+      notableLots: pool,
+    });
+    expect(ids(enough.notable)).toEqual(["n-2", "n-3", "n-4", "n-5"]);
   });
 });
 
-describe("the home pool with lots run on ATG", () => {
-  const atgDraft = (overrides: Partial<Lot> = {}) =>
-    baseLot({
-      status: "draft",
-      atgSaleState: "live",
-      atgClosed: false,
-      startTime: new Date("2020-01-01T00:00:00.000Z"),
-      ...overrides,
+describe("claimedLotIds", () => {
+  it("claims the cover's lots and every slot the allocation filled, the notable results too", () => {
+    const pool = lots(14);
+    const hero = [pool[0] as Lot];
+    const placed = allocateHomePageLots({
+      ...sizes,
+      heroLots: hero,
+      hangLots: pool.slice(1, 4),
+      hangLimit: 3,
+      railLots: pool.slice(4, 8),
+      resultsLots: pool.slice(8, 10),
+      notableLots: pool.slice(10, 14),
+      notableLimit: 4,
+      notableMin: 4,
+      notableRow: 4,
     });
+    expect(placed.notable).toHaveLength(4);
+    expect([...claimedLotIds(placed, hero)].sort()).toEqual(ids(pool).sort());
+  });
+});
 
-  it("fills the strips from draft lots of an ATG-run sale, read by their ATG state", () => {
-    const pool = buildHomeCatalogLotPool(
-      [atgDraft({ id: "atg-1" }), atgDraft({ id: "atg-2" })],
-      [atgDraft({ id: "atg-3", startTime: new Date("2999-01-01T00:00:00.000Z") })],
-    );
-    expect(pool.map((l) => [l.id, l.status])).toEqual([
-      ["atg-1", "active"],
-      ["atg-2", "active"],
-      ["atg-3", "scheduled"],
+describe("planComingUpStripReads", () => {
+  const state = { sections: ["comingUp"], comingUpSaleIds: ["a", "b", "c", "d"] };
+
+  it("reads the strip sales only while Coming up shows", () => {
+    expect(planComingUpStripReads({ ...state, sections: ["selling"] }, [])).toEqual([]);
+  });
+
+  it("reads at most the section's maximum, and never a sale the page already reads", () => {
+    expect(planComingUpStripReads(state, [])).toEqual(["a", "b", "c"]);
+    expect(planComingUpStripReads(state, new Set(["b"]))).toEqual(["a", "c"]);
+  });
+
+  it("reads a sale once", () => {
+    expect(planComingUpStripReads({ ...state, comingUpSaleIds: ["a", "a", "b"] }, [])).toEqual([
+      "a",
+      "b",
     ]);
-    const picked = pickHomeLowerStripCandidates({
-      pool,
-      heroState: { kind: "rotator", slides: [] },
-      urgencySection: { variant: "none", lots: [] },
-    });
-    expect(picked).toHaveLength(3);
-  });
-
-  it("leaves out lots ATG has closed or ended", () => {
-    const pool = buildHomeCatalogLotPool(
-      [
-        atgDraft({ id: "closed", atgClosed: true }),
-        atgDraft({ id: "ended", atgSaleState: "ended", atgClosed: true, atgSold: true }),
-        atgDraft({ id: "open" }),
-      ],
-      [],
-    );
-    expect(pool.map((l) => l.id)).toEqual(["open"]);
-  });
-
-  it("still leaves out plain drafts that no ATG sale owns", () => {
-    expect(buildHomeCatalogLotPool([baseLot({ id: "d", status: "draft" })], [])).toEqual([]);
   });
 });

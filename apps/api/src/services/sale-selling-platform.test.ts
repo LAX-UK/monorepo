@@ -20,6 +20,7 @@ function ownership(
     atgLotCount: counts.lots ?? 3,
     atgEndedLotCount: counts.ended ?? 0,
     atgDistribution: "public_marketplace",
+    atgWhiteLabelUrl: null,
     sellingPlatform,
   } as AtgSaleOwnershipSnapshot;
 }
@@ -55,13 +56,40 @@ describe("withSellingPlatforms", () => {
     ]);
   });
 
-  it("gives the sale's LAX Auctions page when staff have set one, and nothing otherwise", async () => {
+  it("passes on the sale's page on LAX Auctions when staff have set it", async () => {
     const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
     const reader = {
       getSaleOwnerships: vi.fn().mockResolvedValue(
         new Map([
-          ["with", { ...ownership("published", "atg"), atgWhiteLabelUrl: link }],
-          ["without", { ...ownership("published", "atg"), atgWhiteLabelUrl: null }],
+          ["set", { ...ownership("published", "atg"), atgWhiteLabelUrl: link }],
+          ["unset", ownership("published", "atg")],
+        ]),
+      ),
+    };
+    const sales = await withSellingPlatforms(reader, [draftSale("set"), draftSale("unset")]);
+    expect(sales.map((s) => s.atgWhiteLabelUrl)).toEqual([link, undefined]);
+  });
+
+  it("gives no sold count while the auction is live", async () => {
+    const reader = {
+      getSaleOwnerships: vi
+        .fn()
+        .mockResolvedValue(
+          new Map([["s", ownership("published", "atg", { lots: 10, ended: 4, sold: 3 })]]),
+        ),
+    };
+    const [sale] = await withSellingPlatforms(reader, [draftSale("s")]);
+    expect(sale).toMatchObject({ atgAuctionState: "live", atgLotCount: 10 });
+    expect(sale).not.toHaveProperty("atgSoldLotCount");
+  });
+
+  it("carries the sale's the-saleroom page when staff added one, and nothing when not", async () => {
+    const link = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+    const reader = {
+      getSaleOwnerships: vi.fn().mockResolvedValue(
+        new Map([
+          ["with", { ...ownership("published", "atg"), atgSaleroomUrl: link }],
+          ["without", { ...ownership("published", "atg"), atgSaleroomUrl: null }],
         ]),
       ),
     };
@@ -69,21 +97,49 @@ describe("withSellingPlatforms", () => {
       draftSale("with"),
       draftSale("without"),
     ]);
-    expect(withLink?.atgWhiteLabelUrl).toBe(link);
-    expect(withoutLink).not.toHaveProperty("atgWhiteLabelUrl");
+    expect(withLink).toMatchObject({ atgSaleroomUrl: link });
+    expect(withoutLink).not.toHaveProperty("atgSaleroomUrl");
   });
 
-  it("sends the sold count only once the auction is closed", async () => {
-    const reader = {
-      getSaleOwnerships: vi
-        .fn()
-        .mockResolvedValue(
-          new Map([["s", ownership("published", "atg", { lots: 151, ended: 151, sold: 112 })]]),
-        ),
+  describe("the premium rate a public page may print", () => {
+    const rateOf = async (
+      sale: Partial<Sale>,
+      owned: Partial<AtgSaleOwnershipSnapshot> = {},
+    ): Promise<unknown> => {
+      const reader = {
+        getSaleOwnerships: vi
+          .fn()
+          .mockResolvedValue(new Map([["s", { ...ownership("published", "atg"), ...owned }]])),
+      };
+      const [out] = await withSellingPlatforms(reader, [{ ...draftSale("s"), ...sale } as Sale]);
+      return (out as Sale).atgBuyerPremiumRate;
     };
-    const [sale] = await withSellingPlatforms(reader, [draftSale("s")]);
-    expect(sale).toMatchObject({ atgAuctionState: "live", atgLotCount: 151 });
-    expect(sale).not.toHaveProperty("atgSoldLotCount");
+
+    it("is the sale's flat rate", async () => {
+      expect(await rateOf({ buyerPremiumRate: "0.10", buyerPremiumTiers: null })).toBe("0.10");
+      expect(await rateOf({ buyerPremiumRate: "0.10", buyerPremiumTiers: [] })).toBe("0.10");
+    });
+
+    it("is left out when the sale has bands, whether or not they can be read", async () => {
+      const bands = [{ hammerThresholdMinor: 0, rate: "0.2" }];
+      expect(await rateOf({ buyerPremiumRate: "0.10", buyerPremiumTiers: bands })).toBeUndefined();
+      expect(
+        await rateOf({ buyerPremiumRate: "0.10", buyerPremiumTiers: "oops" as never }),
+      ).toBeUndefined();
+    });
+
+    it("is left out while the last sync or fee check left an error", async () => {
+      expect(
+        await rateOf(
+          { buyerPremiumRate: "0.10", buyerPremiumTiers: null },
+          { atgHasSyncError: true },
+        ),
+      ).toBeUndefined();
+    });
+
+    it("is left out when the sale has no rate", async () => {
+      expect(await rateOf({ buyerPremiumTiers: null })).toBeUndefined();
+    });
   });
 
   it("carries the lot and sold counts the ended label reads", async () => {
@@ -161,7 +217,7 @@ describe("withAtgLotStates", () => {
     expect(row).not.toHaveProperty("atgHammerPrice");
   });
 
-  it("reads a lot ATG never reported on as closed, never as not sold, once the auction has ended", async () => {
+  it("reads a lot ATG never reported on as closed, with no result, once the auction has ended", async () => {
     const reader = {
       getSaleOwnerships: vi
         .fn()
@@ -169,44 +225,8 @@ describe("withAtgLotStates", () => {
       getLotResults: vi.fn().mockResolvedValue(new Map()),
     };
     const [row] = await withAtgLotStates(reader, [lot("l1", "ended")]);
-    expect(row).toMatchObject({ atgSaleState: "ended", atgClosed: true });
+    expect(row).toMatchObject({ atgClosed: true });
     expect(row).not.toHaveProperty("atgSold");
-  });
-
-  it.each([
-    ["waiting", "0"],
-    ["offered", "1"],
-    ["an unknown status", "9"],
-    ["never polled", null],
-  ])(
-    "reads a lot ATG reports as %s as closed with no result once the auction has ended",
-    async () => {
-      const reader = {
-        getSaleOwnerships: vi
-          .fn()
-          .mockResolvedValue(new Map([["ended", ownership("closed", "atg")]])),
-        getLotResults: vi
-          .fn()
-          .mockResolvedValue(new Map([["l1", { outcome: "open", hammerPrice: "5.00" }]])),
-      };
-      const [row] = await withAtgLotStates(reader, [lot("l1", "ended")]);
-      expect(row).toMatchObject({ atgSaleState: "ended", atgClosed: true });
-      expect(row).not.toHaveProperty("atgSold");
-      expect(row).not.toHaveProperty("atgHammerPrice");
-    },
-  );
-
-  it("tags only the draft lots of the sales it is given", async () => {
-    const reader = {
-      getLotResults: vi.fn().mockResolvedValue(new Map([["l1", result("sold", "9200.00")]])),
-    };
-    const rows = await withAtgLotsOfSales(
-      reader,
-      [{ id: "ended", atgAuctionState: "ended" }],
-      [lot("l1", "ended"), lot("l2", "ended", "active")],
-    );
-    expect(rows[0]).toMatchObject({ atgSold: true });
-    expect(rows[1]).not.toHaveProperty("atgSaleState");
   });
 
   it("skips the lookup when no draft lot belongs to a sale", async () => {
@@ -252,5 +272,65 @@ describe("withAtgLotResults", () => {
     const lots = [lot("a", "s")];
     expect(await withAtgLotResults(reader, { id: "s" }, lots)).toBe(lots);
     expect(reader.getLotResults).not.toHaveBeenCalled();
+  });
+});
+
+describe("withAtgLotsOfSales", () => {
+  it("tags the lots of every ATG sale in one read, each by its own sale's state", async () => {
+    const reader = {
+      getLotResults: vi.fn().mockResolvedValue(new Map([["a", result("sold", "500.00")]])),
+    };
+    const rows = await withAtgLotsOfSales(
+      reader,
+      [
+        { id: "live", atgAuctionState: "live" },
+        { id: "ended", atgAuctionState: "ended" },
+        { id: "lax" },
+      ],
+      [lot("a", "ended"), lot("b", "live"), lot("c", "lax")],
+    );
+    expect(reader.getLotResults).toHaveBeenCalledTimes(1);
+    expect(reader.getLotResults).toHaveBeenCalledWith(["live", "ended"]);
+    expect(rows.map((r) => [r.id, r.atgSaleState, r.atgClosed, r.atgHammerPrice])).toEqual([
+      ["a", "ended", true, "500.00"],
+      ["b", "live", false, undefined],
+      ["c", undefined, undefined, undefined],
+    ]);
+  });
+});
+
+describe("lots still open when the auction is closed", () => {
+  it.each([
+    ["waiting, offered or unknown", result("open")],
+    ["never polled", undefined],
+  ])("%s: closed, with no sold flag and no hammer", async (_n, outcome) => {
+    const reader = {
+      getLotResults: vi.fn().mockResolvedValue(new Map(outcome ? [["a", outcome]] : [])),
+    };
+    const [row] = await withAtgLotResults(reader, { id: "s", atgAuctionState: "ended" }, [
+      lot("a", "s"),
+    ]);
+    expect(row).toMatchObject({ atgSaleState: "ended", atgClosed: true });
+    expect(row).not.toHaveProperty("atgSold");
+    expect(row).not.toHaveProperty("atgHammerPrice");
+  });
+
+  it("still gives a decided lot its result", async () => {
+    const reader = {
+      getLotResults: vi.fn().mockResolvedValue(
+        new Map([
+          ["a", result("not_sold")],
+          ["b", result("sold", "10.00")],
+        ]),
+      ),
+    };
+    const rows = await withAtgLotResults(reader, { id: "s", atgAuctionState: "ended" }, [
+      lot("a", "s"),
+      lot("b", "s"),
+    ]);
+    expect(rows.map((r) => [r.atgSold, r.atgHammerPrice])).toEqual([
+      [false, undefined],
+      [true, "10.00"],
+    ]);
   });
 });

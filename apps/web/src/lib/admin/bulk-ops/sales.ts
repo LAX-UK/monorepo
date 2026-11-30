@@ -1,11 +1,13 @@
-import type { BulkOperation } from "@/components/admin/bulk-actions-toolbar";
+import { adminBulkSalesResultAction } from "@/lib/actions/admin-sales";
+import type { BulkOperation } from "@/lib/admin/bulk-ops/types";
+import { toSequentialBulkResult } from "@/lib/admin/catalog-bulk-result-handler";
 import {
-  adminBulkSalesResultAction,
   adminCancelSaleResultAction,
   adminPublishSaleResultAction,
-} from "@/lib/actions/admin-sales";
-import { toSequentialBulkResult } from "@/lib/admin/catalog-bulk-result-handler";
+} from "@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations";
+import { stepUpRequiredFailure } from "@/lib/auth/step-up/step-up-failure";
 import { actionFailure, actionSuccess } from "@/lib/forms/form-result";
+import { STAFF_STEP_UP_REQUIRED } from "@auction/identity-contracts/staff-step-up";
 import type { SaleStatus } from "@auction/types";
 import { bulkSaleDeleteConfirmationPhrase } from "@auction/validators";
 
@@ -40,7 +42,14 @@ async function runSequential(
   const failures: string[] = [];
   for (const id of ids) {
     const result = await op(id);
-    if (!result.ok) failures.push(id);
+    if (!result.ok) {
+      // A stale sign-in stops the run: every later item would be refused the same way.
+      const errorCode = (result as { errorCode?: string }).errorCode;
+      if (errorCode === STAFF_STEP_UP_REQUIRED) {
+        return stepUpRequiredFailure();
+      }
+      failures.push(id);
+    }
   }
   const bulk = toSequentialBulkResult(ids, failures);
   if (failures.length > 0) {
@@ -79,9 +88,17 @@ export function getSaleBulkOperations(canManageSales: boolean): BulkOperation[] 
         id: "cancel",
         label: "Cancel",
         destructive: true,
-        confirm:
-          "Cancel selected sales? Live or scheduled sales will be cancelled. Registrations may need review.",
-        run: (ids) => runSequential(ids, (id) => adminCancelSaleResultAction(id), "Cancel"),
+        reasonPrompt: {
+          title: "Cancel the selected sales?",
+          description:
+            "Bidding stops on live and scheduled sales and their lots. Approved registrations may need a follow-up. This cannot be undone.",
+          fieldLabel: "Reason for cancelling",
+          placeholder: "Kept with each sale and in the audit log",
+          actionLabel: "Cancel sales",
+          minLength: 3,
+        },
+        run: (ids, opts) =>
+          runSequential(ids, (id) => adminCancelSaleResultAction(id, opts?.reason), "Cancel"),
       },
       {
         id: "delete-drafts",

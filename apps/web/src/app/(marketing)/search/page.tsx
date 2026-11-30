@@ -6,24 +6,28 @@ import {
   MarketingBreadcrumb,
 } from "@/components/marketing/marketing-breadcrumb";
 import { MarketingCatalogHubShell } from "@/components/marketing/marketing-catalog-hub-shell";
-import { MarketingEmptyState } from "@/components/marketing/marketing-empty-state";
 import { MarketingPageHero } from "@/components/marketing/marketing-page-hero";
 import { RecentlyViewedRail } from "@/components/marketing/recently-viewed-rail";
 import {
   SearchCatalogPendingProvider,
   SearchResultsShell,
 } from "@/components/marketing/search-catalog-client";
+import { SearchNoMatches } from "@/components/marketing/search-fallback";
 import { SearchFilterFormDesktop } from "@/components/marketing/search-filter-form";
 import { SearchPageToolbar } from "@/components/marketing/search-page-toolbar";
 import { SearchPaginationBar } from "@/components/marketing/search-pagination-bar";
 import type { SearchSortValue } from "@/components/marketing/search-sort-select";
+import { SITE_SEO_NAME } from "@/lib/brand";
+import { getServerLotCount, getServerLotReader } from "@/lib/catalog/catalog.server";
+import { getServerAccountAlerts } from "@/lib/data/http/alerts.server";
+import { getServerMyArtistWatchIds } from "@/lib/data/http/artist-watchlist.server";
 import { getServerCategoryReader } from "@/lib/data/http/categories.server";
-import { getServerLotCount, getServerLotReader } from "@/lib/data/http/lots.server";
+import { getServerMySavedSearches } from "@/lib/data/http/saved-searches.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
 import { toCatalogLotVMs } from "@/lib/lot/to-catalog-lot-vm";
 import { catalogViewCarryParams } from "@/lib/marketing/catalog-links";
-import { FOCUS_RING } from "@/lib/marketing/chrome";
+import { loadSearchFallback } from "@/lib/marketing/load-search-fallback";
 import {
   parseSearchEnding,
   parseSearchStatus,
@@ -31,14 +35,19 @@ import {
   searchStatusLabel,
 } from "@/lib/marketing/parse-search-params";
 import { countSearchActiveFilters } from "@/lib/marketing/search-active-filter-count";
+import { findSearchAlert, searchAlertState } from "@/lib/marketing/search-fallback";
+import { shouldOfferPastResults } from "@/lib/marketing/search-fallback";
 import { buildSearchQs } from "@/lib/marketing/search-qs";
+import { alertAccessOf, searchTopicEmailOn } from "@/lib/notifications/engine-alert-state";
 import { resolveMarketingLayoutView } from "@/lib/preferences/resolve-marketing-layout-view.server";
 import { metadataForListing } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, itemListJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import { lotPath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
-import type { Category, Lot } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
+import { buildLotMediaTreatmentIndex } from "@auction/domain";
+import type { Lot } from "@auction/types";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -53,6 +62,7 @@ type PageProps = {
     view?: string;
     status?: string;
     ending?: string;
+    alert?: string;
   }>;
 };
 
@@ -69,8 +79,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     (typeof sp.ending === "string" && sp.ending.trim().length > 0);
   return metadataForListing({
     title: "Search lots",
-    description:
-      "Search curated fine art lots by title \u2014 browse live inventory from LAX.BID by London Art Exchange.",
+    description: `Search curated fine art lots by title \u2014 browse live inventory from ${SITE_SEO_NAME}.`,
     path: "/search",
     noIndex: hasFilteredState,
   });
@@ -102,6 +111,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
     view: viewRaw,
     status: statusRaw,
     ending: endingRaw,
+    alert: alertRaw,
   } = sp;
   const offset = Math.max(0, Number.parseInt(String(offsetRaw), 10) || 0);
   const trimmed = String(q).trim();
@@ -116,7 +126,8 @@ export default async function SearchPage({ searchParams }: PageProps) {
     getServerCategoryReader().catch(() => null),
     getServerWatchedLotIdSet(),
   ]);
-  const categories = catReader ? await catReader.list().catch(() => []) : [];
+  const categories = catReader ? await catReader.listWithPublishedLots().catch(() => []) : [];
+  const treatments = buildLotMediaTreatmentIndex(categories);
 
   const layoutView = await resolveMarketingLayoutView({
     routeKey: "search",
@@ -182,10 +193,40 @@ export default async function SearchPage({ searchParams }: PageProps) {
       hasNext = auctions.length > PAGE_SIZE;
       if (hasNext) auctions = auctions.slice(0, PAGE_SIZE);
     }
-  } catch {
+  } catch (error) {
+    console.error("[search] inventory load failed", error);
     loadError = "We couldn’t load inventory right now. Please try again shortly.";
   }
   const filtered = auctions;
+  const offerPastResults = shouldOfferPastResults({
+    q: trimmed,
+    status: statusFilter,
+    ending: endingWindow,
+    offset,
+    onSaleCount: filtered.length,
+    loadFailed: loadError !== null,
+  });
+  const [fallback, watchedArtistIds, savedSearches, accountAlerts] = offerPastResults
+    ? await Promise.all([
+        loadSearchFallback(trimmed, categoryId),
+        isAuthenticated ? getServerMyArtistWatchIds() : Promise.resolve([] as string[]),
+        isAuthenticated ? getServerMySavedSearches() : Promise.resolve(null),
+        isAuthenticated ? getServerAccountAlerts() : Promise.resolve(null),
+      ])
+    : [null, [] as string[], null, null];
+  // A failed read falls back to the plain button; saving still avoids a duplicate.
+  const topicEmailOn = searchTopicEmailOn(accountAlerts, session?.emailVerified);
+  const alertSearch = savedSearches
+    ? findSearchAlert(savedSearches, trimmed, categoryId)
+    : undefined;
+  const alertSearchId = alertSearch?.id ?? null;
+  const emailAccess = alertAccessOf(accountAlerts, session?.emailVerified);
+  const otherSearchesOn = (savedSearches ?? []).filter(
+    (row) => row.notifyEmail && row.id !== alertSearchId,
+  ).length;
+  const alertState = savedSearches
+    ? searchAlertState(savedSearches, trimmed, categoryId, topicEmailOn)
+    : "none";
   const catalogLots = toCatalogLotVMs(filtered);
   const hasPrev = offset > 0;
   const nextOffset = offset + PAGE_SIZE;
@@ -231,7 +272,6 @@ export default async function SearchPage({ searchParams }: PageProps) {
       ...qsExtras,
     });
 
-  const popularCategories = categories.slice(0, 6);
   const countLabel = loadError
     ? undefined
     : exactTotal != null
@@ -259,6 +299,16 @@ export default async function SearchPage({ searchParams }: PageProps) {
     view: layoutView,
   })}`;
 
+  const pastResultsHref = `/search?${buildSearchQs({
+    offset: 0,
+    q: trimmed,
+    sort: "hammerDesc",
+    ...(categoryId ? { categoryId } : {}),
+    view: layoutView,
+    status: "ended",
+  })}`;
+  const alertReturnHref = `${loginNextPath}&alert=1`;
+
   return (
     <SearchCatalogPendingProvider>
       <MarketingCatalogHubShell
@@ -281,10 +331,10 @@ export default async function SearchPage({ searchParams }: PageProps) {
             title="Search lots"
             titleSize="section"
             className="pb-6 pt-0 md:pb-8"
-            description="Browse live inventory by title, medium, and category. Save lots to your watchlist to track them from your dashboard."
+            description="Browse live inventory by title, medium, and category. Watch lots to follow them in Watching."
             meta={
               !loadError ? (
-                <p className="font-label text-xs font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
+                <p className="font-label text-xs font-medium text-on-surface-variant">
                   {endingWindow
                     ? searchEndingLabel(endingWindow)
                     : statusFilter
@@ -325,78 +375,83 @@ export default async function SearchPage({ searchParams }: PageProps) {
           </>
         }
       >
-        <RecentlyViewedRail className="px-0" />
+        {filtered.length > 0 ? <RecentlyViewedRail className="px-0" /> : null}
 
         <SearchResultsShell>
           {loadError ? (
-            <MarketingEmptyState
-              variant="marketing"
-              context="error"
-              className="mt-8 rounded-xl border-error/30 bg-error-container/10"
-              title="Could not load inventory"
-              description={loadError}
-              action={
-                <div className="flex flex-wrap justify-center gap-3">
-                  <Button variant="cta" asChild>
-                    <Link href="/search">Try again</Link>
-                  </Button>
-                  <Button variant="outline" asChild>
-                    <Link href="/sales">Browse sales</Link>
-                  </Button>
-                </div>
-              }
+            <div className="mt-8 rounded-lax-card border border-lax-line bg-lax-surface">
+              <EmptyState
+                illustration="askew"
+                variant="error"
+                headingLevel="h2"
+                title="Could not load inventory"
+                description={loadError}
+                actions={
+                  <>
+                    <ButtonLink Link={Link} variant="primary" href="/search">
+                      Try again
+                    </ButtonLink>
+                    <ButtonLink Link={Link} variant="secondary" href="/sales">
+                      Browse sales
+                    </ButtonLink>
+                  </>
+                }
+              />
+            </div>
+          ) : fallback ? (
+            <SearchNoMatches
+              q={trimmed}
+              {...(categoryId ? { categoryId } : {})}
+              fallback={fallback}
+              layoutView={layoutView}
+              isAuthenticated={isAuthenticated}
+              currentUserId={currentUserId}
+              watchedLotIds={watchedLotIds}
+              treatments={treatments}
+              watchedArtistIds={new Set(watchedArtistIds)}
+              clearHref={clearFiltersHref}
+              pastResultsHref={pastResultsHref}
+              alertReturnHref={alertReturnHref}
+              saveAlertOnArrival={firstString(alertRaw) === "1"}
+              alertState={alertState}
+              topicEmailOn={topicEmailOn}
+              alertSearchId={alertSearchId}
+              alertSearchNotifyEmail={alertSearch?.notifyEmail ?? false}
+              emailAccess={emailAccess}
+              otherSearchesOn={otherSearchesOn}
+              {...(lotCatalogLinkParams ? { catalogLinkParams: lotCatalogLinkParams } : {})}
             />
           ) : filtered.length === 0 ? (
-            <MarketingEmptyState
-              variant="marketing"
-              context={hasActiveFilters ? "filtered" : "noResults"}
-              className="mt-8"
-              title={trimmed ? "No lots match that search" : "No lots to show yet"}
-              description="Try another search, pick a category below, or browse upcoming and past sales."
-              action={
-                <div className="flex w-full max-w-lg flex-col items-center gap-6">
-                  {hasActiveFilters ? (
-                    <Button variant="cta" asChild>
-                      <Link href={clearFiltersHref}>Clear filters</Link>
-                    </Button>
-                  ) : null}
-                  {popularCategories.length > 0 ? (
-                    <div className="w-full">
-                      <p className="mb-3 font-label text-[0.65rem] font-semibold uppercase tracking-wider text-on-surface-variant">
-                        Popular categories
-                      </p>
-                      <div className="flex flex-wrap justify-center gap-2">
-                        {popularCategories.map((c: Category) => (
-                          <Link
-                            key={c.id}
-                            href={`/search?${buildSearchQs({
-                              offset: 0,
-                              q: trimmed,
-                              sort,
-                              categoryId: c.id,
-                              view: layoutView,
-                              ...qsExtras,
-                            })}`}
-                            scroll={false}
-                            className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-outline-variant/60 px-4 py-2 font-label text-xs font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant transition-colors hover:border-link/50 hover:text-on-surface ${FOCUS_RING}`}
-                          >
-                            {c.name}
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                  <div className="flex flex-wrap justify-center gap-4">
-                    <Button variant="outline" asChild>
-                      <Link href="/archive">Past auctions</Link>
-                    </Button>
-                    <Button variant="cta" asChild>
-                      <Link href="/">Upcoming auctions</Link>
-                    </Button>
-                  </div>
-                </div>
-              }
-            />
+            <div className="mt-8 rounded-lax-card border border-lax-line bg-lax-surface">
+              <EmptyState
+                illustration="search"
+                headingLevel="h2"
+                title={
+                  hasActiveFilters || trimmed
+                    ? "No lots match these filters"
+                    : "Nothing to show yet"
+                }
+                description={
+                  hasActiveFilters || trimmed
+                    ? "Try fewer filters or a different spelling."
+                    : "Search by artist, title or sale."
+                }
+                {...(hasActiveFilters
+                  ? {
+                      actions: (
+                        <>
+                          <ButtonLink Link={Link} variant="primary" href={clearFiltersHref}>
+                            Clear filters
+                          </ButtonLink>
+                          <ButtonLink Link={Link} variant="secondary" href="/search">
+                            Search all lots
+                          </ButtonLink>
+                        </>
+                      ),
+                    }
+                  : {})}
+              />
+            </div>
           ) : (
             <>
               <ViewItemListTracker
@@ -412,6 +467,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                   isAuthenticated={isAuthenticated}
                   watchedLotIds={watchedLotIds}
                   loginNextPath={loginNextPath}
+                  treatments={treatments}
                   {...(lotCatalogLinkParams ? { catalogLinkParams: lotCatalogLinkParams } : {})}
                 />
               </div>

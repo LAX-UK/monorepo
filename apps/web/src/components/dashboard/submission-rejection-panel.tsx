@@ -1,5 +1,5 @@
 import type { ItemSubmission } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 type Props = {
@@ -11,7 +11,7 @@ export function SubmissionRejectionPanel({ submission }: Props) {
 
   return (
     <div className="space-y-4 rounded-lg border border-error/30 bg-error-container/10 p-4">
-      <h3 className="font-headline text-base text-on-surface">Submission not accepted</h3>
+      <h3 className="font-headline text-base text-on-surface">Work not accepted</h3>
       {submission.rejectionReason ? (
         <p className="font-body text-sm text-on-surface">
           <span className="font-semibold">Reason: </span>
@@ -24,11 +24,13 @@ export function SubmissionRejectionPanel({ submission }: Props) {
       <p className="font-body text-sm text-on-surface-variant">
         You can submit a new item with updated information. Our team will review it again.
       </p>
-      <Button asChild variant="cta">
-        <Link href={`/dashboard/submissions/new?fromRejected=${encodeURIComponent(submission.id)}`}>
-          Resubmit with updates
-        </Link>
-      </Button>
+      <ButtonLink
+        variant="primary"
+        Link={Link}
+        href={`/selling/new?fromRejected=${encodeURIComponent(submission.id)}`}
+      >
+        Resubmit with updates
+      </ButtonLink>
     </div>
   );
 }

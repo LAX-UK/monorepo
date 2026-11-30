@@ -1,8 +1,7 @@
-import { MarketingCardReveal } from "@/components/marketing/marketing-reveal";
 import { ArchiveLotCardHero } from "@/components/sections/archive/archive-lot-card-hero";
 import { PastAuctionCard } from "@/components/sections/archive/past-auction-card";
 import { MediaImage } from "@/components/ui/media-image";
-import { formatMoney } from "@/lib/format-currency";
+import { archiveLotResult } from "@/lib/archive/archive-lot-result";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import {
@@ -11,8 +10,9 @@ import {
   MARKETING_PAGE_INNER,
 } from "@/lib/marketing/chrome";
 import { sparseGridClasses } from "@/lib/ui/sparse-grid-classes";
+import { MarketingCardReveal } from "@auction/marketing-ui/motion/index";
 import type { Lot } from "@auction/types";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 export type ArchiveLotVM = {
@@ -102,6 +102,7 @@ export function ArchiveLotListView({
         {items.map((row, i) => {
           const a = row.auction;
           const img = a.images[0];
+          const { hammer, noHammerLabel } = archiveLotResult(a);
           return (
             <li key={a.id}>
               <MarketingCardReveal index={i} className="block w-full">
@@ -130,14 +131,16 @@ export function ArchiveLotListView({
                       <p className="mt-1 text-xs text-on-surface-variant">{row.sellerName}</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-label text-[10px] uppercase tracking-wider text-on-surface-variant">
-                      Hammer
-                    </p>
-                    <p className="font-headline text-lg tabular-nums text-on-surface">
-                      {formatMoney(a.currentPrice)}
-                    </p>
-                  </div>
+                  {hammer ? (
+                    <div className="text-right">
+                      <p className="font-label text-xs text-on-surface-variant">{hammer.label}</p>
+                      <p className="font-headline text-lg tabular-nums text-on-surface">
+                        {hammer.value}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="font-body text-sm text-on-surface-variant">{noHammerLabel}</p>
+                  )}
                 </Link>
               </MarketingCardReveal>
             </li>

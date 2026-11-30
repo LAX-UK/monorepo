@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BidBlockerNotice } from "./bid-blocker-notice";
 
 describe("BidBlockerNotice", () => {
-  it("announces the blocker and renders recoverable preview copy", () => {
+  it("renders a link action and preview copy", () => {
     render(
       <BidBlockerNotice
         presentation={{
@@ -24,6 +24,26 @@ describe("BidBlockerNotice", () => {
     expect(screen.getByText(/bid controls become available/i)).toBeInTheDocument();
   });
 
+  it("renders an email action as a verification button", () => {
+    render(
+      <BidBlockerNotice
+        presentation={{
+          tone: "warning",
+          title: "Verify your email to bid",
+          detail: "We’ll send a secure verification link.",
+          action: {
+            kind: "email",
+            email: "buyer@example.com",
+            next: "/lot/example/1",
+            label: "Send verification email",
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Send verification email" })).toBeEnabled();
+  });
+
   it("renders status-only actions without an interactive control", () => {
     render(
       <BidBlockerNotice
@@ -41,7 +61,7 @@ describe("BidBlockerNotice", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
-  it("renders typed custom recovery content inside the shared shell", () => {
+  it("renders panel content without an action control", () => {
     render(
       <BidBlockerNotice
         presentation={{
@@ -55,5 +75,6 @@ describe("BidBlockerNotice", () => {
     );
 
     expect(screen.getByRole("form", { name: "Sale registration form" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Complete registration" })).not.toBeInTheDocument();
   });
 });

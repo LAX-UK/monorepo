@@ -1,91 +1,37 @@
 "use client";
 
-import type { ArtistSearchHit } from "@/components/artists/artist-search";
-import { CreateArtistDialog } from "@/components/artists/create-artist-dialog";
-import { RhfAsyncCombobox } from "@/components/ui/rhf-async-combobox";
-import { LabelCaps } from "@/components/ui/typography";
-import { searchAdminArtistsAction } from "@/lib/actions/admin-artists-search";
-import {
-  adminAcceptSubmissionResultAction,
-  adminConvertSubmissionResultAction,
-  adminRejectSubmissionResultAction,
-  adminStartSubmissionReviewResultAction,
-} from "@/lib/actions/admin-submissions";
-import { CATALOG_FORM_IDS } from "@/lib/admin/catalog-form-ids";
-import { trackStaffAccept, trackStaffConvert } from "@/lib/analytics/sell-funnel";
-import { artistKindMeta, artistStatusLabel } from "@/lib/artists/kind-presenter";
-import { apiBaseUrl } from "@/lib/auth/api-base";
+import { identityReminderView } from "@/lib/admin/submissions/identity-reminder-view";
+import { resolveSubmissionDecisionView } from "@/lib/admin/submissions/resolve-submission-decision-view";
 import { Can } from "@/lib/auth/capabilities";
-import { applyActionFieldErrors } from "@/lib/forms/apply-action-field-errors";
 import { SUBMISSIONS_ACCESS } from "@/lib/navigation/staff-nav-access";
-import { notify } from "@/lib/ui/notify";
-import type { ItemSubmission, ItemSubmissionStatus } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@auction/ui/components/form";
-import { Textarea } from "@auction/ui/components/textarea";
-import { type ApproveSubmissionBody, rejectSubmissionBodySchema } from "@auction/validators";
-import { zodResolver } from "@hookform/resolvers/zod";
+  Kbd,
+  Notice,
+  Section,
+  StaffButton,
+  UnsavedChangesDialog,
+  useUnsavedChanges,
+} from "@auction/staff-ui";
+import type {
+  ConsignmentAgreement,
+  ItemSubmission,
+  ItemSubmissionStatus,
+  SellerIdentityReminderState,
+  StaffAfterSaleView,
+} from "@auction/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { useCallback, useRef, useState } from "react";
+import { RemindSellerButton } from "./remind-seller-button";
+import { SubmissionAgreementStatus } from "./submission-agreement-status";
+import { SubmissionApproveForm } from "./submission-approve-form";
+import { SubmissionConvertForm } from "./submission-convert-form";
 import { SubmissionQualityChecklist } from "./submission-quality-checklist";
-
-const approveFormSchema = z.object({
-  reviewNotes: z.string().max(5000),
-  artistId: z.string().uuid().nullable().optional(),
-});
-type ApproveFormValues = z.infer<typeof approveFormSchema>;
-
-const rejectFormSchema = rejectSubmissionBodySchema;
-type RejectFormValues = z.infer<typeof rejectFormSchema>;
-
-async function searchArtistHits(trimmed: string): Promise<ArtistSearchHit[]> {
-  const result = await searchAdminArtistsAction(trimmed);
-  if (!result.ok) throw new Error("search");
-  return result.data ?? [];
-}
-
-async function resolveArtistHit(id: string): Promise<ArtistSearchHit | null> {
-  const res = await fetch(`${apiBaseUrl()}/admin/artists/${encodeURIComponent(id)}`, {
-    credentials: "include",
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error("resolve");
-  const body = (await res.json()) as { data: unknown };
-  const o = body.data as Record<string, unknown>;
-  const rawKind = o.kind;
-  const kind =
-    rawKind === "artist" || rawKind === "maker" || rawKind === "brand" || rawKind === "marque"
-      ? rawKind
-      : "artist";
-  const rawStatus = o.status;
-  const status =
-    rawStatus === "pending" ||
-    rawStatus === "approved" ||
-    rawStatus === "rejected" ||
-    rawStatus === "merged_into"
-      ? rawStatus
-      : "approved";
-  return {
-    id: String(o.id ?? id),
-    displayName: String(o.displayName ?? ""),
-    slug: String(o.slug ?? ""),
-    kind,
-    status,
-    matchedAlias: null,
-    matchType: "exact",
-    score: 0,
-  };
-}
+import { SubmissionRejectForm } from "./submission-reject-form";
+import { SubmissionRequestChangesForm } from "./submission-request-changes-form";
+import { UnsoldChoiceStaffPanel } from "./unsold-choice-staff-panel";
+import { useSubmissionDecisionActions } from "./use-submission-decision-actions";
+import { useSubmissionDecisionShortcuts } from "./use-submission-decision-shortcuts";
 
 type Props = {
   submissionId: string;
@@ -100,376 +46,217 @@ type Props = {
     | "categoryIds"
     | "convertedLotId"
   >;
-  /** Display name to seed the inline-create dialog when the admin clicks
-   * "Use submitter as artist". Typically the submitter's legal entity name. */
+  /** Display name to seed the "Use submitter as artist" dialog; typically the seller's name. */
   submitterDisplayName?: string;
-  /** User id behind the submitter's legal entity (createdByUserId). When
-   * present, inline-creating an artist links the new profile to this user
-   * via {@link CreateArtistDialog.ownerUserId}. */
+  /** The account behind the seller. When present, an artist created here is linked to it. */
   submitterUserId?: string;
+  /** The seller's consignment agreement; cataloguing waits for its acceptance. */
+  agreement?: ConsignmentAgreement | null;
+  /** The seller's identity is checked; accepting the work waits for it. */
+  sellerIdentityVerified?: boolean;
+  /** The seller's account, for following up with them. */
+  sellerLegalEntityId?: string;
+  /** When the seller was last reminded to verify, while acceptance waits for it. */
+  identityReminder?: SellerIdentityReminderState;
+  /** The unsold lot and its choice, once the lot ended without selling. */
+  unsold?: StaffAfterSaleView["unsold"];
 };
 
+/**
+ * The decision for a submission, by its status: start the review, accept it for cataloguing or
+ * reject it (with a reason the seller reads), create the draft lot once accepted, or open the lot
+ * once converted. What is typed is kept safe: leaving with notes unsent asks first.
+ */
 export function AdminSubmissionDecisionPanel({
   submissionId,
   status,
   submission,
   submitterDisplayName,
   submitterUserId,
+  agreement = null,
+  sellerIdentityVerified = true,
+  sellerLegalEntityId,
+  identityReminder,
+  unsold = null,
 }: Props) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [createSeed, setCreateSeed] = useState<string | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
+  const view = resolveSubmissionDecisionView(status);
   const approveFormEl = useRef<HTMLFormElement | null>(null);
   const panelRootRef = useRef<HTMLDivElement | null>(null);
+  const [dirty, setDirty] = useState({ approve: false, reject: false, changes: false });
 
-  const isPanelShortcutsActive = useCallback(() => {
-    const el = panelRootRef.current;
-    if (!el) return false;
-    const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
-  }, []);
+  const { pending, startReview, accept, requestChanges, proposeTerms, reject, convert, dialog } =
+    useSubmissionDecisionActions({
+      submissionId,
+      title: submission.title,
+    });
 
-  const approveForm = useForm<ApproveFormValues>({
-    resolver: zodResolver(approveFormSchema),
-    defaultValues: { reviewNotes: "", artistId: null },
+  const guard = useUnsavedChanges(dirty.approve || dirty.reject || dirty.changes, {
+    label: submission.title,
+    navigate: (href) => router.push(href),
+  });
+  const onApproveDirty = useCallback(
+    (next: boolean) => setDirty((c) => ({ ...c, approve: next })),
+    [],
+  );
+  const onRejectDirty = useCallback(
+    (next: boolean) => setDirty((c) => ({ ...c, reject: next })),
+    [],
+  );
+  const onChangesDirty = useCallback(
+    (next: boolean) => setDirty((c) => ({ ...c, changes: next })),
+    [],
+  );
+  const agreementAccepted = Boolean(agreement?.acceptedAt);
+  const reminder = identityReminderView(identityReminder, new Date());
+  const reminderStatusId = `${submissionId}-identity-reminder`;
+  const acceptBlocked = sellerIdentityVerified
+    ? null
+    : {
+        title: "The seller hasn't verified their identity yet",
+        body: (
+          <>
+            A specialist can accept the work once they have. Meanwhile you can ask for changes or
+            reject it.
+            {reminder.status ? (
+              <span id={reminderStatusId} className="mt-1 block">
+                {reminder.status}
+              </span>
+            ) : null}
+          </>
+        ),
+        actions: (
+          <div className="flex flex-wrap items-center gap-2">
+            {sellerLegalEntityId ? (
+              <StaffButton asChild size="sm" variant="ghost">
+                <Link href={`/admin/legal-entities/${encodeURIComponent(sellerLegalEntityId)}`}>
+                  Open the seller
+                </Link>
+              </StaffButton>
+            ) : null}
+            <RemindSellerButton
+              submissionId={submissionId}
+              canSend={reminder.canSend}
+              {...(reminder.status ? { describedBy: reminderStatusId } : {})}
+            />
+          </div>
+        ),
+      };
+  // While something is still owed by the seller there is nothing to submit by shortcut.
+  const shortcutsActive =
+    view.shortcutsActive &&
+    (view.mode !== "convert" || agreementAccepted) &&
+    (view.mode !== "review" || !acceptBlocked);
+
+  useSubmissionDecisionShortcuts({
+    active: shortcutsActive,
+    panelRootRef,
+    approveFormRef: approveFormEl,
   });
 
-  const rejectForm = useForm<RejectFormValues>({
-    resolver: zodResolver(rejectFormSchema),
-    defaultValues: { rejectionReason: "", reviewNotes: "" },
-  });
-
-  const searchHits = useCallback(async (query: string) => searchArtistHits(query), []);
-  const resolveHit = useCallback(async (id: string) => resolveArtistHit(id), []);
-
-  useEffect(() => {
-    if (status !== "under_review" && status !== "approved") return;
-    const onKey = (e: KeyboardEvent) => {
-      if (!isPanelShortcutsActive()) return;
-      const el = e.target as HTMLElement | null;
-      const tag = el?.tagName;
-      const inTextField =
-        tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(el?.isContentEditable);
-
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-        e.preventDefault();
-        approveFormEl.current?.requestSubmit();
-        return;
+  const renderMode = () => {
+    switch (view.mode) {
+      case "start-review":
+        return (
+          <Section
+            title="Start the review"
+            description="Starting puts it under review with you. Then you can accept it or reject it."
+          >
+            <StaffButton variant="primary" loading={pending} onClick={startReview}>
+              Start review
+            </StaffButton>
+          </Section>
+        );
+      case "review":
+        return (
+          <>
+            <SubmissionApproveForm
+              pending={pending}
+              formRef={approveFormEl}
+              onSubmit={accept}
+              onDirtyChange={onApproveDirty}
+              blocked={acceptBlocked}
+            />
+            <SubmissionRequestChangesForm
+              pending={pending}
+              onSubmit={requestChanges}
+              onDirtyChange={onChangesDirty}
+            />
+            <SubmissionRejectForm
+              pending={pending}
+              onSubmit={reject}
+              onDirtyChange={onRejectDirty}
+            />
+          </>
+        );
+      case "convert":
+        return (
+          <>
+            <SubmissionAgreementStatus
+              agreement={agreement}
+              pending={pending}
+              onProposeTerms={proposeTerms}
+            />
+            {agreementAccepted ? (
+              <SubmissionConvertForm
+                pending={pending}
+                formRef={approveFormEl}
+                submitterDisplayName={submitterDisplayName}
+                submitterUserId={submitterUserId}
+                onSubmit={convert}
+                onDirtyChange={onApproveDirty}
+              />
+            ) : null}
+          </>
+        );
+      case "awaiting-changes":
+        return (
+          <Notice tone="info" title="Waiting for the seller's changes">
+            The seller was asked for changes. The submission comes back to the review queue when
+            they send it again.
+          </Notice>
+        );
+      case "converted":
+        return (
+          <>
+            {unsold ? <UnsoldChoiceStaffPanel submissionId={submissionId} unsold={unsold} /> : null}
+            {submission.convertedLotId ? (
+              <Section title="Converted" description="This submission became a draft lot.">
+                <StaffButton asChild variant={unsold ? "secondary" : "primary"}>
+                  <Link href={`/admin/lots/${submission.convertedLotId}`}>Open draft lot</Link>
+                </StaffButton>
+              </Section>
+            ) : null}
+          </>
+        );
+      case "terminal":
+        return <Notice tone="info" title="No further actions for this status." />;
+      case "idle":
+        return null;
+      default: {
+        const _exhaustive: never = view.mode;
+        return _exhaustive;
       }
-      if (inTextField) return;
-      if (e.key === "a" || e.key === "A") {
-        e.preventDefault();
-        approveFormEl.current?.requestSubmit();
-      }
-      if (e.key === "r" || e.key === "R") {
-        e.preventDefault();
-        document.getElementById("rejectionReason")?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [status, isPanelShortcutsActive]);
+    }
+  };
 
   return (
     <Can
       requirement={SUBMISSIONS_ACCESS}
-      fallback={
-        <p className="font-body text-sm text-on-surface-variant">
-          You do not have permission to review submissions.
-        </p>
-      }
+      fallback={<Notice tone="info" title="You do not have permission to review submissions." />}
     >
-      <div ref={panelRootRef} className="space-y-6">
-        {(status === "under_review" || status === "approved") && (
-          <SubmissionQualityChecklist submission={submission} />
-        )}
-        <p className="font-body text-xs text-on-surface-variant">
-          Shortcuts when not typing in a field: <span className="font-mono">A</span>{" "}
-          {status === "approved" ? "convert" : "accept"}, <span className="font-mono">R</span> focus
-          rejection, <span className="font-mono">⌘ Enter</span> submit.
-        </p>
-
-        {status === "submitted" ? (
-          <Button
-            type="button"
-            className="min-h-11 w-full sm:w-auto"
-            disabled={pending}
-            onClick={() => {
-              startTransition(() => {
-                void (async () => {
-                  const r = await adminStartSubmissionReviewResultAction(submissionId);
-                  if (r.ok) {
-                    notify.success("Review started");
-                    router.refresh();
-                    return;
-                  }
-                  notify.error(r.error);
-                })();
-              });
-            }}
-          >
-            Start review
-          </Button>
+      <div ref={panelRootRef} className="flex flex-col gap-6">
+        {view.showChecklist ? <SubmissionQualityChecklist submission={submission} /> : null}
+        {shortcutsActive ? (
+          <p className="text-staff-sm text-staff-muted">
+            Shortcuts when not typing in a field: <Kbd>A</Kbd> {view.shortcutVerb}, <Kbd>R</Kbd>{" "}
+            focus rejection, <Kbd>⌘ Enter</Kbd> submit.
+          </p>
         ) : null}
-
-        {status === "under_review" ? (
-          <div className="space-y-8">
-            <Form {...approveForm}>
-              <form
-                id={CATALOG_FORM_IDS.submissionApprove}
-                ref={approveFormEl}
-                className="space-y-4"
-                onSubmit={approveForm.handleSubmit((values) => {
-                  startTransition(() => {
-                    void (async () => {
-                      const body: ApproveSubmissionBody = {};
-                      const trimmed = values.reviewNotes.trim();
-                      if (trimmed) body.reviewNotes = trimmed;
-                      const r = await adminAcceptSubmissionResultAction(submissionId, body);
-                      if (r.ok) {
-                        trackStaffAccept(submissionId);
-                        notify.success("Accepted for cataloguing");
-                        router.refresh();
-                        return;
-                      }
-                      if (r.fieldErrors) {
-                        applyActionFieldErrors(approveForm, r.fieldErrors);
-                      }
-                      notify.error(r.error);
-                    })();
-                  });
-                })}
-              >
-                <FormField
-                  control={approveForm.control}
-                  name="reviewNotes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="mb-2 block">
-                        <LabelCaps>Internal review notes (optional)</LabelCaps>
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          id="reviewNotesApprove"
-                          rows={3}
-                          className="font-body text-sm"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>
-                  Accept for cataloguing
-                </Button>
-              </form>
-            </Form>
-
-            <Form {...rejectForm}>
-              <form
-                id={CATALOG_FORM_IDS.submissionReject}
-                className="space-y-4 border-t border-border-hairline pt-8"
-                onSubmit={rejectForm.handleSubmit((values) => {
-                  startTransition(() => {
-                    void (async () => {
-                      const r = await adminRejectSubmissionResultAction(submissionId, values);
-                      if (r.ok) {
-                        notify.success("Submission rejected");
-                        router.refresh();
-                        return;
-                      }
-                      if (r.fieldErrors) {
-                        applyActionFieldErrors(rejectForm, r.fieldErrors);
-                      }
-                      notify.error(r.error);
-                    })();
-                  });
-                })}
-              >
-                <FormField
-                  control={rejectForm.control}
-                  name="rejectionReason"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="mb-2 block" htmlFor="rejectionReason">
-                        <LabelCaps>Rejection reason (required)</LabelCaps>
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          id="rejectionReason"
-                          rows={3}
-                          className="font-body text-sm"
-                          required
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={rejectForm.control}
-                  name="reviewNotes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="mb-2 block">
-                        <LabelCaps>Additional notes (optional)</LabelCaps>
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          id="reviewNotesReject"
-                          rows={2}
-                          className="font-body text-sm"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button
-                  type="submit"
-                  variant="destructive"
-                  className="min-h-11 w-full sm:w-auto"
-                  disabled={pending}
-                >
-                  Reject
-                </Button>
-              </form>
-            </Form>
-          </div>
-        ) : null}
-
-        {status === "approved" ? (
-          <Form {...approveForm}>
-            <form
-              id={CATALOG_FORM_IDS.submissionApprove}
-              ref={approveFormEl}
-              className="space-y-4"
-              onSubmit={approveForm.handleSubmit((values) => {
-                startTransition(() => {
-                  void (async () => {
-                    const body: ApproveSubmissionBody = {};
-                    const trimmed = values.reviewNotes.trim();
-                    if (trimmed) body.reviewNotes = trimmed;
-                    if (values.artistId) body.artistId = values.artistId;
-                    const r = await adminConvertSubmissionResultAction(submissionId, body);
-                    if (r.ok) {
-                      trackStaffConvert(submissionId);
-                      const pct = r.data?.readinessPercent;
-                      notify.success(
-                        pct != null
-                          ? `Draft lot created — ${pct}% catalogue ready`
-                          : "Draft lot created",
-                      );
-                      if (r.data?.lotId) {
-                        router.push(`/admin/lots/${r.data.lotId}`);
-                        return;
-                      }
-                      router.refresh();
-                      return;
-                    }
-                    if (r.fieldErrors) {
-                      applyActionFieldErrors(approveForm, r.fieldErrors);
-                    }
-                    notify.error(r.error);
-                  })();
-                });
-              })}
-            >
-              <div className="space-y-3 rounded-md border border-outline-variant/30 bg-surface-container-lowest/60 p-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <LabelCaps>Catalogue artist</LabelCaps>
-                  {submitterDisplayName ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setCreateSeed(submitterDisplayName);
-                        setCreateOpen(true);
-                      }}
-                      disabled={pending}
-                      className="inline-flex h-auto min-h-0 items-center rounded-md border border-outline-variant/50 bg-surface-container-lowest px-2.5 py-1 font-label text-[11px] uppercase tracking-wide text-on-surface shadow-none transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      Use submitter as artist
-                    </Button>
-                  ) : null}
-                </div>
-                <FormField
-                  control={approveForm.control}
-                  name="artistId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <RhfAsyncCombobox<ArtistSearchHit>
-                        value={field.value ?? null}
-                        onChange={(id) => {
-                          field.onChange(id ?? null);
-                          setCreateSeed(null);
-                        }}
-                        onBlur={field.onBlur}
-                        disabled={pending}
-                        searchHits={searchHits}
-                        resolveHit={resolveHit}
-                        renderHit={(hit) => (
-                          <span className="text-left font-body text-sm text-on-surface">
-                            <span className="font-medium">{hit.displayName}</span>
-                            <span className="mt-0.5 block font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-                              {artistKindMeta(hit.kind).badge} · /{hit.slug}
-                            </span>
-                          </span>
-                        )}
-                        renderSelected={(hit) => (
-                          <div className="text-sm">
-                            <p className="font-medium text-on-surface">{hit.displayName}</p>
-                            <p className="mt-1 font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-                              {artistKindMeta(hit.kind).badge} ·{" "}
-                              {artistStatusLabel(hit.status).label} · /{hit.slug}
-                            </p>
-                          </div>
-                        )}
-                        placeholder="Search by name, slug, alias…"
-                        clearLabel="Clear artist"
-                      />
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={pending}>
-                Convert to draft lot
-              </Button>
-            </form>
-          </Form>
-        ) : null}
-
-        {status === "converted" && submission.convertedLotId ? (
-          <Button className="min-h-11 w-full sm:w-auto" asChild>
-            <Link href={`/admin/lots/${submission.convertedLotId}`}>Open draft lot</Link>
-          </Button>
-        ) : null}
-
-        <CreateArtistDialog
-          open={createOpen}
-          initialName={createSeed ?? ""}
-          approveOnCreate
-          {...(submitterUserId ? { ownerUserId: submitterUserId } : {})}
-          onCreated={(a) => {
-            setCreateOpen(false);
-            setCreateSeed(null);
-            approveForm.setValue("artistId", a.id, { shouldDirty: true });
-          }}
-          onCancel={() => {
-            setCreateOpen(false);
-            setCreateSeed(null);
-          }}
-        />
-
-        {status === "rejected" || status === "withdrawn" ? (
-          <p className="text-sm text-on-surface-variant">No further actions for this status.</p>
-        ) : null}
+        {renderMode()}
       </div>
+      {dialog}
+      <UnsavedChangesDialog guard={guard} />
     </Can>
   );
 }

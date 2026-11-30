@@ -1,4 +1,5 @@
-import { toast } from "sonner";
+import { runToast, runToastIfRaised } from "@/lib/ui/toast-bridge";
+import { TOAST_DURATION_MS, UNDO_TOAST_DURATION_MS } from "@auction/ui/lax/helpers";
 
 export type NotifyAction = {
   label: string;
@@ -13,10 +14,21 @@ export type NotifyOpts = {
   cancel?: NotifyAction;
 };
 
-/** Matches global Toaster default in `@auction/ui` / app wrapper. */
-const DEFAULT_SUCCESS_DURATION_MS = 6000;
-/** Longer read time for failures (matches prior `admin-cannot-buy` pattern). */
-const DEFAULT_ERROR_DURATION_MS = 8000;
+/**
+ * Sonner's options for one toast. The kit durations apply (`@auction/ui/lax`): 5s, or 10s when
+ * the toast carries a button (Undo, Try again), so there is time to reach it. Every kind forwards
+ * its action, so an Undo passed in is never dropped.
+ */
+function toastOptions(opts: NotifyOpts | undefined) {
+  const hasButton = opts?.action !== undefined || opts?.cancel !== undefined;
+  return {
+    duration: opts?.duration ?? (hasButton ? UNDO_TOAST_DURATION_MS : TOAST_DURATION_MS),
+    ...(opts?.description !== undefined ? { description: opts.description } : {}),
+    ...(opts?.id !== undefined ? { id: opts.id } : {}),
+    ...(opts?.action !== undefined ? { action: opts.action } : {}),
+    ...(opts?.cancel !== undefined ? { cancel: opts.cancel } : {}),
+  };
+}
 
 export type NotifyPromiseMessages<T> = {
   loading: string;
@@ -24,60 +36,59 @@ export type NotifyPromiseMessages<T> = {
   error: string | ((error: unknown) => string);
 };
 
-/** Imperative toasts — single chokepoint for Sonner.
+/** Imperative toasts — single chokepoint for Sonner, loaded when the first toast is raised
+ * (`toast-bridge.ts`), so none of them returns an id.
  * Do not import `sonner` elsewhere in `apps/web` (see `sonner-import.contract.test.ts`).
- * * TODO: optional Sentry breadcrumb on `error` for production diagnostics.
+ * * No Sentry breadcrumb on `error`: any breadcrumb path (importing `@sentry/nextjs`, or registering
+ * `Sentry.addBreadcrumb` from `instrumentation-client.ts`) grows start-up JS on every route, which
+ * the route JS ratchet forbids. Revisit only if it can ship with zero start-up growth.
  */
 export const notify = {
-  success(title: string, opts?: NotifyOpts): string | number {
-    return toast.success(title, {
-      duration: opts?.duration ?? DEFAULT_SUCCESS_DURATION_MS,
-      ...(opts?.description !== undefined ? { description: opts.description } : {}),
-      ...(opts?.id !== undefined ? { id: opts.id } : {}),
+  success(title: string, opts?: NotifyOpts): void {
+    runToast((toast) => {
+      toast.success(title, toastOptions(opts));
     });
   },
 
   /** Realtime / repeatable events must pass `id` for deduplication. */
-  info(title: string, opts: NotifyOpts & { id: string }): string | number {
-    return toast.info(title, {
-      id: opts.id,
-      duration: opts.duration ?? DEFAULT_SUCCESS_DURATION_MS,
-      ...(opts.description !== undefined ? { description: opts.description } : {}),
+  info(title: string, opts: NotifyOpts & { id: string }): void {
+    runToast((toast) => {
+      toast.info(title, toastOptions(opts));
     });
   },
 
-  warning(title: string, opts?: NotifyOpts): string | number {
-    return toast.warning(title, {
-      duration: opts?.duration ?? DEFAULT_SUCCESS_DURATION_MS,
-      ...(opts?.description !== undefined ? { description: opts.description } : {}),
-      ...(opts?.id !== undefined ? { id: opts.id } : {}),
+  warning(title: string, opts?: NotifyOpts): void {
+    runToast((toast) => {
+      toast.warning(title, toastOptions(opts));
     });
   },
 
-  error(title: string, opts?: NotifyOpts): string | number {
-    return toast.error(title, {
-      duration: opts?.duration ?? DEFAULT_ERROR_DURATION_MS,
-      ...(opts?.description !== undefined ? { description: opts.description } : {}),
-      ...(opts?.id !== undefined ? { id: opts.id } : {}),
-      ...(opts?.action !== undefined ? { action: opts.action } : {}),
-      ...(opts?.cancel !== undefined ? { cancel: opts.cancel } : {}),
+  error(title: string, opts?: NotifyOpts): void {
+    runToast((toast) => {
+      toast.error(title, toastOptions(opts));
     });
   },
 
   promise<T>(promise: Promise<T>, msgs: NotifyPromiseMessages<T>): Promise<T> {
-    void toast.promise(promise, msgs);
+    runToast((toast) => {
+      void toast.promise(promise, msgs);
+    });
     return promise;
   },
 
   dismiss(toastId?: string | number): void {
-    toast.dismiss(toastId);
+    runToastIfRaised((toast) => {
+      toast.dismiss(toastId);
+    });
   },
 
   /** Long-running staff action — pair with `success`/`error` using the same `id` to resolve. */
-  loading(title: string, opts?: NotifyOpts): string | number {
-    return toast.loading(title, {
-      ...(opts?.description !== undefined ? { description: opts.description } : {}),
-      ...(opts?.id !== undefined ? { id: opts.id } : {}),
+  loading(title: string, opts?: NotifyOpts): void {
+    runToast((toast) => {
+      toast.loading(title, {
+        ...(opts?.description !== undefined ? { description: opts.description } : {}),
+        ...(opts?.id !== undefined ? { id: opts.id } : {}),
+      });
     });
   },
 
@@ -88,15 +99,15 @@ export const notify = {
       actionLabel?: string;
       onAction: () => void;
     },
-  ): string | number {
-    return toast.success(title, {
-      duration: opts.duration ?? DEFAULT_SUCCESS_DURATION_MS,
-      ...(opts.description !== undefined ? { description: opts.description } : {}),
-      ...(opts.id !== undefined ? { id: opts.id } : {}),
-      action: {
-        label: opts.actionLabel ?? "Undo",
-        onClick: opts.onAction,
-      },
+  ): void {
+    runToast((toast) => {
+      toast.success(
+        title,
+        toastOptions({
+          ...opts,
+          action: { label: opts.actionLabel ?? "Undo", onClick: opts.onAction },
+        }),
+      );
     });
   },
 };

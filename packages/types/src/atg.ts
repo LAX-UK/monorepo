@@ -5,6 +5,14 @@ export type AtgRemoteStatus = "pending" | "created" | "approved" | "published" |
 
 export type AtgSyncAction = "push" | "publish" | "close";
 
+// Defined on their own so sale.ts can use them without importing this module (which imports sale.ts).
+import type { AtgDistribution, AtgOwnershipState } from "./selling-platform.js";
+export type {
+  AtgDistribution,
+  AtgOwnershipState,
+  AtgSellingPlatform,
+} from "./selling-platform.js";
+
 /** ATG allows only these auction types for LAX. */
 export const ATG_AUCTION_TYPES = ["Timed", "Live"] as const;
 export type AtgAuctionType = (typeof ATG_AUCTION_TYPES)[number];
@@ -37,8 +45,10 @@ export const ATG_LIVE_UNAVAILABLE_HINT =
  * listings); `public_marketplace` lists it on both the White Label and The Saleroom. ATG has not
  * confirmed a public White-Label-only mode, so none is offered.
  */
-export const ATG_DISTRIBUTIONS = ["private_test", "public_marketplace"] as const;
-export type AtgDistribution = (typeof ATG_DISTRIBUTIONS)[number];
+export const ATG_DISTRIBUTIONS = [
+  "private_test",
+  "public_marketplace",
+] as const satisfies readonly AtgDistribution[];
 
 export type AtgSaleSettings = {
   auctionType: AtgAuctionType;
@@ -91,28 +101,25 @@ export type AtgLotPoll = {
   sold: boolean | null | undefined;
 };
 
-/** GetLots `Status` of a lot that sold. */
+/** GetLots status of a lot ATG sold. */
 export const ATG_SOLD_LOT_STATUS_CODE = "4";
-/** GetLots `Status` of a lot that ended without a sale. */
+/** GetLots status of a lot ATG offered and did not sell. */
 export const ATG_NOT_SOLD_LOT_STATUS_CODE = "2";
-
-/** GetLots statuses that mean a lot has finished: not sold or sold. */
+/**
+ * GetLots statuses that mean a lot has finished. Any other status (waiting, offered, or one ATG
+ * has not documented) leaves the lot open.
+ */
 export const ATG_ENDED_LOT_STATUS_CODES = [
   ATG_NOT_SOLD_LOT_STATUS_CODE,
   ATG_SOLD_LOT_STATUS_CODE,
 ] as const;
 
 /**
- * The one "sold" rule: the lot is flagged sold, or its status says so. The SQL counts and the
- * admin summary use it too, through this function or {@link ATG_SOLD_LOT_STATUS_CODE}.
+ * The one rule for whether a polled lot is still open, sold or not sold. The SQL twin is
+ * `atgLotSoldSql` / `atgLotEndedSql` in the persistence package; keep them together.
  */
-export function isAtgLotSold(lot: AtgLotPoll): boolean {
-  return lot.sold === true || lot.remoteStatus === ATG_SOLD_LOT_STATUS_CODE;
-}
-
-/** The one rule for whether a polled lot is still open, sold or not sold. */
 export function atgLotOutcome(lot: AtgLotPoll): AtgLotOutcome {
-  if (isAtgLotSold(lot)) return "sold";
+  if (lot.sold === true || lot.remoteStatus === ATG_SOLD_LOT_STATUS_CODE) return "sold";
   return lot.remoteStatus === ATG_NOT_SOLD_LOT_STATUS_CODE ? "not_sold" : "open";
 }
 
@@ -171,11 +178,6 @@ export function atgReadinessBlockers(view: {
   return blockers;
 }
 
-/** Which platform may take bids for this sale (computed; not stored). */
-export type AtgSellingPlatform = "free" | "lax" | "atg";
-
-export type AtgOwnershipState = AtgSellingPlatform | "cancelled";
-
 export type ResolveSaleSellingPlatformInput = {
   saleStatus: SaleStatus;
   atgRemoteStatus: AtgRemoteStatus | null;
@@ -223,6 +225,10 @@ export type AtgSaleOwnershipSnapshot = {
   atgEndedLotCount: number;
   /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
   atgWhiteLabelUrl?: string | null;
+  /** The sale's page on the-saleroom, added by staff; null when none. */
+  atgSaleroomUrl?: string | null;
+  /** The last sync or fee check left an error, so ATG may not hold LAX's current fees. */
+  atgHasSyncError?: boolean;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */
@@ -231,6 +237,29 @@ export type AtgLotPublicResult = {
   /** The hammer in major units ("9200.00"); null until ATG reports one. */
   hammerPrice: string | null;
 };
+
+/** Shown beside the locked zone field in the sale form. */
+export const ATG_TIME_ZONE_LOCKED_NOTE =
+  "On ATG: the time zone is fixed while ATG holds this auction.";
+
+/** The ownership facts that decide whether ATG holds a sale's times. */
+export type AtgZoneOwnership = {
+  remoteStatus: AtgRemoteStatus | null;
+  sellingPlatform: AtgOwnershipState;
+};
+
+/**
+ * ATG shows the sale's times in the zone it was first sent with, so the zone cannot change while
+ * ATG has the auction (created, approved or published) or while the sale is ATG-owned after close.
+ */
+export function isSaleZoneFixedByAtg(ownership: AtgZoneOwnership): boolean {
+  return (
+    ownership.remoteStatus === "created" ||
+    ownership.remoteStatus === "approved" ||
+    ownership.remoteStatus === "published" ||
+    ownership.sellingPlatform === "atg"
+  );
+}
 
 export type AtgLotChannelState = {
   linked: boolean;
@@ -295,97 +324,80 @@ export type AtgSaleSyncView = {
   settingsUpdatedAt: string | null;
   /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
   whiteLabelUrl: string | null;
+  /** The sale's page on the-saleroom, added by staff; null when none. */
+  saleroomUrl: string | null;
   results: AtgSaleResultRow[];
-  /** The sale's own end time (ISO); lots may stay open on ATG for a while after it. */
-  saleEndsAt: string | null;
   lots: AtgLotSyncView[];
 };
 
-/** How long lots may go without one ending before staff are asked to check the open ones. */
-export const ATG_STALL_MS = 30 * 60 * 1000;
-
-/** A lot named in the close prompt: its number, and its title for a lot that has none. */
-export type AtgOpenLotRef = { lotNumber: number | null; title: string };
-
-/** The prompt to staff once lots of a published auction have ended on ATG. */
-export type AtgCloseAdvice = {
-  /**
-   * `progress`: lots are still closing; information only, no close action.
-   * `check`: lots are still open but the close has stalled (or their status is unrecognised); staff
-   * are asked to check them in Toolbox and may close.
-   * `ready`: nothing is open; staff may close.
-   */
-  kind: "progress" | "check" | "ready";
-  /** Lots sent to ATG, and how many of them ATG reports ended. */
-  sentCount: number;
-  endedCount: number;
-  /** Open lots whose polled status LAX does not recognise. A lot not polled yet is never here. */
-  unknownStatusLots: AtgOpenLotRef[];
-  /** In `check`: the other open lots, which have ended nothing for 30 minutes (or are not read yet). */
-  stalledLots: AtgOpenLotRef[];
-  /** When the last reported lot ended on ATG; null when ATG gave no end time. */
-  lastLotEndedAt: string | null;
-};
-
-/** A status LAX knows nothing about. A null status is "not read yet", never unrecognised. */
-function hasUnknownStatus(lot: Pick<AtgLotSyncView, "remoteStatus">): boolean {
-  return lot.remoteStatus != null && atgLotStatusLabel(lot.remoteStatus) === null;
-}
+/** How long after the sale's end an open lot is treated as overdue. */
+export const ATG_LOT_OVERDUE_MS = 30 * 60 * 1000;
 
 /**
- * What staff are told about closing the auction. Only a published auction with at least one ended
- * lot says anything. While lots are closing it is information only. Once the sale's end time has
- * passed, staff are asked to check the open lots when every open lot has an unrecognised status, or
- * the close has stalled, meaning none has ended in
- * the last 30 minutes (measured from the latest lot end, or from the sale's end when none has a
- * time). A normal close can run past 30 minutes, because ATG ends lots one by one, so the sale's
- * end time alone never decides. With nothing open staff are told it is ready.
+ * What staff are told about closing a published auction once lots have ended on ATG:
+ * - `closing`: lots are still ending on their own; information only, nothing to do.
+ * - `ready`: every lot has ended; time to close.
+ * - `check`: only after the sale's end time: no lot has ended for 30 minutes (from the latest end,
+ *   or from the sale's end if none has yet) or every open lot has a status LAX does not recognise; staff check them in Toolbox, then can close.
  */
+export type AtgCloseAdvice =
+  | { kind: "closing"; endedCount: number; totalCount: number }
+  | { kind: "ready"; lastLotEndedAt: string | null }
+  | {
+      kind: "check";
+      /** Open lots whose status is missing or not one ATG documented, by lot ("Lot 12"). */
+      unrecognisedLots: string[];
+      /** Open lots with a documented status when nothing has ended for 30 minutes. */
+      overdueLots: string[];
+      lastLotEndedAt: string | null;
+    };
+
+function lastLotEndedAt(results: ReadonlyArray<{ endTimeUtc: string | null }>): string | null {
+  const ends = results
+    .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
+    .filter((ms) => Number.isFinite(ms));
+  return ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null;
+}
+
+/** How staff name a lot: "Lot 12", or its title when it has no number. */
+function atgLotName(lot: { lotNumber: number | null; title: string }): string {
+  return lot.lotNumber !== null ? `Lot ${lot.lotNumber}` : lot.title;
+}
+
+/** See {@link AtgCloseAdvice}. Null before any lot has ended and while nothing looks wrong. */
 export function atgCloseAdvice(
-  view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results" | "saleEndsAt">,
-  now: Date,
+  view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results">,
+  sale: { endTime: Date; now: Date },
 ): AtgCloseAdvice | null {
   if (view.remoteStatus !== "published") return null;
   const sent = view.lots.filter((lot) => lot.atgLotId !== null);
+  if (sent.length === 0) return null;
+  const endedAt = lastLotEndedAt(view.results);
+  if (isAtgBiddingEnded(sent)) return { kind: "ready", lastLotEndedAt: endedAt };
+
   const open = sent.filter((lot) => !isAtgLotEnded(lot));
   const endedCount = sent.length - open.length;
-  if (endedCount === 0) return null;
-  const endsMs = view.saleEndsAt ? Date.parse(view.saleEndsAt) : Number.NaN;
-  const lotEnds = view.results
-    .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
-    .filter((ms) => Number.isFinite(ms));
-  const latestEnd = lotEnds.length > 0 ? Math.max(...lotEnds) : null;
-  const ref = (lot: AtgLotSyncView): AtgOpenLotRef => ({
-    lotNumber: lot.lotNumber,
-    title: lot.title,
-  });
-  const base = {
-    sentCount: sent.length,
-    endedCount,
-    lastLotEndedAt: latestEnd !== null ? new Date(latestEnd).toISOString() : null,
-  };
-  if (open.length === 0) {
-    return { kind: "ready", ...base, unknownStatusLots: [], stalledLots: [] };
+  // A status not read yet (null) is not "unrecognised": it only means ATG has not been polled.
+  const unknown = (lot: (typeof open)[number]) =>
+    lot.remoteStatus !== null && atgLotStatusLabel(lot.remoteStatus) === null;
+  const unrecognised = open.filter(unknown);
+  const pastEnd = sale.now.getTime() > sale.endTime.getTime();
+  // Stalled: lots are open and none has ended for 30 minutes, counted from the latest end so far,
+  // or from the sale's end when nothing has ended yet. A slow, steady close is never stalled.
+  const since = endedAt
+    ? Math.max(Date.parse(endedAt), sale.endTime.getTime())
+    : sale.endTime.getTime();
+  const stalled = pastEnd && sale.now.getTime() - since > ATG_LOT_OVERDUE_MS;
+  const unrecognisedOnly = unrecognised.length > 0 && unrecognised.length === open.length;
+  if (pastEnd && (stalled || unrecognisedOnly)) {
+    return {
+      kind: "check",
+      unrecognisedLots: unrecognised.map(atgLotName),
+      overdueLots: stalled ? open.filter((lot) => !unknown(lot)).map(atgLotName) : [],
+      lastLotEndedAt: endedAt,
+    };
   }
-  const salePassed = Number.isFinite(endsMs) && now.getTime() >= endsMs;
-  const sinceMs = latestEnd ?? (Number.isFinite(endsMs) ? endsMs : null);
-  const stalled = sinceMs !== null && now.getTime() - sinceMs > ATG_STALL_MS;
-  const unknown = open.filter(hasUnknownStatus);
-  const allUnknown = unknown.length === open.length;
-  const check = salePassed && (stalled || allUnknown);
-  return {
-    kind: check ? "check" : "progress",
-    ...base,
-    unknownStatusLots: check ? unknown.map(ref) : [],
-    stalledLots: check ? open.filter((lot) => !hasUnknownStatus(lot)).map(ref) : [],
-  };
-}
-
-/** Lots sent to ATG that ATG has not reported ended. */
-export function atgOpenLotCount(
-  lots: readonly Pick<AtgLotSyncView, "atgLotId" | "remoteStatus" | "sold">[],
-): number {
-  return lots.filter((lot) => lot.atgLotId !== null && !isAtgLotEnded(lot)).length;
+  return endedCount > 0 ? { kind: "closing", endedCount, totalCount: sent.length } : null;
 }
 
 /**

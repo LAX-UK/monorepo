@@ -4,12 +4,14 @@ import Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
 import type { LegalEntityContext } from "../middleware/require-legal-entity-context.js";
+import { StripeConnectHttpApplicationService } from "../services/finance/stripe-connect-http-application.service.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import type { IStripeConnectService } from "../services/interfaces/stripe-connect.js";
 import { createStripeConnectRoutes } from "./stripe-connect.js";
 
 const entityId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
 
-function mountApp(role: LegalEntitySummary["role"]) {
+function mountApp(role: LegalEntitySummary["role"], opts: { isImpersonation?: boolean } = {}) {
   const stripeConnectService = {
     getClientConfig: vi.fn().mockReturnValue({ publishableKey: "pk_test", connectEnforced: true }),
     getStatus: vi.fn().mockResolvedValue({ ready: false, stripeAccountId: "acct_1" }),
@@ -30,11 +32,16 @@ function mountApp(role: LegalEntitySummary["role"]) {
     role,
     userId: "user-1",
     isPrimaryAdmin: role === "owner",
+    ...(opts.isImpersonation ? { isImpersonation: true } : {}),
   };
 
   const container = {
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    stripeConnectService,
+    finance: {
+      stripeConnectHttp: new StripeConnectHttpApplicationService(
+        stripeConnectService as unknown as IStripeConnectService,
+      ),
+    },
     requireLegalEntityContext: async (
       c: { set: (key: string, value: LegalEntityContext) => void },
       next: () => Promise<void>,
@@ -42,10 +49,15 @@ function mountApp(role: LegalEntitySummary["role"]) {
       c.set("legalEntityContext", legalEntityContext);
       await next();
     },
-  } as unknown as Container;
+  } as unknown as Pick<
+    Container,
+    "userSuspensionChecker" | "finance" | "requireLegalEntityContext"
+  >;
 
   const authenticator: IAuthenticator = {
-    getSessionUser: vi.fn().mockResolvedValue({ id: "user-1", role: "client" }),
+    getSessionUser: vi
+      .fn()
+      .mockResolvedValue({ id: "user-1", role: "client", scopes: ["bid.read", "bid.write"] }),
   };
 
   const app = new Hono<{
@@ -64,7 +76,7 @@ describe("stripe-connect routes — role gates", () => {
       body: JSON.stringify({ surface: "management" }),
     });
     expect(res.status).toBe(403);
-    expect(stripeConnectService.createAccountSession).toHaveBeenCalled();
+    expect(stripeConnectService.createAccountSession).not.toHaveBeenCalled();
   });
 
   it("returns 403 for member on POST /account", async () => {
@@ -84,8 +96,8 @@ describe("stripe-connect routes — role gates", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        returnUrl: "https://app.test/dashboard/seller/connect",
-        refreshUrl: "https://app.test/dashboard/seller/connect",
+        returnUrl: "https://app.test/selling/payout-setup",
+        refreshUrl: "https://app.test/selling/payout-setup",
       }),
     });
     expect(res.status).toBe(403);
@@ -137,5 +149,23 @@ describe("stripe-connect routes — role gates", () => {
     await expect(res.json()).resolves.toEqual({
       error: "stripe_platform_profile_incomplete",
     });
+  });
+
+  it("keeps an impersonating admin read-only on Connect", async () => {
+    const { app, stripeConnectService } = mountApp("admin", { isImpersonation: true });
+
+    const status = await app.request("/stripe-connect/status");
+    const sync = await app.request("/stripe-connect/sync", { method: "POST" });
+    const session = await app.request("/stripe-connect/account-session", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ surface: "management" }),
+    });
+
+    expect(status.status).toBe(200);
+    expect(sync.status).toBe(403);
+    expect(session.status).toBe(403);
+    expect(stripeConnectService.syncAccountFromStripe).not.toHaveBeenCalled();
+    expect(stripeConnectService.createAccountSession).not.toHaveBeenCalled();
   });
 });

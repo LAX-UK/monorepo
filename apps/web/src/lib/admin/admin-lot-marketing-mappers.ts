@@ -1,5 +1,9 @@
 import type { LotMarketingDetails } from "@auction/types";
-import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
+import {
+  LOT_ESTIMATE_CURRENCY,
+  LOT_ESTIMATE_CURRENCY_MESSAGE,
+  type UpdateLotMarketingDetailsInput,
+} from "@auction/validators";
 import { z } from "zod";
 
 /** Wider than API schema: allows empty strings in the form before normalization.
@@ -44,28 +48,34 @@ export const adminLotMarketingFormValuesSchema = z
       if (!lowRaw || Number.isNaN(low) || low < 1) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Enter a valid low estimate",
+          message: "Enter the low estimate in pounds",
           path: ["estimate", "low"],
         });
       }
       if (!highRaw || Number.isNaN(high) || high < 1) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Enter a valid high estimate",
+          message: "Enter the high estimate in pounds",
           path: ["estimate", "high"],
         });
       }
       if (!Number.isNaN(low) && !Number.isNaN(high) && low > high) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Low estimate must be less than or equal to high",
+          message: "The high estimate must be at least the low estimate",
           path: ["estimate", "high"],
         });
       }
       if (!currencyRaw) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Currency is required when estimate is set",
+          message: "Choose the estimate's currency",
+          path: ["estimate", "currency"],
+        });
+      } else if (currencyRaw !== LOT_ESTIMATE_CURRENCY) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: LOT_ESTIMATE_CURRENCY_MESSAGE,
           path: ["estimate", "currency"],
         });
       }
@@ -138,7 +148,7 @@ export function formValuesToApiPatch(
       ? {
           low: e.low.trim(),
           high: e.high.trim(),
-          currency: e.currency.trim(),
+          currency: LOT_ESTIMATE_CURRENCY, // the form schema rejects anything else
         }
       : null,
     conditionReport: condHas

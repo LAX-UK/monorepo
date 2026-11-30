@@ -1,4 +1,4 @@
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 
 export type CatalogListMobileMetric = {
@@ -36,9 +36,7 @@ export function CatalogListMobileSummary({ segments, metrics, className, prefix 
             key={m.id}
             className="rounded-lg border border-border-hairline bg-surface-container-low/50 px-2.5 py-1.5"
           >
-            <p className="font-label text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant">
-              {m.label}
-            </p>
+            <p className="font-label text-[10px] text-on-surface-variant">{m.label}</p>
             <p className="font-body text-sm font-medium tabular-nums text-on-surface">{m.value}</p>
             {m.hint ? (
               <p className="font-body text-[10px] text-on-surface-variant">{m.hint}</p>

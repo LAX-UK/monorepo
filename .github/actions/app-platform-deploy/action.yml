@@ -1,0 +1,233 @@
+name: App Platform deploy
+description: Create a deployment, poll to a terminal phase, and collect diagnostics
+inputs:
+  app-id:
+    required: true
+  timeout-seconds:
+    required: false
+    default: "1200"
+  poll-interval-seconds:
+    required: false
+    default: "10"
+  expected-releases:
+    description: JSON object keyed by readiness URL with expected release values
+    required: false
+    default: "{}"
+  readiness-urls:
+    description: JSON array of HTTPS URLs that must return status ok
+    required: false
+    default: "[]"
+  image-tag-map:
+    description: >-
+      JSON map of App Platform component name to immutable DOCR SHA. When set,
+      patches the live spec and creates one deployment (per-component pins).
+    required: false
+    default: ""
+  rolling-image-tag:
+    description: >-
+      Legacy single-tag pin for api/ws/worker/web/migrate/clamav via
+      digitalocean/app_action/deploy@v2. Prefer image-tag-map for test deploys.
+    required: false
+    default: ""
+  do-token:
+    description: DigitalOcean API token (required when pinning image tags)
+    required: false
+    default: ""
+  prebuilt-environment:
+    description: test or prod — enables DOCR pre-pin checks for lax-<env>-web
+    required: false
+    default: ""
+outputs:
+  deployment_id:
+    description: Exact App Platform deployment ID
+    value: ${{ steps.resolve-deployment.outputs.deployment_id }}
+  phase:
+    description: Terminal App Platform deployment phase
+    value: ${{ steps.poll.outputs.phase }}
+runs:
+  using: composite
+  steps:
+    - name: Resolve App Platform app name
+      id: meta
+      shell: bash
+      env:
+        APP_ID: ${{ inputs.app-id }}
+      run: |
+        set -euo pipefail
+        app_json="$(doctl apps get "$APP_ID" --output json)"
+        app_name="$(
+          jq -r 'if type == "array" then .[0].spec.name else .spec.name end // empty' <<<"$app_json"
+        )"
+        test -n "$app_name"
+        echo "name=$app_name" >> "$GITHUB_OUTPUT"
+
+    - name: Verify prebuilt web image in DOCR
+      if: inputs.rolling-image-tag != '' && inputs.prebuilt-environment != ''
+      shell: bash
+      run: |
+        set -euo pipefail
+        node scripts/ci/verify-prebuilt-web-for-deploy.mjs \
+          --environment "${{ inputs.prebuilt-environment }}" \
+          --sha "${{ inputs.rolling-image-tag }}"
+
+    - name: Assert App Platform spec before pin
+      if: inputs.image-tag-map != '' || inputs.rolling-image-tag != ''
+      shell: bash
+      env:
+        APP_ID: ${{ inputs.app-id }}
+      run: |
+        set -euo pipefail
+        node scripts/ci/assert-app-platform-spec.mjs \
+          --app-id "$APP_ID" \
+          --mode pre
+
+    - name: Pin prebuilt component image tags (tag map)
+      id: pin_map
+      if: inputs.image-tag-map != ''
+      shell: bash
+      env:
+        APP_ID: ${{ inputs.app-id }}
+        TAG_MAP: ${{ inputs.image-tag-map }}
+      run: |
+        set -euo pipefail
+        deployment_id="$(
+          node scripts/ci/patch-app-platform-image-tags.mjs \
+            --app-id "$APP_ID" \
+            --tags "$TAG_MAP"
+        )"
+        echo "deployment_id=$deployment_id" >> "$GITHUB_OUTPUT"
+
+    - name: Pin prebuilt component image tags (rolling)
+      id: pin
+      if: inputs.image-tag-map == '' && inputs.rolling-image-tag != ''
+      uses: digitalocean/app_action/deploy@v2
+      env:
+        IMAGE_TAG_API: ${{ inputs.rolling-image-tag }}
+        IMAGE_TAG_WS: ${{ inputs.rolling-image-tag }}
+        IMAGE_TAG_WORKER: ${{ inputs.rolling-image-tag }}
+        IMAGE_TAG_WEB: ${{ inputs.rolling-image-tag }}
+        IMAGE_TAG_MIGRATE: ${{ inputs.rolling-image-tag }}
+        IMAGE_TAG_CLAMAV: ${{ inputs.rolling-image-tag }}
+      with:
+        token: ${{ inputs.do-token }}
+        app_name: ${{ steps.meta.outputs.name }}
+        print_deploy_logs: true
+
+    - name: Create App Platform deployment
+      id: create
+      if: inputs.image-tag-map == '' && inputs.rolling-image-tag == ''
+      shell: bash
+      env:
+        APP_ID: ${{ inputs.app-id }}
+      run: |
+        set -euo pipefail
+        deployment_json="$(doctl apps create-deployment "$APP_ID" --output json)"
+        deployment_id="$(
+          jq -r 'if type == "array" then .[0].id else .id end // empty' <<<"$deployment_json"
+        )"
+        test -n "$deployment_id"
+        echo "deployment_id=$deployment_id" >> "$GITHUB_OUTPUT"
+
+    - name: Resolve deployment ID
+      id: resolve-deployment
+      shell: bash
+      env:
+        APP_ID: ${{ inputs.app-id }}
+        PINNED_MAP: ${{ inputs.image-tag-map != '' && 'true' || 'false' }}
+        PINNED_ROLLING: ${{ inputs.image-tag-map == '' && inputs.rolling-image-tag != '' && 'true' || 'false' }}
+        MAP_DEPLOYMENT_ID: ${{ steps.pin_map.outputs.deployment_id }}
+        CREATE_DEPLOYMENT_ID: ${{ steps.create.outputs.deployment_id }}
+      run: |
+        set -euo pipefail
+        if test "$PINNED_MAP" = "true"; then
+          deployment_id="$MAP_DEPLOYMENT_ID"
+        elif test "$PINNED_ROLLING" = "true"; then
+          deployment_id="$(
+            doctl apps list-deployments "$APP_ID" --output json |
+              jq -r '
+                if type == "array" then
+                  (sort_by(.created_at) | reverse | .[0].id)
+                else
+                  .id
+                end // empty
+              '
+          )"
+        else
+          deployment_id="$CREATE_DEPLOYMENT_ID"
+        fi
+        test -n "$deployment_id"
+        echo "deployment_id=$deployment_id" >> "$GITHUB_OUTPUT"
+
+    - name: Poll deployment to terminal phase
+      id: poll
+      shell: bash
+      env:
+        APP_ID: ${{ inputs.app-id }}
+        DEPLOYMENT_ID: ${{ steps.resolve-deployment.outputs.deployment_id }}
+        TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
+        POLL_INTERVAL_SECONDS: ${{ inputs.poll-interval-seconds }}
+        TAG_MAP: ${{ inputs.image-tag-map }}
+      run: |
+        set -euo pipefail
+        deadline=$((SECONDS + TIMEOUT_SECONDS))
+        phase=""
+        while (( SECONDS < deadline )); do
+          deployment="$(doctl apps get-deployment "$APP_ID" "$DEPLOYMENT_ID" --output json)"
+          phase="$(
+            jq -r 'if type == "array" then .[0].phase else .phase end // empty' <<<"$deployment"
+          )"
+          case "$phase" in
+            ACTIVE) break ;;
+            ERROR|CANCELED|SUPERSEDED)
+              node scripts/ci/report-deploy-failure.mjs \
+                --app-id "$APP_ID" --deployment-id "$DEPLOYMENT_ID" \
+                --phase "$phase" --tag-map "${TAG_MAP:-}" || true
+              exit 1
+              ;;
+          esac
+          sleep "$POLL_INTERVAL_SECONDS"
+        done
+        echo "phase=$phase" >> "$GITHUB_OUTPUT"
+        if test "$phase" != "ACTIVE"; then
+          node scripts/ci/report-deploy-failure.mjs \
+            --app-id "$APP_ID" --deployment-id "$DEPLOYMENT_ID" \
+            --phase "timed out in ${phase:-unknown}" --tag-map "${TAG_MAP:-}" || true
+          exit 1
+        fi
+
+    - name: Assert App Platform spec after pin
+      if: inputs.image-tag-map != '' || inputs.rolling-image-tag != ''
+      shell: bash
+      env:
+        APP_ID: ${{ inputs.app-id }}
+        EXPECTED_TAG: ${{ inputs.rolling-image-tag }}
+        EXPECTED_TAG_MAP: ${{ inputs.image-tag-map }}
+      run: |
+        set -euo pipefail
+        if test -n "$EXPECTED_TAG_MAP"; then
+          node scripts/ci/assert-app-platform-spec.mjs \
+            --app-id "$APP_ID" \
+            --expected-tag-map "$EXPECTED_TAG_MAP" \
+            --mode post
+        else
+          node scripts/ci/assert-app-platform-spec.mjs \
+            --app-id "$APP_ID" \
+            --expected-tag "$EXPECTED_TAG" \
+            --mode post
+        fi
+
+    - name: Verify readiness URLs
+      if: inputs.readiness-urls != '[]'
+      shell: bash
+      env:
+        APP_ID: ${{ inputs.app-id }}
+        READINESS_URLS: ${{ inputs.readiness-urls }}
+        EXPECTED_RELEASES: ${{ inputs.expected-releases }}
+      run: |
+        set -euo pipefail
+        node scripts/ci/verify-readiness-contract.mjs \
+          --urls "$READINESS_URLS" \
+          --expected-releases "$EXPECTED_RELEASES" \
+          --app-id "$APP_ID" \
+          --attempts 60 \
+          --interval-seconds 10

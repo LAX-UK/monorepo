@@ -1,6 +1,5 @@
 "use client";
 
-import type { MarketingPromptTrigger, MarketingPromptVariant } from "@/lib/marketing/prompts/types";
 import type { MarketingEventName } from "@auction/types";
 import { readConsentFromDocument } from "./consent-headers";
 import { isAnalyticsEnabled } from "./is-enabled";
@@ -209,6 +208,23 @@ export function trackLogin(method = "email"): string | null {
   return eventId;
 }
 
+export function trackSilentSignInResult(input: {
+  strategy: "redirect" | "fedcm";
+  outcome: "signed_in" | "guest" | "skipped" | "notice_continue" | "notice_sign_out";
+  reason?: string;
+}): string | null {
+  if (!guardAnalytics()) return null;
+  const eventId = newEventId();
+  pushDataLayer({
+    event: "silent_sign_in_result",
+    event_id: eventId,
+    strategy: input.strategy,
+    outcome: input.outcome,
+    ...(input.reason ? { reason: input.reason } : {}),
+  });
+  return eventId;
+}
+
 export function trackAddToWishlist(lotId: string): string | null {
   if (!guardConversion()) return null;
   const eventId = newEventId();
@@ -335,25 +351,12 @@ export function trackBuyerPersonalization(input: {
   return eventId;
 }
 
-export function trackContextualKycGate(input: {
-  event: Extract<
-    BuyerPersonalizationEvent,
-    "contextual_kyc_gate_triggered" | "contextual_kyc_returned"
-  >;
-  source: Extract<
-    BuyerOnboardingAnalyticsSource,
-    "bid_gate" | "registration" | "telephone" | "condition_report"
-  >;
-}): string | null {
-  return trackBuyerPersonalization(input);
-}
-
 export type MarketingPromptAnalyticsAction = "impression" | "dismissal" | "cta";
 
 export function trackMarketingPrompt(input: {
   action: MarketingPromptAnalyticsAction;
-  variant: MarketingPromptVariant;
-  trigger: MarketingPromptTrigger;
+  variant: "selling" | "signup";
+  trigger: "sell-content" | "sell-query" | "engaged-browsing";
   path: string;
 }): string | null {
   if (!guardAnalytics()) return null;
@@ -366,6 +369,19 @@ export function trackMarketingPrompt(input: {
     page_path: input.path,
   });
   return eventId;
+}
+
+export function trackContextualKycGate(input: {
+  event: Extract<
+    BuyerPersonalizationEvent,
+    "contextual_kyc_gate_triggered" | "contextual_kyc_returned"
+  >;
+  source: Extract<
+    BuyerOnboardingAnalyticsSource,
+    "bid_gate" | "registration" | "telephone" | "condition_report"
+  >;
+}): string | null {
+  return trackBuyerPersonalization(input);
 }
 
 export type { MarketingEventName };

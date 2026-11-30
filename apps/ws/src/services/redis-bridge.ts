@@ -1,8 +1,48 @@
+import {
+  SOCKET_REVOCATION_CHANNEL_V1,
+  type SocketRevocationPayloadV1,
+  parseSocketRevocationPayloadV1,
+} from "@auction/identity-contracts";
 import { captureBackgroundError } from "@auction/observability";
+import {
+  type LotRealtimeBidPlacedPublic,
+  bidOwnerUserId,
+  bidPlacedFrameForViewer,
+  lotLiveDeliveries,
+  parseLotRealtimeRedisMessage,
+} from "@auction/validators";
 import type { Redis } from "ioredis";
-import type { Server } from "socket.io";
+import type { Server, Socket } from "socket.io";
 
 const MAX_REDIS_MESSAGE_BYTES = 32 * 1024;
+
+function subjectRoom(subject: string): string {
+  return `identity:subject:${subject}`;
+}
+
+function sidRoom(sid: string): string {
+  return `identity:sid:${sid}`;
+}
+
+export async function bindSocketIdentity(
+  socket: Pick<Socket, "join">,
+  identity: { subject: string; sid?: string },
+): Promise<void> {
+  await socket.join([
+    subjectRoom(identity.subject),
+    ...(identity.sid ? [sidRoom(identity.sid)] : []),
+  ]);
+}
+
+export function disconnectRevokedSockets(io: Server, payload: SocketRevocationPayloadV1): void {
+  if (payload.sid) {
+    io.in(sidRoom(payload.sid)).disconnectSockets(true);
+    return;
+  }
+  if (payload.subject) {
+    io.in(subjectRoom(payload.subject)).disconnectSockets(true);
+  }
+}
 
 type ChannelRouter = {
   pattern: string;
@@ -19,6 +59,56 @@ function parseJsonMessage(message: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The lot page's own events (`lot.extended`, `lot.closed`, `viewer.outbid`), sent alongside the
+ * price and state events older clients already listen for. An outbid notice goes only to the
+ * displaced bidder's personal room.
+ */
+function deliverLotLiveEvents(
+  io: Server,
+  lotRoom: string,
+  message: unknown,
+  now = new Date(),
+): void {
+  const parsed = parseLotRealtimeRedisMessage(message);
+  if (!parsed) return;
+  for (const delivery of lotLiveDeliveries(parsed, now)) {
+    const target = delivery.audience === "user" ? `user:${delivery.userId}` : lotRoom;
+    io.to(target).emit(delivery.event, delivery.payload);
+  }
+}
+
+/**
+ * A public `bid_placed` as each socket in the lot room may see it. The room gets the anonymous
+ * frame (amount, channel, per-lot bidder reference); the bidder's own sockets, the displaced
+ * bidder's and staff who may see bidders get theirs one by one. The frame is never the published
+ * message as is: whatever a publisher puts on the channel, only {@link bidPlacedFrameForViewer}'s
+ * fields reach a browser.
+ *
+ * The tailored sockets are read from this node's room membership. The gateway runs one node with
+ * the in-memory adapter; with a cluster adapter, remote sockets would get the anonymous frame.
+ */
+function emitBidPlaced(io: Server, room: string, message: LotRealtimeBidPlacedPublic): void {
+  const owner = bidOwnerUserId(message.bid);
+  const tailored: string[] = [];
+  const members = io.sockets.adapter.rooms.get(room);
+  for (const socketId of members ?? []) {
+    const socket = io.sockets.sockets.get(socketId);
+    if (!socket) continue;
+    const { userId, canSeeBidders } = socket.data;
+    const concerned = Boolean(userId && (userId === owner || userId === message.outbidUserId));
+    if (!canSeeBidders && !concerned) continue;
+    tailored.push(socketId);
+    socket.emit(
+      "bidUpdate",
+      bidPlacedFrameForViewer(message, { userId, canSeeBidders: canSeeBidders === true }),
+    );
+  }
+  const anonymous = bidPlacedFrameForViewer(message, { canSeeBidders: false });
+  const target = tailored.length > 0 ? io.to(room).except(tailored) : io.to(room);
+  target.emit("bidUpdate", anonymous);
 }
 
 const channelRouters: ChannelRouter[] = [
@@ -59,13 +149,25 @@ const channelRouters: ChannelRouter[] = [
       return match ? `lot:${match[1]}` : null;
     },
     emit: (io, room, parsed) => {
-      if (parsed.type === "bid_placed" && parsed.sealed === true) {
+      const message = parseLotRealtimeRedisMessage(parsed);
+      if (parsed.type === "bid_placed") {
+        // A bid message that does not match the contract is dropped, never forwarded as it came.
+        if (!message || message.type !== "bid_placed") return;
+        if (!("sealed" in message)) {
+          deliverLotLiveEvents(io, room, message);
+          emitBidPlaced(io, room, message);
+          return;
+        }
+      }
+      const validated = message ?? parsed;
+      const payload = validated as Record<string, unknown>;
+      if (payload.type === "bid_placed" && payload.sealed === true) {
         void io
           .in(room)
           .fetchSockets()
           .then((socks) => {
             for (const s of socks) {
-              if (s.data.isAdmin) s.emit("bidUpdate", parsed);
+              if (s.data.isAdmin) s.emit("bidUpdate", payload);
             }
           })
           .catch((err: unknown) => {
@@ -76,14 +178,24 @@ const channelRouters: ChannelRouter[] = [
           });
         return;
       }
-      if (parsed.type === "bid_placed") {
-        io.to(room).emit("bidUpdate", parsed);
-      } else if (parsed.type === "lot_extended") {
-        io.to(room).emit("lotExtended", parsed);
-      } else if (parsed.type === "lot_ended") {
-        io.to(room).emit("lotEnded", parsed);
+      deliverLotLiveEvents(io, room, validated);
+      if (payload.type === "proxy_cancelled") {
+        // About one account's own maximum (a suspension can be the reason): only that bidder's
+        // sockets hear it, never everyone watching the lot.
+        if (message?.type === "proxy_cancelled") {
+          io.to(`user:${message.bidderUserId}`).emit("lotEvent", message);
+        }
+        return;
+      }
+      if (payload.type === "lot_extended") {
+        io.to(room).emit("lotExtended", payload);
+      } else if (payload.type === "lot_ended") {
+        io.to(room).emit("lotEnded", payload);
+      } else if (payload.type === "lot_opened") {
+        // Delivered above as `lot.opened`; no other client listens for it.
+        return;
       } else {
-        io.to(room).emit("lotEvent", parsed);
+        io.to(room).emit("lotEvent", payload);
       }
     },
   },
@@ -91,13 +203,22 @@ const channelRouters: ChannelRouter[] = [
 
 /** Subscribes to Redis pub/sub channels published by the API and broadcasts JSON payloads to matching Socket.IO rooms. */
 export function bridgeRedisToSockets(io: Server, sub: Redis): void {
-  const patterns = channelRouters.map((router) => router.pattern);
+  const patterns = [
+    SOCKET_REVOCATION_CHANNEL_V1,
+    ...channelRouters.map((router) => router.pattern),
+  ];
   void sub.psubscribe(...patterns).catch((err: unknown) => {
     console.error("Redis psubscribe error", err);
     captureBackgroundError("ws-redis-bridge", err, { tags: { phase: "psubscribe" } });
   });
 
   sub.on("pmessage", (_pattern, channel, message) => {
+    if (channel === SOCKET_REVOCATION_CHANNEL_V1) {
+      const parsed = parseJsonMessage(message);
+      const revocation = parsed ? parseSocketRevocationPayloadV1(parsed) : null;
+      if (revocation) disconnectRevokedSockets(io, revocation);
+      return;
+    }
     for (const router of channelRouters) {
       const room = router.resolveRoom(channel);
       if (!room) continue;

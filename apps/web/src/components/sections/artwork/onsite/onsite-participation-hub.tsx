@@ -6,7 +6,8 @@ import { OnsiteVenueDrawer } from "@/components/sections/artwork/onsite/onsite-v
 import type { OnsiteParticipationContext } from "@/lib/onsite/participation-request-input";
 import type { TelephoneBookingSnapshot } from "@/lib/telephone/telephone-booking-types";
 import type { Sale } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { ExternalLink, Globe, Mail, MapPin, Phone, Video } from "lucide-react";
 
 type Props = {
@@ -22,6 +23,7 @@ type Props = {
   buyerEntities: Array<{ id: string; displayName: string; memberRole: string }>;
   telephoneBooking?: TelephoneBookingSnapshot | null;
   orgModuleEnabled?: boolean;
+  assignedPaddle?: number | null;
 };
 
 export function OnsiteParticipationHub({
@@ -37,6 +39,7 @@ export function OnsiteParticipationHub({
   buyerEntities,
   telephoneBooking = null,
   orgModuleEnabled = true,
+  assignedPaddle = null,
 }: Props) {
   return (
     <section
@@ -62,9 +65,9 @@ export function OnsiteParticipationHub({
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <div className="group flex flex-col justify-between rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 transition-all hover:border-link/30 hover:shadow-md">
+        <div className="group flex flex-col justify-between rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 transition-colors hover:border-link/30 hover:shadow-md">
           <div className="space-y-3">
-            <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-primary">
+            <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold tracking-wider text-primary">
               ROUTE 1 · SALEROOM
             </span>
             <h3 className="flex items-center gap-2 font-headline text-base font-bold text-on-surface">
@@ -76,19 +79,24 @@ export function OnsiteParticipationHub({
               account and completed identity verification — staff will assign your paddle at
               reception.
             </p>
+            {assignedPaddle != null ? (
+              <p className="font-body text-sm font-semibold text-primary">
+                Your in-room paddle: {assignedPaddle}
+              </p>
+            ) : null}
           </div>
           <div className="mt-6 flex flex-wrap gap-2 border-t border-outline-variant/10 pt-3">
             <OnsiteVenueDrawer sale={sale}>
-              <Button size="sm" variant="outline" className="w-full">
+              <Button variant="secondary" className="w-full">
                 View Saleroom Address
               </Button>
             </OnsiteVenueDrawer>
           </div>
         </div>
 
-        <div className="group flex flex-col justify-between rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 transition-all hover:border-link/30 hover:shadow-md">
+        <div className="group flex flex-col justify-between rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 transition-colors hover:border-link/30 hover:shadow-md">
           <div className="space-y-3">
-            <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-primary">
+            <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold tracking-wider text-primary">
               ROUTE 2 · CONFIDENTIAL
             </span>
             <h3 className="flex items-center gap-2 font-headline text-base font-bold text-on-surface">
@@ -104,9 +112,9 @@ export function OnsiteParticipationHub({
           </div>
         </div>
 
-        <div className="group flex flex-col justify-between rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 transition-all hover:border-link/30 hover:shadow-md">
+        <div className="group flex flex-col justify-between rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 transition-colors hover:border-link/30 hover:shadow-md">
           <div className="space-y-3">
-            <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-primary">
+            <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold tracking-wider text-primary">
               ROUTE 3 · TELEPHONE
             </span>
             <h3 className="flex items-center gap-2 font-headline text-base font-bold text-on-surface">
@@ -135,9 +143,9 @@ export function OnsiteParticipationHub({
           </div>
         </div>
 
-        <div className="group flex flex-col justify-between rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 transition-all hover:border-link/30 hover:shadow-md">
+        <div className="group flex flex-col justify-between rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 transition-colors hover:border-link/30 hover:shadow-md">
           <div className="space-y-3">
-            <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-primary">
+            <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold tracking-wider text-primary">
               ROUTE 4 · BROADCAST
             </span>
             <h3 className="flex items-center gap-2 font-headline text-base font-bold text-on-surface">
@@ -150,12 +158,10 @@ export function OnsiteParticipationHub({
           </div>
           <div className="mt-6 border-t border-outline-variant/10 pt-3">
             {sale.streamUrl ? (
-              <Button size="sm" variant="ghost" className="w-full gap-1.5" asChild>
-                <a href="#live-stream">
-                  <ExternalLink className="size-3.5" />
-                  Go to live stream
-                </a>
-              </Button>
+              <ButtonLink variant="ghost" className="w-full gap-1.5" href="#live-stream">
+                <ExternalLink className="size-3.5" />
+                Go to live stream
+              </ButtonLink>
             ) : (
               <span className="block w-full text-center font-body text-xs italic text-on-surface-variant/60">
                 Live stream unavailable

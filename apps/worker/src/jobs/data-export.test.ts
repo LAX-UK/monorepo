@@ -2,6 +2,7 @@ import type { ExportEntityType } from "@auction/exports";
 import type { DataExportJobPayload } from "@auction/queues";
 import type { Job } from "bullmq";
 import { describe, expect, it, vi } from "vitest";
+import type { IDataExportJobRepository } from "../interfaces/data-export.repository.js";
 
 const rowFilters = { status: "captured" };
 const authorize = vi.fn();
@@ -9,7 +10,7 @@ const streamRows = vi.fn(async function* () {
   yield { id: "pay-1" };
 });
 
-vi.mock("@auction/api/exports", () => ({
+vi.mock("@auction/exports/providers", () => ({
   createExportProviders: () =>
     new Map([
       [
@@ -24,15 +25,6 @@ vi.mock("@auction/api/exports", () => ({
         },
       ],
     ]),
-  exportAuthContextFromRow: (row: {
-    userId: string;
-    userRole: string;
-    userStaffRole: string | null;
-  }) => ({
-    userId: row.userId,
-    userRole: row.userRole,
-    userStaffRole: row.userStaffRole,
-  }),
 }));
 
 import { dataExportJob } from "./data-export.js";
@@ -44,7 +36,7 @@ describe("dataExportJob", () => {
       id: exportId,
       userId: "user-1",
       userRole: "staff",
-      userStaffRole: "finance_ops",
+      userStaffRole: "finance",
       entityType: "payments",
       format: "csv",
       filters: rowFilters,
@@ -63,19 +55,12 @@ describe("dataExportJob", () => {
       cancelledAt: null,
     };
 
-    const selectQueue: unknown[][] = [[row], [{ status: "pending" }]];
-    const db = {
-      select: vi.fn(() => ({
-        from: vi.fn(() => ({
-          where: vi.fn(async () => selectQueue.shift() ?? []),
-        })),
-      })),
-      update: vi.fn(() => ({
-        set: vi.fn(() => ({
-          where: vi.fn().mockResolvedValue(undefined),
-        })),
-      })),
-    };
+    const dataExportRepo = {
+      findById: vi.fn().mockResolvedValue(row),
+      getStatus: vi.fn().mockResolvedValue("pending"),
+      updateProgress: vi.fn().mockResolvedValue(undefined),
+      markCompleted: vi.fn().mockResolvedValue(undefined),
+    } as unknown as IDataExportJobRepository;
 
     const storage = {
       putObjectFromFile: vi.fn().mockResolvedValue({
@@ -87,9 +72,12 @@ describe("dataExportJob", () => {
     authorize.mockClear();
     streamRows.mockClear();
 
+    const staffRoleReader = { listActiveRoles: vi.fn().mockResolvedValue(["finance"]) };
+
     await dataExportJob(
       {
-        db: db as never,
+        dataExportRepo,
+        staffRoleReader,
         redis: { set: vi.fn().mockResolvedValue("OK") } as never,
         storage: storage as never,
         providerDeps: {} as never,
@@ -106,10 +94,12 @@ describe("dataExportJob", () => {
       } as unknown as Job<DataExportJobPayload>,
     );
 
+    // Authorised with the roles the requester holds when the export runs.
+    expect(staffRoleReader.listActiveRoles).toHaveBeenCalledWith(row.userId, expect.any(Date));
     const authCtx = {
       userId: row.userId,
       userRole: row.userRole,
-      userStaffRole: row.userStaffRole,
+      userStaffRoles: ["finance"],
     };
     expect(authorize).toHaveBeenCalledWith(authCtx, rowFilters);
     expect(streamRows).toHaveBeenCalledWith(authCtx, rowFilters);

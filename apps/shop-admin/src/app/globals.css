@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@import "@auction/branding/brand-primitives.css" layer(base);
+@import "@auction/branding/lax-system.css" layer(base);
+@import "@auction/ui/lax-theme.css";
+@import "@auction/staff-ui/theme.css";
+
+/* The shared @auction/ui controls (dialogs, selects, toasts) and the staff kit are compiled to
+   dist, which Tailwind does not scan on its own; without this their classes are never generated. */
+@source "../../../../packages/ui/src/**/*.{ts,tsx}";
+@source "../../../../packages/staff-ui/src/**/*.{ts,tsx}";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Colours: LAX Admin keeps no palette of its own. The shared @auction/ui colour names
+   (`--color-surface`, `--color-outline`…) come from the staff colour bridge in
+   @auction/staff-ui/theme.css, which aliases the LAX system layer, so LAX Admin and Bid admin draw
+   the same control the same way (TCM-7). The whole app is staff UI (`data-staff-ui` on <body>),
+   so the bridge reaches every page, the sign-in page and the root error pages included. */
+@theme {
+  --font-headline: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-outfit), var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-outfit), var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-staff-focus);
+    outline-offset: 2px;
+  }
+}

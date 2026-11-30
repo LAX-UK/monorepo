@@ -1,0 +1,20 @@
+{
+  "prefixes": [
+    "lib/query/",
+    "lib/data/queries/saleroom.ts",
+    "lib/data/queries/lot-bid.ts",
+    "lib/data/queries/admin-invitations.ts",
+    "hooks/saleroom/",
+    "hooks/lot-bid/",
+    "hooks/admin/use-admin-invitations-page-query.ts",
+    "lib/context/saleroom-live-provider.tsx",
+    "lib/context/lot-bid-history-provider.tsx",
+    "lib/lot-page/use-lot-reads.ts",
+    "lib/marketing/saleroom/sale-catalogue-live.client.ts",
+    "lib/marketing/artwork/lot-rail-live.client.ts",
+    "lib/lot-card/use-lot-card-state.ts",
+    "app/admin/(platform)/invitations/page.tsx",
+    "components/admin/admin-invitations-board-container.tsx",
+    "lib/admin/invitations-list-nuqs.ts"
+  ]
+}

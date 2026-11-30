@@ -1,3 +1,4 @@
+import { slugifyRecordKey } from "@auction/types";
 import type { CatalogLot } from "./catalog-lot.js";
 import { API_BASE, WEB_ORIGIN } from "./config.js";
 
@@ -29,13 +30,7 @@ type ApiSaleLotsPage = {
 export const MODEL_T_TITLE = "1926/27 Ford Model T Touring Car";
 
 export function slugifyTitle(title: string): string {
-  return title
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
+  return slugifyRecordKey(title);
 }
 
 export function lotHref(lot: Pick<ApiLot, "id" | "title">): string {
@@ -95,6 +90,25 @@ export type OnsiteCatalog = {
   lots: CatalogLot[];
   modelTHref: string | null;
 };
+
+export async function fetchLinkedSaleCatalog(
+  saleId: string,
+  saleTitle: string,
+): Promise<OnsiteCatalog> {
+  const saleLots = await fetchSaleLots(saleId);
+  const lots: CatalogLot[] = [];
+  let modelTHref: string | null = null;
+
+  for (const lot of saleLots) {
+    if (isModelTLot(lot)) {
+      modelTHref = lotHref(lot);
+      continue;
+    }
+    lots.push(mapApiLot(lot, saleTitle));
+  }
+
+  return { lots, modelTHref };
+}
 
 export async function fetchOnsiteCatalog(): Promise<OnsiteCatalog> {
   const res = await fetch(

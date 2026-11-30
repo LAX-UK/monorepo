@@ -1,0 +1,102 @@
+Keyboard walk, between seasons, 1440px: Tab from the top of the page; each stop that falls in a home section is listed.
+
+(cover/hang) | a | Recently sold · Oil on canvas, 2001 · sold for £75,000 | visible focus style: true
+(cover/hang) | input | Your email address | visible focus style: false
+(cover/hang) | button | Notify me | visible focus style: true
+(cover/hang) | a | Sell with LAX | visible focus style: true
+(cover/hang) | a | All results | visible focus style: true
+(cover/hang) | a | Autumn Modern BritishOil on canvas, 2004Sold for £69,37520 Aug | visible focus style: true
+(cover/hang) | a | Photographs and PrintsOil on canvas, 1895Sold for £69,37517 Jun | visible focus style: true
+(cover/hang) | a | Photographs and PrintsOil on canvas, 1987Sold for £65,62517 Jun | visible focus style: true
+(cover/hang) | a | Autumn Modern BritishOil on canvas, 1948Sold for £61,87520 Aug | visible focus style: true
+(cover/hang) | a | Photographs and PrintsOil on canvas, 1959Sold for £61,87517 Jun | visible focus style: true
+(cover/hang) | a | Photographs and PrintsOil on canvas, 1931Sold for £58,12517 Jun | visible focus style: true
+(cover/hang) | a | Autumn Modern BritishOil on canvas, 1921Sold for £56,25020 Aug | visible focus style: true
+(cover/hang) | a | Autumn Modern BritishOil on canvas, 1892Sold for £54,37520 Aug | visible focus style: true
+(cover/hang) | a | Photographs and PrintsOil on canvas, 1903Sold for £54,37517 Jun | visible focus style: true
+(cover/hang) | a | Autumn Modern BritishRoadster, 1949Sold for £54,00020 Aug | visible focus style: true
+(cover/hang) | a | Photographs and PrintsOil on canvas, 1995Sold for £50,62517 Jun | visible focus style: true
+(cover/hang) | a | All results | visible focus style: true
+notableResults | a | All results | visible focus style: true
+notableResults | a | Roadster, 1893 | visible focus style: true
+notableResults | a | Roadster, 1986 | visible focus style: true
+notableResults | a | Chronograph, 1892 | visible focus style: true
+notableResults | a | Chronograph, 1974 | visible focus style: true
+notableResults | a | Bronze figure, 1937 | visible focus style: true
+notableResults | a | Bronze figure, 2003 | visible focus style: true
+notableResults | a | Lounge chair, 1936 | visible focus style: true
+notableResults | a | Lounge chair, 1909 | visible focus style: true
+recentResults | a | All results | visible focus style: true
+
+Accessibility tree of the Notable results section:
+
+- region "Notable results":
+  - heading "Notable results" [level=2]
+  - link "All results":
+    - /url: /results
+  - paragraph: The highest prices at LAX Bid in the last 12 months
+  - list "Notable results":
+    - listitem:
+      - article:
+        - paragraph: Lot 14
+        - heading "Roadster, 1893" [level=3]:
+          - link "Roadster, 1893":
+            - /url: /lot/roadster-1893/spring-14
+        - text: Rafael Oyelaran
+        - paragraph: Sold for£65,813
+    - listitem:
+      - article:
+        - paragraph: Lot 23
+        - heading "Roadster, 1986" [level=3]:
+          - link "Roadster, 1986":
+            - /url: /lot/roadster-1986/spring-23
+        - text: Mina Hartley
+        - paragraph: Sold for£60,750
+    - listitem:
+      - article:
+        - paragraph: Lot 1
+        - heading "Chronograph, 1892" [level=3]:
+          - link "Chronograph, 1892":
+            - /url: /lot/chronograph-1892/spring-1
+        - text: Dora Whitcombe
+        - paragraph: Sold for£37,500
+    - listitem:
+      - article:
+        - paragraph: Lot 10
+        - heading "Chronograph, 1974" [level=3]:
+          - link "Chronograph, 1974":
+            - /url: /lot/chronograph-1974/autumn-10
+        - text: Dora Whitcombe
+        - paragraph: Sold for£34,688
+    - listitem:
+      - article:
+        - paragraph: Lot 14
+        - heading "Bronze figure, 1937" [level=3]:
+          - link "Bronze figure, 1937":
+            - /url: /lot/bronze-figure-1937/winter-14
+        - text: Jonas Pell
+        - paragraph: Sold for£25,625
+    - listitem:
+      - article:
+        - paragraph: Lot 27
+        - heading "Bronze figure, 2003" [level=3]:
+          - link "Bronze figure, 2003":
+            - /url: /lot/bronze-figure-2003/autumn-27
+        - text: Jonas Pell
+        - paragraph: Sold for£24,938
+    - listitem:
+      - article:
+        - paragraph: Lot 1
+        - heading "Lounge chair, 1936" [level=3]:
+          - link "Lounge chair, 1936":
+            - /url: /lot/lounge-chair-1936/winter-1
+        - text: Ines Calloway
+        - paragraph: Sold for£22,500
+    - listitem:
+      - article:
+        - paragraph: Lot 10
+        - heading "Lounge chair, 1909" [level=3]:
+          - link "Lounge chair, 1909":
+            - /url: /lot/lounge-chair-1909/winter-10
+        - text: Rafael Oyelaran
+        - paragraph: Sold for£20,813

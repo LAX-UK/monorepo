@@ -8,6 +8,7 @@ import {
   saleroomLiveProgressLabel,
   saleroomOnBlockCaption,
   saleroomPausedCaption,
+  withLiveLotStatuses,
 } from "./saleroom-mobile-chrome";
 
 describe("publicSaleroomSessionToRegistryStatus", () => {
@@ -122,5 +123,37 @@ describe("resolveSaleroomMobileSummaryBarMode", () => {
 
   it("returns null when session is inactive", () => {
     expect(resolveSaleroomMobileSummaryBarMode("none", null, lots)).toBeNull();
+  });
+});
+
+describe("withLiveLotStatuses", () => {
+  const ref = (id: string, status?: string) => ({
+    id,
+    lotNumber: null,
+    title: id,
+    href: `/lot/${id}`,
+    ...(status ? { status } : {}),
+  });
+
+  it("counts lots the live read says ended, though the cached refs carry placeholders", () => {
+    const refs = [ref("a", "scheduled"), ref("b", "scheduled"), ref("c", "scheduled")];
+    const live = new Map([["a", { status: "ended" }]]);
+    const lots = withLiveLotStatuses(refs, live, null);
+    expect(countSaleroomLotProgress(lots)).toEqual({ completedLots: 1, totalLots: 3 });
+  });
+
+  it("lets a realtime ended patch win over the live read and the cached status", () => {
+    const refs = [ref("a", "scheduled"), ref("b")];
+    const live = new Map([["a", { status: "active" }]]);
+    const lots = withLiveLotStatuses(refs, live, {
+      a: { status: "ended" },
+      b: { status: "ended" },
+    });
+    expect(countSaleroomLotProgress(lots).completedLots).toBe(2);
+  });
+
+  it("keeps the cached status when nothing live is known", () => {
+    const refs = [ref("a", "ended")];
+    expect(withLiveLotStatuses(refs, null, null)).toEqual(refs);
   });
 });

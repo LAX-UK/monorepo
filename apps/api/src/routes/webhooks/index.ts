@@ -1,14 +1,12 @@
 import { Hono } from "hono";
-import type { Container } from "../../container.js";
-import { createBrevoWebhookRoutes } from "./brevo.js";
+import type { ContainerInboundWebhookRoutesSlice } from "../../container.js";
+import { createPostmarkInboundWebhookRoutes } from "./postmark-inbound.js";
 import { createPostmarkWebhookRoutes } from "./postmark.js";
-import { createShopifyWebhookRoutes } from "./shopify.js";
-import { createWordPressWebhookRoutes } from "./wordpress.js";
+import { createZohoWebhookRoutes } from "./zoho.js";
 
-export function createWebhookRoutes(container: Container) {
+export function createWebhookRoutes(container: ContainerInboundWebhookRoutesSlice) {
   return new Hono()
+    .route("/postmark/inbound", createPostmarkInboundWebhookRoutes(container))
     .route("/postmark", createPostmarkWebhookRoutes(container))
-    .route("/brevo", createBrevoWebhookRoutes(container))
-    .route("/shopify", createShopifyWebhookRoutes(container))
-    .route("/wordpress", createWordPressWebhookRoutes(container));
+    .route("/zoho", createZohoWebhookRoutes(container));
 }

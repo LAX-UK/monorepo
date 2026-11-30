@@ -16,6 +16,16 @@ export const notificationPreference = pgTable(
     endingSoonInApp: boolean("ending_soon_in_app").notNull().default(true),
     watchlistInApp: boolean("watchlist_in_app").notNull().default(true),
     paymentInApp: boolean("payment_in_app").notNull().default(true),
+    /** A notice in the app when LAX Bid announces a new sale. */
+    newSalesInApp: boolean("new_sales_in_app").notNull().default(true),
+    /** A notice in the app when a followed artist has new lots on sale. */
+    artistAlertsInApp: boolean("artist_alerts_in_app").notNull().default(true),
+    /** A notice in the app when new lots match a saved search. */
+    searchAlertsInApp: boolean("search_alerts_in_app").notNull().default(true),
+    /** A notice in the app when an identity check is approved or declined. */
+    identityInApp: boolean("identity_in_app").notNull().default(true),
+    /** A notice in the app when staff decide a registration to bid or change its limit. */
+    registrationInApp: boolean("registration_in_app").notNull().default(true),
     outbidPush: boolean("outbid_push").notNull().default(true),
     wonPush: boolean("won_push").notNull().default(true),
     endingSoonPush: boolean("ending_soon_push").notNull().default(false),
@@ -35,8 +45,11 @@ export const notificationPreference = pgTable(
     watchlistWhatsapp: boolean("watchlist_whatsapp").notNull().default(false),
     paymentWhatsapp: boolean("payment_whatsapp").notNull().default(false),
     lotEndedSellerWhatsapp: boolean("lot_ended_seller_whatsapp").notNull().default(false),
+    /** Local "HH:MM" in `quietTimeZone`. */
     quietStart: text("quiet_start"),
     quietEnd: text("quiet_end"),
+    /** The IANA zone quiet hours are kept in, so they hold through clock changes. */
+    quietTimeZone: text("quiet_time_zone").notNull().default("Europe/London"),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("notification_preference_user_id_idx").on(table.userId)],

@@ -16,6 +16,8 @@ const baseSale: Sale = {
   deliveryMode: "onsite",
   allowOnlineBidsBeforeGoLive: false,
   streamUrl: "https://example.com/stream",
+  heroPresentation: "cover",
+  heroVideoUrl: null,
   locationName: "TheLax Saleroom",
   locationAddress: "12 King Street, London",
   locationMapUrl: null,
@@ -29,6 +31,7 @@ const baseSale: Sale = {
   startTime: new Date("2026-06-01T18:00:00Z"),
   endTime: new Date("2026-06-01T21:00:00Z"),
   previewStartTime: null,
+  timeZone: "Europe/London",
   buyerPremiumRate: "0.25",
   buyerPremiumTiers: null,
   terms: null,
@@ -80,7 +83,8 @@ describe("mapSaleToHeroVM", () => {
       now,
     });
     expect(vm.itemsLabel).toBe("12 lots");
-    expect(vm.dateLine).toContain("THELAX SALEROOM");
+    expect(vm.placeLabel).toBe("TheLax Saleroom");
+    expect(vm.dateLine).toBe("1 Jun 2026 · 19:00 BST");
   });
 
   it("marks active sales as live without a duplicate bidding sidebar line", () => {
@@ -162,18 +166,6 @@ describe("mapSaleToHeroVM", () => {
 });
 
 describe("mapSaleToOverviewVM", () => {
-  it("quotes no buyer's premium for a sale run on ATG, and does for one LAX runs", () => {
-    const atg = mapSaleToOverviewVM(
-      { ...baseSale, sellingPlatform: "atg" },
-      { categoryLabel: null },
-    );
-    expect(atg.buyerPremiumLabel).toBeNull();
-    expect(atg.buyerPremiumTiers).toBeNull();
-    expect(atg.external).toBe(true);
-    expect(mapSaleToOverviewVM(baseSale, { categoryLabel: null })).not.toHaveProperty("external");
-    expect(mapSaleToOverviewVM(baseSale, { categoryLabel: null }).buyerPremiumLabel).not.toBeNull();
-  });
-
   it("maps sale fields and category label", () => {
     const vm = mapSaleToOverviewVM(baseSale, {
       categoryLabel: "Contemporary",
@@ -181,7 +173,7 @@ describe("mapSaleToOverviewVM", () => {
     });
     expect(vm.status).toBe("scheduled");
     expect(vm.categoryLabel).toBe("Contemporary");
-    expect(vm.buyerPremiumLabel).toBe("25%");
+    expect(vm.buyerPremiumLabel).toBe("25% on the hammer");
     expect(vm.formatLabel).toBe("In-person");
     expect(vm.showSalePageStream).toBe(true);
     expect(vm.streamPresentation?.sectionHeading).toBe("Live stream");
@@ -255,14 +247,22 @@ describe("mapSaleToOverviewVM", () => {
     expect(vm.showLocation).toBe(true);
   });
 
-  it("maps tiered buyer premium label", () => {
+  it("says the sale's banded premium in words", () => {
     const sale: Sale = {
       ...baseSale,
-      buyerPremiumTiers: [{ hammerThresholdMinor: 0, rate: "0.1500" }],
+      buyerPremiumTiers: [
+        { hammerThresholdMinor: 0, rate: "0.1500" },
+        { hammerThresholdMinor: 50_000_000, rate: "0.1000" },
+      ],
     };
     const vm = mapSaleToOverviewVM(sale, { categoryLabel: null, categoryLabels: [] });
-    expect(vm.buyerPremiumLabel).toBe("Tiered — see table");
-    expect(vm.buyerPremiumTiers).toHaveLength(1);
+    expect(vm.buyerPremiumLabel).toBe("15% up to £500,000, then 10% on the part above");
+  });
+
+  it("says a flat premium on the hammer", () => {
+    const sale: Sale = { ...baseSale, buyerPremiumRate: "0.2", buyerPremiumTiers: null };
+    const vm = mapSaleToOverviewVM(sale, { categoryLabel: null, categoryLabels: [] });
+    expect(vm.buyerPremiumLabel).toBe("20% on the hammer");
   });
 
   it("uses an explicit locationMapUrl override when provided", () => {
@@ -292,28 +292,12 @@ describe("aggregateSaleEstimateTotal", () => {
     const label = aggregateSaleEstimateTotal(lots, { loadedCount: 2, totalLots: 2 });
     expect(label).toBeTruthy();
     expect(label).toContain("700");
+    expect(label).not.toContain(".00");
   });
 
   it("returns null when catalogue is paginated", async () => {
     const { aggregateSaleEstimateTotal } = await import("./mappers");
     expect(aggregateSaleEstimateTotal([baseLot], { loadedCount: 1, totalLots: 10 })).toBeNull();
-  });
-});
-
-describe("computeEndedSaleSummary", () => {
-  it("aggregates sold and hammer total for ended sales", async () => {
-    const { computeEndedSaleSummary } = await import("./mappers");
-    const summary = computeEndedSaleSummary(
-      { ...baseSale, status: "ended" },
-      [
-        { ...baseLot, status: "ended", winnerId: "buyer-1", currentPrice: "1000.00" },
-        { ...baseLot, id: "lot-2", status: "ended", winnerId: null, currentPrice: "0.00" },
-      ],
-      { loadedCount: 2, totalLots: 2 },
-    );
-    expect(summary?.soldCount).toBe(1);
-    expect(summary?.unsoldCount).toBe(1);
-    expect(summary?.hammerTotalLabel).toBeTruthy();
   });
 });
 
@@ -332,22 +316,42 @@ describe("mapLotToCardVM", () => {
     expect(vm.viewerOwnsLot).toBe(false);
   });
 
-  it("labels final bid when lot has ended", () => {
-    const vm = mapLotToCardVM({ ...baseLot, status: "ended" }, { viewerUserId: null, now });
-    expect(vm.currentBidLabel).toBe("Final bid");
+  it("reports an ended lot's result, never a live bid label", () => {
+    const sold = mapLotToCardVM(
+      { ...baseLot, status: "ended", hasWinner: true },
+      { viewerUserId: null, now },
+    );
+    expect(sold.currentBidLabel).toBe("Sold for");
+    const vm = mapLotToCardVM(
+      { ...baseLot, status: "ended", winnerId: null, hasWinner: false },
+      { viewerUserId: null, now },
+    );
+    expect(vm.currentBidLabel).toBe("Result");
+    expect(vm.currentBidValue).toBe("Not sold");
+    expect(vm.cardLine).toMatchObject({ label: "Not sold", value: null });
     expect(vm.closingLabel).toBeNull();
     expect(vm.isLive).toBe(false);
+  });
+
+  it("says when bidding opens for an ATG lot whose start is still ahead", () => {
+    const vm = mapLotToCardVM(
+      { ...baseLot, atgSaleState: "live", atgClosed: false },
+      { viewerUserId: null, now },
+    );
+    expect(vm.currentBidLabel).toBe("On LAX Auctions");
+    expect(vm.currentBidValue).toMatch(/^Opens /);
   });
 
   it("shows where to bid instead of LAX prices for lots selling on ATG", () => {
     const vm = mapLotToCardVM(
       { ...baseLot, atgSaleState: "live", atgClosed: false },
-      { viewerUserId: null, now },
+      { viewerUserId: null, now: new Date("2026-06-02T12:00:00Z") },
     );
     expect(vm.currentBidLabel).toBe("Bidding");
     expect(vm.currentBidValue).toBe("On LAX Auctions");
     expect(vm.closingLabel).toBeNull();
     expect(vm.closingShort).toBeNull();
+    expect(vm.cardLine).toMatchObject({ time: "none", startsAt: null, endsAt: null });
   });
 
   it("says Closed for an ATG lot ATG has ended, before the auction is closed", () => {
@@ -359,12 +363,7 @@ describe("mapLotToCardVM", () => {
   });
 
   it("shows the hammer or Not sold for lots of an ended ATG sale, never the LAX price", () => {
-    const ended = {
-      ...baseLot,
-      status: "ended" as const,
-      atgSaleState: "ended" as const,
-      marketingDetails: { estimate: { low: "5000", high: "8000", currency: "GBP" } },
-    };
+    const ended = { ...baseLot, status: "ended" as const, atgSaleState: "ended" as const };
     const sold = mapLotToCardVM(
       { ...ended, hasWinner: true, atgSold: true, atgHammerPrice: "9200.00" },
       { viewerUserId: null, now },
@@ -382,29 +381,15 @@ describe("mapLotToCardVM", () => {
 describe("mapSaleToRelatedVM", () => {
   it("labels onsite and online auctions distinctly", () => {
     expect(mapSaleToRelatedVM({ ...baseSale, deliveryMode: "online" }, 10).kindLabel).toBe(
-      "Online Auction",
+      "Online auction",
     );
     expect(mapSaleToRelatedVM({ ...baseSale, deliveryMode: "onsite" }, 10).kindLabel).toBe(
-      "In-person Auction",
+      "In-person auction",
     );
   });
 
   it("pluralises item count", () => {
     expect(mapSaleToRelatedVM(baseSale, 1).itemsLabel).toBe("1 lot");
     expect(mapSaleToRelatedVM(baseSale, 3).itemsLabel).toBe("3 lots");
-  });
-
-  it("flags a lot run on ATG so its card shows no status badge or clock, and a whole-unit estimate", () => {
-    const vm = mapLotToCardVM(
-      {
-        ...baseLot,
-        atgSaleState: "live",
-        marketingDetails: { estimate: { low: "6000", high: "8000", currency: "GBP" } },
-      },
-      { viewerUserId: null, now },
-    );
-    expect(vm.external).toBe(true);
-    expect(vm.estimateValue).toBe("£6,000 – £8,000");
-    expect(mapLotToCardVM(baseLot, { viewerUserId: null, now })).not.toHaveProperty("external");
   });
 });

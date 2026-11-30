@@ -2,9 +2,9 @@ import type { DashboardWidgetState } from "@/lib/admin/dashboard-widgets.vm";
 import { describe, expect, it } from "vitest";
 import {
   allowedDashboardWidgets,
+  greetingActionsFor,
   hubQuickLinksFor,
   isWidgetAllowed,
-  quickCreateItemsFor,
 } from "./dashboard-access";
 
 describe("dashboard-access", () => {
@@ -12,72 +12,78 @@ describe("dashboard-access", () => {
     { id: "greeting", order: 0, hidden: false },
     { id: "kpi-band", order: 1, hidden: false },
     { id: "my-queue", order: 2, hidden: false },
-    { id: "anomalies", order: 3, hidden: false },
-    { id: "saleroom-live", order: 4, hidden: false },
-    { id: "onsite-radar", order: 5, hidden: false },
-    { id: "activity", order: 6, hidden: false },
+    { id: "saleroom-live", order: 3, hidden: false },
+    { id: "onsite-radar", order: 4, hidden: false },
+    { id: "activity", order: 5, hidden: false },
   ];
 
   describe("allowedDashboardWidgets", () => {
-    it("super_admin can access all widgets", () => {
-      const result = allowedDashboardWidgets("staff", "super_admin", allWidgets);
-      expect(result).toHaveLength(7);
+    it("administrator can access all widgets", () => {
+      const result = allowedDashboardWidgets("staff", ["administrator"], allWidgets);
+      expect(result).toHaveLength(6);
       expect(result.map((w) => w.id)).toEqual([
         "greeting",
         "kpi-band",
         "my-queue",
-        "anomalies",
         "saleroom-live",
         "onsite-radar",
         "activity",
       ]);
     });
 
-    it("client_advisor cannot access saleroom-live, onsite-radar, or activity", () => {
-      const result = allowedDashboardWidgets("staff", "client_advisor", allWidgets);
-      expect(result.map((w) => w.id)).toEqual(["greeting", "kpi-band", "my-queue", "anomalies"]);
+    it("client_services cannot access saleroom-live, onsite-radar, or activity", () => {
+      const result = allowedDashboardWidgets("staff", ["client_services"], allWidgets);
+      expect(result.map((w) => w.id)).toEqual(["greeting", "kpi-band", "my-queue"]);
     });
 
     it("specialist cannot access saleroom-live or onsite-radar but can access activity", () => {
-      const result = allowedDashboardWidgets("staff", "specialist", allWidgets);
+      const result = allowedDashboardWidgets("staff", ["specialist"], allWidgets);
       expect(result.map((w) => w.id)).not.toContain("saleroom-live");
       expect(result.map((w) => w.id)).not.toContain("onsite-radar");
     });
 
-    it("operations can access saleroom-live, onsite-radar, and activity", () => {
-      const result = allowedDashboardWidgets("staff", "operations", allWidgets);
+    it("a saleroom clerk sees the saleroom widgets but not catalogue activity", () => {
+      const result = allowedDashboardWidgets("staff", ["saleroom_clerk"], allWidgets);
+      expect(result.map((w) => w.id)).toContain("saleroom-live");
+      expect(result.map((w) => w.id)).toContain("onsite-radar");
+      expect(result.map((w) => w.id)).not.toContain("activity");
+    });
+
+    it("read-only staff see activity but not the saleroom widgets", () => {
+      const result = allowedDashboardWidgets("staff", ["read_only"], allWidgets);
+      expect(result.map((w) => w.id)).toContain("activity");
+      expect(result.map((w) => w.id)).not.toContain("saleroom-live");
+    });
+
+    it("a sales manager can access saleroom-live, onsite-radar, and activity", () => {
+      const result = allowedDashboardWidgets("staff", ["sales_manager"], allWidgets);
       expect(result.map((w) => w.id)).toContain("saleroom-live");
       expect(result.map((w) => w.id)).toContain("onsite-radar");
       expect(result.map((w) => w.id)).toContain("activity");
-    });
-
-    it("staff_viewer cannot access saleroom-live, onsite-radar, or activity", () => {
-      const result = allowedDashboardWidgets("staff", "staff_viewer", allWidgets);
-      expect(result.map((w) => w.id)).toEqual(["greeting", "kpi-band", "my-queue", "anomalies"]);
     });
   });
 
   describe("isWidgetAllowed", () => {
     it("returns true for universally allowed widgets", () => {
-      expect(isWidgetAllowed("staff", "client_advisor", "greeting")).toBe(true);
-      expect(isWidgetAllowed("staff", "client_advisor", "kpi-band")).toBe(true);
-      expect(isWidgetAllowed("staff", "client_advisor", "my-queue")).toBe(true);
+      expect(isWidgetAllowed("staff", ["client_services"], "greeting")).toBe(true);
+      expect(isWidgetAllowed("staff", ["client_services"], "kpi-band")).toBe(true);
+      expect(isWidgetAllowed("staff", ["client_services"], "my-queue")).toBe(true);
     });
 
     it("returns false for saleroom-live when lacking SALEROOM_ACCESS", () => {
-      expect(isWidgetAllowed("staff", "client_advisor", "saleroom-live")).toBe(false);
-      expect(isWidgetAllowed("staff", "specialist", "saleroom-live")).toBe(false);
+      expect(isWidgetAllowed("staff", ["client_services"], "saleroom-live")).toBe(false);
+      expect(isWidgetAllowed("staff", ["specialist"], "saleroom-live")).toBe(false);
     });
 
     it("returns true for saleroom-live when having SALEROOM_ACCESS", () => {
-      expect(isWidgetAllowed("staff", "super_admin", "saleroom-live")).toBe(true);
-      expect(isWidgetAllowed("staff", "operations", "saleroom-live")).toBe(true);
+      expect(isWidgetAllowed("staff", ["administrator"], "saleroom-live")).toBe(true);
+      expect(isWidgetAllowed("staff", ["saleroom_clerk"], "saleroom-live")).toBe(true);
     });
   });
 
   describe("hubQuickLinksFor", () => {
-    it("super_admin sees all hub links", () => {
-      const links = hubQuickLinksFor("staff", "super_admin");
+    it("administrator sees all hub links", () => {
+      const links = hubQuickLinksFor("staff", ["administrator"]);
       expect(links.length).toBeGreaterThanOrEqual(5);
       expect(links.map((l) => l.href)).toContain("/admin/finance");
       expect(links.map((l) => l.href)).toContain("/admin/sales");
@@ -86,23 +92,28 @@ describe("dashboard-access", () => {
       expect(links.map((l) => l.href)).toContain("/admin/lot-fulfilment");
     });
 
-    it("client_advisor sees only clients and submissions (if they have access)", () => {
-      const links = hubQuickLinksFor("staff", "client_advisor");
+    it("client_services sees only clients and submissions (if they have access)", () => {
+      const links = hubQuickLinksFor("staff", ["client_services"]);
       expect(links.map((l) => l.href)).toContain("/admin/clients");
       expect(links.map((l) => l.href)).not.toContain("/admin/finance");
       expect(links.map((l) => l.href)).not.toContain("/admin/sales");
       expect(links.map((l) => l.href)).not.toContain("/admin/compliance/aml");
     });
 
-    it("finance_ops sees finance but not catalog or compliance", () => {
-      const links = hubQuickLinksFor("staff", "finance_ops");
+    it("finance sees finance but not catalog or compliance", () => {
+      const links = hubQuickLinksFor("staff", ["finance"]);
       expect(links.map((l) => l.href)).toContain("/admin/finance");
       expect(links.map((l) => l.href)).not.toContain("/admin/sales");
       expect(links.map((l) => l.href)).not.toContain("/admin/compliance/aml");
     });
 
-    it("operations sees catalog, fulfilment, submissions, and clients", () => {
-      const links = hubQuickLinksFor("staff", "operations");
+    it("the roles that replace Operations see catalog, fulfilment, submissions, and clients", () => {
+      const links = hubQuickLinksFor("staff", [
+        "sales_manager",
+        "cataloguer",
+        "client_services",
+        "fulfilment",
+      ]);
       expect(links.map((l) => l.href)).toContain("/admin/sales");
       expect(links.map((l) => l.href)).toContain("/admin/lot-fulfilment");
       expect(links.map((l) => l.href)).toContain("/admin/submissions");
@@ -110,40 +121,15 @@ describe("dashboard-access", () => {
     });
   });
 
-  describe("quickCreateItemsFor", () => {
-    it("super_admin can create all items", () => {
-      const items = quickCreateItemsFor("staff", "super_admin");
-      expect(items).toHaveLength(4);
-      expect(items.map((i) => i.id)).toEqual(["new-lot", "new-sale", "new-artist", "invite-user"]);
+  describe("greetingActionsFor", () => {
+    it("hides New lot for staff without lots access", () => {
+      const actions = greetingActionsFor("staff", ["finance"]);
+      expect(actions.map((a) => a.label)).not.toContain("New lot");
     });
 
-    it("client_advisor cannot create lot, sale, or artist", () => {
-      const items = quickCreateItemsFor("staff", "client_advisor");
-      expect(items.map((i) => i.id)).not.toContain("new-lot");
-      expect(items.map((i) => i.id)).not.toContain("new-sale");
-      expect(items.map((i) => i.id)).not.toContain("new-artist");
-    });
-
-    it("operations can create lot, sale, and artist but not invite", () => {
-      const items = quickCreateItemsFor("staff", "operations");
-      expect(items.map((i) => i.id)).toContain("new-lot");
-      expect(items.map((i) => i.id)).toContain("new-sale");
-      expect(items.map((i) => i.id)).toContain("new-artist");
-      expect(items.map((i) => i.id)).not.toContain("invite-user");
-    });
-
-    it("specialist cannot create anything except maybe artist (if they have review access)", () => {
-      const items = quickCreateItemsFor("staff", "specialist");
-      expect(items.map((i) => i.id)).not.toContain("new-lot");
-      expect(items.map((i) => i.id)).not.toContain("new-sale");
-      expect(items.map((i) => i.id)).not.toContain("invite-user");
-    });
-
-    it("catalogue_manager can create lot and artist", () => {
-      const items = quickCreateItemsFor("staff", "catalogue_manager");
-      expect(items.map((i) => i.id)).toContain("new-lot");
-      expect(items.map((i) => i.id)).toContain("new-artist");
-      expect(items.map((i) => i.id)).not.toContain("new-sale");
+    it("includes submissions for catalogue roles", () => {
+      const actions = greetingActionsFor("staff", ["cataloguer"]);
+      expect(actions.map((a) => a.label)).toContain("Submissions");
     });
   });
 });

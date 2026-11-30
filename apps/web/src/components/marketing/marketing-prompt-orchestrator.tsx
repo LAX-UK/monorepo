@@ -1,46 +1,29 @@
 "use client";
 
-import { trackMarketingPrompt } from "@/lib/analytics/events";
-import { trackSellCtaClick } from "@/lib/analytics/sell-funnel";
 import { useAppSession } from "@/lib/auth/use-app-session";
 import {
-  EMPTY_MARKETING_PROMPT_SESSION,
-  readMarketingPromptSession,
+  type MarketingPromptAnalytics,
+  defaultMarketingPromptAnalytics,
+} from "@/lib/marketing/prompts/analytics";
+import {
   readMarketingPromptSuppression,
-  writeMarketingPromptSession,
   writeMarketingPromptSuppression,
 } from "@/lib/marketing/prompts/persistence";
-import {
-  isMarketingPromptRoute,
-  resolveMarketingPrompt,
-  resolveSellingIntentTrigger,
-} from "@/lib/marketing/prompts/policy";
+import { resolveMarketingPrompt } from "@/lib/marketing/prompts/policy";
 import type {
   MarketingPromptDecision,
-  MarketingPromptSession,
   MarketingPromptVariant,
 } from "@/lib/marketing/prompts/types";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MarketingPromptDialog } from "./marketing-prompt-dialog";
+import { useMarketingPromptDwell } from "@/lib/marketing/prompts/use-marketing-prompt-dwell";
+import { useMarketingPromptSession } from "@/lib/marketing/prompts/use-marketing-prompt-session";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 
-export const MARKETING_PROMPT_DWELL_TICK_MS = 1_000;
-
-function readSessionSafely(): MarketingPromptSession {
-  try {
-    return readMarketingPromptSession(window.sessionStorage);
-  } catch {
-    return { ...EMPTY_MARKETING_PROMPT_SESSION };
-  }
-}
-
-function persistSessionSafely(session: MarketingPromptSession): void {
-  try {
-    writeMarketingPromptSession(window.sessionStorage, session);
-  } catch {
-    // Keep the in-memory session when storage access itself is unavailable.
-  }
-}
+// The dialog is only needed when a prompt is due, well after the page is interactive.
+const MarketingPromptDialog = dynamic(
+  () => import("./marketing-prompt-dialog").then((module) => module.MarketingPromptDialog),
+  { ssr: false },
+);
 
 function isSuppressed(variant: MarketingPromptVariant): boolean {
   try {
@@ -62,70 +45,19 @@ function hasCompetingDialog(): boolean {
   return document.querySelector('[role="dialog"][data-state="open"]') != null;
 }
 
-export function MarketingPromptOrchestrator({ enabled }: { enabled: boolean }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const search = searchParams.toString();
-  const routeKey = useMemo(() => (search ? `${pathname}?${search}` : pathname), [pathname, search]);
+export function MarketingPromptOrchestrator({
+  enabled,
+  analytics = defaultMarketingPromptAnalytics,
+}: {
+  enabled: boolean;
+  analytics?: MarketingPromptAnalytics;
+}) {
   const { user, pending } = useAppSession();
-  const [session, setSession] = useState<MarketingPromptSession>({
-    ...EMPTY_MARKETING_PROMPT_SESSION,
-  });
-  const [storageReady, setStorageReady] = useState(false);
-  const [hasNavigated, setHasNavigated] = useState(false);
+  const { pathname, session, storageReady, hasNavigated, updateSession } =
+    useMarketingPromptSession();
   const [activePrompt, setActivePrompt] = useState<MarketingPromptDecision | null>(null);
-  const initialRouteRef = useRef<string | null>(null);
 
-  const updateSession = useCallback(
-    (updater: (current: MarketingPromptSession) => MarketingPromptSession) => {
-      setSession((current) => {
-        const next = updater(current);
-        persistSessionSafely(next);
-        return next;
-      });
-    },
-    [],
-  );
-
-  useEffect(() => {
-    setSession(readSessionSafely());
-    setStorageReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!storageReady) return;
-
-    const isInitialRoute = initialRouteRef.current == null;
-    if (isInitialRoute) {
-      initialRouteRef.current = routeKey;
-    } else if (initialRouteRef.current !== routeKey) {
-      setHasNavigated(true);
-    }
-
-    const intentTrigger = resolveSellingIntentTrigger({ pathname, search });
-    updateSession((current) => {
-      const eligible = isMarketingPromptRoute(pathname);
-      const isNewEligibleRoute = eligible && current.lastEligiblePath !== routeKey;
-      return {
-        ...current,
-        eligiblePageViews: current.eligiblePageViews + (isNewEligibleRoute ? 1 : 0),
-        lastEligiblePath: isNewEligibleRoute ? routeKey : current.lastEligiblePath,
-        sellingIntentTrigger: intentTrigger ?? current.sellingIntentTrigger,
-      };
-    });
-  }, [pathname, routeKey, search, storageReady, updateSession]);
-
-  useEffect(() => {
-    if (!storageReady || !enabled) return;
-    const interval = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      updateSession((current) => ({
-        ...current,
-        activeDwellMs: current.activeDwellMs + MARKETING_PROMPT_DWELL_TICK_MS,
-      }));
-    }, MARKETING_PROMPT_DWELL_TICK_MS);
-    return () => window.clearInterval(interval);
-  }, [enabled, storageReady, updateSession]);
+  useMarketingPromptDwell({ enabled, storageReady, updateSession });
 
   useEffect(() => {
     if (!storageReady || !hasNavigated || activePrompt) return;
@@ -146,14 +78,10 @@ export function MarketingPromptOrchestrator({ enabled }: { enabled: boolean }) {
 
     updateSession((current) => ({ ...current, shownVariant: decision.variant }));
     setActivePrompt(decision);
-    trackMarketingPrompt({
-      action: "impression",
-      variant: decision.variant,
-      trigger: decision.trigger,
-      path: pathname,
-    });
+    analytics.onImpression(decision, pathname);
   }, [
     activePrompt,
+    analytics,
     enabled,
     hasNavigated,
     pathname,
@@ -168,26 +96,13 @@ export function MarketingPromptOrchestrator({ enabled }: { enabled: boolean }) {
 
   const dismiss = () => {
     suppress(activePrompt.variant, "dismissed");
-    trackMarketingPrompt({
-      action: "dismissal",
-      variant: activePrompt.variant,
-      trigger: activePrompt.trigger,
-      path: pathname,
-    });
+    analytics.onDismiss(activePrompt, pathname);
     setActivePrompt(null);
   };
 
   const selectCta = () => {
     suppress(activePrompt.variant, "cta");
-    trackMarketingPrompt({
-      action: "cta",
-      variant: activePrompt.variant,
-      trigger: activePrompt.trigger,
-      path: pathname,
-    });
-    if (activePrompt.variant === "selling") {
-      trackSellCtaClick("contextual_marketing_prompt");
-    }
+    analytics.onCta(activePrompt, pathname);
     setActivePrompt(null);
   };
 

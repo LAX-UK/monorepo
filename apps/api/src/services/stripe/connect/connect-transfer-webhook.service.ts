@@ -1,7 +1,7 @@
-import type { Database } from "@auction/db";
+import type { ITransactionRunner } from "@auction/persistence/interfaces";
 import type Stripe from "stripe";
 import { tryClaimProcessedStripeEvent } from "../../../lib/stripe-processed-event.js";
-import type { IPayoutService } from "../../interfaces/payout.js";
+import type { IPayoutMaintenanceService } from "../../interfaces/payout.js";
 import {
   TRANSFER_EVENT_TYPES,
   stripeFeeFromTransfer,
@@ -11,8 +11,8 @@ import {
 /** Reconciles Stripe transfer webhooks into payout ledger state. */
 export class ConnectTransferWebhookService {
   constructor(
-    private readonly db: Database,
-    private readonly payoutService: IPayoutService,
+    private readonly transactionRunner: ITransactionRunner,
+    private readonly payoutService: IPayoutMaintenanceService,
   ) {}
 
   async handleTransferEvent(event: Stripe.Event): Promise<{ processed: boolean }> {
@@ -25,7 +25,7 @@ export class ConnectTransferWebhookService {
     const isReversal = eventType === "transfer.reversed";
     const isMetadataOnly = eventType === "transfer.updated";
 
-    return this.db.transaction(async (tx) => {
+    return this.transactionRunner.runInTransaction(async (tx) => {
       const { claimed } = await tryClaimProcessedStripeEvent(
         tx,
         event.id,

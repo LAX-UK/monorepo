@@ -1,3 +1,4 @@
+import type { AtgSalePhase } from "@/lib/catalog/atg-public-copy";
 import type { Lot } from "@auction/types";
 
 /** What the public API says about a lot of an ATG-run sale. */
@@ -7,7 +8,7 @@ export type AtgLotFacts = Partial<
 
 /** The lot a lot page's panel speaks for: its result, and the catalogue figures it keeps showing. */
 export type AtgPanelLot = Pick<Lot, "id" | "startingPrice"> &
-  Partial<Pick<Lot, "marketingDetails">> & {
+  Partial<Pick<Lot, "marketingDetails" | "title" | "lotNumber">> & {
     /** Worked out once, from the lot's tags and its sale's phase. */
     result: AtgLotResult;
     /** The lot's own close, for "Sold on {day}"; the sale's end when we have none. */
@@ -27,12 +28,10 @@ export type AtgLotResult =
   | { kind: "sold"; hammerPrice: string | null }
   | { kind: "not_sold" };
 
-/**
- * The one place that reads a lot's ATG tags; null when the lot is not run on ATG. In an ended
- * sale a lot with no sold flag has no known result, so it reads as closed, never as not sold.
- */
+/** The one place that reads a lot's ATG tags; null when the lot is not run on ATG. */
 export function atgLotResult(lot: AtgLotFacts): AtgLotResult | null {
   if (lot.atgSaleState === "ended") {
+    // The API gives every lot of a closed auction its result; without one, say only "closed".
     if (lot.atgSold === undefined) return { kind: "closed" };
     return lot.atgSold
       ? { kind: "sold", hammerPrice: lot.atgHammerPrice ?? null }
@@ -53,15 +52,15 @@ export function atgLotFactsOf(lot: AtgLotFacts): AtgLotFacts {
 }
 
 /**
- * A lot's result read against its sale: once the sale is over (bidding finished, or the auction
- * closed) a lot with no tags reads as closed, never open and never guessed; a sale still running
- * only says whether ATG has ended the lot. For a lot whose own tags are missing.
+ * A lot's result read against its sale's phase, for a lot whose own tags are missing or still say
+ * open. Once the auction is closed it gives every lot its result. Once ATG has ended every lot
+ * (`finished`), a lot not yet seen as ended is closed, not live. Before that, only what ATG has
+ * said of the lot counts.
  */
-export function atgLotResultIn(lot: AtgLotFacts, saleOver: boolean): AtgLotResult {
-  return atgLotResult({ ...lot, atgSaleState: saleOver ? "ended" : "live" }) ?? { kind: "open" };
-}
-
-/** Whether a lot is run on ATG: cards show no LAX status badge, clock or price for it. */
-export function isAtgRunLot(lot: AtgLotFacts): boolean {
-  return lot.atgSaleState !== undefined;
+export function atgLotResultIn(lot: AtgLotFacts, phase: AtgSalePhase): AtgLotResult {
+  if (phase === "ended") {
+    return atgLotResult({ ...lot, atgSaleState: "ended" }) ?? { kind: "open" };
+  }
+  const result = atgLotResult({ ...lot, atgSaleState: "live" }) ?? { kind: "open" };
+  return phase === "finished" && result.kind === "open" ? { kind: "closed" } : result;
 }

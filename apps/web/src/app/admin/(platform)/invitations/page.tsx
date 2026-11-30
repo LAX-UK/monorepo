@@ -1,27 +1,8 @@
-import {
-  AdminBulkSelectionBar,
-  AdminBulkSelectionProvider,
-} from "@/components/admin/admin-bulk-selection-bridge";
-import { AdminInvitationsBoard } from "@/components/admin/admin-invitations-board";
-import { AdminInviteCard } from "@/components/admin/admin-invite-card";
-import { AdminListAlert } from "@/components/admin/admin-list-alert";
-import { AdminListKpiStrip } from "@/components/admin/admin-list-kpi-strip";
-import { CatalogListMobileSummary } from "@/components/admin/catalog/catalog-list-mobile-summary";
-import { CatalogPagination } from "@/components/admin/catalog/catalog-pagination";
-import { InvitationsFilterToolbar } from "@/components/admin/invitations-filter-toolbar";
-import { InvitationsMobileCards } from "@/components/admin/people/invitations-mobile-cards";
-import { PeopleListShell } from "@/components/admin/people/people-list-shell";
-import { FilterEmptyState } from "@/components/app/filter-empty-state";
-import { invitationsListController } from "@/lib/admin/admin-list-controllers";
-import { buildListHref } from "@/lib/admin/admin-list-params";
-import {
-  buildInvitationsActiveFilterChips,
-  countInvitationsListActiveFilters,
-  hasInvitationsListActiveFilters,
-  parseInvitationsListFilters,
-} from "@/lib/admin/invitations-list-query";
-import { safeDecodeAdminErrorParam } from "@/lib/admin/safe-decode-admin-error-param";
-import { getAdminInvitationsPage } from "@/lib/data/http/invitations.server";
+import { InvitationsStaffList } from "@/components/admin/people/invitations-staff-list";
+import { AdminFlashNotice } from "@/components/admin/staff/admin-flash-notice";
+import { peopleRangeSummary } from "@/lib/admin/people/clients-staff-list.vm";
+import { toInvitationStaffRows } from "@/lib/admin/people/invitations-staff-list.vm";
+import { loadAdminInvitationsListPage } from "@/lib/admin/people/load-invitations-list-page";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
 
@@ -33,167 +14,43 @@ export const metadata: Metadata = metadataForPrivate(
 export default async function AdminInvitationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    error?: string;
-    q?: string;
-    status?: string;
-    limit?: string;
-    offset?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const error = safeDecodeAdminErrorParam(sp.error);
-  const query = invitationsListController.parseQuery(sp);
-  const listFilters = parseInvitationsListFilters(sp);
-  const activeFilterChips = buildInvitationsActiveFilterChips(
-    "/admin/invitations",
-    sp,
-    listFilters,
-  );
-  const activeFilterCount = countInvitationsListActiveFilters(listFilters);
-  const hasFilters = hasInvitationsListActiveFilters(listFilters);
-
-  let rows: Awaited<ReturnType<typeof invitationsListController.fetch>>["rows"] = [];
-  let total = 0;
-  let pendingTotal = 0;
-  let acceptedTotal = 0;
-  let loadError: string | null = null;
-  try {
-    const result = await getAdminInvitationsPage({
-      offset: query.offset,
-      limit: query.limit,
-      ...(query.status ? { status: query.status } : {}),
-      ...(query.q ? { q: query.q } : {}),
-    });
-    rows = result.rows;
-    total = result.total ?? 0;
-    pendingTotal = result.pendingTotal;
-    acceptedTotal = result.acceptedTotal;
-  } catch (e) {
-    loadError = e instanceof Error ? e.message : "Could not load invitations.";
-  }
-
-  const isPaginationEmpty = !loadError && total > 0 && rows.length === 0 && !hasFilters;
-
-  const pagination =
-    !loadError && total > 0 ? (
-      <CatalogPagination
-        offset={query.offset}
-        limit={query.limit}
-        total={total}
-        countOnPage={rows.length}
-        prevHref={
-          query.offset > 0
-            ? buildListHref("/admin/invitations", sp, {
-                offset: Math.max(0, query.offset - query.limit),
-              })
-            : null
-        }
-        nextHref={
-          query.offset + rows.length < total
-            ? buildListHref("/admin/invitations", sp, { offset: query.offset + query.limit })
-            : null
-        }
-      />
-    ) : null;
+  const { model, rows, summary, total, loadError, pagination, selectedInvitation } =
+    await loadAdminInvitationsListPage(sp);
+  const offPage =
+    selectedInvitation && !rows.some((row) => row.id === selectedInvitation.id)
+      ? (toInvitationStaffRows([selectedInvitation])[0] ?? null)
+      : null;
 
   return (
-    <AdminBulkSelectionProvider>
-      <PeopleListShell
-        title="Invitations"
-        description="Invite staff or clients by email. They complete signup using the link we send."
-        hasFilters={hasFilters}
-        resetHref="/admin/invitations"
-        bulkBar={<AdminBulkSelectionBar />}
-        headerAfter={
-          !loadError ? (
-            <div className="space-y-6">
-              <AdminInviteCard />
-              <div className="space-y-1 pt-2">
-                <h2 className="font-headline text-lg text-on-surface">Sent invitations</h2>
-                <p className="text-sm text-on-surface-variant">
-                  {total > 0
-                    ? `${total} invitation${total === 1 ? "" : "s"}${hasFilters ? " matching filters" : " total"}`
-                    : "All platform invitations"}
-                </p>
-              </div>
-            </div>
-          ) : null
-        }
-        kpiStrip={
-          !loadError ? (
-            <AdminListKpiStrip
-              ariaLabel="Invitations summary"
-              tiles={[
-                {
-                  label: "Total invitations",
-                  value: total,
-                  delta: hasFilters
-                    ? `${rows.length} matching filters`
-                    : `${rows.length} on this page`,
-                },
-                { label: "Pending", value: pendingTotal, delta: "Org-wide" },
-                { label: "Accepted", value: acceptedTotal, delta: "Org-wide" },
-              ]}
-            />
-          ) : null
-        }
-        mobileSummary={
-          !loadError ? (
-            <CatalogListMobileSummary
-              metrics={[
-                { id: "total", label: "Total invitations", value: String(total) },
-                { id: "pending", label: "Pending", value: String(pendingTotal) },
-                { id: "accepted", label: "Accepted", value: String(acceptedTotal) },
-              ]}
-            />
-          ) : null
-        }
-        errorAlert={
-          error || loadError ? (
-            <AdminListAlert title="Could not load invitations">{loadError ?? error}</AdminListAlert>
-          ) : null
-        }
-        filters={
-          !loadError ? (
-            <InvitationsFilterToolbar
-              activeFilterCount={activeFilterCount}
-              activeFilterChips={activeFilterChips}
-            />
-          ) : null
-        }
-        filtersSelfContained
-        view={
-          !loadError && rows.length > 0 ? (
-            <AdminInvitationsBoard rows={rows} externalMobileCards />
-          ) : null
-        }
-        mobileCards={!loadError && rows.length > 0 ? <InvitationsMobileCards rows={rows} /> : null}
-        empty={
-          !loadError && rows.length === 0 ? (
-            <FilterEmptyState
-              entity="invitations"
-              segment="admin"
-              hasActiveFilters={hasFilters}
-              clearFiltersHref="/admin/invitations"
-              {...(isPaginationEmpty
-                ? {
-                    title: "No invitations on this page",
-                    description: "Try a previous page or adjust pagination.",
-                  }
-                : !hasFilters
-                  ? {
-                      title: "No invitations yet",
-                      description:
-                        "Send an invite above — pending invitations will appear in this list.",
-                      illustration: "queue" as const,
-                    }
-                  : {})}
-            />
-          ) : null
-        }
-        pagination={pagination}
-      />
-    </AdminBulkSelectionProvider>
+    <InvitationsStaffList
+      rows={toInvitationStaffRows(rows)}
+      search={sp}
+      counts={summary}
+      filterChips={model.activeFilterChips.map((chip) => ({
+        id: chip.id,
+        label: chip.label,
+        clearHref: chip.clearHref,
+      }))}
+      pageSize={model.query.limit}
+      pagination={
+        rows.length > 0
+          ? {
+              summary: peopleRangeSummary(model.query.offset, rows.length, total, {
+                one: "invitation",
+                other: "invitations",
+              }),
+              prevHref: pagination?.prevHref ?? null,
+              nextHref: pagination?.nextHref ?? null,
+            }
+          : null
+      }
+      offPage={offPage}
+      loadError={loadError}
+      notice={<AdminFlashNotice path="/admin/invitations" />}
+      filtered={Boolean(model.listFilters.q)}
+    />
   );
 }

@@ -5,9 +5,12 @@ import {
   atgDisplayListLot,
   atgDisplayLot,
   atgDisplaySale,
+  atgHeroFacts,
   atgLotBadge,
   atgPublicSale,
   atgSalePhase,
+  atgSalePill,
+  isAtgReadOnlyCatalogSale,
 } from "./atg-catalog-display";
 
 const now = new Date("2026-10-14T12:00:00Z");
@@ -142,17 +145,17 @@ describe("atgLotBadge", () => {
   it("says when it opens, that it is live or closing, or that it has closed", () => {
     expect(atgLotBadge("before", open, opens, at)).toMatchObject({
       label: "Opens Sun 29 Nov",
-      tone: "upcoming",
-      pulse: false,
+      tone: "info",
+      dot: false,
     });
     expect(atgLotBadge("live", open, opens, at)).toMatchObject({
       label: "Live on LAX Auctions",
-      tone: "muted",
-      pulse: false,
+      dot: true,
     });
     expect(atgLotBadge("closing", open, opens, at)).toMatchObject({
       label: "Closing now",
-      tone: "muted",
+      tone: "neutral",
+      dot: true,
     });
     expect(atgLotBadge("live", { kind: "closed" }, opens, at).label).toBe("Closed");
     expect(atgLotBadge("finished", open, opens, at).label).toBe("Closed");
@@ -163,6 +166,59 @@ describe("atgLotBadge", () => {
       "Sold",
     );
     expect(atgLotBadge("ended", { kind: "not_sold" }, opens, at).label).toBe("Not sold");
+  });
+});
+
+describe("isAtgReadOnlyCatalogSale", () => {
+  it("is true for an ATG-owned public sale in any phase, false otherwise", () => {
+    expect(isAtgReadOnlyCatalogSale(sale({}))).toBe(true);
+    expect(isAtgReadOnlyCatalogSale(sale({ atgAuctionState: "ended" }))).toBe(true);
+    expect(isAtgReadOnlyCatalogSale(sale({ sellingPlatform: "free" }))).toBe(false);
+    expect(isAtgReadOnlyCatalogSale(sale({ atgDistribution: "private_test" }))).toBe(false);
+    expect(isAtgReadOnlyCatalogSale(null)).toBe(false);
+  });
+});
+
+describe("atgSalePill", () => {
+  const afterEnd = new Date("2026-10-16T12:30:00Z");
+
+  it("says Closing now, with the live dot, once lots are closing", () => {
+    expect(atgSalePill(sale({}), afterEnd)).toEqual({ label: "Closing now", dot: true });
+  });
+
+  it("says Bidding closed, with no dot, once ATG reports every lot ended", () => {
+    expect(atgSalePill(sale({ atgBiddingClosed: true }), afterEnd)).toEqual({
+      label: "Bidding closed",
+      dot: false,
+    });
+  });
+
+  it("says Live, neutral with the dot, while lots are open", () => {
+    expect(atgSalePill(sale({}), now)).toEqual({ label: "Live on LAX Auctions", dot: true });
+  });
+
+  it("is null before the opening and after the close: the sale's own status reads right", () => {
+    expect(atgSalePill(sale({ startTime: future }), now)).toBeNull();
+    expect(atgSalePill(sale({ atgAuctionState: "ended" }), afterEnd)).toBeNull();
+    expect(atgSalePill(sale({ sellingPlatform: "free" }), afterEnd)).toBeNull();
+  });
+});
+
+describe("atgHeroFacts", () => {
+  it("keeps the count of lots sent to ATG for a sale run on ATG, in every phase", () => {
+    expect(atgHeroFacts(sale({ atgLotCount: 151 }))).toEqual({ lotsLabel: "· 151 lots" });
+    expect(atgHeroFacts(sale({ atgLotCount: 1, startTime: future }))).toEqual({
+      lotsLabel: "· 1 lot",
+    });
+    expect(atgHeroFacts(sale({ atgLotCount: 151, atgAuctionState: "ended" }))).toEqual({
+      lotsLabel: "· 151 lots",
+    });
+  });
+
+  it("has no count when none were sent, and is null for a sale LAX runs", () => {
+    expect(atgHeroFacts(sale({}))).toEqual({ lotsLabel: null });
+    expect(atgHeroFacts(sale({ sellingPlatform: "free" }))).toBeNull();
+    expect(atgHeroFacts(null)).toBeNull();
   });
 });
 

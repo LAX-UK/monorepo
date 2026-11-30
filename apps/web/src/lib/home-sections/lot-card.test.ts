@@ -1,0 +1,34 @@
+import type { Lot } from "@auction/types";
+import { describe, expect, it } from "vitest";
+import { homeLotCard } from "./lot-card";
+
+const now = new Date("2026-12-01T12:00:00Z");
+const lot = (over: Partial<Lot> = {}) =>
+  ({
+    id: "l1",
+    title: "Screenprint",
+    lotNumber: 1,
+    images: [],
+    status: "active",
+    startingPrice: "4500.00",
+    currentPrice: "4500.00",
+    startTime: new Date("2026-11-29T18:00:00Z"),
+    endTime: new Date("2026-12-13T19:00:00Z"),
+    auctionType: "english",
+    winnerId: null,
+    buyerPremiumRate: "0.25",
+    marketingDetails: {},
+    ...over,
+  }) as unknown as Lot;
+
+describe("homeLotCard", () => {
+  it("lets a lot LAX runs be watched", () => {
+    expect(homeLotCard(lot(), null, {}, now).watchable).toBe(true);
+  });
+
+  it("hides watch on a lot run on ATG, and gives it its line, not a LAX price", () => {
+    const card = homeLotCard(lot({ atgSaleState: "live", atgClosed: false }), null, {}, now);
+    expect(card.watchable).toBe(false);
+    expect(card.line).toMatchObject({ label: "Bidding", value: "On LAX Auctions", external: true });
+  });
+});

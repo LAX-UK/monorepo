@@ -1,5 +1,6 @@
 "use client";
 
+import { LONDON_TIME_ZONE, formatTime } from "@auction/datetime";
 import { useEffect, useState } from "react";
 
 type Props = {
@@ -8,10 +9,7 @@ type Props = {
 };
 
 function formatClockTime(date: Date): string {
-  return date.toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatTime(date, LONDON_TIME_ZONE);
 }
 
 function formatLiveSince(iso: string): string {
@@ -19,10 +17,7 @@ function formatLiveSince(iso: string): string {
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  return date.toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatTime(date, LONDON_TIME_ZONE);
 }
 
 export function SaleroomDisplayClock({ sessionStartedAt, sessionStatus }: Props) {
@@ -43,9 +38,7 @@ export function SaleroomDisplayClock({ sessionStartedAt, sessionStatus }: Props)
         {formatClockTime(now)}
       </p>
       {showLiveSince && liveSinceLabel ? (
-        <p className="text-xs uppercase tracking-widest text-white/40">
-          Live since {liveSinceLabel}
-        </p>
+        <p className="text-xs text-white/40">Live since {liveSinceLabel}</p>
       ) : null}
     </div>
   );

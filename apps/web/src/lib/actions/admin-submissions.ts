@@ -2,7 +2,11 @@
 
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
 
-import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
+import { redirectWithAdminFlash } from "@/lib/admin/flash/flash.server";
+import {
+  assertAdminCapabilityForRedirect,
+  denyUnlessAdminCapability,
+} from "@/lib/auth/assert-admin-action-capability";
 import { getWriteContainer } from "@/lib/data/write-container.server";
 import {
   type ActionResult,
@@ -13,9 +17,12 @@ import {
 } from "@/lib/forms/form-result";
 import { SUBMISSIONS_ACCESS } from "@/lib/navigation/staff-nav-access";
 import {
+  acceptSubmissionBodySchema,
   adminAssignSubmissionBodySchema,
   approveSubmissionBodySchema,
+  proposeConsignmentTermsBodySchema,
   rejectSubmissionBodySchema,
+  requestSubmissionChangesBodySchema,
 } from "@auction/validators";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -25,12 +32,18 @@ export async function adminStartSubmissionReviewAction(formData: FormData): Prom
   return instrumentServerAction(
     "adminStartSubmissionReviewAction",
     async () => {
+      const gate = await assertAdminCapabilityForRedirect(SUBMISSIONS_ACCESS);
+      if (!gate.ok) return redirectWithAdminFlash("/admin/submissions", "error", gate.message);
       const id = String(formData.get("submissionId") ?? "").trim();
-      if (!id) redirect(`/admin/submissions?error=${encodeURIComponent("Missing submission")}`);
+      if (!id) return redirectWithAdminFlash("/admin/submissions", "error", "Missing submission");
       const { adminSubmissions } = getWriteContainer();
       const r = await adminSubmissions.startReview(id);
       if (!r.ok) {
-        redirect(`/admin/submissions/${id}?error=${encodeURIComponent(r.message)}`);
+        return redirectWithAdminFlash(
+          `/admin/submissions/${encodeURIComponent(id)}`,
+          "error",
+          r.message,
+        );
       }
       revalidatePath("/admin/submissions");
       revalidatePath(`/admin/submissions/${id}`);
@@ -44,18 +57,28 @@ export async function adminApproveSubmissionAction(formData: FormData): Promise<
   return instrumentServerAction(
     "adminApproveSubmissionAction",
     async () => {
+      const gate = await assertAdminCapabilityForRedirect(SUBMISSIONS_ACCESS);
+      if (!gate.ok) return redirectWithAdminFlash("/admin/submissions", "error", gate.message);
       const id = String(formData.get("submissionId") ?? "").trim();
-      if (!id) redirect(`/admin/submissions?error=${encodeURIComponent("Missing submission")}`);
+      if (!id) return redirectWithAdminFlash("/admin/submissions", "error", "Missing submission");
       const parsed = approveSubmissionBodySchema.safeParse({
         reviewNotes: String(formData.get("reviewNotes") ?? "").trim() || undefined,
       });
       if (!parsed.success) {
-        redirect(`/admin/submissions/${id}?error=${encodeURIComponent("Invalid form")}`);
+        return redirectWithAdminFlash(
+          `/admin/submissions/${encodeURIComponent(id)}`,
+          "error",
+          "Invalid form",
+        );
       }
       const { adminSubmissions } = getWriteContainer();
       const r = await adminSubmissions.approve(id, parsed.data);
       if (!r.ok) {
-        redirect(`/admin/submissions/${id}?error=${encodeURIComponent(r.message)}`);
+        return redirectWithAdminFlash(
+          `/admin/submissions/${encodeURIComponent(id)}`,
+          "error",
+          r.message,
+        );
       }
       const lotId = r.data.lotId;
       revalidatePath("/admin/submissions");
@@ -74,19 +97,29 @@ export async function adminRejectSubmissionAction(formData: FormData): Promise<v
   return instrumentServerAction(
     "adminRejectSubmissionAction",
     async () => {
+      const gate = await assertAdminCapabilityForRedirect(SUBMISSIONS_ACCESS);
+      if (!gate.ok) return redirectWithAdminFlash("/admin/submissions", "error", gate.message);
       const id = String(formData.get("submissionId") ?? "").trim();
-      if (!id) redirect(`/admin/submissions?error=${encodeURIComponent("Missing submission")}`);
+      if (!id) return redirectWithAdminFlash("/admin/submissions", "error", "Missing submission");
       const parsed = rejectSubmissionBodySchema.safeParse({
         rejectionReason: String(formData.get("rejectionReason") ?? "").trim(),
         reviewNotes: String(formData.get("reviewNotes") ?? "").trim() || undefined,
       });
       if (!parsed.success) {
-        redirect(`/admin/submissions/${id}?error=${encodeURIComponent("Invalid form")}`);
+        return redirectWithAdminFlash(
+          `/admin/submissions/${encodeURIComponent(id)}`,
+          "error",
+          "Invalid form",
+        );
       }
       const { adminSubmissions } = getWriteContainer();
       const r = await adminSubmissions.reject(id, parsed.data);
       if (!r.ok) {
-        redirect(`/admin/submissions/${id}?error=${encodeURIComponent(r.message)}`);
+        return redirectWithAdminFlash(
+          `/admin/submissions/${encodeURIComponent(id)}`,
+          "error",
+          r.message,
+        );
       }
       revalidatePath("/admin/submissions");
       revalidatePath(`/admin/submissions/${id}`);
@@ -119,7 +152,7 @@ export async function adminStartSubmissionReviewResultAction(
 
 export async function adminAcceptSubmissionResultAction(
   submissionId: string,
-  body: z.infer<typeof approveSubmissionBodySchema>,
+  body: z.infer<typeof acceptSubmissionBodySchema>,
 ): Promise<ActionResult<void>> {
   return instrumentServerAction("adminAcceptSubmissionResultAction", async () => {
     const denied = await denyUnlessAdminCapability(SUBMISSIONS_ACCESS);
@@ -128,12 +161,65 @@ export async function adminAcceptSubmissionResultAction(
     if (!id) {
       return actionFailure("Missing submission");
     }
-    const parsed = approveSubmissionBodySchema.safeParse(body);
+    const parsed = acceptSubmissionBodySchema.safeParse(body);
     if (!parsed.success) {
       return actionFailure(firstZodErrorMessage(parsed.error), zodErrorToFieldErrors(parsed.error));
     }
     const { adminSubmissions } = getWriteContainer();
     const r = await adminSubmissions.accept(id, parsed.data);
+    if (!r.ok) {
+      return actionFailure(r.message, undefined, r.status);
+    }
+    revalidatePath("/admin/submissions");
+    revalidatePath(`/admin/submissions/${id}`);
+    return actionSuccess();
+  });
+}
+
+/** Adds (or corrects) the estimate and terms the seller is asked to accept. */
+export async function adminProposeSubmissionTermsResultAction(
+  submissionId: string,
+  body: z.infer<typeof proposeConsignmentTermsBodySchema>,
+): Promise<ActionResult<void>> {
+  return instrumentServerAction("adminProposeSubmissionTermsResultAction", async () => {
+    const denied = await denyUnlessAdminCapability(SUBMISSIONS_ACCESS);
+    if (denied) return denied;
+    const id = submissionId.trim();
+    if (!id) {
+      return actionFailure("Missing submission");
+    }
+    const parsed = proposeConsignmentTermsBodySchema.safeParse(body);
+    if (!parsed.success) {
+      return actionFailure(firstZodErrorMessage(parsed.error), zodErrorToFieldErrors(parsed.error));
+    }
+    const { adminSubmissions } = getWriteContainer();
+    const r = await adminSubmissions.proposeTerms(id, parsed.data);
+    if (!r.ok) {
+      return actionFailure(r.message, undefined, r.status);
+    }
+    revalidatePath(`/admin/submissions/${id}`);
+    return actionSuccess();
+  });
+}
+
+/** Sends the submission back to the seller with what to change. */
+export async function adminRequestSubmissionChangesResultAction(
+  submissionId: string,
+  body: z.infer<typeof requestSubmissionChangesBodySchema>,
+): Promise<ActionResult<void>> {
+  return instrumentServerAction("adminRequestSubmissionChangesResultAction", async () => {
+    const denied = await denyUnlessAdminCapability(SUBMISSIONS_ACCESS);
+    if (denied) return denied;
+    const id = submissionId.trim();
+    if (!id) {
+      return actionFailure("Missing submission");
+    }
+    const parsed = requestSubmissionChangesBodySchema.safeParse(body);
+    if (!parsed.success) {
+      return actionFailure(firstZodErrorMessage(parsed.error), zodErrorToFieldErrors(parsed.error));
+    }
+    const { adminSubmissions } = getWriteContainer();
+    const r = await adminSubmissions.requestChanges(id, parsed.data);
     if (!r.ok) {
       return actionFailure(r.message, undefined, r.status);
     }

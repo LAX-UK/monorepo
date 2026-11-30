@@ -14,6 +14,13 @@ vi.mock("react", () => ({ cache: <T>(fn: T): T => fn }));
 import { getServerSessionUser } from "./session.server";
 
 const sessionUser = { id: "u1", email: "a@b.com" };
+const parsedSessionUser = {
+  id: "u1",
+  email: "a@b.com",
+  name: "a@b.com",
+  role: "client" as const,
+  staffRoles: [],
+};
 
 function okResponse() {
   return { ok: true, status: 200, json: async () => ({ data: sessionUser }) };
@@ -33,7 +40,7 @@ describe("getServerSessionUser", () => {
 
   it("returns the user on a clean 200", async () => {
     meGet.mockResolvedValueOnce(okResponse());
-    await expect(getServerSessionUser()).resolves.toEqual(sessionUser);
+    await expect(getServerSessionUser()).resolves.toEqual(parsedSessionUser);
     expect(meGet).toHaveBeenCalledTimes(1);
   });
 
@@ -45,20 +52,25 @@ describe("getServerSessionUser", () => {
 
   it("retries a transient 5xx and succeeds (no false logout)", async () => {
     meGet.mockResolvedValueOnce(serverErrorResponse(503)).mockResolvedValueOnce(okResponse());
-    await expect(getServerSessionUser()).resolves.toEqual(sessionUser);
+    await expect(getServerSessionUser()).resolves.toEqual(parsedSessionUser);
     expect(meGet).toHaveBeenCalledTimes(2);
   });
 
   it("retries a thrown network error then succeeds", async () => {
     meGet.mockRejectedValueOnce(new Error("ETIMEDOUT")).mockResolvedValueOnce(okResponse());
-    await expect(getServerSessionUser()).resolves.toEqual(sessionUser);
+    await expect(getServerSessionUser()).resolves.toEqual(parsedSessionUser);
     expect(meGet).toHaveBeenCalledTimes(2);
   });
 
-  it("falls back to null after exhausting retries on persistent 5xx", async () => {
+  it("throws after exhausting retries on persistent 5xx instead of logging out", async () => {
     meGet.mockResolvedValue(serverErrorResponse(502));
-    await expect(getServerSessionUser()).resolves.toBeNull();
-    // initial attempt + 2 retries
+    await expect(getServerSessionUser()).rejects.toThrow(/transient, not 401/);
+    expect(meGet).toHaveBeenCalledTimes(3);
+  });
+
+  it("throws after exhausting retries on 429 instead of logging out", async () => {
+    meGet.mockResolvedValue(serverErrorResponse(429));
+    await expect(getServerSessionUser()).rejects.toThrow(/status=429/);
     expect(meGet).toHaveBeenCalledTimes(3);
   });
 });

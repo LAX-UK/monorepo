@@ -2,12 +2,19 @@ import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import { createTestUserRouteServices } from "../testing/create-test-user-route-services.js";
 import { createUserRoutes } from "./users.js";
 
 const categoryId = "11111111-1111-4111-8111-111111111111";
 
+const defaultSessionUser = {
+  id: "u1",
+  role: "client" as const,
+  scopes: ["bid.read", "bid.write"] as const,
+};
+
 function createApp(input?: {
-  sessionUser?: { id: string; role: "client" } | null;
+  sessionUser?: { id: string; role: "client"; scopes?: readonly string[] } | null;
   repository?: {
     getForUser: ReturnType<typeof vi.fn>;
     replace: ReturnType<typeof vi.fn>;
@@ -41,28 +48,27 @@ function createApp(input?: {
     }),
   };
   const container = {
-    categoryInterestsRepository: repository,
-    profileService: {
-      getProfile: vi.fn().mockResolvedValue(
-        input && "profile" in input
-          ? input.profile
-          : {
-              role: "client",
-              suspended: false,
-              emailVerified: true,
-              signupPersona: "individual",
-            },
-      ),
-    },
+    userRoutes: createTestUserRouteServices({
+      categoryInterestsRepository: repository as never,
+      categoryInterestsEligibilityReader: {
+        getProfile: vi.fn().mockResolvedValue(
+          input && "profile" in input
+            ? input.profile
+            : {
+                role: "client",
+                suspended: false,
+                emailVerified: true,
+                signupPersona: "individual",
+              },
+        ),
+      } as never,
+    }),
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    env: {},
   } as unknown as Container;
   const authenticator: IAuthenticator = {
     getSessionUser: vi
       .fn()
-      .mockResolvedValue(
-        input && "sessionUser" in input ? input.sessionUser : { id: "u1", role: "client" },
-      ),
+      .mockResolvedValue(input && "sessionUser" in input ? input.sessionUser : defaultSessionUser),
   };
   const app = new Hono();
   app.route("/users", createUserRoutes(container, authenticator));
@@ -88,6 +94,32 @@ describe("GET /users/me/category-interests", () => {
   it("requires authentication", async () => {
     const { app } = createApp({ sessionUser: null });
     expect((await app.request("/users/me/category-interests")).status).toBe(401);
+  });
+
+  it.each([
+    { role: "staff", suspended: false, emailVerified: true, signupPersona: "individual" as const },
+    {
+      role: "client",
+      suspended: false,
+      emailVerified: true,
+      signupPersona: "organisation" as const,
+    },
+  ])("rejects an ineligible account before reading interests", async (profile) => {
+    const { app, repository } = createApp({ profile });
+    const response = await app.request("/users/me/category-interests");
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "category_interests_not_eligible" });
+    expect(repository.getForUser).not.toHaveBeenCalled();
+  });
+
+  it("returns a controlled response when the Bid profile is missing", async () => {
+    const { app, repository } = createApp({ profile: null });
+    const response = await app.request("/users/me/category-interests");
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "category_interests_not_eligible" });
+    expect(repository.getForUser).not.toHaveBeenCalled();
   });
 });
 
@@ -135,25 +167,6 @@ describe("PUT /users/me/category-interests", () => {
     });
   });
 
-  it("allows legacy clients with an unset signup persona", async () => {
-    const { app, repository } = createApp({
-      profile: {
-        role: "client",
-        suspended: false,
-        emailVerified: true,
-        signupPersona: null,
-      },
-    });
-    const response = await app.request("/users/me/category-interests", {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ categoryIds: [] }),
-    });
-
-    expect(response.status).toBe(200);
-    expect(repository.replaceAndComplete).toHaveBeenCalledWith("u1", []);
-  });
-
   it.each([
     { role: "staff", suspended: false, emailVerified: true, signupPersona: "individual" as const },
     {
@@ -174,23 +187,23 @@ describe("PUT /users/me/category-interests", () => {
     expect(await response.json()).toMatchObject({ code: "category_interests_not_eligible" });
     expect(repository.replaceAndComplete).not.toHaveBeenCalled();
   });
+
+  it("does not write interests when the Bid profile is missing", async () => {
+    const { app, repository } = createApp({ profile: null });
+    const response = await app.request("/users/me/category-interests", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ categoryIds: [] }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "category_interests_not_eligible" });
+    expect(repository.replaceAndComplete).not.toHaveBeenCalled();
+  });
 });
 
 describe("PUT /users/me/category-interests/preferences", () => {
-  it("replaces interests without completing onboarding", async () => {
-    const { app, repository } = createApp();
-    const response = await app.request("/users/me/category-interests/preferences", {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ categoryIds: [categoryId] }),
-    });
-
-    expect(response.status).toBe(200);
-    expect(repository.replace).toHaveBeenCalledWith("u1", [categoryId]);
-    expect(repository.replaceAndComplete).not.toHaveBeenCalled();
-  });
-
-  it("allows legacy clients with an unset signup persona", async () => {
+  it("allows a legacy buyer with a null signup persona to save preferences", async () => {
     const { app, repository } = createApp({
       profile: {
         role: "client",
@@ -209,24 +222,16 @@ describe("PUT /users/me/category-interests/preferences", () => {
     expect(repository.replace).toHaveBeenCalledWith("u1", [categoryId]);
   });
 
-  it("applies the same account eligibility contract", async () => {
-    const { app, repository } = createApp({
-      profile: {
-        role: "client",
-        suspended: false,
-        emailVerified: true,
-        signupPersona: "organisation",
-      },
-    });
+  it("replaces interests without completing onboarding", async () => {
+    const { app, repository } = createApp();
     const response = await app.request("/users/me/category-interests/preferences", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ categoryIds: [categoryId] }),
     });
 
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: "category_interests_not_eligible" });
-    expect(repository.replace).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(repository.replace).toHaveBeenCalledWith("u1", [categoryId]);
     expect(repository.replaceAndComplete).not.toHaveBeenCalled();
   });
 });

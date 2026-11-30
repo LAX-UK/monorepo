@@ -1,5 +1,5 @@
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
-import type { ILegalEntityRepository } from "../interfaces/legal-entity-repository.js";
 import type { IEnsurePersonalLegalEntityService } from "./ensure-personal-legal-entity.service.js";
 import {
   PersonalLegalEntityResolver,
@@ -25,11 +25,13 @@ function makeRepo(ensurePersonalEntity: ILegalEntityRepository["ensurePersonalEn
     findByIds: vi.fn().mockResolvedValue([]),
     listActiveMembershipsForUser: vi.fn(),
     findActiveMembership: vi.fn(),
+    hasEverBeenMember: vi.fn(),
     listImpersonationNoticeRecipientEmails: vi.fn().mockResolvedValue([]),
     setXeroContactId: vi.fn(),
     setStripeCustomerId: vi.fn(),
     findPrimaryAddressForXero: vi.fn().mockResolvedValue(null),
     findPreferredBillToLegalEntityAddress: vi.fn().mockResolvedValue(null),
+    advanceIndividualLeadsToConnectPendingAfterKyc: vi.fn().mockResolvedValue([]),
     ensurePersonalEntity,
   };
   return stub;

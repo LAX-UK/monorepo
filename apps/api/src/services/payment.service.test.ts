@@ -1,26 +1,57 @@
 import type { Database } from "@auction/db";
-import type { Lot, Sale } from "@auction/types";
-import Stripe from "stripe";
-import { describe, expect, it, vi } from "vitest";
-import { LotError, PaymentProviderError } from "../lib/errors.js";
-import type { ISettlementCompliancePolicy } from "./aml/settlement-compliance.policy.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
-import type { IStripeCheckoutService } from "./interfaces/checkout-rail.js";
-import type { IInvoiceAccountingProvider } from "./interfaces/invoice-accounting.js";
-import type { ILegalEntityRepository } from "./interfaces/legal-entity-repository.js";
-import type { IPaymentCaptureService } from "./interfaces/payment-capture.js";
-import type { IPaymentWriteRepository, PaymentRecord } from "./interfaces/payment-write.js";
-import type { IAddressRepository } from "./interfaces/profile.js";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
+import type { IPaymentWriteRepository, PaymentRecord } from "@auction/persistence/interfaces";
+import type { IAddressRepository } from "@auction/persistence/interfaces";
 import type {
   ILotRepository,
   ISaleRepository,
   IUserRepository,
-} from "./interfaces/repositories.js";
+} from "@auction/persistence/interfaces";
+import type { Lot, Sale } from "@auction/types";
+import Stripe from "stripe";
+import { describe, expect, it, vi } from "vitest";
+import { LotError, PaymentProviderError } from "../lib/errors.js";
+import { mockDomainEventSink } from "../test/domain-event-sink-mock.js";
+import { InMemoryPaymentRefunds } from "../test/in-memory-payment-refunds.js";
+import { transactionRunnerFromDb } from "../test/transaction-runner-from-db.js";
+import { eligibleForPaymentInTests } from "../testing/eligible-for-payment.js";
+import { InMemoryBidInvoices } from "../testing/in-memory-bid-invoices.js";
+import { sellerTermsForTests } from "../testing/seller-terms.js";
+import { winnerPaysForTests } from "../testing/winner-pays-authority.js";
+import type { ISettlementCompliancePolicy } from "./aml/settlement-compliance.policy.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
+import type { IStripeCheckoutService } from "./interfaces/checkout-rail.js";
+import type { IInvoiceAccountingProvider } from "./interfaces/invoice-accounting.js";
+import type { IPaymentCaptureService } from "./interfaces/payment-capture.js";
 import type { NotificationDispatcher } from "./notification.dispatcher.js";
 import { NotificationFactory } from "./notification.factory.js";
 import { PaymentService } from "./payment.service.js";
 import { PaymentTierPolicy, parsePaymentTierLimits } from "./payment/payment-tier.policy.js";
 import type { IStripePaymentGateway } from "./stripe/stripe-payment-gateway.js";
+
+/** Invoices for a test's payments: raised with the payment, and present for ones it starts with. */
+function invoicesFor(payments: IPaymentWriteRepository, existingAmount = "125.00") {
+  const existingPence = Math.round(Number(existingAmount) * 100);
+  return new InMemoryBidInvoices(
+    (row) => payments.create(row),
+    (paymentId) => ({
+      id: `invoice-for-${paymentId}`,
+      lotId: "lot",
+      buyerLegalEntityId: "buyer",
+      sellerLegalEntityId: "seller",
+      totalPence: existingPence,
+      raisedAt: new Date("2026-06-01T10:00:00Z"),
+      dueAt: new Date("2026-06-08T22:59:59.999Z"),
+      pricingPolicyId: null,
+      number: null,
+      source: "raised",
+      voidedAt: null,
+      lines: [
+        { kind: "legacy_total", label: "Total", ratePercent: null, amountPence: existingPence },
+      ],
+    }),
+  );
+}
 
 const CHECKOUT_ADDRESS_ID = "00000000-0000-4000-8000-0000000000a1";
 
@@ -126,7 +157,7 @@ const payment: PaymentRecord = {
 function makeDelegatingPaymentCapture(
   db: Database,
   payments: IPaymentWriteRepository,
-  publisher: DomainEventPublisher,
+  publisher: IDomainEventSink,
 ): IPaymentCaptureService {
   return {
     capture: vi.fn().mockImplementation(async (input) => {
@@ -134,7 +165,7 @@ function makeDelegatingPaymentCapture(
         const opts: { stripeChargeId?: string } = {};
         if (input.stripeChargeId) opts.stripeChargeId = input.stripeChargeId;
         await payments.applyCapturedInTransaction?.(tx, input.paymentId, opts);
-        await publisher.publish(tx, {
+        await publisher.withTx(tx).publish({
           aggregateType: "payment",
           aggregateId: input.paymentId,
           eventType: "payment.captured",
@@ -151,9 +182,7 @@ function makeDelegatingPaymentCapture(
 function makeTxAndDb() {
   const tx = { insert: vi.fn(), update: vi.fn() } as unknown as Database;
   const db = {
-    transaction: vi.fn(async (fn: (t: Database) => Promise<void>) => {
-      await fn(tx);
-    }),
+    transaction: vi.fn(async <T>(fn: (t: Database) => Promise<T>) => fn(tx)),
   } as unknown as Database;
   return { tx, db };
 }
@@ -172,9 +201,7 @@ describe("PaymentService", () => {
       dispatch: vi.fn().mockResolvedValue(undefined),
     } as unknown as NotificationDispatcher;
     const accounting = mockAccounting();
-    const publisher: DomainEventPublisher = {
-      publish: vi.fn().mockResolvedValue(undefined),
-    } as unknown as DomainEventPublisher;
+    const publisher: IDomainEventSink = mockDomainEventSink(vi.fn().mockResolvedValue(undefined));
     const paymentCapture = makeDelegatingPaymentCapture(db, payments, publisher);
     const service = new PaymentService(
       lots,
@@ -187,7 +214,7 @@ describe("PaymentService", () => {
       accounting,
       defaultTierPolicy,
       undefined,
-      db,
+      transactionRunnerFromDb(db),
       publisher,
       null,
       undefined,
@@ -196,15 +223,25 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       paymentCapture,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.markCapturedByAdmin(
-      "admin-1",
-      "staff",
-      payment.id,
-      lot.sellerLegalEntityId,
-      "finance_ops",
-    );
+    const result = await service.markCapturedByAdmin("admin-1", "staff", payment.id, ["finance"]);
 
     expect(result.isOk()).toBe(true);
     expect(paymentCapture.capture).toHaveBeenCalledWith(
@@ -220,7 +257,6 @@ describe("PaymentService", () => {
       expect.any(Object),
     );
     expect(publisher.publish).toHaveBeenCalledWith(
-      tx,
       expect.objectContaining({
         eventType: "payment.captured",
         aggregateId: payment.id,
@@ -248,6 +284,8 @@ describe("PaymentService", () => {
       retrievePaymentIntent: vi.fn(),
       retrieveCheckoutSession: vi.fn(),
       findChargeIdForPayment: vi.fn(),
+      expireCheckoutSession: vi.fn().mockResolvedValue("expired"),
+      cancelPaymentIntent: vi.fn().mockResolvedValue(undefined),
       revokeOpenCheckoutForPayment: vi.fn().mockResolvedValue(undefined),
     };
     const payments = {
@@ -261,9 +299,7 @@ describe("PaymentService", () => {
         }),
       applyCapturedInTransaction: vi.fn().mockResolvedValue(undefined),
     } as unknown as IPaymentWriteRepository;
-    const publisher: DomainEventPublisher = {
-      publish: vi.fn().mockResolvedValue(undefined),
-    } as unknown as DomainEventPublisher;
+    const publisher: IDomainEventSink = mockDomainEventSink(vi.fn().mockResolvedValue(undefined));
     const paymentCapture = makeDelegatingPaymentCapture(db, payments, publisher);
     const service = new PaymentService(
       { findById: vi.fn().mockResolvedValue(lot) } as unknown as ILotRepository,
@@ -276,7 +312,7 @@ describe("PaymentService", () => {
       mockAccounting(),
       defaultTierPolicy,
       undefined,
-      db,
+      transactionRunnerFromDb(db),
       publisher,
       stripe,
       undefined,
@@ -285,15 +321,25 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       paymentCapture,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.markCapturedByAdmin(
-      "admin-1",
-      "staff",
-      pay.id,
-      undefined,
-      "super_admin",
-    );
+    const result = await service.markCapturedByAdmin("admin-1", "staff", pay.id, ["administrator"]);
 
     expect(result.isOk()).toBe(true);
     expect(stripe.capturePaymentIntent).toHaveBeenCalledWith("pi_test_capture");
@@ -301,7 +347,6 @@ describe("PaymentService", () => {
       stripeChargeId: "ch_from_pi",
     });
     expect(publisher.publish).toHaveBeenCalledWith(
-      tx,
       expect.objectContaining({ eventType: "payment.captured" }),
     );
   });
@@ -323,13 +368,15 @@ describe("PaymentService", () => {
       retrievePaymentIntent: vi.fn(),
       retrieveCheckoutSession: vi.fn(),
       findChargeIdForPayment: vi.fn(),
+      expireCheckoutSession: vi.fn().mockResolvedValue("expired"),
+      cancelPaymentIntent: vi.fn().mockResolvedValue(undefined),
       revokeOpenCheckoutForPayment: vi.fn().mockResolvedValue(undefined),
     };
     const payments = {
       findById: vi.fn().mockResolvedValue(pay),
       applyCapturedInTransaction: vi.fn(),
     } as unknown as IPaymentWriteRepository;
-    const publisher: DomainEventPublisher = { publish: vi.fn() } as unknown as DomainEventPublisher;
+    const publisher: IDomainEventSink = mockDomainEventSink(vi.fn());
     const service = new PaymentService(
       { findById: vi.fn().mockResolvedValue(lot) } as unknown as ILotRepository,
       payments,
@@ -339,18 +386,34 @@ describe("PaymentService", () => {
       mockAccounting(),
       defaultTierPolicy,
       undefined,
-      db,
+      transactionRunnerFromDb(db),
       publisher,
       stripe,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.markCapturedByAdmin(
-      "admin-1",
-      "staff",
-      pay.id,
-      undefined,
-      "super_admin",
-    );
+    const result = await service.markCapturedByAdmin("admin-1", "staff", pay.id, ["administrator"]);
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
@@ -358,7 +421,6 @@ describe("PaymentService", () => {
       expect(e).toBeInstanceOf(PaymentProviderError);
       expect((e as PaymentProviderError).stripeCode).toBe("payment_intent_unusable");
     }
-    expect(db.transaction).not.toHaveBeenCalled();
     expect(payments.applyCapturedInTransaction).not.toHaveBeenCalled();
     expect(publisher.publish).not.toHaveBeenCalled();
   });
@@ -372,27 +434,34 @@ describe("PaymentService", () => {
       capturePaymentIntent: vi.fn(),
       createRefund: vi.fn().mockImplementation(async () => {
         order.push("stripe_refund");
-        return { kind: "created" as const, refundId: "re_abc" };
+        return {
+          kind: "created" as const,
+          refundId: "re_abc",
+          status: "succeeded",
+          amountPence: 12_500,
+        };
       }),
       createCardCheckoutSession: vi.fn(),
       createBankTransferCheckoutSession: vi.fn(),
       retrievePaymentIntent: vi.fn(),
       retrieveCheckoutSession: vi.fn(),
       findChargeIdForPayment: vi.fn(),
+      expireCheckoutSession: vi.fn().mockResolvedValue("expired"),
+      cancelPaymentIntent: vi.fn().mockResolvedValue(undefined),
       revokeOpenCheckoutForPayment: vi.fn().mockResolvedValue(undefined),
     };
     const payments = {
       findById: vi.fn().mockResolvedValue(pay),
+      findByIdInTransaction: vi.fn().mockResolvedValue(pay),
       applyRefundedInTransaction: vi.fn().mockImplementation(async () => {
         order.push("db_refund");
         return true;
       }),
     } as unknown as IPaymentWriteRepository;
-    const publisher: DomainEventPublisher = {
-      publish: vi.fn().mockImplementation(async () => {
-        order.push("event");
-      }),
-    } as unknown as DomainEventPublisher;
+    const publish = vi.fn().mockImplementation(async () => {
+      order.push("event");
+    });
+    const publisher = mockDomainEventSink(publish);
 
     const service = new PaymentService(
       { findById: vi.fn() } as unknown as ILotRepository,
@@ -403,17 +472,39 @@ describe("PaymentService", () => {
       mockAccounting(),
       defaultTierPolicy,
       undefined,
-      db,
+      transactionRunnerFromDb(db),
       publisher,
       stripe,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const result = await service.refundPayment(
       "admin-1",
       "staff",
       pay.id,
-      undefined,
-      "super_admin",
+      ["administrator"],
+      "Buyer withdrew within the cooling-off period",
     );
     expect(result.isOk()).toBe(true);
     expect(stripe.createRefund).toHaveBeenCalledWith({
@@ -424,8 +515,12 @@ describe("PaymentService", () => {
     expect(order).toEqual(["stripe_refund", "db_refund", "event"]);
     expect(payments.applyRefundedInTransaction).toHaveBeenCalledWith(tx, pay.id, "re_abc");
     expect(publisher.publish).toHaveBeenCalledWith(
-      tx,
-      expect.objectContaining({ eventType: "payment.refunded" }),
+      expect.objectContaining({
+        eventType: "payment.refunded",
+        payload: expect.objectContaining({
+          staffReason: "Buyer withdrew within the cooling-off period",
+        }),
+      }),
     );
   });
 
@@ -447,13 +542,15 @@ describe("PaymentService", () => {
       retrievePaymentIntent: vi.fn(),
       retrieveCheckoutSession: vi.fn(),
       findChargeIdForPayment: vi.fn(),
+      expireCheckoutSession: vi.fn().mockResolvedValue("expired"),
+      cancelPaymentIntent: vi.fn().mockResolvedValue(undefined),
       revokeOpenCheckoutForPayment: vi.fn().mockResolvedValue(undefined),
     };
     const payments = {
       findById: vi.fn().mockResolvedValue(pay),
       applyRefundedInTransaction: vi.fn(),
     } as unknown as IPaymentWriteRepository;
-    const publisher: DomainEventPublisher = { publish: vi.fn() } as unknown as DomainEventPublisher;
+    const publisher: IDomainEventSink = mockDomainEventSink(vi.fn());
 
     const service = new PaymentService(
       { findById: vi.fn() } as unknown as ILotRepository,
@@ -464,26 +561,41 @@ describe("PaymentService", () => {
       mockAccounting(),
       defaultTierPolicy,
       undefined,
-      db,
+      transactionRunnerFromDb(db),
       publisher,
       stripe,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.refundPayment(
-      "admin-1",
-      "staff",
-      pay.id,
-      undefined,
-      "super_admin",
-    );
+    const result = await service.refundPayment("admin-1", "staff", pay.id, ["administrator"]);
     expect(result.isErr()).toBe(true);
-    expect(db.transaction).not.toHaveBeenCalled();
     expect(payments.applyRefundedInTransaction).not.toHaveBeenCalled();
     expect(publisher.publish).not.toHaveBeenCalled();
   });
 
-  it("persists refunded state when Stripe reports charge_already_refunded", async () => {
-    const { tx, db } = makeTxAndDb();
+  it("records nothing when Stripe reports charge_already_refunded: the refund webhooks record it once it succeeded", async () => {
+    const { db } = makeTxAndDb();
     const pay = { ...payment, stripeChargeId: "ch_done", status: "captured" as const };
     const stripe: IStripePaymentGateway = {
       isConfigured: () => true,
@@ -494,15 +606,15 @@ describe("PaymentService", () => {
       retrievePaymentIntent: vi.fn(),
       retrieveCheckoutSession: vi.fn(),
       findChargeIdForPayment: vi.fn(),
+      expireCheckoutSession: vi.fn().mockResolvedValue("expired"),
+      cancelPaymentIntent: vi.fn().mockResolvedValue(undefined),
       revokeOpenCheckoutForPayment: vi.fn().mockResolvedValue(undefined),
     };
     const payments = {
       findById: vi.fn().mockResolvedValue(pay),
       applyRefundedInTransaction: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository;
-    const publisher: DomainEventPublisher = {
-      publish: vi.fn().mockResolvedValue(undefined),
-    } as unknown as DomainEventPublisher;
+    const publisher: IDomainEventSink = mockDomainEventSink(vi.fn().mockResolvedValue(undefined));
 
     const service = new PaymentService(
       { findById: vi.fn() } as unknown as ILotRepository,
@@ -513,27 +625,40 @@ describe("PaymentService", () => {
       mockAccounting(),
       defaultTierPolicy,
       undefined,
-      db,
+      transactionRunnerFromDb(db),
       publisher,
       stripe,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.refundPayment(
-      "admin-1",
-      "staff",
-      pay.id,
-      undefined,
-      "super_admin",
-    );
+    const result = await service.refundPayment("admin-1", "staff", pay.id, ["administrator"]);
     expect(result.isOk()).toBe(true);
-    expect(payments.applyRefundedInTransaction).toHaveBeenCalledWith(tx, pay.id, null);
-    expect(publisher.publish).toHaveBeenCalledWith(
-      tx,
-      expect.objectContaining({ eventType: "payment.refunded" }),
-    );
+    expect(payments.applyRefundedInTransaction).not.toHaveBeenCalled();
+    expect(publisher.publish).not.toHaveBeenCalled();
   });
 
-  it("rejects entity-scoped refunds for a different seller legal entity", async () => {
+  it("refuses a refund from anyone without the platform finance capability", async () => {
     const payments: IPaymentWriteRepository = {
       findById: vi.fn().mockResolvedValue(payment),
       applyRefundedInTransaction: vi.fn(),
@@ -547,24 +672,45 @@ describe("PaymentService", () => {
       {} as IUserRepository,
       accounting,
       defaultTierPolicy,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.refundPayment(
-      "finance-1",
-      "staff",
-      payment.id,
-      "00000000-0000-4000-8000-000000000099",
-      "finance_ops",
-    );
+    const result = await service.refundPayment("finance-1", "staff", payment.id, ["read_only"]);
 
     expect(result.isErr()).toBe(true);
+    expect(payments.findById).not.toHaveBeenCalled();
     expect(payments.applyRefundedInTransaction).not.toHaveBeenCalled();
   });
 
   it("creates manual-review payment and skips checkout when seller entity is archived", async () => {
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({
         ...payment,
         id: "pay-review",
@@ -572,7 +718,14 @@ describe("PaymentService", () => {
       }),
     } as unknown as IPaymentWriteRepository;
     const accounting = mockAccounting({ isConfigured: vi.fn().mockReturnValue(true) });
-    const publisher = { publish: vi.fn().mockResolvedValue(undefined) };
+    const publish = vi.fn().mockResolvedValue(undefined);
+    const domainEventSink = {
+      publish,
+      withTx: vi.fn().mockReturnValue({ publish }),
+    };
+    const db = {
+      transaction: vi.fn(async (fn: (tx: unknown) => Promise<void>) => fn({})),
+    } as never;
     const legalEntities: ILegalEntityRepository = {
       findById: vi.fn().mockResolvedValue({
         id: lot.sellerLegalEntityId,
@@ -588,20 +741,31 @@ describe("PaymentService", () => {
       accounting,
       defaultTierPolicy,
       legalEntities,
-      {} as never,
-      publisher as never,
+      transactionRunnerFromDb(db),
+      domainEventSink,
       undefined,
       undefined,
       undefined,
       undefined,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       undefined,
       undefined,
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
@@ -611,8 +775,7 @@ describe("PaymentService", () => {
       expect.objectContaining({ status: "requires_manual_review" }),
     );
     expect(accounting.ensureInvoiceForPayment).not.toHaveBeenCalled();
-    expect(publisher.publish).toHaveBeenCalledWith(
-      {},
+    expect(publish).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: "payment.requires_manual_review",
         payload: expect.objectContaining({ reason: "seller_archived" }),
@@ -627,8 +790,8 @@ describe("PaymentService", () => {
       status: "requires_manual_review",
     } as PaymentRecord;
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(existingReview),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(existingReview),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
     } as unknown as IPaymentWriteRepository;
     const settlementCompliance: ISettlementCompliancePolicy = {
       evaluate: vi.fn().mockResolvedValue({ hold: true, reason: "source_of_funds_required" }),
@@ -658,6 +821,16 @@ describe("PaymentService", () => {
       undefined,
       mockCheckoutAddresses(),
       settlementCompliance,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
@@ -682,16 +855,17 @@ describe("PaymentService", () => {
       revokeOpenCheckoutForPayment,
     } as unknown as IStripePaymentGateway;
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(existingPending),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(existingPending),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       findById: vi.fn().mockResolvedValue(existingPending),
       updateStatus: vi.fn().mockResolvedValue(undefined),
+      holdOpenForManualReview: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository;
     const settlementCompliance: ISettlementCompliancePolicy = {
       evaluate: vi.fn().mockResolvedValue({ hold: true, reason: "aml_hold" }),
       peek: vi.fn().mockResolvedValue({ hold: true, reason: "aml_hold" }),
     };
-    const publisher = { publish: vi.fn().mockResolvedValue(undefined) };
+    const publisher = mockDomainEventSink(vi.fn().mockResolvedValue(undefined));
     const accounting = mockAccounting({ isConfigured: vi.fn().mockReturnValue(true) });
     const stripeCheckout = mockStripeCheckout();
     const service = new PaymentService(
@@ -720,6 +894,16 @@ describe("PaymentService", () => {
       undefined,
       mockCheckoutAddresses(),
       settlementCompliance,
+      true,
+      publisher,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
@@ -730,10 +914,9 @@ describe("PaymentService", () => {
       expect(result.value.checkoutUrl).toBeNull();
     }
     expect(revokeOpenCheckoutForPayment).toHaveBeenCalledWith("pay-pending", "pi_pending");
-    expect(payments.updateStatus).toHaveBeenCalledWith("pay-pending", "requires_manual_review");
+    expect(payments.holdOpenForManualReview).toHaveBeenCalledWith("pay-pending");
     expect(stripeCheckout.createCheckout).not.toHaveBeenCalled();
     expect(publisher.publish).toHaveBeenCalledWith(
-      {},
       expect.objectContaining({
         eventType: "payment.requires_manual_review",
         payload: expect.objectContaining({ reason: "aml_hold" }),
@@ -749,10 +932,11 @@ describe("PaymentService", () => {
       revokeOpenCheckoutForPayment,
     } as unknown as IStripePaymentGateway;
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(existingPending),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(existingPending),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       findById: vi.fn().mockResolvedValue(existingPending),
       updateStatus: vi.fn().mockResolvedValue(undefined),
+      holdOpenForManualReview: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository;
     const stripeCheckout = mockStripeCheckout();
     const service = new PaymentService(
@@ -769,7 +953,7 @@ describe("PaymentService", () => {
         findById: vi.fn().mockResolvedValue({ status: "archived" }),
       } as unknown as ILegalEntityRepository,
       {} as never,
-      { publish: vi.fn() } as never,
+      mockDomainEventSink(vi.fn()) as never,
       stripePayments,
       undefined,
       undefined,
@@ -782,6 +966,17 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
@@ -792,7 +987,7 @@ describe("PaymentService", () => {
       expect(result.value.checkoutUrl).toBeNull();
     }
     expect(stripeCheckout.createCheckout).not.toHaveBeenCalled();
-    expect(payments.updateStatus).toHaveBeenCalledWith("pay-pending", "requires_manual_review");
+    expect(payments.holdOpenForManualReview).toHaveBeenCalledWith("pay-pending");
   });
 
   it("blocks release for capture when settlement compliance holds (AML)", async () => {
@@ -834,13 +1029,23 @@ describe("PaymentService", () => {
       undefined,
       mockCheckoutAddresses(),
       settlementCompliance,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const result = await service.releaseManualReviewForCapture(
       "finance-1",
       "staff",
       manualReviewPayment.id,
-      "finance_ops",
+      ["finance"],
     );
 
     expect(result.isErr()).toBe(true);
@@ -892,14 +1097,21 @@ describe("PaymentService", () => {
       undefined,
       mockCheckoutAddresses(),
       settlementCompliance,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.releaseManualReviewForCapture(
-      "finance-1",
-      "staff",
-      payment.id,
-      "finance_ops",
-    );
+    const result = await service.releaseManualReviewForCapture("finance-1", "staff", payment.id, [
+      "finance",
+    ]);
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
@@ -914,10 +1126,19 @@ describe("PaymentService", () => {
       transaction: vi.fn(async (fn: (t: never) => Promise<void>) => fn(tx)),
     };
     const payments: IPaymentWriteRepository = {
-      findById: vi.fn().mockResolvedValue({ ...payment, status: "requires_manual_review" }),
+      findById: vi.fn().mockResolvedValue({
+        ...payment,
+        status: "requires_manual_review",
+        stripeChargeId: "ch_review",
+      }),
+      findByIdInTransaction: vi.fn().mockResolvedValue({
+        ...payment,
+        status: "requires_manual_review",
+        stripeChargeId: "ch_review",
+      }),
       applyRefundedInTransaction: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository;
-    const publisher = { publish: vi.fn().mockResolvedValue(undefined) };
+    const publisher = mockDomainEventSink(vi.fn().mockResolvedValue(undefined));
     const service = new PaymentService(
       { findById: vi.fn() } as unknown as ILotRepository,
       payments,
@@ -927,21 +1148,48 @@ describe("PaymentService", () => {
       mockAccounting(),
       defaultTierPolicy,
       undefined,
-      db as never,
+      transactionRunnerFromDb(db as never),
       publisher as never,
+      {
+        isConfigured: () => true,
+        createRefund: vi.fn().mockResolvedValue({
+          kind: "created",
+          refundId: "re_review",
+          status: "succeeded",
+          amountPence: 12_500,
+        }),
+      } as unknown as IStripePaymentGateway,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.refundManualReviewPayment(
-      "admin-1",
-      "staff",
-      payment.id,
-      "super_admin",
-    );
+    const result = await service.refundManualReviewPayment("admin-1", "staff", payment.id, [
+      "administrator",
+    ]);
 
     expect(result.isOk()).toBe(true);
-    expect(payments.applyRefundedInTransaction).toHaveBeenCalledWith(tx, payment.id, null);
+    expect(payments.applyRefundedInTransaction).toHaveBeenCalledWith(tx, payment.id, "re_review");
     expect(publisher.publish).toHaveBeenCalledWith(
-      tx,
       expect.objectContaining({
         eventType: "payment.refunded",
         payload: expect.objectContaining({ reason: "seller_archived" }),
@@ -949,12 +1197,12 @@ describe("PaymentService", () => {
     );
   });
 
-  it("applies sale-level tier override to total when present (tier band switches at threshold)", async () => {
+  it("charges the sale's bands slice by slice for a lot without its own premium", async () => {
     const tieredLot: Lot = {
       ...lot,
       saleId: "sale-tier",
-      currentPrice: "499999.99",
-      buyerPremiumRate: "0.1000",
+      currentPrice: "600000.00",
+      buyerPremiumRate: null,
     };
     const saleWithTiers: Sale = {
       id: "sale-tier",
@@ -965,6 +1213,8 @@ describe("PaymentService", () => {
       deliveryMode: "online",
       allowOnlineBidsBeforeGoLive: false,
       streamUrl: null,
+      heroPresentation: "cover",
+      heroVideoUrl: null,
       locationName: null,
       locationAddress: null,
       locationMapUrl: null,
@@ -978,6 +1228,7 @@ describe("PaymentService", () => {
       startTime: new Date(),
       endTime: new Date(),
       previewStartTime: null,
+      timeZone: "Europe/London",
       buyerPremiumRate: "0.1500",
       buyerPremiumTiers: [
         { hammerThresholdMinor: 0, rate: "0.1500" },
@@ -989,12 +1240,12 @@ describe("PaymentService", () => {
       updatedAt: new Date(),
     };
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ ...payment, id: "pay-tier", status: "pending" }),
     } as unknown as IPaymentWriteRepository;
     const accounting = mockAccounting();
-    const publisher = { publish: vi.fn().mockResolvedValue(undefined) };
+    const publisher = mockDomainEventSink(vi.fn().mockResolvedValue(undefined));
     const legalEntities: ILegalEntityRepository = {
       findById: vi.fn().mockResolvedValue({ id: tieredLot.sellerLegalEntityId, status: "active" }),
     } as unknown as ILegalEntityRepository;
@@ -1026,13 +1277,24 @@ describe("PaymentService", () => {
       undefined,
       sales,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       stripeCheckout,
       undefined,
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const result = await service.createPendingForWinner(
@@ -1041,9 +1303,8 @@ describe("PaymentService", () => {
       CHECKOUT_ADDRESS_ID,
     );
     expect(result.isOk()).toBe(true);
-    // Hammer 499_999.99 → tier @ 0 → 15% → banker's-rounded premium = 75000.00
-    // Without tiers the lot's flat 10% would have produced 549999.99 → we assert the tier wins.
-    expect(payments.create).toHaveBeenCalledWith(expect.objectContaining({ amount: "574999.99" }));
+    // Hammer £600,000: 15% of £500,000 + 10% of £100,000 = £85,000 premium.
+    expect(payments.create).toHaveBeenCalledWith(expect.objectContaining({ amount: "685000.00" }));
     expect(sales.findById).toHaveBeenCalledWith("sale-tier");
   });
 
@@ -1070,6 +1331,27 @@ describe("PaymentService", () => {
       undefined,
       null,
       undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
     const out = await service.listMyPaymentsForBuyerApi("buyer-1", { status: "pending" });
     expect(out.data).toHaveLength(1);
@@ -1086,8 +1368,8 @@ describe("PaymentService", () => {
       buyerPremiumRate: "0.25",
     };
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       create: vi.fn(),
     } as unknown as IPaymentWriteRepository;
     const service = new PaymentService(
@@ -1113,6 +1395,17 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
     const result = await service.createPendingForWinner(
       "buyer-1",
@@ -1126,8 +1419,8 @@ describe("PaymentService", () => {
   it("creates high-value manual review without Xero or Stripe calls", async () => {
     const highLot: Lot = { ...lot, currentPrice: "400000.00", buyerPremiumRate: "0.25" };
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({
         ...payment,
         id: "pay-hv",
@@ -1149,19 +1442,30 @@ describe("PaymentService", () => {
         findById: vi.fn().mockResolvedValue({ status: "active" }),
       } as unknown as ILegalEntityRepository,
       {} as never,
-      { publish: vi.fn() } as never,
+      mockDomainEventSink(vi.fn()) as never,
       null,
       undefined,
       undefined,
       undefined,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       stripeCheckout,
       undefined,
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
     const result = await service.createPendingForWinner("buyer-1", highLot.id, CHECKOUT_ADDRESS_ID);
     expect(result.isOk()).toBe(true);
@@ -1175,8 +1479,8 @@ describe("PaymentService", () => {
 
   it("returns 503 when Xero invoice fails before Stripe checkout", async () => {
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ ...payment, id: "pay-xero", status: "pending" }),
     } as unknown as IPaymentWriteRepository;
     const accounting = mockAccounting({
@@ -1204,13 +1508,24 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       stripeCheckout,
       undefined,
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
     expect(result.isErr()).toBe(true);
@@ -1223,8 +1538,8 @@ describe("PaymentService", () => {
 
   it("proceeds to Stripe checkout when Xero invoice fails and blocking is disabled", async () => {
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ ...payment, id: "pay-xero-defer", status: "pending" }),
     } as unknown as IPaymentWriteRepository;
     const accounting = mockAccounting({
@@ -1252,7 +1567,7 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       stripeCheckout,
       undefined,
@@ -1261,6 +1576,15 @@ describe("PaymentService", () => {
       mockCheckoutAddresses(),
       undefined,
       false,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
     expect(result.isOk()).toBe(true);
@@ -1278,8 +1602,8 @@ describe("PaymentService", () => {
       status: "ended",
     };
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({
         ...payment,
         id: "pay-saleroom",
@@ -1308,13 +1632,24 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       stripeCheckout,
       undefined,
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const winnerResult = await service.createPendingForWinner(
@@ -1335,7 +1670,9 @@ describe("PaymentService", () => {
     );
     expect(nonWinnerResult.isErr()).toBe(true);
     if (nonWinnerResult.isErr()) {
-      expect(nonWinnerResult.error.message).toBe("Only the winning bidder can initiate payment");
+      // Someone else's purchase is answered as not found, so it is never confirmed to exist.
+      expect(nonWinnerResult.error.message).toBe("Purchase not found");
+      expect(nonWinnerResult.error.status).toBe(404);
     }
   });
 
@@ -1348,8 +1685,8 @@ describe("PaymentService", () => {
       status: "pending",
     };
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(pendingPayment),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(pendingPayment),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
     } as unknown as IPaymentWriteRepository;
     const stripeCheckout = mockStripeCheckout({
       createCheckout: vi.fn().mockResolvedValue({
@@ -1377,13 +1714,22 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       stripeCheckout,
       undefined,
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments, highAmount),
     );
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
     expect(result.isOk()).toBe(true);
@@ -1400,8 +1746,8 @@ describe("PaymentService", () => {
       status: "captured",
     };
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(capturedPayment),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(capturedPayment),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
     } as unknown as IPaymentWriteRepository;
     const stripeCheckout = mockStripeCheckout();
     const service = new PaymentService(
@@ -1422,13 +1768,24 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       stripeCheckout,
       undefined,
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
     expect(result.isOk()).toBe(true);
@@ -1448,8 +1805,8 @@ describe("PaymentService", () => {
       stripePaymentIntentId: "pi_inflight",
     };
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(authorizedPayment),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue(null),
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(authorizedPayment),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
     } as unknown as IPaymentWriteRepository;
     const stripeCheckout = mockStripeCheckout();
     const service = new PaymentService(
@@ -1470,13 +1827,24 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       stripeCheckout,
       undefined,
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
     expect(result.isOk()).toBe(true);
@@ -1489,8 +1857,8 @@ describe("PaymentService", () => {
 
   it("blocks creating a new payment when a prior refund exists for the lot", async () => {
     const payments: IPaymentWriteRepository = {
-      findOpenByLotAndBuyer: vi.fn().mockResolvedValue(null),
-      findRefundedByLotAndBuyer: vi.fn().mockResolvedValue({
+      findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
+      findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue({
         ...payment,
         id: "pay-refunded",
         status: "refunded",
@@ -1515,13 +1883,24 @@ describe("PaymentService", () => {
       undefined,
       undefined,
       undefined,
-      undefined,
+      sellerTermsForTests(),
       undefined,
       stripeCheckout,
       undefined,
       undefined,
       undefined,
       mockCheckoutAddresses(),
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
     const result = await service.createPendingForWinner("buyer-1", lot.id, CHECKOUT_ADDRESS_ID);
     expect(result.isErr()).toBe(true);
@@ -1542,6 +1921,8 @@ describe("PaymentService", () => {
       retrievePaymentIntent: vi.fn(),
       retrieveCheckoutSession: vi.fn(),
       findChargeIdForPayment: vi.fn(),
+      expireCheckoutSession: vi.fn().mockResolvedValue("expired"),
+      cancelPaymentIntent: vi.fn().mockResolvedValue(undefined),
       revokeOpenCheckoutForPayment: vi.fn().mockResolvedValue(undefined),
     };
   }
@@ -1555,7 +1936,7 @@ describe("PaymentService", () => {
     };
     const payments = {
       findById: vi.fn().mockResolvedValue(pendingPay),
-      updateStatus: vi.fn().mockResolvedValue(undefined),
+      applyCancelledInTransaction: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository;
     const stripe = mockRevokableStripe();
     const service = new PaymentService(
@@ -1567,32 +1948,54 @@ describe("PaymentService", () => {
       mockAccounting(),
       defaultTierPolicy,
       undefined,
-      undefined,
+      transactionRunnerFromDb(makeTxAndDb().db),
       undefined,
       stripe,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const result = await service.cancelPendingAsBuyer("buyer-1", pendingPay.id);
 
     expect(result.isOk()).toBe(true);
-    expect(payments.updateStatus).toHaveBeenCalledWith(pendingPay.id, "cancelled");
+    expect(payments.applyCancelledInTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      pendingPay.id,
+      { from: ["pending"], requireUngrouped: true },
+    );
     expect(stripe.revokeOpenCheckoutForPayment).toHaveBeenCalledWith(pendingPay.id, "pi_cancel");
   });
 
-  it("revokes the open Stripe checkout session when a stale payment expires", async () => {
-    const stalePay: PaymentRecord = {
+  it("leaves a payment captured meanwhile alone when the buyer cancels it, and says so", async () => {
+    const pendingPay: PaymentRecord = {
       ...payment,
-      id: "pay-stale",
-      stripePaymentIntentId: "pi_stale",
+      paidByUserId: "buyer-1",
+      stripePaymentIntentId: "pi_cancel",
       status: "pending",
     };
     const payments = {
-      listStalePendingBefore: vi
-        .fn()
-        .mockResolvedValue([{ id: stalePay.id, lotId: lot.id, buyerId: "buyer-1" }]),
-      listStaleAuthorizedBefore: vi.fn().mockResolvedValue([]),
-      updateStatus: vi.fn().mockResolvedValue(undefined),
-      findById: vi.fn().mockResolvedValue(stalePay),
+      findById: vi.fn().mockResolvedValue(pendingPay),
+      applyCancelledInTransaction: vi.fn().mockResolvedValue(false),
     } as unknown as IPaymentWriteRepository;
     const stripe = mockRevokableStripe();
     const service = new PaymentService(
@@ -1604,16 +2007,38 @@ describe("PaymentService", () => {
       mockAccounting(),
       defaultTierPolicy,
       undefined,
-      undefined,
+      transactionRunnerFromDb(makeTxAndDb().db),
       undefined,
       stripe,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
-    const expired = await service.expireStalePendingPayments(14, 30);
+    const result = await service.cancelPendingAsBuyer("buyer-1", pendingPay.id);
 
-    expect(expired).toBe(1);
-    expect(payments.updateStatus).toHaveBeenCalledWith(stalePay.id, "cancelled");
-    expect(stripe.revokeOpenCheckoutForPayment).toHaveBeenCalledWith(stalePay.id, "pi_stale");
+    expect(result.isErr()).toBe(true);
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409 });
+    expect(stripe.revokeOpenCheckoutForPayment).not.toHaveBeenCalled();
   });
 
   it("backfills a missing Xero invoice for a settleable payment", async () => {
@@ -1635,6 +2060,32 @@ describe("PaymentService", () => {
       } as unknown as IUserRepository,
       accounting,
       defaultTierPolicy,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
     );
 
     const res = await service.backfillXeroInvoiceForPayment(pendingPay.id);
@@ -1655,6 +2106,30 @@ describe("PaymentService", () => {
       {} as IUserRepository,
       accounting,
       defaultTierPolicy,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor({} as IPaymentWriteRepository),
     );
 
     const res = await service.backfillXeroInvoiceForPayment("pay-x");
