@@ -1,9 +1,72 @@
+import {
+  auctionsBidderProfileSchema,
+  isAuctionsPlatformEmail,
+} from "@auction/identity-contracts/auctions-sign-in";
 import { describe, expect, it } from "vitest";
 import {
   type AuctionsSignInProfile,
   auctionsSignInDetailsSchema,
+  resolveAuctionsBidderDetails,
   resolveAuctionsSignInIdentity,
 } from "./auctions-sign-in.js";
+
+describe("resolveAuctionsBidderDetails and isAuctionsSignInEmail", () => {
+  const bid = {
+    firstName: "Jane",
+    lastName: "Smith",
+    mobile: "+447400123456",
+    mobileCountry: "GB",
+    phoneNumber: null,
+    phoneNumberVerified: false,
+  };
+
+  it("decides on name and phone alone", () => {
+    expect(resolveAuctionsBidderDetails(bid)).toEqual({
+      ok: true,
+      details: {
+        givenName: "Jane",
+        familyName: "Smith",
+        phoneNumber: "+447400123456",
+        phoneNumberVerified: false,
+        countryCode: "GB",
+      },
+    });
+    expect(resolveAuctionsBidderDetails({ ...bid, firstName: "" })).toEqual({
+      ok: false,
+      missing: ["firstName"],
+    });
+  });
+
+  it("produces only answers Identity's contract accepts", () => {
+    const cases = [
+      bid,
+      {
+        ...bid,
+        firstName: "  Jane  ",
+        mobile: "",
+        phoneNumber: "+33612345678",
+        phoneNumberVerified: true,
+      },
+      { ...bid, lastName: "O'Brien-Smith", mobileCountry: null },
+      { ...bid, firstName: "x".repeat(50) },
+    ];
+    for (const fields of cases) {
+      const r = resolveAuctionsBidderDetails(fields);
+      expect(r.ok).toBe(true);
+      if (r.ok) {
+        expect(
+          auctionsBidderProfileSchema.safeParse({ status: "ready", ...r.details }).success,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("accepts emails of up to 50 characters", () => {
+    expect(isAuctionsPlatformEmail("jane@example.com")).toBe(true);
+    expect(isAuctionsPlatformEmail(`${"a".repeat(39)}@example.com`)).toBe(false);
+    expect(isAuctionsPlatformEmail(" ")).toBe(false);
+  });
+});
 
 const complete: AuctionsSignInProfile = {
   email: "jane@example.com",

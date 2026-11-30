@@ -1,9 +1,5 @@
-import { PageSkeleton } from "@auction/ui/components/page-skeleton";
+import { FormPageSkeleton } from "@auction/staff-ui";
 
-export default function AdminNewCategoryLoading() {
-  return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 py-6">
-      <PageSkeleton variant="dashboard" />
-    </div>
-  );
+export default function Loading() {
+  return <FormPageSkeleton title="New category" />;
 }

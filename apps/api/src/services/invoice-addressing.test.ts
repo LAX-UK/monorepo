@@ -1,10 +1,10 @@
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
+import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
+import type { IAddressRepository } from "@auction/persistence/interfaces";
+import type { IProfileReader } from "@auction/persistence/interfaces";
 import type { LegalEntity } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import type { AppLogger } from "../lib/logger.js";
-import type { ILegalEntityRepository } from "./interfaces/legal-entity-repository.js";
-import type { IPaymentWriteRepository } from "./interfaces/payment-write.js";
-import type { IAddressRepository } from "./interfaces/profile.js";
-import type { IProfileReader } from "./interfaces/profile.js";
 import { InvoiceAddressingService } from "./invoice-addressing.js";
 
 function silentLogger(): AppLogger {
@@ -29,6 +29,7 @@ const orgEntity = (overrides: Partial<LegalEntity> = {}): LegalEntity => ({
   stripeConnectChargesEnabled: false,
   stripeConnectPayoutsEnabled: false,
   stripeConnectRequirementsCurrentlyDue: [],
+  stripeConnectRequirementsErrors: [],
   stripeConnectDisabledReason: null,
   xeroContactId: null,
   vatNumber: null,
@@ -49,6 +50,9 @@ const indEntity = (overrides: Partial<LegalEntity> = {}): LegalEntity => ({
   }),
   ...overrides,
 });
+
+/** Organisations without saved invoice details: the registered address is used. */
+const noInvoiceDetails = { find: async () => null };
 
 describe("InvoiceAddressingService.resolveForPayment", () => {
   it("organisation with VAT and preferred address", async () => {
@@ -78,6 +82,7 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       legalEntities,
       profiles,
       addresses,
+      noInvoiceDetails,
       silentLogger(),
     );
     const { billTo, warnings } = await svc.resolveForPayment("pay1");
@@ -87,6 +92,54 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
     expect(billTo.addressIncomplete).toBe(false);
     expect(billTo.addressLines.join("|")).toContain("1 High St");
     expect(warnings).toHaveLength(0);
+  });
+
+  it("organisation with invoice details: their address and PO reference win", async () => {
+    const payments = {
+      findById: vi.fn().mockResolvedValue({
+        id: "pay1",
+        buyerLegalEntityId: "le-org",
+        paidByUserId: "u1",
+      }),
+    } as unknown as IPaymentWriteRepository;
+    const legalEntities = {
+      findById: vi.fn().mockResolvedValue(orgEntity({ vatNumber: null })),
+      findPreferredBillToLegalEntityAddress: vi.fn().mockResolvedValue({
+        line1: "1 High St",
+        line2: null,
+        city: "London",
+        state: null,
+        postalCode: "EC1A 1BB",
+        country: "GB",
+        addressType: "registered_office",
+      }),
+    } as unknown as ILegalEntityRepository;
+    const svc = new InvoiceAddressingService(
+      payments,
+      legalEntities,
+      {} as IProfileReader,
+      { listByUser: vi.fn() } as unknown as IAddressRepository,
+      {
+        find: async () => ({
+          billingEmail: "accounts@acme.example",
+          address: {
+            line1: "Accounts, 9 Cork Street",
+            line2: null,
+            city: "London",
+            region: null,
+            postalCode: "W1S 3LL",
+            country: "GB",
+          },
+          poReference: "PO-4471",
+          updatedAt: null,
+        }),
+      },
+      silentLogger(),
+    );
+    const { billTo } = await svc.resolveForPayment("pay1");
+    expect(billTo.addressLines[0]).toBe("Accounts, 9 Cork Street");
+    expect(billTo.addressLines.join("|")).not.toContain("1 High St");
+    expect(billTo.poReference).toBe("PO-4471");
   });
 
   it("organisation without VAT", async () => {
@@ -114,6 +167,7 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       legalEntities,
       {} as IProfileReader,
       { listByUser: vi.fn() } as unknown as IAddressRepository,
+      noInvoiceDetails,
       silentLogger(),
     );
     const { billTo } = await svc.resolveForPayment("pay1");
@@ -148,6 +202,7 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       legalEntities,
       {} as IProfileReader,
       { listByUser: vi.fn() } as unknown as IAddressRepository,
+      noInvoiceDetails,
       log,
     );
     const { billTo, warnings } = await svc.resolveForPayment("pay1");
@@ -195,6 +250,7 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       legalEntities,
       profiles,
       addresses,
+      noInvoiceDetails,
       silentLogger(),
     );
     const { billTo, warnings } = await svc.resolveForPayment("pay1");
@@ -225,7 +281,14 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       listByUser: vi.fn().mockResolvedValue([]),
     } as unknown as IAddressRepository;
     const log = silentLogger();
-    const svc = new InvoiceAddressingService(payments, legalEntities, profiles, addresses, log);
+    const svc = new InvoiceAddressingService(
+      payments,
+      legalEntities,
+      profiles,
+      addresses,
+      noInvoiceDetails,
+      log,
+    );
     const { billTo, warnings } = await svc.resolveForPayment("pay1");
     expect(billTo.addressLines).toEqual([]);
     expect(billTo.addressIncomplete).toBe(true);
@@ -270,6 +333,7 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       legalEntities,
       profiles,
       addresses,
+      noInvoiceDetails,
       silentLogger(),
     );
     const { billTo } = await svc.resolveForPayment("pay1");
@@ -301,6 +365,7 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       legalEntities,
       {} as IProfileReader,
       { listByUser: vi.fn() } as unknown as IAddressRepository,
+      noInvoiceDetails,
       silentLogger(),
     );
     const { billTo } = await svc.resolveForPayment("pay1");

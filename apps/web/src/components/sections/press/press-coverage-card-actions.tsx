@@ -2,13 +2,13 @@
 
 import { ShareActions } from "@/components/ui/share-actions";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { cn } from "@auction/ui";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@auction/ui/components/tooltip";
+import { cn } from "@auction/ui/lib/utils";
 import { ExternalLinkIcon } from "lucide-react";
 
 type Props = {
@@ -35,7 +35,7 @@ export function PressCoverageCardActions({
   const externalLabel = buildExternalArticleLabel(outletName);
 
   return (
-    <TooltipProvider delayDuration={200}>
+    <TooltipProvider delayDuration={400}>
       <div className="flex items-center gap-1.5">
         <ShareActions
           url={url}
@@ -45,7 +45,7 @@ export function PressCoverageCardActions({
         {dateLabel ? (
           <time
             dateTime={publishedAt ?? undefined}
-            className="font-body text-xs text-on-surface-variant/60"
+            className="font-body text-xs text-on-surface-variant"
           >
             {dateLabel}
           </time>

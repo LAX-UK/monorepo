@@ -1,0 +1,347 @@
+name: Identity staging acceptance
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_call:
+    inputs:
+      identity_sha:
+        type: string
+        required: true
+      outbox_max_age_ms:
+        type: number
+        required: true
+      ssf_mode:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      identity_sha:
+        description: Auth commit under test (defaults to live /health/ready release)
+        required: false
+        type: string
+      outbox_max_age_ms:
+        description: Approved lifecycle-outbox lag threshold in milliseconds
+        required: false
+        type: number
+        default: 900000
+      ssf_mode:
+        description: Acceptance phase — core behavior first, then SSF delivery
+        required: false
+        type: choice
+        default: ssf_disabled
+        options:
+          - ssf_disabled
+          - ssf_enabled
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identity-staging-acceptance
+  cancel-in-progress: false
+
+jobs:
+  resolve-context:
+    runs-on: ubuntu-latest
+    outputs:
+      identity_sha: ${{ steps.coalesce.outputs.identity_sha }}
+      outbox_max_age_ms: ${{ steps.coalesce.outputs.outbox_max_age_ms }}
+      ssf_mode: ${{ steps.coalesce.outputs.ssf_mode }}
+    steps:
+      - id: coalesce
+        env:
+          INPUT_SHA: ${{ inputs.identity_sha || '' }}
+          INPUT_OUTBOX: ${{ inputs.outbox_max_age_ms || '900000' }}
+          INPUT_SSF: ${{ inputs.ssf_mode || 'ssf_disabled' }}
+          CALL_SHA: ${{ inputs.identity_sha }}
+          CALL_OUTBOX: ${{ inputs.outbox_max_age_ms }}
+          CALL_SSF: ${{ inputs.ssf_mode }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_call" ]]; then
+            echo "identity_sha=${CALL_SHA}" >> "$GITHUB_OUTPUT"
+            echo "outbox_max_age_ms=${CALL_OUTBOX}" >> "$GITHUB_OUTPUT"
+            echo "ssf_mode=${CALL_SSF}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha="$INPUT_SHA"
+          if [[ -n "$sha" && "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "identity_sha=$sha" >> "$GITHUB_OUTPUT"
+            echo "outbox_max_age_ms=$INPUT_OUTBOX" >> "$GITHUB_OUTPUT"
+            echo "ssf_mode=$INPUT_SSF" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for _ in $(seq 1 30); do
+            if body="$(curl --fail --silent --max-time 15 https://test-auth.lax.bid/health/ready)"; then
+              sha="$(jq -r '.release // empty' <<<"$body")"
+              if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "identity_sha=$sha" >> "$GITHUB_OUTPUT"
+                echo "outbox_max_age_ms=$INPUT_OUTBOX" >> "$GITHUB_OUTPUT"
+                echo "ssf_mode=$INPUT_SSF" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "::error::Could not resolve live Auth release SHA"
+          exit 1
+
+  live-contracts:
+    needs: resolve-context
+    runs-on: ubuntu-latest
+    environment: test
+    env:
+      DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      AUTH_BASE_URL: https://test-auth.lax.bid
+      API_BASE_URL: https://test-api.lax.bid
+      WEB_ORIGIN: https://test.lax.bid
+      SHOP_IDENTITY_BASE_URL: https://test-shop.lax.bid
+      IDENTITY_BOUNDARY_SHOP_REQUIRED: "true"
+      IDENTITY_ACCEPTANCE_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+      IDENTITY_ACCEPTANCE_PASSWORD: ${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}
+      BID_BFF_TEST_PASSWORD: ${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}
+      SHOP_OIDC_TEST_PASSWORD: ${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}
+      REFRESH_TEST_PASSWORD: ${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}
+      REFRESH_TEST_REDIRECT_URI: https://test-shop.lax.bid/auth/callback
+      IDENTITY_MACHINE_CLIENT_ID: auth-service
+      IDENTITY_RATE_LIMIT_PROBE_CLIENT_ID: identity-acceptance-rate-limit-probe
+      IDENTITY_DIRECTORY_MAX_PROCESSING_LAG_MS: "60000"
+      IDENTITY_OUTBOX_MAX_AGE_MS: ${{ needs.resolve-context.outputs.outbox_max_age_ms }}
+      IDENTITY_RECONCILIATION_ATTEMPTS: "12"
+      IDENTITY_RECONCILIATION_RETRY_DELAY_SEC: "5"
+      IDENTITY_PROBE_RETRY_ATTEMPTS: "2"
+      IDENTITY_PROBE_RETRY_DELAY_SEC: "5"
+      BACKCHANNEL_LOGOUT_TIMEOUT_MS: "120000"
+      SSF_TEST_TIMEOUT_MS: "120000"
+      SSF_TEST_ENDPOINT: https://test-api.lax.bid/ssf/events
+      SSF_DELIVERY_ENABLED: ${{ needs.resolve-context.outputs.ssf_mode == 'ssf_enabled' && 'true' || 'false' }}
+      SSF_FAILURE_REHEARSAL: ${{ needs.resolve-context.outputs.ssf_mode == 'ssf_enabled' && 'true' || 'false' }}
+      JWKS_SNAPSHOT_KEY_TEST: ${{ secrets.JWKS_SNAPSHOT_KEY_TEST }}
+      ACCEPTANCE_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
+    steps:
+      - name: Require acceptance credentials before infrastructure access
+        run: |
+          set -euo pipefail
+          test -n "${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}" || {
+            echo "::error::IDENTITY_ACCEPTANCE_EMAIL must be configured on the test environment"
+            exit 1
+          }
+          test -n "${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}" || {
+            echo "::error::IDENTITY_ACCEPTANCE_PASSWORD must be configured on the test environment"
+            exit 1
+          }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/checkout-infra
+        with:
+          ref: main
+          app-id: ${{ vars.INFRA_REPO_APP_ID }}
+          private-key: ${{ secrets.INFRA_REPO_APP_PRIVATE_KEY }}
+      - uses: ./.github/actions/terraform-setup
+        with:
+          working-directory: .infra-config/terraform/ephemeral/test
+          spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+          spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      - name: Load masked staging contracts from Terraform state
+        run: |
+          set -euo pipefail
+          declare -A outputs=(
+            [DATABASE_URL_OWNER]=postgres_owner_uri
+            [DATABASE_URL_AUTH]=database_url_auth
+            [DATABASE_URL_API]=database_url_api
+            [DATABASE_URL_SHOP]=database_url_shop
+            [DATABASE_URL_WORKER]=database_url_worker
+            [IDENTITY_MACHINE_CLIENT_SECRET]=identity_machine_client_secret
+            [IDENTITY_RATE_LIMIT_PROBE_CLIENT_SECRET]=identity_rate_limit_probe_client_secret
+            [AUTH_METRICS_TOKEN]=auth_metrics_token
+            [REFRESH_TEST_CLIENT_SECRET]=oidc_shop_web_client_secret
+            [SSF_TEST_CLIENT_SECRET]=oidc_bid_web_client_secret
+          )
+          for env_name in "${!outputs[@]}"; do
+            value="$(terraform -chdir=.infra-config/terraform/ephemeral/test output -raw "${outputs[$env_name]}")"
+            test -n "$value"
+            echo "::add-mask::$value"
+            echo "$env_name=$value" >> "$GITHUB_ENV"
+          done
+          app_id="$(terraform -chdir=.infra-config/terraform/ephemeral/test output -raw app_id)"
+          test -n "$app_id"
+          echo "APP_ID=$app_id" >> "$GITHUB_ENV"
+          database_ca_cert="$(
+            terraform -chdir=.infra-config/terraform/ephemeral/test \
+              output -raw database_ca_certificate
+          )"
+          test -n "$database_ca_cert"
+          database_ca_path="$RUNNER_TEMP/staging-postgres-ca.crt"
+          printf '%s\n' "$database_ca_cert" > "$database_ca_path"
+          chmod 0600 "$database_ca_path"
+          echo "NODE_EXTRA_CA_CERTS=$database_ca_path" >> "$GITHUB_ENV"
+          {
+            echo 'DATABASE_CA_CERT<<__DATABASE_CA_CERT__'
+            printf '%s\n' "$database_ca_cert"
+            echo '__DATABASE_CA_CERT__'
+          } >> "$GITHUB_ENV"
+      - name: Provision isolated acceptance accounts
+        env:
+          ACCEPTANCE_MANIFEST_PATH: ${{ runner.temp }}/identity-acceptance-manifest.json
+        run: pnpm tsx scripts/ci/provision-identity-acceptance-users.mjs
+      - name: Validate provisioned acceptance contracts
+        run: |
+          set -euo pipefail
+          for env_name in \
+            BID_BFF_TEST_EMAIL \
+            SHOP_OIDC_TEST_EMAIL \
+            REFRESH_TEST_EMAIL \
+            IDENTITY_RATE_LIMIT_PROBE_CLIENT_ID \
+            IDENTITY_RATE_LIMIT_PROBE_CLIENT_SECRET \
+            DATABASE_CA_CERT; do
+            test -n "${!env_name}" || {
+              echo "::error::$env_name must be configured before live probes"
+              exit 1
+            }
+          done
+      - name: Validate requested Identity release
+        run: |
+          [[ "${{ needs.resolve-context.outputs.identity_sha }}" =~ ^[0-9a-f]{40}$ ]]
+          test "$(
+            curl --fail --silent https://test-auth.lax.bid/health/ready |
+              jq -r '.release // .version // empty'
+          )" = "${{ needs.resolve-context.outputs.identity_sha }}"
+          echo "ACCEPTANCE_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+          echo "ACCEPTANCE_SSF_MODE=${{ needs.resolve-context.outputs.ssf_mode }}" >> "$GITHUB_ENV"
+      - name: Discovery, JWKS, HTTPS, headers, and retired API routes
+        id: probe_boundary
+        continue-on-error: true
+        run: node scripts/ci/run-probe-with-retry.mjs node scripts/ci/verify-identity-boundary.mjs --live
+      - name: Machine token lifecycle, forged origin, and rate limit
+        id: probe_machine
+        continue-on-error: true
+        run: node scripts/ci/run-probe-with-retry.mjs node scripts/ci/verify-identity-machine-live.mjs
+      - name: Bid BFF login, callback, exchanged resource token, and scopes
+        id: probe_bid_bff
+        continue-on-error: true
+        run: node scripts/ci/run-probe-with-retry.mjs node scripts/ci/verify-bid-web-bff-roundtrip.mjs
+      - name: Bid web readiness (identity may be degraded)
+        id: probe_bid_health_ready
+        continue-on-error: true
+        run: node scripts/ci/run-probe-with-retry.mjs node scripts/ci/verify-bid-web-health-ready.mjs
+      - name: Shop cold login, SSO, session, and logout isolation
+        id: probe_shop_oidc
+        continue-on-error: true
+        run: node scripts/ci/run-probe-with-retry.mjs node scripts/ci/verify-shop-oidc-roundtrip.mjs
+      - name: Refresh rotation and reuse rejection
+        id: probe_refresh
+        continue-on-error: true
+        run: node scripts/ci/run-probe-with-retry.mjs node scripts/ci/verify-refresh-reuse.mjs
+      - name: Bid and Shop back-channel logout delivery
+        id: probe_backchannel
+        continue-on-error: true
+        run: node scripts/ci/run-probe-with-retry.mjs pnpm tsx scripts/ci/verify-backchannel-logout-live.mjs
+      - name: SSF durable delivery and replay contract (Bid receiver)
+        if: needs.resolve-context.outputs.ssf_mode == 'ssf_enabled'
+        id: probe_ssf_bid
+        continue-on-error: true
+        env:
+          SSF_TEST_CLIENT_ID: lax-bid-web
+          SSF_TEST_CLIENT_SECRET: ${{ env.SSF_TEST_CLIENT_SECRET }}
+          SSF_TEST_ENDPOINT: https://test-api.lax.bid/ssf/events
+        run: node scripts/ci/run-probe-with-retry.mjs pnpm tsx scripts/ci/verify-identity-ssf-live.mjs
+      - name: SSF durable delivery and replay contract (Shop receiver)
+        if: needs.resolve-context.outputs.ssf_mode == 'ssf_enabled'
+        id: probe_ssf_shop
+        continue-on-error: true
+        env:
+          SSF_TEST_CLIENT_ID: lax-shop-web
+          SSF_TEST_CLIENT_SECRET: ${{ env.REFRESH_TEST_CLIENT_SECRET }}
+          SSF_TEST_ENDPOINT: https://test-shop.lax.bid/api/ssf/events
+        run: node scripts/ci/run-probe-with-retry.mjs pnpm tsx scripts/ci/verify-identity-ssf-live.mjs
+      - name: Directory and profile reconciliation
+        id: probe_directory
+        continue-on-error: true
+        run: node scripts/ci/run-probe-with-retry.mjs pnpm tsx scripts/ci/verify-identity-directory-drift.mjs
+      - name: Lifecycle outbox lag
+        id: probe_outbox
+        continue-on-error: true
+        run: node scripts/ci/run-probe-with-retry.mjs pnpm tsx scripts/ci/verify-identity-outbox-live.mjs
+      - name: JWKS snapshot encryption and metrics visibility
+        id: probe_jwks_metrics
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          node scripts/ci/run-probe-with-retry.mjs pnpm tsx scripts/jwks-snapshot.ts test --verify
+          node scripts/ci/run-probe-with-retry.mjs node scripts/ci/verify-identity-auth-metrics-live.mjs
+      - name: Live database role contracts
+        id: probe_role_contracts
+        continue-on-error: true
+        run: |
+          pnpm --filter @auction/db... build
+          pnpm --filter @auction/db db:report-user-read-cutover
+          pnpm --filter @auction/db test:auth-role-contract
+          pnpm --filter @auction/db test:api-role-contract
+          pnpm --filter @auction/db test:shop-role-contract
+          pnpm --filter @auction/db test:worker-role-contract
+      - name: Acceptance gate
+        if: always()
+        env:
+          PROBE_OUTCOMES: |
+            probe_boundary=${{ steps.probe_boundary.outcome }}
+            probe_machine=${{ steps.probe_machine.outcome }}
+            probe_bid_bff=${{ steps.probe_bid_bff.outcome }}
+            probe_shop_oidc=${{ steps.probe_shop_oidc.outcome }}
+            probe_refresh=${{ steps.probe_refresh.outcome }}
+            probe_backchannel=${{ steps.probe_backchannel.outcome }}
+            probe_ssf_bid=${{ steps.probe_ssf_bid.outcome }}
+            probe_ssf_shop=${{ steps.probe_ssf_shop.outcome }}
+            probe_directory=${{ steps.probe_directory.outcome }}
+            probe_outbox=${{ steps.probe_outbox.outcome }}
+            probe_jwks_metrics=${{ steps.probe_jwks_metrics.outcome }}
+            probe_role_contracts=${{ steps.probe_role_contracts.outcome }}
+        run: node scripts/ci/identity-acceptance-gate.mjs
+      - name: Record bounded acceptance phase evidence
+        if: always()
+        run: |
+          node --input-type=module -e '
+            import { writeRecoveryEvidence, acceptancePhaseEvidence } from "./scripts/ci/identity-recovery/evidence-writer.mjs";
+            const payload = acceptancePhaseEvidence(process.env.ACCEPTANCE_SSF_MODE ?? "unknown", {
+              identitySha: process.env.IDENTITY_SHA,
+              startedAt: process.env.ACCEPTANCE_STARTED_AT ?? null,
+              runId: process.env.ACCEPTANCE_RUN_ID,
+            });
+            writeRecoveryEvidence(process.env.ACCEPTANCE_EVIDENCE_PATH, payload);
+          '
+        env:
+          IDENTITY_SHA: ${{ needs.resolve-context.outputs.identity_sha }}
+          ACCEPTANCE_EVIDENCE_PATH: ${{ runner.temp }}/identity-acceptance-phase.json
+      - name: Retain acceptance phase evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-acceptance-phase-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/identity-acceptance-phase.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Clean up run-scoped acceptance accounts
+        if: always()
+        env:
+          ACCEPTANCE_MANIFEST_PATH: ${{ runner.temp }}/identity-acceptance-manifest.json
+        run: |
+          test -s "$ACCEPTANCE_MANIFEST_PATH" || exit 0
+          pnpm tsx scripts/ci/cleanup-identity-acceptance-users.mjs
+      - name: Retain acceptance run manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/identity-acceptance-manifest.json
+          if-no-files-found: warn
+          retention-days: 30

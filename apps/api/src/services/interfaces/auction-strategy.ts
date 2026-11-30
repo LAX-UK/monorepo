@@ -12,14 +12,17 @@ export type EarlyCloseResolution = {
 
 export type ValidateBidContext = {
   currentWinnerId?: string | null;
+  /** The account the current leader bids for; with `currentWinnerId` it tells which account leads. */
+  currentWinnerLegalEntityId?: string | null;
   /** Origin of bid placement; operator paths skip self-service-only guards. */
   placedVia?: string | null;
+  /** The next bid the bidder was shown when they confirmed. */
+  seenNextBid?: string | null;
 };
 
-/** Telephone, absentee, and saleroom bids are entered by staff/automation, not self-service. */
-export function isOperatorPlacement(placedVia?: string | null): boolean {
-  return placedVia === "telephone" || placedVia === "absentee" || placedVia === "saleroom";
-}
+import { isOperatorPlacement } from "@auction/domain";
+
+export { isOperatorPlacement };
 
 export interface ILotStrategy {
   validateBid(lot: Lot, bid: NewBid, ctx?: ValidateBidContext): Result<void, BidError>;

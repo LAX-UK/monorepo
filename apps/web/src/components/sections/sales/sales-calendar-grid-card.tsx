@@ -1,4 +1,3 @@
-import { MarketingCardReveal } from "@/components/marketing/marketing-reveal";
 import { SaleLifecycleBadge } from "@/components/marketing/sale-lifecycle-badge";
 import { SaleTypeBadge } from "@/components/marketing/sale-type-badge";
 import { SaleCardActions } from "@/components/sections/sales/card/sale-card-actions";
@@ -7,7 +6,8 @@ import { SaleCardShell } from "@/components/sections/sales/card/sale-card-shell"
 import { SaleCardTitle } from "@/components/sections/sales/card/sale-card-title";
 import type { SaleAction } from "@/components/sections/sales/card/types";
 import type { CalendarGridCardVM } from "@/components/sections/sales/sales-view-models";
-import { cn } from "@auction/ui";
+import { MarketingCardReveal } from "@auction/marketing-ui/motion/index";
+import { cn } from "@auction/ui/lib/utils";
 
 type Props = {
   vm: CalendarGridCardVM;
@@ -15,7 +15,7 @@ type Props = {
 };
 
 export function SalesCalendarGridCard({ vm, index = 0 }: Props) {
-  const isLive = vm.status === "active" && Boolean(vm.countdownEndIso);
+  const isLive = vm.status === "active";
 
   const actions: SaleAction[] = [];
   if (vm.showRegisterButton) {
@@ -44,20 +44,24 @@ export function SalesCalendarGridCard({ vm, index = 0 }: Props) {
             href={vm.href}
             coverImageUrl={vm.coverImageUrl}
             coverImageAlt={vm.coverImageAlt}
+            status={vm.status}
+            deliveryMode={vm.deliveryMode}
             isLive={isLive}
+            {...(vm.statePill ? { statePill: vm.statePill } : {})}
             linkMode="area"
             layout="featured"
             imageRoundedClassName="rounded"
             scrimClassName="rounded bg-black/20"
             sizes="(max-width: 768px) 50vw, (max-width: 1280px) 50vw, 33vw"
+            {...(vm.endTimeIso != null ? { endTimeIso: vm.endTimeIso } : {})}
             {...(vm.countdownEndIso != null ? { countdownEndIso: vm.countdownEndIso } : {})}
           />
 
           <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <SaleLifecycleBadge status={vm.status} size="sm" pill={vm.statusPill} />
-              <SaleTypeBadge deliveryMode={vm.deliveryMode} size="sm" isLive={isLive} />
-              <span className="min-w-0 max-w-full break-words font-body text-[0.6rem] font-normal uppercase leading-snug text-on-surface-variant md:border-l md:border-on-surface-variant md:pl-2 md:text-xs">
+              {isLive ? null : <SaleLifecycleBadge status={vm.status} />}
+              <SaleTypeBadge deliveryMode={vm.deliveryMode} />
+              <span className="min-w-0 max-w-full break-words font-body text-xs font-normal leading-snug text-on-surface-variant md:border-l md:border-on-surface-variant md:pl-2 md:text-xs">
                 {vm.dateLabel}
               </span>
             </div>
@@ -69,7 +73,7 @@ export function SalesCalendarGridCard({ vm, index = 0 }: Props) {
             />
 
             {metaLine ? (
-              <p className="line-clamp-2 min-w-0 max-w-full break-words font-body text-[10px] leading-snug text-on-surface-variant md:text-xs">
+              <p className="line-clamp-2 min-w-0 max-w-full break-words font-body text-xs leading-snug text-on-surface-variant md:text-xs">
                 {metaLine}
               </p>
             ) : null}

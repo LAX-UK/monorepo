@@ -1,220 +1,200 @@
+"use client";
+
+import { AuditTimeline } from "@/components/admin/audit/audit-timeline";
+import { ExportButton } from "@/components/exports/export-button";
+import type { AdminDomainEventRow } from "@/lib/data/http/admin.server";
 import {
-  CatalogDetailSection,
-  CatalogDetailSummaryStrip,
-  CatalogDetailTabPanel,
-} from "@/components/admin/catalog";
-import { SubmissionInternalDetailsCollapsible } from "@/components/admin/submission-review/submission-internal-details-collapsible";
-import { SubmissionMetadataSummary } from "@/components/admin/submission-review/submission-staff-sections";
-import { MediaImage } from "@/components/ui/media-image";
-import { buildSubmissionSummaryItems } from "@/lib/admin/build-submission-summary-items";
-import { formatDateTime } from "@/lib/ui/format";
+  type SubmissionDetailRow,
+  buildSubmissionOverviewViewModel,
+} from "@/lib/data/view-models/submission-overview.vm";
+import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
+import {
+  DetailColumns,
+  IssueList,
+  type KeyValueItem,
+  KeyValueList,
+  Notice,
+  RecordImage,
+  Section,
+  StaffDate,
+  type StaffLinkComponent,
+  StaffMoney,
+  StatGrid,
+  TextLink,
+  parsePoundsToPence,
+} from "@auction/staff-ui";
 import type { ItemSubmission } from "@auction/types";
 import Link from "next/link";
+import { useMemo } from "react";
 
-function InnerMeta({
-  submission,
-  categories,
-  submitterDisplayName,
-}: {
-  submission: ItemSubmission;
-  categories: { id: string; name: string }[];
-  submitterDisplayName: string | null;
-}) {
-  const s = submission;
-  return (
-    <dl className="grid gap-3 sm:grid-cols-2">
-      <div>
-        <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-          Submission ID
-        </dt>
-        <dd className="break-all font-mono text-xs text-on-surface">{s.id}</dd>
-      </div>
-      {(s.sellerId || s.legalEntityId) && (
-        <div className="sm:col-span-2">
-          <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-            Legal entity / seller
-          </dt>
-          <dd className="space-y-1 text-xs text-on-surface">
-            {submitterDisplayName ? <p className="font-medium">{submitterDisplayName}</p> : null}
-            {s.legalEntityId ? (
-              <p className="font-mono text-on-surface-variant">Legal entity: {s.legalEntityId}</p>
-            ) : null}
-            {s.sellerId ? (
-              <p className="font-mono text-on-surface-variant">Seller (legacy): {s.sellerId}</p>
-            ) : null}
-          </dd>
-        </div>
-      )}
-      {categories.length > 0 ? (
-        <div className="sm:col-span-2">
-          <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-            Categories
-          </dt>
-          <dd className="flex flex-wrap gap-2">
-            {categories.map((category) => (
-              <Link
-                key={category.id}
-                href={`/admin/categories/${category.id}`}
-                className="rounded-full border border-border-hairline bg-surface-container-low/50 px-2.5 py-1 text-xs text-on-surface hover:text-link"
-              >
-                {category.name}
-              </Link>
-            ))}
-          </dd>
-        </div>
-      ) : null}
-      <div>
-        <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-          Created / updated (UTC)
-        </dt>
-        <dd className="text-xs text-on-surface">
-          {formatDateTime(s.createdAt)} · {formatDateTime(s.updatedAt)}
-        </dd>
-      </div>
-      {s.reviewedAt ? (
-        <div>
-          <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-            Reviewed
-          </dt>
-          <dd className="text-xs text-on-surface">
-            {formatDateTime(s.reviewedAt)}
-            {s.reviewedBy ? (
-              <>
-                {" "}
-                by <span className="font-mono">{s.reviewedBy.slice(0, 8)}…</span>
-              </>
-            ) : null}
-          </dd>
-        </div>
-      ) : (
-        <div>
-          <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-            Reviewed
-          </dt>
-          <dd className="text-xs text-on-surface">—</dd>
-        </div>
-      )}
-      <div className="sm:col-span-2">
-        <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-          Staff review notes on record
-        </dt>
-        <dd className="whitespace-pre-wrap text-xs text-on-surface">{s.reviewNotes ?? "—"}</dd>
-      </div>
-      <div className="sm:col-span-2">
-        <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-          Converted lot ID
-        </dt>
-        <dd className="break-all font-mono text-xs text-on-surface">
-          {s.convertedLotId ? (
-            <Link href={`/admin/lots/${s.convertedLotId}`} className="text-link underline">
-              {s.convertedLotId}
-            </Link>
-          ) : (
-            "—"
-          )}
-        </dd>
-      </div>
-      {s.signatureNote ? (
-        <div className="sm:col-span-2">
-          <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-            Signature note (seller-provided technical)
-          </dt>
-          <dd className="whitespace-pre-wrap text-xs text-on-surface">{s.signatureNote}</dd>
-        </div>
-      ) : null}
-    </dl>
-  );
-}
+const NextLink: StaffLinkComponent = Link;
 
 type Props = {
+  submissionId: string;
   submission: ItemSubmission;
   documentCount: number;
-  submitterDisplayName: string | null;
+  avgQueueAgeDays?: number | null;
   categories?: { id: string; name: string }[];
+  activityEvents?: readonly AdminDomainEventRow[];
 };
 
+function pence(amount: string | null | undefined): number | null {
+  if (!amount?.trim()) return null;
+  const parsed = parsePoundsToPence(amount);
+  return parsed.ok ? parsed.pence : null;
+}
+
+function toItems(rows: SubmissionDetailRow[]): KeyValueItem[] {
+  return rows.map((row) => ({
+    label: row.label,
+    value: row.value ? <span className="whitespace-pre-line">{row.value}</span> : null,
+  }));
+}
+
+/**
+ * The submission at a glance: how long it has waited and its documents, what is missing or waiting
+ * on staff, the work as the seller described it, its pictures and price; recent activity and the
+ * record's dates in the rail.
+ */
 export function SubmissionOverviewTab({
-  submission,
+  submissionId,
+  submission: s,
   documentCount,
-  submitterDisplayName,
+  avgQueueAgeDays = null,
   categories = [],
+  activityEvents = [],
 }: Props) {
-  const s = submission;
-  const summaryItems = buildSubmissionSummaryItems(s.id, s, documentCount);
+  const vm = useMemo(
+    () =>
+      buildSubmissionOverviewViewModel({
+        submissionId,
+        submission: s,
+        documentCount,
+        avgQueueAgeDays,
+        categories,
+      }),
+    [submissionId, s, documentCount, avgQueueAgeDays, categories],
+  );
+
+  const rail = (
+    <>
+      <Section
+        title="Activity"
+        action={
+          <ExportButton
+            entityType="domain-events"
+            filters={{ aggregateType: "submission", aggregateId: submissionId }}
+          />
+        }
+      >
+        <AuditTimeline
+          label="Submission activity"
+          events={activityEvents}
+          empty="No activity recorded yet."
+        />
+      </Section>
+      <Section title="Record">
+        <KeyValueList
+          items={[
+            { label: "Submission ID", value: s.id, copyValue: s.id },
+            { label: "Submitted", value: <StaffDate value={s.createdAt} withTime /> },
+            { label: "Updated", value: <StaffDate value={s.updatedAt} withTime /> },
+            ...(s.reviewedAt
+              ? [{ label: "Reviewed", value: <StaffDate value={s.reviewedAt} withTime /> }]
+              : []),
+            ...(s.reviewNotes?.trim()
+              ? [
+                  {
+                    label: "Review notes",
+                    value: <span className="whitespace-pre-line">{s.reviewNotes}</span>,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </Section>
+    </>
+  );
 
   return (
-    <CatalogDetailTabPanel framed={false}>
-      <CatalogDetailSummaryStrip items={summaryItems} />
-
-      <CatalogDetailSection title="Submission">
-        <div className="space-y-4">
-          <div className="space-y-3 rounded-xl border border-border-hairline bg-surface-container-low/40 p-6 font-body text-sm">
-            <p>
-              <span className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-                Seller
-              </span>
-              <br />
-              <span className="text-base font-medium text-on-surface">
-                {submitterDisplayName ?? "Unknown submitter"}
-              </span>
-            </p>
-            <p>{s.description ?? "—"}</p>
-            <p className="text-on-surface-variant">
-              Medium: {s.medium ?? "—"} · Dimensions: {s.dimensions ?? "—"}
-            </p>
-            <p className="text-on-surface-variant">
-              Asking: {s.askingPrice ?? "—"} · Reserve: {s.reservePrice ?? "—"}
-            </p>
-            <div>
-              <p className="mb-2 font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-                Images
-              </p>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {(s.images.length ? s.images : [null]).map((src, index) => (
-                  <a
-                    key={`${src ?? "empty"}-${index}`}
-                    href={src ?? undefined}
-                    target={src ? "_blank" : undefined}
-                    rel={src ? "noreferrer" : undefined}
-                    aria-disabled={!src}
-                    className={!src ? "pointer-events-none" : undefined}
-                  >
-                    <MediaImage
-                      src={src}
-                      alt={src ? `${s.title} submission image ${index + 1}` : ""}
-                      label="Submission image"
-                      aspect={[1, 1]}
-                      sizes="(max-width: 640px) 50vw, 180px"
-                    />
-                  </a>
-                ))}
-              </div>
-            </div>
-            {s.submitterNotes ? (
-              <p>
-                <span className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-                  Seller notes
-                </span>
-                <br />
-                {s.submitterNotes}
-              </p>
-            ) : null}
-          </div>
-          {s.status === "rejected" && s.rejectionReason ? (
-            <p className="text-sm text-error">Rejected: {s.rejectionReason}</p>
-          ) : null}
-
-          <SubmissionInternalDetailsCollapsible>
-            <InnerMeta
-              submission={s}
-              categories={categories}
-              submitterDisplayName={submitterDisplayName}
-            />
-          </SubmissionInternalDetailsCollapsible>
-        </div>
-      </CatalogDetailSection>
-
-      <SubmissionMetadataSummary submission={s} />
-    </CatalogDetailTabPanel>
+    <DetailColumns rail={rail} railLabel="Submission activity">
+      {s.status === "rejected" && s.rejectionReason?.trim() ? (
+        <Notice tone="danger" title="Rejected">
+          {s.rejectionReason}
+        </Notice>
+      ) : null}
+      <StatGrid
+        label="Submission numbers"
+        className="grid-cols-2 md:grid-cols-2"
+        items={vm.stats}
+      />
+      <IssueList Link={NextLink} items={vm.issues} allClear={null} />
+      <Section title="The work" description="As the seller described it.">
+        <KeyValueList items={toItems(vm.artworkRows)} />
+      </Section>
+      <Section title="Size and signature">
+        <KeyValueList items={toItems(vm.dimensionRows)} />
+      </Section>
+      <Section title="Price" description="What the seller is asking.">
+        <KeyValueList
+          items={[
+            {
+              label: "Asking price",
+              value: <StaffMoney minor={pence(s.askingPrice)} />,
+              numeric: true,
+            },
+            {
+              label: "Reserve",
+              value: <StaffMoney minor={pence(s.reservePrice)} />,
+              numeric: true,
+            },
+          ]}
+        />
+      </Section>
+      <Section
+        title="Images"
+        description={
+          s.images.length > 0
+            ? `${s.images.length} ${s.images.length === 1 ? "image" : "images"} supplied.`
+            : undefined
+        }
+      >
+        {s.images.length > 0 ? (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {s.images.map((src, index) => (
+              <li key={src}>
+                <TextLink href={src} external className="mb-1">
+                  Image {index + 1}
+                </TextLink>
+                <RecordImage
+                  src={resolveMediaSrc(src) ?? src}
+                  alt={`${s.title}, image ${index + 1}`}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-staff-sm text-staff-muted">The seller supplied no images.</p>
+        )}
+      </Section>
+      {s.submitterNotes?.trim() ? (
+        <Section title="Seller notes">
+          <p className="whitespace-pre-line text-staff-sm text-staff-fg">{s.submitterNotes}</p>
+        </Section>
+      ) : null}
+      {categories.length > 0 ? (
+        <Section title="Categories">
+          <ul className="flex flex-wrap gap-2 text-staff-sm">
+            {categories.map((category) => (
+              <li key={category.id}>
+                <TextLink Link={NextLink} href={`/admin/categories/${category.id}`}>
+                  {category.name}
+                </TextLink>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+    </DetailColumns>
   );
 }

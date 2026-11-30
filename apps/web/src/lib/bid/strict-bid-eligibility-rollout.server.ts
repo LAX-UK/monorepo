@@ -1,16 +1,12 @@
 import "server-only";
 
-function parseEnabled(value: string | undefined): boolean | null {
-  if (value == null || value.trim() === "") return null;
-  const normalized = value.trim().toLowerCase();
-  if (["1", "true", "yes", "on"].includes(normalized)) return true;
-  if (["0", "false", "no", "off"].includes(normalized)) return false;
-  return null;
-}
+import { parseBooleanFlag } from "@/lib/rollout/parse-boolean-flag";
+import { resolveStrictBidEligibilityRollout } from "@auction/domain";
 
-/** Mirrors the API rollout default so server-rendered bid gates cannot drift. */
+/** Env adapter for the shared domain rollout. Do not switch APP_ENV to NODE_ENV. */
 export function isStrictBidEligibilityEnabled(): boolean {
-  const configured = parseEnabled(process.env.STRICT_BID_ELIGIBILITY_ENABLED);
-  if (configured != null) return configured;
-  return process.env.APP_ENV !== "production";
+  return resolveStrictBidEligibilityRollout({
+    appEnv: process.env.APP_ENV,
+    enabled: parseBooleanFlag(process.env.STRICT_BID_ELIGIBILITY_ENABLED) ?? undefined,
+  });
 }

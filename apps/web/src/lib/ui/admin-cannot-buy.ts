@@ -16,7 +16,6 @@ export function toastAdminCannotBuy(): void {
   notify.error(ADMIN_CANNOT_BUY_TITLE, {
     description: ADMIN_CANNOT_BUY_DESCRIPTION,
     id: "admin-cannot-buy",
-    duration: 8000,
   });
 }
 

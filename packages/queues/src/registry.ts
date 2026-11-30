@@ -1,34 +1,25 @@
-import type { QueueDefinition, QueueRuntimeEnv } from "./types.js";
+import {
+  CONSIGNMENT_REPLY_DELIVERY_QUEUE_NAME,
+  COVER_ANALYSIS_QUEUE_NAME,
+  DATA_EXPORT_QUEUE_NAME,
+  DEAD_LETTER_QUEUE_NAME,
+  EMAIL_QUEUE_NAME,
+  LOT_LIFECYCLE_QUEUE_NAME,
+  PROCESS_IMAGE_QUEUE_NAME,
+  QR_CODE_SCAN_QUEUE_NAME,
+  SUBJECT_DATA_EXPORT_QUEUE_NAME,
+  VALIDATE_UPLOAD_QUEUE_NAME,
+  WEBHOOK_EVENTS_QUEUE_NAME,
+} from "./queue-names.js";
+import { ATG_QUEUE_REGISTRY } from "./registries/atg.js";
+import { FINANCE_CRON_QUEUE_REGISTRY } from "./registries/finance-cron.js";
+import { MAINTENANCE_QUEUE_REGISTRY } from "./registries/maintenance.js";
+import { MARKETING_QUEUE_REGISTRY } from "./registries/marketing.js";
+import { PAYOUT_QUEUE_REGISTRY } from "./registries/payout.js";
+import { PLATFORM_CRON_QUEUE_REGISTRY } from "./registries/platform-cron.js";
+import type { QueueConsumer, QueueDefinition, QueueRuntimeEnv } from "./types.js";
 
-/** Shared dead-letter queue for exhausted retries (not a per-queue `-dlq` suffix). */
-export const DEAD_LETTER_QUEUE_NAME = "dead-letter" as const;
-
-export const LOT_LIFECYCLE_QUEUE_NAME = "lot-lifecycle" as const;
-export const EMAIL_QUEUE_NAME = "email" as const;
-export const VALIDATE_UPLOAD_QUEUE_NAME = "validate-upload" as const;
-export const PROCESS_IMAGE_QUEUE_NAME = "process-image" as const;
-export const IMAGE_CLEANUP_QUEUE_NAME = "image-cleanup" as const;
-export const MARKETING_SYNC_QUEUE_NAME = "marketing-sync" as const;
-export const MARKETING_EVENTS_QUEUE_NAME = "marketing-events" as const;
-export const MARKETING_EVENTS_CAPI_BATCH_QUEUE_NAME = "marketing-events-capi-batch" as const;
-export const MARKETING_OUTBOX_POLLER_QUEUE_NAME = "marketing-outbox-poller" as const;
-export const PURGE_MARKETING_CLICK_IDS_QUEUE_NAME = "purge-marketing-click-ids" as const;
-export const QR_CODE_SCAN_QUEUE_NAME = "qr-code-scan" as const;
-export const PURGE_QR_CODE_SCANS_QUEUE_NAME = "purge-qr-code-scans" as const;
-export const WEBHOOK_EVENTS_QUEUE_NAME = "webhook-events" as const;
-export const GC_PENDING_UPLOADS_QUEUE_NAME = "gc-pending-uploads" as const;
-export const IMPERSONATION_SWEEPER_QUEUE_NAME = "impersonation-sweeper" as const;
-export const PURGE_EXPIRED_VERIFICATIONS_QUEUE_NAME = "purge-expired-verifications" as const;
-export const PURGE_SOFT_DELETED_USERS_QUEUE_NAME = "purge-soft-deleted-users" as const;
-export const PAYOUT_SETTLEMENT_QUEUE_NAME = "payout-settlement" as const;
-export const PAYOUT_STATEMENTS_QUEUE_NAME = "payout-statements" as const;
-export const LEGAL_ENTITY_ARCHIVE_QUEUE_NAME = "legal-entity-archive" as const;
-export const DATA_EXPORT_QUEUE_NAME = "data-export" as const;
-export const ATG_SYNC_QUEUE_NAME = "atg-sync" as const;
-
-const marketingEnabled = (env: QueueRuntimeEnv) => env.marketingEventsEnabled;
-const atgSyncEnabled = (env: QueueRuntimeEnv) => env.atgSyncEnabled === true;
-const cronEnabled = (env: QueueRuntimeEnv) => Boolean(env.cronInternalSecret?.trim());
+export * from "./queue-names.js";
 
 /**
  * Single source of truth for BullMQ queue metadata.
@@ -36,7 +27,7 @@ const cronEnabled = (env: QueueRuntimeEnv) => Boolean(env.cronInternalSecret?.tr
  */
 export const QUEUE_REGISTRY = {
   [EMAIL_QUEUE_NAME]: {
-    producers: ["api", "auth", "worker"],
+    producers: ["api", "worker"],
     consumer: "worker",
     criticality: "high",
     pauseOrder: 6,
@@ -54,11 +45,11 @@ export const QUEUE_REGISTRY = {
     description: "Transactional + outbox email delivery",
   },
   [LOT_LIFECYCLE_QUEUE_NAME]: {
-    producers: ["api"],
+    producers: ["api", "worker"],
     consumer: "api",
     criticality: "high",
     pauseOrder: null,
-    heartbeatKey: null,
+    heartbeatKey: "lot-lifecycle",
     dlq: true,
     showInUi: true,
     allowUiRetries: false,
@@ -69,7 +60,27 @@ export const QUEUE_REGISTRY = {
       removeOnComplete: 500,
       removeOnFail: 500,
     },
-    description: "Lot activate/end scheduling (runs in apps/api)",
+    description:
+      "Lot activate/end scheduling (worker consumer when LIFECYCLE_EXECUTION_OWNER=worker; API consumer when api)",
+  },
+  [CONSIGNMENT_REPLY_DELIVERY_QUEUE_NAME]: {
+    producers: ["api"],
+    consumer: "api",
+    criticality: "normal",
+    pauseOrder: null,
+    heartbeatKey: null,
+    dlq: false,
+    showInUi: true,
+    allowUiRetries: false,
+    repeatable: false,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: "exponential", delay: 2000 },
+      removeOnComplete: 200,
+      removeOnFail: 500,
+    },
+    description:
+      "Tells an account about a specialist's reply once its short hold for taking it back has ended",
   },
   [VALIDATE_UPLOAD_QUEUE_NAME]: {
     producers: ["api"],
@@ -107,117 +118,23 @@ export const QUEUE_REGISTRY = {
     },
     description: "Extract image dimensions and LQIP after upload validation",
   },
-  [IMAGE_CLEANUP_QUEUE_NAME]: {
-    producers: ["api"],
-    consumer: "worker",
-    criticality: "background",
-    pauseOrder: null,
-    heartbeatKey: "image-cleanup",
-    dlq: false,
-    showInUi: true,
-    allowUiRetries: true,
-    repeatable: false,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 200,
-      removeOnFail: 500,
-    },
-    description: "Orphan object deletion",
-  },
-  [MARKETING_SYNC_QUEUE_NAME]: {
-    producers: ["api"],
-    consumer: "worker",
-    criticality: "normal",
-    pauseOrder: null,
-    heartbeatKey: "marketing-sync",
-    dlq: false,
-    showInUi: true,
-    allowUiRetries: true,
-    repeatable: false,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 200,
-      removeOnFail: 500,
-    },
-    description: "Newsletter signup → Zoho Campaigns",
-  },
-  [MARKETING_EVENTS_QUEUE_NAME]: {
-    producers: ["api"],
-    consumer: "worker",
-    criticality: "high",
-    pauseOrder: null,
-    heartbeatKey: "marketing-events",
-    dlq: true,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: false,
-    enabledWhen: marketingEnabled,
-    defaultJobOptions: {
-      attempts: 10,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 1000,
-      removeOnFail: 5000,
-    },
-    description: "Marketing event publish (sGTM + Meta CAPI)",
-  },
-  [MARKETING_EVENTS_CAPI_BATCH_QUEUE_NAME]: {
-    producers: ["worker"],
-    consumer: "worker",
-    criticality: "normal",
-    pauseOrder: null,
-    heartbeatKey: null,
-    dlq: false,
-    showInUi: true,
-    allowUiRetries: true,
-    repeatable: false,
-    enabledWhen: marketingEnabled,
-    defaultJobOptions: {
-      attempts: 10,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 1000,
-      removeOnFail: 5000,
-    },
-    description: "Meta CAPI batch collector",
-  },
-  [MARKETING_OUTBOX_POLLER_QUEUE_NAME]: {
-    producers: ["worker"],
-    consumer: "worker",
-    criticality: "normal",
-    pauseOrder: null,
-    heartbeatKey: null,
-    dlq: false,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: true,
-    enabledWhen: marketingEnabled,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 10,
-      removeOnFail: 100,
-    },
-    description: "Re-enqueue stuck marketing outbox rows",
-  },
-  [PURGE_MARKETING_CLICK_IDS_QUEUE_NAME]: {
+  [COVER_ANALYSIS_QUEUE_NAME]: {
     producers: ["worker"],
     consumer: "worker",
     criticality: "background",
     pauseOrder: null,
-    heartbeatKey: null,
+    heartbeatKey: "cover-analysis",
     dlq: false,
-    showInUi: true,
+    showInUi: false,
     allowUiRetries: false,
     repeatable: true,
-    enabledWhen: marketingEnabled,
     defaultJobOptions: {
       attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 5,
+      backoff: { type: "exponential", delay: 60_000 },
+      removeOnComplete: 50,
       removeOnFail: 50,
     },
-    description: "Purge stale marketing click IDs and outbox",
+    description: "Measure the colours and text scrim of sale cover pictures staff set or change",
   },
   [QR_CODE_SCAN_QUEUE_NAME]: {
     producers: ["api"],
@@ -237,26 +154,8 @@ export const QUEUE_REGISTRY = {
     },
     description: "QR code scan analytics write-behind",
   },
-  [PURGE_QR_CODE_SCANS_QUEUE_NAME]: {
-    producers: ["worker"],
-    consumer: "worker",
-    criticality: "background",
-    pauseOrder: null,
-    heartbeatKey: null,
-    dlq: false,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: true,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 5,
-      removeOnFail: 50,
-    },
-    description: "Daily purge for raw QR scan analytics",
-  },
   [WEBHOOK_EVENTS_QUEUE_NAME]: {
-    producers: [],
+    producers: ["api"],
     consumer: "worker",
     criticality: "normal",
     pauseOrder: null,
@@ -264,141 +163,14 @@ export const QUEUE_REGISTRY = {
     dlq: false,
     showInUi: true,
     allowUiRetries: true,
-    repeatable: false,
+    repeatable: true,
     defaultJobOptions: {
       attempts: 3,
       backoff: { type: "exponential", delay: 5000 },
       removeOnComplete: 200,
       removeOnFail: 500,
     },
-    description: "Webhook ingest (Phase 2 — no producer yet)",
-  },
-  [GC_PENDING_UPLOADS_QUEUE_NAME]: {
-    producers: ["worker"],
-    consumer: "worker",
-    criticality: "background",
-    pauseOrder: null,
-    heartbeatKey: "gc-pending-uploads",
-    dlq: false,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: true,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 10,
-      removeOnFail: 50,
-    },
-    description: "Hourly GC for pending uploads",
-  },
-  [IMPERSONATION_SWEEPER_QUEUE_NAME]: {
-    producers: ["worker"],
-    consumer: "worker",
-    criticality: "background",
-    pauseOrder: 4,
-    heartbeatKey: "impersonation-sweeper",
-    dlq: false,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: true,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 10,
-      removeOnFail: 50,
-    },
-    description: "Sweep stale impersonation sessions",
-  },
-  [PURGE_EXPIRED_VERIFICATIONS_QUEUE_NAME]: {
-    producers: ["worker"],
-    consumer: "worker",
-    criticality: "background",
-    pauseOrder: null,
-    heartbeatKey: "purge-expired-verifications",
-    dlq: false,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: true,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 10,
-      removeOnFail: 50,
-    },
-    description: "Purge expired KYC verifications",
-  },
-  [PURGE_SOFT_DELETED_USERS_QUEUE_NAME]: {
-    producers: ["worker"],
-    consumer: "worker",
-    criticality: "background",
-    pauseOrder: null,
-    heartbeatKey: null,
-    dlq: false,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: true,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 10,
-      removeOnFail: 50,
-    },
-    description: "Weekly purge of soft-deleted users",
-  },
-  [PAYOUT_SETTLEMENT_QUEUE_NAME]: {
-    producers: ["worker"],
-    consumer: "worker",
-    criticality: "high",
-    pauseOrder: 1,
-    heartbeatKey: "payout-settlement",
-    dlq: true,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: true,
-    enabledWhen: cronEnabled,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 10_000 },
-      removeOnComplete: 50,
-      removeOnFail: 200,
-    },
-    description: "Weekly bulk payout settlement cron",
-  },
-  [PAYOUT_STATEMENTS_QUEUE_NAME]: {
-    producers: ["api"],
-    consumer: "worker",
-    criticality: "high",
-    pauseOrder: 2,
-    heartbeatKey: "payout-statements",
-    dlq: true,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: false,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 4000 },
-      removeOnComplete: 50,
-      removeOnFail: 200,
-    },
-    description: "Generate payout statement PDFs",
-  },
-  [LEGAL_ENTITY_ARCHIVE_QUEUE_NAME]: {
-    producers: ["api"],
-    consumer: "worker",
-    criticality: "high",
-    pauseOrder: 3,
-    heartbeatKey: "legal-entity-archive",
-    dlq: true,
-    showInUi: true,
-    allowUiRetries: false,
-    repeatable: false,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: "exponential", delay: 5000 },
-      removeOnComplete: 100,
-      removeOnFail: 500,
-    },
-    description: "Legal entity archive cascade",
+    description: "Webhook ingest processing",
   },
   [DATA_EXPORT_QUEUE_NAME]: {
     producers: ["api"],
@@ -418,24 +190,26 @@ export const QUEUE_REGISTRY = {
     },
     description: "Async CSV data exports",
   },
-  [ATG_SYNC_QUEUE_NAME]: {
-    producers: ["api", "worker"],
+  [SUBJECT_DATA_EXPORT_QUEUE_NAME]: {
+    producers: ["worker"],
     consumer: "worker",
     criticality: "normal",
     pauseOrder: null,
-    heartbeatKey: "atg-sync",
-    dlq: false,
+    // Jobs arrive only when someone asks, so there is no steady beat for readiness to expect.
+    heartbeatKey: null,
+    dlq: true,
     showInUi: true,
     allowUiRetries: true,
     repeatable: true,
     defaultJobOptions: {
-      attempts: 4,
-      backoff: { type: "exponential", delay: 30_000 },
+      // A product that does not answer is retried for 72 hours: 13 attempts spaced exponentially
+      // from 63 seconds put the last one at about 71.7 hours.
+      attempts: 13,
+      backoff: { type: "exponential", delay: 63_000 },
       removeOnComplete: { age: 7 * 24 * 3600, count: 500 },
-      removeOnFail: 500,
+      removeOnFail: 200,
     },
-    description: "ATG White Label push/publish/close and results polling",
-    enabledWhen: atgSyncEnabled,
+    description: "Personal data copies (Download my data)",
   },
   [DEAD_LETTER_QUEUE_NAME]: {
     producers: ["api", "worker"],
@@ -455,6 +229,12 @@ export const QUEUE_REGISTRY = {
     },
     description: "Exhausted-retry jobs for inspection and replay",
   },
+  ...ATG_QUEUE_REGISTRY,
+  ...MARKETING_QUEUE_REGISTRY,
+  ...FINANCE_CRON_QUEUE_REGISTRY,
+  ...PLATFORM_CRON_QUEUE_REGISTRY,
+  ...MAINTENANCE_QUEUE_REGISTRY,
+  ...PAYOUT_QUEUE_REGISTRY,
 } as const satisfies Record<string, QueueDefinition>;
 
 export type QueueName = keyof typeof QUEUE_REGISTRY;
@@ -496,12 +276,37 @@ export function heartbeatRedisKey(queueName: QueueName): string | null {
   return key ? `worker:heartbeat:${key}` : null;
 }
 
+/** Effective BullMQ consumer for a queue given deployment ownership flags. */
+export function resolveEffectiveQueueConsumer(
+  queueName: QueueName,
+  def: QueueDefinition,
+  env: QueueRuntimeEnv,
+): QueueConsumer {
+  if (queueName === LOT_LIFECYCLE_QUEUE_NAME) {
+    return env.lifecycleExecutionOwner === "worker" ? "worker" : "api";
+  }
+  return def.consumer;
+}
+
+/** Heartbeat suffix when the worker process consumes this queue. */
+export function resolveWorkerHeartbeatKeyForQueue(
+  queueName: QueueName,
+  def: QueueDefinition,
+  env: QueueRuntimeEnv,
+): string | null {
+  if (resolveEffectiveQueueConsumer(queueName, def, env) !== "worker") {
+    return null;
+  }
+  return def.heartbeatKey;
+}
+
 /** Queues that should wire attachDlq() on their Worker. */
 export function listWorkerHeartbeatKeys(env: QueueRuntimeEnv): string[] {
   const keys: string[] = [];
-  for (const { def } of listEnabledQueues(env)) {
-    if (def.heartbeatKey && def.consumer === "worker") {
-      keys.push(`worker:heartbeat:${def.heartbeatKey}`);
+  for (const { name, def } of listEnabledQueues(env)) {
+    const hb = resolveWorkerHeartbeatKeyForQueue(name, def, env);
+    if (hb) {
+      keys.push(`worker:heartbeat:${hb}`);
     }
   }
   // domain-events is a DB poller, not BullMQ — kept for worker /health/ready compatibility

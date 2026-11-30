@@ -29,62 +29,6 @@ export const EMPTY_STATE_VOICE = {
 
 export type AppSegment = "marketing" | "dashboard" | "admin" | "task" | "root";
 
-export const NOT_FOUND_PRESETS = {
-  marketing: {
-    kicker: "404",
-    title: "This page isn't in the gallery",
-    description:
-      "The page you requested may have moved or never existed. Browse the calendar or return home to keep exploring.",
-    primaryHref: "/",
-    primaryLabel: "Back to gallery",
-    secondaryHref: "/sales",
-    secondaryLabel: "Open calendar",
-    searchHref: "/search",
-    searchLabel: "Search lots",
-    illustration: "notFound" as const,
-  },
-  root: {
-    kicker: "404",
-    title: "This lot has left the saleroom",
-    description:
-      "The page you requested is not in the current catalogue. Return to the gallery or search for similar work.",
-    primaryHref: "/",
-    primaryLabel: "Back to gallery",
-    secondaryHref: "/search",
-    secondaryLabel: "Search lots",
-    illustration: "notFound" as const,
-  },
-  dashboard: {
-    kicker: "404 · Dashboard",
-    title: "That section doesn't exist",
-    description:
-      "The dashboard URL you opened isn't a known route. Return to the overview or browse the catalogue.",
-    primaryHref: "/dashboard",
-    primaryLabel: "Open dashboard",
-    secondaryHref: "/search",
-    secondaryLabel: "Browse catalogue",
-    illustration: "lots" as const,
-  },
-  admin: {
-    kicker: "404 · Admin",
-    title: "That admin route doesn't exist",
-    description: "Check the URL or return to the operations cockpit.",
-    primaryHref: "/admin",
-    primaryLabel: "Operations",
-    illustration: "notFound" as const,
-  },
-  task: {
-    kicker: "404",
-    title: "That sign-in link isn't valid",
-    description: "The page may have expired or the URL is incorrect. Sign in again to continue.",
-    primaryHref: "/login",
-    primaryLabel: "Sign in",
-    secondaryHref: "/",
-    secondaryLabel: "Back to gallery",
-    illustration: "notFound" as const,
-  },
-} as const;
-
 export const ROUTE_ERROR_PRESETS = {
   marketing: {
     title: "Something went wrong",
@@ -93,8 +37,8 @@ export const ROUTE_ERROR_PRESETS = {
   },
   dashboard: {
     title: "Something went wrong",
-    homeHref: "/dashboard",
-    homeLabel: "Open overview",
+    homeHref: "/bids",
+    homeLabel: "Go to My bids",
   },
   admin: {
     title: "Admin hiccup",

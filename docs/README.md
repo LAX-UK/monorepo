@@ -10,11 +10,15 @@ Documentation lives alongside code on purpose. Every change to the system that h
 
 Reference material — the system as it is, not as it was planned. Read these top to bottom on your first week.
 
-- [Overview](./architecture/01-overview.md) — what the system does, what each of the five apps owns, what's deliberately not in scope
-- [Decisions](./architecture/02-decisions.md) — the eleven architectural decisions (D1–D11) with alternatives considered and rationale
+- [Overview](./architecture/01-overview.md) — what the system does and what each deployable owns
+- [Decisions](./architecture/02-decisions.md) — the numbered decision history, including superseded and retired decisions
 - [Data model](./architecture/03-data-model.md) — every table, every relationship, every constraint that matters
 - [Domain events](./architecture/04-domain-events.md) — how the outbox pattern works and why we have it
-- [Identity flow](./architecture/05-identity-flow.md) — what happens when a user signs in across three domains
+- [Identity flow](./architecture/05-identity-flow.md) — Identity and product RP/BFF flows
+- [LAX Identity boundary](./architecture/09-lax-identity-boundary.md) — global Identity vs product profiles (D13)
+- [Shop commerce boundary](./architecture/10-shop-commerce-boundary.md) — Shop API, domain, and first artwork/edition slice (D24)
+- [Shop V1 brief validation](./architecture/12-shop-v1-brief-validation.md) — V1 phased delivery, acceptance tests, outside inputs (D28–D32)
+- [LAX ecosystem boundary](./architecture/11-lax-ecosystem-boundary.md) — cross-product account UX, wayfinding, `@auction/lax-ecosystem`
 - [Deployment](./architecture/06-deployment.md) — how the system is laid out on DigitalOcean, what runs where
 - [Security model](./architecture/07-security-model.md) — trust boundaries, threat model, secrets handling
 
@@ -28,8 +32,10 @@ Operational procedures for things that go wrong or need to happen on a schedule.
 - [JWT key leak](./runbooks/jwt-key-leak.md) — incident response when the signing key is compromised
 - [Zoho outage](./runbooks/incident-zoho-outage.md) — what to do when the Zoho EU API is down or rate-limiting us
 - [Email provider incident](./runbooks/email-provider-incident.md) — Postmark outage / sender-reputation incident, including the `REQUIRE_EMAIL_VERIFICATION` kill-switch
-- [Deletion request](./runbooks/deletion-request.md) — GDPR Article 17 manual procedure
+- [Deletion request](./runbooks/deletion-request.md) — GDPR Article 17: the automated path, held deletions and requests from outside the product
 - [Deploy checklist](./runbooks/deploy-checklist.md) — what to verify before, during, and after every production deploy
+- [Buyer default and re-offer](./runbooks/buyer-default-and-reoffer.md) — a winner who did not pay: the default, crediting the voided invoice, offering the lot to the next bidder, and each work inbox item
+- [Collection booking](./runbooks/collection-booking.md) — collection data, erasure and retention, staff hours and closures, and the yearly bank holiday check
 - [Saleroom clerk](./runbooks/saleroom-clerk.md) — paddle bidding and clerk console operations
 - [Production rollback](./runbooks/prod-rollback.md) — Terraform-driven rollback for infrastructure regressions
 - [Cost overrun](./runbooks/cost-overrun.md) — what to check when the monthly cost alert fires
@@ -37,6 +43,9 @@ Operational procedures for things that go wrong or need to happen on a schedule.
 - [State recovery](./runbooks/state-recovery.md) — restoring a previous Terraform state version from Spaces
 - [On-call](./runbooks/on-call.md) — alert routing, escalation, and when to wake someone up
 - [Bootstrap](./runbooks/bootstrap.md) — one-line pointer to the authoritative `infra/terraform/BOOTSTRAP.md`
+- [Onboard a LAX product](./runbooks/onboard-lax-platform.md) — confidential client, BFF, resource, logout, and SSF checklist
+- [SSF stream operations](./runbooks/ssf-stream-operations.md) — verify, enable, monitor, replay, rotate, and disable streams
+- [Back-channel logout triage](./runbooks/backchannel-logout-triage.md) — diagnose issuer delivery and receiver invalidation
 
 ## Onboarding
 
@@ -53,9 +62,9 @@ For new engineers. Read in order, do the exercises, do not skip the first PR wal
 - [Threat model](./security/threat-model.md) — pointer to the canonical security model in `architecture/07-security-model.md` plus a place for component-specific STRIDE walkthroughs
 - [Secrets management](./security/secrets-management.md) — every secret in the system, where it lives, who can read it
 - [Key rotation](./security/key-rotation.md) — JWKS rotation math (30-minute retirement window) referenced from D2 and the rotation runbook
-- [Data deletion](./security/data-deletion.md) — GDPR Article 17 procedure referenced from the deletion-request runbook
+- [Data deletion](./security/data-deletion.md) — how self-service deletion, the daily purge and the product fan-out work
 - [Social login setup](./security/social-login-setup.md) — Google + Apple Sign-In configuration including Apple client-secret JWT generation
-- [Data Processing Agreements](./security/dpas.md) — tracking sheet for processor agreements (Zoho, Shopify, Xero, DigitalOcean, Cloudflare, Postmark)
+- [Data Processing Agreements](./security/dpas.md) — tracking sheet for processor agreements (Zoho, Xero, DigitalOcean, Cloudflare, Postmark)
 
 ## Design
 
@@ -69,14 +78,12 @@ For new engineers. Read in order, do the exercises, do not skip the first PR wal
 
 How each external system talks to TheAlx and what to configure on the external side.
 
-- [WordPress](./integrations/wordpress.md) — OpenID Connect Generic plugin setup on lax.art
-- [Shopify](./integrations/shopify.md) — non-Plus webhook subscriptions including mandatory GDPR webhooks
 - [Zoho](./integrations/zoho.md) — api-console.zoho.eu setup, scopes, refresh-token persistence
 - [Email](./integrations/email.md) — Postmark transactional/notification + Zoho Campaigns one-way newsletter push, sender domain setup, suppression and unsubscribe semantics
-- [Marketing contacts (Brevo)](./integrations/marketing-contacts.md) — interim registered-user sync to Brevo for lifecycle campaigns (`news.lax.bid`), webhook opt-outs
+- [Marketing audience](./integrations/marketing-contacts.md) — marketing contacts live in Zoho CRM and Zoho Campaigns
 - [Cloudflare](./integrations/cloudflare.md) — DNS records, page rules, WAF rules, full-strict TLS
 - [DigitalOcean](./integrations/digitalocean.md) — App Platform components, managed Postgres, migration job
-- [ATG White Label](./integrations/atg.md) — GAP API push of sales/lots/images, publish/close, results polling, prod runbook, open questions for ATG
+- [ATG White Label](./integrations/atg.md) — GAP API push of sales, lots and images, publish and close, results polling, one-platform-per-sale rule, production runbook, open questions for ATG
 
 ## Auction-domain reference
 
@@ -86,13 +93,19 @@ How each external system talks to TheAlx and what to configure on the external s
 - [Diagrams](./DIAGRAMS.md) — system, ERD, lifecycle, bid-placement, realtime, payment, public API
 - [OpenAPI](./openapi.yaml) — REST surface for `apps/api`
 - [Load testing outline](./LOAD_TESTING.md) — k6/Artillery scenarios for bidding, anti-sniping, Dutch acceptance, payments
-- [Spec Kit workflow](./SPEC_KIT_WORKFLOW.md) — how to use `/speckit-*` skills in this repo
 
 ## Conventions
 
 A few rules that apply across all docs:
 
-Architectural decisions are referenced by their D-number (D1, D2, ..., D11). When you see "per D8" in a doc or runbook, that means "the decision recorded in [02-decisions.md](./architecture/02-decisions.md) section D8." Decisions never change in place — when we revise one, we add a new D-number with a "supersedes Dn" header. The original stays so we have history.
+The [engineering standards index](./engineering-standards.md) links the
+repository-wide SOLID, scalability, test-pyramid, and release-evidence contract
+([quality standard](./engineering/quality-standard.md)), architecture SSOTs, and
+enforcement scripts. Domain-specific documents remain the source of truth for
+detailed boundaries.
+
+Architectural decisions are referenced by D-number. Superseded or retired
+entries remain as history and link to the current decision.
 
 Risks are referenced by R-number (R1–R5). Implementation revisions made during planning are referenced by F-number (F1–F10) and M-number (M1–M2). Entry-gate decisions are G1–G4. These numbers never change.
 

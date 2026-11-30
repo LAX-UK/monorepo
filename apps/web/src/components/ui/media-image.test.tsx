@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MediaImage } from "./media-image";
@@ -30,16 +30,20 @@ describe("MediaImage", () => {
     expect(screen.queryByAltText("Artwork")).not.toBeInTheDocument();
   });
 
-  it("shows a loading placeholder until the image loads", () => {
+  it("shows a loading placeholder until the image loads", async () => {
     render(<MediaImage src="/artwork.jpg" alt="Artwork" label="Lot artwork" aspect={[4, 5]} />);
 
-    expect(screen.getByLabelText("Lot artwork placeholder")).toHaveClass("animate-pulse");
+    expect(screen.getByLabelText("Lot artwork placeholder")).toHaveClass("lax-skeleton");
     const image = screen.getByAltText("Artwork");
-    expect(image).toHaveClass("opacity-0");
+    // The kit fade (packages/ui/src/lax/image-fade.css) holds back only a lazy image until it loads.
+    expect(image).toHaveClass("lax-image-fade");
+    expect(image).not.toHaveClass("opacity-100");
 
     fireEvent.load(image);
 
-    expect(screen.queryByLabelText("Lot artwork placeholder")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Lot artwork placeholder")).not.toBeInTheDocument();
+    });
     expect(image).toHaveClass("opacity-100");
   });
 

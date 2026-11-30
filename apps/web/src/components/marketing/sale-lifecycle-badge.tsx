@@ -1,47 +1,53 @@
-import type { SalePill } from "@/lib/catalog/atg-sale-pill";
+import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
+import { toPublicStatusBadgeProps } from "@/lib/presenters/public-status-badge";
 import { resolveStatusPresentation } from "@/lib/presenters/status-presentation";
+import { opensBadgeLabel } from "@/lib/time/opens-line";
 import type { SaleStatus } from "@auction/types";
-import { StatusBadge } from "@auction/ui";
-import type { ComponentProps } from "react";
+import { StatusBadge } from "@auction/ui/components/status-badge";
 
 export type SaleLifecycleBadgeProps = {
   status: SaleStatus | string;
   /** Override registry label. */
   label?: string | undefined;
-  size?: ComponentProps<typeof StatusBadge>["size"];
+  /** When a scheduled sale opens: the badge then reads "Opens Tue 10 Nov". */
+  opensAt?: Date | string | null | undefined;
+  /** An ATG-run sale whose lots are closing or closed: its own label, in place of the status. */
+  pill?: AtgSalePill | undefined;
   className?: string;
-  /** A phase-set pill (ATG closing, bidding closed): neutral, replacing the status's own. */
-  pill?: SalePill | undefined;
 };
 
-/** Sale API status → registry label + variant → StatusBadge. */
+/**
+ * Sale API status → registry label and tone → the public status badge. A sale that has not opened
+ * is the neutral badge with the ring cue (not started), worded by when it opens.
+ */
 export function SaleLifecycleBadge({
   status,
   label,
-  size = "sm",
-  className,
+  opensAt,
   pill,
+  className,
 }: SaleLifecycleBadgeProps) {
   if (pill) {
     return (
-      <StatusBadge
-        variant="neutral"
-        size={size}
-        {...(pill.dot ? { dot: true } : {})}
-        className={className}
-      >
+      <StatusBadge tone="neutral" {...(pill.dot ? { live: true } : {})} className={className}>
         {pill.label}
       </StatusBadge>
     );
   }
   const presentation = resolveStatusPresentation("sale", status);
+  if (status === "scheduled") {
+    const opens = opensAt ? new Date(opensAt) : null;
+    const words =
+      label ??
+      (opens && !Number.isNaN(opens.getTime()) ? opensBadgeLabel(opens, new Date()) : "Upcoming");
+    return (
+      <StatusBadge tone="neutral" shape="ring" className={className}>
+        {words}
+      </StatusBadge>
+    );
+  }
   return (
-    <StatusBadge
-      variant={presentation.variant}
-      size={size}
-      {...(presentation.dot ? { dot: true } : {})}
-      className={className}
-    >
+    <StatusBadge {...toPublicStatusBadgeProps(presentation)} className={className}>
       {label ?? presentation.label}
     </StatusBadge>
   );

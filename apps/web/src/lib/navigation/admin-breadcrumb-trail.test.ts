@@ -7,7 +7,7 @@ const sessionUser = {
   name: "Staff",
   email: "staff@example.com",
   role: "staff",
-  staffRole: "super_admin",
+  staffRoles: ["administrator"],
 } as SessionUser;
 
 describe("buildAdminBreadcrumbTrail", () => {
@@ -30,7 +30,7 @@ describe("buildAdminBreadcrumbTrail", () => {
 
   it("builds trails for finance payments and platform saleroom", () => {
     const payments = buildAdminBreadcrumbTrail(
-      "/admin/payments/manual-review",
+      "/admin/payments?manualReview=1",
       "finance",
       sessionUser,
     );

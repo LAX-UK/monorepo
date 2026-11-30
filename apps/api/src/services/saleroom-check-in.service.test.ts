@@ -1,11 +1,21 @@
+import type { ISaleRegistrationCheckInReader } from "@auction/persistence/interfaces";
+import type {
+  CheckInWithPaddleResult,
+  CheckInWrittenHook,
+  ISaleroomCheckInRepository,
+} from "@auction/persistence/interfaces";
+import {
+  CheckInBidLimitLockedError,
+  PaddleTakenError,
+  RegistrationNotCheckInEligibleError,
+} from "@auction/persistence/interfaces";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { LegalEntity } from "@auction/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  type ISaleroomCheckInRepository,
-  PaddleTakenError,
-} from "../repositories/drizzle-saleroom-check-in.repository.js";
-import type { ILegalEntityRepository } from "./interfaces/legal-entity-repository.js";
+import { fakeBidAuthority } from "../testing/fake-bid-authority.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { PaddleService } from "./paddle.service.js";
+import { SaleroomCheckInEligibilityValidator } from "./saleroom-check-in-eligibility.validator.js";
 import { SaleroomCheckInService } from "./saleroom-check-in.service.js";
 
 const saleId = "00000000-0000-4000-8000-000000000002";
@@ -14,37 +24,31 @@ const entityId = "00000000-0000-4000-8000-0000000000e1";
 const staffId = "00000000-0000-4000-8000-0000000000f1";
 const registrationId = "00000000-0000-4000-8000-0000000000a1";
 
-function mockDb(
+function mockReader(
   sale: { deliveryMode: string; status: string } | null,
   user: {
     emailVerified: boolean;
     kycStatus: string;
     suspendedAt: Date | null;
   } | null,
-) {
+): ISaleRegistrationCheckInReader {
   return {
-    select: vi.fn().mockImplementation((fields: Record<string, unknown>) => {
-      if ("deliveryMode" in fields) {
-        return {
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue(sale ? [sale] : []),
-            }),
-          }),
-        };
-      }
-      if ("emailVerified" in fields) {
-        return {
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue(user ? [{ ...user, id: userId }] : []),
-            }),
-          }),
-        };
-      }
-      throw new Error("unexpected select");
-    }),
-  } as never;
+    findSaleForCheckIn: vi
+      .fn()
+      .mockResolvedValue(
+        sale ? { id: saleId, deliveryMode: sale.deliveryMode, status: sale.status } : null,
+      ),
+    findUserForCheckIn: vi.fn().mockResolvedValue(
+      user
+        ? {
+            id: userId,
+            emailVerified: user.emailVerified,
+            kycStatus: user.kycStatus,
+            suspendedAt: user.suspendedAt,
+          }
+        : null,
+    ),
+  };
 }
 
 function mockRepo(overrides: Partial<ISaleroomCheckInRepository> = {}): ISaleroomCheckInRepository {
@@ -54,6 +58,8 @@ function mockRepo(overrides: Partial<ISaleroomCheckInRepository> = {}): ISaleroo
       registrationId,
       paddleNumber: 205,
       checkedInAt: new Date("2026-06-15T12:00:00.000Z"),
+      previousStatus: null,
+      bidLimit: "50000.00",
     }),
     ...overrides,
   };
@@ -78,6 +84,7 @@ function mockLegalEntityRepo(
     stripeConnectChargesEnabled: false,
     stripeConnectPayoutsEnabled: false,
     stripeConnectRequirementsCurrentlyDue: [],
+    stripeConnectRequirementsErrors: [],
     stripeConnectDisabledReason: null,
     xeroContactId: null,
     vatNumber: null,
@@ -112,6 +119,47 @@ function mockPaddleService(overrides: Partial<PaddleService> = {}): PaddleServic
   } as unknown as PaddleService;
 }
 
+/** The sink the service binds to the check-in transaction publishes through this same mock. */
+function mockEvents(): IDomainEventSink {
+  const sink = { publish: vi.fn().mockResolvedValue(undefined) } as unknown as IDomainEventSink;
+  (sink as { withTx: unknown }).withTx = vi.fn().mockReturnValue(sink);
+  return sink;
+}
+
+/** A repository that writes the registration, then runs the in-transaction hook as the real one does. */
+function writingRepo(result: CheckInWithPaddleResult) {
+  return {
+    checkInWithPaddle: vi.fn(async (_input: unknown, onWritten?: CheckInWrittenHook) => {
+      await onWritten?.({} as never, result);
+      return result;
+    }),
+  };
+}
+
+function buildService(
+  sale: { deliveryMode: string; status: string } | null,
+  user: {
+    emailVerified: boolean;
+    kycStatus: string;
+    suspendedAt: Date | null;
+  } | null,
+  repoOverrides: Partial<ISaleroomCheckInRepository> = {},
+  legalEntityOverrides: Partial<ILegalEntityRepository> = {},
+  events: IDomainEventSink = mockEvents(),
+) {
+  const eligibility = new SaleroomCheckInEligibilityValidator(
+    mockReader(sale, user),
+    mockLegalEntityRepo(legalEntityOverrides),
+    fakeBidAuthority("owner"),
+  );
+  return new SaleroomCheckInService(
+    mockRepo(repoOverrides),
+    eligibility,
+    mockPaddleService(),
+    events,
+  );
+}
+
 describe("SaleroomCheckInService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -119,8 +167,8 @@ describe("SaleroomCheckInService", () => {
 
   it("checkInBidder happy path assigns paddle", async () => {
     const paddleService = mockPaddleService();
-    const svc = new SaleroomCheckInService(
-      mockDb(
+    const eligibility = new SaleroomCheckInEligibilityValidator(
+      mockReader(
         { deliveryMode: "hybrid", status: "active" },
         {
           emailVerified: true,
@@ -128,10 +176,10 @@ describe("SaleroomCheckInService", () => {
           suspendedAt: null,
         },
       ),
-      mockRepo(),
       mockLegalEntityRepo(),
-      paddleService,
+      fakeBidAuthority("owner"),
     );
+    const svc = new SaleroomCheckInService(mockRepo(), eligibility, paddleService, mockEvents());
 
     const result = await svc.checkInBidder({
       saleId,
@@ -150,18 +198,13 @@ describe("SaleroomCheckInService", () => {
   });
 
   it("rejects non-saleroom sale", async () => {
-    const svc = new SaleroomCheckInService(
-      mockDb(
-        { deliveryMode: "online", status: "active" },
-        {
-          emailVerified: true,
-          kycStatus: "approved",
-          suspendedAt: null,
-        },
-      ),
-      mockRepo(),
-      mockLegalEntityRepo(),
-      mockPaddleService(),
+    const svc = buildService(
+      { deliveryMode: "online", status: "active" },
+      {
+        emailVerified: true,
+        kycStatus: "approved",
+        suspendedAt: null,
+      },
     );
 
     const result = await svc.checkInBidder({
@@ -178,18 +221,13 @@ describe("SaleroomCheckInService", () => {
   });
 
   it("rejects when KYC not approved", async () => {
-    const svc = new SaleroomCheckInService(
-      mockDb(
-        { deliveryMode: "hybrid", status: "active" },
-        {
-          emailVerified: true,
-          kycStatus: "pending",
-          suspendedAt: null,
-        },
-      ),
-      mockRepo(),
-      mockLegalEntityRepo(),
-      mockPaddleService(),
+    const svc = buildService(
+      { deliveryMode: "hybrid", status: "active" },
+      {
+        emailVerified: true,
+        kycStatus: "pending",
+        suspendedAt: null,
+      },
     );
 
     const result = await svc.checkInBidder({
@@ -206,17 +244,15 @@ describe("SaleroomCheckInService", () => {
   });
 
   it("allows connect_pending buyer entity to check in", async () => {
-    const svc = new SaleroomCheckInService(
-      mockDb(
-        { deliveryMode: "hybrid", status: "active" },
-        {
-          emailVerified: true,
-          kycStatus: "approved",
-          suspendedAt: null,
-        },
-      ),
-      mockRepo(),
-      mockLegalEntityRepo({
+    const svc = buildService(
+      { deliveryMode: "hybrid", status: "active" },
+      {
+        emailVerified: true,
+        kycStatus: "approved",
+        suspendedAt: null,
+      },
+      {},
+      {
         findById: vi.fn().mockResolvedValue({
           id: entityId,
           displayName: "Jane Collector",
@@ -233,6 +269,7 @@ describe("SaleroomCheckInService", () => {
           stripeConnectChargesEnabled: false,
           stripeConnectPayoutsEnabled: false,
           stripeConnectRequirementsCurrentlyDue: [],
+          stripeConnectRequirementsErrors: [],
           stripeConnectDisabledReason: null,
           xeroContactId: null,
           vatNumber: null,
@@ -242,8 +279,7 @@ describe("SaleroomCheckInService", () => {
           createdAt: new Date(),
           updatedAt: new Date(),
         }),
-      }),
-      mockPaddleService(),
+      },
     );
 
     const result = await svc.checkInBidder({
@@ -257,17 +293,15 @@ describe("SaleroomCheckInService", () => {
   });
 
   it("rejects under_review buyer entity", async () => {
-    const svc = new SaleroomCheckInService(
-      mockDb(
-        { deliveryMode: "hybrid", status: "active" },
-        {
-          emailVerified: true,
-          kycStatus: "approved",
-          suspendedAt: null,
-        },
-      ),
-      mockRepo(),
-      mockLegalEntityRepo({
+    const svc = buildService(
+      { deliveryMode: "hybrid", status: "active" },
+      {
+        emailVerified: true,
+        kycStatus: "approved",
+        suspendedAt: null,
+      },
+      {},
+      {
         findById: vi.fn().mockResolvedValue({
           id: entityId,
           displayName: "Jane Collector",
@@ -284,6 +318,7 @@ describe("SaleroomCheckInService", () => {
           stripeConnectChargesEnabled: false,
           stripeConnectPayoutsEnabled: false,
           stripeConnectRequirementsCurrentlyDue: [],
+          stripeConnectRequirementsErrors: [],
           stripeConnectDisabledReason: null,
           xeroContactId: null,
           vatNumber: null,
@@ -293,8 +328,7 @@ describe("SaleroomCheckInService", () => {
           createdAt: new Date(),
           updatedAt: new Date(),
         }),
-      }),
-      mockPaddleService(),
+      },
     );
 
     const result = await svc.checkInBidder({
@@ -316,18 +350,14 @@ describe("SaleroomCheckInService", () => {
       paddleNumber: 142,
       checkedInAt: new Date("2026-06-15T12:00:00.000Z"),
     });
-    const svc = new SaleroomCheckInService(
-      mockDb(
-        { deliveryMode: "hybrid", status: "active" },
-        {
-          emailVerified: true,
-          kycStatus: "approved",
-          suspendedAt: null,
-        },
-      ),
-      mockRepo({ checkInWithPaddle }),
-      mockLegalEntityRepo(),
-      mockPaddleService(),
+    const svc = buildService(
+      { deliveryMode: "hybrid", status: "active" },
+      {
+        emailVerified: true,
+        kycStatus: "approved",
+        suspendedAt: null,
+      },
+      { checkInWithPaddle },
     );
 
     const result = await svc.checkInBidder({
@@ -341,6 +371,7 @@ describe("SaleroomCheckInService", () => {
     expect(result.isOk()).toBe(true);
     expect(checkInWithPaddle).toHaveBeenCalledWith(
       expect.objectContaining({ requestedPaddleNumber: 142 }),
+      expect.any(Function),
     );
   });
 
@@ -350,18 +381,14 @@ describe("SaleroomCheckInService", () => {
       paddleNumber: 205,
       checkedInAt: new Date("2026-06-15T12:00:00.000Z"),
     });
-    const svc = new SaleroomCheckInService(
-      mockDb(
-        { deliveryMode: "hybrid", status: "active" },
-        {
-          emailVerified: true,
-          kycStatus: "approved",
-          suspendedAt: null,
-        },
-      ),
-      mockRepo({ checkInWithPaddle }),
-      mockLegalEntityRepo(),
-      mockPaddleService(),
+    const svc = buildService(
+      { deliveryMode: "hybrid", status: "active" },
+      {
+        emailVerified: true,
+        kycStatus: "approved",
+        suspendedAt: null,
+      },
+      { checkInWithPaddle },
     );
 
     const result = await svc.checkInBidder({
@@ -375,24 +402,55 @@ describe("SaleroomCheckInService", () => {
     expect(result.isOk()).toBe(true);
     expect(checkInWithPaddle).toHaveBeenCalledWith(
       expect.objectContaining({ requestedPaddleNumber: null }),
+      expect.any(Function),
+    );
+  });
+
+  it("mark present without paddle forwards assignPaddle false", async () => {
+    const checkInWithPaddle = vi.fn().mockResolvedValue({
+      registrationId,
+      paddleNumber: null,
+      checkedInAt: new Date("2026-06-15T12:00:00.000Z"),
+    });
+    const svc = buildService(
+      { deliveryMode: "hybrid", status: "active" },
+      {
+        emailVerified: true,
+        kycStatus: "approved",
+        suspendedAt: null,
+      },
+      { checkInWithPaddle },
+    );
+
+    const result = await svc.checkInBidder({
+      saleId,
+      userId,
+      buyerLegalEntityId: entityId,
+      decidedByUserId: staffId,
+      assignPaddle: false,
+    });
+
+    expect(result.isOk()).toBe(true);
+    if (result.isOk()) {
+      expect(result.value.paddleNumber).toBeNull();
+    }
+    expect(checkInWithPaddle).toHaveBeenCalledWith(
+      expect.objectContaining({ assignPaddle: false, requestedPaddleNumber: null }),
+      expect.any(Function),
     );
   });
 
   it("maps paddle conflict to paddle_taken", async () => {
-    const svc = new SaleroomCheckInService(
-      mockDb(
-        { deliveryMode: "hybrid", status: "active" },
-        {
-          emailVerified: true,
-          kycStatus: "approved",
-          suspendedAt: null,
-        },
-      ),
-      mockRepo({
+    const svc = buildService(
+      { deliveryMode: "hybrid", status: "active" },
+      {
+        emailVerified: true,
+        kycStatus: "approved",
+        suspendedAt: null,
+      },
+      {
         checkInWithPaddle: vi.fn().mockRejectedValue(new PaddleTakenError()),
-      }),
-      mockLegalEntityRepo(),
-      mockPaddleService(),
+      },
     );
 
     const result = await svc.checkInBidder({
@@ -408,5 +466,185 @@ describe("SaleroomCheckInService", () => {
       expect(result.error.code).toBe("paddle_taken");
       expect(result.error.status).toBe(409);
     }
+  });
+
+  describe("a check-in is a staff decision on the registration", () => {
+    const okUser = { emailVerified: true, kycStatus: "approved", suspendedAt: null };
+    const hybridSale = { deliveryMode: "hybrid", status: "active" };
+    const input = { saleId, userId, buyerLegalEntityId: entityId, decidedByUserId: staffId };
+
+    it("records the approval with the staff actor when the check-in creates or approves the registration", async () => {
+      for (const previousStatus of [null, "pending"] as const) {
+        const events = mockEvents();
+        const svc = buildService(
+          hybridSale,
+          okUser,
+          writingRepo({
+            registrationId,
+            paddleNumber: 205,
+            checkedInAt: new Date(),
+            previousStatus,
+            bidLimit: "500.00",
+          }),
+          {},
+          events,
+        );
+        const result = await svc.checkInBidder({ ...input, bidLimit: 500 });
+        expect(result.isOk()).toBe(true);
+        expect(events.publish).toHaveBeenCalledWith(
+          expect.objectContaining({
+            aggregateType: "sale_registration",
+            aggregateId: registrationId,
+            eventType: "sale_registration.decided",
+            actorUserId: staffId,
+            payload: expect.objectContaining({
+              decision: "approved",
+              bidLimit: "500.00",
+              source: "saleroom_check_in",
+            }),
+          }),
+        );
+      }
+    });
+
+    it("publishes no decision when the registration was already approved", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        writingRepo({
+          registrationId,
+          paddleNumber: 205,
+          checkedInAt: new Date(),
+          previousStatus: "approved",
+          bidLimit: "500.00",
+        }),
+        {},
+        events,
+      );
+      expect((await svc.checkInBidder(input)).isOk()).toBe(true);
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it("records the limit staff set when the check-in creates the registration, as the bid-limit screen does", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        writingRepo({
+          registrationId,
+          paddleNumber: 205,
+          checkedInAt: new Date(),
+          previousStatus: null,
+          bidLimit: "500.00",
+        }),
+        {},
+        events,
+      );
+      expect((await svc.checkInBidder({ ...input, bidLimit: 500 })).isOk()).toBe(true);
+      expect(events.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "sale_registration.bid_limit_changed",
+          actorUserId: staffId,
+          payload: expect.objectContaining({ previousLimit: null, limit: "500.00" }),
+        }),
+      );
+    });
+
+    it("records no limit change when the check-in sets no limit or approves an existing registration", async () => {
+      for (const [previousStatus, bidLimit] of [
+        [null, null],
+        ["pending", "500.00"],
+      ] as const) {
+        const events = mockEvents();
+        const svc = buildService(
+          hybridSale,
+          okUser,
+          writingRepo({
+            registrationId,
+            paddleNumber: 205,
+            checkedInAt: new Date(),
+            previousStatus,
+            bidLimit,
+          }),
+          {},
+          events,
+        );
+        expect((await svc.checkInBidder(input)).isOk()).toBe(true);
+        const types = (events.publish as ReturnType<typeof vi.fn>).mock.calls.map(
+          ([event]) => (event as { eventType: string }).eventType,
+        );
+        expect(types).toEqual(["sale_registration.decided"]);
+      }
+    });
+
+    it("publishes through the sink bound to the check-in transaction, and fails the check-in when the write fails", async () => {
+      const tx = { marker: "check-in-tx" };
+      const boundPublish = vi.fn().mockRejectedValue(new Error("outbox unavailable"));
+      const events = {
+        publish: vi.fn(),
+        withTx: vi.fn().mockReturnValue({ publish: boundPublish }),
+      } as unknown as IDomainEventSink;
+      const result = {
+        registrationId,
+        paddleNumber: 205,
+        checkedInAt: new Date(),
+        previousStatus: null,
+        bidLimit: null,
+      } as const;
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        {
+          checkInWithPaddle: vi.fn(async (_input: unknown, onWritten?: CheckInWrittenHook) => {
+            await onWritten?.(tx as never, result);
+            return result;
+          }),
+        },
+        {},
+        events,
+      );
+      await expect(svc.checkInBidder(input)).rejects.toThrow("outbox unavailable");
+      expect(events.withTx).toHaveBeenCalledWith(tx);
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it("refuses a rejected registration with 409 and publishes nothing", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        {
+          checkInWithPaddle: vi
+            .fn()
+            .mockRejectedValue(new RegistrationNotCheckInEligibleError("rejected")),
+        },
+        {},
+        events,
+      );
+      const result = await svc.checkInBidder(input);
+      expect(result.isErr() && result.error).toMatchObject({
+        status: 409,
+        code: "registration_not_check_in_eligible",
+      });
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it("refuses a different bid limit on an existing registration with 409", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        { checkInWithPaddle: vi.fn().mockRejectedValue(new CheckInBidLimitLockedError()) },
+        {},
+        events,
+      );
+      const result = await svc.checkInBidder({ ...input, bidLimit: 999999 });
+      expect(result.isErr() && result.error).toMatchObject({
+        status: 409,
+        code: "bid_limit_change_not_allowed",
+      });
+      expect(events.publish).not.toHaveBeenCalled();
+    });
   });
 });

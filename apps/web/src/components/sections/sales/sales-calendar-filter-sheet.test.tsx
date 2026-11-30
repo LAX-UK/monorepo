@@ -30,12 +30,13 @@ describe("SalesCalendarFilterSheet", () => {
         resultCount={8}
         categories={[]}
         years={[2026]}
+        facets={null}
         resultCountLabel="Show 8 sales"
       />,
     );
 
     clickFirstButton(/Filters/i);
-    expect(screen.getAllByText("Auction Type").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Auction type").length).toBeGreaterThan(0);
     clickFirstButton("Show 8 sales");
   });
 
@@ -47,6 +48,7 @@ describe("SalesCalendarFilterSheet", () => {
         resultCount={3}
         categories={[{ id: "cat-1", name: "Modern Art" }]}
         years={[2026]}
+        facets={null}
         resultCountLabel="Show 3 sales"
       />,
     );

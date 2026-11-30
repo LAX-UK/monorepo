@@ -4,13 +4,13 @@ import {
   KIND_SEGMENTS,
   NATIONALITY_SEGMENTS,
 } from "@/lib/artists/directory-presets";
+import { getServerLotReader } from "@/lib/catalog/catalog.server";
 import { fetchArtistsForSitemap } from "@/lib/data/http/artist.server";
-import { getServerLotReader } from "@/lib/data/http/lots.server";
 import { fetchPressHubMeta, getServerPressArchiveReader } from "@/lib/data/http/press.server";
 import { fetchSalesForSitemap } from "@/lib/data/http/sales.server";
-import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import { isIndexingAllowedAtBuildTime } from "@/lib/seo/is-indexing-allowed";
 import { buildPressHubSitemapEntry } from "@/lib/seo/press/sitemap";
+import { lotSitemapImages, sitemapImageLoc } from "@/lib/seo/sitemap-image";
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { MetadataRoute } from "next";
@@ -22,15 +22,17 @@ export const dynamic = "force-dynamic";
 const STATIC_PATHS = [
   "",
   "/search",
-  "/archive",
+  "/results",
   "/about",
   "/buy",
   "/sell",
+  "/sell/how-to-sell",
   "/sell/estate",
   "/sell/corporate",
   "/sell/prints",
   "/sell/watches",
   "/sell/motor-cars",
+  "/sell/private-sales",
   "/contact",
   "/legal",
   "/privacy",
@@ -69,13 +71,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const a of [...active, ...ended]) {
     if (seen.has(a.id)) continue;
     seen.add(a.id);
-    const images = a.images?.filter(Boolean).slice(0, 3);
+    const images = lotSitemapImages(a.images, base);
     lots.push({
       url: `${base}${lotPath(a)}`,
       lastModified: a.endTime,
       changeFrequency: a.status === "active" ? "hourly" : "monthly",
       priority: a.status === "active" ? 0.9 : 0.5,
-      ...(images && images.length > 0 ? { images } : {}),
+      ...(images.length > 0 ? { images } : {}),
     });
   }
 
@@ -96,7 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const freshnessBySaleId = new Map(pressFreshness.map((row) => [row.saleId, row]));
   const sales: MetadataRoute.Sitemap = saleRows.map((sale) => {
     const fresh = freshnessBySaleId.get(sale.id);
-    const preview = fresh?.previewImageSrc ? resolveMediaSrc(fresh.previewImageSrc) : null;
+    const preview = sitemapImageLoc(fresh?.previewImageSrc, base);
     return {
       url: `${base}${salePath(sale)}`,
       lastModified: fresh?.lastModified ?? now,

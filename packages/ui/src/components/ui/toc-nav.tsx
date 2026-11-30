@@ -26,13 +26,11 @@ export function TocNav({
       aria-label={ariaLabel}
       className={cn(
         "rounded-lg border border-outline-variant/40 bg-surface-container-low/80 p-4 backdrop-blur-sm",
-        sticky && "lg:sticky lg:top-[calc(var(--header-height,114px)+1rem)]",
+        sticky && "lg:sticky lg:top-[calc(var(--header-offset,var(--header-height,114px))+1rem)]",
         className,
       )}
     >
-      <p className="mb-3 font-label text-[0.65rem] font-bold uppercase tracking-widest text-on-surface-variant">
-        Contents
-      </p>
+      <p className="mb-3 font-label text-[0.65rem] font-bold text-on-surface-variant">Contents</p>
       <ol className="space-y-2 text-sm">
         {items.map((item) => (
           <li key={item.id}>

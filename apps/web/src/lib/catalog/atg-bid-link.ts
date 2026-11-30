@@ -1,11 +1,10 @@
-import { authServiceBaseUrl } from "@/lib/auth/auctions-sign-in";
-import { atgWhiteLabelHost, atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
+import "server-only";
+
+import { auctionsSignInIssuer } from "@/lib/auth/auctions-sign-in.server";
+import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
+import { buildAuctionsSignInFirstUrl } from "@auction/identity-contracts/auctions-sign-in";
 import type { Sale } from "@auction/types";
-import {
-  buildAtgSignInFirstUrl,
-  parseWhiteLabelSaleLink,
-  whiteLabelReturnPath,
-} from "@auction/validators";
+import { parseWhiteLabelSaleLink, whiteLabelReturnPath } from "@auction/validators";
 
 /** What the link reads from a sale: the page staff entered for it on LAX Auctions, if any. */
 type AtgLinkSale = Pick<Sale, "atgWhiteLabelUrl">;
@@ -20,7 +19,7 @@ export function atgSignInFirstEnabled(): boolean {
 
 /** The sale's own page on LAX Auctions, or null when none is set or it is not on the site's host. */
 function saleLink(sale: AtgLinkSale | null | undefined): string | null {
-  return parseWhiteLabelSaleLink(sale?.atgWhiteLabelUrl, atgWhiteLabelHost());
+  return parseWhiteLabelSaleLink(sale?.atgWhiteLabelUrl, atgWhiteLabelUrl().hostname);
 }
 
 /**
@@ -32,10 +31,9 @@ export function atgBidHref(sale?: AtgLinkSale | null): string {
   const home = atgWhiteLabelUrl();
   const link = saleLink(sale);
   if (!atgSignInFirstEnabled()) return link ?? home.href;
-  return buildAtgSignInFirstUrl({
-    authBaseUrl: authServiceBaseUrl(),
-    // The platform names the white-label host as its tenant.
-    tenantId: atgWhiteLabelHost(),
+  return buildAuctionsSignInFirstUrl({
+    authBaseUrl: auctionsSignInIssuer(),
+    tenantId: home.hostname,
     returnPath: link ? whiteLabelReturnPath(link) : "/",
   });
 }

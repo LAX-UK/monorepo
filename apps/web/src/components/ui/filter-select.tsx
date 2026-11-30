@@ -15,7 +15,7 @@ export type FilterSelectOption = { value: string; label: string };
 
 /** Shared trigger styling for admin/marketing URL-synced filters. */
 export const filterSelectTriggerClassName =
-  "h-10 min-w-[9rem] border-outline-variant/40 bg-surface-container-lowest font-label text-[0.65rem] font-semibold uppercase tracking-wider shadow-none focus:ring-primary";
+  "h-10 min-w-[9rem] bg-surface-container-lowest font-label text-xs font-medium shadow-none focus:ring-primary";
 
 type PendingNavigation = {
   pending: boolean;
@@ -41,6 +41,10 @@ type Props = {
   serializeValue?: (value: string) => string | null;
   /** Inject shared pending navigation (e.g. marketing catalog context). */
   usePendingNavigation?: () => PendingNavigation;
+  /** Focus the select trigger when it mounts (e.g. it replaces a focused stand-in). */
+  autoFocus?: boolean | undefined;
+  /** Open the list when it mounts (e.g. it replaces a stand-in that was pressed). */
+  autoOpen?: boolean | undefined;
 };
 
 function defaultPendingNavigation(): PendingNavigation {
@@ -68,6 +72,8 @@ export function FilterSelect({
   ariaLabel,
   serializeValue,
   usePendingNavigation = defaultPendingNavigation,
+  autoFocus,
+  autoOpen,
 }: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -112,8 +118,18 @@ export function FilterSelect({
   }
 
   return (
-    <Select value={selectValue} onValueChange={onValueChange} disabled={pending}>
-      <SelectTrigger className={className} aria-busy={pending} aria-label={ariaLabel}>
+    <Select
+      value={selectValue}
+      onValueChange={onValueChange}
+      disabled={pending}
+      defaultOpen={autoOpen ?? false}
+    >
+      <SelectTrigger
+        className={className}
+        aria-busy={pending}
+        aria-label={ariaLabel}
+        autoFocus={autoFocus}
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="z-[var(--z-floating,70)]">

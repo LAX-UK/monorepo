@@ -1,22 +1,41 @@
-import { TaskRouteHeader } from "@/components/task/task-route-header";
-import { render, screen } from "@testing-library/react";
-import { usePathname } from "next/navigation";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { taskBackLinkFor } from "./task-route-header";
 
-vi.mock("next/navigation", () => ({
-  usePathname: vi.fn(),
-}));
+const site = new URL("https://auctions.lax.bid/");
+const none = new URLSearchParams();
 
-describe("TaskRouteHeader", () => {
-  it("hides gallery navigation throughout onboarding", () => {
-    vi.mocked(usePathname).mockReturnValue("/onboarding/interests");
-    const { container } = render(<TaskRouteHeader />);
-    expect(container).toBeEmptyDOMElement();
+describe("taskBackLinkFor", () => {
+  it("goes back to the gallery from ordinary task pages", () => {
+    expect(taskBackLinkFor("/login", none, site)).toEqual({
+      href: "/",
+      label: "Back to gallery",
+    });
   });
 
-  it("keeps gallery navigation on other task routes", () => {
-    vi.mocked(usePathname).mockReturnValue("/login");
-    render(<TaskRouteHeader />);
-    expect(screen.getByRole("link", { name: "Back to gallery" })).toBeVisible();
+  it("goes back to the exact LAX Auctions page the sign-in link came from", () => {
+    const search = new URLSearchParams({ returnUrl: "/auctions/12?lot=4" });
+    expect(taskBackLinkFor("/auctions-sign-in", search, site)).toEqual({
+      href: "https://auctions.lax.bid/auctions/12?lot=4",
+      label: "Back to LAX Auctions",
+    });
+  });
+
+  it("goes back to the LAX Auctions home without a usable link, never to another site", () => {
+    for (const returnUrl of [null, "https://evil.example/x"]) {
+      const search = new URLSearchParams(returnUrl ? { returnUrl } : {});
+      expect(taskBackLinkFor("/auctions-sign-in", search, site).href).toBe(
+        "https://auctions.lax.bid/",
+      );
+    }
+  });
+
+  it("uses the sign-out return address on the sign-out failed page", () => {
+    const search = new URLSearchParams({
+      redirectUrl: "https://auctions.lax.bid/auctions/12",
+      returnUrl: "/ignored",
+    });
+    expect(taskBackLinkFor("/auctions-sign-in/sign-out-failed", search, site).href).toBe(
+      "https://auctions.lax.bid/auctions/12",
+    );
   });
 });

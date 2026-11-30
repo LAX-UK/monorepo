@@ -9,7 +9,7 @@ const draftLotPath =
     ? `/lot/draft-lot/${process.env.PLAYWRIGHT_DRAFT_LOT_ID}`
     : "");
 
-test.describe("marketing catalog visibility", () => {
+test.describe("marketing catalog visibility @smoke", () => {
   test("home loads without per-sale detail fetches for catalog strips", async ({ page }) => {
     test.skip(!enabled, skipReason);
 
@@ -53,7 +53,8 @@ test.describe("marketing catalog visibility", () => {
     test.skip(!enabled, skipReason);
     const res = await page.goto("/search");
     expect(res?.ok()).toBeTruthy();
-    await expect(page.locator("#main-content")).toBeVisible();
+    await expect(page.getByRole("main", { name: "Loading search" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /search lots/i })).toBeVisible();
   });
 
   test("search default lot payloads exclude draft status", async ({ page }) => {

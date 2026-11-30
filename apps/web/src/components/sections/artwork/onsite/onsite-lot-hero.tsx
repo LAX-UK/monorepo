@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/format-currency";
 import { saleFormatExplainerContextFromSale } from "@/lib/sale-format-explainer";
 import { salePath } from "@/lib/seo/url";
 import type { Lot, PublicLotView, Sale } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 import { LotMediaBlock } from "../redesign/lot-media-block";
 
@@ -52,13 +52,11 @@ export function OnsiteLotHero({
           <div className="flex items-center justify-between gap-4">
             <SaleTypeBadge
               deliveryMode={sale.deliveryMode}
-              size="sm"
               withExplainer
               explainerContext={saleFormatExplainerContextFromSale(sale)}
-              className="border-outline-variant/30 bg-surface-container-low text-on-surface-variant"
             />
             {auction.lotNumber != null && (
-              <span className="font-label text-xs font-bold uppercase tracking-widest text-secondary">
+              <span className="font-label text-xs font-medium text-on-surface-variant">
                 Lot {auction.lotNumber}
               </span>
             )}
@@ -73,7 +71,7 @@ export function OnsiteLotHero({
           />
 
           <div className="space-y-2">
-            <p className="font-body text-xs uppercase tracking-wide text-on-surface-variant/80">
+            <p className="font-body text-xs text-on-surface-variant/80">
               <Link href={salePath(sale)} className="hover:text-link hover:underline">
                 {sale.title}
               </Link>
@@ -97,16 +95,14 @@ export function OnsiteLotHero({
 
           <div className="grid grid-cols-2 gap-6 border-b border-t border-outline-variant/10 py-5">
             <div>
-              <p className="font-label text-[10px] font-bold uppercase tracking-widest text-secondary">
-                Estimate
-              </p>
+              <p className="font-label text-xs font-medium text-on-surface-variant">Estimate</p>
               <p className="mt-1 font-body text-lg font-semibold text-on-surface">
                 {summarySeed.estimateLine ?? "—"}
               </p>
             </div>
             {auction.startingPrice ? (
               <div>
-                <p className="font-label text-[10px] font-bold uppercase tracking-widest text-secondary">
+                <p className="font-label text-xs font-medium text-on-surface-variant">
                   Opening price
                 </p>
                 <p className="mt-1 font-body text-lg font-semibold text-on-surface">
@@ -124,13 +120,13 @@ export function OnsiteLotHero({
 
           <div className="flex flex-wrap items-center gap-3">
             {showStreamCta ? (
-              <Button variant="outline" className="flex-1" asChild>
-                <a href="#live-stream">Watch live stream</a>
-              </Button>
+              <ButtonLink variant="secondary" className="flex-1" href="#live-stream">
+                Watch live stream
+              </ButtonLink>
             ) : null}
-            <Button variant="outline" className="flex-1" asChild>
-              <Link href={salePath(sale)}>View catalogue</Link>
-            </Button>
+            <ButtonLink Link={Link} variant="secondary" className="flex-1" href={salePath(sale)}>
+              View catalogue
+            </ButtonLink>
           </div>
         </div>
       </div>

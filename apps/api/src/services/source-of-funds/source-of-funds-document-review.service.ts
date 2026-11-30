@@ -1,32 +1,30 @@
 import type { Database } from "@auction/db";
+import type { ITransactionRunner } from "@auction/persistence/interfaces";
 import type {
   ISourceOfFundsDocumentReviewRepository,
-  SourceOfFundsDocumentChecks,
   SourceOfFundsDocumentReviewRow,
-} from "../../repositories/drizzle-source-of-funds-document-review.repository.js";
-import type { ISourceOfFundsDocumentRepository } from "../../repositories/drizzle-source-of-funds-document.repository.js";
-import type { DomainEventPublisher } from "../domain-event.publisher.js";
+} from "@auction/persistence/interfaces";
+import type { ISourceOfFundsDocumentRepository } from "@auction/persistence/interfaces";
+import type { IDomainEventSink } from "../domain-event-sink.js";
+import type {
+  ISourceOfFundsDocumentReviewService,
+  ReviewSourceOfFundsDocumentCommand,
+} from "../interfaces/source-of-funds-document-review.js";
 import type { ISourceOfFundsRepository } from "./source-of-funds.types.js";
 
 export const SOURCE_OF_FUNDS_DOCUMENT_REVIEWED_EVENT = "source_of_funds.document_reviewed";
 
+export type { ReviewSourceOfFundsDocumentCommand } from "../interfaces/source-of-funds-document-review.js";
+
 const NOTES_MAX = 2000;
 
-export type ReviewSourceOfFundsDocumentCommand = {
-  caseId: string;
-  documentId: string;
-  staffUserId: string;
-  checks: SourceOfFundsDocumentChecks;
-  note: string | null;
-};
-
-export class SourceOfFundsDocumentReviewService {
+export class SourceOfFundsDocumentReviewService implements ISourceOfFundsDocumentReviewService {
   constructor(
     private readonly caseRepo: ISourceOfFundsRepository,
     private readonly docRepo: ISourceOfFundsDocumentRepository,
     private readonly reviewRepo: ISourceOfFundsDocumentReviewRepository,
-    private readonly db: Database,
-    private readonly events: DomainEventPublisher | null,
+    private readonly transactionRunner: ITransactionRunner,
+    private readonly events: IDomainEventSink | null,
   ) {}
 
   async reviewDocument(
@@ -62,7 +60,7 @@ export class SourceOfFundsDocumentReviewService {
       );
 
       if (this.events) {
-        await this.events.publish(conn, {
+        await this.events.withTx(conn).publish({
           aggregateType: "source_of_funds",
           aggregateId: command.caseId,
           eventType: SOURCE_OF_FUNDS_DOCUMENT_REVIEWED_EVENT,
@@ -81,11 +79,13 @@ export class SourceOfFundsDocumentReviewService {
       return row;
     };
 
-    return this.db.transaction((tx) => run(tx));
+    return this.transactionRunner.runInTransaction((tx) => run(tx));
   }
 }
 
-function normalizeChecks(input: SourceOfFundsDocumentChecks): SourceOfFundsDocumentChecks {
+function normalizeChecks(
+  input: ReviewSourceOfFundsDocumentCommand["checks"],
+): ReviewSourceOfFundsDocumentCommand["checks"] {
   return {
     matchesDeclaredSource: Boolean(input.matchesDeclaredSource),
     coversExposure: Boolean(input.coversExposure),

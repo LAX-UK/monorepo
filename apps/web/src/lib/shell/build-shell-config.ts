@@ -1,47 +1,48 @@
-import {
-  type AppShellRole,
-  getAppShellNavItems,
-  getClientMobileBottomTabs,
-} from "@/components/layout/app-shell-nav";
+import { type AppShellRole, getAppShellNavItems } from "@/components/layout/app-shell-nav";
 import {
   getStaffMobileBottomTabs,
   getStaffNavGroups,
   getStaffNavItems,
 } from "@/components/layout/staff-nav";
-import type { ActingContext } from "@/lib/auth/capabilities";
 import type { SessionUser } from "@/lib/data/contracts";
 import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
+import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
+import {
+  type ClientNavScope,
+  PERSONAL_NAV_SCOPE,
+  getClientMobileTabs,
+  getClientNavSections,
+} from "@/lib/navigation/client-nav-model";
 import type { DashboardDensity } from "@/lib/preferences/density";
-import type { ClientWorkspaceMode } from "@/lib/workspace/client-workspace-mode";
-import type { LegalEntitySummary, UserRole, UserStaffRole } from "@auction/types";
+import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
+import type { UserRole } from "@auction/types";
 import type { ReactNode } from "react";
 import {
   type SellerConnectNavBadgeInput,
   applySellerConnectNavBadges,
 } from "./apply-seller-connect-nav-badges";
-import type { ShellConfig } from "./contracts";
+import type { NavSection, ShellConfig } from "./contracts";
 import { appShellNavItemsToNavItems, staffNavGroupsToNavEntries } from "./nav-adapters";
 
 export type BuildShellConfigInput = {
-  user: Pick<SessionUser, "role" | "staffRole">;
+  user: Pick<SessionUser, "role" | "staffRoles">;
   role: AppShellRole;
-  clientWorkspaceMode?: ClientWorkspaceMode;
   density?: DashboardDensity;
-  headerLeftSlot?: ReactNode;
-  headerRightSlot?: ReactNode;
+  headerActionsSlot?: ReactNode;
+  headerExtraSlot?: ReactNode;
   contextBanner?: ReactNode;
   topSlot?: ReactNode;
   hideEmailStatusBanner?: boolean;
   pendingSubmissionCount?: number;
   pendingArtistCount?: number;
   navCounts?: AdminNavCounts;
-  orgModuleEnabled?: boolean;
-  mobileHeader?: {
-    acting: LegalEntitySummary | null;
-    actingContext: ActingContext;
-    userDisplayName?: string;
-  };
-  /** When selling workspace and payout setup incomplete — server-resolved nav badge. */
+  /** Whose account the client nav is for; defaults to a personal account with no organisations. */
+  clientNavScope?: ClientNavScope;
+  /** Client only: the account in use, its switcher and the header strip. */
+  clientAccount?: AccountChrome;
+  /** Client only: the LAX top bar's links. Ignored for staff shells. */
+  familyLinks?: readonly LaxFamilyLinkVm[];
+  /** Payout setup incomplete while it is required — server-resolved nav badge. */
   sellerConnectNavBadge?: SellerConnectNavBadgeInput | null;
   /** Hide mobile bottom tab bar (wizard, checkout). */
   hideBottomTabBar?: boolean;
@@ -50,18 +51,18 @@ export type BuildShellConfigInput = {
 export function buildShellConfig({
   user,
   role,
-  clientWorkspaceMode = "buying",
   density = "normal",
-  headerLeftSlot,
-  headerRightSlot,
+  headerActionsSlot,
+  headerExtraSlot,
   contextBanner,
   topSlot,
   hideEmailStatusBanner,
   pendingSubmissionCount = 0,
   pendingArtistCount = 0,
   navCounts,
-  orgModuleEnabled = true,
-  mobileHeader,
+  clientNavScope = PERSONAL_NAV_SCOPE,
+  clientAccount,
+  familyLinks,
   sellerConnectNavBadge = null,
   hideBottomTabBar = false,
 }: BuildShellConfigInput): ShellConfig {
@@ -69,13 +70,22 @@ export function buildShellConfig({
     role,
     user,
     pendingSubmissionCount,
-    clientWorkspaceMode,
     pendingArtistCount,
     navCounts,
-    orgModuleEnabled,
+    clientNavScope,
   );
-  const applyConnectBadge =
-    role === "client" && clientWorkspaceMode === "selling" ? sellerConnectNavBadge : null;
+  const applyConnectBadge = role === "client" ? sellerConnectNavBadge : null;
+  const navSections: NavSection[] | null =
+    role === "client"
+      ? getClientNavSections(clientNavScope).map((section) => ({
+          id: section.id,
+          title: section.label,
+          items: applySellerConnectNavBadges(
+            appShellNavItemsToNavItems(section.items),
+            applyConnectBadge,
+          ),
+        }))
+      : null;
 
   const nav =
     role === "client"
@@ -84,7 +94,7 @@ export function buildShellConfig({
           getStaffNavGroups(
             user.role as UserRole,
             pendingSubmissionCount,
-            (user.staffRole ?? null) as UserStaffRole | null,
+            user.staffRoles,
             pendingArtistCount,
             navCounts,
           ),
@@ -92,15 +102,13 @@ export function buildShellConfig({
   const mobileNav =
     role === "client"
       ? applySellerConnectNavBadges(
-          appShellNavItemsToNavItems(
-            getClientMobileBottomTabs(clientWorkspaceMode, orgModuleEnabled),
-          ),
+          appShellNavItemsToNavItems(getClientMobileTabs(clientNavScope)),
           applyConnectBadge,
         )
       : appShellNavItemsToNavItems(
           getStaffMobileBottomTabs(
             user.role as UserRole,
-            (user.staffRole ?? null) as UserStaffRole | null,
+            user.staffRoles,
             pendingSubmissionCount,
             pendingArtistCount,
             role === "finance",
@@ -118,7 +126,7 @@ export function buildShellConfig({
         ? appShellNavItemsToNavItems(
             getStaffNavItems(
               user.role as UserRole,
-              (user.staffRole ?? null) as UserStaffRole | null,
+              user.staffRoles,
               pendingSubmissionCount,
               pendingArtistCount,
               navCounts,
@@ -137,18 +145,19 @@ export function buildShellConfig({
     mobileNav,
     ...(moreSheetNav && moreSheetNav.length > 0 ? { moreSheetNav } : {}),
     header: {
-      ...(headerLeftSlot ? { leftSlot: headerLeftSlot } : {}),
-      ...(headerRightSlot ? { rightSlot: headerRightSlot } : {}),
+      ...(headerActionsSlot ? { actionsSlot: headerActionsSlot } : {}),
+      ...(headerExtraSlot ? { extraSlot: headerExtraSlot } : {}),
     },
     ...(contextBanner ? { contextBanner } : {}),
     ...(topSlot ? { topSlot } : {}),
     density,
     ...(hideEmailStatusBanner ? { hideEmailStatusBanner: true } : {}),
-    ...(role === "client" ? { clientWorkspaceMode } : {}),
+    ...(navSections ? { navSections } : {}),
+    ...(role === "client" && clientAccount ? { clientAccount } : {}),
+    ...(role === "client" && familyLinks && familyLinks.length > 0 ? { familyLinks } : {}),
     pendingSubmissionCount,
     pendingArtistCount,
     ...(navCounts ? { navCounts } : {}),
-    ...(mobileHeader ? { mobileHeader } : {}),
     ...(hideBottomTabBar ? { hideBottomTabBar: true } : {}),
   };
 }

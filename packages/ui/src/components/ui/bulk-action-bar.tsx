@@ -29,9 +29,7 @@ export function BulkActionBar({
         )}
         aria-label={`${count} selected`}
       >
-        <span className="font-label text-xs font-bold uppercase tracking-widest text-on-surface">
-          {count} selected
-        </span>
+        <span className="font-label text-xs font-bold text-on-surface">{count} selected</span>
         <div className="flex flex-wrap items-center gap-2">{children}</div>
       </section>
       <section
@@ -44,9 +42,7 @@ export function BulkActionBar({
         )}
         aria-label={`${count} selected`}
       >
-        <span className="font-label text-[10px] font-bold uppercase tracking-widest text-on-surface">
-          {count} sel.
-        </span>
+        <span className="font-label text-[10px] font-bold text-on-surface">{count} sel.</span>
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
           {children}
         </div>

@@ -1,14 +1,18 @@
+import { lotBidderRef } from "@auction/bidding-runtime";
+import type { ILegalEntityNotificationRecipientReader } from "@auction/persistence/interfaces";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
+import type {
+  IBidRepository,
+  ILotRepository,
+  ISaleRepository,
+} from "@auction/persistence/interfaces";
+import type { IWatchlistRepository } from "@auction/persistence/interfaces";
 import type { Bid, CreateLotInput, LegalEntity, Lot, Sale } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { AuthzError, LotError } from "../lib/errors.js";
-import { lotBidderRef } from "../lib/lot-bidder-ref.js";
 import type { ImageCleanupService } from "./image-cleanup.service.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
-import type { ILegalEntityNotificationRecipientReader } from "./interfaces/legal-entity-notification-recipients.js";
-import type { ILegalEntityRepository } from "./interfaces/legal-entity-repository.js";
 import type { ILotNotificationCoordinator } from "./interfaces/lot-notifications.js";
-import type { IBidRepository, ILotRepository, ISaleRepository } from "./interfaces/repositories.js";
-import type { IWatchlistRepository } from "./interfaces/watchlist.js";
 import { LotService } from "./lot.service.js";
 
 const lotId = "00000000-0000-4000-8000-000000000001";
@@ -26,6 +30,8 @@ function mkSale(overrides: Partial<Sale> = {}): Sale {
     deliveryMode: "online",
     allowOnlineBidsBeforeGoLive: false,
     streamUrl: null,
+    heroPresentation: "cover",
+    heroVideoUrl: null,
     locationName: null,
     locationAddress: null,
     locationMapUrl: null,
@@ -39,6 +45,7 @@ function mkSale(overrides: Partial<Sale> = {}): Sale {
     endTime: new Date("2026-06-07T18:00:00Z"),
     previewStartTime: null,
     status: "draft",
+    timeZone: "Europe/London",
     buyerPremiumRate: "0.25",
     buyerPremiumTiers: null,
     terms: null,
@@ -95,6 +102,7 @@ function mkIndividualEntity(overrides: Partial<LegalEntity> = {}): LegalEntity {
     stripeConnectChargesEnabled: true,
     stripeConnectPayoutsEnabled: true,
     stripeConnectRequirementsCurrentlyDue: [],
+    stripeConnectRequirementsErrors: [],
     stripeConnectDisabledReason: null,
     xeroContactId: null,
     vatNumber: null,
@@ -131,6 +139,52 @@ function createSut(overrides: { lot?: Partial<Lot> } = {}) {
 }
 
 describe("LotService.update", () => {
+  it("refuses to move a lot with ATG bids to another sale", async () => {
+    const lot: Lot = {
+      ...baseLot,
+      status: "draft",
+      saleId: saleAId,
+      startTime: new Date("2026-06-02T10:00:00Z"),
+      endTime: new Date("2026-06-05T10:00:00Z"),
+    };
+    const update = vi.fn();
+    const lotRepo = {
+      findById: vi.fn().mockResolvedValue(lot),
+      findBySaleId: vi.fn().mockResolvedValue([lot]),
+      update,
+    } as unknown as ILotRepository;
+    const saleRepo = {
+      findById: vi.fn().mockResolvedValue(mkSale({ id: saleBId, status: "draft" })),
+    } as unknown as ISaleRepository;
+    const svc = new LotService({
+      lotRepo,
+      saleRepo,
+      bids: {} as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      saleChannelReader: {
+        getSaleOwnership: vi.fn().mockResolvedValue({
+          saleStatus: "draft",
+          atgRemoteStatus: "published",
+          atgLinked: true,
+          atgSoldLotCount: 0,
+          atgLotCount: 0,
+          atgEndedLotCount: 0,
+          sellingPlatform: "atg",
+        }),
+        getSaleOwnerships: vi.fn(),
+        getLotAtgState: vi.fn().mockResolvedValue({ linked: true, numberOfBids: 1, sold: false }),
+        getLotResults: vi.fn().mockResolvedValue(new Map()),
+      },
+    });
+
+    const result = await svc.update("staff", lotId, { saleId: saleBId }, ["cataloguer"]);
+
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "lot_on_atg" });
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("allows images-only patch on active lot for catalogue.write staff", async () => {
     const lot: Lot = { ...baseLot, status: "active", images: ["old.jpg"] };
     const updated: Lot = { ...lot, images: ["new.jpg"] };
@@ -149,7 +203,7 @@ describe("LotService.update", () => {
       imageCleanup: { enqueueRemovedMany } as unknown as ImageCleanupService,
     });
 
-    const result = await svc.update("staff", lotId, { images: ["new.jpg"] }, "catalogue_manager");
+    const result = await svc.update("staff", lotId, { images: ["new.jpg"] }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
     expect(update).toHaveBeenCalledWith(lotId, { images: ["new.jpg"] });
@@ -174,7 +228,7 @@ describe("LotService.update", () => {
       imageCleanup: { enqueueRemovedMany } as unknown as ImageCleanupService,
     });
 
-    const result = await svc.update("staff", lotId, { images: [] }, "catalogue_manager");
+    const result = await svc.update("staff", lotId, { images: [] }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
     expect(update).toHaveBeenCalledWith(lotId, { images: [] });
@@ -197,12 +251,9 @@ describe("LotService.update", () => {
       lotNotifications: null,
     });
 
-    const result = await svc.update(
-      "staff",
-      lotId,
-      { images: ["new.jpg"], title: "Renamed" },
-      "catalogue_manager",
-    );
+    const result = await svc.update("staff", lotId, { images: ["new.jpg"], title: "Renamed" }, [
+      "cataloguer",
+    ]);
 
     expect(result.isOk()).toBe(true);
     expect(update).toHaveBeenCalledWith(lotId, { images: ["new.jpg"] });
@@ -239,7 +290,7 @@ describe("LotService.update", () => {
       "staff",
       lotId,
       { title: "Renamed", startTime: nextStart, endTime: nextEnd },
-      "catalogue_manager",
+      ["cataloguer"],
     );
 
     expect(result.isOk()).toBe(true);
@@ -267,7 +318,7 @@ describe("LotService.update", () => {
       lotNotifications: null,
     });
 
-    const result = await svc.update("staff", lotId, { title: "Renamed" }, "catalogue_manager");
+    const result = await svc.update("staff", lotId, { title: "Renamed" }, ["cataloguer"]);
 
     expect(result.isErr()).toBe(true);
     if (result.isErr())
@@ -324,7 +375,7 @@ describe("LotService.update", () => {
       lotNotifications: null,
     });
 
-    const result = await svc.update("staff", lotId, { saleId: saleBId }, "catalogue_manager");
+    const result = await svc.update("staff", lotId, { saleId: saleBId }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
     expect(update).toHaveBeenCalledWith(lotId, {
@@ -360,7 +411,7 @@ describe("LotService.update", () => {
       lotNotifications: null,
     });
 
-    const result = await svc.update("staff", lotId, { saleId: saleBId }, "catalogue_manager");
+    const result = await svc.update("staff", lotId, { saleId: saleBId }, ["cataloguer"]);
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
@@ -395,12 +446,9 @@ describe("LotService.update", () => {
       lotNotifications: null,
     });
 
-    const result = await svc.update(
-      "staff",
-      lotId,
-      { saleId: saleBId, lotNumber: 5 },
-      "catalogue_manager",
-    );
+    const result = await svc.update("staff", lotId, { saleId: saleBId, lotNumber: 5 }, [
+      "cataloguer",
+    ]);
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
@@ -452,7 +500,7 @@ describe("LotService.update", () => {
       lotNotifications: null,
     });
 
-    const result = await svc.update("staff", lotId, { saleId: saleBId }, "catalogue_manager");
+    const result = await svc.update("staff", lotId, { saleId: saleBId }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
     expect(update).toHaveBeenCalledWith(lotId, {
@@ -496,7 +544,7 @@ describe("LotService.update", () => {
       lotNotifications: null,
     });
 
-    const result = await svc.update("staff", lotId, { saleId: saleBId }, "catalogue_manager");
+    const result = await svc.update("staff", lotId, { saleId: saleBId }, ["cataloguer"]);
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
@@ -549,7 +597,7 @@ describe("LotService.update", () => {
         startTime: new Date("2026-05-31T10:00:00Z"),
         endTime: new Date("2026-06-03T18:00:00Z"),
       },
-      "catalogue_manager",
+      ["cataloguer"],
     );
 
     expect(result.isErr()).toBe(true);
@@ -573,7 +621,9 @@ describe("LotService.updateMarketingDetails", () => {
   it("returns 404 when lot missing", async () => {
     const { svc, findById } = createSut({});
     findById.mockResolvedValueOnce(null);
-    const r = await svc.updateMarketingDetails("staff", lotId, { artistNote: "z" }, "super_admin");
+    const r = await svc.updateMarketingDetails("staff", lotId, { artistNote: "z" }, [
+      "administrator",
+    ]);
     expect(r.isErr()).toBe(true);
     if (r.isErr() && r.error instanceof LotError) {
       expect(r.error.status).toBe(404);
@@ -582,24 +632,65 @@ describe("LotService.updateMarketingDetails", () => {
 
   it("returns 400 for ended or cancelled", async () => {
     const { svc: s1 } = createSut({ lot: { status: "ended" } });
-    const r1 = await s1.updateMarketingDetails("staff", lotId, { artistNote: "z" }, "super_admin");
+    const r1 = await s1.updateMarketingDetails("staff", lotId, { artistNote: "z" }, [
+      "administrator",
+    ]);
     expect(r1.isErr()).toBe(true);
 
     const { svc: s2 } = createSut({ lot: { status: "cancelled" } });
-    const r2 = await s2.updateMarketingDetails("staff", lotId, { artistNote: "z" }, "super_admin");
+    const r2 = await s2.updateMarketingDetails("staff", lotId, { artistNote: "z" }, [
+      "administrator",
+    ]);
     expect(r2.isErr()).toBe(true);
   });
 
   it("updates via repo for admin and allowed status", async () => {
     const { svc, updateMarketingDetails } = createSut({});
-    const r = await svc.updateMarketingDetails(
-      "staff",
-      lotId,
-      { artistNote: "new" },
-      "super_admin",
-    );
+    const r = await svc.updateMarketingDetails("staff", lotId, { artistNote: "new" }, [
+      "administrator",
+    ]);
     expect(r.isOk()).toBe(true);
     expect(updateMarketingDetails).toHaveBeenCalledWith(lotId, { artistNote: "new" });
+  });
+
+  it("announces a changed estimate, so a Bid item's LAX_Estimate follows it (PR 5 review)", async () => {
+    const publish = vi.fn().mockResolvedValue(undefined);
+    const estimate = { low: "6000", high: "8000", currency: "GBP" as const };
+    const sut = (current: Lot["marketingDetails"]) => {
+      const lot: Lot = { ...baseLot, marketingDetails: current };
+      return new LotService({
+        lotRepo: {
+          findById: vi.fn().mockResolvedValue(lot),
+          updateMarketingDetails: vi.fn().mockResolvedValue(lot),
+        } as unknown as ILotRepository,
+        bids: {} as IBidRepository,
+        watchlist: {} as IWatchlistRepository,
+        jobScheduler: null,
+        lotNotifications: null,
+        domainEventSink: { publish, withTx: vi.fn() },
+      });
+    };
+    const admin = ["administrator"] as const;
+
+    await sut({
+      estimate: { low: "5000", high: "7000", currency: "GBP" as const },
+    }).updateMarketingDetails("staff", lotId, { estimate }, [...admin]);
+    expect(publish).toHaveBeenCalledWith({
+      aggregateType: "lot",
+      aggregateId: lotId,
+      eventType: "lot.estimate_changed",
+      payload: { saleId: baseLot.saleId ?? null },
+    });
+
+    publish.mockClear();
+    // The same estimate, or a patch without one, changes nothing in Zoho: no event.
+    await sut({ estimate }).updateMarketingDetails("staff", lotId, { estimate }, [...admin]);
+    await sut({ estimate }).updateMarketingDetails("staff", lotId, { artistNote: "x" }, [...admin]);
+    expect(publish).not.toHaveBeenCalled();
+
+    // Clearing the estimate empties LAX_Estimate, so it is announced too.
+    await sut({ estimate }).updateMarketingDetails("staff", lotId, { estimate: null }, [...admin]);
+    expect(publish).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -631,7 +722,7 @@ describe("LotService.cancel", () => {
       },
     });
 
-    const result = await svc.cancel("admin-1", "staff", lotId, "super_admin");
+    const result = await svc.cancel("admin-1", "staff", lotId, ["administrator"]);
 
     expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "lot_on_atg" });
     expect(lotRepo.updateStatus).not.toHaveBeenCalled();
@@ -649,6 +740,9 @@ describe("LotService.cancel", () => {
     } as unknown as ILotRepository;
     const bids: IBidRepository = {
       listDistinctBidderIds: vi.fn().mockResolvedValue(["bidder-1"]),
+      listDistinctBidderAccounts: vi
+        .fn()
+        .mockResolvedValue([{ userId: "bidder-1", legalEntityId: "buyer-org" }]),
     } as unknown as IBidRepository;
     const watchlist: IWatchlistRepository = {
       listUserIdsForLot: vi.fn().mockResolvedValue(["watcher-1"]),
@@ -673,7 +767,7 @@ describe("LotService.cancel", () => {
       legalEntityNotificationRecipients: legalEntityRecipients,
     });
 
-    const result = await svc.cancel("admin-1", "staff", lotId, "super_admin");
+    const result = await svc.cancel("admin-1", "staff", lotId, ["administrator"]);
 
     expect(result.isOk()).toBe(true);
     expect(legalEntityRecipients.listUserIdsForAudience).toHaveBeenCalledWith(
@@ -683,7 +777,12 @@ describe("LotService.cancel", () => {
     expect(lotNotifications.notifyLotCancelled).toHaveBeenCalledWith({
       lotId,
       title: activeLot.title,
-      recipientIds: ["bidder-1", "watcher-1", "owner-1", "consignor-1"],
+      recipients: [
+        { userId: "bidder-1", legalEntityId: "buyer-org" },
+        { userId: "owner-1", legalEntityId: activeLot.sellerLegalEntityId },
+        { userId: "consignor-1", legalEntityId: activeLot.sellerLegalEntityId },
+        { userId: "watcher-1", legalEntityId: null },
+      ],
     });
   });
 
@@ -698,7 +797,10 @@ describe("LotService.cancel", () => {
     const cancelLotJobs = vi.fn().mockResolvedValue(undefined);
     const svc = new LotService({
       lotRepo,
-      bids: { listDistinctBidderIds: vi.fn().mockResolvedValue([]) } as unknown as IBidRepository,
+      bids: {
+        listDistinctBidderIds: vi.fn().mockResolvedValue([]),
+        listDistinctBidderAccounts: vi.fn().mockResolvedValue([]),
+      } as unknown as IBidRepository,
       watchlist: {
         listUserIdsForLot: vi.fn().mockResolvedValue([]),
       } as unknown as IWatchlistRepository,
@@ -711,7 +813,7 @@ describe("LotService.cancel", () => {
       lotNotifications: null,
     });
 
-    const result = await svc.cancel("admin-1", "staff", lotId, "super_admin");
+    const result = await svc.cancel("admin-1", "staff", lotId, ["administrator"]);
     expect(result.isOk()).toBe(true);
     expect(updateStatus.mock.invocationCallOrder[0]).toBeLessThan(
       cancelLotJobs.mock.invocationCallOrder[0] ?? Number.MAX_SAFE_INTEGER,
@@ -761,7 +863,7 @@ describe("LotService.publish", () => {
       legalEntityRepository,
       enforceIndividualConnectOnPublish: true,
     });
-    const result = await svc.publish("admin", "staff", lotId, "super_admin");
+    const result = await svc.publish("admin", "staff", lotId, ["administrator"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr() && result.error instanceof LotError) {
       expect(result.error.code).toBe("connect_required");
@@ -792,7 +894,7 @@ describe("LotService.publish", () => {
       legalEntityRepository,
       enforceIndividualConnectOnPublish: true,
     });
-    const result = await svc.publish("admin", "staff", lotId, "super_admin");
+    const result = await svc.publish("admin", "staff", lotId, ["administrator"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr() && result.error instanceof LotError) {
       expect(result.error.code).toBe("connect_required");
@@ -825,7 +927,7 @@ describe("LotService.publish", () => {
       legalEntityRepository,
       enforceIndividualConnectOnPublish: true,
     });
-    const result = await svc.publish("admin", "staff", lotId, "super_admin");
+    const result = await svc.publish("admin", "staff", lotId, ["administrator"]);
     expect(result.isOk()).toBe(true);
     expect(lotRepo.updateStatus).toHaveBeenCalledWith(lotId, "scheduled");
     expect(scheduler.scheduleLot).toHaveBeenCalled();
@@ -860,7 +962,7 @@ describe("LotService.publish", () => {
       legalEntityRepository,
       enforceIndividualConnectOnPublish: false,
     });
-    const result = await svc.publish("admin", "staff", lotId, "super_admin");
+    const result = await svc.publish("admin", "staff", lotId, ["administrator"]);
     expect(result.isOk()).toBe(true);
   });
 
@@ -881,7 +983,7 @@ describe("LotService.publish", () => {
       },
       lotNotifications: null,
     });
-    const result = await svc.publish("admin", "staff", lotId, "super_admin");
+    const result = await svc.publish("admin", "staff", lotId, ["administrator"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr() && result.error instanceof LotError) {
       expect(result.error.message).toContain("image");
@@ -910,7 +1012,7 @@ describe("LotService.publish", () => {
       },
       lotNotifications: null,
     });
-    const result = await svc.publish("admin", "staff", lotId, "super_admin");
+    const result = await svc.publish("admin", "staff", lotId, ["administrator"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr() && result.error instanceof LotError) {
       expect(result.error.message).toContain("description");
@@ -940,7 +1042,7 @@ describe("LotService.publish", () => {
       },
       lotNotifications: null,
     });
-    const result = await svc.publish("admin", "staff", lotId, "catalogue_manager");
+    const result = await svc.publish("admin", "staff", lotId, ["cataloguer"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr() && result.error instanceof LotError) {
       expect(result.error.code).toBe("use_sale_publish");
@@ -969,7 +1071,7 @@ describe("LotService.publish", () => {
       },
       lotNotifications: null,
     });
-    const result = await svc.publish("admin", "staff", lotId, "super_admin");
+    const result = await svc.publish("admin", "staff", lotId, ["administrator"]);
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error).toMatchObject({
@@ -1061,7 +1163,7 @@ describe("LotService.listBidsForPublicApi", () => {
     const r = await svc.listBidsForPublicApi({
       lotId,
       viewerRole: "staff",
-      viewerStaffRole: "super_admin",
+      viewerStaffRoles: ["administrator"],
       viewerId: "admin-1",
       limitQuery: "10",
     });
@@ -1095,6 +1197,283 @@ describe("LotService.listBidsForPublicApi", () => {
     if (r.kind !== "ok") return;
     expect(r.data[0]?.placedByUserId).toBeNull();
     expect(r.data[0]?.bidderRef).toBe(lotBidderRef(lotId, "bidder-user"));
+  });
+
+  it("gives a rival's public row the paddle ending only, with no account, maximum or full paddle", async () => {
+    const entity = bidRow.buyerLegalEntityId ?? "";
+    const saleLot: Lot = { ...baseLot, saleId: "sale-1" };
+    const paddlesForBidders = vi
+      .fn()
+      .mockResolvedValue([{ userId: "bidder-user", legalEntityId: entity, paddleNumber: 2047 }]);
+    const svc = new LotService({
+      lotRepo: { findById: vi.fn().mockResolvedValue(saleLot) } as unknown as ILotRepository,
+      bids: {
+        listForLot: vi.fn().mockResolvedValue([{ ...bidRow, maxAutoBidAmount: "900.00" }]),
+      } as unknown as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      bidderPaddles: { paddlesForBidders },
+    });
+    const r = await svc.listBidsForPublicApi({
+      lotId,
+      viewerRole: "client",
+      viewerId: "someone-else",
+      limitQuery: undefined,
+    });
+    const row = r.kind === "ok" ? r.data[0] : undefined;
+    expect(row).toMatchObject({
+      paddleEnding: "47",
+      placedByUserId: null,
+      maxAutoBidAmount: null,
+      isViewerOwn: false,
+    });
+    const text = JSON.stringify(r);
+    for (const leak of ["2047", "paddleNumber", "bidder-user", entity, "900.00"]) {
+      expect(text).not.toContain(leak);
+    }
+  });
+
+  it("names each bidder for staff who manage auctions, and no one else", async () => {
+    const getByIds = vi
+      .fn()
+      .mockResolvedValue([{ id: "bidder-user", name: "Bidder One", email: "one@example.com" }]);
+    const svc = new LotService({
+      lotRepo: { findById: vi.fn().mockResolvedValue(baseLot) } as unknown as ILotRepository,
+      bids: { listForLot: vi.fn().mockResolvedValue([bidRow]) } as unknown as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      bidderIdentities: { getByIds },
+    });
+    const asManager = await svc.listBidsForPublicApi({
+      lotId,
+      viewerRole: "staff",
+      viewerStaffRoles: ["sales_manager"],
+      viewerId: "staff-1",
+      limitQuery: undefined,
+    });
+    expect(asManager.kind === "ok" && asManager.data[0]?.bidderName).toBe("Bidder One");
+    expect(getByIds).toHaveBeenCalledWith(["bidder-user"]);
+
+    getByIds.mockClear();
+    const others = [
+      { viewerRole: "client", viewerId: "someone-else" },
+      { viewerRole: "staff", viewerId: "staff-2", viewerStaffRoles: ["read_only"] },
+      { viewerRole: "staff", viewerId: "staff-3", viewerStaffRoles: ["cataloguer"] },
+    ] as const;
+    for (const viewer of others) {
+      const result = await svc.listBidsForPublicApi({
+        lotId,
+        ...viewer,
+        viewerStaffRoles: "viewerStaffRoles" in viewer ? [...viewer.viewerStaffRoles] : undefined,
+        limitQuery: undefined,
+      });
+      expect(result.kind === "ok" && result.data[0]).not.toHaveProperty("bidderName");
+    }
+    expect(getByIds).not.toHaveBeenCalled();
+  });
+
+  it("gives no paddle endings and never reads paddles for a closed sealed lot", async () => {
+    const closedSealed: Lot = {
+      ...baseLot,
+      auctionType: "sealed",
+      status: "ended",
+      saleId: "sale-1",
+    };
+    const paddlesForBidders = vi.fn();
+    const svc = new LotService({
+      lotRepo: { findById: vi.fn().mockResolvedValue(closedSealed) } as unknown as ILotRepository,
+      bids: { listForLot: vi.fn().mockResolvedValue([bidRow]) } as unknown as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      bidderPaddles: { paddlesForBidders },
+    });
+    const r = await svc.listBidsForPublicApi({
+      lotId,
+      viewerRole: "client",
+      viewerId: "someone-else",
+      limitQuery: undefined,
+    });
+    expect(r.kind === "ok" && r.data.map((row) => row.paddleEnding)).toEqual([null]);
+    expect(paddlesForBidders).not.toHaveBeenCalled();
+  });
+
+  it("lists no bids on a withdrawn lot for the public, and all of them for an auction manager", async () => {
+    const lotRepo: ILotRepository = {
+      findById: vi.fn().mockResolvedValue({ ...baseLot, status: "cancelled" }),
+    } as unknown as ILotRepository;
+    const listForLot = vi.fn().mockResolvedValue([bidRow]);
+    const svc = new LotService({
+      lotRepo,
+      bids: { listForLot } as unknown as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+    });
+    const asPublic = await svc.listBidsForPublicApi({
+      lotId,
+      viewerRole: "client",
+      viewerId: undefined,
+      limitQuery: undefined,
+    });
+    expect(asPublic).toEqual({ kind: "ok", data: [] });
+    expect(listForLot).not.toHaveBeenCalled();
+
+    const asManager = await svc.listBidsForPublicApi({
+      lotId,
+      viewerRole: "staff",
+      viewerStaffRoles: ["administrator"],
+      viewerId: "admin-1",
+      limitQuery: undefined,
+    });
+    expect(asManager.kind === "ok" && asManager.data).toHaveLength(1);
+  });
+});
+
+describe("LotService.listPublicBidHistory", () => {
+  const bidRow = (over: Partial<Bid>): Bid => ({
+    id: "bid-1",
+    lotId,
+    placedByUserId: "bidder-user",
+    buyerLegalEntityId: "00000000-0000-4000-8000-0000000000be",
+    amount: "10.00",
+    isWinning: true,
+    isAutoBid: false,
+    maxAutoBidAmount: null,
+    createdAt: new Date("2026-11-03T20:00:00.000Z"),
+    ...over,
+  });
+
+  function serviceFor(
+    lot: Lot | null,
+    rows: Bid[],
+    total = rows.length,
+    paddles: { userId: string; legalEntityId: string; paddleNumber: number }[] = [],
+  ) {
+    const listForLot = vi.fn().mockResolvedValue(rows);
+    const countForLot = vi.fn().mockResolvedValue(total);
+    const paddlesForBidders = vi.fn().mockResolvedValue(paddles);
+    const svc = new LotService({
+      lotRepo: { findById: vi.fn().mockResolvedValue(lot) } as unknown as ILotRepository,
+      bids: { listForLot, countForLot } as unknown as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      bidderPaddles: { paddlesForBidders },
+    });
+    return { svc, listForLot, countForLot, paddlesForBidders };
+  }
+
+  it("is not_found for a missing lot", async () => {
+    const { svc } = serviceFor(null, []);
+    expect(
+      await svc.listPublicBidHistory({ lotId, viewerId: undefined, limitQuery: undefined }),
+    ).toEqual({
+      kind: "not_found",
+    });
+  });
+
+  it("anonymises: amount, channel, time and 'you' only, with the full count", async () => {
+    const { svc } = serviceFor(
+      baseLot,
+      [
+        bidRow({ id: "b2", amount: "12.00", placedByUserId: "me", placedVia: "saleroom" }),
+        bidRow({ id: "b1", amount: "10.00", placedVia: "web" }),
+      ],
+      9,
+    );
+    const r = await svc.listPublicBidHistory({ lotId, viewerId: "me", limitQuery: "2" });
+    expect(r).toEqual({
+      kind: "ok",
+      data: {
+        total: 9,
+        entries: [
+          {
+            amount: "12.00",
+            channel: "room",
+            placedAt: "2026-11-03T20:00:00.000Z",
+            isViewer: true,
+            paddleEnding: null,
+          },
+          {
+            amount: "10.00",
+            channel: "online",
+            placedAt: "2026-11-03T20:00:00.000Z",
+            isViewer: false,
+            paddleEnding: null,
+          },
+        ],
+      },
+    });
+    expect(JSON.stringify(r)).not.toContain("bidder-user");
+  });
+
+  it("names a bidder only by the last two digits of their sale paddle, read once", async () => {
+    const saleLot: Lot = { ...baseLot, saleId: "sale-1" };
+    const entity = "00000000-0000-4000-8000-0000000000be";
+    const { svc, paddlesForBidders } = serviceFor(
+      saleLot,
+      [
+        bidRow({ id: "b3", placedByUserId: "me", amount: "14.00" }),
+        bidRow({ id: "b2", placedByUserId: "rival", amount: "12.00" }),
+        bidRow({ id: "b1", placedByUserId: "other", amount: "10.00" }),
+      ],
+      3,
+      [
+        { userId: "rival", legalEntityId: entity, paddleNumber: 1047 },
+        { userId: "me", legalEntityId: entity, paddleNumber: 5 },
+      ],
+    );
+    const r = await svc.listPublicBidHistory({ lotId, viewerId: "me", limitQuery: undefined });
+    expect(paddlesForBidders).toHaveBeenCalledTimes(1);
+    const entries = r.kind === "ok" ? r.data.entries : [];
+    expect(entries.map((e) => [e.isViewer, e.paddleEnding])).toEqual([
+      [true, "05"],
+      [false, "47"],
+      [false, null],
+    ]);
+    const text = JSON.stringify(r);
+    for (const leak of ["1047", "paddleNumber", "rival", "other", entity]) {
+      expect(text).not.toContain(leak);
+    }
+  });
+
+  it("names no paddle on a closed sealed lot and does not look any up", async () => {
+    const sealedEnded: Lot = {
+      ...baseLot,
+      auctionType: "sealed",
+      status: "ended",
+      saleId: "sale-1",
+    };
+    const { svc, paddlesForBidders } = serviceFor(sealedEnded, [bidRow({ id: "b1" })], 1, [
+      {
+        userId: "bidder-user",
+        legalEntityId: "00000000-0000-4000-8000-0000000000be",
+        paddleNumber: 47,
+      },
+    ]);
+    const r = await svc.listPublicBidHistory({ lotId, viewerId: undefined, limitQuery: undefined });
+    const entries = r.kind === "ok" ? r.data.entries : [];
+    expect(entries.map((e) => e.paddleEnding)).toEqual([null]);
+    expect(paddlesForBidders).not.toHaveBeenCalled();
+  });
+
+  it("shows nothing for an open sealed lot, even to staff", async () => {
+    const sealed: Lot = { ...baseLot, auctionType: "sealed", status: "active" };
+    const { svc, listForLot } = serviceFor(sealed, [bidRow({})]);
+    const r = await svc.listPublicBidHistory({ lotId, viewerId: "admin", limitQuery: undefined });
+    expect(r).toEqual({ kind: "ok", data: { entries: [], total: 0 } });
+    expect(listForLot).not.toHaveBeenCalled();
+  });
+
+  it("keeps a withdrawn lot's history out of sight", async () => {
+    const voided: Lot = { ...baseLot, status: "voided" };
+    const { svc, listForLot } = serviceFor(voided, [bidRow({})]);
+    const r = await svc.listPublicBidHistory({ lotId, viewerId: undefined, limitQuery: undefined });
+    expect(r).toEqual({ kind: "ok", data: { entries: [], total: 0 } });
+    expect(listForLot).not.toHaveBeenCalled();
   });
 });
 
@@ -1130,11 +1509,9 @@ describe("LotService.listLotsForPublicApi", () => {
       jobScheduler: null,
       lotNotifications: null,
     });
-    await svc.listLotsForPublicApi(
-      { limit: 20, offset: 0, needsPhotos: true },
-      "staff",
-      "catalogue_manager",
-    );
+    await svc.listLotsForPublicApi({ limit: 20, offset: 0, needsPhotos: true }, "staff", [
+      "cataloguer",
+    ]);
     expect(list).toHaveBeenCalledWith({ limit: 20, offset: 0, needsPhotos: true });
   });
 
@@ -1173,7 +1550,7 @@ describe("LotService.bulkPublishOrCancel", () => {
     if (r.isErr()) expect(r.error).toBeInstanceOf(AuthzError);
   });
 
-  it("allows catalogue_manager staff to run bulk publish", async () => {
+  it("allows cataloguer staff to run bulk publish", async () => {
     const lotRepo: ILotRepository = {
       findById: vi.fn().mockResolvedValue({
         id: lotId,
@@ -1201,12 +1578,12 @@ describe("LotService.bulkPublishOrCancel", () => {
       },
       lotNotifications: null,
     });
-    const r = await svc.bulkPublishOrCancel("u1", "staff", [lotId], "publish", "catalogue_manager");
+    const r = await svc.bulkPublishOrCancel("u1", "staff", [lotId], "publish", ["cataloguer"]);
     expect(r.isOk()).toBe(true);
     if (r.isOk()) expect(r.value.failed).toBe(0);
   });
 
-  it("returns AuthzError when catalogue_manager runs bulk cancel", async () => {
+  it("returns AuthzError when cataloguer runs bulk cancel", async () => {
     const lotRepo: ILotRepository = {} as unknown as ILotRepository;
     const svc = new LotService({
       lotRepo,
@@ -1215,7 +1592,7 @@ describe("LotService.bulkPublishOrCancel", () => {
       jobScheduler: null,
       lotNotifications: null,
     });
-    const r = await svc.bulkPublishOrCancel("u1", "staff", [lotId], "cancel", "catalogue_manager");
+    const r = await svc.bulkPublishOrCancel("u1", "staff", [lotId], "cancel", ["cataloguer"]);
     expect(r.isErr()).toBe(true);
     if (r.isErr()) expect(r.error).toBeInstanceOf(AuthzError);
   });
@@ -1255,7 +1632,7 @@ describe("LotService.bulkPublishOrCancel", () => {
       legalEntityRepository,
       enforceIndividualConnectOnPublish: true,
     });
-    const r = await svc.bulkPublishOrCancel("u1", "staff", [lotId], "publish", "catalogue_manager");
+    const r = await svc.bulkPublishOrCancel("u1", "staff", [lotId], "publish", ["cataloguer"]);
     expect(r.isOk()).toBe(true);
     if (r.isOk()) {
       expect(r.value.failed).toBe(1);
@@ -1299,7 +1676,7 @@ describe("LotService.bulkPublishOrCancel", () => {
       },
       lotNotifications: null,
     });
-    const r = await svc.bulkPublishOrCancel("u1", "staff", [lotId], "publish", "catalogue_manager");
+    const r = await svc.bulkPublishOrCancel("u1", "staff", [lotId], "publish", ["cataloguer"]);
     expect(r.isOk()).toBe(true);
     if (r.isOk()) {
       expect(r.value.failed).toBe(1);
@@ -1342,7 +1719,9 @@ describe("LotService.create sale membership", () => {
     const result = await svc.create("seller-1", createInput);
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
-      expect(result.error.message).toContain("Lots can only be added while the sale is draft");
+      expect(result.error.message).toContain(
+        "Lots cannot be added once the sale has ended or been cancelled",
+      );
     }
     expect(lotRepo.create).not.toHaveBeenCalled();
   });
@@ -1497,7 +1876,7 @@ describe("LotService English-only policy", () => {
       lotNotifications: null,
       englishOnlyAuctions: true,
     });
-    const r = await svc.update("staff", lotId, { auctionType: "dutch" }, "super_admin");
+    const r = await svc.update("staff", lotId, { auctionType: "dutch" }, ["administrator"]);
     expect(r.isErr()).toBe(true);
     expect(lotRepo.update).not.toHaveBeenCalled();
   });

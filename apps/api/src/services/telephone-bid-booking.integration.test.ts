@@ -1,18 +1,28 @@
 import { createDb } from "@auction/db";
 import {
   bid,
+  bidUserProfile,
   legalEntity,
   legalEntityMember,
   lot,
   sale,
   telephoneBidBooking,
-  user,
 } from "@auction/db/schema";
+import {
+  DrizzleLotRepository,
+  DrizzleSaleRepository,
+  DrizzleTelephoneBidBookingDetailReader,
+  DrizzleTelephoneBidBookingRepository,
+  createDrizzleLegalEntityRepository,
+} from "@auction/persistence/repositories";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DrizzleLegalEntityRepository } from "../repositories/drizzle-legal-entity.repository.js";
-import { DrizzleTelephoneBidBookingRepository } from "../repositories/drizzle-telephone-bid-booking.repository.js";
-import { TelephoneBidBookingService } from "./telephone-bid-booking.service.js";
+import { createBidAuthority } from "../container/create-bid-eligibility.js";
+import {
+  deleteIdentityUserFixtures,
+  seedIdentityUserFixtures,
+} from "../testing/identity-user-fixtures.js";
+import { buildTelephoneBidBookingService } from "./telephone-bid-booking.service.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 
@@ -28,8 +38,26 @@ describe.skipIf(!HAS_DB)("TelephoneBidBookingService (integration)", () => {
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
   const db = createDb(process.env.DATABASE_URL!);
   const repo = new DrizzleTelephoneBidBookingRepository(db);
-  const legalEntityRepository = new DrizzleLegalEntityRepository(db);
-  const service = new TelephoneBidBookingService(db, repo, legalEntityRepository, null, null, null);
+  const legalEntityRepository = createDrizzleLegalEntityRepository(db);
+  const saleRepo = new DrizzleSaleRepository(db);
+  const lotRepo = new DrizzleLotRepository(db);
+  const service = buildTelephoneBidBookingService({
+    repo,
+    detailReader: new DrizzleTelephoneBidBookingDetailReader(db),
+    saleRepo,
+    lotRepo,
+    userPhoneReader: {
+      findByUserId: async (userId) =>
+        userId === buyerUserId
+          ? {
+              phoneNumber: "+447700900123",
+              phoneNumberVerified: true,
+            }
+          : null,
+    },
+    legalEntityRepository,
+    bidAuthority: createBidAuthority(db),
+  });
 
   async function cleanup() {
     await db.delete(bid).where(eq(bid.lotId, lotId));
@@ -42,20 +70,21 @@ describe.skipIf(!HAS_DB)("TelephoneBidBookingService (integration)", () => {
     await db
       .delete(legalEntity)
       .where(sql`${legalEntity.id} IN (${buyerLeId}::uuid, ${sellerLeId}::uuid)`);
-    await db.delete(user).where(sql`${user.id} IN (${buyerUserId}, ${staffUserId})`);
+    await db
+      .delete(bidUserProfile)
+      .where(sql`${bidUserProfile.userId} IN (${buyerUserId}, ${staffUserId})`);
+    await deleteIdentityUserFixtures(db, [buyerUserId, staffUserId]);
   }
 
   async function seedBase() {
     const t = new Date();
-    await db.insert(user).values([
+    await seedIdentityUserFixtures(db, [
       {
         id: buyerUserId,
         name: "Tel Buyer",
         email: "tel_int_buyer@integration.test",
-        emailVerified: true,
         phoneNumber: "+447700900123",
         phoneNumberVerified: true,
-        mobile: "+447700900123",
         createdAt: t,
         updatedAt: t,
       },
@@ -63,9 +92,22 @@ describe.skipIf(!HAS_DB)("TelephoneBidBookingService (integration)", () => {
         id: staffUserId,
         name: "Tel Staff",
         email: "tel_int_staff@integration.test",
-        emailVerified: true,
+        createdAt: t,
+        updatedAt: t,
+      },
+    ]);
+    await db.insert(bidUserProfile).values([
+      {
+        userId: buyerUserId,
+        role: "client",
+        mobile: "+447700900123",
+        createdAt: t,
+        updatedAt: t,
+      },
+      {
+        userId: staffUserId,
         role: "staff",
-        staffRole: "super_admin",
+        staffRole: "administrator",
         createdAt: t,
         updatedAt: t,
       },

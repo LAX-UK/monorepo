@@ -5,6 +5,8 @@ import type {
   CancelLotBody,
   CreateLotInput,
   IAdminLotService,
+  LaxArtReturnAnswer,
+  RecordBuyerDefaultInput,
   ReturnLotToInventoryBody,
   UpdateLotInput,
   UpdateLotMarketingDetailsInput,
@@ -97,5 +99,40 @@ export class AdminLotService implements IAdminLotService {
         body: JSON.stringify(body),
       },
     );
+  }
+
+  async returnToLaxArt(id: string): Promise<ServiceResult<LaxArtReturnAnswer>> {
+    return this.api.json<LaxArtReturnAnswer>(
+      `/admin/lots/${encodeURIComponent(id)}/return-to-lax-art`,
+      { method: "POST" },
+    );
+  }
+
+  async recordBuyerDefault(
+    id: string,
+    body: RecordBuyerDefaultInput,
+  ): Promise<ServiceResult<{ id: string; outcome: string }>> {
+    return this.api.json<{ id: string; outcome: string }>(
+      `/admin/lots/${encodeURIComponent(id)}/buyer-default`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    );
+  }
+
+  async approveWithdrawalRequest(id: string): Promise<ServiceResult<void>> {
+    return this.api.json<void>(`/admin/lots/${encodeURIComponent(id)}/approve-withdrawal-request`, {
+      method: "POST",
+    });
+  }
+
+  async declineWithdrawalRequest(id: string, reason: string): Promise<ServiceResult<void>> {
+    return this.api.json<void>(`/admin/lots/${encodeURIComponent(id)}/decline-withdrawal-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    });
   }
 }

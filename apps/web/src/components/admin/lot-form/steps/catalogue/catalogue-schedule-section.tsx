@@ -1,29 +1,29 @@
 "use client";
 
-import { CatalogFormSection } from "@/components/admin/forms/catalog-form-section";
-import { RhfDateTimePicker } from "@/components/ui/rhf-date-time-picker";
-import { LabelCaps } from "@/components/ui/typography";
+import { StaffDateTimeField } from "@/components/admin/forms/staff-form-fields";
+import { TimesZoneNote } from "@/components/admin/forms/times-zone-note";
 import type { FieldSpec, LotCatalogueFieldKey } from "@/lib/admin/lot-catalogue";
+import { moveLotFormToZone } from "@/lib/admin/lot-form-zone";
 import {
   parseSaleWindowFromSale,
   proposeLotTimesWithinWindow,
 } from "@/lib/admin/sale-lot-window-sync";
 import { attachLotScheduleConflictBanner } from "@/lib/admin/sale-setup/field-copy";
 import type { AdminLotFormValues } from "@/lib/forms/schemas/admin-lot-form";
+import { readingZone } from "@/lib/forms/schemas/reading-zone";
+import { formatWhen } from "@auction/datetime";
+import { FieldRow, FormSection, Notice, StaffButton } from "@auction/staff-ui";
 import type { Sale } from "@auction/types";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
-import { FormField, FormItem, FormLabel, FormMessage } from "@auction/ui/components/form";
-import {
-  formatDatetimeDisplayHuman,
-  instantFromDatetimeFormString,
-  toDatetimeFormString,
-} from "@auction/ui/lib/datetime";
+import { instantFromDatetimeFormString, toDatetimeFormString } from "@auction/ui/lib/datetime";
 import { lotTimingViolationAgainstSale, saleModeInheritsLotTiming } from "@auction/validators";
 import { useEffect } from "react";
 import type { UseFormReturn } from "react-hook-form";
+import { LOT_FORM_ID, lotFieldProps } from "../../lot-field-spec";
 
-type SaleOption = Pick<Sale, "id" | "title" | "status" | "deliveryMode" | "startTime" | "endTime">;
+type SaleOption = Pick<
+  Sale,
+  "id" | "title" | "status" | "deliveryMode" | "startTime" | "endTime" | "timeZone"
+>;
 
 type Props = {
   form: UseFormReturn<AdminLotFormValues>;
@@ -37,35 +37,44 @@ export function CatalogueScheduleSection({ form, fields, sales }: Props) {
   const endTimeRaw = form.watch("endTime");
   const sale = sales.find((s) => s.id === saleId) ?? null;
   const inheritsTiming = sale ? saleModeInheritsLotTiming(sale.deliveryMode) : false;
+  const zone = readingZone(form.watch("timeZone"));
+
+  const saleZone = sale?.timeZone;
+  useEffect(() => {
+    // A sale chosen before the form opened sets the zone the times are read in; the moments keep.
+    if (saleZone) moveLotFormToZone(form, saleZone);
+  }, [form, saleZone]);
 
   useEffect(() => {
     if (!sale || !inheritsTiming) return;
     const window = parseSaleWindowFromSale(sale);
     const lotStart = startTimeRaw?.trim()
-      ? instantFromDatetimeFormString(startTimeRaw)
+      ? instantFromDatetimeFormString(startTimeRaw, zone)
       : sale.startTime;
-    const lotEnd = endTimeRaw?.trim() ? instantFromDatetimeFormString(endTimeRaw) : sale.endTime;
+    const lotEnd = endTimeRaw?.trim()
+      ? instantFromDatetimeFormString(endTimeRaw, zone)
+      : sale.endTime;
     const violation = lotTimingViolationAgainstSale(window, lotStart, lotEnd);
     if (!violation) return;
     const proposed = proposeLotTimesWithinWindow({ startTime: lotStart, endTime: lotEnd }, window);
-    const nextStart = toDatetimeFormString(proposed.startTime);
-    const nextEnd = toDatetimeFormString(proposed.endTime);
+    const nextStart = toDatetimeFormString(proposed.startTime, zone);
+    const nextEnd = toDatetimeFormString(proposed.endTime, zone);
     if (startTimeRaw === nextStart && endTimeRaw === nextEnd) return;
     form.setValue("startTime", nextStart, { shouldDirty: false, shouldValidate: true });
     form.setValue("endTime", nextEnd, { shouldDirty: false, shouldValidate: true });
-  }, [endTimeRaw, form, inheritsTiming, sale, startTimeRaw]);
+  }, [endTimeRaw, form, inheritsTiming, sale, startTimeRaw, zone]);
 
   if (!fields.startTime.visible && !fields.endTime.visible) return null;
 
   const saleWindowLabel =
     sale != null
-      ? `${formatDatetimeDisplayHuman(toDatetimeFormString(sale.startTime))} – ${formatDatetimeDisplayHuman(toDatetimeFormString(sale.endTime))}`
+      ? `${formatWhen(sale.startTime, zone, new Date())} to ${formatWhen(sale.endTime, zone, new Date())}`
       : null;
 
   let scheduleViolation: string | null = null;
   if (sale && !inheritsTiming && startTimeRaw?.trim() && endTimeRaw?.trim()) {
-    const lotStart = instantFromDatetimeFormString(startTimeRaw);
-    const lotEnd = instantFromDatetimeFormString(endTimeRaw);
+    const lotStart = instantFromDatetimeFormString(startTimeRaw, zone);
+    const lotEnd = instantFromDatetimeFormString(endTimeRaw, zone);
     if (!Number.isNaN(lotStart.getTime()) && !Number.isNaN(lotEnd.getTime())) {
       scheduleViolation = lotTimingViolationAgainstSale(
         parseSaleWindowFromSale(sale),
@@ -79,97 +88,73 @@ export function CatalogueScheduleSection({ form, fields, sales }: Props) {
     if (!sale) return;
     const window = parseSaleWindowFromSale(sale);
     const lotStart = startTimeRaw?.trim()
-      ? instantFromDatetimeFormString(startTimeRaw)
+      ? instantFromDatetimeFormString(startTimeRaw, zone)
       : sale.startTime;
-    const lotEnd = endTimeRaw?.trim() ? instantFromDatetimeFormString(endTimeRaw) : sale.endTime;
+    const lotEnd = endTimeRaw?.trim()
+      ? instantFromDatetimeFormString(endTimeRaw, zone)
+      : sale.endTime;
     const proposed = proposeLotTimesWithinWindow({ startTime: lotStart, endTime: lotEnd }, window);
-    form.setValue("startTime", toDatetimeFormString(proposed.startTime), {
+    form.setValue("startTime", toDatetimeFormString(proposed.startTime, zone), {
       shouldDirty: true,
       shouldValidate: true,
     });
-    form.setValue("endTime", toDatetimeFormString(proposed.endTime), {
+    form.setValue("endTime", toDatetimeFormString(proposed.endTime, zone), {
       shouldDirty: true,
       shouldValidate: true,
     });
   }
 
   return (
-    <CatalogFormSection
+    <FormSection
       title="Schedule"
       description={
         inheritsTiming
-          ? "This lot inherits the sale opening and closing times."
-          : "When bidding opens and closes. Lot times must fall within the sale window."
+          ? "This lot takes its sale's opening and closing times."
+          : "When bidding opens and closes. The times must fall inside the sale's window."
       }
-      collapsible={false}
     >
-      {saleWindowLabel ? (
-        <p className="font-body text-sm text-on-surface-variant">
-          Sale window (London): <span className="text-on-surface">{saleWindowLabel}</span>
-        </p>
+      {sale ? (
+        <Notice tone="info" title={inheritsTiming ? "Times follow the sale" : "Sale window"}>
+          {saleWindowLabel}
+          {inheritsTiming ? ". The lot's times move with the sale's." : null}
+        </Notice>
       ) : null}
-
-      {inheritsTiming && sale ? (
-        <p className="rounded-md border border-outline-variant/40 bg-surface-container-low px-4 py-3 font-body text-sm text-on-surface-variant">
-          Opens {formatDatetimeDisplayHuman(toDatetimeFormString(sale.startTime))} and closes{" "}
-          {formatDatetimeDisplayHuman(toDatetimeFormString(sale.endTime))} — matching the sale
-          schedule. Lot times sync automatically when they drift from the sale window.
-        </p>
-      ) : null}
-
       {scheduleViolation ? (
-        <Alert variant="destructive">
-          <AlertDescription className="space-y-3">
-            <p>{attachLotScheduleConflictBanner()}</p>
-            <Button type="button" size="sm" variant="outline" onClick={syncToSaleWindow}>
+        <Notice
+          tone="danger"
+          title="The lot closes outside its sale"
+          actions={
+            <StaffButton type="button" size="sm" variant="secondary" onClick={syncToSaleWindow}>
               Sync to sale window
-            </Button>
-          </AlertDescription>
-        </Alert>
+            </StaffButton>
+          }
+        >
+          {attachLotScheduleConflictBanner()}
+        </Notice>
       ) : null}
-
+      {!inheritsTiming ? <TimesZoneNote zone={zone} /> : null}
       {!inheritsTiming ? (
-        <div className="grid gap-6 sm:grid-cols-2">
+        <FieldRow>
           {fields.startTime.visible ? (
-            <FormField
+            <StaffDateTimeField
               control={form.control}
               name="startTime"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    <LabelCaps>{fields.startTime.label}</LabelCaps>
-                  </FormLabel>
-                  <RhfDateTimePicker
-                    value={field.value ?? ""}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
+              formId={LOT_FORM_ID}
+              timeZone={zone}
+              {...lotFieldProps(fields.startTime)}
             />
           ) : null}
           {fields.endTime.visible ? (
-            <FormField
+            <StaffDateTimeField
               control={form.control}
               name="endTime"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    <LabelCaps>{fields.endTime.label}</LabelCaps>
-                  </FormLabel>
-                  <RhfDateTimePicker
-                    value={field.value ?? ""}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
+              formId={LOT_FORM_ID}
+              timeZone={zone}
+              {...lotFieldProps(fields.endTime)}
             />
           ) : null}
-        </div>
+        </FieldRow>
       ) : null}
-    </CatalogFormSection>
+    </FormSection>
   );
 }

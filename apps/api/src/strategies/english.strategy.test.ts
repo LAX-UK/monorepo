@@ -157,6 +157,27 @@ describe("EnglishAuctionStrategy", () => {
     if (r.isErr()) expect(r.error.code).toBe("already_leading");
   });
 
+  it("tells a member who leads for another account to use that account", () => {
+    const a = mkLot({ currentPrice: "150.00" });
+    const r = strategy.validateBid(
+      a,
+      { bidderId: "u1", placedByUserId: "u1", buyerLegalEntityId: "org-a", amount: 160 },
+      { currentWinnerId: "u1", currentWinnerLegalEntityId: "org-b" },
+    );
+    expect(r.isErr() && r.error.code).toBe("leading_for_other_account");
+    expect(r.isErr() && r.error.message).toBe("You already lead this lot for another account.");
+  });
+
+  it("still rejects a leader bidding again for the same account", () => {
+    const a = mkLot({ currentPrice: "150.00" });
+    const r = strategy.validateBid(
+      a,
+      { bidderId: "u1", placedByUserId: "u1", buyerLegalEntityId: "org-a", amount: 160 },
+      { currentWinnerId: "u1", currentWinnerLegalEntityId: "org-a" },
+    );
+    expect(r.isErr() && r.error.code).toBe("already_leading");
+  });
+
   it("allows operator telephone bid when buyer is already leading", () => {
     const a = mkLot({ currentPrice: "150.00" });
     const r = strategy.validateBid(
@@ -175,5 +196,26 @@ describe("EnglishAuctionStrategy", () => {
       { currentWinnerId: "u1", placedVia: "absentee" },
     );
     expect(r.isOk()).toBe(true);
+  });
+
+  describe("typed refusals", () => {
+    const lot = mkLot({ currentPrice: "100.00", minBidIncrement: "10.00" });
+    const bid = (amount: number) => ({ placedByUserId: "u1", bidderId: "u1", amount });
+
+    it("names the nearest valid amount for a bid below the minimum", () => {
+      const r = new EnglishAuctionStrategy().validateBid(lot, bid(105));
+      expect(r._unsafeUnwrapErr()).toMatchObject({
+        code: "amount_invalid",
+        details: { nearestValidAmount: "110.00" },
+      });
+    });
+
+    it("says the bidder was outbid while confirming when they saw an older next bid", () => {
+      const r = new EnglishAuctionStrategy().validateBid(lot, bid(100), { seenNextBid: "100.00" });
+      expect(r._unsafeUnwrapErr()).toMatchObject({
+        code: "outbid_during_confirm",
+        details: { nextBidAmount: "110.00" },
+      });
+    });
   });
 });

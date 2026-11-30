@@ -4,10 +4,8 @@ import type { SaleFormatExplainerContext } from "@/lib/sale-format-explainer";
 import { saleFormatIcon } from "@/lib/sale-format-icon";
 import { getSaleTypePresentation } from "@/lib/sale-type-presentation";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
-import { Badge } from "@auction/ui";
-import { LiveDot } from "@auction/ui";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { HelpCircle } from "lucide-react";
 import { SaleTypeExplainerPopover } from "./sale-type-explainer";
 
@@ -16,19 +14,16 @@ type Props = {
   className?: string;
   withIcon?: boolean;
   withExplainer?: boolean;
-  size?: "sm" | "md" | "lg";
-  isLive?: boolean;
   /** Sale-specific context for the format help popover. */
   explainerContext?: SaleFormatExplainerContext;
 };
 
+/** A sale's format. It names a kind, not a state, so it is the one neutral badge for every format. */
 export function SaleTypeBadge({
   deliveryMode,
   className,
   withIcon = true,
   withExplainer = false,
-  size = "md",
-  isLive = false,
   explainerContext,
 }: Props) {
   const pres = getSaleTypePresentation(deliveryMode);
@@ -36,56 +31,31 @@ export function SaleTypeBadge({
   const context: SaleFormatExplainerContext =
     explainerContext ?? ({ deliveryMode: pres.key } satisfies SaleFormatExplainerContext);
 
-  const sizeClasses = {
-    sm: "px-2 py-0.5 text-[10px] gap-1",
-    md: "px-2.5 py-1 text-xs gap-1.5",
-    lg: "px-3 py-1.5 text-sm gap-2",
-  };
-
-  const badgeElement = (
-    <Badge
-      variant="outline"
-      className={cn(
-        "font-label font-bold uppercase tracking-wider border transition-all duration-200",
-        sizeClasses[size],
-        pres.colorClass,
-        className,
-      )}
+  const badge = (
+    <StatusBadge
+      tone="neutral"
+      {...(withIcon ? { icon: <Icon className="size-3.5" /> } : {})}
+      {...(className ? { className } : {})}
     >
-      {isLive ? (
-        <LiveDot size={size === "sm" ? "sm" : "md"} className="live-dot-pulse mr-0.5" />
-      ) : null}
-      {withIcon ? (
-        <Icon
-          className={cn(
-            size === "sm" ? "size-3" : size === "lg" ? "size-4" : "size-3.5",
-            "shrink-0",
-          )}
-        />
-      ) : null}
-      <span>{pres.label}</span>
+      {pres.label}
       {withExplainer ? (
-        <span className="ml-1 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden>
-          <HelpCircle className={cn(size === "sm" ? "size-3" : "size-3.5", "inline")} />
-        </span>
+        <HelpCircle aria-hidden className="ml-1 inline size-3.5 opacity-70" />
       ) : null}
-    </Badge>
+    </StatusBadge>
   );
 
-  if (withExplainer) {
-    return (
-      <SaleTypeExplainerPopover context={context} align="start">
-        <Button
-          type="button"
-          variant="ghost"
-          className="group inline-flex h-auto items-center rounded-full p-0 text-left hover:bg-transparent"
-          aria-label={`${pres.label} — format details`}
-        >
-          {badgeElement}
-        </Button>
-      </SaleTypeExplainerPopover>
-    );
-  }
+  if (!withExplainer) return badge;
 
-  return badgeElement;
+  return (
+    <SaleTypeExplainerPopover context={context} align="start">
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-auto min-h-0 p-0.5 text-left in-data-[lax-density=client]:px-0.5"
+        aria-label={`${pres.label} — format details`}
+      >
+        {badge}
+      </Button>
+    </SaleTypeExplainerPopover>
+  );
 }

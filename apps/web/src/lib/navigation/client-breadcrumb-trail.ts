@@ -1,209 +1,151 @@
 import type { BreadcrumbItem } from "@/components/dashboard/primitives/breadcrumbs";
-import {
-  type AppShellRole,
-  getRouteLabel,
-  getRouteParentLabel,
-} from "@/components/layout/app-shell-nav";
+import type { MobileShellTitleModel } from "@/lib/navigation/mobile-shell-title";
 import { settingsSectionLabel } from "@/lib/navigation/settings-section-labels";
-import type { ClientWorkspaceMode } from "@/lib/workspace/client-workspace-mode";
+import { CLIENT_ROUTES } from "./client-routes";
 
-const CLIENT_SEGMENT_LABELS: Record<string, string> = {
-  "verify-identity": "Verify identity",
-  checkout: "Checkout",
-  organisations: "Organisations",
-  invitations: "Invitations",
-  settings: "Settings",
-  seller: "Seller",
-  submissions: "Submissions",
-  portfolio: "Collection",
-  payments: "My payments",
-  watchlist: "Watchlist",
-  bids: "My Bids",
-  "artist-follow": "Followed artists",
-  notifications: "Notifications",
-};
+/**
+ * A crumb. `record` marks the current crumb of a record page: it reads as the record's own title
+ * once the page names it (`SetMobileShellTitle`), and the label is only the fallback.
+ */
+export type Crumb = BreadcrumbItem & { record?: true };
 
-const ORG_TAB_LABELS: Record<string, string> = {
+const MY_BIDS: Crumb = { label: "My bids", href: CLIENT_ROUTES.bids };
+const PURCHASES: Crumb = { label: "Purchases", href: CLIENT_ROUTES.purchases };
+const CONSIGNMENTS: Crumb = { label: "Consignments", href: CLIENT_ROUTES.consignments };
+const SOLD_AND_PAYOUTS: Crumb = { label: "Sold & payouts", href: CLIENT_ROUTES.payouts };
+const BID_SETTINGS: Crumb = { label: "Bid settings", href: CLIENT_ROUTES.settings };
+const ORGANISATIONS: Crumb = { label: "Organisations", href: CLIENT_ROUTES.organisations };
+/** Payout pages go back to the payouts tab of Sold & payouts, where payouts are listed. */
+const PAYOUTS: Crumb = { label: "Sold & payouts", href: `${CLIENT_ROUTES.payouts}?tab=payouts` };
+const INVITATIONS: Crumb = { label: "Invitations", href: CLIENT_ROUTES.invitations };
+
+const ORGANISATION_TAB_LABELS: Record<string, string> = {
   members: "Members",
-  profile: "Profile",
   documents: "Documents",
-  connect: "Payout setup",
+  payouts: "Payouts",
+  security: "Security",
 };
 
-function inferClientParentHref(pathname: string): string | undefined {
-  const segments = pathname.split("/").filter(Boolean);
-  if (segments.length < 2 || segments[0] !== "dashboard") return undefined;
-
-  const section = segments[1];
-  if (!section) return "/dashboard";
-
-  if (section === "settings" && segments.length > 2) {
-    return "/dashboard/settings";
-  }
-  if (section === "organisations" && segments.length > 2) {
-    return "/dashboard/organisations";
-  }
-  if (section === "checkout" && segments.length > 2) {
-    return "/dashboard/portfolio";
-  }
-  if (section === "seller" && segments.length > 2) {
-    return "/dashboard/seller";
-  }
-  if (section === "invitations" && segments.length > 2) {
-    return "/dashboard/invitations";
-  }
-
-  const navHref = `/dashboard/${section}`;
-  return navHref === pathname ? "/dashboard" : navHref;
+/** The current page, which is never a link. */
+function here(label: string): Crumb {
+  return { label };
 }
 
-function resolveClientCurrentLabel(pathname: string, workspace: ClientWorkspaceMode): string {
-  const segments = pathname.split("/").filter(Boolean);
-  if (segments.length <= 1) return "Dashboard";
-
-  const section = segments[1] ?? "";
-  if (segments.length === 2) {
-    return CLIENT_SEGMENT_LABELS[section] ?? getRouteLabel(pathname, "client", workspace);
-  }
-
-  if (section === "organisations") {
-    if (segments.length === 3) return "Organisation";
-    const tab = segments[3] ?? "";
-    if (ORG_TAB_LABELS[tab]) return ORG_TAB_LABELS[tab];
-  }
-
-  if (section === "invitations") {
-    if (segments[2] === "review") return "Review invitation";
-    if (segments[2] === "accept") return "Accept invitation";
-  }
-
-  if (section === "legal-entities" && segments[segments.length - 1] === "statement") {
-    return "Statement";
-  }
-
-  if (section === "checkout" && segments.length === 3) return "Checkout";
-  if (section === "submissions" && segments.length === 3 && segments[2] === "new") {
-    return "New submission";
-  }
-  if (section === "submissions" && segments.length === 3) return "Submission";
-  if (section === "seller" && segments.length === 3) {
-    const sellerLeaf: Record<string, string> = {
-      connect: "Payout setup",
-      payouts: "Sold & payouts",
-      "in-sale": "Items in sale",
-      artist: "Artist profile",
-    };
-    const sub = segments[2] ?? "";
-    if (sellerLeaf[sub]) return sellerLeaf[sub];
-  }
-  if (section === "settings" && segments.length >= 3) {
-    const leaf = segments[segments.length - 1] ?? "settings";
-    return settingsSectionLabel(leaf);
-  }
-
-  const fromNav = getRouteLabel(pathname, "client", workspace);
-  if (fromNav !== "Detail") return fromNav;
-
-  return CLIENT_SEGMENT_LABELS[section] ?? "Detail";
+/** The current page when it is one record, titled by the page once it knows the title. */
+function record(fallback: string): Crumb {
+  return { label: fallback, record: true };
 }
 
-function buildOrganisationTrail(segments: string[]): BreadcrumbItem[] | null {
-  if (segments[1] !== "organisations" || segments.length < 4) return null;
-  const orgId = segments[2];
-  const tab = segments[3] ?? "";
-  const tabLabel = ORG_TAB_LABELS[tab];
-  if (!orgId || !tabLabel) return null;
-
-  return [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Organisations", href: "/dashboard/organisations" },
-    { label: "Organisation", href: `/dashboard/organisations/${orgId}` },
-    { label: tabLabel },
-  ];
+/** The trail with a record page's own title in its current crumb. */
+export function withRecordTitle(items: readonly Crumb[], title: string | null): Crumb[] {
+  return items.map((item) => (item.record && title ? { ...item, label: title } : item));
 }
 
-function buildInvitationsTrail(segments: string[]): BreadcrumbItem[] | null {
-  if (segments[1] !== "invitations" || segments.length < 3) return null;
-  const action = segments[2];
-  if (action === "review") {
-    return [
-      { label: "Dashboard", href: "/dashboard" },
-      { label: "Invitations", href: "/dashboard/invitations" },
-      { label: "Review invitation" },
-    ];
+/**
+ * Every client-area page and its trail, first match wins. Each page has one address, so its
+ * trail is the same whichever account is in use.
+ */
+const TRAILS: readonly [RegExp, (match: RegExpMatchArray) => Crumb[]][] = [
+  [/^\/home$/, () => [here("Home")]],
+  [/^\/bids$/, () => [here("My bids")]],
+  [/^\/bids\/telephone\/[^/]+$/, () => [MY_BIDS, here("Telephone bid")]],
+  [/^\/bids\/offers\/[^/]+$/, () => [MY_BIDS, record("Your offer")]],
+  [/^\/purchases$/, () => [here("Purchases")]],
+  [/^\/purchases\/pay$/, () => [PURCHASES, here("Pay")]],
+  [/^\/purchases\/([^/]+)$/, () => [PURCHASES, record("Purchase")]],
+  [
+    /^\/purchases\/([^/]+)\/report-problem$/,
+    (m) => [
+      PURCHASES,
+      { label: "Purchase", href: `${CLIENT_ROUTES.purchases}/${m[1] ?? ""}` },
+      here("Report a problem"),
+    ],
+  ],
+  [/^\/watching$/, () => [here("Watching")]],
+  [/^\/notifications$/, () => [here("Notifications")]],
+  [/^\/settings$/, () => [here("Bid settings")]],
+  [/^\/settings\/([^/]+)$/, (m) => [BID_SETTINGS, here(settingsSectionLabel(m[1] ?? ""))]],
+  [/^\/selling\/new$/, () => [CONSIGNMENTS, here("New submission")]],
+  [/^\/selling\/consignments$/, () => [here("Consignments")]],
+  [/^\/selling\/consignments\/[^/]+$/, () => [CONSIGNMENTS, record("Consignment")]],
+  [
+    /^\/selling\/consignments\/([^/]+)\/edit$/,
+    (m) => [
+      CONSIGNMENTS,
+      { label: "Consignment", href: `${CLIENT_ROUTES.consignments}/${m[1] ?? ""}` },
+      here("Make changes"),
+    ],
+  ],
+  [
+    /^\/selling\/consignments\/([^/]+)\/sent$/,
+    (m) => [
+      CONSIGNMENTS,
+      { label: "Consignment", href: `${CLIENT_ROUTES.consignments}/${m[1] ?? ""}` },
+      here("Sent"),
+    ],
+  ],
+  [/^\/collection$/, () => [here("Collection")]],
+  [/^\/selling\/payouts$/, () => [here("Sold & payouts")]],
+  [
+    /^\/selling\/payouts\/offers\/[^/]+$/,
+    () => [SOLD_AND_PAYOUTS, record("Offer to the next bidder")],
+  ],
+  [/^\/selling\/payouts\/[^/]+$/, () => [PAYOUTS, record("Payout")]],
+  [/^\/selling\/payout-setup$/, () => [SOLD_AND_PAYOUTS, here("Payout setup")]],
+  [/^\/selling\/artist$/, () => [here("Artist profile")]],
+  [
+    /^\/legal-entities\/.+\/statement(\/unavailable)?$/,
+    () => [SOLD_AND_PAYOUTS, here("Statement")],
+  ],
+  // Tabs are siblings, so none has a trail: the page's own tabs are the way between them.
+  [/^\/team(\/[^/]+)?$/, () => [here("Team")]],
+  [/^\/organisation$/, () => [here("Organisation")]],
+  [
+    /^\/organisation\/([^/]+)$/,
+    (m) => [here(ORGANISATION_TAB_LABELS[m[1] ?? ""] ?? "Organisation")],
+  ],
+  [/^\/organisations$/, () => [here("Organisations")]],
+  [/^\/organisations\/invitations$/, () => [ORGANISATIONS, here("Invitations")]],
+  [/^\/organisations\/invitations\/review\/[^/]+$/, () => [INVITATIONS, here("Review invitation")]],
+  [/^\/organisations\/invitations\/accept\/[^/]+$/, () => [INVITATIONS, here("Accept invitation")]],
+  [/^\/verify-identity$/, () => [here("Verify identity")]],
+  [/^\/compliance\/source-of-funds$/, () => [here("Source of funds")]],
+  [/^\/no-access$/, () => [here("No access")]],
+  [/^\/switch-account\/confirm$/, () => [here("Switch account")]],
+  [/^\/switch-account\/unavailable$/, () => [here("Your accounts")]],
+];
+
+/** Human-readable breadcrumb trail for a signed-in client-area page. */
+export function buildClientBreadcrumbTrail(pathname: string): Crumb[] {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  for (const [pattern, trail] of TRAILS) {
+    const match = path.match(pattern);
+    if (match) return trail(match);
   }
-  if (action === "accept") {
-    return [
-      { label: "Dashboard", href: "/dashboard" },
-      { label: "Invitations", href: "/dashboard/invitations" },
-      { label: "Accept invitation" },
-    ];
-  }
-  return null;
+  return [here("Detail")];
 }
 
-function buildLegalEntityStatementTrail(
-  segments: string[],
-  workspace: ClientWorkspaceMode,
-): BreadcrumbItem[] | null {
-  if (segments[1] !== "legal-entities" || segments[segments.length - 1] !== "statement") {
-    return null;
-  }
+/** Where a detail page goes back to: its parent in the trail, named as the menu names it. */
+export type BackTarget = { label: string; href: string };
 
-  const items: BreadcrumbItem[] = [{ label: "Dashboard", href: "/dashboard" }];
-  if (workspace === "selling") {
-    items.push({ label: "Selling", href: "/dashboard/seller" });
-  }
-  items.push({ label: "Sold & payouts", href: "/dashboard/seller/payouts" });
-  items.push({ label: "Statement" });
-  return items;
+/**
+ * The one way back on a detail page, the nearest crumb above it that is a link. A page with no
+ * parent (a menu page or a tab) has none.
+ */
+export function backTargetOf(items: readonly Crumb[]): BackTarget | null {
+  const parent = items.length > 1 ? items[items.length - 2] : undefined;
+  return parent?.href ? { label: parent.label, href: parent.href } : null;
 }
 
-/** Human-readable breadcrumb trail for signed-in client dashboard routes. */
-export function buildClientBreadcrumbTrail(
-  pathname: string,
-  clientWorkspaceMode: ClientWorkspaceMode = "buying",
-): BreadcrumbItem[] {
-  if (pathname === "/dashboard") {
-    return [{ label: "Dashboard" }];
-  }
-
-  const segments = pathname.split("/").filter(Boolean);
-
-  if (segments[1] === "verify-identity") {
-    return [
-      { label: "Dashboard", href: "/dashboard" },
-      { label: "Settings", href: "/dashboard/settings" },
-      { label: "Verify identity" },
-    ];
-  }
-
-  const orgTrail = buildOrganisationTrail(segments);
-  if (orgTrail) return orgTrail;
-
-  const invitationsTrail = buildInvitationsTrail(segments);
-  if (invitationsTrail) return invitationsTrail;
-
-  const statementTrail = buildLegalEntityStatementTrail(segments, clientWorkspaceMode);
-  if (statementTrail) return statementTrail;
-
-  const parent = getRouteParentLabel(pathname, "client" as AppShellRole, clientWorkspaceMode);
-  const current = resolveClientCurrentLabel(pathname, clientWorkspaceMode);
-
-  const items: BreadcrumbItem[] = [{ label: "Dashboard", href: "/dashboard" }];
-
-  if (parent && parent !== current && parent !== "Dashboard") {
-    const parentHref = inferClientParentHref(pathname);
-    if (parentHref) {
-      items.push({ label: parent, href: parentHref });
-    } else {
-      items.push({ label: parent });
-    }
-  }
-
-  if (current && current !== "Dashboard") {
-    items.push({ label: current });
-  }
-
-  return items;
+/**
+ * The phone bar for a client page: the page's title (the record's own once the page names it),
+ * with a back arrow to the parent on every detail page.
+ */
+export function clientPhoneTitle(
+  items: readonly Crumb[],
+  titleOverride: string | null,
+): MobileShellTitleModel {
+  const title = titleOverride ?? items[items.length - 1]?.label ?? "";
+  const back = backTargetOf(items);
+  return back ? { title, backHref: back.href, backLabel: back.label } : { title };
 }

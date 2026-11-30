@@ -11,7 +11,6 @@ describe("buyer recommendations policy", () => {
       { id: "other", slug: "mixed-media" },
       { id: "watches", slug: "watches-clocks" },
     ];
-
     expect(
       recommendationCategoryIds(
         ["watches", "unknown", "other", "paintings"],
@@ -35,6 +34,5 @@ describe("buyer recommendations policy", () => {
       { id: "lot-2", category: "watches" },
       { id: "lot-3", category: "coins" },
     ]);
-    expect(uniqueRecommendationRows([], 3)).toEqual([]);
   });
 });

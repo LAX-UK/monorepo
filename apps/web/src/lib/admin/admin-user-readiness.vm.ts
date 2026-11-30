@@ -4,17 +4,8 @@ import { formatAmlHoldReason } from "@/lib/admin/status-badge-variants";
 import { connectGapStageLabel } from "@/lib/connect/connect-gap-copy";
 import type { AdminUserDetailPayload } from "@/lib/data/http/admin.server";
 import type { AdminAmlScreeningRow } from "@/lib/data/http/compliance.server";
-import { formatMoney } from "@/lib/format-currency";
 import { getConnectGapState } from "@auction/connect";
 import type { LegalEntity } from "@auction/types";
-
-export type ReadinessTone = "ready" | "warning" | "blocked";
-
-export type ReadinessNextAction = {
-  label: string;
-  href: string;
-  tone: ReadinessTone;
-};
 
 export type UserAttentionItem = {
   id: string;
@@ -23,50 +14,16 @@ export type UserAttentionItem = {
   severity: "critical" | "warning" | "info";
 };
 
-export type AdminUserReadinessSnapshot = {
-  identity: {
-    emailVerified: boolean;
-    kycStatus: string;
-    twoFactorEnabled: boolean;
-  };
-  compliance: {
-    amlHoldActive: boolean;
-    amlReviewPending: boolean;
-    latestAmlDecision: string | null;
-  };
-  commerce: {
-    legalEntityCount: number;
-    connectGapsCount: number;
-    lotsWon: number;
-    lifetimeSpendLabel: string;
-  };
-  nextAction: ReadinessNextAction;
-};
-
-export type UserDetailRailContext = {
-  kycStatus: string;
-  emailVerified: boolean;
-  amlHoldActive: boolean;
-  amlReviewPending: boolean;
-  connectGapsCount: number;
-  primaryEntity: { id: string; displayName: string } | null;
-  canViewAml: boolean;
-};
-
 export type BuildInput = {
   user: AdminUserDetailPayload;
   legalEntities: LegalEntity[];
   amlScreenings: AdminAmlScreeningRow[];
-  lotsWon: number;
-  lifetimeSpend: number;
   canViewAml: boolean;
+  /** The viewer may see the email delivery panel, so the line can point to it. */
+  canViewEmailDelivery?: boolean;
 };
 
-type AttentionSignal = UserAttentionItem & {
-  priority: number;
-  nextActionLabel: string;
-  tone: ReadinessTone;
-};
+type AttentionSignal = UserAttentionItem & { priority: number };
 
 function countConnectGaps(entities: LegalEntity[]): number {
   return entities.reduce((acc, entity) => {
@@ -76,7 +33,7 @@ function countConnectGaps(entities: LegalEntity[]): number {
 }
 
 function collectAttentionSignals(input: BuildInput): AttentionSignal[] {
-  const { user, legalEntities, amlScreenings, canViewAml } = input;
+  const { user, legalEntities, amlScreenings, canViewAml, canViewEmailDelivery = false } = input;
   const latestAml = amlScreenings[0] ?? null;
   const connectGaps = countConnectGaps(legalEntities);
   const kycStatus = user.kycStatus ?? "";
@@ -87,10 +44,8 @@ function collectAttentionSignals(input: BuildInput): AttentionSignal[] {
       id: "suspended",
       priority: 10,
       message: `Account suspended${user.suspendedReason ? ` · ${user.suspendedReason}` : ""}`,
-      nextActionLabel: "Account suspended — review before taking action",
       href: "?tab=overview#profile",
       severity: "critical",
-      tone: "blocked",
     });
   }
 
@@ -100,10 +55,8 @@ function collectAttentionSignals(input: BuildInput): AttentionSignal[] {
       id: "aml-hold",
       priority: 20,
       message: `AML hold active${reason ? ` · ${reason}` : ""}`,
-      nextActionLabel: "AML hold active — resolve before enabling activity",
       href: "?tab=overview#profile",
       severity: "critical",
-      tone: "blocked",
     });
   }
 
@@ -112,10 +65,8 @@ function collectAttentionSignals(input: BuildInput): AttentionSignal[] {
       id: "deletion-requested",
       priority: 30,
       message: `Deletion requested · ${formatAdminUserDate(user.deletionRequestedAt)}`,
-      nextActionLabel: "Deletion requested — review account status",
       href: "?tab=overview#profile",
       severity: "warning",
-      tone: "warning",
     });
   }
 
@@ -124,10 +75,8 @@ function collectAttentionSignals(input: BuildInput): AttentionSignal[] {
       id: "aml-review",
       priority: 40,
       message: "Watchlist screening awaiting review",
-      nextActionLabel: "Review AML screening in queue",
       href: "?tab=overview#aml",
       severity: "warning",
-      tone: "warning",
     });
   }
 
@@ -135,21 +84,17 @@ function collectAttentionSignals(input: BuildInput): AttentionSignal[] {
     signals.push({
       id: "kyc-pending",
       priority: 50,
-      message: "KYC verification in progress or awaiting decision",
-      nextActionLabel: "Wait for KYC decision",
+      message: "Identity check in progress or awaiting a decision",
       href: "?tab=overview#kyc-history",
       severity: "warning",
-      tone: "warning",
     });
   } else if (kycStatus === "rejected" || kycStatus === "expired") {
     signals.push({
       id: "kyc-issue",
       priority: 60,
-      message: `KYC ${kycStatusPhrase(kycStatus)}`,
-      nextActionLabel: `KYC ${kycStatusPhrase(kycStatus)} — follow up with client`,
+      message: `Identity check ${kycStatusPhrase(kycStatus)}`,
       href: "?tab=overview#kyc-history",
       severity: "warning",
-      tone: "warning",
     });
   }
 
@@ -159,11 +104,25 @@ function collectAttentionSignals(input: BuildInput): AttentionSignal[] {
     signals.push({
       id: "connect-gaps",
       priority: 70,
-      message: `Seller setup incomplete on ${connectGaps} entit${connectGaps === 1 ? "y" : "ies"}`,
-      nextActionLabel: `Seller setup incomplete (${connectGaps}) · ${stage}`,
+      message: `Seller setup incomplete on ${connectGaps} entit${connectGaps === 1 ? "y" : "ies"}: ${stage.toLowerCase()}`,
       href: "?tab=overview#legal-entities",
       severity: "warning",
-      tone: "warning",
+    });
+  }
+
+  if (
+    canViewEmailDelivery &&
+    (user.emailStatus === "bounced" || user.emailStatus === "complained")
+  ) {
+    signals.push({
+      id: "email-blocked",
+      priority: 45,
+      message:
+        user.emailStatus === "complained"
+          ? "Email is blocked: marked as spam. Invoices and reminders aren’t reaching them"
+          : "Email is blocked: the address bounced. Invoices and reminders aren’t reaching them",
+      href: "?tab=overview#email-delivery",
+      severity: "critical",
     });
   }
 
@@ -172,10 +131,8 @@ function collectAttentionSignals(input: BuildInput): AttentionSignal[] {
       id: "email-unverified",
       priority: 80,
       message: "Email address not verified",
-      nextActionLabel: "Email not verified",
       href: "?tab=overview#profile",
       severity: "info",
-      tone: "warning",
     });
   }
 
@@ -189,62 +146,4 @@ export function buildUserAttentionItems(input: BuildInput): UserAttentionItem[] 
     href,
     severity,
   }));
-}
-
-export function buildAdminUserReadinessNextAction(input: BuildInput): ReadinessNextAction {
-  const top = collectAttentionSignals(input)[0];
-  if (!top) {
-    return {
-      label: "Ready — no blocking issues",
-      href: "?tab=overview",
-      tone: "ready",
-    };
-  }
-
-  return {
-    label: top.nextActionLabel,
-    href: top.href,
-    tone: top.tone,
-  };
-}
-
-export function buildAdminUserReadinessSnapshot(input: BuildInput): AdminUserReadinessSnapshot {
-  const { user, legalEntities, amlScreenings, lotsWon, lifetimeSpend, canViewAml } = input;
-  const latestAml = amlScreenings[0] ?? null;
-
-  return {
-    identity: {
-      emailVerified: user.emailVerified,
-      kycStatus: user.kycStatus ?? "unknown",
-      twoFactorEnabled: user.twoFactorEnabled,
-    },
-    compliance: {
-      amlHoldActive: Boolean(user.amlHoldStatus && user.amlHoldStatus !== "none"),
-      amlReviewPending: canViewAml && latestAml?.reviewStatus === "pending",
-      latestAmlDecision: canViewAml ? (latestAml?.decisionOutcome ?? null) : null,
-    },
-    commerce: {
-      legalEntityCount: legalEntities.length,
-      connectGapsCount: countConnectGaps(legalEntities),
-      lotsWon,
-      lifetimeSpendLabel: lifetimeSpend > 0 ? formatMoney(lifetimeSpend.toFixed(2)) : "—",
-    },
-    nextAction: buildAdminUserReadinessNextAction(input),
-  };
-}
-
-export function buildUserDetailRailContext(input: BuildInput): UserDetailRailContext {
-  const { user, legalEntities, amlScreenings, canViewAml } = input;
-  const latestAml = amlScreenings[0] ?? null;
-  const primary = legalEntities[0] ?? null;
-
-  return {
-    kycStatus: user.kycStatus ?? "unknown",
-    emailVerified: user.emailVerified,
-    amlHoldActive: Boolean(user.amlHoldStatus && user.amlHoldStatus !== "none"),
-    amlReviewPending: canViewAml && latestAml?.reviewStatus === "pending",
-    connectGapsCount: countConnectGaps(legalEntities),
-    primaryEntity: primary ? { id: primary.id, displayName: primary.displayName } : null,
-    canViewAml,
-  };
 }

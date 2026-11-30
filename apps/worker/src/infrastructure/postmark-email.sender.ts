@@ -2,23 +2,64 @@ import {
   type IEmailSender,
   type TemplateName,
   type TemplateVarsByName,
+  emailAttachments,
+  emailProductFor,
   renderEmail,
+  storedEmailAttachments,
 } from "@auction/email";
 import postmark from "postmark";
+import { fromForProduct } from "../alerts/sender-from.js";
 
 type PostmarkEmailSenderOptions = {
   serverToken: string;
   from: string;
+  /** Each product's From address; a product without an entry uses `from`. */
+  fromByProduct?: Readonly<Record<string, string>> | undefined;
   replyTo?: string | undefined;
   transactionalStream: string;
   broadcastStream: string;
+  /**
+   * LAX's document storage, read for attachments an email names by key (a stored invoice copy).
+   * Without it, an email that names one is not sent (it is retried, never sent without its file).
+   */
+  storedFiles?: StoredFileReader | undefined;
 };
+
+/** Reads one stored file's bytes, up to a size; null when there is no such file. */
+export type StoredFileReader = {
+  getObjectBytes(key: string, maxBytes: number): Promise<Buffer | null>;
+};
+
+/** Postmark's own limit for all attachments together is 10 MB; one stored copy stays well under. */
+const MAX_STORED_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 export class PostmarkEmailSender implements IEmailSender {
   private readonly client: postmark.ServerClient;
 
   constructor(private readonly opts: PostmarkEmailSenderOptions) {
     this.client = new postmark.ServerClient(opts.serverToken);
+  }
+
+  /** The stored files the email names, read now; one that cannot be read stops the send. */
+  private async readStoredAttachments<T extends TemplateName>(
+    template: T,
+    vars: TemplateVarsByName[T],
+  ) {
+    const stored = storedEmailAttachments(template, vars);
+    if (stored.length === 0) return [];
+    const files = this.opts.storedFiles;
+    if (!files) throw new Error("stored_email_attachment_unreadable");
+    return Promise.all(
+      stored.map(async (file) => {
+        const bytes = await files.getObjectBytes(file.storageKey, MAX_STORED_ATTACHMENT_BYTES);
+        if (!bytes || bytes.length === 0) throw new Error("stored_email_attachment_missing");
+        return {
+          name: file.filename,
+          contentType: file.contentType,
+          contentBase64: bytes.toString("base64"),
+        };
+      }),
+    );
   }
 
   async send<T extends TemplateName>(payload: {
@@ -32,8 +73,13 @@ export class PostmarkEmailSender implements IEmailSender {
   }): Promise<{ messageId: string }> {
     const rendered = await renderEmail(payload.template, payload.vars);
     const unsubscribeUrl = unsubscribeUrlFromVars(payload.vars);
+    const unsubscribeToken = postmarkMetadataUnsubscribeToken(unsubscribeUrl);
     const message: postmark.Message = {
-      From: this.opts.from,
+      From: fromForProduct(
+        emailProductFor(payload.template, payload.vars),
+        this.opts.fromByProduct,
+        this.opts.from,
+      ),
       To: payload.to,
       Subject: rendered.subject,
       HtmlBody: rendered.html,
@@ -46,13 +92,33 @@ export class PostmarkEmailSender implements IEmailSender {
         template: payload.template,
         ...(payload.userId ? { userId: payload.userId } : {}),
         ...(payload.flaggedAddress ? { flagged_address: "true" } : {}),
-        ...(unsubscribeUrl ? { unsubscribe_token: tokenFromUrl(unsubscribeUrl) ?? "" } : {}),
+        ...(unsubscribeToken ? { unsubscribe_token: unsubscribeToken } : {}),
       },
     };
-    if (this.opts.replyTo) message.ReplyTo = this.opts.replyTo;
-    if (unsubscribeUrl) {
+    const attachments = [
+      ...emailAttachments(payload.template, payload.vars),
+      ...(await this.readStoredAttachments(payload.template, payload.vars)),
+    ];
+    if (attachments.length > 0) {
+      message.Attachments = attachments.map((file) => ({
+        Name: file.name,
+        Content: file.contentBase64,
+        ContentType: file.contentType,
+        ContentID: null,
+      }));
+    }
+    // A thread's own reply address (enquiry replies by email) wins over the sender-wide Reply-To.
+    const threadReplyTo = stringVar(payload.vars, "replyTo");
+    if (threadReplyTo && /^[^\s<>,;]+@[^\s<>,;]+$/.test(threadReplyTo)) {
+      message.ReplyTo = threadReplyTo;
+    } else if (this.opts.replyTo) {
+      message.ReplyTo = this.opts.replyTo;
+    }
+    // The address a mail client POSTs to for one-click unsubscribe; by default the link in the body.
+    const oneClickUrl = stringVar(payload.vars, "listUnsubscribeUrl") ?? unsubscribeUrl;
+    if (oneClickUrl) {
       message.Headers = [
-        { Name: "List-Unsubscribe", Value: `<${unsubscribeUrl}>` },
+        { Name: "List-Unsubscribe", Value: `<${oneClickUrl}>` },
         { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" },
       ];
     }
@@ -61,11 +127,17 @@ export class PostmarkEmailSender implements IEmailSender {
   }
 }
 
-function unsubscribeUrlFromVars(vars: unknown): string | null {
+function stringVar(vars: unknown, key: string): string | null {
   if (!vars || typeof vars !== "object") return null;
-  const value = (vars as Record<string, unknown>).unsubscribeUrl;
+  const value = (vars as Record<string, unknown>)[key];
   return typeof value === "string" ? value : null;
 }
+
+function unsubscribeUrlFromVars(vars: unknown): string | null {
+  return stringVar(vars, "unsubscribeUrl");
+}
+
+const POSTMARK_METADATA_VALUE_MAX_LEN = 80;
 
 function tokenFromUrl(url: string): string | null {
   try {
@@ -73,6 +145,14 @@ function tokenFromUrl(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Postmark metadata values are limited to 80 characters. */
+export function postmarkMetadataUnsubscribeToken(unsubscribeUrl: string | null): string | null {
+  if (!unsubscribeUrl) return null;
+  const token = tokenFromUrl(unsubscribeUrl);
+  if (!token || token.length > POSTMARK_METADATA_VALUE_MAX_LEN) return null;
+  return token;
 }
 
 export class ConsoleEmailSender implements IEmailSender {

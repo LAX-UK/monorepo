@@ -1,11 +1,10 @@
 "use client";
 
 import type { SessionUser } from "@/lib/data/contracts";
-import type { ClientWorkspaceMode } from "@/lib/workspace/client-workspace-mode";
 import {
   type CapabilityRequirement,
+  type StaffRoles,
   type UserRole,
-  type UserStaffRole,
   staffRoleToShellLayout,
   userHasAccessTo,
 } from "@auction/types";
@@ -15,45 +14,39 @@ import type { ActingContext, ViewerCapabilities, ViewerWorkspace } from "./types
 const ViewerCapabilitiesContext = createContext<ViewerCapabilities | null>(null);
 
 export type ViewerCapabilitiesProviderProps = {
-  user: Pick<SessionUser, "role" | "staffRole" | "name">;
-  clientWorkspaceMode?: ClientWorkspaceMode;
+  user: Pick<SessionUser, "role" | "staffRoles" | "name">;
   acting?: ActingContext;
   children: ReactNode;
 };
 
-function resolveWorkspace(
-  role: UserRole,
-  staffRole: UserStaffRole | null,
-  clientWorkspaceMode: ClientWorkspaceMode,
-): ViewerWorkspace {
-  if (role === "client") return clientWorkspaceMode;
-  const shell = staffRoleToShellLayout(role, staffRole);
+function resolveWorkspace(role: UserRole, staffRoles: StaffRoles | undefined): ViewerWorkspace {
+  if (role === "client") return "client";
+  const shell = staffRoleToShellLayout(role, staffRoles);
   return shell === "finance" ? "finance" : "staff";
 }
 
 export function ViewerCapabilitiesProvider({
   user,
-  clientWorkspaceMode = "buying",
   acting = { kind: "self" },
   children,
 }: ViewerCapabilitiesProviderProps) {
   const role = user.role as UserRole;
-  const staffRole = (user.staffRole ?? null) as UserStaffRole | null;
+  const staffRoles = user.staffRoles;
 
   const can = useCallback(
-    (requirement: CapabilityRequirement) => userHasAccessTo(role, staffRole, requirement),
-    [role, staffRole],
+    (requirement: CapabilityRequirement) => userHasAccessTo(role, staffRoles, requirement),
+    [role, staffRoles],
   );
 
   const value = useMemo<ViewerCapabilities>(
     () => ({
       role,
-      staffRole,
-      workspace: resolveWorkspace(role, staffRole, clientWorkspaceMode),
+      staffRoles,
+      workspace: resolveWorkspace(role, staffRoles),
       acting,
       can,
     }),
-    [role, staffRole, clientWorkspaceMode, acting, can],
+    [role, staffRoles, acting, can],
   );
 
   return (

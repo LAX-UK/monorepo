@@ -6,5 +6,18 @@
     "noEmit": false
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts"]
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/test-support/**",
+    "src/hosted-auth/browser/*.entry.ts",
+    "src/hosted-auth/browser/captcha-gate.ts",
+    "src/hosted-auth/browser/passkey-add-dom.ts",
+    "src/hosted-auth/browser/passkey-sign-in-dom.ts",
+    "src/hosted-auth/browser/password-breached.ts",
+    "src/hosted-auth/browser/runtime-controller.ts",
+    "src/hosted-auth/browser/sign-up-legal-acceptance.ts",
+    "src/hosted-auth/browser/social-sign-in.ts",
+    "src/hosted-auth/browser/window-auth.ts",
+    "src/hosted-auth/build-hosted-assets.setup.ts"
+  ]
 }

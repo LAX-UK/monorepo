@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./client-ip": {
+      "types": "./dist/client-ip.d.ts",
+      "default": "./dist/client-ip.js"
     }
   },
   "scripts": {
@@ -17,7 +21,8 @@
   },
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
+    "@types/node": "^22.10.5",
     "typescript": "^5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.0.5"
   }
 }

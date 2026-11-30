@@ -3,8 +3,7 @@
 import type { BasicsStepProps } from "@/components/dashboard/submission-wizard/step-props";
 import { CategoryPicker } from "@/components/forms/category-picker";
 import { SellPrerequisitesInline } from "@/components/marketing/sell-journey/sell-prerequisites-inline";
-import { UnderlineInput } from "@/components/ui/input";
-import { LabelCaps } from "@/components/ui/typography";
+import { sellFieldItemId } from "@/lib/forms/submission/step-errors";
 import {
   FormControl,
   FormField,
@@ -12,24 +11,20 @@ import {
   FormLabel,
   FormMessage,
 } from "@auction/ui/components/form";
-
-const labelClass =
-  "font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary";
+import { Input } from "@auction/ui/components/input";
 
 export function BasicsStep({ form, categories }: BasicsStepProps) {
   return (
-    <div className="space-y-6" data-testid="submission-wizard-step-basics">
+    <div className="space-y-6">
       <SellPrerequisitesInline />
       <FormField
         control={form.control}
         name="title"
         render={({ field }) => (
-          <FormItem>
-            <FormLabel className={labelClass}>
-              <LabelCaps>Title</LabelCaps>
-            </FormLabel>
+          <FormItem fieldId={sellFieldItemId("title")}>
+            <FormLabel>Title</FormLabel>
             <FormControl>
-              <UnderlineInput placeholder="Work title" {...field} />
+              <Input placeholder="Work title" {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -39,10 +34,8 @@ export function BasicsStep({ form, categories }: BasicsStepProps) {
         control={form.control}
         name="categoryIds"
         render={({ field }) => (
-          <FormItem>
-            <FormLabel className={labelClass}>
-              <LabelCaps>Categories</LabelCaps>
-            </FormLabel>
+          <FormItem fieldId={sellFieldItemId("categoryIds")}>
+            <FormLabel>Categories</FormLabel>
             <FormControl>
               <CategoryPicker
                 categories={categories}
@@ -60,11 +53,9 @@ export function BasicsStep({ form, categories }: BasicsStepProps) {
           name="yearOfWork"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={labelClass}>
-                <LabelCaps>Year of work</LabelCaps>
-              </FormLabel>
+              <FormLabel>Year of work</FormLabel>
               <FormControl>
-                <UnderlineInput
+                <Input
                   placeholder="2024 or circa 1990"
                   inputMode="numeric"
                   enterKeyHint="next"
@@ -80,11 +71,9 @@ export function BasicsStep({ form, categories }: BasicsStepProps) {
           name="edition"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={labelClass}>
-                <LabelCaps>Edition (optional)</LabelCaps>
-              </FormLabel>
+              <FormLabel>Edition (optional)</FormLabel>
               <FormControl>
-                <UnderlineInput placeholder="3/8, AP, unique…" {...field} />
+                <Input placeholder="3/8, AP, unique…" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

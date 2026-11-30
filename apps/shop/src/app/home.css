@@ -1,0 +1,491 @@
+.shop-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-section-gap);
+  width: 100%;
+  max-width: var(--container-max, 90rem);
+  margin: 0 auto;
+  padding-inline: var(--shop-page-gutter);
+  color: var(--color-on-surface);
+}
+
+/* The home page: each band sits on the page container, with one rhythm between bands. */
+.shop-home--marketing {
+  gap: var(--shop-space-16);
+  padding-bottom: var(--shop-space-24);
+}
+
+@media (min-width: 64rem) {
+  .shop-home--marketing {
+    gap: var(--shop-space-24);
+  }
+}
+
+/* The cover is the same component as LAX Bid's and runs edge to edge: it keeps its own inner
+   gutter, so inside the page gutter its type would sit twice as far in as every band below. */
+.shop-home--marketing > section:has([data-cover-mode]) {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* A cover with no photograph is only type, so on a phone it has no picture to set apart from the
+   rows below it: its own bottom padding and the browse rows' margin are the space, not a
+   whole band gap on top of them. */
+@media (max-width: 47.99rem) {
+  .shop-home--marketing > section:has([data-cover-mode="type"]) {
+    margin-bottom: calc(-1 * var(--shop-space-16));
+  }
+}
+
+/* Sentence-case label above a title; the Shop accent marks it. */
+.shop-home-eyebrow {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: var(--shop-text-sm);
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: var(--color-product-accent);
+}
+
+/* A quiet text action with an arrow, beside a primary button. */
+.shop-home-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--shop-space-2);
+  min-height: var(--shop-control-height);
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: var(--shop-text-md);
+  font-weight: 600;
+  color: var(--color-on-surface);
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+.shop-home-more:hover {
+  text-decoration: underline;
+}
+
+.shop-home-more__icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shop-home-more__icon {
+    transition: transform var(--motion-duration-sm) ease;
+  }
+
+  .shop-home-more:hover .shop-home-more__icon {
+    transform: translateX(2px);
+  }
+}
+
+/* ── Split features: the first screen, a single new edition and a single artist ──────────────
+   The shared split feature, on the plain page. Its media half holds one work (or portrait)
+   whole on a 4:5 mat against the page edge, so a landscape work or a missing image never
+   changes the split. On phones the media sits above the copy at the mat's own shape, and the
+   copy lines up with the page's other sections instead of the feature's own inset. */
+/* The plain tone's surface is a step lighter than the page in dark mode; these features stand on
+   the page itself, so only the mat reads as a frame. */
+.shop-home-feature {
+  background-color: transparent;
+}
+
+.shop-home-feature[data-media-side] > :first-child {
+  aspect-ratio: 4 / 5;
+}
+
+.shop-home-feature > :last-child {
+  padding-inline: 0;
+}
+
+@media (min-width: 48rem) {
+  .shop-home-feature {
+    gap: var(--shop-space-12);
+  }
+
+  .shop-home-feature[data-media-side] > :first-child {
+    aspect-ratio: auto;
+  }
+
+  .shop-home-feature[data-media-side] > :last-child {
+    padding-inline: 0 var(--shop-space-8);
+  }
+}
+
+.shop-home-feature__media {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.shop-home-feature__mat {
+  width: 100%;
+  max-height: 100%;
+}
+
+@media (min-width: 48rem) {
+  .shop-home-feature__mat {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+  }
+}
+
+.shop-home-feature__caption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--shop-space-2);
+}
+
+.shop-home-feature__caption > p {
+  margin: 0;
+}
+
+.shop-home-feature__facts {
+  font-size: var(--shop-text-sm);
+}
+
+.shop-home-feature__price,
+.shop-home-feature__count {
+  padding-top: var(--shop-space-1);
+  font-size: var(--shop-text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-surface);
+}
+
+.shop-home-feature__bio {
+  display: -webkit-box;
+  max-width: 34rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--color-on-surface);
+}
+
+.shop-home-feature__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--shop-space-3) var(--shop-space-6);
+}
+
+/* "Browse by": one hairline row per way in, its count and an arrow on the right. */
+.shop-home-browse {
+  width: 100%;
+  margin-top: var(--shop-space-6);
+}
+
+.shop-home-browse__label {
+  margin: 0 0 var(--shop-space-2);
+  font-family: var(--font-label);
+  font-size: var(--shop-text-sm);
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-home-browse__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.shop-home-browse__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--shop-space-4);
+  min-height: 3rem;
+  border-top: 1px solid var(--color-border-hairline);
+  font-size: var(--shop-text-md);
+  color: var(--color-on-surface);
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+.shop-home-browse__row:hover .shop-home-browse__name {
+  text-decoration: underline;
+}
+
+.shop-home-browse__name {
+  min-width: 0;
+}
+
+.shop-home-browse__count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--shop-space-3);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-surface-variant);
+}
+
+.shop-home-browse__icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shop-home-browse__icon {
+    transition: transform var(--motion-duration-sm) ease;
+  }
+
+  .shop-home-browse__row:hover .shop-home-browse__icon {
+    transform: translateX(2px);
+  }
+}
+
+/* ── Trust strip ───────────────────────────────────────────────────────────────────────────
+   Four plain text columns between hairlines on larger screens; one line on phones. */
+.shop-home-trust {
+  margin-top: calc(-1 * var(--shop-space-8));
+  border-block: 1px solid var(--color-border-hairline);
+}
+
+@media (min-width: 64rem) {
+  .shop-home-trust {
+    margin-top: calc(-1 * var(--shop-space-16));
+  }
+}
+
+.shop-home-trust__list {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-home-trust__phone {
+  margin: 0;
+  padding-block: var(--shop-space-4);
+  font-size: var(--shop-text-sm);
+  line-height: 1.25rem;
+  color: var(--color-on-surface);
+}
+
+@media (min-width: 40rem) {
+  .shop-home-trust__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shop-home-trust__phone {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .shop-home-trust__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.shop-home-trust__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--shop-space-1);
+  min-width: 0;
+  padding: var(--shop-space-6) var(--shop-space-6) var(--shop-space-6) 0;
+}
+
+/* Tablets: two by two, divided down the middle and across. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .shop-home-trust__item:nth-child(even) {
+    padding-left: var(--shop-space-6);
+    border-left: 1px solid var(--color-border-hairline);
+  }
+
+  .shop-home-trust__item:nth-child(n + 3) {
+    border-top: 1px solid var(--color-border-hairline);
+  }
+}
+
+@media (min-width: 64rem) {
+  .shop-home-trust__item + .shop-home-trust__item {
+    padding-left: var(--shop-space-6);
+    border-left: 1px solid var(--color-border-hairline);
+  }
+}
+
+.shop-home-trust__title {
+  margin: 0;
+  font-size: var(--shop-text-md);
+  font-weight: 600;
+  line-height: 1.375rem;
+  color: var(--color-on-surface);
+}
+
+.shop-home-trust__line {
+  margin: 0;
+  font-size: var(--shop-text-sm);
+  line-height: 1.25rem;
+  color: var(--color-on-surface-variant);
+}
+
+a.shop-home-trust__line {
+  color: var(--color-on-surface);
+}
+
+/* ── Artists ───────────────────────────────────────────────────────────────────────────────── */
+/* Five to eight artists: a rail with 2.2 cards in view on phones and 4.5 on large screens, so
+   the next card always shows there is more. */
+.shop-home-artist-rail {
+  display: flex;
+  gap: var(--shop-space-4);
+  margin: 0;
+  padding: 0 0 var(--shop-space-2);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.shop-home-artist-rail__item {
+  flex: none;
+  width: calc((100% - 2 * var(--shop-space-4)) / 2.2);
+  scroll-snap-align: start;
+}
+
+@media (min-width: 40rem) {
+  .shop-home-artist-rail__item {
+    width: calc((100% - 3 * var(--shop-space-4)) / 3.3);
+  }
+}
+
+@media (min-width: 64rem) {
+  .shop-home-artist-rail {
+    gap: var(--shop-space-6);
+  }
+
+  .shop-home-artist-rail__item {
+    width: calc((100% - 4 * var(--shop-space-6)) / 4.5);
+  }
+}
+
+/* ── Start a collection ──────────────────────────────────────────────────────────────────── */
+.shop-collections {
+  display: grid;
+  gap: var(--shop-space-8) var(--shop-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .shop-collections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .shop-collections[data-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .shop-collections[data-count="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.shop-collection {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--shop-space-1);
+}
+
+.shop-collection__mat {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--shop-space-3);
+  aspect-ratio: 3 / 2;
+  margin-bottom: var(--shop-space-3);
+  padding: var(--shop-space-8);
+  background: var(--color-paper);
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color var(--motion-duration-sm) ease;
+}
+
+/* One distinct work is shown alone, across the tile. */
+.shop-collection__mat[data-covers="1"] {
+  padding: var(--shop-space-4) var(--shop-space-8);
+}
+
+.shop-collection__print {
+  position: relative;
+  display: block;
+}
+
+.shop-collection__print img {
+  filter: var(--filter-artwork-lift);
+}
+
+/* The print lifts 4px under a mouse (docs/design/motion.md, MO9), timed with the LAX tokens. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .shop-collection__print {
+    transition: transform var(--lax-motion-panel) var(--lax-ease-out);
+  }
+
+  .shop-collection:hover .shop-collection__print {
+    transform: translateY(-4px);
+  }
+}
+
+.shop-collection__title {
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.625rem;
+}
+
+.shop-collection__link {
+  color: var(--color-on-surface);
+  text-decoration: none;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  outline: none;
+}
+
+.shop-collection__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.shop-collection:hover .shop-collection__link {
+  text-decoration-line: underline;
+}
+
+.shop-collection:has(.shop-collection__link:focus-visible) .shop-collection__mat {
+  outline-color: var(--color-ring);
+}
+
+.shop-collection__count {
+  margin: 0;
+  font-size: var(--shop-text-sm);
+  line-height: 1.25rem;
+  color: var(--color-on-surface-variant);
+}
+
+/* Category tiles on /categories. */
+.shop-home__category-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  background: var(--color-surface);
+}
+
+.shop-home__category-card > :first-child {
+  border-radius: 0;
+}

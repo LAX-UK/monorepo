@@ -2,19 +2,27 @@
 
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import {
-  type CountdownTier,
-  countdownTier,
+  COUNTDOWN_DATE_BEYOND_MS,
+  countdownTiles,
+  formatCountdownAnnounce,
   formatCountdownAriaLabel,
-  parseCountdownSegments,
+  formatCountdownSpoken,
 } from "@/lib/format-countdown";
 import {
-  type LiveCountdownUrgency,
-  liveUrgencyPulseClass,
-  liveUrgencyTextClass,
-} from "@/lib/presenters/status-presentation";
-import { useClientClock } from "@/lib/time/use-client-clock";
-import { LabelCaps, LiveDot, cn } from "@auction/ui";
-import { toDisplayDate } from "@auction/validators";
+  type CountdownTone,
+  countdownTone,
+  countdownToneClass,
+} from "@/lib/presenters/countdown-tone";
+import { liveUrgencyPulseClass } from "@/lib/presenters/status-presentation";
+import { useActiveSaleCountdownEndIso } from "@/lib/sale/use-active-sale-countdown-end-iso";
+import { opensLine } from "@/lib/time/opens-line";
+import { useCountdownTick } from "@/lib/time/use-clock";
+import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
+import type { SaleDeliveryMode } from "@auction/types";
+import { LiveDot } from "@auction/ui/components/live-dot";
+import { LabelCaps } from "@auction/ui/components/typography";
+import { cn } from "@auction/ui/lib/utils";
+import { isSaleroomDeliveryMode, toDisplayDate } from "@auction/validators";
 import { useEffect, useMemo, useState } from "react";
 
 type Props = {
@@ -25,89 +33,81 @@ type Props = {
   /** Muted line below chips (e.g. "Ends · 14 Jun 2026, 18:00"). */
   secondaryLine?: string | null;
   className?: string;
+  status?: string;
+  deliveryMode?: SaleDeliveryMode;
+  endTime?: Date | string;
 };
-
-function formatAnnounceBucket(secondsRemaining: number): string {
-  if (secondsRemaining <= 0) return "Ended";
-  const d = Math.floor(secondsRemaining / 86_400);
-  const h = Math.floor((secondsRemaining % 86_400) / 3600);
-  const m = Math.floor((secondsRemaining % 3600) / 60);
-  if (d > 0) return `${d} day${d === 1 ? "" : "s"} ${h} hour${h === 1 ? "" : "s"}`;
-  if (h > 0) return `${h} hour${h === 1 ? "" : "s"} ${m} minute${m === 1 ? "" : "s"}`;
-  return `${m} minute${m === 1 ? "" : "s"}`;
-}
 
 function formatOpensAriaLabel(ms: number): string {
   if (ms <= 0) return "Sale has opened";
-  const { days, hours, minutes } = parseCountdownSegments(ms);
-  const parts: string[] = [];
-  if (days > 0) parts.push(`${days} day${days === 1 ? "" : "s"}`);
-  if (hours > 0) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
-  if (minutes > 0 || parts.length === 0) {
-    parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
-  }
-  return `Opens in ${parts.join(", ")}`;
+  return `Opens in ${formatCountdownSpoken(ms)}`;
 }
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-function tierToUrgency(isLive: boolean, tier: CountdownTier): LiveCountdownUrgency {
-  if (isLive) return "live";
-  if (tier === "critical") return "imminent";
-  if (tier === "urgent") return "soon";
-  return "normal";
-}
-
-function segmentDigitClass(isLive: boolean, tier: CountdownTier, ended: boolean): string {
+function segmentDigitClass(tone: CountdownTone, ended: boolean): string {
   if (ended) return "text-on-surface-variant";
-  return liveUrgencyTextClass(tierToUrgency(isLive, tier));
+  return countdownToneClass(tone);
 }
 
 type SegmentChipProps = {
   value: number;
   unit: string;
-  isLive: boolean;
-  tier: CountdownTier;
+  tone: CountdownTone;
   ended: boolean;
   placeholder?: boolean;
 };
 
-function SegmentChip({ value, unit, isLive, tier, ended, placeholder }: SegmentChipProps) {
+function SegmentChip({ value, unit, tone, ended, placeholder }: SegmentChipProps) {
   return (
     <div className="rounded-lg border border-outline-variant/15 bg-surface-container-low/50 px-2 py-2 backdrop-blur-sm">
       <p
         className={cn(
           "text-2xl font-bold tabular-nums",
-          segmentDigitClass(isLive, tier, ended),
-          tier === "critical" && !ended && !placeholder && liveUrgencyPulseClass,
+          segmentDigitClass(tone, ended),
+          tone === "final" && !ended && !placeholder && liveUrgencyPulseClass,
         )}
       >
         {placeholder ? "\u00A0" : pad2(value)}
       </p>
-      <p className="text-[10px] font-body uppercase tracking-wider text-on-surface-variant">
-        {unit}
-      </p>
+      <p className="text-xs font-body text-on-surface-variant">{unit}</p>
     </div>
   );
 }
 
-/** Segmented marketing countdown (Days / Hours / Min / Sec) with urgency styling. */
+/** Segmented marketing countdown (the two largest units; seconds only in the final hour) with urgency styling. */
 export function MarketingCountdownPanel({
   label,
   endIso,
   showLiveDot = false,
   secondaryLine,
   className,
+  status,
+  deliveryMode,
+  endTime,
 }: Props) {
   const reduced = useReducedMotion();
-  const nowMs = useClientClock(1000);
+  const isActiveSaleroomCountdown =
+    status === "active" && deliveryMode != null && isSaleroomDeliveryMode(deliveryMode);
+
+  const reactiveEndIso = useActiveSaleCountdownEndIso({
+    status: status ?? "active",
+    endTime: endTime ?? endIso,
+    deliveryMode,
+    initialEndIso: endIso,
+  });
+
+  const effectiveEndIso = isActiveSaleroomCountdown ? reactiveEndIso : endIso;
 
   const endMs = useMemo(() => {
-    const d = toDisplayDate(endIso);
+    if (effectiveEndIso == null) return Number.NaN;
+    const d = toDisplayDate(effectiveEndIso);
     return Number.isNaN(d.getTime()) ? Number.NaN : d.getTime();
-  }, [endIso]);
+  }, [effectiveEndIso]);
+
+  const nowMs = useCountdownTick([endMs], { surface: "saleHero" });
 
   const msLeft = useMemo(() => {
     if (nowMs == null || !Number.isFinite(endMs)) return null;
@@ -115,8 +115,8 @@ export function MarketingCountdownPanel({
   }, [nowMs, endMs]);
 
   const ended = msLeft === 0 && nowMs != null;
-  const segments = msLeft != null ? parseCountdownSegments(msLeft) : null;
-  const tier = msLeft != null ? countdownTier(msLeft) : "normal";
+  const tiles = countdownTiles(msLeft ?? 0);
+  const tone: CountdownTone = msLeft != null ? countdownTone(msLeft) : "calm";
 
   const ariaLabel =
     msLeft == null
@@ -126,7 +126,7 @@ export function MarketingCountdownPanel({
         : formatOpensAriaLabel(msLeft);
 
   const secondsRemaining = msLeft != null ? Math.floor(msLeft / 1000) : null;
-  const bucket = secondsRemaining != null ? formatAnnounceBucket(secondsRemaining) : "";
+  const bucket = secondsRemaining != null ? formatCountdownAnnounce(secondsRemaining * 1000) : "";
   const [liveMessage, setLiveMessage] = useState("");
   useEffect(() => {
     if (secondsRemaining == null || ended) return;
@@ -134,22 +134,60 @@ export function MarketingCountdownPanel({
     setLiveMessage((prev) => (prev === msg ? prev : msg));
   }, [bucket, ended, label, secondsRemaining]);
 
-  const showDays = segments != null && segments.days > 0;
-  const placeholder = segments == null && !ended;
+  const placeholder = msLeft == null && !ended;
 
-  if (reduced && Number.isFinite(endMs)) {
-    const formatted = toDisplayDate(endIso).toLocaleString("en-GB", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
+  if (isActiveSaleroomCountdown && effectiveEndIso == null) {
+    return null;
+  }
+
+  // Something that has not opened, or that closes beyond a week, is told by the time rule, not by
+  // ticking segments: a date beyond a week, then days and hours, hours and minutes, minutes. Before the clock is known the
+  // date is always true.
+  const beyondAWeek = msLeft != null && msLeft > COUNTDOWN_DATE_BEYOND_MS;
+  if (
+    (!showLiveDot || beyondAWeek) &&
+    !ended &&
+    Number.isFinite(endMs) &&
+    effectiveEndIso != null
+  ) {
+    const target = new Date(endMs);
+    const line =
+      nowMs != null
+        ? opensLine(target, new Date(nowMs), label.replace(/ in$/, ""))
+        : {
+            label: label.replace(/ in$/, ""),
+            value: formatWhen(target, LONDON_TIME_ZONE, new Date()),
+          };
+    return (
+      <div className={cn("text-left", className)}>
+        <p className="font-body text-base text-on-surface">
+          <span className="text-on-surface-variant">{line.label} </span>
+          <time
+            dateTime={effectiveEndIso}
+            aria-label={`${line.label} ${line.value}`}
+            className="font-semibold tabular-nums"
+            suppressHydrationWarning
+          >
+            {line.value}
+          </time>
+        </p>
+        {secondaryLine ? (
+          <p className="mt-2 font-body text-xs text-on-surface-variant">{secondaryLine}</p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (reduced && Number.isFinite(endMs) && effectiveEndIso != null) {
+    const formatted = formatWhen(toDisplayDate(effectiveEndIso), LONDON_TIME_ZONE, new Date());
     return (
       <div className={cn("text-left", className)}>
         <LabelCaps className="inline-flex items-center gap-2 text-on-surface-variant">
-          {showLiveDot ? <LiveDot className="live-dot-pulse h-2 w-2" aria-hidden /> : null}
+          {showLiveDot ? <LiveDot pulse className="h-2 w-2" aria-hidden /> : null}
           {label}
         </LabelCaps>
         <time
-          dateTime={endIso}
+          dateTime={effectiveEndIso}
           className="mt-2 block font-headline text-lg font-semibold tabular-nums text-on-surface"
           suppressHydrationWarning
         >
@@ -165,7 +203,7 @@ export function MarketingCountdownPanel({
   return (
     <div className={cn("text-left", className)}>
       <LabelCaps className="inline-flex items-center gap-2 text-on-surface-variant">
-        {showLiveDot ? <LiveDot className="live-dot-pulse h-2 w-2" aria-hidden /> : null}
+        {showLiveDot ? <LiveDot pulse className="h-2 w-2" aria-hidden /> : null}
         {label}
       </LabelCaps>
 
@@ -176,50 +214,19 @@ export function MarketingCountdownPanel({
           <span className="sr-only" aria-live="polite" aria-atomic="true">
             {liveMessage}
           </span>
-          <time
-            dateTime={endIso}
-            aria-label={ariaLabel}
-            className="mt-3 block"
-            suppressHydrationWarning
-          >
-            <div
-              className={cn("grid max-w-xs gap-2", showDays ? "grid-cols-4" : "grid-cols-3")}
-              aria-hidden
-            >
-              {showDays ? (
+          <time dateTime={effectiveEndIso} className="mt-3 block" suppressHydrationWarning>
+            <span className="sr-only">{ariaLabel}</span>
+            <div className="grid max-w-[11rem] grid-cols-2 gap-2" aria-hidden>
+              {tiles.map((tile) => (
                 <SegmentChip
-                  value={segments?.days ?? 0}
-                  unit="Days"
-                  isLive={showLiveDot}
-                  tier={tier}
+                  key={tile.unit}
+                  value={tile.value}
+                  unit={tile.unit}
+                  tone={tone}
                   ended={ended}
                   placeholder={placeholder}
                 />
-              ) : null}
-              <SegmentChip
-                value={segments?.hours ?? 0}
-                unit="Hours"
-                isLive={showLiveDot}
-                tier={tier}
-                ended={ended}
-                placeholder={placeholder}
-              />
-              <SegmentChip
-                value={segments?.minutes ?? 0}
-                unit="Min"
-                isLive={showLiveDot}
-                tier={tier}
-                ended={ended}
-                placeholder={placeholder}
-              />
-              <SegmentChip
-                value={segments?.seconds ?? 0}
-                unit="Sec"
-                isLive={showLiveDot}
-                tier={tier}
-                ended={ended}
-                placeholder={placeholder}
-              />
+              ))}
             </div>
           </time>
         </>
@@ -240,6 +247,5 @@ export function formatCountdownSecondaryLine(
   if (!iso) return null;
   const d = toDisplayDate(iso);
   if (Number.isNaN(d.getTime())) return null;
-  const formatted = d.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-  return `${prefix} · ${formatted}`;
+  return `${prefix} ${formatWhen(d, LONDON_TIME_ZONE, new Date())}`;
 }

@@ -65,6 +65,7 @@ export function createSocketLotRealtime(): LotRealtimePort {
         if (mapped && callbacks.onBidUpdate) callbacks.onBidUpdate(mapped);
       };
       const onExtended = (payload: unknown) => callbacks.onLotExtended?.(payload);
+      const onOpened = (payload: unknown) => callbacks.onLotOpened?.(payload);
       const onEnded = (payload: unknown) => {
         const mapped = asLotEnded(payload);
         if (mapped && callbacks.onLotEnded) callbacks.onLotEnded(mapped);
@@ -75,6 +76,8 @@ export function createSocketLotRealtime(): LotRealtimePort {
       socket.on("bidUpdate", onBidUpdate);
       socket.on("lotExtended", onExtended);
       socket.on("auctionExtended", onExtended);
+      socket.on("lot.extended", onExtended);
+      socket.on("lot.opened", onOpened);
       socket.on("lotEnded", onEnded);
       socket.on("auctionEnded", onEnded);
       socket.on("lotEvent", onEvent);
@@ -94,6 +97,8 @@ export function createSocketLotRealtime(): LotRealtimePort {
         socket.off("bidUpdate", onBidUpdate);
         socket.off("lotExtended", onExtended);
         socket.off("auctionExtended", onExtended);
+        socket.off("lot.extended", onExtended);
+        socket.off("lot.opened", onOpened);
         socket.off("lotEnded", onEnded);
         socket.off("auctionEnded", onEnded);
         socket.off("lotEvent", onEvent);

@@ -1,15 +1,29 @@
 import type { Database } from "@auction/db";
 import { payment } from "@auction/db/schema";
+import type { IPaymentCaptureGate } from "@auction/finance-runtime";
+import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
+import type { IPayoutRepository } from "@auction/persistence/interfaces";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { tryClaimProcessedStripeEvent } from "../lib/stripe-processed-event.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
+import { mockDomainEventSink } from "../test/domain-event-sink-mock.js";
+import { FakeChargeRefunds } from "../test/fake-charge-refunds.js";
+import { InMemoryPaymentRefunds } from "../test/in-memory-payment-refunds.js";
+import type { IDisputeWebhookRecorder } from "./disputes/dispute-case-recorder.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { IPaymentCaptureService } from "./interfaces/payment-capture.js";
-import type { IPaymentWriteRepository } from "./interfaces/payment-write.js";
 import type { IPayoutAdjustmentService } from "./interfaces/payout-adjustment.js";
-import type { IPayoutRepository } from "./interfaces/payout-repository.js";
+import type { IUnappliedMoneyRecorder } from "./payment/unapplied-money.recorder.js";
 import { StripePaymentWebhookService } from "./stripe-payment-webhook.service.js";
+
+vi.mock("./payout/payout-helpers.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./payout/payout-helpers.js")>();
+  return {
+    ...actual,
+    payoutRepoForTx: (rootRepo: IPayoutRepository) => rootRepo,
+  };
+});
 
 vi.mock("../lib/stripe-processed-event.js", () => ({
   tryClaimProcessedStripeEvent: vi.fn(),
@@ -25,6 +39,7 @@ function mockDbWithPayment(paymentRow: {
   sellerLegalEntityId: string;
   status: string;
   amount: string;
+  stripeChargeId?: string;
 }): Database {
   const db = {
     select: vi.fn().mockReturnValue({
@@ -46,56 +61,74 @@ function mockDbWithPayment(paymentRow: {
   return db;
 }
 
-/** Each `select(...).limit()` resolves to the next result, in call order. */
-function mockDbWithSelectResults(...results: unknown[][]): Database {
-  const limit = vi.fn();
-  for (const result of results) limit.mockResolvedValueOnce(result);
-  limit.mockResolvedValue([]);
-  const db = {
-    select: vi.fn().mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({ limit }),
-      }),
-    }),
-    transaction: vi.fn(),
-  } as unknown as Database;
-  vi.mocked(db.transaction).mockImplementation((async (fn) =>
-    fn(db as never)) as typeof db.transaction);
-  return db;
+/** The charge id of the latest lookup by charge, which the fixture invoice is taken to own. */
+function lastChargeLookedUp(): string | null {
+  const calls = vi.mocked(eq).mock.calls.filter(([column]) => column === payment.stripeChargeId);
+  const value = calls.at(-1)?.[1];
+  return typeof value === "string" ? value : null;
 }
 
-const SELLER_PAYMENT_ROW = {
-  id: "pay_1",
-  sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
-  status: "captured",
-  amount: "5000.00",
-};
-
 function createWebhookService(deps: {
-  db: Database;
+  db?: Database;
+  transactionRunner?: {
+    runInTransaction: (fn: (tx: Database) => Promise<unknown>) => Promise<unknown>;
+  };
+  paymentWebhookLookup?: {
+    findPaymentRow: (where: unknown) => Promise<{
+      id: string;
+      sellerLegalEntityId: string;
+      status: string;
+      amount: string;
+    } | null>;
+  };
   payoutRepository?: Partial<IPayoutRepository>;
-  publisher?: DomainEventPublisher;
+  publisher?: IDomainEventSink;
   payoutAdjustments?: Partial<IPayoutAdjustmentService>;
   paymentCapture?: Partial<IPaymentCaptureService>;
   payments?: Partial<IPaymentWriteRepository>;
+  disputes?: IDisputeWebhookRecorder;
+  unappliedMoney?: IUnappliedMoneyRecorder;
+  paymentEligibility?: IPaymentCaptureGate;
+  /** As where payments are live: money is not captured without the account check. */
+  paymentEligibilityRequired?: boolean;
+  paymentRefunds?: InMemoryPaymentRefunds;
+  /** Pence of refund lines the seller's ledger already holds for the payment. */
+  sellerRefundedCents?: number;
+  /**
+   * Stripe's refunds for each charge. Without it each charge handed to `handleChargeRefunded` is
+   * read as Stripe listing its `amount_refunded` as one succeeded refund.
+   */
+  stripeRefunds?: FakeChargeRefunds;
 }) {
+  // The seller's ledger, which every clawback line lands in, as it does in the payout lines table.
+  let sellerCents = deps.sellerRefundedCents ?? 0;
   const payoutAdjustments = {
-    addPaymentLineToOpenPayoutOrCreateClawback: vi.fn().mockResolvedValue(undefined),
-    ...deps.payoutAdjustments,
-  } as IPayoutAdjustmentService;
+    addPaymentLineToOpenPayoutOrCreateClawback: vi.fn(async (line: { amount: string }) => {
+      sellerCents += Math.round(Math.abs(Number(line.amount)) * 100);
+      await deps.payoutAdjustments?.addPaymentLineToOpenPayoutOrCreateClawback?.(line as never);
+    }),
+  } as unknown as IPayoutAdjustmentService;
   const paymentCapture = {
     capture: vi.fn().mockResolvedValue({ captured: true }),
     ...deps.paymentCapture,
   } as IPaymentCaptureService;
   const payoutRepository = {
-    sumRefundLineCentsForPayment: vi.fn().mockResolvedValue(0),
+    sumRefundLineCentsForPayment: vi.fn(async () => sellerCents),
     ...deps.payoutRepository,
   } as IPayoutRepository;
-  const publisher =
-    deps.publisher ?? ({ publish: vi.fn().mockResolvedValue(undefined) } as DomainEventPublisher);
+  const paymentRefunds = deps.paymentRefunds ?? new InMemoryPaymentRefunds();
+  const stripeRefunds = deps.stripeRefunds ?? new FakeChargeRefunds();
+  const publisher = deps.publisher ?? mockDomainEventSink();
+  const unappliedMoney = deps.unappliedMoney ?? {
+    record: vi.fn().mockResolvedValue(undefined),
+    resolveRefundedCharge: vi.fn().mockResolvedValue(undefined),
+    resolveApplied: vi.fn().mockResolvedValue(undefined),
+  };
   const payments = {
     applyRefundedInTransaction: vi.fn().mockResolvedValue(true),
+    applyRefundReversedInTransaction: vi.fn().mockResolvedValue(true),
     applyAuthorizedInTransaction: vi.fn().mockResolvedValue(true),
+    recordTransferReceivedInTransaction: vi.fn().mockResolvedValue(true),
     applyCancelledInTransaction: vi.fn().mockResolvedValue(true),
     findById: vi.fn().mockResolvedValue({
       id: "pay_1",
@@ -105,220 +138,104 @@ function createWebhookService(deps: {
     updateStatus: vi.fn().mockResolvedValue(undefined),
     ...(deps.payments ?? {}),
   } as IPaymentWriteRepository;
+  // The locked read goes through the transaction connection; the fixtures serve both reads alike.
+  if (!deps.payments?.findByIdInTransaction) {
+    payments.findByIdInTransaction = (_tx, id) => payments.findById(id);
+  }
+  const db = deps.db ?? ({} as Database);
+  const transactionRunner = deps.transactionRunner ?? {
+    runInTransaction: async (fn: (tx: Database) => Promise<unknown>) => fn(db),
+  };
+  const paymentWebhookLookup = deps.paymentWebhookLookup ?? {
+    findPaymentRow: vi.fn(async () => {
+      const [row] = await db
+        .select({
+          id: payment.id,
+          sellerLegalEntityId: payment.sellerLegalEntityId,
+          status: payment.status,
+          amount: payment.amount,
+          stripeChargeId: payment.stripeChargeId,
+        })
+        .from(payment)
+        .where(eq(payment.id, "pay_1"))
+        .limit(1);
+      if (!row?.sellerLegalEntityId) return null;
+      return {
+        id: row.id,
+        sellerLegalEntityId: row.sellerLegalEntityId,
+        status: row.status,
+        amount: String(row.amount),
+        // The fixture invoice was paid by the charge it is looked up by: its money, once captured.
+        everCaptured: true,
+        stripeChargeId: row.stripeChargeId ?? lastChargeLookedUp(),
+        stripePaymentIntentId: null,
+      };
+    }),
+  };
   const svc = new StripePaymentWebhookService(
-    deps.db,
+    transactionRunner as never,
+    paymentWebhookLookup as never,
     payments,
     payoutRepository,
     payoutAdjustments,
     paymentCapture,
     publisher,
+    deps.disputes ?? { record: vi.fn() },
+    null,
+    null,
+    unappliedMoney,
+    null,
+    deps.paymentEligibility ?? null,
+    paymentRefunds,
+    undefined,
+    null,
+    stripeRefunds,
+    { paymentEligibilityRequired: deps.paymentEligibilityRequired === true },
   );
-  return { svc, payoutAdjustments, paymentCapture, payoutRepository, publisher };
+  if (!deps.stripeRefunds) {
+    const handle = svc.handleChargeRefunded.bind(svc);
+    svc.handleChargeRefunded = (event, charge) => {
+      stripeRefunds.show(charge.id, charge.amount_refunded ?? 0);
+      return handle(event, charge);
+    };
+  }
+  return {
+    svc,
+    stripeRefunds,
+    payments,
+    payoutAdjustments,
+    paymentCapture,
+    payoutRepository,
+    publisher,
+    unappliedMoney,
+    paymentRefunds,
+  };
 }
 
-describe("StripePaymentWebhookService.handleDisputeClosed", () => {
-  beforeEach(() => {
-    vi.mocked(tryClaimProcessedStripeEvent).mockReset();
-    vi.mocked(tryClaimProcessedStripeEvent).mockResolvedValue({ claimed: true });
-  });
+/** A refund already on record for a payment, as an earlier event or staff would have left it. */
+async function recorded(
+  paymentId: string,
+  amountPence: number,
+  source: "card_webhook" | "staff" = "card_webhook",
+) {
+  const refunds = new InMemoryPaymentRefunds();
+  await refunds.recordInTransaction(
+    {},
+    {
+      paymentId,
+      idempotencyKey: `earlier:${paymentId}:${amountPence}`,
+      amountPence,
+      currency: "GBP",
+      source,
+    },
+  );
+  return refunds;
+}
 
-  it("does not claw back on dispute closed lost (clawback runs on funds_withdrawn)", async () => {
-    vi.mocked(eq).mockClear();
-    const addLine = vi.fn().mockResolvedValue(undefined);
-    const db = mockDbWithPayment({
-      id: "pay_1",
-      sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
-      status: "captured",
-      amount: "5000.00",
-    });
-    const { svc, payoutAdjustments, publisher } = createWebhookService({
-      db,
-      payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
-    });
-    const event = { id: "evt_dispute_closed", type: "charge.dispute.closed" } as Stripe.Event;
-    const dispute = {
-      id: "dp_1",
-      status: "lost",
-      amount: 500000,
-      currency: "gbp",
-      charge: "ch_1",
-    } as Stripe.Dispute;
-
-    const result = await svc.handleDisputeClosed(event, dispute);
-
-    expect(result).toEqual({ processed: true, action: "dispute_closed" });
-    expect(payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback).not.toHaveBeenCalled();
-    expect(publisher.publish).toHaveBeenCalledWith(
-      expect.objectContaining({ select: expect.any(Function) }),
-      expect.objectContaining({
-        eventType: "payment.dispute_closed",
-      }),
-    );
-  });
-
-  it("creates a clawback adjustment when dispute funds are withdrawn", async () => {
-    const addLine = vi.fn().mockResolvedValue(undefined);
-    const db = mockDbWithPayment({
-      id: "pay_1",
-      sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
-      status: "captured",
-      amount: "5000.00",
-    });
-    const { svc, payoutAdjustments } = createWebhookService({
-      db,
-      payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
-    });
-    const event = {
-      id: "evt_dispute_withdrawn",
-      type: "charge.dispute.funds_withdrawn",
-    } as Stripe.Event;
-    const dispute = {
-      id: "dp_1",
-      status: "needs_response",
-      amount: 500000,
-      currency: "gbp",
-      charge: "ch_1",
-    } as Stripe.Dispute;
-
-    const result = await svc.handleDisputeFundsWithdrawn(event, dispute);
-
-    expect(result).toEqual({ processed: true, action: "dispute_funds_withdrawn" });
-    expect(payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback).toHaveBeenCalledWith(
-      expect.objectContaining({
-        legalEntityId: "00000000-0000-4000-8000-000000000001",
-        paymentId: "pay_1",
-        amount: "-5000.00",
-        kind: "dispute",
-        sourceEventId: "evt_dispute_withdrawn",
-      }),
-    );
-  });
-
-  it("reverses clawback when dispute closes won after funds were withdrawn", async () => {
-    const addLine = vi.fn().mockResolvedValue(undefined);
-    const db = mockDbWithSelectResults([SELLER_PAYMENT_ROW], [{ id: 42 }]);
-    const { svc, payoutAdjustments } = createWebhookService({
-      db,
-      payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
-    });
-    const event = { id: "evt_dispute_won", type: "charge.dispute.closed" } as Stripe.Event;
-    const dispute = {
-      id: "dp_won",
-      status: "won",
-      amount: 500000,
-      currency: "gbp",
-      charge: "ch_1",
-    } as Stripe.Dispute;
-
-    await svc.handleDisputeClosed(event, dispute);
-
-    expect(payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback).toHaveBeenCalledWith(
-      expect.objectContaining({
-        amount: "5000.00",
-        sourceEventId: "evt_dispute_won:won_reversal",
-      }),
-    );
-  });
-
-  it("does not reverse anything when a won dispute never had funds withdrawn", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const addLine = vi.fn().mockResolvedValue(undefined);
-    const db = mockDbWithSelectResults([SELLER_PAYMENT_ROW], []);
-    const { svc, payoutAdjustments, publisher } = createWebhookService({
-      db,
-      payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
-    });
-    const event = { id: "evt_won_no_clawback", type: "charge.dispute.closed" } as Stripe.Event;
-    const dispute = {
-      id: "dp_won_early",
-      status: "won",
-      amount: 500000,
-      currency: "gbp",
-      charge: "ch_1",
-    } as Stripe.Dispute;
-
-    const result = await svc.handleDisputeClosed(event, dispute);
-
-    expect(result).toEqual({ processed: true, action: "dispute_closed" });
-    expect(payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("stripe_dispute_won_without_clawback"),
-    );
-    expect(publisher.publish).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        eventType: "payment.dispute_closed",
-        payload: expect.objectContaining({ outcome: "won" }),
-      }),
-    );
-    warn.mockRestore();
-  });
-
-  it("short-circuits duplicate deliveries via processed_stripe_events", async () => {
-    vi.mocked(tryClaimProcessedStripeEvent).mockResolvedValue({ claimed: false });
-    const db = mockDbWithPayment({
-      id: "pay_1",
-      sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
-      status: "captured",
-      amount: "5000.00",
-    });
-    const { svc, publisher } = createWebhookService({ db });
-    const event = { id: "evt_dup", type: "charge.dispute.closed" } as Stripe.Event;
-    const dispute = {
-      id: "dp_dup",
-      status: "won",
-      amount: 100,
-      currency: "gbp",
-      charge: "ch_1",
-    } as Stripe.Dispute;
-
-    const result = await svc.handleDisputeClosed(event, dispute);
-
-    expect(result).toEqual({
-      processed: false,
-      action: "skipped",
-      reason: "duplicate_event",
-    });
-    expect(publisher.publish).not.toHaveBeenCalled();
-  });
-
-  it("does not claw back when dispute closes with warning_closed", async () => {
-    const addLine = vi.fn().mockResolvedValue(undefined);
-    const db = mockDbWithPayment({
-      id: "pay_1",
-      sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
-      status: "captured",
-      amount: "5000.00",
-    });
-    const { svc, payoutAdjustments } = createWebhookService({
-      db,
-      payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
-    });
-    const event = { id: "evt_dispute_warning", type: "charge.dispute.closed" } as Stripe.Event;
-    const dispute = {
-      id: "dp_warn",
-      status: "warning_closed",
-      amount: 500000,
-      currency: "gbp",
-      charge: "ch_1",
-    } as Stripe.Dispute;
-
-    const result = await svc.handleDisputeClosed(event, dispute);
-
-    expect(result).toEqual({ processed: true, action: "dispute_closed" });
-    expect(payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback).not.toHaveBeenCalled();
-  });
-
-  it("uses the charge id from a dispute fixture even when a payment_intent is present", async () => {
-    vi.mocked(eq).mockClear();
-    const db = mockDbWithPayment({
-      id: "pay_1",
-      sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
-      status: "captured",
-      amount: "5000.00",
-    });
-    const { svc } = createWebhookService({ db });
-    const event = { id: "evt_dispute_fixture", type: "charge.dispute.created" } as Stripe.Event;
+describe("StripePaymentWebhookService dispute webhooks", () => {
+  it("hands every dispute webhook to the dispute case recorder with its stage", async () => {
+    const record = vi.fn().mockResolvedValue({ processed: true, action: "dispute_created" });
+    const { svc } = createWebhookService({ disputes: { record } });
     const dispute = {
       id: "dp_fixture",
       status: "under_review",
@@ -327,12 +244,155 @@ describe("StripePaymentWebhookService.handleDisputeClosed", () => {
       charge: "ch_fixture",
       payment_intent: "pi_fixture",
     } as Stripe.Dispute;
+    const event = { id: "evt_dispute_fixture" } as Stripe.Event;
 
-    const result = await svc.handleDisputeCreated(event, dispute);
+    await svc.handleDisputeCreated(event, dispute);
+    await svc.handleDisputeUpdated(event, dispute);
+    await svc.handleDisputeFundsWithdrawn(event, dispute);
+    await svc.handleDisputeFundsReinstated(event, dispute);
+    await svc.handleDisputeClosed(event, dispute);
 
-    expect(result).toEqual({ processed: true, action: "dispute_created" });
-    expect(vi.mocked(eq)).toHaveBeenCalledWith(payment.stripeChargeId, "ch_fixture");
-    expect(vi.mocked(eq)).not.toHaveBeenCalledWith(payment.stripePaymentIntentId, "ch_fixture");
+    expect(record.mock.calls.map(([stage]) => stage)).toEqual([
+      "created",
+      "updated",
+      "funds_withdrawn",
+      "funds_reinstated",
+      "closed",
+    ]);
+    expect(record).toHaveBeenCalledWith("created", event, dispute);
+  });
+});
+
+describe("StripePaymentWebhookService.handleChargeRefundUpdated", () => {
+  beforeEach(() => {
+    vi.mocked(tryClaimProcessedStripeEvent).mockReset();
+    vi.mocked(tryClaimProcessedStripeEvent).mockResolvedValue({ claimed: true });
+  });
+
+  it("settles a refund on a single invoice's charge from Stripe's list, as charge.refunded does", async () => {
+    const stripeRefunds = new FakeChargeRefunds();
+    stripeRefunds.charges.set("ch_single", {
+      id: "ch_single",
+      amount: 10_000,
+      currency: "gbp",
+      payment_intent: "pi_single",
+      metadata: { paymentId: "pay_1" },
+    } as unknown as Stripe.Charge);
+    stripeRefunds.add({
+      id: "re_1",
+      chargeId: "ch_single",
+      amountPence: 2_500,
+      status: "succeeded",
+    });
+    const { svc, paymentRefunds, payoutAdjustments } = createWebhookService({
+      db: mockDbWithPayment({
+        id: "pay_1",
+        sellerLegalEntityId: "le_s",
+        status: "captured",
+        amount: "100.00",
+        stripeChargeId: "ch_single",
+      }),
+      stripeRefunds,
+    });
+    const refund = { id: "re_1", charge: "ch_single", currency: "gbp" } as Stripe.Refund;
+    const event = { id: "evt_ru", type: "charge.refund.updated" } as Stripe.Event;
+    await expect(svc.handleChargeRefundUpdated(event, refund)).resolves.toEqual({
+      processed: true,
+      action: "refund_received",
+    });
+    expect(paymentRefunds.entries.map((e) => e.amountPence)).toEqual([2_500]);
+    expect(payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers a refund naming no charge without failing", async () => {
+    const { svc } = createWebhookService({ stripeRefunds: new FakeChargeRefunds() });
+    await expect(
+      svc.handleChargeRefundUpdated(
+        { id: "evt_x" } as Stripe.Event,
+        { id: "re_x", charge: null } as unknown as Stripe.Refund,
+      ),
+    ).resolves.toMatchObject({ processed: true, reason: "missing_charge_id" });
+  });
+});
+
+describe("StripePaymentWebhookService.handleChargeRefunded — charge fixtures", () => {
+  beforeEach(() => {
+    vi.mocked(tryClaimProcessedStripeEvent).mockReset();
+    vi.mocked(tryClaimProcessedStripeEvent).mockResolvedValue({ claimed: true });
+  });
+
+  it.each([
+    [
+      "recorded as captured, with no charge or intent (marked paid by staff)",
+      { everCaptured: true },
+    ],
+    ["read without everCaptured", {}],
+  ])("does not treat a charge as the money of an invoice %s", async (_label, extra) => {
+    const stripeRefunds = new FakeChargeRefunds();
+    stripeRefunds.show("ch_other", 10_000);
+    const { svc, payoutAdjustments, paymentRefunds } = createWebhookService({
+      paymentWebhookLookup: {
+        findPaymentRow: async () =>
+          ({
+            id: "pay_1",
+            sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
+            status: "captured",
+            amount: "100.00",
+            stripeChargeId: null,
+            stripePaymentIntentId: null,
+            ...extra,
+          }) as never,
+      },
+      stripeRefunds,
+    });
+    const result = await svc.handleChargeRefunded(
+      { id: "evt_not_invoice_money", type: "charge.refunded" } as Stripe.Event,
+      {
+        id: "ch_other",
+        amount: 10_000,
+        amount_refunded: 10_000,
+        currency: "gbp",
+        payment_intent: "pi_other",
+      } as Stripe.Charge,
+    );
+    expect(result).toMatchObject({ reason: "refund_of_money_not_applied" });
+    expect(payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback).not.toHaveBeenCalled();
+    expect(paymentRefunds.entries).toEqual([]);
+  });
+
+  it.each([
+    ["its recorded charge", { stripeChargeId: "ch_same", stripePaymentIntentId: null }],
+    ["its recorded intent", { stripeChargeId: null, stripePaymentIntentId: "pi_same" }],
+  ])("a never-captured invoice's refund of %s claws back nobody", async (_label, ids) => {
+    const stripeRefunds = new FakeChargeRefunds();
+    stripeRefunds.show("ch_same", 10_000);
+    const { svc, payoutAdjustments, paymentRefunds } = createWebhookService({
+      paymentWebhookLookup: {
+        findPaymentRow: async () =>
+          ({
+            id: "pay_1",
+            sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
+            status: "refunded",
+            amount: "100.00",
+            ...ids,
+            everCaptured: false,
+          }) as never,
+      },
+      stripeRefunds,
+    });
+    const result = await svc.handleChargeRefunded(
+      { id: "evt_never_captured", type: "charge.refunded" } as Stripe.Event,
+      {
+        id: "ch_same",
+        amount: 10_000,
+        amount_refunded: 10_000,
+        currency: "gbp",
+        payment_intent: "pi_same",
+      } as Stripe.Charge,
+    );
+    expect(result).toMatchObject({ reason: "refund_of_money_not_applied" });
+    expect(payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback).not.toHaveBeenCalled();
+    expect(paymentRefunds.entries).toEqual([]);
   });
 
   it("uses the charge object id from a refund fixture instead of payment_intent", async () => {
@@ -365,95 +425,6 @@ describe("StripePaymentWebhookService.handleDisputeClosed", () => {
   });
 });
 
-describe("StripePaymentWebhookService — dispute with no matching payment", () => {
-  beforeEach(() => {
-    vi.mocked(tryClaimProcessedStripeEvent).mockReset();
-    vi.mocked(tryClaimProcessedStripeEvent).mockResolvedValue({ claimed: true });
-  });
-
-  const dispute = {
-    id: "dp_orphan",
-    status: "needs_response",
-    amount: 12345,
-    currency: "gbp",
-    reason: "fraudulent",
-    charge: "ch_orphan",
-    livemode: true,
-    evidence_details: { due_by: 1_793_750_400 },
-  } as unknown as Stripe.Dispute;
-
-  it.each([
-    ["charge.dispute.created", "handleDisputeCreated"],
-    ["charge.dispute.funds_withdrawn", "handleDisputeFundsWithdrawn"],
-    ["charge.dispute.closed", "handleDisputeClosed"],
-  ] as const)("records %s as payment.dispute_unmatched and alerts", async (type, handler) => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const db = mockDbWithSelectResults([]);
-    const { svc, payoutAdjustments, publisher } = createWebhookService({ db });
-    const event = { id: `evt_${handler}`, type } as Stripe.Event;
-
-    const result = await svc[handler](event, dispute);
-
-    expect(result).toEqual({
-      processed: true,
-      action: "skipped",
-      reason: "no_matching_payment",
-    });
-    expect(payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback).not.toHaveBeenCalled();
-    expect(publisher.publish).toHaveBeenCalledTimes(1);
-    expect(publisher.publish).toHaveBeenCalledWith(db, {
-      aggregateType: "stripe_dispute",
-      aggregateId: "dp_orphan",
-      eventType: "payment.dispute_unmatched",
-      payload: {
-        stripeEventId: `evt_${handler}`,
-        stripeEventType: type,
-        stripeDisputeId: "dp_orphan",
-        stripeChargeId: "ch_orphan",
-        amountCents: 12345,
-        currency: "gbp",
-        reason: "fraudulent",
-        status: "needs_response",
-        evidenceDueAt: "2026-11-04T00:00:00.000Z",
-        livemode: true,
-      },
-      actorUserId: null,
-      actingLegalEntityId: null,
-    });
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('"msg":"stripe_dispute_unmatched"'));
-    error.mockRestore();
-  });
-
-  it("records nothing again for a duplicate delivery of the same Stripe event", async () => {
-    vi.mocked(tryClaimProcessedStripeEvent).mockResolvedValue({ claimed: false });
-    const db = mockDbWithSelectResults([]);
-    const { svc, publisher } = createWebhookService({ db });
-    const event = { id: "evt_dup_orphan", type: "charge.dispute.created" } as Stripe.Event;
-
-    const result = await svc.handleDisputeCreated(event, dispute);
-
-    expect(result).toEqual({ processed: false, action: "skipped", reason: "duplicate_event" });
-    expect(publisher.publish).not.toHaveBeenCalled();
-  });
-
-  it("records a null respond-by date when Stripe sends no evidence deadline", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const db = mockDbWithSelectResults([]);
-    const { svc, publisher } = createWebhookService({ db });
-    const event = { id: "evt_no_due", type: "charge.dispute.created" } as Stripe.Event;
-
-    await svc.handleDisputeCreated(event, { ...dispute, evidence_details: undefined } as never);
-
-    expect(publisher.publish).toHaveBeenCalledWith(
-      db,
-      expect.objectContaining({
-        payload: expect.objectContaining({ evidenceDueAt: null }),
-      }),
-    );
-    error.mockRestore();
-  });
-});
-
 describe("StripePaymentWebhookService.handleChargeRefunded — partial refunds", () => {
   beforeEach(() => {
     vi.mocked(tryClaimProcessedStripeEvent).mockReset();
@@ -469,9 +440,11 @@ describe("StripePaymentWebhookService.handleChargeRefunded — partial refunds",
       status: "captured",
       amount: "100.00",
     });
+    const paymentRefunds = await recorded("pay_1", 3000);
     const { svc, payoutAdjustments } = createWebhookService({
       db,
-      payoutRepository: { sumRefundLineCentsForPayment: vi.fn().mockResolvedValue(3000) },
+      paymentRefunds,
+      sellerRefundedCents: 3000,
       payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
     });
     const event = { id: "evt_refund_partial_2", type: "charge.refunded" } as Stripe.Event;
@@ -536,9 +509,11 @@ describe("StripePaymentWebhookService.handleChargeRefunded — partial refunds",
       status: "captured",
       amount: "100.00",
     });
+    const paymentRefunds = await recorded("pay_1", 5000);
     const { svc, payoutAdjustments } = createWebhookService({
       db,
-      payoutRepository: { sumRefundLineCentsForPayment: vi.fn().mockResolvedValue(5000) },
+      paymentRefunds,
+      sellerRefundedCents: 5000,
       payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
     });
     const event = { id: "evt_refund_stale", type: "charge.refunded" } as Stripe.Event;
@@ -556,10 +531,349 @@ describe("StripePaymentWebhookService.handleChargeRefunded — partial refunds",
   });
 });
 
+describe("StripePaymentWebhookService.handleChargeRefunded — the buyer's refund record", () => {
+  beforeEach(() => {
+    vi.mocked(tryClaimProcessedStripeEvent).mockReset();
+    vi.mocked(tryClaimProcessedStripeEvent).mockResolvedValue({ claimed: true });
+  });
+
+  const row = {
+    id: "pay_1",
+    sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
+    status: "captured",
+    amount: "100.00",
+  };
+  const charge = (amountRefunded: number) =>
+    ({
+      id: "ch_rec",
+      amount: 10000,
+      amount_refunded: amountRefunded,
+      currency: "gbp",
+    }) as Stripe.Charge;
+  const event = (id: string) => ({ id, type: "charge.refunded" }) as Stripe.Event;
+
+  it("records the refund by event id and Stripe refund id, in the currency of the charge", async () => {
+    const { svc, paymentRefunds } = createWebhookService({ db: mockDbWithPayment(row) });
+    await svc.handleChargeRefunded(event("evt_1"), charge(4000));
+    expect(paymentRefunds.entries).toEqual([
+      {
+        paymentId: "pay_1",
+        idempotencyKey: "evt_1",
+        stripeRefundId: "re_1",
+        amountPence: 4000,
+        currency: "GBP",
+        source: "card_webhook",
+      },
+    ]);
+  });
+
+  it("records only the part of each later refund that is new", async () => {
+    const { svc, paymentRefunds } = createWebhookService({ db: mockDbWithPayment(row) });
+    await svc.handleChargeRefunded(event("evt_1"), charge(4000));
+    await svc.handleChargeRefunded(event("evt_2"), charge(7500));
+    expect(paymentRefunds.entries.map((e) => e.amountPence)).toEqual([4000, 3500]);
+    expect((await paymentRefunds.sumRefundedPence("pay_1")).pence).toBe(7500);
+  });
+
+  it("records nothing again when another event reports the same total", async () => {
+    const { svc, paymentRefunds } = createWebhookService({ db: mockDbWithPayment(row) });
+    await svc.handleChargeRefunded(event("evt_1"), charge(4000));
+    const replay = await svc.handleChargeRefunded(event("evt_replayed"), charge(4000));
+    expect(replay).toMatchObject({ action: "skipped", reason: "no_new_refund_amount" });
+    expect(paymentRefunds.entries).toHaveLength(1);
+  });
+
+  it("handles refund events that arrive out of order without recording or charging back twice", async () => {
+    const addLine = vi.fn();
+    const { svc, paymentRefunds } = createWebhookService({
+      db: mockDbWithPayment(row),
+      payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
+    });
+    // The later refund (total 75.00) is delivered before the earlier one (total 40.00).
+    const later = await svc.handleChargeRefunded(event("evt_2"), charge(7500));
+    const earlier = await svc.handleChargeRefunded(event("evt_1"), charge(4000));
+    expect(later).toEqual({ processed: true, action: "refund_received" });
+    expect(earlier).toMatchObject({ action: "skipped", reason: "no_new_refund_amount" });
+    expect(paymentRefunds.entries.map((e) => [e.idempotencyKey, e.amountPence])).toEqual([
+      ["evt_2", 7500],
+    ]);
+    expect(addLine).toHaveBeenCalledTimes(1);
+    expect(addLine).toHaveBeenCalledWith(expect.objectContaining({ amount: "-75.00" }));
+    // A final event for the whole charge adds only what is still missing.
+    await svc.handleChargeRefunded(event("evt_3"), charge(10000));
+    expect(paymentRefunds.entries.map((e) => e.amountPence)).toEqual([7500, 2500]);
+    expect(addLine).toHaveBeenLastCalledWith(expect.objectContaining({ amount: "-25.00" }));
+  });
+
+  it("locks the payment before it sums what is recorded, and records after", async () => {
+    const { svc, paymentRefunds } = createWebhookService({ db: mockDbWithPayment(row) });
+    await svc.handleChargeRefunded(event("evt_1"), charge(4000));
+    expect(paymentRefunds.calls).toEqual(["lock:pay_1", "sum:pay_1", "record:pay_1"]);
+  });
+
+  it("records a refund the previous release handled without charging the seller back again", async () => {
+    // The previous release wrote the seller's refund line (100.00) and no buyer row.
+    const addLine = vi.fn();
+    const publish = vi.fn();
+    const { svc, paymentRefunds } = createWebhookService({
+      db: mockDbWithPayment(row),
+      sellerRefundedCents: 10000,
+      publisher: mockDomainEventSink(publish),
+      payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
+    });
+    const result = await svc.handleChargeRefunded(event("evt_gap"), charge(10000));
+    expect(result).toMatchObject({ action: "skipped", reason: "refund_already_in_seller_ledger" });
+    expect(paymentRefunds.entries).toMatchObject([
+      { idempotencyKey: "evt_gap", amountPence: 10000 },
+    ]);
+    expect(addLine).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("charges the seller back only for what is new after a refund in the rollout gap", async () => {
+    const addLine = vi.fn();
+    const { svc, paymentRefunds } = createWebhookService({
+      db: mockDbWithPayment(row),
+      sellerRefundedCents: 4000,
+      payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
+    });
+    await svc.handleChargeRefunded(event("evt_next"), charge(7500));
+    // The buyer's record is behind by the whole 75.00; the seller's ledger only by 35.00.
+    expect(paymentRefunds.entries.map((e) => e.amountPence)).toEqual([7500]);
+    expect(addLine).toHaveBeenCalledTimes(1);
+    expect(addLine).toHaveBeenCalledWith(expect.objectContaining({ amount: "-35.00" }));
+  });
+
+  it("does not count again a refund staff already recorded for the same money", async () => {
+    const paymentRefunds = await recorded("pay_1", 10000, "staff");
+    const addLine = vi.fn();
+    const { svc } = createWebhookService({
+      db: mockDbWithPayment(row),
+      paymentRefunds,
+      sellerRefundedCents: 10000,
+      payoutAdjustments: { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
+    });
+    const result = await svc.handleChargeRefunded(event("evt_after_staff"), charge(10000));
+    expect(result).toMatchObject({ action: "skipped", reason: "no_new_refund_amount" });
+    expect(paymentRefunds.entries).toHaveLength(1);
+    expect(addLine).not.toHaveBeenCalled();
+  });
+
+  it("records the refund with the payout line and the event, in one transaction", async () => {
+    const order: string[] = [];
+    const paymentRefunds = new InMemoryPaymentRefunds();
+    const record = paymentRefunds.recordInTransaction.bind(paymentRefunds);
+    paymentRefunds.recordInTransaction = async (tx, entry) => {
+      order.push("record");
+      return record(tx, entry);
+    };
+    const publish = vi.fn(async () => {
+      order.push("publish");
+    });
+    const { svc } = createWebhookService({
+      db: mockDbWithPayment(row),
+      paymentRefunds,
+      publisher: mockDomainEventSink(publish),
+      payoutAdjustments: {
+        addPaymentLineToOpenPayoutOrCreateClawback: vi.fn(async () => {
+          order.push("payout_line");
+        }),
+      },
+    });
+    await svc.handleChargeRefunded(event("evt_1"), charge(10000));
+    expect(order).toEqual(["record", "payout_line", "publish"]);
+  });
+
+  it("fails, to be retried, when the refund record is not wired", async () => {
+    const unwired = new StripePaymentWebhookService(
+      {
+        runInTransaction: async (fn: (tx: never) => Promise<unknown>) => fn({} as never),
+      } as never,
+      {
+        findPaymentRow: async () => ({
+          ...row,
+          sellerLegalEntityId: row.sellerLegalEntityId,
+          everCaptured: true,
+          stripeChargeId: "ch_rec",
+        }),
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      mockDomainEventSink(),
+      { record: vi.fn() },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      undefined,
+      null,
+      new FakeChargeRefunds().succeeded(charge(4000).id, 4000),
+    );
+    await expect(unwired.handleChargeRefunded(event("evt_1"), charge(4000))).rejects.toThrow(
+      "Payment refunds are not wired",
+    );
+    // Without Stripe's refund list nothing can be measured either: it fails and is retried.
+    const noList = new StripePaymentWebhookService(
+      { runInTransaction: async (fn: (tx: never) => Promise<unknown>) => fn({} as never) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      mockDomainEventSink(),
+      { record: vi.fn() },
+    );
+    await expect(noList.handleChargeRefunded(event("evt_1"), charge(4000))).rejects.toThrow(
+      "Charge refunds are not wired",
+    );
+  });
+});
+
 describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
   beforeEach(() => {
     vi.mocked(tryClaimProcessedStripeEvent).mockReset();
     vi.mocked(tryClaimProcessedStripeEvent).mockResolvedValue({ claimed: true });
+  });
+
+  it.each([
+    [{ kind: "held", reason: "identity_verification_required" }, "identity_verification_required"],
+    [{ kind: "held", reason: "organisation_under_review" }, "organisation_under_review"],
+    [{ kind: "refused", reason: "organisation_closed" }, "finance_release_required"],
+    [{ kind: "held", reason: "aml_hold" }, "aml_hold"],
+  ] as const)(
+    "money for an account that cannot pay (%o) goes to manual review, never captured",
+    async (eligibility, reason) => {
+      const capture = vi.fn();
+      const applyHeldMoneyInTransaction = vi.fn().mockResolvedValue(true);
+      const publish = vi.fn().mockResolvedValue(undefined);
+      const captureBlock = vi.fn().mockResolvedValue(eligibility);
+      const { svc } = createWebhookService({
+        paymentCapture: { capture },
+        publisher: mockDomainEventSink(publish),
+        paymentEligibility: { captureBlock },
+        payments: {
+          applyHeldMoneyInTransaction,
+          findById: vi.fn().mockResolvedValue({
+            id: "pay_1",
+            lotId: "lot_1",
+            amount: "100.00",
+            status: "pending",
+            buyerId: "user_1",
+            buyerLegalEntityId: "le_1",
+            sellerLegalEntityId: "le_s",
+          }),
+        },
+      });
+      const pi = {
+        id: "pi_1",
+        amount: 10000,
+        currency: "gbp",
+        metadata: { paymentId: "pay_1" },
+        latest_charge: "ch_pi",
+      } as unknown as Stripe.PaymentIntent;
+
+      const result = await svc.handlePaymentIntentSucceeded(
+        { id: "evt_pi", type: "payment_intent.succeeded" } as Stripe.Event,
+        pi,
+      );
+
+      expect(captureBlock).toHaveBeenCalledWith({
+        payerUserId: "user_1",
+        buyerLegalEntityId: "le_1",
+        alsoUserIds: ["user_1"],
+      });
+      expect(capture).not.toHaveBeenCalled();
+      expect(applyHeldMoneyInTransaction).toHaveBeenCalledWith(expect.anything(), "pay_1", {
+        stripePaymentIntentId: "pi_1",
+        stripeChargeId: "ch_pi",
+      });
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "payment.requires_manual_review",
+          payload: expect.objectContaining({ paymentId: "pay_1", reason }),
+        }),
+      );
+      expect(result).toEqual({ processed: true, action: "payment_intent_succeeded_held", reason });
+    },
+  );
+
+  it.each([
+    ["holds the money for finance where payments are live", true],
+    ["captures it where payments are not live (local, test)", false],
+  ])("with no eligibility gate wired, %s", async (_label, required) => {
+    const capture = vi.fn().mockResolvedValue({ captured: true });
+    const applyHeldMoneyInTransaction = vi.fn().mockResolvedValue(true);
+    const { svc } = createWebhookService({
+      paymentCapture: { capture },
+      paymentEligibilityRequired: required,
+      payments: {
+        applyHeldMoneyInTransaction,
+        findById: vi.fn().mockResolvedValue({
+          id: "pay_1",
+          lotId: "lot_1",
+          amount: "100.00",
+          status: "pending",
+          buyerId: "user_1",
+          buyerLegalEntityId: "le_1",
+          sellerLegalEntityId: "le_s",
+        }),
+      },
+    });
+    const pi = {
+      id: "pi_1",
+      amount: 10000,
+      currency: "gbp",
+      metadata: { paymentId: "pay_1" },
+      latest_charge: "ch_pi",
+    } as unknown as Stripe.PaymentIntent;
+
+    const result = await svc.handlePaymentIntentSucceeded(
+      { id: "evt_pi_ungated", type: "payment_intent.succeeded" } as Stripe.Event,
+      pi,
+    );
+
+    if (required) {
+      expect(capture).not.toHaveBeenCalled();
+      expect(applyHeldMoneyInTransaction).toHaveBeenCalled();
+      expect(result).toEqual({
+        processed: true,
+        action: "payment_intent_succeeded_held",
+        reason: "finance_release_required",
+      });
+    } else {
+      expect(capture).toHaveBeenCalled();
+      expect(result).toEqual({ processed: true, action: "payment_intent_succeeded" });
+    }
+  });
+
+  it("money for an account that can pay is captured as usual", async () => {
+    const capture = vi.fn().mockResolvedValue({ captured: true });
+    const { svc } = createWebhookService({
+      paymentCapture: { capture },
+      paymentEligibility: { captureBlock: vi.fn().mockResolvedValue(null) },
+      payments: {
+        findById: vi.fn().mockResolvedValue({
+          id: "pay_1",
+          amount: "100.00",
+          status: "pending",
+          buyerId: "user_1",
+          buyerLegalEntityId: "le_1",
+        }),
+      },
+    });
+    const pi = {
+      id: "pi_1",
+      amount: 10000,
+      currency: "gbp",
+      metadata: { paymentId: "pay_1" },
+      latest_charge: "ch_pi",
+    } as unknown as Stripe.PaymentIntent;
+    await svc.handlePaymentIntentSucceeded({ id: "evt_pi" } as Stripe.Event, pi);
+    expect(capture).toHaveBeenCalled();
   });
 
   it("captures payment via PaymentCaptureService", async () => {
@@ -578,6 +892,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_1",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -596,7 +911,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     );
   });
 
-  it("captures payment that was held for manual review when Stripe succeeded", async () => {
+  it("keeps money that arrives for an invoice in manual review with it, never captured", async () => {
     const db = mockDbWithPayment({
       id: "pay_1",
       sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
@@ -604,6 +919,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
       amount: "100.00",
     });
     const capture = vi.fn().mockResolvedValue({ captured: true });
+    const applyHeldMoneyInTransaction = vi.fn().mockResolvedValue(true);
     const { svc } = createWebhookService({
       db,
       paymentCapture: { capture },
@@ -613,26 +929,26 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
           amount: "100.00",
           status: "requires_manual_review",
         }),
+        applyHeldMoneyInTransaction,
       },
     });
     const event = { id: "evt_pi_manual", type: "payment_intent.succeeded" } as Stripe.Event;
     const pi = {
       id: "pi_1",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
 
     const result = await svc.handlePaymentIntentSucceeded(event, pi);
 
-    expect(result).toEqual({ processed: true, action: "payment_intent_succeeded" });
-    expect(capture).toHaveBeenCalledWith(
-      expect.objectContaining({
-        paymentId: "pay_1",
-        via: "stripe_checkout_webhook",
-        requireApply: true,
-      }),
-    );
+    expect(result).toMatchObject({ processed: true, action: "payment_intent_succeeded_held" });
+    expect(capture).not.toHaveBeenCalled();
+    expect(applyHeldMoneyInTransaction).toHaveBeenCalledWith(expect.anything(), "pay_1", {
+      stripePaymentIntentId: "pi_1",
+      stripeChargeId: "ch_pi",
+    });
   });
 
   it("blocks capture and emits reconciliation event when payment is cancelled", async () => {
@@ -647,7 +963,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const { svc } = createWebhookService({
       db,
       paymentCapture: { capture },
-      publisher: { publish } as DomainEventPublisher,
+      publisher: mockDomainEventSink(publish),
       payments: {
         findById: vi.fn().mockResolvedValue({
           id: "pay_1",
@@ -663,6 +979,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_1",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -676,7 +993,6 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     });
     expect(capture).not.toHaveBeenCalled();
     expect(publish).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({
         eventType: "payment.capture_blocked_terminal_status",
         aggregateId: "pay_1",
@@ -684,16 +1000,9 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     );
   });
 
-  it("does not claim the event when PaymentIntent amount does not match payment row", async () => {
+  it("records money of the wrong amount as unapplied, for finance, and never captures it", async () => {
     const capture = vi.fn().mockResolvedValue({ captured: true });
-    const db = mockDbWithPayment({
-      id: "pay_1",
-      sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
-      status: "pending",
-      amount: "100.00",
-    });
-    const { svc } = createWebhookService({
-      db,
+    const { svc, unappliedMoney } = createWebhookService({
       paymentCapture: { capture },
       payments: {
         findById: vi.fn().mockResolvedValue({ id: "pay_1", amount: "100.00", status: "pending" }),
@@ -703,6 +1012,8 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_bad",
       amount: 9999,
+      amount_received: 9999,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -710,13 +1021,135 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const result = await svc.handlePaymentIntentSucceeded(event, pi);
 
     expect(result).toEqual({
-      processed: false,
-      action: "skipped",
+      processed: true,
+      action: "unapplied_money_recorded",
       reason: "amount_mismatch",
     });
-    expect(db.transaction).not.toHaveBeenCalled();
     expect(capture).not.toHaveBeenCalled();
-    expect(tryClaimProcessedStripeEvent).not.toHaveBeenCalled();
+    expect(unappliedMoney.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        reason: "amount_mismatch",
+        paymentId: "pay_1",
+        stripePaymentIntentId: "pi_bad",
+        stripeChargeId: "ch_pi",
+        amountCents: 9999,
+      }),
+      null,
+    );
+  });
+
+  it("money for an invoice already paid by other money is a finance task, not a capture", async () => {
+    const capture = vi.fn();
+    const { svc, unappliedMoney } = createWebhookService({
+      paymentCapture: { capture },
+      payments: {
+        findById: vi.fn().mockResolvedValue({
+          id: "pay_1",
+          amount: "100.00",
+          status: "captured",
+          stripeChargeId: "ch_first",
+          stripePaymentIntentId: null,
+        }),
+      },
+    });
+    const pi = {
+      id: "pi_second",
+      amount: 10000,
+      amount_received: 10000,
+      currency: "gbp",
+      metadata: { paymentId: "pay_1" },
+      latest_charge: "ch_second",
+    } as unknown as Stripe.PaymentIntent;
+
+    const result = await svc.handlePaymentIntentSucceeded(
+      { id: "evt_second", type: "payment_intent.succeeded" } as Stripe.Event,
+      pi,
+    );
+
+    expect(result).toMatchObject({ processed: true, reason: "invoice_already_paid" });
+    expect(capture).not.toHaveBeenCalled();
+    expect(unappliedMoney.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ reason: "invoice_already_paid", stripeChargeId: "ch_second" }),
+      null,
+    );
+  });
+
+  it("the same money as the recorded payment is a replay: nothing is reported", async () => {
+    const capture = vi.fn().mockResolvedValue({ captured: false });
+    const { svc, unappliedMoney } = createWebhookService({
+      paymentCapture: { capture },
+      payments: {
+        findById: vi.fn().mockResolvedValue({
+          id: "pay_1",
+          amount: "100.00",
+          status: "captured",
+          stripeChargeId: "ch_first",
+        }),
+      },
+    });
+    const pi = {
+      id: "pi_first",
+      amount: 10000,
+      currency: "gbp",
+      metadata: { paymentId: "pay_1" },
+      latest_charge: "ch_first",
+    } as unknown as Stripe.PaymentIntent;
+
+    await svc.handlePaymentIntentSucceeded(
+      { id: "evt_first_again", type: "payment_intent.succeeded" } as Stripe.Event,
+      pi,
+    );
+
+    expect(unappliedMoney.record).not.toHaveBeenCalled();
+  });
+
+  it("money for a refunded invoice is reported as unapplied as well as blocked", async () => {
+    const { svc, unappliedMoney } = createWebhookService({
+      payments: {
+        findById: vi.fn().mockResolvedValue({ id: "pay_1", amount: "100.00", status: "refunded" }),
+      },
+    });
+    const pi = {
+      id: "pi_late",
+      amount: 10000,
+      currency: "gbp",
+      metadata: { paymentId: "pay_1" },
+      latest_charge: "ch_late",
+    } as unknown as Stripe.PaymentIntent;
+
+    const result = await svc.handlePaymentIntentSucceeded(
+      { id: "evt_late", type: "payment_intent.succeeded" } as Stripe.Event,
+      pi,
+    );
+
+    expect(result.action).toBe("payment_intent_succeeded_terminal_blocked");
+    expect(unappliedMoney.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ reason: "invoice_refunded" }),
+      null,
+    );
+  });
+
+  it("a bank transfer left in the buyer's Stripe balance becomes a finance task", async () => {
+    const { svc, unappliedMoney } = createWebhookService({});
+    const result = await svc.handleCashBalanceFundsAvailable(
+      { id: "evt_cash", type: "cash_balance.funds_available" } as Stripe.Event,
+      { customer: "cus_1", available: { gbp: 250000 } } as unknown as Stripe.CashBalance,
+    );
+    expect(result).toEqual({ processed: true, action: "customer_balance_unapplied" });
+    expect(unappliedMoney.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        reason: "customer_balance_unapplied",
+        stripeCustomerId: "cus_1",
+        stripeEventId: "evt_cash:gbp",
+        amountCents: 250000,
+        currency: "gbp",
+      }),
+      null,
+    );
   });
 
   it("does not claim the event when payment row is missing", async () => {
@@ -734,6 +1167,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_missing",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_missing" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -777,6 +1211,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_proc",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
     } as unknown as Stripe.PaymentIntent;
 
@@ -791,6 +1226,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     vi.mocked(tryClaimProcessedStripeEvent).mockResolvedValue({ claimed: true });
     const capture = vi.fn();
     const applyAuthorized = vi.fn().mockResolvedValue(true);
+    const recordReceived = vi.fn().mockResolvedValue(true);
     const publish = vi.fn().mockResolvedValue(undefined);
     const db = mockDbWithPayment({
       id: "pay_1",
@@ -801,7 +1237,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const { svc, publisher } = createWebhookService({
       db,
       paymentCapture: { capture },
-      publisher: { publish } as DomainEventPublisher,
+      publisher: mockDomainEventSink(publish),
       payments: {
         findById: vi.fn().mockResolvedValue({
           id: "pay_1",
@@ -812,6 +1248,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
           status: "pending",
         }),
         applyAuthorizedInTransaction: applyAuthorized,
+        recordTransferReceivedInTransaction: recordReceived,
       },
     });
     const event = {
@@ -834,8 +1271,9 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     expect(result).toEqual({ processed: true, action: "payment_intent_partially_funded" });
     expect(capture).not.toHaveBeenCalled();
     expect(applyAuthorized).toHaveBeenCalledWith(expect.anything(), "pay_1");
+    // £50 of the £100 has arrived: kept for the Pay page's progress.
+    expect(recordReceived).toHaveBeenCalledWith(expect.anything(), "pay_1", 5000, "pi_partial");
     expect(publisher.publish).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({ eventType: "payment.bank_transfer_partially_funded" }),
     );
   });
@@ -854,7 +1292,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const { svc, publisher } = createWebhookService({
       db,
       paymentCapture: { capture },
-      publisher: { publish } as DomainEventPublisher,
+      publisher: mockDomainEventSink(publish),
       payments: {
         findById: vi.fn().mockResolvedValue({
           id: "pay_1",
@@ -880,7 +1318,6 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     expect(capture).not.toHaveBeenCalled();
     expect(updateStatus).not.toHaveBeenCalled();
     expect(publisher.publish).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({
         eventType: "payment.checkout_failed",
         payload: expect.objectContaining({
@@ -907,7 +1344,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const { svc, publisher } = createWebhookService({
       db,
       paymentCapture: { capture },
-      publisher: { publish } as DomainEventPublisher,
+      publisher: mockDomainEventSink(publish),
       payments: {
         findById: vi.fn().mockResolvedValue({
           id: "pay_1",
@@ -933,7 +1370,6 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     expect(capture).not.toHaveBeenCalled();
     expect(applyCancelled).toHaveBeenCalledWith(expect.anything(), "pay_1");
     expect(publisher.publish).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({
         eventType: "payment.cancelled",
         payload: expect.objectContaining({
@@ -956,7 +1392,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     });
     const { svc, publisher } = createWebhookService({
       db,
-      publisher: { publish } as DomainEventPublisher,
+      publisher: mockDomainEventSink(publish),
       payments: {
         findById: vi.fn().mockResolvedValue({
           id: "pay_1",
@@ -985,7 +1421,6 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     });
     expect(applyCancelled).toHaveBeenCalledWith(expect.anything(), "pay_1");
     expect(publisher.publish).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({
         eventType: "payment.cancelled",
         payload: expect.objectContaining({ reason: "stripe_checkout_async_payment_failed" }),

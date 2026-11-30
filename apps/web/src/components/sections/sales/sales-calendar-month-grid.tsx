@@ -1,6 +1,9 @@
+import { SaleAgendaLiveCountdown } from "@/components/sections/sales/sale-agenda-live-countdown";
 import type { SaleAgendaItemVM } from "@/components/sections/sales/sales-view-models";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { Countdown, LiveDot, cn } from "@auction/ui";
+import { LONDON_TIME_ZONE, dayKey, formatMonthYear } from "@auction/datetime";
+import { LiveDot } from "@auction/ui/components/live-dot";
+import { cn } from "@auction/ui/lib/utils";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
@@ -11,12 +14,11 @@ type MonthBucket = {
 };
 
 function monthKey(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return dayKey(new Date(iso), LONDON_TIME_ZONE).slice(0, 7);
 }
 
 function monthLabel(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(iso));
+  return formatMonthYear(new Date(iso), LONDON_TIME_ZONE);
 }
 
 function groupByMonth(items: readonly SaleAgendaItemVM[]): MonthBucket[] {
@@ -41,12 +43,12 @@ export function SalesCalendarMonthGrid({ items }: { items: readonly SaleAgendaIt
     <div className="flex flex-col gap-10">
       {months.map((month) => (
         <section key={month.key} aria-label={month.label}>
-          <h3 className="sticky top-[var(--header-height)] z-[1] -mx-2 mb-3 bg-page-bg/90 px-2 py-2 font-headline text-lg font-semibold text-on-surface backdrop-blur-sm dark:bg-background/90">
+          <h3 className="sticky top-[var(--header-offset,var(--header-height,4rem))] z-[1] -mx-2 mb-3 bg-page-bg/90 px-2 py-2 font-headline text-lg font-semibold text-on-surface backdrop-blur-sm dark:bg-background/90">
             {month.label}
           </h3>
           <ul className="flex flex-col divide-y divide-border-hairline border-y border-border-hairline">
             {month.items.map((item) => {
-              const isLive = item.status === "active" && !item.statusPill;
+              const isLive = item.status === "active";
               const isEnded = item.status === "ended";
               return (
                 <li key={item.id}>
@@ -61,24 +63,21 @@ export function SalesCalendarMonthGrid({ items }: { items: readonly SaleAgendaIt
                       <span className="font-headline text-2xl font-semibold leading-none text-on-surface tabular-nums">
                         {item.dayLabel}
                       </span>
-                      <span className="mt-1 font-label text-[0.6rem] font-bold uppercase tracking-wider text-on-surface-variant">
+                      <span className="mt-1 font-label text-xs font-medium text-on-surface-variant">
                         {item.weekdayLabel}
                       </span>
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
                       <div className="flex items-center gap-2">
                         {isLive ? (
-                          <span className="inline-flex items-center gap-1 font-label text-[0.6rem] font-bold uppercase tracking-wider text-cta-bg">
-                            <LiveDot className="live-dot-pulse h-1.5 w-1.5" />
-                            Live
-                          </span>
-                        ) : item.statusPill ? (
-                          <span className="inline-flex items-center gap-1 font-label text-[0.6rem] font-bold uppercase tracking-wider text-on-surface-variant">
-                            {item.statusPill.dot ? <LiveDot className="h-1.5 w-1.5" /> : null}
-                            {item.statusPill.label}
+                          <span className="inline-flex items-center gap-1 font-label text-xs font-medium text-cta-bg">
+                            {item.statePill?.dot === false ? null : (
+                              <LiveDot pulse className="h-1.5 w-1.5" />
+                            )}
+                            {item.statePill?.label ?? "Live"}
                           </span>
                         ) : null}
-                        <span className="truncate font-label text-[0.65rem] font-semibold uppercase tracking-wider text-on-surface-variant">
+                        <span className="truncate font-label text-xs font-medium text-on-surface-variant">
                           {item.auctionTypeLabel}
                         </span>
                       </div>
@@ -98,12 +97,17 @@ export function SalesCalendarMonthGrid({ items }: { items: readonly SaleAgendaIt
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-3 self-center">
-                      {isLive && item.countdownEndIso ? (
-                        <span className="hidden font-label text-xs font-semibold tabular-nums text-cta-bg sm:inline">
-                          <Countdown end={new Date(item.countdownEndIso)} announce={false} />
-                        </span>
+                      {isLive && item.endTimeIso ? (
+                        <SaleAgendaLiveCountdown
+                          status={item.status}
+                          deliveryMode={item.deliveryMode}
+                          endTimeIso={item.endTimeIso}
+                          {...(item.countdownEndIso != null
+                            ? { countdownEndIso: item.countdownEndIso }
+                            : {})}
+                        />
                       ) : isEnded ? (
-                        <span className="hidden font-label text-[0.65rem] font-semibold uppercase tracking-wider text-on-surface-variant sm:inline">
+                        <span className="hidden font-label text-xs font-medium text-on-surface-variant sm:inline">
                           Results
                         </span>
                       ) : null}

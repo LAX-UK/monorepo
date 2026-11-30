@@ -2,8 +2,8 @@
 
 import type { LotQueueCardVM } from "@/components/sections/artwork/artwork-view-models";
 import { LotQueueCard } from "@/components/sections/artwork/online/lot-queue-card";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 
@@ -53,7 +53,7 @@ export function LotQueueSidebar({
         <Button
           type="button"
           variant="ghost"
-          className="flex w-full items-center justify-start gap-2 rounded-lg border border-outline-variant/40 bg-surface-container-low/50 px-3 py-3 text-left dark:bg-surface-container-low/30"
+          className="flex w-full items-center justify-start gap-2 border border-outline-variant/40 bg-surface-container-low/50 text-left dark:bg-surface-container-low/30"
           aria-expanded={mobileOpen}
           aria-controls={panelId}
           onClick={() => setMobileOpen((o) => !o)}
@@ -95,7 +95,7 @@ export function LotQueueSidebar({
         ) : null}
         {isSaleQueueLoading ? (
           <div
-            className="mt-3 h-3 w-32 animate-pulse rounded bg-surface-container-high"
+            className="lax-skeleton mt-3 h-3 w-32 rounded bg-surface-container-high"
             aria-busy="true"
             aria-label="Loading queue"
           />
@@ -106,7 +106,7 @@ export function LotQueueSidebar({
       <div className="hidden flex-col gap-6 lg:flex">
         {upNext ? (
           <div className="flex w-full flex-col gap-3">
-            <p className="font-body text-xs font-semibold uppercase leading-4 text-on-surface-variant">
+            <p className="font-body text-xs font-medium leading-4 text-on-surface-variant">
               Up next
             </p>
             <LotQueueCard vm={upNext} variant="upNext" index={0} />
@@ -115,12 +115,12 @@ export function LotQueueSidebar({
 
         {isSaleQueueLoading ? (
           <div className="space-y-2" aria-busy="true" aria-label="Loading queue">
-            <div className="h-3 w-24 animate-pulse rounded bg-surface-container-high" />
-            <div className="h-24 w-full animate-pulse rounded-lg bg-surface-container-high" />
+            <div className="lax-skeleton h-3 w-24 rounded bg-surface-container-high" />
+            <div className="lax-skeleton h-24 w-full rounded-lg bg-surface-container-high" />
           </div>
         ) : queue.length > 0 ? (
           <div className="flex w-full flex-col gap-3">
-            <p className="font-body text-xs font-semibold uppercase leading-4 text-on-surface-variant">
+            <p className="font-body text-xs font-medium leading-4 text-on-surface-variant">
               Queue ({queue.length})
             </p>
             <ul className="flex max-h-[min(40vh,420px)] flex-col gap-3 overflow-y-auto [scrollbar-width:thin]">

@@ -1,7 +1,7 @@
-import { CatalogDetailTabPanel } from "@/components/admin/catalog";
 import { OperationsLivePanel } from "@/features/saleroom/components/operations-live-panel/operations-live-panel";
 import type { AdminPaddleRosterEntry } from "@/lib/data/http/admin.server";
 import type { AdminSaleOperationsSnapshot } from "@/lib/telephone/telephone-booking-types";
+import { ErrorState, Section } from "@auction/staff-ui";
 import type { Lot, Sale } from "@auction/types";
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
   lots?: Lot[];
 };
 
+/** The sale-day view: live session, pending registrations and telephone line workload. */
 export function SaleroomOperationsCommandCenter({
   saleId,
   sale,
@@ -22,10 +23,9 @@ export function SaleroomOperationsCommandCenter({
   lots = [],
 }: Props) {
   return (
-    <CatalogDetailTabPanel
+    <Section
       title="Saleroom operations"
-      description="Live session status, pending registrations, and telephone line workload."
-      framed={false}
+      description="Live session status, pending registrations and telephone line workload."
     >
       {snapshot ? (
         <OperationsLivePanel
@@ -37,13 +37,12 @@ export function SaleroomOperationsCommandCenter({
           lots={lots}
         />
       ) : (
-        <p className="font-body text-sm text-on-surface-variant">
-          Could not load the live operations snapshot for this sale.
-        </p>
+        <ErrorState
+          headingLevel="h3"
+          title="The live operations view could not be loaded"
+          description="Reload the page. If it keeps failing, the saleroom service may be unavailable."
+        />
       )}
-    </CatalogDetailTabPanel>
+    </Section>
   );
 }
-
-/** @deprecated Use SaleroomOperationsCommandCenter */
-export const OnsiteOperationsCommandCenter = SaleroomOperationsCommandCenter;

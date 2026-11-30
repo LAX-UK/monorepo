@@ -1,4 +1,4 @@
-import { Button } from "@auction/ui/components/button";
+import { StaffButtonLink } from "@auction/staff-ui";
 import Link from "next/link";
 
 type Props = {
@@ -9,12 +9,8 @@ type Props = {
 export function ResetFiltersLink({ active, href }: Props) {
   if (!active) return null;
   return (
-    <Button
-      variant="ghost"
-      asChild
-      className="min-h-11 font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary"
-    >
-      <Link href={href}>Reset filters</Link>
-    </Button>
+    <StaffButtonLink variant="ghost" href={href} Link={Link}>
+      Reset filters
+    </StaffButtonLink>
   );
 }

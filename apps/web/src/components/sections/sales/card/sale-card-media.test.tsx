@@ -5,9 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/image", () => ({
   default: (props: {
     alt: string;
-    crossOrigin?: string;
+    crossOrigin?: "anonymous";
     "data-testid"?: string;
-  }) => <img alt={props.alt} data-testid="next-image" data-crossorigin={props.crossOrigin ?? ""} />,
+  }) => <img alt={props.alt} data-testid="next-image" crossOrigin={props.crossOrigin} />,
+}));
+
+vi.mock("@/lib/time/use-clock", () => ({
+  useClockNow: () => Date.parse("2026-06-01T12:00:00.000Z"),
+  useCountdownTick: () => Date.parse("2026-06-01T12:00:00.000Z"),
+  useCountdown: () => null,
 }));
 
 beforeEach(() => {
@@ -67,7 +73,7 @@ describe("SaleCardMedia", () => {
         linkMode="area"
       />,
     );
-    const roots = container.querySelectorAll(".group\\/image");
+    const roots = container.querySelectorAll(".lax-card");
     expect(roots.length).toBe(1);
     expect(roots[0]).toHaveClass("aspect-[16/10]");
     expect(roots[0]).toHaveClass("shrink-0");
@@ -100,8 +106,7 @@ describe("SaleCardMedia", () => {
       />,
     );
     expect(container.querySelector("[data-overlay-resolved]")).toBeInTheDocument();
-    const img = screen.getByTestId("next-image");
-    expect(img).toHaveAttribute("data-crossorigin", "anonymous");
+    expect(screen.getByAltText("Scheduled sale")).toHaveAttribute("crossorigin", "anonymous");
   });
 
   it("shows live region when isLive and countdownEndIso are set", () => {
@@ -116,9 +121,23 @@ describe("SaleCardMedia", () => {
         linkMode="area"
       />,
     );
-    expect(screen.getByLabelText(/live auction/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/live auction, time remaining/i)).toBeInTheDocument();
     expect(screen.getByText("Live")).toBeInTheDocument();
     expect(container.querySelector("[data-overlay-resolved]")).toBeInTheDocument();
-    expect(screen.getByTestId("next-image")).toHaveAttribute("data-crossorigin", "anonymous");
+    expect(screen.getByAltText("Live sale")).toHaveAttribute("crossorigin", "anonymous");
+  });
+
+  it("shows live pill without countdown when isLive without countdownEndIso", () => {
+    render(
+      <SaleCardMedia
+        href="/sale/1"
+        coverImageUrl="https://example.com/x.jpg"
+        coverImageAlt="Live sale"
+        isLive
+        linkMode="area"
+      />,
+    );
+    expect(screen.getByLabelText(/^live auction$/i)).toBeInTheDocument();
+    expect(screen.getByText("Live")).toBeInTheDocument();
   });
 });

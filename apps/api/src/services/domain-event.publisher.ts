@@ -1,26 +1,33 @@
 import { domainEvent } from "@auction/db/schema";
+import type {
+  DomainEventConnection,
+  DomainEventInput,
+  IDomainEventPublisher,
+} from "@auction/persistence/lib";
+import type { DomainEventPublishValidateMode } from "@auction/types";
+import { guardDomainEventPublish } from "@auction/types";
 
-export type DomainEventInput = {
-  aggregateType: string;
-  aggregateId: string;
-  eventType: string;
-  payload: Record<string, unknown>;
-  producer?: string;
-  actorUserId?: string | null;
-  /** Optional acting legal entity (matches `domain_events.acting_legal_entity_id`). */
-  actingLegalEntityId?: string | null;
-  schemaVersion?: number;
+export type { DomainEventConnection, DomainEventInput } from "@auction/persistence/lib";
+
+export type DomainEventPublisherOptions = {
+  publishValidateMode?: DomainEventPublishValidateMode;
+  onPublishContractViolation?: (detail: { eventType: string; error: string }) => void;
 };
 
-export class DomainEventPublisher {
-  async publish(
-    tx: {
-      insert: (table: typeof domainEvent) => {
-        values: (value: typeof domainEvent.$inferInsert) => Promise<unknown>;
-      };
-    },
-    event: DomainEventInput,
-  ): Promise<void> {
+export class DomainEventPublisher implements IDomainEventPublisher {
+  constructor(private readonly options: DomainEventPublisherOptions = {}) {}
+
+  async publish(tx: DomainEventConnection, event: DomainEventInput): Promise<void> {
+    guardDomainEventPublish(
+      this.options.publishValidateMode ?? "off",
+      {
+        eventType: event.eventType,
+        payload: event.payload,
+        ...(event.schemaVersion !== undefined ? { schemaVersion: event.schemaVersion } : {}),
+      },
+      this.options.onPublishContractViolation,
+    );
+
     await tx.insert(domainEvent).values({
       aggregateType: event.aggregateType,
       aggregateId: event.aggregateId,

@@ -1,27 +1,26 @@
-import { AdminEntityDetailShell } from "@/components/admin/admin-entity-detail-shell";
-import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
 import { SaleroomClerkConsole } from "@/components/admin/saleroom-clerk-console";
+import { AdminFlashClear } from "@/components/admin/staff/admin-flash-clear";
+import { StaffBreadcrumbs } from "@/components/admin/staff/staff-breadcrumbs";
 import { SaleroomSaleSwitcher } from "@/features/saleroom/components/clerk-console/saleroom-sale-switcher";
-import { SaleDeliveryModeBadge } from "@/features/saleroom/components/shared/sale-delivery-mode-badge";
-import {
-  type AdminSaleroomSessionSnapshot,
-  getAdminSaleById,
-  getAdminSalePaddleRoster,
-  getAdminSaleroomSession,
-  getAdminTelephoneBookings,
-} from "@/lib/data/http/admin.server";
-import type { SaleDeliveryMode } from "@auction/types";
+import { readAdminFlashForPath } from "@/lib/admin/flash/flash.server";
+import { redirectIfSessionExpired } from "@/lib/admin/redirect-if-session-expired.server";
+import { loadSaleroomClerkPage } from "@/lib/admin/saleroom/load-saleroom-clerk-page";
+import { saleroomPath } from "@/lib/admin/saleroom/saleroom-path";
+import { getAdminSaleById } from "@/lib/data/http/admin.server";
+import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
+import { DetailPage, MetaItem } from "@auction/staff-ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 type Props = {
   params: Promise<{ saleId: string }>;
-  searchParams: Promise<{ error?: string; checkedIn?: string }>;
+  searchParams: Promise<{ checkedIn?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { saleId } = await params;
-  const saleRow = await getAdminSaleById(saleId);
+  // The page itself handles an ended session; a title must never fail the whole page.
+  const saleRow = await getAdminSaleById(saleId).catch(() => null);
   if (!saleRow) {
     return { title: "Saleroom clerk" };
   }
@@ -32,68 +31,41 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AdminSaleroomSalePage({ params, searchParams }: Props) {
   const { saleId } = await params;
-  const { error: actionError, checkedIn } = await searchParams;
-  let saleroomLoadError: string | null = null;
-  const loadWarnings: string[] = [];
-
-  const [saleRow, saleroomResult, telephoneBookings, paddleRoster] = await Promise.all([
-    getAdminSaleById(saleId),
-    getAdminSaleroomSession(saleId).catch((e): AdminSaleroomSessionSnapshot => {
-      saleroomLoadError = e instanceof Error ? e.message : "Could not load the saleroom session.";
-      return { session: null, events: [] };
-    }),
-    getAdminTelephoneBookings(saleId).catch(() => {
-      loadWarnings.push("Telephone bookings could not be loaded.");
-      return [];
-    }),
-    getAdminSalePaddleRoster(saleId).catch(() => {
-      loadWarnings.push("Paddle roster could not be loaded.");
-      return [];
-    }),
-  ]);
-  if (!saleRow) notFound();
-  const saleroom = saleroomResult;
-
-  const sessionStatus = saleroom.session?.status ?? "none";
+  const { checkedIn } = await searchParams;
+  const flash = await readAdminFlashForPath(saleroomPath(saleId));
+  const model = await redirectIfSessionExpired(() => loadSaleroomClerkPage({ saleId }));
+  if (model.notFound) notFound();
 
   return (
-    <AdminEntityDetailShell
-      detailHeader
-      detailHeaderSticky={false}
-      backHref="/admin/saleroom"
-      backLabel="Saleroom hub"
-      eyebrow="Saleroom clerk"
-      title={saleRow.sale.title ?? "Sale"}
-      description="Go live, advance lots, hammer or pass. Viewers receive saleroom events over the socket."
-      meta={
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <SaleDeliveryModeBadge mode={saleRow.sale.deliveryMode as SaleDeliveryMode} />
-            <AdminStatusBadge domain="saleroomSession" status={sessionStatus} size="sm" />
-          </div>
-          <SaleroomSaleSwitcher
-            currentSaleId={saleId}
-            currentSaleTitle={saleRow.sale.title ?? "Sale"}
-          />
-        </div>
+    <DetailPage
+      breadcrumbs={
+        <StaffBreadcrumbs
+          items={[{ label: "Saleroom", href: "/admin/saleroom" }, { label: model.saleTitle }]}
+        />
+      }
+      title={model.saleTitle}
+      meta={<MetaItem label="Format">{deliveryModeShortLabel(model.deliveryMode)}</MetaItem>}
+      secondaryActions={
+        <SaleroomSaleSwitcher currentSaleId={saleId} currentSaleTitle={model.saleTitle} />
       }
     >
       <SaleroomClerkConsole
         saleId={saleId}
-        saleTitle={saleRow.sale.title ?? "Sale"}
-        deliveryMode={saleRow.sale.deliveryMode as SaleDeliveryMode}
-        saleStatus={saleRow.sale.status}
-        initial={saleroom}
-        lots={saleRow.lots}
-        telephoneBookings={telephoneBookings}
-        paddleRoster={paddleRoster}
-        actionError={actionError ?? null}
-        error={saleroomLoadError}
-        loadWarnings={loadWarnings}
+        saleTitle={model.saleTitle}
+        deliveryMode={model.deliveryMode}
+        saleStatus={model.saleStatus}
+        initial={model.saleroom}
+        lots={model.lots}
+        telephoneBookings={model.telephoneBookings}
+        paddleRoster={model.paddleRoster}
+        actionError={flash?.kind === "error" ? flash.message : null}
+        error={model.saleroomLoadError}
+        loadWarnings={model.loadWarnings}
         registrationsHref={`/admin/sales/${saleId}/registrations#check-in`}
-        paddleRosterEmpty={paddleRoster.length === 0}
+        paddleRosterEmpty={model.paddleRoster.length === 0}
         checkedInRefresh={checkedIn === "1"}
       />
-    </AdminEntityDetailShell>
+      {flash ? <AdminFlashClear path={saleroomPath(saleId)} /> : null}
+    </DetailPage>
   );
 }

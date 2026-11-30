@@ -23,7 +23,7 @@ export function portfolioSettlementLabel(row: PortfolioRow): string {
     case "pending":
       return "Payment pending";
     case "authorized":
-      return "Payment authorized";
+      return "Payment authorised";
     case "captured":
       return "Paid";
     case "refunded":
@@ -57,6 +57,6 @@ export function portfolioSettlementAttentionAction(row: PortfolioRow): {
   }
   return {
     href: dashboardCheckoutLotUrl(row.lot.id),
-    label: reason === "aml_hold" ? "View status" : "Complete checkout",
+    label: reason === "aml_hold" ? "View status" : "Pay now",
   };
 }

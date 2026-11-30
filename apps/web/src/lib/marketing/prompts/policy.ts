@@ -1,7 +1,9 @@
+import { isMarketingPromptRoute } from "./route-eligibility";
 import type {
   MarketingPromptAuthState,
   MarketingPromptDecision,
   MarketingPromptTrigger,
+  MarketingPromptVariant,
 } from "./types";
 
 export const SELLING_PROMPT_MIN_ACTIVE_DWELL_MS = 15_000;
@@ -9,31 +11,40 @@ export const SELLING_PROMPT_MIN_ELIGIBLE_PAGE_VIEWS = 1;
 export const SIGNUP_PROMPT_MIN_ACTIVE_DWELL_MS = 45_000;
 export const SIGNUP_PROMPT_MIN_ELIGIBLE_PAGE_VIEWS = 3;
 
-const ELIGIBLE_EXACT_PATHS = new Set(["/", "/archive", "/artists", "/buy", "/sales", "/search"]);
-const ELIGIBLE_PATH_PREFIXES = ["/artist/", "/artists/"];
+type PromptRuleInput = {
+  authState: MarketingPromptAuthState;
+  sellingIntentTrigger: Extract<MarketingPromptTrigger, "sell-content" | "sell-query"> | null;
+};
 
-export function isMarketingPromptRoute(pathname: string): boolean {
-  return (
-    ELIGIBLE_EXACT_PATHS.has(pathname) ||
-    ELIGIBLE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
-  );
-}
+type PromptRule = {
+  variant: MarketingPromptVariant;
+  minActiveDwellMs: number;
+  minEligiblePageViews: number;
+  qualifies: (input: PromptRuleInput) => MarketingPromptTrigger | null;
+};
 
-export function resolveSellingIntentTrigger({
-  pathname,
-  search,
-}: {
-  pathname: string;
-  search: string;
-}): Extract<MarketingPromptTrigger, "sell-content" | "sell-query"> | null {
-  if (pathname === "/sell" || pathname.startsWith("/sell/")) return "sell-content";
+const sellingRule: PromptRule = {
+  variant: "selling",
+  minActiveDwellMs: SELLING_PROMPT_MIN_ACTIVE_DWELL_MS,
+  minEligiblePageViews: SELLING_PROMPT_MIN_ELIGIBLE_PAGE_VIEWS,
+  qualifies: (input) => input.sellingIntentTrigger,
+};
 
-  const params = new URLSearchParams(search);
-  const intent = params.get("intent")?.toLowerCase();
-  if (intent === "sell" || intent === "selling" || intent === "valuation") return "sell-query";
+const signupRule: PromptRule = {
+  variant: "signup",
+  minActiveDwellMs: SIGNUP_PROMPT_MIN_ACTIVE_DWELL_MS,
+  minEligiblePageViews: SIGNUP_PROMPT_MIN_ELIGIBLE_PAGE_VIEWS,
+  qualifies: (input) => (input.authState === "guest" ? "engaged-browsing" : null),
+};
 
-  const campaign = (params.get("utm_campaign")?.toLowerCase() ?? "").replace(/[_-]+/g, " ");
-  return /\b(sell|selling|consign|consignment|valuation)\b/.test(campaign) ? "sell-query" : null;
+const PROMPT_RULES: readonly PromptRule[] = [sellingRule, signupRule];
+
+function isVariantSuppressed(
+  variant: MarketingPromptVariant,
+  sellingSuppressed: boolean,
+  signupSuppressed: boolean,
+): boolean {
+  return variant === "selling" ? sellingSuppressed : signupSuppressed;
 }
 
 export function resolveMarketingPrompt({
@@ -69,22 +80,12 @@ export function resolveMarketingPrompt({
     return null;
   }
 
-  if (
-    sellingIntentTrigger &&
-    !sellingSuppressed &&
-    activeDwellMs >= SELLING_PROMPT_MIN_ACTIVE_DWELL_MS &&
-    eligiblePageViews >= SELLING_PROMPT_MIN_ELIGIBLE_PAGE_VIEWS
-  ) {
-    return { variant: "selling", trigger: sellingIntentTrigger };
-  }
-
-  if (
-    authState === "guest" &&
-    !signupSuppressed &&
-    activeDwellMs >= SIGNUP_PROMPT_MIN_ACTIVE_DWELL_MS &&
-    eligiblePageViews >= SIGNUP_PROMPT_MIN_ELIGIBLE_PAGE_VIEWS
-  ) {
-    return { variant: "signup", trigger: "engaged-browsing" };
+  for (const rule of PROMPT_RULES) {
+    if (isVariantSuppressed(rule.variant, sellingSuppressed, signupSuppressed)) continue;
+    if (activeDwellMs < rule.minActiveDwellMs) continue;
+    if (eligiblePageViews < rule.minEligiblePageViews) continue;
+    const trigger = rule.qualifies({ authState, sellingIntentTrigger });
+    if (trigger) return { variant: rule.variant, trigger };
   }
 
   return null;

@@ -1,9 +1,10 @@
 import type { Database } from "@auction/db";
+import type { ILegalEntityNotificationRecipientReader } from "@auction/persistence/interfaces";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
+import type { IItemSubmissionRepository, IUserRepository } from "@auction/persistence/interfaces";
+import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { ItemSubmission, Lot } from "@auction/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ILegalEntityNotificationRecipientReader } from "./interfaces/legal-entity-notification-recipients.js";
-import type { ILegalEntityRepository } from "./interfaces/legal-entity-repository.js";
-import type { IItemSubmissionRepository, IUserRepository } from "./interfaces/repositories.js";
 import type { NotificationDispatcher } from "./notification.dispatcher.js";
 
 const hoisted = vi.hoisted(() => ({
@@ -12,22 +13,24 @@ const hoisted = vi.hoisted(() => ({
   txLotCreate: vi.fn(),
 }));
 
-vi.mock("../repositories/drizzle-item-submission.repository.js", () => {
-  class DrizzleItemSubmissionRepository {
-    findById = hoisted.txSubFindById;
-    update = hoisted.txSubUpdate;
-    create = vi.fn();
-  }
-  return { DrizzleItemSubmissionRepository };
-});
+function testRepoFactory(): IRepositoryFactory {
+  const txSubRepo = {
+    findById: hoisted.txSubFindById,
+    findByIdForUpdate: hoisted.txSubFindById,
+    update: hoisted.txSubUpdate,
+  };
+  const txLotRepo = { create: hoisted.txLotCreate };
+  const conn = { lot: txLotRepo, bid: {} as never };
+  return {
+    root: conn,
+    forConnection: () => conn,
+    forTransaction: () => ({ ...conn, sale: {} as never, itemSubmission: txSubRepo as never }),
+    runInTransaction: async <T>(fn: (r: typeof conn, tx: Database) => Promise<T>) =>
+      fn(conn, {} as Database),
+  } as unknown as IRepositoryFactory;
+}
 
-vi.mock("../repositories/drizzle-lot.repository.js", () => {
-  class DrizzleLotRepository {
-    create = hoisted.txLotCreate;
-  }
-  return { DrizzleLotRepository };
-});
-
+import { transactionRunnerFromDb } from "../test/transaction-runner-from-db.js";
 import { ItemSubmissionService } from "./item-submission.service.js";
 
 const catId = "c1000001-0000-4000-8000-000000000001";
@@ -72,7 +75,12 @@ describe("ItemSubmissionService", () => {
     } as unknown as IItemSubmissionRepository;
     const users = {} as unknown as IUserRepository;
     const dispatcher = { dispatch: vi.fn() } as unknown as NotificationDispatcher;
-    const svc = new ItemSubmissionService(stubDb, submissions, users, dispatcher);
+    const svc = new ItemSubmissionService(
+      transactionRunnerFromDb(stubDb),
+      submissions,
+      users,
+      dispatcher,
+    );
     const r = await svc.createDraft("seller-1", {
       title: "Work",
       categoryId: catId,
@@ -93,7 +101,7 @@ describe("ItemSubmissionService", () => {
     } as unknown as ILegalEntityRepository;
     const dispatcher = { dispatch: vi.fn() } as unknown as NotificationDispatcher;
     const svc = new ItemSubmissionService(
-      stubDb,
+      transactionRunnerFromDb(stubDb),
       submissions,
       {} as IUserRepository,
       dispatcher,
@@ -109,16 +117,16 @@ describe("ItemSubmissionService", () => {
     expect(r.isOk()).toBe(true);
   });
 
-  it("createDraft still blocks organisation entity before approved or restricted", async () => {
+  it("createDraft lets an organisation under review save a draft", async () => {
     const submissions: IItemSubmissionRepository = {
-      create: vi.fn(),
+      create: vi.fn().mockResolvedValue(mkSubmission({ id: "sub-1", status: "draft" })),
     } as unknown as IItemSubmissionRepository;
     const legalEntityRepository: ILegalEntityRepository = {
       findById: vi.fn().mockResolvedValue({ kind: "organisation", status: "lead" }),
     } as unknown as ILegalEntityRepository;
     const dispatcher = { dispatch: vi.fn() } as unknown as NotificationDispatcher;
     const svc = new ItemSubmissionService(
-      stubDb,
+      transactionRunnerFromDb(stubDb),
       submissions,
       {} as IUserRepository,
       dispatcher,
@@ -127,10 +135,29 @@ describe("ItemSubmissionService", () => {
       legalEntityRepository,
       null,
     );
-    const r = await svc.createDraft("ent-1", {
-      title: "Work",
-      categoryId: catId,
-    });
+    const r = await svc.createDraft("ent-1", { title: "Work", categoryId: catId });
+    expect(r.isOk()).toBe(true);
+  });
+
+  it("createDraft still blocks a rejected organisation", async () => {
+    const submissions: IItemSubmissionRepository = {
+      create: vi.fn(),
+    } as unknown as IItemSubmissionRepository;
+    const legalEntityRepository: ILegalEntityRepository = {
+      findById: vi.fn().mockResolvedValue({ kind: "organisation", status: "rejected" }),
+    } as unknown as ILegalEntityRepository;
+    const dispatcher = { dispatch: vi.fn() } as unknown as NotificationDispatcher;
+    const svc = new ItemSubmissionService(
+      transactionRunnerFromDb(stubDb),
+      submissions,
+      {} as IUserRepository,
+      dispatcher,
+      undefined,
+      null,
+      legalEntityRepository,
+      null,
+    );
+    const r = await svc.createDraft("ent-1", { title: "Work", categoryId: catId });
     expect(r.isErr()).toBe(true);
     expect(submissions.create).not.toHaveBeenCalled();
   });
@@ -149,7 +176,12 @@ describe("ItemSubmissionService", () => {
     const dispatcher = {
       dispatch: vi.fn().mockResolvedValue(undefined),
     } as unknown as NotificationDispatcher;
-    const svc = new ItemSubmissionService(stubDb, submissions, users, dispatcher);
+    const svc = new ItemSubmissionService(
+      transactionRunnerFromDb(stubDb),
+      submissions,
+      users,
+      dispatcher,
+    );
     const r = await svc.submitForReview("u1", "sub-1");
     expect(r.isOk()).toBe(true);
     expect(dispatcher.dispatch).toHaveBeenCalledTimes(2);
@@ -159,7 +191,7 @@ describe("ItemSubmissionService", () => {
     );
   });
 
-  it("approve creates lot with submitter sellerId and marks converted", async () => {
+  it("approve catalogues an accepted submission with the submitter as seller", async () => {
     const under = mkSubmission({
       id: "sub-1",
       status: "under_review",
@@ -224,17 +256,23 @@ describe("ItemSubmissionService", () => {
     };
 
     const submissions: IItemSubmissionRepository = {
-      findById: vi.fn().mockResolvedValue(under),
+      findById: vi.fn().mockResolvedValue({ ...under, status: "approved" as const }),
       update: vi.fn().mockResolvedValue(approved),
     } as unknown as IItemSubmissionRepository;
 
     const svc = new ItemSubmissionService(
-      db,
+      transactionRunnerFromDb(db),
       submissions,
       {} as unknown as IUserRepository,
       dispatcher,
       undefined,
       legalEntityRecipients,
+      undefined,
+      null,
+      undefined,
+      undefined,
+      undefined,
+      testRepoFactory(),
     );
     const r = await svc.approve("admin-1", "sub-1", { reviewNotes: "Nice work" });
     expect(r.isOk()).toBe(true);
@@ -326,17 +364,23 @@ describe("ItemSubmissionService", () => {
     };
 
     const submissions: IItemSubmissionRepository = {
-      findById: vi.fn().mockResolvedValue(under),
+      findById: vi.fn().mockResolvedValue({ ...under, status: "approved" as const }),
       update: vi.fn().mockResolvedValue(approved),
     } as unknown as IItemSubmissionRepository;
 
     const svc = new ItemSubmissionService(
-      db,
+      transactionRunnerFromDb(db),
       submissions,
       {} as unknown as IUserRepository,
       dispatcher,
       undefined,
       legalEntityRecipients,
+      undefined,
+      null,
+      undefined,
+      undefined,
+      undefined,
+      testRepoFactory(),
     );
 
     const ARTIST_ID = "11111111-2222-4333-8444-555555555555";
@@ -359,13 +403,21 @@ describe("ItemSubmissionService", () => {
       transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({})),
     } as unknown as Database;
     const submissions: IItemSubmissionRepository = {
-      findById: vi.fn().mockResolvedValue(under),
+      findById: vi.fn().mockResolvedValue({ ...under, status: "approved" as const }),
     } as unknown as IItemSubmissionRepository;
     const svc = new ItemSubmissionService(
-      db,
+      transactionRunnerFromDb(db),
       submissions,
       {} as unknown as IUserRepository,
       { dispatch: vi.fn() } as unknown as NotificationDispatcher,
+      undefined,
+      null,
+      null,
+      null,
+      undefined,
+      undefined,
+      undefined,
+      testRepoFactory(),
     );
     const r = await svc.approve("admin-1", "sub-3", {
       artistId: "11111111-2222-4333-8444-555555555555",
@@ -400,12 +452,18 @@ describe("ItemSubmissionService", () => {
       listUserIdsForAudience: vi.fn().mockResolvedValue(["admin-entity-1"]),
     };
     const svc = new ItemSubmissionService(
-      stubDb,
+      transactionRunnerFromDb(stubDb),
       submissions,
       {} as unknown as IUserRepository,
       dispatcher,
       undefined,
       legalEntityRecipients,
+      undefined,
+      null,
+      undefined,
+      undefined,
+      undefined,
+      testRepoFactory(),
     );
     const r = await svc.reject("admin-1", "sub-1", "Not suitable", "See policy");
     expect(r.isOk()).toBe(true);
@@ -429,7 +487,7 @@ describe("ItemSubmissionService", () => {
         .mockResolvedValue(mkSubmission({ id: "s1", status: "draft", legalEntityId: "alice" })),
     } as unknown as IItemSubmissionRepository;
     const svc = new ItemSubmissionService(
-      stubDb,
+      transactionRunnerFromDb(stubDb),
       submissions,
       {} as unknown as IUserRepository,
       {} as NotificationDispatcher,
@@ -442,7 +500,7 @@ describe("ItemSubmissionService", () => {
 
   it("bulkApproveOrReject rejects when reject op missing reason", async () => {
     const svc = new ItemSubmissionService(
-      stubDb,
+      transactionRunnerFromDb(stubDb),
       {} as unknown as IItemSubmissionRepository,
       {} as unknown as IUserRepository,
       {} as NotificationDispatcher,
@@ -466,7 +524,7 @@ describe("ItemSubmissionService", () => {
       transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({})),
     } as unknown as Database;
     const svc = new ItemSubmissionService(
-      db,
+      transactionRunnerFromDb(db),
       submissions,
       {} as unknown as IUserRepository,
       {} as NotificationDispatcher,
@@ -490,7 +548,7 @@ describe("ItemSubmissionService", () => {
       findById: vi.fn().mockResolvedValue(row),
     } as unknown as IItemSubmissionRepository;
     const svc = new ItemSubmissionService(
-      stubDb,
+      transactionRunnerFromDb(stubDb),
       submissions,
       {} as unknown as IUserRepository,
       {} as NotificationDispatcher,
@@ -498,7 +556,7 @@ describe("ItemSubmissionService", () => {
     const r = await svc.getSubmissionForViewerApi({
       submissionId: "s1",
       role: "staff",
-      staffRole: "super_admin",
+      staffRoles: ["administrator"],
       sellerLegalEntityId: "wrong-entity",
     });
     expect(r.isOk()).toBe(true);
@@ -510,7 +568,7 @@ describe("ItemSubmissionService", () => {
       countAdminForLegalEntityIds,
     } as unknown as IItemSubmissionRepository;
     const svc = new ItemSubmissionService(
-      stubDb,
+      transactionRunnerFromDb(stubDb),
       submissions,
       {} as unknown as IUserRepository,
       {} as NotificationDispatcher,

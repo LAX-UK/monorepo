@@ -7,15 +7,27 @@ import { formatAtgDay, formatAtgMoment } from "@/lib/catalog/atg-moment";
  */
 export type AtgSalePhase = "before" | "live" | "closing" | "finished" | "ended";
 
+/**
+ * A sale's state pill once its lots are open for bidding or closing: neutral, with the live dot
+ * while lots are open or closing. Before the opening the sale's own "Opens {day}" badge reads right.
+ */
+export type AtgSalePill = { label: string; dot: boolean };
+
 /** The one name visitors know the ATG-run saleroom by. Every public string says this, never "ATG". */
 export const LAX_AUCTIONS = "LAX Auctions";
+
+export const ATG_SALE_PILL: Readonly<Record<"live" | "closing" | "finished", AtgSalePill>> = {
+  live: { label: `Live on ${LAX_AUCTIONS}`, dot: true },
+  closing: { label: "Closing now", dot: true },
+  finished: { label: "Bidding closed", dot: false },
+};
 
 /** Card line for an ATG-run lot: the label, and the value that says where it stands. */
 export type AtgLineCopy = { label: string; value: string };
 
 /**
- * What a card says in place of a price. A LAX price is never shown for an ATG-run lot. Before the
- * sale opens (`opensOn` is its day, "Sun 29 Nov") an open lot says when, never "Bidding".
+ * What a card says in place of a price. A LAX price is never shown for an ATG-run lot. `opensOn`
+ * is the day bidding opens, given while the lot has not opened yet: it never reads as bidding.
  */
 export function atgLineCopy(
   result: AtgLotResult,
@@ -63,7 +75,13 @@ export type AtgPanelCopy = {
   ariaLabel: string;
   /** Finished phases offer the link as a secondary action. */
   emphasis: "primary" | "secondary";
+  /** A lot that did not sell offers a private enquiry first; the link above stays as a second way. */
+  enquiryButton?: string;
 };
+
+/** The secondary link under the main button: the same sale on the other site that lists it. */
+export const ATG_SALEROOM_LINK_LABEL = "Also on the-saleroom";
+export const ATG_ENQUIRY_BUTTON = "Make an enquiry";
 
 /** What the lot panel's words depend on: its result, the hammer as printed, its own close. */
 export type AtgLotCopyInput = {
@@ -139,11 +157,11 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
 
 /** The lot's own words once ATG has ended it; null while it is still open. */
 function lotResultCopy(
-  phase: AtgSalePhase,
   result: AtgLotResult,
   closedAt: Date,
   hammerText: string | null,
   now: Date,
+  phase: AtgSalePhase | null,
 ): AtgPanelCopy | null {
   const seeResult = {
     button: `See the result on ${LAX_AUCTIONS}`,
@@ -154,21 +172,16 @@ function lotResultCopy(
     case "open":
       return null;
     case "closed":
-      // Once the auction is closed there is no result still to come: the line is final.
-      if (phase === "ended") {
-        return {
-          label: ATG_LOT_CLOSED_LABEL,
-          title: null,
-          detail: null,
-          text: "Bidding has closed.",
-          ...seeResult,
-        };
-      }
       return {
         label: ATG_LOT_CLOSED_LABEL,
         title: "Bidding has closed",
         detail: null,
-        text: "The result will appear here shortly.",
+        // Results are on their way only while the auction is still open at staff's end; once it
+        // is closed, a lot with no result simply has none to show here.
+        text:
+          phase === "ended"
+            ? `The result is on ${LAX_AUCTIONS}.`
+            : "The result will appear here shortly.",
         ...seeResult,
       };
     case "sold":
@@ -188,10 +201,29 @@ function lotResultCopy(
         label: "Not sold",
         title: null,
         detail: null,
-        text: "This lot didn't sell.",
+        text: "This lot didn't sell. You can ask us about buying it privately.",
+        enquiryButton: ATG_ENQUIRY_BUTTON,
         ...seeResult,
       };
   }
+}
+
+/**
+ * A lot's words when its sale did not load, so its phase is not known: where it is bid on, or its
+ * result when the lot itself carries one. The page never shows LAX bidding for an ATG lot.
+ */
+export function atgNeutralLotCopy(lot: AtgLotCopyInput, now: Date): AtgPanelCopy {
+  const done = lotResultCopy(lot.result, lot.endTime ?? now, lot.hammerText, now, null);
+  if (done) return done;
+  return {
+    label: `On ${LAX_AUCTIONS}`,
+    title: `Bidding on ${LAX_AUCTIONS}`,
+    detail: null,
+    text: `Bids, closing times and results for this lot are on ${LAX_AUCTIONS}. ${SIGN_IN_LINE} No new account needed.`,
+    button: `View this lot on ${LAX_AUCTIONS}`,
+    ariaLabel: BIDDING_ARIA,
+    emphasis: "primary",
+  };
 }
 
 function lotPanelCopy(
@@ -201,7 +233,7 @@ function lotPanelCopy(
   now: Date,
 ): AtgPanelCopy {
   const { result, hammerText, endTime } = lot;
-  const done = lotResultCopy(phase, result, endTime ?? sale.endTime, hammerText, now);
+  const done = lotResultCopy(result, endTime ?? sale.endTime, hammerText, now, phase);
   if (done) return done;
   if (phase === "before") {
     return {

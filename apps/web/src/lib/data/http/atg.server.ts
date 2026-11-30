@@ -1,14 +1,14 @@
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
-import {
-  type AtgIntegrationStatus,
-  type AtgLotSellingSummary,
-  type AtgLotSyncView,
-  type AtgOwnershipState,
-  type AtgSaleSellingSummary,
-  type AtgSaleSyncView,
-  type SaleStatus,
-  toAtgSaleSellingSummary,
+import type {
+  AtgIntegrationStatus,
+  AtgLotSellingSummary,
+  AtgLotSyncView,
+  AtgOwnershipState,
+  AtgSaleSellingSummary,
+  AtgSaleSyncView,
+  SaleStatus,
 } from "@auction/types";
+import { toAtgSaleSellingSummary } from "@auction/types";
 
 const ATG_BASE = "/admin/integrations/atg";
 
@@ -56,8 +56,8 @@ async function getSellingSummaries<T>(
 }
 
 /**
- * Where each sale sells, in one request per page. Empty when the viewer lacks ATG access or the
- * lookup fails, so lists and headers show no marker. Works while ATG sync is off.
+ * Where each sale sells, in one request per list page. Empty when the viewer lacks ATG access or
+ * the lookup fails, so lists and headers show no marker. Served while ATG sync is off.
  */
 export function getAtgSaleSellingSummaries(
   saleIds: readonly string[],
@@ -65,7 +65,7 @@ export function getAtgSaleSellingSummaries(
   return getSellingSummaries<AtgSaleSellingSummary>("sales", saleIds);
 }
 
-/** Where each lot sells (with its sale's summary), in one request per page. */
+/** Where each lot sells (with its sale's summary), in one request per list page. */
 export function getAtgLotSellingSummaries(
   lotIds: readonly string[],
 ): Promise<Map<string, AtgLotSellingSummary>> {
@@ -73,7 +73,7 @@ export function getAtgLotSellingSummaries(
 }
 
 /**
- * Selling summary for a sale header. Only draft sales can be linked to or owned by ATG, so other
+ * A sale header's selling summary. Only draft sales can be linked to or owned by ATG, so other
  * statuses resolve locally without a request. Null when the lookup fails.
  */
 export async function getAtgSaleSellingSummary(sale: {
@@ -94,7 +94,7 @@ export async function getAtgSaleSellingSummary(sale: {
 
 /**
  * Selling platform for publish guards and edit alerts, from the same inputs as the server guards.
- * Null when the lookup fails. Links count even while ATG sync is off, as they do on the server.
+ * Links count while ATG sync is off, as they do on the server. Null when the lookup fails.
  */
 export async function getAtgSaleSellingPlatform(sale: {
   id: string;

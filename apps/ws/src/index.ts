@@ -1,12 +1,14 @@
 import { createServer } from "node:http";
+import { issuerJwksUrl } from "@auction/identity-contracts";
 import { initNodeSentry } from "@auction/observability";
 import pino from "pino";
 import { Counter, Histogram, Registry, collectDefaultMetrics } from "prom-client";
 import { Server } from "socket.io";
 import { createWsContainer } from "./container.js";
 import { loadWsEnv } from "./env.js";
-import { registerSocketHandlers } from "./handlers/register-handlers.js";
-import { bridgeRedisToSockets } from "./services/redis-bridge.js";
+import { authenticateHandshake, onSocketConnection } from "./handshake.js";
+import { startHeartbeat } from "./services/heartbeat.js";
+import { bindSocketIdentity, bridgeRedisToSockets } from "./services/redis-bridge.js";
 
 const env = loadWsEnv();
 if (env.SENTRY_DSN_WS) {
@@ -95,17 +97,29 @@ const io = new Server(httpServer, {
   cors: {
     origin: env.CORS_ORIGIN,
     methods: ["GET", "POST"],
-    credentials: true,
+    credentials: false,
   },
 });
 
 bridgeRedisToSockets(io, container.redisSub);
+const stopHeartbeat = startHeartbeat(io);
+
+io.use(async (socket, next) => {
+  const error = await authenticateHandshake(socket, {
+    ticketStore: container.redis,
+    issuer: env.OIDC_ISSUER_URL,
+    jwksUrl: issuerJwksUrl(env.OIDC_INTERNAL_BASE_URL ?? env.OIDC_ISSUER_URL),
+    bindIdentity: bindSocketIdentity,
+  });
+  next(error ?? undefined);
+});
 
 io.on("connection", (socket) => {
   socketConnections.inc();
-  registerSocketHandlers(socket, {
+  onSocketConnection(socket, {
     io,
     env,
+    ticketStore: container.redis,
     recordLatencyProbeAckSeconds: (seconds) => {
       latencyProbeAckSeconds.observe(seconds);
     },
@@ -121,6 +135,7 @@ function shutdown(signal: NodeJS.Signals) {
   if (shuttingDown) return;
   shuttingDown = true;
   log.info({ signal }, "draining websocket gateway");
+  stopHeartbeat();
   const timeout = setTimeout(() => {
     log.error("graceful shutdown timed out");
     process.exit(1);

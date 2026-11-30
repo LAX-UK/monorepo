@@ -5,6 +5,7 @@ WORKDIR /app
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
+COPY patches ./patches
 COPY packages ./packages
 COPY apps/api/package.json ./apps/api/
 COPY apps/ws/package.json ./apps/ws/
@@ -13,7 +14,7 @@ RUN pnpm install --frozen-lockfile
 
 FROM deps AS builder
 ARG NEXT_PUBLIC_API_URL=http://127.0.0.1:3001
-ARG NEXT_PUBLIC_AUTH_URL=
+ARG NEXT_PUBLIC_AUTH_URL=http://127.0.0.1:3003
 ARG NEXT_PUBLIC_WS_URL=http://127.0.0.1:3002
 ARG NEXT_PUBLIC_SETTLEMENTS_EMAIL=
 ARG NEXT_PUBLIC_SETTLEMENTS_PHONE=
@@ -23,22 +24,25 @@ ARG NEXT_PUBLIC_GA4_MEASUREMENT_ID=
 ARG NEXT_PUBLIC_MARKETING_ATTRIBUTION_ENABLED=false
 ARG NEXT_PUBLIC_COOKIE_DOMAIN=
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=
-ARG NEXT_PUBLIC_TURNSTILE_REQUIRED=
 ARG NEXT_PUBLIC_MEDIA_BASE_URL=
 ARG NEXT_PUBLIC_SENTRY_DSN_WEB=
-ARG NEXT_PUBLIC_FORCE_ORG_MODULE=
 # Public site origin — critical: drives canonical URLs, sitemap, robots and the
 # production indexing gate. Must be passed for prebuilt images or the build
 # bakes a non-production origin (noindex / wrong canonical).
-ARG NEXT_PUBLIC_WEB_ORIGIN=
+ARG NEXT_PUBLIC_WEB_ORIGIN=http://127.0.0.1:3000
+# Where Bid sends people for profile, security and addresses (LAX Account). Unset falls back to
+# the production portal, so every non-production image must set it.
+ARG NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN=
 ARG NEXT_PUBLIC_CSP_REPORT_URI=
 # Set to "false" for non-production images to keep them out of search indexes.
 ARG NEXT_PUBLIC_ALLOW_INDEXING=
 ARG CSP_ENFORCE=
 ARG SENTRY_RELEASE=
 ARG SENTRY_PROJECT=
-# Build-only: heap for next build + Sentry source maps (not persisted to runner).
-ARG NODE_OPTIONS=--max-old-space-size=4096
+# Build-only: heap for next build + Sentry source maps (not persisted to runner). The webpack
+# compile alone peaks near 4.4 GB of V8 heap (231 routes), so a 4 GB limit leaves no margin and fails
+# on the CI image; 6 GB leaves headroom and fits a 16 GB hosted runner.
+ARG NODE_OPTIONS=--max-old-space-size=6144
 ARG TURBO_CONCURRENCY=1
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_AUTH_URL=$NEXT_PUBLIC_AUTH_URL
@@ -51,28 +55,38 @@ ENV NEXT_PUBLIC_GA4_MEASUREMENT_ID=$NEXT_PUBLIC_GA4_MEASUREMENT_ID
 ENV NEXT_PUBLIC_MARKETING_ATTRIBUTION_ENABLED=$NEXT_PUBLIC_MARKETING_ATTRIBUTION_ENABLED
 ENV NEXT_PUBLIC_COOKIE_DOMAIN=$NEXT_PUBLIC_COOKIE_DOMAIN
 ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
-ENV NEXT_PUBLIC_TURNSTILE_REQUIRED=$NEXT_PUBLIC_TURNSTILE_REQUIRED
 ENV NEXT_PUBLIC_MEDIA_BASE_URL=$NEXT_PUBLIC_MEDIA_BASE_URL
 ENV NEXT_PUBLIC_SENTRY_DSN_WEB=$NEXT_PUBLIC_SENTRY_DSN_WEB
-ENV NEXT_PUBLIC_FORCE_ORG_MODULE=$NEXT_PUBLIC_FORCE_ORG_MODULE
 ENV NEXT_PUBLIC_WEB_ORIGIN=$NEXT_PUBLIC_WEB_ORIGIN
+ENV NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN=$NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN
 ENV NEXT_PUBLIC_CSP_REPORT_URI=$NEXT_PUBLIC_CSP_REPORT_URI
 ENV NEXT_PUBLIC_ALLOW_INDEXING=$NEXT_PUBLIC_ALLOW_INDEXING
 ENV CSP_ENFORCE=$CSP_ENFORCE
 ENV SENTRY_RELEASE=$SENTRY_RELEASE
 ENV SENTRY_PROJECT=$SENTRY_PROJECT
 ENV NEXT_TELEMETRY_DISABLED=1
+COPY scripts/ci/require-node-version.mjs ./scripts/ci/require-node-version.mjs
+# Typechecked with the browser checks, which sign out through it.
+COPY scripts/ci/e2e-sign-out.mjs scripts/ci/e2e-sign-out.d.mts ./scripts/ci/
+COPY scripts/vitest ./scripts/vitest
+COPY .nvmrc ./.nvmrc
+COPY scripts/docker/install-sharp-runtime.sh ./scripts/docker/install-sharp-runtime.sh
 COPY apps/api ./apps/api
 COPY apps/web ./apps/web
 # SENTRY_AUTH_TOKEN via BuildKit secret — never baked into image layers or cache.
 RUN --mount=type=secret,id=sentry_auth_token \
     --mount=type=cache,target=/app/apps/web/.next/cache \
-    sh -c 'if [ -f /run/secrets/sentry_auth_token ] && [ -s /run/secrets/sentry_auth_token ]; then export SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; fi && export NODE_OPTIONS="${NODE_OPTIONS}" TURBO_CONCURRENCY="${TURBO_CONCURRENCY}" && pnpm turbo run build --filter=@auction/web'
+    sh -c 'set -e; if [ -f /run/secrets/sentry_auth_token ] && [ -s /run/secrets/sentry_auth_token ]; then export SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; fi; export NODE_OPTIONS="${NODE_OPTIONS}" TURBO_CONCURRENCY="${TURBO_CONCURRENCY}"; pnpm turbo run build --filter=@auction/web'
+# The standalone trace leaves out sharp's musl addon and libvips, so OG JPEG cards would fall back to
+# PNG. Copy the lockfile-pinned sharp into the output and fail the build if it cannot load.
+RUN sh scripts/docker/install-sharp-runtime.sh apps/web
 
 FROM node:22-alpine AS runner
 WORKDIR /app
+ARG IMAGE_SHA=unknown
 ARG NODE_RUNTIME_HEAP_MB=384
 ENV NODE_ENV=production
+ENV SENTRY_RELEASE=${IMAGE_SHA}
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 ENV NEXT_TELEMETRY_DISABLED=1

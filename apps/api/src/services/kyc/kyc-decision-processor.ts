@@ -1,9 +1,15 @@
 import type { Database } from "@auction/db";
+import { holdStartAt } from "@auction/domain";
+import type { InvoiceDueDateExtender } from "@auction/finance-runtime";
+import type { IKycSessionRepository } from "@auction/persistence/interfaces";
 import type { KycVerification, MarketingEvent, UserKycStatus } from "@auction/types";
 import { buildMarketingEventConsent, nowUnixSeconds } from "../../lib/marketing-event-factory.js";
-import type { IKycRepository } from "../interfaces/kyc-repository.js";
-import type { KycWebhookHandleResult } from "../interfaces/kyc-service.js";
 import type { IMarketingEventService } from "../interfaces/marketing-event-service.js";
+import type {
+  KycDecisionApplyResult,
+  KycOutcomeNotice,
+  KycResubmissionNotice,
+} from "./kyc-contracts.js";
 import { buildKycUserFeedback, mergeKycDecisionPayload } from "./kyc-user-feedback.js";
 
 export type KycVerifiedFields = {
@@ -46,23 +52,19 @@ const TERMINAL_VERIFICATION_STATUSES = new Set<KycVerification["status"]>(["veri
 /** Applies a normalized KYC decision to persistence and user columns. */
 export class KycDecisionProcessor {
   constructor(
-    private readonly repo: IKycRepository,
+    private readonly repo: IKycSessionRepository,
     private readonly marketingEvents: IMarketingEventService | null = null,
+    /** Moves the due dates of a verified buyer's invoices, which were owed while held. */
+    private readonly invoiceTerms: Pick<InvoiceDueDateExtender, "extendOpenInvoices"> | null = null,
   ) {}
 
-  async apply(
-    input: KycDecisionApplyInput,
-    conn: Database | null,
-  ): Promise<KycWebhookHandleResult> {
-    const existing = await this.repo.findByProviderSessionId(
-      input.providerSessionId,
-      conn ?? undefined,
-    );
+  async apply(input: KycDecisionApplyInput, tx: Database): Promise<KycDecisionApplyResult> {
+    const existing = await this.repo.findByProviderSessionId(input.providerSessionId, tx);
     if (!existing) {
       return { verification: null, appliedUserKycUpdate: false, shouldProgressIndividuals: false };
     }
 
-    const userState = await this.repo.getUserKycState(existing.userId, conn ?? undefined);
+    const userState = await this.repo.getUserKycState(existing.userId, tx);
     const userAlreadyApproved = userState?.kycStatus === "approved";
     const verificationTerminal = TERMINAL_VERIFICATION_STATUSES.has(existing.status);
     const skipVerificationDowngrade = verificationTerminal && !input.isApproved;
@@ -70,7 +72,7 @@ export class KycDecisionProcessor {
 
     let updated = existing;
     if (!skipVerificationDowngrade) {
-      const existingPayload = await this.repo.getDecisionPayload(existing.id, conn ?? undefined);
+      const existingPayload = await this.repo.getDecisionPayload(existing.id, tx);
       updated = await this.repo.update(
         existing.id,
         {
@@ -96,11 +98,11 @@ export class KycDecisionProcessor {
           decisionRiskScore: input.verifiedFields.decisionRiskScore,
           decisionIpCountry: input.verifiedFields.decisionIpCountry,
         },
-        conn ?? undefined,
+        tx,
       );
     }
 
-    const webhookState = await this.repo.getUserKycWebhookState(existing.userId, conn ?? undefined);
+    const webhookState = await this.repo.getUserKycWebhookState(existing.userId, tx);
     const isCurrentSession =
       Boolean(webhookState) && webhookState?.currentKycSessionId === existing.providerSessionId;
 
@@ -109,11 +111,12 @@ export class KycDecisionProcessor {
     let appliedUserKycUpdate = false;
     let shouldProgressIndividuals = false;
     let marketingEventToEnqueue: MarketingEvent | undefined;
-    let resubmissionNotify: KycWebhookHandleResult["resubmissionNotify"];
+    let resubmissionNotify: KycResubmissionNotice | undefined;
+    let outcomeNotify: KycOutcomeNotice | undefined;
 
     if (isCurrentSession) {
       if (setStatus !== null && !skipUserDowngrade) {
-        if (input.isApproved && conn && this.marketingEvents && !userAlreadyApproved) {
+        if (input.isApproved && this.marketingEvents && !userAlreadyApproved) {
           marketingEventToEnqueue = {
             name: "CompleteRegistration",
             eventId: `kyc_approved_${existing.userId}`,
@@ -123,30 +126,49 @@ export class KycDecisionProcessor {
             consent: buildMarketingEventConsent(false, false, "legitimate_interest"),
             customData: { kycStatus: "approved" },
           };
-          await this.repo.setUserKycStatus(existing.userId, setStatus, verifiedAt, conn);
-          await this.marketingEvents.stage(marketingEventToEnqueue, conn);
+          await this.repo.setUserKycStatus(existing.userId, setStatus, verifiedAt, tx);
+          await this.marketingEvents.stage(marketingEventToEnqueue, tx);
         } else if (!userAlreadyApproved) {
-          await this.repo.setUserKycStatus(
-            existing.userId,
-            setStatus,
-            verifiedAt,
-            conn ?? undefined,
+          await this.repo.setUserKycStatus(existing.userId, setStatus, verifiedAt, tx);
+        }
+        if (setStatus === "approved" && !userAlreadyApproved) {
+          // A personal buyer was held until now: their invoices' terms run from the release,
+          // moved in the same transaction as the verification.
+          await this.invoiceTerms?.extendOpenInvoices(
+            {
+              kind: "winner",
+              userId: existing.userId,
+              personalAccountsOnly: true,
+              // Held since the identity last stopped being approved, or from the start if never.
+              holdStartedAt: holdStartAt(userState?.identityHeldSince),
+            },
+            new Date(),
+            tx,
           );
         }
         appliedUserKycUpdate = true;
       }
       if (incrementRetry && !userAlreadyApproved) {
-        await this.repo.incrementUserKycRetryCount(existing.userId, conn ?? undefined);
+        await this.repo.incrementUserKycRetryCount(existing.userId, tx);
         appliedUserKycUpdate = true;
       }
       shouldProgressIndividuals = input.isApproved && !userAlreadyApproved;
+      const outcome = decisionOutcome(input, appliedUserKycUpdate, userAlreadyApproved);
+      if (outcome) {
+        outcomeNotify = {
+          userId: existing.userId,
+          outcome,
+          providerSessionId: input.providerSessionId,
+          providerAttemptId: input.providerAttemptId,
+        };
+      }
       if (
         input.verificationStatus === "requires_input" &&
         appliedUserKycUpdate &&
         !userAlreadyApproved
       ) {
         const mergedPayload = mergeKycDecisionPayload(
-          await this.repo.getDecisionPayload(existing.id, conn ?? undefined),
+          await this.repo.getDecisionPayload(existing.id, tx),
           input.decisionPayload,
         );
         resubmissionNotify = {
@@ -191,6 +213,22 @@ export class KycDecisionProcessor {
       shouldProgressIndividuals,
       ...(marketingEventToEnqueue ? { marketingEventToEnqueue } : {}),
       ...(resubmissionNotify ? { resubmissionNotify } : {}),
+      ...(outcomeNotify ? { outcomeNotify } : {}),
     };
   }
+}
+
+/**
+ * The outcome worth telling the person about: their current check was approved, or declined.
+ * Anything else (more information needed, expired, still being checked) is not an outcome yet,
+ * and a decision for someone already verified changes nothing.
+ */
+function decisionOutcome(
+  input: KycDecisionApplyInput,
+  appliedUserKycUpdate: boolean,
+  userAlreadyApproved: boolean,
+): "approved" | "declined" | null {
+  if (!appliedUserKycUpdate || userAlreadyApproved) return null;
+  if (input.isApproved) return "approved";
+  return input.userKycUpdate.setStatus === "rejected" ? "declined" : null;
 }

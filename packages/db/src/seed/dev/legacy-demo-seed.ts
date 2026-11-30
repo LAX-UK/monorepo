@@ -1,24 +1,36 @@
+import { randomUUID } from "node:crypto";
+import { standardBuyerPremiumBands } from "@auction/validators";
+import { hashPassword } from "@better-auth/utils/password";
+import { drizzle } from "drizzle-orm/node-postgres";
+import pg from "pg";
+import * as schema from "../../schema/index.js";
+import { buildPgPoolConfig } from "../../ssl.js";
+import { assertDevSeedMayRunDestructiveClear } from "../runners/dev-seed-guard.js";
+import { buildPressDemoSaleRow } from "../shared/press-demo.js";
+import {
+  insertSeedInvoices,
+  penceToPounds,
+  priceHammer,
+  priceSeedInvoice,
+} from "../shared/seed-invoice.js";
+import { SEED_BUYER_PREMIUM_TERMS } from "../shared/terms.js";
+import { seedCollectionJourneys } from "./collection-journeys-seed.js";
+import { DEMO_SEED_NOW } from "./demo-seed-clock.js";
 /** Comprehensive demo seed: covers staff roles + client, legal-entity subkind,
  * entity status, entity-member role, KYC state, email state, invitation status,
  * user-address variant, and KYB document. Wipes auth + app tables, then loads
  * all demo data.
  *
  * Run: DATABASE_URL=... pnpm --filter @auction/db db:seed:dev
- * Same password for every seeded account (email/password sign-in).
- * Admin login: admin@lax.bid / Password123!
+ * Every seeded account shares one password (email/password sign-in): on a local database the
+ * local password (LOCAL_SEED_PASSWORD in ../shared/seed-target-guard.ts); on any other target the
+ * one in SEED_ACCOUNT_PASSWORD, which the seed then requires. See ../runners/dev-runner.ts.
  */
-import { randomUUID } from "node:crypto";
-import { hashPassword } from "@better-auth/utils/password";
-import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
-import * as schema from "../../schema/index.js";
-import { buildPgConnectionConfig } from "../../ssl.js";
-import { buildPressDemoSaleRow } from "../shared/press-demo.js";
+import { LEGACY_DEMO_EMAILS } from "./legacy-demo-emails.js";
+import { seedOrganisationJourneys } from "./organisation-journeys-seed.js";
+import { seedLotEstimate } from "./seed-lot-estimate.js";
 
 const { Pool } = pg;
-
-/** One password for all seeded accounts — safe for local/staging only. */
-const SEED_PASSWORD = "Password123!";
 
 // ─── Seeded user IDs (stable UUIDs — required where APIs/validators expect uuid) ─
 const U = {
@@ -50,6 +62,7 @@ const U = {
   staffStaffViewer: "90000000-0000-4000-8000-000000000026",
   staffClientAdvisor: "90000000-0000-4000-8000-000000000027",
   staffOperations: "90000000-0000-4000-8000-000000000028",
+  onboardingIncomplete: "90000000-0000-4000-8000-000000000029",
 } as const;
 
 const ADMIN_ID = U.admin;
@@ -71,6 +84,7 @@ const CONSIGNOR_ID = U.consignor;
 const BUYER_AGENT_ID = U.buyerAgent;
 const VIEWER_ID = U.viewer;
 const SPECIALIST_ID = U.specialist;
+const ONBOARDING_INCOMPLETE_ID = U.onboardingIncomplete;
 const STAFF_AUCTION_MGR_ID = U.staffAuctionMgr;
 const STAFF_CATALOGUE_MGR_ID = U.staffCatalogueMgr;
 const STAFF_PLATFORM_SPECIALIST_ID = U.staffPlatformSpecialist;
@@ -157,6 +171,18 @@ const UPLOAD = {
   charityHouseExtract: "f0000001-0000-4000-8000-000000000001",
   institutionBeneficialOwner: "f0000002-0000-4000-8000-000000000002",
   institutionVatCert: "f0000003-0000-4000-8000-000000000003",
+  sofBankStatement: "f0000004-0000-4000-8000-000000000004",
+  sofPropertySale: "f0000005-0000-4000-8000-000000000005",
+} as const;
+
+/** Stable invitation ids for E2E preview drawer tests. */
+const INV = {
+  pendingPlatform: "01100001-0000-4000-8000-000000000001",
+} as const;
+
+const SOF_DOC = {
+  bankStatement: "93000001-0000-4000-8000-000000000001",
+  propertySale: "93000002-0000-4000-8000-000000000002",
 } as const;
 
 // ─── Original lookup maps ─────────────────────────────────────────────────────
@@ -180,6 +206,7 @@ const CAT = {
   jewellery: "c1000017-0000-4000-8000-000000000017",
   antiques: "c1000018-0000-4000-8000-000000000018",
   memorabilia: "c1000019-0000-4000-8000-000000000019",
+  handbags: "c1000020-0000-4000-8000-000000000020",
 } as const;
 
 const S = {
@@ -236,6 +263,10 @@ const L = {
   hybridC3: "b1000303-0000-4000-8000-000000000303",
 } as const;
 
+const VENUE = {
+  mayfair: "01000001-0000-4000-8000-000000000001",
+} as const;
+
 const ARTIST = {
   carolina: "a1000001-0000-4000-8000-000000000001",
   robert: "a1000002-0000-4000-8000-000000000002",
@@ -252,6 +283,18 @@ const PAY = {
   amber: "90000001-0000-4000-8000-000000000001",
   marginal: "90000002-0000-4000-8000-000000000002",
   golden: "90000003-0000-4000-8000-000000000003",
+  manualReview: "90000004-0000-4000-8000-000000000004",
+} as const;
+
+const COMPLIANCE = {
+  amlPending: "92000001-0000-4000-8000-000000000001",
+  amlTriaged: "92000002-0000-4000-8000-000000000002",
+  sofPending: "92000003-0000-4000-8000-000000000003",
+} as const;
+
+const STRIPE = {
+  disputeOpen: "dp_seed_amber_open",
+  disputeClosed: "dp_seed_golden_closed",
 } as const;
 
 const PO = {
@@ -345,6 +388,10 @@ async function clearAll(db: ReturnType<typeof drizzle<typeof schema>>) {
     domainEvent,
     jwksKey,
     kycVerification,
+    kycWatchlistScreening,
+    sourceOfFunds,
+    sourceOfFundsDocument,
+    sourceOfFundsDocumentReview,
     impersonationSession,
     legalEntityAddress,
     legalEntityDocument,
@@ -380,6 +427,7 @@ async function clearAll(db: ReturnType<typeof drizzle<typeof schema>>) {
     externalAccount,
     uploadObject,
     userAddress,
+    userCategoryInterest,
     webhookEvent,
     xeroConnection,
     xeroWebhookEvent,
@@ -398,12 +446,18 @@ async function clearAll(db: ReturnType<typeof drizzle<typeof schema>>) {
   await db.delete(pushSubscription);
   await db.delete(notificationPreference);
   await db.delete(userAddress);
+  await db.delete(sourceOfFundsDocumentReview);
+  await db.delete(sourceOfFundsDocument);
+  await db.delete(sourceOfFunds);
+  await db.delete(kycWatchlistScreening);
   await db.delete(kycVerification);
   await db.delete(payoutLine);
   await db.delete(payout);
   await db.delete(legalEntityPayoutMethod);
   await db.delete(paymentExternalRef);
+  await db.delete(schema.paymentRefund);
   await db.delete(payment);
+  await db.delete(schema.bidInvoice);
   await db.delete(xeroConnection);
   await db.delete(notification);
   await db.delete(artistWatchlist);
@@ -413,6 +467,12 @@ async function clearAll(db: ReturnType<typeof drizzle<typeof schema>>) {
   await db.delete(submissionCategories);
   await db.delete(itemSubmission);
   await db.delete(adminReviewTask);
+  // Collection visits hold lots and places, so they go first.
+  await db.delete(schema.collectionBookingLot);
+  await db.delete(schema.collectionBooking);
+  await db.delete(schema.collectionException);
+  await db.delete(schema.collectionWeeklyHours);
+  await db.delete(schema.collectionPlace);
   await db.delete(lotCategories);
   await db.delete(lot);
   await db.delete(saleCategories);
@@ -427,6 +487,7 @@ async function clearAll(db: ReturnType<typeof drizzle<typeof schema>>) {
   await db.delete(legalEntityMember);
   await db.delete(legalEntity);
   await db.delete(uploadObject);
+  await db.delete(userCategoryInterest);
   await db.delete(category);
   await db.delete(session);
   await db.delete(account);
@@ -437,24 +498,37 @@ async function clearAll(db: ReturnType<typeof drizzle<typeof schema>>) {
   await db.delete(user);
 }
 
-export async function runLegacyDemoSeed() {
+/** Run through `runDevSeed`, which checks the target and picks the password first. */
+export async function runLegacyDemoSeed(options: {
+  /** From `seedAccountPassword`. */
+  password: string;
+  /** From `assertSeedTarget`: only a hermetic database is cleared without the empty-database check. */
+  hermetic: boolean;
+}) {
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error("DATABASE_URL is required");
   }
 
-  const pool = new Pool(buildPgConnectionConfig(url));
+  const pool = new Pool({
+    ...buildPgPoolConfig(url),
+    options: "-c lock_timeout=5s -c statement_timeout=120s",
+  });
   const db = drizzle(pool, { schema });
-  const now = Date.now();
+  await assertDevSeedMayRunDestructiveClear(db, { hermetic: options.hermetic });
+  const now = DEMO_SEED_NOW.getTime();
   const day = 86_400_000;
   const hour = 3_600_000;
-  const stamp = new Date();
+  const stamp = DEMO_SEED_NOW;
 
   const {
     adminReviewTask,
     artistAlias,
     artistCategories,
     artistProfile,
+    bidUserProfile,
+    staffRoleAssignment,
+    bidIdentityDirectory,
     user,
     account,
     category,
@@ -476,6 +550,9 @@ export async function runLegacyDemoSeed() {
     legalEntityMember,
     legalEntityPayoutMethod,
     kycVerification,
+    kycWatchlistScreening,
+    sourceOfFunds,
+    sourceOfFundsDocument,
     notificationPreference,
     payout,
     payoutLine,
@@ -487,11 +564,12 @@ export async function runLegacyDemoSeed() {
     uploadObject,
     userAddress,
     userInvitation,
+    venue,
   } = schema;
 
   await clearAll(db);
 
-  const passwordHash = await hashPassword(SEED_PASSWORD);
+  const passwordHash = await hashPassword(options.password);
 
   const credentialAccount = (userId: string) => ({
     id: randomUUID(),
@@ -513,18 +591,103 @@ export async function runLegacyDemoSeed() {
   // kycStatus, firstName, lastName, dateOfBirth, kycVerifiedAt are now set
   // consistently with the corresponding kycVerification records below.
 
-  await db.insert(user).values([
+  type SeedUserRow = {
+    id: string;
+    name: string;
+    email: string;
+    emailVerified: boolean;
+    image: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+    firstName?: string | null;
+    lastName?: string | null;
+    mobile?: string | null;
+    mobileCountry?: string | null;
+    role?: string;
+    staffRole?: (typeof schema.userStaffRoleEnum.enumValues)[number] | null;
+    /** Roles held besides `staffRole`, which stays the one screens show. */
+    additionalStaffRoles?: (typeof schema.userStaffRoleEnum.enumValues)[number][];
+    emailStatus?: string;
+    emailStatusChangedAt?: Date | null;
+    suspendedAt?: Date | null;
+    suspendedReason?: string | null;
+    kycStatus?: (typeof schema.userKycStatusEnum.enumValues)[number];
+    currentKycSessionId?: string | null;
+    kycRetryCount?: number;
+    kycVerifiedAt?: Date | null;
+    preferredPaddleNumber?: number | null;
+    amlHoldStatus?: (typeof schema.userAmlHoldStatusEnum.enumValues)[number];
+    amlHoldReason?: string | null;
+    amlHoldAt?: Date | null;
+    signupPersona?: string | null;
+    dateOfBirth?: string | null;
+    hasSeenActingContextTooltip?: boolean;
+  };
+
+  const toIdentityUser = (row: SeedUserRow) => ({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    emailVerified: row.emailVerified,
+    image: row.image,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  });
+
+  const toBidUserProfile = (row: SeedUserRow) => ({
+    userId: row.id,
+    role: row.role ?? "client",
+    staffRole: row.staffRole ?? null,
+    emailStatus: row.emailStatus ?? "ok",
+    emailStatusChangedAt: row.emailStatusChangedAt ?? null,
+    suspendedAt: row.suspendedAt ?? null,
+    suspendedReason: row.suspendedReason ?? null,
+    kycStatus: row.kycStatus ?? "unverified",
+    currentKycSessionId: row.currentKycSessionId ?? null,
+    kycRetryCount: row.kycRetryCount ?? 0,
+    kycVerifiedAt: row.kycVerifiedAt ?? null,
+    preferredPaddleNumber: row.preferredPaddleNumber ?? null,
+    amlHoldStatus: row.amlHoldStatus ?? "none",
+    amlHoldReason: row.amlHoldReason ?? null,
+    amlHoldAt: row.amlHoldAt ?? null,
+    signupPersona: row.signupPersona ?? null,
+    dateOfBirth: row.dateOfBirth ?? null,
+    firstName: row.firstName ?? null,
+    lastName: row.lastName ?? null,
+    mobile: row.mobile ?? null,
+    mobileCountry: row.mobileCountry ?? null,
+    hasSeenActingContextTooltip: row.hasSeenActingContextTooltip ?? false,
+    termsAcceptedAt: row.createdAt,
+    termsVersion: "legacy",
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  });
+
+  const toBidIdentityDirectory = (row: SeedUserRow) => ({
+    subjectId: row.id,
+    email: row.email,
+    name: row.name,
+    image: row.image,
+    phone: row.mobile ?? null,
+    emailVerified: row.emailVerified,
+    deletionRequestedAt: null,
+    mergedIntoSubjectId: null,
+    identityCreatedAt: row.createdAt,
+    lastEventId: 0,
+  });
+
+  const seedUserRows: SeedUserRow[] = [
     // ── Platform staff ───────────────────────────────────────────────────────
     {
       id: ADMIN_ID,
       name: "Eleanor Pereira",
       firstName: "Eleanor",
       lastName: "Pereira",
-      email: "admin@lax.bid",
+      email: LEGACY_DEMO_EMAILS.admin,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "super_admin",
+      staffRole: "administrator",
       kycStatus: "unverified",
       createdAt: new Date(now - 180 * day),
       updatedAt: stamp,
@@ -534,11 +697,11 @@ export async function runLegacyDemoSeed() {
       name: "Erin Ledger",
       firstName: "Erin",
       lastName: "Ledger",
-      email: "accountant@lax.bid",
+      email: LEGACY_DEMO_EMAILS.accountant,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "finance_ops",
+      staffRole: "finance",
       kycStatus: "unverified",
       createdAt: new Date(now - 150 * day),
       updatedAt: stamp,
@@ -550,11 +713,11 @@ export async function runLegacyDemoSeed() {
       name: "Alex Mercer",
       firstName: "Alex",
       lastName: "Mercer",
-      email: "staff-auction-mgr@lax.bid",
+      email: LEGACY_DEMO_EMAILS.staffAuctionMgr,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "auction_manager",
+      staffRole: "sales_manager",
       kycStatus: "unverified",
       createdAt: new Date(now - 140 * day),
       updatedAt: stamp,
@@ -564,11 +727,11 @@ export async function runLegacyDemoSeed() {
       name: "Blair Chen",
       firstName: "Blair",
       lastName: "Chen",
-      email: "staff-catalogue@lax.bid",
+      email: LEGACY_DEMO_EMAILS.staffCatalogue,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "catalogue_manager",
+      staffRole: "cataloguer",
       kycStatus: "unverified",
       createdAt: new Date(now - 138 * day),
       updatedAt: stamp,
@@ -578,7 +741,7 @@ export async function runLegacyDemoSeed() {
       name: "Cameron Webb",
       firstName: "Cameron",
       lastName: "Webb",
-      email: "platform-specialist@lax.bid",
+      email: LEGACY_DEMO_EMAILS.platformSpecialist,
       emailVerified: true,
       image: null,
       role: "staff",
@@ -592,11 +755,11 @@ export async function runLegacyDemoSeed() {
       name: "Dana Ortiz",
       firstName: "Dana",
       lastName: "Ortiz",
-      email: "staff-ops@lax.bid",
+      email: LEGACY_DEMO_EMAILS.staffOps,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "operations_fulfilment",
+      staffRole: "fulfilment",
       kycStatus: "unverified",
       createdAt: new Date(now - 134 * day),
       updatedAt: stamp,
@@ -606,11 +769,11 @@ export async function runLegacyDemoSeed() {
       name: "Elliot Rhodes",
       firstName: "Elliot",
       lastName: "Rhodes",
-      email: "staff-content@lax.bid",
+      email: LEGACY_DEMO_EMAILS.staffContent,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "content_marketing",
+      staffRole: "read_only",
       kycStatus: "unverified",
       createdAt: new Date(now - 132 * day),
       updatedAt: stamp,
@@ -620,11 +783,11 @@ export async function runLegacyDemoSeed() {
       name: "Fiona Nguyen",
       firstName: "Fiona",
       lastName: "Nguyen",
-      email: "staff-support@lax.bid",
+      email: LEGACY_DEMO_EMAILS.staffSupport,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "support_concierge",
+      staffRole: "client_services",
       kycStatus: "unverified",
       createdAt: new Date(now - 130 * day),
       updatedAt: stamp,
@@ -634,11 +797,11 @@ export async function runLegacyDemoSeed() {
       name: "Graham Holt",
       firstName: "Graham",
       lastName: "Holt",
-      email: "staff-readonly@lax.bid",
+      email: LEGACY_DEMO_EMAILS.staffReadonly,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "staff_viewer",
+      staffRole: "read_only",
       kycStatus: "unverified",
       createdAt: new Date(now - 128 * day),
       updatedAt: stamp,
@@ -648,11 +811,11 @@ export async function runLegacyDemoSeed() {
       name: "Hannah Price",
       firstName: "Hannah",
       lastName: "Price",
-      email: "staff-advisor@lax.bid",
+      email: LEGACY_DEMO_EMAILS.staffAdvisor,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "client_advisor",
+      staffRole: "client_services",
       kycStatus: "unverified",
       createdAt: new Date(now - 126 * day),
       updatedAt: stamp,
@@ -662,11 +825,13 @@ export async function runLegacyDemoSeed() {
       name: "Ian Brooks",
       firstName: "Ian",
       lastName: "Brooks",
-      email: "staff-operations@lax.bid",
+      email: LEGACY_DEMO_EMAILS.staffOperations,
       emailVerified: true,
       image: null,
       role: "staff",
-      staffRole: "operations",
+      // Sales, catalogue, fulfilment and client work: the jobs the former Operations role bundled.
+      staffRole: "sales_manager",
+      additionalStaffRoles: ["cataloguer", "fulfilment", "client_services"],
       kycStatus: "unverified",
       createdAt: new Date(now - 124 * day),
       updatedAt: stamp,
@@ -679,7 +844,7 @@ export async function runLegacyDemoSeed() {
       firstName: "Robert",
       lastName: "Thorne",
       mobile: "+44 7700 900001",
-      email: "user1@lax.bid",
+      email: LEGACY_DEMO_EMAILS.user1,
       emailVerified: true,
       image: null,
       role: "client",
@@ -696,7 +861,7 @@ export async function runLegacyDemoSeed() {
       firstName: "Carolina",
       lastName: "Price",
       mobile: "+44 7700 900002",
-      email: "user2@lax.bid",
+      email: LEGACY_DEMO_EMAILS.user2,
       emailVerified: true,
       image: null,
       role: "client",
@@ -712,7 +877,7 @@ export async function runLegacyDemoSeed() {
     {
       id: GOOGLE_TEST_ID,
       name: "Google Test",
-      email: "google-test@lax.bid",
+      email: LEGACY_DEMO_EMAILS.googleTest,
       emailVerified: true,
       image: null,
       role: "client",
@@ -724,7 +889,7 @@ export async function runLegacyDemoSeed() {
     {
       id: APPLE_TEST_ID,
       name: "Apple Test",
-      email: "apple-test@lax.bid",
+      email: LEGACY_DEMO_EMAILS.appleTest,
       emailVerified: true,
       image: null,
       role: "client",
@@ -740,7 +905,7 @@ export async function runLegacyDemoSeed() {
       name: "Maya Okafor",
       firstName: "Maya",
       lastName: "Okafor",
-      email: "gallery-admin@lax.bid",
+      email: LEGACY_DEMO_EMAILS.galleryAdmin,
       emailVerified: true,
       image: null,
       role: "client",
@@ -756,7 +921,7 @@ export async function runLegacyDemoSeed() {
       firstName: "Samir",
       lastName: "Patel",
       mobile: "+44 7700 900008",
-      email: "gallery-finance@lax.bid",
+      email: LEGACY_DEMO_EMAILS.galleryFinance,
       emailVerified: true,
       image: null,
       role: "client",
@@ -772,7 +937,7 @@ export async function runLegacyDemoSeed() {
       name: "Isabelle Laurent",
       firstName: "Isabelle",
       lastName: "Laurent",
-      email: "suspended@lax.bid",
+      email: LEGACY_DEMO_EMAILS.suspended,
       emailVerified: true,
       image: null,
       role: "client",
@@ -792,7 +957,7 @@ export async function runLegacyDemoSeed() {
       name: "Felix Nakamura",
       firstName: "Felix",
       lastName: "Nakamura",
-      email: "unverified@lax.bid",
+      email: LEGACY_DEMO_EMAILS.unverified,
       emailVerified: false,
       image: null,
       role: "client",
@@ -808,7 +973,7 @@ export async function runLegacyDemoSeed() {
       name: "Yara Siddiqui",
       firstName: "Yara",
       lastName: "Siddiqui",
-      email: "bounced@lax.bid",
+      email: LEGACY_DEMO_EMAILS.bounced,
       emailVerified: true,
       image: null,
       role: "client",
@@ -826,7 +991,7 @@ export async function runLegacyDemoSeed() {
       name: "Marcus Obi",
       firstName: "Marcus",
       lastName: "Obi",
-      email: "kyc-pending@lax.bid",
+      email: LEGACY_DEMO_EMAILS.kycPending,
       emailVerified: true,
       image: null,
       role: "client",
@@ -842,7 +1007,7 @@ export async function runLegacyDemoSeed() {
       name: "Priya Mehta",
       firstName: "Priya",
       lastName: "Mehta",
-      email: "kyc-rejected@lax.bid",
+      email: LEGACY_DEMO_EMAILS.kycRejected,
       emailVerified: true,
       image: null,
       role: "client",
@@ -859,7 +1024,7 @@ export async function runLegacyDemoSeed() {
       firstName: "Victoria",
       lastName: "Harrington",
       mobile: "+44 7700 900010",
-      email: "estate-owner@lax.bid",
+      email: LEGACY_DEMO_EMAILS.estateOwner,
       emailVerified: true,
       image: null,
       role: "client",
@@ -876,7 +1041,7 @@ export async function runLegacyDemoSeed() {
       firstName: "James",
       lastName: "Crowley",
       mobile: "+44 7700 900011",
-      email: "company-owner@lax.bid",
+      email: LEGACY_DEMO_EMAILS.companyOwner,
       emailVerified: true,
       image: null,
       role: "client",
@@ -894,7 +1059,7 @@ export async function runLegacyDemoSeed() {
       name: "Lena Fischer",
       firstName: "Lena",
       lastName: "Fischer",
-      email: "consignor@lax.bid",
+      email: LEGACY_DEMO_EMAILS.consignor,
       emailVerified: true,
       image: null,
       role: "client",
@@ -911,7 +1076,7 @@ export async function runLegacyDemoSeed() {
       firstName: "Hassan",
       lastName: "Al-Rashid",
       mobile: "+44 7700 900013",
-      email: "buyer-agent@lax.bid",
+      email: LEGACY_DEMO_EMAILS.buyerAgent,
       emailVerified: true,
       image: null,
       role: "client",
@@ -927,7 +1092,7 @@ export async function runLegacyDemoSeed() {
       name: "Sofia Petrov",
       firstName: "Sofia",
       lastName: "Petrov",
-      email: "viewer@lax.bid",
+      email: LEGACY_DEMO_EMAILS.viewer,
       emailVerified: true,
       image: null,
       role: "client",
@@ -942,7 +1107,7 @@ export async function runLegacyDemoSeed() {
       firstName: "Dominic",
       lastName: "Ward",
       mobile: "+44 7700 900015",
-      email: "specialist@lax.bid",
+      email: LEGACY_DEMO_EMAILS.specialist,
       emailVerified: true,
       image: null,
       role: "client",
@@ -953,7 +1118,44 @@ export async function runLegacyDemoSeed() {
       createdAt: new Date(now - 60 * day),
       updatedAt: stamp,
     },
-  ]);
+    {
+      id: ONBOARDING_INCOMPLETE_ID,
+      name: "Onboarding Pending",
+      firstName: "Onboarding",
+      lastName: "Pending",
+      email: LEGACY_DEMO_EMAILS.onboardingIncomplete,
+      emailVerified: true,
+      image: null,
+      role: "client",
+      staffRole: null,
+      kycStatus: "approved",
+      kycVerifiedAt: new Date(now - 10 * day),
+      signupPersona: "individual",
+      createdAt: new Date(now - 5 * day),
+      updatedAt: stamp,
+    },
+  ];
+
+  await db.insert(user).values(seedUserRows.map(toIdentityUser));
+  await db.insert(bidUserProfile).values(seedUserRows.map(toBidUserProfile));
+  // Permissions come from role assignments: each seeded staff login holds its role, plus any
+  // additional roles.
+  await db.insert(staffRoleAssignment).values(
+    seedUserRows.flatMap((row) =>
+      row.role === "staff" && row.staffRole
+        ? [row.staffRole, ...(row.additionalStaffRoles ?? [])].map((role) => ({
+            userId: row.id,
+            role,
+            startsAt: row.createdAt,
+            reason: "seed",
+          }))
+        : [],
+    ),
+  );
+  await db
+    .insert(bidIdentityDirectory)
+    .values(seedUserRows.map(toBidIdentityDirectory))
+    .onConflictDoNothing();
 
   // ── Credential accounts ────────────────────────────────────────────────────
   await db
@@ -987,6 +1189,7 @@ export async function runLegacyDemoSeed() {
       credentialAccount(BUYER_AGENT_ID),
       credentialAccount(VIEWER_ID),
       credentialAccount(SPECIALIST_ID),
+      credentialAccount(ONBOARDING_INCOMPLETE_ID),
     ]);
 
   // ── OAuth external accounts ────────────────────────────────────────────────
@@ -1147,6 +1350,13 @@ export async function runLegacyDemoSeed() {
       stripeConnectChargesEnabled: true,
       stripeConnectPayoutsEnabled: false,
       stripeConnectRequirementsCurrentlyDue: ["company.verification.document", "external_account"],
+      stripeConnectRequirementsErrors: [
+        {
+          requirement: "company.verification.document",
+          code: "verification_document_failed_greyscale",
+          reason: "Greyscale documents cannot be read. Please upload a color copy of the document.",
+        },
+      ],
       vatNumber: "GB987654321",
       marginSchemeEligible: true,
       platformFeeBps: 500,
@@ -1578,6 +1788,7 @@ export async function runLegacyDemoSeed() {
       status: "restricted",
       statusChangedAt: new Date(now - 6 * day),
       statusChangedByUserId: ADMIN_ID,
+      clientMessage: "We need an updated proof of address before bidding can resume.",
       stripeConnectAccountId: "acct_seed_harrington_advisors",
       stripeConnectChargesEnabled: true,
       stripeConnectPayoutsEnabled: true,
@@ -1771,11 +1982,11 @@ export async function runLegacyDemoSeed() {
       invitedAt: new Date(now - 18 * day),
       acceptedAt: new Date(now - 17 * day),
     },
-    /** specialist — LAX staff member invited by the gallery (opt-in). */
+    /** viewer — a LAX specialist the gallery invited to follow its consignments (opt-in). */
     {
       legalEntityId: LE.gallery,
       userId: SPECIALIST_ID,
-      role: "specialist",
+      role: "viewer",
       invitedByUserId: GALLERY_ADMIN_ID,
       invitedAt: new Date(now - 15 * day),
       acceptedAt: new Date(now - 14 * day),
@@ -1903,11 +2114,11 @@ export async function runLegacyDemoSeed() {
       isPrimaryAdmin: true,
       acceptedAt: new Date(now - 10 * day),
     },
-    /** staff — can submit on behalf of entity, limited lot editing. */
+    /** consignor — submits on the estate's behalf. */
     {
       legalEntityId: LEO.estateLead,
       userId: CONSIGNOR_ID,
-      role: "staff",
+      role: "consignor",
       invitedByUserId: ESTATE_OWNER_ID,
       invitedAt: new Date(now - 9 * day),
       acceptedAt: new Date(now - 8 * day),
@@ -1919,6 +2130,16 @@ export async function runLegacyDemoSeed() {
       role: "owner",
       isPrimaryAdmin: true,
       acceptedAt: new Date(now - 20 * day),
+    },
+    /** viewer — the estate owner once had a seat here and was removed (an organisation they left). */
+    {
+      legalEntityId: LEO.companyDocsRequested,
+      userId: ESTATE_OWNER_ID,
+      role: "viewer",
+      invitedByUserId: COMPANY_OWNER_ID,
+      invitedAt: new Date(now - 19 * day),
+      acceptedAt: new Date(now - 18 * day),
+      removedAt: new Date(now - 5 * day),
     },
     {
       legalEntityId: LEO.charityDocsReceived,
@@ -2512,19 +2733,20 @@ export async function runLegacyDemoSeed() {
     // ── Platform invitations ─────────────────────────────────────────────────
     /** pending — admin has invited a prospective second finance ops user. */
     {
+      id: INV.pendingPlatform,
       email: "new-accountant@example.com",
       targetRole: "staff",
-      targetStaffRole: "finance_ops",
+      targetStaffRole: "finance",
       tokenHash: "seed_hash_platform_pending_accountant_0000000000000001",
       status: "pending",
       expiresAt: new Date(now + 7 * day),
       createdByUserId: ADMIN_ID,
     },
-    /** accepted — the finance_ops invitation that created ACCOUNTANT_ID. */
+    /** accepted — the finance invitation that created ACCOUNTANT_ID. */
     {
       email: "accountant@lax.bid",
       targetRole: "staff",
-      targetStaffRole: "finance_ops",
+      targetStaffRole: "finance",
       tokenHash: "seed_hash_platform_accepted_accountant_000000000000002",
       status: "accepted",
       expiresAt: new Date(now + 7 * day),
@@ -2534,11 +2756,11 @@ export async function runLegacyDemoSeed() {
       createdAt: new Date(now - 151 * day),
       updatedAt: new Date(now - 149 * day),
     },
-    /** revoked — admin retracted a pending super_admin invite. */
+    /** revoked — admin retracted a pending administrator invite. */
     {
       email: "revoked-admin@example.com",
       targetRole: "staff",
-      targetStaffRole: "super_admin",
+      targetStaffRole: "administrator",
       tokenHash: "seed_hash_platform_revoked_admin_0000000000000000003",
       status: "revoked",
       expiresAt: new Date(now + 3 * day),
@@ -2640,6 +2862,12 @@ export async function runLegacyDemoSeed() {
       parentId: null,
     },
     { id: CAT.jewellery, name: "Jewellery", slug: "jewellery", parentId: null },
+    {
+      id: CAT.handbags,
+      name: "Handbags & accessories",
+      slug: "handbags-accessories",
+      parentId: null,
+    },
     { id: CAT.antiques, name: "Antiques", slug: "antiques", parentId: null },
     { id: CAT.memorabilia, name: "Memorabilia", slug: "memorabilia", parentId: null },
   ]);
@@ -2917,7 +3145,7 @@ export async function runLegacyDemoSeed() {
     imageAlts: string[],
     extra: Record<string, unknown> = {},
   ) => ({
-    estimate: { low, high, currency: "USD" },
+    estimate: seedLotEstimate(low, high),
     imageAlts,
     ...extra,
   });
@@ -2944,12 +3172,8 @@ export async function runLegacyDemoSeed() {
       endTime: new Date(now + 14 * day),
       previewStartTime: new Date(now - 1 * day),
       buyerPremiumRate: "0.15",
-      buyerPremiumTiers: [
-        { hammerThresholdMinor: 0, rate: "0.1500" },
-        { hammerThresholdMinor: 50_000_000, rate: "0.1000" },
-      ],
-      terms:
-        "LAX London Auction House buyer's premium is 15% on hammer up to £500,000 and 10% at or above £500,000 (band-based on the whole hammer); full conditions of sale apply.",
+      buyerPremiumTiers: standardBuyerPremiumBands(),
+      terms: `${SEED_BUYER_PREMIUM_TERMS} Full conditions of sale apply.`,
       createdBy: ADMIN_ID,
       createdAt: stamp,
       updatedAt: stamp,
@@ -2967,8 +3191,9 @@ export async function runLegacyDemoSeed() {
       startTime: scheduledStart,
       endTime: scheduledEnd,
       previewStartTime: new Date(now + 1 * day),
-      buyerPremiumRate: "0.25",
-      terms: "Online bidding closes lot-by-lot; LAX London Auction House buyer's premium is 25%.",
+      buyerPremiumRate: "0.15",
+      buyerPremiumTiers: standardBuyerPremiumBands(),
+      terms: `Online bidding closes lot-by-lot. ${SEED_BUYER_PREMIUM_TERMS}`,
       createdBy: ADMIN_ID,
       createdAt: stamp,
       updatedAt: stamp,
@@ -2989,8 +3214,9 @@ export async function runLegacyDemoSeed() {
       startTime: activeStart,
       endTime: new Date(now + 14 * day),
       previewStartTime: new Date(now - 1 * day),
-      buyerPremiumRate: "0.20",
-      terms: "Hybrid sale: online + in-room paddle bidding. Buyer's premium 20%.",
+      buyerPremiumRate: "0.15",
+      buyerPremiumTiers: standardBuyerPremiumBands(),
+      terms: `Hybrid sale: online + in-room paddle bidding. ${SEED_BUYER_PREMIUM_TERMS}`,
       createdBy: ADMIN_ID,
       createdAt: stamp,
       updatedAt: stamp,
@@ -3011,8 +3237,9 @@ export async function runLegacyDemoSeed() {
       startTime: activeStart,
       endTime: new Date(now + 14 * day),
       previewStartTime: new Date(now - 1 * day),
-      buyerPremiumRate: "0.20",
-      terms: "Hybrid sale: online + in-room paddle bidding. Buyer's premium 20%.",
+      buyerPremiumRate: "0.15",
+      buyerPremiumTiers: standardBuyerPremiumBands(),
+      terms: `Hybrid sale: online + in-room paddle bidding. ${SEED_BUYER_PREMIUM_TERMS}`,
       createdBy: ADMIN_ID,
       createdAt: stamp,
       updatedAt: stamp,
@@ -3033,8 +3260,9 @@ export async function runLegacyDemoSeed() {
       startTime: activeStart,
       endTime: new Date(now + 14 * day),
       previewStartTime: new Date(now - 1 * day),
-      buyerPremiumRate: "0.20",
-      terms: "Hybrid sale: online + in-room paddle bidding. Buyer's premium 20%.",
+      buyerPremiumRate: "0.15",
+      buyerPremiumTiers: standardBuyerPremiumBands(),
+      terms: `Hybrid sale: online + in-room paddle bidding. ${SEED_BUYER_PREMIUM_TERMS}`,
       createdBy: ADMIN_ID,
       createdAt: stamp,
       updatedAt: stamp,
@@ -3057,6 +3285,7 @@ export async function runLegacyDemoSeed() {
         endTime: demo.endTime,
         previewStartTime: demo.previewStartTime,
         buyerPremiumRate: demo.buyerPremiumRate,
+        buyerPremiumTiers: demo.buyerPremiumTiers,
         terms: demo.terms,
         auctionDayImages: demo.auctionDayImages,
         pressCoverage: demo.pressCoverage,
@@ -3066,6 +3295,28 @@ export async function runLegacyDemoSeed() {
       };
     })(),
   ];
+
+  await db.insert(venue).values([
+    {
+      id: VENUE.mayfair,
+      legalEntityId: LEO.laxStockApproved,
+      name: "LAX Mayfair Saleroom",
+      slug: "lax-mayfair-saleroom",
+      addressLine1: "12 King Street",
+      addressLine2: "St James's",
+      city: "London",
+      county: null,
+      postcode: "SW1Y 6QU",
+      country: "United Kingdom",
+      mapUrl:
+        "https://www.google.com/maps/search/?api=1&query=12%20King%20Street%2C%20St%20James%27s%2C%20London%20SW1Y%206QU",
+      photos: [],
+      status: "active",
+      createdAt: stamp,
+      updatedAt: stamp,
+    },
+  ]);
+
   await db.insert(sale).values(
     saleRows.map(({ categoryId: _categoryId, createdBy: _createdBy, ...row }) => ({
       ...row,
@@ -3120,7 +3371,6 @@ export async function runLegacyDemoSeed() {
         reservePrice: null,
         buyNowPrice: null,
         currentPrice: `${currentMinor}.00`,
-        buyerPremiumRate: "0.20",
         minBidIncrement: "100.00",
         startTime: activeStart,
         endTime: activeEnd,
@@ -3157,7 +3407,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: "120000.00",
       buyNowPrice: null,
       currentPrice: "155000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "500.00",
       startTime: activeStart,
       endTime: activeEnd,
@@ -3167,7 +3416,7 @@ export async function runLegacyDemoSeed() {
       dutchDecrementIntervalMs: 60_000,
       dutchLastDecrementAt: null,
       marketingDetails: {
-        estimate: { low: "140000.00", high: "190000.00", currency: "USD" },
+        estimate: seedLotEstimate("140000.00", "190000.00"),
         conditionReport: {
           summary:
             "Excellent overall condition; stable paint layer with minor craquelure in lower quadrant (documented).",
@@ -3199,7 +3448,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: null,
       buyNowPrice: null,
       currentPrice: "88000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "250.00",
       startTime: activeStart,
       endTime: new Date(now + 7 * day),
@@ -3228,7 +3476,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: "50000.00",
       buyNowPrice: null,
       currentPrice: "55000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "100.00",
       startTime: activeStart,
       endTime: new Date(now + 5 * day),
@@ -3258,7 +3505,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: "200000.00",
       buyNowPrice: null,
       currentPrice: "210000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "1000.00",
       startTime: activeStart,
       endTime: new Date(now + 14 * day),
@@ -3289,7 +3535,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: null,
       buyNowPrice: null,
       currentPrice: "34000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "50.00",
       startTime: activeStart,
       endTime: new Date(now + 4 * day),
@@ -3319,7 +3564,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: null,
       buyNowPrice: null,
       currentPrice: "95000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "1.00",
       startTime: activeStart,
       endTime: new Date(now + 6 * day),
@@ -3349,7 +3593,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: null,
       buyNowPrice: null,
       currentPrice: "120000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "1.00",
       startTime: scheduledStart,
       endTime: scheduledEnd,
@@ -3379,7 +3622,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: "60000.00",
       buyNowPrice: null,
       currentPrice: "67000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "1.00",
       startTime: activeStart,
       endTime: new Date(now + 8 * day),
@@ -3409,7 +3651,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: null,
       buyNowPrice: "28000.00",
       currentPrice: "28000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "1.00",
       startTime: new Date(now - 20 * day),
       endTime: new Date(now - 14 * day),
@@ -3439,7 +3680,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: "350000.00",
       buyNowPrice: null,
       currentPrice: "420000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "5000.00",
       startTime: endedStart,
       endTime: endedEnd,
@@ -3470,7 +3710,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: null,
       buyNowPrice: null,
       currentPrice: "115000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "500.00",
       startTime: endedStart,
       endTime: endedEnd,
@@ -3500,7 +3739,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: "18000.00",
       buyNowPrice: null,
       currentPrice: "15000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "25.00",
       startTime: draftStart,
       endTime: draftEnd,
@@ -3531,7 +3769,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: "10000.00",
       buyNowPrice: null,
       currentPrice: "8000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "25.00",
       startTime: draftStart,
       endTime: draftEnd,
@@ -3560,7 +3797,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: null,
       buyNowPrice: null,
       currentPrice: "5000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "100.00",
       startTime: activeStart,
       endTime: soonEnd,
@@ -3590,7 +3826,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: "15000.00",
       buyNowPrice: null,
       currentPrice: "12000.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "1.00",
       startTime: scheduledStart,
       endTime: scheduledEnd,
@@ -3620,7 +3855,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: null,
       buyNowPrice: null,
       currentPrice: "3200.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "50.00",
       startTime: activeStart,
       endTime: new Date(now + 3 * day),
@@ -3650,7 +3884,6 @@ export async function runLegacyDemoSeed() {
       reservePrice: null,
       buyNowPrice: null,
       currentPrice: "5200.00",
-      buyerPremiumRate: "0.25",
       minBidIncrement: "100.00",
       startTime: activeStart,
       endTime: new Date(now + 9 * day),
@@ -3685,10 +3918,23 @@ export async function runLegacyDemoSeed() {
       { id: L.hybridC3, num: 3, title: "Cast Shadow III", status: "scheduled" },
     ]),
   ];
+  // Every dev lot is attributed: an explicit artist wins, then the department's marque or maker,
+  // then one of the two seeded painters.
+  const departmentArtist: Record<string, string> = {
+    [CAT.motorCars]: ARTIST.ferrarispa,
+    [CAT.watches]: ARTIST.patekPhilippe,
+    [CAT.books]: ARTIST.janeAusten,
+    [CAT.coins]: ARTIST.royalMint,
+    [CAT.design]: ARTIST.northbankDesign,
+  };
   await db.insert(lot).values(
     lotRows.map(
-      ({ categoryId: _categoryId, sellerId, sellerLegalEntityId: explicitSellerLe, ...row }) => ({
+      ({ categoryId, sellerId, sellerLegalEntityId: explicitSellerLe, ...row }, index) => ({
         ...row,
+        artistId:
+          row.artistId ??
+          departmentArtist[categoryId] ??
+          (index % 2 === 0 ? ARTIST.carolina : ARTIST.robert),
         sellerLegalEntityId: explicitSellerLe ?? legalEntityIdForUser(sellerId),
       }),
     ),
@@ -3779,6 +4025,24 @@ export async function runLegacyDemoSeed() {
       occurredAt: new Date(now - 5 * 60_000),
     },
   ]);
+
+  // A confirmed telephone line for Room A's lot on the block, so the clerk console offers a
+  // telephone bid beside the paddle bid. Sale deletion cascades to it on a re-seed.
+  await db.insert(schema.telephoneBidBooking).values({
+    id: "d1000001-0000-4000-8000-000000000001",
+    saleId: S.hybridA,
+    userId: USER1_ID,
+    buyerLegalEntityId: LE.user1,
+    phoneE164: "+442079460958",
+    lotIds: [L.hybridA3],
+    reserveAltMax: "20000.00",
+    status: "confirmed",
+    clerkUserId: STAFF_AUCTION_MGR_ID,
+    approvedByUserId: STAFF_AUCTION_MGR_ID,
+    confirmedAt: new Date(now - 60 * 60_000),
+    createdAt: stamp,
+    updatedAt: stamp,
+  });
 
   // ── Admin review tasks ──────────────────────────────────────────────────────
   await db.insert(adminReviewTask).values([
@@ -4029,6 +4293,7 @@ export async function runLegacyDemoSeed() {
   ): typeof bid.$inferInsert => ({
     lotId,
     bidderId,
+    subjectId: bidderId,
     buyerLegalEntityId: legalEntityIdForUser(bidderId),
     amount,
     isWinning,
@@ -4143,7 +4408,7 @@ export async function runLegacyDemoSeed() {
       userId: USER1_ID,
       type: "lot_won",
       title: "You won an auction",
-      message: "Congratulations — you won The Amber Hours for $420,000.",
+      message: "Congratulations — you won The Amber Hours for £420,000.",
       lotId: L.amber,
       read: false,
       createdAt: new Date(now - 30 * day),
@@ -4173,7 +4438,7 @@ export async function runLegacyDemoSeed() {
       userId: USER2_ID,
       type: "lot_ended_seller",
       title: "Your lot has ended",
-      message: "The Amber Hours sold for $420,000. Settlement is in progress.",
+      message: "The Amber Hours sold for £420,000. Settlement is in progress.",
       lotId: L.amber,
       read: true,
       createdAt: new Date(now - 30 * day + hour),
@@ -4181,6 +4446,26 @@ export async function runLegacyDemoSeed() {
   ]);
 
   // ── Payments ───────────────────────────────────────────────────────────────
+  // Each payment settles a lot at its hammer price plus the buyer's premium as the application
+  // prices it (the standard bands), so the amounts here are never typed in by hand.
+  const PLATFORM_FEE_RATE = 0.05;
+  const settled = (hammerPounds: number) => {
+    const { totalPence } = priceHammer(hammerPounds);
+    const feePence = Math.round(totalPence * PLATFORM_FEE_RATE);
+    return {
+      hammerPounds,
+      totalPence,
+      amount: penceToPounds(totalPence),
+      platformFee: penceToPounds(feePence),
+      netAmount: penceToPounds(totalPence - feePence),
+    };
+  };
+  const SETTLED = {
+    amber: settled(420_000),
+    marginal: settled(115_000),
+    golden: settled(28_000),
+    river: settled(70_000),
+  };
   const paymentRows: (Omit<
     typeof payment.$inferInsert,
     "buyerLegalEntityId" | "sellerLegalEntityId"
@@ -4192,8 +4477,8 @@ export async function runLegacyDemoSeed() {
       lotId: L.amber,
       buyerId: USER1_ID,
       sellerId: USER2_ID,
-      amount: "525000.00",
-      platformFee: "26250.00",
+      amount: SETTLED.amber.amount,
+      platformFee: SETTLED.amber.platformFee,
       stripePaymentIntentId: "pi_seed_amber_captured",
       stripeChargeId: "ch_seed_amber_captured",
       stripeRefundId: null,
@@ -4205,8 +4490,8 @@ export async function runLegacyDemoSeed() {
       lotId: L.marginal,
       buyerId: USER1_ID,
       sellerId: USER2_ID,
-      amount: "143750.00",
-      platformFee: "7187.50",
+      amount: SETTLED.marginal.amount,
+      platformFee: SETTLED.marginal.platformFee,
       stripePaymentIntentId: "pi_seed_marginal_pending",
       stripeChargeId: null,
       stripeRefundId: null,
@@ -4218,23 +4503,178 @@ export async function runLegacyDemoSeed() {
       lotId: L.golden,
       buyerId: USER2_ID,
       sellerId: USER1_ID,
-      amount: "35000.00",
-      platformFee: "1750.00",
+      amount: SETTLED.golden.amount,
+      platformFee: SETTLED.golden.platformFee,
       stripePaymentIntentId: "pi_seed_golden_refunded",
       stripeChargeId: "ch_seed_golden_refunded",
       stripeRefundId: "re_seed_golden_full",
       status: "refunded",
       createdAt: new Date(now - 14 * day),
     },
+    {
+      id: PAY.manualReview,
+      lotId: L.riverStudy,
+      buyerId: ESTATE_OWNER_ID,
+      sellerId: USER2_ID,
+      amount: SETTLED.river.amount,
+      platformFee: SETTLED.river.platformFee,
+      stripePaymentIntentId: "pi_seed_river_manual_review",
+      stripeChargeId: "ch_seed_river_manual_review",
+      stripeRefundId: null,
+      status: "requires_manual_review",
+      createdAt: new Date(now - 3 * day),
+    },
   ];
-  await db.insert(payment).values(
-    paymentRows.map(({ sellerId, buyerId, ...row }) => ({
-      ...row,
-      buyerId,
-      buyerLegalEntityId: legalEntityIdForUser(buyerId),
-      sellerLegalEntityId: legalEntityIdForUser(sellerId),
+  // Each payment settles a stored invoice, priced from its hammer by the same calculator.
+  const hammerByPayment = new Map<string, number>([
+    [PAY.amber, SETTLED.amber.hammerPounds],
+    [PAY.marginal, SETTLED.marginal.hammerPounds],
+    [PAY.golden, SETTLED.golden.hammerPounds],
+    [PAY.manualReview, SETTLED.river.hammerPounds],
+  ]);
+  const invoicedPayments = paymentRows.map(({ sellerId, buyerId, ...row }) => {
+    const raisedAt = row.createdAt ?? new Date(now);
+    const hammerPounds = hammerByPayment.get(row.id as string);
+    if (hammerPounds === undefined) throw new Error(`No hammer price seeded for payment ${row.id}`);
+    return {
+      invoice: priceSeedInvoice({ paymentId: row.id as string, hammerPounds, raisedAt }),
+      row: {
+        ...row,
+        buyerId,
+        buyerLegalEntityId: legalEntityIdForUser(buyerId),
+        sellerLegalEntityId: legalEntityIdForUser(sellerId),
+      },
+    };
+  });
+  await insertSeedInvoices(
+    db,
+    invoicedPayments.map(({ invoice, row }) => ({
+      lotId: row.lotId,
+      buyerLegalEntityId: row.buyerLegalEntityId,
+      sellerLegalEntityId: row.sellerLegalEntityId,
+      invoice,
     })),
   );
+  await db
+    .insert(payment)
+    .values(invoicedPayments.map(({ invoice, row }) => ({ ...row, invoiceId: invoice.id })));
+
+  // ── Compliance & finance queue fixtures (deterministic E2E) ────────────────
+  await db.insert(kycWatchlistScreening).values([
+    {
+      id: COMPLIANCE.amlPending,
+      userId: KYC_PENDING_ID,
+      provider: "veriff",
+      providerSessionId: "veriff_seed_aml_pending",
+      matchStatus: "possible_match",
+      monitorStatus: "monitored",
+      totalHits: 1,
+      categories: ["sanction"],
+      hits: [{ category: "sanction", name: "Seed Match" }],
+      checkType: "initial_result",
+      decisionOutcome: "review",
+      reviewStatus: "pending",
+      screenedAt: new Date(now - 2 * day),
+      createdAt: new Date(now - 2 * day),
+    },
+    {
+      id: COMPLIANCE.amlTriaged,
+      userId: SUSPENDED_ID,
+      provider: "veriff",
+      providerSessionId: "veriff_seed_aml_triaged",
+      matchStatus: "possible_match",
+      monitorStatus: "monitored",
+      totalHits: 2,
+      categories: ["pep"],
+      hits: [{ category: "pep", name: "Seed PEP Hit" }],
+      checkType: "initial_result",
+      decisionOutcome: "review",
+      reviewStatus: "pending",
+      triageRecommendation: "recommend_block",
+      triagedByUserId: ADMIN_ID,
+      triagedAt: new Date(now - 1 * day),
+      triageNotes: "Seed triage — awaiting MLRO decision.",
+      screenedAt: new Date(now - 5 * day),
+      createdAt: new Date(now - 5 * day),
+    },
+  ]);
+
+  await db.insert(sourceOfFunds).values([
+    {
+      id: COMPLIANCE.sofPending,
+      userId: ESTATE_OWNER_ID,
+      status: "pending",
+      trigger: "threshold",
+      thresholdAmount: "10000.00",
+      exposureAmount: SETTLED.river.amount,
+      currency: "GBP",
+      declaredSource: "Property sale proceeds (seed fixture).",
+      evidence: ["seed/sof/estate-owner-bank-letter.pdf"],
+      requestedDocumentTypes: ["bank_statement", "property_sale_agreement"],
+      documentsRequestedAt: new Date(now - 3 * day),
+      documentsRequestedByUserId: ADMIN_ID,
+      documentRequestNote: "Please upload a recent bank statement and property sale agreement.",
+      documentsSubmittedAt: new Date(now - 1 * day),
+      createdAt: new Date(now - 2 * day),
+      updatedAt: new Date(now - 1 * day),
+    },
+  ]);
+
+  await db.insert(uploadObject).values([
+    {
+      id: UPLOAD.sofBankStatement,
+      ownerUserId: ESTATE_OWNER_ID,
+      kind: "source_of_funds_document",
+      key: "seed/sof/estate-owner-bank-statement.pdf",
+      declaredContentType: "application/pdf",
+      declaredByteSize: 156_000,
+      actualContentType: "application/pdf",
+      actualByteSize: 156_000,
+      status: "confirmed",
+      createdAt: new Date(now - 2 * day),
+      uploadedAt: new Date(now - 2 * day),
+      validatedAt: new Date(now - 2 * day),
+      expiresAt: new Date(now + 365 * day),
+    },
+    {
+      id: UPLOAD.sofPropertySale,
+      ownerUserId: ESTATE_OWNER_ID,
+      kind: "source_of_funds_document",
+      key: "seed/sof/estate-owner-property-sale.pdf",
+      declaredContentType: "application/pdf",
+      declaredByteSize: 248_000,
+      actualContentType: "application/pdf",
+      actualByteSize: 248_000,
+      status: "confirmed",
+      createdAt: new Date(now - 2 * day),
+      uploadedAt: new Date(now - 2 * day),
+      validatedAt: new Date(now - 2 * day),
+      expiresAt: new Date(now + 365 * day),
+    },
+  ]);
+
+  await db.insert(sourceOfFundsDocument).values([
+    {
+      id: SOF_DOC.bankStatement,
+      sourceOfFundsId: COMPLIANCE.sofPending,
+      uploadObjectId: UPLOAD.sofBankStatement,
+      requestedType: "bank_statement",
+      label: "January bank statement",
+      reviewStatus: "pending",
+      uploadedByUserId: ESTATE_OWNER_ID,
+      uploadedAt: new Date(now - 2 * day),
+    },
+    {
+      id: SOF_DOC.propertySale,
+      sourceOfFundsId: COMPLIANCE.sofPending,
+      uploadObjectId: UPLOAD.sofPropertySale,
+      requestedType: "property_sale_agreement",
+      label: "Property sale completion statement",
+      reviewStatus: "pending",
+      uploadedByUserId: ESTATE_OWNER_ID,
+      uploadedAt: new Date(now - 2 * day),
+    },
+  ]);
 
   // ── Payouts ────────────────────────────────────────────────────────────────
   await db.insert(payout).values([
@@ -4243,10 +4683,10 @@ export async function runLegacyDemoSeed() {
       legalEntityId: LE.user2,
       periodStart: new Date(now - 35 * day),
       periodEnd: new Date(now - 25 * day),
-      grossAmount: "525000.00",
-      platformFee: "26250.00",
+      grossAmount: SETTLED.amber.amount,
+      platformFee: SETTLED.amber.platformFee,
       stripeFee: "0.00",
-      netAmount: "498750.00",
+      netAmount: SETTLED.amber.netAmount,
       currency: "GBP",
       status: "paid",
       stripeTransferId: "tr_seed_amber_paid",
@@ -4281,10 +4721,10 @@ export async function runLegacyDemoSeed() {
       legalEntityId: LE.user1,
       periodStart: new Date(now - 15 * day),
       periodEnd: new Date(now - 14 * day),
-      grossAmount: "-35000.00",
+      grossAmount: `-${SETTLED.golden.amount}`,
       platformFee: "0.00",
       stripeFee: "0.00",
-      netAmount: "-35000.00",
+      netAmount: `-${SETTLED.golden.amount}`,
       currency: "GBP",
       status: "clawback_pending",
       stripeTransferId: null,
@@ -4301,7 +4741,7 @@ export async function runLegacyDemoSeed() {
     {
       payoutId: PO.paid,
       paymentId: PAY.amber,
-      amount: "525000.00",
+      amount: SETTLED.amber.amount,
       kind: "sale",
       createdByUserId: null,
       note: null,
@@ -4319,7 +4759,7 @@ export async function runLegacyDemoSeed() {
     {
       payoutId: PO.clawback,
       paymentId: PAY.golden,
-      amount: "-35000.00",
+      amount: `-${SETTLED.golden.amount}`,
       kind: "refund",
       createdByUserId: null,
       note: "Seed clawback after refund",
@@ -4339,7 +4779,7 @@ export async function runLegacyDemoSeed() {
         lotId: L.amber,
         buyerLegalEntityId: LE.user1,
         sellerLegalEntityId: LE.user2,
-        amount: "525000.00",
+        amount: SETTLED.amber.amount,
         stripePaymentIntentId: "pi_seed_amber_captured",
         stripeChargeId: "ch_seed_amber_captured",
       },
@@ -4349,6 +4789,77 @@ export async function runLegacyDemoSeed() {
       occurredAt: new Date(now - 29 * day),
     },
     {
+      aggregateType: "payment",
+      aggregateId: PAY.amber,
+      eventType: "payment.dispute_opened",
+      payload: {
+        stripeDisputeId: STRIPE.disputeOpen,
+        stripeChargeId: "ch_seed_amber_captured",
+        paymentId: PAY.amber,
+        amountCents: SETTLED.amber.totalPence,
+        currency: "gbp",
+        reason: "fraudulent",
+        sellerLegalEntityId: LE.user2,
+        lotId: L.amber,
+        buyerId: USER1_ID,
+      },
+      producer: "seed",
+      actorUserId: null,
+      actingLegalEntityId: LE.user2,
+      occurredAt: new Date(now - 5 * day),
+    },
+    {
+      aggregateType: "payment",
+      aggregateId: PAY.golden,
+      eventType: "payment.dispute_opened",
+      payload: {
+        stripeDisputeId: STRIPE.disputeClosed,
+        stripeChargeId: "ch_seed_golden_refunded",
+        paymentId: PAY.golden,
+        amountCents: 3500000,
+        currency: "gbp",
+        reason: "product_not_received",
+        sellerLegalEntityId: LE.user1,
+        lotId: L.golden,
+        buyerId: USER2_ID,
+      },
+      producer: "seed",
+      actorUserId: null,
+      actingLegalEntityId: LE.user1,
+      occurredAt: new Date(now - 12 * day),
+    },
+    {
+      aggregateType: "payment",
+      aggregateId: PAY.golden,
+      eventType: "payment.dispute_closed",
+      payload: {
+        stripeDisputeId: STRIPE.disputeClosed,
+        paymentId: PAY.golden,
+        outcome: "lost",
+      },
+      producer: "seed",
+      actorUserId: ADMIN_ID,
+      actingLegalEntityId: LE.admin,
+      occurredAt: new Date(now - 2 * day),
+    },
+    {
+      aggregateType: "payment",
+      aggregateId: PAY.manualReview,
+      eventType: "payment.requires_manual_review",
+      payload: {
+        paymentId: PAY.manualReview,
+        lotId: L.riverStudy,
+        buyerLegalEntityId: legalEntityIdForUser(ESTATE_OWNER_ID),
+        sellerLegalEntityId: LE.user2,
+        amount: SETTLED.river.amount,
+        reason: "high_value",
+      },
+      producer: "seed",
+      actorUserId: null,
+      actingLegalEntityId: legalEntityIdForUser(ESTATE_OWNER_ID),
+      occurredAt: new Date(now - 3 * day),
+    },
+    {
       aggregateType: "payout",
       aggregateId: PO.paid,
       eventType: "payout.transfer_initiated",
@@ -4356,7 +4867,7 @@ export async function runLegacyDemoSeed() {
         payoutId: PO.paid,
         legalEntityId: LE.user2,
         stripeTransferId: "tr_seed_amber_paid",
-        netAmount: "498750.00",
+        netAmount: SETTLED.amber.netAmount,
         currency: "GBP",
       },
       producer: "seed",
@@ -4386,7 +4897,8 @@ export async function runLegacyDemoSeed() {
       payload: {
         payoutId: PO.clawback,
         legalEntityId: LE.user1,
-        amount: "-35000.00",
+        netAmount: `-${SETTLED.golden.amount}`,
+        currency: "GBP",
         reason: "refund_after_payout",
       },
       producer: "seed",
@@ -4516,38 +5028,55 @@ export async function runLegacyDemoSeed() {
       set: { lastProcessedEventId: 0, updatedAt: stamp, lastError: null },
     });
 
+  await seedOrganisationJourneys(db, {
+    adminId: ADMIN_ID,
+    galleryAdminId: GALLERY_ADMIN_ID,
+    estateOwnerId: ESTATE_OWNER_ID,
+    consignorId: CONSIGNOR_ID,
+    buyerAgentId: BUYER_AGENT_ID,
+    buyerAgentPersonalId: LEX.buyerAgent,
+    northbankId: LE.gallery,
+    restrictedId: LEO.otherRestricted,
+    sellerAccountId: LE.user2,
+    laxStockId: LEO.laxStockApproved,
+    categoryId: CAT.paintings,
+    signInUserIds: [GALLERY_ADMIN_ID, CONSIGNOR_ID, BUYER_AGENT_ID, SPECIALIST_ID],
+  });
+
+  await seedCollectionJourneys(db, {
+    adminId: ADMIN_ID,
+    winnerId: BUYER_AGENT_ID,
+    northbankId: LE.gallery,
+    sellerAccountId: LE.user2,
+    laxStockId: LEO.laxStockApproved,
+  });
+
   // ── Summary ────────────────────────────────────────────────────────────────
   console.log("");
   console.log("Seed complete — comprehensive LAX demo dataset loaded.");
   console.log("");
-  console.log(`  Password for every seeded login: ${SEED_PASSWORD}`);
+  console.log(
+    "  Every seeded login shares one password: the local password on a local database, SEED_ACCOUNT_PASSWORD elsewhere.",
+  );
   console.log("");
   console.log("  ┌─────────────────────────────────────────────────────────────────────────┐");
   console.log("  │  Login accounts                                                         │");
   console.log("  ├──────────────────────────────┬──────────────────────┬───────────────────┤");
   console.log("  │  Email                        │  Name                │  Notes            │");
   console.log("  ├──────────────────────────────┼──────────────────────┼───────────────────┤");
-  console.log("  │  admin@lax.bid               │  Eleanor Pereira     │  staff · super_admin │");
-  console.log("  │  accountant@lax.bid          │  Erin Ledger         │  staff · finance_ops │");
-  console.log(
-    "  │  staff-auction-mgr@lax.bid   │  Alex Mercer         │  staff · auction_manager │",
-  );
-  console.log(
-    "  │  staff-catalogue@lax.bid     │  Blair Chen          │  staff · catalogue_manager │",
-  );
+  console.log("  │  admin@lax.bid               │  Eleanor Pereira     │  staff · administrator │");
+  console.log("  │  accountant@lax.bid          │  Erin Ledger         │  staff · finance │");
+  console.log("  │  staff-auction-mgr@lax.bid   │  Alex Mercer         │  staff · sales_manager │");
+  console.log("  │  staff-catalogue@lax.bid     │  Blair Chen          │  staff · cataloguer │");
   console.log("  │  platform-specialist@lax.bid │  Cameron Webb        │  staff · specialist │");
+  console.log("  │  staff-ops@lax.bid           │  Dana Ortiz          │  staff · fulfilment │");
+  console.log("  │  staff-content@lax.bid       │  Elliot Rhodes       │  staff · read_only │");
   console.log(
-    "  │  staff-ops@lax.bid           │  Dana Ortiz          │  staff · operations_fulfilment │",
+    "  │  staff-support@lax.bid       │  Fiona Nguyen        │  staff · client_services │",
   );
+  console.log("  │  staff-readonly@lax.bid      │  Graham Holt         │  staff · read_only │");
   console.log(
-    "  │  staff-content@lax.bid       │  Elliot Rhodes       │  staff · content_marketing │",
-  );
-  console.log(
-    "  │  staff-support@lax.bid       │  Fiona Nguyen        │  staff · support_concierge │",
-  );
-  console.log("  │  staff-readonly@lax.bid      │  Graham Holt         │  staff · staff_viewer │");
-  console.log(
-    "  │  staff-advisor@lax.bid       │  Hannah Price        │  staff · client_advisor │",
+    "  │  staff-advisor@lax.bid       │  Hannah Price        │  staff · client_services │",
   );
   console.log("  │  staff-operations@lax.bid    │  Ian Brooks          │  staff · operations │");
   console.log(

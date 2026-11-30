@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildAtgSignInFirstUrl,
   parseWhiteLabelSaleLink,
   whiteLabelHost,
   whiteLabelReturnPath,
@@ -28,8 +27,6 @@ describe("parseWhiteLabelSaleLink", () => {
     "https://user:pw@auctions.lax.bid/auctions/1/x",
     "https://auctions.lax.bid:8443/auctions/1/x",
     "https://auctions.lax.bid/",
-    "/auctions/1/x",
-    "javascript:alert(1)",
     "https://auctions.lax.bid//evil.example/x",
     "https://auctions.lax.bid/\\evil.example/x",
     "https://auctions.lax.bid\\@evil.example/x",
@@ -37,6 +34,8 @@ describe("parseWhiteLabelSaleLink", () => {
     "https://auctions.lax.bid./auctions/1/x",
     "https://xn--auctions-lax-bid.example/auctions/1/x",
     "https://auctions.lax.bid:80/auctions/1/x",
+    "/auctions/1/x",
+    "javascript:alert(1)",
     "",
     "   ",
   ])("refuses %s", (raw) => {
@@ -60,11 +59,10 @@ describe("parseWhiteLabelSaleLink", () => {
 });
 
 describe("whiteLabelHost", () => {
-  it("reads the configured host, else the default", () => {
-    expect(whiteLabelHost("https://lax-preview.example.net/x")).toBe("lax-preview.example.net");
-    expect(whiteLabelHost(null)).toBe("auctions.lax.bid");
+  it("is the configured host, or the default one when unset or unreadable", () => {
+    expect(whiteLabelHost("https://wl.example.net")).toBe("wl.example.net");
+    expect(whiteLabelHost(undefined)).toBe("auctions.lax.bid");
     expect(whiteLabelHost("not a url")).toBe("auctions.lax.bid");
-    expect(whiteLabelHost("  ")).toBe("auctions.lax.bid");
   });
 });
 
@@ -73,23 +71,5 @@ describe("whiteLabelReturnPath", () => {
     expect(whiteLabelReturnPath("https://auctions.lax.bid/auctions/9846/laxc10004?x=1")).toBe(
       "/auctions/9846/laxc10004?x=1",
     );
-  });
-});
-
-describe("buildAtgSignInFirstUrl", () => {
-  it("carries the tenant, the callback path and the landing path", () => {
-    const url = new URL(
-      buildAtgSignInFirstUrl({
-        authBaseUrl: "https://account.lax.bid",
-        tenantId: HOST,
-        returnPath: "/auctions/9846/laxc10004",
-      }),
-    );
-    expect(url.origin + url.pathname).toBe("https://account.lax.bid/account/authorise/");
-    expect(url.searchParams.get("tenantId")).toBe(HOST);
-    expect(url.searchParams.get("redirectUrl")).toBe(
-      "/External/Callback?tenantId=auctions.lax.bid",
-    );
-    expect(url.searchParams.get("returnUrl")).toBe("/auctions/9846/laxc10004");
   });
 });

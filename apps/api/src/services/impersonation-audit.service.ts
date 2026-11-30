@@ -1,131 +1,128 @@
-import type { Database } from "@auction/db";
-import { domainEvent } from "@auction/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import type {
+  IImpersonationDomainEventReader,
+  IImpersonationSessionRepository,
+  ITransactionRunner,
+  ImpersonationEndReason,
+} from "@auction/persistence/interfaces";
+import { ADMIN_IMPERSONATION_AGGREGATE_TYPE } from "@auction/persistence/lib";
 import { parseActingLegalEntityCookieFromHeader } from "../lib/impersonation-cookie.js";
-import type { DomainEventPublisher } from "./domain-event.publisher.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 
-export const ADMIN_IMPERSONATION_AGGREGATE_TYPE = "admin_impersonation";
+export { ADMIN_IMPERSONATION_AGGREGATE_TYPE };
 
 export class ImpersonationAuditService {
   constructor(
-    private readonly db: Database,
-    private readonly publisher: DomainEventPublisher,
+    private readonly transactionRunner: ITransactionRunner,
+    private readonly impersonationDomainEventReader: IImpersonationDomainEventReader,
+    private readonly publisher: IDomainEventSink,
+    private readonly impersonationSessions: Pick<
+      IImpersonationSessionRepository,
+      "listActiveByActor" | "findById" | "endExpiredForActor" | "forConnection"
+    >,
   ) {}
 
-  /** Idempotent: skips if an `admin.impersonation_ended` row already exists for
-   * this session aggregate.
+  /** Ends an expired session with `timeout` and records it. Ending and recording are one
+   * transaction and the event is written only when this call ended the row, so parallel requests
+   * that all see the same expiry produce exactly one `admin.impersonation_ended` event.
    */
   async recordSessionTimedOut(input: {
     sessionId: string;
     actorUserId: string;
     actingLegalEntityId: string;
   }): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const ended = await tx
-        .select({ id: domainEvent.id })
-        .from(domainEvent)
-        .where(
-          and(
-            eq(domainEvent.aggregateType, ADMIN_IMPERSONATION_AGGREGATE_TYPE),
-            eq(domainEvent.aggregateId, input.sessionId),
-            eq(domainEvent.eventType, "admin.impersonation_ended"),
-          ),
-        )
-        .limit(1);
-      if (ended[0]) return;
-
-      await this.publisher.publish(tx, {
-        aggregateType: ADMIN_IMPERSONATION_AGGREGATE_TYPE,
-        aggregateId: input.sessionId,
-        eventType: "admin.impersonation_ended",
-        payload: {
-          session_id: input.sessionId,
-          end_reason: "timeout",
-        },
-        actorUserId: input.actorUserId,
-        actingLegalEntityId: input.actingLegalEntityId,
-        schemaVersion: 1,
-      });
+    await this.endAndRecord({
+      sessionId: input.sessionId,
+      actorUserId: input.actorUserId,
+      actingLegalEntityId: input.actingLegalEntityId,
+      endReason: "timeout",
     });
   }
 
-  /** on each platform-admin request, align audit state with the
-   * acting cookie — expired sessions get `timeout`; if the cookie is absent but
-   * the DB still has an open impersonation aggregate for this actor, emit
-   * `admin.impersonation_ended` with `cookie_cleared_after_failed_end` (covers
-   * failed `record-failed-end` after the browser cleared the cookie).
+  /** On each platform-admin request, align audit state with the acting cookie, so the audit log
+   * and the session row always agree:
+   * - a cookie for one of the actor's live sessions changes nothing;
+   * - a cookie for the actor's own expired session ends it with `timeout`;
+   * - otherwise (no cookie, or a foreign or stale one) the actor's latest session that is no
+   *   longer live and still open is ended with `cookie_cleared_after_failed_end`. A session that
+   *   is still live is left alone: it may be open in another browser.
    */
   async reconcileFromAdminRequestCookie(input: {
     actorUserId: string;
     cookieHeader: string | undefined;
   }): Promise<void> {
-    const payload = parseActingLegalEntityCookieFromHeader(input.cookieHeader);
-    if (payload?.i?.sid && payload.e) {
-      return;
+    const { actorUserId } = input;
+    const sid = parseActingLegalEntityCookieFromHeader(input.cookieHeader)?.i?.sid;
+    const liveIds = new Set(
+      (await this.impersonationSessions.listActiveByActor(actorUserId)).map((s) => s.id),
+    );
+    if (sid && liveIds.has(sid)) return;
+
+    if (sid) {
+      const own = await this.impersonationSessions.findById(sid);
+      if (own && own.actorUserId === actorUserId && !own.endedAt) {
+        // Open but not live, so it has expired.
+        await this.endAndRecord({
+          sessionId: own.id,
+          actorUserId,
+          actingLegalEntityId: own.targetLegalEntityId,
+          endReason: "timeout",
+        });
+        return;
+      }
     }
 
-    await this.recordLatestOpenSessionAsCookieCleared(input.actorUserId);
+    await this.recordLatestOpenSessionAsCookieCleared(actorUserId, liveIds);
   }
 
-  private async recordLatestOpenSessionAsCookieCleared(actorUserId: string): Promise<void> {
-    const starters = await this.db
-      .select({
-        aggregateId: domainEvent.aggregateId,
-        actingLegalEntityId: domainEvent.actingLegalEntityId,
-      })
-      .from(domainEvent)
-      .where(
-        and(
-          eq(domainEvent.aggregateType, ADMIN_IMPERSONATION_AGGREGATE_TYPE),
-          eq(domainEvent.eventType, "admin.impersonation_started"),
-          eq(domainEvent.actorUserId, actorUserId),
-        ),
-      )
-      .orderBy(desc(domainEvent.id))
-      .limit(40);
+  private async recordLatestOpenSessionAsCookieCleared(
+    actorUserId: string,
+    liveIds: ReadonlySet<string>,
+  ): Promise<void> {
+    const starters = await this.impersonationDomainEventReader.listRecentStartedForActor(
+      actorUserId,
+      40,
+    );
 
     for (const row of starters) {
-      const [ended] = await this.db
-        .select({ id: domainEvent.id })
-        .from(domainEvent)
-        .where(
-          and(
-            eq(domainEvent.aggregateType, ADMIN_IMPERSONATION_AGGREGATE_TYPE),
-            eq(domainEvent.aggregateId, row.aggregateId),
-            eq(domainEvent.eventType, "admin.impersonation_ended"),
-          ),
-        )
-        .limit(1);
-      if (ended) continue;
+      if (liveIds.has(row.aggregateId)) continue;
+      if (await this.impersonationDomainEventReader.hasEndedEvent(row.aggregateId)) continue;
 
-      await this.db.transaction(async (tx) => {
-        const [ended2] = await tx
-          .select({ id: domainEvent.id })
-          .from(domainEvent)
-          .where(
-            and(
-              eq(domainEvent.aggregateType, ADMIN_IMPERSONATION_AGGREGATE_TYPE),
-              eq(domainEvent.aggregateId, row.aggregateId),
-              eq(domainEvent.eventType, "admin.impersonation_ended"),
-            ),
-          )
-          .limit(1);
-        if (ended2) return;
-
-        await this.publisher.publish(tx, {
-          aggregateType: ADMIN_IMPERSONATION_AGGREGATE_TYPE,
-          aggregateId: row.aggregateId,
-          eventType: "admin.impersonation_ended",
-          payload: {
-            session_id: row.aggregateId,
-            end_reason: "cookie_cleared_after_failed_end",
-          },
-          actorUserId,
-          actingLegalEntityId: row.actingLegalEntityId,
-          schemaVersion: 1,
-        });
+      const recorded = await this.endAndRecord({
+        sessionId: row.aggregateId,
+        actorUserId,
+        actingLegalEntityId: row.actingLegalEntityId,
+        endReason: "cookie_cleared_after_failed_end",
       });
-      return;
+      if (recorded) return;
     }
+  }
+
+  /** Ends the actor's expired session and records the end in one transaction. Returns false when
+   * the session was not the actor's, is still live, was already ended, or has an end event. */
+  private async endAndRecord(input: {
+    sessionId: string;
+    actorUserId: string;
+    actingLegalEntityId: string | null;
+    endReason: ImpersonationEndReason;
+  }): Promise<boolean> {
+    return this.transactionRunner.runInTransaction(async (tx) => {
+      if (await this.impersonationDomainEventReader.hasEndedEvent(input.sessionId)) return false;
+      const sessions = this.impersonationSessions.forConnection(tx);
+      if (
+        !(await sessions.endExpiredForActor(input.sessionId, input.actorUserId, input.endReason))
+      ) {
+        return false;
+      }
+      await this.publisher.withTx(tx).publish({
+        aggregateType: ADMIN_IMPERSONATION_AGGREGATE_TYPE,
+        aggregateId: input.sessionId,
+        eventType: "admin.impersonation_ended",
+        payload: { session_id: input.sessionId, end_reason: input.endReason },
+        actorUserId: input.actorUserId,
+        actingLegalEntityId: input.actingLegalEntityId,
+        schemaVersion: 1,
+      });
+      return true;
+    });
   }
 }

@@ -1,8 +1,11 @@
 import { SaleroomDayGallery } from "@/components/sections/saleroom/saleroom-day-gallery";
 import type { DayGalleryVM } from "@/components/sections/saleroom/view-models";
 import type { SaleDayMedia } from "@auction/types";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+
+const preloaded = vi.hoisted(() => ({ count: 0 }));
+const preloadSheet = vi.hoisted(() => vi.fn());
 
 const mediaLightboxMock = vi.fn(
   ({
@@ -13,19 +16,32 @@ const mediaLightboxMock = vi.fn(
     open: boolean;
     index: number;
     onClose: () => void;
-  }) =>
-    open ? (
-      <div data-testid="media-lightbox" data-index={index}>
+  }) => (
+    // Always rendered once mounted, like the real viewer, which plays its closing motion.
+    <div data-testid="media-lightbox" data-index={index} data-open={String(open)}>
+      {open ? (
         <button type="button" onClick={onClose}>
           Close lightbox
         </button>
-      </div>
-    ) : null,
+      ) : null}
+    </div>
+  ),
 );
 
-vi.mock("@/components/gallery/engine/media-lightbox", () => ({
-  MediaLightbox: (props: Parameters<typeof mediaLightboxMock>[0]) => mediaLightboxMock(props),
-}));
+vi.mock("@/components/gallery/engine/media-lightbox", () => {
+  preloaded.count += 1;
+  return {
+    MediaLightbox: (props: Parameters<typeof mediaLightboxMock>[0]) => mediaLightboxMock(props),
+  };
+});
+
+vi.mock("@/components/sections/saleroom/day-gallery/day-gallery-view-all-sheet.lazy", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/components/sections/saleroom/day-gallery/day-gallery-view-all-sheet.lazy")
+  >("@/components/sections/saleroom/day-gallery/day-gallery-view-all-sheet.lazy");
+  preloadSheet.mockImplementation(actual.preloadDayGalleryViewAllSheet);
+  return { ...actual, preloadDayGalleryViewAllSheet: preloadSheet };
+});
 
 vi.mock("@/components/ui/media-image", () => ({
   MediaImage: ({ alt, label }: { alt?: string; label?: string }) => (
@@ -62,6 +78,18 @@ function clickFirstButton(name: string | RegExp) {
 }
 
 describe("SaleroomDayGallery", () => {
+  it("starts fetching the viewer when a picture is pointed at, before anything is opened", async () => {
+    render(
+      <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
+    );
+    expect(preloaded.count).toBe(0);
+    const thumbnail = screen.getAllByRole("button", { name: "Open photo 2 of 15: Photo 2" })[0];
+    if (!thumbnail) throw new Error("Expected a picture");
+    fireEvent.pointerEnter(thumbnail);
+    await waitFor(() => expect(preloaded.count).toBe(1));
+    expect(screen.queryByTestId("media-lightbox")).toBeNull();
+  });
+
   it("renders all items inline for small sets without View all", () => {
     render(
       <SaleroomDayGallery vm={makeVm(Array.from({ length: 5 }, (_, i) => imageItem(i + 1)))} />,
@@ -85,37 +113,96 @@ describe("SaleroomDayGallery", () => {
     expect(screen.getByText("+19")).toBeTruthy();
   });
 
-  it("opens the sheet from View all and opens lightbox from a sheet item", () => {
+  it("opens the sheet from View all and opens lightbox from a sheet item", async () => {
     render(
       <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
     );
 
     clickFirstButton(/View all \(15\)/i);
-    expect(screen.getAllByRole("button", { name: /Open photo/i })).toHaveLength(15);
+    // The sheet is fetched when View all is pressed, so it arrives a moment later.
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: /Open photo/i })).toHaveLength(15),
+    );
 
     clickFirstButton("Open photo 3 of 15: Photo 3");
-    expect(screen.getByTestId("media-lightbox")).toHaveAttribute("data-index", "2");
+    // The viewer is fetched when a picture is opened, so it arrives a moment later.
+    expect(await screen.findByTestId("media-lightbox")).toHaveAttribute("data-index", "2");
   });
 
-  it("opens lightbox directly from an inline preview thumb", () => {
+  it("opens lightbox directly from an inline preview thumb", async () => {
     render(
       <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
     );
 
     clickFirstButton("Open photo 1 of 15: Photo 1");
-    expect(screen.getByTestId("media-lightbox")).toHaveAttribute("data-index", "0");
+    expect(await screen.findByTestId("media-lightbox")).toHaveAttribute("data-index", "0");
   });
 
-  it("opens the sheet from the overflow tile", () => {
+  it("keeps the viewer mounted after it closes, and leaves focus on the picture that opened it", async () => {
+    render(
+      <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
+    );
+    expect(screen.queryByTestId("media-lightbox")).toBeNull();
+
+    const thumbnail = screen.getAllByRole("button", { name: "Open photo 1 of 15: Photo 1" })[0];
+    if (!thumbnail) throw new Error("Expected the first picture");
+    thumbnail.focus();
+    fireEvent.click(thumbnail);
+    const viewer = await screen.findByTestId("media-lightbox");
+    expect(viewer).toHaveAttribute("data-open", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close lightbox" }));
+    // Still mounted, now closed: the closing motion plays and the picture keeps focus.
+    expect(screen.getByTestId("media-lightbox")).toHaveAttribute("data-open", "false");
+    expect(document.body.contains(thumbnail)).toBe(true);
+    expect(document.activeElement).toBe(thumbnail);
+  });
+
+  it("opens the sheet from the overflow tile", async () => {
     render(
       <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
     );
 
     clickFirstButton(/View all 15 auction day photographs/);
-    expect(screen.getAllByRole("button", { name: /Open photo/i })).toHaveLength(15);
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: /Open photo/i })).toHaveLength(15),
+    );
   });
 
-  it("renders video play affordance in preview and sheet", () => {
+  it.each([
+    ["pointed at", fireEvent.pointerEnter],
+    ["focused", fireEvent.focus],
+  ] as const)(
+    "starts fetching the sheet when View all is %s, before it is pressed",
+    (_, intent) => {
+      render(
+        <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
+      );
+      preloadSheet.mockClear();
+      const viewAll = screen.getByRole("button", { name: /View all \(15\)/i });
+      expect(preloadSheet).not.toHaveBeenCalled();
+
+      intent(viewAll);
+
+      expect(preloadSheet).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText("All auction day media")).toBeNull();
+    },
+  );
+
+  it("starts fetching the sheet when the overflow tile is pointed at or focused", () => {
+    render(
+      <SaleroomDayGallery vm={makeVm(Array.from({ length: 15 }, (_, i) => imageItem(i + 1)))} />,
+    );
+    preloadSheet.mockClear();
+    const tile = screen.getByRole("button", { name: /View all 15 auction day photographs/ });
+
+    fireEvent.pointerEnter(tile);
+    fireEvent.focus(tile);
+
+    expect(preloadSheet).toHaveBeenCalledTimes(2);
+  });
+
+  it("renders video play affordance in preview and sheet", async () => {
     const items = [
       ...Array.from({ length: 12 }, (_, i) => imageItem(i + 1)),
       videoItem(13),
@@ -125,7 +212,7 @@ describe("SaleroomDayGallery", () => {
     render(<SaleroomDayGallery vm={makeVm(items)} />);
 
     clickFirstButton(/View all \(15\)/i);
-    expect(screen.getByRole("button", { name: /Play video 13 of 15/i })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Play video 13 of 15/i })).toBeTruthy();
   });
 
   it("shows dynamic subtitle with total count for large sets", () => {

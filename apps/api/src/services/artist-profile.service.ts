@@ -1,3 +1,6 @@
+import type { IArtistProfileAdminReader } from "@auction/persistence/interfaces";
+import type { IArtistProfileDirectoryReader } from "@auction/persistence/interfaces";
+import type { IArtistProfileCommandRepository } from "@auction/persistence/interfaces";
 import type {
   AdminArtistListResult,
   AdminArtistStats,
@@ -11,7 +14,6 @@ import type { adminCreateArtistBodySchema, adminUpdateArtistBodySchema } from "@
 import type { z } from "zod";
 import type { AdminArtistListOptions } from "../admin/admin-route-dtos.js";
 import { CategoryError } from "../lib/errors.js";
-import type { DrizzleArtistProfileRepository } from "../repositories/drizzle-artist-profile.repository.js";
 import type { ArtistSearchHit, IArtistRegistryService } from "./interfaces/artist-registry.js";
 
 type CreateArtistInput = z.infer<typeof adminCreateArtistBodySchema>;
@@ -30,7 +32,9 @@ type UpdateArtistInput = z.infer<typeof adminUpdateArtistBodySchema>;
  *   curation primitives. */
 export class ArtistProfileService {
   constructor(
-    private readonly artists: DrizzleArtistProfileRepository,
+    private readonly artists: IArtistProfileAdminReader &
+      IArtistProfileDirectoryReader &
+      IArtistProfileCommandRepository,
     private readonly registry: IArtistRegistryService,
   ) {}
 

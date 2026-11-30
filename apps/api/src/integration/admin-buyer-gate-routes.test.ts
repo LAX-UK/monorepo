@@ -6,6 +6,8 @@ import { createBidRoutes } from "../routes/bids.js";
 import { createPaymentRoutes } from "../routes/payments.js";
 import { createSubmissionRoutes } from "../routes/submissions.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import { passThroughAccountOnboarding } from "../testing/pass-through-account-onboarding.middleware.js";
+import { stubSubmissionRouteServices } from "../testing/stub-submission-route-services.js";
 
 const lotId = "00000000-0000-4000-8000-000000000001";
 const submissionId = "00000000-0000-4000-8000-000000000002";
@@ -14,7 +16,8 @@ const adminAuth: IAuthenticator = {
   getSessionUser: async () => ({
     id: "admin-user",
     role: "staff",
-    staffRole: "super_admin",
+    staffRoles: ["administrator"],
+    scopes: ["bid.read", "bid.write"],
   }),
 };
 
@@ -23,6 +26,9 @@ function minimalContainer(partial: Record<string, unknown>): Container {
     redis: { get: vi.fn().mockResolvedValue(null), set: vi.fn(), ping: vi.fn() },
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
     kycService: { isConfigured: () => false, enforceThreshold: vi.fn(), getStatus: vi.fn() },
+    accountOnboardingGate: {
+      isComplete: vi.fn().mockResolvedValue(true),
+    },
     ...partial,
   } as unknown as Container;
 }
@@ -46,6 +52,7 @@ describe("admin session on buyer-gated POST routes", () => {
           }),
         }),
         adminAuth,
+        passThroughAccountOnboarding,
       ),
     );
     const res = await app.request("http://test/bids", {
@@ -59,14 +66,41 @@ describe("admin session on buyer-gated POST routes", () => {
   });
 
   it("POST /payments returns 403 bidding_not_allowed_for_role before payment service", async () => {
-    const paymentService = { createPendingForWinner: vi.fn(), listAllForAdmin: vi.fn() };
+    const paymentService = {
+      createPendingForWinner: vi.fn(),
+      listAllForAdmin: vi.fn(),
+      listMyPaymentsForBuyerApi: vi.fn(),
+      getBuyerComplianceGateStatus: vi.fn(),
+      cancelPendingAsBuyer: vi.fn(),
+      markCapturedByAdmin: vi.fn(),
+      refundPayment: vi.fn(),
+    };
     const app = new Hono().route(
       "/payments",
       createPaymentRoutes(
         minimalContainer({
-          paymentService,
+          paymentBuyerService: paymentService,
+          finance: {
+            entityStaffPayment: paymentService,
+            buyerPaymentHttp: {
+              attachSourceOfFundsDocument: vi.fn(),
+              submitSourceOfFundsDocuments: vi.fn(),
+            },
+          },
+          legalEntityRepository: {},
+          impersonationAuditService: { recordSessionTimedOut: vi.fn() },
+          impersonationSessionService: { validateForRequest: vi.fn() },
+          lotFulfilmentService: { getForWinner: vi.fn() },
+          marketingEventService: { emit: vi.fn() },
+          compliance: {
+            buyerComplianceHttp: {
+              getBuyerSourceOfFundsView: vi.fn().mockResolvedValue({ data: {} }),
+            },
+            veriffWebhooks: {} as never,
+          },
         }),
         adminAuth,
+        passThroughAccountOnboarding,
       ),
     );
     const res = await app.request("http://test/payments", {
@@ -80,14 +114,26 @@ describe("admin session on buyer-gated POST routes", () => {
   });
 
   it("POST /submissions/:id/submit returns 403 bidding_not_allowed_for_role before submission service", async () => {
-    const itemSubmissionService = { submitForReview: vi.fn() };
+    const submitForReview = vi.fn();
     const app = new Hono().route(
       "/submissions",
       createSubmissionRoutes(
         minimalContainer({
-          itemSubmissionService,
+          requireSubmissionsLegalEntityContext: createMiddleware(async (c, next) => {
+            c.set("legalEntityContext", {
+              legalEntityId: "le-1",
+              userId: "admin-user",
+              role: "owner",
+              isPrimaryAdmin: true,
+            });
+            await next();
+          }),
+          submissionRoutes: stubSubmissionRouteServices({
+            sellerHttp: { submitForReview } as never,
+          }),
         }),
         adminAuth,
+        passThroughAccountOnboarding,
       ),
     );
     const res = await app.request(`http://test/submissions/${submissionId}/submit`, {
@@ -97,6 +143,6 @@ describe("admin session on buyer-gated POST routes", () => {
     });
     expect(res.status).toBe(403);
     await expect(res.json()).resolves.toEqual({ error: "bidding_not_allowed_for_role" });
-    expect(itemSubmissionService.submitForReview).not.toHaveBeenCalled();
+    expect(submitForReview).not.toHaveBeenCalled();
   });
 });

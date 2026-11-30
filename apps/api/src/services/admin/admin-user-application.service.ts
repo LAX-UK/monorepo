@@ -1,41 +1,56 @@
-import { AuthzError } from "../../lib/errors.js";
-import type { AdminUserService } from "../admin-user.service.js";
-import type { IAdminUserApplicationService } from "../interfaces/admin-routes.js";
 import type {
   AdminActivityEntry,
   AdminKycSession,
   AdminUserBidListResult,
-  AdminUserDetail,
   AdminUserListFilter,
-  AdminUserListResult,
   AdminUserListRow,
-} from "../interfaces/admin-user.js";
+  IAdminUserBrowseReader,
+} from "@auction/persistence/interfaces";
+import type { StaffRoles } from "@auction/types";
+import { AuthzError } from "../../lib/errors.js";
+import type { AdminActor, AdminUserService } from "../admin-user.service.js";
+import type {
+  AdminUserDetailResponse,
+  IAdminUserApplicationService,
+} from "../interfaces/admin-routes.js";
+import type { ProfileService } from "../profile.service.js";
+import type { AdminUserListPage } from "./admin-user-list-query.service.js";
+import { AdminUserListQueryService } from "./admin-user-list-query.service.js";
 
 export class AdminUserApplicationService implements IAdminUserApplicationService {
-  constructor(private readonly adminUsers: AdminUserService) {}
+  private readonly listQuery: AdminUserListQueryService;
 
-  list(
+  constructor(
+    private readonly adminUsers: AdminUserService,
+    private readonly profiles: ProfileService,
+    adminUserReader: IAdminUserBrowseReader,
+  ) {
+    this.listQuery = new AdminUserListQueryService(adminUserReader, adminUsers);
+  }
+
+  getPage(
     actorRole: string,
-    actorStaffRole: string | null | undefined,
+    actorStaffRoles: StaffRoles | undefined,
     filter: AdminUserListFilter,
-  ): Promise<AdminUserListResult> {
-    return this.adminUsers.list(actorRole, actorStaffRole, filter);
+  ): Promise<AdminUserListPage> {
+    this.adminUsers.ensureDirectoryAccess(actorRole, actorStaffRoles);
+    return this.listQuery.getPage(filter);
   }
 
   getById(
     actorRole: string,
-    actorStaffRole: string | null | undefined,
+    actorStaffRoles: StaffRoles | undefined,
     id: string,
-  ): Promise<AdminUserDetail | null> {
-    return this.adminUsers.getById(actorRole, actorStaffRole, id);
+  ): Promise<AdminUserDetailResponse | null> {
+    return this.adminUsers.getById(actorRole, actorStaffRoles, id);
   }
 
   getByIds(
     actorRole: string,
-    actorStaffRole: string | null | undefined,
+    actorStaffRoles: StaffRoles | undefined,
     ids: string[],
   ): Promise<AdminUserListRow[]> {
-    return this.adminUsers.getByIds(actorRole, actorStaffRole, ids);
+    return this.adminUsers.getByIds(actorRole, actorStaffRoles, ids);
   }
 
   async setRole(
@@ -43,7 +58,7 @@ export class AdminUserApplicationService implements IAdminUserApplicationService
     actorUserId: string,
     targetUserId: string,
     role: string,
-    actorStaffRole?: string | null,
+    actorStaffRoles?: StaffRoles | undefined,
     targetStaffRole?: import("@auction/types").UserStaffRole | null,
   ): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
     try {
@@ -52,7 +67,7 @@ export class AdminUserApplicationService implements IAdminUserApplicationService
         actorUserId,
         targetUserId,
         role,
-        actorStaffRole,
+        actorStaffRoles,
         targetStaffRole ?? null,
       );
       return { ok: true };
@@ -67,13 +82,19 @@ export class AdminUserApplicationService implements IAdminUserApplicationService
 
   async setStaffRole(
     actorRole: string,
-    _actorUserId: string,
+    actorUserId: string,
     targetUserId: string,
     staffRole: import("@auction/types").UserStaffRole | null,
-    actorStaffRole?: string | null,
+    actorStaffRoles?: StaffRoles | undefined,
   ): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
     try {
-      await this.adminUsers.setStaffRole(actorRole, targetUserId, staffRole, actorStaffRole);
+      await this.adminUsers.setStaffRole(
+        actorRole,
+        actorUserId,
+        targetUserId,
+        staffRole,
+        actorStaffRoles,
+      );
       return { ok: true };
     } catch (e) {
       if (e instanceof AuthzError) {
@@ -84,65 +105,57 @@ export class AdminUserApplicationService implements IAdminUserApplicationService
     }
   }
 
-  suspend(
-    actorRole: string,
-    actorStaffRole: string | null | undefined,
-    userId: string,
-    reason: string | null,
-  ): Promise<void> {
-    return this.adminUsers.suspend(actorRole, actorStaffRole, userId, reason);
+  suspend(actor: AdminActor, userId: string, reason: string): Promise<void> {
+    return this.adminUsers.suspend(actor, userId, reason);
   }
 
-  unsuspend(
-    actorRole: string,
-    actorStaffRole: string | null | undefined,
-    userId: string,
-  ): Promise<void> {
-    return this.adminUsers.unsuspend(actorRole, actorStaffRole, userId);
+  unsuspend(actor: AdminActor, userId: string): Promise<void> {
+    return this.adminUsers.unsuspend(actor, userId);
   }
 
   activityFor(
     actorRole: string,
-    actorStaffRole: string | null | undefined,
+    actorStaffRoles: StaffRoles | undefined,
     userId: string,
     limit: number,
   ): Promise<AdminActivityEntry[]> {
-    return this.adminUsers.activityFor(actorRole, actorStaffRole, userId, limit);
+    return this.adminUsers.activityFor(actorRole, actorStaffRoles, userId, limit);
   }
 
   kycSessionsFor(
     actorRole: string,
-    actorStaffRole: string | null | undefined,
+    actorStaffRoles: StaffRoles | undefined,
     userId: string,
     limit?: number,
   ): Promise<AdminKycSession[]> {
-    return this.adminUsers.kycSessionsFor(actorRole, actorStaffRole, userId, limit);
+    return this.adminUsers.kycSessionsFor(actorRole, actorStaffRoles, userId, limit);
   }
 
   bidsFor(
     actorRole: string,
-    actorStaffRole: string | null | undefined,
+    actorStaffRoles: StaffRoles | undefined,
     userId: string,
     page: { limit: number; offset: number },
   ): Promise<AdminUserBidListResult> {
-    return this.adminUsers.bidsFor(actorRole, actorStaffRole, userId, page);
+    return this.adminUsers.bidsFor(actorRole, actorStaffRoles, userId, page);
   }
 
   async bulkSuspendOrUnsuspend(input: {
-    actorRole: string;
-    actorStaffRole: string | null | undefined;
+    actor: AdminActor;
     ids: string[];
     op: "suspend" | "unsuspend";
-    reason: string | null | undefined;
+    reason: string | undefined;
   }): Promise<{ count: number }> {
-    const { actorRole, actorStaffRole, ids, op, reason } = input;
-    for (const userId of ids) {
-      if (op === "suspend") {
-        await this.adminUsers.suspend(actorRole, actorStaffRole, userId, reason ?? null);
-      } else {
-        await this.adminUsers.unsuspend(actorRole, actorStaffRole, userId);
-      }
+    const { actor, ids, op, reason } = input;
+    if (op === "suspend") {
+      await this.adminUsers.suspendMany(actor, ids, reason ?? "", true);
+    } else {
+      await this.adminUsers.unsuspendMany(actor, ids, true);
     }
-    return { count: ids.length };
+    return { count: new Set(ids).size };
+  }
+
+  updateProfileName(userId: string, name: string) {
+    return this.profiles.updateProfile(userId, { name });
   }
 }

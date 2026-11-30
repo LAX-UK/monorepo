@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
-import { artistProfile, legalEntity, lot, user } from "@auction/db/schema";
+import { artistProfile, legalEntity, lot } from "@auction/db/schema";
+import { createDrizzleArtistProfileRepository } from "@auction/persistence/repositories";
 import { describe, expect, it } from "vitest";
-import { DrizzleArtistProfileRepository } from "./drizzle-artist-profile.repository.js";
+import { seedIdentityUserFixtures } from "../testing/identity-user-fixtures.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 
@@ -14,23 +16,24 @@ describe.skipIf(!HAS_DB)(
       const db = createDb(databaseUrl);
       const rollback = new Error("rollback_browse_lot_count");
 
-      const artistId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-      const sellerUserId = "lot-count-int-seller";
-      const sellerLeId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
-      const activeLotId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
-      const endedLotId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+      const artistId = randomUUID();
+      const sellerUserId = randomUUID();
+      const sellerLeId = randomUUID();
+      const activeLotId = randomUUID();
+      const endedLotId = randomUUID();
 
       try {
         await db.transaction(async (tx) => {
           const t = new Date();
-          await tx.insert(user).values({
-            id: sellerUserId,
-            name: "Lot Count Seller",
-            email: "lot-count-int-seller@integration.test",
-            emailVerified: true,
-            createdAt: t,
-            updatedAt: t,
-          });
+          await seedIdentityUserFixtures(tx, [
+            {
+              id: sellerUserId,
+              name: "Lot Count Seller",
+              email: `lot-count-int-${sellerUserId}@integration.test`,
+              createdAt: t,
+              updatedAt: t,
+            },
+          ]);
           await tx.insert(legalEntity).values({
             id: sellerLeId,
             displayName: "Lot Count Gallery",
@@ -44,7 +47,7 @@ describe.skipIf(!HAS_DB)(
           await tx.insert(artistProfile).values({
             id: artistId,
             displayName: "BrowseCountTest Artist",
-            slug: "browse-count-test-artist",
+            slug: `browse-count-test-${artistId.slice(0, 8)}`,
             status: "approved",
             createdAt: t,
             updatedAt: t,
@@ -71,7 +74,7 @@ describe.skipIf(!HAS_DB)(
             { ...lotBase, id: endedLotId, status: "ended" },
           ]);
 
-          const repo = new DrizzleArtistProfileRepository(tx);
+          const repo = createDrizzleArtistProfileRepository(tx);
           const result = await repo.listPublicDirectory({
             limit: 5,
             offset: 0,

@@ -3,7 +3,6 @@ import {
   SIGNUP_PROMPT_MIN_ACTIVE_DWELL_MS,
   SIGNUP_PROMPT_MIN_ELIGIBLE_PAGE_VIEWS,
   resolveMarketingPrompt,
-  resolveSellingIntentTrigger,
 } from "./policy";
 
 const eligibleInput = {
@@ -63,17 +62,5 @@ describe("resolveMarketingPrompt", () => {
         sellingSuppressed: true,
       }),
     ).toEqual({ variant: "signup", trigger: "engaged-browsing" });
-  });
-});
-
-describe("resolveSellingIntentTrigger", () => {
-  it.each([
-    ["/sell", "", "sell-content"],
-    ["/sell/watches", "", "sell-content"],
-    ["/search", "?intent=sell", "sell-query"],
-    ["/", "?utm_campaign=summer_consignment", "sell-query"],
-    ["/search", "?intent=buy", null],
-  ])("resolves %s%s", (pathname, search, expected) => {
-    expect(resolveSellingIntentTrigger({ pathname, search })).toBe(expected);
   });
 });

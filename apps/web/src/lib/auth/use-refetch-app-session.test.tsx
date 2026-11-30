@@ -5,15 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 
 const refetchMock = vi.fn();
 
-vi.mock("@/lib/auth-client", () => ({
-  authClient: {
-    useSession: () => ({
-      data: null,
-      isPending: false,
-      isRefetching: false,
-      error: null,
-      refetch: refetchMock,
-    }),
+vi.mock("@/lib/data/http/auth-session.client", () => ({
+  fetchBffSessionAnswer: async () => {
+    const user = await refetchMock();
+    return user ? { kind: "user", user } : { kind: "signed-out" };
   },
 }));
 
@@ -37,6 +32,6 @@ describe("useRefetchAppSession", () => {
 
     await result.current();
 
-    expect(refetchMock).toHaveBeenCalledWith({ query: { disableCookieCache: true } });
+    expect(refetchMock).toHaveBeenCalledOnce();
   });
 });

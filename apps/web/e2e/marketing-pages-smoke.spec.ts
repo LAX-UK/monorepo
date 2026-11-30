@@ -10,11 +10,11 @@ function formatAxeViolations(
   return violations.map((v) => `  - ${v.id} (${v.impact ?? "?"}): ${v.help}`).join("\n");
 }
 
-test.describe("marketing pages smoke", () => {
+test.describe("marketing pages smoke @a11y", () => {
   for (const path of [
     "/",
     "/search",
-    "/archive",
+    "/results",
     "/legal",
     "/about",
     "/privacy",
@@ -27,8 +27,11 @@ test.describe("marketing pages smoke", () => {
       page,
     }) => {
       test.skip(!enabled, skipReason);
+      // Scroll reveals fade from opacity 0; axe would sample mid-fade colours.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       const res = await page.goto(path);
       expect(res?.ok()).toBeTruthy();
+      await expect(page.locator('main[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
       await expect(page.locator("#main-content")).toBeVisible();
 
       const axe = await new AxeBuilder({ page })

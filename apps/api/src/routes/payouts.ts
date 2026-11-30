@@ -1,32 +1,46 @@
+import { NO_STAFF_ROLES, type StaffRoles } from "@auction/types";
 import {
   adminManualReversePayoutSchema,
   createPayoutAdjustmentSchema,
   listPayoutsQuerySchema,
+  payoutActionReasonSchema,
+  resolveBlockedPayoutSchema,
   runSettlementSchema,
 } from "@auction/validators";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { Container } from "../container.js";
+import type { ContainerPayoutRoutesSlice } from "../container.js";
+import { respondFinanceRouteOutcome } from "../lib/finance-route-response.js";
+import { mapPayoutStatementOutcomeToHttp } from "../lib/payout-statement-http.js";
 import { zValidator } from "../lib/z-validator.js";
+import { createAdminIdempotency } from "../middleware/admin-idempotency.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import {
   requirePayoutProcess,
   requirePayoutRead,
   requirePayoutReverse,
 } from "../middleware/require-capability.js";
+import { requireEntityCapability } from "../middleware/require-entity-capability.js";
 import type { LegalEntityContext } from "../middleware/require-legal-entity-context.js";
+import { createRequireRecentStaffAuth } from "../middleware/require-recent-staff-auth.js";
+import type { AdminFinancePayoutRoutesContainer } from "../services/interfaces/admin-routes/admin-route-container-slices.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 import {
   PayoutNotFoundError,
   PayoutPermissionError,
   PayoutStatusTransitionError,
 } from "../services/interfaces/payout.js";
-import { ensureStatementQueued } from "./payout-statements.js";
-
+const SETTLEMENT_LOCK_TTL_SECONDS = 120;
 const payoutIdParam = z.object({ payoutId: z.string().uuid() });
-const RETRY_AFTER_SEC = 5;
+const settlementPreviewQuery = z.object({ legalEntityId: z.string().uuid() });
 const markPaidBodySchema = z.object({
   stripeTransferId: z.string().min(3).max(200),
+  reason: payoutActionReasonSchema,
+});
+
+const retryTransferBodySchema = z.object({
+  confirmed: z.literal(true),
+  reason: payoutActionReasonSchema,
 });
 
 function handleError(err: unknown) {
@@ -39,11 +53,16 @@ function handleError(err: unknown) {
 /** Seller-side routes scoped to the acting legal entity. All require both
  * authentication and a valid `X-Legal-Entity-Id` header.
  */
-export function createPayoutRoutes(container: Container, authenticator: IAuthenticator) {
+export function createPayoutRoutes(
+  container: ContainerPayoutRoutesSlice,
+  authenticator: IAuthenticator,
+) {
   const requireAuth = createRequireAuth(authenticator, {
     isSuspended: (id) => container.userSuspensionChecker.isSuspended(id),
   });
   const requireContext = container.requireLegalEntityContext;
+  const requirePayoutsRead = requireEntityCapability("entity.payouts.read");
+  const sellerPayoutHttp = container.finance.sellerPayoutHttp;
   const r = new Hono<{
     Variables: {
       userId?: string;
@@ -52,29 +71,30 @@ export function createPayoutRoutes(container: Container, authenticator: IAuthent
     };
   }>();
 
-  /** GET /payouts — list payouts for the acting entity. */
+  /** GET /payouts — list payouts for the acting entity (`entity.payouts.read`). */
   r.get(
     "/",
     requireAuth,
     requireContext,
+    requirePayoutsRead,
     zValidator("query", listPayoutsQuerySchema),
     async (c) => {
       const ctx = c.get("legalEntityContext") as LegalEntityContext;
       const q = c.req.valid("query");
-      const list = await container.payoutService.listForLegalEntity(ctx.legalEntityId, {
+      const outcome = await sellerPayoutHttp.listForLegalEntity(ctx.legalEntityId, {
         ...(q.status !== undefined ? { status: q.status } : {}),
         limit: q.limit,
         offset: q.offset,
       });
-      return c.json({ data: list });
+      return respondFinanceRouteOutcome(c, outcome);
     },
   );
 
   /** GET /payouts/preview-next — pending payments not yet on a payout. */
-  r.get("/preview-next", requireAuth, requireContext, async (c) => {
+  r.get("/preview-next", requireAuth, requireContext, requirePayoutsRead, async (c) => {
     const ctx = c.get("legalEntityContext") as LegalEntityContext;
-    const preview = await container.payoutService.previewPending(ctx.legalEntityId);
-    return c.json({ data: preview });
+    const outcome = await sellerPayoutHttp.previewPending(ctx.legalEntityId);
+    return respondFinanceRouteOutcome(c, outcome);
   });
 
   /** GET /payouts/:payoutId — full payout + lines (entity-scoped). */
@@ -82,18 +102,13 @@ export function createPayoutRoutes(container: Container, authenticator: IAuthent
     "/:payoutId",
     requireAuth,
     requireContext,
+    requirePayoutsRead,
     zValidator("param", payoutIdParam),
     async (c) => {
       const ctx = c.get("legalEntityContext") as LegalEntityContext;
       const { payoutId } = c.req.valid("param");
-      try {
-        const result = await container.payoutService.getById(ctx.legalEntityId, payoutId);
-        return c.json({ data: result });
-      } catch (err) {
-        const mapped = handleError(err);
-        if (mapped) return c.json({ error: mapped.code }, mapped.status);
-        throw err;
-      }
+      const outcome = await sellerPayoutHttp.getById(ctx.legalEntityId, payoutId);
+      return respondFinanceRouteOutcome(c, outcome);
     },
   );
 
@@ -101,14 +116,28 @@ export function createPayoutRoutes(container: Container, authenticator: IAuthent
 }
 
 /** Admin payout routes (`payout.read` list, `payout.process` mutations). */
-export function createAdminPayoutRoutes(container: Container, authenticator: IAuthenticator) {
+export function createAdminPayoutRoutes(
+  container: AdminFinancePayoutRoutesContainer,
+  authenticator: IAuthenticator,
+) {
   const requireAuth = createRequireAuth(authenticator, {
     isSuspended: (id) => container.userSuspensionChecker.isSuspended(id),
   });
-  const r = new Hono<{ Variables: { userId?: string; userRole?: string } }>();
+  const r = new Hono<{
+    Variables: {
+      userId?: string;
+      userRole?: string;
+      userStaffRoles?: StaffRoles;
+      identitySessionId?: string;
+    };
+  }>();
   const adminRead = requirePayoutRead;
   const adminMutate = requirePayoutProcess;
   const adminReverse = requirePayoutReverse;
+  const requireStepUp = createRequireRecentStaffAuth(container.admin.stepUp);
+  const idempotent = (scope: string) =>
+    createAdminIdempotency(container.admin.idempotencyStore, scope);
+  const settlementLocks = container.admin.idempotencyStore;
 
   /** GET /admin/payouts/:payoutId/statement.pdf — lazy PDF via worker (`payout.read`). */
   r.get(
@@ -118,47 +147,52 @@ export function createAdminPayoutRoutes(container: Container, authenticator: IAu
     zValidator("param", payoutIdParam),
     async (c) => {
       const { payoutId } = c.req.valid("param");
-      const p = await container.payoutRepository.findById(payoutId);
-      if (!p) {
-        return c.json({ error: "payout_not_found" }, 404);
-      }
-      if (p.statementGenerationError) {
-        return c.json(
-          { error: "statement_generation_failed", detail: p.statementGenerationError },
-          422,
-        );
-      }
-      if (p.statementUrl) {
-        return c.redirect(p.statementUrl, 302);
-      }
-      await ensureStatementQueued(
-        container.payoutRepository,
-        container.payoutStatementQueue,
-        payoutId,
-      );
-      return c.json({ error: "statement_pending" }, 503, {
-        "Retry-After": String(RETRY_AFTER_SEC),
-      });
+      const outcome = await container.admin.payouts.resolveStatementPdf(payoutId);
+      return mapPayoutStatementOutcomeToHttp(c, outcome);
     },
   );
 
-  /** GET /admin/payouts — list across all entities (`payout.read`). */
+  /** GET /admin/payouts — paginated list with filtered summary (`payout.read`). */
   r.get("/", requireAuth, adminRead, zValidator("query", listPayoutsQuerySchema), async (c) => {
     const q = c.req.valid("query");
-    const list = await container.payoutService.adminList({
+    const page = await container.admin.payouts.adminListPage({
       ...(q.legalEntityId !== undefined ? { legalEntityId: q.legalEntityId } : {}),
       ...(q.status !== undefined ? { status: q.status } : {}),
+      ...(q.search ? { search: q.search } : {}),
       limit: q.limit,
       offset: q.offset,
     });
-    return c.json({ data: list });
+    return c.json({
+      data: page.rows,
+      meta: {
+        total: page.total,
+        limit: page.limit,
+        offset: page.offset,
+        summary: page.summary,
+      },
+    });
   });
+
+  /** GET /admin/payouts/settlement-preview — pending settlement snapshot for one entity. */
+  r.get(
+    "/settlement-preview",
+    requireAuth,
+    adminRead,
+    zValidator("query", settlementPreviewQuery),
+    async (c) => {
+      const { legalEntityId } = c.req.valid("query");
+      const preview = await container.admin.payouts.adminSettlementPreview(legalEntityId);
+      return c.json({ data: preview });
+    },
+  );
 
   /** POST /admin/payouts/run-settlement — create a payout from pending payments. */
   r.post(
     "/run-settlement",
     requireAuth,
     adminMutate,
+    requireStepUp,
+    idempotent("payouts.run-settlement"),
     zValidator("json", runSettlementSchema),
     async (c) => {
       const userId = c.get("userId") as string;
@@ -166,13 +200,24 @@ export function createAdminPayoutRoutes(container: Container, authenticator: IAu
       if (!body.legalEntityId) {
         return c.json({ error: "legal_entity_id_required_until_bulk_implemented" }, 400);
       }
-      const result = await container.payoutService.createSettlement(userId, {
-        legalEntityId: body.legalEntityId,
-        periodStart: new Date(0),
-        periodEnd: new Date(),
-      });
-      if (!result.ok) return c.json({ error: result.reason }, 409);
-      return c.json({ data: result.payout }, 201);
+      // One run per legal entity at a time: payments already on a payout are not offered again,
+      // so a second run after the first finishes finds nothing pending and answers 409.
+      const lockKey = `admin-settlement-lock:${body.legalEntityId}`;
+      if (!(await settlementLocks.tryClaim(lockKey, SETTLEMENT_LOCK_TTL_SECONDS))) {
+        return c.json({ error: "settlement_in_progress" }, 409);
+      }
+      try {
+        const result = await container.admin.payouts.createSettlement(userId, {
+          legalEntityId: body.legalEntityId,
+          reason: body.reason,
+          ...(body.periodStart ? { periodStart: new Date(body.periodStart) } : {}),
+          confirmed: body.confirmed,
+        });
+        if (!result.ok) return c.json({ error: result.reason }, 409);
+        return c.json({ data: result.payout }, 201);
+      } finally {
+        await settlementLocks.delete(lockKey);
+      }
     },
   );
 
@@ -181,6 +226,8 @@ export function createAdminPayoutRoutes(container: Container, authenticator: IAu
     "/:payoutId/adjustments",
     requireAuth,
     adminMutate,
+    requireStepUp,
+    idempotent("payouts.add-adjustment"),
     zValidator("param", payoutIdParam),
     zValidator("json", createPayoutAdjustmentSchema),
     async (c) => {
@@ -188,7 +235,7 @@ export function createAdminPayoutRoutes(container: Container, authenticator: IAu
       const { payoutId } = c.req.valid("param");
       const body = c.req.valid("json");
       try {
-        const result = await container.payoutService.addAdjustment(userId, payoutId, body);
+        const result = await container.admin.payouts.addAdjustment(userId, payoutId, body);
         return c.json({ data: result }, 201);
       } catch (err) {
         const mapped = handleError(err);
@@ -203,6 +250,8 @@ export function createAdminPayoutRoutes(container: Container, authenticator: IAu
     "/:payoutId/mark-paid",
     requireAuth,
     adminMutate,
+    requireStepUp,
+    idempotent("payouts.mark-paid"),
     zValidator("param", payoutIdParam),
     zValidator("json", markPaidBodySchema),
     async (c) => {
@@ -210,8 +259,73 @@ export function createAdminPayoutRoutes(container: Container, authenticator: IAu
       const { payoutId } = c.req.valid("param");
       const body = c.req.valid("json");
       try {
-        const result = await container.payoutService.markPaid(userId, payoutId, body);
+        const result = await container.admin.payouts.markPaid(userId, payoutId, body);
         return c.json({ data: result });
+      } catch (err) {
+        const mapped = handleError(err);
+        if (mapped) return c.json({ error: mapped.code }, mapped.status);
+        throw err;
+      }
+    },
+  );
+
+  /** POST /admin/payouts/:payoutId/retry-transfer — send the Stripe transfer again after a failure. */
+  r.post(
+    "/:payoutId/retry-transfer",
+    requireAuth,
+    adminMutate,
+    requireStepUp,
+    idempotent("payouts.retry-transfer"),
+    zValidator("param", payoutIdParam),
+    zValidator("json", retryTransferBodySchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const { payoutId } = c.req.valid("param");
+      const { reason } = c.req.valid("json");
+      try {
+        const outcome = await container.admin.payouts.retryFailedTransfer(userId, payoutId, reason);
+        if (!outcome.ok) {
+          return c.json(
+            {
+              error: outcome.reason,
+              ...(outcome.message || outcome.stripeErrorMessage
+                ? { message: outcome.message ?? outcome.stripeErrorMessage }
+                : {}),
+            },
+            409,
+          );
+        }
+        return c.json({ data: outcome.payout });
+      } catch (err) {
+        const mapped = handleError(err);
+        if (mapped) return c.json({ error: mapped.code }, mapped.status);
+        throw err;
+      }
+    },
+  );
+
+  /**
+   * POST /admin/payouts/:payoutId/resolve-blocked — the two ways out of `transfer_blocked`:
+   * adopt the Stripe transfer that already pays it, or release it to `failed` for a retry.
+   */
+  r.post(
+    "/:payoutId/resolve-blocked",
+    requireAuth,
+    adminMutate,
+    requireStepUp,
+    idempotent("payouts.resolve-blocked"),
+    zValidator("param", payoutIdParam),
+    zValidator("json", resolveBlockedPayoutSchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const { payoutId } = c.req.valid("param");
+      const body = c.req.valid("json");
+      try {
+        const outcome = await container.admin.payouts.resolveBlockedPayout(userId, payoutId, body);
+        if (!outcome.ok) {
+          return c.json({ error: outcome.reason, message: outcome.message }, 409);
+        }
+        return c.json({ data: outcome.payout });
       } catch (err) {
         const mapped = handleError(err);
         if (mapped) return c.json({ error: mapped.code }, mapped.status);
@@ -225,6 +339,8 @@ export function createAdminPayoutRoutes(container: Container, authenticator: IAu
     "/:payoutId/reverse",
     requireAuth,
     adminReverse,
+    requireStepUp,
+    idempotent("payouts.reverse"),
     zValidator("param", payoutIdParam),
     zValidator("json", adminManualReversePayoutSchema),
     async (c) => {
@@ -242,7 +358,8 @@ export function createAdminPayoutRoutes(container: Container, authenticator: IAu
         );
       }
       try {
-        const result = await container.payoutService.adminManualReverse(userId, payoutId, {
+        const actor = { userId, staffRoles: c.get("userStaffRoles") ?? NO_STAFF_ROLES };
+        const result = await container.admin.payouts.adminManualReverse(actor, payoutId, {
           reason: body.reason,
         });
         return c.json({ data: result });

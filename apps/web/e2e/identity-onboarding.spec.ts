@@ -1,76 +1,72 @@
+import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { clickPastCookieBanner } from "./helpers/auth";
+import { roleAuthState } from "./helpers/auth-state";
 
 const enabled = process.env.PLAYWRIGHT_E2E === "1";
-const clientEmail = process.env.PLAYWRIGHT_CLIENT_EMAIL ?? "";
-const clientPassword = process.env.PLAYWRIGHT_CLIENT_PASSWORD ?? "";
+const visualEnabled = process.env.PLAYWRIGHT_VISUAL === "1";
+const onboardingVisual = process.env.PLAYWRIGHT_ONBOARDING_VISUAL === "1";
+const fullBuyerOnboarding = process.env.FULL_BUYER_ONBOARDING_ENABLED === "true";
+const kycOnboarding = process.env.KYC_ONBOARDING_ENABLED === "true";
 
-async function login(
-  page: import("@playwright/test").Page,
-  email: string,
-  password: string,
-  next?: string,
-) {
-  const consent = encodeURIComponent(
-    JSON.stringify({
-      v: 1,
-      ts: new Date().toISOString(),
-      necessary: true,
-      analytics: false,
-      marketing: false,
-    }),
-  );
-  await page.context().addCookies([
-    {
-      name: "lax_consent",
-      value: consent,
-      url: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
-    },
-  ]);
-  const nextQuery = next ? `&next=${encodeURIComponent(next)}` : "";
-  await page.goto(`/login?email=${encodeURIComponent(email)}${nextQuery}`);
-  const continueButton = page.getByRole("button", { name: /^continue$/i });
-  if (await continueButton.isVisible().catch(() => false)) await continueButton.click();
-  await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: /^sign in$/i }).click();
-  await page.waitForURL(/\/(dashboard|admin|onboarding\/)/);
-}
-
-async function clientLogin(page: import("@playwright/test").Page) {
-  await login(page, clientEmail, clientPassword);
+function skipUnlessPrepared(statePath: string, setupName: string): void {
+  test.skip(!enabled, "Set PLAYWRIGHT_E2E=1 and start the web/API stack.");
+  test.skip(!existsSync(statePath), `Mint ${setupName} via prepare-e2e-auth-states.mjs`);
 }
 
 test.describe("identity onboarding login redirect @journey", () => {
-  test("preserves intent without forcing KYC on normal login", async ({ page }) => {
-    const email = process.env.PLAYWRIGHT_KYC_LOGIN_EMAIL ?? "";
-    const password = process.env.PLAYWRIGHT_KYC_LOGIN_PASSWORD ?? "";
-    test.skip(!enabled, "Set PLAYWRIGHT_E2E=1 and start the web/API stack.");
-    test.skip(
-      !email || !password,
-      "Set PLAYWRIGHT_KYC_LOGIN_EMAIL/PASSWORD to a verified, migration-backfilled client.",
-    );
+  test.use({ storageState: roleAuthState.client });
 
-    await login(page, email, password, "/dashboard/watchlist");
-    await expect(page).toHaveURL(/\/dashboard\/watchlist(?:\?welcome=back)?$/);
+  test("does not force a completed buyer through KYC on sign-in", async ({ page }) => {
+    skipUnlessPrepared(roleAuthState.client, "setup-client");
+
+    await page.goto("/auth/post-login?next=/watching");
+
+    await expect(page).not.toHaveURL(/\/onboarding\/(?:interests|identity)/);
+    await expect(page).toHaveURL(/\/watching/);
+  });
+});
+
+test.describe("incomplete buyer login resume @journey", () => {
+  test.use({ storageState: roleAuthState.incomplete });
+
+  test("resumes interests when full buyer onboarding is enabled", async ({ page }) => {
+    skipUnlessPrepared(roleAuthState.incomplete, "setup-incomplete");
+    test.skip(!fullBuyerOnboarding, "Requires FULL_BUYER_ONBOARDING_ENABLED=true.");
+
+    await page.goto("/auth/post-login?next=/watching");
+
+    await expect(page).toHaveURL(/\/onboarding\/interests\?.*source=sign_in_resume/);
+    await expect(
+      page.getByRole("heading", { name: /what are your areas of interest/i }),
+    ).toBeVisible();
   });
 });
 
 test.describe("identity onboarding @journey", () => {
-  test.beforeEach(async ({ page }) => {
-    test.skip(!enabled, "Set PLAYWRIGHT_E2E=1 and start the web/API stack.");
-    test.skip(!clientEmail || !clientPassword, "Set PLAYWRIGHT_CLIENT_EMAIL/PASSWORD.");
-    await clientLogin(page);
+  test.use({ storageState: roleAuthState.unapproved });
+
+  test.beforeEach(() => {
+    skipUnlessPrepared(roleAuthState.unapproved, "setup-unapproved");
+    test.skip(!kycOnboarding, "Requires KYC_ONBOARDING_ENABLED=true.");
   });
 
   test("preserves intent through KYC and allows skip/resume", async ({ page }) => {
-    await page.goto("/onboarding/identity?next=%2Fdashboard%2Fwatchlist&source=post_verify");
+    await page.goto("/onboarding/identity?next=%2Fwatching&source=post_verify");
     await expect(page.getByRole("heading", { name: /verify your identity/i })).toBeVisible();
     await expect(page.getByText(/photo id ready/i).first()).toBeVisible();
 
-    await page.getByRole("link", { name: /verify later|i'll do this later/i }).click();
-    await expect(page).toHaveURL(/\/dashboard\/watchlist/);
+    await clickPastCookieBanner(
+      page,
+      page.getByRole("link", { name: /verify later|finish later/i }),
+    );
+    await expect(page).toHaveURL(/\/watching/);
 
-    await page.goto("/dashboard");
-    await expect(page.getByRole("link", { name: /identity|verification/i }).first()).toBeVisible();
+    // /home lands on My bids, where the identity notice offers the way back into verification.
+    await page.goto("/home");
+    await expect(
+      page.getByTestId("kyc-banner").getByRole("link", { name: /identity|verif/i }),
+    ).toBeVisible();
   });
 
   test("starts the production-like Veriff flow when explicitly enabled", async ({ page }) => {
@@ -78,7 +74,7 @@ test.describe("identity onboarding @journey", () => {
       process.env.PLAYWRIGHT_KYC_START !== "1",
       "Set PLAYWRIGHT_KYC_START=1 with a disposable unverified Veriff test user.",
     );
-    await page.goto("/onboarding/identity/verify?next=%2Fdashboard&source=direct");
+    await page.goto("/onboarding/identity/verify?next=%2Fhome&source=direct");
     await page.getByRole("button", { name: /start verification|resume verification/i }).click();
     await expect(
       page.getByText(/verification in progress|complete document and selfie/i),
@@ -87,13 +83,16 @@ test.describe("identity onboarding @journey", () => {
 
   test("rejects an unsafe next destination", async ({ page }) => {
     await page.goto("/onboarding/identity?next=%2F%2Fevil.example&source=direct");
-    await page.getByRole("link", { name: /verify later|i'll do this later/i }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await clickPastCookieBanner(
+      page,
+      page.getByRole("link", { name: /verify later|finish later/i }),
+    );
+    await expect(page).toHaveURL(/\/(home|bids)$/);
   });
 });
 
 test.describe("full post-verification buyer onboarding @journey", () => {
-  test("completes interests, recommendations, watchlist, and KYC handoff with safe next", async ({
+  test("completes interests, recommendations, watching, and KYC handoff with safe next", async ({
     page,
   }) => {
     const entryUrl = process.env.PLAYWRIGHT_FULL_ONBOARDING_ENTRY_URL ?? "";
@@ -102,9 +101,8 @@ test.describe("full post-verification buyer onboarding @journey", () => {
       !entryUrl,
       "Set PLAYWRIGHT_FULL_ONBOARDING_ENTRY_URL to a fresh individual email-verification URL.",
     );
-
     await page.goto(entryUrl);
-    await expect(page).toHaveURL(/\/onboarding\/interests\?.*next=%2Fdashboard%2Fwatchlist/);
+    await expect(page).toHaveURL(/\/onboarding\/interests\?.*next=%2Fwatching/);
     await expect(
       page.getByRole("heading", { name: /what are your areas of interest/i }),
     ).toBeVisible();
@@ -114,44 +112,122 @@ test.describe("full post-verification buyer onboarding @journey", () => {
       "true",
     );
     await page.getByRole("button", { name: "Continue" }).click();
-
     await expect(page.getByRole("heading", { name: /recommended lots/i })).toBeVisible();
-    const watchButton = page.getByRole("button", { name: /add .* to watchlist/i }).first();
+    // The name is the visible word plus the lot: "Watch {lot}", then "Watching {lot}" (CSW-110).
+    const watchButton = page.getByRole("button", { name: /^Watch(ing)? / }).first();
     await watchButton.click();
     await expect(watchButton).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("link", { name: "Continue" }).click();
-
     await expect(page.getByRole("heading", { name: /one step from bidding on/i })).toBeVisible();
-    await page.getByRole("link", { name: /verify later|i'll do this later/i }).click();
-    await expect(page).toHaveURL(/\/dashboard\/watchlist/);
+    await page.getByRole("link", { name: /verify later|finish later/i }).click();
+    await expect(page).toHaveURL(/\/watching/);
   });
 
-  test("skips recommendations when selected categories have zero active lots", async ({ page }) => {
-    const email = process.env.PLAYWRIGHT_ZERO_LOT_EMAIL ?? "";
-    const password = process.env.PLAYWRIGHT_ZERO_LOT_PASSWORD ?? "";
-    test.skip(!enabled, "Set PLAYWRIGHT_E2E=1 and start the web/API stack.");
-    test.skip(
-      !email || !password,
-      "Set PLAYWRIGHT_ZERO_LOT_EMAIL/PASSWORD to a user whose selected categories have no active lots.",
-    );
-    await login(page, email, password);
+  test.describe("empty recommendations @journey", () => {
+    test.use({ storageState: roleAuthState.zeroLot });
 
-    await page.goto("/onboarding/recommendations?next=%2Fdashboard%2Fwatchlist");
-    await expect(page).toHaveURL(/\/onboarding\/identity\?.*next=%2Fdashboard%2Fwatchlist/);
+    test("explains empty recommendations and continues to identity", async ({ page }) => {
+      skipUnlessPrepared(roleAuthState.zeroLot, "setup-zero-lot");
+      test.skip(!fullBuyerOnboarding, "Requires FULL_BUYER_ONBOARDING_ENABLED=true.");
+      await page.goto("/onboarding/recommendations?next=%2Fwatching");
+      await expect(
+        page.getByText(/don.t have live lots in your selected categories/i),
+      ).toBeVisible();
+      await expect(page.getByRole("link", { name: "Continue" })).toHaveAttribute(
+        "href",
+        /\/onboarding\/identity\?.*next=%2Fwatching/,
+      );
+    });
   });
 });
 
 test.describe("onboarding eligibility exclusions @roles", () => {
-  for (const role of ["staff", "organisation"] as const) {
-    test(`${role} login never enters buyer interests or KYC onboarding`, async ({ page }) => {
-      const prefix = role === "staff" ? "PLAYWRIGHT_STAFF" : "PLAYWRIGHT_ORG";
-      const email = process.env[`${prefix}_EMAIL`] ?? "";
-      const password = process.env[`${prefix}_PASSWORD`] ?? "";
-      test.skip(!enabled, "Set PLAYWRIGHT_E2E=1 and start the web/API stack.");
-      test.skip(!email || !password, `Set ${prefix}_EMAIL/PASSWORD.`);
+  test.describe("staff @roles", () => {
+    test.use({ storageState: roleAuthState.staffPublic });
 
-      await login(page, email, password, "/dashboard/watchlist");
+    test("staff login never enters buyer interests or KYC onboarding", async ({ page }) => {
+      test.skip(!enabled, "Set PLAYWRIGHT_E2E=1 and start the web/API stack.");
+      await page.goto("/auth/post-login?next=/watching", {
+        waitUntil: "domcontentloaded",
+      });
       await expect(page).not.toHaveURL(/\/onboarding\/(?:interests|identity)/);
     });
+  });
+
+  test.describe("organisation @roles", () => {
+    test.use({ storageState: roleAuthState.buyer });
+
+    test("organisation login never enters buyer interests or KYC onboarding", async ({ page }) => {
+      test.skip(!enabled, "Set PLAYWRIGHT_E2E=1 and start the web/API stack.");
+      test.skip(
+        !existsSync(roleAuthState.buyer),
+        "Mint setup-buyer via prepare-e2e-auth-states.mjs",
+      );
+      await page.goto("/auth/post-login?next=/watching");
+      await expect(page).not.toHaveURL(/\/onboarding\/(?:interests|identity)/);
+    });
+  });
+});
+
+test.describe("buyer onboarding visual contracts @visual", () => {
+  test.use({ storageState: roleAuthState.unapproved });
+
+  test.beforeEach(async ({ page }) => {
+    test.skip(
+      !enabled || !visualEnabled || !onboardingVisual,
+      "Set PLAYWRIGHT_E2E=1, PLAYWRIGHT_VISUAL=1, and PLAYWRIGHT_ONBOARDING_VISUAL=1 after inspecting baselines.",
+    );
+    skipUnlessPrepared(roleAuthState.unapproved, "setup-unapproved");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addStyleTag({
+      content:
+        "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}",
+    });
+  });
+
+  for (const screen of [
+    {
+      name: "interests",
+      path: "/onboarding/interests?next=%2Fhome&source=post_verify",
+      heading: /what are your areas of interest/i,
+      requiresFullBuyer: true,
+    },
+    {
+      name: "recommendations",
+      path: "/onboarding/recommendations?next=%2Fhome&source=post_verify",
+      heading: /recommended lots/i,
+      requiresFullBuyer: true,
+    },
+    {
+      name: "identity",
+      path: "/onboarding/identity?next=%2Fhome&source=post_verify",
+      heading: /verify your identity/i,
+      requiresFullBuyer: false,
+    },
+  ]) {
+    test(`${screen.name} desktop Figma screen`, async ({ page }) => {
+      test.skip(
+        screen.requiresFullBuyer && !fullBuyerOnboarding,
+        "Requires FULL_BUYER_ONBOARDING_ENABLED=true.",
+      );
+      await page.goto(screen.path);
+      await expect(page.locator("#main-content")).toBeVisible();
+      await expect(page.getByRole("heading", { name: screen.heading })).toBeVisible();
+      await expect(page).toHaveScreenshot(`buyer-onboarding-${screen.name}-desktop.png`, {
+        fullPage: true,
+        maxDiffPixelRatio: 0.01,
+      });
+    });
   }
+
+  test("interests representative mobile screen", async ({ page }) => {
+    test.skip(!fullBuyerOnboarding, "Requires FULL_BUYER_ONBOARDING_ENABLED=true.");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/onboarding/interests?next=%2Fhome&source=post_verify");
+    await expect(page.locator("#main-content")).toBeVisible();
+    await expect(page).toHaveScreenshot("buyer-onboarding-interests-mobile.png", {
+      fullPage: true,
+      maxDiffPixelRatio: 0.01,
+    });
+  });
 });

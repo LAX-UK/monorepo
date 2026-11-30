@@ -19,6 +19,11 @@ export interface IBidNotificationSender {
   notifyBidPlaced(lot: Lot, bid: Bid, meta?: BidPlacedRealtimeMeta): Promise<void>;
 }
 
+/** ISP: tells a lot's open pages that the lifecycle made it active ("opens soon" gives way to live). */
+export interface ILotOpenedNotifier {
+  notifyLotOpened(lot: Lot): Promise<void>;
+}
+
 /** ISP: lot lifecycle notifications (extensions, etc.). */
 export interface ILotNotificationSender {
   notifyLotExtended(lot: Lot, newEndTime: Date): Promise<void>;

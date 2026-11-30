@@ -1,6 +1,7 @@
 "use client";
 
 import { setConsentAction } from "@/lib/analytics/consent/actions";
+import { acceptAllPrefs, isMarketingOffered } from "@/lib/analytics/consent/categories";
 import type { ConsentSnapshot } from "@/lib/analytics/consent/cookie";
 import { isAnalyticsEnabled } from "@/lib/analytics/is-enabled";
 import type { TrackPayload } from "@/lib/analytics/provider";
@@ -19,7 +20,7 @@ import {
 type ConsentContextValue = {
   /** Persisted choice from cookie; `null` means visitor has not chosen yet. */
   snapshot: ConsentSnapshot | null;
-  /** First-visit banner until Accept / Customise save (reject via preferences dialog). */
+  /** First-visit banner until a choice is saved (accept, reject or settings). */
   showBanner: boolean;
   preferencesOpen: boolean;
   openPreferences: () => void;
@@ -38,6 +39,11 @@ function syncProvidersConsent(snapshot: ConsentSnapshot | null): void {
   }
 }
 
+/** One string per distinct choice, so a choice read again from the cookie is not a change. */
+export function consentSnapshotKey(snapshot: ConsentSnapshot | null): string {
+  return snapshot === null ? "consent:none" : JSON.stringify(snapshot);
+}
+
 type ConsentProviderProps = {
   children: ReactNode;
   initialSnapshot: ConsentSnapshot | null;
@@ -48,6 +54,17 @@ export function ConsentProvider({ children, initialSnapshot }: ConsentProviderPr
   const [snapshot, setSnapshot] = useState<ConsentSnapshot | null>(initialSnapshot);
   const [showBanner, setShowBanner] = useState(initialSnapshot === null);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  // A new choice read from the cookie on the server (after a refresh, or a change made in another
+  // tab) replaces the one held here. It is adopted in place: remounting the provider would remount
+  // the whole app under it and lose what is open on the page, such as a menu or a sheet.
+  const initialKey = consentSnapshotKey(initialSnapshot);
+  const [adoptedKey, setAdoptedKey] = useState(initialKey);
+  if (adoptedKey !== initialKey) {
+    setAdoptedKey(initialKey);
+    setSnapshot(initialSnapshot);
+    setShowBanner(initialSnapshot === null);
+    setPreferencesOpen(false);
+  }
 
   // Consent Mode default + SSR cookie restore run synchronously in <head> via ConsentInit.
   useEffect(() => {
@@ -60,11 +77,11 @@ export function ConsentProvider({ children, initialSnapshot }: ConsentProviderPr
 
   const persist = useCallback(
     async (prefs: { analytics: boolean; marketing: boolean }) => {
-      const coerced = {
-        analytics: prefs.analytics || prefs.marketing,
-        marketing: prefs.marketing,
-      };
-      const res = await setConsentAction(coerced);
+      // The two choices are independent; marketing is only ever stored when the site offers it.
+      const res = await setConsentAction({
+        analytics: prefs.analytics,
+        marketing: prefs.marketing && isMarketingOffered(),
+      });
       if (!res.ok) return;
       setSnapshot(res.snapshot);
       setShowBanner(false);
@@ -76,7 +93,7 @@ export function ConsentProvider({ children, initialSnapshot }: ConsentProviderPr
   );
 
   const acceptAll = useCallback(async () => {
-    await persist({ analytics: true, marketing: true });
+    await persist(acceptAllPrefs());
   }, [persist]);
 
   const rejectAll = useCallback(async () => {

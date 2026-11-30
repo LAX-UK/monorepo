@@ -1,7 +1,22 @@
 @import "tailwindcss";
+@import "@auction/branding/brand-primitives.css" layer(base);
+@import "@auction/branding/lax-system.css" layer(base);
+@import "@auction/ui/lax-theme.css";
+@import "../styles/tokens-dark.css" layer(base);
+@import "../styles/tokens-motion.css" layer(base);
+@import "@auction/marketing-ui/marketing-header.css";
+@import "@auction/marketing-ui/marketing-ui.css";
+@import "../styles/tokens-utilities.css";
+@import "../styles/lot-card.css";
+@import "@auction/staff-ui/theme.css";
 
 /* Scan shared UI package so Tailwind keeps utilities used in @auction/ui */
 @source "../../../../packages/ui/src/**/*.{ts,tsx}";
+/* The staff design system (Bid admin's shell, tables, panels and forms). */
+@source "../../../../packages/staff-ui/src/**/*.{ts,tsx}";
+/* Shared marketing components and layout constants used by the public Bid pages. */
+@source "../../../../packages/marketing-ui/src/**/*.{ts,tsx}";
+@source "../../../../packages/branding/src/**/*.ts";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -16,7 +31,7 @@
   --color-brand-900: var(--color-brand-obsidian);
   --color-brand-800: #0a0a0a;
   --color-brand-500: #191919;
-  --color-brand-400: #474747;
+  --color-brand-400: #525252;
   --color-brand-300: #757575;
   --color-brand-200: var(--color-brand-light-gray);
   --color-brand-100: #d1d1d1;
@@ -24,7 +39,11 @@
   /* Semantic aliases (layer 2) */
   --color-ink: var(--color-brand-obsidian);
   --color-paper: var(--color-brand-light-cream);
+  /* Warm paper, shared with lax.art and Shop (--brand-paper in @auction/branding). */
+  --color-surface-paper: var(--brand-paper);
   --color-link: var(--color-brand-midnight);
+  /* Bid's product accent, the shared name every LAX product defines (Shop aubergine, Account teal). */
+  --color-product-accent: var(--color-brand-midnight);
 
   --color-accent-gold: #d4af37;
   /** Web accent: blue in light mode; the `.dark` root override maps brand accent to gold. */
@@ -32,7 +51,7 @@
   --color-accent-brand: var(--color-accent-blue);
   --color-lot-orange: #e17100;
   --color-live-red: #e83030;
-  --color-success: #2ea043;
+  --color-success: var(--lax-success-fg);
   --color-on-success: #ffffff;
   --color-outline-soft: color-mix(in srgb, var(--color-brand-light-gray) 60%, white);
   --color-footer-soft: #ededef;
@@ -43,10 +62,17 @@
   --color-nav-text: var(--color-brand-obsidian);
   --color-hero-cream: var(--color-brand-light-cream);
 
-  --color-on-surface: #1a1c1c;
+  /* Text, muted text and the status colours alias the LAX system's role tokens
+     (packages/branding/public/lax-system.css), so Bid's public pages draw the same ink, grey, red
+     and green as its workspace and every LAX product. The tokens are light-dark() pairs and follow
+     the scheme set on <html>. */
+  --color-on-surface: var(--lax-fg);
+  /* The Bid lockup's ink (bid-header-lockup.tsx): it follows the text in light and keeps the
+     brand's light cream in dark (tokens-dark.css), so a change to the text ink never recolours it. */
+  --color-logo-ink: var(--color-on-surface);
   --color-surface-container-high: #e8e8e8;
   --color-surface-container-low: #f3f3f3;
-  --color-on-surface-variant: #474747;
+  --color-on-surface-variant: var(--lax-muted);
   --color-on-primary-fixed-variant: var(--color-accent-gold);
   --color-primary: var(--color-brand-obsidian);
   --color-outline: var(--color-brand-light-gray);
@@ -54,9 +80,9 @@
   --color-surface-dim: #dadada;
   --color-secondary: var(--color-brand-midnight);
   --color-on-error: #ffffff;
-  --color-on-background: #1a1c1c;
+  --color-on-background: var(--color-on-surface);
   --color-tertiary: #5e5e5e;
-  --color-error: #ba1a1a;
+  --color-error: var(--lax-danger);
   --color-surface-tint: var(--color-brand-midnight);
   --color-surface-container: #eeeeee;
   --color-on-tertiary-container: #3a3b3b;
@@ -101,25 +127,34 @@
   --color-accent-selling: var(--color-lot-orange);
   --color-accent-live: var(--color-live-red);
 
-  /* Semantic trend / status (oklch — perceptually even in light + dark) */
+  /* Status tints and the text on them come from the LAX system's one status palette
+     (@auction/branding/lax-system.css), shared with the staff tools. Each is a light-dark pair. */
+  --color-info-container: var(--lax-info-bg);
+  --color-info-on-surface: var(--lax-info-fg);
+  --color-info: var(--lax-info-dot);
+  --color-warning-container: var(--lax-warning-bg);
+  --color-warning-on-surface: var(--lax-warning-fg);
+  --color-danger-container: var(--lax-danger-bg);
+  --color-danger-on-surface: var(--lax-danger-fg);
+  --color-success-container: var(--lax-success-bg);
+  --color-on-success-container: var(--lax-success-fg);
+
+  /* Semantic trend and solid status fills (oklch: perceptually even in light and dark) */
   --color-warning: oklch(0.72 0.14 55);
   --color-on-warning: oklch(0.22 0.04 55);
-  --color-warning-container: oklch(0.94 0.06 85);
   --color-danger: oklch(0.55 0.2 25);
   --color-on-danger: oklch(0.98 0.01 25);
-  --color-danger-container: oklch(0.94 0.04 25);
   --color-positive: oklch(0.55 0.14 145);
   --color-on-positive: oklch(0.98 0.01 145);
   --color-negative: oklch(0.55 0.2 25);
   --color-on-negative: oklch(0.98 0.01 25);
-  --color-neutral-delta: oklch(0.55 0.02 250);
+  --color-neutral-delta: oklch(0.5 0.02 250);
   --color-trend-line: oklch(0.55 0.08 250 / 0.35);
 
-  /* Elevation */
-  --shadow-rest: 0 1px 2px oklch(0.2 0.02 250 / 0.06);
-  --shadow-hover: 0 4px 12px oklch(0.2 0.04 250 / 0.1);
-  --shadow-elevated: 0 8px 24px oklch(0.2 0.06 250 / 0.14);
-  --shadow-glass: 0 1px 0 oklch(1 0 0 / 0.04) inset;
+  /* Elevation: the LAX shadow set. Rest is a resting card or bar; hover lifts it to the
+     floating level of menus and popovers. */
+  --shadow-rest: var(--lax-shadow-xs);
+  --shadow-hover: var(--lax-shadow-md);
 
   /* shadcn/ui variable bridge — maps shadcn new-york tokens to existing Material-like tokens.
      Keep these as var() references so dark-mode overrides on the source tokens flow through.
@@ -137,7 +172,7 @@
   --color-card-foreground: var(--color-on-surface);
   --color-border: var(--color-outline-variant);
   --color-input: var(--color-input-border);
-  --color-ring: var(--color-brand-midnight);
+  --color-ring: var(--lax-focus);
   --color-destructive: var(--color-error);
   --color-destructive-foreground: var(--color-on-error);
   --color-sidebar: var(--color-surface-container-low);
@@ -157,25 +192,59 @@
   --color-scrim-hero-strong: rgba(0, 0, 0, 0.88);
   --color-scrim-hero-soft: rgba(0, 0, 0, 0.55);
   --color-scrim-auth: rgba(0, 0, 0, 0.07);
-  --color-input-border: var(--color-brand-light-gray);
-  --color-input-border-focus: var(--color-brand-obsidian);
+  /* The shared control edge: 3:1 or more on every surface (WCAG 1.4.11), in both schemes. */
+  --color-input-border: var(--lax-control-edge);
+  --color-input-border-focus: var(--lax-focus);
+  /* Disabled controls: the LAX disabled style, a quiet fill and edge with a label at 3:1. */
+  --color-disabled-fg: var(--lax-disabled-fg);
+  --color-disabled-bg: var(--lax-disabled-bg);
+  --color-disabled-border: var(--lax-disabled-border);
   --color-hero-foreground: #ffffff;
 
-  --radius-DEFAULT: 0.125rem;
-  --radius-md: 0.375rem;
+  /*
+   * One radius scale: 6px for controls (buttons, fields, menus, chips), 12px for cards and
+   * dialogs, full for pills and avatars. The size-named steps map onto it: xs, sm, md and bare
+   * `rounded` are controls, 2xl is a card.
+   * Still outside the scale, pending a decision because they shape established cards: lg and xl
+   * (8px: lot, sale and sell-journey cards) and shell-card (16px).
+   */
+  --radius-control: var(--lax-radius-control);
+  --radius-card: var(--lax-radius-card);
+  --radius-pill: var(--lax-radius-pill);
+  --radius: var(--radius-control);
+  --radius-xs: var(--radius-control);
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
   --radius-lg: 0.5rem;
   --radius-xl: 0.5rem;
-  --radius-2xl: 0.75rem;
-  --radius-pill: 9999px;
+  --radius-2xl: var(--radius-card);
+  /** Dashboard shell chrome (Figma Admin Dashboard) */
+  --radius-shell-card: 1rem;
+  --color-shell-page-bg: var(--lax-page);
+  --color-shell-sidebar: var(--lax-side);
+  --color-shell-search-bg: #f5f5f5;
+  --color-shell-stroke: #e1e1e1;
+  --color-nav-active-bg: var(--color-info-container);
+  --color-nav-active-border: var(--color-info);
 
-  /* Micro type scale — chips, eyebrows, kbd hints (marketing chrome + cards) */
-  --text-label-1: 0.625rem;
-  --text-label-2: 0.6875rem;
+  /*
+   * Countdown tones, one per tone of the lot domain's time-left table: calm ink by default, the
+   * warning tone in the final hour, the danger tone in the final minutes or during an extension.
+   * Red never marks a calm countdown. `countdownToneClass` (lib/presenters/countdown-tone.ts)
+   * names them per tone.
+   */
+  --color-countdown-calm: var(--lax-fg);
+  --color-countdown-soon: var(--lax-warning-fg);
+  --color-countdown-final: var(--lax-danger-fg);
+
+  /* 13/20, the dense interface step. 12/16 (`text-xs`) is the smallest text anywhere; the old
+     10px and 11px label steps are retired. */
   --text-label-3: 0.8125rem;
 
+  /* The family rule: Montserrat for titles and display, Outfit for interface text. */
   --font-headline: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
-  --font-label: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-supporting: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-footer-links: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 
@@ -183,28 +252,77 @@
      Existing keyframes consume these so the brand "speed and feel" can be
      tuned in one place. New animations MUST use these tokens — never inline
      ms or cubic-bezier literals. */
-  --motion-duration-xs: 120ms;
-  --motion-duration-sm: 200ms;
-  --motion-duration-md: 320ms;
-  --motion-duration-lg: 520ms;
-  --motion-duration-xl: 900ms;
-  --motion-duration-2xl: 1600ms;
-  --motion-duration-pulse: 1600ms;
-  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --motion-ease-emphasize: cubic-bezier(0.16, 1, 0.3, 1);
-  --motion-ease-decelerate: cubic-bezier(0, 0, 0, 1);
-  --motion-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --motion-duration-xs: var(--lax-motion-fade);
+  --motion-duration-sm: var(--lax-motion-enter);
+  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
+     150ms fallback. */
+  --motion-duration-fast: var(--lax-motion-hover);
+  --motion-duration-md: var(--lax-motion-settle);
+  --motion-duration-lg: var(--lax-motion-reveal);
+  --motion-duration-xl: var(--lax-motion-reveal-slow);
+  --motion-duration-2xl: var(--lax-motion-pulse);
+  --motion-duration-pulse: var(--lax-motion-pulse);
+  --motion-ease-standard: var(--lax-ease-out);
+  --motion-ease-emphasize: var(--lax-ease-emphasize);
+  --motion-ease-decelerate: var(--lax-ease-decelerate);
+  --motion-ease-accelerate: var(--lax-ease-in);
   /* Section spacing rhythm (C2) — used by section root padding helpers. */
   --section-spacing: 5rem;
   --section-spacing-tight: 3rem;
   --section-spacing-loose: 7.5rem;
+
+  /* Platform role categorical badges — admin people (Okabe-Ito / Tol inspired) */
+  --color-role-client-bg: #e3f2fd;
+  --color-role-client-fg: #1565c0;
+  --color-role-administrator-bg: #fce4ec;
+  --color-role-administrator-fg: #880e4f;
+  --color-role-sales-manager-bg: #fbe9e7;
+  --color-role-sales-manager-fg: #bf360c;
+  --color-role-saleroom-clerk-bg: #ede7f6;
+  --color-role-saleroom-clerk-fg: #4527a0;
+  --color-role-cataloguer-bg: #e8eaf6;
+  --color-role-cataloguer-fg: #283593;
+  --color-role-specialist-bg: #e8f5e9;
+  --color-role-specialist-fg: #2e7d32;
+  --color-role-client-services-bg: #f1f8e9;
+  --color-role-client-services-fg: #558b2f;
+  --color-role-finance-bg: #e0f2f1;
+  --color-role-finance-fg: #00695c;
+  --color-role-fulfilment-bg: #fff3e0;
+  --color-role-fulfilment-fg: #e65100;
+  --color-role-compliance-bg: #fff8e1;
+  --color-role-compliance-fg: #ff6f00;
+  --color-role-read-only-bg: #eceff1;
+  --color-role-read-only-fg: #455a64;
+  --color-role-staff-legacy-bg: #eeeeee;
+  --color-role-staff-legacy-fg: #424242;
+
+  /* Signup persona categorical badges — admin people */
+  --color-persona-individual-bg: #e8f5e9;
+  --color-persona-individual-fg: #2e7d32;
+  --color-persona-organisation-bg: #e3f2fd;
+  --color-persona-organisation-fg: #1565c0;
+  --color-persona-unset-bg: #eceff1;
+  --color-persona-unset-fg: #546e7a;
 }
 
 :root {
   /* shadcn calendar cell sizing */
   --cell-size: 2rem;
-  /* Fixed marketing header offset — keep in sync with site-header (pt-3 pb-4 inner + rows). */
-  --header-height: 61px;
+  /*
+   * The fixed header's height before the page's scripts measure it (they then publish the real
+   * one): the 56px bar and its hairline on a phone, with the 36px LAX top bar from 1024px.
+   * A default that is off moves the whole page when the real height arrives. On a notched phone
+   * the bar also clears the status area. A signed-in person's attention strip under the phone bar
+   * (below 640px) is not in this default, so the page still shifts slightly for them until the
+   * header is measured. A connectivity banner under the header adds its height (as the published
+   * value does), so content and sticky bars clear it.
+   */
+  --header-height: calc(
+    57px +
+    env(safe-area-inset-top, 0px) +
+    var(--connectivity-banner-height, 0px)
+  );
   --container-max: 1440px;
   --container-inner: 1376px;
   --auth-column: 528px;
@@ -222,14 +340,13 @@
   --text-title-section: 2.5rem;
   --font-feature-tabular: "tnum" 1, "ss01" 1;
   --text-legal-h2: 1.125rem;
-  --text-label-caps-tracking: 0.22em;
-  --text-label-caps-tracking-tight: 0.18em;
   /* Mobile-first shell */
   --tap-target-min: 44px;
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-top: env(safe-area-inset-top, 0px);
   --header-height-mobile: calc(56px + var(--safe-area-top));
-  --header-height-shell: 52px;
+  --header-height-shell: 82px;
+  --sidebar-width-expanded: 15.625rem;
   --bottom-nav-height: 64px;
   --impersonation-banner-height: 3.5rem;
   --shell-gutter-sm: 1rem;
@@ -238,17 +355,16 @@
 
   /* Stacking — site chrome vs overlays vs toasts */
   --z-site-chrome: 50;
+  --z-sticky: 40;
   --z-overlay: 60;
   /** Portaled selects, popovers, and menus above sheets/dialogs (--z-overlay). */
   --z-floating: 70;
   --z-toast: 70;
 
   /* Fixed bottom chrome heights */
-  --bottom-chrome-bid: 5rem;
   --bottom-chrome-tab: var(--bottom-nav-height, 4rem);
   --bottom-chrome-consent: 5.5rem;
   --bottom-chrome-consent-offset: 0px;
-  --sticky-bid-bar-bottom: var(--bottom-chrome-consent-offset);
   --bottom-tab-bar-bottom: var(--bottom-chrome-consent-offset);
   --page-bottom-padding: calc(1.5rem + var(--bottom-chrome-consent-offset));
 
@@ -260,16 +376,40 @@
   --overlay-bg-opaque: var(--color-surface);
 }
 
-/* lg — utility bar + gap-4 + mega row + pt-3 pb-4 (matches `lg:` in site-header). */
-@media (min-width: 1024px) {
+/* From 1024px the 36px LAX top bar joins the 72px row, with the hairline (matches `lg:` in site-header). */
+@media (min-width: 64rem) {
   :root {
-    --header-height: 110px;
+    --header-height: calc(109px + var(--connectivity-banner-height, 0px));
   }
 }
 
 @layer base {
   body {
     @apply bg-background text-on-surface font-body antialiased;
+    /* Room for the cookie dock while it is open, so the last control on a page stays reachable. */
+    padding-bottom: var(--cookie-dock-height, 0px);
+  }
+
+  /* On a page that ends in the Bid footer the room sits inside the footer, so the page ends on
+     the footer's grey rather than on a white strip under it. */
+  body:has([data-bid-site] > footer) {
+    padding-bottom: 0;
+  }
+  [data-bid-site] > footer {
+    padding-bottom: var(--cookie-dock-height, 0px);
+  }
+
+  /* A focused element is never hidden under the sticky header or the cookie dock (WCAG 2.4.11). */
+  html {
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+    scroll-padding-bottom: calc(var(--cookie-dock-height, 0px) + 1rem);
+  }
+
+  /* The phone card clears the home indicator when no bar sits under it in the dock. */
+  @media (max-width: 767px) {
+    [data-cookie-dock]:has([data-cookie-dock-slot]:empty) [data-cookie-banner] {
+      margin-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    }
   }
 
   /* F6 — every in-page anchor target clears the fixed header. */
@@ -306,868 +446,162 @@
   }
 }
 
-/* F10 — content-visibility helper for off-screen sections. Browsers skip
-   layout/paint for content outside the viewport, large LCP win on long pages.
-   Apply via `className="cv-auto"` on home sections below the fold. */
-.cv-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 800px;
-}
-
-/* F8 — Theme toggle circular reveal via View Transitions API. The new theme
-   wipes in from the toggle center to the farthest corner. Browsers without
-   support fall back to instant swap. */
-@supports (view-transition-name: root) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-
-  ::view-transition-old(root) {
-    z-index: 1;
-  }
-  ::view-transition-new(root) {
-    z-index: 2;
-    animation: theme-reveal var(--motion-duration-xl, 900ms) var(--motion-ease-emphasize) forwards;
-  }
-}
-
-@keyframes theme-reveal {
-  from {
-    clip-path: circle(0 at var(--theme-toggle-x, 100%) var(--theme-toggle-y, 0));
-  }
-  to {
-    clip-path: circle(
-      var(--theme-toggle-radius, 200vmax) at var(--theme-toggle-x, 100%) var(--theme-toggle-y, 0)
-    );
-  }
-}
-
-/* Focusable skip link — off-screen until focused */
-.skip-link {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  z-index: 100;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-md, 0.25rem);
-  background-color: var(--color-primary);
-  font-family: var(--font-label);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--color-on-primary);
-  text-decoration: none;
-}
-
-.skip-link:focus {
-  left: 1rem;
-  top: 1rem;
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-/* Admin list row enter stagger (Wave JJ) */
-@media (prefers-reduced-motion: no-preference) {
-  .admin-data-table-stagger tbody tr {
-    animation: admin-row-enter 0.28s ease-out both;
-  }
-  .admin-data-table-stagger tbody tr:nth-child(1) {
-    animation-delay: 0ms;
-  }
-  .admin-data-table-stagger tbody tr:nth-child(2) {
-    animation-delay: 30ms;
-  }
-  .admin-data-table-stagger tbody tr:nth-child(3) {
-    animation-delay: 60ms;
-  }
-  .admin-data-table-stagger tbody tr:nth-child(4) {
-    animation-delay: 90ms;
-  }
-  .admin-data-table-stagger tbody tr:nth-child(n + 5) {
-    animation-delay: 120ms;
-  }
-}
-
-@keyframes admin-row-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.admin-tab-crossfade[data-state="active"] {
-  animation: admin-tab-fade 0.18s ease-out;
-}
-
-@keyframes admin-tab-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.masonry-layout {
-  columns: 1;
-  column-gap: 2rem;
-}
-
-@media (min-width: 768px) {
-  .masonry-layout {
-    columns: 2;
-  }
-}
-
-@media (min-width: 1280px) {
-  .masonry-layout {
-    column-gap: 4rem;
-  }
-}
-
-@media (min-width: 1536px) {
-  .masonry-layout {
-    columns: 3;
-  }
-}
-
-.break-inside-avoid {
-  break-inside: avoid;
-}
-
-.screen {
-  animation: dashboard-fade-in var(--motion-duration-sm) var(--motion-ease-decelerate) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .screen {
-    animation: none;
-  }
-  .lift-row,
-  .tick-value,
-  .section-enter,
-  .quick-look-stagger > *,
-  .quick-look-deck-enter-from-right,
-  .quick-look-deck-enter-from-left {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-/* Dashboard UX v3 motion grammar */
-.lift-row {
-  transition-property: transform, box-shadow;
-  transition-duration: var(--motion-duration-sm, 200ms);
-  transition-timing-function: var(--motion-ease-standard, ease);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .lift-row:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
-  }
-}
-
-.tick-value {
-  animation: bidPriceBump 0.45s ease-out;
-}
-
-.section-enter {
-  animation: section-enter var(--motion-duration-sm, 220ms) var(--motion-ease-decelerate) both;
-}
-
-/* Lot quick look — staggered meta reveal after panel open */
-.quick-look-stagger > * {
-  animation: section-enter var(--motion-duration-sm, 220ms) var(--motion-ease-decelerate) both;
-}
-.quick-look-stagger > *:nth-child(2) {
-  animation-delay: 60ms;
-}
-.quick-look-stagger > *:nth-child(3) {
-  animation-delay: 120ms;
-}
-.quick-look-stagger > *:nth-child(4) {
-  animation-delay: 180ms;
-}
-.quick-look-stagger > *:nth-child(5) {
-  animation-delay: 240ms;
-}
-.quick-look-stagger > *:nth-child(6) {
-  animation-delay: 300ms;
-}
-
-.quick-look-deck-enter-from-right {
-  animation: quick-look-deck-slide var(--motion-duration-sm, 220ms) var(--motion-ease-decelerate)
-    both;
-}
-.quick-look-deck-enter-from-left {
-  animation: quick-look-deck-slide-left var(--motion-duration-sm, 220ms)
-    var(--motion-ease-decelerate) both;
-}
-
-@keyframes quick-look-deck-slide {
-  from {
-    opacity: 0;
-    transform: translateX(1rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes quick-look-deck-slide-left {
-  from {
-    opacity: 0;
-    transform: translateX(-1rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes section-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-[data-dashboard-density="compact"] [data-slot="table-cell"],
-[data-dashboard-density="compact"] [data-slot="table-head"] {
-  padding-top: 0.375rem;
-  padding-bottom: 0.375rem;
-}
-
-@keyframes dashboard-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-
-@media print {
-  .legal-print a {
-    text-decoration: underline;
-  }
-  .legal-print {
-    max-width: 100% !important;
-    padding: 0 !important;
-  }
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-@keyframes hero-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* Light theme: native controls match semantic tokens */
-html {
-  color-scheme: light;
-}
-
-/* Dark theme: semantic tokens derived from Brand Identity v1.0 */
-html.dark {
-  color-scheme: dark;
-  --color-accent-brand: var(--color-accent-gold);
-  /* Marketing surfaces in dark */
-  --color-page-bg: #121414;
-  --color-footer-bg: #0d0f0f;
-  --color-footer-soft: #0d0f0f;
-  --color-nav-border: #333534;
-  --color-hero-cream: #1e2020;
-  --color-nav-text: var(--color-brand-light-cream);
-  --color-cta-bg: var(--color-brand-light-cream);
-  --color-cta-on: var(--color-brand-obsidian);
-  --color-scrim-hero: rgba(0, 0, 0, 0.62);
-  --color-scrim-hero-mid: rgba(0, 0, 0, 0.5);
-  --color-scrim-hero-strong: rgba(0, 0, 0, 0.72);
-  --color-scrim-hero-soft: rgba(0, 0, 0, 0.5);
-  --color-scrim-auth: rgba(255, 255, 255, 0.06);
-  --color-input-border: var(--color-brand-light-gray);
-  --color-input-border-focus: var(--color-brand-light-cream);
-  --color-hero-foreground: #fafafa;
-  --color-success: #56d364;
-  --color-on-success: #0d1117;
-
-  --color-on-surface: var(--color-brand-light-cream);
-  --color-surface-container-high: #383a39;
-  --color-surface-container-low: #2d2f2e;
-  --color-on-surface-variant: #c9c5bc;
-  --color-on-primary-fixed-variant: var(--color-accent-gold);
-  --color-primary: var(--color-brand-light-cream);
-  --color-outline: var(--color-brand-light-gray);
-  --color-on-secondary-fixed-variant: #e0e0e0;
-  --color-surface-dim: #141616;
-  --color-secondary: color-mix(in srgb, var(--color-brand-midnight) 75%, white);
-  --color-on-error: #690005;
-  --color-on-background: var(--color-brand-light-cream);
-  --color-tertiary: #b0b1b1;
-  --color-error: #ffb4ab;
-  --color-surface-tint: color-mix(in srgb, var(--color-brand-midnight) 75%, white);
-  --color-surface-container: #333534;
-  --color-on-tertiary-container: #e2e3e3;
-  --color-on-tertiary-fixed-variant: #d1d0d0;
-  --color-surface-container-highest: #3e403f;
-  --color-tertiary-fixed-dim: #7a7a7a;
-  --color-error-container: #93000a;
-  --color-on-tertiary-fixed: #e3e2e2;
-  --color-tertiary-fixed: #2e3131;
-  --color-primary-container: color-mix(in srgb, var(--color-brand-midnight) 35%, black);
-  --color-primary-fixed-dim: color-mix(in srgb, var(--color-accent-gold) 55%, black);
-  --color-secondary-container: color-mix(in srgb, var(--color-brand-midnight) 25%, black);
-  --color-on-primary-container: var(--color-brand-light-cream);
-  --color-inverse-surface: #e4e2de;
-  --color-on-secondary-fixed: #e8e7e7;
-  --color-on-secondary: #ffffff;
-  --color-on-secondary-container: #e8e7e7;
-  --color-on-error-container: #ffdad4;
-  --color-surface-bright: #343636;
-  --color-surface-variant: #444746;
-  --color-on-primary-fixed: var(--color-brand-light-cream);
-  --color-secondary-fixed-dim: #7a7878;
-  --color-primary-fixed: color-mix(in srgb, var(--color-accent-gold) 25%, black);
-  --color-on-primary: var(--color-brand-obsidian);
-  --color-surface: #1a1c1c;
-  --color-on-tertiary: #ffffff;
-  --color-inverse-on-surface: #1a1c1c;
-  --color-outline-variant: #5c5a54;
-  --color-divider-soft: var(--color-outline-variant);
-  --color-surface-container-lowest: #0f1111;
-  --color-tertiary-container: #5e6363;
-  --color-secondary-fixed: #8e8d8d;
-  --color-inverse-primary: var(--color-brand-midnight);
-  --color-background: #121414;
-  --color-link: color-mix(in srgb, var(--color-brand-midnight) 60%, white);
-
-  --color-warning: oklch(0.78 0.12 85);
-  --color-on-warning: oklch(0.18 0.03 85);
-  --color-warning-container: oklch(0.28 0.06 85);
-  --color-danger: oklch(0.72 0.14 25);
-  --color-on-danger: oklch(0.15 0.02 25);
-  --color-danger-container: oklch(0.28 0.08 25);
-  --color-positive: oklch(0.72 0.12 145);
-  --color-on-positive: oklch(0.15 0.02 145);
-  --color-negative: oklch(0.72 0.14 25);
-  --color-neutral-delta: oklch(0.65 0.02 250);
-  --color-trend-line: oklch(0.7 0.06 250 / 0.4);
-}
-
-@keyframes bidPriceBump {
-  0% {
-    transform: scale(1.04);
-    color: var(--color-accent-gold);
-  }
-  100% {
-    transform: scale(1);
-    color: var(--color-primary);
-  }
-}
-
-@keyframes revealWipeIn {
-  from {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0;
-  }
-  60% {
-    opacity: 1;
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-    opacity: 1;
-  }
-}
-
-@keyframes revealZoomIn {
-  from {
-    transform: scale(1.08);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-@keyframes pulse-dot {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
-}
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes wipe-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes zoom-bg {
-  from {
-    transform: scale(1.06);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-@keyframes tick {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.live-dot-pulse {
-  animation: pulse-dot var(--motion-duration-pulse) var(--motion-ease-standard) infinite;
-}
-
-.fade-up,
-.fade-up-d1,
-.fade-up-d2,
-.fade-up-d3,
-.fade-up-d4 {
-  animation: fade-up var(--motion-duration-lg, 520ms) var(--motion-ease-emphasize) both;
-  animation-delay: var(--reveal-delay, 0ms);
-}
-
-.fade-up-d1 {
-  --reveal-delay: 150ms;
-}
-
-.fade-up-d2 {
-  --reveal-delay: 280ms;
-}
-
-.fade-up-d3 {
-  --reveal-delay: 420ms;
-}
-
-.fade-up-d4 {
-  --reveal-delay: 550ms;
-}
-
-.wipe-in {
-  animation: wipe-in var(--motion-duration-xl) var(--motion-duration-md)
-    var(--motion-ease-emphasize) both;
-}
-
-.zoom-bg {
-  animation: zoom-bg var(--motion-duration-2xl) var(--motion-ease-emphasize) both;
-}
-
-.tick-in {
-  animation: tick var(--motion-duration-md, 320ms) var(--motion-ease-decelerate) both;
-}
-
-/* Shimmer (F5b) — generic skeleton shimmer used by per-section skeletons and
-   live-bid feedback. Consumes motion tokens so duration/easing live in @theme. */
-@keyframes shimmer-sweep {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
-.shimmer-sweep {
-  position: relative;
-  overflow: hidden;
-}
-.shimmer-sweep::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.08) 50%,
-    transparent 100%
-  );
-  animation: shimmer-sweep var(--motion-duration-xl) var(--motion-ease-standard) infinite;
-}
-
-/* Gold border pulse (F3b) — emitted on a card when a new bid lands. Caller
-   toggles a data attribute or class for one cycle and removes after. */
-@keyframes accent-pulse {
-  0% {
-    box-shadow: 0 0 0 0 var(--color-accent-brand);
-  }
-  60% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent-brand) 0%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent-brand) 0%, transparent);
-  }
-}
-
-.accent-pulse {
-  animation: accent-pulse var(--motion-duration-xl, 900ms) var(--motion-ease-decelerate);
-}
-
-/* Back-compat alias — same animation as `.accent-pulse`. */
-.gold-pulse {
-  animation: accent-pulse var(--motion-duration-xl, 900ms) var(--motion-ease-decelerate);
-}
-
-/* Outbid shake (F3b) — short horizontal nudge on a card when user is outbid. */
-@keyframes outbid-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20%,
-  60% {
-    transform: translateX(-3px);
-  }
-  40%,
-  80% {
-    transform: translateX(3px);
-  }
-}
-
-.outbid-shake {
-  animation: outbid-shake var(--motion-duration-md, 320ms) var(--motion-ease-standard);
-}
-
-/* SOLD stamp (F3c) — overlay on lots that just closed. Slight rotation + scale
-   so it lands like an ink mark rather than a flat label. */
-@keyframes sold-stamp-in {
-  0% {
-    opacity: 0;
-    transform: scale(1.4) rotate(-12deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(0.95) rotate(-6deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(-8deg);
-  }
-}
-
-.sold-stamp-in {
-  animation: sold-stamp-in var(--motion-duration-lg, 520ms) var(--motion-ease-emphasize) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .live-dot-pulse,
-  .fade-up,
-  .fade-up-d1,
-  .fade-up-d2,
-  .fade-up-d3,
-  .fade-up-d4,
-  .wipe-in,
-  .zoom-bg,
-  .tick-in,
-  .shimmer-sweep::after,
-  .accent-pulse,
-  .gold-pulse,
-  .outbid-shake,
-  .sold-stamp-in {
-    animation: none;
-  }
-}
-
-/* Default: no clip — SSR and no-JS stay visible. JS arms data-reveal-init before animation. */
-.reveal[data-reveal-init="true"]:not([data-revealed="true"]) {
-  clip-path: inset(0 100% 0 0);
-  opacity: 0;
-}
-
-.reveal__inner {
-  height: 100%;
-  width: 100%;
-  transform-origin: center;
-  will-change: transform;
-}
-
-.reveal[data-reveal-init="true"]:not([data-revealed="true"]) > .reveal__inner {
-  transform: scale(1.08);
-}
-
-.reveal--wipe[data-revealed="true"],
-.reveal--wipeZoom[data-revealed="true"] {
-  animation: revealWipeIn var(--motion-duration-xl, 900ms) var(--motion-ease-emphasize) forwards;
-  animation-delay: var(--reveal-delay, 0ms);
-}
-
-.reveal--zoom[data-revealed="true"] > .reveal__inner,
-.reveal--wipeZoom[data-revealed="true"] > .reveal__inner {
-  animation: revealZoomIn var(--motion-duration-2xl) var(--motion-ease-emphasize) forwards;
-  animation-delay: var(--reveal-delay, 0ms);
-}
-
-/* fadeUp variant — replaces the legacy `.fade-up` class for new usage and is
-   driven by Reveal's data-revealed flag so it only fires once visible. */
-.reveal--fadeUp[data-reveal-init="true"]:not([data-revealed="true"]) {
-  clip-path: none;
-  opacity: 0;
-  transform: translateY(16px);
-}
-.reveal--fadeUp[data-revealed="true"] {
-  animation: fade-up var(--motion-duration-lg, 520ms) var(--motion-ease-emphasize) forwards;
-  animation-delay: var(--reveal-delay, 0ms);
-}
-.reveal--fadeUp[data-reveal-init="true"]:not([data-revealed="true"]) > .reveal__inner {
-  transform: none;
-}
-
-/* textLine variant — per-line clip-path wipe. Author wraps each line manually
-   in a span; this variant adds the wipe to the outer container. */
-.reveal--textLine[data-revealed="true"] {
-  animation: revealWipeIn var(--motion-duration-lg, 520ms) var(--motion-ease-emphasize) forwards;
-  animation-delay: var(--reveal-delay, 0ms);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal[data-reveal-init="true"]:not([data-revealed="true"]) {
-    clip-path: none;
-    opacity: 1;
-  }
-
-  .reveal[data-reveal-init="true"]:not([data-revealed="true"]) > .reveal__inner {
-    transform: none;
-  }
-
-  .reveal,
-  .reveal[data-revealed="true"] {
-    animation: none;
-  }
-
-  .reveal__inner,
-  .reveal[data-revealed="true"] > .reveal__inner {
-    transform: none;
-    animation: none;
-  }
-}
-
-/* Desktop mega-menu: full-bleed shelf under header (break out of max-width container). */
-.header-megamenu {
-  display: grid;
-  grid-template-rows: 0fr;
-  left: 0;
-  width: 100dvw;
-  margin-inline: calc(50% - 50dvw);
-  transform: translateY(-4px);
-  opacity: 0;
-  pointer-events: none;
-  border-bottom: 1px solid var(--color-nav-border, transparent);
-  transition: grid-template-rows var(--motion-duration-md, 320ms) var(--motion-ease-emphasize),
-    transform var(--motion-duration-sm, 200ms) var(--motion-ease-emphasize), opacity
-    var(--motion-duration-sm, 200ms) var(--motion-ease-decelerate);
-}
-
-@supports not (width: 100dvw) {
-  .header-megamenu {
-    width: 100%;
-    margin-inline: 0;
-  }
-}
-
-.header-megamenu > div {
-  min-height: 0;
-}
-
-.header-megamenu__inner {
-  overflow: hidden;
-  padding-top: 1.5rem;
-  padding-bottom: 1.5rem;
-}
-
-.header-megamenu[data-open="false"] {
-  background: transparent;
-}
-
-.header-megamenu[data-open="true"] {
-  grid-template-rows: 1fr;
-  transform: translateY(0);
-  opacity: 1;
-  pointer-events: auto;
-  background: var(--color-surface);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .header-megamenu {
-    transition: none;
-    transform: none;
-  }
-}
-
-/* Artwork live session — bid row flash + stagger */
-@keyframes artwork-bid-flash {
-  0%,
-  100% {
-    background-color: transparent;
-  }
-  50% {
-    background-color: color-mix(in srgb, var(--color-primary-container) 35%, transparent);
-  }
-}
-
-.animate-artwork-bid-flash {
-  animation: artwork-bid-flash var(--motion-duration-md) var(--motion-ease-decelerate);
-}
-
-@keyframes artwork-slide-up-fade {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-artwork-slide-up-fade {
-  animation: artwork-slide-up-fade var(--motion-duration-md) var(--motion-ease-decelerate) forwards;
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-artwork-bid-flash,
-  .animate-artwork-slide-up-fade {
-    animation: none !important;
-    opacity: 1 !important;
-  }
-}
-
-/* Adaptive overlay tone palettes — photo decides, not site theme */
-[data-overlay-tone="light"] {
-  --overlay-fg: #ffffff;
-  --overlay-bg: rgba(0, 0, 0, 0.45);
-  --overlay-border: rgba(255, 255, 255, 0.22);
-  --overlay-fg-opaque: #ffffff;
-  --overlay-bg-opaque: #000000;
-}
-
-[data-overlay-tone="dark"] {
-  --overlay-fg: #000000;
-  --overlay-bg: rgba(255, 255, 255, 0.78);
-  --overlay-border: rgba(0, 0, 0, 0.12);
-  --overlay-fg-opaque: #000000;
-  --overlay-bg-opaque: #f9f9f9;
-}
-
-[data-overlay-fallback="opaque"] {
-  --overlay-bg: var(--overlay-bg-opaque);
-  --overlay-fg: var(--overlay-fg-opaque);
-  backdrop-filter: none !important;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  [data-overlay-tone] {
-    --overlay-bg: var(--overlay-bg-opaque);
-    backdrop-filter: none !important;
-  }
-}
-
-/* biome-ignore lint/correctness/noUnknownMediaFeatureName: Valid MQ5 a11y feature */
-@media (prefers-reduced-transparency: reduce) {
-  [data-overlay-tone] {
-    --overlay-bg: var(--overlay-bg-opaque);
-    backdrop-filter: none !important;
-  }
-}
-
-/* Catalog mobile lists: defer off-screen card paint without full virtual scroll. */
-.catalog-virtualized-list > li {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 9rem;
-}
-
-.admin-data-table-virtualized tbody tr {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 3rem;
-}
-
-/* Marketing site header — light chrome over immersive home hero */
-[data-chrome-variant="transparentUntilScroll"][data-at-top="true"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.42), transparent 85%);
-}
-
-[data-header-tone="on-dark"] .site-header-search-icon,
-[data-header-tone="on-dark"] .site-header-search-placeholder {
-  color: var(--color-hero-foreground);
-}
-
-[data-header-tone="on-dark"] .site-header-search-placeholder {
-  opacity: 0.72;
-}
-
-[data-header-tone="on-dark"] .site-header-search-kbd {
-  color: var(--color-hero-foreground);
-  border-color: color-mix(in srgb, var(--color-hero-foreground) 45%, transparent);
-}
+/* The one LAX focus ring on the public site: a 2px outline in --lax-focus, 2px outside the element,
+   whatever component draws it. Outside any layer and important, so it beats the older
+   `ring-*` box-shadows (which an `overflow-hidden` card clips) and `outline-none` resets. */
+[data-bid-site]
+  :is(
+    a[href],
+    button,
+    summary,
+    [role="button"],
+    [role="tab"],
+    [role="menuitem"],
+    [tabindex]:not([tabindex="-1"]),
+    input,
+    select,
+    textarea
+  ):focus-visible {
+  outline: var(--lax-focus-width, 2px) solid var(--lax-focus) !important;
+  outline-offset: var(--lax-focus-offset, 2px) !important;
+  box-shadow: none !important;
+}
+
+/* Links in running text are ink and underlined, so they read as links without relying on colour.
+   Navy stays on the lockup and the active navigation, never on a link. */
+[data-bid-site] {
+  --color-link: var(--lax-fg);
+}
+
+[data-bid-site] .text-link {
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+}
+
+@layer components {
+  .platform-role-badge[data-platform-role="client"] {
+    background-color: var(--color-role-client-bg);
+    color: var(--color-role-client-fg);
+  }
+  .platform-role-badge[data-platform-role="administrator"] {
+    background-color: var(--color-role-administrator-bg);
+    color: var(--color-role-administrator-fg);
+  }
+  .platform-role-badge[data-platform-role="sales_manager"] {
+    background-color: var(--color-role-sales-manager-bg);
+    color: var(--color-role-sales-manager-fg);
+  }
+  .platform-role-badge[data-platform-role="saleroom_clerk"] {
+    background-color: var(--color-role-saleroom-clerk-bg);
+    color: var(--color-role-saleroom-clerk-fg);
+  }
+  .platform-role-badge[data-platform-role="cataloguer"] {
+    background-color: var(--color-role-cataloguer-bg);
+    color: var(--color-role-cataloguer-fg);
+  }
+  .platform-role-badge[data-platform-role="specialist"] {
+    background-color: var(--color-role-specialist-bg);
+    color: var(--color-role-specialist-fg);
+  }
+  .platform-role-badge[data-platform-role="client_services"] {
+    background-color: var(--color-role-client-services-bg);
+    color: var(--color-role-client-services-fg);
+  }
+  .platform-role-badge[data-platform-role="finance"] {
+    background-color: var(--color-role-finance-bg);
+    color: var(--color-role-finance-fg);
+  }
+  .platform-role-badge[data-platform-role="fulfilment"] {
+    background-color: var(--color-role-fulfilment-bg);
+    color: var(--color-role-fulfilment-fg);
+  }
+  .platform-role-badge[data-platform-role="compliance"] {
+    background-color: var(--color-role-compliance-bg);
+    color: var(--color-role-compliance-fg);
+  }
+  .platform-role-badge[data-platform-role="read_only"] {
+    background-color: var(--color-role-read-only-bg);
+    color: var(--color-role-read-only-fg);
+  }
+  .platform-role-badge[data-platform-role="staff_legacy"] {
+    background-color: var(--color-role-staff-legacy-bg);
+    color: var(--color-role-staff-legacy-fg);
+  }
+
+  .signup-persona-badge[data-signup-persona="individual"] {
+    background-color: var(--color-persona-individual-bg);
+    color: var(--color-persona-individual-fg);
+  }
+  .signup-persona-badge[data-signup-persona="organisation"] {
+    background-color: var(--color-persona-organisation-bg);
+    color: var(--color-persona-organisation-fg);
+  }
+  .signup-persona-badge[data-signup-persona="unset"] {
+    background-color: var(--color-persona-unset-bg);
+    color: var(--color-persona-unset-fg);
+  }
+}
+
+/* Viewing Bid as a client: everything that would act shows that it cannot. */
+[data-read-only] :disabled,
+[data-read-only] label:has(:disabled) {
+  cursor: not-allowed;
+}
 
-[data-header-tone="on-dark"] .site-header-page-title {
-  color: var(--color-hero-foreground);
-  border-color: color-mix(in srgb, var(--color-hero-foreground) 25%, transparent);
+/*
+ * The organisation workspace reads the LAX system surfaces. Pages inside it still name Bid's
+ * older surface tokens (`bg-surface-container-low`, `text-on-surface-variant`); inside the shell
+ * those names resolve to the LAX layer, so every client page moves with the shell and none is
+ * restyled one by one. Each value is a light-dark() pair, so one block serves both schemes. The
+ * public pages keep Bid's own values: this applies under `[data-workspace-shell]` only.
+ */
+[data-workspace-shell] {
+  --color-background: var(--lax-page);
+  --color-surface: var(--lax-surface);
+  --color-surface-bright: var(--lax-surface);
+  --color-surface-container-lowest: var(--lax-surface);
+  --color-surface-container-low: var(--lax-sunken);
+  --color-surface-container: var(--lax-sunken);
+  --color-surface-container-high: var(--lax-neutral-bg);
+  --color-surface-container-highest: var(--lax-neutral-bg);
+  --color-surface-variant: var(--lax-neutral-bg);
+  --color-on-surface: var(--lax-fg);
+  --color-foreground: var(--lax-fg);
+  --color-on-surface-variant: var(--lax-muted);
+  --color-outline-variant: var(--lax-line-strong);
+  --color-shell-stroke: var(--lax-line);
+  --color-border-hairline: var(--lax-line);
+}
+
+/*
+ * The header's first paint over a cover photograph. The server cannot know the home cover leads
+ * with a photograph (the header is in the layout, the cover in the page's data), but the cover's
+ * own marker is in the same HTML. Until the page's scripts have run, a header on a route that may
+ * have one carries `data-hero-pending`; with the marker present it is drawn exactly as the
+ * transparent state is: no surface, light type. Same technique as the workspace shell above: the
+ * header's tone classes read these tokens, so naming them here flips the whole header without
+ * touching a class. Once the scripts run, the attribute goes and the header's own state, which
+ * agrees with this, takes over, so nothing moves.
+ */
+html:has([data-cover-under-header]) header[data-hero-pending] {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  --color-brand-800: var(--color-hero-foreground);
+  --color-brand-900: var(--color-hero-foreground);
+  --color-nav-text: var(--color-hero-foreground);
+  --color-on-surface: var(--color-hero-foreground);
+  --color-on-surface-variant: var(--color-hero-foreground);
+  --color-logo-ink: var(--color-hero-foreground);
+  --color-link: var(--color-hero-foreground);
+  --color-brand-300: rgb(255 255 255 / 0.35);
+  --color-brand-400: rgb(255 255 255 / 0.35);
+  --color-product-accent: currentColor;
+}
+
+/* The search field's edge is a LAX system token (declared once, above), so it is set on the
+   field here instead of being redeclared for the header. */
+html:has([data-cover-under-header]) header[data-hero-pending] .site-header-search-trigger {
+  border-color: rgb(255 255 255 / 0.35);
 }

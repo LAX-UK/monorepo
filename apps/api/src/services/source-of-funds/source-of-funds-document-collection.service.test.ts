@@ -1,17 +1,28 @@
+import type { ISourceOfFundsDocumentReviewRepository } from "@auction/persistence/interfaces";
+import type { ISourceOfFundsDocumentRepository } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
-import type { ISourceOfFundsDocumentReviewRepository } from "../../repositories/drizzle-source-of-funds-document-review.repository.js";
-import type { ISourceOfFundsDocumentRepository } from "../../repositories/drizzle-source-of-funds-document.repository.js";
+import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
 import { PerRequestSigningPolicy } from "../signed-url-policy.js";
 import {
   SOURCE_OF_FUNDS_DOCUMENT_DOWNLOADED_EVENT,
   SourceOfFundsDocumentCollectionService,
   clampStaffPreviewContentType,
 } from "./source-of-funds-document-collection.service.js";
+import type { SourceOfFundsSettlementReadService } from "./source-of-funds-settlement-read.service.js";
 import type {
   ISourceOfFundsRepository,
   SourceOfFundsCase,
   SourceOfFundsDocumentRow,
 } from "./source-of-funds.types.js";
+
+function makeSettlementReadMock(): SourceOfFundsSettlementReadService {
+  return {
+    summarizeForBuyersBatch: vi.fn().mockResolvedValue(new Map()),
+    listSettlementItemsForBuyer: vi.fn().mockResolvedValue([]),
+    sumActivePaymentExposurePence: vi.fn().mockResolvedValue(0),
+    listBlockedPaymentsForBuyer: vi.fn().mockResolvedValue([]),
+  } as unknown as SourceOfFundsSettlementReadService;
+}
 
 function makeCase(
   partial: Partial<SourceOfFundsCase> & Pick<SourceOfFundsCase, "id" | "userId">,
@@ -70,10 +81,12 @@ describe("SourceOfFundsDocumentCollectionService", () => {
       caseRepo,
       {} as ISourceOfFundsDocumentRepository,
       {} as ISourceOfFundsDocumentReviewRepository,
-      { transaction: (fn: (tx: unknown) => unknown) => fn({}) } as never,
+      { findKey: vi.fn().mockResolvedValue(null) } as never,
+      { runInTransaction: async (fn: (tx: unknown) => unknown) => fn({}) } as never,
       null,
       {} as never,
       new PerRequestSigningPolicy(90),
+      makeSettlementReadMock(),
     );
 
     await expect(
@@ -120,10 +133,12 @@ describe("SourceOfFundsDocumentCollectionService", () => {
       caseRepo,
       docRepo,
       reviewRepo,
-      { transaction: (fn: (tx: unknown) => unknown) => fn(conn) } as never,
+      { findKey: vi.fn().mockResolvedValue(null) } as never,
+      { runInTransaction: async (fn: (tx: unknown) => unknown) => fn(conn) } as never,
       null,
       {} as never,
       new PerRequestSigningPolicy(90),
+      makeSettlementReadMock(),
     );
 
     await service.attachDocument({
@@ -172,10 +187,12 @@ describe("SourceOfFundsDocumentCollectionService", () => {
       caseRepo,
       docRepo,
       reviewRepo,
-      { transaction: (fn: (tx: unknown) => unknown) => fn(conn) } as never,
+      { findKey: vi.fn().mockResolvedValue(null) } as never,
+      { runInTransaction: async (fn: (tx: unknown) => unknown) => fn(conn) } as never,
       null,
       {} as never,
       new PerRequestSigningPolicy(90),
+      makeSettlementReadMock(),
     );
 
     await service.attachDocument({
@@ -206,10 +223,12 @@ describe("SourceOfFundsDocumentCollectionService", () => {
       caseRepo,
       {} as ISourceOfFundsDocumentRepository,
       {} as ISourceOfFundsDocumentReviewRepository,
-      { transaction: (fn: (tx: unknown) => unknown) => fn({}) } as never,
+      { findKey: vi.fn().mockResolvedValue(null) } as never,
+      { runInTransaction: async (fn: (tx: unknown) => unknown) => fn({}) } as never,
       null,
       {} as never,
       new PerRequestSigningPolicy(90),
+      makeSettlementReadMock(),
     );
 
     await expect(
@@ -229,26 +248,16 @@ describe("SourceOfFundsDocumentCollectionService", () => {
     const createPresignedGet = vi.fn().mockResolvedValue({ url: "https://signed.example/doc" });
     const publish = vi.fn().mockResolvedValue(undefined);
 
-    const uploadSelect = {
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue([{ key: "uploads/active/source-of-funds/x.pdf" }]),
-        }),
-      }),
-    };
-    const db = {
-      select: vi.fn().mockReturnValue(uploadSelect),
-      transaction: (fn: (tx: unknown) => Promise<void>) => fn({}),
-    };
-
     const service = new SourceOfFundsDocumentCollectionService(
       { findById: vi.fn().mockResolvedValue(caseRecord) } as never,
       { findById: vi.fn().mockResolvedValue(doc) } as never,
       {} as ISourceOfFundsDocumentReviewRepository,
-      db as never,
-      { publish } as never,
+      { findKey: vi.fn().mockResolvedValue("uploads/active/source-of-funds/x.pdf") } as never,
+      { runInTransaction: async (fn: (tx: unknown) => Promise<void>) => fn({}) } as never,
+      mockDomainEventSink(publish) as never,
       { createPresignedGet } as never,
       new PerRequestSigningPolicy(90),
+      makeSettlementReadMock(),
     );
 
     const result = await service.getStaffDownloadUrl({
@@ -265,7 +274,6 @@ describe("SourceOfFundsDocumentCollectionService", () => {
       responseContentDisposition: 'attachment; filename="statement.pdf"',
     });
     expect(publish).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({
         eventType: SOURCE_OF_FUNDS_DOCUMENT_DOWNLOADED_EVENT,
         actorUserId: "staff-2",
@@ -290,10 +298,12 @@ describe("SourceOfFundsDocumentCollectionService", () => {
       { findById: vi.fn().mockResolvedValue(caseRecord) } as never,
       { findById: vi.fn().mockResolvedValue(doc) } as never,
       {} as ISourceOfFundsDocumentReviewRepository,
-      { select: vi.fn() } as never,
-      { publish: vi.fn() } as never,
+      { findKey: vi.fn() } as never,
+      { runInTransaction: async (fn: (tx: unknown) => unknown) => fn({}) } as never,
+      mockDomainEventSink(vi.fn()) as never,
       { createPresignedGet } as never,
       new PerRequestSigningPolicy(90),
+      makeSettlementReadMock(),
     );
 
     const result = await service.getStaffDownloadUrl({

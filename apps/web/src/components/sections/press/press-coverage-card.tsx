@@ -4,7 +4,7 @@ import type { PressCoverageVM } from "@/components/sections/saleroom/view-models
 import { PullQuote } from "@/components/ui/pull-quote";
 import { FOCUS_RING, MARKETING_CARD_LIFT, MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { getPressMentionTypeLabel } from "@/lib/marketing/press-params";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 type SaleContext = {
@@ -37,11 +37,11 @@ export function PressCoverageCard({ item, saleContext, className }: Props) {
 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-label text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+          <span className="font-label text-xs font-medium text-on-surface-variant">
             {item.outletName}
           </span>
           {item.mentionType ? (
-            <span className="shrink-0 rounded-full border border-outline-variant/30 px-2 py-0.5 font-label text-[10px] uppercase tracking-wider text-on-surface-variant/70">
+            <span className="shrink-0 rounded-full border border-outline-variant/30 px-2 py-0.5 font-label text-xs text-on-surface-variant">
               {getPressMentionTypeLabel(item.mentionType)}
             </span>
           ) : null}
@@ -71,7 +71,7 @@ export function PressCoverageCard({ item, saleContext, className }: Props) {
             </p>
           ) : null}
           <div className="flex items-center justify-between gap-2">
-            <span className="font-body text-xs text-on-surface-variant/60">{item.domain}</span>
+            <span className="font-body text-xs text-on-surface-variant">{item.domain}</span>
             <PressCoverageCardActions
               url={item.url}
               headline={item.headline}

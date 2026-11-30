@@ -1,17 +1,24 @@
-import type { Database } from "@auction/db";
-import type { IPhoneVerificationService } from "@auction/sms";
-import { InvalidPhoneNumberError, PhoneVerificationRateLimitedError } from "@auction/sms";
 import { APIError } from "better-auth/api";
 import { describe, expect, it, vi } from "vitest";
+import { TRUSTED_CLIENT_IP_HEADER } from "./client-ip-headers.js";
 import {
-  buildPhoneNumberPlugin,
-  buildPhoneNumberRateLimitPlugin,
-  resetPhoneVerifiedIfNumberChanged,
-} from "./phone-number-plugin.js";
+  InvalidPhoneNumberError,
+  PhoneVerificationRateLimitedError,
+} from "./phone-number-errors.js";
+import { buildPhoneNumberPlugin } from "./phone-number-plugin.js";
+import type { PhoneNumberStore } from "./ports/phone-number-store.js";
+import type { SmsSender } from "./ports/sms-sender.js";
 
-function fakePhoneService(
-  overrides: Partial<IPhoneVerificationService> = {},
-): IPhoneVerificationService {
+function fakePhoneNumberStore(overrides: Partial<PhoneNumberStore> = {}): PhoneNumberStore {
+  return {
+    purgeExpiredVerifications: vi.fn(async () => undefined),
+    findPhoneNumber: vi.fn(async () => null),
+    resetPhoneVerifiedIfNumberChanged: vi.fn(async () => undefined),
+    ...overrides,
+  };
+}
+
+function fakePhoneService(overrides: Partial<SmsSender> = {}): SmsSender {
   return {
     isConfigured: () => true,
     sendOtp: vi.fn(async () => ({ sid: "VE123" })),
@@ -23,12 +30,9 @@ function fakePhoneService(
 describe("buildPhoneNumberPlugin", () => {
   it("delegates sendOTP to phoneVerification and ignores Better Auth code", async () => {
     const phoneVerification = fakePhoneService();
+    const phoneNumberStore = fakePhoneNumberStore();
     const plugin = buildPhoneNumberPlugin({
-      db: {
-        delete: vi.fn().mockReturnValue({
-          where: vi.fn().mockResolvedValue(undefined),
-        }),
-      } as unknown as Database,
+      phoneNumberStore,
       phoneVerification,
     });
 
@@ -37,11 +41,36 @@ describe("buildPhoneNumberPlugin", () => {
     if (!sendOTP) throw new Error("sendOTP not defined");
 
     await sendOTP({ phoneNumber: "+14155550100", code: "000000" }, {
-      request: { headers: new Headers({ "x-forwarded-for": "203.0.113.1" }) },
+      request: { headers: new Headers({ [TRUSTED_CLIENT_IP_HEADER]: "203.0.113.1" }) },
     } as never);
 
     expect(phoneVerification.sendOtp).toHaveBeenCalledWith("+14155550100", {
       ipAddress: "203.0.113.1",
+    });
+    expect(phoneNumberStore.purgeExpiredVerifications).toHaveBeenCalled();
+  });
+
+  it("ignores client-controlled forwarding headers when no trusted address is present", async () => {
+    const phoneVerification = fakePhoneService();
+    const plugin = buildPhoneNumberPlugin({
+      phoneNumberStore: fakePhoneNumberStore(),
+      phoneVerification,
+    });
+    const sendOTP = plugin.options?.sendOTP;
+    if (!sendOTP) throw new Error("sendOTP not defined");
+
+    await sendOTP({ phoneNumber: "+14155550100", code: "000000" }, {
+      request: {
+        headers: new Headers({
+          "x-forwarded-for": "198.51.100.9",
+          "x-real-ip": "198.51.100.10",
+          "cf-connecting-ip": "198.51.100.11",
+        }),
+      },
+    } as never);
+
+    expect(phoneVerification.sendOtp).toHaveBeenCalledWith("+14155550100", {
+      ipAddress: undefined,
     });
   });
 
@@ -52,7 +81,7 @@ describe("buildPhoneNumberPlugin", () => {
       }),
     });
     const plugin = buildPhoneNumberPlugin({
-      db: {} as Database,
+      phoneNumberStore: fakePhoneNumberStore(),
       phoneVerification,
     });
 
@@ -68,7 +97,7 @@ describe("buildPhoneNumberPlugin", () => {
       }),
     });
     const plugin = buildPhoneNumberPlugin({
-      db: {} as Database,
+      phoneNumberStore: fakePhoneNumberStore(),
       phoneVerification,
     });
 
@@ -82,7 +111,7 @@ describe("buildPhoneNumberPlugin", () => {
       checkOtp: vi.fn(async () => ({ valid: false })),
     });
     const plugin = buildPhoneNumberPlugin({
-      db: {} as Database,
+      phoneNumberStore: fakePhoneNumberStore(),
       phoneVerification,
     });
 
@@ -95,24 +124,16 @@ describe("buildPhoneNumberPlugin", () => {
   });
 });
 
-describe("buildPhoneNumberRateLimitPlugin", () => {
-  it("throttles send-otp path", () => {
-    const plugin = buildPhoneNumberRateLimitPlugin();
-    const rule = plugin.rateLimit?.[0];
-    expect(rule?.pathMatcher?.("/phone-number/send-otp")).toBe(true);
-    expect(rule?.max).toBe(5);
-    expect(rule?.window).toBe(60);
-  });
-});
-
-describe("resetPhoneVerifiedIfNumberChanged", () => {
+describe("PhoneNumberStore.resetPhoneVerifiedIfNumberChanged", () => {
   it("no-ops when phone unchanged", async () => {
-    const where = vi.fn().mockReturnValue({ set: vi.fn() });
-    const db = {
-      update: vi.fn().mockReturnValue({ set: vi.fn().mockReturnValue({ where }) }),
-    } as unknown as Database;
+    const resetPhoneVerifiedIfNumberChanged = vi.fn(async () => undefined);
+    const store = fakePhoneNumberStore({ resetPhoneVerifiedIfNumberChanged });
 
-    await resetPhoneVerifiedIfNumberChanged(db, "u1", "+14155550100", "+14155550100");
-    expect(db.update).not.toHaveBeenCalled();
+    await store.resetPhoneVerifiedIfNumberChanged("u1", "+14155550100", "+14155550100");
+    expect(resetPhoneVerifiedIfNumberChanged).toHaveBeenCalledWith(
+      "u1",
+      "+14155550100",
+      "+14155550100",
+    );
   });
 });

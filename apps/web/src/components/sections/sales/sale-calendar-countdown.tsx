@@ -1,7 +1,10 @@
 "use client";
 
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
-import { Countdown, cn } from "@auction/ui";
+import { closingChipText } from "@/lib/time/opens-line";
+import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
+import { Countdown } from "@auction/ui/components/countdown";
+import { cn } from "@auction/ui/lib/utils";
 
 type Props = {
   endIso: string;
@@ -22,7 +25,7 @@ export function SaleCalendarCountdown({ endIso, className }: Props) {
           className,
         )}
       >
-        {end.toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })}
+        {formatWhen(end, LONDON_TIME_ZONE, new Date())}
       </span>
     );
   }
@@ -30,6 +33,7 @@ export function SaleCalendarCountdown({ endIso, className }: Props) {
   return (
     <Countdown
       end={end}
+      format={closingChipText}
       variant="default"
       className={cn(
         "text-center font-body text-sm font-semibold leading-4 tabular-nums text-cta-on",

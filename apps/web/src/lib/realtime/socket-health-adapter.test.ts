@@ -21,6 +21,17 @@ function buildFakeSocket(opts?: { failProbe?: boolean }) {
       return api;
     },
     io: { on: vi.fn() },
+    once(ev: string, fn: (...args: unknown[]) => void) {
+      const wrapped = (...args: unknown[]) => {
+        handlers.get(ev)?.delete(wrapped);
+        fn(...args);
+      };
+      api.on(ev, wrapped);
+      return api;
+    },
+    fire(ev: string, ...args: unknown[]) {
+      for (const fn of [...(handlers.get(ev) ?? [])]) fn(...args);
+    },
     timeout() {
       return {
         emit(_ev: string, _payload: unknown, ack?: AckFn) {
@@ -39,6 +50,20 @@ function buildFakeSocket(opts?: { failProbe?: boolean }) {
   };
   return api;
 }
+
+const notifyReconnected = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/time/browser-clock-sync.client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/time/browser-clock-sync.client")>();
+  return {
+    ...actual,
+    browserClockSync: () => {
+      const real = actual.browserClockSync();
+      return new Proxy(real, {
+        get: (t, k) => (k === "notifyReconnected" ? notifyReconnected : Reflect.get(t, k)),
+      });
+    },
+  };
+});
 
 const fakeRef = vi.hoisted(() => ({ current: buildFakeSocket() }));
 
@@ -121,5 +146,17 @@ describe("createSocketHealthAdapter", () => {
     });
     await new Promise((r) => setTimeout(r, 20));
     expect(snapshots.length).toBe(lenBefore);
+  });
+
+  it("re-measures the server clock when the socket comes back after a server close", () => {
+    notifyReconnected.mockClear();
+    createSocketHealthAdapter();
+    fakeRef.current.fire("disconnect", "transport close");
+    fakeRef.current.fire("connect");
+    expect(notifyReconnected).not.toHaveBeenCalled();
+    fakeRef.current.fire("disconnect", "io server disconnect");
+    expect(notifyReconnected).not.toHaveBeenCalled();
+    fakeRef.current.fire("connect");
+    expect(notifyReconnected).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,344 +1,366 @@
-import { AdminLotDetailActions } from "@/components/admin/admin-lot-detail-actions";
-import { AdminPinPageButton } from "@/components/admin/admin-pin-page-button";
-import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
+"use client";
+
 import { SellingPlatformBadge } from "@/components/admin/atg/selling-platform-badge";
-import {
-  CatalogBreadcrumbs,
-  CatalogDetailMobileMeta,
-  CatalogDetailShell,
-  CatalogDetailStickyMiniBar,
-  CatalogDetailTabNav,
-} from "@/components/admin/catalog";
-import { CatalogPostCreateSessionRoot } from "@/components/admin/catalog/catalog-post-create-session";
-import { CatalogWhatsNextBanner } from "@/components/admin/catalog/catalog-whats-next-banner";
-import { QuickActionsRail } from "@/components/admin/detail-rail";
-import { AdminLotEditableTitle } from "@/components/admin/editable-titles";
-import { ReturnToInventoryButton } from "@/components/admin/lot-actions/return-to-inventory-button";
-import { LotDetailMobilePublishCancel } from "@/components/admin/lot-detail-mobile-publish-cancel";
-import { LotDetailQueueNav } from "@/components/admin/lot-detail-queue-nav";
-import { LotContextRail } from "@/components/admin/lot-detail/lot-context-rail";
-import { LotDetailConnectNotice } from "@/components/admin/lot-detail/lot-detail-connect-notice";
 import { LotDetailReadinessProvider } from "@/components/admin/lot-detail/lot-detail-readiness-context";
 import { lotDetailTabHref } from "@/components/admin/lot-detail/lot-detail-types";
-import { LotStatusJourney } from "@/components/admin/lot-detail/lot-status-journey";
-import { AdminQrCodeButton } from "@/components/admin/qr-code/admin-qr-code-button";
-import { buildLotDetailNavActions } from "@/lib/admin/build-lot-mobile-actions";
-import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
-import { adminSaleDetailTabHref } from "@/lib/admin/catalog-route-helpers";
+import { type LotActionTarget, useLotActions } from "@/components/admin/lots/use-lot-actions";
+import { RecordAgreementDialog } from "@/components/admin/seller-proceeds/record-agreement-dialog";
+import { ListRecordPager } from "@/components/admin/staff/list-record-pager";
+import { StaffDetailTabs } from "@/components/admin/staff/staff-detail-tabs";
+import { StaffEditableTitle } from "@/components/admin/staff/staff-editable-title";
+import { adminUpdateLotTitleFieldAction } from "@/lib/actions/admin/field-updates";
 import {
-  computeLotDetailReadiness,
-  lotDetailReadinessDismissKey,
-} from "@/lib/admin/compute-lot-detail-readiness";
+  type CatalogReadinessResult,
+  lotPublishBlockedReason,
+} from "@/lib/admin/catalog-readiness";
+import { adminSaleDetailTabHref } from "@/lib/admin/catalog-route-helpers";
+import { computeLotDetailReadiness } from "@/lib/admin/compute-lot-detail-readiness";
 import type { AdminLotDetailBundle } from "@/lib/admin/load-lot-detail";
-import type { AdminDomainEventRow, AdminLotLifecyclePayload } from "@/lib/data/http/admin.server";
-import { resolveLotCurrency } from "@/lib/money/currency";
+import { type LaxArtReturnView, laxArtReturnTarget } from "@/lib/admin/lots/lax-art-return";
+import { lotDetailNotice, lotEditLink } from "@/lib/admin/lots/lot-detail-page.vm";
+import type { LotReofferBundle } from "@/lib/admin/reoffer/reoffer-bundle";
+import { reofferHeader } from "@/lib/admin/reoffer/reoffer-lot-state";
+import {
+  type HeldPayoutNotice,
+  RECORD_AGREEMENT_BUTTON_ID,
+} from "@/lib/admin/seller-proceeds/lot-seller-proceeds.vm";
+import type { RecordAgreementContext } from "@/lib/admin/seller-proceeds/record-agreement.vm";
+import { staffStatus } from "@/lib/admin/staff-kit-status";
+import { LOTS_ACCESS } from "@/lib/navigation/staff-nav-access";
+import { lotAuctionTypeLabel } from "@/lib/presenters/lot-auction-type/lot-auction-type-registry";
 import { lotPath } from "@/lib/seo/url";
-import { formatDateTime, formatMoney } from "@/lib/ui/format";
+import { notify } from "@/lib/ui/notify";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
+import {
+  DetailPage,
+  MetaItem,
+  Notice,
+  type OverflowAction,
+  OverflowMenu,
+  StaffBreadcrumbs,
+  StaffButton,
+  type StaffLinkComponent,
+  StatusBadge,
+  staffCellLinkClass,
+} from "@auction/staff-ui";
 import { type AtgLotSellingSummary, atgLotSellingBadge } from "@auction/types";
-import { Badge } from "@auction/ui";
-import type { ReactNode } from "react";
-import { Suspense } from "react";
+import { Copy, ExternalLink, Pencil } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
+
+const NextLink: StaffLinkComponent = Link;
 
 type Props = {
   lotId: string;
   bundle: AdminLotDetailBundle;
   bidCount?: number | null;
   documentCount?: number | null;
-  activityEvents?: readonly AdminDomainEventRow[];
-  lifecycle?: AdminLotLifecyclePayload;
   connectRequired?: boolean;
   canManageCatalog?: boolean;
   canManageAuction?: boolean;
+  canDecideWithdrawals?: boolean;
+  /** When the seller asked to withdraw the lot (ISO), while the request waits for a decision. */
+  withdrawalRequestedAt?: string | null;
+  /** A held seller payout on a sold lot, and the agreement this person may record for it. */
+  heldPayout?: { notice: HeldPayoutNotice; record: RecordAgreementContext | null } | null;
   publishReadiness?: CatalogReadinessResult | null;
-  /** Where the lot sells (its ATG state, or lax.bid with its sale). */
+  /** Where the lot sells: its ATG state, or lax.bid with the rest of its sale. */
   selling?: AtgLotSellingSummary | null;
+  /** Whether the lot can hand its artwork back to lax.art; null when it has no register link. */
+  laxArtReturn?: LaxArtReturnView | null;
+  /** The lot's re-offer story, for the header after a buyer default and the ATG note. */
+  reoffers?: LotReofferBundle | null;
+  /** Previous and Next through the list the lot was opened from. */
+  pager?: ListRecordPagerModel | null;
   children: ReactNode;
 };
 
-function lotSubtitle(auction: AdminLotDetailBundle["auction"]): string | undefined {
-  if (auction.medium?.trim()) return auction.medium.trim();
-  if (auction.lotNumber != null) return `Lot #${auction.lotNumber}`;
-  return undefined;
-}
-
+/**
+ * A lot's page on the staff record template: where it sits, what it is (title, status, key
+ * facts), its next step as the one primary action, the rest in the overflow menu (destructive
+ * last, each confirmed through the kit), one notice for what blocks it, and its sections as tabs.
+ * The routed tab renders below, inside the readiness context the tabs share.
+ */
 export function LotDetailShell({
   lotId,
   bundle,
   bidCount = null,
   documentCount = null,
-  activityEvents = [],
-  lifecycle = { snapshot: null, events: [] },
   connectRequired = false,
   canManageCatalog = false,
   canManageAuction = false,
+  canDecideWithdrawals = false,
+  withdrawalRequestedAt = null,
+  heldPayout = null,
   publishReadiness: publishReadinessProp,
   selling = null,
+  laxArtReturn = null,
+  reoffers = null,
+  pager = null,
   children,
 }: Props) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  // The Inbox task links here with `?record=agreement` to open the record dialog straight away.
+  const [recording, setRecording] = useState(
+    () => searchParams.get("record") === "agreement" && Boolean(heldPayout?.record),
+  );
   const { auction, context } = bundle;
-  const sellingBadge = selling ? atgLotSellingBadge(selling) : null;
-  const atgSaleId = selling?.saleId ?? auction.saleId ?? null;
   const publicHref = lotPath({ id: auction.id, title: auction.title });
-  const subtitle = lotSubtitle(auction);
-
-  const canPublish = auction.status === "draft" && canManageCatalog;
-  const canCancel =
-    canManageAuction &&
-    (auction.status === "draft" || auction.status === "scheduled" || auction.status === "active");
-  const canEditDraft = auction.status === "draft";
-  const canEditLot = auction.status === "scheduled";
-  const showEditCatalog = auction.status === "active";
-  const canEditTitle =
-    canManageCatalog &&
-    (auction.status === "draft" || auction.status === "scheduled" || auction.status === "active");
-  const canDelete = canManageAuction && bundle.deleteEligibility?.canDelete === true;
-  const deleteBlockers =
-    auction.status === "draft" || auction.status === "scheduled"
-      ? (bundle.deleteEligibility?.blockers ?? [])
-      : [];
-  const parentSaleForDelete =
-    context.sale && context.parentSaleLotCount != null
-      ? {
-          id: context.sale.id,
-          title: context.sale.title,
-          status: context.sale.status,
-          lotCount: context.parentSaleLotCount,
-        }
-      : null;
-
-  const lotNav = buildLotDetailNavActions({
-    lotId,
-    publicHref,
-    canEditDraft,
-    canEditLot,
-    showEditCatalog,
-  });
-  const mobileActions = lotNav.barActions;
-
-  const catalogIncomplete =
-    auction.status === "draft" && (auction.images.length === 0 || !auction.description?.trim());
+  const baseStatus = staffStatus("lot", auction.status, { lot: { winnerId: auction.winnerId } });
+  const reofferState = reoffers
+    ? reofferHeader(reoffers, { status: auction.status, hasWinner: auction.winnerId != null })
+    : { badge: null, meta: null };
+  const status = reofferState.badge ?? baseStatus;
+  const soldOnAtg = reoffers?.status === "ready" && reoffers.preview.soldOnAtg;
+  const connectBlocked = connectRequired || searchParams.get("error_code") === "connect_required";
+  const inDraftSale = context.sale?.status === "draft";
+  const sellingBadge = selling ? atgLotSellingBadge(selling) : null;
+  const atgSaleId = selling?.saleId ?? context.sale?.id ?? null;
 
   const publishReadiness =
     publishReadinessProp !== undefined
       ? publishReadinessProp
-      : computeLotDetailReadiness({
-          lotId,
-          auction,
-          context,
-          connectRequired,
-        });
+      : computeLotDetailReadiness({ lotId, auction, context, connectRequired });
+  const deleteBlockers =
+    auction.status === "draft" || auction.status === "scheduled"
+      ? (bundle.deleteEligibility?.blockers ?? [])
+      : [];
 
-  const tabSpecs = [
+  const parentSale = context.sale;
+  const afterDelete = useCallback(() => {
+    if (parentSale?.status === "draft" && context.parentSaleLotCount === 1) {
+      notify.action("The sale has no lots now", {
+        description: `${parentSale.title} is a draft with no lots left. You can delete it too.`,
+        actionLabel: "Open sale",
+        onAction: () => router.push(`/admin/sales/${parentSale.id}`),
+      });
+    }
+    router.push("/admin/lots");
+  }, [parentSale, context.parentSaleLotCount, router]);
+  const onConnectRequired = useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("error_code", "connect_required");
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }, [router, searchParams]);
+  const lotActions = useLotActions(
+    { canManageCatalog, canManageAuction, canDecideWithdrawals },
+    { afterDelete, onConnectRequired },
+  );
+
+  const target: LotActionTarget = {
+    id: lotId,
+    title: auction.title,
+    status: auction.status,
+    inDraftSale,
+    canDelete: bundle.deleteEligibility?.canDelete === true,
+    hasWinner: auction.winnerId != null,
+    soldOnAtg,
+    withdrawalRequested: withdrawalRequestedAt !== null,
+    laxArtReturn: laxArtReturnTarget(laxArtReturn),
+    publishBlockedReason: connectBlocked
+      ? "The seller's payout account is not ready"
+      : publishReadiness
+        ? lotPublishBlockedReason(publishReadiness)
+        : null,
+  };
+  const stateActions = lotActions.actionsFor(target);
+  const publish = stateActions.find((action) => action.id === "publish") ?? null;
+  const edit = canManageCatalog ? lotEditLink(lotId, auction.status) : null;
+
+  const overflow: OverflowAction[] = [
     {
-      id: "overview",
-      label: "Overview",
-      href: lotDetailTabHref(lotId, "overview"),
+      id: "view",
+      label: "View on site",
+      icon: ExternalLink,
+      onSelect: () => window.open(publicHref, "_blank", "noopener"),
     },
-    {
-      id: "images",
-      label: `Images (${auction.images.length})`,
-      href: lotDetailTabHref(lotId, "images"),
-      ...(catalogIncomplete && auction.images.length === 0 ? { badge: "warning" as const } : {}),
-    },
-    {
-      id: "documents",
-      label: `Documents (${documentCount ?? 0})`,
-      href: lotDetailTabHref(lotId, "documents"),
-    },
-    {
-      id: "bids",
-      label: `Bids (${bidCount ?? 0})`,
-      href: lotDetailTabHref(lotId, "bids"),
-    },
-    {
-      id: "activity",
-      label: "Activity",
-      href: lotDetailTabHref(lotId, "activity"),
-    },
+    ...(canManageCatalog
+      ? [
+          {
+            id: "duplicate",
+            label: "Duplicate as draft",
+            icon: Copy,
+            href: `/admin/lots/new?fromLot=${encodeURIComponent(lotId)}`,
+          },
+        ]
+      : []),
+    ...stateActions.filter((action) => action.id !== "publish"),
   ];
 
-  const quickActions = <QuickActionsRail actions={lotNav.quickRailItems} />;
+  const notice = useMemo(
+    () =>
+      lotDetailNotice({
+        lotId,
+        status: auction.status,
+        connectRequired: connectBlocked,
+        sellerLegalEntityId: auction.sellerLegalEntityId ?? null,
+        inDraftSale,
+        readiness: publishReadiness,
+        canManageCatalog,
+        withdrawalRequestedAt,
+        heldPayout: heldPayout?.notice ?? null,
+      }),
+    [
+      withdrawalRequestedAt,
+      heldPayout,
+      lotId,
+      auction.status,
+      connectBlocked,
+      auction.sellerLegalEntityId,
+      inDraftSale,
+      publishReadiness,
+      canManageCatalog,
+    ],
+  );
+
+  const canEditTitle =
+    canManageCatalog &&
+    (auction.status === "draft" || auction.status === "scheduled" || auction.status === "active");
+  const catalogIncomplete =
+    auction.status === "draft" && (auction.images.length === 0 || !auction.description?.trim());
+
+  const editButton = edit ? (
+    <StaffButton asChild variant={publish ? "secondary" : "primary"} icon={<Pencil aria-hidden />}>
+      <Link href={edit.href}>{edit.label}</Link>
+    </StaffButton>
+  ) : null;
+  const publishButton = publish ? (
+    <StaffButton
+      variant="primary"
+      {...(publish.disabledReason ? { disabledReason: publish.disabledReason } : {})}
+      onClick={() => publish.onSelect?.()}
+    >
+      Publish
+    </StaffButton>
+  ) : null;
 
   return (
-    <CatalogPostCreateSessionRoot>
-      <CatalogDetailShell
+    <>
+      <DetailPage
+        {...(pager ? { pager: <ListRecordPager pager={pager} noun="lot" /> } : {})}
         breadcrumbs={
-          <CatalogBreadcrumbs
-            segments={[
+          <StaffBreadcrumbs
+            Link={NextLink}
+            items={[
               { label: "Lots", href: "/admin/lots" },
               ...(context.sale
                 ? [{ label: context.sale.title, href: `/admin/sales/${context.sale.id}` }]
-                : [{ label: "Unassigned" }]),
-              ...(auction.lotNumber != null ? [{ label: `Lot #${auction.lotNumber}` }] : []),
+                : []),
+              { label: auction.title },
             ]}
           />
         }
-        eyebrow="Catalogue lot"
         title={
-          <AdminLotEditableTitle lotId={lotId} value={auction.title} editable={canEditTitle} />
+          <StaffEditableTitle
+            value={auction.title}
+            label="lot"
+            editable={canEditTitle}
+            onSave={adminUpdateLotTitleFieldAction.bind(null, lotId)}
+          />
         }
-        {...(subtitle ? { description: subtitle } : {})}
-        meta={
-          <div className="flex flex-wrap items-center gap-2">
-            <AdminStatusBadge domain="lot" status={auction.status} />
-            {auction.lotNumber != null ? (
-              <Badge variant="secondary">Lot #{auction.lotNumber}</Badge>
-            ) : null}
+        reference={{ value: lotId, label: "Lot ID" }}
+        status={
+          <>
+            <StatusBadge tone={status.tone} live={status.live ?? false}>
+              {status.label}
+            </StatusBadge>
             {sellingBadge ? (
               <SellingPlatformBadge
                 badge={sellingBadge}
-                atgHref={atgSaleId ? adminSaleDetailTabHref(atgSaleId, "atg") : null}
+                syncError={Boolean(selling?.lot?.lastError)}
+                atgHref={
+                  canManageAuction && atgSaleId ? adminSaleDetailTabHref(atgSaleId, "atg") : null
+                }
               />
             ) : null}
-          </div>
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <AdminPinPageButton label={auction.title} />
-            {canManageCatalog ? (
-              <AdminQrCodeButton entityType="lot" entityId={lotId} title={auction.title} />
-            ) : null}
-            {canManageAuction ? (
-              <ReturnToInventoryButton
-                lotId={lotId}
-                status={auction.status}
-                hasWinner={Boolean(auction.winnerId)}
-              />
-            ) : null}
-            <AdminLotDetailActions
-              key={lotId}
-              lotId={lotId}
-              lotTitle={auction.title}
-              publicHref={publicHref}
-              sellerLegalEntityId={auction.sellerLegalEntityId ?? null}
-              canPublish={canPublish}
-              connectBlocked={connectRequired}
-              saleStatus={context.sale?.status ?? null}
-              publishReadiness={publishReadiness}
-              canCancel={canCancel}
-              canDelete={canDelete}
-              parentSale={parentSaleForDelete}
-              showEditDraft={canEditDraft}
-              showEditLot={canEditLot}
-              showEditCatalog={showEditCatalog}
-            />
-          </div>
-        }
-        mobileActions={mobileActions}
-        mobileActionBarTrailing={
-          <LotDetailMobilePublishCancel
-            lotId={lotId}
-            lotTitle={auction.title}
-            sellerLegalEntityId={auction.sellerLegalEntityId ?? null}
-            canPublish={canPublish}
-            connectBlocked={connectRequired}
-            saleStatus={context.sale?.status ?? null}
-            publishReadiness={publishReadiness}
-            canCancel={canCancel}
-            canDelete={canDelete}
-            parentSale={parentSaleForDelete}
-          />
-        }
-        mobileMeta={
-          <CatalogDetailMobileMeta
-            entityId={lotId}
-            {...(auction.updatedAt ? { updatedAt: auction.updatedAt } : {})}
-            publicHref={publicHref}
-            publicLabel="View on site"
-            status={<AdminStatusBadge domain="lot" status={auction.status} />}
-            quickLinks={[
-              ...(context.sale
-                ? [{ label: context.sale.title, href: `/admin/sales/${context.sale.id}` }]
-                : []),
-            ]}
-            primaryAction={
-              lotNav.primaryMetaAction ? (
-                <a
-                  href={lotNav.primaryMetaAction.href}
-                  className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-link hover:underline"
-                >
-                  {lotNav.primaryMetaAction.label}
-                </a>
-              ) : undefined
-            }
-          />
-        }
-        aside={
-          <LotContextRail
-            lotId={lotId}
-            auction={auction}
-            context={context}
-            bidCount={bidCount}
-            activityEvents={activityEvents}
-            publishReadiness={publishReadiness}
-            deleteBlockers={deleteBlockers}
-            canManageAuction={canManageAuction}
-            status={<AdminStatusBadge domain="lot" status={auction.status} />}
-            publicHref={publicHref}
-            quickActions={quickActions}
-          />
-        }
-        stickySubnav={
-          <>
-            <CatalogDetailTabNav
-              tabs={tabSpecs}
-              entityKind="lot"
-              entityId={lotId}
-              aria-label="Lot sections"
-            />
-            <LotDetailQueueNav
-              lotId={lotId}
-              saleId={auction.saleId ?? null}
-              lotNumber={auction.lotNumber ?? null}
-              compact
-            />
-            <CatalogDetailStickyMiniBar
-              items={[
-                {
-                  id: "status",
-                  label: "Status",
-                  value: <AdminStatusBadge domain="lot" status={auction.status} />,
-                },
-                {
-                  id: "sale",
-                  label: "Sale",
-                  value: context.sale?.title ?? "Unassigned",
-                },
-                {
-                  id: "end",
-                  label: "Ends",
-                  value: formatDateTime(auction.endTime),
-                },
-                {
-                  id: "hammer",
-                  label: "Hammer",
-                  value: formatMoney(auction.currentPrice, resolveLotCurrency(auction)),
-                },
-              ]}
-            />
           </>
         }
-      >
-        <LotStatusJourney
-          snapshot={lifecycle.snapshot}
-          events={lifecycle.events}
-          saleName={context.sale?.title ?? null}
-        />
-        <Suspense fallback={null}>
-          <LotDetailConnectNotice
-            proactiveConnectRequired={connectRequired}
-            sellerLegalEntityId={auction.sellerLegalEntityId ?? null}
+        meta={
+          <>
+            {auction.lotNumber != null ? (
+              <MetaItem label="Lot">{auction.lotNumber}</MetaItem>
+            ) : null}
+            {context.sale ? (
+              <MetaItem label="Sale">
+                <Link href={`/admin/sales/${context.sale.id}`} className={staffCellLinkClass}>
+                  {context.sale.title}
+                </Link>
+              </MetaItem>
+            ) : (
+              <MetaItem label="Sale">Not in a sale</MetaItem>
+            )}
+            {context.artist ? (
+              <MetaItem label="Artist">
+                <Link href={`/admin/artists/${context.artist.id}`} className={staffCellLinkClass}>
+                  {context.artist.displayName}
+                </Link>
+              </MetaItem>
+            ) : null}
+            <MetaItem label="Type">{lotAuctionTypeLabel(auction.auctionType)}</MetaItem>
+            {reofferState.meta ? <MetaItem label="Re-offer">{reofferState.meta}</MetaItem> : null}
+          </>
+        }
+        primaryAction={publishButton ?? editButton}
+        secondaryActions={publishButton ? editButton : null}
+        overflow={<OverflowMenu label="More lot actions" Link={NextLink} actions={overflow} />}
+        editRequires={LOTS_ACCESS}
+        notice={
+          notice ? (
+            <Notice
+              tone={notice.tone}
+              title={notice.title}
+              alert={notice.tone === "danger"}
+              actions={
+                notice.recordsAgreement && heldPayout?.record ? (
+                  <StaffButton
+                    id={RECORD_AGREEMENT_BUTTON_ID}
+                    size="sm"
+                    variant="primary"
+                    onClick={() => setRecording(true)}
+                  >
+                    Record signed agreement
+                  </StaffButton>
+                ) : notice.action ? (
+                  <StaffButton asChild size="sm" variant="secondary">
+                    <Link href={notice.action.href}>{notice.action.label}</Link>
+                  </StaffButton>
+                ) : null
+              }
+            >
+              {notice.body}
+            </Notice>
+          ) : null
+        }
+        tabs={
+          <StaffDetailTabs
+            label="Lot sections"
+            items={[
+              { id: "overview", label: "Overview", href: lotDetailTabHref(lotId, "overview") },
+              {
+                id: "images",
+                label: catalogIncomplete ? "Media · needs work" : "Media",
+                href: lotDetailTabHref(lotId, "images"),
+                count: auction.images.length,
+              },
+              {
+                id: "documents",
+                label: "Documents",
+                href: lotDetailTabHref(lotId, "documents"),
+                count: documentCount ?? 0,
+              },
+              {
+                id: "bids",
+                label: "Bidding",
+                href: lotDetailTabHref(lotId, "bids"),
+                count: bidCount ?? 0,
+              },
+              { id: "activity", label: "Activity", href: lotDetailTabHref(lotId, "activity") },
+            ]}
           />
-        </Suspense>
-        {publishReadiness ? (
-          <Suspense fallback={null}>
-            <CatalogWhatsNextBanner
-              entityLabel="lot"
-              readiness={publishReadiness}
-              dismissKey={lotDetailReadinessDismissKey(lotId)}
-            />
-          </Suspense>
-        ) : null}
+        }
+      >
         <LotDetailReadinessProvider
           publishReadiness={publishReadiness}
           deleteBlockers={deleteBlockers}
@@ -346,7 +368,15 @@ export function LotDetailShell({
         >
           {children}
         </LotDetailReadinessProvider>
-      </CatalogDetailShell>
-    </CatalogPostCreateSessionRoot>
+      </DetailPage>
+      {lotActions.dialogs}
+      {heldPayout?.record ? (
+        <RecordAgreementDialog
+          open={recording}
+          onOpenChange={setRecording}
+          context={heldPayout.record}
+        />
+      ) : null}
+    </>
   );
 }

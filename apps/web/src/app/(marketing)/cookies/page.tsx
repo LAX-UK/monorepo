@@ -35,7 +35,7 @@ export default function CookiesPage() {
       <LegalPage
         title="Cookie policy"
         toc={[...toc]}
-        lastUpdated="25 July 2026"
+        lastUpdated="10 November 2026"
         kicker={null}
         dividerUnderDate
         embedded
@@ -121,6 +121,13 @@ export default function CookiesPage() {
                 <td className="py-2">365 days</td>
               </tr>
               <tr className="border-b border-border/60">
+                <td className="py-2 pr-4 font-mono text-xs text-primary">lax_tz</td>
+                <td className="py-2 pr-4">
+                  Remembers your time zone, so sale times can also show in your own time.
+                </td>
+                <td className="py-2">365 days</td>
+              </tr>
+              <tr className="border-b border-border/60">
                 <td className="py-2 pr-4 font-mono text-xs text-primary">lax_client_workspace</td>
                 <td className="py-2 pr-4">
                   Remembers whether you are in the buying or selling dashboard workspace.
@@ -142,10 +149,23 @@ export default function CookiesPage() {
                 <td className="py-2 pr-4">Pinned pages in the staff command palette.</td>
                 <td className="py-2">90 days</td>
               </tr>
-              <tr>
+              <tr className="border-b border-border/60">
                 <td className="py-2 pr-4 font-mono text-xs text-primary">lax_dashboard_density</td>
                 <td className="py-2 pr-4">Dashboard density preference.</td>
                 <td className="py-2">365 days</td>
+              </tr>
+              <tr>
+                <td className="py-2 pr-4 font-mono text-xs text-primary">__Host-lax_device</td>
+                <td className="py-2 pr-4">
+                  Strictly necessary, for your account&apos;s security. Set only by the LAX sign-in
+                  service, on its own address. It lets signing in again on the same browser replace
+                  that browser&apos;s sign-in instead of adding another device to your list, and it
+                  decides whether we email you about a sign-in from a new browser. It is never sent
+                  to our products, analytics or other sites.
+                </td>
+                <td className="py-2">
+                  400 days, renewed when you sign in or open a page of the sign-in service
+                </td>
               </tr>
             </tbody>
           </table>
@@ -167,10 +187,11 @@ export default function CookiesPage() {
         </LegalH2>
         <p>
           You can accept optional cookies using the banner when you first visit, or open{" "}
-          <strong>Cookie preferences</strong> from the site footer at any time. In the preferences
-          dialog you can turn categories on or off, click <strong>Reject all</strong> to refuse
-          optional cookies, or <strong>Save preferences</strong> to apply your toggle choices
-          (toggles default to off). You can also clear cookies through your browser settings.
+          <strong>Cookie settings</strong> from the site footer at any time. In the banner and in
+          the settings you can choose <strong>Accept all</strong> or <strong>Reject all</strong>, or
+          open <strong>Settings</strong> to turn categories on or off and{" "}
+          <strong>Save choices</strong> (optional categories start off). You can also clear cookies
+          through your browser settings.
         </p>
       </LegalPage>
     </PolicyHubLayout>

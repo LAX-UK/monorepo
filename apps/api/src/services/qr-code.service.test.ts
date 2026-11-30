@@ -1,11 +1,9 @@
+import { persistQrCodeScan, truncateIp } from "@auction/db";
+import { DrizzleQrCodeRepository } from "@auction/persistence/repositories";
 import { describe, expect, it, vi } from "vitest";
-import {
-  QrCodeService,
-  decodeQrSequence,
-  encodeQrSequence,
-  persistQrCodeScan,
-  truncateIp,
-} from "./qr-code.service.js";
+import { QrCodeService, decodeQrSequence, encodeQrSequence } from "./qr-code.service.js";
+import { resolveFromCached } from "./qr-code/qr-code-cache.js";
+import type { QrCodeCachedResolve } from "./qr-code/qr-code-types.js";
 
 describe("QR code helpers", () => {
   it("round-trips shuffled Base62 sequences", () => {
@@ -22,6 +20,34 @@ describe("QR code helpers", () => {
     expect(truncateIp("not-an-ip")).toBeNull();
   });
 
+  it("resolveFromCached returns 410 for inactive codes", () => {
+    const cached: QrCodeCachedResolve = {
+      qrCodeId: "qr_1",
+      destinationUrl: "https://example.test/sale/1",
+      status: "disabled",
+      expiresAt: null,
+    };
+    expect(resolveFromCached(cached)).toEqual({
+      ok: false,
+      status: 410,
+      reason: "inactive",
+    });
+  });
+
+  it("resolveFromCached returns 410 for expired codes", () => {
+    const cached: QrCodeCachedResolve = {
+      qrCodeId: "qr_1",
+      destinationUrl: "https://example.test/sale/1",
+      status: "active",
+      expiresAt: "2020-01-01T00:00:00.000Z",
+    };
+    expect(resolveFromCached(cached)).toEqual({
+      ok: false,
+      status: 410,
+      reason: "expired",
+    });
+  });
+
   it("enqueues scan payloads without writing inline when a queue is configured", async () => {
     const add = vi.fn().mockResolvedValue(undefined);
     const service = new QrCodeService(
@@ -30,6 +56,7 @@ describe("QR code helpers", () => {
       "https://www.example.test",
       undefined,
       { add } as never,
+      {} as never,
     );
 
     await service.enqueueScan({
@@ -59,6 +86,8 @@ describe("QR code helpers", () => {
         placement: null,
         status: "active",
         expiresAt: null,
+        isDefault: true,
+        createdByUserId: "user_1",
         createdAt: new Date("2026-01-01T00:00:00.000Z"),
         updatedAt: new Date("2026-01-01T00:00:00.000Z"),
       },
@@ -67,7 +96,22 @@ describe("QR code helpers", () => {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{ id: "old-qr", shortCode: "OLD12345" }]),
+            limit: vi.fn().mockResolvedValue([
+              {
+                id: "old-qr",
+                shortCode: "OLD12345",
+                entityType: "lot",
+                entityId: "11111111-1111-4111-8111-111111111111",
+                campaign: null,
+                placement: null,
+                status: "active",
+                expiresAt: null,
+                isDefault: true,
+                createdByUserId: null,
+                createdAt: new Date("2026-01-01T00:00:00.000Z"),
+                updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+              },
+            ]),
           }),
         }),
       }),
@@ -91,7 +135,14 @@ describe("QR code helpers", () => {
       transaction: vi.fn(async (fn) => fn(tx)),
     };
     const redis = { incr: vi.fn().mockResolvedValue(103n), del: vi.fn().mockResolvedValue(1) };
-    const service = new QrCodeService(db as never, redis as never, "https://www.example.test");
+    const service = new QrCodeService(
+      db as never,
+      redis as never,
+      "https://www.example.test",
+      undefined,
+      undefined,
+      new DrizzleQrCodeRepository(db as never),
+    );
 
     const result = await service.regenerateDefault({
       entityType: "lot",

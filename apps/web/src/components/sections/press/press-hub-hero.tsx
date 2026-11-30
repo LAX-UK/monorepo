@@ -12,7 +12,10 @@ import {
   MARKETING_PROSE_LINK,
 } from "@/lib/marketing/chrome";
 import { type PressHubStats, formatPressHubStatsLabel } from "@/lib/marketing/press-hub-stats";
-import { Button, DisplayHeading, cn } from "@auction/ui";
+import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
+import { DisplayHeading } from "@auction/ui/components/typography";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { cn } from "@auction/ui/lib/utils";
 import { Rss } from "lucide-react";
 import Link from "next/link";
 
@@ -21,18 +24,11 @@ const DESCRIPTION =
 
 type Props = {
   lastUpdated?: Date | null;
-  stats?: PressHubStats;
+  stats?: PressHubStats | undefined;
 };
 
 export function PressHubHero({ lastUpdated, stats }: Props) {
-  const lastUpdatedLabel =
-    lastUpdated != null
-      ? new Intl.DateTimeFormat("en-GB", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        }).format(lastUpdated)
-      : null;
+  const lastUpdatedLabel = lastUpdated != null ? formatDate(lastUpdated, LONDON_TIME_ZONE) : null;
   const statsLabel = stats ? formatPressHubStatsLabel(stats) : null;
 
   return (
@@ -86,7 +82,7 @@ export function PressHubHero({ lastUpdated, stats }: Props) {
                 <Link
                   href="/press/feed.xml"
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary hover:underline",
+                    "inline-flex min-h-11 items-center gap-1.5 font-label text-xs text-secondary hover:underline",
                     FOCUS_RING,
                   )}
                 >
@@ -95,27 +91,15 @@ export function PressHubHero({ lastUpdated, stats }: Props) {
                 </Link>
               </div>
               <nav aria-label="Press page sections" className="flex flex-wrap gap-1.5 md:gap-2">
-                <Button
-                  variant="ghost"
-                  asChild
-                  className="h-9 rounded-full px-3 font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)]"
-                >
-                  <Link href="#press-coverage">Coverage</Link>
-                </Button>
-                <Button
-                  variant="ghost"
-                  asChild
-                  className="h-9 rounded-full px-3 font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)]"
-                >
-                  <Link href="#press-day-media">Photos</Link>
-                </Button>
-                <Button
-                  variant="ghost"
-                  asChild
-                  className="h-9 rounded-full px-3 font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)]"
-                >
-                  <Link href="#press-media-kit">Media kit</Link>
-                </Button>
+                <ButtonLink Link={Link} variant="ghost" className="" href="#press-coverage">
+                  Coverage
+                </ButtonLink>
+                <ButtonLink Link={Link} variant="ghost" className="" href="#press-day-media">
+                  Photos
+                </ButtonLink>
+                <ButtonLink Link={Link} variant="ghost" className="" href="#press-media-kit">
+                  Media kit
+                </ButtonLink>
               </nav>
             </div>
           }

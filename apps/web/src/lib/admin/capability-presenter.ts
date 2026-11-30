@@ -17,7 +17,7 @@ export type CapabilityPresentation = {
 const CAPABILITY_PRESENTATION: Record<RoleCapability, CapabilityPresentation> = {
   "platform.admin.full": {
     label: "Full platform admin",
-    description: "Clients, staff, impersonation, analytics, and unrestricted admin routes.",
+    description: "Clients, staff, impersonation, and unrestricted admin routes.",
     group: "platform",
   },
   "finance.read": {
@@ -49,6 +49,11 @@ const CAPABILITY_PRESENTATION: Record<RoleCapability, CapabilityPresentation> = 
     label: "Manage sales & saleroom",
     description: "Create sales, run the saleroom, and manage live auction operations.",
     group: "catalog",
+  },
+  "saleroom.operate": {
+    label: "Run the saleroom",
+    description: "Telephone bids, paddles and check-in during a live sale, without editing sales.",
+    group: "operations",
   },
   "bid.place": {
     label: "Place bids",
@@ -127,7 +132,7 @@ const CAPABILITY_PRESENTATION: Record<RoleCapability, CapabilityPresentation> = 
   },
   "specialist.appraise": {
     label: "Appraise submissions",
-    description: "Specialist review queue for incoming consignments.",
+    description: "Specialist review for incoming consignments.",
     group: "catalog",
   },
   "operations.fulfilment": {
@@ -135,14 +140,20 @@ const CAPABILITY_PRESENTATION: Record<RoleCapability, CapabilityPresentation> = 
     description: "Post-sale release, shipping, and collection workflows.",
     group: "operations",
   },
-  "content.write": {
-    label: "Marketing content",
-    description: "Edit marketing and content surfaces.",
-    group: "operations",
-  },
   "support.respond": {
     label: "Support & moderation",
     description: "Respond to clients and moderate user accounts.",
+    group: "people",
+  },
+  "enquiries.private_sale.read": {
+    label: "Private sale enquiries",
+    description:
+      "Read private sale enquiries, including the work offered and the sender's details.",
+    group: "people",
+  },
+  "private_sale.manage": {
+    label: "Manage private sales",
+    description: "Take private sales from enquiry to agreement.",
     group: "people",
   },
   "client.read": {
@@ -165,12 +176,22 @@ const CAPABILITY_PRESENTATION: Record<RoleCapability, CapabilityPresentation> = 
     description: "Binding clear/block on AML holds and Source of Funds.",
     group: "compliance",
   },
+  "data_requests.manage": {
+    label: "Data requests",
+    description: "Answer requests for a copy of a person's data, including their details.",
+    group: "compliance",
+  },
+  "admin.read": {
+    label: "Read admin pages",
+    description: "Open list and record pages without personal data, money or actions.",
+    group: "platform",
+  },
 };
 
 const GROUP_LABELS: Record<CapabilityGroupId, string> = {
   platform: "Platform",
   finance: "Finance",
-  catalog: "Catalog",
+  catalog: "Catalogue",
   operations: "Operations",
   compliance: "Compliance",
   people: "People",

@@ -3,24 +3,32 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./cover": {
+      "types": "./dist/cover.d.ts",
+      "default": "./dist/cover.js"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:exhaustive-tz": "EXHAUSTIVE_TZ=1 vitest run src/payment-reminder.zones.test.ts"
   },
   "dependencies": {
+    "@auction/accounting-domain": "workspace:*",
+    "@auction/datetime": "workspace:*",
     "@auction/types": "workspace:*"
   },
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "typescript": "^5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.0.5"
   }
 }

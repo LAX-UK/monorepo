@@ -1,3 +1,4 @@
+import type { StaffRoles } from "@auction/types";
 import {
   adminBulkInvitationsBodySchema,
   adminCreateInvitationBodySchema,
@@ -12,7 +13,9 @@ import { requireInvitationsAccess } from "../middleware/require-capability.js";
 import type { IAdminInvitationApplicationService } from "../services/interfaces/admin-routes.js";
 
 export function attachAdminInvitationRoutes(
-  r: Hono<{ Variables: { userId?: string; userRole?: string; userStaffRole?: string | null } }>,
+  r: Hono<{
+    Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles | undefined };
+  }>,
   invitations: IAdminInvitationApplicationService,
 ): void {
   r.post(
@@ -25,8 +28,9 @@ export function attachAdminInvitationRoutes(
       const result = await invitations.create({
         actorUserId: actorId,
         email: body.email,
-        targetRole: body.targetRole,
+        ...(body.targetRole != null ? { targetRole: body.targetRole } : {}),
         ...(body.targetStaffRole != null ? { targetStaffRole: body.targetStaffRole } : {}),
+        ...(body.grants != null ? { grants: body.grants } : {}),
       });
       return result.match(
         (data) => c.json({ data }, 201),
@@ -40,15 +44,23 @@ export function attachAdminInvitationRoutes(
     requireInvitationsAccess,
     zValidator("query", adminInvitationsListQuerySchema),
     async (c) => {
-      const { limit, offset, status, q } = c.req.valid("query");
-      const { rows, total, pendingTotal, acceptedTotal } = await invitations.listInvitations(
+      const { limit, offset, status, q, sort } = c.req.valid("query");
+      const page = await invitations.getPage(
         {
           ...(status !== undefined ? { status } : {}),
           ...(q !== undefined ? { q } : {}),
         },
-        { limit, offset },
+        { limit, offset, ...(sort !== undefined ? { sort } : {}) },
       );
-      return c.json({ data: rows, total, pendingTotal, acceptedTotal });
+      return c.json({
+        data: page.rows,
+        meta: {
+          total: page.total,
+          limit: page.limit,
+          offset: page.offset,
+          summary: page.summary,
+        },
+      });
     },
   );
 

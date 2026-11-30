@@ -1,13 +1,12 @@
-import { FinanceListPageSkeleton } from "@/components/admin/finance/finance-list-states";
+import { ListPageSkeleton } from "@auction/staff-ui";
 
 export default function PaymentsLoading() {
   return (
-    <FinanceListPageSkeleton
+    <ListPageSkeleton
       title="Payments"
-      description="Loading payments…"
-      kpiTiles={4}
-      tableRows={10}
-      tableColumns={6}
+      description="Buyer payments for won lots. Capture held payments, refund captured ones and check their Xero invoices."
+      metrics={4}
+      columns={["Lot", "Status", "Buyer", "Amount", "Fulfilment", "Created"]}
     />
   );
 }

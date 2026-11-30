@@ -20,6 +20,8 @@ describe("getPayoutStatusView", () => {
     expect(getPayoutStatusView("failed").tone).toBe("danger");
     expect(getPayoutStatusView("reversed").tone).toBe("danger");
     expect(getPayoutStatusView("clawback_pending").tone).toBe("danger");
+    expect(getPayoutStatusView("transfer_blocked").tone).toBe("danger");
+    expect(getPayoutStatusView("transfer_blocked").label).toBe("Blocked, needs review");
   });
 
   it("maps info-tone for in_transit", () => {
@@ -44,12 +46,12 @@ describe("getPaymentStatusView", () => {
     expect(getPaymentStatusView("captured").tone).toBe("success");
   });
 
-  it("maps refunded to danger tone", () => {
-    expect(getPaymentStatusView("refunded").tone).toBe("danger");
+  it("maps refunded to neutral tone", () => {
+    expect(getPaymentStatusView("refunded").tone).toBe("neutral");
   });
 
-  it("maps pending to neutral tone", () => {
-    expect(getPaymentStatusView("pending").tone).toBe("neutral");
+  it("maps pending to info tone", () => {
+    expect(getPaymentStatusView("pending").tone).toBe("info");
   });
 
   it("maps authorized and requires_manual_review to info tone", () => {

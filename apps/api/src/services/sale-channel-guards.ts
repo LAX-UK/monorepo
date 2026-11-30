@@ -1,6 +1,10 @@
-import { type AtgSaleOwnershipSnapshot, canPublishSaleOnLax } from "@auction/types";
+import type { ISaleChannelReader } from "@auction/persistence/interfaces";
+import {
+  type AtgSaleOwnershipSnapshot,
+  canPublishSaleOnLax,
+  isSaleZoneFixedByAtg,
+} from "@auction/types";
 import { LotError } from "../lib/errors.js";
-import type { ISaleChannelReader } from "../repositories/interfaces/sale-channel.reader.js";
 
 function saleOnAtgError(ownership: AtgSaleOwnershipSnapshot, blocked: string): LotError {
   const message =
@@ -74,4 +78,28 @@ export async function assertCanCancelSaleOnAtg(
 ): Promise<LotError | null> {
   const ownership = await atgOwnedSale(reader, saleId);
   return ownership ? saleOnAtgError(ownership, "cancel it in LAX") : null;
+}
+
+/**
+ * ATG holds the sale's times in its zone from the first push, and an ATG sale stays a LAX draft,
+ * so the draft-only zone lock does not cover it. Re-zoning would move the real start and end on
+ * ATG. Refused while ATG has the auction, or while the sale is ATG-owned after it closed.
+ */
+export async function assertTimeZoneChangeableOnAtg(
+  reader: ISaleChannelReader | null | undefined,
+  saleId: string,
+): Promise<LotError | null> {
+  if (!reader) return null;
+  const ownership = await reader.getSaleOwnership(saleId);
+  if (!ownership) return null;
+  const fixed = isSaleZoneFixedByAtg({
+    remoteStatus: ownership.atgRemoteStatus,
+    sellingPlatform: ownership.sellingPlatform,
+  });
+  if (!fixed) return null;
+  return new LotError(
+    "This sale is on ATG, which shows its times in the current time zone, so the zone can't change.",
+    409,
+    "sale_on_atg",
+  );
 }

@@ -1,7 +1,9 @@
 import { statusFromLegalEntityRow } from "@auction/connect";
-import type { Database } from "@auction/db";
-import { legalEntity } from "@auction/db/schema";
-import { eq } from "drizzle-orm";
+import type { DbTransaction, ITransactionRunner } from "@auction/persistence/interfaces";
+import type { ILegalEntityConnectReader } from "@auction/persistence/interfaces";
+import type { ILegalEntityConnectRepository } from "@auction/persistence/interfaces";
+import type { LegalEntityConnectRow } from "@auction/persistence/lib";
+import { platformCollectedConnectController } from "@auction/stripe-connect";
 import type { Redis } from "ioredis";
 import type Stripe from "stripe";
 import type { Env } from "../../../env.js";
@@ -20,17 +22,36 @@ import {
 import { resolveConnectAccountCountry } from "./connect-country-resolver.js";
 import type { ConnectLifecyclePromoter } from "./connect-lifecycle-promoter.js";
 import { ConnectServiceError, throwConnectError } from "./connect-service-errors.js";
-import { loadConnectLegalEntity, requireConnectStripe } from "./connect-shared.js";
+import {
+  classifyConnectAccountReadError,
+  loadConnectLegalEntity,
+  requireConnectStripe,
+} from "./connect-shared.js";
 
 /** Bump when account-create params change or Stripe cached a 4xx under the prior key (24h TTL). */
 const CONNECT_ACCOUNT_CREATE_IDEMPOTENCY_VERSION = "v4";
+
+/** A legal entity with no usable Connect account: payouts not set up yet. */
+function notSetUpStatus(): ConnectAccountStatus {
+  return {
+    stripeAccountId: null,
+    chargesEnabled: false,
+    payoutsEnabled: false,
+    requirementsCurrentlyDue: [],
+    requirementsErrors: [],
+    disabledReason: null,
+    ready: false,
+  };
+}
 
 export class ConnectAccountService {
   private readonly logger: AppLogger;
 
   constructor(
     env: Pick<Env, "LOG_LEVEL" | "NODE_ENV">,
-    private readonly db: Database,
+    private readonly transactionRunner: ITransactionRunner,
+    private readonly connectReader: ILegalEntityConnectReader,
+    private readonly connectRepository: ILegalEntityConnectRepository,
     private readonly stripeFactory: IStripeClientFactory,
     private readonly lifecyclePromoter: ConnectLifecyclePromoter,
     private readonly redis?: Redis,
@@ -47,7 +68,7 @@ export class ConnectAccountService {
     if (!allowed) throwConnectError("stripe_rate_limited", 429);
   }
 
-  statusFromRow(row: typeof legalEntity.$inferSelect, syncDegraded = false): ConnectAccountStatus {
+  statusFromRow(row: LegalEntityConnectRow, syncDegraded = false): ConnectAccountStatus {
     const base = statusFromLegalEntityRow(row);
     return {
       ...base,
@@ -58,14 +79,14 @@ export class ConnectAccountService {
   async ensureAccount(legalEntityId: string): Promise<CreateAccountResult> {
     await this.assertMutationRateLimit("account", legalEntityId);
     const stripe = requireConnectStripe(this.stripeFactory);
-    const context = await loadConnectAccountCreationContext(this.db, legalEntityId);
+    const context = await loadConnectAccountCreationContext(this.connectReader, legalEntityId);
     const row = context.entity;
 
-    if (row.stripeConnectAccountId) {
-      return {
-        stripeAccountId: row.stripeConnectAccountId,
-        legalEntity: legalEntityRowToDomain(row),
-      };
+    // A stored id that definitively does not exist (seeded, deleted) is replaced, so setting up
+    // still works. One this key cannot see is never replaced: the read throws instead.
+    const replacing = row.stripeConnectAccountId;
+    if (replacing && (await this.retrieveUsableAccount(stripe, legalEntityId, replacing))) {
+      return { stripeAccountId: replacing, legalEntity: legalEntityRowToDomain(row) };
     }
     if (row.kind === "individual" && context.ownerKycStatus !== "approved") {
       throwConnectError("kyc_not_approved", 403);
@@ -77,13 +98,7 @@ export class ConnectAccountService {
       kycIdCountry: context.kyc?.verifiedIdCountry ?? null,
     });
 
-    // Custom embedded: platform fees + losses + KYC collection; no Stripe Dashboard access.
-    const controller: ConnectAccountController = {
-      fees: { payer: "application" },
-      losses: { payments: "application" },
-      requirement_collection: "application",
-      stripe_dashboard: { type: "none" },
-    };
+    const controller: ConnectAccountController = platformCollectedConnectController();
 
     const accountCreateParams: Stripe.AccountCreateParams =
       row.kind === "organisation"
@@ -111,31 +126,32 @@ export class ConnectAccountService {
             controller,
           });
 
+    const idempotencyKey = `connect:account:${CONNECT_ACCOUNT_CREATE_IDEMPOTENCY_VERSION}:${legalEntityId}`;
     const account = await stripe.accounts.create(accountCreateParams, {
-      idempotencyKey: `connect:account:${CONNECT_ACCOUNT_CREATE_IDEMPOTENCY_VERSION}:${legalEntityId}`,
+      idempotencyKey: replacing ? `${idempotencyKey}:replaces:${replacing}` : idempotencyKey,
     });
+    if (replacing) {
+      this.logger.warn(
+        { legalEntityId, previousStripeAccountId: replacing, stripeAccountId: account.id },
+        "connect_account_replaced_unknown",
+      );
+    }
 
     const persistUpdate = () =>
-      this.db
-        .update(legalEntity)
-        .set({
-          stripeConnectAccountId: account.id,
-          ...(row.status === "lead"
-            ? { status: "connect_pending" as const, statusChangedAt: new Date() }
-            : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(legalEntity.id, legalEntityId))
-        .returning();
+      this.connectRepository.persistConnectAccount({
+        legalEntityId,
+        stripeAccountId: account.id,
+        promoteLeadToConnectPending: row.status === "lead",
+      });
 
-    let updated = (await persistUpdate())[0];
+    let updated = await persistUpdate();
     if (!updated) {
       recordMoneyPathEvent("stripe_connect_account_orphan_created");
       this.logger.error(
         { legalEntityId, stripeAccountId: account.id },
         "connect_account_db_update_failed",
       );
-      updated = (await persistUpdate())[0];
+      updated = await persistUpdate();
     }
     if (!updated) {
       throw new ConnectServiceError("legal_entity_update_failed", 500, {
@@ -146,84 +162,96 @@ export class ConnectAccountService {
     return { stripeAccountId: account.id, legalEntity: legalEntityRowToDomain(updated) };
   }
 
-  /** Cached DB status — use {@link syncAccountFromStripe} for live Stripe refresh. */
   async getStatus(legalEntityId: string): Promise<ConnectAccountStatus> {
-    const row = await loadConnectLegalEntity(this.db, legalEntityId);
-    if (!row.stripeConnectAccountId) {
-      return {
-        stripeAccountId: null,
-        chargesEnabled: false,
-        payoutsEnabled: false,
-        requirementsCurrentlyDue: [],
-        disabledReason: null,
-        ready: false,
-      };
-    }
+    const row = await loadConnectLegalEntity(this.connectReader, legalEntityId);
+    if (!row.stripeConnectAccountId) return notSetUpStatus();
     return this.statusFromRow(row);
   }
 
   async syncAccountFromStripe(legalEntityId: string): Promise<ConnectAccountStatus> {
     await this.assertMutationRateLimit("sync", legalEntityId);
     const stripe = requireConnectStripe(this.stripeFactory);
-    const row = await loadConnectLegalEntity(this.db, legalEntityId);
-    if (!row.stripeConnectAccountId) {
-      return {
-        stripeAccountId: null,
-        chargesEnabled: false,
-        payoutsEnabled: false,
-        requirementsCurrentlyDue: [],
-        disabledReason: null,
-        ready: false,
-      };
-    }
-    const account = await stripe.accounts.retrieve(row.stripeConnectAccountId);
+    const row = await loadConnectLegalEntity(this.connectReader, legalEntityId);
+    if (!row.stripeConnectAccountId) return notSetUpStatus();
+    const account = await this.retrieveUsableAccount(
+      stripe,
+      legalEntityId,
+      row.stripeConnectAccountId,
+    );
+    if (!account) return notSetUpStatus();
     await this.applyAccountUpdate(account);
-    const refreshed = await loadConnectLegalEntity(this.db, legalEntityId);
+    const refreshed = await loadConnectLegalEntity(this.connectReader, legalEntityId);
     return this.statusFromRow(refreshed);
   }
 
-  async applyAccountUpdate(account: Stripe.Account, db: Database = this.db): Promise<void> {
-    const rows = await db
-      .select()
-      .from(legalEntity)
-      .where(eq(legalEntity.stripeConnectAccountId, account.id))
-      .limit(1);
-    const row = rows[0];
-    if (!row) {
-      recordMoneyPathEvent("stripe_connect_webhook_orphan_account");
-      return;
+  /**
+   * The stored account at Stripe, or null when it definitively does not exist (a seeded or
+   * deleted id), which reads as payouts not set up. When this key cannot see the account
+   * (`account_invalid`: revoked access, a wrong key, or no such account) the id is kept, ops are
+   * alerted and `stripe_account_unreachable` is thrown. Any other failure is rethrown as it is.
+   */
+  private async retrieveUsableAccount(
+    stripe: Stripe,
+    legalEntityId: string,
+    stripeAccountId: string,
+  ): Promise<Stripe.Account | null> {
+    try {
+      return await stripe.accounts.retrieve(stripeAccountId);
+    } catch (err) {
+      const failure = classifyConnectAccountReadError(err);
+      if (failure === "missing") {
+        recordMoneyPathEvent("stripe_connect_account_missing");
+        this.logger.warn({ legalEntityId, stripeAccountId }, "connect_account_missing_at_stripe");
+        return null;
+      }
+      if (failure === "unreachable") {
+        recordMoneyPathEvent("stripe_connect_account_unreachable");
+        this.logger.error(
+          { legalEntityId, stripeAccountId },
+          "connect_account_unreachable_at_stripe",
+        );
+        throw new ConnectServiceError("stripe_account_unreachable", 409, { stripeAccountId });
+      }
+      throw err;
     }
-    await this.lifecyclePromoter.applyStripeAccountFlags(account, row, db);
   }
 
-  /** Seller revoked platform access — block payouts and demote lifecycle. */
-  async applyAccountDeauthorized(stripeAccountId: string, db: Database = this.db): Promise<void> {
-    const rows = await db
-      .select()
-      .from(legalEntity)
-      .where(eq(legalEntity.stripeConnectAccountId, stripeAccountId))
-      .limit(1);
-    const row = rows[0];
+  async applyAccountUpdate(account: Stripe.Account, tx?: DbTransaction): Promise<void> {
+    if (tx) {
+      await this.applyAccountUpdateInConnection(account, tx);
+      return;
+    }
+    await this.transactionRunner.runInTransaction(async (conn) => {
+      await this.applyAccountUpdateInConnection(account, conn);
+    });
+  }
+
+  private async applyAccountUpdateInConnection(
+    account: Stripe.Account,
+    conn: DbTransaction,
+  ): Promise<void> {
+    const row = await this.connectReader.findLegalEntityRowByStripeAccountId(account.id);
     if (!row) {
       recordMoneyPathEvent("stripe_connect_webhook_orphan_account");
       return;
     }
+    await this.lifecyclePromoter.applyStripeAccountFlags(account, row, conn);
+  }
 
-    const nextStatus =
-      !row.isLaxManaged && row.status === "approved" ? ("connect_pending" as const) : row.status;
-
-    await db
-      .update(legalEntity)
-      .set({
-        stripeConnectPayoutsEnabled: false,
-        stripeConnectChargesEnabled: false,
-        stripeConnectDisabledReason: "platform_deauthorized",
-        stripeConnectRequirementsCurrentlyDue: [],
-        ...(nextStatus !== row.status ? { status: nextStatus, statusChangedAt: new Date() } : {}),
-        updatedAt: new Date(),
-      })
-      .where(eq(legalEntity.id, row.id));
-
-    recordMoneyPathEvent("stripe_connect_account_deauthorized");
+  async applyAccountDeauthorized(stripeAccountId: string, tx?: DbTransaction): Promise<void> {
+    const run = async (conn: DbTransaction) => {
+      const repo = this.connectRepository.forConnection(conn);
+      const updated = await repo.applyDeauthorized(stripeAccountId, conn);
+      if (!updated) {
+        recordMoneyPathEvent("stripe_connect_webhook_orphan_account");
+        return;
+      }
+      recordMoneyPathEvent("stripe_connect_account_deauthorized");
+    };
+    if (tx) {
+      await run(tx);
+      return;
+    }
+    await this.transactionRunner.runInTransaction(run);
   }
 }

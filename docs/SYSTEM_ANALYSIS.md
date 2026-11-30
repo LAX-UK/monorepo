@@ -10,24 +10,29 @@ domain (sales, lots, bids, payments). For platform/identity architecture see
 
 ```
 Browser / Next.js app (apps/web, port 3000)
-  ├─ REST/RPC JSON calls with Better Auth cookies
+  ├─ Opaque host-only Bid BFF session
+  ├─ REST/RPC JSON calls with exchanged lax-bid-api Bearer tokens
   │    └─ Hono API (apps/api, port 3001)
   │         ├─ PostgreSQL 16 via Drizzle ORM (api_app role)
   │         ├─ Redis cache, pub/sub, idempotency keys
   │         ├─ BullMQ lot-lifecycle queue (in-process today, target: apps/worker)
-  │         ├─ /api/auth/* via Better Auth (also served by apps/auth — D7 dual-stack)
-  │         └─ Inbound webhooks: Shopify, WordPress, Xero, Postmark
+  │         └─ Inbound webhooks: Xero, Stripe, Postmark, Veriff
   ├─ Socket.IO client
   │    └─ WebSocket gateway (apps/ws, port 3002)
   │         └─ Redis PSUBSCRIBE: lot:*:events, sale:*:saleroom, sale:*:display, user:*:notifications
   └─ OIDC sign-in
        └─ Auth issuer (apps/auth, port 3003)
-            └─ /.well-known/openid-configuration, /.well-known/jwks.json, /api/auth/*
+            └─ discovery, JWKS, /api/auth/*, /ssf/*
+
+Custom Shop RP/BFF boundary (apps/shop-identity, port 3010)
+  ├─ Opaque host-only Shop session
+  ├─ OIDC client lax-shop-web
+  └─ Back-channel logout and SSF receivers
 
 Async work: apps/worker (port 3004, /health + /metrics only)
   ├─ BullMQ consumers: email, marketing-sync, webhook-events,
   │  validate-upload, image-cleanup, gc-pending-uploads
-  └─ domain_events polling runner (FOR UPDATE SKIP LOCKED) → Zoho/Xero projectors (stubs today)
+  └─ domain_events delivery runner → typed projectors (external writes off by default)
 ```
 
 ### Technology Stack
@@ -35,7 +40,7 @@ Async work: apps/worker (port 3004, /health + /metrics only)
 | Layer | Technology |
 |-------|------------|
 | Frontend | Next.js 15, React 19, Tailwind CSS v4 |
-| API | Hono on Node.js, Better Auth |
+| API | Hono on Node.js; Bearer resource-token verification |
 | Realtime | Socket.IO, Redis pub/sub |
 | Lifecycle jobs | BullMQ + Redis, plus API reconciliation interval |
 | Database | PostgreSQL 16 + Drizzle ORM |
@@ -179,12 +184,12 @@ Admin and integration settlement paths:
 
 | Area | Notes |
 |------|-------|
-| Card processing | Xero hosted invoices and manual capture/refund are implemented; no Stripe/other gateway/client secret yet. |
+| Card processing | Stripe Connect (seller onboarding, webhooks, payment intents) and Xero hosted invoices are implemented; see `docs/runbooks/stripe-connect-go-live.md` and `docs/runbooks/xero-stripe-payment-setup.md`. |
 | Bid retraction | Bids are final; no buyer/admin bid retraction flow is implemented. |
 | Dutch scheduling precision | Dutch decrements run in lifecycle processing; there is no separate per-decrement BullMQ job. |
 | Admin override breadth | Admin lot status overrides intentionally avoid moving lots back to active. |
-| Domain event projectors | Zoho and Xero projectors are scaffolded as no-op stubs; outbound API calls are **(Phase 2)**. See `docs/architecture/04-domain-events.md`. |
-| Lot lifecycle ownership | `lot-lifecycle` BullMQ scheduler runs in `apps/api` today; migrating it into `apps/worker` is **(Phase 2)**. |
+| Domain event projectors | Zoho and Xero projectors are **implemented** behind feature flags (`ZOHO_CRM_SYNC_MODE`, `XERO_PROJECTOR_MODE`; default `off`). See `docs/architecture/04-domain-events.md` and `docs/runbooks/async-delivery-phase-two.md`. |
+| Lot lifecycle ownership | Default owner is `apps/api` (`LIFECYCLE_EXECUTION_OWNER=api`). Worker path exists behind env; cutover staged per `docs/runbooks/worker-runtime-cutover.md`. |
 
 ## File Reference
 

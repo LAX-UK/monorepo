@@ -1,123 +1,191 @@
 "use client";
 
-import { CatalogFormSection } from "@/components/admin/forms/catalog-form-section";
-import { CategoryPicker } from "@/components/forms/category-picker";
-import { ImageGalleryManager } from "@/components/forms/image-gallery-manager";
-import { UnderlineInput } from "@/components/ui/input";
-import { LabelCaps } from "@/components/ui/typography";
-import type { AdminSaleFormValues } from "@/lib/forms/schemas/admin-sale-form";
-import type { CategoryNode } from "@auction/types";
 import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@auction/ui/components/form";
-import { Textarea } from "@auction/ui/components/textarea";
-import type { UseFormReturn } from "react-hook-form";
+  StaffCheckboxField,
+  StaffEntityField,
+  StaffRadioField,
+  StaffTextAreaField,
+  StaffTextField,
+  staffFieldId,
+} from "@/components/admin/forms/staff-form-fields";
+import { StaffImageCollection } from "@/components/admin/media/staff-image-collection";
+import { categoryPickerOptions } from "@/lib/admin/catalog/category-picker-options";
+import type { AdminSaleFormValues } from "@/lib/forms/schemas/admin-sale-form";
+import { Field, FormSection, TextInput } from "@auction/staff-ui";
+import type { CategoryNode } from "@auction/types";
+import type { RefObject } from "react";
+import { useMemo, useRef } from "react";
+import { type UseFormReturn, useController } from "react-hook-form";
+import { SALE_FORM_ID } from "../sale-form-id";
+import {
+  type StreamUrlVerificationGate,
+  StreamUrlVerifyControl,
+} from "../stream-url-verify-control";
 
 type Props = {
   form: UseFormReturn<AdminSaleFormValues>;
   categories: CategoryNode[];
   pending: boolean;
   previewUrlByKey: Record<string, string>;
+  initialHeroVideoUrl?: string;
+  heroVideoUrlGateRef?: RefObject<StreamUrlVerificationGate | null>;
+  /** The test setting can only change while the sale is a draft. */
+  isDraft?: boolean;
 };
 
-export function SaleIdentityStep({ form, categories, pending, previewUrlByKey }: Props) {
+/** The sale's cover images, in order: the first is the main cover on the sale page. */
+function SaleCoverImagesField({
+  value,
+  onChange,
+  disabled,
+  previewUrlByKey,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+  disabled: boolean;
+  previewUrlByKey: Record<string, string>;
+}) {
   return (
-    <CatalogFormSection
-      title="Identity & discovery"
-      description="Title, description, cover art, and optional theme category."
-      collapsible={false}
-    >
-      <FormField
-        control={form.control}
-        name="title"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className="mb-2 block">
-              <LabelCaps>Title</LabelCaps>
-            </FormLabel>
-            <FormControl>
-              <UnderlineInput placeholder="Sale title" {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+    <StaffImageCollection
+      kind="sale_cover"
+      value={value.map((key) => ({ key }))}
+      onChange={(next) => onChange(next.map((entry) => entry.key))}
+      noun="cover image"
+      primaryLabel="Main"
+      uploadLabel={value.length === 0 ? "Upload cover images" : "Add cover images"}
+      maxFiles={20}
+      disabled={disabled}
+      previewUrlByKey={previewUrlByKey}
+    />
+  );
+}
 
-      <FormField
-        control={form.control}
-        name="description"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className="mb-2 block">
-              <LabelCaps>Description</LabelCaps>
-            </FormLabel>
-            <FormControl>
-              <Textarea id="description" rows={4} className="font-body text-sm" {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+export function SaleIdentityStep({
+  form,
+  categories,
+  pending,
+  previewUrlByKey,
+  initialHeroVideoUrl = "",
+  heroVideoUrlGateRef,
+  isDraft = true,
+}: Props) {
+  const heroPresentation = form.watch("heroPresentation");
+  const heroBlurRef = useRef<(() => void) | null>(null);
+  const categoryOptions = useMemo(() => categoryPickerOptions(categories), [categories]);
+  const covers = useController({ control: form.control, name: "coverImages" });
+  const heroVideo = useController({ control: form.control, name: "heroVideoUrl" });
+  const f = { control: form.control, formId: SALE_FORM_ID } as const;
 
-      <FormField
-        control={form.control}
-        name="coverImages"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className="mb-2 block">
-              <LabelCaps>Cover images</LabelCaps>
-            </FormLabel>
-            <p className="mb-2 font-body text-xs text-on-surface-variant">
-              Image 1: desktop hero master. Image 2 (optional): mobile portrait crop. Image 3
-              (optional): desktop xl crop for large screens. See
-              docs/runbooks/hero-cover-content-audit.md.
-            </p>
-            <FormControl>
-              <ImageGalleryManager
-                kind="sale_cover"
-                label="Auction cover"
-                value={field.value}
-                onChange={field.onChange}
-                maxFiles={20}
+  return (
+    <>
+      <FormSection
+        title="Sale details"
+        description="The title and description bidders see on the sale page and in every listing."
+      >
+        <StaffTextField {...f} name="title" label="Title" />
+        <StaffTextAreaField {...f} name="description" label="Description" optional rows={4} />
+      </FormSection>
+
+      <FormSection
+        title="Cover images"
+        description="At least 2000 × 1500 px. The first image leads the sale page; drag to reorder."
+      >
+        <Field
+          id={staffFieldId(SALE_FORM_ID, "coverImages")}
+          label="Images"
+          optional
+          description="Image 1 is the desktop hero. Image 2 is the phone crop and image 3 the wide-screen crop; both are optional."
+          error={covers.fieldState.error?.message}
+        >
+          <SaleCoverImagesField
+            value={covers.field.value}
+            onChange={covers.field.onChange}
+            disabled={pending}
+            previewUrlByKey={previewUrlByKey}
+          />
+        </Field>
+      </FormSection>
+
+      <FormSection
+        title="Homepage hero"
+        description="How the sale appears at the top of the lax.bid homepage when it is featured."
+      >
+        <StaffRadioField
+          {...f}
+          name="heroPresentation"
+          label="Show"
+          disabled={pending}
+          options={[
+            {
+              value: "cover",
+              label: "Cover images",
+              description: "The sale's cover images in turn.",
+            },
+            {
+              value: "video",
+              label: "Video",
+              description: "A marketing video, not the live saleroom feed.",
+            },
+          ]}
+        />
+        {heroPresentation === "video" ? (
+          <Field
+            id={staffFieldId(SALE_FORM_ID, "heroVideoUrl")}
+            label="Video link"
+            description="YouTube, Vimeo (including live event links), Twitch or Cloudflare Stream."
+            error={heroVideo.fieldState.error?.message}
+          >
+            <TextInput
+              ref={heroVideo.field.ref}
+              name={heroVideo.field.name}
+              value={heroVideo.field.value ?? ""}
+              placeholder="https://vimeo.com/event/…"
+              disabled={pending}
+              onChange={(event) => heroVideo.field.onChange(event.target.value)}
+              onBlur={() => {
+                heroVideo.field.onBlur();
+                heroBlurRef.current?.();
+              }}
+            />
+            {!pending ? (
+              <StreamUrlVerifyControl
+                value={heroVideo.field.value}
+                initialValue={initialHeroVideoUrl}
                 disabled={pending}
-                previewUrlByKey={previewUrlByKey}
-                emptyTitle="No cover images yet"
-                emptyDescription="Upload cover images, then drag to reorder. The first image is the primary cover."
+                {...(heroVideoUrlGateRef ? { gateRef: heroVideoUrlGateRef } : {})}
+                blurHandlerRef={heroBlurRef}
               />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+            ) : null}
+          </Field>
+        ) : null}
+      </FormSection>
 
-      <FormField
-        control={form.control}
-        name="categoryId"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className="mb-2 block">
-              <LabelCaps>Theme category</LabelCaps>
-            </FormLabel>
-            <FormControl>
-              <CategoryPicker
-                categories={categories}
-                value={field.value ? [field.value] : []}
-                onChange={(next) => field.onChange(next[0] ?? "")}
-                placeholder="Select a category (optional)"
-                multiple={false}
-              />
-            </FormControl>
-            <p className="mt-2 font-body text-xs text-on-surface-variant">
-              Optional theme used for public sale discovery and internal filtering.
-            </p>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-    </CatalogFormSection>
+      <FormSection
+        title="Discovery"
+        description="Where the sale is listed in collector search and staff filters."
+      >
+        <StaffEntityField
+          {...f}
+          name="categoryId"
+          label="Theme category"
+          optional
+          options={categoryOptions}
+          placeholder="No theme"
+          searchPlaceholder="Search categories"
+          emptyText="No categories match."
+        />
+        <StaffCheckboxField
+          {...f}
+          name="isTest"
+          label="Test sale"
+          description={
+            isDraft
+              ? "Hidden from the public and never announced. Staff can still open and bid in it. Can only be changed while the sale is a draft."
+              : "Fixed once a sale leaves draft. Return the sale to draft to change it."
+          }
+          disabled={pending || !isDraft}
+        />
+      </FormSection>
+    </>
   );
 }

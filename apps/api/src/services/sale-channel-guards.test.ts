@@ -1,3 +1,4 @@
+import type { ISaleChannelReader } from "@auction/persistence/interfaces";
 import {
   type AtgLotChannelState,
   type AtgRemoteStatus,
@@ -6,7 +7,6 @@ import {
   resolveSaleSellingPlatform,
 } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import type { ISaleChannelReader } from "../repositories/interfaces/sale-channel.reader.js";
 import {
   assertCanCancelSaleOnAtg,
   assertCanPublishOnLax,

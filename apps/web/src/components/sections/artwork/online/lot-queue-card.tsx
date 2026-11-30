@@ -1,6 +1,6 @@
 import type { LotQueueCardVM } from "@/components/sections/artwork/artwork-view-models";
 import { MediaImage } from "@/components/ui/media-image";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
@@ -32,7 +32,7 @@ export function LotQueueCard({ vm, variant, index = 0, className }: Props) {
           src={vm.imageUrl}
           alt=""
           label="Lot"
-          className="size-full transition-transform duration-500 motion-safe:group-hover:scale-105 motion-reduce:transition-none"
+          className="size-full lax-card-zoom"
           sizes="96px"
         />
       </div>
@@ -41,7 +41,7 @@ export function LotQueueCard({ vm, variant, index = 0, className }: Props) {
           <p className="line-clamp-2 font-body text-[13px] font-medium leading-4 text-on-surface">
             {lotNo} {vm.title}
           </p>
-          <p className="line-clamp-1 font-body text-xs font-light text-on-surface-variant">
+          <p className="line-clamp-1 font-body text-xs font-normal text-on-surface-variant">
             {vm.artistName}
           </p>
         </div>
@@ -57,7 +57,7 @@ export function LotQueueCard({ vm, variant, index = 0, className }: Props) {
   return (
     <Link
       href={vm.href}
-      className="group block rounded-md outline-none ring-offset-2 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary"
+      className="lax-card group block rounded-md outline-none ring-offset-2 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary"
     >
       {body}
     </Link>

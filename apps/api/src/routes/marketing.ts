@@ -1,4 +1,3 @@
-import { account } from "@auction/db/schema";
 import {
   MARKETING_CONSENT_ANALYTICS_HEADER,
   MARKETING_CONSENT_MARKETING_HEADER,
@@ -7,16 +6,16 @@ import {
   marketingAttributionPutBodySchema,
   parseMarketingAttributionSnapshot,
 } from "@auction/validators";
-import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { Container } from "../container.js";
+import type { ContainerMarketingRoutesSlice } from "../container.js";
 import { buildEnrichedWebsiteUserEvent } from "../lib/marketing-attribution-context.js";
 import { recordMarketingAttributionOperation } from "../lib/marketing-attribution-metrics.js";
 import {
   isMarketingAttributionEnabled,
   isMarketingEventsEnabled,
 } from "../lib/marketing-events-enabled.js";
+import { marketingWebsiteContextFromHono } from "../lib/marketing-website-context.js";
 import { zValidator } from "../lib/z-validator.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
@@ -30,7 +29,10 @@ const oauthOutcomeBodySchema = z.object({
   provider: z.enum(["google", "apple"]),
 });
 
-export function createMarketingRoutes(container: Container, authenticator: IAuthenticator) {
+export function createMarketingRoutes(
+  container: ContainerMarketingRoutesSlice,
+  authenticator: IAuthenticator,
+) {
   const requireAuth = createRequireAuth(authenticator, {
     isSuspended: (id) => container.userSuspensionChecker.isSuspended(id),
   });
@@ -96,11 +98,7 @@ export function createMarketingRoutes(container: Container, authenticator: IAuth
   r.post("/oauth-outcome", requireAuth, zValidator("json", oauthOutcomeBodySchema), async (c) => {
     const userId = c.get("userId") as string;
     const { provider } = c.req.valid("json");
-    const [linked] = await container.authDb
-      .select({ providerId: account.providerId })
-      .from(account)
-      .where(and(eq(account.userId, userId), eq(account.providerId, provider)))
-      .limit(1);
+    const linked = await container.authOAuthAccountReader.hasLinkedProvider(userId, provider);
     if (!linked) return c.json({ error: "oauth_provider_not_linked" }, 403);
 
     const authEvent = await container.oauthAttributionStore.resolveOutcome(userId, provider);
@@ -113,7 +111,7 @@ export function createMarketingRoutes(container: Container, authenticator: IAuth
     ) {
       await container.marketingEventService.emit(
         await buildEnrichedWebsiteUserEvent(
-          c,
+          marketingWebsiteContextFromHono(c),
           {
             name: "Lead",
             eventId: `oauth-lead:${userId}`,

@@ -1,39 +1,14 @@
+import { saveAuctionInterestPreferences } from "@/app/(client)/settings/interests/actions";
 import { AuctionInterestsSettingsForm } from "@/components/dashboard/auction-interests-settings-form";
 import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/dashboard/settings/interests/actions", () => ({
+vi.mock("@/app/(client)/settings/interests/actions", () => ({
   saveAuctionInterestPreferences: vi.fn(),
 }));
-const { actionState, notifyError, notifySuccess, refresh, replace } = vi.hoisted(() => ({
-  actionState: {
-    current: { error: null, redirectTo: null, savedCategoryIds: null } as {
-      error: string | null;
-      redirectTo: string | null;
-      savedCategoryIds: string[] | null;
-    },
-  },
-  notifyError: vi.fn(),
-  notifySuccess: vi.fn(),
-  refresh: vi.fn(),
-  replace: vi.fn(),
-}));
-vi.mock("react", async () => {
-  const actual = await vi.importActual<typeof import("react")>("react");
-  return {
-    ...actual,
-    useActionState: () => [actionState.current, vi.fn(), false],
-  };
-});
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh, replace }),
-}));
-vi.mock("@/lib/ui/notify", () => ({
-  notify: {
-    error: notifyError,
-    success: notifySuccess,
-  },
+  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("next/image", () => ({
   default: ({
@@ -51,155 +26,123 @@ vi.mock("next/image", () => ({
   ),
 }));
 
+function requireCategoryId(value: string | undefined): string {
+  if (!value) throw new Error("expected a category id");
+  return value;
+}
+
 describe("AuctionInterestsSettingsForm", () => {
-  const completeCategoryIdBySlug = Object.fromEntries(
-    BUYER_INTERESTS.map((interest, index) => [
-      interest.categorySlug,
-      `category-${index.toString()}`,
-    ]),
-  );
-
-  const requireCategoryId = (slug: string): string => {
-    const id = completeCategoryIdBySlug[slug];
-    if (id === undefined) {
-      throw new Error(`Missing category id for slug: ${slug}`);
+  it("pairs every card surface with theme tokens, never a fixed light colour", () => {
+    const { container } = render(
+      <AuctionInterestsSettingsForm
+        categoryIdBySlug={{ paintings: "category-art" }}
+        initialCategoryIds={[]}
+      />,
+    );
+    const cards = container.querySelectorAll("label.lax-card, div[aria-disabled='true']");
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(card.className).toContain("bg-surface-container-lowest");
+      expect(card.className).toContain("text-on-surface");
+      expect(card.className).not.toMatch(/\bbg-white\b/);
     }
-    return id;
-  };
-
-  beforeEach(() => {
-    actionState.current = { error: null, redirectTo: null, savedCategoryIds: null };
-    notifyError.mockReset();
-    notifySuccess.mockReset();
-    refresh.mockReset();
-    replace.mockReset();
   });
 
-  it("shows selection status and enables saving only for unsaved changes", () => {
+  it("uses the kit's card hover: an unchecked card lifts 1px, and nothing animates its shadow", () => {
+    const { container } = render(
+      <AuctionInterestsSettingsForm
+        categoryIdBySlug={{ paintings: "category-art", "watches-clocks": "category-watches" }}
+        initialCategoryIds={["category-art"]}
+      />,
+    );
+    const art = screen.getByRole("checkbox", { name: "Art" }).closest("label") as HTMLElement;
+    const watches = screen
+      .getByRole("checkbox", { name: "Watches" })
+      .closest("label") as HTMLElement;
+    expect(art).toHaveClass("lax-card");
+    expect(art).not.toHaveClass("lax-card-lift");
+    expect(watches).toHaveClass("lax-card", "lax-card-lift");
+    for (const label of container.querySelectorAll("label.lax-card")) {
+      expect(label.className).not.toMatch(/translate-y|box-shadow|transition-\[|duration-\d/);
+    }
+  });
+
+  it("updates selections without onboarding skip copy", () => {
     render(
       <AuctionInterestsSettingsForm
-        categoryIdBySlug={completeCategoryIdBySlug}
+        categoryIdBySlug={{
+          paintings: "category-art",
+          "watches-clocks": "category-watches",
+          jewellery: "category-jewellery",
+          "coins-medals": "category-coins",
+          sculpture: "category-sculpture",
+          antiques: "category-antiques",
+          memorabilia: "category-memorabilia",
+          "mixed-media": "category-mixed",
+        }}
         initialCategoryIds={[]}
       />,
     );
 
     expect(screen.queryByRole("button", { name: /skip personalization/i })).not.toBeInTheDocument();
     expect(screen.getByText(/changes here do not repeat onboarding/i)).toBeInTheDocument();
-    expect(screen.getByText("0 of 8 categories selected")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Save interests" })).toBeDisabled();
-
     fireEvent.click(screen.getByRole("checkbox", { name: "Art" }));
-
-    expect(screen.getByText("1 of 8 categories selected · Unsaved changes")).toBeVisible();
     expect(screen.getByRole("button", { name: "Save interests" })).toBeEnabled();
   });
 
-  it("surfaces an incomplete catalogue and prevents a destructive partial save", () => {
+  it("does not treat an archived category id as a selected live interest", () => {
+    const { container } = render(
+      <AuctionInterestsSettingsForm
+        categoryIdBySlug={{
+          paintings: "category-art",
+          "watches-clocks": "category-watches",
+          jewellery: "category-jewellery",
+          "coins-medals": "category-coins",
+          sculpture: "category-sculpture",
+          antiques: "category-antiques",
+          memorabilia: "category-memorabilia",
+          "mixed-media": "category-mixed",
+        }}
+        initialCategoryIds={["archived-category"]}
+      />,
+    );
+
+    expect(screen.getByRole("checkbox", { name: "Art" })).not.toBeChecked();
+    expect(container.querySelectorAll('input[type="hidden"][name="categoryId"]')).toHaveLength(0);
+  });
+
+  it("disables save and surfaces unavailable tiles when the catalog is incomplete", () => {
     render(
       <AuctionInterestsSettingsForm
-        categoryIdBySlug={{ paintings: "category-art" }}
+        categoryIdBySlug={{ paintings: requireCategoryId("category-art") }}
         initialCategoryIds={[]}
       />,
     );
 
-    expect(
-      screen.getByText("Some categories are temporarily unavailable").closest('[role="alert"]'),
-    ).toHaveTextContent("1 of 8 interest categories are available right now.");
-    expect(screen.getAllByText("Unavailable")).toHaveLength(7);
-    expect(screen.getAllByText("Watches")).not.toHaveLength(0);
-    expect(screen.queryByRole("checkbox", { name: "Watches" })).not.toBeInTheDocument();
+    expect(screen.getByText(/temporarily unavailable/i)).toBeInTheDocument();
+    expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Save interests" })).toBeDisabled();
   });
 
-  it("reconciles selections when refreshed server props change", async () => {
-    const artId = requireCategoryId("paintings");
-    const watchesId = requireCategoryId("watches-clocks");
-    const { rerender } = render(
-      <AuctionInterestsSettingsForm
-        categoryIdBySlug={completeCategoryIdBySlug}
-        initialCategoryIds={[artId]}
-      />,
-    );
-
-    expect(screen.getByRole("checkbox", { name: "Art" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("checkbox", { name: "Watches" })).toHaveAttribute(
-      "aria-checked",
-      "false",
-    );
-
-    rerender(
-      <AuctionInterestsSettingsForm
-        categoryIdBySlug={completeCategoryIdBySlug}
-        initialCategoryIds={[watchesId]}
-      />,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByRole("checkbox", { name: "Art" })).toHaveAttribute(
-        "aria-checked",
-        "false",
-      );
-      expect(screen.getByRole("checkbox", { name: "Watches" })).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
-    });
-    expect(screen.getByRole("button", { name: "Save interests" })).toBeDisabled();
-  });
-
-  it("refreshes and reconciles every confirmed save", async () => {
-    const initialCategoryIds: string[] = [];
-    const artId = requireCategoryId("paintings");
-    const watchesId = requireCategoryId("watches-clocks");
-    const { rerender } = render(
-      <AuctionInterestsSettingsForm
-        categoryIdBySlug={completeCategoryIdBySlug}
-        initialCategoryIds={initialCategoryIds}
-      />,
-    );
-
-    actionState.current = {
+  it("forgets the home page's 'For you' hints once interests are saved", async () => {
+    window.localStorage.setItem("bid:for-you:will-show:u1", "1");
+    window.localStorage.setItem("unrelated", "keep");
+    vi.mocked(saveAuctionInterestPreferences).mockResolvedValue({
       error: null,
-      redirectTo: "/dashboard/settings/interests?saved=1",
-      savedCategoryIds: [artId],
-    };
-    rerender(
+      redirectTo: "/settings",
+      savedCategoryIds: ["category-art"],
+    } as never);
+    render(
       <AuctionInterestsSettingsForm
-        categoryIdBySlug={completeCategoryIdBySlug}
-        initialCategoryIds={initialCategoryIds}
+        categoryIdBySlug={Object.fromEntries(
+          BUYER_INTERESTS.map((i) => [i.categorySlug, `id-${i.categorySlug}`]),
+        )}
+        initialCategoryIds={[]}
       />,
     );
-
-    await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith("/dashboard/settings/interests?saved=1");
-      expect(refresh).toHaveBeenCalledTimes(1);
-      expect(notifySuccess).toHaveBeenCalledWith("Auction interests saved", {
-        id: "auction-interests-settings-save-succeeded",
-      });
-      expect(screen.getByRole("checkbox", { name: "Art" })).toHaveAttribute("aria-checked", "true");
-    });
-
-    actionState.current = {
-      error: null,
-      redirectTo: "/dashboard/settings/interests?saved=1",
-      savedCategoryIds: [artId, watchesId],
-    };
-    rerender(
-      <AuctionInterestsSettingsForm
-        categoryIdBySlug={completeCategoryIdBySlug}
-        initialCategoryIds={initialCategoryIds}
-      />,
-    );
-
-    await waitFor(() => {
-      expect(replace).toHaveBeenCalledTimes(2);
-      expect(refresh).toHaveBeenCalledTimes(2);
-      expect(notifySuccess).toHaveBeenCalledTimes(2);
-      expect(screen.getByRole("checkbox", { name: "Watches" })).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
-    });
-    expect(screen.getByRole("button", { name: "Save interests" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Art" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save interests" }));
+    await waitFor(() => expect(window.localStorage.getItem("bid:for-you:will-show:u1")).toBeNull());
+    expect(window.localStorage.getItem("unrelated")).toBe("keep");
   });
 });

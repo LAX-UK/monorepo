@@ -2,7 +2,7 @@ import type { adminUserListQuerySchema } from "@auction/validators";
 import type { z } from "zod";
 
 type AdminUserListQuery = z.infer<typeof adminUserListQuerySchema>;
-import type { AdminUserListFilter } from "../services/interfaces/admin-user.js";
+import type { AdminUserListFilter } from "@auction/persistence/interfaces";
 
 function isoDateStart(iso: string): Date {
   return new Date(`${iso}T00:00:00.000Z`);
@@ -51,9 +51,6 @@ export function mapAdminUserListQuery(q: AdminUserListQuery): AdminUserListFilte
 
   if (q.persona) filter.persona = q.persona;
 
-  const twoFactor = triStateToBool(q.twoFactor);
-  if (twoFactor !== undefined) filter.twoFactorEnabled = twoFactor;
-
   if (q.deletionRequested === "1") filter.deletionRequestedOnly = true;
 
   const hasMobile = triStateToBool(q.hasMobile);
@@ -63,8 +60,5 @@ export function mapAdminUserListQuery(q: AdminUserListQuery): AdminUserListFilte
   if (q.createdTo) filter.createdToExclusive = isoDateEndExclusive(q.createdTo);
   if (q.kycVerifiedFrom) filter.kycVerifiedFrom = isoDateStart(q.kycVerifiedFrom);
   if (q.kycVerifiedTo) filter.kycVerifiedToExclusive = isoDateEndExclusive(q.kycVerifiedTo);
-  if (q.lastActiveFrom) filter.lastActiveFrom = isoDateStart(q.lastActiveFrom);
-  if (q.lastActiveTo) filter.lastActiveToExclusive = isoDateEndExclusive(q.lastActiveTo);
-
   return filter;
 }

@@ -1,13 +1,12 @@
 import type { AdminLotFormValues } from "@/lib/forms/schemas/admin-lot-form";
+import { LOT_AUCTION_TYPE_REGISTRY } from "@/lib/presenters/lot-auction-type/lot-auction-type-registry";
 import { type LotAuctionType, lotAuctionTypes } from "@auction/types";
 import type { UseFormReturn } from "react-hook-form";
 
-export const LOT_AUCTION_TYPE_LABELS: Record<LotAuctionType, string> = {
-  english: "English",
-  dutch: "Dutch",
-  sealed: "Sealed bid",
-  buy_it_now: "Buy it now",
-};
+/** Canonical staff labels — re-exported from presenter registry (DIP). */
+export const LOT_AUCTION_TYPE_LABELS: Record<LotAuctionType, string> = Object.fromEntries(
+  Object.entries(LOT_AUCTION_TYPE_REGISTRY).map(([key, value]) => [key, value.label]),
+) as Record<LotAuctionType, string>;
 
 export const LOT_AUCTION_TYPE_DESCRIPTIONS: Record<LotAuctionType, string> = {
   english: "Open ascending bids with optional reserve and minimum increment.",
@@ -78,9 +77,9 @@ function buildProfile(auctionType: LotAuctionType): LotCatalogueProfile {
   const baseFields = {
     buyerPremiumRate: {
       visible: true,
-      label: "Buyer premium rate",
-      helpText: "Decimal between 0 and 1. Example: 25% = 0.25",
-      placeholder: "0.25",
+      label: "Buyer's premium",
+      helpText: "Uses the sale's premium unless you set one for this lot.",
+      placeholder: "e.g. 20",
       section: "pricing" as const,
     },
     categoryIds: {
@@ -93,33 +92,33 @@ function buildProfile(auctionType: LotAuctionType): LotCatalogueProfile {
     startTime: {
       visible: true,
       required: true,
-      label: "Start (London)",
+      label: "Bidding opens",
       section: "schedule" as const,
     },
     endTime: {
       visible: true,
       required: true,
-      label: "End (London)",
+      label: "Bidding closes",
       section: "schedule" as const,
     },
     medium: {
       visible: true,
-      label: "Medium (optional)",
+      label: "Medium",
       section: "details" as const,
     },
     dimensions: {
       visible: true,
-      label: "Dimensions (optional)",
+      label: "Dimensions",
       section: "details" as const,
     },
     artistId: {
       visible: true,
-      label: "Artist / Maker / Brand",
+      label: "Artist, maker or brand",
       section: "details" as const,
     },
     images: {
       visible: true,
-      label: "Lot images",
+      label: "Photos",
       section: "images" as const,
     },
     imageAlts: {
@@ -156,40 +155,40 @@ function buildProfile(auctionType: LotAuctionType): LotCatalogueProfile {
           },
           reservePrice: {
             visible: true,
-            label: "Reserve (optional)",
+            label: "Reserve",
             placeholder: "0.00",
             section: "pricing",
           },
           minBidIncrement: {
             visible: true,
-            label: "Min bid increment",
+            label: "Minimum bid increment",
             helpText: "Minimum raise per bid. Defaults to 0.01 if left blank.",
             placeholder: "1.00",
             section: "bidding",
           },
           autoBidEnabled: {
             visible: true,
-            label: "Auto-bid enabled",
+            label: "Allow auto-bidding",
             helpText: "When off, buyers cannot set proxy auto-bid on this lot.",
             section: "bidding",
           },
           autoBidStepMin: {
             visible: true,
-            label: "Auto-bid step min",
+            label: "Smallest auto-bid step",
             helpText: "Smallest raise buyers may choose for auto-bid. Defaults to min increment.",
             placeholder: "10.00",
             section: "bidding",
           },
           autoBidStepMax: {
             visible: true,
-            label: "Auto-bid step max",
+            label: "Largest auto-bid step",
             helpText: "Largest raise buyers may choose. Leave blank to match min.",
             placeholder: "50.00",
             section: "bidding",
           },
           autoBidStepPresetsCsv: {
             visible: true,
-            label: "Auto-bid step presets",
+            label: "Auto-bid step choices",
             helpText:
               "Optional comma-separated list (e.g. 10, 25, 50). When set, buyers pick from these only.",
             placeholder: "10, 25, 50",
@@ -223,7 +222,7 @@ function buildProfile(auctionType: LotAuctionType): LotCatalogueProfile {
           dutchDecrementIntervalMs: {
             visible: true,
             required: true,
-            label: "Decrement interval (ms)",
+            label: "Decrement interval in milliseconds",
             helpText: "Milliseconds between price drops. 60,000 = one minute.",
             placeholder: "60000",
             section: "bidding",
@@ -247,7 +246,7 @@ function buildProfile(auctionType: LotAuctionType): LotCatalogueProfile {
           },
           reservePrice: {
             visible: true,
-            label: "Reserve (optional)",
+            label: "Reserve",
             placeholder: "0.00",
             section: "pricing",
           },
@@ -263,7 +262,7 @@ function buildProfile(auctionType: LotAuctionType): LotCatalogueProfile {
           startingPrice: {
             visible: true,
             required: true,
-            label: "List / floor price",
+            label: "List price",
             helpText: "Current ask before optional bidding.",
             placeholder: "0.00",
             section: "pricing",
@@ -277,34 +276,34 @@ function buildProfile(auctionType: LotAuctionType): LotCatalogueProfile {
           },
           minBidIncrement: {
             visible: true,
-            label: "Min bid increment (optional)",
+            label: "Minimum bid increment",
             helpText: "Minimum raise when bidding below buy-now.",
             placeholder: "1.00",
             section: "bidding",
           },
           autoBidEnabled: {
             visible: true,
-            label: "Auto-bid enabled",
+            label: "Allow auto-bidding",
             helpText: "When off, buyers cannot set proxy auto-bid on this lot.",
             section: "bidding",
           },
           autoBidStepMin: {
             visible: true,
-            label: "Auto-bid step min",
+            label: "Smallest auto-bid step",
             helpText: "Smallest raise buyers may choose for auto-bid.",
             placeholder: "10.00",
             section: "bidding",
           },
           autoBidStepMax: {
             visible: true,
-            label: "Auto-bid step max",
+            label: "Largest auto-bid step",
             helpText: "Largest raise buyers may choose.",
             placeholder: "50.00",
             section: "bidding",
           },
           autoBidStepPresetsCsv: {
             visible: true,
-            label: "Auto-bid step presets",
+            label: "Auto-bid step choices",
             helpText: "Optional comma-separated list (e.g. 10, 25, 50).",
             placeholder: "10, 25, 50",
             section: "bidding",

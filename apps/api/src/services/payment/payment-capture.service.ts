@@ -1,25 +1,33 @@
 import type { Database } from "@auction/db";
+import type { ITransactionRunner } from "@auction/persistence/interfaces";
+import type { ILegalEntityNotificationRecipientReader } from "@auction/persistence/interfaces";
+import type { ILotFulfilmentPaymentHook } from "@auction/persistence/interfaces";
+import type { IPaymentWriteRepository, PaymentRecord } from "@auction/persistence/interfaces";
+import type { ILotRepository, IUserRepository } from "@auction/persistence/interfaces";
 import { gbpAmountToPence } from "../../lib/decimal-money.js";
 import { PaymentCaptureNotAppliedError } from "../../lib/errors.js";
 import { buildMarketingEventConsent, nowUnixSeconds } from "../../lib/marketing-event-factory.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { IXeroPaymentRecorder } from "../accounting/xero-payment-recorder.js";
-import type { DomainEventPublisher } from "../domain-event.publisher.js";
-import type { ILegalEntityNotificationRecipientReader } from "../interfaces/legal-entity-notification-recipients.js";
-import type { ILotFulfilmentPaymentHook } from "../interfaces/lot-fulfilment-payment-hook.js";
+import type { IDomainEventSink } from "../domain-event-sink.js";
+import type { ICheckoutCleanupAfterCapture } from "../interfaces/checkout-cleanup.js";
+import type { IErrorReporter } from "../interfaces/error-handling.js";
 import type { IMarketingEventService } from "../interfaces/marketing-event-service.js";
 import type {
+  CaptureInTransactionInput,
+  CaptureInTransactionResult,
   CapturePaymentInput,
   CapturePaymentResult,
+  IPaymentCaptureInTransaction,
   IPaymentCaptureService,
 } from "../interfaces/payment-capture.js";
-import type { IPaymentWriteRepository, PaymentRecord } from "../interfaces/payment-write.js";
-import type { ILotRepository, IUserRepository } from "../interfaces/repositories.js";
 import type { NotificationDispatcher } from "../notification.dispatcher.js";
 import type { NotificationFactory } from "../notification.factory.js";
 import { chargeIdFromPaymentIntent } from "../stripe/stripe-charge-id.js";
 import type { IStripePaymentGateway } from "../stripe/stripe-payment-gateway.js";
 import { dispatchPaymentReceived } from "./dispatch-payment-received.js";
+import { runAfterCapture } from "./run-after-capture.js";
+import type { IUnappliedMoneyRecorder } from "./unapplied-money.recorder.js";
 
 const XERO_CAPTURE_VIAS: CapturePaymentInput["via"][] = [
   "stripe_checkout_webhook",
@@ -27,13 +35,15 @@ const XERO_CAPTURE_VIAS: CapturePaymentInput["via"][] = [
   "admin_manual",
 ];
 
-export class PaymentCaptureService implements IPaymentCaptureService {
+const NOTHING_AFTER_COMMIT = async () => {};
+
+export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCaptureInTransaction {
   constructor(
-    private readonly db: Database,
+    private readonly transactionRunner: ITransactionRunner,
     private readonly payments: IPaymentWriteRepository,
     private readonly lots: ILotRepository,
     private readonly users: IUserRepository,
-    private readonly domainEventPublisher: DomainEventPublisher,
+    private readonly domainEventSink: IDomainEventSink,
     private readonly notificationDispatcher: NotificationDispatcher | null,
     private readonly notificationFactory: NotificationFactory,
     private readonly legalEntityNotificationRecipients: ILegalEntityNotificationRecipientReader | null,
@@ -41,6 +51,12 @@ export class PaymentCaptureService implements IPaymentCaptureService {
     private readonly marketingEvents: IMarketingEventService | null,
     private readonly xeroPaymentRecorder: IXeroPaymentRecorder | null = null,
     private readonly stripePayments: IStripePaymentGateway | null = null,
+    /** Closes a "paid, not recorded" finance task once this capture records that money. */
+    private readonly unappliedMoney: Pick<IUnappliedMoneyRecorder, "resolveApplied"> | null = null,
+    /** Closes the invoice's other open checkouts once it is paid, so it cannot be paid twice. */
+    private readonly checkoutCleanup: ICheckoutCleanupAfterCapture | null = null,
+    /** Receives a failed follow-up step, so it never undoes or hides a committed capture. */
+    private readonly errorReporter: IErrorReporter | undefined = undefined,
   ) {}
 
   async capture(input: CapturePaymentInput): Promise<CapturePaymentResult> {
@@ -49,11 +65,59 @@ export class PaymentCaptureService implements IPaymentCaptureService {
       return { captured: false };
     }
 
+    const resolvedChargeId = await this.resolveStripeChargeId(p, input);
+    let result: CaptureInTransactionResult = { captured: false, afterCommit: NOTHING_AFTER_COMMIT };
+    const apply = async (tx: Database) => {
+      result = await this.applyCapture(p, input, resolvedChargeId, tx, "each");
+    };
+
+    if (input.tx) {
+      await apply(input.tx);
+    } else {
+      await this.transactionRunner.runInTransaction(apply);
+    }
+
+    if (!result.captured) {
+      if (input.requireApply) {
+        const current = await this.payments.findById(input.paymentId);
+        if (current?.status === "captured") {
+          return { captured: false };
+        }
+        throw new PaymentCaptureNotAppliedError(input.paymentId, current?.status ?? "unknown");
+      }
+      return { captured: false };
+    }
+
+    // In the caller's transaction nothing is committed yet: the caller runs this once it commits.
+    if (input.tx) return { captured: true, afterCommit: result.afterCommit };
+    // The money is committed: a failing receipt or accounting step is reported, never thrown, so
+    // no caller treats a recorded capture as a failed one.
+    await runAfterCapture(result.afterCommit, { paymentId: input.paymentId }, this.errorReporter);
+    return { captured: true };
+  }
+
+  async captureInTransaction(
+    input: CaptureInTransactionInput,
+  ): Promise<CaptureInTransactionResult> {
+    const p = await this.payments.findById(input.paymentId);
+    if (!p || p.status === "captured" || p.status === "refunded" || p.status === "cancelled") {
+      return { captured: false, afterCommit: NOTHING_AFTER_COMMIT };
+    }
+    const resolvedChargeId = await this.resolveStripeChargeId(p, input);
+    return this.applyCapture(p, input, resolvedChargeId, input.tx, input.buyerReceipt);
+  }
+
+  /** Marks the payment captured in `tx`; what follows a capture is returned, not run. */
+  private async applyCapture(
+    p: PaymentRecord,
+    input: Pick<CapturePaymentInput, "paymentId" | "via" | "stripePaymentIntentId" | "actorUserId">,
+    resolvedChargeId: string | null,
+    tx: Database,
+    buyerReceipt: CaptureInTransactionInput["buyerReceipt"],
+  ): Promise<CaptureInTransactionResult> {
     const buyerId = p.paidByUserId ?? p.buyerId ?? null;
     const buyer = buyerId ? await this.users.findById(buyerId) : null;
     const captureFromManualReview = p.status === "requires_manual_review";
-
-    const resolvedChargeId = await this.resolveStripeChargeId(p, input);
 
     const purchaseEvent =
       buyerId && this.marketingEvents
@@ -73,90 +137,95 @@ export class PaymentCaptureService implements IPaymentCaptureService {
           }
         : null;
 
-    let captured = false;
-    const apply = async (tx: Database) => {
-      const captureOpts: { stripeChargeId?: string | null } = {};
-      if (resolvedChargeId) {
-        captureOpts.stripeChargeId = resolvedChargeId;
-      }
-      captured = await this.payments.applyCapturedInTransaction(tx, input.paymentId, captureOpts);
-      if (!captured) return;
-      await this.domainEventPublisher.publish(tx, {
-        aggregateType: "payment",
-        aggregateId: input.paymentId,
-        eventType: "payment.captured",
-        payload: {
-          paymentId: p.id,
-          lotId: p.lotId,
-          userId: buyerId,
-          amountCents: gbpAmountToPence(p.amount),
-          capturedAt: new Date().toISOString(),
-          stripeIntentId: input.stripePaymentIntentId ?? p.stripePaymentIntentId,
-          stripeChargeId: resolvedChargeId ?? null,
-          via: input.via,
-          buyerName: buyer?.name ?? null,
-          buyerEmail: buyer?.email ?? null,
-        },
-        actorUserId: input.actorUserId ?? null,
-        actingLegalEntityId: p.sellerLegalEntityId ?? null,
-      });
-      if (purchaseEvent && this.marketingEvents) {
-        await this.marketingEvents.stage(purchaseEvent, tx);
+    const captureOpts: { stripeChargeId?: string | null; stripePaymentIntentId?: string | null } =
+      {};
+    if (resolvedChargeId) {
+      captureOpts.stripeChargeId = resolvedChargeId;
+    }
+    // A checkout-paid card invoice has no payment intent on its row until now; without it the
+    // row could only be matched to Stripe by its charge. A recorded one is kept as it is.
+    if (input.stripePaymentIntentId && !p.stripePaymentIntentId) {
+      captureOpts.stripePaymentIntentId = input.stripePaymentIntentId;
+    }
+    const captured = await this.payments.applyCapturedInTransaction(
+      tx,
+      input.paymentId,
+      captureOpts,
+    );
+    if (!captured) return { captured: false, afterCommit: NOTHING_AFTER_COMMIT };
+    await this.unappliedMoney?.resolveApplied(tx, {
+      paymentIntentId: input.stripePaymentIntentId ?? p.stripePaymentIntentId ?? null,
+      chargeId: resolvedChargeId,
+    });
+    await this.domainEventSink.withTx(tx).publish({
+      aggregateType: "payment",
+      aggregateId: input.paymentId,
+      eventType: "payment.captured",
+      payload: {
+        paymentId: p.id,
+        lotId: p.lotId,
+        userId: buyerId,
+        amountCents: gbpAmountToPence(p.amount),
+        capturedAt: new Date().toISOString(),
+        stripeIntentId: input.stripePaymentIntentId ?? p.stripePaymentIntentId,
+        stripeChargeId: resolvedChargeId ?? null,
+        via: input.via,
+        buyerName: buyer?.name ?? null,
+        buyerEmail: buyer?.email ?? null,
+      },
+      actorUserId: input.actorUserId ?? null,
+      actingLegalEntityId: p.sellerLegalEntityId ?? null,
+    });
+    if (purchaseEvent && this.marketingEvents) {
+      await this.marketingEvents.stage(purchaseEvent, tx);
+    }
+
+    const afterCommit = async () => {
+      try {
+        const after = (await this.payments.findById(input.paymentId)) ?? p;
+        await dispatchPaymentReceived({
+          payment: after,
+          lots: this.lots,
+          lotFulfilmentHooks: this.lotFulfilmentHooks,
+          notificationDispatcher: this.notificationDispatcher,
+          notificationFactory: this.notificationFactory,
+          legalEntityNotificationRecipients: this.legalEntityNotificationRecipients,
+          notifyBuyer: buyerReceipt === "each",
+        });
+
+        if (purchaseEvent && this.marketingEvents) {
+          await this.marketingEvents.enqueue(purchaseEvent);
+        }
+
+        recordMoneyPathEvent(`payment_capture_via_${input.via}`);
+        if (captureFromManualReview) {
+          recordMoneyPathEvent("payment_capture_from_manual_review_reconciliation");
+        }
+
+        if (XERO_CAPTURE_VIAS.includes(input.via) && this.xeroPaymentRecorder) {
+          const xeroResult = await this.xeroPaymentRecorder.recordStripeCapture(
+            input.paymentId,
+            after.amount,
+          );
+          if (!xeroResult.ok) {
+            recordMoneyPathEvent("xero_payment_record_failed");
+          }
+        }
+      } finally {
+        // After the receipt and fulfilment, so a slow or failing Stripe call never delays them.
+        // Never throws: a failure is reported by the cleanup and must not undo the capture.
+        await this.checkoutCleanup?.closeAfterCapture(
+          input.paymentId,
+          input.stripePaymentIntentId ?? p.stripePaymentIntentId ?? null,
+        );
       }
     };
-
-    if (input.tx) {
-      await apply(input.tx);
-    } else {
-      await this.db.transaction(apply);
-    }
-
-    if (!captured) {
-      if (input.requireApply) {
-        const current = await this.payments.findById(input.paymentId);
-        if (current?.status === "captured") {
-          return { captured: false };
-        }
-        throw new PaymentCaptureNotAppliedError(input.paymentId, current?.status ?? "unknown");
-      }
-      return { captured: false };
-    }
-
-    const after = (await this.payments.findById(input.paymentId)) ?? p;
-    await dispatchPaymentReceived({
-      payment: after,
-      lots: this.lots,
-      lotFulfilmentHooks: this.lotFulfilmentHooks,
-      notificationDispatcher: this.notificationDispatcher,
-      notificationFactory: this.notificationFactory,
-      legalEntityNotificationRecipients: this.legalEntityNotificationRecipients,
-    });
-
-    if (purchaseEvent && this.marketingEvents) {
-      await this.marketingEvents.enqueue(purchaseEvent);
-    }
-
-    recordMoneyPathEvent(`payment_capture_via_${input.via}`);
-    if (captureFromManualReview) {
-      recordMoneyPathEvent("payment_capture_from_manual_review_reconciliation");
-    }
-
-    if (XERO_CAPTURE_VIAS.includes(input.via) && this.xeroPaymentRecorder) {
-      const xeroResult = await this.xeroPaymentRecorder.recordStripeCapture(
-        input.paymentId,
-        after.amount,
-      );
-      if (!xeroResult.ok) {
-        recordMoneyPathEvent("xero_payment_record_failed");
-      }
-    }
-
-    return { captured: true };
+    return { captured: true, afterCommit };
   }
 
   private async resolveStripeChargeId(
     payment: PaymentRecord,
-    input: CapturePaymentInput,
+    input: Pick<CapturePaymentInput, "stripeChargeId" | "stripePaymentIntentId">,
   ): Promise<string | null> {
     const fromInput = input.stripeChargeId ?? payment.stripeChargeId ?? null;
     if (fromInput) return fromInput;

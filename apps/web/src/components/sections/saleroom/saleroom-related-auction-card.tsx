@@ -1,10 +1,10 @@
-import { MarketingCardReveal } from "@/components/marketing/marketing-reveal";
 import { SaleMetaBadges } from "@/components/marketing/sale-meta-badges";
 import { SaleCardActions } from "@/components/sections/sales/card/sale-card-actions";
 import { SaleCardMedia } from "@/components/sections/sales/card/sale-card-media";
 import { SaleCardMeta } from "@/components/sections/sales/card/sale-card-meta";
 import { SaleCardShell } from "@/components/sections/sales/card/sale-card-shell";
 import { SaleCardTitle } from "@/components/sections/sales/card/sale-card-title";
+import { MarketingCardReveal } from "@auction/marketing-ui/motion/index";
 import type { RelatedSaleVM } from "./view-models";
 
 type Props = {
@@ -17,6 +17,8 @@ export function SaleroomRelatedAuctionCard({ sale, index = 0 }: Props) {
     href: sale.href,
     coverImageUrl: sale.imageUrl,
     coverImageAlt: sale.coverImageAlt,
+    status: sale.status,
+    deliveryMode: sale.deliveryMode,
     isLive: sale.isLive,
     linkMode: "area" as const,
     layout: "calendarRow" as const,

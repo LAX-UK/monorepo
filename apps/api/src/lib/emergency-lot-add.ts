@@ -1,9 +1,10 @@
 import type { Database } from "@auction/db";
+import type { ITransactionRunner } from "@auction/persistence/interfaces";
+import type { ILotRepository } from "@auction/persistence/interfaces";
+import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Lot, Sale } from "@auction/types";
-import { DrizzleLotRepository } from "../repositories/drizzle-lot.repository.js";
 import type { ILotJobScheduler } from "../services/interfaces/job-scheduler.js";
-import type { ILotRepository } from "../services/interfaces/repositories.js";
-import type { LotLifecycleRecording } from "../services/lot-lifecycle-recording.service.js";
+import type { ILotLifecycleRecorder } from "../services/interfaces/lot-lifecycle-recorder.js";
 import { LotError } from "./errors.js";
 
 export function nextLotNumberForSale(lots: readonly Lot[]): number {
@@ -28,8 +29,9 @@ export function resolveLotNumberForEmergencyAdd(input: {
 export type RollbackEmergencyLotAddDeps = {
   lotRepo: ILotRepository;
   jobScheduler: ILotJobScheduler | null;
-  lotLifecycleRecording?: LotLifecycleRecording | null;
-  db?: Database | null;
+  lotLifecycleRecording?: ILotLifecycleRecorder | null;
+  transactionRunner?: ITransactionRunner | null;
+  repoFactory?: IRepositoryFactory | null;
   recordLotLifecycle?: ((fn: (tx: Database) => Promise<void>) => Promise<void>) | null;
 };
 
@@ -43,9 +45,10 @@ export async function rollbackFailedEmergencyLotAdd(
   await deps.jobScheduler?.cancelLotJobs(lot.id);
   const fromSaleId = lot.saleId;
 
-  if (deps.db && deps.lotLifecycleRecording) {
-    await deps.db.transaction(async (tx) => {
-      const lotRepo = new DrizzleLotRepository(tx);
+  if (deps.transactionRunner && deps.repoFactory && deps.lotLifecycleRecording) {
+    const repoFactory = deps.repoFactory;
+    await deps.transactionRunner.runInTransaction(async (tx) => {
+      const lotRepo = repoFactory.forTransaction(tx).lot;
       await lotRepo.clearSaleId(lot.id);
       await deps.lotLifecycleRecording?.recordDetached(tx, lot, fromSaleId);
     });

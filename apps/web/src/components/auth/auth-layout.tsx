@@ -1,7 +1,6 @@
-import { AuthContentReveal } from "@/components/auth/auth-content-reveal";
 import { LaxLogo } from "@/components/layout/lax-logo";
-import { DisplayHeading } from "@auction/ui";
 import { Surface } from "@auction/ui/components/surface";
+import { DisplayHeading } from "@auction/ui/components/typography";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -13,6 +12,8 @@ type AuthLayoutProps = {
   backgroundSrc?: string;
   /** `task` = under `(task)/layout` shell (no bottom browse link; header is back-to-gallery only). */
   chrome?: "standalone" | "task";
+  /** `false` puts the content on the page itself, with no bordered card (a task page only). */
+  framed?: boolean;
 };
 
 export function AuthLayout({
@@ -21,14 +22,13 @@ export function AuthLayout({
   description,
   backgroundSrc,
   chrome = "standalone",
+  framed = true,
 }: AuthLayoutProps) {
   const isTask = chrome === "task";
 
-  const formBody = (
-    <div className="w-full">
-      <AuthContentReveal>{children}</AuthContentReveal>
-    </div>
-  );
+  // Drawn as the server sends it, with no entrance: sign-in content is never hidden on hydration
+  // and faded back in (docs/design/motion.md, MO15).
+  const formBody = <div className="w-full">{children}</div>;
 
   return (
     <div className="relative min-h-[calc(100vh-3.5rem)] overflow-hidden bg-page-bg pb-16 dark:bg-background">
@@ -51,7 +51,7 @@ export function AuthLayout({
       >
         <LaxLogo variant="auth" className="shrink-0" />
         <div className="flex flex-col items-center gap-3 text-center">
-          <DisplayHeading as="h1" size="section" className="font-semibold uppercase tracking-tight">
+          <DisplayHeading as="h1" size="section" className="font-semibold tracking-tight">
             {title}
           </DisplayHeading>
           {description ? (
@@ -60,7 +60,7 @@ export function AuthLayout({
             </p>
           ) : null}
         </div>
-        {isTask ? (
+        {isTask && framed ? (
           <Surface variant="section" padding="md" className="w-full border-border-hairline">
             {formBody}
           </Surface>

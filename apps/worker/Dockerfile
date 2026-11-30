@@ -5,6 +5,7 @@ WORKDIR /app
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
+COPY patches ./patches
 COPY packages ./packages
 COPY apps/auth/package.json ./apps/auth/
 COPY apps/api/package.json apps/api/tsconfig.json apps/api/tsconfig.build.json ./apps/api/
@@ -14,21 +15,21 @@ COPY apps/worker/package.json ./apps/worker/
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS builder
-COPY apps/api ./apps/api
-# Re-copy tsconfigs after the tree COPY so stale DO layer cache cannot drop tsconfig.build.json.
-COPY apps/api/tsconfig.json apps/api/tsconfig.build.json ./apps/api/
 COPY apps/worker ./apps/worker
 RUN pnpm turbo run build --filter=@auction/worker
+# Stamp debug IDs into the shipped JS and maps so source maps uploaded after the deploy
+# still match this build. Uses the lockfile-pinned CLI from the install above (no download here);
+# a failure only costs Sentry matching, so the image still builds.
+RUN pnpm exec sentry-cli sourcemaps inject apps/worker/dist || echo "WARNING: debug ID injection failed; building without debug IDs"
 
 FROM node:22-alpine AS runner
 WORKDIR /app
+ARG IMAGE_SHA=unknown
 ENV NODE_ENV=production
+ENV SENTRY_RELEASE=${IMAGE_SHA}
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages ./packages
-COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
-COPY --from=builder /app/apps/api/node_modules ./apps/api/node_modules
-COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/worker/package.json ./apps/worker/package.json
 COPY --from=builder /app/apps/worker/node_modules ./apps/worker/node_modules
 COPY --from=builder /app/apps/worker/dist ./apps/worker/dist

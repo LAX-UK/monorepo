@@ -1,4 +1,8 @@
 const DEFAULT_ICON = "/favicons/android-chrome-192x192.png";
+/** The page shown for a page opened with no connection; built from src/lib/pwa/offline-page.ts. */
+const OFFLINE_URL = "/offline.html";
+const OFFLINE_CACHE_PREFIX = "lax-bid-offline-";
+const OFFLINE_CACHE = `${OFFLINE_CACHE_PREFIX}v1`;
 const DEFAULT_BADGE = "/favicons/favicon-32x32.png";
 
 function parsePushPayload(event) {
@@ -63,6 +67,63 @@ self.addEventListener("pushsubscriptionchange", (event) => {
       const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of clients) {
         client.postMessage({ type: "PUSH_SUBSCRIPTION_CHANGED" });
+      }
+    })(),
+  );
+});
+
+// Offline fallback (CSW-59): keep the offline page, and show it when a page cannot be fetched.
+/**
+ * Best effort: a failed fetch of the offline page (a deploy race, a CDN error) must never fail the
+ * worker's install, or push would stop updating with it. A miss is retried on activate and after
+ * the next page that loads online.
+ */
+async function precacheOfflinePage() {
+  try {
+    const cache = await caches.open(OFFLINE_CACHE);
+    if (await cache.match(OFFLINE_URL)) return;
+    await cache.add(new Request(OFFLINE_URL, { cache: "reload" }));
+  } catch {
+    // Left for the next retry.
+  }
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(precacheOfflinePage());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(OFFLINE_CACHE_PREFIX) && key !== OFFLINE_CACHE)
+          .map((key) => caches.delete(key)),
+      );
+      // Starts the page request alongside the worker, so the fallback costs online pages nothing.
+      if (self.registration.navigationPreload) {
+        await self.registration.navigationPreload.enable();
+      }
+      await precacheOfflinePage();
+    })(),
+  );
+});
+
+/** Pages only: every other request (data, images, scripts) goes to the network untouched. */
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(
+    (async () => {
+      try {
+        const preloaded = await event.preloadResponse;
+        const response = preloaded ?? (await fetch(event.request));
+        // Online again: fill in the offline page if install or activate could not.
+        event.waitUntil(precacheOfflinePage());
+        return response;
+      } catch {
+        const cache = await caches.open(OFFLINE_CACHE);
+        return (await cache.match(OFFLINE_URL)) ?? Response.error();
       }
     })(),
   );

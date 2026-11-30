@@ -15,6 +15,20 @@ describe("redactDomainEventPayload", () => {
     expect(out.note).toBe("[REDACTED]");
   });
 
+  it("keeps the payment suggestion on unapplied money readable in the audit log", () => {
+    const out = redactDomainEventPayload("payment.unapplied_money_received", {
+      reason: "customer_balance_unapplied",
+      dedupeKey: "customer_balance_unapplied:evt_1:gbp",
+      possibleGroup: { id: "11111111-2222-4333-8444-555555555555", status: "paid" },
+      note: "free text",
+    }) as { possibleGroup: { id: string; status: string }; note: string };
+    expect(out.possibleGroup).toEqual({
+      id: "11111111-2222-4333-8444-555555555555",
+      status: "paid",
+    });
+    expect(out.note).toBe("[REDACTED]");
+  });
+
   it("allows email for legal_entity.member_invited", () => {
     const out = redactDomainEventPayload("legal_entity.member_invited", {
       legalEntityId: "le1",
@@ -95,11 +109,25 @@ describe("redactDomainEventPayload", () => {
     expect(out.secret).toBe("[REDACTED]");
   });
 
+  it("keeps the reference fields of legal_entity.member_authorisations_revoked", () => {
+    const out = redactDomainEventPayload("legal_entity.member_authorisations_revoked", {
+      member_user_id: "u1",
+      authorisations: [{ authorisation_id: "a1", sale_id: null }],
+      cause: "member_removed",
+      secret: "x",
+    }) as Record<string, unknown>;
+    expect(out.member_user_id).toBe("u1");
+    expect(out.authorisations).toEqual([{ authorisation_id: "a1", sale_id: null }]);
+    expect(out.cause).toBe("member_removed");
+    expect(out.secret).toBe("[REDACTED]");
+  });
+
   const seP17LifecycleTypes = [
     "legal_entity.docs_requested",
     "legal_entity.review_started",
     "legal_entity.approved",
     "legal_entity.restricted",
+    "legal_entity.restriction_lifted",
     "legal_entity.rejected",
     "legal_entity.archived",
   ] as const;
@@ -139,5 +167,33 @@ describe("redactDomainEventPayload", () => {
       note: "should-not-leak",
     }) as Record<string, unknown>;
     expect(out.note).toBe("[REDACTED]");
+  });
+});
+
+describe("enquiry events", () => {
+  it("keeps the intent, department and status codes and redacts anything the sender wrote", () => {
+    const out = redactDomainEventPayload("marketing_enquiry.received", {
+      enquiryId: "e1",
+      intent: "private_sale_sell",
+      department: "paintings",
+      email: "ada@example.com",
+      message: "I have a Hockney",
+    }) as Record<string, unknown>;
+    expect(out).toMatchObject({
+      enquiryId: "e1",
+      intent: "private_sale_sell",
+      department: "paintings",
+      email: "[REDACTED]",
+      message: "[REDACTED]",
+    });
+    const changed = redactDomainEventPayload("marketing_enquiry.status_changed", {
+      enquiryId: "e1",
+      from: "in_progress",
+      to: "closed",
+      closeReason: "spam",
+      note: "internal",
+    }) as Record<string, unknown>;
+    expect(changed).toMatchObject({ from: "in_progress", to: "closed", closeReason: "spam" });
+    expect(changed.note).toBe("[REDACTED]");
   });
 });

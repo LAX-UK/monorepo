@@ -1,12 +1,16 @@
-import type { Lot } from "@auction/types";
+import type { Lot, StaffRoles } from "@auction/types";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import { createCatalogLotReadHttpFixture } from "../testing/catalog-lot-read-http-fixture.js";
+import { passThroughAccountOnboarding } from "../testing/pass-through-account-onboarding.middleware.js";
+import { stubBiddingRouteServices } from "../testing/stub-bidding-route-services.js";
+import { stubCatalogRouteServices } from "../testing/stub-catalog-route-services.js";
 import { createLotRoutes } from "./lots.js";
 
 const lotId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const SESSION_COOKIE = "better-auth.session_token=test-session-token-fixture";
+const RESOURCE_AUTHORIZATION = "Bearer test-lax-bid-api-token";
 
 function draftLot(): Lot {
   return {
@@ -50,38 +54,43 @@ function activeLot(): Lot {
 }
 
 function mount(
-  user: { id: string; role: string; staffRole?: string } | null,
+  user: { id: string; role: string; staffRoles?: StaffRoles | undefined } | null,
   lot: Lot = draftLot(),
 ) {
   const app = new Hono();
   const listLotsForPublicApi = vi.fn().mockResolvedValue({ data: [] });
   const getById = vi.fn().mockResolvedValue(lot);
-  const withAtgState = vi.fn(async (lots: unknown[]) => [...lots]);
-  const container = {
-    userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    lotService: { getById, listLotsForPublicApi, withAtgState },
+  const cachedCatalogueListService = {
+    buildKey: (_route: string, query: Record<string, unknown>) => JSON.stringify(query),
+    getOrLoad: async (_key: string, load: () => Promise<unknown>) => load(),
+  };
+  const lotReadHttp = createCatalogLotReadHttpFixture({
+    lotService: {
+      listLotsForPublicApi,
+      getById,
+      countMatching: vi.fn(),
+      archiveEndedSummary: vi.fn(),
+    },
     saleService: {
+      getById: vi.fn().mockResolvedValue(null),
       getByIdForPublicCatalog: vi.fn().mockResolvedValue(null),
       findByIds: vi.fn().mockResolvedValue([]),
     },
-    mediaUrlResolver: {
-      resolve: vi.fn(async (url: string) => url),
-      resolveMany: vi.fn(async (urls: string[]) => urls),
-    },
-    lotSoftDeleteService: { getDeleteEligibility: vi.fn() },
-    lotLifecycleQueryService: { getSnapshotsForLots: vi.fn().mockResolvedValue(new Map()) },
-    cachedCatalogueListService: {
-      buildKey: (_route: string, query: Record<string, unknown>) => JSON.stringify(query),
-      getOrLoad: async (_key: string, load: () => Promise<unknown>) => load(),
-    },
+    cachedCatalogueListService: cachedCatalogueListService as never,
+  });
+  const container = {
+    userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+    catalogRoutes: stubCatalogRouteServices({ lotReadHttp }),
     redis: null,
     env: {},
     kycService: null,
+    bidding: stubBiddingRouteServices(),
+    requireSubmissionsLegalEntityContext: vi.fn(),
   } as unknown as Container;
   const authenticator: IAuthenticator = {
-    getSessionUser: vi.fn().mockResolvedValue(user),
+    getSessionUser: vi.fn().mockResolvedValue(user ? { ...user, scopes: ["bid.read"] } : null),
   };
-  app.route("/lots", createLotRoutes(container, authenticator));
+  app.route("/lots", createLotRoutes(container, authenticator, passThroughAccountOnboarding));
   return { app, listLotsForPublicApi, getById };
 }
 
@@ -95,6 +104,20 @@ describe("lots public contract", () => {
       undefined,
       undefined,
     );
+  });
+
+  it("returns each listed lot's measured pictures so the home cover can size its plate", async () => {
+    const imageAssets = [
+      { src: "https://cdn.example/a.jpg", width: 1200, height: 800, blurDataURL: "data:x" },
+    ];
+    const { app, listLotsForPublicApi } = mount(null);
+    listLotsForPublicApi.mockResolvedValueOnce({
+      data: [{ ...activeLot(), images: ["https://cdn.example/a.jpg"], imageAssets }],
+    });
+    const res = await app.request("http://t/lots?saleId=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { data: Array<{ imageAssets?: unknown }> };
+    expect(body.data[0]?.imageAssets).toEqual(imageAssets);
   });
 
   it("returns 403 for needsPhotos when caller cannot manage catalogue", async () => {
@@ -114,10 +137,17 @@ describe("lots public contract", () => {
     const lot = activeLot();
     const app = new Hono();
     const getById = vi.fn().mockResolvedValue(lot);
-    const withAtgState = vi.fn(async (lots: unknown[]) => [...lots]);
-    const container = {
-      userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-      lotService: { getById, listLotsForPublicApi: vi.fn(), withAtgState },
+    const cachedCatalogueListService = {
+      buildKey: (_route: string, query: Record<string, unknown>) => JSON.stringify(query),
+      getOrLoad: async (_key: string, load: () => Promise<unknown>) => load(),
+    };
+    const lotReadHttp = createCatalogLotReadHttpFixture({
+      lotService: {
+        getById,
+        listLotsForPublicApi: vi.fn(),
+        countMatching: vi.fn(),
+        archiveEndedSummary: vi.fn(),
+      },
       saleService: {
         getByIdForPublicCatalog: vi.fn().mockResolvedValue({
           id: saleId,
@@ -127,24 +157,21 @@ describe("lots public contract", () => {
         }),
         findByIds: vi.fn().mockResolvedValue([]),
       },
-      mediaUrlResolver: {
-        resolve: vi.fn(async (url: string) => url),
-        resolveMany: vi.fn(async (urls: string[]) => urls),
-      },
-      lotSoftDeleteService: { getDeleteEligibility: vi.fn() },
-      lotLifecycleQueryService: { getSnapshotsForLots: vi.fn().mockResolvedValue(new Map()) },
-      cachedCatalogueListService: {
-        buildKey: (_route: string, query: Record<string, unknown>) => JSON.stringify(query),
-        getOrLoad: async (_key: string, load: () => Promise<unknown>) => load(),
-      },
+      cachedCatalogueListService: cachedCatalogueListService as never,
+    });
+    const container = {
+      userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      catalogRoutes: stubCatalogRouteServices({ lotReadHttp }),
       redis: null,
       env: {},
       kycService: null,
+      bidding: stubBiddingRouteServices(),
+      requireSubmissionsLegalEntityContext: vi.fn(),
     } as unknown as Container;
     const authenticator: IAuthenticator = {
       getSessionUser: vi.fn().mockResolvedValue(null),
     };
-    app.route("/lots", createLotRoutes(container, authenticator));
+    app.route("/lots", createLotRoutes(container, authenticator, passThroughAccountOnboarding));
 
     const res = await app.request(`http://t/lots/${lotId}`);
     expect(res.status).toBe(200);
@@ -157,67 +184,10 @@ describe("lots public contract", () => {
     });
   });
 
-  it("tags the lot detail of a sale run on ATG with its ATG state, so the page never guesses it", async () => {
-    const saleId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-    const atgSale = {
-      id: saleId,
-      status: "draft",
-      sellingPlatform: "atg",
-      atgDistribution: "public_marketplace",
-      atgAuctionState: "live",
-      deliveryMode: "online",
-    };
-    const lot = { ...activeLot(), status: "draft" as const };
-    const withAtgState = vi.fn(async (lots: unknown[], sale: unknown) =>
-      sale
-        ? (lots as Lot[]).map((l) => ({ ...l, atgSaleState: "live" as const, atgClosed: false }))
-        : lots,
-    );
-    const app = new Hono();
-    const container = {
-      userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-      lotService: {
-        getById: vi.fn().mockResolvedValue(lot),
-        listLotsForPublicApi: vi.fn(),
-        withAtgState,
-      },
-      saleService: {
-        getByIdForPublicCatalog: vi.fn().mockResolvedValue(atgSale),
-        findByIds: vi.fn().mockResolvedValue([]),
-      },
-      mediaUrlResolver: {
-        resolve: vi.fn(async (url: string) => url),
-        resolveMany: vi.fn(async (urls: string[]) => urls),
-      },
-      lotSoftDeleteService: { getDeleteEligibility: vi.fn() },
-      lotLifecycleQueryService: { getSnapshotsForLots: vi.fn().mockResolvedValue(new Map()) },
-      cachedCatalogueListService: {
-        buildKey: (_route: string, query: Record<string, unknown>) => JSON.stringify(query),
-        getOrLoad: async (_key: string, load: () => Promise<unknown>) => load(),
-      },
-      redis: null,
-      env: {},
-      kycService: null,
-    } as unknown as Container;
-    app.route(
-      "/lots",
-      createLotRoutes(container, {
-        getSessionUser: vi.fn().mockResolvedValue(null),
-      } as IAuthenticator),
-    );
-
-    const res = await app.request(`http://t/lots/${lotId}`);
-
-    expect(res.status).toBe(200);
-    expect(withAtgState).toHaveBeenCalledWith([expect.objectContaining({ id: lotId })], atgSale);
-    const body = (await res.json()) as { data: Record<string, unknown> };
-    expect(body.data).toMatchObject({ atgSaleState: "live", atgClosed: false });
-  });
-
   it("returns 200 for draft lot detail when catalogue staff", async () => {
-    const { app } = mount({ id: "staff-1", role: "staff", staffRole: "catalogue_manager" });
+    const { app } = mount({ id: "staff-1", role: "staff", staffRoles: ["cataloguer"] });
     const res = await app.request(`http://t/lots/${lotId}`, {
-      headers: { cookie: SESSION_COOKIE },
+      headers: { authorization: RESOURCE_AUTHORIZATION },
     });
     expect(res.status).toBe(200);
   });

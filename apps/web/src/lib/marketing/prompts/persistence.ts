@@ -20,7 +20,7 @@ export const EMPTY_MARKETING_PROMPT_SESSION: MarketingPromptSession = {
   sellingIntentTrigger: null,
 };
 
-type StorageLike = Pick<Storage, "getItem" | "removeItem" | "setItem">;
+export type StorageLike = Pick<Storage, "getItem" | "removeItem" | "setItem">;
 
 export function marketingPromptSuppressionKey(variant: MarketingPromptVariant): string {
   return `${SUPPRESSION_STORAGE_PREFIX}:${variant}`;

@@ -1,16 +1,20 @@
 import {
   type AtgDistribution,
   type AtgOwnershipState,
+  CATALOGUE_READ_ACCESS,
   type Lot,
   type LotStatus,
+  NO_STAFF_ROLES,
   type Sale,
   type SaleStatus,
+  type StaffRoles,
   normalizeUserRoleOrClient,
-  normalizeUserStaffRole,
-  roleHasCapability,
+  userHasAccessTo,
 } from "@auction/types";
 
 export type PublicCatalogSaleContext = Pick<Sale, "status"> & {
+  /** Test sales are never public, whatever their status. */
+  isTest?: boolean | null;
   sellingPlatform?: AtgOwnershipState | null;
   atgDistribution?: AtgDistribution | null;
 };
@@ -37,6 +41,17 @@ export const PUBLIC_SALE_STATUSES = [
   "ended",
 ] as const satisfies readonly SaleStatus[];
 
+/**
+ * A lot's own page and its row in the sale catalogue. A withdrawn (cancelled) lot stays
+ * readable here so a catalogue keeps its numbering, but it is never in {@link PUBLIC_LOT_STATUSES}:
+ * browse, search, archive, sitemap and counts do not list it. A voided lot is an invalidated
+ * result, not a withdrawal, so it stays off every public surface.
+ */
+export const PUBLIC_CATALOGUE_LOT_STATUSES = [
+  ...PUBLIC_LOT_STATUSES,
+  "cancelled",
+] as const satisfies readonly LotStatus[];
+
 const NON_PUBLIC_LOT_STATUSES: readonly LotStatus[] = ["draft", "cancelled", "voided"];
 const NON_PUBLIC_SALE_STATUSES: readonly SaleStatus[] = ["draft", "cancelled"];
 
@@ -58,12 +73,14 @@ export function isPublicSaleStatus(status: SaleStatus): boolean {
   return (PUBLIC_SALE_STATUSES as readonly SaleStatus[]).includes(status);
 }
 
+/** Draft LAX sales that ATG owns stay readable on lax.bid (read-only) while they sell on ATG. */
 /**
  * An ATG-owned draft is public only when ATG lists it publicly. A `private_test` auction is
  * hidden from ATG's own listings and stays off the public catalogue too.
  */
 export function isAtgOwnedCatalogSale(sale: PublicCatalogSaleContext): boolean {
   return (
+    !sale.isTest &&
     sale.status === "draft" &&
     sale.sellingPlatform === "atg" &&
     sale.atgDistribution === "public_marketplace"
@@ -71,6 +88,7 @@ export function isAtgOwnedCatalogSale(sale: PublicCatalogSaleContext): boolean {
 }
 
 export function isPublicCatalogSale(sale: PublicCatalogSaleContext): boolean {
+  if (sale.isTest) return false;
   return isPublicSaleStatus(sale.status) || isAtgOwnedCatalogSale(sale);
 }
 
@@ -88,15 +106,31 @@ export function isPublicCatalogLot(
   return true;
 }
 
+/** Withdrawn lots are shown without price, history or actions. */
+export function isWithdrawnLot(lot: Pick<Lot, "status">): boolean {
+  return lot.status === "cancelled";
+}
+
+/**
+ * Whether a lot may be read on its own page and in its sale's catalogue. Everything
+ * {@link isPublicCatalogLot} allows, plus a withdrawn lot that belongs to a public sale. A withdrawn
+ * lot with no sale is inventory, not a catalogue entry, so it stays hidden.
+ */
+export function isPublicCatalogueLot(
+  lot: Pick<Lot, "status" | "saleId">,
+  parentSale?: PublicCatalogSaleContext | null,
+): boolean {
+  if (isWithdrawnLot(lot)) {
+    return Boolean(lot.saleId && parentSale && isPublicCatalogSale(parentSale));
+  }
+  return isPublicCatalogLot(lot, parentSale);
+}
+
 export function viewerCanSeeNonPublicCatalog(
   role: string | undefined,
-  staffRole?: string | null,
+  staffRoles: StaffRoles = NO_STAFF_ROLES,
 ): boolean {
-  const r = normalizeUserRoleOrClient(role);
-  const staff = normalizeUserStaffRole(staffRole ?? undefined);
-  return (
-    roleHasCapability(r, "auction.manage", staff) || roleHasCapability(r, "catalogue.write", staff)
-  );
+  return userHasAccessTo(normalizeUserRoleOrClient(role), staffRoles, CATALOGUE_READ_ACCESS);
 }
 
 /** Maps explicit status query + viewer into repository list filters. */

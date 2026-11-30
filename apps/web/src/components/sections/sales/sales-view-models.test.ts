@@ -6,6 +6,7 @@ import {
 } from "@/components/sections/sales/sales-view-models";
 import { saleListRow } from "@/lib/sale-list-row";
 import type { Lot, Sale } from "@auction/types";
+import { toSaleCountdownEndIso } from "@auction/validators";
 import { describe, expect, it } from "vitest";
 
 function makeSale(overrides: Partial<Sale> = {}): Sale {
@@ -20,6 +21,8 @@ function makeSale(overrides: Partial<Sale> = {}): Sale {
     deliveryMode: "online",
     allowOnlineBidsBeforeGoLive: false,
     streamUrl: null,
+    heroPresentation: "cover",
+    heroVideoUrl: null,
     locationName: "London",
     locationAddress: null,
     locationMapUrl: null,
@@ -33,6 +36,7 @@ function makeSale(overrides: Partial<Sale> = {}): Sale {
     startTime: start,
     endTime: end,
     previewStartTime: null,
+    timeZone: "Europe/London",
     buyerPremiumRate: "0",
     buyerPremiumTiers: null,
     terms: null,
@@ -47,10 +51,10 @@ describe("mapSaleToCalendarGridCardVM", () => {
     const sale = makeSale();
     const lots: Lot[] = [{ id: "l1" } as Lot, { id: "l2" } as Lot];
     const vm = mapSaleToCalendarGridCardVM(saleListRow(sale, lots), { showRegisterButton: true });
-    expect(vm.itemsLabel).toBe("2 Items");
+    expect(vm.itemsLabel).toBe("2 lots");
     expect(vm.lotsHref).toMatch(/spring-sale/i);
     expect(vm.showRegisterButton).toBe(true);
-    expect(vm.auctionTypeLabel).toBe("Online Auction");
+    expect(vm.auctionTypeLabel).toBe("Online auction");
     expect(vm.title).toBe("Spring Sale");
   });
 
@@ -71,7 +75,7 @@ describe("mapSaleToCalendarGridCardVM", () => {
     const vm = mapSaleToCalendarGridCardVM(saleListRow(sale, previewLots, 15), {
       showRegisterButton: false,
     });
-    expect(vm.itemsLabel).toBe("15 Items");
+    expect(vm.itemsLabel).toBe("15 lots");
   });
 });
 
@@ -82,14 +86,14 @@ describe("mapSaleToAuctionRowVM", () => {
     const vm = mapSaleToAuctionRowVM(saleListRow(sale, previewLots, 20), {
       showRegisterButton: false,
     });
-    expect(vm.itemsLabel).toBe("20 Items");
+    expect(vm.itemsLabel).toBe("20 lots");
   });
 
   it("falls back to lots.length when lotCount matches preview length", () => {
     const sale = makeSale();
     const lots: Lot[] = [{ id: "l1" } as Lot];
     const vm = mapSaleToAuctionRowVM(saleListRow(sale, lots), { showRegisterButton: false });
-    expect(vm.itemsLabel).toBe("1 Item");
+    expect(vm.itemsLabel).toBe("1 lot");
   });
 });
 
@@ -107,14 +111,48 @@ describe("mapSaleToFeaturedAuctionCardVM", () => {
     const sale = makeSale();
     const previewLots: Lot[] = Array.from({ length: 4 }, (_, i) => ({ id: `l${i}` }) as Lot);
     const vm = mapSaleToFeaturedAuctionCardVM(saleListRow(sale, previewLots, 8));
-    expect(vm.itemsLabel).toBe("8 Items");
+    expect(vm.itemsLabel).toBe("8 lots");
   });
 
   it("falls back to lots.length when lotCount omitted", () => {
     const sale = makeSale();
     const lots: Lot[] = [{ id: "l1" } as Lot, { id: "l2" } as Lot];
     const vm = mapSaleToFeaturedAuctionCardVM(saleListRow(sale, lots));
-    expect(vm.itemsLabel).toBe("2 Items");
+    expect(vm.itemsLabel).toBe("2 lots");
+  });
+});
+
+describe("saleroom past-end countdown suppression", () => {
+  it("omits countdown for active hybrid sales past scheduled end", () => {
+    const sale = makeSale({
+      status: "active",
+      deliveryMode: "hybrid",
+      endTime: new Date("2026-04-01T10:00:00Z"),
+    });
+    const now = new Date("2026-04-09T10:00:00Z");
+    const vm = mapSaleToCalendarGridCardVM(saleListRow(sale, []), { showRegisterButton: false });
+    expect(
+      toSaleCountdownEndIso(
+        { status: sale.status, endTime: sale.endTime, deliveryMode: sale.deliveryMode },
+        { now },
+      ),
+    ).toBeUndefined();
+    expect(vm.countdownEndIso).toBeUndefined();
+  });
+
+  it("keeps countdown for active online sales past scheduled end", () => {
+    const sale = makeSale({
+      status: "active",
+      deliveryMode: "online",
+      endTime: new Date("2026-04-01T10:00:00Z"),
+    });
+    const now = new Date("2026-04-09T10:00:00Z");
+    expect(
+      toSaleCountdownEndIso(
+        { status: sale.status, endTime: sale.endTime, deliveryMode: sale.deliveryMode },
+        { now },
+      ),
+    ).toBe("2026-04-01T10:00:00.000Z");
   });
 });
 
@@ -136,5 +174,45 @@ describe("ATG-owned sales on calendar cards", () => {
     expect(mapSaleToAuctionRowVM(row, { showRegisterButton: false }).status).toBe("active");
     expect(mapSaleToAgendaItemVM(row).status).toBe("active");
     expect(mapSaleToFeaturedAuctionCardVM(saleListRow(ended, [])).status).toBe("ended");
+  });
+
+  it("gives sales whose lots are closing or closed their pill, in every view", () => {
+    const closing = makeSale({
+      status: "draft",
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+      atgAuctionState: "live",
+      startTime: new Date(Date.now() - 10 * 86_400_000),
+      endTime: new Date(Date.now() - 3_600_000),
+    });
+    const finished = { ...closing, atgBiddingClosed: true };
+    const rows = (sale: typeof closing) => saleListRow(sale, []);
+    expect(
+      mapSaleToCalendarGridCardVM(rows(closing), { showRegisterButton: false }).statePill,
+    ).toEqual({
+      label: "Closing now",
+      dot: true,
+    });
+    expect(mapSaleToAuctionRowVM(rows(finished), { showRegisterButton: false }).statePill).toEqual({
+      label: "Bidding closed",
+      dot: false,
+    });
+    expect(mapSaleToAgendaItemVM(rows(closing)).statePill?.label).toBe("Closing now");
+    expect(mapSaleToFeaturedAuctionCardVM(rows(finished)).statePill?.label).toBe("Bidding closed");
+  });
+
+  it("gives a sale still taking bids the neutral Live pill, with no clock to follow", () => {
+    const live = makeSale({
+      status: "draft",
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+      atgAuctionState: "live",
+      startTime: new Date(Date.now() - 86_400_000),
+      endTime: new Date(Date.now() + 86_400_000),
+    });
+    expect(mapSaleToAgendaItemVM(saleListRow(live, [])).statePill).toEqual({
+      label: "Live on LAX Auctions",
+      dot: true,
+    });
   });
 });

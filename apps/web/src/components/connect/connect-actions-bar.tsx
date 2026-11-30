@@ -1,7 +1,7 @@
 "use client";
 
 import { openStripeDashboardLinkAction } from "@/lib/actions/stripe-connect.actions";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { useTransition } from "react";
 
 type Props = {
@@ -59,7 +59,7 @@ export function ConnectActionsBar({
           <Button
             type="button"
             variant="secondary"
-            size="sm"
+            size="md"
             disabled={actionsPending}
             onClick={onSync}
           >
@@ -69,19 +69,19 @@ export function ConnectActionsBar({
         {showDashboardLink && hasStripeAccount ? (
           <Button
             type="button"
-            variant="outline"
-            size="sm"
+            variant="secondary"
+            size="md"
             disabled={actionsPending}
             onClick={handleManageInStripe}
           >
-            Manage in Stripe
+            Manage payout account
           </Button>
         ) : null}
       </div>
       {!payoutReady && showOnboardingForm && showDashboardLink ? (
         <p className="font-body text-xs text-on-surface-variant">
-          Prefer the secure form above. Open Manage in Stripe only if you need the Express
-          dashboard.
+          Use the secure form above. Open your payout account only if you need to change something
+          the form doesn't show.
         </p>
       ) : null}
     </>

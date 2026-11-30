@@ -1,22 +1,31 @@
+import type { StaffRoles } from "@auction/types";
 import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
-import { KycRequiredError, type KycStatusSummary } from "../services/interfaces/kyc-service.js";
+import { passThroughAccountOnboarding } from "../testing/pass-through-account-onboarding.middleware.js";
 import { createLotRoutes } from "./lots.js";
 
 const lotId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
+function stubLegalEntityMiddleware() {
+  return createMiddleware(async (c, next) => {
+    c.set("legalEntityContext", {
+      legalEntityId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      userId: c.get("userId") as string,
+      role: "owner",
+      isPrimaryAdmin: true,
+    });
+    await next();
+  });
+}
+
 function lotRoutesApp(opts: {
-  session: { id: string; role: string; staffRole: string | null } | null;
+  session: { id: string; role: string; staffRoles: StaffRoles | undefined } | null;
   conditionReportService?: {
     findForBuyerOnLot: ReturnType<typeof vi.fn>;
     createRequest: ReturnType<typeof vi.fn>;
-  };
-  strictBidEligibilityEnabled?: boolean;
-  kycService?: {
-    isConfigured: () => boolean;
-    enforceThreshold: ReturnType<typeof vi.fn>;
   };
 }) {
   const findForBuyerOnLot = opts.conditionReportService?.findForBuyerOnLot ?? vi.fn();
@@ -25,10 +34,7 @@ function lotRoutesApp(opts: {
     vi.fn().mockResolvedValue({ isErr: () => false, isOk: () => true, value: { id: "req-1" } });
 
   const container = {
-    env: {
-      APP_ENV: "production",
-      STRICT_BID_ELIGIBILITY_ENABLED: opts.strictBidEligibilityEnabled ?? false,
-    },
+    env: {},
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
     lotService: { getById: vi.fn(), bulkPublishOrCancel: vi.fn() },
     lotSoftDeleteService: {
@@ -38,24 +44,45 @@ function lotRoutesApp(opts: {
     },
     saleService: { getById: vi.fn() },
     mediaUrlResolver: {},
-    kycService: opts.kycService ?? { isConfigured: () => false },
-    requireSubmissionsLegalEntityContext: vi.fn(),
+    kycService: { isConfigured: () => false },
+    requireSubmissionsLegalEntityContext: stubLegalEntityMiddleware(),
     redis: {},
     lotLifecycleQueryService: { getSnapshotsForLots: vi.fn() },
-    conditionReportService: { findForBuyerOnLot, createRequest, listForAdmin: vi.fn() },
-    absenteeBidService: { schedule: vi.fn() },
-    autoBidService: { setForLot: vi.fn() },
-    bidService: {},
+    catalogRoutes: {},
+    bidding: {
+      conditionReportHttp: {
+        findForBuyerOnLot: vi.fn(async (input: { userId: string; lotId: string }) => {
+          const data = await findForBuyerOnLot(input);
+          return { kind: "ok" as const, data };
+        }),
+        createRequest: vi.fn(async (input: Record<string, unknown>) => {
+          const result = await createRequest(input);
+          if (result.isErr()) {
+            return { kind: "err" as const, error: result.error };
+          }
+          return { kind: "ok" as const, data: result.value, status: 201 };
+        }),
+      },
+      autoBidHttp: { getAutoBid: vi.fn(), setAutoBid: vi.fn(), clearAutoBid: vi.fn() },
+      absenteeBidHttp: { scheduleAbsentee: vi.fn() },
+      placeBidHttp: { placeBid: vi.fn() },
+      saleRegistrationHttp: { requestRegistration: vi.fn(), listMineForSale: vi.fn() },
+      lotBidHistoryHttp: { listForLot: vi.fn() },
+    },
     lotReaderService: {},
     lotDocumentService: {},
   } as unknown as Container;
 
   const authenticator: IAuthenticator = {
-    getSessionUser: vi.fn().mockResolvedValue(opts.session),
+    getSessionUser: vi
+      .fn()
+      .mockResolvedValue(
+        opts.session ? { ...opts.session, scopes: ["bid.read", "bid.write"] } : null,
+      ),
   };
 
   const app = new Hono();
-  app.route("/lots", createLotRoutes(container, authenticator));
+  app.route("/lots", createLotRoutes(container, authenticator, passThroughAccountOnboarding));
   return { app, findForBuyerOnLot, createRequest };
 }
 
@@ -77,7 +104,7 @@ describe("GET /lots/:id/condition-report-request", () => {
       createdAt: new Date(),
     };
     const { app, findForBuyerOnLot } = lotRoutesApp({
-      session: { id: "u1", role: "client", staffRole: null },
+      session: { id: "u1", role: "client", staffRoles: [] },
     });
     findForBuyerOnLot.mockResolvedValue(row);
 
@@ -90,38 +117,6 @@ describe("GET /lots/:id/condition-report-request", () => {
 });
 
 describe("POST /lots/:id/condition-report-requests", () => {
-  it("keeps the threshold KYC gate active when strict bid eligibility is enabled", async () => {
-    const createRequest = vi.fn();
-    const enforceThreshold = vi.fn().mockRejectedValue(
-      new KycRequiredError({
-        status: "unverified",
-        requiresKyc: true,
-      } as KycStatusSummary),
-    );
-    const { app } = lotRoutesApp({
-      session: { id: "u1", role: "client", staffRole: null },
-      strictBidEligibilityEnabled: true,
-      kycService: {
-        isConfigured: () => true,
-        enforceThreshold,
-      },
-      conditionReportService: {
-        findForBuyerOnLot: vi.fn(),
-        createRequest,
-      },
-    });
-
-    const res = await app.request(`http://t/lots/${lotId}/condition-report-requests`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requestNote: "Please send the report" }),
-    });
-
-    expect(res.status).toBe(402);
-    expect(enforceThreshold).toHaveBeenCalledWith("u1");
-    expect(createRequest).not.toHaveBeenCalled();
-  });
-
   it("returns existing open request on duplicate submit (idempotent)", async () => {
     const { ok } = await import("neverthrow");
     const existing = {
@@ -134,7 +129,7 @@ describe("POST /lots/:id/condition-report-requests", () => {
       createdAt: new Date(),
     };
     const { app, createRequest } = lotRoutesApp({
-      session: { id: "u1", role: "client", staffRole: null },
+      session: { id: "u1", role: "client", staffRoles: [] },
     });
     createRequest.mockResolvedValue(ok(existing));
 
@@ -153,7 +148,7 @@ describe("POST /lots/:id/condition-report-requests", () => {
   it("returns 409 when buyer already requested for this lot", async () => {
     const { err } = await import("neverthrow");
     const { app, createRequest } = lotRoutesApp({
-      session: { id: "u1", role: "client", staffRole: null },
+      session: { id: "u1", role: "client", staffRoles: [] },
     });
     createRequest.mockResolvedValue(
       err({
@@ -172,5 +167,53 @@ describe("POST /lots/:id/condition-report-requests", () => {
     expect(res.status).toBe(409);
     const body = (await res.json()) as { error?: string; code?: string };
     expect(body.code).toBe("condition_report_already_requested");
+  });
+
+  it("returns 403 when the buyer has not verified email", async () => {
+    const { err } = await import("neverthrow");
+    const { app, createRequest } = lotRoutesApp({
+      session: { id: "u1", role: "client", staffRoles: [] },
+    });
+    createRequest.mockResolvedValue(
+      err({
+        message: "Verify your email before bidding",
+        status: 403,
+        code: "email_not_verified",
+      }),
+    );
+
+    const res = await app.request(`http://t/lots/${lotId}/condition-report-requests`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { code?: string };
+    expect(body.code).toBe("email_not_verified");
+  });
+
+  it("returns 402 when the buyer has not completed KYC", async () => {
+    const { err } = await import("neverthrow");
+    const { app, createRequest } = lotRoutesApp({
+      session: { id: "u1", role: "client", staffRoles: [] },
+    });
+    createRequest.mockResolvedValue(
+      err({
+        message: "Complete identity verification before bidding",
+        status: 402,
+        code: "kyc_required",
+      }),
+    );
+
+    const res = await app.request(`http://t/lots/${lotId}/condition-report-requests`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+
+    expect(res.status).toBe(402);
+    const body = (await res.json()) as { code?: string };
+    expect(body.code).toBe("kyc_required");
   });
 });

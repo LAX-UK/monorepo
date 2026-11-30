@@ -1,4 +1,3 @@
-import { MarketingCardReveal } from "@/components/marketing/marketing-reveal";
 import { SaleCardActions } from "@/components/sections/sales/card/sale-card-actions";
 import { SaleCardHeader } from "@/components/sections/sales/card/sale-card-header";
 import { SaleCardMedia } from "@/components/sections/sales/card/sale-card-media";
@@ -7,6 +6,7 @@ import { SaleCardShell } from "@/components/sections/sales/card/sale-card-shell"
 import { SaleCardTitle } from "@/components/sections/sales/card/sale-card-title";
 import type { SaleAction } from "@/components/sections/sales/card/types";
 import type { SaleAuctionRowVM } from "@/components/sections/sales/sales-view-models";
+import { MarketingCardReveal } from "@auction/marketing-ui/motion/index";
 
 type Props = {
   vm: SaleAuctionRowVM;
@@ -14,7 +14,7 @@ type Props = {
 };
 
 export function SalesAuctionRow({ vm, index = 0 }: Props) {
-  const isLive = vm.status === "active" && Boolean(vm.countdownEndIso);
+  const isLive = vm.status === "active";
 
   const actions: SaleAction[] = [];
   if (vm.showRegisterButton) {
@@ -41,9 +41,13 @@ export function SalesAuctionRow({ vm, index = 0 }: Props) {
               href={vm.href}
               coverImageUrl={vm.coverImageUrl}
               coverImageAlt={vm.coverImageAlt}
+              status={vm.status}
+              {...(vm.deliveryMode != null ? { deliveryMode: vm.deliveryMode } : {})}
               isLive={isLive}
+              {...(vm.statePill ? { statePill: vm.statePill } : {})}
               sizes="(max-width: 768px) 100vw, (max-width: 1280px) 300px, 340px"
               className="max-h-[11rem] sm:max-h-none"
+              {...(vm.endTimeIso != null ? { endTimeIso: vm.endTimeIso } : {})}
               {...(vm.countdownEndIso != null ? { countdownEndIso: vm.countdownEndIso } : {})}
             />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-5 md:gap-6 lg:gap-8">
@@ -53,7 +57,7 @@ export function SalesAuctionRow({ vm, index = 0 }: Props) {
                   scheduleRest={vm.scheduleRest}
                   auctionTypeLine={vm.auctionTypeLine}
                   deliveryMode={vm.deliveryMode}
-                  isLive={isLive}
+                  start={vm.start}
                 />
                 <SaleCardTitle href={vm.href} title={vm.title} />
                 <SaleCardMeta itemsLabel={vm.itemsLabel} />

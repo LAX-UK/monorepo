@@ -16,6 +16,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
+    data-lax-motion="scrim"
     className={cn("fixed inset-0 z-[var(--z-overlay,60)] bg-black/40", className)}
     {...props}
   />
@@ -27,26 +28,33 @@ const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     /** Optional class names for the overlay (e.g. animated scrim). */
     overlayClassName?: string;
-    /** Optional overlay behavior for specialized dialogs. */
+    /** Optional props merged onto the overlay (e.g. backdrop click handlers). */
     overlayProps?: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>;
     /** Optional class names for the default close button. */
     closeClassName?: string;
   }
 >(({ className, overlayClassName, overlayProps, closeClassName, children, ...props }, ref) => (
   <DialogPortal>
-    <DialogOverlay {...overlayProps} className={cn(overlayClassName, overlayProps?.className)} />
+    <DialogOverlay className={overlayClassName} {...overlayProps} />
     <DialogPrimitive.Content
       ref={ref}
+      data-lenis-prevent
+      data-lax-motion="dialog"
       className={cn(
-        "fixed top-[50%] left-[50%] z-[var(--z-overlay,60)] grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-outline-variant/20 bg-surface-container-lowest p-6 shadow-lg duration-300 sm:rounded-lg",
+        "fixed top-[50%] left-[50%] z-[var(--z-overlay,60)] grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-outline-variant/20 bg-surface-container-lowest p-6 shadow-lg rounded-lg",
         className,
       )}
       {...props}
     >
       {children}
+      {/*
+        A 44px target (CSW-70) centred where the 16px icon always sat, 24px in from the corner.
+        The ring is focus-visible only: Radix focuses this button when a dialog opens, and a
+        pointer user should not see a ringed box appear in the corner.
+      */}
       <DialogPrimitive.Close
         className={cn(
-          "absolute top-4 right-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none disabled:pointer-events-none",
+          "absolute top-0.5 right-0.5 flex size-11 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none",
           closeClassName,
         )}
       >
@@ -58,8 +66,16 @@ const DialogContent = React.forwardRef<
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
+/**
+ * The header keeps clear of the 44px close in the top-right corner, so a long title never runs
+ * under it. On a phone the title is centred, so the inset is on both sides; from `sm` it is
+ * left-aligned and only the right side is inset.
+ */
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-1.5 text-center sm:text-left", className)} {...props} />
+  <div
+    className={cn("flex flex-col space-y-1.5 px-7 text-center sm:pl-0 sm:text-left", className)}
+    {...props}
+  />
 );
 DialogHeader.displayName = "DialogHeader";
 

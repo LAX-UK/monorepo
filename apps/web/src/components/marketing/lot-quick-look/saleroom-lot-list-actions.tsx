@@ -15,7 +15,7 @@ export function SaleroomLotListActions({ lot, isAuthenticated }: Props) {
   const vm = lotQuickLookFromSaleLotCard(lot);
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {lot.external ? null : (
+      {lot.cardLine.external ? null : (
         <MarketingWatchlistHeart
           lotId={lot.id}
           lotTitle={lot.title}

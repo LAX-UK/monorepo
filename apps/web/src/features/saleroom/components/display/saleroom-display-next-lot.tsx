@@ -42,15 +42,7 @@ export function SaleroomDisplayNextLotCard({ nextLot, variant = "default" }: Pro
           : "rounded-2xl border border-white/10 bg-neutral-900/50 p-5"
       }
     >
-      <p
-        className={
-          compact
-            ? "text-[10px] uppercase tracking-[0.25em] text-white/40"
-            : "text-xs uppercase tracking-[0.25em] text-white/45"
-        }
-      >
-        Up next
-      </p>
+      <p className={compact ? "text-[10px] text-white/40" : "text-xs text-white/45"}>Up next</p>
       <div className={`flex items-center gap-3 ${compact ? "mt-2" : "mt-4 gap-4"}`}>
         <div
           className={
@@ -68,13 +60,7 @@ export function SaleroomDisplayNextLotCard({ nextLot, variant = "default" }: Pro
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p
-            className={
-              compact
-                ? "text-xs uppercase tracking-widest text-white/45"
-                : "text-sm uppercase tracking-widest text-white/50"
-            }
-          >
+          <p className={compact ? "text-xs text-white/45" : "text-sm text-white/50"}>
             Lot {nextLot.lotNumber}
           </p>
           <p

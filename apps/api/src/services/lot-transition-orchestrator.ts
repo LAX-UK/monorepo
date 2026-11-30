@@ -1,19 +1,17 @@
 import type { Database } from "@auction/db";
-import { lot } from "@auction/db/schema";
-import type { Lot, LotStatus, UserRole } from "@auction/types";
-import { normalizeUserStaffRole, roleHasCapability } from "@auction/types";
-import { eq } from "drizzle-orm";
+import { canAdminOverrideLotStatus, canLotTransition } from "@auction/domain";
+import type { IRelistReserveSettlement, ITransactionRunner } from "@auction/persistence/interfaces";
+import type {
+  ILotTransitionGuardReader,
+  ILotTransitionRepository,
+} from "@auction/persistence/interfaces";
+import type { ILotRepository } from "@auction/persistence/interfaces";
+import type { Lot, LotStatus, StaffRoles, UserRole } from "@auction/types";
+import { roleHasCapability } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
-import { canAdminOverrideLotStatus, canTransition } from "../domain/lot-transitions.js";
 import { AuthzError, LotError } from "../lib/errors.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
-import type { ILotRepository } from "./interfaces/repositories.js";
-import type { LotLifecycleEventRecorder } from "./lot-lifecycle-event-recorder.js";
-import {
-  LotLifecycleRecording,
-  resetLotForInventoryReturn,
-} from "./lot-lifecycle-recording.service.js";
-import { LotTransitionGuards } from "./lot-transition-guards.js";
+import type { ILotLifecycleRecorder } from "./interfaces/lot-lifecycle-recorder.js";
 
 export type ReturnToInventoryInput = {
   reason: string;
@@ -22,20 +20,18 @@ export type ReturnToInventoryInput = {
 };
 
 export class LotTransitionOrchestrator {
-  private readonly recording: LotLifecycleRecording;
-  private readonly guards: LotTransitionGuards;
-
   constructor(
-    private readonly db: Database,
-    recorder: LotLifecycleEventRecorder,
+    private readonly transactionRunner: ITransactionRunner,
+    private readonly transitions: ILotTransitionRepository,
+    private readonly guards: ILotTransitionGuardReader,
+    private readonly recording: ILotLifecycleRecorder,
     private readonly lotRepo: ILotRepository,
     private readonly jobScheduler: ILotJobScheduler | null,
-  ) {
-    this.recording = new LotLifecycleRecording(recorder);
-    this.guards = new LotTransitionGuards(db);
-  }
+    private readonly relistReserve: IRelistReserveSettlement,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
-  get recordingService(): LotLifecycleRecording {
+  get recordingService(): ILotLifecycleRecorder {
     return this.recording;
   }
 
@@ -44,15 +40,9 @@ export class LotTransitionOrchestrator {
     userRole: string,
     lotId: string,
     input: ReturnToInventoryInput,
-    userStaffRole?: string | null,
+    userStaffRoles?: StaffRoles | undefined,
   ): Promise<Result<Lot, LotError | AuthzError>> {
-    if (
-      !roleHasCapability(
-        userRole as UserRole,
-        "auction.manage",
-        normalizeUserStaffRole(userStaffRole ?? undefined),
-      )
-    ) {
+    if (!roleHasCapability(userRole as UserRole, "auction.manage", userStaffRoles)) {
       return err(
         new AuthzError("Only staff with auction.manage can return lots to inventory", 403),
       );
@@ -62,7 +52,7 @@ export class LotTransitionOrchestrator {
     if (!row) return err(new LotError("Lot not found", 404));
     if (row.deletedAt) return err(new LotError("Lot not found", 404));
 
-    if (!canTransition(row.status, "return_to_inventory")) {
+    if (!canLotTransition(row.status, "return_to_inventory")) {
       return err(new LotError("This lot cannot be returned to inventory in its current status"));
     }
 
@@ -95,8 +85,16 @@ export class LotTransitionOrchestrator {
     const fromStatus = row.status as "ended" | "cancelled" | "voided";
     const lastSaleId = row.saleId;
 
-    await this.db.transaction(async (tx) => {
-      await resetLotForInventoryReturn(tx, lotId, fromStatus);
+    await this.transactionRunner.runInTransaction(async (tx) => {
+      await this.transitions.resetLotForInventoryReturn(tx, lotId, fromStatus);
+      // The reserve agreed with the seller goes on the lot as it returns, once, and the lot's
+      // history records it.
+      const settled = await this.relistReserve.settleOnReturn(
+        tx,
+        { lotId, lotEndTime: row.endTime },
+        actorUserId,
+        this.now(),
+      );
       await this.recording.recordReturnedToInventory(
         tx,
         row,
@@ -104,6 +102,15 @@ export class LotTransitionOrchestrator {
           fromStatus,
           lastSaleId,
           reason: input.reason,
+          ...(settled?.appliedReserve
+            ? {
+                reserveApplied: {
+                  followUpId: settled.followUpId,
+                  from: settled.previousReserve,
+                  to: settled.appliedReserve,
+                },
+              }
+            : {}),
         },
         actorUserId,
       );
@@ -128,7 +135,6 @@ export class LotTransitionOrchestrator {
   }
 
   async findLotForUpdate(tx: Database, lotId: string) {
-    const [row] = await tx.select().from(lot).where(eq(lot.id, lotId)).limit(1);
-    return row ?? null;
+    return this.transitions.findLotForUpdate(tx, lotId);
   }
 }

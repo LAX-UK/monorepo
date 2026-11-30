@@ -1,8 +1,11 @@
+import { DrizzleAdminDisputeCaseEnrichmentReader } from "@auction/persistence/repositories";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IAdminDomainEventQueryService } from "../interfaces/admin-routes.js";
 import { AdminDisputeCaseQueryService } from "./admin-dispute-case-query.service.js";
 
 const mockListRedacted = vi.fn<IAdminDomainEventQueryService["listRedacted"]>();
+
+const allocationQueue = { countAwaitingAllocation: vi.fn(async () => 0) };
 
 const mockDb = {
   select: vi.fn(),
@@ -104,9 +107,11 @@ describe("AdminDisputeCaseQueryService", () => {
         ]),
       });
 
+    const enrichmentReader = new DrizzleAdminDisputeCaseEnrichmentReader(mockDb as never);
     const svc = new AdminDisputeCaseQueryService(
       { listRedacted: mockListRedacted },
-      mockDb as never,
+      enrichmentReader,
+      allocationQueue,
     );
 
     const result = await svc.listCases({ limit: 1, offset: 0 });
@@ -120,9 +125,11 @@ describe("AdminDisputeCaseQueryService", () => {
 
   it("reuses cache for countOpenCases within TTL", async () => {
     chainSelect([]);
+    const enrichmentReader = new DrizzleAdminDisputeCaseEnrichmentReader(mockDb as never);
     const svc = new AdminDisputeCaseQueryService(
       { listRedacted: mockListRedacted },
-      mockDb as never,
+      enrichmentReader,
+      allocationQueue,
     );
 
     await svc.countOpenCases();
@@ -130,11 +137,26 @@ describe("AdminDisputeCaseQueryService", () => {
     expect(mockListRedacted).toHaveBeenCalledTimes(1);
   });
 
-  it("filters open cases only", async () => {
+  it("counts cases waiting for allocation as open", async () => {
     chainSelect([]);
+    allocationQueue.countAwaitingAllocation.mockResolvedValueOnce(2);
     const svc = new AdminDisputeCaseQueryService(
       { listRedacted: mockListRedacted },
-      mockDb as never,
+      new DrizzleAdminDisputeCaseEnrichmentReader(mockDb as never),
+      allocationQueue,
+    );
+
+    // dp_1 is open and dp_2 was won, plus two cases nobody has allocated yet.
+    expect(await svc.countOpenCases()).toBe(3);
+  });
+
+  it("filters open cases only", async () => {
+    chainSelect([]);
+    const enrichmentReader = new DrizzleAdminDisputeCaseEnrichmentReader(mockDb as never);
+    const svc = new AdminDisputeCaseQueryService(
+      { listRedacted: mockListRedacted },
+      enrichmentReader,
+      allocationQueue,
     );
 
     const result = await svc.listCases({ limit: 50, offset: 0, status: "open" });

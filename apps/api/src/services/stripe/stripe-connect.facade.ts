@@ -1,19 +1,27 @@
-import type { Database } from "@auction/db";
+import type {
+  IConnectTransferRepository,
+  ITransactionRunner,
+} from "@auction/persistence/interfaces";
+import type { ILegalEntityConnectRepository } from "@auction/persistence/interfaces";
+import type { IPayoutRepository } from "@auction/persistence/interfaces";
+import type { LegalEntityMemberRole } from "@auction/types";
 import type { Redis } from "ioredis";
 import type Stripe from "stripe";
 import type { Env } from "../../env.js";
-import { StripeClientFactory } from "../../lib/stripe-client.js";
-import type { DomainEventPublisher } from "../domain-event.publisher.js";
-import type { IPayoutRepository } from "../interfaces/payout-repository.js";
+import type { IStripeClientFactory } from "../../lib/stripe-client.js";
+import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { IPayoutService } from "../interfaces/payout.js";
 import type {
   AccountLink,
   ConnectAccountStatus,
   CreateAccountResult,
   IStripeConnectService,
+  InitiateTransferOptions,
   InitiateTransferResult,
+  TransferAdoptionVerification,
 } from "../interfaces/stripe-connect.js";
 import { ConnectAccountService } from "./connect/connect-account.service.js";
+import type { ConnectBankChangeHandler } from "./connect/connect-bank-change.handler.js";
 import { ConnectLifecyclePromoter } from "./connect/connect-lifecycle-promoter.js";
 import { ConnectLinkService } from "./connect/connect-link.service.js";
 import {
@@ -34,27 +42,47 @@ export class StripeConnectFacade implements IStripeConnectService {
 
   constructor(
     env: Env,
-    db: Database,
+    transactionRunner: ITransactionRunner,
     payoutService: IPayoutService,
+    connectTransferRepository: IConnectTransferRepository,
+    legalEntityConnectRepository: ILegalEntityConnectRepository,
+    stripeFactory: IStripeClientFactory,
     payoutRepository?: IPayoutRepository,
-    domainEventPublisher?: DomainEventPublisher,
-    stripeFactory?: StripeClientFactory,
+    domainEventSink?: IDomainEventSink,
     redis?: Redis,
+    bankChange?: Pick<ConnectBankChangeHandler, "handle">,
   ) {
-    const factory = stripeFactory ?? new StripeClientFactory(env);
-    const lifecyclePromoter = new ConnectLifecyclePromoter(domainEventPublisher);
-    this.accountService = new ConnectAccountService(env, db, factory, lifecyclePromoter, redis);
-    this.sessionService = new ConnectSessionService(env, db, factory);
-    this.linkService = new ConnectLinkService(env, db, factory);
-    this.webhookHandler = new ConnectWebhookHandler(db, factory, this.accountService);
+    const factory = stripeFactory;
+    const lifecyclePromoter = new ConnectLifecyclePromoter(
+      legalEntityConnectRepository,
+      domainEventSink,
+    );
+    this.accountService = new ConnectAccountService(
+      env,
+      transactionRunner,
+      legalEntityConnectRepository,
+      legalEntityConnectRepository,
+      factory,
+      lifecyclePromoter,
+      redis,
+    );
+    this.sessionService = new ConnectSessionService(env, legalEntityConnectRepository, factory);
+    this.linkService = new ConnectLinkService(env, legalEntityConnectRepository, factory);
+    this.webhookHandler = new ConnectWebhookHandler(
+      transactionRunner,
+      factory,
+      this.accountService,
+      bankChange,
+    );
     this.transferService = new ConnectTransferService(
       env,
-      db,
+      transactionRunner,
       factory,
       this.accountService,
       payoutService,
+      connectTransferRepository,
       payoutRepository,
-      domainEventPublisher,
+      domainEventSink,
     );
   }
 
@@ -68,7 +96,7 @@ export class StripeConnectFacade implements IStripeConnectService {
 
   createAccountSession(
     legalEntityId: string,
-    role: string,
+    role: LegalEntityMemberRole,
     surface: ConnectSessionSurface,
   ): Promise<{ clientSecret: string }> {
     return this.sessionService.createAccountSession(legalEntityId, role, surface);
@@ -86,12 +114,18 @@ export class StripeConnectFacade implements IStripeConnectService {
     return this.accountService.syncAccountFromStripe(legalEntityId);
   }
 
-  applyAccountUpdate(account: Stripe.Account, db?: Database): Promise<void> {
-    return this.accountService.applyAccountUpdate(account, db);
+  applyAccountUpdate(
+    account: Stripe.Account,
+    tx?: import("@auction/persistence/interfaces").DbTransaction,
+  ): Promise<void> {
+    return this.accountService.applyAccountUpdate(account, tx);
   }
 
-  applyAccountDeauthorized(stripeAccountId: string, db?: Database): Promise<void> {
-    return this.accountService.applyAccountDeauthorized(stripeAccountId, db);
+  applyAccountDeauthorized(
+    stripeAccountId: string,
+    tx?: import("@auction/persistence/interfaces").DbTransaction,
+  ): Promise<void> {
+    return this.accountService.applyAccountDeauthorized(stripeAccountId, tx);
   }
 
   createOnboardingLink(
@@ -116,8 +150,15 @@ export class StripeConnectFacade implements IStripeConnectService {
 
   initiateTransfer(
     payoutId: string,
-    opts?: { keepScheduledOnTransferFailure?: boolean },
+    opts?: InitiateTransferOptions,
   ): Promise<InitiateTransferResult> {
     return this.transferService.initiateTransfer(payoutId, opts);
+  }
+
+  verifyTransferForAdoption(
+    payoutId: string,
+    stripeTransferId: string,
+  ): Promise<TransferAdoptionVerification> {
+    return this.transferService.verifyTransferForAdoption(payoutId, stripeTransferId);
   }
 }

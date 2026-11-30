@@ -1,3 +1,4 @@
+import { assertRuntimeOwnership } from "@auction/background-runtime";
 import { closeDb } from "@auction/db";
 import { captureBackgroundError, initNodeSentry } from "@auction/observability";
 import {
@@ -11,11 +12,17 @@ import { serve } from "@hono/node-server";
 import { Queue } from "bullmq";
 import { createApp } from "./app.js";
 import { createContainer } from "./container.js";
+import { createHeldErasureRecheck } from "./container/create-held-erasure-recheck.js";
 import { loadEnv } from "./env.js";
+import { startBidSsfRetentionSchedule } from "./infrastructure/bid-ssf-retention.schedule.js";
+import { startHeldErasureRecheckSchedule } from "./infrastructure/held-erasure-recheck.schedule.js";
 import type { LotJobScheduler } from "./jobs/lot-job-scheduler.js";
 import { closeBullBoardQueues } from "./lib/bull-board.js";
+import { runtimeOwnershipConfigFromApiEnv } from "./lib/runtime-ownership-config.js";
+import { logRefundEventSubscription } from "./services/stripe/stripe-refund-event-subscription-check.js";
 
 const env = loadEnv();
+assertRuntimeOwnership(runtimeOwnershipConfigFromApiEnv(env), "api");
 if (env.SENTRY_DSN_API) {
   initNodeSentry({
     dsn: env.SENTRY_DSN_API,
@@ -32,6 +39,17 @@ function reportBackground(component: string, err: unknown, extra?: Record<string
   captureBackgroundError(component, err, extra ? { extra } : undefined);
 }
 
+const bidSsfRetentionSchedule = startBidSsfRetentionSchedule({
+  db: container.db,
+  onError: (err) => reportBackground("bid-ssf-retention", err),
+});
+
+// Data request erasures a private sale deal held are run again once the hold ends (PS-5F2).
+const heldErasureRecheckSchedule = startHeldErasureRecheckSchedule({
+  recheck: createHeldErasureRecheck(container),
+  onError: (err) => reportBackground("held-erasure-recheck", err),
+});
+
 // BullMQ / ioredis emit `error`; without a listener Node exits the process.
 container.redis.on("error", (err: Error) => {
   reportBackground("redis", err);
@@ -40,25 +58,46 @@ const lotJobs = container.lotJobScheduler as LotJobScheduler;
 lotJobs.queue.on("error", (err: Error) => {
   reportBackground("lot-queue", err);
 });
-const lotWorker = lotJobs.createWorker();
+let lotWorker: ReturnType<LotJobScheduler["createWorker"]> | null = null;
+if (env.LIFECYCLE_EXECUTION_OWNER === "api") {
+  lotWorker = lotJobs.createWorker();
+  lotWorker.on("error", (err: Error) => {
+    reportBackground("lot-worker", err);
+  });
+  lotWorker.on("failed", (job: { id?: string } | undefined, err: Error) => {
+    reportBackground("lot-worker", err, { jobId: job?.id });
+  });
+} else {
+  console.log("[api] lot-lifecycle worker skipped (LIFECYCLE_EXECUTION_OWNER=worker)");
+}
+// A staff reply reaches the account after its short hold; this worker sends the notice.
+const replyDelivery = container.consignmentReply;
+replyDelivery.jobs.queue.on("error", (err: Error) => {
+  reportBackground("consignment-reply-queue", err);
+});
+const replyWorker = replyDelivery.jobs.createWorker((messageId) =>
+  replyDelivery.deliver(messageId),
+);
+replyWorker.on("error", (err: Error) => {
+  reportBackground("consignment-reply-worker", err);
+});
+replyWorker.on("failed", (job: { id?: string } | undefined, err: Error) => {
+  reportBackground("consignment-reply-worker", err, { jobId: job?.id });
+});
 const deadLetterQueue = new Queue(
   DEAD_LETTER_QUEUE_NAME,
   createBullQueueOptions(DEAD_LETTER_QUEUE_NAME, { connection: container.redis }),
 );
-attachDlq(lotWorker, LOT_LIFECYCLE_QUEUE_NAME, QUEUE_REGISTRY[LOT_LIFECYCLE_QUEUE_NAME], {
-  dlqQueue: deadLetterQueue,
-  db: container.db,
-  logError: (message, context) => console.error(message, context),
-});
-lotWorker.on("error", (err: Error) => {
-  reportBackground("lot-worker", err);
-});
-lotWorker.on("failed", (job: { id?: string } | undefined, err: Error) => {
-  reportBackground("lot-worker", err, { jobId: job?.id });
-});
+if (lotWorker) {
+  attachDlq(lotWorker, LOT_LIFECYCLE_QUEUE_NAME, QUEUE_REGISTRY[LOT_LIFECYCLE_QUEUE_NAME], {
+    dlqQueue: deadLetterQueue,
+    db: container.db,
+    logError: (message, context) => console.error(message, context),
+  });
+}
 
 /** Local/dev only: when worker cron is not configured, run lifecycle in-process (single instance). */
-if (!env.CRON_INTERNAL_SECRET) {
+if (!env.CRON_INTERNAL_SECRET && env.LIFECYCLE_EXECUTION_OWNER === "api") {
   const LIFECYCLE_MS = 10_000;
   const runLifecycleSweep = () => {
     void container.lotLifecycleService
@@ -71,6 +110,12 @@ if (!env.CRON_INTERNAL_SECRET) {
   setInterval(runLifecycleSweep, LIFECYCLE_MS);
   runLifecycleSweep();
 }
+
+// Read once, in the background: a warning if Stripe's payments endpoint lacks charge.refund.updated.
+// Never fails startup; refunds that finish later are settled by the refund reconcile job anyway.
+void logRefundEventSubscription(container.stripeClientFactory, console).catch((err) => {
+  reportBackground("stripe-refund-event-subscription", err);
+});
 
 const server = serve(
   {
@@ -87,6 +132,10 @@ let shuttingDown = false;
 function shutdown(signal: NodeJS.Signals) {
   if (shuttingDown) return;
   shuttingDown = true;
+  const bidSsfRetentionStopped = Promise.all([
+    bidSsfRetentionSchedule.stop(),
+    heldErasureRecheckSchedule.stop(),
+  ]);
   console.log(`[api] ${signal} received; draining HTTP server`);
   const timeout = setTimeout(() => {
     console.error("[api] graceful shutdown timed out");
@@ -98,19 +147,24 @@ function shutdown(signal: NodeJS.Signals) {
       console.error("[api] failed to close server", err);
       process.exit(1);
     }
-    void Promise.allSettled([
-      lotWorker.close(),
-      lotJobs.queue.close(),
-      deadLetterQueue.close(),
-      container.closeBullQueues(),
-      closeBullBoardQueues(),
-      container.redis.quit(),
-      closeDb(container.db),
-      closeDb(container.authDb),
-    ]).finally(() => {
-      clearTimeout(timeout);
-      process.exit(0);
-    });
+    void bidSsfRetentionStopped
+      .then(() =>
+        Promise.allSettled([
+          ...(lotWorker ? [lotWorker.close()] : []),
+          lotJobs.queue.close(),
+          replyWorker.close(),
+          replyDelivery.jobs.queue.close(),
+          deadLetterQueue.close(),
+          container.closeBullQueues(),
+          closeBullBoardQueues(),
+          container.redis.quit(),
+          closeDb(container.db),
+        ]),
+      )
+      .finally(() => {
+        clearTimeout(timeout);
+        process.exit(0);
+      });
   });
 }
 

@@ -10,12 +10,19 @@ import {
   MARKETING_FILTER_RAIL_STICKY,
   MARKETING_FILTER_RESULT_COUNT,
 } from "@/lib/marketing/filter-rail";
+import type { SalesFacetCounts } from "@/lib/marketing/sales-calendar-facets";
 import type { CalendarSalesUrlState } from "@/lib/marketing/sales-calendar-params";
 import {
   SALES_FILTER_SIDEBAR_DEFAULT_OPEN,
   SALES_FILTER_SIDEBAR_GROUPS,
 } from "@/lib/marketing/sales-filter-sidebar-catalog";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, cn } from "@auction/ui";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@auction/ui/components/accordion";
+import { cn } from "@auction/ui/lib/utils";
 import { useState } from "react";
 
 type Category = { id: string; name: string };
@@ -25,6 +32,7 @@ type Props = {
   resultCount: number;
   categories: Category[];
   years: number[];
+  facets: SalesFacetCounts | null;
   className?: string;
   showResultCount?: boolean;
   onLinkClick?: () => void;
@@ -37,6 +45,7 @@ export function SalesFilterSidebar({
   resultCount,
   categories,
   years,
+  facets,
   className,
   showResultCount = true,
   onLinkClick,
@@ -54,7 +63,7 @@ export function SalesFilterSidebar({
       {showResultCount ? (
         <div className="border-b border-outline-variant pb-3 dark:border-outline-variant/30">
           <p className={MARKETING_FILTER_RESULT_COUNT} aria-live="polite" aria-atomic="true">
-            Showing {resultCount} Result{resultCount === 1 ? "" : "s"}
+            Showing {resultCount} result{resultCount === 1 ? "" : "s"}
           </p>
         </div>
       ) : null}
@@ -70,12 +79,22 @@ export function SalesFilterSidebar({
             <AccordionTrigger className={MARKETING_FILTER_ACCORDION_TRIGGER}>
               {g.title}
             </AccordionTrigger>
-            <AccordionContent className={salesFilterAccordionContentClass[g.value]}>
+            {/*
+              Every group's options stay in the HTML (server and client) so each value is a
+              crawlable link even while its group is collapsed. A closed group is `hidden`, which
+              keeps it out of view and out of the accessibility tree, as Radix does when it unmounts.
+            */}
+            <AccordionContent
+              forceMount
+              hidden={!openSections.includes(g.value)}
+              className={salesFilterAccordionContentClass[g.value]}
+            >
               <SalesFilterGroupContents
                 group={g.value}
                 state={state}
                 categories={categories}
                 years={years}
+                facets={facets}
                 {...(onLinkClick ? { onLinkClick } : {})}
               />
             </AccordionContent>

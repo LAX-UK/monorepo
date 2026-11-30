@@ -1,6 +1,5 @@
 "use client";
 
-import { SubmissionReadyToSubmitBanner } from "@/components/dashboard/submission-ready-to-submit-banner";
 import { DraftResumeToast } from "@/components/dashboard/submission-wizard/draft-resume-toast";
 import { BasicsStep } from "@/components/dashboard/submission-wizard/steps/basics-step";
 import { DetailsStep } from "@/components/dashboard/submission-wizard/steps/details-step";
@@ -12,9 +11,9 @@ import { SubmissionDraftContextStrip } from "@/components/dashboard/submission-w
 import { WizardFooter } from "@/components/dashboard/submission-wizard/wizard-footer";
 import { WizardHeaderActions } from "@/components/dashboard/submission-wizard/wizard-header-actions";
 import { WizardStepper } from "@/components/dashboard/submission-wizard/wizard-stepper";
-import { withdrawSubmissionFromValuesAction } from "@/lib/actions/submissions";
 import { trackWizardStepComplete } from "@/lib/analytics/sell-funnel";
 import type { SubmissionCategoryOption } from "@/lib/forms/submission/item-submission-form-defaults";
+import { stepUsesSummary } from "@/lib/forms/submission/step-errors";
 import {
   WIZARD_STEPS,
   WIZARD_STEP_COUNT,
@@ -22,18 +21,20 @@ import {
 } from "@/lib/forms/submission/step-validation";
 import { submissionExitGuardActive } from "@/lib/forms/submission/submission-exit-guard";
 import { sanitizeSubmissionFormValues } from "@/lib/forms/submission/submission-form-data";
+import { useStepErrorSummary } from "@/lib/forms/submission/use-step-error-summary";
 import {
+  type SubmissionWizardController,
   type WizardMode,
   useSubmissionWizardController,
 } from "@/lib/forms/submission/use-submission-wizard-controller";
+import { validateStep } from "@/lib/forms/submission/validate-step";
 import {
+  SPECIALIST_RESPONSE_PROMISE,
   SUBMISSION_FINISH_LATER_LABEL,
   SUBMISSION_SUBMIT_LABEL,
 } from "@/lib/marketing/sell-flow-copy";
 import { HideBottomTabBarWhileMounted } from "@/lib/shell/shell-chrome-context";
-import { notify } from "@/lib/ui/notify";
 import { evaluateSubmissionQuality } from "@auction/domain";
-import { Button } from "@auction/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -44,9 +45,12 @@ import {
 } from "@auction/ui/components/dialog";
 import { Form } from "@auction/ui/components/form";
 import { Surface } from "@auction/ui/components/surface";
+import type { WizardProgressStep } from "@auction/ui/components/wizard-progress";
+import { Button } from "@auction/ui/lax/button";
+import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import type { ItemSubmissionFormValues } from "@auction/validators";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 type Props = {
   mode: WizardMode;
@@ -56,6 +60,26 @@ type Props = {
   initialStepIndex?: number;
   /** Show ready-to-submit toast instead of generic resume toast. */
   readyToSubmit?: boolean;
+  /** Check answers stands alone, without the progress bar: a page for checking, not a run. */
+  bareReview?: boolean;
+  /** Label of the final button, for example "Send back for review" after changes. */
+  submitLabel?: string;
+};
+
+/**
+ * What the review step's primary button does. By default it submits; "Sell a work" makes it
+ * continue to "Who is selling?" instead, and submits from there.
+ */
+export type SubmissionWizardPrimaryAction = { label: string; onActivate: () => void };
+
+type ViewProps = Omit<Props, "initialValues" | "submitLabel"> & {
+  controller: SubmissionWizardController;
+  primaryAction?: SubmissionWizardPrimaryAction;
+  submitLabel?: string;
+  /** Steps the surrounding flow adds after the form's own, shown in the same progress bar. */
+  trailingSteps?: readonly WizardProgressStep[];
+  /** A section the flow puts first in the check-and-send step ("Selling as"). */
+  reviewLead?: ReactNode;
 };
 
 function renderStep(
@@ -67,6 +91,8 @@ function renderStep(
     onJumpTo: (index: number) => void;
     finishLater: () => void;
     submitForReview: () => void;
+    submitLabel: string;
+    reviewLead: ReactNode;
   },
 ) {
   const base = { form: props.form, isSubmitting: props.isSubmitting };
@@ -89,6 +115,8 @@ function renderStep(
           canSubmitForReview
           onFinishLater={props.finishLater}
           onSubmitForReview={props.submitForReview}
+          submitLabel={props.submitLabel}
+          lead={props.reviewLead}
         />
       );
     default:
@@ -96,17 +124,29 @@ function renderStep(
   }
 }
 
-export function SubmissionWizard({
+/** The submission form, owning its own save and submit. */
+export function SubmissionWizard({ initialValues, ...props }: Props) {
+  const controller = useSubmissionWizardController(props.mode, initialValues);
+  return <SubmissionWizardView {...props} controller={controller} />;
+}
+
+/** The submission form around a controller the caller owns (see "Sell a work"). */
+export function SubmissionWizardView({
   mode,
   categories,
-  initialValues,
   initialStepIndex = 0,
   readyToSubmit = false,
-}: Props) {
+  bareReview = false,
+  controller,
+  primaryAction,
+  submitLabel = SUBMISSION_SUBMIT_LABEL,
+  trailingSteps = [],
+  reviewLead = null,
+}: ViewProps) {
   const router = useRouter();
-  const controller = useSubmissionWizardController(mode, initialValues);
   const { form, isSubmitting, autosaveStatus, lastSavedAt, saveDraft, submitForReview } =
     controller;
+  const primaryLabel = primaryAction?.label ?? submitLabel;
 
   const clampedInitial = Math.max(0, Math.min(initialStepIndex, WIZARD_STEP_COUNT - 1));
   const [stepIndex, setStepIndex] = useState(clampedInitial);
@@ -115,6 +155,8 @@ export function SubmissionWizard({
   const [pendingExitAction, setPendingExitAction] = useState<"leave" | "navigate" | null>(null);
   const pendingNavigateHref = useRef<string | null>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const stepRef = useRef<HTMLDivElement>(null);
+  const firstStepShown = useRef(true);
   const submittedThisSession = useRef(false);
 
   const currentStep = WIZARD_STEPS[stepIndex];
@@ -141,6 +183,8 @@ export function SubmissionWizard({
     setStepIndex(Math.max(0, Math.min(index, WIZARD_STEP_COUNT - 1)));
   }, []);
 
+  const summary = useStepErrorSummary(form, currentStep);
+
   const validateCurrentStep = useCallback(async () => {
     if (!currentStep || currentStep.fields.length === 0) return true;
     if (currentStep.id === "provenance") {
@@ -148,15 +192,23 @@ export function SubmissionWizard({
       form.setValue("provenance", sanitized.provenance, { shouldDirty: true });
       form.setValue("exhibitions", sanitized.exhibitions, { shouldDirty: true });
     }
-    const ok = await form.trigger([...currentStep.fields], { shouldFocus: true });
+    const ok = await validateStep(form, currentStep);
     if (!ok) {
-      window.requestAnimationFrame(() => {
-        const firstInvalid = document.querySelector("[aria-invalid='true']");
-        firstInvalid?.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
+      summary.markFailedTry();
+      // The list takes focus on a step with several fields. A step that is one control (the
+      // photos) has no list, so focus goes to the control, with its message under it.
+      if (!stepUsesSummary(currentStep)) {
+        window.requestAnimationFrame(() => {
+          const control = stepRef.current?.querySelector<HTMLElement>(
+            '[aria-invalid="true"], [role="button"]',
+          );
+          control?.focus({ preventScroll: true });
+          control?.scrollIntoView({ block: "center", behavior: "smooth" });
+        });
+      }
     }
     return ok;
-  }, [currentStep, form]);
+  }, [currentStep, form, summary.markFailedTry]);
 
   const handleNext = useCallback(async () => {
     const ok = await validateCurrentStep();
@@ -181,31 +233,32 @@ export function SubmissionWizard({
     void submitForReview();
   }, [submitForReview]);
 
+  const handlePrimary = useCallback(() => {
+    if (primaryAction) {
+      primaryAction.onActivate();
+      return;
+    }
+    handleSubmitForReview();
+  }, [handleSubmitForReview, primaryAction]);
+
   const requestLeaveWithoutSaving = useCallback(() => {
     if (exitGuardActive) {
       setPendingExitAction("leave");
       setExitGuardOpen(true);
       return;
     }
-    router.push("/dashboard/submissions");
+    router.push("/selling/consignments");
   }, [exitGuardActive, router]);
 
-  const handleWithdraw = useCallback(() => {
-    if (mode.kind !== "edit" || isSubmitting) return;
-    void (async () => {
-      const result = await withdrawSubmissionFromValuesAction(mode.submissionId);
-      if (result.ok) {
-        notify.success("Withdrawn");
-        router.push("/dashboard/submissions");
-        return;
-      }
-      notify.error(result.error ?? "Withdraw failed");
-    })();
-  }, [isSubmitting, mode, router]);
-
+  // Moving between steps takes focus to the new step's heading, so it is announced. Opening the
+  // form does not: the page loads in reading order with nothing focused.
   // biome-ignore lint/correctness/useExhaustiveDependencies: refocus step heading on navigation
   useEffect(() => {
-    stepHeadingRef.current?.focus();
+    if (firstStepShown.current) {
+      firstStepShown.current = false;
+      return;
+    }
+    stepHeadingRef.current?.focus({ preventScroll: true });
   }, [stepIndex]);
 
   useEffect(() => {
@@ -260,12 +313,6 @@ export function SubmissionWizard({
   return (
     <>
       {mode.kind === "edit" ? <DraftResumeToast readyToSubmit={readyToSubmit} /> : null}
-      {readyToSubmit && mode.kind === "edit" ? (
-        <SubmissionReadyToSubmitBanner
-          onSubmit={handleSubmitForReview}
-          isSubmitting={isSubmitting}
-        />
-      ) : null}
       <HideBottomTabBarWhileMounted />
       <Dialog
         open={exitGuardOpen}
@@ -276,27 +323,26 @@ export function SubmissionWizard({
       >
         <DialogContent className="max-w-md border-border-hairline">
           <DialogHeader>
-            <DialogTitle>You haven&apos;t submitted yet</DialogTitle>
+            <DialogTitle>You haven&apos;t sent it yet</DialogTitle>
             <DialogDescription>
-              Your item won&apos;t be reviewed until you click Submit. Specialists usually respond
-              within 24 hours once submitted.
+              Your work won&apos;t be reviewed until you send it. {SPECIALIST_RESPONSE_PROMISE}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex flex-col gap-2 sm:flex-col">
             <Button
               type="button"
-              variant="cta"
+              variant="primary"
               disabled={isSubmitting}
               onClick={() => {
                 setExitGuardOpen(false);
-                handleSubmitForReview();
+                handlePrimary();
               }}
             >
-              {SUBMISSION_SUBMIT_LABEL}
+              {primaryLabel}
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={isSubmitting}
               onClick={() => {
                 setExitGuardOpen(false);
@@ -325,46 +371,47 @@ export function SubmissionWizard({
       </Dialog>
       <Form {...form}>
         <form
-          className="space-y-6 pb-[var(--page-bottom-padding)] sm:pb-24"
+          // The page scrolls as a whole and the bar sticks to the bottom of the screen. A field
+          // brought into view (by focus or a link) stops above the bar, never behind it.
+          className="space-y-6 [&_:is(input,textarea,button,select,[role=button])]:scroll-mb-[calc(var(--wizard-bar-height,6rem)+1.5rem)]"
           onSubmit={(e) => {
             e.preventDefault();
           }}
         >
-          {showAutosave ? (
+          {showAutosave && !isLastStep ? (
             <SubmissionDraftContextStrip
               autosaveStatus={autosaveStatus}
               lastSavedAt={lastSavedAt}
               showAutosave={showAutosave}
             />
           ) : null}
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <WizardStepper
-                activeIndex={stepIndex}
-                maxReachableIndex={maxReachableIndex}
-                onStepClick={(index) => {
-                  if (index <= maxReachableIndex) goToStep(index);
-                }}
-                onPrev={handleBack}
-                onNext={() => void handleNext()}
-                canGoPrev={stepIndex > 0}
-                canGoNext={!isLastStep}
-              />
-            </div>
-            <WizardHeaderActions
-              isSubmitting={isSubmitting}
-              onFinishLater={handleFinishLater}
-              onLeaveWithoutSaving={requestLeaveWithoutSaving}
-              {...(mode.kind === "edit" ? { onWithdraw: handleWithdraw } : {})}
+          {bareReview && isLastStep ? null : (
+            <WizardStepper
+              activeIndex={stepIndex}
+              maxReachableIndex={maxReachableIndex}
+              onStepClick={(index) => {
+                if (index <= maxReachableIndex) goToStep(index);
+              }}
+              trailingSteps={trailingSteps}
+              actions={
+                <WizardHeaderActions
+                  isSubmitting={isSubmitting}
+                  // The last step carries its own "Save and finish later", beside the send button.
+                  showFinishLater={!isLastStep}
+                  onFinishLater={handleFinishLater}
+                  onLeaveWithoutSaving={requestLeaveWithoutSaving}
+                />
+              }
             />
-          </div>
+          )}
 
           {currentStep ? (
             <h2
               id="submission-wizard-step-heading"
               ref={stepHeadingRef}
               tabIndex={-1}
-              className="font-headline text-xl text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              // A heading is not a control: focus lands here for screen readers, with no ring.
+              className="font-headline text-xl font-semibold text-on-surface outline-none"
             >
               {currentStep.label}
             </h2>
@@ -373,20 +420,33 @@ export function SubmissionWizard({
           <Surface
             variant="section"
             padding="md"
-            className="border-border-hairline"
+            // Check answers is already a list of cards; a frame around them would double the edge.
+            className={
+              isLastStep
+                ? "border-0 bg-transparent p-0 sm:p-0"
+                : // Full-width fields on a phone: the frame is for larger screens.
+                  "border-border-hairline max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+            }
             data-testid={currentStep ? `submission-wizard-step-${currentStep.id}` : undefined}
             aria-labelledby={currentStep ? "submission-wizard-step-heading" : undefined}
           >
-            {currentStep
-              ? renderStep(currentStep.id, {
-                  form,
-                  isSubmitting,
-                  categories,
-                  onJumpTo: goToStep,
-                  finishLater: handleFinishLater,
-                  submitForReview: handleSubmitForReview,
-                })
-              : null}
+            <div ref={stepRef}>
+              {summary.items.length > 0 ? (
+                <ErrorSummary errors={summary.items} focusKey={summary.focusKey} className="mb-6" />
+              ) : null}
+              {currentStep
+                ? renderStep(currentStep.id, {
+                    form,
+                    isSubmitting,
+                    categories,
+                    onJumpTo: goToStep,
+                    finishLater: handleFinishLater,
+                    submitForReview: handlePrimary,
+                    submitLabel: primaryLabel,
+                    reviewLead,
+                  })
+                : null}
+            </div>
           </Surface>
 
           {!isLastStep ? (
@@ -400,6 +460,7 @@ export function SubmissionWizard({
               onBack={handleBack}
               onNext={() => void handleNext()}
               canGoBack={stepIndex > 0}
+              onFinishLater={handleFinishLater}
             />
           ) : null}
         </form>

@@ -1,0 +1,589 @@
+@import "./legal/legal.css";
+@import "./bottom-bar/marketing-bottom-bar.css";
+
+/* Chip treatment shared by MarketingFilterChip (applied) and MarketingFaqPills (chosen): the
+   product accent as the edge on a light tint of it. Product accent is set per app. */
+.marketing-chip-active,
+:checked + .marketing-chip-choice {
+  border-color: var(--color-product-accent, currentColor);
+  background-color: color-mix(in srgb, var(--color-product-accent, currentColor) 8%, transparent);
+}
+
+.marketing-chip-active:hover,
+:checked + .marketing-chip-choice:hover {
+  background-color: color-mix(in srgb, var(--color-product-accent, currentColor) 14%, transparent);
+}
+
+@keyframes revealWipeIn {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes revealZoomIn {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes marketing-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--reveal-distance, 48px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Default: no clip — SSR and no-JS stay visible. JS arms data-reveal-init before animation. */
+.reveal[data-reveal-init="true"]:not([data-revealed="true"]) {
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+}
+
+/* No will-change at rest (MO15): the browser gives a running transform animation its own
+   compositor layer for as long as it runs, and drops it after, so a revealed block holds no layer. */
+.reveal__inner {
+  height: 100%;
+  width: 100%;
+  transform-origin: center;
+}
+
+.reveal[data-reveal-init="true"]:not([data-revealed="true"]) > .reveal__inner {
+  transform: scale(1.08);
+}
+
+.reveal--wipe[data-revealed="true"],
+.reveal--wipeZoom[data-revealed="true"] {
+  animation: revealWipeIn var(--motion-duration-xl, 900ms)
+    var(--motion-ease-emphasize, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal--zoom[data-revealed="true"] > .reveal__inner,
+.reveal--wipeZoom[data-revealed="true"] > .reveal__inner {
+  animation: revealZoomIn var(--motion-duration-2xl, 1200ms)
+    var(--motion-ease-emphasize, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal--fadeUp[data-reveal-init="true"]:not([data-revealed="true"]) {
+  clip-path: none;
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.reveal--fadeUp[data-revealed="true"] {
+  animation: marketing-fade-up var(--motion-duration-lg, 520ms)
+    var(--motion-ease-emphasize, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal--fadeUp[data-reveal-init="true"]:not([data-revealed="true"]) > .reveal__inner {
+  transform: none;
+}
+
+.reveal--rise {
+  --reveal-distance: 48px;
+  --reveal-duration: 900ms;
+}
+
+@media (max-width: 639px) {
+  .reveal--rise {
+    --reveal-distance: 24px;
+  }
+}
+
+.reveal--rise[data-reveal-init="true"]:not([data-revealed="true"]) {
+  clip-path: none;
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-distance), 0);
+}
+
+.reveal--rise[data-revealed="true"] {
+  animation: reveal-rise var(--reveal-duration) cubic-bezier(0.22, 1, 0.36, 1)
+    var(--reveal-delay, 0ms) both;
+}
+
+.reveal--rise[data-reveal-init="true"]:not([data-revealed="true"]) > .reveal__inner {
+  transform: none;
+}
+
+.reveal--textLine[data-revealed="true"] {
+  animation: revealWipeIn var(--motion-duration-lg, 520ms)
+    var(--motion-ease-emphasize, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+/* Seen before it was ever hidden: it stays as drawn and plays no entrance. */
+.reveal[data-reveal-static="true"],
+.reveal[data-reveal-static="true"] > .reveal__inner {
+  animation: none;
+  clip-path: none;
+  opacity: 1;
+  transform: none;
+}
+
+/* A printed page shows everything: nothing waits for a scroll that will never happen. */
+@media print {
+  .reveal[data-reveal-init="true"]:not([data-revealed="true"]),
+  .reveal--fadeUp[data-reveal-init="true"]:not([data-revealed="true"]),
+  .reveal--rise[data-reveal-init="true"]:not([data-revealed="true"]) {
+    clip-path: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .reveal[data-reveal-init="true"]:not([data-revealed="true"]) > .reveal__inner {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-reveal-init="true"]:not([data-revealed="true"]) {
+    clip-path: none;
+    opacity: 1;
+  }
+
+  .reveal[data-reveal-init="true"]:not([data-revealed="true"]) > .reveal__inner {
+    transform: none;
+  }
+
+  .reveal,
+  .reveal[data-revealed="true"] {
+    animation: none;
+  }
+
+  .reveal__inner,
+  .reveal[data-revealed="true"] > .reveal__inner {
+    transform: none;
+    animation: none;
+  }
+
+  .reveal--fadeUp[data-reveal-init="true"]:not([data-revealed="true"]),
+  .reveal--rise[data-reveal-init="true"]:not([data-revealed="true"]) {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Lenis smooth scroll (classes are owned by Lenis; mirrors lenis/dist/lenis.css) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+/* Lenis writes scrollTop every frame; CSS smooth scrolling would animate each write. */
+html.lenis {
+  scroll-behavior: auto !important;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* Shared marketing / storefront status & empty states */
+/* The mat a work sits on: work cards, artwork stages and basket thumbnails. Each product sets
+   the tone (--color-work-mat), the dark-mode hairline (--color-work-mat-edge) and the soft
+   shadow under the image (--filter-work-mat-image); without them the mat is the quiet container
+   tint with no edge, as on Bid. The edge is drawn above the image so it holds where the work
+   meets the mat. The host is positioned. */
+.marketing-work-mat {
+  background-color: var(--color-work-mat, var(--color-surface-container-low));
+}
+
+.marketing-work-mat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--color-work-mat-edge, transparent);
+}
+
+.marketing-work-mat img {
+  filter: var(--filter-work-mat-image, none);
+}
+
+/* Lot cards by department display style (see lot-card-media-frame.ts). The studio ground is the
+   plain neutral an object, product, showcase or document sits on; the wall shadow is the soft
+   drop shadow under a work shown whole, kept to the picture's own outline. */
+:root {
+  --color-studio-ground: #ecebe8;
+  --filter-lot-wall-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.12))
+    drop-shadow(0 6px 10px rgb(0 0 0 / 0.2));
+}
+
+.dark {
+  --color-studio-ground: #26282a;
+  --filter-lot-wall-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45))
+    drop-shadow(0 6px 10px rgb(0 0 0 / 0.55));
+}
+
+.marketing-studio-ground {
+  background-color: var(--color-studio-ground);
+}
+
+.marketing-studio-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--color-work-mat-edge, transparent);
+}
+
+.marketing-lot-wall img {
+  filter: var(--filter-work-mat-image, var(--filter-lot-wall-shadow));
+}
+
+/* The hang: a work hung on the paper wall. The shadow is stronger in dark, where the wall sits
+   almost on the page tone; the hover state deepens it.
+   The hover shadow is a layer of its own over the resting one, faded in with opacity, so no shadow
+   is ever animated (docs/design/motion.md, MO15). Because it sits on top of the resting shadow
+   rather than replacing it, the layer is lighter than the old hover shadow: each of its two
+   shadows is the alpha that, composited over the resting one, gives the old hover alpha
+   (1 - (1 - rest)(1 - layer) = hover: light 0.14 -> 0.18 and 0.34 -> 0.44, dark 0.4 -> 0.5 and
+   0.7 -> 0.8), with the old hover offsets and blurs. So the hovered work is as deep as before. */
+:root {
+  --hang-art-shadow: 0 1px 2px rgb(16 18 18 / 0.14), 0 14px 30px -10px rgb(16 18 18 / 0.34);
+  --hang-art-shadow-hover-layer: 0 2px 4px rgb(16 18 18 / 0.047), 0 20px 36px -10px
+    rgb(16 18 18 / 0.152);
+}
+
+.dark {
+  --hang-art-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 34px -10px rgb(0 0 0 / 0.7);
+  --hang-art-shadow-hover-layer: 0 2px 4px rgb(0 0 0 / 0.167), 0 22px 40px -10px rgb(0 0 0 / 0.333);
+}
+
+/* At rest the layer is fully transparent. It shows only for a mouse, like the kit's card hover
+   (packages/ui/src/lax/hover-press.css): a tap on a phone never leaves the work in its hover look. */
+.marketing-hang-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: var(--hang-art-shadow-hover-layer);
+  transition: opacity var(--lax-motion-hover) var(--lax-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover .marketing-hang-art::after {
+    opacity: 1;
+  }
+}
+
+/* The action button inside the shared empty state (the state itself is EmptyState in @auction/ui/lax). */
+
+.marketing-status-state__action {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1.25rem;
+  border: 1px solid var(--color-on-surface, #000);
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 0.125rem;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms
+    ease;
+}
+
+.marketing-status-state__action:hover {
+  border-color: var(--color-on-surface, #000);
+}
+
+.marketing-status-state__action:active {
+  transform: translateY(1px);
+}
+
+.marketing-status-state__action:disabled,
+.marketing-status-state__action[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+}
+
+.marketing-status-state__action[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-status-state__action {
+    transition: none;
+  }
+
+  .marketing-status-state__action:active {
+    transform: none;
+  }
+}
+
+.marketing-status-state__action--primary {
+  border-color: var(--color-cta-bg, var(--color-on-surface, #000));
+  background: var(--color-cta-bg, var(--color-on-surface, #000));
+  color: var(--color-cta-on, var(--color-surface, #fff));
+}
+
+.marketing-status-state__action--primary:hover {
+  border-color: var(--color-cta-bg, var(--color-on-surface, #000));
+  background: color-mix(
+    in srgb,
+    var(--color-cta-bg, var(--color-on-surface, #000)) 86%,
+    var(--color-surface, #fff)
+  );
+}
+
+.marketing-status-state__action--secondary {
+  border-color: color-mix(in srgb, var(--color-on-surface, #000) 22%, transparent);
+  background: var(--color-surface, #fff);
+  color: var(--color-on-surface, inherit);
+}
+
+.marketing-status-state__action--secondary:hover {
+  border-color: var(--color-on-surface, #000);
+  background: var(--color-surface-container-low, #f5f5f5);
+}
+
+/* Phones: the actions stack full width, one per row, as they did before the shared state. */
+@media (max-width: 39.99rem) {
+  .marketing-status-state__action {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+/* MarketingSuccessState: circle and tick draw in sequence; --color-success falls back to ink. */
+.marketing-success-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 3rem;
+  text-align: center;
+}
+
+.marketing-success-state__circle,
+.marketing-success-state__tick {
+  stroke: var(--color-success, currentColor);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: marketing-success-draw 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.marketing-success-state__tick {
+  animation-delay: 380ms;
+}
+
+.marketing-success-state__title {
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  color: var(--color-on-surface, inherit);
+}
+
+.marketing-success-state__description {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-on-surface-variant, inherit);
+}
+
+.marketing-success-state__actions {
+  margin-top: 1rem;
+  width: 100%;
+}
+
+@keyframes marketing-success-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The cover's one motion: the picture settles from 1.00 to 1.03 over 14 seconds. */
+@keyframes marketing-cover-settle {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.03);
+  }
+}
+
+.marketing-cover-settle {
+  animation: marketing-cover-settle 14s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-cover-settle {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-success-state__circle,
+  .marketing-success-state__tick {
+    animation: none;
+  }
+}
+
+/* MarketingFormField: label, hint and error above the control, in the interface font. */
+.marketing-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.marketing-form-field__label {
+  color: var(--color-on-surface, inherit);
+  font-family: var(--font-body, inherit);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.marketing-form-field__optional {
+  color: var(--color-on-surface-variant, inherit);
+  font-weight: 400;
+}
+
+.marketing-form-field__hint {
+  margin: 0;
+  color: var(--color-on-surface-variant, inherit);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.marketing-form-field__error {
+  margin: 0;
+  color: var(--color-error, currentColor);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+/* A rule beside an invalid field ties the error to it without relying on colour alone. */
+.marketing-form-field--error {
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--color-error, currentColor);
+}
+
+/* MarketingFormErrorSummary: what to fix, at the top of the form, each item a link to its field. */
+.marketing-form-error-summary {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-error, currentColor);
+  border-left-width: 4px;
+  border-radius: var(--radius-card, 0.75rem);
+  background: var(--color-surface, transparent);
+  color: var(--color-on-surface, inherit);
+}
+
+/* Clears a sticky header when the summary takes focus, so it is never hidden behind it. */
+.marketing-form-error-summary {
+  scroll-margin-top: 10rem;
+}
+
+.marketing-form-error-summary:focus-visible {
+  outline: 2px solid var(--color-ring, currentColor);
+  outline-offset: 2px;
+}
+
+.marketing-form-error-summary__icon {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  color: var(--color-error, currentColor);
+}
+
+.marketing-form-error-summary__title {
+  margin: 0;
+  font-family: var(--font-body, inherit);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.marketing-form-error-summary__list {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.marketing-form-error-summary__link {
+  display: inline-block;
+  padding-block: 0.25rem;
+  border-radius: 2px;
+  color: var(--color-error, currentColor);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.marketing-form-error-summary__link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.marketing-form-error-summary__link:focus-visible {
+  outline: 2px solid var(--color-ring, currentColor);
+  outline-offset: 2px;
+}
+
+/* A pale cover plate turns deep in the dark theme: its type takes the light tone's colours. */
+.dark [data-cover-swap] {
+  --cover-eyebrow: var(--cover-eyebrow-dark) !important;
+  --cover-title: var(--cover-title-dark) !important;
+  --cover-sub: var(--cover-sub-dark) !important;
+  --cover-link: var(--cover-link-dark) !important;
+  --cover-credit: var(--cover-credit-dark) !important;
+}

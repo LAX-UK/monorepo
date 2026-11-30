@@ -1,12 +1,14 @@
 import {
+  createOnsiteEventBodySchema,
   onsiteEventCheckInBodySchema,
   onsiteEventCheckInDryRunBodySchema,
   onsiteEventCheckInSearchQuerySchema,
   onsiteEventRsvpIdParamSchema,
   onsiteEventSlugParamSchema,
+  updateOnsiteEventBodySchema,
 } from "@auction/validators";
 import { Hono } from "hono";
-import type { Container } from "../container.js";
+import type { ContainerAdminOnsiteEventRoutesSlice } from "../container.js";
 import { asHttpStatus } from "../lib/http-status.js";
 import {
   isOnsiteEventCheckInServiceError,
@@ -15,27 +17,51 @@ import {
 import { zValidator } from "../lib/z-validator.js";
 import { createOnsiteEventResendRateLimitMiddleware } from "../middleware/onsite-event-rate-limit.js";
 
-export function createAdminOnsiteEventRoutes(container: Container) {
+export function createAdminOnsiteEventRoutes(container: ContainerAdminOnsiteEventRoutesSlice) {
   const r = new Hono<{ Variables: { userId?: string } }>();
   const resendLimit = createOnsiteEventResendRateLimitMiddleware(container.redis);
 
   r.get("/", async (c) => {
-    const rows = await container.onsiteEventRsvpService.listAdminEvents();
+    const rows = await container.admin.onsiteEvents.listAdminEvents();
     return c.json({ data: rows });
+  });
+
+  r.post("/", zValidator("json", createOnsiteEventBodySchema), async (c) => {
+    const body = c.req.valid("json");
+    const created = await container.admin.onsiteEvents.createAdminEvent(body);
+    if (isOnsiteEventRsvpServiceError(created)) {
+      return c.json({ error: created.message, code: created.code }, asHttpStatus(created.status));
+    }
+    return c.json({ data: created }, 201);
   });
 
   r.get("/:slug", zValidator("param", onsiteEventSlugParamSchema), async (c) => {
     const { slug } = c.req.valid("param");
-    const detail = await container.onsiteEventRsvpService.getAdminEventDetail(slug);
+    const detail = await container.admin.onsiteEvents.getAdminEventDetail(slug);
     if (isOnsiteEventRsvpServiceError(detail)) {
       return c.json({ error: detail.message, code: detail.code }, asHttpStatus(detail.status));
     }
     return c.json({ data: detail });
   });
 
+  r.patch(
+    "/:slug",
+    zValidator("param", onsiteEventSlugParamSchema),
+    zValidator("json", updateOnsiteEventBodySchema),
+    async (c) => {
+      const { slug } = c.req.valid("param");
+      const body = c.req.valid("json");
+      const updated = await container.admin.onsiteEvents.updateAdminEvent(slug, body);
+      if (isOnsiteEventRsvpServiceError(updated)) {
+        return c.json({ error: updated.message, code: updated.code }, asHttpStatus(updated.status));
+      }
+      return c.json({ data: updated });
+    },
+  );
+
   r.get("/:slug/rsvps", zValidator("param", onsiteEventSlugParamSchema), async (c) => {
     const { slug } = c.req.valid("param");
-    const rows = await container.onsiteEventRsvpService.listAdminRsvps(slug);
+    const rows = await container.admin.onsiteEvents.listAdminRsvps(slug);
     if (isOnsiteEventRsvpServiceError(rows)) {
       return c.json({ error: rows.message, code: rows.code }, asHttpStatus(rows.status));
     }
@@ -44,7 +70,7 @@ export function createAdminOnsiteEventRoutes(container: Container) {
 
   r.get("/:slug/rsvps/export", zValidator("param", onsiteEventSlugParamSchema), async (c) => {
     const { slug } = c.req.valid("param");
-    const csv = await container.onsiteEventRsvpService.exportAdminCsv(slug);
+    const csv = await container.admin.onsiteEvents.exportAdminCsv(slug);
     if (isOnsiteEventRsvpServiceError(csv)) {
       return c.json({ error: csv.message, code: csv.code }, asHttpStatus(csv.status));
     }
@@ -56,7 +82,7 @@ export function createAdminOnsiteEventRoutes(container: Container) {
 
   r.get("/:slug/check-in/stats", zValidator("param", onsiteEventSlugParamSchema), async (c) => {
     const { slug } = c.req.valid("param");
-    const stats = await container.onsiteEventCheckInService.getCheckInStats(slug);
+    const stats = await container.admin.onsiteEvents.getCheckInStats(slug);
     if (isOnsiteEventCheckInServiceError(stats)) {
       return c.json({ error: stats.message, code: stats.code }, asHttpStatus(stats.status));
     }
@@ -70,7 +96,7 @@ export function createAdminOnsiteEventRoutes(container: Container) {
     async (c) => {
       const { slug } = c.req.valid("param");
       const { q } = c.req.valid("query");
-      const rows = await container.onsiteEventCheckInService.searchGuests(slug, q);
+      const rows = await container.admin.onsiteEvents.searchGuests(slug, q);
       if (isOnsiteEventCheckInServiceError(rows)) {
         return c.json({ error: rows.message, code: rows.code }, asHttpStatus(rows.status));
       }
@@ -88,14 +114,14 @@ export function createAdminOnsiteEventRoutes(container: Container) {
       if (!staffUserId) {
         return c.json({ error: "Unauthorized" }, 401);
       }
-      const result = await container.onsiteEventRsvpService.resendPass(slug, rsvpId);
+      const result = await container.admin.onsiteEvents.resendPass(slug, rsvpId);
       if (!result.ok) {
         return c.json(
           { error: result.error.message, code: result.error.code },
           asHttpStatus(result.error.status),
         );
       }
-      await container.onsiteEventCheckInService.recordPassResend(slug, rsvpId, staffUserId);
+      await container.admin.onsiteEvents.recordPassResend(slug, rsvpId, staffUserId);
       return c.json({ data: { rotated: result.rotated, emailSent: result.emailSent } });
     },
   );
@@ -107,7 +133,7 @@ export function createAdminOnsiteEventRoutes(container: Container) {
     async (c) => {
       const { slug } = c.req.valid("param");
       const { enabled } = c.req.valid("json");
-      const result = await container.onsiteEventRsvpService.setCheckInDryRun(slug, enabled);
+      const result = await container.admin.onsiteEvents.setCheckInDryRun(slug, enabled);
       if (!result.ok) {
         return c.json(
           { error: result.error.message, code: result.error.code },
@@ -132,11 +158,7 @@ export function createAdminOnsiteEventRoutes(container: Container) {
       const checkInInput: { token?: string; rsvpId?: string } = {};
       if (body.token) checkInInput.token = body.token;
       if (body.rsvpId) checkInInput.rsvpId = body.rsvpId;
-      const result = await container.onsiteEventCheckInService.checkIn(
-        slug,
-        checkInInput,
-        staffUserId,
-      );
+      const result = await container.admin.onsiteEvents.checkIn(slug, checkInInput, staffUserId);
       return c.json({ data: result });
     },
   );

@@ -19,6 +19,7 @@ export function useLotRealtime(lotId: string | null, callbacks: LotRealtimeCallb
     const listener: LotRealtimeCallbacks = {
       onBidUpdate: (e: BidUpdateEvent) => cbRef.current.onBidUpdate?.(e),
       onLotExtended: (p: unknown) => cbRef.current.onLotExtended?.(p),
+      onLotOpened: (p: unknown) => cbRef.current.onLotOpened?.(p),
       onLotEnded: (p: LotEndedEvent) => cbRef.current.onLotEnded?.(p),
       onLotEvent: (p: unknown) => cbRef.current.onLotEvent?.(p),
       onReconnect: () => cbRef.current.onReconnect?.(),

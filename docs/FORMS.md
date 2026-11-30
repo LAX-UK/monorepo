@@ -44,6 +44,8 @@ Map Zod issues with `zodErrorToFieldErrors` so RHF can `setError` per field.
 
 ## UI primitives and allowed shortcuts
 
+- **Required and optional fields** — required is the default and is never marked with an asterisk. Mark an optional field with lax `Field`'s `optional` prop, which draws the one "Optional" tag; never type "(optional)" into a label. Kit controls inside a required `Field` (`TextInput`, `TextArea`, `NativeSelect`) set `aria-required` themselves (`fieldRequiredAttributes`).
+- **Passwords** — use lax `PasswordInput` (`@auction/ui/lax/password-input`) inside a `Field`: a boxed field with its own 44px-wide show and hide button (44px square on touch; the field's height with a mouse, so it lines up with the other fields), so each password is revealed on its own, and a "Caps Lock is on" line the field points to. Keep the field's `size` the same as the rest of the form; use `size="lg"` on every field when the form wants 44px at every pointer. Set `autoComplete="new-password"` when the password is being chosen; the default is `current-password`. A form with two or more password fields also has an `ErrorSummary`.
 - **GET / server-only forms** (e.g. admin user directory search, marketing `/search`): native `<form method="get">` is fine. Use **`@auction/ui/components/input`** for visible fields so styling matches the design system; **hidden** `<input type="hidden" />` for preserving query params is acceptable.
 - **Native `<select>` for SSR-only forms** — `apps/web/src/components/ui/select-field.tsx` (`SelectField`) is the documented wrapper for simple server-rendered selects (labels + tokens). Prefer it over ad-hoc `<select className="…">` in new code.
 - **Command palette / combobox** — `apps/web/src/components/layout/command-palette.tsx` uses a single search field with ARIA listbox semantics. It uses the shared **`Input`** primitive for consistent focus rings and borders; it is not a full RHF form.
@@ -55,15 +57,15 @@ Map Zod issues with `zodErrorToFieldErrors` so RHF can `setError` per field.
 - **Settings edits** — `/dashboard/settings/interests` uses `saveAuctionInterestPreferences` and `PUT /users/me/category-interests/preferences`; updates selections without changing onboarding completion.
 - **UI** — native form + hidden checkbox inputs (`BuyerInterestsForm`, `AuctionInterestsSettingsForm`); no `complete=true` flag on a shared endpoint.
 
-## Bid eligibility controls
+## Bid eligibility actions
 
-- Lot bid blockers reuse `SendVerificationEmailButton`; the verification
-  callback returns to the attempted lot.
+- Lot bid blockers reuse `SendVerificationEmailButton` and the existing
+  `sendVerificationEmailForReturnPath` service. Pass the lot path as `next` so the
+  verification callback returns to the attempted bid.
 - `BidGate` owns pre-submit eligibility presentation across manual, auto-bid,
-  full/compact sticky, and video-compact surfaces.
-- Structured API codes (`email_not_verified`, `kyc_required`) drive recovery
-  actions; user-facing message text is not the contract.
+  sticky-mobile, and video-compact surfaces. API error mapping remains the
+  stale-session fallback and must prefer structured error codes.
 - Strict eligibility applies to the acting user for both personal and
   organisation bidding. Organisation KYB, membership, sale registration, and
-  buyer-agent authorisation remain separate gates; Stripe Connect payout
-  onboarding does not replace them.
+  buyer-agent authorisation remain separate form/gates and are not replaced by
+  Stripe Connect payout onboarding.
