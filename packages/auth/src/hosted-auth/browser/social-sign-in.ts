@@ -1,6 +1,28 @@
 import { socialErrorMessage } from "./social-errors.js";
 import type { HostedAuthApi } from "./window-auth.js";
 
+/**
+ * The provider pages a social sign-in may send the browser to. The hosted continue rules only
+ * allow the issuer's own pages and registered product callbacks, so the provider's authorize URL
+ * is checked here against this exact list instead.
+ */
+export const SOCIAL_PROVIDER_AUTHORIZE_ORIGINS: readonly string[] = [
+  "https://accounts.google.com",
+  "https://appleid.apple.com",
+];
+
+/** The provider authorize URL from a `/sign-in/social` reply, or null when it is not one we trust. */
+export function socialProviderRedirectUrl(data: unknown): string | null {
+  const raw = (data as { url?: unknown } | null)?.url;
+  if (typeof raw !== "string") return null;
+  try {
+    const url = new URL(raw);
+    return SOCIAL_PROVIDER_AUTHORIZE_ORIGINS.includes(url.origin) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function asButton(node: Element | null): HTMLButtonElement | null {
   return node instanceof HTMLButtonElement ? node : null;
 }
@@ -31,6 +53,11 @@ export function bindSocialSignIn(
         });
         if (!response.ok) {
           auth.showError(auth.GENERIC_NETWORK);
+          return;
+        }
+        const providerUrl = socialProviderRedirectUrl(data);
+        if (providerUrl) {
+          window.location.assign(providerUrl);
           return;
         }
         auth.continueAfterAuth(data);
