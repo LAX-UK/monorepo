@@ -160,10 +160,13 @@ const chipOf = (page: Page) => page.getByRole("button", { name: /^Your time:/ })
 async function expectChipState(page: Page, subject: Subject, zone: string) {
   const { describeMoment } = await loadDatetime();
   const viewerZone = zone === "UTC" ? "UTC" : zone;
-  const moment = describeMoment(new Date(subject.instant), {
+  // The chip describes the instant against itself (`useViewerMoment`), so it never names a year.
+  // Reading it against today's date would expect a year whenever the sale ends next year.
+  const instant = new Date(subject.instant);
+  const moment = describeMoment(instant, {
     officialZone: subject.officialZone,
     viewerZone,
-    now: new Date(),
+    now: instant,
   });
   if (!moment.local) {
     await expect(chipOf(page)).toHaveCount(0);
