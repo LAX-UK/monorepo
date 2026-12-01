@@ -1,11 +1,14 @@
 import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip";
-import { marketingFilterChipList, marketingFilterChipStrip } from "@/lib/marketing/chips";
 import type { SearchEndingWindow } from "@/lib/marketing/parse-search-params";
 import { buildSearchQs } from "@/lib/marketing/search-qs";
 import type { CatalogLayoutView } from "@/lib/preferences/view-cookie";
 import type { Category, LotStatus } from "@auction/types";
+import { FilterChipLink } from "@auction/ui/lax";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
+
+/** Chips snap into place in the horizontal strip. */
+const STRIP_ITEM = "snap-start";
 
 export type SearchCategoryChipsProps = {
   categories: Category[];
@@ -42,30 +45,34 @@ export function SearchCategoryChips({
     ...(ending ? { ending } : {}),
   };
 
-  const chipClass = layout === "list" ? marketingFilterChipList : marketingFilterChipStrip;
+  const chipLayout = layout === "list" ? "row" : "pill";
 
   const links = (
     <>
-      <Link
+      <FilterChipLink
         href={`/search?${buildSearchQs(qsBase)}`}
+        Link={Link}
         scroll={false}
-        className={chipClass(!categoryId)}
-        aria-current={!categoryId ? "page" : undefined}
+        layout={chipLayout}
+        selected={!categoryId}
+        className={STRIP_ITEM}
       >
         All
-      </Link>
+      </FilterChipLink>
       {categories.map((c) => {
         const active = categoryId === c.id;
         return (
-          <Link
+          <FilterChipLink
             key={c.id}
             href={`/search?${buildSearchQs({ ...qsBase, categoryId: c.id })}`}
+            Link={Link}
             scroll={false}
-            className={chipClass(active)}
-            aria-current={active ? "page" : undefined}
+            layout={chipLayout}
+            selected={active}
+            className={STRIP_ITEM}
           >
             {c.name}
-          </Link>
+          </FilterChipLink>
         );
       })}
     </>

@@ -1,5 +1,4 @@
 import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip";
-import { marketingFilterChipList, marketingFilterChipStrip } from "@/lib/marketing/chips";
 import {
   lotStatusFilterLabel,
   searchEndingFilterLabel,
@@ -8,6 +7,7 @@ import type { SearchEndingWindow } from "@/lib/marketing/parse-search-params";
 import { buildSearchQs } from "@/lib/marketing/search-qs";
 import type { CatalogLayoutView } from "@/lib/preferences/view-cookie";
 import type { LotStatus } from "@auction/types";
+import { FilterChipLink } from "@auction/ui/lax";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
@@ -49,7 +49,7 @@ export function SearchStatusChips({
   layout = "strip",
   className,
 }: SearchStatusChipsProps) {
-  const chipClass = layout === "list" ? marketingFilterChipList : marketingFilterChipStrip;
+  const chipLayout = layout === "list" ? "row" : "pill";
 
   const isActive = (opt: Option) => {
     if (opt.key === "all") return !status && !ending;
@@ -69,15 +69,17 @@ export function SearchStatusChips({
       ...(opt.ending ? { ending: opt.ending } : {}),
     })}`;
     return (
-      <Link
+      <FilterChipLink
         key={opt.key}
         href={href}
+        Link={Link}
         scroll={false}
-        className={chipClass(active)}
-        aria-current={active ? "page" : undefined}
+        layout={chipLayout}
+        selected={active}
+        className="snap-start"
       >
         {opt.label}
-      </Link>
+      </FilterChipLink>
     );
   });
 

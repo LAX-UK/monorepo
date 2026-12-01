@@ -1,12 +1,12 @@
 "use client";
 
 import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip";
-import { marketingFilterChipList, marketingFilterChipStrip } from "@/lib/marketing/chips";
 import {
   SALEROOM_CATALOG_STATUS_OPTIONS,
   buildSaleroomStatusHref,
   parseSaleroomCatalogStatus,
 } from "@/lib/marketing/saleroom-catalog-status";
+import { FilterChipLink } from "@auction/ui/lax";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -34,20 +34,20 @@ export function SaleroomCatalogStatusChips({
   const links = SALEROOM_CATALOG_STATUS_OPTIONS.map((option) => {
     const isActive = active === option.value;
     const href = buildSaleroomStatusHref(basePath, option.value, searchParams);
-    const chipClass =
-      layout === "list" ? marketingFilterChipList(isActive) : marketingFilterChipStrip(isActive);
 
     return (
-      <Link
+      <FilterChipLink
         key={option.value}
         href={href}
+        Link={Link}
         scroll={false}
-        aria-current={isActive ? "page" : undefined}
-        className={chipClass}
+        layout={layout === "list" ? "row" : "pill"}
+        selected={isActive}
+        className="snap-start"
         {...(onSelect ? { onClick: onSelect } : {})}
       >
         {option.label}
-      </Link>
+      </FilterChipLink>
     );
   });
 

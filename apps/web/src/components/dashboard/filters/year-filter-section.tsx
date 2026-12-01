@@ -1,7 +1,7 @@
 "use client";
 
 import { DashboardFilterSection } from "@/components/dashboard/filters/dashboard-filter-section";
-import { FilterChip } from "@auction/ui/components/filter-chip";
+import { FilterChip } from "@auction/ui/lax";
 
 type YearFilterSectionProps = {
   years: readonly number[];
@@ -20,11 +20,15 @@ export function YearFilterSection({
   return (
     <DashboardFilterSection label={label}>
       <div className="flex flex-wrap gap-2">
-        <FilterChip pressed={selectedYear == null} onClick={() => onSelectYear(null)}>
+        <FilterChip selected={selectedYear == null} onClick={() => onSelectYear(null)}>
           All years
         </FilterChip>
         {years.map((year) => (
-          <FilterChip key={year} pressed={selectedYear === year} onClick={() => onSelectYear(year)}>
+          <FilterChip
+            key={year}
+            selected={selectedYear === year}
+            onClick={() => onSelectYear(year)}
+          >
             {year}
           </FilterChip>
         ))}

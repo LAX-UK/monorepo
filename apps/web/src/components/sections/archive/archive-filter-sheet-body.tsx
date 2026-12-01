@@ -2,9 +2,9 @@
 
 import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip";
 import { type ArchiveSortMode, archiveSortLabel } from "@/lib/archive/build-archive-params";
-import { FilterChip } from "@auction/ui/components/filter-chip";
 import { Label } from "@auction/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
+import { FilterChip } from "@auction/ui/lax";
 import { cn } from "@auction/ui/lib/utils";
 import { useArchiveFilterNavigation } from "./use-archive-filter-navigation";
 
@@ -44,9 +44,8 @@ export function ArchiveFilterSheetBody({ categories, years, onSelect, className 
           <p className="font-label text-xs text-on-surface-variant">Lot year</p>
           <MarketingChipStrip aria-label="Lot year">
             <FilterChip
-              pressed={year === "all"}
+              selected={year === "all"}
               pending={pending}
-              aria-current={year === "all" ? "true" : undefined}
               onClick={() => select({ year: "all" })}
             >
               All time
@@ -54,9 +53,8 @@ export function ArchiveFilterSheetBody({ categories, years, onSelect, className 
             {years.map((y) => (
               <FilterChip
                 key={y}
-                pressed={year === String(y)}
+                selected={year === String(y)}
                 pending={pending}
-                aria-current={year === String(y) ? "true" : undefined}
                 onClick={() => select({ year: String(y) })}
               >
                 {y}
@@ -71,9 +69,8 @@ export function ArchiveFilterSheetBody({ categories, years, onSelect, className 
           <p className="font-label text-xs text-on-surface-variant">Medium</p>
           <MarketingChipStrip aria-label="Medium">
             <FilterChip
-              pressed={categoryId === ""}
+              selected={categoryId === ""}
               pending={pending}
-              aria-current={categoryId === "" ? "true" : undefined}
               onClick={() => select({ categoryId: "" })}
             >
               All media
@@ -81,9 +78,8 @@ export function ArchiveFilterSheetBody({ categories, years, onSelect, className 
             {categories.map((c) => (
               <FilterChip
                 key={c.id}
-                pressed={categoryId === c.id}
+                selected={categoryId === c.id}
                 pending={pending}
-                aria-current={categoryId === c.id ? "true" : undefined}
                 onClick={() => select({ categoryId: c.id })}
               >
                 {c.name}

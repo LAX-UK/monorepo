@@ -80,7 +80,7 @@ describe("FilterRow", () => {
       <FilterRow
         mode="toggle"
         label="Filter"
-        items={[{ id: "a", label: "Active", pressed: true }]}
+        items={[{ id: "a", label: "Active", selected: true }]}
         onToggle={onToggle}
       />,
     );
