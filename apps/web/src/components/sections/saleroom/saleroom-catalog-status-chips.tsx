@@ -6,7 +6,7 @@ import {
   buildSaleroomStatusHref,
   parseSaleroomCatalogStatus,
 } from "@/lib/marketing/saleroom-catalog-status";
-import { FilterChipLink } from "@auction/ui/lax";
+import { FilterChipLink } from "@auction/ui/lax/filter-chip";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";

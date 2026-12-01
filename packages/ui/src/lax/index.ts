@@ -61,7 +61,8 @@ export {
   SegmentedControl,
   TabNav,
 } from "./tabs.js";
-export { FilterChip, FilterChipLink, filterChipClass, RemovableFilterChip } from "./filter-chip.js";
+export { FilterChip, FilterChipLink, RemovableFilterChip } from "./filter-chip.js";
+export { filterChipClass } from "./filter-chip-class.js";
 export type {
   FilterChipLinkProps,
   FilterChipProps,

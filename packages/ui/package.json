@@ -471,6 +471,14 @@
       "types": "./dist/lax/checkbox.d.ts",
       "default": "./dist/lax/checkbox.js"
     },
+    "./lax/filter-chip": {
+      "types": "./dist/lax/filter-chip.d.ts",
+      "default": "./dist/lax/filter-chip.js"
+    },
+    "./lax/filter-chip-class": {
+      "types": "./dist/lax/filter-chip-class.d.ts",
+      "default": "./dist/lax/filter-chip-class.js"
+    },
     "./lax/count": {
       "types": "./dist/lax/count.d.ts",
       "default": "./dist/lax/count.js"

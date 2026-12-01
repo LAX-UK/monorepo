@@ -4,7 +4,7 @@ import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip"
 import { type ArchiveSortMode, archiveSortLabel } from "@/lib/archive/build-archive-params";
 import { Label } from "@auction/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
-import { FilterChip } from "@auction/ui/lax";
+import { FilterChip } from "@auction/ui/lax/filter-chip";
 import { cn } from "@auction/ui/lib/utils";
 import { useArchiveFilterNavigation } from "./use-archive-filter-navigation";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { FilterChip } from "@auction/ui/lax";
+import { FilterChip } from "@auction/ui/lax/filter-chip";
 import type { ReactNode } from "react";
 import { DashboardFilterSection } from "./dashboard-filter-section";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { DashboardFilterSection } from "@/components/dashboard/filters/dashboard-filter-section";
-import { FilterChip } from "@auction/ui/lax";
+import { FilterChip } from "@auction/ui/lax/filter-chip";
 
 type YearFilterSectionProps = {
   years: readonly number[];

@@ -3,7 +3,7 @@
 import { FOCUS_RING } from "@auction/branding";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
-import { RemovableFilterChip } from "@auction/ui/lax";
+import { RemovableFilterChip } from "@auction/ui/lax/filter-chip";
 import Link from "next/link";
 import { MarketingChipStrip } from "./marketing-chip-strip.js";
 

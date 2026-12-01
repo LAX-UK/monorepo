@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { FilterChip, filterChipClass } from "../../lax/filter-chip.js";
+import { filterChipClass } from "../../lax/filter-chip-class.js";
+import { FilterChip } from "../../lax/filter-chip.js";
 import { cn } from "../../lib/utils.js";
 import { ScrollRow } from "./scroll-row.js";
 

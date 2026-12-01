@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@auction/ui/components/dropdown-menu";
-import { FilterChip } from "@auction/ui/lax";
+import { FilterChip } from "@auction/ui/lax/filter-chip";
 import Link from "next/link";
 
 type Category = { id: string; name: string };

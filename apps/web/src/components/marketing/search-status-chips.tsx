@@ -7,7 +7,7 @@ import type { SearchEndingWindow } from "@/lib/marketing/parse-search-params";
 import { buildSearchQs } from "@/lib/marketing/search-qs";
 import type { CatalogLayoutView } from "@/lib/preferences/view-cookie";
 import type { LotStatus } from "@auction/types";
-import { FilterChipLink } from "@auction/ui/lax";
+import { FilterChipLink } from "@auction/ui/lax/filter-chip";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
