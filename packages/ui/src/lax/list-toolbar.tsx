@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpDown, Check, ListFilter, Search, X } from "lucide-react";
+import { Check, ListFilter, Search, X } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
@@ -9,6 +9,7 @@ import { Dialog, DialogClose } from "./dialog.js";
 import { TextInput } from "./input.js";
 import type { LinkComponent } from "./link.js";
 import { Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./menu.js";
+import { SortButton } from "./sort-button.js";
 import { TabNav, type TabNavItem } from "./tabs.js";
 
 /* ------------------------------------------------------------------------------------------------
@@ -88,18 +89,25 @@ export function SortMenu<T extends string>({
   value,
   onValueChange,
   options,
+  defaultOpen,
+  autoFocus,
+  busy,
 }: {
   value: T;
   onValueChange: (value: T) => void;
   options: readonly SortOption<T>[];
+  /** Open the menu when it mounts (e.g. it replaces a stand-in that was pressed). */
+  defaultOpen?: boolean;
+  /** Focus the button when it mounts (e.g. it replaces a stand-in that had focus). */
+  autoFocus?: boolean;
+  /** The change is being applied. */
+  busy?: boolean;
 }) {
   const current = options.find((option) => option.value === value);
   return (
-    <Menu>
+    <Menu {...(defaultOpen === undefined ? {} : { defaultOpen })}>
       <MenuTrigger asChild>
-        <Button icon={<ArrowUpDown aria-hidden />} aria-label={`Sort: ${current?.label ?? ""}`}>
-          {current?.label ?? "Sort"}
-        </Button>
+        <SortButton label={current?.label} autoFocus={autoFocus} aria-busy={busy || undefined} />
       </MenuTrigger>
       <MenuContent align="end" className="w-56">
         <MenuRadioGroup

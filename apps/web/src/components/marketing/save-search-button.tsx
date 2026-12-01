@@ -49,16 +49,9 @@ export function SaveSearchButton({ label, query, compact = false, className }: P
         variant="secondary"
         disabled={saving}
         onClick={() => void save()}
-        className={cn(
-          "inline-flex shrink-0 items-center gap-2 border-outline-variant/40 text-on-surface-variant hover:border-link/40 hover:text-link",
-          className,
-        )}
+        icon={saved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
+        {...(className ? { className } : {})}
       >
-        {saved ? (
-          <BookmarkCheck className="size-4" aria-hidden />
-        ) : (
-          <Bookmark className="size-4" aria-hidden />
-        )}
         {saving ? "Saving…" : saved ? "Saved" : "Save search"}
       </Button>
     );

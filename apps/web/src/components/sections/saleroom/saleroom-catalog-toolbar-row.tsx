@@ -54,7 +54,8 @@ export function SaleroomCatalogToolbarRow({
         <MarketingListToolbar
           className={MARKETING_LIST_TOOLBAR_BLEED}
           stickyTopClassName={SALE_CATALOG_TOOLBAR_STICKY_TOP}
-          countLabel={countLabel}
+          // The segments carry the counts; the label stays for a sale whose lots were not counted.
+          {...(statusCounts ? {} : { countLabel })}
           mobileFilterTrigger={
             <LazySaleroomCatalogFilterSheet
               basePath={basePath}
@@ -67,7 +68,7 @@ export function SaleroomCatalogToolbarRow({
               aria-label="Catalog filters"
               className="space-y-0 border-0 md:border-0 md:pr-0"
             >
-              <SaleroomCatalogToolbar basePath={basePath} />
+              <SaleroomCatalogToolbar basePath={basePath} statusCounts={statusCounts} />
             </MarketingFilterSidebar>
           }
           sort={

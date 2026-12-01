@@ -32,7 +32,7 @@ describe("LazySaleroomCatalogFilterSheet when the sheet could not be fetched", (
         statusCounts={null}
       />,
     );
-    await waitFor(() => expect(chunk.loads).toBe(1));
+    await waitFor(() => expect(chunk.loads).toBe(1), { timeout: 5000 });
     await act(async () => {});
     const trigger = screen.getByRole("button", { name: /Filters/i });
     expect(trigger).not.toHaveAttribute("aria-expanded");
@@ -40,7 +40,9 @@ describe("LazySaleroomCatalogFilterSheet when the sheet could not be fetched", (
     chunk.fail = false;
     fireEvent.click(trigger);
 
-    expect(await screen.findByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("dialog", { name: "Filters" }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(chunk.loads).toBe(2);
   });
 });

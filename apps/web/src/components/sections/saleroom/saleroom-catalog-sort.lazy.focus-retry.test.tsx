@@ -25,7 +25,7 @@ vi.mock("@/components/sections/saleroom/saleroom-catalog-sort", async () => {
 });
 
 beforeAll(() => {
-  // jsdom has no layout; Radix scrolls the chosen option into view when the list opens.
+  // jsdom has no layout; Radix measures the menu when it opens.
   Element.prototype.scrollIntoView = vi.fn();
 });
 
@@ -35,15 +35,23 @@ async function failedFetch(n: number) {
   await act(async () => {});
 }
 
+/** The kit sort button once it is the menu's trigger (the stand-in has the same name but no popup). */
+const menuTrigger = () =>
+  waitFor(() => {
+    const trigger = screen.getByRole("button", { name: "Sort: Price: high to low", hidden: true });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    return trigger;
+  });
+
 describe("LazySaleroomCatalogSort when a retry started by focus succeeds", () => {
-  it("hands focus to the select", async () => {
+  it("hands focus to the menu", async () => {
     render(<LazySaleroomCatalogSort sortLabel="Price: high to low" />);
     await failedFetch(1);
 
     chunk.fail = false;
     act(() => screen.getByRole("button", { name: "Sort: Price: high to low" }).focus());
 
-    const select = await screen.findByRole("combobox", { name: "Sort lots" });
+    const select = await menuTrigger();
     expect(select).toHaveFocus();
   });
 });

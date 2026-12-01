@@ -8,6 +8,7 @@ import {
   TabNav,
   type TabNavItem,
 } from "./index.js";
+import { SegmentedLinks } from "./tabs.js";
 
 const pages: TabNavItem[] = [
   { id: "registrations", label: "Registrations", href: "/sales/1/registrations", count: 12 },
@@ -135,6 +136,64 @@ describe("SegmentedControl", () => {
       />,
     );
     expect(screen.getByRole("radio", { name: "List" })).toBeDisabled();
+  });
+});
+
+describe("SegmentedLinks", () => {
+  const items = [
+    { id: "all", label: "All", href: "/lots", count: 9 },
+    { id: "live", label: "Live", href: "/lots?status=live", count: 2, countLabel: "lots" },
+    { id: "ended", label: "Ended", href: "/lots?status=ended" },
+  ];
+
+  it("renders each choice as a link in a named navigation, marking only the current one", () => {
+    render(<SegmentedLinks items={items} activeId="live" label="Lot status" Link="a" />);
+    const nav = screen.getByRole("navigation", { name: "Lot status" });
+    const links = Array.from(nav.querySelectorAll("a"));
+    expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null]);
+    expect(screen.getByRole("link", { name: "Live 2 lots" })).toHaveAttribute(
+      "href",
+      "/lots?status=live",
+    );
+  });
+
+  it("shows a count only for the segments that have one", () => {
+    render(<SegmentedLinks items={items} activeId="all" label="Lot status" Link="a" />);
+    expect(screen.getByRole("link", { name: "All 9" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ended" })).toHaveTextContent(/^Ended$/);
+  });
+
+  it("draws the segments like SegmentedControl, with a leading mark", () => {
+    render(
+      <SegmentedLinks
+        items={[{ ...items[1]!, leading: <i data-testid="dot" /> }]}
+        activeId="live"
+        label="Lot status"
+        Link="a"
+      />,
+    );
+    const link = screen.getByRole("link");
+    expect(link).toHaveClass("text-lax-ui", "rounded-lax-badge", "lax-focus");
+    expect(link.firstElementChild).toBe(screen.getByTestId("dot"));
+    expect(link.parentElement).toHaveClass("lax-target", "h-lax-control-md", "rounded-lax-control");
+  });
+
+  it("reports a selection", () => {
+    const onSelect = vi.fn();
+    render(
+      <SegmentedLinks
+        items={items}
+        activeId="all"
+        label="Lot status"
+        Link="a"
+        onSelect={onSelect}
+      />,
+    );
+    const ended = screen.getByRole("link", { name: "Ended" });
+    // jsdom cannot navigate; the click is only to be seen.
+    ended.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(ended);
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });
 

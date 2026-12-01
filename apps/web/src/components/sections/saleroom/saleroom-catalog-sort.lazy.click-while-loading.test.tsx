@@ -1,5 +1,5 @@
 import { LazySaleroomCatalogSort } from "@/components/sections/saleroom/saleroom-catalog-sort.lazy";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -26,13 +26,21 @@ vi.mock("@/components/sections/saleroom/saleroom-catalog-sort", async () => {
 });
 
 beforeAll(() => {
-  // jsdom has no layout; Radix scrolls the chosen option into view when the list opens.
+  // jsdom has no layout; Radix measures the menu when it opens.
   Element.prototype.scrollIntoView = vi.fn();
   Element.prototype.hasPointerCapture = vi.fn(() => false);
 });
 
-describe("LazySaleroomCatalogSort pressed before the select has arrived", () => {
-  it("opens the list when the select arrives after a click on the button", async () => {
+/** The kit sort button once it is the menu's trigger (the stand-in has the same name but no popup). */
+const menuTrigger = () =>
+  waitFor(() => {
+    const trigger = screen.getByRole("button", { name: "Sort: Price: high to low", hidden: true });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    return trigger;
+  });
+
+describe("LazySaleroomCatalogSort pressed before the menu has arrived", () => {
+  it("opens the list when the menu arrives after a click on the button", async () => {
     render(<LazySaleroomCatalogSort sortLabel="Price: high to low" />);
     const standIn = screen.getByRole("button", { name: "Sort: Price: high to low" });
     fireEvent.click(standIn);
@@ -41,8 +49,10 @@ describe("LazySaleroomCatalogSort pressed before the select has arrived", () => 
       chunk.release();
     });
 
-    const select = await screen.findByRole("combobox", { name: "Sort lots", hidden: true });
+    const select = await menuTrigger();
     expect(select).toHaveAttribute("aria-expanded", "true");
-    expect(await screen.findByRole("option", { name: "Price: high to low" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("menuitemradio", { name: "Price: high to low" }),
+    ).toBeInTheDocument();
   });
 });
