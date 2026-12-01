@@ -49,7 +49,25 @@ describe("OnsiteAbsenteeBidForm", () => {
   it("asks for the maximum when it is left empty", async () => {
     openForm();
     fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
-    expect(await screen.findByText("Enter your maximum hammer bid")).toBeInTheDocument();
+    expect(await screen.findAllByText("Enter your maximum hammer bid")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Enter your maximum hammer bid" })).toBeInTheDocument();
     expect(submitAbsenteeBidRequest).not.toHaveBeenCalled();
+  });
+
+  it("shows a failed request in a danger notice", async () => {
+    openForm();
+    fill("Maximum hammer bid", "5,000");
+    fill("Full name", "Ada Lovelace");
+    fill("Email", "ada@example.com");
+    fill("Phone", "07700 900123");
+    fill("Billing address", "1 Test Street, London");
+    fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+    const notice = await screen.findByText("Not now");
+    expect(notice.closest("[data-tone='danger']")).not.toBeNull();
+  });
+
+  it("opens in the kit dialog", () => {
+    const dialog = openForm();
+    expect(dialog).toHaveAccessibleName("Submit absentee bid");
   });
 });
