@@ -43,18 +43,14 @@ export function CatalogActiveFilterChips({
     <MarketingChipStrip
       wrapOnDesktop
       aria-label="Active filters"
-      className={cn(
-        "mb-4 md:mb-6",
-        pending && "opacity-70 motion-safe:transition-opacity",
-        className,
-      )}
+      className={cn("mb-4 md:mb-6", className)}
     >
       {chips.map((chip) =>
         onNavigate ? (
           <RemovableFilterChip
             key={chip.key}
             label={chip.label}
-            disabled={pending}
+            pending={pending}
             onRemove={() => onNavigate(chip.removeHref)}
             className={APPLIED_CHIP_CLASS}
           />

@@ -38,7 +38,7 @@ export function RecentlyViewedRail({ className }: { className?: string }) {
           <RailArrows targetId={RAIL_ID} noun="lots" />
         </div>
         <ScrollRegion id={RAIL_ID} label="Recently viewed lots">
-          <ul className="m-0 flex list-none gap-2 p-0 pb-1">
+          <ul className="-mt-1 m-0 flex list-none gap-2 p-0 py-1">
             {items.slice(0, 6).map((item) => (
               <li key={item.id} className="shrink-0">
                 <FilterChipLink href={item.href} Link={Link} className="max-w-56">

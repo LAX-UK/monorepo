@@ -39,7 +39,7 @@ export function filterChipClass({
     "transition-[background-color,border-color,color,box-shadow]",
     "lax-focus [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
     layout === "pill"
-      ? "h-lax-control-md rounded-lax-pill px-3.5 pointer-coarse:h-lax-control-lg"
+      ? "lax-target h-lax-control-md rounded-lax-pill px-3.5"
       : "min-h-lax-control-lg w-full justify-start rounded-lax-control px-4 py-2",
     unavailable
       ? "cursor-not-allowed border-dashed border-lax-line-strong font-medium text-lax-subtle"
@@ -145,13 +145,13 @@ type RemovableBase = {
 
 export type RemovableFilterChipProps = RemovableBase &
   (
-    | { onRemove: () => void; href?: never; Link?: never; scroll?: never; disabled?: boolean }
+    | { onRemove: () => void; href?: never; Link?: never; scroll?: never; pending?: boolean }
     | {
         href: string;
         Link?: React.ElementType;
         scroll?: boolean;
         onRemove?: never;
-        disabled?: never;
+        pending?: never;
       }
   );
 
@@ -182,9 +182,9 @@ export function RemovableFilterChip(props: RemovableFilterChipProps) {
     <button
       type="button"
       aria-label={accessibleName}
-      disabled={props.disabled}
-      onClick={props.onRemove}
-      className={cn(filterChipClass({}), className)}
+      aria-busy={props.pending || undefined}
+      onClick={props.pending ? undefined : props.onRemove}
+      className={cn(filterChipClass({}), props.pending && "cursor-progress", className)}
     >
       {content}
     </button>

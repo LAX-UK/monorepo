@@ -1,14 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { DropdownMenu, DropdownMenuTrigger } from "../components/ui/dropdown-menu.js";
 import { FilterChip, FilterChipLink, RemovableFilterChip } from "./filter-chip.js";
 
 describe("FilterChip", () => {
-  it("is a 36px pill that steps to 44px under a finger, on lax tokens", () => {
+  it("is a 36px pill that the kit grows to 44px under a finger, on lax tokens", () => {
     render(<FilterChip>Paintings</FilterChip>);
     const chip = screen.getByRole("button", { name: "Paintings" });
     expect(chip.className).toContain("rounded-lax-pill");
     expect(chip.className).toContain("h-lax-control-md");
-    expect(chip.className).toContain("pointer-coarse:h-lax-control-lg");
+    expect(chip.className).toContain("lax-target");
     expect(chip.className).toContain("text-lax-14");
     expect(chip.className).toContain("lax-focus");
     expect(chip.className).toContain("border-lax-line-strong");
@@ -46,6 +47,19 @@ describe("FilterChip", () => {
     const chip = screen.getByRole("button", { name: "Location" });
     expect(chip).not.toHaveAttribute("aria-pressed");
     expect(chip.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("takes aria-haspopup and aria-expanded from a menu trigger it is rendered as", () => {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <FilterChip menu>Department</FilterChip>
+        </DropdownMenuTrigger>
+      </DropdownMenu>,
+    );
+    const chip = screen.getByRole("button", { name: "Department" });
+    expect(chip).toHaveAttribute("aria-haspopup", "menu");
+    expect(chip).toHaveAttribute("aria-expanded", "false");
   });
 
   it("ignores presses while pending and says it is busy", () => {
@@ -120,6 +134,15 @@ describe("RemovableFilterChip", () => {
     expect(chip).toHaveTextContent("Paintings");
     fireEvent.click(chip);
     expect(onRemove).toHaveBeenCalledOnce();
+  });
+
+  it("ignores presses while pending and says it is busy", () => {
+    const onRemove = vi.fn();
+    render(<RemovableFilterChip label="Paintings" pending onRemove={onRemove} />);
+    const chip = screen.getByRole("button", { name: "Remove Paintings" });
+    expect(chip).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(chip);
+    expect(onRemove).not.toHaveBeenCalled();
   });
 
   it("can be a link to the removed state", () => {
