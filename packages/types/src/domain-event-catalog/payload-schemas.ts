@@ -16,7 +16,8 @@ export const userRegisteredPayloadSchemaV1 = z.object({
   userId: z.string(),
   email: z.string(),
   name: z.string(),
-  source: z.enum(["credential", "google", "apple", "backfill"]),
+  // "import" appears only in stored events written by an earlier legacy user import; emitters never produce it.
+  source: z.enum(["credential", "google", "apple", "backfill", "import"]),
   image: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
   emailVerified: z.boolean().optional(),
