@@ -21,7 +21,7 @@ async function axeViolations(container: Element) {
 }
 
 describe("ConditionReportRequestForm", () => {
-  it("keeps the note at 16px on phones, so iOS does not zoom on focus (CSW-2)", async () => {
+  it("keeps the note at the kit's field size and passes axe", async () => {
     const { container } = render(
       <ConditionReportRequestForm
         onSubmitRequest={vi.fn()}
@@ -29,10 +29,8 @@ describe("ConditionReportRequestForm", () => {
         apiErrorMessage={null}
       />,
     );
-    const classes = screen.getByRole("textbox").className.split(/\s+/);
-    expect(classes).toContain("text-base");
-    expect(classes).toContain("md:text-sm");
-    expect(classes).not.toContain("text-sm");
+    const note = screen.getByRole("textbox", { name: /^Note for specialists/ });
+    expect(note.parentElement?.className).toContain("text-lax-field");
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -71,6 +69,9 @@ describe("ConditionReportRequestForm", () => {
     await waitFor(() => {
       expect(screen.getByText(/2000 characters or fewer/i)).toBeInTheDocument();
     });
+    // One field: the error is inline only, with no summary above the form.
+    expect(screen.queryByRole("link", { name: /2000 characters or fewer/i })).toBeNull();
+    expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
     expect(onSubmitRequest).not.toHaveBeenCalled();
   });
 
@@ -83,6 +84,8 @@ describe("ConditionReportRequestForm", () => {
       />,
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Lot not eligible");
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Lot not eligible");
+    expect(alert).toHaveAttribute("data-tone", "danger");
   });
 });

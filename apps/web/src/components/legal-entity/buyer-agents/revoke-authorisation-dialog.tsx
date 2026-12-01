@@ -4,18 +4,10 @@ import { revokeConsequence } from "@/lib/buyer-agents/authorisation-presenter";
 import { revokeBuyerAgentAuthorisationAction } from "@/lib/legal-entity/buyer-agent-authorisation.actions";
 import { notify } from "@/lib/ui/notify";
 import type { BuyerAgentAuthorisationView } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@auction/ui/components/dialog";
-import { Label } from "@auction/ui/components/label";
-import { LoadingButton } from "@auction/ui/components/loading-button";
-import { Textarea } from "@auction/ui/components/textarea";
+import { Button } from "@auction/ui/lax/button";
+import { Dialog } from "@auction/ui/lax/dialog";
+import { Field } from "@auction/ui/lax/field";
+import { TextArea } from "@auction/ui/lax/input";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -67,29 +59,36 @@ export function RevokeAuthorisationDialog({
       onOpenChange={(open) => {
         if (!open && !busy) onClose();
       }}
+      title="Revoke this authorisation?"
+      description={revokeConsequence(authorisation, entityName)}
+      footer={
+        <>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+            Keep it
+          </Button>
+          <Button type="submit" form={`${id}-form`} variant="danger" loading={busy}>
+            {busy ? "Revoking…" : "Revoke authorisation"}
+          </Button>
+        </>
+      }
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-headline text-lg">Revoke this authorisation?</DialogTitle>
-          <DialogDescription>{revokeConsequence(authorisation, entityName)}</DialogDescription>
-        </DialogHeader>
-        <form
-          id={`${id}-form`}
-          className="space-y-1.5"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
+      {/* One field: its error shows under the field only, announced as it appears. */}
+      <form
+        id={`${id}-form`}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Field
+          label="Reason"
+          id={`${id}-reason`}
+          description="Kept with the authorisation in your organisation's activity."
+          error={error}
+          announce
         >
-          <Label
-            htmlFor={`${id}-reason`}
-            className="font-label text-sm font-medium text-on-surface"
-          >
-            Reason
-          </Label>
-          <Textarea
-            id={`${id}-reason`}
+          <TextArea
             rows={3}
             maxLength={500}
             value={reason}
@@ -98,41 +97,9 @@ export function RevokeAuthorisationDialog({
               if (error) setError(null);
             }}
             placeholder="For example, no longer buying for us"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${id}-error` : `${id}-hint`}
           />
-          {error ? (
-            <p id={`${id}-error`} role="alert" className="font-body text-xs text-error">
-              {error}
-            </p>
-          ) : (
-            <p id={`${id}-hint`} className="font-body text-xs text-on-surface-variant">
-              Kept with the authorisation in your organisation&apos;s activity.
-            </p>
-          )}
-        </form>
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            disabled={busy}
-            onClick={onClose}
-          >
-            Keep it
-          </Button>
-          <LoadingButton
-            type="submit"
-            form={`${id}-form`}
-            variant="destructive"
-            className="min-h-11"
-            loading={busy}
-            loadingLabel="Revoking…"
-          >
-            Revoke authorisation
-          </LoadingButton>
-        </DialogFooter>
-      </DialogContent>
+        </Field>
+      </form>
     </Dialog>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { Button, type ButtonProps } from "@auction/ui/lax/button";
 import { useState, useTransition } from "react";
 

@@ -16,29 +16,17 @@ import type {
   AuthorisableSale,
   BuyerAgentAuthorisationView,
 } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
 import { DatePicker } from "@auction/ui/components/date-picker";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@auction/ui/components/dialog";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import { LoadingButton } from "@auction/ui/components/loading-button";
 import { RadioCardGroup } from "@auction/ui/components/radio-card-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
+import { Button } from "@auction/ui/lax/button";
+import { Dialog } from "@auction/ui/lax/dialog";
+import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
+import { Field, useField } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
+import { NativeSelect } from "@auction/ui/lax/native-select";
+import { Notice } from "@auction/ui/lax/notice";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useId, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 type Props = {
   legalEntityId: string;
@@ -51,59 +39,36 @@ type Props = {
   current?: BuyerAgentAuthorisationView;
 };
 
-function FieldBlock({
-  id,
-  label,
-  hint,
-  error,
-  onClear,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string | undefined;
-  /** Shown for optional fields with a value, to empty them again. */
-  onClear?: () => void;
-  children: ReactNode;
-}) {
+/** The date picker, reading its id, state and description from the surrounding `Field`. */
+function FieldDatePicker(props: React.ComponentProps<typeof DatePicker>) {
+  const field = useField();
   return (
-    <div className="space-y-1.5">
-      <div className="flex min-h-6 items-center justify-between gap-2">
-        <Label htmlFor={id} className="font-label text-sm font-medium text-on-surface">
-          {label}
-        </Label>
-        {onClear ? (
-          <Button
-            type="button"
-            variant="link"
-            size="default"
-            className="h-auto px-1 py-0.5 font-body text-xs"
-            onClick={onClear}
-            aria-label={`Clear ${label.replace(" (optional)", "").toLowerCase()} date`}
-          >
-            Clear
-          </Button>
-        ) : null}
-      </div>
-      {children}
-      {hint && !error ? (
-        <p id={`${id}-hint`} className="font-body text-xs text-on-surface-variant">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={`${id}-error`} className="font-body text-xs text-error">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <DatePicker
+      {...props}
+      {...(field?.controlId ? { id: field.controlId } : {})}
+      {...(field?.invalid ? { "aria-invalid": true } : {})}
+      {...(field?.describedBy ? { "aria-describedby": field.describedBy } : {})}
+    />
   );
 }
 
-function describedBy(id: string, error: string | undefined, hasHint: boolean) {
-  return error ? `${id}-error` : hasHint ? `${id}-hint` : undefined;
+/** Empties an optional date again; the picker itself has no way to. */
+function ClearDate({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="self-start"
+      onClick={onClear}
+      aria-label={`Clear ${label.toLowerCase()} date`}
+    >
+      Clear
+    </Button>
+  );
 }
+
+const NO_SALE = { value: "", label: "Choose a sale" };
 
 /** An owner or admin lets one buyer agent bid for the organisation. */
 export function AuthoriseBuyerAgentDialog({
@@ -125,6 +90,7 @@ export function AuthoriseBuyerAgentDialog({
   const [draft, setDraft] = useState<AuthorisationDraft>(blank);
   const [errors, setErrors] = useState<AuthorisationDraftErrors>({});
   const [attempted, setAttempted] = useState(false);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
   const today = londonToday();
@@ -139,14 +105,31 @@ export function AuthoriseBuyerAgentDialog({
     setDraft(blank());
     setErrors({});
     setAttempted(false);
+    setFailedSubmits(0);
     setFailure(null);
   };
+
+  const summary: ErrorSummaryItem[] = (
+    [
+      ["saleId", "sale"],
+      ["limit", "limit"],
+      ["totalLimit", "totalLimit"],
+      ["startDay", "start"],
+      ["endDay", "end"],
+    ] as const
+  ).flatMap(([name, id]) => {
+    const message = errors[name];
+    return message ? [{ fieldId: fieldId(id), message }] : [];
+  });
 
   const submit = () => {
     const found = validateAuthorisationDraft(draft, today);
     setErrors(found);
     setAttempted(true);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      setFailedSubmits((count) => count + 1);
+      return;
+    }
     setFailure(null);
     startTransition(async () => {
       const result = await authoriseBuyerAgentAction(legalEntityId, draft);
@@ -174,172 +157,17 @@ export function AuthoriseBuyerAgentDialog({
         onOpenChange(next);
         if (!next) reset();
       }}
-    >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="font-headline text-lg">
-            {current ? `Change limits for ${agent.name}` : `Authorise ${agent.name}`}
-          </DialogTitle>
-          <DialogDescription>
-            {current
-              ? `Saving replaces the limits ${agent.name} bids under now. Bids already placed stand.`
-              : `Let ${agent.name} bid for ${entityName}. You can change or revoke this at any time.`}
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          id={fieldId("form")}
-          className="space-y-5"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          {failure ? (
-            <p
-              role="alert"
-              className="rounded-md border border-error/30 bg-error-container/10 px-3 py-2 font-body text-sm text-on-surface"
-            >
-              {failure}
-            </p>
-          ) : null}
-          <RadioCardGroup
-            legend="Which sales"
-            value={draft.scope}
-            onValueChange={(scope) =>
-              update({
-                scope: scope as AuthorisationDraft["scope"],
-                ...(scope === "all" ? { saleId: "" } : {}),
-              })
-            }
-            options={[
-              { value: "all", label: "All sales", description: "Any sale they can register for" },
-              {
-                value: "sale",
-                label: "One sale",
-                description:
-                  sales.length > 0 ? "Only the sale you choose" : "No sales are open now",
-                disabled: sales.length === 0,
-              },
-            ]}
-          />
-          {draft.scope === "sale" ? (
-            <FieldBlock id={fieldId("sale")} label="Sale" error={errors.saleId}>
-              <Select value={draft.saleId} onValueChange={(saleId) => update({ saleId })}>
-                <SelectTrigger
-                  id={fieldId("sale")}
-                  className="min-h-11"
-                  aria-invalid={errors.saleId ? true : undefined}
-                  aria-describedby={describedBy(fieldId("sale"), errors.saleId, false)}
-                >
-                  <SelectValue placeholder="Choose a sale" />
-                </SelectTrigger>
-                <SelectContent>
-                  {sales.map((sale) => (
-                    <SelectItem key={sale.id} value={sale.id}>
-                      {sale.title} · {formatLondonDay(sale.startTime)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FieldBlock>
-          ) : null}
-          <FieldBlock
-            id={fieldId("limit")}
-            label="Bid limit (optional)"
-            hint="The most they can bid on a lot, maximum bids included. Leave empty for no limit."
-            error={errors.limit}
-          >
-            <div className="relative">
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-body text-sm text-on-surface-variant"
-              >
-                £
-              </span>
-              <Input
-                id={fieldId("limit")}
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="10,000"
-                className="min-h-11 pl-7 tabular-nums"
-                value={draft.limit}
-                onChange={(event) => update({ limit: event.target.value })}
-                aria-invalid={errors.limit ? true : undefined}
-                aria-describedby={describedBy(fieldId("limit"), errors.limit, true)}
-              />
-            </div>
-          </FieldBlock>
-          <FieldBlock
-            id={fieldId("totalLimit")}
-            label="Total limit (optional)"
-            hint="The most they can have committed at once, across these sales. Leave empty for no total."
-            error={errors.totalLimit}
-          >
-            <div className="relative">
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-body text-sm text-on-surface-variant"
-              >
-                £
-              </span>
-              <Input
-                id={fieldId("totalLimit")}
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="25,000"
-                className="min-h-11 pl-7 tabular-nums"
-                value={draft.totalLimit}
-                onChange={(event) => update({ totalLimit: event.target.value })}
-                aria-invalid={errors.totalLimit ? true : undefined}
-                aria-describedby={describedBy(fieldId("totalLimit"), errors.totalLimit, true)}
-              />
-            </div>
-          </FieldBlock>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FieldBlock
-              id={fieldId("start")}
-              label="Starts (optional)"
-              hint="Today if left empty."
-              error={errors.startDay}
-              {...(draft.startDay ? { onClear: () => update({ startDay: "" }) } : {})}
-            >
-              <DatePicker
-                id={fieldId("start")}
-                value={draft.startDay}
-                onChange={(day) => update({ startDay: day })}
-                min={today}
-                formatValue={formatDay}
-                placeholder="Choose a date"
-                aria-invalid={errors.startDay ? true : undefined}
-                aria-describedby={describedBy(fieldId("start"), errors.startDay, true)}
-              />
-            </FieldBlock>
-            <FieldBlock
-              id={fieldId("end")}
-              label="Ends (optional)"
-              hint="Until you revoke it if left empty."
-              error={errors.endDay}
-              {...(draft.endDay ? { onClear: () => update({ endDay: "" }) } : {})}
-            >
-              <DatePicker
-                id={fieldId("end")}
-                value={draft.endDay}
-                onChange={(day) => update({ endDay: day })}
-                min={draft.startDay || today}
-                formatValue={formatDay}
-                placeholder="Choose a date"
-                aria-invalid={errors.endDay ? true : undefined}
-                aria-describedby={describedBy(fieldId("end"), errors.endDay, true)}
-              />
-            </FieldBlock>
-          </div>
-        </form>
-        <DialogFooter className="gap-2 sm:gap-0">
+      title={current ? `Change limits for ${agent.name}` : `Authorise ${agent.name}`}
+      description={
+        current
+          ? `Saving replaces the limits ${agent.name} bids under now. Bids already placed stand.`
+          : `Let ${agent.name} bid for ${entityName}. You can change or revoke this at any time.`
+      }
+      footer={
+        <>
           <Button
             type="button"
-            variant="outline"
-            className="min-h-11"
+            variant="secondary"
             disabled={busy}
             onClick={() => {
               onOpenChange(false);
@@ -348,17 +176,138 @@ export function AuthoriseBuyerAgentDialog({
           >
             Cancel
           </Button>
-          <LoadingButton
-            type="submit"
-            form={fieldId("form")}
-            className="min-h-11"
-            loading={busy}
-            loadingLabel={current ? "Saving…" : "Authorising…"}
+          <Button type="submit" form={fieldId("form")} variant="primary" loading={busy}>
+            {busy ? (current ? "Saving…" : "Authorising…") : current ? "Save limits" : "Authorise"}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={fieldId("form")}
+        className="flex flex-col gap-5"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <ErrorSummary errors={summary} focusKey={failedSubmits} />
+        {failure ? <Notice tone="danger" alert title={failure} /> : null}
+        <RadioCardGroup
+          legend="Which sales"
+          value={draft.scope}
+          onValueChange={(scope) =>
+            update({
+              scope: scope as AuthorisationDraft["scope"],
+              ...(scope === "all" ? { saleId: "" } : {}),
+            })
+          }
+          options={[
+            { value: "all", label: "All sales", description: "Any sale they can register for" },
+            {
+              value: "sale",
+              label: "One sale",
+              description: sales.length > 0 ? "Only the sale you choose" : "No sales are open now",
+              disabled: sales.length === 0,
+            },
+          ]}
+        />
+        {draft.scope === "sale" ? (
+          <Field label="Sale" id={fieldId("sale")} error={errors.saleId}>
+            <NativeSelect
+              value={draft.saleId}
+              onValueChange={(saleId) => update({ saleId })}
+              options={[
+                NO_SALE,
+                ...sales.map((sale) => ({
+                  value: sale.id,
+                  label: `${sale.title} · ${formatLondonDay(sale.startTime)}`,
+                })),
+              ]}
+            />
+          </Field>
+        ) : null}
+        <Field
+          label="Bid limit"
+          optional
+          id={fieldId("limit")}
+          description="The most they can bid on a lot, maximum bids included. Leave empty for no limit."
+          error={errors.limit}
+        >
+          <TextInput
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="10,000"
+            className="tabular-nums"
+            leading={
+              <span aria-hidden className="text-lax-muted">
+                £
+              </span>
+            }
+            value={draft.limit}
+            onChange={(event) => update({ limit: event.target.value })}
+          />
+        </Field>
+        <Field
+          label="Total limit"
+          optional
+          id={fieldId("totalLimit")}
+          description="The most they can have committed at once, across these sales. Leave empty for no total."
+          error={errors.totalLimit}
+        >
+          <TextInput
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="25,000"
+            className="tabular-nums"
+            leading={
+              <span aria-hidden className="text-lax-muted">
+                £
+              </span>
+            }
+            value={draft.totalLimit}
+            onChange={(event) => update({ totalLimit: event.target.value })}
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Starts"
+            optional
+            id={fieldId("start")}
+            description="Today if left empty."
+            error={errors.startDay}
           >
-            {current ? "Save limits" : "Authorise"}
-          </LoadingButton>
-        </DialogFooter>
-      </DialogContent>
+            <FieldDatePicker
+              value={draft.startDay}
+              onChange={(day) => update({ startDay: day })}
+              min={today}
+              formatValue={formatDay}
+              placeholder="Choose a date"
+            />
+            {draft.startDay ? (
+              <ClearDate label="Starts" onClear={() => update({ startDay: "" })} />
+            ) : null}
+          </Field>
+          <Field
+            label="Ends"
+            optional
+            id={fieldId("end")}
+            description="Until you revoke it if left empty."
+            error={errors.endDay}
+          >
+            <FieldDatePicker
+              value={draft.endDay}
+              onChange={(day) => update({ endDay: day })}
+              min={draft.startDay || today}
+              formatValue={formatDay}
+              placeholder="Choose a date"
+            />
+            {draft.endDay ? (
+              <ClearDate label="Ends" onClear={() => update({ endDay: "" })} />
+            ) : null}
+          </Field>
+        </div>
+      </form>
     </Dialog>
   );
 }

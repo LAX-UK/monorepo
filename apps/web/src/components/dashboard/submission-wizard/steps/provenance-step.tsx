@@ -1,18 +1,11 @@
 "use client";
 
 import type { StepProps } from "@/components/dashboard/submission-wizard/step-props";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@auction/ui/components/form";
-import { Input } from "@auction/ui/components/input";
-import { Textarea } from "@auction/ui/components/textarea";
 import { Button } from "@auction/ui/lax/button";
+import { Field } from "@auction/ui/lax/field";
+import { TextArea, TextInput } from "@auction/ui/lax/input";
 import { Plus, Trash2 } from "lucide-react";
-import { useFieldArray } from "react-hook-form";
+import { Controller, useFieldArray } from "react-hook-form";
 
 export function ProvenanceStep({ form }: StepProps) {
   const provenanceFields = useFieldArray({ control: form.control, name: "provenance" });
@@ -52,30 +45,22 @@ export function ProvenanceStep({ form }: StepProps) {
                     <Trash2 className="size-4" aria-hidden />
                   </Button>
                 </div>
-                <FormField
+                <Controller
                   control={form.control}
                   name={`provenance.${index}.period`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Period (optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. 2022" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                  render={({ field, fieldState }) => (
+                    <Field label="Period" optional error={fieldState.error?.message}>
+                      <TextInput placeholder="e.g. 2022" {...field} />
+                    </Field>
                   )}
                 />
-                <FormField
+                <Controller
                   control={form.control}
                   name={`provenance.${index}.note`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Note</FormLabel>
-                      <FormControl>
-                        <Textarea rows={2} className="font-body" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                  render={({ field, fieldState }) => (
+                    <Field label="Note" error={fieldState.error?.message}>
+                      <TextArea rows={2} {...field} />
+                    </Field>
                   )}
                 />
               </li>
@@ -124,44 +109,32 @@ export function ProvenanceStep({ form }: StepProps) {
                   </Button>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
+                  <Controller
                     control={form.control}
                     name={`exhibitions.${index}.year`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Year (optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="2023" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                    render={({ field, fieldState }) => (
+                      <Field label="Year" optional error={fieldState.error?.message}>
+                        <TextInput placeholder="2023" {...field} />
+                      </Field>
                     )}
                   />
-                  <FormField
+                  <Controller
                     control={form.control}
                     name={`exhibitions.${index}.venue`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Venue</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Gallery or museum" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                    render={({ field, fieldState }) => (
+                      <Field label="Venue" error={fieldState.error?.message}>
+                        <TextInput placeholder="Gallery or museum" {...field} />
+                      </Field>
                     )}
                   />
                 </div>
-                <FormField
+                <Controller
                   control={form.control}
                   name={`exhibitions.${index}.note`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Note (optional)</FormLabel>
-                      <FormControl>
-                        <Textarea rows={2} className="font-body" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                  render={({ field, fieldState }) => (
+                    <Field label="Note" optional error={fieldState.error?.message}>
+                      <TextArea rows={2} {...field} />
+                    </Field>
                   )}
                 />
               </li>
