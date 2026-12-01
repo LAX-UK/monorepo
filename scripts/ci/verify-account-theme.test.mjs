@@ -147,10 +147,10 @@ describe("Hosted sign-in theme contract", () => {
     }
   });
 
-  it("points the hosted link and focus-ring tokens at neutral ink", () => {
+  it("points the hosted link and focus-ring tokens at the kit focus colour", () => {
     const css = readFileSync(join(hostedAuthSrc, "styles.ts"), "utf8");
-    assert.match(css, /--color-ring: \$\{t\.obsidian\}/);
-    assert.match(css, /--color-ring: \$\{t\.lightCream\}/);
+    assert.match(css, /--color-ring: \$\{t\.text\}/);
+    assert.match(css, /--color-ring: \$\{t\.darkText\}/);
     assert.match(css, /--color-link: \$\{t\.ink\}/);
   });
 

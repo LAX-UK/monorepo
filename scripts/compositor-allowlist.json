@@ -46,11 +46,6 @@
       "count": 1
     },
     {
-      "file": "packages/auth/src/hosted-auth/styles.ts",
-      "rule": "transition:box-shadow",
-      "count": 1
-    },
-    {
       "file": "packages/marketing-ui/src/marketing-list-toolbar.tsx",
       "rule": "transition:box-shadow",
       "count": 1

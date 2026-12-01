@@ -45,4 +45,24 @@ describe("hosted sign-in palette", () => {
       successOnDark: pair("--lax-success-fg").dark,
     });
   });
+
+  it("copies the LAX disabled tokens exactly", async () => {
+    const { HOSTED_AUTH_TOKENS: t } = await import("../../auth/src/hosted-auth/tokens.js");
+    expect({
+      disabledFg: t.disabledFg,
+      darkDisabledFg: t.darkDisabledFg,
+      disabledBg: t.disabledBg,
+      darkDisabledBg: t.darkDisabledBg,
+      disabledBorder: t.disabledBorder,
+      darkDisabledBorder: t.darkDisabledBorder,
+    }).toEqual({
+      disabledFg: pair("--lax-disabled-fg").light,
+      darkDisabledFg: pair("--lax-disabled-fg").dark,
+      // The kit points the disabled fill and edge at --lax-sunken and --lax-line.
+      disabledBg: pair("--lax-sunken").light,
+      darkDisabledBg: pair("--lax-sunken").dark,
+      disabledBorder: pair("--lax-line").light,
+      darkDisabledBorder: pair("--lax-line").dark,
+    });
+  });
 });
