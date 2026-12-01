@@ -59,6 +59,16 @@ export const HOSTED_AUTH_TOKENS = {
   darkText: "#ededeb",
   darkTextSecondary: "#a4a7a7",
   darkBorder: "#333534",
+  /**
+   * Disabled controls (`--lax-disabled-fg`, `--lax-sunken` as `--lax-disabled-bg`, `--lax-line` as
+   * `--lax-disabled-border` in lax-system.css): a quiet fill, hairline edge and muted label.
+   */
+  disabledFg: "#7f8282",
+  darkDisabledFg: "#7a7d7d",
+  disabledBg: "#f3f3f2",
+  darkDisabledBg: "#141616",
+  disabledBorder: "#e5e5e3",
+  darkDisabledBorder: "#2b2e2e",
   companyName: "London Art Exchange",
   /** Titles only. */
   fontHeading: '"Montserrat", "Outfit", Helvetica, Arial, "Helvetica Neue", sans-serif',

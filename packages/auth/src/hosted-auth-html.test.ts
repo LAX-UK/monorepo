@@ -540,8 +540,8 @@ describe("hosted colour rule", () => {
       "--color-product-bid: #a5b7e9;",
     ]);
     expect(HOSTED_AUTH_STYLES).not.toMatch(/#202759|midnight/i);
-    expect(HOSTED_AUTH_STYLES).toContain("--color-ring: #000000");
-    expect(HOSTED_AUTH_STYLES).toContain("--color-ring: #f2f1df");
+    expect(HOSTED_AUTH_STYLES).toContain("--color-ring: #181a1a");
+    expect(HOSTED_AUTH_STYLES).toContain("--color-ring: #ededeb");
     expect(HOSTED_AUTH_STYLES).toContain("--color-link: #191919");
     // Text, muted text and status colours are the LAX system's, as on LAX Account (TCM-4, TCM-5).
     expect(HOSTED_AUTH_STYLES).toContain("--color-on-surface: #181a1a");
