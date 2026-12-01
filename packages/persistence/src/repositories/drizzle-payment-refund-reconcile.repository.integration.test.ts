@@ -6,14 +6,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
   type PaymentRefundReconcileInput,
-  ReconcileQueueOccupied,
 } from "../interfaces/payment-refund-reconcile.repository.js";
 import { DrizzlePaymentRefundReconcileRepository } from "./drizzle-payment-refund-reconcile.repository.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
-const OLD_KEY = "payment_refund_reconcile_payment_id_unique";
-/** Thrown to roll a test's transaction back. */
-class Rollback extends Error {}
 
 describe.skipIf(!HAS_DB)("payment refund reconcile queue (integration)", () => {
   const run = randomUUID().slice(0, 8);
@@ -58,24 +54,11 @@ describe.skipIf(!HAS_DB)("payment refund reconcile queue (integration)", () => {
       .from(paymentRefundReconcile)
       .where(eq(paymentRefundReconcile.paymentId, paymentId));
 
-  /** Runs `test` against the queue as the follow-up migration leaves it (old key dropped). */
-  async function withOldKeyDropped(
-    test: (repo: DrizzlePaymentRefundReconcileRepository, tx: Database) => Promise<void>,
+  /** Runs `test` against the queue; kept as one helper so each case reads the same. */
+  async function withQueue(
+    test: (repo: DrizzlePaymentRefundReconcileRepository, executor: Database) => Promise<void>,
   ) {
-    await db
-      .transaction(async (tx) => {
-        await tx.execute(
-          sql.raw(`ALTER TABLE payment_refund_reconcile DROP CONSTRAINT IF EXISTS ${OLD_KEY}`),
-        );
-        await test(
-          new DrizzlePaymentRefundReconcileRepository(tx as unknown as Database),
-          tx as never,
-        );
-        throw new Rollback();
-      })
-      .catch((e) => {
-        if (!(e instanceof Rollback)) throw e;
-      });
+    await test(repo, db);
   }
 
   beforeAll(async () => {
@@ -98,21 +81,7 @@ describe.skipIf(!HAS_DB)("payment refund reconcile queue (integration)", () => {
     await db.execute(sql`delete from "user" where id = ${buyer}`);
   });
 
-  describe("while the old one-row-per-payment key still exists (the deploy window)", () => {
-    it("has both the old key and the two new indexes", async () => {
-      const found = await db.execute<{ name: string }>(sql`
-        select conname as name from pg_constraint where conname = ${OLD_KEY}
-        union all
-        select indexname from pg_indexes
-        where indexname in ('payment_refund_reconcile_payment_refund_uidx',
-                            'payment_refund_reconcile_payment_no_refund_uidx')`);
-      expect(found.rows.map((r) => r.name).sort()).toEqual([
-        OLD_KEY,
-        "payment_refund_reconcile_payment_no_refund_uidx",
-        "payment_refund_reconcile_payment_refund_uidx",
-      ]);
-    });
-
+  describe("one row per payment and refund", () => {
     it("queues a refund with an id once, however often it is queued", async () => {
       const paymentId = await payment();
       await repo.enqueue(input(paymentId, "re_a", "40.00"));
@@ -165,54 +134,11 @@ describe.skipIf(!HAS_DB)("payment refund reconcile queue (integration)", () => {
       expect(rows[0]?.stripeRefundId).toBe("re_a");
       expect(rows[0]?.attempts).toBe(PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS);
     });
-
-    it("refuses a second refund with an id loudly, and leaves the first refund's row as it was", async () => {
-      const paymentId = await payment();
-      await repo.enqueue(input(paymentId, "re_a", "40.00"));
-
-      await expect(repo.enqueue(input(paymentId, "re_b", "60.00"))).rejects.toBeInstanceOf(
-        ReconcileQueueOccupied,
-      );
-      await expect(
-        repo.flagStopped({ ...input(paymentId, "re_b"), error: "refund_not_recordable:x" }),
-      ).rejects.toBeInstanceOf(ReconcileQueueOccupied);
-
-      const rows = await rowsOf(db, paymentId);
-      expect(rows).toHaveLength(1);
-      expect(rows[0]?.stripeRefundId).toBe("re_a");
-      expect(rows[0]?.payload.amount).toBe("40.00");
-      expect(rows[0]?.attempts).toBe(0);
-    });
-
-    it("never writes a refund with no id over another refund's row", async () => {
-      const paymentId = await payment();
-      await repo.enqueue(input(paymentId, "re_a", "40.00"));
-
-      await expect(repo.enqueue(input(paymentId, null, "60.00"))).rejects.toBeInstanceOf(
-        ReconcileQueueOccupied,
-      );
-
-      const rows = await rowsOf(db, paymentId);
-      expect(rows.map((r) => [r.stripeRefundId, r.payload.amount])).toEqual([["re_a", "40.00"]]);
-    });
-
-    it("keeps the previous release's own statement working on rows the new code wrote", async () => {
-      const paymentId = await payment();
-      await repo.enqueue(input(paymentId, "re_a", "40.00"));
-      // What the running release does: an upsert on the payment alone.
-      await db.execute(sql`
-        insert into payment_refund_reconcile (payment_id, stripe_refund_id, payload)
-        values (${paymentId}, 're_a', '{"amount":"75.00"}'::jsonb)
-        on conflict (payment_id) do update set payload = excluded.payload`);
-      const rows = await rowsOf(db, paymentId);
-      expect(rows).toHaveLength(1);
-      expect(rows[0]?.payload.amount).toBe("75.00");
-    });
   });
 
-  describe("once the old key is dropped (the follow-up migration)", () => {
+  describe("a payment with several refunds", () => {
     it("keeps a row per refund, and a flag for one leaves the other as it was", async () => {
-      await withOldKeyDropped(async (queue, tx) => {
+      await withQueue(async (queue, tx) => {
         const paymentId = await payment();
         await queue.enqueue(input(paymentId, "re_waiting"));
         await queue.flagStopped({
@@ -228,7 +154,7 @@ describe.skipIf(!HAS_DB)("payment refund reconcile queue (integration)", () => {
     });
 
     it("keeps a refund with no id beside another refund's row, and never overwrites it", async () => {
-      await withOldKeyDropped(async (queue, tx) => {
+      await withQueue(async (queue, tx) => {
         const paymentId = await payment();
         await queue.enqueue(input(paymentId, "re_a", "40.00"));
         await queue.enqueue(input(paymentId, null, "60.00"));
@@ -242,7 +168,7 @@ describe.skipIf(!HAS_DB)("payment refund reconcile queue (integration)", () => {
     });
 
     it("does not take another refund's row when a refund with an id already has one", async () => {
-      await withOldKeyDropped(async (queue, tx) => {
+      await withQueue(async (queue, tx) => {
         const paymentId = await payment();
         await queue.enqueue(input(paymentId, null));
         await queue.enqueue(input(paymentId, "re_a"));

@@ -8,10 +8,7 @@ import type {
   IPaymentWriteRepository,
   PaymentRecord,
 } from "@auction/persistence/interfaces";
-import {
-  type IStripeRefundWatchRepository,
-  ReconcileQueueOccupied,
-} from "@auction/persistence/interfaces";
+import type { IStripeRefundWatchRepository } from "@auction/persistence/interfaces";
 import { type Result, err, ok } from "neverthrow";
 import { gbpPenceToMajorString } from "../../lib/decimal-money.js";
 import { PaymentProviderError } from "../../lib/errors.js";
@@ -395,10 +392,9 @@ export async function executePaymentRefundLedger(
 
 /**
  * Puts a refund Stripe made but the record could not take on finance's list. The caller has
- * already logged it in full, so when the queue cannot take it (a different refund already holds
- * the payment's row, or the write fails) the money trail is in that log, an alert is raised, and
- * the staff request still gets its own "recorded nothing, finance will review" answer instead of
- * a bare server error.
+ * already logged it in full, so when the queue cannot take it (the write fails) the money trail
+ * is in that log and an alert is raised. The staff request still gets its own "recorded nothing,
+ * finance will review" answer instead of a bare server error.
  */
 async function queueForFinance(
   write: () => Promise<void> | undefined,
@@ -407,17 +403,12 @@ async function queueForFinance(
   try {
     await write();
   } catch (e) {
-    recordMoneyPathEvent(
-      e instanceof ReconcileQueueOccupied
-        ? "refund_reconcile_queue_occupied"
-        : "refund_reconcile_queue_failed",
-    );
+    recordMoneyPathEvent("refund_reconcile_queue_failed");
     console.error(
       JSON.stringify({
         msg: "refund_reconcile_queue_failed",
         paymentId: logged.paymentId,
         stripeRefundId: logged.stripeRefundId,
-        occupied: e instanceof ReconcileQueueOccupied,
         error: e instanceof Error ? e.message : String(e),
       }),
     );

@@ -687,6 +687,14 @@ Because all of this runs with writes stopped, locks are acceptable. Only elapsed
 The parity doc mentions only `0160`/`0161` here (`release-main-parity.md`, promotion step 4).
 `0153` comes much earlier, so the "stop release first" rule covers the whole Job.
 
+**`0421` and `0422` must not run in the same deploy while old-release pods still serve.** `0421`
+(#1801) adds the per-refund queue keys and the new writer; `0422` drops the old
+`payment_refund_reconcile_payment_id_unique` key. The previous release writes the queue with
+`ON CONFLICT (payment_id)`, which needs that key and fails once it is gone, so a refund that
+could not be recorded would reach no finance list. Either deploy #1801 to production first and
+apply `0422` in a later deploy, or drain the old release before `0422` runs. A window that stops
+release before the migrate Job (above) already satisfies the second option.
+
 ### 3.4 Steps outside SQL
 
 These are not in the promotion checklist today. Each one needs confirming in the rehearsal
