@@ -15,9 +15,7 @@ describe("SubmissionChangesRequestedPanel", () => {
         editHref="/selling/consignments/s1/edit"
       />,
     );
-    expect(
-      screen.getByRole("heading", { name: "Your specialist asked for changes" }),
-    ).toBeVisible();
+    expect(screen.getByRole("status", { name: "Your specialist asked for changes" })).toBeVisible();
     expect(screen.getByText("Add a photo of the back and the signature.")).toBeVisible();
     expect(screen.getByText("Specialist · 6 Oct 2026")).toBeVisible();
   });

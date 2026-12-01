@@ -1,8 +1,8 @@
 import { changesRequestedCopy } from "@/lib/seller/consignment-changes-copy";
 import { formatDate } from "@/lib/ui/format";
 import type { ItemSubmission } from "@auction/types";
-import { Surface } from "@auction/ui/components/surface";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { Notice } from "@auction/ui/lax/notice";
 import { MessageSquareText } from "lucide-react";
 import Link from "next/link";
 
@@ -23,42 +23,38 @@ export function SubmissionChangesRequestedPanel({ submission, sentBy, editHref }
   if (submission.status !== "changes_requested") return null;
   const { lead } = changesRequestedCopy({ canEdit: editHref !== null, sentBy });
   return (
-    <section aria-labelledby="changes-requested-heading" data-testid="changes-requested">
-      <Surface variant="section" className="space-y-4 border-warning/50 bg-warning-container/20">
-        <div className="space-y-1">
-          <h2
-            id="changes-requested-heading"
-            className="font-headline text-lg font-semibold tracking-tight text-on-surface"
-          >
-            Your specialist asked for changes
-          </h2>
-          <p className="font-body text-sm text-on-surface-variant">{lead}</p>
+    <section data-testid="changes-requested">
+      <Notice
+        tone="warning"
+        title="Your specialist asked for changes"
+        actions={
+          editHref ? (
+            <ButtonLink href={editHref} Link={Link} variant="primary" className="w-full sm:w-auto">
+              Make changes
+            </ButtonLink>
+          ) : undefined
+        }
+      >
+        <div className="space-y-3">
+          <p>{lead}</p>
+          {submission.changesRequestedNote ? (
+            <figure className="flex gap-3 rounded-lax-menu bg-lax-surface p-3 text-lax-fg">
+              <MessageSquareText className="mt-0.5 size-4 shrink-0 text-lax-muted" aria-hidden />
+              <div className="min-w-0 space-y-1">
+                <blockquote className="whitespace-pre-line">
+                  {submission.changesRequestedNote}
+                </blockquote>
+                <figcaption className="text-lax-12 text-lax-muted">
+                  Specialist
+                  {submission.changesRequestedAt
+                    ? ` · ${formatDate(submission.changesRequestedAt)}`
+                    : ""}
+                </figcaption>
+              </div>
+            </figure>
+          ) : null}
         </div>
-        {submission.changesRequestedNote ? (
-          <figure className="flex gap-3 rounded-lg bg-surface-container-lowest p-4">
-            <MessageSquareText
-              className="mt-0.5 size-4 shrink-0 text-on-surface-variant"
-              aria-hidden
-            />
-            <div className="min-w-0 space-y-1">
-              <blockquote className="whitespace-pre-line font-body text-sm text-on-surface">
-                {submission.changesRequestedNote}
-              </blockquote>
-              <figcaption className="font-body text-xs text-on-surface-variant">
-                Specialist
-                {submission.changesRequestedAt
-                  ? ` · ${formatDate(submission.changesRequestedAt)}`
-                  : ""}
-              </figcaption>
-            </div>
-          </figure>
-        ) : null}
-        {editHref ? (
-          <ButtonLink href={editHref} Link={Link} variant="primary" className="w-full sm:w-auto">
-            Make changes
-          </ButtonLink>
-        ) : null}
-      </Surface>
+      </Notice>
     </section>
   );
 }

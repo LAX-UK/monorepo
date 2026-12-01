@@ -7,11 +7,11 @@ import { consignmentAgreementViewModel } from "@/lib/seller/consignment-agreemen
 import { notify } from "@/lib/ui/notify";
 import { agreementTermsComplete } from "@auction/domain";
 import type { ConsignmentAgreement } from "@auction/types";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
 import { Label } from "@auction/ui/components/label";
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
 import { Checkbox } from "@auction/ui/lax/checkbox";
+import { Notice } from "@auction/ui/lax/notice";
 import { cn } from "@auction/ui/lib/utils";
 import { CheckCircle2, Download } from "lucide-react";
 import Link from "next/link";
@@ -193,9 +193,7 @@ export function ConsignmentAgreementPanel({
             </span>
           </p>
         ) : heldReason ? (
-          <Alert data-testid="agreement-held">
-            <AlertDescription>{heldReason}</AlertDescription>
-          </Alert>
+          <Notice data-testid="agreement-held" title={heldReason} />
         ) : canAccept ? (
           <div className="space-y-4 border-t border-border-hairline pt-5">
             <div className="flex items-start gap-3">
@@ -215,11 +213,7 @@ export function ConsignmentAgreementPanel({
                   : "I have read the conditions and accept the agreement."}
               </Label>
             </div>
-            {failure ? (
-              <Alert variant="destructive" role="alert">
-                <AlertDescription>{failure}</AlertDescription>
-              </Alert>
-            ) : null}
+            {failure ? <Notice tone="danger" alert title={failure} /> : null}
             <Button
               type="button"
               variant="primary"
@@ -235,11 +229,7 @@ export function ConsignmentAgreementPanel({
             </Button>
           </div>
         ) : (
-          <Alert>
-            <AlertDescription>
-              Only an owner or admin of {accountName} can accept this agreement.
-            </AlertDescription>
-          </Alert>
+          <Notice title={`Only an owner or admin of ${accountName} can accept this agreement.`} />
         )}
       </Surface>
     </section>

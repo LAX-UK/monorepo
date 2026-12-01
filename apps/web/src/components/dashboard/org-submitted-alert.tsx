@@ -1,6 +1,6 @@
-"use client";
+import { Notice } from "@auction/ui/lax/notice";
+("use client");
 
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
@@ -25,16 +25,9 @@ function OrgSubmittedAlertInner() {
   if (!visible) return null;
 
   return (
-    <Alert
-      className="mb-6 rounded-xl border-lot-orange/40 bg-surface-container-low/80 shadow-sm"
-      variant="default"
-      aria-live="polite"
-    >
-      <AlertTitle>Organisation submitted</AlertTitle>
-      <AlertDescription className="text-on-surface">
-        Your organisation is being reviewed. Check back here for status updates.
-      </AlertDescription>
-    </Alert>
+    <Notice tone="success" aria-live="polite" className="mb-6" title="Organisation submitted">
+      Your organisation is being reviewed. Check back here for status updates.
+    </Notice>
   );
 }
 

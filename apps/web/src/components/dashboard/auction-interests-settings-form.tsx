@@ -7,9 +7,9 @@ import { forgetWillShowHints } from "@/lib/home-sections/for-you-hint";
 import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";
 import { notify } from "@/lib/ui/notify";
 import { reconcileBuyerInterestSelection } from "@auction/domain";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
 import { Checkbox } from "@auction/ui/components/checkbox";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
@@ -129,14 +129,11 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
         these any time — changes here do not repeat onboarding.
       </p>
       {catalogIncomplete ? (
-        <Alert role="alert">
-          <AlertTitle>Some categories are temporarily unavailable</AlertTitle>
-          <AlertDescription>
-            {BUYER_INTERESTS.length - missingInterests.length} of {BUYER_INTERESTS.length} interest
-            categories are available right now. Saving is disabled until the full catalogue is
-            restored.
-          </AlertDescription>
-        </Alert>
+        <Notice tone="warning" alert title="Some categories are temporarily unavailable">
+          {BUYER_INTERESTS.length - missingInterests.length} of {BUYER_INTERESTS.length} interest
+          categories are available right now. Saving is disabled until the full catalogue is
+          restored.
+        </Notice>
       ) : null}
       <p className="text-sm font-medium text-on-surface-variant" aria-live="polite">
         {selected.size} of {BUYER_INTERESTS.length} categories selected

@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
+import { Notice } from "@auction/ui/lax/notice";
 
 type DashboardFetchWarningBannerProps = {
   title: string;
@@ -8,14 +8,8 @@ type DashboardFetchWarningBannerProps = {
 /** Non-blocking warning when secondary layout data failed to load. */
 export function DashboardFetchWarningBanner({ title, message }: DashboardFetchWarningBannerProps) {
   return (
-    <Alert
-      variant="default"
-      className="border-outline-variant/40 bg-surface-container-low"
-      role="alert"
-      aria-live="polite"
-    >
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{message}</AlertDescription>
-    </Alert>
+    <Notice tone="warning" alert aria-live="polite" title={title}>
+      {message}
+    </Notice>
   );
 }

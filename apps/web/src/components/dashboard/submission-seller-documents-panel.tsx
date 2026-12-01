@@ -110,7 +110,6 @@ export function SubmissionSellerDocumentsPanel({
         {loadFailure ? (
           <DashboardSliceErrorAlert
             failure={loadFailure}
-            headingLevel="h3"
             title="Your documents couldn't be loaded"
           />
         ) : documents.length > 0 ? (
