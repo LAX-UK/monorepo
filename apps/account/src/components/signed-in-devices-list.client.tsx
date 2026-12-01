@@ -22,9 +22,10 @@ import {
   splitOtherDevices,
 } from "@/server/domain/account-sessions.vm";
 import { cn } from "@auction/ui";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { useRouter } from "next/navigation";
 import { type Ref, useEffect, useRef, useState } from "react";
-import { ListCard, TAG } from "./account-ui";
+import { ListCard } from "./account-ui";
 import { DeviceKindIcon } from "./device-kind-icon";
 import { ProductText } from "./product-name";
 import { StepUpDialog } from "./step-up-dialog.client";
@@ -68,7 +69,7 @@ function DeviceRow({
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-on-surface">
           {row.deviceLabel}
-          {row.isCurrent ? <span className={TAG}>This device</span> : null}
+          {row.isCurrent ? <StatusBadge tone="neutral">This device</StatusBadge> : null}
         </p>
         <p className="mt-0.5 text-xs text-on-surface-variant">{row.activity}</p>
         <p className="text-xs text-on-surface-variant">

@@ -23,7 +23,7 @@ import type {
   AccountAddress,
   AccountAddressDefaultKind,
 } from "@auction/identity-contracts/account";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { AddressForm } from "./address-form.client";
@@ -116,7 +116,9 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className={`${CARD_TITLE} break-words`}>{address.label}</h3>
                 {badges.map((badge) => (
-                  <DotStatusPill key={badge} label={badge} tone="success" />
+                  <StatusBadge key={badge} tone="success">
+                    {badge}
+                  </StatusBadge>
                 ))}
               </div>
               <address className="text-sm leading-relaxed text-on-surface not-italic">

@@ -8,8 +8,10 @@ import {
 import { resolveDotStatusPresentation } from "@/lib/presenters/status-presentation";
 import type { ItemSubmissionStatus } from "@auction/types";
 import { Button } from "@auction/ui/components/button";
-import { DotStatusPill, type DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
+import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
+import { dotToneToBadgeTone } from "@auction/ui/lib/status-presentation-bridge";
 import { CircleAlert } from "lucide-react";
 import { useCallback, useState } from "react";
 
@@ -62,7 +64,7 @@ export function StatusPillWithHint({
 
   return (
     <span className="inline-flex items-center gap-1">
-      <DotStatusPill label={label} tone={tone} />
+      <StatusBadge tone={dotToneToBadgeTone(tone)}>{label}</StatusBadge>
       {showHint && hint ? (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>

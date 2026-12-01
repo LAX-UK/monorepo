@@ -1,6 +1,6 @@
 import type { SocialSignInProvider } from "@auction/identity-contracts/account";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { ReactNode } from "react";
-import { TAG } from "./account-ui";
 import { ProviderMark } from "./provider-mark";
 
 /** A row of the list: the text, then its button beside it, or under it on a phone. */
@@ -36,7 +36,7 @@ export function SignInMethodRowText({
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-on-surface">
         {provider ? <ProviderMark provider={provider} /> : null}
         {title}
-        {status ? <span className={TAG}>{status}</span> : null}
+        {status ? <StatusBadge tone="neutral">{status}</StatusBadge> : null}
       </p>
       <p className="mt-0.5 text-xs text-on-surface-variant">
         {detailLong ? (

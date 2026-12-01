@@ -3,8 +3,7 @@ import type { SessionUser } from "@/lib/data/contracts";
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
 import { dashboardIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
 import { laxAccountUrl } from "@/lib/lax-account-url";
-import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { StatusBadge, type StatusBadgeTone } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import {
   AlertTriangle,
@@ -43,12 +42,12 @@ const TONE_CLASSES: Record<PillTone, string> = {
   danger: "border-live-red/40 bg-live-red/10 text-live-red",
 };
 
-function complianceStripDotTone(tone: PillTone): DotStatusPillTone {
-  if (tone === "ok") return "success";
-  if (tone === "warn") return "warning";
-  if (tone === "danger") return "critical";
-  return "info";
-}
+const BADGE_TONE: Record<PillTone, StatusBadgeTone> = {
+  ok: "success",
+  info: "info",
+  warn: "warning",
+  danger: "danger",
+};
 
 type ComplianceStatusStripProps = {
   user: Pick<SessionUser, "emailVerified" | "emailStatus" | "kycStatus">;
@@ -212,7 +211,7 @@ export function ComplianceStatusStrip({
           <span className={cn("size-2 rounded-full", "sr-only")} aria-hidden />
           <pill.icon className="size-3.5 opacity-80" aria-hidden />
           <span className="font-label text-xs font-medium">{pill.label}</span>
-          <DotStatusPill label={pill.value} tone={complianceStripDotTone(pill.tone)} />
+          <StatusBadge tone={BADGE_TONE[pill.tone]}>{pill.value}</StatusBadge>
         </Link>
       ))}
     </nav>

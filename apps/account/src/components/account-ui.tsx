@@ -28,9 +28,6 @@ export const FIELD =
 export const LIST_ROW = "flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:px-6";
 /** Notices (alerts) share the cards' 16px radius and padding instead of the shared 8px box. */
 export const NOTICE = "rounded-2xl px-4 py-4 sm:px-6";
-/** A quiet tag beside a title ("This device"), in the neutral status badge's grey. */
-export const TAG =
-  "inline-flex w-fit shrink-0 items-center rounded-full bg-surface-container-high px-2 py-0.5 text-xs leading-5 font-medium whitespace-nowrap text-on-surface-variant";
 
 /** The home cards' title: a clear step below the 20px section title. */
 const CARD_HEADER_TITLE = "font-headline text-base font-semibold text-on-surface";

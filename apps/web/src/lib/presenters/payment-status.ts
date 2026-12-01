@@ -52,19 +52,6 @@ export function getPayoutStatusView(status: PayoutStatus): StatusBadgeView {
   return viewFromRegistry(label, variant);
 }
 
-/** Dashboard payment row chip — bridges legacy tone to Tag-Review pill. */
-export function paymentDisplayDotStatus(label: string, tone: StatusBadgeTone) {
-  const variant =
-    tone === "danger"
-      ? ("danger" as const)
-      : tone === "success"
-        ? ("success" as const)
-        : tone === "info"
-          ? ("info" as const)
-          : ("neutral" as const);
-  return presentationToDotStatus({ label, variant });
-}
-
 /** Single source of truth for buyer-facing payment status presentation. */
 export function getPaymentStatusView(status: PaymentStatus): StatusBadgeView {
   const variant = paymentStatusToBadgeVariant(status);

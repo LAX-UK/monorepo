@@ -3,10 +3,8 @@
 import { CountdownFadeSlot } from "@/components/marketing/countdown-fade-slot";
 import { SaleLifecycleBadge } from "@/components/marketing/sale-lifecycle-badge";
 import { SaleCalendarCountdown } from "@/components/sections/sales/sale-calendar-countdown";
-import { useOverlayTone } from "@/components/ui/overlay-tone-context";
 import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
 import { useActiveSaleCountdownEndIso } from "@/lib/sale/use-active-sale-countdown-end-iso";
-import { overlayPillClasses, overlayToneProps } from "@/lib/ui/overlay-tone-classes";
 import type { Sale } from "@auction/types";
 import { cn } from "@auction/ui/lib/utils";
 
@@ -29,7 +27,6 @@ export function SaleStatusBadge({
   pill,
   className,
 }: SaleStatusBadgeProps) {
-  const tone = useOverlayTone("bottomLeft");
   const reactiveEndIso = useActiveSaleCountdownEndIso({
     status,
     endTime: endTime ?? countdownEndIso ?? "",
@@ -39,31 +36,27 @@ export function SaleStatusBadge({
   const showTimer = reactiveEndIso != null && !pill;
 
   return (
-    <div
-      className={cn(
-        overlayPillClasses(tone),
-        "absolute bottom-3 left-3 flex min-h-8 items-center gap-1 rounded px-2",
-        className,
-      )}
-      {...overlayToneProps(tone)}
+    <output
+      className={cn("absolute bottom-3 left-3 flex", className)}
+      aria-live="off"
       aria-label={pill ? pill.label : showTimer ? "Live auction, time remaining" : "Live auction"}
     >
-      {/* The badge dot is `bg-current`, so the overlay colour reaches it through `text-*`;
-          painting every inner span would fill the label too and hide the word. */}
       <SaleLifecycleBadge
         status="active"
+        onImage
         {...(pill ? { pill } : {})}
-        className="border-transparent bg-transparent px-0 py-0 ring-0 text-[color:var(--overlay-fg)]"
+        trailing={
+          <CountdownFadeSlot visible={showTimer}>
+            {showTimer ? (
+              <SaleCalendarCountdown
+                endIso={reactiveEndIso}
+                className="ml-1 text-xs font-medium text-inherit"
+              />
+            ) : null}
+          </CountdownFadeSlot>
+        }
       />
-      <CountdownFadeSlot visible={showTimer}>
-        {showTimer ? (
-          <SaleCalendarCountdown
-            endIso={reactiveEndIso}
-            className="text-[color:var(--overlay-fg)]"
-          />
-        ) : null}
-      </CountdownFadeSlot>
-    </div>
+    </output>
   );
 }
 

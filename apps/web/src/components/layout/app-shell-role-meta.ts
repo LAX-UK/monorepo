@@ -1,29 +1,27 @@
 import type { AppShellRole } from "@/lib/shell/session-user-shell-role";
+import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
 
 export type AppShellRoleMeta = {
   label: string;
   workspaceLabel: string;
-  dotClassName: string;
-  pillClassName: string;
+  /** The status badge tone the role is drawn in. */
+  tone: StatusBadgeTone;
 };
 
 export const appShellRoleMeta: Record<AppShellRole, AppShellRoleMeta> = {
   client: {
     label: "Client",
     workspaceLabel: "Client",
-    dotClassName: "bg-accent-gold",
-    pillClassName: "border-accent-gold/40 bg-accent-gold/15 text-secondary dark:text-accent-gold",
+    tone: "neutral",
   },
   platform: {
     label: "Staff",
     workspaceLabel: "Admin",
-    dotClassName: "bg-blue-500",
-    pillClassName: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300",
+    tone: "info",
   },
   finance: {
     label: "Finance",
     workspaceLabel: "Finance",
-    dotClassName: "bg-emerald-500",
-    pillClassName: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    tone: "success",
   },
 };

@@ -5,7 +5,7 @@ import { CARD, CARD_PADDING, CARD_TITLE } from "@/components/account-ui";
 import { createPayoutSessionAction } from "@/server/application/selling-actions.server";
 import type { PayoutAccountVm } from "@/server/domain/selling/selling-payouts.vm";
 import { cn } from "@auction/ui";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { readCssColor } from "@auction/ui/lib/read-css-color";
 import { type StripeConnectInstance, loadConnectAndInitialize } from "@stripe/connect-js/pure";
 import {
@@ -15,8 +15,6 @@ import {
 } from "@stripe/react-connect-js";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
-
-const TONE = { neutral: "neutral", warning: "warning", success: "success" } as const;
 
 /**
  * The bank account LAX pays sales into, as a status card. The button opens Stripe's own setup
@@ -79,7 +77,7 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
         <h2 id="payout-account-heading" className={CARD_TITLE}>
           {account.title}
         </h2>
-        <DotStatusPill label={account.statusLabel} tone={TONE[account.tone]} />
+        <StatusBadge tone={account.tone}>{account.statusLabel}</StatusBadge>
       </div>
       <p className="max-w-prose text-sm leading-6 text-on-surface-variant">{account.description}</p>
       {instance ? (

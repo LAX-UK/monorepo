@@ -4,11 +4,10 @@ import {
   manualReviewQueueEyebrow,
 } from "@/lib/admin/compliance-manual-review";
 import type { PaymentDisplayRow } from "@/lib/data/view-models/dashboard-payments.vm";
-import { paymentDisplayDotStatus } from "@/lib/presenters/payment-status";
 import { lotPath } from "@/lib/seo/url";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
 import { Surface } from "@auction/ui/components/surface";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import Link from "next/link";
 
 function PrimaryActionCell({ row }: { row: PaymentDisplayRow }) {
@@ -77,10 +76,7 @@ export function PaymentRowCard({ row }: { row: PaymentDisplayRow }) {
             {row.amountLabel}
           </div>
           <div className="flex items-center justify-end">
-            {(() => {
-              const presentation = paymentDisplayDotStatus(row.statusLabel, row.statusTone);
-              return <DotStatusPill label={presentation.label} tone={presentation.tone} />;
-            })()}
+            <StatusBadge tone={row.statusTone}>{row.statusLabel}</StatusBadge>
           </div>
           <div className="flex justify-end">
             <PrimaryActionCell row={row} />
