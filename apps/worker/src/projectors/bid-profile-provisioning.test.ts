@@ -144,6 +144,59 @@ describe("processBidProfileProvisioning", () => {
     expect(advanceCursor).toHaveBeenCalledWith("bid_profile_provisioning", 1);
   });
 
+  it("advances past a registration written by the legacy import", async () => {
+    const recordError = vi.fn();
+    const advanceCursor = vi.fn();
+    const ctx = {
+      projectorStateRepo: {
+        ensureCursor: vi.fn(),
+        getCursor: vi.fn().mockResolvedValue(0),
+        advanceCursor,
+        recordError,
+      },
+      domainEventReader: {
+        listAfterCursor: vi.fn().mockResolvedValue([
+          {
+            id: 1,
+            eventType: "user.registered",
+            occurredAt: new Date("2026-01-01T00:00:00.000Z"),
+            payload: {
+              userId: "imported-1",
+              email: "imported@example.test",
+              name: "Imported User",
+              source: "import",
+            },
+          },
+          {
+            id: 2,
+            eventType: "user.identity_disabled",
+            payload: {
+              schemaVersion: 1,
+              subjectId: "later",
+              disabledAt: "2026-08-03T00:00:00.000Z",
+            },
+          },
+        ]),
+      },
+      transactionRunner: {
+        runInTransaction: vi.fn(async (fn: (tx: object) => Promise<void>) => fn({})),
+      },
+    } as unknown as ProjectorRunContext;
+    const log = { error: vi.fn() } as unknown as Parameters<
+      typeof processBidProfileProvisioning
+    >[0]["log"];
+
+    await processBidProfileProvisioning({ ctx, log });
+
+    expect(provisionBidUserProfileShell).toHaveBeenCalledWith(
+      {},
+      "imported-1",
+      new Date("2026-01-01T00:00:00.000Z"),
+    );
+    expect(recordError).not.toHaveBeenCalled();
+    expect(advanceCursor).toHaveBeenCalledWith("bid_profile_provisioning", 2);
+  });
+
   it("rejects registration payloads with unknown fields", async () => {
     const recordError = vi.fn();
     const advanceCursor = vi.fn();
