@@ -1,7 +1,6 @@
 "use client";
 
 import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip";
-import { FOCUS_RING } from "@/lib/marketing/chrome";
 import type { CalendarSalesUrlState } from "@/lib/marketing/sales-calendar-params";
 import { calendarSalesHrefFromState } from "@/lib/marketing/sales-calendar-params";
 import { getSaleDeliveryModeLabel } from "@/lib/sale-type-presentation";
@@ -11,8 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@auction/ui/components/dropdown-menu";
-import { cn } from "@auction/ui/lib/utils";
-import { ChevronDown } from "lucide-react";
+import { FilterChip } from "@auction/ui/lax/filter-chip";
 import Link from "next/link";
 
 type Category = { id: string; name: string };
@@ -21,11 +19,6 @@ type Props = {
   state: CalendarSalesUrlState;
   categories: Category[];
 };
-
-const triggerClass = cn(
-  "inline-flex min-h-11 snap-start items-center gap-1.5 rounded-full border border-outline-variant/40 bg-transparent px-3 font-body text-sm font-medium text-nav-text transition-colors hover:bg-surface-container-high dark:border-outline-variant/50 dark:text-on-surface",
-  FOCUS_RING,
-);
 
 /** Desktop quick filters for delivery, category, and location (toolbar strip). */
 export function SalesFilterChips({ state, categories }: Props) {
@@ -47,12 +40,17 @@ export function SalesFilterChips({ state, categories }: Props) {
         ? getSaleDeliveryModeLabel("online")
         : state.location;
 
+  const deliveryApplied = state.deliveryMode === "online" || state.deliveryMode === "onsite";
+  const categoryApplied = Boolean(state.categoryId);
+  const locationApplied = state.location !== "all";
+
   return (
     <MarketingChipStrip aria-label="Quick filters">
       <DropdownMenu>
-        <DropdownMenuTrigger type="button" className={triggerClass}>
-          {deliveryLabel}
-          <ChevronDown className="size-5 shrink-0 opacity-90" aria-hidden />
+        <DropdownMenuTrigger asChild>
+          <FilterChip menu selected={deliveryApplied} className="snap-start">
+            {deliveryLabel}
+          </FilterChip>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-44">
           <DropdownMenuItem asChild>
@@ -80,9 +78,10 @@ export function SalesFilterChips({ state, categories }: Props) {
       </DropdownMenu>
 
       <DropdownMenu>
-        <DropdownMenuTrigger type="button" className={triggerClass}>
-          {categoryLabel}
-          <ChevronDown className="size-5 shrink-0 opacity-90" aria-hidden />
+        <DropdownMenuTrigger asChild>
+          <FilterChip menu selected={categoryApplied} className="snap-start">
+            {categoryLabel}
+          </FilterChip>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-48 max-h-72 overflow-y-auto">
           <DropdownMenuItem asChild>
@@ -103,9 +102,10 @@ export function SalesFilterChips({ state, categories }: Props) {
       </DropdownMenu>
 
       <DropdownMenu>
-        <DropdownMenuTrigger type="button" className={triggerClass}>
-          {locationLabel}
-          <ChevronDown className="size-5 shrink-0 opacity-90" aria-hidden />
+        <DropdownMenuTrigger asChild>
+          <FilterChip menu selected={locationApplied} className="snap-start">
+            {locationLabel}
+          </FilterChip>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-44">
           <DropdownMenuItem asChild>

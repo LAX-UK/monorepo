@@ -21,7 +21,9 @@ export function MarketingChipStrip({
     <ScrollRow
       aria-label={ariaLabel}
       className={cn(
-        "w-full",
+        // Room for the 2px focus ring offset by 2px, which the scroll row would clip; the negative
+        // margin keeps the layout where it was.
+        "-my-1 w-full py-1",
         wrapOnDesktop && "md:flex-wrap md:overflow-visible md:[mask-image:none]",
         className,
       )}

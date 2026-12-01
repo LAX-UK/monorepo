@@ -1,6 +1,6 @@
 "use client";
 
-import { FilterChip } from "@auction/ui/components/filter-chip";
+import { FilterChip } from "@auction/ui/lax/filter-chip";
 import type { ReactNode } from "react";
 import { DashboardFilterSection } from "./dashboard-filter-section";
 
@@ -25,7 +25,7 @@ export function DashboardMultiSelectSection({
         {options.map((option) => (
           <FilterChip
             key={option.id}
-            pressed={selectedIds.includes(option.id)}
+            selected={selectedIds.includes(option.id)}
             onClick={() => onToggle(option.id)}
           >
             {option.label}

@@ -22,6 +22,17 @@ describe("SaleroomCatalogStatusChips", () => {
     );
   });
 
+  it("marks the active status with aria-current only, never aria-pressed", () => {
+    searchParams = new URLSearchParams("status=live");
+
+    render(<SaleroomCatalogStatusChips basePath="/sales/foo/123" layout="strip" />);
+
+    const live = screen.getByRole("link", { name: "Live" });
+    expect(live).toHaveAttribute("aria-current", "page");
+    expect(live).not.toHaveAttribute("aria-pressed");
+    expect(screen.getByRole("link", { name: "All" })).not.toHaveAttribute("aria-current");
+  });
+
   it("marks active status in list layout", () => {
     searchParams = new URLSearchParams("status=upcoming&view=list");
 

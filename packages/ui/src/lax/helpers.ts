@@ -9,6 +9,7 @@
  */
 export { buttonVariants } from "./button-variants.js";
 export { formatCount } from "./count.js";
+export { filterChipClass } from "./filter-chip-class.js";
 export { laxDensityAttributes } from "./density-attributes.js";
 export type { LaxDensity } from "./density-attributes.js";
 export {

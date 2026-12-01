@@ -1,11 +1,11 @@
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
+import { FilterChip } from "../../lax/filter-chip.js";
 import { AdminShell } from "../../shell/admin-shell.js";
 import { axeViolations } from "../../test/axe.js";
 import { elementsWithCapsStyle } from "../../test/label-case.js";
 import { AlphabetJumpBar } from "./alphabet-jump-bar.js";
-import { FilterChip } from "./filter-chip.js";
 import { FilterRow } from "./filter-row.js";
 import { InsetGroup } from "./inset-group.js";
 import { SectionNav } from "./section-nav.js";
@@ -48,11 +48,11 @@ const FAMILY: ReadonlyArray<[string, () => ReactElement]> = [
       <FilterRow
         mode="toggle"
         label="Medium"
-        items={[{ id: "p", label: "Prints", pressed: true }]}
+        items={[{ id: "p", label: "Prints", selected: true }]}
       />
     ),
   ],
-  ["FilterChip", () => <FilterChip pressed>Sculpture</FilterChip>],
+  ["FilterChip", () => <FilterChip selected>Sculpture</FilterChip>],
   [
     "InsetGroup",
     () => (

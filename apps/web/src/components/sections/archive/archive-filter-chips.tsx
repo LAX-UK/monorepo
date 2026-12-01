@@ -1,7 +1,7 @@
 "use client";
 
 import { MarketingChipStrip } from "@/components/marketing/marketing-chip-strip";
-import { FilterChip } from "@auction/ui/components/filter-chip";
+import { FilterChip } from "@auction/ui/lax/filter-chip";
 import { useArchiveFilterNavigation } from "./use-archive-filter-navigation";
 
 type Category = { id: string; name: string };
@@ -28,9 +28,8 @@ export function ArchiveFilterChips({ categories, years }: Props) {
       {showYears ? (
         <MarketingChipStrip aria-label="Lot year">
           <FilterChip
-            pressed={year === "all"}
+            selected={year === "all"}
             pending={pending}
-            aria-current={year === "all" ? "true" : undefined}
             onClick={() => setParams({ year: "all" })}
           >
             All time
@@ -38,9 +37,8 @@ export function ArchiveFilterChips({ categories, years }: Props) {
           {years.map((y) => (
             <FilterChip
               key={y}
-              pressed={year === String(y)}
+              selected={year === String(y)}
               pending={pending}
-              aria-current={year === String(y) ? "true" : undefined}
               onClick={() => setParams({ year: String(y) })}
             >
               {y}
@@ -51,9 +49,8 @@ export function ArchiveFilterChips({ categories, years }: Props) {
       {showMedia ? (
         <MarketingChipStrip aria-label="Medium">
           <FilterChip
-            pressed={categoryId === ""}
+            selected={categoryId === ""}
             pending={pending}
-            aria-current={categoryId === "" ? "true" : undefined}
             onClick={() => setParams({ categoryId: "" })}
           >
             All media
@@ -61,9 +58,8 @@ export function ArchiveFilterChips({ categories, years }: Props) {
           {categories.map((c) => (
             <FilterChip
               key={c.id}
-              pressed={categoryId === c.id}
+              selected={categoryId === c.id}
               pending={pending}
-              aria-current={categoryId === c.id ? "true" : undefined}
               onClick={() => setParams({ categoryId: c.id })}
             >
               {c.name}

@@ -183,10 +183,6 @@
       "types": "./dist/components/ui/media-placeholder.d.ts",
       "default": "./dist/components/ui/media-placeholder.js"
     },
-    "./components/filter-chip-group": {
-      "types": "./dist/components/ui/filter-chip-group.d.ts",
-      "default": "./dist/components/ui/filter-chip-group.js"
-    },
     "./components/live-badge": {
       "types": "./dist/components/ui/live-badge.d.ts",
       "default": "./dist/components/ui/live-badge.js"
@@ -431,10 +427,6 @@
       "types": "./dist/components/ui/field-variant.d.ts",
       "default": "./dist/components/ui/field-variant.js"
     },
-    "./components/filter-chip": {
-      "types": "./dist/components/ui/filter-chip.d.ts",
-      "default": "./dist/components/ui/filter-chip.js"
-    },
     "./components/floating-label-input": {
       "types": "./dist/components/ui/floating-label-input.d.ts",
       "default": "./dist/components/ui/floating-label-input.js"
@@ -478,6 +470,14 @@
     "./lax/checkbox": {
       "types": "./dist/lax/checkbox.d.ts",
       "default": "./dist/lax/checkbox.js"
+    },
+    "./lax/filter-chip": {
+      "types": "./dist/lax/filter-chip.d.ts",
+      "default": "./dist/lax/filter-chip.js"
+    },
+    "./lax/filter-chip-class": {
+      "types": "./dist/lax/filter-chip-class.d.ts",
+      "default": "./dist/lax/filter-chip-class.js"
     },
     "./lax/count": {
       "types": "./dist/lax/count.d.ts",
