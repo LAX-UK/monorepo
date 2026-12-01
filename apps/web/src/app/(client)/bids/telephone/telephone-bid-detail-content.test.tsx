@@ -29,7 +29,7 @@ describe("TelephoneBidDetailContent when the booking is not shown", () => {
       browserFetch.mockResolvedValue(answer(status));
       render(<TelephoneBidDetailContent bookingId="booking-1" />);
       expect(
-        await screen.findByRole("heading", { name: "We can't find this telephone booking" }),
+        await screen.findByRole("alert", { name: "We can't find this telephone booking" }),
       ).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Back to bids" })).toHaveAttribute(
         "href",
@@ -44,7 +44,7 @@ describe("TelephoneBidDetailContent when the booking is not shown", () => {
     browserFetch.mockResolvedValue(answer(500));
     render(<TelephoneBidDetailContent bookingId="booking-1" />);
     expect(
-      await screen.findByRole("heading", { name: "This telephone booking couldn't be loaded" }),
+      await screen.findByRole("alert", { name: "This telephone booking couldn't be loaded" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute(
       "href",
