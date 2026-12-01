@@ -10,9 +10,9 @@ import {
   maskedPaddleLabel,
 } from "@auction/domain";
 import { DrawerDetail } from "@auction/ui/components/drawer-detail";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { Skeleton } from "@auction/ui/components/skeleton";
 import { Button } from "@auction/ui/lax/button";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { RotateCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -117,14 +117,13 @@ export function BidHistoryDrawer({ open, lotId, lotTitle, onOpenChange }: BidHis
           </div>
         ) : failed ? (
           <EmptyState
-            variant="plain"
             size="compact"
             headingLevel="h3"
             illustration="askew"
-            role="alert"
+            variant="error"
             title="We couldn't load the bid history"
             description="This is on our side. Your bids are safe and still active in the sale."
-            action={
+            actions={
               <Button type="button" variant="secondary" onClick={() => void load(() => false)}>
                 <RotateCw aria-hidden />
                 Try again
@@ -133,7 +132,6 @@ export function BidHistoryDrawer({ open, lotId, lotTitle, onOpenChange }: BidHis
           />
         ) : rows == null || rows.length === 0 ? (
           <EmptyState
-            variant="plain"
             size="compact"
             headingLevel="h3"
             illustration="gavel"

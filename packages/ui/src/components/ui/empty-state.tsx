@@ -4,6 +4,9 @@ import { cn } from "../../lib/utils.js";
 import { LaxIllustration, type LaxIllustrationName } from "./lax-illustration.js";
 
 /**
+ * @deprecated Use `EmptyState` from `@auction/ui/lax/empty-state` (the drawing on a warm-paper
+ * plate). This centred, dashed-border version remains only until LAX Account moves over.
+ *
  * The LAX empty state: illustration, title (Montserrat), one helpful sentence (Outfit), then at
  * most one primary action and one secondary link. Used for first use, no results, errors, no
  * access and not found, at three sizes: `page` replaces a page's content, `panel` sits in a
