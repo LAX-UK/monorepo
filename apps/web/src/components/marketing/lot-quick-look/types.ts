@@ -18,6 +18,8 @@ export type LotQuickLookPriceFacts = {
   chargeCurrency: string;
   /** ISO 4217 code the catalogue gives the estimate in; only the estimate keeps its own currency. */
   estimateCurrency?: string;
+  /** A sold lot's buyer's price (hammer plus premium), as the card states it; absent if unknown. */
+  soldForWithPremium?: string;
 };
 
 /** Minimal lot preview contract for the quick-look modal (card-agnostic). */

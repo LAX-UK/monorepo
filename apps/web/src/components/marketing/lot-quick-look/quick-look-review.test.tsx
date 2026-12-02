@@ -3,6 +3,7 @@ import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-m
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
 import type { HomeLotCard } from "@/lib/home-sections/types";
 import type { LotCardBidSale } from "@/lib/lot-card/lot-card-bid-action";
+import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { mapSiblingsToRailVM } from "@/lib/marketing/artwork/view-models/rail";
 import type { CatalogLotVM, Lot } from "@auction/types";
 import { createClockSource, createClockStore, replaceDefaultClockStore } from "@auction/ui/clock";
@@ -141,6 +142,40 @@ describe("result on first paint", () => {
     expect(
       lotQuickLookEnrichmentFromLot(lot({ ...ended, resultPending: true }) as never),
     ).toMatchObject({ resultPending: true });
+  });
+});
+
+describe("sold price", () => {
+  const sold = { status: "ended" as const, hasWinner: true, endTime: "2026-11-10T12:00:00.000Z" };
+
+  it("leads with Sold for the buyer's price with premium, as the card states it", () => {
+    const source = lot({ ...sold, buyerPremiumRate: "0.25" });
+    const card = lotCardLineModel(source as never, NOW);
+    const fromList = quickLookPageView(lotQuickLookFromLot(source), NOW)?.price;
+    const fromRead = quickLookPageView(
+      {
+        ...lotQuickLookFromLot(source),
+        price: lotQuickLookEnrichmentFromLot(source as never).price,
+      },
+      NOW,
+    )?.price;
+    expect(card.label).toBe("Sold for");
+    expect(fromList).toMatchObject({ label: card.label, amountText: card.value });
+    expect(fromRead).toMatchObject({ label: card.label, amountText: card.value });
+    expect(fromList?.amountText).toBe("£1,125");
+  });
+
+  it("takes the server's total when the lot carries checkout pricing", () => {
+    const source = lot({ ...sold, checkoutPricing: { totalMajor: "1180.00" } as never });
+    expect(lotQuickLookFromLot(source).price?.soldForWithPremium).toBe("1180.00");
+    expect(lotQuickLookEnrichmentFromLot(source as never).price?.soldForWithPremium).toBe(
+      "1180.00",
+    );
+  });
+
+  it("states no premium figure for an unsold lot", () => {
+    const source = lot({ status: "ended", hasWinner: false, buyerPremiumRate: "0.25" });
+    expect(lotQuickLookFromLot(source).price?.soldForWithPremium).toBeUndefined();
   });
 });
 

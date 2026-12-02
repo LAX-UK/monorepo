@@ -63,17 +63,23 @@ export type LotCardLineModel = {
 /**
  * The buyer's price of a sold lot: the server's total when it sent one, else hammer plus the
  * premium the shared resolver gives. Without the sale's premium or a rate of the lot's own there
- * is nothing safe to add, so no price is shown.
+ * is nothing safe to add, so no price is given. Cards and the quick look both read it here.
  */
+export function lotSoldForWithPremium(
+  lot: Pick<Lot, "currentPrice" | "buyerPremiumRate"> & Partial<Pick<Lot, "checkoutPricing">>,
+  premiumSale: BuyerPremiumSaleTerms | null | undefined,
+): string | null {
+  if (lot.checkoutPricing) return lot.checkoutPricing.totalMajor;
+  if (!premiumSale && lot.buyerPremiumRate == null) return null;
+  return soldPriceWithPremium(lot, premiumSale ?? null);
+}
+
 function soldForWithPremium(
   lot: LotCardLineSource,
   lifecycle: string,
   premiumSale: BuyerPremiumSaleTerms | null | undefined,
 ): string | null {
-  if (lifecycle !== "endedSold") return null;
-  if (lot.checkoutPricing) return lot.checkoutPricing.totalMajor;
-  if (!premiumSale && lot.buyerPremiumRate == null) return null;
-  return soldPriceWithPremium(lot, premiumSale ?? null);
+  return lifecycle === "endedSold" ? lotSoldForWithPremium(lot, premiumSale) : null;
 }
 
 /** Whether a status badge still earns its place: the line already says anything with a clock. */

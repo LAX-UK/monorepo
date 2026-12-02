@@ -4,10 +4,10 @@ import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
 import { lotBuyerPremiumCopy } from "@/lib/lot/buyer-premium-copy";
 import { lotOutcomeFields } from "@/lib/lot/lot-outcome";
-import { lotChargeCurrency } from "@/lib/money/currency";
 import type { Lot, PublicLotView, WithSaleZone } from "@auction/types";
 import { toLotCardTimingVM } from "@auction/validators";
 import type { LotQuickLookEnrichment } from "./enrichment-types";
+import { lotQuickLookPriceFacts } from "./quick-look-price-facts";
 
 /**
  * Build enrichment payload from a full Lot record. The premium line is the one the lot charges
@@ -21,21 +21,11 @@ export function lotQuickLookEnrichmentFromLot(
   const { startTime, endTime } = toLotCardTimingVM(lot);
   const premiumHint = lotBuyerPremiumCopy(lot)?.sentence;
 
-  const estimate = lot.marketingDetails?.estimate;
   const nextBid =
     lot.status === "active" ? getMinNextBidAmount(lot, lot.currentPrice).toFixed(2) : null;
 
   const enrichment: LotQuickLookEnrichment = {
-    price: {
-      starting: lot.startingPrice,
-      current: lot.currentPrice,
-      estimate: estimate?.low && estimate.high ? { low: estimate.low, high: estimate.high } : null,
-      // The lot payload carries no count; the lot page's bid history has it.
-      bidCount: null,
-      nextBid,
-      chargeCurrency: lotChargeCurrency(lot),
-      ...(estimate?.currency ? { estimateCurrency: estimate.currency } : {}),
-    },
+    price: lotQuickLookPriceFacts(lot, nextBid),
     ...(lot.status === "ended" ? lotOutcomeFields(lot) : {}),
     medium: lot.medium,
     images: lot.images,

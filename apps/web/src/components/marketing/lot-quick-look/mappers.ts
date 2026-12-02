@@ -8,9 +8,9 @@ import { lotOutcomeFields } from "@/lib/lot/lot-outcome";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import type { LiveCardFields } from "@/lib/marketing/saleroom/card-live-state";
-import { lotChargeCurrency } from "@/lib/money/currency";
 import type { CatalogLotVM, WithSaleZone } from "@auction/types";
 import { normalizeAuctionTime } from "@auction/validators";
+import { lotQuickLookPriceFacts } from "./quick-look-price-facts";
 import type { LotQuickLookVM } from "./types";
 
 /**
@@ -51,11 +51,6 @@ export function lotQuickLookFromRailCard(
   };
 }
 
-function lotEstimateRange(lot: CatalogLotVM): { low: string; high: string } | null {
-  const estimate = lot.marketingDetails?.estimate;
-  return estimate?.low && estimate.high ? { low: estimate.low, high: estimate.high } : null;
-}
-
 export function lotQuickLookFromLot(
   lot: WithSaleZone<CatalogLotVM>,
   catalogLinkParams?: CatalogLinkParams,
@@ -77,17 +72,7 @@ export function lotQuickLookFromLot(
     medium: lot.medium,
     images: lot.images,
     ...(lot.status === "ended" ? lotOutcomeFields(lot) : {}),
-    price: {
-      starting: lot.startingPrice,
-      current: lot.currentPrice,
-      estimate: lotEstimateRange(lot),
-      bidCount: null,
-      nextBid: null,
-      chargeCurrency: lotChargeCurrency(lot),
-      ...(lot.marketingDetails?.estimate?.currency
-        ? { estimateCurrency: lot.marketingDetails.estimate.currency }
-        : {}),
-    },
+    price: lotQuickLookPriceFacts(lot, null),
     ...(est
       ? { estimateLabel: "Estimate", estimateValue: est }
       : { estimateLabel: price.label, estimateValue: price.value }),

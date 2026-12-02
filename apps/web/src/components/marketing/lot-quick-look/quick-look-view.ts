@@ -97,7 +97,7 @@ export function quickLookPageView(vm: LotQuickLookVM, now: Date): LotPageView | 
       starting: price.starting,
       current: price.current,
       hammer: sold ? price.current : null,
-      soldForWithPremium: null,
+      soldForWithPremium: sold ? (price.soldForWithPremium ?? null) : null,
     },
     estimate: price.estimate,
     // Unknown count: the presenter still needs to know whether there are bids (headline label and
