@@ -46,6 +46,21 @@ describe("demo top-up catalogue", () => {
     expect(byKey.older?.endTime.getTime()).toBeLessThan(NOW - 7 * DAY);
   });
 
+  it("has an in-room-only sale a week away, with a venue, a viewing and a stream, and 8 lots", () => {
+    const sale = catalogue.sales.find((s) => s.key === "inroom");
+    expect(sale?.deliveryMode).toBe("onsite");
+    expect(sale?.status).toBe("scheduled");
+    expect(sale?.atVenue).toBe(true);
+    expect(sale?.streamUrl).toMatch(/^https:\/\//);
+    // The viewing is open now and runs up to the sale.
+    expect(sale?.previewStartTime.getTime()).toBeLessThan(NOW);
+    expect(sale?.startTime.getTime()).toBeGreaterThan(NOW);
+    const lots = catalogue.lots.filter((l) => l.saleId === sale?.id);
+    expect(lots).toHaveLength(8);
+    expect(lots.every((l) => l.status === "scheduled")).toBe(true);
+    expect(catalogue.bids.filter((b) => lots.some((l) => l.id === b.lotId))).toHaveLength(0);
+  });
+
   it("gives every lot a unique number in its sale and keeps live lots open", () => {
     const keys = catalogue.lots.map((l) => `${l.saleId}:${l.lotNumber}`);
     expect(new Set(keys).size).toBe(keys.length);
