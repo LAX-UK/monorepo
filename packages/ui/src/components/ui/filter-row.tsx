@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Count } from "../../lax/count-badge.js";
 import { filterChipClass } from "../../lax/filter-chip-class.js";
 import { FilterChip } from "../../lax/filter-chip.js";
 import { cn } from "../../lib/utils.js";
@@ -11,7 +12,8 @@ export type FilterRowLinkItem = {
   label: ReactNode;
   href: string;
   active?: boolean;
-  badge?: ReactNode;
+  /** How many results the choice holds; drawn as the kit count, as on the filter button. */
+  badge?: number;
 };
 
 export type FilterRowToggleItem = {
@@ -63,18 +65,7 @@ export function FilterRow(props: FilterRowProps) {
               const content = (
                 <>
                   <span>{item.label}</span>
-                  {item.badge !== undefined ? (
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[10px]",
-                        item.active
-                          ? "bg-primary text-on-primary"
-                          : "bg-surface-container-high text-on-surface-variant",
-                      )}
-                    >
-                      {item.badge}
-                    </span>
-                  ) : null}
+                  {item.badge !== undefined ? <Count value={item.badge} tone="attention" /> : null}
                 </>
               );
 
