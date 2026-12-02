@@ -9,6 +9,7 @@ import {
   buildLotPageView,
 } from "@/lib/lot-page/build-lot-page-view";
 import type { LotViewerView } from "@/lib/lot-page/lot-viewer";
+import { type RoomContext, buildRoomStrip, isRoomLive } from "@/lib/lot-page/room-strip";
 import { useLotPageNow } from "@/lib/lot-page/use-lot-page-now";
 import { useLotPublicHistory, useLotViewer } from "@/lib/lot-page/use-lot-reads";
 import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
@@ -41,6 +42,8 @@ export type LotPageViewSource = {
   sale: SalePick;
   signedIn: boolean;
   initialViewer: LotViewerView | null;
+  /** The sale's room (order of sale, stream) for a sale with one; `null` for any other. */
+  room?: RoomContext | null;
 };
 
 function reserveOf(lot: LotPageLot, reserveMet: boolean | undefined): LotPageViewInput["reserve"] {
@@ -88,6 +91,8 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
   const extendedByMs = online?.extendedByMs ?? null;
   const seededExtended = online?.seededExtended ?? false;
   const onBlock = saleroom?.isLotOnBlock(lot.id) ?? false;
+  const room = source.room ?? null;
+  const currentLotId = saleroom?.currentLotId ?? null;
   const nowMs = useLotPageNow(snapshot.serverNow ?? null, [startMs, endMs]);
   const hasWinner = snapshot.hasWinner;
   const resultPending = snapshot.resultPending;
@@ -132,6 +137,13 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
       saleroom?.isSessionLive,
       onBlock,
     ],
+  );
+
+  const lifecycleKind = lifecycle.kind;
+  const roomStrip = useMemo(
+    () =>
+      room ? buildRoomStrip({ lifecycle: lifecycleKind, lotId: lot.id, currentLotId, room }) : null,
+    [room, lifecycleKind, lot.id, currentLotId],
   );
 
   // Anything that moves the lot moves the viewer's standing and the history with it.
@@ -181,7 +193,14 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
         nextBid,
         extendedByMs,
         extensions: online?.extensionCount ?? 0,
-        saleroom: lifecycle.kind === "liveSaleroom" ? { onBlock, lotsAway: null } : null,
+        // With the room strip drawn the block and the distance are said there once, so the price
+        // line stays the bid line ("No bids yet", "8 bids · reserve met").
+        saleroom: roomStrip
+          ? { onBlock: false, lotsAway: null }
+          : isRoomLive(lifecycleKind)
+            ? { onBlock, lotsAway: null }
+            : null,
+        roomStrip,
         signedIn,
         viewer,
         ...(viewer.inRoom
@@ -211,6 +230,8 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
       extendedByMs,
       online?.extensionCount,
       onBlock,
+      roomStrip,
+      lifecycleKind,
       signedIn,
       viewer,
     ],

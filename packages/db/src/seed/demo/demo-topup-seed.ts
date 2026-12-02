@@ -387,6 +387,7 @@ export async function writeCatalogue(db: Db, catalogue: DemoCatalogue, base: Bas
         buyerPremiumTiers: standardBuyerPremiumBands(),
         terms: `${SEED_BUYER_PREMIUM_TERMS} Payment is due within 7 days.`,
         createdByLegalEntityId: base.laxStockId,
+        ...(sale.streamUrl ? { streamUrl: sale.streamUrl } : {}),
         venueId: sale.atVenue ? base.venueId : null,
         ...(sale.atVenue
           ? {

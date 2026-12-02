@@ -12,6 +12,7 @@ import { bidderDisplayNames } from "../../lib/bidder-display-names.js";
 import { maskLotForPublicView } from "../../lib/lot-public-view.js";
 import { presentLotsImages } from "../../lib/media-presenters.js";
 import { withPublicLotResults } from "../../lib/public-lot-result.js";
+import { withInRoomOnlyLots } from "../sale-room-mode.js";
 import { withAtgLotStates } from "../sale-selling-platform.js";
 import { clampLotBidsLimitQuery } from "./lot-read.js";
 import type {
@@ -51,11 +52,16 @@ export async function listLotsForPublicApi(
   }
 
   const listed = await deps.lotRepo.list(queryFilter);
-  const rows = await withAtgLotStates(
-    // Staff read the same ATG tags as everyone: LAX holds no price for these lots.
-    deps.saleChannelReader,
-    // Staff see the real buyer and price; everyone else sees an open result as "ended".
-    viewerCanSeeNonPublic ? listed : await withPublicLotResults(deps.publicLotResults, listed),
+  // A list of one sale is drawn under that sale, which already knows how it sells: only
+  // sale-less lists (search, home, artists) need each lot told, and cost the extra read.
+  const rows = await withInRoomOnlyLots(
+    filter.saleId ? null : deps.saleRepo,
+    await withAtgLotStates(
+      // Staff read the same ATG tags as everyone: LAX holds no price for these lots.
+      deps.saleChannelReader,
+      // Staff see the real buyer and price; everyone else sees an open result as "ended".
+      viewerCanSeeNonPublic ? listed : await withPublicLotResults(deps.publicLotResults, listed),
+    ),
   );
 
   const resolveImages = filter.resolveImages !== false;

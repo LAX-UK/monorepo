@@ -10,6 +10,7 @@ import {
 } from "@/lib/data/http/public-catalogue.server";
 import { getServerSaleroomStatus } from "@/lib/data/http/saleroom-status.server";
 import { getServerPublicUserReader } from "@/lib/data/http/users-public.reader";
+import { saleHasRoomFeed } from "@/lib/lot-page/lot-page-route";
 import type { LotPageSecondaryData, LotPageShellData } from "@/lib/marketing/lot-page-data.service";
 
 /*
@@ -77,9 +78,8 @@ export async function loadPublicLotShell(
 export async function loadPublicLotSecondary(
   shell: LotPageShellData,
 ): Promise<LotPageSecondaryData> {
-  const isHybridSale = shell.saleBundle?.sale?.deliveryMode === "hybrid";
   const initialSaleroomStatus =
-    isHybridSale && shell.auction.saleId
+    saleHasRoomFeed(shell.saleBundle?.sale?.deliveryMode) && shell.auction.saleId
       ? await getServerSaleroomStatus(shell.auction.saleId)
       : { status: "none" as const, currentLotId: null };
   return { ...SIGNED_OUT_LOT_SECONDARY, initialSaleroomStatus };

@@ -30,6 +30,12 @@ describe("lotCardLineModel", () => {
     });
   });
 
+  it("draws a lot tagged as in-room only with no closing clock", () => {
+    const model = lotCardLineModel(lot({ inRoomOnly: true }), NOW);
+    expect(model.time).not.toBe("closes");
+    expect(lotCardLineModel(lot(), NOW).time).toBe("closes");
+  });
+
   it("shows the starting bid before the first bid", () => {
     expect(lotCardLineModel(lot({ currentPrice: "1000.00" }), NOW)).toMatchObject({
       label: "Starting bid",

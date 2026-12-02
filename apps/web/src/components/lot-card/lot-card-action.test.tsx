@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { LotCardAction } from "./lot-card-action";
+import { LotCardAction, lotCardGridAction } from "./lot-card-action";
 
 describe("LotCardAction", () => {
   it("draws Bid, which goes where the card goes, as a cue and not a second link", () => {
@@ -20,5 +20,18 @@ describe("LotCardAction", () => {
     const link = screen.getByRole("link", { name: label });
     expect(link.getAttribute("href")).toBe(href);
     expect(link.closest(".z-10")).not.toBeNull();
+  });
+});
+
+describe("lotCardGridAction", () => {
+  const lot = { status: "active", href: "/lot/a/1" } as const;
+
+  it("draws Bid on an open lot of a grid with no sale", () => {
+    render(lotCardGridAction(lot));
+    expect(screen.getByText("Bid")).toBeInTheDocument();
+  });
+
+  it("draws nothing on a lot of an in-room-only sale", () => {
+    expect(lotCardGridAction({ ...lot, inRoomOnly: true })).toBeNull();
   });
 });

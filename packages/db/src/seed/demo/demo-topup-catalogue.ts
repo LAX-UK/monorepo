@@ -1,6 +1,6 @@
 /**
- * What the demo top-up shows, as plain data: five sales (live, saleroom, upcoming and two
- * finished), their lots and bids, the purchases and payouts that follow from them, and the
+ * What the demo top-up shows, as plain data: six sales (live, saleroom, upcoming, two finished
+ * and one in-room-only sale before its day), their lots and bids, the purchases and payouts that follow from them, and the
  * consignments behind Northbank Gallery's lots. Dates follow the wall clock at seed time so a
  * live sale is live whenever the seed is run.
  *
@@ -52,7 +52,7 @@ export type DemoActors = {
   laxStockId: string;
 };
 
-type SaleKey = "live" | "saleroom" | "upcoming" | "finished" | "older";
+type SaleKey = "live" | "saleroom" | "upcoming" | "finished" | "older" | "inroom";
 
 export type DemoSale = {
   key: string;
@@ -66,6 +66,8 @@ export type DemoSale = {
   endTime: Date;
   previewStartTime: Date;
   atVenue: boolean;
+  /** A placeholder stream address for a sale with a room; none for an online sale. */
+  streamUrl?: string;
   categorySlug: string;
 };
 
@@ -302,6 +304,24 @@ function buildSales(now: number): DemoSale[] {
       endTime: onTheHour(now - 16 * DAY),
       previewStartTime: onTheHour(now - 28 * DAY),
       atVenue: false,
+      categorySlug: "paintings",
+    },
+    {
+      // In-room only: no web bids, so its lots are taken in the room, by phone or by absentee bid.
+      // The sale is a week away, with the viewing open until the day before.
+      key: "inroom",
+      id: DEMO_IDS.sale(6),
+      title: "The Winter Room: In the Saleroom",
+      description:
+        "An in-room sale in the Mayfair saleroom. Bid in the room, by telephone or with an absentee bid.",
+      coverImage: COVERS[1],
+      deliveryMode: "onsite",
+      status: "scheduled",
+      startTime: onTheHour(now + 7 * DAY),
+      endTime: onTheHour(now + 7 * DAY + 6 * HOUR),
+      previewStartTime: onTheHour(now - 1 * DAY),
+      atVenue: true,
+      streamUrl: "https://stream.example.test/lax-winter-room",
       categorySlug: "paintings",
     },
   ];
@@ -606,6 +626,73 @@ const LOT_SPECS: Record<SaleKey, LotSpec[]> = {
       seller: "lax",
       bids: [["collector", 1800]],
       sold: true,
+    },
+  ],
+  // No bids: an in-room sale has none before its day.
+  inroom: [
+    {
+      title: "Estuary at Low Tide",
+      description: "Mudflats and a single boat under a pale sky.",
+      medium: "Oil on canvas",
+      dimensions: "60 × 90 cm",
+      estimate: [6000, 9000],
+      seller: "lax",
+    },
+    {
+      title: "Study for a Portrait",
+      description: "A charcoal study, made for a larger canvas.",
+      medium: "Charcoal on paper",
+      dimensions: "50 × 40 cm",
+      estimate: [1500, 2500],
+      seller: "lax",
+    },
+    {
+      title: "The Orchard Wall",
+      description: "A walled orchard in late summer light.",
+      medium: "Oil on board",
+      dimensions: "45 × 55 cm",
+      estimate: [3000, 4500],
+      seller: "lax",
+    },
+    {
+      title: "Night Crossing",
+      description: "A ferry lit against a dark river.",
+      medium: "Oil on canvas",
+      dimensions: "70 × 100 cm",
+      estimate: [7000, 10000],
+      seller: "lax",
+    },
+    {
+      title: "Terrace in Wind",
+      description: "Washing and shutters on a hillside terrace.",
+      medium: "Oil on canvas",
+      dimensions: "55 × 65 cm",
+      estimate: [4000, 6000],
+      seller: "lax",
+    },
+    {
+      title: "Two Figures, Grey Room",
+      description: "Two seated figures in a bare interior.",
+      medium: "Oil on canvas",
+      dimensions: "80 × 60 cm",
+      estimate: [5000, 8000],
+      seller: "lax",
+    },
+    {
+      title: "Salt Marsh Drawing",
+      description: "Reeds and channels, in ink and wash.",
+      medium: "Ink and wash on paper",
+      dimensions: "35 × 50 cm",
+      estimate: [1200, 2000],
+      seller: "lax",
+    },
+    {
+      title: "Lantern on the Quay",
+      description: "A single lantern on a wet quay at night.",
+      medium: "Oil on board",
+      dimensions: "40 × 50 cm",
+      estimate: [2500, 3500],
+      seller: "lax",
     },
   ],
 };

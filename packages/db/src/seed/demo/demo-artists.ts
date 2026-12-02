@@ -216,6 +216,14 @@ export const TOPUP_LOT_ARTIST: Record<string, DemoArtistKey> = {
   "Winter Orchard": "thornley",
   "The Lock Keeper's House": "thornley",
   "Grey Morning": "harcourtBeale",
+  "Estuary at Low Tide": "ellory",
+  "Study for a Portrait": "vandeley",
+  "The Orchard Wall": "thornley",
+  "Night Crossing": "marchetti",
+  "Terrace in Wind": "harcourtBeale",
+  "Two Figures, Grey Room": "vandeley",
+  "Salt Marsh Drawing": "ellory",
+  "Lantern on the Quay": "marchetti",
 };
 
 export const workArtistId = (work: WorkKey): string | null => {

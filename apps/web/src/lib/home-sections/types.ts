@@ -19,6 +19,8 @@ export type HomeLotCard = {
   status: LotStatus;
   /** Set while the lot sells on ATG: it is bid on there, so the card offers no button. */
   atgSaleState?: "live" | "ended";
+  /** Set when the lot's sale is in-room only: it takes no web bid, so the card offers none. */
+  inRoomOnly?: true;
   /** "Lot 4": the card's "Lot N" line, which carries the save heart. */
   lotLabel: string;
   /** "Estimate £4,000 – £6,000"; null when staff set none. */

@@ -98,6 +98,53 @@ describe("phone bar summary", () => {
     });
   });
 
+  it("in the room, the bar says how many lots away once the room is known", () => {
+    const strip = {
+      onBlock: false,
+      lotsAway: 3,
+      headline: "Lot 9 is on the block now",
+      detail: "This lot is 3 lots away",
+      orderOfSaleHref: null,
+      watchHref: null,
+      thumbnail: null,
+    };
+    const lifecycle = "inRoomLive";
+    expect(summary({ lifecycle, msLeft: null, roomStrip: strip })?.line?.words).toBe(
+      "In the room · 3 lots away",
+    );
+    const next = summary({ lifecycle, msLeft: null, roomStrip: { ...strip, lotsAway: 1 } });
+    expect(next?.line?.words).toBe("In the room · 1 lot away");
+  });
+
+  it("on the block: the current bid, said to be on the block, with a way to watch", () => {
+    const strip = {
+      onBlock: true,
+      lotsAway: null,
+      headline: "On the block now",
+      detail: null,
+      orderOfSaleHref: null,
+      watchHref: "#sale-stream",
+      thumbnail: null,
+    };
+    const result = summary({
+      lifecycle: "inRoomOnBlock",
+      msLeft: null,
+      amounts: { starting: "2000.00", current: "2600.00", hammer: null, soldForWithPremium: null },
+      roomStrip: strip,
+    });
+    expect(result).toMatchObject({
+      label: "Current bid",
+      amount: "£2,600",
+      line: { words: "On the block now" },
+      watchHref: "#sale-stream",
+    });
+  });
+
+  it("offers no Watch when the page has no stream", () => {
+    const result = summary({ lifecycle: "inRoomLive", msLeft: null, roomStrip: null });
+    expect(result?.watchHref).toBeNull();
+  });
+
   it("won and unpaid: the way to pay, with when", () => {
     const won = view({
       lifecycle: "endedSold",

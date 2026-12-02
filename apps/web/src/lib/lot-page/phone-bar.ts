@@ -57,6 +57,8 @@ export type PhoneBarSummary = {
   /** The figure as the page prints it. */
   amount: string | null;
   line: PhoneBarLine | null;
+  /** Where "Watch" jumps to, in either live state of the room, when the page has a stream. */
+  watchHref: string | null;
 };
 
 type LineBuilder = (view: LotPageView, nowMs: number) => PhoneBarLine | null;
@@ -132,17 +134,26 @@ const saleStarts: LineBuilder = (view, nowMs) => {
   };
 };
 
+/** In the room: that the lot is on the block, or where it stands in the order of sale. */
+const inTheRoom: LineBuilder = (view) => {
+  if (view.roomStrip?.onBlock) return plain("On the block now");
+  const away = view.roomStrip?.lotsAway ?? null;
+  return plain(
+    away !== null ? `In the room · ${away} ${away === 1 ? "lot" : "lots"} away` : "In the room",
+  );
+};
+
 /** One row per lifecycle, so a new lifecycle is a new row rather than another branch. */
 const LINE_BY_LIFECYCLE: Readonly<Partial<Record<LotLifecycleKind, LineBuilder>>> = {
   scheduled: opening,
   live: closing,
   extended: closing,
   closing: closingNow,
-  liveSaleroom: () => plain("In the room"),
+  liveSaleroom: inTheRoom,
   saleroomPaused: () => plain("Sale paused"),
   inRoomUpcoming: saleStarts,
-  inRoomLive: () => plain("In the room"),
-  inRoomOnBlock: () => plain("In the room"),
+  inRoomLive: inTheRoom,
+  inRoomOnBlock: inTheRoom,
 };
 
 /** Where the viewer stands, in the words that replace the price label while it matters. */
@@ -182,10 +193,13 @@ export function buildPhoneBarSummary(
       : (LINE_BY_LIFECYCLE[view.lifecycle]?.(view, nowMs) ?? null);
   // Paying means the viewer won, whatever else is known of their position.
   const standing = STANDING[view.action === "pay" ? "won" : position];
+  // A lot on the block is bid on in the room, so its figure is the current bid, not a start.
+  const onBlock = view.roomStrip?.onBlock === true;
   return {
-    label: standing?.label ?? view.price.label,
+    label: standing?.label ?? (onBlock ? "Current bid" : view.price.label),
     labelTone: standing?.tone ?? "neutral",
     amount: view.price.amountText,
     line,
+    watchHref: view.roomStrip?.watchHref ?? null,
   };
 }
