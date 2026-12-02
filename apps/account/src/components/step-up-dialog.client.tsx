@@ -9,16 +9,11 @@ import type { StepUp } from "./use-step-up.client";
 
 /**
  * The action's confirmation, drawn by the kit dialog. Its body always sits in the dialog's scrolling
- * area in the muted body type (a plain string included), and `info` keeps the primary confirm
- * button this flow has always shown.
+ * area in the muted body type (a plain string included). Callers pass the kit tone as it is.
  */
-function ConfirmDialog({ body, tone = "danger", ...rest }: KitConfirmDialogProps) {
+function ConfirmDialog({ body, ...rest }: KitConfirmDialogProps) {
   return (
-    <KitConfirmDialog
-      {...rest}
-      tone={tone === "info" ? "warning" : tone}
-      body={<div className="text-lax-ui text-lax-muted">{body}</div>}
-    />
+    <KitConfirmDialog {...rest} body={<div className="text-lax-ui text-lax-muted">{body}</div>} />
   );
 }
 

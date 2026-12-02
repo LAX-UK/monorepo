@@ -13,14 +13,14 @@ vi.mock("@auction/ui/components/popover", () => ({
     <div data-testid="avatar-menu">{children}</div>
   ),
 }));
-// A closed kit dialog renders nothing; the menu's contents are read from a dialog shown open.
-vi.mock("@auction/ui/lax/dialog", () => ({
-  Dialog: ({ children, title }: { children: ReactNode; title: string }) => (
-    <div data-testid="menu-sheet">
-      <h2>{title}</h2>
-      {children}
-    </div>
+vi.mock("@auction/ui/components/sheet", () => ({
+  Sheet: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SheetTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
+  SheetContent: ({ children }: { children: ReactNode }) => (
+    <div data-testid="menu-sheet">{children}</div>
   ),
+  SheetTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
+  SheetDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/account/portfolio/money" }));
 vi.mock("next/link", () => ({
