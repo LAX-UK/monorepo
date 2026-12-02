@@ -632,6 +632,23 @@ describe("quick look opened before the viewer read (/me)", () => {
     });
   });
 
+  it("drops the action from an open quick look when the viewer may no longer take part", () => {
+    const vm = lotQuickLookFromLot(lot());
+    const signedIn = {
+      ...pendingOptions,
+      isAuthenticated: true,
+      bidViewer: { signedIn: true, register: null },
+      bidOffered: true,
+    };
+    const { rerender } = render(<Opener vm={vm} options={signedIn} />);
+    fireEvent.click(screen.getByRole("button", { name: /Quick look at/ }));
+    expect(mainAction(vm, openOptions())).toMatchObject({ kind: "bid" });
+
+    rerender(<Opener vm={vm} options={{ ...signedIn, bidOffered: false }} />);
+    expect(openOptions().bidOffered).toBe(false);
+    expect(mainAction(vm, openOptions())).toBeNull();
+  });
+
   it("keeps the same session when the opener re-renders with equal options", () => {
     const vm = lotQuickLookFromLot(lot());
     const viewer = { signedIn: true, register: null };

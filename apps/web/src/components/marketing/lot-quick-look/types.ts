@@ -86,7 +86,7 @@ export type LotQuickLookOpenOptions = {
 /** The options a viewer read can change while a quick look is already open. */
 export type LotQuickLookLiveOptions = Pick<
   LotQuickLookOpenOptions,
-  "bidViewer" | "isAuthenticated" | "watchedLotIds"
+  "bidViewer" | "bidOffered" | "isAuthenticated" | "watchedLotIds"
 >;
 
 export type LotQuickLookSession = {

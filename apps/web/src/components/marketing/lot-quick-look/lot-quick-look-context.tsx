@@ -66,12 +66,15 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
 
 /**
  * The opener re-renders often and rebuilds these each time; only a change in what they say (the
- * viewer read answering, a sign-in, a lot saved) updates the open quick look.
+ * viewer read answering, a sign-in, a lot saved, the viewer losing or gaining the right to take
+ * part) updates the open quick look.
  */
 function sameLiveOptions(prev: LotQuickLookOpenOptions, live: LotQuickLookLiveOptions): boolean {
   return (
     // An opener with no viewer read leaves the quick look's own viewer as it is.
     (live.bidViewer === undefined || sameViewer(prev.bidViewer, live.bidViewer)) &&
+    // Likewise an opener that does not say whether the viewer may take part.
+    (live.bidOffered === undefined || prev.bidOffered === live.bidOffered) &&
     prev.isAuthenticated === live.isAuthenticated &&
     sameIds(prev.watchedLotIds, live.watchedLotIds)
   );
