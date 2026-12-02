@@ -1,5 +1,5 @@
 import { endAdminImpersonationAction } from "@/lib/legal-entity/acting-context.actions";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { Eye } from "lucide-react";
 
 /** The id of the sentence that explains why actions are off; disabled controls point to it. */
@@ -34,12 +34,7 @@ export function ViewAsClientBanner({ accountName }: Props) {
           </span>
         </p>
         <form action={endAdminImpersonationAction} className="shrink-0">
-          <Button
-            type="submit"
-            size="default"
-            variant="outline"
-            className="border-inverse-on-surface/40 bg-transparent text-inverse-on-surface hover:bg-inverse-on-surface/10 hover:text-inverse-on-surface focus-visible:ring-inverse-on-surface focus-visible:ring-offset-inverse-surface"
-          >
+          <Button type="submit" size="md" variant="secondary">
             Exit
           </Button>
         </form>

@@ -3,7 +3,6 @@
 import { useDashboardDensity, useDensityToggle } from "@/components/layout/density-provider";
 import { HydrationDeferred } from "@/components/layout/hydration-deferred";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Button } from "@auction/ui/components/button";
 import {
   Popover,
   PopoverContent,
@@ -12,6 +11,7 @@ import {
   PopoverTrigger,
 } from "@auction/ui/components/popover";
 import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
+import { Button } from "@auction/ui/lax/button";
 import { Columns3, Rows3, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -30,13 +30,7 @@ export function TweaksPopover({ sections }: TweaksPopoverProps = {}) {
   ];
 
   const trigger = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      className="min-h-[44px] min-w-[44px] text-secondary hover:bg-surface-container-low hover:text-link"
-      aria-label="Open display settings"
-    >
+    <Button type="button" variant="ghost" size="icon-md" aria-label="Open display settings">
       <SlidersHorizontal className="size-4" aria-hidden />
     </Button>
   );
@@ -47,8 +41,7 @@ export function TweaksPopover({ sections }: TweaksPopoverProps = {}) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className="min-h-[44px] min-w-[44px] text-secondary"
+          size="icon-md"
           aria-label="Open display settings"
           disabled
           aria-busy
@@ -91,9 +84,8 @@ export function DensityTweakSection() {
         </div>
         <Button
           type="button"
-          variant="outline"
-          size="icon"
-          className="min-h-10 min-w-10 border-outline-variant/40 text-secondary hover:bg-surface-container-low hover:text-link"
+          variant="secondary"
+          size="icon-md"
           onClick={toggleDensity}
           aria-label={isCompact ? "Use comfortable density" : "Use compact density"}
           aria-pressed={isCompact}

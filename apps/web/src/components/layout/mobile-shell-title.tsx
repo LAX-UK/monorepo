@@ -2,7 +2,7 @@
 
 import type { BreadcrumbItem } from "@/components/dashboard/primitives/breadcrumbs";
 import type { MobileShellTitleModel } from "@/lib/navigation/mobile-shell-title";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
@@ -22,9 +22,9 @@ export function MobileShellTitle({ items, model: modelOverride, className }: Pro
       {model.backHref ? (
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-md"
           asChild
-          className="size-11 shrink-0"
+          className="shrink-0"
           aria-label={model.backLabel ? `Back to ${model.backLabel}` : "Go back"}
         >
           <Link href={model.backHref}>

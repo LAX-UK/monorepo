@@ -17,7 +17,7 @@ import { accountButtonView } from "@/lib/navigation/account-button.vm";
 import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
 import type { AppShellRole } from "@/lib/shell/session-user-shell-role";
 import { shellRolePillLabel } from "@/lib/shell/shell-role-pill-label";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
@@ -141,9 +141,9 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
         type="button"
         variant="ghost"
         className={cn(
-          "h-auto justify-start gap-2 bg-transparent text-left hover:bg-surface-container-low",
+          "h-auto justify-start gap-2 text-left",
           accountView
-            ? "min-h-11 max-w-[280px] rounded-lg py-1 pl-1 pr-2 font-normal text-on-surface"
+            ? "max-w-[280px] rounded-lg py-1 pl-1 pr-2 font-normal"
             : "max-w-[220px] rounded-full py-1 pl-1 pr-2",
         )}
         aria-haspopup="menu"

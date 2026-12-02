@@ -2,7 +2,7 @@
 
 import { ActingAsTooltip } from "@/components/layout/acting-as-tooltip";
 import { type AccountChrome, accountRowText } from "@/lib/navigation/account-switcher-model";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronsUpDown, Loader2 } from "lucide-react";
 import { AccountSwitcherPopover } from "./account-switcher-popover";
@@ -37,12 +37,11 @@ export function AccountSwitcher({ account, collapsed = false, showHint = false }
         trigger={(pendingId) => (
           <Button
             variant="ghost"
-            size="link"
             type="button"
             aria-label={`Account: ${title}, ${caption}. Switch account`}
             data-testid="account-switcher"
             className={cn(
-              "lax-focus flex w-full items-center justify-start gap-3 whitespace-normal rounded-lax-menu border border-lax-line bg-lax-surface text-left font-normal transition-colors duration-150",
+              "flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-lax-menu border border-lax-line bg-lax-surface text-left font-normal transition-colors duration-150",
               "hover:border-lax-line-strong hover:bg-lax-surface",
               "data-[state=open]:border-lax-line-strong",
               collapsed ? "justify-center p-1.5" : "min-h-14 py-2 pr-2 pl-2",

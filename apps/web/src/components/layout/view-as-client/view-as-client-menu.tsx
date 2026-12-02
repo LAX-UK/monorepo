@@ -5,8 +5,7 @@ import { useClickOutside } from "@/hooks/use-click-outside";
 import { useEscapeKey } from "@/hooks/use-escape-key";
 import { endAdminImpersonationAction } from "@/lib/legal-entity/acting-context.actions";
 import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
-import { Button } from "@auction/ui/components/button";
-import { cn } from "@auction/ui/lib/utils";
+import { Button } from "@auction/ui/lax/button";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
@@ -53,7 +52,7 @@ export function ViewAsClientMenu({ name }: { name: string }) {
         ref={triggerRef}
         type="button"
         variant="ghost"
-        className="h-auto max-w-[220px] justify-start gap-2 rounded-full bg-transparent py-1 pl-1 pr-2 text-left hover:bg-surface-container-low"
+        className="h-auto max-w-[220px] justify-start gap-2 rounded-full py-1 pl-1 pr-2 text-left"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={MENU_ID}
@@ -98,7 +97,7 @@ export function ViewAsClientMenu({ name }: { name: string }) {
               type="submit"
               variant="ghost"
               role="menuitem"
-              className={cn(ITEM_CLASS, "h-auto justify-start rounded-none")}
+              className="h-auto w-full justify-start rounded-none px-4 py-2.5 text-left"
             >
               Exit view as client
             </Button>
