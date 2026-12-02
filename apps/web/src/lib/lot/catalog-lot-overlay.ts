@@ -131,6 +131,19 @@ export function resolveCatalogLotOverlay(
     return { kind: "saleroom", label: "In saleroom", tone: "muted" };
   }
 
+  // In-room-only sales: the card says where the lot is bid on, never a bid clock.
+  if (lifecycle.kind === "inRoomOnBlock") {
+    return { kind: "hidden" };
+  }
+  if (lifecycle.kind === "inRoomLive") {
+    return input.isUpNext
+      ? { kind: "saleroom", label: "Up next", tone: "live" }
+      : { kind: "saleroom", label: "In saleroom", tone: "muted" };
+  }
+  if (lifecycle.kind === "inRoomUpcoming") {
+    return { kind: "saleroom", label: "In saleroom", tone: "muted" };
+  }
+
   if (lifecycle.kind === "saleroomPaused") {
     return { kind: "saleroom", label: "Paused", tone: "muted" };
   }

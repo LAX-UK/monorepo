@@ -227,6 +227,49 @@ const opensRow: TimeRowBuilder = (ctx) => {
   };
 };
 
+/** The sale's start in an in-room-only sale: counts under a week, tells the day beyond it. */
+const saleStartsRow: TimeRowBuilder = (ctx) => {
+  const { msLeft, startsAt, now, timeZone: zone } = ctx;
+  if (msLeft === null || !startsAt) return null;
+  const targetMs = momentMs(startsAt);
+  const sub = formatLotMoment(startsAt, now, zone);
+  const countdown: LotRowCountdown | undefined =
+    targetMs === null
+      ? undefined
+      : {
+          targetMs,
+          kind: "opens",
+          extended: false,
+          date: {
+            label: "Sale starts",
+            value: formatLotDay(startsAt, now, zone),
+            sub: formatLotClock(startsAt, zone),
+          },
+          sub,
+          extensions: 0,
+        };
+  if (msLeft > TIME_LEFT_DATE_BEYOND_MS) {
+    return {
+      label: "Sale starts",
+      value: formatLotDay(startsAt, now, zone),
+      sub: formatLotClock(startsAt, zone),
+      tone: "calm",
+      clock: true,
+      ...(countdown ? { countdown } : {}),
+      ...momentOf(startsAt, zone),
+    };
+  }
+  return {
+    label: "Sale starts",
+    value: msLeft > 0 ? `in ${lotFace(msLeft, false).text}` : "Starting…",
+    sub,
+    tone: "calm",
+    clock: true,
+    ...(countdown ? { countdown } : {}),
+    ...momentOf(startsAt, zone),
+  };
+};
+
 const roomRow: TimeRowBuilder = () => ({
   label: "Closing",
   value: "In the room",
@@ -257,6 +300,9 @@ export const TIME_ROW_BUILDERS: Readonly<Record<LotLifecycleKind, TimeRowBuilder
   closing: closingNowRow,
   liveSaleroom: roomRow,
   saleroomPaused: noRow,
+  inRoomUpcoming: saleStartsRow,
+  inRoomLive: roomRow,
+  inRoomOnBlock: roomRow,
   endedSold: endedRow,
   endedNoSale: endedRow,
   endedPending: endedRow,

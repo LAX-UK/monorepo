@@ -19,6 +19,9 @@ export const LOT_ACTION_SURFACE: Readonly<Record<ResolvedLotAction, LotActionSur
   bid: "bid_entry",
   bid_and_watch_saleroom: "bid_entry",
   bid_disabled: "bid_entry",
+  // An in-room-only sale has no web bid surface; its steps are the view's `inRoom` data, which the
+  // template draws once it takes these lots.
+  in_room: "none",
   set_maximum: "bid_entry",
   sign_in: "bid_entry",
   register: "bid_entry",

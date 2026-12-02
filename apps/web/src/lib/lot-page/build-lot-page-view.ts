@@ -1,5 +1,7 @@
-import { LONDON_TIME_ZONE } from "@auction/datetime";
+import { LONDON_TIME_ZONE, dayKey, toDate } from "@auction/datetime";
 import {
+  type InRoomAction,
+  type InRoomTelephoneState,
   type LotBadgeCopy,
   type LotEstimate,
   type LotLifecycleKind,
@@ -8,6 +10,7 @@ import {
   type ResolvedLotAction,
   buildPriceBlock,
   lotLifecycleCopy,
+  resolveInRoomAction,
   resolveLotAction,
 } from "@auction/domain";
 import { LOT_ACTION_SURFACE, type LotActionSurface } from "./lot-action-surface";
@@ -16,6 +19,20 @@ import { formatLotDay } from "./lot-page-dates";
 import { LOT_SECTIONS, type LotSections } from "./lot-page-sections";
 import { type LotInfoRow, TIME_ROW_BUILDERS } from "./lot-time-rows";
 import type { LotViewerView } from "./lot-viewer";
+
+/** What the viewer has done on an in-room-only sale; absent until the page reads it. */
+export type InRoomViewerInput = {
+  identityVerified: boolean;
+  /** The ceiling of their absentee bid on this lot. */
+  absenteeMax: string | null;
+  telephone: InRoomTelephoneState;
+};
+
+const NO_IN_ROOM_VIEWER: InRoomViewerInput = {
+  identityVerified: true,
+  absenteeMax: null,
+  telephone: "none",
+};
 
 export type LotPageViewInput = {
   lifecycle: LotLifecycleKind;
@@ -37,6 +54,8 @@ export type LotPageViewInput = {
   saleroom: PriceBlockInput["saleroom"];
   signedIn: boolean;
   viewer: LotViewerView;
+  /** The viewer's standing on an in-room-only sale; used only for its lifecycles. */
+  inRoomViewer?: InRoomViewerInput;
 };
 
 export type LotPageView = {
@@ -49,10 +68,19 @@ export type LotPageView = {
   rows: LotInfoRow[];
   action: ResolvedLotAction;
   actionSurface: LotActionSurface;
+  /** The absentee and telephone steps of an in-room-only sale; `null` for every other lot. */
+  inRoom: InRoomAction | null;
   sections: LotSections;
   /** Until the lot opens or closes; `null` when no clock applies. */
   msLeft: number | null;
 };
+
+/** The lifecycles of an in-room-only sale, whose action area is the in-room one. */
+const IN_ROOM_LIFECYCLES: ReadonlySet<LotLifecycleKind> = new Set([
+  "inRoomUpcoming",
+  "inRoomLive",
+  "inRoomOnBlock",
+]);
 
 type BadgeLabel = (input: LotPageViewInput) => string | null;
 
@@ -60,6 +88,16 @@ type BadgeLabel = (input: LotPageViewInput) => string | null;
 const BADGE_LABEL: Partial<Record<LotLifecycleKind, BadgeLabel>> = {
   scheduled: ({ startsAt, now, timeZone = LONDON_TIME_ZONE }) =>
     startsAt ? `Opens ${formatLotDay(startsAt, now, timeZone)}` : null,
+  // The sale day, or "Today" once it is the sale day: the room is where the lot is bid on.
+  inRoomUpcoming: ({ startsAt, now, timeZone = LONDON_TIME_ZONE }) => {
+    const start = toDate(startsAt);
+    if (!startsAt || !start) return null;
+    const day =
+      dayKey(start, timeZone) === dayKey(now, timeZone)
+        ? "Today"
+        : formatLotDay(startsAt, now, timeZone);
+    return `In the room · ${day}`;
+  },
 };
 
 function badgeOf(input: LotPageViewInput): LotBadgeCopy {
@@ -129,6 +167,7 @@ export function buildLotPageView(input: LotPageViewInput): LotPageView {
     position: input.viewer.position,
     purchaseStatus: input.viewer.purchase?.status ?? null,
   });
+  const inRoomViewer = input.inRoomViewer ?? NO_IN_ROOM_VIEWER;
   return {
     lifecycle: input.lifecycle,
     badge: badgeOf(input),
@@ -137,6 +176,19 @@ export function buildLotPageView(input: LotPageViewInput): LotPageView {
     rows,
     action,
     actionSurface: LOT_ACTION_SURFACE[action],
+    inRoom: IN_ROOM_LIFECYCLES.has(input.lifecycle)
+      ? resolveInRoomAction({
+          lifecycle: input.lifecycle,
+          saleStarted: input.msLeft !== null && input.msLeft <= 0,
+          signedIn: input.signedIn,
+          registrationRequired: input.viewer.registrationRequired,
+          registration: input.viewer.registration,
+          identityVerified: inRoomViewer.identityVerified,
+          absenteeMax: inRoomViewer.absenteeMax,
+          telephone: inRoomViewer.telephone,
+          format: { money: (amount) => formatLotMoney(amount) },
+        })
+      : null,
     sections: LOT_SECTIONS[input.lifecycle],
     msLeft: input.msLeft,
   };

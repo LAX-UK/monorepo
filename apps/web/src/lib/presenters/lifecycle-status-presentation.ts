@@ -19,6 +19,7 @@ export function lifecycleToStatusPresentation(badge: LifecycleBadgeVM): StatusPr
       return {
         label: badge.label,
         variant: badge.label === "Cancelled" ? "danger" : "neutral",
+        ...(badge.pulse ? { dot: true } : {}),
       };
   }
 }

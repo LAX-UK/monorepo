@@ -85,6 +85,8 @@ function lotMayTakeAdvanceBid(lotStatus: LotStatus, sale: LotCardBidSale): boole
 export function lotCardBidAction(input: LotCardBidActionInput): LotCardBidAction | null {
   const { lotStatus, lotHref, sale, viewer } = input;
   if (!lotShowsBidAction(lotStatus)) return null;
+  // An in-room-only sale takes no web bid, whatever state its lot is in.
+  if (sale && !saleAllowsWebBidding(sale.deliveryMode)) return null;
   if (lotStatus === "active") return { kind: "bid", label: LOT_CARD_COPY.bid, href: lotHref };
   if (!sale) return null;
   const mayRegister = saleMayAskToRegister(sale);

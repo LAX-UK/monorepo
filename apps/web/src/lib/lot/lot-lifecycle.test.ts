@@ -263,7 +263,7 @@ describe("classifyLotLifecycle", () => {
     expect(r.kind).toBe("live");
   });
 
-  it("keeps onsite lot liveSaleroom past endTime while session is live", () => {
+  it("keeps an in-room-only lot in the room past endTime while session is live", () => {
     const t = Date.now();
     const l = lotBase("active", {
       startTime: new Date(t - 2 * hour),
@@ -271,7 +271,7 @@ describe("classifyLotLifecycle", () => {
     });
     const onsiteSale = { status: "active" as const, deliveryMode: "onsite" as const };
     const r = classifyLotLifecycle(l, onsiteSale, t, { saleroomSessionActive: true });
-    expect(r.kind).toBe("liveSaleroom");
+    expect(r.kind).toBe("inRoomLive");
   });
 
   it("trusts the session signal past endTime when the sale is unknown", () => {

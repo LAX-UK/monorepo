@@ -147,3 +147,15 @@ describe("lotCardBidAction", () => {
     }
   });
 });
+
+describe("lotCardBidAction in an in-room-only sale", () => {
+  const onsite = { status: "active", deliveryMode: "onsite" } as const;
+
+  it("never offers a bid, whatever the lot's state or the viewer", () => {
+    for (const lotStatus of ["active", "scheduled"] as const) {
+      for (const viewer of [null, registered, mustRegister]) {
+        expect(lotCardBidAction({ lotStatus, lotHref, sale: onsite, viewer })).toBeNull();
+      }
+    }
+  });
+});
