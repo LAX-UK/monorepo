@@ -179,6 +179,42 @@ describe("sold price", () => {
   });
 });
 
+describe("an ended lot's own read", () => {
+  const ended = { status: "ended" as const, endTime: "2026-11-10T12:00:00.000Z" };
+
+  it("replaces a stale result pending with the result it reads", () => {
+    const stale = lotQuickLookFromLot(lot({ ...ended, resultPending: true }));
+    const read = lotQuickLookEnrichmentFromLot(
+      lot({ ...ended, hasWinner: true, buyerPremiumRate: "0.25" }) as never,
+    );
+    const merged = mergeLotQuickLookEnrichment(stale, read);
+    expect(merged.resultPending).toBeUndefined();
+    expect(merged.hasWinner).toBe(true);
+    expect(quickLookPageView(merged, NOW)?.badge.label).toBe("Sold");
+    expect(quickLookPageView(merged, NOW)?.price).toMatchObject({
+      label: "Sold for",
+      amountText: "£1,125",
+    });
+  });
+
+  it("drops a result the opener had when the read knows none", () => {
+    const stale = lotQuickLookFromLot(lot({ ...ended, hasWinner: true, buyerPremiumRate: "0.25" }));
+    const { price: _price, ...readWithoutPrice } = lotQuickLookEnrichmentFromLot(
+      lot(ended) as never,
+    );
+    const merged = mergeLotQuickLookEnrichment(stale, readWithoutPrice);
+    expect(merged.hasWinner).toBeUndefined();
+    expect(merged.resultPending).toBeUndefined();
+    expect(merged.price?.soldForWithPremium).toBeUndefined();
+    expect(quickLookPageView(merged, NOW)?.badge.label).toBe("Ended");
+  });
+
+  it("keeps the opener's result when the read is not of an ended lot", () => {
+    const vm = lotQuickLookFromLot(lot({ ...ended, hasWinner: true }));
+    expect(mergeLotQuickLookEnrichment(vm, { medium: "Print" }).hasWinner).toBe(true);
+  });
+});
+
 describe("footer action as the card has it", () => {
   const vm: LotQuickLookVM = { ...lotQuickLookFromLot(lot({ status: "scheduled" })) };
   const sale: LotCardBidSale = { status: "active", deliveryMode: "online" };
