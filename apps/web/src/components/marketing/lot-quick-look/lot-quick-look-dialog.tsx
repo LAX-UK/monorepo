@@ -1,6 +1,5 @@
 "use client";
 
-import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useSplitOverlayOpenSm } from "@/hooks/use-split-overlay-open";
 import {
   BottomSheet,
@@ -8,12 +7,7 @@ import {
   BottomSheetDescription,
   BottomSheetTitle,
 } from "@auction/ui/components/bottom-sheet";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@auction/ui/components/dialog";
+import { Dialog } from "@auction/ui/lax/dialog";
 import { cn } from "@auction/ui/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { type MouseEvent, useCallback, useEffect, useState } from "react";
@@ -25,7 +19,6 @@ import { QuickLookBody, QuickLookMetaPanel } from "./quick-look-dialog-sections"
 import {
   type DeckDirection,
   preloadQuickLookImage,
-  quickLookOverlayBlur,
   resolveQuickLookImages,
 } from "./quick-look-dialog-utils";
 import { QuickLookFooter, QuickLookViewLotLink } from "./quick-look-footer";
@@ -37,7 +30,6 @@ export function LotQuickLookDialog() {
     useLotQuickLook();
   const router = useRouter();
   const pathname = usePathname();
-  const reduceMotion = useReducedMotion();
   const [deckDirection, setDeckDirection] = useState<DeckDirection>(null);
   const [deckAnnounce, setDeckAnnounce] = useState("");
   const [imageIndex, setImageIndex] = useState(0);
@@ -115,17 +107,20 @@ export function LotQuickLookDialog() {
     [closeQuickLook, releaseHistoryForNavigation, router],
   );
 
-  const handleCloseAutoFocus = useCallback(
-    (event: Event) => {
-      const el = returnFocusRef.current;
-      if (el) {
-        event.preventDefault();
-        // The list is already where it was (see useQuickLookHistory); don't let focus move it.
-        el.focus({ preventScroll: true });
+  /** Escape also closes the full-screen viewer, which sits on top of the dialog: it goes first. */
+  const handleDesktopOpenChange = useCallback(
+    (next: boolean) => {
+      if (!next && lightboxOpen) {
+        setLightboxOpen(false);
+        return;
       }
+      handleOpenChange(next);
     },
-    [returnFocusRef],
+    [lightboxOpen, handleOpenChange],
   );
+
+  /** Where focus goes on closing when the control that opened the quick look is gone. */
+  const returnFocusFallback = useCallback(() => returnFocusRef.current, [returnFocusRef]);
 
   const vm = displayVm ?? session?.vm;
   const deckIndex = session?.deckIndex ?? 0;
@@ -286,31 +281,18 @@ export function LotQuickLookDialog() {
         </BottomSheetContent>
       </BottomSheet>
 
-      <Dialog {...desktop}>
-        <DialogContent
-          onCloseAutoFocus={handleCloseAutoFocus}
-          onEscapeKeyDown={(e) => {
-            if (lightboxOpen) {
-              e.preventDefault();
-              setLightboxOpen(false);
-            }
-          }}
-          overlayClassName={cn(
-            "hidden sm:block z-[var(--z-overlay,60)]",
-            quickLookOverlayBlur(reduceMotion),
-          )}
-          closeClassName="hidden sm:inline-flex"
-          className={cn(
-            "hidden max-h-[85vh] w-[calc(100vw-1rem)] max-w-3xl flex-col gap-0 overflow-hidden border-outline-variant/25 bg-surface-container-lowest p-0 sm:flex",
-            "z-[var(--z-overlay,60)]",
-            "top-[50%] translate-x-[-50%] translate-y-[-50%]",
-            "rounded-lg",
-          )}
-        >
-          <DialogTitle className="sr-only">{vm.title}</DialogTitle>
-          <DialogDescription className="sr-only">{vm.subtitle}</DialogDescription>
+      <Dialog
+        open={desktop.open ?? false}
+        onOpenChange={handleDesktopOpenChange}
+        title={vm.title}
+        description={vm.subtitle}
+        size="xl"
+        bleed
+        returnFocusFallback={returnFocusFallback}
+      >
+        <div className="flex max-h-[min(85vh,calc(100dvh-4rem))] min-h-0 flex-col">
           {quickLookInner}
-        </DialogContent>
+        </div>
       </Dialog>
     </>
   );

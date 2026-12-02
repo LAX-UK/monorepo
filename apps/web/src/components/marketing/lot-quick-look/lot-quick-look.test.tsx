@@ -341,6 +341,37 @@ describe("LotQuickLookTrigger", () => {
     expect(screen.getByRole("link", { name: /^bid$/i })).toBeInTheDocument();
   });
 
+  it("on a desktop viewport it closes on Escape and the Close button, with focus back on the trigger", async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("min-width"),
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const vm = lotQuickLookFromLotCardVM(lotCardVm);
+      render(<QuickLookHarness vm={vm} />);
+      const trigger = screen.getByRole("button", { name: /quick look at blue horizon/i });
+
+      trigger.focus();
+      fireEvent.click(trigger);
+      const dialog = await screen.findByRole("dialog");
+      await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+
+      trigger.focus();
+      fireEvent.click(trigger);
+      fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
   it("hides Bid CTA for ended lots", async () => {
     const vm = lotQuickLookFromLotCardVM({ ...lotCardVm, status: "ended" });
     render(<QuickLookHarness vm={vm} />);
