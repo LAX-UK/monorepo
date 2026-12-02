@@ -25,7 +25,7 @@ describe("resolveHybridOtherWays", () => {
     });
   });
 
-  it.each(["live", "liveSaleroom", "saleroomPaused"] as const)(
+  it.each(["live", "extended", "liveSaleroom", "saleroomPaused"] as const)(
     "%s: lines are closed, so the bidder is asked to call",
     (lifecycle) => {
       expect(resolveHybridOtherWays(input({ lifecycle }))).toEqual({

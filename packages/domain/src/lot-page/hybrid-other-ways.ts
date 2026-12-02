@@ -32,9 +32,13 @@ export type HybridOtherWaysInput = {
   telephone: InRoomTelephoneState;
 };
 
-/** The lifecycles of a hybrid lot in which the room is the way to bid, once the sale has started. */
+/**
+ * The lifecycles of a hybrid lot in which the room is the way to bid, once the sale has started.
+ * Not while the lot is closing: there is no time left to call in.
+ */
 const ROOM_RUNNING: ReadonlySet<LotLifecycleKind> = new Set([
   "live",
+  "extended",
   "liveSaleroom",
   "saleroomPaused",
 ]);
