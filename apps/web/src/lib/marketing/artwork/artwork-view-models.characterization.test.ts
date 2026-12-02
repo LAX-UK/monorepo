@@ -8,8 +8,6 @@ const EXPECTED_EXPORT_KEYS = [
   "findUserLatestBidMeta",
   "formatExhibitions",
   "formatProvenanceList",
-  "mapAuctionSessionHeaderVM",
-  "mapBidHistoryToFeedEntries",
   "mapLotToAccordionBlocks",
   "mapLotToHeroVM",
   "mapSaleLotsToQueueVMs",
