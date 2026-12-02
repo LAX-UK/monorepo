@@ -176,6 +176,6 @@ describe("ShellUserMenu", () => {
     const pill = screen.getByText("Client").closest("[data-tone]");
     expect(pill).toHaveAttribute("data-tone", "neutral");
     expect(pill).toHaveClass("text-xs");
-    expect(pill.className).not.toMatch(/uppercase|text-\[10px\]/);
+    expect(pill?.className).not.toMatch(/uppercase|text-\[10px\]/);
   });
 });

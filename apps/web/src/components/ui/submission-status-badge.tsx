@@ -8,9 +8,8 @@ import {
 import { resolveDotStatusPresentation } from "@/lib/presenters/status-presentation";
 import type { ItemSubmissionStatus } from "@auction/types";
 import { Button } from "@auction/ui/components/button";
-import type { DotStatusPillTone } from "@auction/ui/components/dot-status-pill";
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
-import { StatusBadge } from "@auction/ui/lax/status-badge";
+import { StatusBadge, type StatusBadgeTone } from "@auction/ui/lax/status-badge";
 import { dotToneToBadgeTone } from "@auction/ui/lib/status-presentation-bridge";
 import { CircleAlert } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -35,7 +34,7 @@ export function SubmissionStatusBadge({ status, showHint = true }: Props) {
     <StatusPillWithHint
       label={SELLER_SUBMISSION_STATUS_LABELS[status]}
       hint={showHint ? SUBMISSION_STATUS_HINTS[status] : undefined}
-      tone={resolveDotStatusPresentation("submission", status).tone}
+      tone={dotToneToBadgeTone(resolveDotStatusPresentation("submission", status).tone)}
     />
   );
 }
@@ -48,7 +47,7 @@ export function StatusPillWithHint({
 }: {
   label: string;
   hint?: string | undefined;
-  tone: DotStatusPillTone;
+  tone: StatusBadgeTone;
 }) {
   const showHint = Boolean(hint);
   const prefersHover = usePrefersHover();
@@ -64,7 +63,7 @@ export function StatusPillWithHint({
 
   return (
     <span className="inline-flex items-center gap-1">
-      <StatusBadge tone={dotToneToBadgeTone(tone)}>{label}</StatusBadge>
+      <StatusBadge tone={tone}>{label}</StatusBadge>
       {showHint && hint ? (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>

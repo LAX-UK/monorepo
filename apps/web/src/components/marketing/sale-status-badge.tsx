@@ -34,12 +34,18 @@ export function SaleStatusBadge({
     ...(countdownEndIso != null ? { initialEndIso: countdownEndIso } : {}),
   });
   const showTimer = reactiveEndIso != null && !pill;
+  const groupLabel = pill
+    ? pill.label
+    : showTimer
+      ? "Live auction, time remaining"
+      : "Live auction";
 
   return (
-    <output
+    // biome-ignore lint/a11y/useSemanticElements: the badge and its countdown read as one named group; <fieldset> is for form controls and <output> is a live region
+    <div
+      role="group"
+      aria-label={groupLabel}
       className={cn("absolute bottom-3 left-3 flex", className)}
-      aria-live="off"
-      aria-label={pill ? pill.label : showTimer ? "Live auction, time remaining" : "Live auction"}
     >
       <SaleLifecycleBadge
         status="active"
@@ -56,7 +62,7 @@ export function SaleStatusBadge({
           </CountdownFadeSlot>
         }
       />
-    </output>
+    </div>
   );
 }
 
