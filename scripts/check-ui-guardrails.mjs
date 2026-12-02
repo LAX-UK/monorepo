@@ -60,13 +60,13 @@ function checkSharedPrimitives(rel, text, violations) {
 
   if (/window\.(?:confirm|alert|prompt)\(/.test(text)) {
     violations.push(
-      `${rel}: native window dialog — use ConfirmDialog from '@auction/ui/components/confirm-dialog'`,
+      `${rel}: native window dialog — use ConfirmDialog from '@auction/ui/lax/confirm-dialog'`,
     );
   }
 
   if (/(?:^|[^.\w])(?:confirm|alert|prompt)\(/.test(text)) {
     violations.push(
-      `${rel}: native dialog — use ConfirmDialog from '@auction/ui/components/confirm-dialog'`,
+      `${rel}: native dialog — use ConfirmDialog from '@auction/ui/lax/confirm-dialog'`,
     );
   }
 }

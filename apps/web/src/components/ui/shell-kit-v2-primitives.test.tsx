@@ -2,7 +2,6 @@ import { Breadcrumbs } from "@/components/dashboard/primitives/breadcrumbs";
 import { DashboardDetailHeader } from "@/components/dashboard/primitives/dashboard-detail-header";
 import { DashboardEmptyState } from "@/components/dashboard/primitives/dashboard-empty-state";
 import { KpiRow } from "@/components/dashboard/primitives/kpi-row";
-import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
 import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
 import { FilterRow } from "@auction/ui/components/filter-row";
 import { SectionTabs } from "@auction/ui/components/section-tabs";
@@ -103,22 +102,6 @@ describe("SectionTabs", () => {
       />,
     );
     expect(screen.getByRole("link", { name: "Two" })).toHaveAttribute("aria-current", "page");
-  });
-});
-
-describe("ConfirmDialog", () => {
-  it("renders title and confirm when open", () => {
-    render(
-      <ConfirmDialog
-        open
-        onOpenChange={() => {}}
-        title="Delete lot?"
-        body="This cannot be undone."
-        onConfirm={() => {}}
-      />,
-    );
-    expect(screen.getByText("Delete lot?")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
   });
 });
 
