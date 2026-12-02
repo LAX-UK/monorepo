@@ -38,7 +38,7 @@ describe("SaleTelephoneBookingPanelForm", () => {
 
   it("is a money field with a leading £ and the decimal keypad", async () => {
     const { container } = renderForm();
-    const amount = screen.getByLabelText("Authorised maximum (optional)");
+    const amount = screen.getByLabelText(/^Authorised maximum/);
     expect(amount).toHaveAttribute("inputmode", "decimal");
     expect(amount.parentElement?.textContent).toContain("£");
     expect(await axeViolations(container)).toEqual([]);
@@ -46,7 +46,7 @@ describe("SaleTelephoneBookingPanelForm", () => {
 
   it("sends £5,000 typed with a comma as 5000 pounds, not 5 (CSW-12)", async () => {
     renderForm();
-    fireEvent.change(screen.getByLabelText("Authorised maximum (optional)"), {
+    fireEvent.change(screen.getByLabelText(/^Authorised maximum/), {
       target: { value: "5,000" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Request telephone line" }));
@@ -60,7 +60,7 @@ describe("SaleTelephoneBookingPanelForm", () => {
 
   it("takes £5,000 with the pound sign too", async () => {
     renderForm();
-    fireEvent.change(screen.getByLabelText("Authorised maximum (optional)"), {
+    fireEvent.change(screen.getByLabelText(/^Authorised maximum/), {
       target: { value: "£5,000" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Request telephone line" }));
@@ -70,16 +70,30 @@ describe("SaleTelephoneBookingPanelForm", () => {
 
   it("keeps a typed word on screen and says it is not an amount", async () => {
     renderForm();
-    const amount = screen.getByLabelText("Authorised maximum (optional)");
+    const amount = screen.getByLabelText(/^Authorised maximum/);
     fireEvent.change(amount, { target: { value: "lots" } });
     fireEvent.click(screen.getByRole("button", { name: "Request telephone line" }));
-    expect(
-      await screen.findByText(
-        "Enter the authorised maximum as an amount, like £5,000, or leave it blank",
-      ),
-    ).toBeInTheDocument();
+    const message = "Enter the authorised maximum as an amount, like £5,000, or leave it blank";
+    // The summary above the form and the error under the field say the same sentence.
+    expect(await screen.findAllByText(message)).toHaveLength(2);
+    expect(screen.getByRole("link", { name: message })).toBeInTheDocument();
     expect(amount).toHaveValue("lots");
     expect(amount).toHaveAttribute("aria-invalid", "true");
     expect(createTelephoneBooking).not.toHaveBeenCalled();
+  });
+
+  it("shows a refused booking in a danger notice, not as loose text", async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Request telephone line" }));
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveAttribute("data-tone", "danger");
+    expect(notice).toHaveTextContent("Not now");
+  });
+
+  it("labels optional fields with the kit's Optional mark", () => {
+    renderForm();
+    expect(screen.getByLabelText(/^Notes for the clerk/)).toBeInTheDocument();
+    expect(screen.getByText("Buyer profile")).toBeInTheDocument();
+    expect(screen.getByLabelText("Buyer profile")).toHaveValue(buyer);
   });
 });

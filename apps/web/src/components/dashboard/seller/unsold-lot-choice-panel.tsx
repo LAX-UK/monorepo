@@ -10,12 +10,12 @@ import {
 } from "@/lib/seller/unsold-choice-view";
 import { notify } from "@/lib/ui/notify";
 import type { UnsoldLotChoiceKind } from "@auction/types";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
 import { RadioCardGroup } from "@auction/ui/components/radio-card-group";
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
+import { Notice } from "@auction/ui/lax/notice";
 import { CheckCircle2, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -59,7 +59,6 @@ function ChoiceForm({
 }) {
   const router = useRouter();
   const reserveId = useId();
-  const hintId = useId();
   const [choice, setChoice] = useState<UnsoldLotChoiceKind | "">(initial?.choice ?? "");
   const [reserve, setReserve] = useState(initial?.reserve ?? "");
   const [failure, setFailure] = useState<string | null>(null);
@@ -102,31 +101,24 @@ function ChoiceForm({
         options={RADIO_OPTIONS}
       />
       {choice === "relist" ? (
-        <div className="space-y-1.5">
-          <Label htmlFor={reserveId} className="font-body text-sm text-on-surface">
-            Lower reserve (optional)
-          </Label>
-          <Input
-            id={reserveId}
+        <Field
+          label="Lower reserve"
+          optional
+          id={reserveId}
+          description={reserveHint}
+          disabled={pending}
+          className="max-w-xs"
+        >
+          <TextInput
             inputMode="decimal"
             autoComplete="off"
             placeholder="For example 4500"
             value={reserve}
             onChange={(event) => setReserve(event.target.value)}
-            aria-describedby={hintId}
-            className="max-w-xs"
-            disabled={pending}
           />
-          <p id={hintId} className="font-body text-xs text-on-surface-variant">
-            {reserveHint}
-          </p>
-        </div>
+        </Field>
       ) : null}
-      {failure ? (
-        <Alert variant="destructive" role="alert">
-          <AlertDescription>{failure}</AlertDescription>
-        </Alert>
-      ) : null}
+      {failure ? <Notice tone="danger" alert title={failure} /> : null}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" disabled={pending}>
           {pending ? "Sending…" : "Send to your specialist"}

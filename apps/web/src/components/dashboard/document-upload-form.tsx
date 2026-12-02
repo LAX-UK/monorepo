@@ -7,16 +7,11 @@ import { DOCUMENT_UPLOAD_HELPER, documentKindLabel } from "@/lib/admin/document-
 import type { ActionResult } from "@/lib/forms/form-result";
 import { notify } from "@/lib/ui/notify";
 import type { DocumentEntityKind, EntityDocument } from "@auction/types";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
 import { Button } from "@auction/ui/lax/button";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
+import { NativeSelect } from "@auction/ui/lax/native-select";
+import { Notice } from "@auction/ui/lax/notice";
 import { useCallback, useRef, useState } from "react";
 
 function uploadKindForEntity(entityKind: DocumentEntityKind): DocumentUploadKind {
@@ -113,33 +108,21 @@ export function DocumentUploadForm<TKind extends string>({
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label htmlFor={`doc-kind-${entityId}`}>Document type</Label>
-          <Select value={kind} disabled={busy} onValueChange={(v) => setKind(v as TKind)}>
-            <SelectTrigger id={`doc-kind-${entityId}`} className="mt-1 w-full font-body text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {kinds.map((k) => (
-                <SelectItem key={k} value={k}>
-                  {documentKindLabel(k)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor={`doc-label-${entityId}`}>Label (optional)</Label>
-          <Input
-            id={`doc-label-${entityId}`}
+        <Field label="Document type" id={`doc-kind-${entityId}`} disabled={busy}>
+          <NativeSelect
+            value={kind}
+            onValueChange={setKind}
+            options={kinds.map((k) => ({ value: k, label: documentKindLabel(k) }))}
+          />
+        </Field>
+        <Field label="Label" optional id={`doc-label-${entityId}`} disabled={busy}>
+          <TextInput
             value={label}
-            disabled={busy}
             onChange={(e) => setLabel(e.target.value)}
-            className="mt-1"
             maxLength={200}
             placeholder="e.g. Addendum A"
           />
-        </div>
+        </Field>
       </div>
 
       <DocumentUploadField
@@ -151,25 +134,28 @@ export function DocumentUploadForm<TKind extends string>({
         onFileSelected={addDocument}
       />
 
-      <div aria-live="polite" aria-atomic="true" className="space-y-2">
+      <div className="space-y-2">
         {statusMessage ? (
-          <p className="font-body text-xs text-on-surface-variant">{statusMessage}</p>
+          <output className="block text-lax-12 text-lax-muted">{statusMessage}</output>
         ) : null}
         {errorMessage ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-body text-xs text-error">{errorMessage}</p>
-            {retryFile ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                disabled={busy}
-                onClick={() => void retryLastUpload()}
-              >
-                Retry
-              </Button>
-            ) : null}
-          </div>
+          <Notice
+            tone="danger"
+            title={errorMessage}
+            actions={
+              retryFile ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  disabled={busy}
+                  onClick={() => void retryLastUpload()}
+                >
+                  Retry
+                </Button>
+              ) : null
+            }
+          />
         ) : null}
       </div>
     </div>

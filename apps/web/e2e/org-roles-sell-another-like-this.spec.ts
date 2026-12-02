@@ -65,10 +65,8 @@ test.describe("sell another like this @roles", () => {
       await page.getByRole("textbox", { name: "Year of work", exact: true }).fill("2020");
       await page.getByTestId("wizard-next").click();
       await expect(page.getByTestId("submission-wizard-step-details")).toBeVisible();
-      await expect(page.getByRole("textbox", { name: "Medium (optional)" })).toHaveValue(
-        "Oil on canvas",
-      );
-      await expect(page.getByRole("textbox", { name: "Dimensions (optional)" })).toHaveValue("");
+      await expect(page.getByRole("textbox", { name: /^Medium/ })).toHaveValue("Oil on canvas");
+      await expect(page.getByRole("textbox", { name: /^Dimensions/ })).toHaveValue("");
       await expect(page.getByRole("checkbox", { name: "The work is signed" })).toBeChecked();
       await expect(page.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("");
     });

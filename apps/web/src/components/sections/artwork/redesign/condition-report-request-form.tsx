@@ -1,15 +1,9 @@
 "use client";
 
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@auction/ui/components/form";
-import { Textarea } from "@auction/ui/components/textarea";
 import { Button } from "@auction/ui/lax/button";
+import { Field } from "@auction/ui/lax/field";
+import { TextArea } from "@auction/ui/lax/input";
+import { Notice } from "@auction/ui/lax/notice";
 import {
   CONDITION_REPORT_REQUEST_NOTE_MAX,
   type ConditionReportRequestFormValues,
@@ -57,74 +51,52 @@ export function ConditionReportRequestForm({
   const busy = submitting || form.formState.isSubmitting;
 
   return (
-    <Form {...form}>
-      <form
-        className="space-y-3"
-        onSubmit={form.handleSubmit(async (values) => {
-          form.clearErrors("root");
-          await onSubmitRequest(values);
-        })}
-        noValidate
-      >
-        <fieldset className="space-y-3 border-0 p-0">
-          <legend className="sr-only">Request condition report</legend>
-          <p className="text-on-surface-variant">
-            Specialists review the work and publish a report on this lot page. You will be notified
-            when it is ready.
-          </p>
-          <FormField
-            control={form.control}
-            name="requestNote"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="font-label text-xs font-medium text-on-surface-variant">
-                  Note for specialists (optional)
-                </FormLabel>
-                <FormControl>
-                  <Textarea
-                    {...field}
-                    maxLength={CONDITION_REPORT_REQUEST_NOTE_MAX}
-                    placeholder="e.g. focus on frame, signature, or restoration"
-                    className="min-h-20 font-body"
-                    disabled={busy}
-                  />
-                </FormControl>
-                <p className="text-xs text-on-surface-variant">
-                  {noteLen}/{CONDITION_REPORT_REQUEST_NOTE_MAX}
-                </p>
-                <FormMessage />
-              </FormItem>
-            )}
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={form.handleSubmit(async (values) => {
+        form.clearErrors("root");
+        await onSubmitRequest(values);
+      })}
+      noValidate
+    >
+      <fieldset className="flex flex-col gap-3 border-0 p-0">
+        <legend className="sr-only">Request condition report</legend>
+        <p className="text-lax-muted">
+          Specialists review the work and publish a report on this lot page. You will be notified
+          when it is ready.
+        </p>
+        <Field
+          label="Note for specialists"
+          optional
+          error={form.formState.errors.requestNote?.message}
+          disabled={busy}
+        >
+          <TextArea
+            {...form.register("requestNote")}
+            maxLength={CONDITION_REPORT_REQUEST_NOTE_MAX}
+            placeholder="e.g. focus on frame, signature, or restoration"
           />
-          {form.formState.errors.root?.message ? (
-            <p
-              className="rounded-md border border-error/30 bg-error-container/15 px-3 py-2 text-sm text-on-surface"
-              role="alert"
-            >
-              {form.formState.errors.root.message}
-            </p>
-          ) : null}
-          <Button
-            variant="primary"
-            type="submit"
-            className="w-full"
-            disabled={busy}
-            aria-busy={busy}
-          >
-            {busy ? "Sending…" : "Request condition report"}
-          </Button>
-          <p className="text-center text-xs text-on-surface-variant">
-            Track progress anytime in{" "}
-            <Link
-              href="/bids#condition-reports"
-              className="font-semibold text-link underline-offset-2 hover:underline"
-            >
-              My condition reports
-            </Link>
-            .
+          <p className="text-lax-12 text-lax-muted tabular-nums">
+            {noteLen}/{CONDITION_REPORT_REQUEST_NOTE_MAX}
           </p>
-        </fieldset>
-      </form>
-    </Form>
+        </Field>
+        {form.formState.errors.root?.message ? (
+          <Notice tone="danger" alert title={form.formState.errors.root.message} />
+        ) : null}
+        <Button variant="primary" type="submit" className="w-full" disabled={busy} aria-busy={busy}>
+          {busy ? "Sending…" : "Request condition report"}
+        </Button>
+        <p className="text-center text-lax-12 text-lax-muted">
+          Track progress anytime in{" "}
+          <Link
+            href="/bids#condition-reports"
+            className="font-semibold text-lax-fg underline underline-offset-2 hover:decoration-2"
+          >
+            My condition reports
+          </Link>
+          .
+        </p>
+      </fieldset>
+    </form>
   );
 }

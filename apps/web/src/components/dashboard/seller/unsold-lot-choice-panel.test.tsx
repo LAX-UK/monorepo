@@ -21,7 +21,7 @@ describe("UnsoldLotChoicePanel", () => {
     render(<UnsoldLotChoicePanel submissionId="s1" view={{ mode: "choose", reserveHint: hint }} />);
     expect(screen.getByRole("heading", { name: "Choose what happens next" })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: /Relist it/ }));
-    fireEvent.change(screen.getByLabelText("Lower reserve (optional)"), {
+    fireEvent.change(screen.getByLabelText(/^Lower reserve/), {
       target: { value: "4000" },
     });
     expect(screen.getByText(hint)).toBeTruthy();
@@ -42,7 +42,9 @@ describe("UnsoldLotChoicePanel", () => {
     });
     render(<UnsoldLotChoicePanel submissionId="s1" view={{ mode: "choose", reserveHint: hint }} />);
     fireEvent.click(screen.getByRole("button", { name: "Send to your specialist" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Choose what happens next.");
+    const notice = await screen.findByRole("alert");
+    expect(notice.textContent).toContain("Choose what happens next.");
+    expect(notice).toHaveAttribute("data-tone", "danger");
     fireEvent.click(screen.getByRole("radio", { name: /Have it returned/ }));
     fireEvent.click(screen.getByRole("button", { name: "Send to your specialist" }));
     await waitFor(() =>
@@ -87,9 +89,7 @@ describe("UnsoldLotChoicePanel", () => {
     expect(
       (screen.getByRole("radio", { name: /Relist it/ }) as HTMLButtonElement).dataset.state,
     ).toBe("checked");
-    expect((screen.getByLabelText("Lower reserve (optional)") as HTMLInputElement).value).toBe(
-      "4000",
-    );
+    expect((screen.getByLabelText(/^Lower reserve/) as HTMLInputElement).value).toBe("4000");
   });
 
   it("shows the confirmed outcome with the specialist's note", () => {
