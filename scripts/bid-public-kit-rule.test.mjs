@@ -35,9 +35,34 @@ test("allows the kit, other shared helpers and the older Button outside the publ
     ),
     [],
   );
-  assert.deepEqual(olderElementsImported("components/dashboard/a.tsx", oldButton), []);
-  assert.deepEqual(olderElementsImported("components/sections/checkout/a.tsx", oldButton), []);
   assert.deepEqual(olderElementsImported("components/marketing/a.test.tsx", oldButton), []);
+});
+
+test("rejects the older Button in client, task and shared files, but not the other older elements", () => {
+  for (const rel of [
+    "components/dashboard/a.tsx",
+    "components/sections/checkout/a.tsx",
+    "app/(task)/verify-email/page.tsx",
+    "app/(client)/home/page.tsx",
+    "components/auth/a.tsx",
+    "components/forms/a.tsx",
+    "lib/telephone/a.tsx",
+  ]) {
+    assert.deepEqual(olderElementsImported(rel, oldButton), ["Button"], rel);
+  }
+  assert.deepEqual(
+    olderElementsImported(
+      "components/dashboard/a.tsx",
+      'import { Badge } from "@auction/ui/components/badge";',
+    ),
+    [],
+  );
+});
+
+test("leaves the staff tools and tests alone", () => {
+  assert.deepEqual(olderElementsImported("components/admin/a.tsx", oldButton), []);
+  assert.deepEqual(olderElementsImported("app/admin/a/page.tsx", oldButton), []);
+  assert.deepEqual(olderElementsImported("components/auth/a.test.tsx", oldButton), []);
 });
 
 test("covers the header chrome files and not the workspace shell", () => {

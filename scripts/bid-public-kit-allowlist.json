@@ -1,3 +1,10 @@
 {
-  "entries": []
+  "entries": [
+    "components/auth/step-up/setup-password-prompt-dialog.tsx::Button",
+    "components/auth/step-up/step-up-dialog.tsx::Button"
+  ],
+  "reasons": {
+    "components/auth/step-up/setup-password-prompt-dialog.tsx::Button": "Security-sensitive step-up flow; its button migration is reviewed on its own.",
+    "components/auth/step-up/step-up-dialog.tsx::Button": "Security-sensitive step-up flow; its button migration is reviewed on its own."
+  }
 }
