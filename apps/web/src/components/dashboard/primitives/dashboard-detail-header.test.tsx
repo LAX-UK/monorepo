@@ -24,13 +24,13 @@ describe("DashboardDetailHeader back link and eyebrow", () => {
     );
     const link = screen.getByRole("link", { name: "Consignments" });
     expect(link).toHaveAttribute("href", "/selling/consignments");
-    expect(link.className).toContain("text-on-surface-variant");
-    expect(link.className).toContain("hover:text-on-surface");
+    expect(link.className).toContain("text-lax-muted");
+    expect(link.className).toContain("hover:text-lax-fg");
     const eyebrow = screen.getByText("Consignment");
     for (const el of [link, eyebrow]) {
       expect(el.className).not.toMatch(/lot-orange|live-red|accent-buying|text-link|uppercase/);
     }
-    expect(eyebrow).toHaveClass("text-on-surface-variant", "text-xs");
+    expect(eyebrow).toHaveClass("text-lax-muted", "text-xs");
   });
 
   it("passes 4.5:1 on the page and on the header in light and dark", () => {

@@ -113,10 +113,10 @@ export default async function OrganisationProfilePage() {
       {resumeStep && continueSetupHref ? (
         <Surface variant="section" padding="md" className="space-y-4">
           <div className="space-y-1">
-            <h2 className="font-headline text-lg font-semibold tracking-tight text-on-surface">
+            <h2 className="font-headline text-lg font-semibold tracking-tight text-lax-fg">
               Continue organisation setup
             </h2>
-            <p className="font-body text-sm text-on-surface-variant">
+            <p className="font-body text-sm text-lax-muted">
               Pick up where you left off. Your progress is saved.
             </p>
           </div>
@@ -128,10 +128,10 @@ export default async function OrganisationProfilePage() {
       ) : reviewIndex >= 0 ? (
         <Surface variant="section" padding="md" className="space-y-4">
           <div className="space-y-1">
-            <h2 className="font-headline text-lg font-semibold tracking-tight text-on-surface">
+            <h2 className="font-headline text-lg font-semibold tracking-tight text-lax-fg">
               Application status
             </h2>
-            <p className="font-body text-sm text-on-surface-variant">
+            <p className="font-body text-sm text-lax-muted">
               Where your organisation is in our review.
             </p>
           </div>

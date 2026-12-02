@@ -28,22 +28,20 @@ export function SubmissionLotReadyChecklist({ submission, lot, connectRequired =
   const readiness = evaluateLotReadiness({ ...lot, connectRequired });
 
   return (
-    <div className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low/50 p-4">
+    <div className="space-y-3 rounded-lg border border-lax-line bg-lax-sunken/50 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-headline text-base text-on-surface">Catalogue readiness</h3>
-        <span className="font-label text-xs font-semibold text-secondary">
-          {readiness.percent}%
-        </span>
+        <h3 className="font-headline text-base text-lax-fg">Catalogue readiness</h3>
+        <span className="font-label text-xs font-semibold text-lax-fg">{readiness.percent}%</span>
       </div>
       <ul className="space-y-2">
         {readiness.checks.map((check) => (
           <li key={check.id} className="flex items-start gap-2 font-body text-sm">
             {check.ok ? (
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-lax-ink" aria-hidden />
             ) : (
-              <CircleAlert className="mt-0.5 size-4 shrink-0 text-on-surface-variant" aria-hidden />
+              <CircleAlert className="mt-0.5 size-4 shrink-0 text-lax-muted" aria-hidden />
             )}
-            <span className={check.ok ? "text-on-surface-variant" : "text-on-surface"}>
+            <span className={check.ok ? "text-lax-muted" : "text-lax-fg"}>
               {check.label}
               {!check.ok && check.sellerActionable ? (
                 <>
@@ -77,7 +75,7 @@ export function SubmissionLotReadyChecklist({ submission, lot, connectRequired =
                   ) : null}
                 </>
               ) : !check.ok ? (
-                <span className="text-on-surface-variant"> (in progress)</span>
+                <span className="text-lax-muted"> (in progress)</span>
               ) : null}
             </span>
           </li>

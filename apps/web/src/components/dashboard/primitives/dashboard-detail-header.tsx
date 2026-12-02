@@ -40,7 +40,7 @@ export function DashboardDetailHeader({
   return (
     <header
       className={cn(
-        "z-20 -mx-4 border-b border-border-hairline bg-surface/95 px-4 py-4 backdrop-blur-sm lg:-mx-8 lg:px-8",
+        "z-20 -mx-4 border-b border-lax-line bg-lax-surface/95 px-4 py-4 backdrop-blur-sm lg:-mx-8 lg:px-8",
         mobileHidden && "hidden lg:block",
         sticky &&
           !compact &&
@@ -50,7 +50,7 @@ export function DashboardDetailHeader({
       )}
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-3">
-        {crumbs ? <div className="text-on-surface-variant">{crumbs}</div> : null}
+        {crumbs ? <div className="text-lax-muted">{crumbs}</div> : null}
         {backHref && !crumbs ? (
           <ButtonLink
             variant="ghost"
@@ -74,12 +74,7 @@ export function DashboardDetailHeader({
               <h1 className={pageTitleClass}>{title}</h1>
             )}
             {description ? (
-              <p
-                className={cn(
-                  "font-body text-sm text-on-surface-variant",
-                  compact && "hidden lg:block",
-                )}
-              >
+              <p className={cn("font-body text-sm text-lax-muted", compact && "hidden lg:block")}>
                 {description}
               </p>
             ) : null}

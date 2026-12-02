@@ -97,7 +97,7 @@ export default async function OrganisationPayoutsPage() {
         <ConnectLoadFailure error={connectFailure} />
       ) : (
         <>
-          <p className="font-body text-sm text-on-surface-variant">
+          <p className="font-body text-sm text-lax-muted">
             Two steps, both on this page, so {member.displayName} can be paid when its works sell.
             {canChangeBank
               ? " Changing the bank account asks you to sign in again, and tells every owner and admin."

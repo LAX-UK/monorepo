@@ -32,16 +32,16 @@ export function WorkspacePageHeader({
     >
       <div className="w-full lg:flex-1 lg:pr-8">
         {breadcrumbs ? (
-          <div className="mb-4 text-on-surface-variant [&_a]:text-primary [&_a]:underline-offset-4 hover:[&_a]:underline">
+          <div className="mb-4 text-lax-muted [&_a]:text-lax-ink [&_a]:underline-offset-4 hover:[&_a]:underline">
             {breadcrumbs}
           </div>
         ) : null}
-        {meta ? <div className="mb-2 text-on-surface-variant">{meta}</div> : null}
+        {meta ? <div className="mb-2 text-lax-muted">{meta}</div> : null}
         <h1 id={listHeadingId} className={pageTitleClass} data-page-title="">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-[640px] text-pretty font-body text-sm leading-relaxed text-on-surface-variant">
+          <p className="mt-2 max-w-[640px] text-pretty font-body text-sm leading-relaxed text-lax-muted">
             {description}
           </p>
         ) : null}

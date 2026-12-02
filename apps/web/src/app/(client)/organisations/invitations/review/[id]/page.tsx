@@ -48,18 +48,18 @@ export default async function InvitationReviewPage({
       />
       <Surface variant="section" padding="lg" className="space-y-4">
         <div className="flex items-start gap-3">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-container text-sm font-semibold text-on-primary-container">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-lax-neutral-bg text-sm font-semibold text-lax-fg">
             {initials(invitation.orgDisplayName)}
           </div>
-          <p className="font-body text-sm text-on-surface-variant">
+          <p className="font-body text-sm text-lax-muted">
             Invited by {invitation.inviterName}. Expires {formatExpiry(invitation.expiresAt)}.
           </p>
         </div>
-        <p className="font-body text-sm text-on-surface-variant">
+        <p className="font-body text-sm text-lax-muted">
           Accepting adds this organisation to your workspace. You can decline if you don&apos;t
           recognise the invite.
         </p>
-        <div className="flex flex-wrap gap-3 border-t border-border-hairline pt-4">
+        <div className="flex flex-wrap gap-3 border-t border-lax-line pt-4">
           <InvitationReviewActions invitation={invitation} />
         </div>
       </Surface>

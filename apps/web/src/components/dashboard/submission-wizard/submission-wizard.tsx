@@ -400,7 +400,7 @@ export function SubmissionWizardView({
               ref={stepHeadingRef}
               tabIndex={-1}
               // A heading is not a control: focus lands here for screen readers, with no ring.
-              className="font-headline text-xl font-semibold text-on-surface outline-none"
+              className="font-headline text-xl font-semibold text-lax-fg outline-none"
             >
               {currentStep.label}
             </h2>
@@ -414,7 +414,7 @@ export function SubmissionWizardView({
               isLastStep
                 ? "border-0 bg-transparent p-0 sm:p-0"
                 : // Full-width fields on a phone: the frame is for larger screens.
-                  "border-border-hairline max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+                  "border-lax-line max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
             }
             data-testid={currentStep ? `submission-wizard-step-${currentStep.id}` : undefined}
             aria-labelledby={currentStep ? "submission-wizard-step-heading" : undefined}

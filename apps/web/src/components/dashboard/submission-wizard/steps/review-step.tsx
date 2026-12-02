@@ -93,7 +93,7 @@ export function ReviewStep({
 
   return (
     <div className="space-y-6">
-      <p className="font-body text-sm text-on-surface-variant">
+      <p className="font-body text-sm text-lax-muted">
         Check your answers, then send them to our specialists. You can change anything before you
         send. {SPECIALIST_RESPONSE_PROMISE}
       </p>
@@ -138,13 +138,13 @@ export function ReviewStep({
         ))}
       </ul>
 
-      <Accordion type="single" collapsible className="border-border-hairline">
-        <AccordionItem value="after-submit" className="border-border-hairline">
-          <AccordionTrigger className="font-headline text-sm font-semibold text-on-surface hover:no-underline">
+      <Accordion type="single" collapsible className="border-lax-line">
+        <AccordionItem value="after-submit" className="border-lax-line">
+          <AccordionTrigger className="font-headline text-sm font-semibold text-lax-fg hover:no-underline">
             What happens after you send
           </AccordionTrigger>
           <AccordionContent>
-            <ul className="list-inside list-disc space-y-2 font-body text-sm text-on-surface-variant">
+            <ul className="list-inside list-disc space-y-2 font-body text-sm text-lax-muted">
               {SUBMISSION_AFTER_SUBMIT_HINTS.map((hint) => (
                 <li key={hint}>{hint}</li>
               ))}

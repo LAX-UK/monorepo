@@ -118,23 +118,21 @@ function YourDescription({ vm }: { vm: ConsignmentPageData }) {
   return (
     <section
       aria-labelledby="your-submission-heading"
-      className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5"
+      className="rounded-xl border border-lax-line-strong/60 bg-lax-surface p-5"
     >
       <h2
         id="your-submission-heading"
-        className="font-headline text-base font-semibold text-on-surface"
+        className="font-headline text-base font-semibold text-lax-fg"
       >
         Your description
       </h2>
-      <p className="mt-2 whitespace-pre-line font-body text-sm text-on-surface-variant">
+      <p className="mt-2 whitespace-pre-line font-body text-sm text-lax-muted">
         {submission.description?.trim() || "No description was added."}
       </p>
       {submission.status !== "rejected" && submission.reviewNotes ? (
-        <div className="mt-4 border-t border-outline-variant/50 pt-4">
-          <h3 className="font-body text-sm font-semibold text-on-surface">
-            Your specialist's notes
-          </h3>
-          <p className="mt-1 font-body text-sm text-on-surface-variant">{submission.reviewNotes}</p>
+        <div className="mt-4 border-t border-lax-line-strong/50 pt-4">
+          <h3 className="font-body text-sm font-semibold text-lax-fg">Your specialist's notes</h3>
+          <p className="mt-1 font-body text-sm text-lax-muted">{submission.reviewNotes}</p>
         </div>
       ) : null}
       {photos.length > 1 ? (
@@ -142,7 +140,7 @@ function YourDescription({ vm }: { vm: ConsignmentPageData }) {
           {photos.map((src, index) => (
             <li
               key={src}
-              className="relative aspect-square overflow-hidden rounded-md bg-surface-container-high"
+              className="relative aspect-square overflow-hidden rounded-md bg-lax-neutral-bg"
             >
               <MediaImage
                 src={src}

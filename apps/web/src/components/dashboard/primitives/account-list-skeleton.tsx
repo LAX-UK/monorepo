@@ -16,7 +16,7 @@ const TILES = ["a", "b", "c", "d"] as const;
 
 function Row() {
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-outline-variant/40 p-4">
+    <div className="flex items-center gap-4 rounded-xl border border-lax-line-strong/40 p-4">
       <Skeleton className="size-18 shrink-0 md:size-24" />
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <Skeleton className="h-3 w-40 max-w-full" />

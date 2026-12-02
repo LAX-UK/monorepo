@@ -78,14 +78,14 @@ export function WizardHeaderActions({
               <Button
                 type="button"
                 variant="ghost"
-                className="h-12 w-full justify-start font-body text-base text-on-surface-variant"
+                className="h-12 w-full justify-start font-body text-base text-lax-muted"
                 disabled={isSubmitting}
                 onClick={leaveWithoutSaving}
                 data-testid="wizard-leave-without-saving"
               >
                 {SUBMISSION_LEAVE_WITHOUT_SAVING_LABEL}
               </Button>
-              <p className="px-3 pb-2 font-body text-xs text-on-surface-variant">
+              <p className="px-3 pb-2 font-body text-xs text-lax-muted">
                 {SUBMISSION_LEAVE_WITHOUT_SAVING_HINT}
               </p>
             </li>

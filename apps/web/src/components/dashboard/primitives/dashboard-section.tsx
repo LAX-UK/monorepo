@@ -37,17 +37,17 @@ export function DashboardSection({
           <div className="min-w-0 space-y-1">
             <h2
               id={id ? `${id}-heading` : undefined}
-              className="font-headline text-lg tracking-tight text-on-surface sm:text-xl"
+              className="font-headline text-lg tracking-tight text-lax-fg sm:text-xl"
             >
               {title}
             </h2>
             {description ? (
-              <p className="max-w-prose font-body text-sm text-on-surface-variant">{description}</p>
+              <p className="max-w-prose font-body text-sm text-lax-muted">{description}</p>
             ) : null}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
-        <div className="text-on-surface">{children}</div>
+        <div className="text-lax-fg">{children}</div>
       </Surface>
     </section>
   );

@@ -42,8 +42,8 @@ describe("AuctionInterestsSettingsForm", () => {
     const cards = container.querySelectorAll("label.lax-card, div[aria-disabled='true']");
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) {
-      expect(card.className).toContain("bg-surface-container-lowest");
-      expect(card.className).toContain("text-on-surface");
+      expect(card.className).toContain("bg-lax-surface");
+      expect(card.className).toContain("text-lax-fg");
       expect(card.className).not.toMatch(/\bbg-white\b/);
     }
   });
