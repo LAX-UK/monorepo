@@ -65,9 +65,12 @@ export function MarketingToolbarRow({
             {filters}
           </div>
         ) : null}
+        {/* Below lg the controls wrap rather than run off a phone screen: the group shrinks to the
+            row and the last control (usually the view switch) moves under the others, right-aligned. */}
         <div
+          data-testid="toolbar-controls"
           className={cn(
-            "flex shrink-0 items-center gap-2 md:gap-3",
+            "flex min-w-0 flex-wrap items-center justify-end gap-2 md:gap-3 lg:shrink-0 lg:flex-nowrap",
             countLabel || filters ? "ml-auto" : "",
           )}
         >
