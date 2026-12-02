@@ -9,7 +9,7 @@ import { ORGANISATION_JOURNEY_IDS } from "./organisation-journeys";
  */
 
 const SEEDED_ONLINE_SALE = "e1000010-0000-4000-8000-000000000010";
-const IN_ROOM_SALE = "e1000098-0000-4000-8000-000000000098";
+const IN_ROOM_SALE = "e1000096-0000-4000-8000-000000000096";
 const LOT_COUNT = 3;
 
 export type InRoomSale = {

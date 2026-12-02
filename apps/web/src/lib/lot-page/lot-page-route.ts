@@ -1,3 +1,6 @@
+import { saleAllowsWebBidding } from "@/lib/sale-mode";
+import type { SaleDeliveryMode } from "@auction/types";
+
 /** What the lot page draws: the lot template, or the notice for a lot whose sale did not load. */
 export type LotPageLayout = "template" | "sale_unavailable";
 
@@ -28,4 +31,13 @@ export function lotHasRoom(input: {
   isOnsiteSale: boolean;
 }): boolean {
   return !input.atgReadOnlyCatalog && (input.isHybridSale || input.isOnsiteSale);
+}
+
+/**
+ * Whether a sale of this delivery mode has a room whose live state is read on the server for the
+ * first paint: hybrid sales and in-room-only sales (which take no web bids). `null` when the lot
+ * has no sale.
+ */
+export function saleHasRoomFeed(mode: SaleDeliveryMode | null | undefined): boolean {
+  return mode != null && (mode === "hybrid" || !saleAllowsWebBidding(mode));
 }

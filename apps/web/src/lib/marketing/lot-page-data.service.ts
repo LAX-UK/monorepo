@@ -164,7 +164,7 @@ export class LotPageDataService {
         : null;
 
     const initialSaleroomStatus =
-      isHybridSale && auction.saleId
+      (isHybridSale || isOnsiteSale) && auction.saleId
         ? await getServerSaleroomStatus(auction.saleId)
         : { status: "none" as const, currentLotId: null };
 

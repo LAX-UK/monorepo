@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseLotPageLayout, lotHasRoom } from "./lot-page-route";
+import { chooseLotPageLayout, lotHasRoom, saleHasRoomFeed } from "./lot-page-route";
 
 describe("chooseLotPageLayout", () => {
   it("draws the template for a lot in a loaded sale, in-room-only sales included", () => {
@@ -38,5 +38,18 @@ describe("lotHasRoom", () => {
   it("has none for an online sale or a lot run on ATG", () => {
     expect(lotHasRoom(base)).toBe(false);
     expect(lotHasRoom({ ...base, isOnsiteSale: true, atgReadOnlyCatalog: true })).toBe(false);
+  });
+});
+
+describe("saleHasRoomFeed", () => {
+  it("reads the room's state for hybrid and in-room-only sales", () => {
+    expect(saleHasRoomFeed("hybrid")).toBe(true);
+    expect(saleHasRoomFeed("onsite")).toBe(true);
+  });
+
+  it("does not for an online sale or a lot with no sale", () => {
+    expect(saleHasRoomFeed("online")).toBe(false);
+    expect(saleHasRoomFeed(null)).toBe(false);
+    expect(saleHasRoomFeed(undefined)).toBe(false);
   });
 });

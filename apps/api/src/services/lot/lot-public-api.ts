@@ -52,8 +52,10 @@ export async function listLotsForPublicApi(
   }
 
   const listed = await deps.lotRepo.list(queryFilter);
+  // A list of one sale is drawn under that sale, which already knows how it sells: only
+  // sale-less lists (search, home, artists) need each lot told, and cost the extra read.
   const rows = await withInRoomOnlyLots(
-    deps.saleRepo,
+    filter.saleId ? null : deps.saleRepo,
     await withAtgLotStates(
       // Staff read the same ATG tags as everyone: LAX holds no price for these lots.
       deps.saleChannelReader,

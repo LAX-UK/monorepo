@@ -193,9 +193,13 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
         nextBid,
         extendedByMs,
         extensions: online?.extensionCount ?? 0,
-        saleroom: isRoomLive(lifecycleKind)
-          ? { onBlock, lotsAway: roomStrip?.lotsAway ?? null }
-          : null,
+        // With the room strip drawn the block and the distance are said there once, so the price
+        // line stays the bid line ("No bids yet", "8 bids · reserve met").
+        saleroom: roomStrip
+          ? { onBlock: false, lotsAway: null }
+          : isRoomLive(lifecycleKind)
+            ? { onBlock, lotsAway: null }
+            : null,
         roomStrip,
         signedIn,
         viewer,
