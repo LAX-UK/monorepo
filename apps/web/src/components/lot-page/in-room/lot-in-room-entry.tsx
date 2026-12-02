@@ -4,7 +4,6 @@ import { BidDialogBoundary } from "@/components/lot-page/bid/bid-dialog-boundary
 import { LazyLotBidDialog, preloadBidDialog } from "@/components/lot-page/bid/bid-dialog.lazy";
 import { LotBidEntryPending } from "@/components/lot-page/bid/lot-bid-entry";
 import { LazyLotTelephoneDialog } from "@/components/lot-page/in-room/lot-telephone-dialog.lazy";
-import { useAnnounce } from "@/components/lot-page/lot-announcer";
 import { useLotPageViewContext } from "@/components/lot-page/lot-page-view-context";
 import { LotPhoneBar } from "@/components/lot-page/lot-phone-bar";
 import { LotStateLine } from "@/components/lot-page/lot-state-line";
@@ -38,7 +37,12 @@ import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+/** Whether the action offers the step, as the main or the second control. */
+function hasIntent(action: InRoomAction | null | undefined, intent: InRoomIntent): boolean {
+  return action?.primary?.intent === intent || action?.secondary?.intent === intent;
+}
 
 /** What the in-room action needs of the person and the sale, beyond what the page view says. */
 export type LotInRoomGate = {
@@ -171,7 +175,6 @@ function LotInRoomEntryLive({
 }: LotInRoomEntryProps) {
   const { view, viewer, currentPrice, nowMs } = useLotPageViewContext();
   const { bidWriter, absenteeBidWriter } = useLotPorts();
-  const announce = useAnnounce();
   const queryClient = useQueryClient();
   const entryRef = useRef<HTMLDivElement | null>(null);
   const [absentee, setAbsentee] = useState({ open: false, session: 0 });
@@ -204,21 +207,33 @@ function LotInRoomEntryLive({
   const onAbsenteeSaved = useCallback(
     (result: PlacedBidResult) => {
       void refreshViewer();
-      const message = `Absentee bid set: up to ${format.money(result.amount)}`;
-      announce(message);
-      notify.success(message);
+      // The toaster is a polite live region: it says this once, so it is not announced again.
+      notify.success(`Absentee bid set: up to ${format.money(result.amount)}`);
       setAbsentee((current) => ({ ...current, open: false }));
     },
-    [announce, format, refreshViewer],
+    [format, refreshViewer],
   );
   const onTelephoneRequested = useCallback(() => {
     void refreshViewer();
-    announce("Telephone line requested");
     notify.success("Telephone line requested");
     setTelephoneOpen(false);
-  }, [announce, refreshViewer]);
+  }, [refreshViewer]);
 
   const action = view.inRoom;
+  const offersAbsentee = hasIntent(action, "absentee");
+  const offersTelephone = hasIntent(action, "telephone");
+
+  // The sale starts while a dialog is open: the action stops offering that step, so the dialog
+  // closes and focus returns to the action area, which now says what to do instead.
+  useEffect(() => {
+    const absenteeStale = !offersAbsentee && absentee.open;
+    const telephoneStale = !offersTelephone && telephoneOpen;
+    if (!absenteeStale && !telephoneStale) return;
+    if (absenteeStale) setAbsentee((current) => ({ ...current, open: false }));
+    if (telephoneStale) setTelephoneOpen(false);
+    entryRef.current?.focus();
+  }, [offersAbsentee, offersTelephone, absentee.open, telephoneOpen]);
+
   if (!action) return null;
 
   const standing = inRoomStandingOf(action);
@@ -314,6 +329,7 @@ function LotInRoomEntryLive({
             modes={["maximum"]}
             scheduled
             inRoom
+            changing={standing.absenteeSet}
             lot={pricedLot}
             display={{ lotNumber: lot.lotNumber, title: lot.title, artistName }}
             terms={buyersPremium}

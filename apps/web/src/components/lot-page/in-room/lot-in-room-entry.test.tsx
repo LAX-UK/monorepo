@@ -4,8 +4,9 @@ import {
 } from "@/components/lot-page/in-room/lot-in-room-entry";
 import { type LotPageViewInput, buildLotPageView } from "@/lib/lot-page/build-lot-page-view";
 import { type LotViewerView, NO_LOT_VIEWER } from "@/lib/lot-page/lot-viewer";
+import { notify } from "@/lib/ui/notify";
 import type { Lot } from "@auction/types";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const NOW = new Date("2026-12-02T12:00:00Z");
@@ -92,7 +93,7 @@ type Standing = {
   msLeft?: number | null;
 };
 
-function show(standing: Standing = {}) {
+function contextFor(standing: Standing = {}): ContextValue {
   const signedIn = standing.signedIn ?? true;
   const inRoom = {
     identityVerified: true,
@@ -129,7 +130,11 @@ function show(standing: Standing = {}) {
       telephone: inRoom.telephone,
     },
   });
-  context = { live: true, view, viewer, currentPrice: "4200.00", nowMs: NOW.getTime() };
+  return { live: true, view, viewer, currentPrice: "4200.00", nowMs: NOW.getTime() };
+}
+
+function show(standing: Standing = {}) {
+  context = contextFor(standing);
   return render(
     <LotInRoomEntry auction={lot} artistName="A. Artist" buyersPremium={null} gate={gate} />,
   );
@@ -141,6 +146,52 @@ function bar() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+describe("LotInRoomEntry when the sale starts with a dialog open", () => {
+  // A fresh element each time, so a rerender is not skipped for an unchanged element.
+  const entry = () => (
+    <LotInRoomEntry auction={lot} artistName="A. Artist" buyersPremium={null} gate={gate} />
+  );
+  // The sale starts at 19:00: a minute before, the lot has 60s left; at the start, none.
+  const SALE_START = new Date("2026-12-02T19:00:00Z").getTime();
+  const at = (now: string) => Math.max(0, SALE_START - new Date(now).getTime());
+
+  it("closes the absentee dialog, focuses the action area and shows the call line", () => {
+    context = contextFor({ msLeft: at("2026-12-02T18:59:00Z") });
+    const { rerender } = render(entry());
+    fireEvent.click(screen.getByRole("button", { name: "Leave an absentee bid" }));
+    expect(screen.getByTestId("dialog")).toHaveTextContent("Absentee dialog");
+
+    context = contextFor({ msLeft: at("2026-12-02T19:00:00Z") });
+    rerender(entry());
+
+    expect(screen.queryByTestId("dialog")).not.toBeInTheDocument();
+    expect(document.getElementById("lot-bid-entry")).toHaveFocus();
+    expect(screen.getByText(/Call client services to bid by telephone\./)).toBeInTheDocument();
+  });
+
+  it("closes the telephone dialog the same way", () => {
+    context = contextFor({ msLeft: at("2026-12-02T18:59:00Z") });
+    const { rerender } = render(entry());
+    fireEvent.click(screen.getByRole("button", { name: "Book a telephone line" }));
+    expect(screen.getByTestId("dialog")).toHaveTextContent("Telephone dialog");
+
+    context = contextFor({ msLeft: at("2026-12-02T19:00:00Z") });
+    rerender(entry());
+
+    expect(screen.queryByTestId("dialog")).not.toBeInTheDocument();
+    expect(document.getElementById("lot-bid-entry")).toHaveFocus();
+  });
+
+  it("leaves a dialog open while the action still offers its step", () => {
+    context = contextFor({ msLeft: at("2026-12-02T18:58:00Z") });
+    const { rerender } = render(entry());
+    fireEvent.click(screen.getByRole("button", { name: "Leave an absentee bid" }));
+    context = contextFor({ msLeft: at("2026-12-02T18:59:00Z") });
+    rerender(entry());
+    expect(screen.getByTestId("dialog")).toBeInTheDocument();
+  });
 });
 
 describe("LotInRoomEntry", () => {
@@ -216,6 +267,29 @@ describe("LotInRoomEntry", () => {
     expect(
       within(bar() as HTMLElement).getByRole("button", { name: "Change" }),
     ).toBeInTheDocument();
+  });
+
+  it("opens the dialog as a change when a bid is already set", () => {
+    show({ inRoom: { absenteeMax: "3000.00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Change absentee bid" }));
+    expect(bidDialog.mock.calls.at(-1)?.[0]).toMatchObject({ changing: true });
+  });
+
+  it("opens the dialog as a new bid when none is set", () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Leave an absentee bid" }));
+    expect(bidDialog.mock.calls.at(-1)?.[0]).toMatchObject({ changing: false });
+  });
+
+  it("says a saved bid once: the toast, not also the announcer", () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Leave an absentee bid" }));
+    const props = bidDialog.mock.calls.at(-1)?.[0] as {
+      onPlaced: (r: { amount: string }) => void;
+    };
+    act(() => props.onPlaced({ amount: "3000.00" }));
+    expect(notify.success).toHaveBeenCalledWith("Absentee bid set: up to £3,000");
+    expect(announce).not.toHaveBeenCalled();
   });
 
   it("the telephone button opens the kit dialog scoped to this lot", () => {
