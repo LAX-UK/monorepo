@@ -1,5 +1,39 @@
+import type { Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { buildLotDetails, lotFactsLine } from "./lot-details";
+import { buildLotDetails, buildLotViewing, lotFactsLine } from "./lot-details";
+
+const SALE: Sale = {
+  id: "sale-1",
+  title: "Winter sale",
+  description: null,
+  coverImages: [],
+  categoryId: null,
+  deliveryMode: "onsite",
+  allowOnlineBidsBeforeGoLive: false,
+  streamUrl: null,
+  heroPresentation: "cover",
+  heroVideoUrl: null,
+  locationName: "The Saleroom",
+  locationAddress: "12 King Street\nLondon",
+  locationMapUrl: null,
+  locationAddressLine1: null,
+  locationAddressLine2: null,
+  locationCity: null,
+  locationCounty: null,
+  locationPostcode: null,
+  locationCountry: null,
+  status: "scheduled",
+  startTime: new Date("2026-12-12T14:00:00Z"),
+  endTime: new Date("2026-12-12T20:00:00Z"),
+  previewStartTime: null,
+  timeZone: "Europe/London",
+  buyerPremiumRate: "0.25",
+  buyerPremiumTiers: null,
+  terms: null,
+  createdBy: "admin-1",
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
 
 describe("buildLotDetails", () => {
   it("builds the about text and only the facts the lot has", () => {
@@ -57,5 +91,38 @@ describe("lotFactsLine", () => {
   it("skips what is missing", () => {
     expect(lotFactsLine({ medium: null, dimensions: "90 x 120 cm" })).toBe("90 × 120 cm");
     expect(lotFactsLine({ medium: " ", dimensions: null })).toBeNull();
+  });
+});
+
+describe("buildLotViewing", () => {
+  const before = new Date("2026-12-02T10:00:00Z");
+
+  it("describes the viewing for an in-room sale with a venue", () => {
+    const view = buildLotViewing(SALE, "Coastal study", before);
+    expect(view?.venueLines).toEqual(["The Saleroom", "12 King Street", "London"]);
+    expect(view?.scheduleLine).toContain("Sale Sat 12 Dec, 14:00 GMT.");
+    expect(view?.directionsHref).toContain("google.com/maps");
+    expect(view?.requestViewingHref).toMatch(/^mailto:/);
+  });
+
+  it("prefers the sale's own map link for directions", () => {
+    const view = buildLotViewing(
+      { ...SALE, locationMapUrl: "https://maps.test/x" },
+      "Study",
+      before,
+    );
+    expect(view?.directionsHref).toBe("https://maps.test/x");
+  });
+
+  it("is absent once the sale has ended", () => {
+    expect(buildLotViewing({ ...SALE, status: "ended" }, "Study", before)).toBeNull();
+    expect(buildLotViewing(SALE, "Study", new Date("2026-12-13T00:00:00Z"))).toBeNull();
+  });
+
+  it("is absent for an online sale or one with no venue", () => {
+    expect(buildLotViewing({ ...SALE, deliveryMode: "online" }, "Study", before)).toBeNull();
+    expect(
+      buildLotViewing({ ...SALE, locationName: null, locationAddress: null }, "Study", before),
+    ).toBeNull();
   });
 });

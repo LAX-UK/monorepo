@@ -1,4 +1,9 @@
-import type { Lot } from "@auction/types";
+import { SITE_SUPPORT_EMAIL } from "@/lib/brand";
+import { formatOnsitePreviewHoursLabel } from "@/lib/onsite/preview-hours-label";
+import { salePath } from "@/lib/seo/url";
+import { formatWhen } from "@auction/datetime";
+import type { Lot, Sale } from "@auction/types";
+import { formatPostalAddressLines, isSaleroomDeliveryMode } from "@auction/validators";
 
 export type LotDetailFact = {
   label: string;
@@ -11,6 +16,22 @@ export type LotDetailsView = {
   /** The cataloguer's note, as paragraphs. */
   about: string[];
   facts: LotDetailFact[];
+  /** Viewing and saleroom card; absent unless the sale has a venue and has not ended. */
+  viewing?: LotViewingView;
+};
+
+export type LotViewingView = {
+  /** The sale the calendar file and the viewing request are written for. */
+  sale: Sale;
+  lotTitle: string;
+  /** "Preview hours. Sale Thu 12 Dec, 14:00 GMT." */
+  scheduleLine: string;
+  /** The venue as one line, for the calendar location. */
+  locationLine: string;
+  /** Venue name, then the address lines, for display. */
+  venueLines: string[];
+  directionsHref: string;
+  requestViewingHref: string;
 };
 
 type DetailsLot = Pick<Lot, "description" | "marketingDetails"> & {
@@ -93,4 +114,44 @@ export function lotFactsLine(lot: Pick<Lot, "medium" | "dimensions">): string | 
     nonEmpty(lot.dimensions)?.replace(/\s*x\s*/gi, " × "),
   ].filter((part): part is string => part !== null && part !== undefined);
   return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+function stripFullStop(text: string): string {
+  return text.replace(/\.$/, "");
+}
+
+/**
+ * The "Viewing and the saleroom" card's data. Only in-room and hybrid sales with a venue get one,
+ * and only until the sale ends; otherwise `null` and the lot page leaves the card out.
+ */
+export function buildLotViewing(
+  sale: Sale,
+  lotTitle: string,
+  now: Date = new Date(),
+): LotViewingView | null {
+  if (!isSaleroomDeliveryMode(sale.deliveryMode)) return null;
+  if (sale.status === "ended" || sale.status === "cancelled") return null;
+  if (new Date(sale.endTime).getTime() <= now.getTime()) return null;
+
+  const venueLines = [nonEmpty(sale.locationName), ...formatPostalAddressLines(sale)].filter(
+    (line): line is string => line !== null && line !== undefined,
+  );
+  if (venueLines.length === 0) return null;
+
+  const locationLine = venueLines.join(", ");
+  const subject = encodeURIComponent(`Viewing request: ${sale.title} — ${lotTitle}`);
+  const body = encodeURIComponent(
+    `I would like to arrange a viewing for:\n\nSale: ${sale.title}\nLot: ${lotTitle}\nSale page: ${salePath(sale)}\n\n`,
+  );
+  return {
+    sale,
+    lotTitle,
+    scheduleLine: `${stripFullStop(formatOnsitePreviewHoursLabel(sale))}. Sale ${formatWhen(new Date(sale.startTime), sale.timeZone, now)}.`,
+    locationLine,
+    venueLines,
+    directionsHref:
+      nonEmpty(sale.locationMapUrl) ??
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationLine)}`,
+    requestViewingHref: `mailto:${SITE_SUPPORT_EMAIL}?subject=${subject}&body=${body}`,
+  };
 }
