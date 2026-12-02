@@ -461,7 +461,7 @@ export function SegmentedLinks({
             className={cn(
               SEGMENT_ITEM_CLASS,
               "aria-[current=page]:bg-lax-raised aria-[current=page]:text-lax-fg aria-[current=page]:shadow-lax-xs aria-[current=page]:ring-1 aria-[current=page]:ring-lax-line",
-              "hover:not-aria-[current=page]:bg-transparent",
+              "hover:bg-transparent",
             )}
           >
             {item.leading}

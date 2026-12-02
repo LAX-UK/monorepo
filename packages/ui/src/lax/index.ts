@@ -59,6 +59,7 @@ export {
   OverflowTabs,
   SecondaryTabNav,
   SegmentedControl,
+  SegmentedLinks,
   TabNav,
 } from "./tabs.js";
 export { FilterChip, FilterChipLink, RemovableFilterChip } from "./filter-chip.js";

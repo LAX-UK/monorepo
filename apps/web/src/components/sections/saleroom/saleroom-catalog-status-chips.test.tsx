@@ -58,18 +58,18 @@ describe("SaleroomCatalogStatusChips", () => {
     expect(screen.getByRole("link", { name: "Upcoming" }).querySelector("span")).toBeNull();
   });
 
-  it("shows each status's lots inside its segment when they are counted", () => {
+  it("shows each status's lots inside its segment, All with the withdrawn lots too", () => {
     searchParams = new URLSearchParams();
 
     render(
       <SaleroomCatalogStatusChips
         basePath="/sales/foo/123"
         layout="strip"
-        counts={{ live: 2, upcoming: 10, ended: 5 }}
+        counts={{ all: 19, live: 2, upcoming: 10, ended: 5 }}
       />,
     );
 
-    expect(screen.getByRole("link", { name: "All 17 lots" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All 19 lots" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Live 2 lots" })).toHaveAttribute(
       "href",
       "/sales/foo/123?status=live",
@@ -85,7 +85,7 @@ describe("SaleroomCatalogStatusChips", () => {
       <SaleroomCatalogStatusChips
         basePath="/sales/foo/123"
         layout="list"
-        counts={{ live: 2, upcoming: 10, ended: 5 }}
+        counts={{ all: 19, live: 2, upcoming: 10, ended: 5 }}
       />,
     );
 

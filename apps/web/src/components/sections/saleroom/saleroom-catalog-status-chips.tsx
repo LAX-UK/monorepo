@@ -80,9 +80,8 @@ function LiveDot() {
   return <span aria-hidden className="size-2 shrink-0 rounded-full bg-[var(--lax-live-dot)]" />;
 }
 
-/** The count of a status: "All" is every counted lot; nothing when the lots were not counted. */
+/** The count of a status; nothing when the lots were not counted. */
 function countOf(status: SaleroomCatalogStatus, counts: SaleroomStatusCounts | null) {
   if (!counts) return {};
-  const count = status === "all" ? counts.live + counts.upcoming + counts.ended : counts[status];
-  return { count, countLabel: "lots" };
+  return { count: counts[status], countLabel: "lots" };
 }

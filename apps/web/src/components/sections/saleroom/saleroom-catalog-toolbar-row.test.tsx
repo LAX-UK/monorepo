@@ -110,7 +110,7 @@ describe("SaleroomCatalogToolbarRow", () => {
     render(
       <SaleroomCatalogToolbarRow
         {...baseProps}
-        statusCounts={{ live: 4, upcoming: 12, ended: 8 }}
+        statusCounts={{ all: 24, live: 4, upcoming: 12, ended: 8 }}
       />,
     );
 
