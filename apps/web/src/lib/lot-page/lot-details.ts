@@ -1,4 +1,12 @@
-import type { Lot } from "@auction/types";
+import type { CalendarSale } from "@/components/sections/artwork/onsite/onsite-calendar-actions";
+import { buildRequestViewingMailto } from "@/lib/onsite/request-viewing-mailto";
+import { dayKey, formatDayMonth, formatTime, formatWeekday, formatWhen } from "@auction/datetime";
+import type { Lot, Sale } from "@auction/types";
+import {
+  formatPostalAddressLines,
+  isSaleroomDeliveryMode,
+  resolveOnsiteMapUrl,
+} from "@auction/validators";
 
 export type LotDetailFact = {
   label: string;
@@ -11,6 +19,21 @@ export type LotDetailsView = {
   /** The cataloguer's note, as paragraphs. */
   about: string[];
   facts: LotDetailFact[];
+  /** Viewing and saleroom card; absent unless the sale has a venue and has not ended. */
+  viewing?: LotViewingView;
+};
+
+export type LotViewingView = {
+  /** Only what the calendar file needs; the client never receives the whole sale. */
+  sale: CalendarSale;
+  lotTitle: string;
+  /** "Viewing Mon 9 – Wed 11 Dec, 10:00–19:00. Sale Thu 12 Dec, 14:00 GMT." */
+  scheduleLine: string;
+  /** The venue as one line, for the calendar location and the card. */
+  locationLine: string;
+  /** The sale's own map link, else a maps search for the venue; absent when neither can be made. */
+  directionsHref: string | null;
+  requestViewingHref: string;
 };
 
 type DetailsLot = Pick<Lot, "description" | "marketingDetails"> & {
@@ -93,4 +116,61 @@ export function lotFactsLine(lot: Pick<Lot, "medium" | "dimensions">): string | 
     nonEmpty(lot.dimensions)?.replace(/\s*x\s*/gi, " × "),
   ].filter((part): part is string => part !== null && part !== undefined);
   return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+/** "Mon 9 – Wed 11 Dec, 10:00–19:00": the preview window in the sale's zone. */
+function formatViewingRange(start: Date, end: Date, zone: string, now: Date): string {
+  const times = `${formatTime(start, zone)}–${formatTime(end, zone)}`;
+  const startDay = dayKey(start, zone);
+  const endDay = dayKey(end, zone);
+  const endLabel = `${formatWeekday(end, zone)} ${formatDayMonth(end, zone, now)}`;
+  if (startDay === endDay) return `${endLabel}, ${times}`;
+  const startLabel =
+    startDay.slice(0, 7) === endDay.slice(0, 7)
+      ? `${formatWeekday(start, zone)} ${formatDayMonth(start, zone, now).split(" ")[0]}`
+      : `${formatWeekday(start, zone)} ${formatDayMonth(start, zone, now)}`;
+  return `${startLabel} – ${endLabel}, ${times}`;
+}
+
+function scheduleLine(sale: Sale, now: Date): string {
+  const saleStart = new Date(sale.startTime);
+  const saleLine = `Sale ${formatWhen(saleStart, sale.timeZone, now)}.`;
+  const previewStart = sale.previewStartTime ? new Date(sale.previewStartTime) : null;
+  if (!previewStart || Number.isNaN(previewStart.getTime()) || previewStart >= saleStart) {
+    return saleLine;
+  }
+  return `Viewing ${formatViewingRange(previewStart, saleStart, sale.timeZone, now)}. ${saleLine}`;
+}
+
+/**
+ * The "Viewing and the saleroom" card's data. Only in-room and hybrid sales with a venue get one,
+ * and only until the sale ends; otherwise `null` and the lot page leaves the card out.
+ */
+export function buildLotViewing(
+  sale: Sale,
+  lotTitle: string,
+  now: Date = new Date(),
+): LotViewingView | null {
+  if (!isSaleroomDeliveryMode(sale.deliveryMode)) return null;
+  if (sale.status === "ended" || sale.status === "cancelled") return null;
+  if (new Date(sale.endTime).getTime() <= now.getTime()) return null;
+
+  const venueLines = [nonEmpty(sale.locationName), ...formatPostalAddressLines(sale)].filter(
+    (line): line is string => line !== null && line !== undefined,
+  );
+  if (venueLines.length === 0) return null;
+
+  return {
+    sale: {
+      id: sale.id,
+      title: sale.title,
+      startTime: sale.startTime,
+      endTime: sale.endTime,
+    },
+    lotTitle,
+    scheduleLine: scheduleLine(sale, now),
+    locationLine: venueLines.join(", "),
+    directionsHref: resolveOnsiteMapUrl(sale),
+    requestViewingHref: buildRequestViewingMailto({ sale, lotTitle }),
+  };
 }
