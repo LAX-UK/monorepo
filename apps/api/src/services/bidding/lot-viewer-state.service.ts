@@ -49,8 +49,11 @@ export class LotViewerStateService implements ILotViewerStateService {
     });
     if (!facts) return null;
     const state = this.stateOf(facts);
-    const inRoomOnly =
-      facts.saleDeliveryMode !== null && saleRegistersEveryBidder(facts.saleDeliveryMode);
+    // An in-room-only sale offers every in-room step; a hybrid sale's online bid stays the main
+    // action, with a telephone line beside it, so its page needs the same standing.
+    const inRoomStanding =
+      facts.saleDeliveryMode !== null &&
+      (saleRegistersEveryBidder(facts.saleDeliveryMode) || facts.saleDeliveryMode === "hybrid");
     // The same rule as the sale page: who may register depends on how the sale is run.
     const registrationRequired =
       facts.saleId !== null &&
@@ -67,7 +70,7 @@ export class LotViewerStateService implements ILotViewerStateService {
       myMaxBid: state.myMaxBid,
       purchase: this.purchaseOf(facts),
       agentLimitLeft: limited ? await this.agentLimitLeft(input.actor, facts) : null,
-      ...(inRoomOnly ? { inRoom: this.inRoomOf(facts) } : {}),
+      ...(inRoomStanding ? { inRoom: this.inRoomOf(facts) } : {}),
     };
   }
 

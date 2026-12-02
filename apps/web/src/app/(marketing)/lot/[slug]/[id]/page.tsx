@@ -7,6 +7,7 @@ import {
   LotConditionReportCtaIsland,
   LotInRoomEntryIsland,
   LotMoreFromRailIsland,
+  LotOtherWaysToBidIsland,
   LotPageRestoreGate,
   LotPortsProviderIsland,
 } from "@/components/lot-page/lot-page-viewer-islands";
@@ -195,6 +196,13 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     />
   );
 
+  const otherWays = isHybridSale ? (
+    <LotOtherWaysToBidIsland
+      saleId={auction.saleId ?? null}
+      lot={{ id: auction.id, lotNumber: auction.lotNumber, title: auction.title }}
+    />
+  ) : undefined;
+
   const wayfinding = usesLotTemplate ? (
     <LotWayfinding
       backHref={catalogBackHref}
@@ -287,6 +295,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                             })}
                             bidEntry={bidEntry}
                             inRoomEntry={inRoomEntry}
+                            otherWays={otherWays}
                             {...(atgLotState
                               ? {
                                   external: {
