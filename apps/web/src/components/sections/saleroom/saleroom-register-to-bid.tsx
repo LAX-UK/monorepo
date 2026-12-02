@@ -1,5 +1,6 @@
 "use client";
 
+import { PaddleLine } from "@/components/sections/saleroom/paddle-line";
 import { useOverlayTone, useOverlayToneContext } from "@/components/ui/overlay-tone-context";
 import { OverlayToneText } from "@/components/ui/overlay-tone-text";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
@@ -398,7 +399,7 @@ export function SaleroomRegisterToBid({
   if (assignedPaddle != null) {
     return (
       <RegisterHelperText>
-        {registrationCopyFor(deliveryMode).paddleLine(assignedPaddle)}
+        <PaddleLine deliveryMode={deliveryMode} paddle={assignedPaddle} />
       </RegisterHelperText>
     );
   }

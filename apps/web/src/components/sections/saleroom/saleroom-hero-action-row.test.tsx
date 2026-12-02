@@ -207,9 +207,11 @@ describe("SaleroomHeroActionRow, in-room sale", () => {
         })}
       />,
     );
-    expect(
-      screen.getByText("Your paddle: 47. Use it in the room, or for telephone and absentee bids."),
-    ).toBeInTheDocument();
+    const paddle = screen.getByText("47");
+    expect(paddle.tagName).toBe("STRONG");
+    expect(paddle.parentElement?.textContent).toBe(
+      "Your paddle: 47. Use it in the room, or for telephone and absentee bids.",
+    );
     expect(screen.getByText("You're registered")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Register to bid" })).not.toBeInTheDocument();
   });

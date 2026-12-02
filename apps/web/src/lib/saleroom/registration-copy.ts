@@ -9,24 +9,35 @@ import { saleRegistersEveryBidder } from "@auction/validators";
 export type RegistrationCopy = {
   formTitle: string;
   formIntro: string;
+  /** The words around the paddle number, so the number itself can be set apart on screen. */
+  paddleParts: { before: string; after: string };
   /** The line for an approved registration that has been given a paddle. */
   paddleLine: (paddle: number) => string;
 };
 
-const WEB_COPY: RegistrationCopy = {
+type CopyWords = Omit<RegistrationCopy, "paddleLine">;
+
+function withPaddleLine(words: CopyWords): RegistrationCopy {
+  const { before, after } = words.paddleParts;
+  return { ...words, paddleLine: (paddle) => `${before}${paddle}${after}` };
+}
+
+const WEB_COPY = withPaddleLine({
   formTitle: "Register to bid (buyer agents)",
   formIntro:
     "For organisations bidding as agents on this sale. Private collectors can bid online after sign-in and identity verification — no separate registration.",
-  paddleLine: (paddle) => `Your in-room paddle: ${paddle}`,
-};
+  paddleParts: { before: "Your in-room paddle: ", after: "" },
+});
 
-const ROOM_COPY: RegistrationCopy = {
+const ROOM_COPY = withPaddleLine({
   formTitle: "Register to bid",
   formIntro:
     "Register before the sale so your identity and paddle are ready. You will need a paddle to bid in the room, or by telephone or absentee bid.",
-  paddleLine: (paddle) =>
-    `Your paddle: ${paddle}. Use it in the room, or for telephone and absentee bids.`,
-};
+  paddleParts: {
+    before: "Your paddle: ",
+    after: ". Use it in the room, or for telephone and absentee bids.",
+  },
+});
 
 export function registrationCopyFor(deliveryMode?: SaleDeliveryMode): RegistrationCopy {
   return deliveryMode !== undefined && saleRegistersEveryBidder(deliveryMode)

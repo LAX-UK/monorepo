@@ -1,5 +1,6 @@
 "use client";
 
+import { PaddleLine } from "@/components/sections/saleroom/paddle-line";
 import { SaleroomFollowToggle } from "@/components/sections/saleroom/saleroom-follow-toggle";
 import {
   RegisterHelperText,
@@ -16,7 +17,6 @@ import {
   type SalePrimaryViewerAction,
   salePrimaryViewerAction,
 } from "@/lib/sale/sale-primary-viewer-action";
-import { registrationCopyFor } from "@/lib/saleroom/registration-copy";
 import type { LegalEntityMemberRole, SaleDeliveryMode } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
@@ -182,7 +182,7 @@ export function SaleroomHeroActionRow({
       </div>
       {roomPaddle != null ? (
         <RegisterHelperText className="max-w-xl text-on-surface-variant">
-          {registrationCopyFor(deliveryMode).paddleLine(roomPaddle)}
+          <PaddleLine deliveryMode={deliveryMode} paddle={roomPaddle} />
         </RegisterHelperText>
       ) : null}
       {caption ? (
