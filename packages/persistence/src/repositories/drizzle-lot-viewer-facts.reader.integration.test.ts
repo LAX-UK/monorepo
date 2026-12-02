@@ -231,12 +231,14 @@ describe.skipIf(!HAS_DB)("DrizzleLotViewerFactsReader (integration)", () => {
       maxBid: "3000.00",
       lotStatus: "scheduled",
     });
+    // The account's standing counts every member's maximum (a colleague left one here); the
+    // in-room absentee line below is the person's own, which the next test checks.
     expect(byLot.get(lots.untouched)).toMatchObject({
       leading: false,
       won: false,
       hasBid: false,
       highestBid: null,
-      maxBid: null,
+      maxBid: "9000.00",
     });
   });
 
