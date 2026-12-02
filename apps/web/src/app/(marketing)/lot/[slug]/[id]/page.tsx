@@ -227,7 +227,8 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
         <MarketingDetailShell
           useCatalogPt={false}
           className="pt-[calc(var(--header-height)+8px)]"
-          wrapChildren={usesLotTemplate}
+          // The page shell gives the lot (and its "couldn't load" notice) the site gutter and width.
+          wrapChildren={usesLotTemplate || onsiteUnavailable}
           wayfinding={wayfinding}
           wayfindingClassName="pb-2 md:pb-4"
           jsonLd={
@@ -248,8 +249,8 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
           />
           <RecentlyViewedTracker lotId={auction.id} href={lotPath(auction)} title={auction.title} />
           <LotActingEntityReconcilerIsland />
-          {onsiteUnavailable ? (
-            <LotSaleUnavailable saleId={auction.saleId} saleTitle={parentSale?.title ?? null} />
+          {onsiteUnavailable && auction.saleId ? (
+            <LotSaleUnavailable saleId={auction.saleId} />
           ) : templateReads ? (
             <RealtimeHealthProvider>
               <LiveConnectivityNoticeProvider>
