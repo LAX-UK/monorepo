@@ -22,7 +22,7 @@ function Fact({
         wide && "col-span-3 border-b border-border-hairline py-4 md:col-span-1 md:border-b-0",
       )}
     >
-      <dt className="font-body text-[13px] leading-5 text-on-surface-variant">{label}</dt>
+      <dt className="font-body text-lax-13 leading-5 text-on-surface-variant">{label}</dt>
       <dd className="m-0">
         <span
           className={cn(
