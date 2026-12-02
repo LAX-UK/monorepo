@@ -82,7 +82,7 @@ export function MarketingPromptDialog({
             {content.description}
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Button asChild variant="secondary" size="lg">
+            <Button asChild variant="secondary">
               <Link href={primaryHref} onClick={onCta}>
                 {content.cta}
               </Link>

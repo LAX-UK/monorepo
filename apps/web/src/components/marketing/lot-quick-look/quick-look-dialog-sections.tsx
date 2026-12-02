@@ -297,7 +297,7 @@ export function QuickLookMetaPanel({
       )}
     >
       <div className="quick-look-stagger flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:pr-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 lg:pr-12">
           <p id={contextId} className="font-body text-xs font-medium text-on-surface-variant">
             {contextLabel}
           </p>

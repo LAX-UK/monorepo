@@ -42,6 +42,10 @@ describe("Dialog", () => {
     expect(dialog.className).toContain("md:max-w-[1024px]");
     expect(screen.getByText("Have something to sell?")).toHaveClass("sr-only");
     expect(screen.getByTestId("layout").parentElement?.className).not.toContain("px-4");
+    // Over a photo the Close control is the 44px kit button on its own surface.
+    expect(screen.getByRole("button", { name: "Close" }).className).toContain(
+      "size-lax-control-lg",
+    );
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 

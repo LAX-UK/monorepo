@@ -138,7 +138,7 @@ export function Dialog({
                   variant="secondary"
                   size="icon-md"
                   aria-label="Close"
-                  className="absolute top-3 right-3 z-10 rounded-full"
+                  className="absolute top-3 right-3 z-10 size-lax-control-lg rounded-full"
                 >
                   <X aria-hidden />
                 </Button>

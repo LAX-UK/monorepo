@@ -1,6 +1,6 @@
 "use client";
 
-import { useSplitOverlayOpenSm } from "@/hooks/use-split-overlay-open";
+import { useSplitOverlayOpen } from "@/hooks/use-split-overlay-open";
 import {
   BottomSheet,
   BottomSheetContent,
@@ -56,7 +56,7 @@ export function LotQuickLookDialog() {
     [closeQuickLook],
   );
 
-  const { mobile, desktop } = useSplitOverlayOpenSm(open, handleOpenChange);
+  const { mobile, desktop } = useSplitOverlayOpen(open, handleOpenChange);
   const closeFromHistory = useCallback(() => handleOpenChange(false), [handleOpenChange]);
   const reopenLot = useCallback(
     (lotId: string) => {
@@ -270,9 +270,9 @@ export function LotQuickLookDialog() {
     <>
       <BottomSheet {...mobile}>
         <BottomSheetContent
-          overlayClassName="sm:hidden"
+          overlayClassName="md:hidden"
           className={cn(
-            "flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-outline-variant/25 bg-surface-container-lowest p-0 sm:hidden",
+            "flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-outline-variant/25 bg-surface-container-lowest p-0 md:hidden",
           )}
         >
           <BottomSheetTitle className="sr-only">{vm.title}</BottomSheetTitle>
