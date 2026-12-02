@@ -10,8 +10,6 @@ const EXPECTED_EXPORT_KEYS = [
   "formatProvenanceList",
   "mapLotToAccordionBlocks",
   "mapLotToHeroVM",
-  "mapSaleLotsToQueueVMs",
-  "mapSaleLotsToSaleroomQueueVMs",
   "mapSiblingsToRailVM",
   "mapUserBidsHistoryVM",
   "maskPaddleFromBidderId",
