@@ -70,7 +70,7 @@ export function lotsAwayOf(
   }
   // This lot itself always counts: the viewer is asking how far away it is.
   away += 1;
-  return away > 0 ? away : null;
+  return away;
 }
 
 /** The lot as the room calls it: "Lot 9", or its title when it has no number. */

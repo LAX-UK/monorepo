@@ -10,6 +10,7 @@ import {
   LotPageRestoreGate,
   LotPortsProviderIsland,
 } from "@/components/lot-page/lot-page-viewer-islands";
+import { LotSaleUnavailable } from "@/components/lot-page/lot-sale-unavailable";
 import { LotTemplate } from "@/components/lot-page/lot-template";
 import { LotWayfinding } from "@/components/lot-page/lot-wayfinding";
 import { WithdrawnLotPage } from "@/components/lot-page/withdrawn-lot-page";
@@ -19,7 +20,6 @@ import { MarketingDetailShell } from "@/components/marketing/marketing-detail-sh
 import { MarketingDetailWayfinding } from "@/components/marketing/marketing-detail-wayfinding";
 import { RecentlyViewedTracker } from "@/components/marketing/recently-viewed-tracker";
 import { OnlineVideoStreamPanel } from "@/components/sections/artwork/online/online-video-stream-panel";
-import { OnsiteLotUnavailable } from "@/components/sections/artwork/onsite/onsite-lot-unavailable";
 import { SaleroomLiveLotBanner } from "@/components/sections/saleroom/saleroom-live-lot-banner";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
 import { LiveConnectivityNoticeProvider } from "@/lib/connection/live-connectivity-notice";
@@ -249,7 +249,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
           <RecentlyViewedTracker lotId={auction.id} href={lotPath(auction)} title={auction.title} />
           <LotActingEntityReconcilerIsland />
           {onsiteUnavailable ? (
-            <OnsiteLotUnavailable saleTitle={parentSale?.title ?? null} saleId={auction.saleId} />
+            <LotSaleUnavailable saleId={auction.saleId} saleTitle={parentSale?.title ?? null} />
           ) : templateReads ? (
             <RealtimeHealthProvider>
               <LiveConnectivityNoticeProvider>

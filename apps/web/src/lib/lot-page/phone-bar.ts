@@ -193,10 +193,8 @@ export function buildPhoneBarSummary(
       : (LINE_BY_LIFECYCLE[view.lifecycle]?.(view, nowMs) ?? null);
   // Paying means the viewer won, whatever else is known of their position.
   const standing = STANDING[view.action === "pay" ? "won" : position];
-  // A lot on the block is bid on in the room, so its figure is the current bid, not a start.
-  const onBlock = view.roomStrip?.onBlock === true;
   return {
-    label: standing?.label ?? (onBlock ? "Current bid" : view.price.label),
+    label: standing?.label ?? view.price.label,
     labelTone: standing?.tone ?? "neutral",
     amount: view.price.amountText,
     line,
