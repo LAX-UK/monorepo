@@ -47,6 +47,11 @@ export type PriceBlockInput = {
   };
   estimate: LotEstimate | null;
   bidCount: number;
+  /**
+   * Whether `bidCount` is a real count. When a source does not know it, `bidCount` only says
+   * whether there are bids (for the headline) and the open fact line states no count. Default true.
+   */
+  bidCountKnown?: boolean;
   reserve: "met" | "below" | "none";
   /** The next valid bid while bidding is open. */
   nextBid: string | null;
@@ -111,10 +116,12 @@ type Headline = Pick<PriceBlockVM, "label" | "amount" | "amountText" | "subLine"
 
 function openSubLine(input: PriceBlockInput): string | null {
   const parts: string[] = [];
-  parts.push(input.bidCount > 0 ? plural(input.bidCount, "bid") : "No bids yet");
+  if (input.bidCountKnown !== false) {
+    parts.push(input.bidCount > 0 ? plural(input.bidCount, "bid") : "No bids yet");
+  }
   if (input.reserve === "met") parts.push("Reserve met");
   if (input.reserve === "below") parts.push("Reserve not yet met");
-  return parts.join(" · ");
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 function saleroomSubLine(input: PriceBlockInput): string | null {

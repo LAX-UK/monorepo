@@ -2,7 +2,7 @@ import type { LotCardExtras } from "@/components/lot-card/lot-card-extras";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
-import type { LotCardBidSale, LotCardRegisterStep } from "@/lib/lot-card/lot-card-bid-action";
+import type { LotCardBidSale, LotCardBidViewer } from "@/lib/lot-card/lot-card-bid-action";
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { lotQuickLookFromSaleLotCard } from "./mappers";
 
@@ -10,8 +10,8 @@ import { lotQuickLookFromSaleLotCard } from "./mappers";
 export type SaleroomQuickLookBid = {
   /** The lot's sale, with whether it takes web registrations, as the card's action gets it. */
   sale: LotCardBidSale | null;
-  /** The sale hero's register step for this viewer; `null` when they have nothing left to do. */
-  registerStep: LotCardRegisterStep | null;
+  /** The sale page's viewer read; `null` while it is pending, so no action is drawn yet. */
+  viewer: LotCardBidViewer;
   /** The viewer may take part; when not, the card has no action and neither has the quick look. */
   canParticipate: boolean;
 };
@@ -46,7 +46,7 @@ export function saleroomLotCardExtras(
           ...(bid
             ? {
                 bidSale: bid.sale,
-                registerStep: bid.registerStep,
+                bidViewer: bid.viewer,
                 bidOffered: bid.canParticipate,
               }
             : {}),

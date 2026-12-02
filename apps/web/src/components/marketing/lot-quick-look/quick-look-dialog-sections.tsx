@@ -2,7 +2,7 @@ import { MediaImage } from "@/components/ui/media-image";
 import type { LotPageView } from "@/lib/lot-page/build-lot-page-view";
 import {
   BUYER_PREMIUM_CONDITIONS_HREF,
-  CONDITIONS_OF_SALE_LABEL,
+  CONDITIONS_OF_BUSINESS_LABEL,
 } from "@/lib/lot/buyer-premium-copy";
 import { Button } from "@auction/ui/lax/button";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
@@ -265,7 +265,7 @@ export function QuickLookMetaPanel({
           {contextLabel}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" className="lax-target" onClick={onClose}>
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             Back to results
           </Button>
           {headerAction}
@@ -313,7 +313,7 @@ export function QuickLookMetaPanel({
                 onClick={onCtaNavigate}
                 className="whitespace-nowrap"
               >
-                {CONDITIONS_OF_SALE_LABEL}
+                {CONDITIONS_OF_BUSINESS_LABEL}
               </TextLink>
             </p>
           ) : null}

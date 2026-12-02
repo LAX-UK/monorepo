@@ -46,6 +46,7 @@ import {
   loadLotDetailMetadata,
   loadLotDetailPage,
 } from "@/lib/marketing/load-lot-detail-page";
+import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { metadataForLot, metadataForNotFound } from "@/lib/seo/metadata-factory";
 import { lotPath, salePath } from "@/lib/seo/url";
 import { DEFAULT_LOT_MEDIA_TREATMENT, lotMediaTreatment } from "@auction/domain";
@@ -177,6 +178,11 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
       }}
     />
   );
+
+  // The rail's lots share this lot's sale: in-room lots are never offered a web Bid.
+  const railInRoom =
+    auction.inRoomOnly === true ||
+    (parentSale != null && !saleAllowsWebBidding(parentSale.deliveryMode));
 
   const inRoomEntry = (
     <LotInRoomEntryIsland
@@ -335,7 +341,13 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                                 ) : null}
                               </>
                             }
-                            footer={<LotMoreFromRailIsland rail={rail} density="compact" />}
+                            footer={
+                              <LotMoreFromRailIsland
+                                rail={rail}
+                                density="compact"
+                                inRoom={railInRoom}
+                              />
+                            }
                           />
                         </LotBidHistoryProviderIsland>
                       </OnlineLotLifecycleProvider>

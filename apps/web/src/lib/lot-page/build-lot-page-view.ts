@@ -47,6 +47,10 @@ export type LotPageViewInput = {
   amounts: PriceBlockInput["amounts"];
   estimate: LotEstimate | null;
   bidCount: number;
+  /** `false` when `bidCount` only says whether there are bids; no count is then printed. */
+  bidCountKnown?: boolean;
+  /** ISO 4217 code every figure is printed in; the platform default when left out. */
+  currency?: string;
   reserve: PriceBlockInput["reserve"];
   nextBid: string | null;
   extendedByMs: number | null;
@@ -116,7 +120,7 @@ function estimateRow(input: LotPageViewInput, price: PriceBlockVM): LotInfoRow |
   // A lot with no price to show (withdrawn, cancelled) shows no figures at all.
   if (!estimate || price.label === "Estimate") return null;
   if (lotLifecycleCopy(input.lifecycle).headline === "none") return null;
-  const text = `${formatLotMoney(estimate.low)}–${formatLotMoney(estimate.high)}`;
+  const text = `${formatLotMoney(estimate.low, input.currency)}–${formatLotMoney(estimate.high, input.currency)}`;
   // The fact line already says it for an upcoming lot.
   if (price.subLine?.includes(text)) return null;
   return { label: "Estimate", value: text, sub: null, tone: "calm", clock: false };
@@ -129,6 +133,7 @@ function priceInputOf(input: LotPageViewInput): PriceBlockInput {
     amounts: input.amounts,
     estimate: input.estimate,
     bidCount: input.bidCount,
+    ...(input.bidCountKnown === false ? { bidCountKnown: false } : {}),
     reserve: input.reserve,
     nextBid: input.nextBid,
     extendedByMs: input.extendedByMs,
@@ -139,7 +144,7 @@ function priceInputOf(input: LotPageViewInput): PriceBlockInput {
     purchase: viewer.purchase,
     agentLimitLeft: viewer.agentLimitLeft,
     format: {
-      money: (amount) => formatLotMoney(amount),
+      money: (amount) => formatLotMoney(amount, input.currency),
       date: (iso) => formatLotDay(iso, input.now, input.timeZone ?? LONDON_TIME_ZONE),
     },
   };
@@ -191,7 +196,7 @@ export function buildLotPageView(input: LotPageViewInput): LotPageView {
           identityVerified: inRoomViewer.identityVerified,
           absenteeMax: inRoomViewer.absenteeMax,
           telephone: inRoomViewer.telephone,
-          format: { money: (amount) => formatLotMoney(amount) },
+          format: { money: (amount) => formatLotMoney(amount, input.currency) },
         })
       : null,
     roomStrip: input.roomStrip ?? null,

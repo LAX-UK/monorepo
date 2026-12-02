@@ -8,7 +8,7 @@ import { lotPriceDisplay } from "@/lib/lot-price-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import type { LiveCardFields } from "@/lib/marketing/saleroom/card-live-state";
-import type { CatalogLotVM } from "@auction/types";
+import type { CatalogLotVM, WithSaleZone } from "@auction/types";
 import { normalizeAuctionTime } from "@auction/validators";
 import { quickLookOutcome } from "./quick-look-outcome";
 import type { LotQuickLookVM } from "./types";
@@ -48,6 +48,7 @@ export function lotQuickLookFromLotCardVM(item: LotCardVM): LotQuickLookVM {
 export function lotQuickLookFromRailCard(
   card: LotRailCardVM,
   live?: LiveCardFields | null,
+  inRoom = false,
 ): LotQuickLookVM {
   const endTime = normalizeAuctionTime(live?.endTime);
   return {
@@ -71,6 +72,7 @@ export function lotQuickLookFromRailCard(
         ? { currentBidLabel: live.currentBidLabel, currentBidValue: live.currentBidValue }
         : {}),
     ...(card.estimateLine ? { estimateLabel: "Estimate", estimateValue: card.estimateLine } : {}),
+    ...(inRoom ? { inRoom: true as const } : {}),
   };
 }
 
@@ -80,7 +82,7 @@ function lotEstimateRange(lot: CatalogLotVM): { low: string; high: string } | nu
 }
 
 export function lotQuickLookFromLot(
-  lot: CatalogLotVM,
+  lot: WithSaleZone<CatalogLotVM>,
   catalogLinkParams?: CatalogLinkParams,
 ): LotQuickLookVM {
   const price = lotPriceDisplay(lot);
@@ -96,6 +98,7 @@ export function lotQuickLookFromLot(
     status: lot.status,
     ...(lot.startTime ? { startTime: lot.startTime } : {}),
     ...(lot.endTime ? { endTime: lot.endTime } : {}),
+    ...(lot.timeZone ? { timeZone: lot.timeZone } : {}),
     medium: lot.medium,
     images: lot.images,
     ...(lot.status === "ended" ? quickLookOutcome(lot) : {}),
@@ -131,6 +134,8 @@ export function lotQuickLookFromHomeLot(card: HomeLotCard): LotQuickLookVM {
     imageAlt: card.title,
     status: card.status,
     lotLabel: card.lotLabel,
+    ...(card.hasWinner !== undefined ? { hasWinner: card.hasWinner } : {}),
+    ...(card.resultPending ? { resultPending: true as const } : {}),
     ...(card.estimate ? { estimateLabel: "Estimate", estimateValue: card.estimate } : {}),
     ...(card.inRoomOnly ? { inRoom: true as const } : {}),
     ...(card.line.external ? { external: true as const } : {}),
@@ -161,6 +166,7 @@ export function lotQuickLookFromSaleLotCard(lot: SaleLotCardVM): LotQuickLookVM 
 export function lotQuickLookRailDeck(
   cards: LotRailCardVM[],
   live?: ReadonlyMap<string, LiveCardFields> | null,
+  inRoom = false,
 ): LotQuickLookVM[] {
-  return cards.map((card) => lotQuickLookFromRailCard(card, live?.get(card.id)));
+  return cards.map((card) => lotQuickLookFromRailCard(card, live?.get(card.id), inRoom));
 }

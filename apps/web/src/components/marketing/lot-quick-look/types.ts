@@ -1,4 +1,4 @@
-import type { LotCardBidSale, LotCardRegisterStep } from "@/lib/lot-card/lot-card-bid-action";
+import type { LotCardBidSale, LotCardBidViewer } from "@/lib/lot-card/lot-card-bid-action";
 import type { LotStatus } from "@auction/types";
 
 /**
@@ -29,6 +29,8 @@ export type LotQuickLookVM = {
   status: LotStatus;
   startTime?: string;
   endTime?: string;
+  /** The lot's sale zone, which its times are quoted in; London when the source has none. */
+  timeZone?: string;
   lotLabel?: string | null;
   estimateLabel?: string;
   estimateValue?: string;
@@ -62,11 +64,19 @@ export type LotQuickLookOpenOptions = {
   loginNextPath?: string;
   /** The lot's sale, when the opener knows it, so the main action can name register / advance bid. */
   bidSale?: LotCardBidSale | null;
-  /** The sale page's register step for this viewer, as its hero words it. */
-  registerStep?: LotCardRegisterStep | null;
+  /**
+   * Who is bidding, as the sale page's viewer read has it: `null` while that read is pending (no
+   * main action is drawn yet, as on the card), a viewer once it answers. Left out by openers that
+   * have no viewer read: the quick look then treats the viewer as signed in or out with no
+   * register step.
+   */
+  bidViewer?: LotCardBidViewer;
   /** The opener's card offers no bid action at all (the viewer cannot take part); so does this. */
   bidOffered?: boolean;
 };
+
+/** The options a viewer read can change while a quick look is already open. */
+export type LotQuickLookLiveOptions = Pick<LotQuickLookOpenOptions, "bidViewer">;
 
 export type LotQuickLookSession = {
   vm: LotQuickLookVM;

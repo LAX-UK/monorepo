@@ -22,6 +22,7 @@ import {
 import type { SaleOverviewVM } from "@/components/sections/saleroom/view-models";
 import { ParticipationWarningCallout } from "@/components/ui/participation-warning-callout";
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
+import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { resolveSaleStreamContext } from "@/lib/sale-stream-policy";
 import { getOnsiteNoWebBiddingNote } from "@/lib/sale-type-presentation";
 import type { Lot, PublicLotView, Sale } from "@auction/types";
@@ -188,7 +189,11 @@ export function LotOnsiteMarketingLayout({
           </div>
         </div>
 
-        <LotMoreFromRailIsland rail={rail} density="compact" />
+        <LotMoreFromRailIsland
+          rail={rail}
+          density="compact"
+          inRoom={!saleAllowsWebBidding(sale.deliveryMode)}
+        />
       </div>
     </section>
   );

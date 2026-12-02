@@ -21,7 +21,7 @@ export function quickLookMainAction(
   vm: LotQuickLookVM,
   options: Pick<
     LotQuickLookOpenOptions,
-    "isAuthenticated" | "bidSale" | "registerStep" | "bidOffered"
+    "isAuthenticated" | "bidSale" | "bidViewer" | "bidOffered"
   >,
 ): QuickLookMainAction {
   if (vm.external || options.bidOffered === false) return null;
@@ -30,7 +30,10 @@ export function quickLookMainAction(
     lotHref: vm.href,
     sale: options.bidSale ?? null,
     inRoomOnly: vm.inRoom === true,
-    viewer: { signedIn: options.isAuthenticated, register: options.registerStep ?? null },
+    viewer:
+      options.bidViewer === undefined
+        ? { signedIn: options.isAuthenticated, register: null }
+        : options.bidViewer,
   });
   if (!action || action.kind === "pending") return null;
   if (!options.isAuthenticated && action.kind === "bid") {

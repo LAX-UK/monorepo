@@ -37,6 +37,8 @@ type Props = {
    * artist · price). Both layouts are LSP-substitutable.
    */
   density?: "rich" | "compact";
+  /** The lot's sale is in-room only: its quick looks never offer a web Bid. */
+  inRoom?: boolean;
 };
 
 /** The time to a lot's close: a date beyond a week ("Thu 12 Nov"), else the time left. */
@@ -53,6 +55,7 @@ export function LotMoreFromRail({
   isAuthenticated,
   watchedLotIds,
   density = "rich",
+  inRoom = false,
 }: Props) {
   // `null` during SSR + first client render so the per-card "Closing: …" text
   // matches between server and client; updates every 30s after mount.
@@ -63,7 +66,7 @@ export function LotMoreFromRail({
     return null;
   }
   const isCompact = density === "compact";
-  const quickLookDeck = lotQuickLookRailDeck(rail.cards, live);
+  const quickLookDeck = lotQuickLookRailDeck(rail.cards, live, inRoom);
 
   return (
     <section className="mt-20 w-full border-t border-border-hairline pt-16">
@@ -133,7 +136,7 @@ export function LotMoreFromRail({
                     }
                     quickLook={
                       <LotCardQuickLook
-                        vm={lotQuickLookFromRailCard(c, cardLive)}
+                        vm={lotQuickLookFromRailCard(c, cardLive, inRoom)}
                         options={{
                           deck: quickLookDeck,
                           deckIndex: cardIndex,

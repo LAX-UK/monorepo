@@ -8,7 +8,7 @@ import type {
 } from "@/components/marketing/lot-quick-look/types";
 import { LOT_CARD_COPY } from "@/lib/lot-card/lot-card-copy";
 import { Button } from "@auction/ui/lax/button";
-import { type MouseEvent, useRef } from "react";
+import { type MouseEvent, useEffect, useRef } from "react";
 
 type Props = {
   vm: LotQuickLookVM;
@@ -25,6 +25,12 @@ type Props = {
 export function LotCardQuickLook({ vm, options }: Props) {
   const quickLook = useLotQuickLookOptional();
   const ref = useRef<HTMLButtonElement>(null);
+  const syncOptions = quickLook?.syncOptions;
+  const { bidViewer } = options;
+  // The viewer read can land while this lot's quick look is open: its footer follows it.
+  useEffect(() => {
+    if (bidViewer !== undefined) syncOptions?.(vm.id, { bidViewer });
+  }, [syncOptions, vm.id, bidViewer]);
   if (!quickLook) return null;
 
   function onClick(e: MouseEvent<HTMLButtonElement>) {

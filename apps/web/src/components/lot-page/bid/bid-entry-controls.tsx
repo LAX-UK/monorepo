@@ -3,7 +3,7 @@
 import { preloadBidDialog } from "@/components/lot-page/bid/bid-dialog.lazy";
 import {
   BUYER_PREMIUM_CONDITIONS_HREF,
-  CONDITIONS_OF_SALE_LABEL,
+  CONDITIONS_OF_BUSINESS_LABEL,
 } from "@/lib/lot/buyer-premium-copy";
 import type { BidEntry, BidEntryControl, BidEntryDestination, BidMode } from "@auction/domain";
 import { Button } from "@auction/ui/lax/button";
@@ -135,7 +135,7 @@ export function BidEntryControls({
                 href={BUYER_PREMIUM_CONDITIONS_HREF}
                 className="whitespace-nowrap text-lax-fg underline underline-offset-2"
               >
-                {CONDITIONS_OF_SALE_LABEL}
+                {CONDITIONS_OF_BUSINESS_LABEL}
               </Link>
             </>
           ) : null}

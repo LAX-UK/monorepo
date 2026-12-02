@@ -350,3 +350,32 @@ describe("premiumPercentLabel", () => {
     expect(premiumPercentLabel("0.00", "10.00")).toBeNull();
   });
 });
+
+describe("an unknown bid count", () => {
+  const base = {
+    lifecycle: "live" as const,
+    amounts: { starting: "400", current: "900", hammer: null, soldForWithPremium: null },
+    estimate: null,
+    bidCount: 1,
+    bidCountKnown: false,
+    reserve: "none" as const,
+    nextBid: null,
+    extendedByMs: null,
+    saleroom: null,
+    signedIn: false,
+    registrationRequired: false,
+    viewer: { position: "none" } as never,
+    purchase: null,
+    agentLimitLeft: null,
+    format: { money: (amount: string) => `£${amount}` },
+  };
+
+  it("prints no bid line, with or without bids", () => {
+    expect(buildPriceBlock(base).subLine).toBeNull();
+    expect(buildPriceBlock({ ...base, bidCount: 0 }).subLine).toBeNull();
+  });
+
+  it("still names the reserve", () => {
+    expect(buildPriceBlock({ ...base, reserve: "met" }).subLine).toBe("Reserve met");
+  });
+});

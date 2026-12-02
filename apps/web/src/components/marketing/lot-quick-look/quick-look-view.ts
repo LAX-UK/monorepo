@@ -20,6 +20,10 @@ function inRoomLifecycle(vm: LotQuickLookVM, kind: LotLifecycleKind): LotLifecyc
  * times, so it asks the same classifier the page and the cards use rather than keep its own.
  */
 export function quickLookLifecycle(vm: LotQuickLookVM, now: Date): LotLifecycleKind {
+  // An ended lot whose payload gave no result is neither sold nor passed: only "Ended" is true.
+  if (vm.status === "ended" && vm.hasWinner === undefined && vm.resultPending !== true) {
+    return "endedPending";
+  }
   const { kind } = classifyLotLifecycle(
     {
       id: vm.id,
@@ -33,6 +37,9 @@ export function quickLookLifecycle(vm: LotQuickLookVM, now: Date): LotLifecycleK
     },
     null,
     now.getTime(),
+    // The device clock never declares a result: a lot past its end that the server has not closed
+    // is "Closing…", as on the lot page.
+    { confirmClose: true },
   );
   return inRoomLifecycle(vm, kind);
 }
@@ -59,22 +66,17 @@ const NO_PRICE_FACTS: LotQuickLookPriceFacts = {
   nextBid: null,
 };
 
-/** The bid line the page builds from a count the quick look does not have: "1 bid" would be invented. */
-const INVENTED_BID_LINE = /^1 bid(?: · |$)/;
-
-function withoutInventedBidCount(view: LotPageView): LotPageView {
-  const { subLine } = view.price;
-  if (!subLine || !INVENTED_BID_LINE.test(subLine)) return view;
-  return { ...view, price: { ...view.price, subLine: null } };
-}
-
 /**
  * The lot page's own view of this lot (badge, headline, estimate and time rows), built by the
  * page's builder from the figures the quick look has. `null` for a lot run on ATG, which has no
  * LAX clock or status to show. Without raw figures only the badge and the time row are meaningful;
  * the price block then falls back to the text the source printed.
  */
-export function quickLookPageView(vm: LotQuickLookVM, now: Date): LotPageView | null {
+export function quickLookPageView(
+  vm: LotQuickLookVM,
+  now: Date,
+  timeZone?: string,
+): LotPageView | null {
   if (vm.external) return null;
   const price = vm.price ?? NO_PRICE_FACTS;
   const lifecycle = quickLookLifecycle(vm, now);
@@ -88,6 +90,8 @@ export function quickLookPageView(vm: LotQuickLookVM, now: Date): LotPageView | 
     msLeft: Number.isFinite(target) ? target - now.getTime() : null,
     startsAt: vm.startTime ?? null,
     endsAt: vm.endTime ?? null,
+    ...(timeZone ? { timeZone } : {}),
+    ...(price.currency ? { currency: price.currency } : {}),
     amounts: {
       starting: price.starting,
       current: price.current,
@@ -96,10 +100,11 @@ export function quickLookPageView(vm: LotQuickLookVM, now: Date): LotPageView | 
     },
     estimate: price.estimate,
     // Unknown count: the presenter still needs to know whether there are bids (headline label and
-    // amount), so it gets 1 or 0, and the count it would print is dropped below.
+    // amount), so it gets 1 or 0, and `bidCountKnown` tells it to print no count.
     bidCount:
       price.bidCount ??
       (lotPriceHasBids({ currentPrice: price.current, startingPrice: price.starting }) ? 1 : 0),
+    ...(price.bidCount === null ? { bidCountKnown: false } : {}),
     reserve: "none",
     nextBid: price.nextBid,
     extendedByMs: null,
@@ -107,12 +112,14 @@ export function quickLookPageView(vm: LotQuickLookVM, now: Date): LotPageView | 
     signedIn: false,
     viewer: NO_LOT_VIEWER,
   });
-  const view = price.bidCount === null ? withoutInventedBidCount(built) : built;
   const extra = nextBidRow(vm, lifecycle);
-  if (!extra) return view;
+  if (!extra) return built;
   // The facts read estimate, next bid, then the clock, as the card's grid does.
-  const [facts, clocks] = [view.rows.filter((row) => !row.clock), view.rows.filter((r) => r.clock)];
-  return { ...view, rows: [...facts, extra, ...clocks] };
+  const [facts, clocks] = [
+    built.rows.filter((row) => !row.clock),
+    built.rows.filter((r) => r.clock),
+  ];
+  return { ...built, rows: [...facts, extra, ...clocks] };
 }
 
 /** The medium is shown in the facts line; a description is kept only when it says something else. */

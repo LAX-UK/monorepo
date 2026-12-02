@@ -135,7 +135,7 @@ export function LotQuickLookDialog() {
   const now = useQuickLookNow(vm);
   const nowMs = now.getTime();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `now` is read through `nowMs`.
-  const view = useMemo(() => (vm ? quickLookPageView(vm, now) : null), [vm, nowMs]);
+  const view = useMemo(() => (vm ? quickLookPageView(vm, now, vm.timeZone) : null), [vm, nowMs]);
 
   const goDeckPrev = useCallback(() => {
     if (deckIndex <= 0) return;

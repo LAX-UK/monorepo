@@ -163,7 +163,9 @@ describe("medium is shown once", () => {
 describe("status badge and time row by lifecycle", () => {
   it("classifies as the lot page does", () => {
     expect(quickLookLifecycle(baseVm, NOW)).toBe("live");
-    expect(quickLookLifecycle({ ...baseVm, status: "ended" }, NOW)).toBe("endedNoSale");
+    expect(quickLookLifecycle({ ...baseVm, status: "ended", hasWinner: false }, NOW)).toBe(
+      "endedNoSale",
+    );
     expect(quickLookLifecycle({ ...baseVm, status: "ended", hasWinner: true }, NOW)).toBe(
       "endedSold",
     );
@@ -196,7 +198,7 @@ describe("status badge and time row by lifecycle", () => {
   });
 
   it("has an Ended row and no clock for an ended lot, and no row for a withdrawn one", () => {
-    const ended = quickLookPageView({ ...baseVm, status: "ended" }, NOW);
+    const ended = quickLookPageView({ ...baseVm, status: "ended", hasWinner: false }, NOW);
     expect(ended?.badge.label).toBe("Not sold");
     expect(ended?.rows.find((row) => row.label === "Ended")).toBeTruthy();
     expect(quickLookPageView({ ...baseVm, status: "voided" }, NOW)?.rows).toEqual([]);
@@ -245,7 +247,7 @@ describe("price block", () => {
     const sold = renderPrice({ ...baseVm, status: "ended", hasWinner: true });
     expect(within(sold as HTMLElement).getByText("Hammer price")).toBeInTheDocument();
     cleanup();
-    const unsold = renderPrice({ ...baseVm, status: "ended" });
+    const unsold = renderPrice({ ...baseVm, status: "ended", hasWinner: false });
     expect(
       within(unsold as HTMLElement).getByText("This work did not sell in this sale"),
     ).toBeInTheDocument();
@@ -309,7 +311,7 @@ describe("main action by viewer", () => {
       quickLookMainAction(scheduled, {
         ...signedIn,
         bidSale,
-        registerStep: { href: "/register", label: "Register to bid" },
+        bidViewer: { signedIn: true, register: { href: "/register", label: "Register to bid" } },
       }),
     ).toMatchObject({ kind: "register", label: "Register to bid" });
     expect(quickLookMainAction(scheduled, { ...signedIn, bidSale })).toMatchObject({
@@ -394,7 +396,7 @@ describe("header row and premium line", () => {
     expect(row?.contains(screen.getByRole("link", { name: "View lot" }))).toBe(true);
     fireEvent.click(back);
     expect(onClose).toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "Conditions of sale" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Conditions of business" })).toHaveAttribute(
       "href",
       "/terms",
     );

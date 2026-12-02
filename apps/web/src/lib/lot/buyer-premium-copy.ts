@@ -14,11 +14,11 @@ import type { BuyerPremiumSchedule, BuyerPremiumSource, Lot, Sale } from "@aucti
  * policies or input schemas), because the quick look loads this in the browser on every page.
  */
 
-/** Where the Conditions of Sale (clause 11 sets the standard premium) live. */
+/** Where the Conditions of business (clause 11 sets the standard premium) live. */
 export const BUYER_PREMIUM_CONDITIONS_HREF = "/terms";
 
 /** The one name every link to those Conditions uses, wherever the premium is mentioned. */
-export const CONDITIONS_OF_SALE_LABEL = "Conditions of sale";
+export const CONDITIONS_OF_BUSINESS_LABEL = "Conditions of business";
 
 export type BuyerPremiumCopy = {
   /** "15% up to £500,000, then 10% on the part above" or "20% on the hammer". */

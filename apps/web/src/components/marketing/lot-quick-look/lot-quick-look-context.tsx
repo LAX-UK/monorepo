@@ -10,7 +10,12 @@ import {
   useRef,
   useState,
 } from "react";
-import type { LotQuickLookOpenOptions, LotQuickLookSession, LotQuickLookVM } from "./types";
+import type {
+  LotQuickLookLiveOptions,
+  LotQuickLookOpenOptions,
+  LotQuickLookSession,
+  LotQuickLookVM,
+} from "./types";
 
 type LotQuickLookContextValue = {
   session: LotQuickLookSession | null;
@@ -22,6 +27,8 @@ type LotQuickLookContextValue = {
   ) => void;
   closeQuickLook: () => void;
   setDeckIndex: (index: number) => void;
+  /** Hands an open quick look what its opener learned since (the viewer read arriving). */
+  syncOptions: (lotId: string, live: LotQuickLookLiveOptions) => void;
   returnFocusRef: RefObject<HTMLElement | null>;
 };
 
@@ -73,6 +80,13 @@ export function LotQuickLookProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const syncOptions = useCallback((lotId: string, live: LotQuickLookLiveOptions) => {
+    setSession((prev) => {
+      if (!prev || prev.vm.id !== lotId || prev.options.bidViewer === live.bidViewer) return prev;
+      return { ...prev, options: { ...prev.options, ...live } };
+    });
+  }, []);
+
   const value = useMemo(
     () => ({
       session,
@@ -80,9 +94,10 @@ export function LotQuickLookProvider({ children }: { children: ReactNode }) {
       openQuickLook,
       closeQuickLook,
       setDeckIndex,
+      syncOptions,
       returnFocusRef,
     }),
-    [session, open, openQuickLook, closeQuickLook, setDeckIndex],
+    [session, open, openQuickLook, closeQuickLook, setDeckIndex, syncOptions],
   );
 
   return <LotQuickLookContext.Provider value={value}>{children}</LotQuickLookContext.Provider>;

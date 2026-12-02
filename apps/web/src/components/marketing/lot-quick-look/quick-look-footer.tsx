@@ -88,7 +88,6 @@ export function QuickLookViewLotLink({
       Link={Link}
       variant={hasMainAction ? "secondary" : "primary"}
       size="sm"
-      className="lax-target"
       href={vm.href}
       replace
       onClick={(event) => {
