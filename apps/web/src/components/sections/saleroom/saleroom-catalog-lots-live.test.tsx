@@ -58,7 +58,21 @@ vi.mock("@/components/marketing/watchlist-heart-button", () => ({
 }));
 
 vi.mock("@/components/marketing/lot-quick-look/lot-quick-look-trigger", () => ({
-  LotQuickLookTrigger: () => <button type="button" data-testid="quick-look-trigger" />,
+  LotQuickLookTrigger: ({
+    vm,
+    options,
+  }: {
+    vm: { inRoom?: true };
+    options: { bidViewer?: unknown; bidOffered?: boolean };
+  }) => (
+    <button
+      type="button"
+      data-testid="quick-look-trigger"
+      data-in-room={vm.inRoom ? "true" : "false"}
+      data-viewer={JSON.stringify(options.bidViewer ?? null)}
+      data-bid-offered={String(options.bidOffered)}
+    />
+  ),
 }));
 
 beforeEach(() => {
@@ -360,5 +374,48 @@ describe("SaleroomCatalogLotsLive card button label", () => {
       deliveryMode: "onsite",
     });
     expect(container.querySelector("[data-testid='lot-card-action']")).toBeNull();
+  });
+});
+
+describe("SaleroomCatalogLotsLive list view quick look", () => {
+  function renderList(props: {
+    deliveryMode: "online" | "onsite";
+    canParticipate?: boolean;
+    bidViewer?: LotCardBidViewer;
+  }) {
+    replaceMarketingViewUrl("/sales/test/sale-1?view=list", "list");
+    render(
+      <SaleroomCatalogLotsLive
+        view="list"
+        rows={[{ kind: "lot", key: lot.id, lot }]}
+        saleForLifecycle={{ status: "active", deliveryMode: props.deliveryMode }}
+        isAuthenticated
+        canParticipate={props.canParticipate ?? true}
+        bidViewer={props.bidViewer ?? null}
+      />,
+    );
+    return screen.getByTestId("quick-look-trigger");
+  }
+
+  it("opens an in-room lot's quick look as in the room, like the grid tile", () => {
+    expect(renderList({ deliveryMode: "onsite" })).toHaveAttribute("data-in-room", "true");
+  });
+
+  it("hands the row's quick look the viewer read and whether the viewer may take part", () => {
+    const trigger = renderList({
+      deliveryMode: "online",
+      canParticipate: false,
+      bidViewer: { signedIn: true, register: null },
+    });
+    expect(trigger).toHaveAttribute("data-in-room", "false");
+    expect(trigger).toHaveAttribute("data-bid-offered", "false");
+    expect(trigger).toHaveAttribute(
+      "data-viewer",
+      JSON.stringify({ signedIn: true, register: null }),
+    );
+  });
+
+  it("keeps the viewer read pending in the row's quick look until it lands", () => {
+    expect(renderList({ deliveryMode: "online" })).toHaveAttribute("data-viewer", "null");
   });
 });

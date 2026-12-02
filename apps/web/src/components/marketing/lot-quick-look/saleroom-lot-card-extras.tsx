@@ -2,19 +2,7 @@ import type { LotCardExtras } from "@/components/lot-card/lot-card-extras";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
-import type { LotCardBidSale, LotCardBidViewer } from "@/lib/lot-card/lot-card-bid-action";
-import { saleAllowsWebBidding } from "@/lib/sale-mode";
-import { lotQuickLookFromSaleLotCard } from "./mappers";
-
-/** What the sale page's lot card knows about bidding, handed to the quick look as the card has it. */
-export type SaleroomQuickLookBid = {
-  /** The lot's sale, with whether it takes web registrations, as the card's action gets it. */
-  sale: LotCardBidSale | null;
-  /** The sale page's viewer read; `null` while it is pending, so no action is drawn yet. */
-  viewer: LotCardBidViewer;
-  /** The viewer may take part; when not, the card has no action and neither has the quick look. */
-  canParticipate: boolean;
-};
+import { type SaleroomQuickLookBid, saleroomLotQuickLook } from "./saleroom-lot-quick-look";
 
 /** The save heart and quick look label of a sale page lot card. */
 export function saleroomLotCardExtras(
@@ -22,7 +10,7 @@ export function saleroomLotCardExtras(
   isAuthenticated: boolean,
   bid?: SaleroomQuickLookBid,
 ): LotCardExtras {
-  const inRoom = bid?.sale != null && !saleAllowsWebBidding(bid.sale.deliveryMode);
+  const quickLook = saleroomLotQuickLook(lot, isAuthenticated, bid);
   return {
     // Watching a lot run on ATG does nothing here: its clock and bids are on LAX Auctions.
     save: lot.cardLine.external ? null : (
@@ -36,22 +24,6 @@ export function saleroomLotCardExtras(
         surface="inline"
       />
     ),
-    quickLook: (
-      <LotCardQuickLook
-        vm={{ ...lotQuickLookFromSaleLotCard(lot), ...(inRoom ? { inRoom: true as const } : {}) }}
-        options={{
-          isAuthenticated,
-          watchedLotIds: lot.viewerIsWatching ? [lot.id] : [],
-          loginNextPath: lot.href,
-          ...(bid
-            ? {
-                bidSale: bid.sale,
-                bidViewer: bid.viewer,
-                bidOffered: bid.canParticipate,
-              }
-            : {}),
-        }}
-      />
-    ),
+    quickLook: <LotCardQuickLook vm={quickLook.vm} options={quickLook.options} />,
   };
 }

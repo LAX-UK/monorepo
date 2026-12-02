@@ -6,9 +6,10 @@ import type {
   LotQuickLookOpenOptions,
   LotQuickLookVM,
 } from "@/components/marketing/lot-quick-look/types";
+import { useSyncQuickLookOptions } from "@/components/marketing/lot-quick-look/use-sync-quick-look-options";
 import { LOT_CARD_COPY } from "@/lib/lot-card/lot-card-copy";
 import { Button } from "@auction/ui/lax/button";
-import { type MouseEvent, useEffect, useRef } from "react";
+import { type MouseEvent, useRef } from "react";
 
 type Props = {
   vm: LotQuickLookVM;
@@ -25,18 +26,7 @@ type Props = {
 export function LotCardQuickLook({ vm, options }: Props) {
   const quickLook = useLotQuickLookOptional();
   const ref = useRef<HTMLButtonElement>(null);
-  const syncOptions = quickLook?.syncOptions;
-  const { bidViewer, bidOffered, isAuthenticated, watchedLotIds } = options;
-  // The viewer read (/me) can land while this lot's quick look is open: its action and Watch
-  // follow it. The context compares by value, so a re-render with equal options does nothing.
-  useEffect(() => {
-    syncOptions?.(vm.id, {
-      isAuthenticated,
-      watchedLotIds,
-      ...(bidViewer !== undefined ? { bidViewer } : {}),
-      ...(bidOffered !== undefined ? { bidOffered } : {}),
-    });
-  }, [syncOptions, vm.id, bidViewer, bidOffered, isAuthenticated, watchedLotIds]);
+  useSyncQuickLookOptions(vm.id, options);
   if (!quickLook) return null;
 
   function onClick(e: MouseEvent<HTMLButtonElement>) {
