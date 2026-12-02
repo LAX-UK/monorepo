@@ -132,16 +132,24 @@ const saleStarts: LineBuilder = (view, nowMs) => {
   };
 };
 
+/** In the room: where the lot stands in the order of sale, once the room is known. */
+const inTheRoom: LineBuilder = (view) => {
+  const away = view.roomStrip?.lotsAway ?? null;
+  return plain(
+    away !== null ? `In the room · ${away} ${away === 1 ? "lot" : "lots"} away` : "In the room",
+  );
+};
+
 /** One row per lifecycle, so a new lifecycle is a new row rather than another branch. */
 const LINE_BY_LIFECYCLE: Readonly<Partial<Record<LotLifecycleKind, LineBuilder>>> = {
   scheduled: opening,
   live: closing,
   extended: closing,
   closing: closingNow,
-  liveSaleroom: () => plain("In the room"),
+  liveSaleroom: inTheRoom,
   saleroomPaused: () => plain("Sale paused"),
   inRoomUpcoming: saleStarts,
-  inRoomLive: () => plain("In the room"),
+  inRoomLive: inTheRoom,
   inRoomOnBlock: () => plain("In the room"),
 };
 

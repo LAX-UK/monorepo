@@ -98,6 +98,24 @@ describe("phone bar summary", () => {
     });
   });
 
+  it("in the room, the bar says how many lots away once the room is known", () => {
+    const strip = {
+      onBlock: false,
+      lotsAway: 3,
+      headline: "Lot 9 is on the block now",
+      detail: "This lot is 3 lots away",
+      orderOfSaleHref: null,
+      watchHref: null,
+      thumbnail: null,
+    };
+    const lifecycle = "inRoomLive";
+    expect(summary({ lifecycle, msLeft: null, roomStrip: strip })?.line?.words).toBe(
+      "In the room · 3 lots away",
+    );
+    const next = summary({ lifecycle, msLeft: null, roomStrip: { ...strip, lotsAway: 1 } });
+    expect(next?.line?.words).toBe("In the room · 1 lot away");
+  });
+
   it("won and unpaid: the way to pay, with when", () => {
     const won = view({
       lifecycle: "endedSold",

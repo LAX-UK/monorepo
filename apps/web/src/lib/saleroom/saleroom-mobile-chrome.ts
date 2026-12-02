@@ -33,6 +33,8 @@ export type SaleroomLotRef = {
   title: string;
   href: string;
   status?: string;
+  /** The lot's first picture, for surfaces that show the lot on the block. */
+  imageUrl?: string | null | undefined;
 };
 
 /** @deprecated Use `SaleroomLotRef`. */
@@ -102,6 +104,21 @@ export function saleroomOnBlockCaption(
   return {
     headline: `${formatSaleroomOnBlockLabel(lot)} is on the block`,
     ...(progressLabel ? { detail: progressLabel } : {}),
+  };
+}
+
+/** The in-room-only sale's banner words and its link: where the room is and how to see that lot. */
+export function saleroomInRoomBannerCaption(
+  lot: Pick<SaleroomLotRef, "lotNumber" | "title">,
+  totalLots: number,
+): { caption: SaleroomCaptionParts; viewLabel: string } {
+  const of = totalLots > 0 ? ` of ${totalLots}` : "";
+  return {
+    caption: {
+      headline: "Live now · In the room",
+      detail: `${formatSaleroomOnBlockLabel(lot)}${of}${lot.lotNumber !== null ? `, ${lot.title}` : ""}`,
+    },
+    viewLabel: `View ${formatSaleroomOnBlockLabel(lot).toLowerCase()}`,
   };
 }
 

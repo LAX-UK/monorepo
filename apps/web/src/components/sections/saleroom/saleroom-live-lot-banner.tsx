@@ -14,6 +14,7 @@ import {
   type SaleroomLotRef,
   countSaleroomLotProgress,
   saleroomBidNowCtaClassName,
+  saleroomInRoomBannerCaption,
   saleroomLiveNoLotCaption,
   saleroomLiveProgressLabel,
   saleroomOnBlockCaption,
@@ -30,6 +31,11 @@ type Props = {
   viewedLotId?: string | null;
   /** When false (staff viewers), hide the bid-now CTA. Defaults to true. */
   canParticipate?: boolean;
+  /**
+   * An in-room-only sale has no web bid: the banner says the room is live and offers the lot on
+   * the block, never "Bid now".
+   */
+  inRoomOnly?: boolean;
   className?: string;
 };
 
@@ -37,6 +43,7 @@ export function SaleroomLiveLotBanner({
   lots,
   viewedLotId = null,
   canParticipate = true,
+  inRoomOnly = false,
   className,
 }: Props) {
   const live = useSaleroomLive();
@@ -92,16 +99,20 @@ export function SaleroomLiveLotBanner({
     Boolean(live.currentLotId),
   );
 
+  const inRoom = inRoomOnly ? saleroomInRoomBannerCaption(onBlockLot, totalLots) : null;
+
   return (
     <div className={cn("border-b border-live-red/20 bg-live-red/5 px-4 py-3", className)}>
       <div className="mx-auto flex max-w-[var(--container-max,1440px)] flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <LotLifecycleStatusBadge badge={saleroomOnBlockBadge()} />
-          <SaleroomSessionCaption caption={saleroomOnBlockCaption(onBlockLot, progressLabel)} />
+          <SaleroomSessionCaption
+            caption={inRoom?.caption ?? saleroomOnBlockCaption(onBlockLot, progressLabel)}
+          />
         </div>
-        {canParticipate ? (
+        {canParticipate || inRoom ? (
           <Link href={onBlockLot.href} className={saleroomBidNowCtaClassName}>
-            Bid now
+            {inRoom?.viewLabel ?? "Bid now"}
           </Link>
         ) : null}
       </div>

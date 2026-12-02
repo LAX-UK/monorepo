@@ -4,6 +4,7 @@ import { LotActionArea, type LotActionContext } from "@/components/lot-page/lot-
 import { LotConnectionNotice } from "@/components/lot-page/lot-connection-notice";
 import { LotFactGrid } from "@/components/lot-page/lot-fact-grid";
 import { useLotPageViewContext } from "@/components/lot-page/lot-page-view-context";
+import { LotRoomStrip } from "@/components/lot-page/lot-room-strip";
 import { LotStateLine } from "@/components/lot-page/lot-state-line";
 import type { LotPageView } from "@/lib/lot-page/build-lot-page-view";
 import { Skeleton } from "@auction/ui/lax/skeleton";
@@ -111,6 +112,8 @@ export function LotPriceBlockView({
           {price.agentLine ? <LotStateLine line={price.agentLine} /> : null}
         </div>
       ) : null}
+
+      {view.roomStrip ? <LotRoomStrip strip={view.roomStrip} /> : null}
 
       <LotActionArea surface={view.actionSurface} context={actions} view={view} />
     </section>
