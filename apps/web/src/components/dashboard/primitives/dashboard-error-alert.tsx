@@ -1,9 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  type AlertTitleLevel,
-} from "@auction/ui/components/alert";
+import { Notice, type NoticeTitleElement } from "@auction/ui/lax/notice";
 import type { ReactNode } from "react";
 
 export type DashboardErrorAlertProps = {
@@ -13,7 +8,7 @@ export type DashboardErrorAlertProps = {
    * The title's heading level where the alert sits: h2 directly under the page title (the
    * default), h3 inside a section that has its own h2. Never skip a level.
    */
-  headingLevel?: AlertTitleLevel;
+  headingLevel?: Exclude<NoticeTitleElement, "p">;
   message: string;
   /** Optional retry control (e.g. `<form action={...}>` or client button). */
   children?: ReactNode;
@@ -22,32 +17,29 @@ export type DashboardErrorAlertProps = {
 };
 
 /**
- * Inline recoverable error for dashboard slices (SSR + client), on the danger tokens the notices
- * use: a tinted card with a visible edge, the title in the danger text colour (AA on the tint in
- * both themes) and the explanation in body text.
+ * Inline recoverable error for dashboard slices (SSR + client): the kit's danger notice, with the
+ * retry control under the explanation. Announced as an alert unless the caller asks for a status.
  */
 export function DashboardErrorAlert({
   title,
   headingLevel = "h2",
   message,
   children,
-  role,
+  role = "alert",
   "aria-live": ariaLive,
 }: DashboardErrorAlertProps) {
   return (
-    <Alert
-      variant="destructive"
-      className="border-lax-danger/30 bg-lax-danger-bg text-lax-danger-fg"
-      {...(role ? { role } : {})}
+    <Notice
+      tone="danger"
+      alert={role === "alert"}
+      title={title}
+      titleAs={headingLevel}
       {...(ariaLive ? { "aria-live": ariaLive } : {})}
     >
-      <AlertTitle as={headingLevel} className="font-semibold">
-        {title}
-      </AlertTitle>
-      <AlertDescription className="flex flex-col gap-3 text-lax-fg">
+      <div className="flex flex-col gap-3">
         <span>{message}</span>
         {children}
-      </AlertDescription>
-    </Alert>
+      </div>
+    </Notice>
   );
 }

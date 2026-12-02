@@ -5,8 +5,8 @@ import { fetchInvitePreview } from "@/lib/auth/invite-preview.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { laxStaffPlatform, laxStaffRoleOption } from "@auction/types";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
 import { Button } from "@auction/ui/components/button";
+import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
@@ -34,9 +34,7 @@ export default async function AcceptStaffInvitationPage({
     return (
       <main id="main-content">
         <AuthLayout chrome="task" title="Invitation unavailable">
-          <Alert variant="warning">
-            <AlertDescription>{UNAVAILABLE_COPY[preview.reason]}</AlertDescription>
-          </Alert>
+          <Notice tone="warning" title={UNAVAILABLE_COPY[preview.reason]} />
         </AuthLayout>
       </main>
     );
@@ -95,12 +93,9 @@ export default async function AcceptStaffInvitationPage({
             </div>
           ) : signedInAsOther ? (
             <div className="grid gap-3">
-              <Alert variant="warning">
-                <AlertTitle>Signed in with a different account</AlertTitle>
-                <AlertDescription>
-                  You&apos;re signed in as {session.email}. Switch to {invitedEmail} to accept.
-                </AlertDescription>
-              </Alert>
+              <Notice tone="warning" title="Signed in with a different account">
+                You&apos;re signed in as {session.email}. Switch to {invitedEmail} to accept.
+              </Notice>
               <Button asChild variant="cta" className="min-h-11">
                 <a href={buildHostedLoginStartHref({ next: selfPath, forceLoginPrompt: true })}>
                   Switch account

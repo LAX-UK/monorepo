@@ -14,14 +14,14 @@ export function OrgModuleComingSoon() {
         variant="hero"
         illustration="plinth"
         title={
-          <span className="flex flex-col items-center gap-3">
+          <span className="flex flex-col items-start gap-3">
             <StatusBadge tone="neutral">Coming soon</StatusBadge>
             {copy.title}
           </span>
         }
         description={copy.description}
         action={
-          <div className="flex flex-col items-center gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <ButtonLink variant="primary" size="md" Link={Link} href="/contact">
               Contact us
             </ButtonLink>

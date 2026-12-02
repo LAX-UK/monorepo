@@ -157,7 +157,6 @@ export default async function OrganisationDocumentsPage() {
           {statementRows === null ? (
             <DashboardErrorAlert
               title="Payout statements couldn't be loaded"
-              headingLevel="h3"
               message="This is on our side. Try again in a moment."
             />
           ) : statementRows.length > 0 ? (

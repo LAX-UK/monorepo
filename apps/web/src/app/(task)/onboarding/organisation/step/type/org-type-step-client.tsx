@@ -3,10 +3,10 @@
 import { postOrgOnboardingStepCompleteAction } from "@/app/(task)/onboarding/organisation/onboarding-actions";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
 import { orgSubkindDescription } from "@/lib/legal-entity/org-onboarding-subkind-descriptions";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
 import { Button } from "@auction/ui/components/button";
 import { Label } from "@auction/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
+import { Notice } from "@auction/ui/lax/notice";
 import { cn } from "@auction/ui/lib/utils";
 import type { PublicOrganisationSubkind } from "@auction/validators";
 import { useRouter } from "next/navigation";
@@ -70,12 +70,9 @@ export function OrgTypeStepClient({
     return (
       <div className="space-y-6 px-4">
         <OrgTypeStepHeader />
-        <Alert variant="destructive">
-          <AlertTitle>Could not load organisation types</AlertTitle>
-          <AlertDescription>
-            Refresh the page to try again. If the problem continues, contact support.
-          </AlertDescription>
-        </Alert>
+        <Notice tone="danger" alert title="Could not load organisation types">
+          Refresh the page to try again. If the problem continues, contact support.
+        </Notice>
       </div>
     );
   }
@@ -84,12 +81,9 @@ export function OrgTypeStepClient({
     return (
       <div className="space-y-6 px-4">
         <OrgTypeStepHeader />
-        <Alert>
-          <AlertTitle>No organisation types available</AlertTitle>
-          <AlertDescription>
-            We could not load the list of organisation types. Refresh the page or try again later.
-          </AlertDescription>
-        </Alert>
+        <Notice title="No organisation types available">
+          We could not load the list of organisation types. Refresh the page or try again later.
+        </Notice>
       </div>
     );
   }

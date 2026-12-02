@@ -18,8 +18,8 @@ import {
   canAccessStaffAdminShell,
   staffRoleDefaultDestination,
 } from "@auction/types";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
 import { Button } from "@auction/ui/components/button";
+import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -88,11 +88,11 @@ export default async function VerifyEmailPage({
           description="Send yourself a fresh verification link to finish securing your account."
         >
           <div className="flex flex-col gap-6">
-            <Alert variant="destructive">
-              <AlertDescription>
-                This verification link is no longer valid. Send a new link and try again.
-              </AlertDescription>
-            </Alert>
+            <Notice
+              tone="danger"
+              alert
+              title="This verification link is no longer valid. Send a new link and try again."
+            />
             {resendEmail ? (
               <VerifyPendingActions
                 email={resendEmail}

@@ -13,8 +13,8 @@ import { telephoneBookingStatusLabel } from "@/lib/telephone/telephone-booking-t
 import { formatDateTime, formatMoney } from "@/lib/ui/format";
 import { notify } from "@/lib/ui/notify";
 import { Badge } from "@auction/ui/components/badge";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { Button } from "@auction/ui/lax/button";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -171,7 +171,6 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
         </h2>
         {linkedBids.length === 0 ? (
           <EmptyState
-            variant="plain"
             size="compact"
             headingLevel="h3"
             illustration="gavel"

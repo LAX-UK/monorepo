@@ -19,11 +19,11 @@ import {
   formatUploadMaxSize,
   isImageFileName,
 } from "@/lib/upload-limits";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
 import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
 import { StatusBadge } from "@auction/ui/components/status-badge";
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -164,19 +164,17 @@ export function SofComplianceClient({ initial }: Props) {
 
   if (view.decisionOutcome === "approved") {
     return (
-      <Alert>
-        <AlertTitle>Source of funds verified</AlertTitle>
-        <AlertDescription>{nextStep.body}</AlertDescription>
-      </Alert>
+      <Notice tone="info" title={"Source of funds verified"}>
+        {nextStep.body}
+      </Notice>
     );
   }
 
   if (view.decisionOutcome === "rejected") {
     return (
-      <Alert>
-        <AlertTitle>{nextStep.title}</AlertTitle>
-        <AlertDescription>{nextStep.body}</AlertDescription>
-      </Alert>
+      <Notice tone="info" title={nextStep.title}>
+        {nextStep.body}
+      </Notice>
     );
   }
 
@@ -192,10 +190,9 @@ export function SofComplianceClient({ initial }: Props) {
       ) : null}
 
       {!view.documentsRequested ? (
-        <Alert>
-          <AlertTitle>{nextStep.title}</AlertTitle>
-          <AlertDescription>{nextStep.body}</AlertDescription>
-        </Alert>
+        <Notice tone="info" title={nextStep.title}>
+          {nextStep.body}
+        </Notice>
       ) : (
         <>
           {view.documentRequestNote ? (
@@ -319,10 +316,9 @@ export function SofComplianceClient({ initial }: Props) {
           </section>
 
           {view.documentsSubmitted ? (
-            <Alert>
-              <AlertTitle>{nextStep.title}</AlertTitle>
-              <AlertDescription>{nextStep.body}</AlertDescription>
-            </Alert>
+            <Notice tone="info" title={nextStep.title}>
+              {nextStep.body}
+            </Notice>
           ) : canUpload ? (
             <div className="space-y-2">
               <Button

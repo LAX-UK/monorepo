@@ -3,39 +3,34 @@ import { describe, expect, it } from "vitest";
 import { DashboardErrorAlert } from "./dashboard-error-alert";
 
 describe("DashboardErrorAlert", () => {
-  it("titles the alert at h2 under the page title by default", () => {
+  it("announces the failure as an alert named by its title", () => {
     render(
       <DashboardErrorAlert
         title="Documents couldn't be loaded"
         message="This is on our side. Try again in a moment."
       />,
     );
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-      "Documents couldn't be loaded",
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "This is on our side. Try again in a moment.",
-    );
+    const notice = screen.getByRole("alert", { name: "Documents couldn't be loaded" });
+    expect(notice).toHaveAttribute("data-tone", "danger");
+    expect(notice).toHaveTextContent("This is on our side. Try again in a moment.");
   });
 
-  it("takes the level of where it sits, h3 inside a section", () => {
+  it("is a polite status when the caller asks for one, and shows its retry control", () => {
     render(
-      <DashboardErrorAlert
-        title="Payout statements couldn't be loaded"
-        headingLevel="h3"
-        message="This is on our side. Try again in a moment."
-      />,
+      // biome-ignore lint/a11y/useSemanticElements: `role` is this component's own prop, not markup
+      <DashboardErrorAlert title="Members couldn't be loaded" message="On our side." role="status">
+        <button type="button">Try again</button>
+      </DashboardErrorAlert>,
     );
-    expect(screen.getByRole("heading", { level: 3 })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 5 })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
-  it("sits on the danger tokens, not a faint tint of the error colour", () => {
-    render(<DashboardErrorAlert title="Members couldn't be loaded" message="On our side." />);
-    const card = screen.getByRole("alert");
-    expect(card.className).toContain("bg-lax-danger-bg");
-    expect(card.className).toContain("border-lax-danger/30");
-    expect(card.className).not.toMatch(/bg-destructive\/5|border-destructive\/40/);
-    expect(screen.getByRole("heading")).toHaveClass("font-semibold");
+  it("renders its title at the heading level it is given, h2 by default", () => {
+    const { rerender } = render(<DashboardErrorAlert title="Failed" message="Try again." />);
+    expect(screen.getByRole("heading", { level: 2, name: "Failed" })).toBeVisible();
+    rerender(<DashboardErrorAlert title="Failed" headingLevel="h3" message="Try again." />);
+    expect(screen.getByRole("heading", { level: 3, name: "Failed" })).toBeVisible();
   });
 });
