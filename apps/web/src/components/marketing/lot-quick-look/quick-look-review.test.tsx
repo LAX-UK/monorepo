@@ -152,11 +152,10 @@ describe("sold price", () => {
     const source = lot({ ...sold, buyerPremiumRate: "0.25" });
     const card = lotCardLineModel(source as never, NOW);
     const fromList = quickLookPageView(lotQuickLookFromLot(source), NOW)?.price;
+    // A card with no figures of its own, filled by the lot's read.
+    const { price: _cardPrice, ...cardOnly } = lotQuickLookFromLot(source);
     const fromRead = quickLookPageView(
-      {
-        ...lotQuickLookFromLot(source),
-        price: lotQuickLookEnrichmentFromLot(source as never).price,
-      },
+      mergeLotQuickLookEnrichment(cardOnly, lotQuickLookEnrichmentFromLot(source as never)),
       NOW,
     )?.price;
     expect(card.label).toBe("Sold for");
