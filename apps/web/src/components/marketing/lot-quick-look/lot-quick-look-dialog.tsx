@@ -20,6 +20,7 @@ import { QuickLookBody, QuickLookMetaPanel } from "./quick-look-dialog-sections"
 import {
   type DeckDirection,
   preloadQuickLookImage,
+  quickLookBackLabel,
   resolveQuickLookImages,
 } from "./quick-look-dialog-utils";
 import { QuickLookFooter, QuickLookViewLotLink } from "./quick-look-footer";
@@ -266,6 +267,7 @@ export function LotQuickLookDialog() {
           deckIndex={deckIndex}
           deckLength={deckLength}
           onClose={() => handleOpenChange(false)}
+          backLabel={quickLookBackLabel(options)}
           headerAction={
             <QuickLookViewLotLink
               vm={vm}

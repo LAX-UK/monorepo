@@ -35,6 +35,8 @@ export function saleroomLotQuickLook(
       isAuthenticated,
       watchedLotIds: lot.viewerIsWatching ? [lot.id] : [],
       loginNextPath: lot.href,
+      // The sale's catalogue is a list of results (filtered, sorted): closing goes back to it.
+      fromResults: true,
       ...(bid ? { bidSale: bid.sale, bidViewer: bid.viewer, bidOffered: bid.canParticipate } : {}),
     },
   };

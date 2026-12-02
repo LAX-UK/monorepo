@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { catalogLotCardExtras } from "./catalog-lot-card-extras";
 import { lotQuickLookFromLot } from "./mappers";
 import { QuickLookWatchButton } from "./quick-look-actions";
 import { quickLookMainAction } from "./quick-look-bid-action";
 import { QuickLookMetaPanel } from "./quick-look-dialog-sections";
+import { quickLookBackLabel } from "./quick-look-dialog-utils";
 import { QuickLookFooter } from "./quick-look-footer";
 import { QuickLookPriceBlock } from "./quick-look-price";
 import {
@@ -417,8 +419,24 @@ describe("footer", () => {
   });
 });
 
+describe("back label", () => {
+  it("says Back to results only when the opener is a results list", () => {
+    expect(quickLookBackLabel({ fromResults: true })).toBe("Back to results");
+    expect(quickLookBackLabel({})).toBe("Back");
+  });
+
+  it("is set by the search results card", () => {
+    const viewer = { isAuthenticated: false, watchedLotIds: [], loginNextPath: "/search" };
+    const searchCard = catalogLotCardExtras(
+      { id: "lot-1", title: "Blue Horizon", images: [], marketingDetails: {} } as never,
+      viewer,
+    ).quickLook as ReactElement<{ options: LotQuickLookOpenOptions }>;
+    expect(quickLookBackLabel(searchCard.props.options)).toBe("Back to results");
+  });
+});
+
 describe("header row and premium line", () => {
-  it("puts the eyebrow, Back to results and View lot on one row, and words the conditions link in sentence case", () => {
+  it("puts the eyebrow, Back and View lot on one row, and words the conditions link in sentence case", () => {
     const onClose = vi.fn();
     render(
       <QuickLookMetaPanel
@@ -438,7 +456,7 @@ describe("header row and premium line", () => {
         onDeckNext={vi.fn()}
       />,
     );
-    const back = screen.getByRole("button", { name: "Back to results" });
+    const back = screen.getByRole("button", { name: "Back" });
     const row = back.parentElement?.parentElement;
     expect(row?.contains(screen.getByText("More from this sale"))).toBe(true);
     expect(row?.contains(screen.getByRole("link", { name: "View lot" }))).toBe(true);

@@ -112,6 +112,13 @@ describe("sale page list row quick look", () => {
     expect(within(screen.getByRole("dialog")).getByRole("link", { name: /^Bid/ })).toBeVisible();
   });
 
+  it("closes with Back to results, since the sale's catalogue is a results list", () => {
+    render(<ListRow bid={{ sale: online, viewer: signedIn, canParticipate: true }} />);
+    expect(
+      within(openQuickLook()).getByRole("button", { name: "Back to results" }),
+    ).toBeInTheDocument();
+  });
+
   it("offers no Bid to a viewer who cannot take part", () => {
     render(<ListRow bid={{ sale: online, viewer: signedIn, canParticipate: false }} />);
     expect(bidLink(openQuickLook())).toBeNull();

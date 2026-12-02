@@ -642,7 +642,7 @@ describe("LotQuickLookDialog browser history", () => {
     expect(window.history.state.__NA).toBe(true);
     expect(window.location.href).toBe(hrefBefore);
     const back = popState();
-    fireEvent.click(screen.getByRole("button", { name: /back to results/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     await back;
   });
 
@@ -682,10 +682,10 @@ describe("LotQuickLookDialog browser history", () => {
     expect(entry()).toBeUndefined();
   });
 
-  it("removes its entry when closed with Back to results", async () => {
+  it("removes its entry when closed with Back", async () => {
     await openDeck();
     const popped = popState();
-    fireEvent.click(screen.getByRole("button", { name: /back to results/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     await popped;
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(entry()).toBeUndefined();

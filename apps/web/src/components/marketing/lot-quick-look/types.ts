@@ -69,6 +69,11 @@ export type LotQuickLookOpenOptions = {
   deckIndex?: number;
   /** Context label e.g. "More from this sale" */
   deckSourceLabel?: string;
+  /**
+   * The opener is a list of results (search, a sale's catalogue): closing says "Back to results".
+   * Other openers (home, a lot page's rails) are not, so closing says "Back".
+   */
+  fromResults?: true;
   isAuthenticated: boolean;
   watchedLotIds: readonly string[];
   loginNextPath?: string;

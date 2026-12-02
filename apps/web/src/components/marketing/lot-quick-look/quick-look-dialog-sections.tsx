@@ -233,6 +233,8 @@ type QuickLookMetaPanelProps = {
   deckIndex: number;
   deckLength: number;
   onClose: () => void;
+  /** The close button's words (`quickLookBackLabel`); "Back" when the opener gives none. */
+  backLabel?: string;
   /** The link through to the full lot page, shown in the panel's first row. */
   headerAction?: ReactNode;
   /** Called by in-panel links that navigate, so they close the quick look and take its entry. */
@@ -252,6 +254,7 @@ export function QuickLookMetaPanel({
   deckIndex,
   deckLength,
   onClose,
+  backLabel = "Back",
   headerAction,
   onCtaNavigate,
   onDeckPrev,
@@ -261,7 +264,7 @@ export function QuickLookMetaPanel({
   const description = distinctDescription(vm.medium, vm.subtitle);
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:max-w-[28rem] lg:flex-none lg:basis-[28rem]">
-      {/* One aligned row: eyebrow, Back to results, View lot. On a desktop dialog the kit's
+      {/* One aligned row: eyebrow, Back, View lot. On a desktop dialog the kit's
           Close sits at the row's right end, so the row leaves room for it. */}
       <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 px-5 pt-3 md:pr-16 sm:px-6 sm:pt-3">
         <p
@@ -272,7 +275,7 @@ export function QuickLookMetaPanel({
         </p>
         <div className="flex shrink-0 items-center gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-            Back to results
+            {backLabel}
           </Button>
           {headerAction}
         </div>

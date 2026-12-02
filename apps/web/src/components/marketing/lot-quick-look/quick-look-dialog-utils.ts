@@ -1,3 +1,10 @@
+import type { LotQuickLookOpenOptions } from "./types";
+
+/** The close button's words, from where the quick look was opened. */
+export function quickLookBackLabel(options: Pick<LotQuickLookOpenOptions, "fromResults">): string {
+  return options.fromResults ? "Back to results" : "Back";
+}
+
 export type DeckDirection = "left" | "right" | null;
 
 export function deckEnterClass(direction: DeckDirection): string {

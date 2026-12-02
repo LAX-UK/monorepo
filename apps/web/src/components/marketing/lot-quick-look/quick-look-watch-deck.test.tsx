@@ -87,6 +87,8 @@ describe("watch state across the deck", () => {
       </LotQuickLookProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Quick look at Lot Alpha" }));
+    // Opened from a rail, not a results list: closing says Back.
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Back" })).toBeVisible();
 
     await act(async () => {
       fireEvent.click(watchButton("Lot Alpha"));
