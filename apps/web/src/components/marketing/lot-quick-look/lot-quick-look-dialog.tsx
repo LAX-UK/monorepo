@@ -12,7 +12,7 @@ import { cn } from "@auction/ui/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { type MouseEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { emitQuickLookDeckNav } from "./lot-quick-look-analytics";
-import { useLotQuickLook } from "./lot-quick-look-context";
+import { useLotQuickLook, watchedLotIdsWithChanges } from "./lot-quick-look-context";
 import { LotQuickLookDeckNav } from "./lot-quick-look-deck-nav";
 import { LotQuickLookLightbox } from "./lot-quick-look-lightbox";
 import { quickLookMainAction, quickLookMainActionPending } from "./quick-look-bid-action";
@@ -29,8 +29,16 @@ import { useQuickLookHistory } from "./use-quick-look-history";
 import { useQuickLookNow } from "./use-quick-look-now";
 
 export function LotQuickLookDialog() {
-  const { session, open, openQuickLook, closeQuickLook, setDeckIndex, returnFocusRef } =
-    useLotQuickLook();
+  const {
+    session,
+    open,
+    openQuickLook,
+    closeQuickLook,
+    setDeckIndex,
+    returnFocusRef,
+    watchChanges,
+    recordWatching,
+  } = useLotQuickLook();
   const router = useRouter();
   const pathname = usePathname();
   const [deckDirection, setDeckDirection] = useState<DeckDirection>(null);
@@ -283,8 +291,12 @@ export function LotQuickLookDialog() {
   const quickLookFooter = (
     <QuickLookFooter
       vm={vm}
-      options={options}
+      options={{
+        ...options,
+        watchedLotIds: watchedLotIdsWithChanges(options.watchedLotIds, watchChanges),
+      }}
       action={mainAction}
+      onWatchingChange={recordWatching}
       onCtaNavigate={handleCtaNavigate}
       onSignInNavigate={navigateReplacing}
     />
