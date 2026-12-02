@@ -1,7 +1,6 @@
 import {
   PanelChargesNote,
   PanelExternalTextLink,
-  type PanelLook,
   PanelSaleroomLink,
 } from "@/components/marketing/atg-panel-extras";
 import { atgBidHref } from "@/lib/catalog/atg-bid-link";
@@ -21,6 +20,7 @@ import { buyEnquiryHref, lotEnquiryAbout } from "@/lib/private-sales/enquiry-lin
 import type { Sale } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import NextLink from "next/link";
+import type { ReactNode } from "react";
 
 type SaleFields = Pick<
   Sale,
@@ -79,15 +79,9 @@ function PanelAction({ copy, href }: { copy: AtgPanelCopy; href: string }) {
  * added that address. A lot that did not sell leads with the private enquiry (outlined), and the
  * result on LAX Auctions drops to a text link.
  */
-function PanelActions({
-  copy,
-  extras,
-  look,
-}: { copy: AtgPanelCopy; extras: PanelExtras; look: PanelLook }) {
+function PanelActions({ copy, extras }: { copy: AtgPanelCopy; extras: PanelExtras }) {
   if (!copy.button && !copy.enquiryButton) return null;
-  const saleroom = extras.saleroomUrl ? (
-    <PanelSaleroomLink href={extras.saleroomUrl} look={look} />
-  ) : null;
+  const saleroom = extras.saleroomUrl ? <PanelSaleroomLink href={extras.saleroomUrl} /> : null;
   if (copy.enquiryButton && extras.enquiryHref) {
     return (
       <div className="flex flex-col items-start gap-3">
@@ -99,9 +93,7 @@ function PanelActions({
         >
           {copy.enquiryButton}
         </ButtonLink>
-        {copy.button ? (
-          <PanelExternalTextLink href={extras.bidHref} label={copy.button} look={look} />
-        ) : null}
+        {copy.button ? <PanelExternalTextLink href={extras.bidHref} label={copy.button} /> : null}
         {saleroom}
       </div>
     );
@@ -115,22 +107,55 @@ function PanelActions({
   );
 }
 
-/** The sale page's panel, in the marketing page's own tokens. */
-function SalePanel({ copy, extras }: { copy: AtgPanelCopy; extras: PanelExtras }) {
+/** The one card both pages draw: the kit's 12px card, lax-surface with the kit hairline. */
+function PanelCard({ ariaLabel, children }: { ariaLabel: string; children: ReactNode }) {
   return (
     <section
-      className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low px-4 py-4"
-      aria-label={copy.ariaLabel}
+      className="rounded-lax-card border border-lax-line bg-lax-surface p-5"
+      aria-label={ariaLabel}
     >
-      <p className="font-label text-xs text-on-surface-variant">{copy.label}</p>
-      {copy.title ? (
-        <p className="font-display text-base font-semibold text-on-surface">{copy.title}</p>
-      ) : null}
-      {copy.detail ? <p className="text-sm font-medium text-on-surface">{copy.detail}</p> : null}
-      <p className="text-sm text-on-surface">{copy.text}</p>
-      {extras.charges ? <PanelChargesNote note={extras.charges} look="sale" /> : null}
-      <PanelActions copy={copy} extras={extras} look="sale" />
+      {children}
     </section>
+  );
+}
+
+/**
+ * The panel's words and actions, the same on both pages. The lot page puts its figures above
+ * (`withFigures`); the sale page heads the card with the label and may carry a detail line.
+ */
+function PanelBody({
+  copy,
+  extras,
+  withFigures = false,
+  hideTitle = false,
+}: { copy: AtgPanelCopy; extras: PanelExtras; withFigures?: boolean; hideTitle?: boolean }) {
+  const title = copy.title && !hideTitle ? copy.title : null;
+  return (
+    <div className="space-y-3">
+      {withFigures ? null : (
+        <p className="m-0 text-lax-13 leading-5 text-lax-muted">{copy.label}</p>
+      )}
+      {title ? <p className="m-0 text-lax-16 leading-6 font-medium text-lax-fg">{title}</p> : null}
+      {copy.detail && !withFigures ? (
+        <p className="m-0 text-lax-14 leading-5 font-medium text-lax-fg">{copy.detail}</p>
+      ) : null}
+      <p className="m-0 text-lax-14 leading-5 text-lax-fg">{copy.text}</p>
+      {extras.charges ? <PanelChargesNote note={extras.charges} /> : null}
+      {copy.button || copy.enquiryButton ? (
+        <div className="pt-1">
+          <PanelActions copy={copy} extras={extras} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The sale page's panel: the shared card, headed by its label. */
+function SalePanel({ copy, extras }: { copy: AtgPanelCopy; extras: PanelExtras }) {
+  return (
+    <PanelCard ariaLabel={copy.ariaLabel}>
+      <PanelBody copy={copy} extras={extras} />
+    </PanelCard>
   );
 }
 
@@ -159,8 +184,8 @@ function lotFigures(lot: AtgPanelLot, hammer: string | null): { lead: Figure; re
 }
 
 /**
- * The lot page's panel, in the lot template's own tokens and type scale (the price block it
- * replaces). The catalogue's starting bid and estimate stay in every state; they are not bids.
+ * The lot page's panel: the shared card with the lot's figures on top. The catalogue's starting
+ * bid and estimate stay in every state; they are not bids.
  */
 function LotPanel({
   copy,
@@ -169,10 +194,7 @@ function LotPanel({
 }: { copy: AtgPanelCopy; lot: AtgPanelLot; extras: PanelExtras }) {
   const { lead, rest } = lotFigures(lot, atgHammerText(lot.result, lot));
   return (
-    <section
-      className="rounded-lax-card border border-lax-line bg-lax-surface p-5"
-      aria-label={copy.ariaLabel}
-    >
+    <PanelCard ariaLabel={copy.ariaLabel}>
       <span className="block text-lax-13 leading-5 text-lax-muted">{lead.label}</span>
       <span className="mt-0.5 block text-lax-28 leading-9 font-semibold tracking-tight tabular-nums text-lax-fg">
         {lead.value}
@@ -182,21 +204,10 @@ function LotPanel({
           {figure.label} {figure.value}
         </span>
       ))}
-      {copy.title && lot.result.kind !== "sold" ? (
-        <p className="m-0 mt-4 text-lax-16 leading-6 font-medium text-lax-fg">{copy.title}</p>
-      ) : null}
-      <p className="m-0 mt-3 text-lax-14 leading-5 text-lax-fg">{copy.text}</p>
-      {extras.charges ? (
-        <div className="mt-3">
-          <PanelChargesNote note={extras.charges} look="lot" />
-        </div>
-      ) : null}
-      {copy.button || copy.enquiryButton ? (
-        <div className="mt-4">
-          <PanelActions copy={copy} extras={extras} look="lot" />
-        </div>
-      ) : null}
-    </section>
+      <div className="mt-4">
+        <PanelBody copy={copy} extras={extras} withFigures hideTitle={lot.result.kind === "sold"} />
+      </div>
+    </PanelCard>
   );
 }
 
