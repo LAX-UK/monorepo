@@ -1,6 +1,8 @@
 import type { Sale } from "@auction/types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildLotDetails, buildLotViewing, lotFactsLine } from "./lot-details";
+
+vi.mock("@/lib/site-url", () => ({ getSiteUrl: () => "https://lax.example" }));
 
 const SALE: Sale = {
   id: "sale-1",
@@ -99,10 +101,64 @@ describe("buildLotViewing", () => {
 
   it("describes the viewing for an in-room sale with a venue", () => {
     const view = buildLotViewing(SALE, "Coastal study", before);
-    expect(view?.venueLines).toEqual(["The Saleroom", "12 King Street", "London"]);
-    expect(view?.scheduleLine).toContain("Sale Sat 12 Dec, 14:00 GMT.");
+    expect(view?.locationLine).toBe("The Saleroom, 12 King Street, London");
+    expect(view?.scheduleLine).toBe("Sale Sat 12 Dec, 14:00 GMT.");
     expect(view?.directionsHref).toContain("google.com/maps");
     expect(view?.requestViewingHref).toMatch(/^mailto:/);
+  });
+
+  it("hands the client only the sale fields the calendar needs", () => {
+    const view = buildLotViewing(SALE, "Coastal study", before);
+    expect(Object.keys(view?.sale ?? {}).sort()).toEqual(["endTime", "id", "startTime", "title"]);
+  });
+
+  it("links the request to the sale page by its absolute address", () => {
+    const href = buildLotViewing(SALE, "Coastal study", before)?.requestViewingHref ?? "";
+    expect(decodeURIComponent(href)).toContain(
+      "Sale page: https://lax.example/sales/winter-sale/sale-1",
+    );
+  });
+
+  it("gives the viewing window and then the sale, in the sale's zone", () => {
+    const view = buildLotViewing(
+      { ...SALE, previewStartTime: new Date("2026-12-07T10:00:00Z") },
+      "Coastal study",
+      before,
+    );
+    expect(view?.scheduleLine).toBe(
+      "Viewing Mon 7 – Sat 12 Dec, 10:00–14:00. Sale Sat 12 Dec, 14:00 GMT.",
+    );
+  });
+
+  it("names a viewing across two months in full", () => {
+    const view = buildLotViewing(
+      {
+        ...SALE,
+        startTime: new Date("2027-01-02T14:00:00Z"),
+        endTime: new Date("2027-01-02T20:00:00Z"),
+        previewStartTime: new Date("2026-12-30T10:00:00Z"),
+      },
+      "Coastal study",
+      before,
+    );
+    expect(view?.scheduleLine).toBe(
+      "Viewing Wed 30 Dec – Sat 2 Jan 2027, 10:00–14:00. Sale Sat 2 Jan 2027, 14:00 GMT.",
+    );
+  });
+
+  it("writes every time in the sale's own zone", () => {
+    const view = buildLotViewing(
+      {
+        ...SALE,
+        timeZone: "America/New_York",
+        previewStartTime: new Date("2026-12-07T15:00:00Z"),
+      },
+      "Coastal study",
+      before,
+    );
+    expect(view?.scheduleLine).toBe(
+      "Viewing Mon 7 – Sat 12 Dec, 10:00–09:00. Sale Sat 12 Dec, 09:00 EST.",
+    );
   });
 
   it("prefers the sale's own map link for directions", () => {

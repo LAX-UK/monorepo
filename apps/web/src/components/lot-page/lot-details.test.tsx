@@ -96,6 +96,15 @@ describe("LotDetails: Viewing and the saleroom", () => {
     expect(screen.getByRole("heading", { name: "Buying this work" })).toBeInTheDocument();
   });
 
+  it("comes before the buying note and prints the venue on one line", () => {
+    render(<LotDetails details={withViewing(SALE)} premiumTerms="25%" storageTerms={null} />);
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings.indexOf("Viewing and the saleroom")).toBeLessThan(
+      headings.indexOf("Buying this work"),
+    );
+    expect(screen.getByText("The Saleroom, 12 King Street, London")).toBeInTheDocument();
+  });
+
   it("is hidden after the sale", () => {
     render(
       <LotDetails

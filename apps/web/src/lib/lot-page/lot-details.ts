@@ -1,9 +1,12 @@
-import { SITE_SUPPORT_EMAIL } from "@/lib/brand";
-import { formatOnsitePreviewHoursLabel } from "@/lib/onsite/preview-hours-label";
-import { salePath } from "@/lib/seo/url";
-import { formatWhen } from "@auction/datetime";
+import type { CalendarSale } from "@/components/sections/artwork/onsite/onsite-calendar-actions";
+import { buildRequestViewingMailto } from "@/lib/onsite/request-viewing-mailto";
+import { dayKey, formatDayMonth, formatTime, formatWeekday, formatWhen } from "@auction/datetime";
 import type { Lot, Sale } from "@auction/types";
-import { formatPostalAddressLines, isSaleroomDeliveryMode } from "@auction/validators";
+import {
+  formatPostalAddressLines,
+  isSaleroomDeliveryMode,
+  resolveOnsiteMapUrl,
+} from "@auction/validators";
 
 export type LotDetailFact = {
   label: string;
@@ -21,16 +24,15 @@ export type LotDetailsView = {
 };
 
 export type LotViewingView = {
-  /** The sale the calendar file and the viewing request are written for. */
-  sale: Sale;
+  /** Only what the calendar file needs; the client never receives the whole sale. */
+  sale: CalendarSale;
   lotTitle: string;
-  /** "Preview hours. Sale Thu 12 Dec, 14:00 GMT." */
+  /** "Viewing Mon 9 – Wed 11 Dec, 10:00–19:00. Sale Thu 12 Dec, 14:00 GMT." */
   scheduleLine: string;
-  /** The venue as one line, for the calendar location. */
+  /** The venue as one line, for the calendar location and the card. */
   locationLine: string;
-  /** Venue name, then the address lines, for display. */
-  venueLines: string[];
-  directionsHref: string;
+  /** The sale's own map link, else a maps search for the venue; absent when neither can be made. */
+  directionsHref: string | null;
   requestViewingHref: string;
 };
 
@@ -116,8 +118,28 @@ export function lotFactsLine(lot: Pick<Lot, "medium" | "dimensions">): string | 
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-function stripFullStop(text: string): string {
-  return text.replace(/\.$/, "");
+/** "Mon 9 – Wed 11 Dec, 10:00–19:00": the preview window in the sale's zone. */
+function formatViewingRange(start: Date, end: Date, zone: string, now: Date): string {
+  const times = `${formatTime(start, zone)}–${formatTime(end, zone)}`;
+  const startDay = dayKey(start, zone);
+  const endDay = dayKey(end, zone);
+  const endLabel = `${formatWeekday(end, zone)} ${formatDayMonth(end, zone, now)}`;
+  if (startDay === endDay) return `${endLabel}, ${times}`;
+  const startLabel =
+    startDay.slice(0, 7) === endDay.slice(0, 7)
+      ? `${formatWeekday(start, zone)} ${formatDayMonth(start, zone, now).split(" ")[0]}`
+      : `${formatWeekday(start, zone)} ${formatDayMonth(start, zone, now)}`;
+  return `${startLabel} – ${endLabel}, ${times}`;
+}
+
+function scheduleLine(sale: Sale, now: Date): string {
+  const saleStart = new Date(sale.startTime);
+  const saleLine = `Sale ${formatWhen(saleStart, sale.timeZone, now)}.`;
+  const previewStart = sale.previewStartTime ? new Date(sale.previewStartTime) : null;
+  if (!previewStart || Number.isNaN(previewStart.getTime()) || previewStart >= saleStart) {
+    return saleLine;
+  }
+  return `Viewing ${formatViewingRange(previewStart, saleStart, sale.timeZone, now)}. ${saleLine}`;
 }
 
 /**
@@ -138,20 +160,17 @@ export function buildLotViewing(
   );
   if (venueLines.length === 0) return null;
 
-  const locationLine = venueLines.join(", ");
-  const subject = encodeURIComponent(`Viewing request: ${sale.title} — ${lotTitle}`);
-  const body = encodeURIComponent(
-    `I would like to arrange a viewing for:\n\nSale: ${sale.title}\nLot: ${lotTitle}\nSale page: ${salePath(sale)}\n\n`,
-  );
   return {
-    sale,
+    sale: {
+      id: sale.id,
+      title: sale.title,
+      startTime: sale.startTime,
+      endTime: sale.endTime,
+    },
     lotTitle,
-    scheduleLine: `${stripFullStop(formatOnsitePreviewHoursLabel(sale))}. Sale ${formatWhen(new Date(sale.startTime), sale.timeZone, now)}.`,
-    locationLine,
-    venueLines,
-    directionsHref:
-      nonEmpty(sale.locationMapUrl) ??
-      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationLine)}`,
-    requestViewingHref: `mailto:${SITE_SUPPORT_EMAIL}?subject=${subject}&body=${body}`,
+    scheduleLine: scheduleLine(sale, now),
+    locationLine: venueLines.join(", "),
+    directionsHref: resolveOnsiteMapUrl(sale),
+    requestViewingHref: buildRequestViewingMailto({ sale, lotTitle }),
   };
 }

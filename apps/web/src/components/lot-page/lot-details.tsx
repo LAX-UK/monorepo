@@ -72,6 +72,48 @@ export function LotDetails({ details, premiumTerms, storageTerms }: Props) {
       ) : null}
       {premiumTerms !== null || storageTerms !== null || viewing ? (
         <div className="flex min-w-0 flex-col gap-6 self-start">
+          {viewing ? (
+            <aside
+              aria-labelledby="lot-viewing-heading"
+              className="rounded-lax-card border border-lax-line p-5"
+            >
+              <h2
+                id="lot-viewing-heading"
+                className="m-0 mb-2 font-lax-display text-lax-16 leading-6 font-semibold"
+              >
+                Viewing and the saleroom
+              </h2>
+              <p className="m-0 mb-3 text-lax-13 leading-5 text-lax-muted">
+                {viewing.scheduleLine}
+              </p>
+              <p className="m-0 mb-4 flex gap-2 text-lax-13 leading-5">
+                <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-lax-muted" />
+                <span>{viewing.locationLine}</span>
+              </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <AddSaleToCalendarButton
+                  sale={viewing.sale}
+                  lotTitle={viewing.lotTitle}
+                  locationLine={viewing.locationLine}
+                  size="sm"
+                />
+                {viewing.directionsHref ? (
+                  <a
+                    href={viewing.directionsHref}
+                    className={LOT_TEXT_LINK}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Directions
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : null}
+                <a href={viewing.requestViewingHref} className={LOT_TEXT_LINK}>
+                  Request a viewing
+                </a>
+              </div>
+            </aside>
+          ) : null}
           {premiumTerms !== null ? (
             <aside
               aria-labelledby="lot-buying-heading"
@@ -97,52 +139,6 @@ export function LotDetails({ details, premiumTerms, storageTerms }: Props) {
                 <Link href="/shipping" className={LOT_TEXT_LINK}>
                   Delivery
                 </Link>
-              </div>
-            </aside>
-          ) : null}
-          {viewing ? (
-            <aside
-              aria-labelledby="lot-viewing-heading"
-              className="rounded-lax-card border border-lax-line p-5"
-            >
-              <h2
-                id="lot-viewing-heading"
-                className="m-0 mb-2 font-lax-display text-lax-16 leading-6 font-semibold"
-              >
-                Viewing and the saleroom
-              </h2>
-              <p className="m-0 mb-3 text-lax-13 leading-5 text-lax-muted">
-                {viewing.scheduleLine}
-              </p>
-              <p className="m-0 mb-4 flex gap-2 text-lax-13 leading-5">
-                <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-lax-muted" />
-                <span>
-                  {viewing.venueLines.map((line) => (
-                    <span key={line} className="block">
-                      {line}
-                    </span>
-                  ))}
-                </span>
-              </p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <AddSaleToCalendarButton
-                  sale={viewing.sale}
-                  lotTitle={viewing.lotTitle}
-                  locationLine={viewing.locationLine}
-                  className="h-lax-control-sm px-3"
-                />
-                <a
-                  href={viewing.directionsHref}
-                  className={LOT_TEXT_LINK}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Directions
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-                <a href={viewing.requestViewingHref} className={LOT_TEXT_LINK}>
-                  Request a viewing
-                </a>
               </div>
             </aside>
           ) : null}
