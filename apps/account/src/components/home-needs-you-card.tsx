@@ -1,8 +1,8 @@
-import { Button } from "@/components/account-button";
 import type { NeedsYouLineVm, NeedsYouVm } from "@/server/domain/home-needs-you.vm";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
 import { MarketingViewAllChevron } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
+import { ButtonLink } from "@auction/ui/lax";
 import { CARD, CARD_ROW_PADDING, CardHeader } from "./account-ui";
 import { ProductText } from "./product-name";
 
@@ -34,17 +34,15 @@ function NeedsYouLine({ line }: { line: NeedsYouLineVm }) {
         </p>
       </div>
       {action ? (
-        <Button
-          asChild
-          variant={action.primary ? "cta" : "outline"}
+        <ButtonLink
+          href={line.href}
+          variant={action.primary ? "primary" : "secondary"}
           className={cn("relative z-10 shrink-0", !action.onPhone && "hidden sm:inline-flex")}
         >
-          <a href={line.href}>
-            {/* Each label is removed from the page (not just hidden) at the other breakpoint. */}
-            <span className="sm:hidden">{action.shortLabel}</span>
-            <span className="max-sm:hidden">{action.label}</span>
-          </a>
-        </Button>
+          {/* Each label is removed from the page (not just hidden) at the other breakpoint. */}
+          <span className="sm:hidden">{action.shortLabel}</span>
+          <span className="max-sm:hidden">{action.label}</span>
+        </ButtonLink>
       ) : null}
       <MarketingViewAllChevron
         className={cn("size-4 shrink-0 text-on-surface-variant", chevronClass(action))}

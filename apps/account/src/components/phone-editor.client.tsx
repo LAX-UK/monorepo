@@ -1,7 +1,6 @@
 "use client";
 
-import { Button, LoadingButton } from "@/components/account-button";
-import { FIELD } from "@/components/account-ui";
+import { CARD } from "@/components/account-ui";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import {
@@ -16,8 +15,7 @@ import {
   phoneEntryLabel,
 } from "@/server/domain/account-contact.vm";
 import { ACCOUNT_PHONE_CODE_LENGTH } from "@auction/identity-contracts/account";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
+import { Button, Field, TextInput } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -128,6 +126,7 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
     setNotice(null);
   }
 
+  const fieldError = notice?.kind === "error" ? notice.message : null;
   const message = (
     <div id={messageId} aria-live="polite">
       {notice ? (
@@ -141,22 +140,34 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
     </div>
   );
 
+  /** The success line under a form; an error shows under its field instead. */
+  const success = (
+    <div aria-live="polite">
+      {notice?.kind === "success" ? (
+        <output className="block text-sm text-success">{notice.message}</output>
+      ) : null}
+    </div>
+  );
+
   if (step.kind === "enter") {
     return (
       <>
         <form
-          className="flex flex-col gap-4 rounded-2xl border border-border-hairline bg-surface p-4 sm:p-6"
+          className={`flex flex-col gap-4 ${CARD} p-4 sm:p-6`}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
             submitNumber();
           }}
         >
-          <div className="space-y-1.5">
-            <Label htmlFor={phoneId}>Phone number</Label>
-            <Input
-              className={FIELD}
-              id={phoneId}
+          <Field
+            id={phoneId}
+            label="Phone number"
+            description="Include your country code. We'll text you a 6-digit code."
+            error={fieldError}
+            announce
+          >
+            <TextInput
               name="phone"
               type="tel"
               autoComplete="tel"
@@ -167,31 +178,14 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
                 setNumber(event.target.value);
                 if (notice) setNotice(null);
               }}
-              aria-invalid={notice?.kind === "error" || undefined}
-              aria-describedby={notice ? messageId : undefined}
             />
-            <p className="text-xs text-on-surface-variant">
-              Include your country code. We'll text you a 6-digit code.
-            </p>
-          </div>
-          {message}
+          </Field>
+          {success}
           <div className="flex flex-wrap gap-3">
-            <LoadingButton
-              type="submit"
-              variant="cta"
-              loading={pending}
-              loadingLabel="Sending…"
-              className="min-h-11"
-            >
-              Send code
-            </LoadingButton>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              disabled={pending}
-              onClick={cancel}
-            >
+            <Button type="submit" variant="primary" loading={pending}>
+              {pending ? "Sending…" : "Send code"}
+            </Button>
+            <Button type="button" variant="secondary" disabled={pending} onClick={cancel}>
               Cancel
             </Button>
           </div>
@@ -206,18 +200,25 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
     return (
       <>
         <form
-          className="flex flex-col gap-4 rounded-2xl border border-border-hairline bg-surface p-4 sm:p-6"
+          className={`flex flex-col gap-4 ${CARD} p-4 sm:p-6`}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
             submitCode(target);
           }}
         >
-          <div className="space-y-1.5">
-            <Label htmlFor={codeId}>Verification code</Label>
-            <Input
-              className={FIELD}
-              id={codeId}
+          <Field
+            id={codeId}
+            label="Verification code"
+            description={
+              <>
+                Enter the code we texted to <span className="font-medium break-all">{target}</span>.
+              </>
+            }
+            error={fieldError}
+            announce
+          >
+            <TextInput
               name="code"
               autoComplete="one-time-code"
               inputMode="numeric"
@@ -227,29 +228,21 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
                 setCode(event.target.value.replace(/\D/g, ""));
                 if (notice) setNotice(null);
               }}
-              aria-invalid={notice?.kind === "error" || undefined}
-              aria-describedby={messageId}
             />
-            <p className="text-xs text-on-surface-variant">
-              Enter the code we texted to <span className="font-medium break-all">{target}</span>.
-            </p>
-          </div>
-          {message}
+          </Field>
+          {success}
           <div className="flex flex-wrap gap-3">
-            <LoadingButton
+            <Button
               type="submit"
-              variant="cta"
+              variant="primary"
               loading={pending}
-              loadingLabel="Checking…"
               disabled={code.length !== ACCOUNT_PHONE_CODE_LENGTH}
-              className="min-h-11"
             >
-              Verify number
-            </LoadingButton>
+              {pending ? "Checking…" : "Verify number"}
+            </Button>
             <Button
               type="button"
-              variant="outline"
-              className="min-h-11"
+              variant="secondary"
               disabled={pending}
               onClick={() => sendCode(target, step)}
             >
@@ -258,7 +251,6 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
             <Button
               type="button"
               variant="ghost"
-              className="min-h-11"
               disabled={pending}
               onClick={() => {
                 setNotice(null);
@@ -279,8 +271,7 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
       <div className="flex flex-wrap gap-3">
         <Button
           type="button"
-          variant="outline"
-          className="min-h-11"
+          variant="secondary"
           disabled={pending}
           onClick={() => {
             setNotice(null);
@@ -294,7 +285,6 @@ export function PhoneEditor({ phone, phoneVerified, returnTo }: PhoneEditorProps
           <Button
             type="button"
             variant="ghost"
-            className="min-h-11"
             disabled={pending}
             onClick={() => {
               setNotice(null);

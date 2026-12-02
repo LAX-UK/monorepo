@@ -1,5 +1,5 @@
-import { Button } from "@/components/account-button";
 import { DATA_EXPORT_ROUTE } from "@/server/domain/data-export-routes";
+import { ButtonLink } from "@auction/ui/lax";
 import { CARD, CARD_PADDING, CARD_TITLE } from "./account-ui";
 
 /**
@@ -20,9 +20,9 @@ export function DownloadBeforeDeletePrompt() {
           You may want a copy of your data first. Once your account is deleted we can't prepare one.
         </p>
       </div>
-      <Button asChild variant="outline" className="w-full sm:w-fit">
-        <a href={DATA_EXPORT_ROUTE}>Download your data</a>
-      </Button>
+      <ButtonLink href={DATA_EXPORT_ROUTE} variant="secondary" className="w-full sm:w-fit">
+        Download your data
+      </ButtonLink>
     </section>
   );
 }

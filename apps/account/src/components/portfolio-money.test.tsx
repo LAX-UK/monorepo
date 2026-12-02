@@ -113,9 +113,9 @@ describe("PortfolioMoney", () => {
 
   it("offers a Filter button counting the applied filters, with a chip for each", () => {
     const html = render(entries, { currency: "GBP" });
-    expect(html).toContain(">Filter<");
-    expect(html).toContain(", 1 applied");
-    expect(html).toContain('aria-label="Remove Currency filter: GBP"');
+    expect(html).toContain("Filter");
+    expect(html).toContain('1<span class="sr-only"> applied</span>');
+    expect(html).toContain('aria-label="Remove filter Currency: GBP"');
     expect(html).toContain("Showing 3 of 4 entries");
     expect(html).not.toContain('role="search"');
   });

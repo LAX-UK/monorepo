@@ -55,3 +55,29 @@ describe("AddressForm country", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 });
+
+describe("AddressForm kit fields", () => {
+  it("marks optional fields with the kit's Optional mark instead of typing it into the label", () => {
+    renderForm();
+    const line2 = screen.getByLabelText(/Address line 2/) as HTMLInputElement;
+    expect(line2.id).toMatch(/-line2$/);
+    expect(screen.getByText("Address line 2").closest("label")?.textContent).toContain("Optional");
+    expect(screen.getByLabelText(/Address line 1/).getAttribute("aria-required")).toBe("true");
+  });
+
+  it("names a refusal from the issuer as an alert and shows the busy submit", () => {
+    render(
+      <AddressForm
+        initial={emptyAddressForm("Ada")}
+        heading="Add an address"
+        submitLabel="Save address"
+        pending
+        error="That address is not allowed."
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain("That address is not allowed.");
+    expect(screen.getByRole("button", { name: "Saving…" }).getAttribute("aria-busy")).toBe("true");
+  });
+});

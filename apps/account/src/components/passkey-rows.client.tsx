@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@/components/account-button";
-import { FIELD } from "@/components/account-ui";
 import {
   removePasskeyAction,
   renamePasskeyAction,
@@ -13,18 +11,8 @@ import {
   passkeyNameProblem,
 } from "@/server/domain/account-passkeys.vm";
 import { PASSKEY_NAME_INPUT_MAX_LENGTH } from "@auction/identity-contracts/account";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@auction/ui/components/dialog";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import { LoadingButton } from "@auction/ui/components/loading-button";
-import { useId, useState } from "react";
+import { Button, Dialog, Field, TextInput } from "@auction/ui/lax";
+import { useId, useRef, useState } from "react";
 import { ProductText } from "./product-name";
 import {
   SIGN_IN_METHOD_ROW,
@@ -59,7 +47,8 @@ function RenamePasskeyDialog({
   onStale: (message: string) => void;
 }) {
   const fieldId = useId();
-  const messageId = useId();
+  const formId = useId();
+  const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(item.name);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,65 +83,61 @@ function RenamePasskeyDialog({
   }
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) onClose();
-      }}
-    >
-      <DialogContent className="max-w-md border-border-hairline">
-        <DialogHeader>
-          <DialogTitle>Rename passkey</DialogTitle>
-          <DialogDescription>
+    <>
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open && !busy) onClose();
+        }}
+        title="Rename passkey"
+        description={
+          <>
             Added {item.addedOn} · {item.hint}
-          </DialogDescription>
-        </DialogHeader>
+          </>
+        }
+        initialFocusRef={nameRef}
+        footer={
+          <>
+            <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" form={formId} variant="primary" loading={busy}>
+              {busy ? "Saving…" : "Save"}
+            </Button>
+          </>
+        }
+      >
         <form
+          id={formId}
           noValidate
-          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}
         >
-          <div className="space-y-1.5">
-            <Label htmlFor={fieldId}>Name</Label>
-            <Input
-              className={FIELD}
-              id={fieldId}
+          <Field
+            id={fieldId}
+            label="Name"
+            description={`So you can tell your passkeys apart. Up to ${PASSKEY_NAME_INPUT_MAX_LENGTH} characters.`}
+            error={error}
+            announce
+          >
+            <TextInput
+              ref={nameRef}
               name="name"
               autoComplete="off"
-              autoFocus
               value={name}
               disabled={busy}
               onChange={(event) => {
                 setName(event.target.value);
                 if (error) setError(null);
               }}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? messageId : undefined}
             />
-            <p className="text-xs text-on-surface-variant">
-              So you can tell your passkeys apart. Up to {PASSKEY_NAME_INPUT_MAX_LENGTH} characters.
-            </p>
-            {error ? (
-              <p id={messageId} role="alert" className="text-sm text-error">
-                {error}
-              </p>
-            ) : null}
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-              Cancel
-            </Button>
-            <LoadingButton type="submit" variant="cta" loading={busy} loadingLabel="Saving…">
-              Save
-            </LoadingButton>
-          </DialogFooter>
+          </Field>
         </form>
-        <StepUpDialog stepUp={stepUp} />
-      </DialogContent>
-    </Dialog>
+      </Dialog>
+      <StepUpDialog stepUp={stepUp} />
+    </>
   );
 }
 
@@ -255,7 +240,7 @@ function PasskeyItemRow({
       <div className="flex shrink-0 gap-2">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           aria-label={`Rename ${item.name}`}
           disabled={disabled}
           onClick={onRename}
@@ -264,7 +249,7 @@ function PasskeyItemRow({
         </Button>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           aria-label={`Remove ${item.name}`}
           disabled={disabled || item.blockedReason !== null}
           aria-describedby={item.blockedReason ? reasonId : undefined}
@@ -332,7 +317,7 @@ export function PasskeysGroup({
         />
         <Button
           type="button"
-          variant="cta"
+          variant="primary"
           className="shrink-0"
           disabled={disabled || adding || row.addBlockedReason !== null}
           aria-busy={adding}

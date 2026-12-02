@@ -1,8 +1,62 @@
 "use client";
 
 import { STEP_UP_COPY } from "@/lib/step-up";
-import { ConfirmDialog, type ConfirmDialogProps } from "@auction/ui/components/confirm-dialog";
+import { Button, Dialog } from "@auction/ui/lax";
+import type { ReactNode } from "react";
 import type { StepUp } from "./use-step-up.client";
+
+export type ConfirmDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  body: ReactNode;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  /** `danger` is the final destructive confirm; the others use the primary button. */
+  tone?: "danger" | "warning" | "info";
+  loading?: boolean;
+  /** Replaces the confirm label while loading ("Removing…"); "Working…" when not given. */
+  loadingLabel?: string;
+  onConfirm: () => void | Promise<void>;
+};
+
+/** An Account confirmation: a kit dialog with Cancel and one confirm button. */
+function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  body,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  tone = "danger",
+  loading = false,
+  loadingLabel = "Working…",
+  onConfirm,
+}: ConfirmDialogProps) {
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      footer={
+        <>
+          <Button variant="secondary" disabled={loading} onClick={() => onOpenChange(false)}>
+            {cancelLabel}
+          </Button>
+          <Button
+            variant={tone === "danger" ? "danger" : "primary"}
+            loading={loading}
+            onClick={() => void onConfirm()}
+          >
+            {loading ? loadingLabel : confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <div className="text-lax-ui text-lax-muted">{body}</div>
+    </Dialog>
+  );
+}
 
 type StepUpDialogProps = {
   stepUp: StepUp;

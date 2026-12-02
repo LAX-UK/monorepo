@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/account-button";
 import {
   removeSignInMethodAction,
   startSignInMethodAddAction,
@@ -14,6 +13,7 @@ import type {
 } from "@/server/domain/account-sign-in-methods.vm";
 import type { SignInMethodKind } from "@auction/identity-contracts/account";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { ListCard, ListCardRow } from "./account-ui";
@@ -50,7 +50,7 @@ function PasswordRow({
         <RowText title={row.title} status={row.status} detail={row.detail} />
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="shrink-0"
           aria-expanded={open}
           aria-controls={panelId}
@@ -90,7 +90,7 @@ function SocialRow({
       />
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         className="shrink-0"
         aria-label={`Remove ${row.title} sign-in`}
         disabled={disabled || row.blockedReason !== null}
@@ -132,10 +132,10 @@ function LinkRow({
       />
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         className="shrink-0"
         disabled={disabled}
-        aria-busy={busy}
+        loading={busy}
         aria-describedby={error ? errorId : undefined}
         onClick={onLink}
       >

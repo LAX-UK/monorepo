@@ -182,6 +182,24 @@ html.dark {
   }
 }
 
+/* LAX Account's one accent on a control: the kit's primary button (`bg-lax-ink`) takes the
+   product's CTA fill, with the hover and pressed steps and a label that clears contrast in both
+   themes. Everything else the kit draws in ink (chips, counts, tabs, switches) stays neutral. The
+   disabled and busy looks keep the kit's own tokens, since only an enabled button is matched. This
+   sits outside any layer on purpose: unlayered rules win over Tailwind's utilities layer. */
+:root[data-lax-product="account"] :is(button, a).bg-lax-ink:not(:disabled, [aria-disabled="true"]) {
+  background-color: var(--color-cta-bg);
+  color: var(--color-cta-on);
+}
+:root[data-lax-product="account"]
+  :is(button, a).bg-lax-ink:not(:disabled, [aria-disabled="true"]):hover {
+  background-color: var(--color-cta-bg-hover);
+}
+:root[data-lax-product="account"]
+  :is(button, a).bg-lax-ink:not(:disabled, [aria-disabled="true"]):active {
+  background-color: var(--color-cta-bg-pressed);
+}
+
 /* The shared @auction/ui controls draw their focus ring in --color-primary (obsidian or cream).
    The focus ring is the one ink ring of every product (--color-ring), so it is re-pointed here. This sits outside any
    layer on purpose: unlayered rules win over Tailwind's utilities layer. */

@@ -162,7 +162,7 @@ describe("Account empty states", () => {
     const { container } = render(<SellingEditions page={buildEditionsPage([], [])} />);
     const state = container.querySelector("[data-empty-state='easel']");
     expect(state).not.toBeNull();
-    expect(state?.className).toContain("rounded-2xl");
+    expect(state?.className).toContain("rounded-lax-card");
     expect(state?.className).toContain("border-border-hairline");
     expect(container.querySelector(".border-dashed")).toBeNull();
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("No editions to sell yet");

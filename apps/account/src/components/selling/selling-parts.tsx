@@ -1,10 +1,9 @@
-import { Button } from "@/components/account-button";
-import { CARD, CARD_PADDING, NOTICE, NoticeTitle } from "@/components/account-ui";
+import { CARD, CARD_PADDING } from "@/components/account-ui";
 import { formatMinorUnits } from "@/lib/format-money";
-import type { SellingTabVm } from "@/server/domain/selling/selling-routes";
 import { cn } from "@auction/ui";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
 import { Skeleton } from "@auction/ui/components/skeleton";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { Notice } from "@auction/ui/lax/notice";
 export type SellingStatusTone = "success" | "info" | "warning" | "neutral" | "danger";
 
 /**
@@ -53,35 +52,7 @@ export const CELL = `${EDGE} py-3`;
 /** Money in a column: right-aligned with figures of one width, so amounts line up. */
 export const MONEY = "text-right tabular-nums whitespace-nowrap";
 
-/**
- * The tabs across the Selling pages. Each is a link (the pages are separate URLs), marked with
- * `aria-current` and an underline in the product accent, so colour is not the only cue.
- */
-export function SellingTabs({ tabs }: { tabs: SellingTabVm[] }) {
-  if (tabs.length === 0) return null;
-  return (
-    <nav aria-label="Selling" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <ul className="flex min-w-max gap-6 border-b border-border-hairline">
-        {tabs.map((tab) => (
-          <li key={tab.tool}>
-            <a
-              href={tab.href}
-              aria-current={tab.current ? "page" : undefined}
-              className={cn(
-                "-mb-px inline-flex min-h-11 items-center rounded-t-sm border-b-2 text-sm transition-colors",
-                tab.current
-                  ? "border-product-accent font-semibold text-on-surface"
-                  : "border-transparent font-medium text-on-surface-variant hover:border-control-border hover:text-on-surface",
-              )}
-            >
-              {tab.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
+export { SellingTabs } from "./selling-tabs.client";
 
 /**
  * Shown in place of a section Shop could not answer for. Retry reloads the page, which works
@@ -98,15 +69,18 @@ export function SellingLoadError({
   description?: string;
 }) {
   return (
-    <Alert variant="warning" className={cn(NOTICE, "flex flex-col items-start gap-3")}>
-      <div className="flex flex-col gap-1">
-        <NoticeTitle>{title}</NoticeTitle>
-        <AlertDescription>{description}</AlertDescription>
-      </div>
-      <Button asChild variant="outline">
-        <a href={retryHref}>Try again</a>
-      </Button>
-    </Alert>
+    <Notice
+      tone="warning"
+      title={title}
+      titleAs="h2"
+      actions={
+        <ButtonLink href={retryHref} variant="secondary">
+          Try again
+        </ButtonLink>
+      }
+    >
+      {description}
+    </Notice>
   );
 }
 

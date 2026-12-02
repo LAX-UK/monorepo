@@ -1,7 +1,7 @@
 "use client";
 
-import { LoadingButton } from "@/components/account-button";
 import { cancelAccountDeletionAction } from "@/server/application/account-identity-actions.server";
+import { Button } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -16,12 +16,10 @@ export function CancelDeletionButton() {
 
   return (
     <div className="space-y-2">
-      <LoadingButton
+      <Button
         type="button"
-        variant="cta"
+        variant="primary"
         loading={pending}
-        loadingLabel="Cancelling…"
-        className="min-h-11"
         onClick={() =>
           startTransition(async () => {
             const result = await cancelAccountDeletionAction();
@@ -38,7 +36,7 @@ export function CancelDeletionButton() {
         }
       >
         Cancel deletion
-      </LoadingButton>
+      </Button>
       <div aria-live="polite">
         {error ? (
           <p role="alert" className="text-sm text-error">

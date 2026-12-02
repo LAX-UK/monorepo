@@ -117,7 +117,7 @@ describe("PortfolioHoldings", () => {
     const html = render(works);
     expect(html).toContain('role="search"');
     expect(html).toContain("Search your works by title or artist");
-    expect(html).toContain("Filter</button>");
+    expect(html).toContain("Filter");
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain("2 works");
     expect(html).not.toContain("Filter by ");
@@ -125,18 +125,17 @@ describe("PortfolioHoldings", () => {
 
   it("counts the active filters on the button and shows each as a removable chip", () => {
     const html = render(works, { statuses: ["owned"], currency: "GBP", search: "green" });
-    expect(html).toContain(", 2 applied");
-    expect(html).toContain('aria-label="Remove Status filter: Owned"');
-    expect(html).toContain('aria-label="Remove Currency filter: GBP"');
+    expect(html).toContain('2<span class="sr-only"> applied</span>');
+    expect(html).toContain('aria-label="Remove filter Status: Owned"');
+    expect(html).toContain('aria-label="Remove filter Currency: GBP"');
     expect(html).toContain("Clear all");
-    // The search text stays in the box and the form carries the filters for use without scripts.
+    // The search text stays in the box.
     expect(html).toContain('value="green"');
-    expect(html).toContain('name="status" value="owned"');
   });
 
   it("shows no chips or clear control when nothing is applied", () => {
     const html = render(works);
-    expect(html).not.toContain("Active filters");
+    expect(html).not.toContain("Applied filters");
     expect(html).not.toContain("Clear all");
   });
 

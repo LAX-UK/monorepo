@@ -1,7 +1,7 @@
-import { Button } from "@/components/account-button";
 import { AccountSection, CARD, CARD_PADDING, EMPTY_STATE } from "@/components/account-ui";
 import type { SellingApplicationVm } from "@/server/domain/selling/selling-application.vm";
 import { cn } from "@auction/ui";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { EmptyState } from "@auction/ui/lax/empty-state";
 import { SellingStatus } from "./selling-parts";
 
@@ -24,8 +24,8 @@ function Journey({ stages }: { stages: ApplicationVm["journey"] }) {
               className={cn(
                 "size-3 shrink-0 rounded-full border-2",
                 stage.reached
-                  ? "border-product-accent bg-product-accent"
-                  : "border-control-border bg-surface",
+                  ? "border-lax-ink bg-lax-ink"
+                  : "border-lax-control-edge bg-lax-surface",
               )}
             />
             {index < stages.length - 1 ? (
@@ -33,7 +33,7 @@ function Journey({ stages }: { stages: ApplicationVm["journey"] }) {
                 aria-hidden
                 className={cn(
                   "h-px flex-1",
-                  stages[index + 1]?.reached ? "bg-product-accent" : "bg-border-hairline",
+                  stages[index + 1]?.reached ? "bg-lax-ink" : "bg-lax-line",
                 )}
               />
             ) : null}
@@ -75,9 +75,9 @@ export function SellingApplication({ view }: { view: SellingApplicationVm }) {
         {...(view.applyHref
           ? {
               actions: (
-                <Button asChild variant="primary">
-                  <a href={view.applyHref}>Apply on lax.art</a>
-                </Button>
+                <ButtonLink href={view.applyHref} variant="primary">
+                  Apply on lax.art
+                </ButtonLink>
               ),
             }
           : {})}
@@ -104,7 +104,7 @@ export function SellingApplication({ view }: { view: SellingApplicationVm }) {
         </div>
         <Journey stages={view.journey} />
         {view.message ? (
-          <blockquote className="border-l-2 border-product-accent pl-4">
+          <blockquote className="border-l-2 border-lax-line-strong pl-4">
             <p className="text-sm font-medium text-on-surface-variant">{view.message.label}</p>
             <p className="mt-1 whitespace-pre-line text-base text-on-surface">
               {view.message.text}
@@ -117,9 +117,12 @@ export function SellingApplication({ view }: { view: SellingApplicationVm }) {
         </p>
         {view.action ? (
           <div>
-            <Button asChild variant={view.action.emphasis === "primary" ? "primary" : "outline"}>
-              <a href={view.action.href}>{view.action.label}</a>
-            </Button>
+            <ButtonLink
+              href={view.action.href}
+              variant={view.action.emphasis === "primary" ? "primary" : "secondary"}
+            >
+              {view.action.label}
+            </ButtonLink>
           </div>
         ) : null}
       </div>

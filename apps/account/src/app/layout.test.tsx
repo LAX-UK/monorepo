@@ -1,9 +1,16 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@auction/ui/lax", () => ({
+  LaxDensityProvider: ({ density, children }: { density: string; children: ReactNode }) => (
+    <div data-testid="density-provider" data-density={density}>
+      {children}
+    </div>
+  ),
+  laxDensityAttributes: (density: string) => ({ "data-lax-density": density }),
   Toaster: ({
     density,
     mobileOffset,
@@ -27,6 +34,12 @@ describe("Account root layout", () => {
     const html = renderToStaticMarkup(<RootLayout>{null}</RootLayout>);
     expect(html).toContain("calc(var(--lax-bottom-bar-space, 0px) + 1rem)");
     expect(html).toContain('data-density="client"');
+  });
+
+  it("sets the client density on the page and on the layers it opens", () => {
+    const html = renderToStaticMarkup(<RootLayout>{null}</RootLayout>);
+    expect(html).toContain('data-lax-density="client"');
+    expect(html).toContain('data-testid="density-provider" data-density="client"');
   });
 
   it("links favicons that ship in public/, so the head links do not 404", () => {

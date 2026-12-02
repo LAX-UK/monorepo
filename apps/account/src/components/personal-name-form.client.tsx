@@ -1,13 +1,11 @@
 "use client";
 
-import { LoadingButton } from "@/components/account-button";
-import { FIELD } from "@/components/account-ui";
+import { CARD } from "@/components/account-ui";
 import { ProductText } from "@/components/product-name";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { renameAccountAction } from "@/server/application/account-identity-actions.server";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
+import { Button, Field, TextInput } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -30,7 +28,6 @@ type PersonalNameFormProps = {
  */
 export function PersonalNameForm({ initialName, maxLength, returnTo }: PersonalNameFormProps) {
   const inputId = useId();
-  const messageId = `${inputId}-message`;
   const [value, setValue] = useState(initialName ?? "");
   const [state, setState] = useState<FormState>({ kind: "idle" });
   const [pending, startTransition] = useTransition();
@@ -63,18 +60,23 @@ export function PersonalNameForm({ initialName, maxLength, returnTo }: PersonalN
   return (
     <>
       <form
-        className="flex flex-col gap-4 rounded-2xl border border-border-hairline bg-surface p-4 sm:p-6"
+        className={`flex flex-col gap-4 ${CARD} p-4 sm:p-6`}
         onSubmit={(event) => {
           event.preventDefault();
           save();
         }}
         noValidate
       >
-        <div className="space-y-1.5">
-          <Label htmlFor={inputId}>Name</Label>
-          <Input
-            className={FIELD}
-            id={inputId}
+        <Field
+          id={inputId}
+          label="Name"
+          description={
+            <ProductText text="Your name is shared with LAX Bid, LAX Shop and lax.art." />
+          }
+          error={state.kind === "error" ? state.message : null}
+          announce
+        >
+          <TextInput
             name="name"
             autoComplete="name"
             maxLength={maxLength}
@@ -83,33 +85,20 @@ export function PersonalNameForm({ initialName, maxLength, returnTo }: PersonalN
               setValue(event.target.value);
               if (state.kind !== "idle") setState({ kind: "idle" });
             }}
-            aria-invalid={state.kind === "error" || undefined}
-            aria-describedby={state.kind === "idle" ? undefined : messageId}
           />
-          <p className="text-xs text-on-surface-variant">
-            <ProductText text="Your name is shared with LAX Bid, LAX Shop and lax.art." />
-          </p>
-          <div id={messageId} aria-live="polite">
-            {state.kind === "error" ? (
-              <p role="alert" className="text-sm text-error">
-                {state.message}
-              </p>
-            ) : null}
-            {state.kind === "saved" ? (
-              <p className="text-sm text-success">{state.message}</p>
-            ) : null}
-          </div>
+        </Field>
+        <div aria-live="polite">
+          {state.kind === "saved" ? <p className="text-sm text-success">{state.message}</p> : null}
         </div>
-        <LoadingButton
+        <Button
           type="submit"
-          variant="cta"
+          variant="primary"
           loading={pending}
-          loadingLabel="Saving…"
           disabled={unchanged}
           className="self-start"
         >
-          Save name
-        </LoadingButton>
+          {pending ? "Saving…" : "Save name"}
+        </Button>
       </form>
       <StepUpDialog stepUp={stepUp} />
     </>

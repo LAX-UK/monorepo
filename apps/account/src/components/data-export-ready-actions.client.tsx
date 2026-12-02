@@ -1,12 +1,12 @@
 "use client";
 
-import { Button, LoadingButton } from "@/components/account-button";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { focusForResume } from "@/lib/focus-for-resume";
 import { deleteDataExportCopyAction } from "@/server/application/data-export-actions.server";
 import { DATA_EXPORT_FILE_ROUTE, DATA_EXPORT_ROUTE } from "@/server/domain/data-export-routes";
 import { Input } from "@auction/ui/components/input";
+import { Button, Notice } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
@@ -69,23 +69,22 @@ export function DataExportReadyActions({
           <Button
             ref={downloadRef}
             type="submit"
-            variant="cta"
+            variant="primary"
             className="w-full sm:w-fit"
             aria-describedby={showPrompt ? promptId : undefined}
           >
             Download
           </Button>
         </form>
-        <LoadingButton
+        <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           loading={pending}
-          loadingLabel="Deleting…"
           className="w-full sm:w-fit"
           onClick={deleteCopy}
         >
-          Delete this copy
-        </LoadingButton>
+          {pending ? "Deleting…" : "Delete this copy"}
+        </Button>
       </div>
       <div aria-live="polite">
         {showPrompt ? (
@@ -93,11 +92,7 @@ export function DataExportReadyActions({
             Confirmed. Press Download to get your copy.
           </p>
         ) : null}
-        {error ? (
-          <p role="alert" className="text-sm text-error">
-            {error}
-          </p>
-        ) : null}
+        {error ? <Notice tone="danger" alert title={error} /> : null}
       </div>
       <StepUpDialog stepUp={stepUp} />
     </div>

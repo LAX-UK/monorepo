@@ -1,10 +1,10 @@
 "use client";
 
-import { Button } from "@/components/account-button";
 import { CARD, CARD_PADDING, CARD_TITLE } from "@/components/account-ui";
 import { createPayoutSessionAction } from "@/server/application/selling-actions.server";
 import type { PayoutAccountVm } from "@/server/domain/selling/selling-payouts.vm";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { readCssColor } from "@auction/ui/lib/read-css-color";
 import { type StripeConnectInstance, loadConnectAndInitialize } from "@stripe/connect-js/pure";
@@ -96,7 +96,7 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
       ) : action ? (
         <Button
           type="button"
-          variant={account.stage === "ready" ? "outline" : "cta"}
+          variant={account.stage === "ready" ? "secondary" : "primary"}
           className="self-start"
           onClick={open}
         >

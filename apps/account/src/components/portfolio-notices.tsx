@@ -1,7 +1,5 @@
-import { Button } from "@/components/account-button";
 import type { SourceNoticeVm } from "@/server/domain/portfolio-composition";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { NOTICE } from "./account-ui";
+import { ButtonLink, Notice } from "@auction/ui/lax";
 import { withProductNames } from "./product-name";
 
 /**
@@ -20,14 +18,12 @@ export function PortfolioNotices({
   return (
     <div className="flex flex-col gap-2">
       {notices.map((notice) => (
-        <Alert key={notice.id} variant="warning" className={NOTICE}>
-          <AlertDescription>{withProductNames(notice.text)}</AlertDescription>
-        </Alert>
+        <Notice key={notice.id} tone="warning" title={withProductNames(notice.text)} />
       ))}
       {canRetry ? (
-        <Button asChild variant="outline" className="self-start">
-          <a href={retryHref}>Try again</a>
-        </Button>
+        <ButtonLink href={retryHref} variant="secondary" className="self-start">
+          Try again
+        </ButtonLink>
       ) : null}
     </div>
   );

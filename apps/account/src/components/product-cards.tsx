@@ -1,7 +1,7 @@
-import { Button } from "@/components/account-button";
 import type { AccountProductVm } from "@/server/domain/account-products.vm";
 import type { ProductSummariesVm, ProductSummaryVm } from "@/server/domain/product-summary.vm";
 import { MarketingViewAllChevron } from "@auction/marketing-ui";
+import { ButtonLink } from "@auction/ui/lax";
 import { CARD, SECTION_TITLE } from "./account-ui";
 import { PRODUCT_LOCKUPS } from "./product-lockups";
 
@@ -48,15 +48,14 @@ export function ProductCards({
               </div>
               <ProductLine summary={summary} invitation={product.invitation} />
               <MarketingViewAllChevron className="size-4 text-on-surface-variant sm:hidden" />
-              <Button
-                asChild
-                variant="outline"
-                className="mt-auto self-start max-sm:absolute max-sm:inset-0 max-sm:min-h-0 max-sm:rounded-2xl max-sm:border-transparent max-sm:bg-transparent max-sm:text-transparent max-sm:hover:bg-transparent max-sm:focus-visible:ring-inset max-sm:focus-visible:ring-offset-0"
+              <ButtonLink
+                href={product.href}
+                variant="secondary"
+                aria-label={`Open ${product.name}`}
+                className="mt-auto self-start max-sm:absolute max-sm:inset-0 max-sm:h-auto max-sm:rounded-lax-card max-sm:border-transparent max-sm:bg-transparent max-sm:text-transparent max-sm:shadow-none max-sm:hover:bg-transparent"
               >
-                <a href={product.href} aria-label={`Open ${product.name}`}>
-                  {`Open ${product.name}`}
-                </a>
-              </Button>
+                {`Open ${product.name}`}
+              </ButtonLink>
               {summary?.status === "unanswered" ? (
                 <p className="relative z-10 text-xs text-on-surface-variant max-sm:basis-full">
                   {`We couldn't load ${product.name} just now. `}

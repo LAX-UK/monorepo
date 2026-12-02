@@ -124,7 +124,7 @@ function HoldingsTable({ groups, imageOrigins, filtered }: GroupsProps) {
 
 function SingleCard({ row, imageOrigins }: { row: HoldingRowVm; imageOrigins: readonly string[] }) {
   return (
-    <li className="flex gap-3 rounded-2xl border border-border-hairline bg-surface p-4">
+    <li className="flex gap-3 rounded-lax-card border border-border-hairline bg-surface p-4">
       <WorkThumbnail
         src={safeImageUrl(row.item.image, imageOrigins)}
         className="size-16 shrink-0"
