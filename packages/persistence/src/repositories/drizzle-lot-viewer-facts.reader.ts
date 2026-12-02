@@ -58,6 +58,7 @@ export class DrizzleLotViewerFactsReader implements ILotViewerFactsReader {
     const lotIds = [...new Set(query.lotIds)];
     if (lotIds.length === 0) return [];
     const { userId, legalEntityId } = query;
+    const inRoom = query.includeInRoom === true;
 
     const lots = await this.db
       .select({
@@ -79,97 +80,118 @@ export class DrizzleLotViewerFactsReader implements ILotViewerFactsReader {
     const foundIds = lots.map((row) => row.id);
     const saleIds = [...new Set(lots.flatMap((row) => (row.saleId ? [row.saleId] : [])))];
 
-    const [bids, absentees, registrations, payments, bookings, profile] = await Promise.all([
-      this.db
-        .select({
-          lotId: bid.lotId,
-          highest: max(bid.amount),
-          ceiling: max(bid.maxAutoBidAmount),
-          leading: sql<boolean>`bool_or(${bid.isWinning})`,
-        })
-        .from(bid)
-        .where(and(inArray(bid.lotId, foundIds), eq(bid.buyerLegalEntityId, legalEntityId)))
-        .groupBy(bid.lotId),
-      this.db
-        .select({ lotId: absenteeBid.lotId, ceiling: max(absenteeBid.maxAmount) })
-        .from(absenteeBid)
-        .where(
-          and(
-            inArray(absenteeBid.lotId, foundIds),
-            eq(absenteeBid.buyerLegalEntityId, legalEntityId),
-            eq(absenteeBid.status, "scheduled"),
-          ),
-        )
-        .groupBy(absenteeBid.lotId),
-      saleIds.length === 0
-        ? Promise.resolve(
-            [] as {
-              saleId: string;
-              status: LotViewerRawFacts["registration"];
-              paddleNumber: number | null;
-            }[],
-          )
-        : this.db
-            .select({
-              saleId: saleRegistration.saleId,
-              status: saleRegistration.status,
-              paddleNumber: saleRegistration.paddleNumber,
-            })
-            .from(saleRegistration)
-            .where(
-              and(
-                inArray(saleRegistration.saleId, saleIds),
-                eq(saleRegistration.userId, userId),
-                eq(saleRegistration.buyerLegalEntityId, legalEntityId),
-              ),
+    const [bids, absentees, registrations, payments, bookings, profile, ownAbsentees] =
+      await Promise.all([
+        this.db
+          .select({
+            lotId: bid.lotId,
+            highest: max(bid.amount),
+            ceiling: max(bid.maxAutoBidAmount),
+            leading: sql<boolean>`bool_or(${bid.isWinning})`,
+          })
+          .from(bid)
+          .where(and(inArray(bid.lotId, foundIds), eq(bid.buyerLegalEntityId, legalEntityId)))
+          .groupBy(bid.lotId),
+        this.db
+          .select({ lotId: absenteeBid.lotId, ceiling: max(absenteeBid.maxAmount) })
+          .from(absenteeBid)
+          .where(
+            and(
+              inArray(absenteeBid.lotId, foundIds),
+              eq(absenteeBid.buyerLegalEntityId, legalEntityId),
+              eq(absenteeBid.status, "scheduled"),
             ),
-      this.db
-        .select({
-          id: payment.id,
-          lotId: payment.lotId,
-          status: payment.status,
-          raisedAt: payment.createdAt,
-          dueAt: bidInvoice.dueAt,
-        })
-        .from(payment)
-        .leftJoin(bidInvoice, eq(bidInvoice.id, payment.invoiceId))
-        .where(and(inArray(payment.lotId, foundIds), eq(payment.buyerLegalEntityId, legalEntityId)))
-        .orderBy(desc(payment.createdAt)),
-      // Only the viewer's own lines: the person and the account they are acting for.
-      saleIds.length === 0
-        ? Promise.resolve(
-            [] as {
-              id: string;
-              saleId: string;
-              lotIds: string[];
-              status: "requested" | "confirmed" | "in_progress" | "completed" | "cancelled";
-            }[],
           )
-        : this.db
-            .select({
-              id: telephoneBidBooking.id,
-              saleId: telephoneBidBooking.saleId,
-              lotIds: telephoneBidBooking.lotIds,
-              status: telephoneBidBooking.status,
-            })
-            .from(telephoneBidBooking)
-            .where(
-              and(
-                inArray(telephoneBidBooking.saleId, saleIds),
-                eq(telephoneBidBooking.userId, userId),
-                eq(telephoneBidBooking.buyerLegalEntityId, legalEntityId),
-                ne(telephoneBidBooking.status, "cancelled"),
+          .groupBy(absenteeBid.lotId),
+        saleIds.length === 0
+          ? Promise.resolve(
+              [] as {
+                saleId: string;
+                status: LotViewerRawFacts["registration"];
+                paddleNumber: number | null;
+              }[],
+            )
+          : this.db
+              .select({
+                saleId: saleRegistration.saleId,
+                status: saleRegistration.status,
+                paddleNumber: saleRegistration.paddleNumber,
+              })
+              .from(saleRegistration)
+              .where(
+                and(
+                  inArray(saleRegistration.saleId, saleIds),
+                  eq(saleRegistration.userId, userId),
+                  eq(saleRegistration.buyerLegalEntityId, legalEntityId),
+                ),
               ),
-            ),
-      this.db
-        .select({ kycStatus: bidUserProfile.kycStatus })
-        .from(bidUserProfile)
-        .where(eq(bidUserProfile.userId, userId))
-        .limit(1),
-    ]);
+        this.db
+          .select({
+            id: payment.id,
+            lotId: payment.lotId,
+            status: payment.status,
+            raisedAt: payment.createdAt,
+            dueAt: bidInvoice.dueAt,
+          })
+          .from(payment)
+          .leftJoin(bidInvoice, eq(bidInvoice.id, payment.invoiceId))
+          .where(
+            and(inArray(payment.lotId, foundIds), eq(payment.buyerLegalEntityId, legalEntityId)),
+          )
+          .orderBy(desc(payment.createdAt)),
+        // Only the viewer's own lines: the person and the account they are acting for.
+        saleIds.length === 0 || !inRoom
+          ? Promise.resolve(
+              [] as {
+                id: string;
+                saleId: string;
+                lotIds: string[];
+                status: "requested" | "confirmed" | "in_progress" | "completed" | "cancelled";
+              }[],
+            )
+          : this.db
+              .select({
+                id: telephoneBidBooking.id,
+                saleId: telephoneBidBooking.saleId,
+                lotIds: telephoneBidBooking.lotIds,
+                status: telephoneBidBooking.status,
+              })
+              .from(telephoneBidBooking)
+              .where(
+                and(
+                  inArray(telephoneBidBooking.saleId, saleIds),
+                  eq(telephoneBidBooking.userId, userId),
+                  eq(telephoneBidBooking.buyerLegalEntityId, legalEntityId),
+                  ne(telephoneBidBooking.status, "cancelled"),
+                ),
+              ),
+        inRoom
+          ? this.db
+              .select({ kycStatus: bidUserProfile.kycStatus })
+              .from(bidUserProfile)
+              .where(eq(bidUserProfile.userId, userId))
+              .limit(1)
+          : Promise.resolve([] as { kycStatus: string | null }[]),
+        // The person's own maximum: a colleague on the same account does not see it as theirs.
+        inRoom
+          ? this.db
+              .select({ lotId: absenteeBid.lotId, ceiling: max(absenteeBid.maxAmount) })
+              .from(absenteeBid)
+              .where(
+                and(
+                  inArray(absenteeBid.lotId, foundIds),
+                  eq(absenteeBid.userId, userId),
+                  eq(absenteeBid.buyerLegalEntityId, legalEntityId),
+                  eq(absenteeBid.status, "scheduled"),
+                ),
+              )
+              .groupBy(absenteeBid.lotId)
+          : Promise.resolve([] as { lotId: string; ceiling: string | null }[]),
+      ]);
 
     const bidByLot = new Map(bids.map((row) => [row.lotId, row]));
     const absenteeByLot = new Map(absentees.map((row) => [row.lotId, row.ceiling]));
+    const ownAbsenteeByLot = new Map(ownAbsentees.map((row) => [row.lotId, row.ceiling]));
     const registrationBySale = new Map(registrations.map((row) => [row.saleId, row]));
     const identityVerified = profile[0]?.kycStatus === "approved";
     // A booking with no lots is for the whole sale.
@@ -214,7 +236,7 @@ export class DrizzleLotViewerFactsReader implements ILotViewerFactsReader {
         registration: registrationOf?.status ?? null,
         paddleNumber: registrationOf?.paddleNumber ?? null,
         identityVerified,
-        absenteeMax: money(absenteeByLot.get(row.id)),
+        absenteeMax: money(ownAbsenteeByLot.get(row.id)),
         telephone: phone.state,
         telephoneBookingId: phone.bookingId,
         leading: Boolean(mine?.leading) && row.status !== "ended",

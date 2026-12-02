@@ -290,6 +290,28 @@ describe("bid dialog view", () => {
     );
   });
 
+  it("is titled as a change when it is opened from the change action", () => {
+    const state = openBidDialog({ mode: "maximum", nextBid: "7250.00", ladder });
+    const view = buildBidDialogView(
+      input(state, { modes: ["maximum"], scheduled: true, inRoom: true, changing: true }),
+    );
+    expect(view.title).toBe("Change absentee bid");
+  });
+
+  it("shows an agent's limit left on an in-room absentee bid, as it does online", () => {
+    const state = openBidDialog({ mode: "maximum", nextBid: "7250.00", ladder });
+    const view = buildBidDialogView(
+      input(state, {
+        modes: ["maximum"],
+        scheduled: true,
+        inRoom: true,
+        accountName: "Acme Ltd",
+        agentLimitLeft: "20000.00",
+      }),
+    );
+    expect(view.accountNote?.detail).toMatch(/left of your limit for this sale/);
+  });
+
   it("keeps the online wording for every other lot", () => {
     const view = buildBidDialogView(input(idle()));
     expect(view.maximumNote).toMatch(/from the opening/);

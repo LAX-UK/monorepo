@@ -43,6 +43,8 @@ export type UseBidDialogInput = {
   scheduled: boolean;
   /** The lot is in an in-room-only sale; the maximum is an absentee bid, never a live one. */
   inRoom?: boolean | undefined;
+  /** The dialog was opened to change an absentee bid the bidder already holds. */
+  changing?: boolean | undefined;
   legalEntityId: string | null;
   submitter: BidSubmitter;
   format: BidDialogViewInput["format"];
@@ -104,6 +106,7 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     accountName: input.accountName,
     scheduled: input.scheduled,
     inRoom: input.inRoom,
+    changing: input.changing,
     format: input.format,
   });
 

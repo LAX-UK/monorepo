@@ -183,6 +183,12 @@ describe("LotViewerStateService.forLots", () => {
     expect(load).toHaveBeenCalledTimes(1);
     expect(load.mock.calls[0]?.[0].lotIds).toHaveLength(60);
   });
+
+  it("leaves the in-room reads out for lot cards", async () => {
+    const { svc, load } = service([]);
+    await svc.forLots({ actor: owner, lotIds: ["a"] });
+    expect(load.mock.calls[0]?.[0].includeInRoom).toBeUndefined();
+  });
 });
 
 describe("LotViewerStateService.forLot in an in-room sale", () => {
@@ -230,12 +236,23 @@ describe("LotViewerStateService.forLot in an in-room sale", () => {
       actor: { userId: "u9", legalEntityId: "e9", memberRole: "owner" },
       lotId: "lot-1",
     });
-    expect(load).toHaveBeenCalledWith({ lotIds: ["lot-1"], userId: "u9", legalEntityId: "e9" });
+    expect(load).toHaveBeenCalledWith({
+      lotIds: ["lot-1"],
+      userId: "u9",
+      legalEntityId: "e9",
+      includeInRoom: true,
+    });
   });
 
-  it("does not read an agent's limits for a sale with no online bid", async () => {
+  it("still returns a buyer agent's limit left, as an absentee bid books against it", async () => {
     const { svc, room } = service([inRoom()], 1500);
-    expect((await svc.forLot({ actor: agent, lotId: "lot-1" }))?.agentLimitLeft).toBeNull();
+    expect((await svc.forLot({ actor: agent, lotId: "lot-1" }))?.agentLimitLeft).toBe("1500.00");
+    expect(room).toHaveBeenCalledOnce();
+  });
+
+  it("returns no limit for an owner of an in-room sale", async () => {
+    const { svc, room } = service([inRoom()], 1500);
+    expect((await svc.forLot({ actor: owner, lotId: "lot-1" }))?.agentLimitLeft).toBeNull();
     expect(room).not.toHaveBeenCalled();
   });
 

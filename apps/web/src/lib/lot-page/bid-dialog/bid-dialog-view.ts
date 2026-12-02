@@ -1,4 +1,5 @@
 import type { BidDialogState } from "@/lib/lot-page/bid-dialog/bid-dialog-state";
+import { IN_ROOM_CHANGE_ABSENTEE } from "@/lib/lot-page/in-room-controls";
 import {
   type BidMode,
   type BidNotice,
@@ -32,6 +33,8 @@ export type BidDialogViewInput = {
   pricing: { lot: NextBidLot; estimateHigh: string | null };
   /** The lot is in an in-room-only sale: the maximum is an absentee bid the room bids for them. */
   inRoom?: boolean | undefined;
+  /** The bidder opened the dialog from "Change absentee bid": they already hold one. */
+  changing?: boolean | undefined;
   format: Money;
 };
 
@@ -232,7 +235,7 @@ const MAXIMUM_NOTE =
   "We bid for you from the opening, one step at a time, only as much as needed to keep you ahead.";
 
 function titleOf(input: BidDialogViewInput): string {
-  if (input.inRoom) return IN_ROOM_COPY.absentee;
+  if (input.inRoom) return input.changing ? IN_ROOM_CHANGE_ABSENTEE : IN_ROOM_COPY.absentee;
   return input.state.mode === "maximum" ? "Set a maximum bid" : "Place a bid";
 }
 

@@ -45,6 +45,7 @@ export class LotViewerStateService implements ILotViewerStateService {
       lotIds: [input.lotId],
       userId: input.actor.userId,
       legalEntityId: input.actor.legalEntityId,
+      includeInRoom: true,
     });
     if (!facts) return null;
     const state = this.stateOf(facts);
@@ -54,10 +55,9 @@ export class LotViewerStateService implements ILotViewerStateService {
     const registrationRequired =
       facts.saleId !== null &&
       memberMayRegisterForSale(input.actor.memberRole, facts.saleDeliveryMode ?? undefined);
+    // In-room sales too: an absentee bid is booked against the same limits as an online one.
     const limited =
-      facts.saleId !== null &&
-      !inRoomOnly &&
-      memberRequiresWebSaleRegistration(input.actor.memberRole);
+      facts.saleId !== null && memberRequiresWebSaleRegistration(input.actor.memberRole);
     return {
       lotId: facts.lotId,
       registration: state.registration,

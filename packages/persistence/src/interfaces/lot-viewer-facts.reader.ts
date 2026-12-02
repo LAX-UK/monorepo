@@ -18,7 +18,7 @@ export type LotViewerRawFacts = {
   paddleNumber: number | null;
   /** The person's identity check is approved. */
   identityVerified: boolean;
-  /** The ceiling of the account's scheduled absentee bid on the lot, or `null`. */
+  /** The ceiling of the person's own scheduled absentee bid on the lot, or `null`. Read only when `includeInRoom` is set. */
   absenteeMax: string | null;
   /** The account's telephone line for the lot: asked for, or confirmed by staff. */
   telephone: "none" | "requested" | "booked";
@@ -55,6 +55,11 @@ export type LotViewerFactsQuery = {
   userId: string;
   /** The account the person is acting for. */
   legalEntityId: string;
+  /**
+   * Also read the person's own in-room standing: their absentee maximum, telephone line and
+   * identity check. Lot cards leave it off; the lot page asks for it on the one lot it draws.
+   */
+  includeInRoom?: boolean | undefined;
 };
 
 /**
