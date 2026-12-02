@@ -102,7 +102,6 @@ export function SaleroomCatalogLotsLive({
     <>
       <SaleroomLiveLotBanner
         lots={bannerLots}
-        canParticipate={canParticipate}
         className={cn(hideBannerOnMobile && "max-lg:hidden")}
       />
       <SaleroomCatalogLotsByView

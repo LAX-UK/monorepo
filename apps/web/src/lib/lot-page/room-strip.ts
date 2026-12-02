@@ -1,6 +1,14 @@
 import type { LotLifecycleKind } from "@auction/domain";
-import { isLotRunSkipped } from "@auction/domain";
+import { isLotRunCompleted, isLotRunSkipped } from "@auction/domain";
 import type { LotStatus } from "@auction/types";
+
+/** The id of the page's stream panel, so "Watch" can take the viewer to it. */
+export const SALE_STREAM_ANCHOR = "sale-stream";
+
+/** Where "Watch" goes: the stream panel on this page, or nowhere when the page has no stream. */
+export function saleStreamHref(hasStream: boolean): string | null {
+  return hasStream ? `#${SALE_STREAM_ANCHOR}` : null;
+}
 
 /** One lot of the sale as the room strip knows it: its place in the order of sale and its face. */
 export type RoomLot = {
@@ -34,14 +42,18 @@ export function isRoomLive(lifecycle: LotLifecycleKind): boolean {
   return ROOM_LIVE.has(lifecycle);
 }
 
-function isWithdrawn(lot: RoomLot): boolean {
-  return lot.status !== undefined && isLotRunSkipped(lot.status as LotStatus);
+/** Withdrawn, voided or already ended: the room will not bring this lot to the block again. */
+function isOutOfRun(lot: RoomLot): boolean {
+  if (lot.status === undefined) return false;
+  const status = lot.status as LotStatus;
+  return isLotRunSkipped(status) || isLotRunCompleted(status);
 }
 
 /**
  * How many lots stand between the block and this lot, counting this one: 1 when it is next. Lots
- * withdrawn from the sale are not in the room's run, so they are skipped. `null` when the lot is
- * on the block, behind it, or the order does not hold both.
+ * withdrawn from the sale, or already ended out of order, are not in the room's run ahead, so they
+ * are skipped. Statuses are as of render; they refresh with the live feed when it is available.
+ * `null` when the lot is on the block, behind it, or the order does not hold both.
  */
 export function lotsAwayOf(
   lots: readonly RoomLot[],
@@ -53,9 +65,11 @@ export function lotsAwayOf(
   const mine = lots.findIndex((lot) => lot.id === lotId);
   if (current < 0 || mine <= current) return null;
   let away = 0;
-  for (const lot of lots.slice(current + 1, mine + 1)) {
-    if (!isWithdrawn(lot)) away += 1;
+  for (const lot of lots.slice(current + 1, mine)) {
+    if (!isOutOfRun(lot)) away += 1;
   }
+  // This lot itself always counts: the viewer is asking how far away it is.
+  away += 1;
   return away > 0 ? away : null;
 }
 
@@ -78,7 +92,7 @@ export type RoomStripView = {
   orderOfSaleHref: string | null;
   watchHref: string | null;
   /** The lot to picture: this one when it is on the block, otherwise the one that is. */
-  thumbnail: { src: string; alt: string } | null;
+  thumbnail: { src: string } | null;
 };
 
 export type RoomStripInput = {
@@ -105,7 +119,7 @@ export function buildRoomStrip(input: RoomStripInput): RoomStripView | null {
       lotsAway: null,
       headline: "On the block now",
       detail: "The auctioneer is taking bids for this lot",
-      thumbnail: mine?.imageUrl ? { src: mine.imageUrl, alt: mine.title } : null,
+      thumbnail: mine?.imageUrl ? { src: mine.imageUrl } : null,
     };
   }
 
@@ -129,6 +143,6 @@ export function buildRoomStrip(input: RoomStripInput): RoomStripView | null {
     lotsAway: away,
     headline: `${lotLabel(current)} is on the block now`,
     detail: away !== null ? lotsAwayText(away) : null,
-    thumbnail: current.imageUrl ? { src: current.imageUrl, alt: current.title } : null,
+    thumbnail: current.imageUrl ? { src: current.imageUrl } : null,
   };
 }

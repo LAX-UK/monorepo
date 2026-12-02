@@ -10,7 +10,6 @@ import {
   LotPageRestoreGate,
   LotPortsProviderIsland,
 } from "@/components/lot-page/lot-page-viewer-islands";
-import { SALE_STREAM_ANCHOR } from "@/components/lot-page/lot-room-strip";
 import { LotTemplate } from "@/components/lot-page/lot-template";
 import { LotWayfinding } from "@/components/lot-page/lot-wayfinding";
 import { WithdrawnLotPage } from "@/components/lot-page/withdrawn-lot-page";
@@ -41,6 +40,7 @@ import { lotPageViewerFrom } from "@/lib/lot-page/lot-page-viewer";
 import { LotPageViewerProvider } from "@/lib/lot-page/lot-page-viewer-context";
 import { toLotTemplateData } from "@/lib/lot-page/lot-template-props";
 import { loadPublicLotTemplateReads } from "@/lib/lot-page/public-lot-page-reads.server";
+import { SALE_STREAM_ANCHOR, saleStreamHref } from "@/lib/lot-page/room-strip";
 import {
   ensureCanonicalLotSlug,
   loadLotDetailMetadata,
@@ -156,7 +156,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
   const room = hasRoom
     ? {
         lots: saleroomLotRefs,
-        watchHref: watchStream ? `#${SALE_STREAM_ANCHOR}` : null,
+        watchHref: saleStreamHref(watchStream),
         orderOfSaleHref: parentSale ? salePath(parentSale) : null,
       }
     : null;
@@ -311,7 +311,6 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                                   <SaleroomLiveLotBanner
                                     lots={saleroomLotRefs}
                                     viewedLotId={auction.id}
-                                    inRoomOnly={isOnsiteSale}
                                   />
                                 ) : null}
                               </>

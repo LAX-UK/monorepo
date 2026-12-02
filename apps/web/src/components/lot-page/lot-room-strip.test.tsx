@@ -14,7 +14,7 @@ const STRIP: RoomStripView = {
   detail: "This lot is 3 lots away",
   orderOfSaleHref: "/sales/winter",
   watchHref: "#sale-stream",
-  thumbnail: { src: "/x.jpg", alt: "Harbour at dusk" },
+  thumbnail: { src: "/x.jpg" },
 };
 
 describe("LotRoomStrip", () => {
@@ -43,8 +43,24 @@ describe("LotRoomStrip", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
-  it("draws the picture of the lot on the block", () => {
+  it("draws the picture as decoration, since the words name the lot", () => {
+    const { container } = render(<LotRoomStrip strip={STRIP} />);
+    const img = container.querySelector("img");
+    expect(img).toHaveAttribute("alt", "");
+  });
+
+  it("is a polite status region of plain blocks, with no paragraph inside an output", () => {
+    const { container } = render(<LotRoomStrip strip={STRIP} />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status.tagName).toBe("DIV");
+    expect(container.querySelector("output, p")).toBeNull();
+  });
+
+  it("is a sunken 8px panel with no border", () => {
     render(<LotRoomStrip strip={STRIP} />);
-    expect(screen.getByRole("img", { name: "Harbour at dusk" })).toBeInTheDocument();
+    const strip = screen.getByTestId("lot-room-strip");
+    expect(strip).toHaveClass("rounded-lax-menu", "bg-lax-sunken");
+    expect(strip.className).not.toMatch(/\bborder\b/);
   });
 });

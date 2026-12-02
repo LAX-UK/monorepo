@@ -107,18 +107,23 @@ export function saleroomOnBlockCaption(
   };
 }
 
-/** The in-room-only sale's banner words and its link: where the room is and how to see that lot. */
-export function saleroomInRoomBannerCaption(
+/**
+ * The live banner's words: where the room is ("In the room: lot 9 of 48,"), the title of the lot
+ * on the block to set in bold, and the label of the link to it ("View lot 9").
+ */
+export function saleroomRoomBannerParts(
   lot: Pick<SaleroomLotRef, "lotNumber" | "title">,
   totalLots: number,
-): { caption: SaleroomCaptionParts; viewLabel: string } {
+): { lead: string; title: string; viewLabel: string } {
+  const label = formatSaleroomOnBlockLabel(lot);
+  if (lot.lotNumber == null) {
+    return { lead: "In the room:", title: lot.title, viewLabel: `View ${lot.title}` };
+  }
   const of = totalLots > 0 ? ` of ${totalLots}` : "";
   return {
-    caption: {
-      headline: "Live now · In the room",
-      detail: `${formatSaleroomOnBlockLabel(lot)}${of}${lot.lotNumber !== null ? `, ${lot.title}` : ""}`,
-    },
-    viewLabel: `View ${formatSaleroomOnBlockLabel(lot).toLowerCase()}`,
+    lead: `In the room: ${label.toLowerCase()}${of},`,
+    title: lot.title,
+    viewLabel: `View ${label.toLowerCase()}`,
   };
 }
 
@@ -134,10 +139,6 @@ export function saleroomPausedCaption(
 export function saleroomLiveNoLotCaption(completedLots: number, totalLots: number): string {
   return `Saleroom live · ${saleroomLiveNoLotProgressLabel(completedLots, totalLots)}`;
 }
-
-/** Shared bid CTA styling for saleroom on-block surfaces. */
-export const saleroomBidNowCtaClassName =
-  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-sm bg-cta-bg px-4 py-3 font-label text-xs font-bold text-cta-on";
 
 export type SaleroomMobileSummaryBarMode =
   | { kind: "on_block"; lot: SaleroomLotRef; progressLabel: string | null }

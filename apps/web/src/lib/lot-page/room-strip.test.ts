@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type RoomContext, type RoomLot, buildRoomStrip, lotsAwayOf } from "./room-strip";
+import {
+  type RoomContext,
+  type RoomLot,
+  SALE_STREAM_ANCHOR,
+  buildRoomStrip,
+  lotsAwayOf,
+  saleStreamHref,
+} from "./room-strip";
 
 function lots(...specs: Array<[string, number, string?]>): RoomLot[] {
   return specs.map(([id, lotNumber, status]) => ({
@@ -28,6 +35,12 @@ describe("lotsAwayOf", () => {
   it("skips a withdrawn lot between them", () => {
     const order = lots(["a", 1], ["b", 2, "cancelled"], ["c", 3, "voided"], ["d", 4]);
     expect(lotsAwayOf(order, "a", "d")).toBe(1);
+  });
+
+  it("skips a lot that already ended out of order between them", () => {
+    const order = lots(["a", 1], ["b", 2, "ended"], ["c", 3], ["d", 4]);
+    expect(lotsAwayOf(order, "a", "d")).toBe(2);
+    expect(lotsAwayOf(order, "a", "b")).toBe(1);
   });
 
   it("is null for the lot on the block, a lot already past and an unknown lot", () => {
@@ -60,7 +73,7 @@ describe("buildRoomStrip", () => {
       detail: "This lot is 3 lots away",
       orderOfSaleHref: "/sales/winter",
       watchHref: "#sale-stream",
-      thumbnail: { src: "/img/a.jpg", alt: "Title 1" },
+      thumbnail: { src: "/img/a.jpg" },
     });
   });
 
@@ -105,5 +118,16 @@ describe("buildRoomStrip", () => {
 
   it("offers no watch button when the sale has no stream", () => {
     expect(strip({ room: { ...ROOM, watchHref: null } })?.watchHref).toBeNull();
+  });
+});
+
+describe("the stream link", () => {
+  it("points at the stream panel's id when the page has a stream", () => {
+    expect(SALE_STREAM_ANCHOR).toBe("sale-stream");
+    expect(saleStreamHref(true)).toBe(`#${SALE_STREAM_ANCHOR}`);
+  });
+
+  it("is absent when the page has no stream", () => {
+    expect(saleStreamHref(false)).toBeNull();
   });
 });
