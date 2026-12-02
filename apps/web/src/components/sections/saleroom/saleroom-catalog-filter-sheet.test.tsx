@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(search),
 }));
 
-function open(counts: { live: number; upcoming: number; ended: number } | null) {
+function open(counts: SaleroomStatusCounts | null) {
   render(
     <SaleroomCatalogFilterSheet
       basePath="/sales/foo/123"
