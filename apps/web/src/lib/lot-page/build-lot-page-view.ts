@@ -179,6 +179,7 @@ export function buildLotPageView(input: LotPageViewInput): LotPageView {
     inRoom: IN_ROOM_LIFECYCLES.has(input.lifecycle)
       ? resolveInRoomAction({
           lifecycle: input.lifecycle,
+          saleStarted: input.msLeft !== null && input.msLeft <= 0,
           signedIn: input.signedIn,
           registrationRequired: input.viewer.registrationRequired,
           registration: input.viewer.registration,

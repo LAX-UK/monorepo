@@ -232,7 +232,7 @@ const saleStartsRow: TimeRowBuilder = (ctx) => {
   const { msLeft, startsAt, now, timeZone: zone } = ctx;
   if (msLeft === null || !startsAt) return null;
   const targetMs = momentMs(startsAt);
-  const sub = `${formatLotMoment(startsAt, now, zone)} · lots are offered in order`;
+  const sub = formatLotMoment(startsAt, now, zone);
   const countdown: LotRowCountdown | undefined =
     targetMs === null
       ? undefined
@@ -243,7 +243,7 @@ const saleStartsRow: TimeRowBuilder = (ctx) => {
           date: {
             label: "Sale starts",
             value: formatLotDay(startsAt, now, zone),
-            sub: `${formatLotClock(startsAt, zone)} · lots are offered in order`,
+            sub: formatLotClock(startsAt, zone),
           },
           sub,
           extensions: 0,
@@ -252,7 +252,7 @@ const saleStartsRow: TimeRowBuilder = (ctx) => {
     return {
       label: "Sale starts",
       value: formatLotDay(startsAt, now, zone),
-      sub: `${formatLotClock(startsAt, zone)} · lots are offered in order`,
+      sub: formatLotClock(startsAt, zone),
       tone: "calm",
       clock: true,
       ...(countdown ? { countdown } : {}),

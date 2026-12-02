@@ -39,12 +39,12 @@ describe("an in-room lot before the sale", () => {
     expect(view.inRoom?.help).toBe("There is no online bidding in this sale.");
   });
 
-  it("the time row counts to the sale start, with the order of lots", () => {
+  it("the time row counts to the sale start", () => {
     const row = view.rows.find((r) => r.label === "Sale starts");
     expect(row).toMatchObject({
       label: "Sale starts",
       value: "in 2d 04h 12m 33s",
-      sub: "Fri 4 Dec, 16:12 GMT · lots are offered in order",
+      sub: "Fri 4 Dec, 16:12 GMT",
       clock: true,
     });
     expect(row?.countdown?.kind).toBe("opens");
@@ -57,8 +57,19 @@ describe("an in-room lot before the sale", () => {
     const beyond = buildLotPageView(input({ msLeft: 8 * DAY, startsAt: "2026-12-10T10:00:00Z" }));
     expect(beyond.rows.find((r) => r.label === "Sale starts")).toMatchObject({
       value: "Thu 10 Dec",
-      sub: "10:00 GMT · lots are offered in order",
+      sub: "10:00 GMT",
     });
+  });
+
+  it("absentee closes when the sale starts, not when the auctioneer does", () => {
+    const before = buildLotPageView(input({ msLeft: 1_000 }));
+    expect(before.inRoom?.primary?.label).toBe("Leave an absentee bid");
+    const after = buildLotPageView(input({ msLeft: 0 }));
+    expect(after.inRoom?.primary?.label).toBe("Book a telephone line");
+    expect(after.inRoom?.secondary).toBeNull();
+    expect(after.inRoom?.help).toBe(
+      "Absentee bids closed when the sale started. Call client services to bid by telephone.",
+    );
   });
 
   it("signed out: sign in to take part", () => {

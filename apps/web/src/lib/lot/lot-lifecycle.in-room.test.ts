@@ -73,10 +73,20 @@ describe("classifyLotLifecycle for an in-room-only sale", () => {
     );
   });
 
-  it("never closing, whatever the clock says", () => {
-    expect(classifyLotLifecycle(pastEnd, onsite, NOW, { confirmClose: true }).kind).toBe(
-      "endedNoSale",
-    );
+  it("never closing and never a result from the clock: the room decides", () => {
+    expect(classifyLotLifecycle(pastEnd, onsite, NOW, { confirmClose: true })).toEqual({
+      kind: "inRoomLive",
+      msLeft: null,
+    });
+  });
+
+  it("a scheduled lot whose start has passed is in the room, not an online state", () => {
+    const late = { ...lot("scheduled", -HOUR, 8 * HOUR), endTime: null };
+    expect(classifyLotLifecycle(late, onsite, NOW)).toEqual({ kind: "inRoomUpcoming", msLeft: 0 });
+    expect(classifyLotLifecycle(late, onsite, NOW, { saleroomSessionActive: true })).toEqual({
+      kind: "inRoomLive",
+      msLeft: null,
+    });
   });
 
   it("results are the shared ones", () => {
@@ -97,7 +107,13 @@ describe("classifyLotLifecycle for an in-room-only sale", () => {
       tone: "upcoming",
       pulse: false,
     });
-    expect(lifecycleBadge({ kind: "inRoomLive", msLeft: null }).pulse).toBe(true);
+    for (const kind of ["inRoomLive", "inRoomOnBlock"] as const) {
+      expect(lifecycleBadge({ kind, msLeft: null })).toEqual({
+        label: "Live · In the room",
+        tone: "muted",
+        pulse: true,
+      });
+    }
   });
 });
 

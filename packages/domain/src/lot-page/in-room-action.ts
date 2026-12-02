@@ -39,6 +39,8 @@ export type InRoomTelephoneState = "none" | "requested" | "booked";
 
 export type InRoomActionInput = {
   lifecycle: LotLifecycleKind;
+  /** The sale's start has passed: absentee bids are closed even if the auctioneer has not begun. */
+  saleStarted?: boolean;
   signedIn: boolean;
   registrationRequired: boolean;
   registration: LotRegistrationState;
@@ -156,7 +158,10 @@ const SHAPE_BY_LIFECYCLE: Readonly<Partial<Record<LotLifecycleKind, () => Shape>
  * identity steps come before the sale's own buttons; a lot on the block offers nothing. Pure.
  */
 export function resolveInRoomAction(input: InRoomActionInput): InRoomAction {
-  const shape = SHAPE_BY_LIFECYCLE[input.lifecycle];
+  const shape =
+    input.lifecycle === "inRoomUpcoming" && input.saleStarted
+      ? roomRunning
+      : SHAPE_BY_LIFECYCLE[input.lifecycle];
   if (!shape) return { primary: null, secondary: null, help: null, lines: [] };
   const base = shape();
   if (base.primary === null && base.secondary === null) {

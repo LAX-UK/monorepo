@@ -115,6 +115,16 @@ describe("resolveInRoomAction", () => {
     });
   });
 
+  it("once the sale has started, absentee is closed and the phone is the way in", () => {
+    expect(resolveInRoomAction(input({ saleStarted: true }))).toEqual({
+      primary: { intent: "telephone", label: "Book a telephone line" },
+      secondary: null,
+      help: IN_ROOM_COPY.absenteeClosed,
+      lines: [],
+    });
+    expect(resolveInRoomAction(input({ saleStarted: false })).primary?.intent).toBe("absentee");
+  });
+
   it("signed out: sign in to take part, with the help sentence", () => {
     expect(resolveInRoomAction(input({ signedIn: false }))).toEqual({
       primary: { intent: "sign_in", label: "Sign in to take part" },
