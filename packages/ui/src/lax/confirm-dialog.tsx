@@ -38,9 +38,8 @@ function focusMainLandmark(): HTMLElement | null {
 }
 
 /**
- * The workspace's confirmation for destructive or high-impact actions, on the kit dialog
- *: Cancel, then the
- * one confirm, which shows its progress and ignores repeat presses. A plain-text `body` is the
+ * The workspace's confirmation for destructive or high-impact actions, on the kit dialog: Cancel,
+ * then the one confirm, which shows its progress and ignores repeat presses. A plain-text `body` is the
  * dialog's description; richer content goes in the scrolling body so a long one (the withdrawal
  * terms) never pushes the buttons out of reach on a phone sheet.
  */
