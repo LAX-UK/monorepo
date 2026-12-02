@@ -65,6 +65,12 @@ function Harness({
 }
 
 describe("BuyerPremiumSection", () => {
+  it("points staff to the Conditions of business, as the public site names them", () => {
+    render(<Harness values={{}} />);
+    expect(screen.getByText(/The premium in the Conditions of business\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Conditions of Sale/)).not.toBeInTheDocument();
+  });
+
   it("preselects the standard premium for a new sale and shows a worked example", () => {
     render(<Harness values={{}} />);
     expect(screen.getByRole("radio", { name: /^Standard/ })).toBeChecked();

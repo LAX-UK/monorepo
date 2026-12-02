@@ -47,6 +47,12 @@ function draw(lots: OverviewLot[], can = true) {
 }
 
 describe("SalePremiumSection", () => {
+  it("points staff to the Conditions of business, as the public site names them", () => {
+    draw([lot(1)]);
+    expect(screen.getByText(/in the Conditions of business\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Conditions of Sale/)).not.toBeInTheDocument();
+  });
+
   it("names the count and the first 5 lots as links, and links the rest to the filtered lots tab", () => {
     draw(Array.from({ length: 12 }, (_, i) => lot(i + 1)));
     expect(
