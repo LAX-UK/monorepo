@@ -9,8 +9,8 @@ import {
   catalogImageHelperCopy,
   getCatalogImagePolicy,
 } from "@/lib/upload/upload-policies.client";
-import { Button } from "@auction/ui/components/button";
 import { FileUploadTrigger } from "@auction/ui/components/file-upload-trigger";
+import { Button } from "@auction/ui/lax/button";
 import { CatalogMediaDropzone } from "./catalog-media-dropzone";
 import { CatalogMediaUploadQueue } from "./catalog-media-upload-queue";
 
@@ -95,7 +95,7 @@ export function CatalogSingleImageField({
             <Button
               type="button"
               variant="ghost"
-              size="default"
+              size="md"
               disabled={disabled}
               onClick={() => onChange(null)}
             >

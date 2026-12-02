@@ -1,7 +1,7 @@
 "use client";
 
 import { MediaImage } from "@/components/ui/media-image";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Star, Trash2 } from "lucide-react";
@@ -70,9 +70,9 @@ export function SortableImageCard({
         </div>
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
-          className="absolute right-2 top-2 size-9 rounded-full bg-surface-container-lowest/90 text-on-surface shadow-sm hover:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-0 focus-visible:ring-offset-0"
+          variant="secondary"
+          size="icon-md"
+          className="absolute top-2 right-2 rounded-full"
           aria-label={dragAriaLabel}
           {...attributes}
           {...listeners}
@@ -85,17 +85,12 @@ export function SortableImageCard({
         {children}
         <div className="flex flex-wrap gap-2">
           {!primary ? (
-            <Button type="button" variant="secondary" className="min-h-10" onClick={onMakePrimary}>
+            <Button type="button" variant="secondary" onClick={onMakePrimary}>
               Make primary
             </Button>
           ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-10 border-error/40 text-error hover:bg-error/10 hover:text-error"
-            onClick={onRemove}
-          >
-            <Trash2 className="mr-2 size-4" aria-hidden />
+          <Button type="button" variant="danger-secondary" onClick={onRemove}>
+            <Trash2 aria-hidden />
             Remove
           </Button>
         </div>

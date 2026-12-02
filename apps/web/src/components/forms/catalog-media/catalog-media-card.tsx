@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { Star } from "lucide-react";
 import { type CSSProperties, type HTMLAttributes, type ReactNode, forwardRef } from "react";
@@ -91,9 +91,9 @@ export const CatalogMediaCard = forwardRef<HTMLLIElement, Props>(function Catalo
               <Button
                 type="button"
                 variant="ghost"
-                size="default"
+                size="md"
                 onClick={() => onOpen?.()}
-                className="h-auto min-h-11 justify-start p-0 text-left font-body text-sm font-semibold underline-offset-4 hover:bg-transparent hover:text-link hover:underline"
+                className="h-auto justify-start px-0 text-left"
               >
                 {title}
               </Button>

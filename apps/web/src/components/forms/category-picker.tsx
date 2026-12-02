@@ -10,7 +10,6 @@ import {
   BottomSheetTitle,
   BottomSheetTrigger,
 } from "@auction/ui/components/bottom-sheet";
-import { Button } from "@auction/ui/components/button";
 import {
   Command,
   CommandEmpty,
@@ -21,6 +20,7 @@ import {
 } from "@auction/ui/components/command";
 import { fieldVariantBoxed } from "@auction/ui/components/field-variant";
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { Check } from "lucide-react";
 import { type ComponentPropsWithoutRef, forwardRef, useMemo, useState } from "react";
@@ -46,7 +46,14 @@ type Props = {
   triggerClassName?: string;
   /** When true, omits extra vertical spacing and selected chips below the trigger. */
   compact?: boolean;
+  /** The trigger's id: what the field label and an error summary link point at. */
+  id?: string;
+  "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
 };
+
+/** The attributes that tie the trigger to its field's error and guidance text. */
+type TriggerA11y = Pick<Props, "aria-invalid" | "aria-describedby">;
 
 function flattenCategories(categories: CategoryNode[], parentPath = "", depth = 0): FlatCategory[] {
   return categories.flatMap((category) => {
@@ -123,6 +130,8 @@ function CategoryPickerOverlays({
   selectedNames,
   selected,
   triggerClassName,
+  triggerId,
+  triggerA11y,
 }: {
   flat: FlatCategory[];
   value: string[];
@@ -132,20 +141,25 @@ function CategoryPickerOverlays({
   selectedNames: string;
   selected: FlatCategory[];
   triggerClassName?: string;
+  triggerId?: string | undefined;
+  triggerA11y: TriggerA11y;
 }) {
   const list = <CategoryCommandList flat={flat} value={value} onToggle={toggle} />;
-  const { mobile, desktop } = useSplitOverlayOpen(open, onOpenChange);
+  const { mobile, desktop, isMd } = useSplitOverlayOpen(open, onOpenChange);
   const triggerProps = {
     selectedNames,
     selected,
     ...(triggerClassName ? { className: triggerClassName } : {}),
+    ...triggerA11y,
   };
+  // The two triggers are one control at different widths: only the one on screen takes the id.
+  const idProps = (onScreen: boolean) => (onScreen && triggerId ? { id: triggerId } : {});
 
   return (
     <>
       <Popover {...desktop}>
         <PopoverTrigger asChild className="hidden md:inline-flex">
-          <CategoryPickerTrigger {...triggerProps} />
+          <CategoryPickerTrigger {...triggerProps} {...idProps(isMd)} />
         </PopoverTrigger>
         <PopoverContent
           align="start"
@@ -157,7 +171,7 @@ function CategoryPickerOverlays({
 
       <BottomSheet {...mobile}>
         <BottomSheetTrigger asChild className="md:hidden">
-          <CategoryPickerTrigger {...triggerProps} />
+          <CategoryPickerTrigger {...triggerProps} {...idProps(!isMd)} />
         </BottomSheetTrigger>
         <BottomSheetContent
           overlayClassName="md:hidden"
@@ -181,6 +195,9 @@ export function CategoryPicker({
   multiple = true,
   triggerClassName,
   compact = false,
+  id,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: Props) {
   const [open, setOpen] = useState(false);
   const flat = useMemo(() => flattenCategories(categories), [categories]);
@@ -205,14 +222,23 @@ export function CategoryPicker({
     onChange([...value, id]);
   };
 
+  const triggerA11y: TriggerA11y = {
+    ...(ariaInvalid === undefined ? {} : { "aria-invalid": ariaInvalid }),
+    ...(ariaDescribedBy ? { "aria-describedby": ariaDescribedBy } : {}),
+  };
+
+  // Before hydration both widths are in the page; the id sits on the desktop one only.
   const triggerFallback = (
     <>
       <CategoryPickerTrigger
+        {...(id ? { id } : {})}
+        {...triggerA11y}
         selectedNames={selectedNames}
         selected={selected}
         className={cn("hidden md:inline-flex", triggerClassName)}
       />
       <CategoryPickerTrigger
+        {...triggerA11y}
         selectedNames={selectedNames}
         selected={selected}
         className={cn("md:hidden", triggerClassName)}
@@ -228,6 +254,8 @@ export function CategoryPicker({
     onOpenChange: setOpen,
     selectedNames,
     selected,
+    triggerId: id,
+    triggerA11y,
     ...(triggerClassName ? { triggerClassName } : {}),
   };
 
@@ -243,8 +271,9 @@ export function CategoryPicker({
             <Button
               key={category.id}
               type="button"
-              variant="ghost"
-              className="h-auto min-h-0 rounded-full border border-outline-variant/30 px-3 py-1 font-body text-xs font-normal text-on-surface-variant hover:bg-transparent hover:border-link hover:text-link"
+              variant="secondary"
+              size="sm"
+              className="rounded-full"
               onClick={() => toggle(category.id)}
             >
               {index === 0 ? "Primary: " : ""}

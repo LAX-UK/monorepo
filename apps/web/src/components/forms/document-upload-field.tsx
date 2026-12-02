@@ -1,8 +1,8 @@
 "use client";
 
 import { useUploadObjectLifecycle } from "@/hooks/use-upload-object-lifecycle";
-import { Button } from "@auction/ui/components/button";
 import { FileUploadTrigger } from "@auction/ui/components/file-upload-trigger";
+import { Button } from "@auction/ui/lax/button";
 import { useCallback, useState } from "react";
 
 export type DocumentUploadKind =
@@ -127,7 +127,7 @@ export function DocumentUploadField({
             <Button
               type="button"
               variant="ghost"
-              className="text-xs"
+              size="sm"
               disabled={busy}
               onClick={() => onChange?.(null)}
             >
