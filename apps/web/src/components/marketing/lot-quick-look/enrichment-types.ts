@@ -16,5 +16,7 @@ export type LotQuickLookEnrichment = Partial<
     | "minNextBidLabel"
     | "minNextBidValue"
     | "buyersPremiumHint"
+    | "price"
+    | "sold"
   >
 >;

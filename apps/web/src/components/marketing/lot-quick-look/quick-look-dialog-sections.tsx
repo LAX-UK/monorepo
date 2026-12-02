@@ -1,13 +1,12 @@
-import { LotStatusTimer } from "@/components/marketing/lot-status-badge";
 import { MediaImage } from "@/components/ui/media-image";
-import {
-  BUYER_PREMIUM_CONDITIONS_HREF,
-  CONDITIONS_OF_SALE_LABEL,
-} from "@/lib/lot/buyer-premium-copy";
+import type { LotPageView } from "@/lib/lot-page/build-lot-page-view";
+import { BUYER_PREMIUM_CONDITIONS_HREF } from "@/lib/lot/buyer-premium-copy";
 import { Button } from "@auction/ui/lax/button";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
+import { TextLink } from "@auction/ui/lax/text-link";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
-import type { MouseEvent, ReactNode, TouchEvent } from "react";
+import type { ComponentProps, MouseEvent, ReactNode, TouchEvent } from "react";
 import { useRef } from "react";
 import { LotQuickLookDeckNav } from "./lot-quick-look-deck-nav";
 import {
@@ -15,78 +14,43 @@ import {
   deckEnterClass,
   resolveQuickLookImages,
 } from "./quick-look-dialog-utils";
+import { QuickLookPriceBlock } from "./quick-look-price";
+import { distinctDescription, quickLookFactsLine } from "./quick-look-view";
 import type { LotQuickLookVM } from "./types";
 
-function PricingCard({
-  label,
-  value,
-  className,
+/** Sentence case, as the lot page's own conditions link reads in running text. */
+/** The conditions open in place of the quick look's history entry, like View lot. */
+function ReplaceLink(props: ComponentProps<typeof Link>) {
+  return <Link {...props} replace />;
+}
+
+const CONDITIONS_LINK_LABEL = "Conditions of sale";
+
+/** "Lot 4" and the lot page's own status badge: the neutral badge with the live dot when live. */
+function QuickLookStatusRow({
+  vm,
+  view,
+  statusId,
 }: {
-  label: string;
-  value: string;
-  className?: string;
+  vm: LotQuickLookVM;
+  view: LotPageView | null;
+  statusId: string;
 }) {
+  const badge = view?.badge;
   return (
     <div
-      className={cn(
-        "flex min-h-[3.5rem] min-w-0 flex-col gap-0.5 rounded-lg border border-outline-variant/20 bg-surface-container-low p-3",
-        className,
-      )}
+      id={statusId}
+      className="flex min-h-6 shrink-0 flex-wrap items-center gap-2 text-lax-13 leading-5 font-medium text-lax-muted"
     >
-      <span className="font-label text-xs font-medium text-on-surface-variant">{label}</span>
-      <span className="line-clamp-2 font-body text-sm font-medium text-on-surface">{value}</span>
-    </div>
-  );
-}
-
-export function QuickLookPricingCards({ vm }: { vm: LotQuickLookVM }) {
-  const estimateLabel = vm.estimateLabel;
-  const estimateValue = vm.estimateValue;
-  const currentBidLabel = vm.currentBidLabel;
-  const currentBidValue = vm.currentBidValue;
-  const minNextBidLabel = vm.minNextBidLabel;
-  const minNextBidValue = vm.minNextBidValue;
-
-  const hasEstimate = Boolean(estimateLabel && estimateValue);
-  const hasCurrentBid = Boolean(currentBidLabel && currentBidValue);
-  const hasMinNext = Boolean(vm.status === "active" && minNextBidLabel && minNextBidValue);
-
-  if (!hasEstimate && !hasCurrentBid && !hasMinNext) return null;
-
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      {hasEstimate && estimateLabel && estimateValue ? (
-        <PricingCard label={estimateLabel} value={estimateValue} />
-      ) : null}
-      {hasCurrentBid && currentBidLabel && currentBidValue ? (
-        <PricingCard label={currentBidLabel} value={currentBidValue} />
-      ) : null}
-      {hasMinNext && minNextBidLabel && minNextBidValue ? (
-        <PricingCard label={minNextBidLabel} value={minNextBidValue} className="col-span-2" />
-      ) : null}
-    </div>
-  );
-}
-
-function QuickLookStatusBand({ vm, statusId }: { vm: LotQuickLookVM; statusId: string }) {
-  return (
-    <div id={statusId} className="flex min-h-8 shrink-0 flex-wrap items-center gap-2">
-      {vm.lotLabel ? (
-        <span className="font-label text-xs font-medium text-on-surface-variant">
-          {vm.lotLabel}
-        </span>
-      ) : null}
-      {vm.startTime && vm.endTime && !vm.external ? (
-        <LotStatusTimer
-          layout="inline"
-          variant="endingSoon"
-          // The ending-soon chip is glass made for photos; on the panel's plain light surface its
-          // light text washed out. A solid dark shell keeps it legible in both themes.
-          pillSurfaceClassName="bg-brand-900/85 backdrop-blur-none"
-          status={vm.status}
-          startTime={vm.startTime}
-          endTime={vm.endTime}
-        />
+      {vm.lotLabel ? <span>{vm.lotLabel}</span> : null}
+      {badge ? (
+        <StatusBadge
+          tone={badge.tone}
+          live={badge.dot && badge.tone === "neutral"}
+          {...(badge.dot ? { shape: "dot" as const } : {})}
+        >
+          {badge.label}
+        </StatusBadge>
       ) : null}
     </div>
   );
@@ -198,13 +162,13 @@ export function QuickLookBody({
   return (
     <div
       className={cn(
-        "grid min-h-0 shrink-0 bg-surface-container-low lg:min-h-0 lg:flex-1",
+        "grid min-h-0 shrink-0 bg-lax-sunken lg:min-h-0 lg:flex-1",
         showGalleryDock ? "grid-rows-[minmax(0,1fr)_auto]" : "grid-rows-[minmax(0,1fr)]",
         deckEnterClass(deckDirection),
       )}
     >
       <div
-        className="relative min-h-0 w-full overflow-hidden h-[42dvh] max-h-[58dvh] sm:aspect-square sm:h-auto sm:max-h-[50vh] lg:min-h-[22rem] lg:h-auto lg:max-h-none"
+        className="relative flex min-h-0 w-full items-center justify-center overflow-hidden h-[42dvh] max-h-[58dvh] sm:aspect-square sm:h-auto sm:max-h-[50vh] lg:min-h-[22rem] lg:h-auto lg:max-h-none"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -257,6 +221,7 @@ export function QuickLookBody({
 
 type QuickLookMetaPanelProps = {
   vm: LotQuickLookVM;
+  view: LotPageView | null;
   enriching: boolean;
   deckDirection: DeckDirection;
   contextLabel: string;
@@ -275,6 +240,7 @@ type QuickLookMetaPanelProps = {
 
 export function QuickLookMetaPanel({
   vm,
+  view,
   enriching,
   deckDirection,
   contextLabel,
@@ -288,81 +254,83 @@ export function QuickLookMetaPanel({
   onDeckPrev,
   onDeckNext,
 }: QuickLookMetaPanelProps) {
+  const facts = quickLookFactsLine(vm);
+  const description = distinctDescription(vm.medium, vm.subtitle);
   return (
-    <div
-      key={`meta-${vm.id}`}
-      className={cn(
-        "min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-2 sm:p-6",
-        deckEnterClass(deckDirection),
-      )}
-    >
-      <div className="quick-look-stagger flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 lg:pr-12">
-          <p id={contextId} className="font-body text-xs font-medium text-on-surface-variant">
-            {contextLabel}
-          </p>
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-auto min-h-0 rounded-none font-body font-normal text-link underline-offset-2 hover:bg-transparent hover:text-link hover:underline focus-visible:bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              onClick={onClose}
+    <div className="flex min-h-0 flex-1 flex-col lg:max-w-[28rem] lg:flex-none lg:basis-[28rem]">
+      {/* One aligned row: eyebrow, Back to results, View lot. On a desktop dialog the kit's
+          Close sits at the row's right end, so the row leaves room for it. */}
+      <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 px-5 pt-3 md:pr-16 sm:px-6 sm:pt-3">
+        <p
+          id={contextId}
+          className="m-0 min-w-0 truncate text-lax-13 leading-5 font-medium text-lax-muted"
+        >
+          {contextLabel}
+        </p>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+            Back to results
+          </Button>
+          {headerAction}
+        </div>
+      </div>
+
+      <div
+        key={`meta-${vm.id}`}
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-4 sm:px-6",
+          deckEnterClass(deckDirection),
+        )}
+      >
+        <div className="quick-look-stagger flex flex-col gap-4">
+          <QuickLookStatusRow vm={vm} view={view} statusId={statusId} />
+
+          <div className="space-y-1">
+            <h2
+              className="m-0 line-clamp-2 text-left font-lax-display text-lax-24 font-semibold leading-8 tracking-tight text-lax-fg"
+              aria-describedby={`${contextId} ${statusId}`}
             >
-              Back to results
-            </Button>
-            {headerAction}
+              {vm.title}
+            </h2>
+            {description ? (
+              <p className="m-0 line-clamp-2 text-left text-lax-14 leading-5 text-lax-muted">
+                {description}
+              </p>
+            ) : null}
           </div>
+
+          {facts ? (
+            <p className="m-0 text-lax-14 leading-5 text-lax-muted">{facts}</p>
+          ) : enriching ? (
+            <div className="lax-skeleton h-4 w-2/3 rounded bg-lax-sunken" aria-hidden />
+          ) : null}
+
+          <QuickLookPriceBlock vm={vm} view={view} />
+
+          {vm.buyersPremiumHint ? (
+            <p className="m-0 text-lax-13 leading-5 text-lax-muted">
+              {vm.buyersPremiumHint}.{" "}
+              <TextLink
+                href={BUYER_PREMIUM_CONDITIONS_HREF}
+                Link={ReplaceLink}
+                onClick={onCtaNavigate}
+                className="whitespace-nowrap"
+              >
+                {CONDITIONS_LINK_LABEL}
+              </TextLink>
+            </p>
+          ) : null}
+
+          {deckLength > 1 ? (
+            <LotQuickLookDeckNav
+              className="lg:hidden"
+              deckIndex={deckIndex}
+              deckLength={deckLength}
+              onPrev={onDeckPrev}
+              onNext={onDeckNext}
+            />
+          ) : null}
         </div>
-
-        <QuickLookStatusBand vm={vm} statusId={statusId} />
-
-        <div className="space-y-1">
-          <h2
-            className="line-clamp-2 text-left font-headline text-xl font-semibold leading-snug text-on-surface sm:text-2xl"
-            aria-describedby={`${contextId} ${statusId}`}
-          >
-            {vm.title}
-          </h2>
-          <p className="line-clamp-1 text-left font-body text-sm text-on-surface-variant">
-            {vm.subtitle}
-          </p>
-        </div>
-
-        {vm.medium ? (
-          <p className="line-clamp-2 font-body text-sm text-on-surface-variant">{vm.medium}</p>
-        ) : enriching ? (
-          <div className="lax-skeleton h-4 w-2/3 rounded bg-surface-container-high" aria-hidden />
-        ) : null}
-
-        {vm.dimensions ? (
-          <p className="font-body text-sm text-on-surface-variant">{vm.dimensions}</p>
-        ) : null}
-
-        <QuickLookPricingCards vm={vm} />
-
-        {vm.buyersPremiumHint ? (
-          <p className="font-body text-xs text-on-surface-variant">
-            {vm.buyersPremiumHint}.{" "}
-            <Link
-              href={BUYER_PREMIUM_CONDITIONS_HREF}
-              replace
-              onClick={onCtaNavigate}
-              className="whitespace-nowrap underline underline-offset-2 hover:text-on-surface"
-            >
-              {CONDITIONS_OF_SALE_LABEL}
-            </Link>
-          </p>
-        ) : null}
-
-        {deckLength > 1 ? (
-          <LotQuickLookDeckNav
-            className="lg:hidden"
-            deckIndex={deckIndex}
-            deckLength={deckLength}
-            onPrev={onDeckPrev}
-            onNext={onDeckNext}
-          />
-        ) : null}
       </div>
     </div>
   );

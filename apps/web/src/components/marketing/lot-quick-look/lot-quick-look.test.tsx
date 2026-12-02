@@ -533,15 +533,21 @@ describe("LotQuickLookTrigger", () => {
 });
 
 describe("LotQuickLookDialog layout", () => {
-  it("uses inline layout for the status timer", async () => {
-    const vm = lotQuickLookFromLotCardVM(lotCardVm);
+  it("shows the lot page's status badge and time row, not a timer pill", async () => {
+    const vm = lotQuickLookFromLotCardVM({
+      ...lotCardVm,
+      startTime: "2026-01-01T00:00:00.000Z",
+      endTime: "2999-01-01T00:00:00.000Z",
+    });
     render(<QuickLookHarness vm={vm} />);
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
-    await screen.findByRole("dialog");
-    expect(screen.getByTestId("lot-status-timer")).toHaveAttribute("data-layout", "inline");
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByTestId("lot-status-timer")).toBeNull();
+    expect(within(dialog).getByText("Live")).toBeInTheDocument();
+    expect(within(dialog).getByText("Closes")).toBeInTheDocument();
   });
 
-  it("renders pricing rows in bordered card cells", async () => {
+  it("renders the price in one lot page card with a label and value grid", async () => {
     const vm = lotQuickLookFromLotCardVM({
       ...lotCardVm,
       endingSoonPriceRows: {
@@ -552,9 +558,13 @@ describe("LotQuickLookDialog layout", () => {
     render(<QuickLookHarness vm={vm} />);
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
     await screen.findByRole("dialog");
-    const estimateLabel = screen.getByText("Estimate");
-    expect(estimateLabel.closest(".rounded-lg")).toBeTruthy();
-    expect(screen.getByText("$900")).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "Price and bidding" });
+    expect(card.className).toContain("rounded-lax-card");
+    expect(card.className).toContain("border-lax-line");
+    expect(within(card).getByText("Current bid")).toBeInTheDocument();
+    expect(within(card).getByText("$900")).toBeInTheDocument();
+    expect(within(card).getByText("Estimate").closest("dl")).toBeTruthy();
+    expect(within(card).getByText("$1k – $2k")).toBeInTheDocument();
   });
 
   it("uses a scrollable meta column separate from the media column", async () => {

@@ -49,6 +49,8 @@ export function mergeLotQuickLookEnrichment(
         }
       : {}),
     ...(enrichment.dimensions ? { dimensions: enrichment.dimensions } : {}),
+    ...(enrichment.price ? { price: enrichment.price } : {}),
+    ...(enrichment.sold ? { sold: enrichment.sold } : {}),
     ...(enrichment.buyersPremiumHint ? { buyersPremiumHint: enrichment.buyersPremiumHint } : {}),
   };
 }

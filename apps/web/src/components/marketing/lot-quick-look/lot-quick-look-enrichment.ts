@@ -3,6 +3,8 @@ import { formatMoney } from "@/lib/format-currency";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
 import { lotBuyerPremiumCopy } from "@/lib/lot/buyer-premium-copy";
+import { lotWasSold } from "@/lib/lot/lot-outcome";
+import { lotPriceHasBids } from "@auction/domain";
 import type { Lot, PublicLotView } from "@auction/types";
 import { toLotCardTimingVM } from "@auction/validators";
 import type { LotQuickLookEnrichment } from "./enrichment-types";
@@ -17,7 +19,19 @@ export function lotQuickLookEnrichmentFromLot(lot: Lot | PublicLotView): LotQuic
   const { startTime, endTime } = toLotCardTimingVM(lot);
   const premiumHint = lotBuyerPremiumCopy(lot)?.sentence;
 
+  const estimate = lot.marketingDetails?.estimate;
+  const nextBid =
+    lot.status === "active" ? getMinNextBidAmount(lot, lot.currentPrice).toFixed(2) : null;
+
   const enrichment: LotQuickLookEnrichment = {
+    price: {
+      starting: lot.startingPrice,
+      current: lot.currentPrice,
+      estimate: estimate?.low && estimate.high ? { low: estimate.low, high: estimate.high } : null,
+      bidCount: lotPriceHasBids(lot) ? 1 : 0,
+      nextBid,
+    },
+    ...(lot.status === "ended" && lotWasSold(lot) ? { sold: true as const } : {}),
     medium: lot.medium,
     images: lot.images,
     status: lot.status,
