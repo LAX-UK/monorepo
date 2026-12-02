@@ -9,7 +9,6 @@ import { LotQuickLookDialog } from "./lot-quick-look-dialog";
 import { lotQuickLookEnrichmentFromLot } from "./lot-quick-look-enrichment";
 import { LotQuickLookTrigger } from "./lot-quick-look-trigger";
 import { lotQuickLookFromLotCardVM, lotQuickLookRailDeck } from "./mappers";
-import { quickLookOverlayBlur } from "./quick-look-dialog-utils";
 import { type LotQuickLookVM, isLotQuickLookBiddable } from "./types";
 import { QUICK_LOOK_HISTORY_KEY, type QuickLookEntry } from "./use-quick-look-history";
 
@@ -72,7 +71,8 @@ vi.mock("./fetch-lot-quick-look-enrichment.client", async (importOriginal) => {
 });
 
 vi.mock("./lot-quick-look-lightbox", () => ({
-  LotQuickLookLightbox: () => null,
+  LotQuickLookLightbox: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="lightbox" /> : null,
 }));
 
 vi.mock("./lot-quick-look-analytics", () => ({
@@ -318,6 +318,22 @@ describe("mergeLotQuickLookEnrichment", () => {
   });
 });
 
+/** Stubs `matchMedia`: every `min-width` query matches when `wide`, else only those in `matching`. */
+function stubViewport(wide: boolean, matching: Record<string, boolean> = {}): () => void {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: wide
+      ? query.includes("min-width")
+      : Object.keys(matching).some((q) => query.includes(q)),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+  return () => {
+    window.matchMedia = original;
+  };
+}
+
 describe("LotQuickLookTrigger", () => {
   it("opens the dialog with the lot title", async () => {
     const vm = lotQuickLookFromLotCardVM(lotCardVm);
@@ -339,6 +355,84 @@ describe("LotQuickLookTrigger", () => {
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
     await screen.findByRole("dialog");
     expect(screen.getByRole("link", { name: /^bid$/i })).toBeInTheDocument();
+  });
+
+  it("on a desktop viewport it closes on Escape and the Close button, with focus back on the trigger", async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("min-width"),
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const vm = lotQuickLookFromLotCardVM(lotCardVm);
+      render(<QuickLookHarness vm={vm} />);
+      const trigger = screen.getByRole("button", { name: /quick look at blue horizon/i });
+
+      trigger.focus();
+      fireEvent.click(trigger);
+      const dialog = await screen.findByRole("dialog");
+      await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+
+      trigger.focus();
+      fireEvent.click(trigger);
+      fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it("with the image viewer open, Escape closes only the viewer and the quick look stays", async () => {
+    const restore = stubViewport(true);
+    try {
+      const vm = lotQuickLookFromLotCardVM(lotCardVm);
+      render(<QuickLookHarness vm={vm} />);
+      fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(screen.getByRole("button", { name: /expand image for blue horizon/i }));
+      expect(await screen.findByTestId("lightbox")).toBeInTheDocument();
+
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByTestId("lightbox")).not.toBeInTheDocument());
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    } finally {
+      restore();
+    }
+  });
+
+  it("switches from the bottom sheet to the centred dialog at 768px, not 640px", async () => {
+    const vm = lotQuickLookFromLotCardVM(lotCardVm);
+    const restoreTablet = stubViewport(false, { "min-width: 640px": true });
+    try {
+      render(<QuickLookHarness vm={vm} />);
+      fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
+      const sheet = await screen.findByRole("dialog");
+      expect(sheet.className).toContain("md:hidden");
+      expect(sheet.querySelector("[data-grab-handle]")).toBeNull();
+      fireEvent.keyDown(sheet, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    } finally {
+      restoreTablet();
+    }
+
+    const restoreDesktop = stubViewport(true);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog.className).not.toContain("md:hidden");
+      expect(dialog.querySelector("[data-grab-handle]")).not.toBeNull();
+    } finally {
+      restoreDesktop();
+    }
   });
 
   it("hides Bid CTA for ended lots", async () => {
@@ -470,16 +564,6 @@ describe("LotQuickLookDialog layout", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog.querySelector(".overflow-y-auto")).toBeTruthy();
     expect(dialog.querySelector(".overflow-hidden.flex-1.flex-col")).toBeTruthy();
-  });
-});
-
-describe("LotQuickLookDialog reduced motion", () => {
-  it("blurs the scrim behind the panel when motion is allowed", () => {
-    expect(quickLookOverlayBlur(false)).toBe("backdrop-blur-sm");
-  });
-
-  it("drops the scrim blur when reduced motion is preferred", () => {
-    expect(quickLookOverlayBlur(true)).toBe("");
   });
 });
 

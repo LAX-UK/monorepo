@@ -10,6 +10,9 @@ import { useReturnFocus } from "./return-focus.js";
 
 export type DialogPlacement = "center" | "side";
 
+/** Centred dialog widths from 768px: 520px by default, 640 wide, 768 xl, 1024 2xl. */
+export type DialogSize = "default" | "wide" | "xl" | "2xl";
+
 export type DialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,6 +33,17 @@ export type DialogProps = {
    */
   placement?: DialogPlacement;
   wide?: boolean;
+  /**
+   * A width for a centred dialog that needs more than `wide`, such as media beside text. Wins
+   * over `wide`.
+   */
+  size?: DialogSize;
+  /**
+   * The children fill the dialog edge to edge and lay themselves out (an image beside text).
+   * The title and description are then read aloud only, and Close floats over the top right
+   * corner instead of sitting in a header.
+   */
+  bleed?: boolean;
   /** Where focus lands on opening; by default the first focusable element. */
   initialFocusRef?: React.RefObject<HTMLElement | null>;
   /**
@@ -50,6 +64,13 @@ const PLACEMENT: Record<DialogPlacement, string> = {
   ),
 };
 
+const WIDTH: Record<DialogSize, string> = {
+  default: "md:max-w-[520px]",
+  wide: "md:max-w-[640px]",
+  xl: "md:max-w-[768px]",
+  "2xl": "md:max-w-[1024px]",
+};
+
 /**
  * One dialog for the client workspace and the staff tools, as a focused task over the page. The
  * title and footer stay put while a tall body scrolls, so the actions are always in reach. On a
@@ -67,6 +88,8 @@ export function Dialog({
   footerLayout = "row",
   placement = "center",
   wide = false,
+  size,
+  bleed = false,
   initialFocusRef,
   returnFocusFallback,
 }: DialogProps) {
@@ -98,44 +121,66 @@ export function Dialog({
             "fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom,0px))] z-[var(--z-overlay,60)] flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden",
             "rounded-lax-card border border-lax-line bg-lax-raised text-lax-fg shadow-lax-lg outline-none",
             PLACEMENT[placement],
-            placement === "center" && (wide ? "md:max-w-[640px]" : "md:max-w-[520px]"),
+            placement === "center" && WIDTH[size ?? (wide ? "wide" : "default")],
           )}
         >
           <div aria-hidden className="flex justify-center pt-2 md:hidden" data-grab-handle="">
             <span className="h-1 w-9 rounded-full bg-lax-line-strong" />
           </div>
-          <div className="flex shrink-0 items-start gap-3 px-4 pt-1 pb-3 md:px-6 md:pt-5">
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <DialogPrimitive.Title className="font-lax-display text-lax-20 font-semibold text-balance text-lax-fg">
-                {title}
-              </DialogPrimitive.Title>
-              {description ? (
-                <DialogPrimitive.Description className="text-lax-ui text-lax-muted">
-                  {description}
-                </DialogPrimitive.Description>
-              ) : (
-                <DialogPrimitive.Description className="sr-only">
+          {bleed ? (
+            <>
+              <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Description className="sr-only">
+                {description ?? title}
+              </DialogPrimitive.Description>
+              <DialogPrimitive.Close asChild>
+                <Button
+                  variant="secondary"
+                  size="icon-md"
+                  aria-label="Close"
+                  className="absolute top-3 right-3 z-10 size-lax-control-lg rounded-full"
+                >
+                  <X aria-hidden />
+                </Button>
+              </DialogPrimitive.Close>
+            </>
+          ) : (
+            <div className="flex shrink-0 items-start gap-3 px-4 pt-1 pb-3 md:px-6 md:pt-5">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <DialogPrimitive.Title className="font-lax-display text-lax-20 font-semibold text-balance text-lax-fg">
                   {title}
-                </DialogPrimitive.Description>
-              )}
+                </DialogPrimitive.Title>
+                {description ? (
+                  <DialogPrimitive.Description className="text-lax-ui text-lax-muted">
+                    {description}
+                  </DialogPrimitive.Description>
+                ) : (
+                  <DialogPrimitive.Description className="sr-only">
+                    {title}
+                  </DialogPrimitive.Description>
+                )}
+              </div>
+              <DialogPrimitive.Close asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Close"
+                  className="-mr-1.5 shrink-0"
+                >
+                  <X aria-hidden />
+                </Button>
+              </DialogPrimitive.Close>
             </div>
-            <DialogPrimitive.Close asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Close"
-                className="-mr-1.5 shrink-0"
-              >
-                <X aria-hidden />
-              </Button>
-            </DialogPrimitive.Close>
-          </div>
+          )}
           {children ? (
             // A scrolling body must be reachable from the keyboard (WCAG 2.1.1, axe scrollable-region-focusable).
             <div
               // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region has to take focus to scroll by keyboard.
               tabIndex={0}
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus md:px-6"
+              className={cn(
+                "min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lax-focus",
+                !bleed && "px-4 pb-5 md:px-6",
+              )}
             >
               {children}
             </div>
