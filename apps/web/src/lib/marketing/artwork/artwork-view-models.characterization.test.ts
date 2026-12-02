@@ -12,8 +12,6 @@ const EXPECTED_EXPORT_KEYS = [
   "mapBidHistoryToFeedEntries",
   "mapLotToAccordionBlocks",
   "mapLotToHeroVM",
-  "mapSaleLotsToQueueVMs",
-  "mapSaleLotsToSaleroomQueueVMs",
   "mapSiblingsToRailVM",
   "mapUserBidsHistoryVM",
   "maskPaddleFromBidderId",
