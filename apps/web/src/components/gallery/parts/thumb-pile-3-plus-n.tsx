@@ -1,7 +1,7 @@
 "use client";
 
 import type { PositionIndicatorProps } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 
 const MAX_VISIBLE = 3;
@@ -43,7 +43,7 @@ export function ThumbPile3PlusN({ total, index, onSelect, onOverflow, className 
       <Button
         type="button"
         variant="ghost"
-        size="default"
+        size="md"
         className={cn(
           TAP_MIN,
           "rounded-full bg-white/50 px-3 font-label text-xs font-bold text-on-surface hover:bg-white/80",
@@ -81,7 +81,7 @@ function ThumbDot({
     <Button
       type="button"
       variant="ghost"
-      size="icon"
+      size="icon-md"
       aria-label={`Show image ${i + 1} of ${total}`}
       aria-current={active ? "true" : undefined}
       onClick={() => onSelect(i)}
