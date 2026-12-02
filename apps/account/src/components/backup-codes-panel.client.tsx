@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@/components/account-button";
-import { NOTICE, NoticeTitle } from "@/components/account-ui";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { regenerateBackupCodesAction } from "@/server/application/account-identity-actions.server";
@@ -12,7 +10,7 @@ import {
   REGENERATE_BACKUP_CODES_CONFIRM,
   formatBackupCodesFile,
 } from "@/server/domain/account-backup-codes.vm";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
+import { Button, Notice } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -92,14 +90,13 @@ export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProp
   return (
     <div className="flex flex-col gap-4">
       {issued ? (
-        <Alert variant="warning" aria-labelledby="new-backup-codes-heading" className={NOTICE}>
-          <NoticeTitle level={3} id="new-backup-codes-heading">
-            Your new backup codes
-          </NoticeTitle>
-          <AlertDescription>{BACKUP_CODES_SAVE_NOTICE}</AlertDescription>
+        <div className="flex flex-col gap-3">
+          <Notice tone="warning" titleAs="h3" title="Your new backup codes">
+            {BACKUP_CODES_SAVE_NOTICE}
+          </Notice>
           <ol
             aria-label="New backup codes"
-            className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2"
           >
             {issued.codes.map((code) => (
               <li key={code}>
@@ -110,26 +107,15 @@ export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProp
             ))}
           </ol>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => copy(issued.codes)}
-            >
+            <Button type="button" variant="secondary" onClick={() => copy(issued.codes)}>
               Copy codes
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={() => download(issued)}
-            >
+            <Button type="button" variant="secondary" onClick={() => download(issued)}>
               Download (.txt)
             </Button>
             <Button
               type="button"
-              variant="cta"
-              className="min-h-11"
+              variant="primary"
               onClick={() => {
                 setIssued(null);
                 setCopyNotice(null);
@@ -141,13 +127,12 @@ export function BackupCodesPanel({ actionLabel, returnTo }: BackupCodesPanelProp
           <output aria-live="polite" className="mt-2 block text-sm text-on-surface empty:hidden">
             {copyNotice}
           </output>
-        </Alert>
+        </div>
       ) : null}
       <div>
         <Button
           type="button"
-          variant="outline"
-          className="min-h-11"
+          variant="secondary"
           onClick={() => {
             setIssued(null);
             setConfirming(true);

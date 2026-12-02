@@ -1,21 +1,18 @@
 "use client";
 
-import { Button } from "@/components/account-button";
-import { NOTICE, NoticeTitle } from "@/components/account-ui";
 import type {
   SignInMethodFlashTone,
   SignInMethodFlashVm,
 } from "@/server/domain/account-sign-in-methods.vm";
-import { cn } from "@auction/ui";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
+import { ButtonLink, Notice, type NoticeTone } from "@auction/ui/lax";
 import { useEffect, useRef } from "react";
 
-const VARIANT = {
+const TONE = {
   success: "success",
-  neutral: "default",
+  neutral: "info",
   warning: "warning",
-  error: "destructive",
-} as const satisfies Record<SignInMethodFlashTone, string>;
+  error: "danger",
+} as const satisfies Record<SignInMethodFlashTone, NoticeTone>;
 
 type SignInMethodFlashProps = {
   flash: SignInMethodFlashVm;
@@ -35,29 +32,33 @@ export function SignInMethodFlash({ flash, pagePath, reauthHref }: SignInMethodF
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    ref.current?.focus();
+    ref.current?.querySelector<HTMLElement>("[data-sign-in-method-flash]")?.focus();
     // replaceState, not a navigation: the page is already showing the notice and needs no reload.
     window.history.replaceState(window.history.state, "", pagePath);
   }, [pagePath]);
 
   const calm = flash.tone === "success" || flash.tone === "neutral";
   return (
-    <Alert
-      ref={ref}
-      variant={VARIANT[flash.tone]}
-      role={calm ? "status" : "alert"}
-      tabIndex={-1}
-      data-sign-in-method-flash={flash.tone}
-      // Focus is moved here so a screen reader reads the notice; it is not a control, so it draws no ring.
-      className={cn(NOTICE, "outline-none")}
-    >
-      <NoticeTitle level={3}>{flash.title}</NoticeTitle>
-      <AlertDescription>{flash.body}</AlertDescription>
-      {flash.reauth ? (
-        <Button asChild variant="cta" className="mt-4 min-h-11">
-          <a href={reauthHref}>Sign in again</a>
-        </Button>
-      ) : null}
-    </Alert>
+    <div ref={ref} className="contents">
+      <Notice
+        // Focus is moved here so a screen reader reads the notice; it is not a control, so it draws no ring.
+        tabIndex={-1}
+        data-sign-in-method-flash={flash.tone}
+        className="outline-none"
+        tone={TONE[flash.tone]}
+        titleAs="h3"
+        title={flash.title}
+        alert={!calm}
+        actions={
+          flash.reauth ? (
+            <ButtonLink href={reauthHref} variant="primary">
+              Sign in again
+            </ButtonLink>
+          ) : undefined
+        }
+      >
+        {flash.body}
+      </Notice>
+    </div>
   );
 }

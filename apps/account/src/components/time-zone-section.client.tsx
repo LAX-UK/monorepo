@@ -1,6 +1,5 @@
 "use client";
 
-import { Button, LoadingButton } from "@/components/account-button";
 import { CARD } from "@/components/account-ui";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
@@ -17,6 +16,7 @@ import {
 } from "@/server/domain/account-time-zone.vm";
 import { deviceTimeZone } from "@auction/datetime";
 import { Skeleton } from "@auction/ui";
+import { Button } from "@auction/ui/lax";
 import {
   type SavedZone,
   ZoneChoiceFields,
@@ -168,7 +168,7 @@ function ZoneRow({
           </div>
         )}
       </div>
-      <Button variant="underline" onClick={onChange} aria-label={`Change: ${ROW_LABEL}`}>
+      <Button variant="ghost" onClick={onChange} aria-label={`Change: ${ROW_LABEL}`}>
         Change
       </Button>
     </div>
@@ -202,16 +202,15 @@ function ZoneEditor({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <LoadingButton
-          variant="cta"
+        <Button
+          variant="primary"
           loading={editor.saving}
-          loadingLabel="Saving…"
           disabled={!editor.canSave}
           onClick={editor.save}
         >
-          Save
-        </LoadingButton>
-        <Button variant="outline" onClick={onDone} disabled={editor.saving}>
+          {editor.saving ? "Saving…" : "Save"}
+        </Button>
+        <Button variant="secondary" onClick={onDone} disabled={editor.saving}>
           Cancel
         </Button>
       </div>

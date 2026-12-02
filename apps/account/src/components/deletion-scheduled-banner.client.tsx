@@ -1,10 +1,8 @@
 "use client";
 
 import { cancelAccountDeletionAction } from "@/server/application/account-identity-actions.server";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
+import { Button, Notice } from "@auction/ui/lax";
 import { useState, useTransition } from "react";
-import { LoadingButton } from "./account-button";
-import { NOTICE, NoticeTitle } from "./account-ui";
 
 type Outcome =
   | { kind: "scheduled" }
@@ -30,11 +28,7 @@ export function DeletionScheduledBanner({
   const [pending, startTransition] = useTransition();
 
   if (outcome.kind === "kept") {
-    return (
-      <Alert variant="success" aria-live="polite" className={NOTICE}>
-        <NoticeTitle>{outcome.message}</NoticeTitle>
-      </Alert>
-    );
+    return <Notice tone="success" titleAs="h2" title={outcome.message} />;
   }
 
   function keepAccount() {
@@ -53,21 +47,18 @@ export function DeletionScheduledBanner({
   }
 
   return (
-    <Alert variant="warning" role="note" className={NOTICE}>
-      <NoticeTitle>{`Your account will be deleted on ${dueOn}.`}</NoticeTitle>
-      <AlertDescription>
-        Changed your mind? Keep your account and nothing is removed.
-      </AlertDescription>
-      <LoadingButton
-        type="button"
-        variant="outline"
-        loading={pending}
-        loadingLabel="Keeping your account…"
-        className="mt-2 self-start"
-        onClick={keepAccount}
-      >
-        Keep my account
-      </LoadingButton>
+    <Notice
+      quiet
+      tone="warning"
+      titleAs="h2"
+      title={`Your account will be deleted on ${dueOn}.`}
+      actions={
+        <Button type="button" variant="secondary" loading={pending} onClick={keepAccount}>
+          Keep my account
+        </Button>
+      }
+    >
+      Changed your mind? Keep your account and nothing is removed.
       <div aria-live="polite">
         {outcome.kind === "failed" ? (
           <p role="alert" className="mt-2 text-sm text-error">
@@ -84,6 +75,6 @@ export function DeletionScheduledBanner({
           </p>
         ) : null}
       </div>
-    </Alert>
+    </Notice>
   );
 }

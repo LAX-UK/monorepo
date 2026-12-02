@@ -1,7 +1,6 @@
 "use client";
 
-import { Button, LoadingButton } from "@/components/account-button";
-import { FIELD } from "@/components/account-ui";
+import { CARD } from "@/components/account-ui";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import {
@@ -9,8 +8,7 @@ import {
   startEmailChangeAction,
 } from "@/server/application/account-identity-actions.server";
 import type { AccountActionResult } from "@/server/domain/account-action-result";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
+import { Button, Field, TextInput } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -36,7 +34,6 @@ export function EmailChangeEditor({
   returnTo,
 }: EmailChangeEditorProps) {
   const inputId = useId();
-  const messageId = `${inputId}-message`;
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [email, setEmail] = useState("");
@@ -90,18 +87,21 @@ export function EmailChangeEditor({
       ) : null}
       {editing ? (
         <form
-          className="flex flex-col gap-4 rounded-2xl border border-border-hairline bg-surface p-4 sm:p-6"
+          className={`flex flex-col gap-4 ${CARD} p-4 sm:p-6`}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
             send();
           }}
         >
-          <div className="space-y-1.5">
-            <Label htmlFor={inputId}>New email address</Label>
-            <Input
-              className={FIELD}
-              id={inputId}
+          <Field
+            id={inputId}
+            label="New email address"
+            description="We'll email a link to this address and to your current one. Your email address changes once you open both."
+            error={notice?.kind === "error" ? notice.message : null}
+            announce
+          >
+            <TextInput
               name="email"
               type="email"
               autoComplete="email"
@@ -111,35 +111,15 @@ export function EmailChangeEditor({
                 setEmail(event.target.value);
                 if (notice) setNotice(null);
               }}
-              aria-invalid={notice?.kind === "error" || undefined}
-              aria-describedby={notice ? messageId : undefined}
             />
-            <p className="text-xs text-on-surface-variant">
-              We'll email a link to this address and to your current one. Your email address changes
-              once you open both.
-            </p>
-          </div>
-          <div id={messageId} aria-live="polite">
-            {notice?.kind === "error" ? (
-              <p role="alert" className="text-sm text-error">
-                {notice.message}
-              </p>
-            ) : null}
-          </div>
+          </Field>
           <div className="flex flex-wrap gap-3">
-            <LoadingButton
-              type="submit"
-              variant="cta"
-              loading={pending}
-              loadingLabel="Sending…"
-              className="min-h-11"
-            >
-              Send confirmation links
-            </LoadingButton>
+            <Button type="submit" variant="primary" loading={pending}>
+              {pending ? "Sending…" : "Send confirmation links"}
+            </Button>
             <Button
               type="button"
-              variant="outline"
-              className="min-h-11"
+              variant="secondary"
               disabled={pending}
               onClick={() => {
                 setEditing(false);
@@ -154,8 +134,7 @@ export function EmailChangeEditor({
         <div className="flex flex-wrap gap-3">
           <Button
             type="button"
-            variant="outline"
-            className="min-h-11"
+            variant="secondary"
             onClick={() => {
               setNotice(null);
               setEditing(true);
@@ -164,12 +143,10 @@ export function EmailChangeEditor({
             {pendingEmail ? "Use a different address" : "Change email"}
           </Button>
           {pendingEmail ? (
-            <LoadingButton
+            <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               loading={pending}
-              loadingLabel="Cancelling…"
-              className="min-h-11"
               onClick={() =>
                 run(
                   () => cancelEmailChangeAction(),
@@ -177,8 +154,8 @@ export function EmailChangeEditor({
                 )
               }
             >
-              Cancel the change
-            </LoadingButton>
+              {pending ? "Cancelling…" : "Cancel the change"}
+            </Button>
           ) : null}
         </div>
       )}

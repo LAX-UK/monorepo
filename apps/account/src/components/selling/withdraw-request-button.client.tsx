@@ -1,10 +1,10 @@
 "use client";
 
-import { Button } from "@/components/account-button";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { withdrawSaleRequestAction } from "@/server/application/selling-actions.server";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
+import { Button } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -40,9 +40,8 @@ export function WithdrawRequestButton({
     <>
       <Button
         type="button"
-        variant="link"
-        size="inline"
-        className="min-h-11 text-sm text-on-surface underline underline-offset-4"
+        variant="ghost"
+        className="underline underline-offset-4"
         aria-label={`Withdraw request for ${artworkTitle}`}
         disabled={pending}
         onClick={() => setConfirming(true)}

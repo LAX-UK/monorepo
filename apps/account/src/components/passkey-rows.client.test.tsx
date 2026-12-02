@@ -220,7 +220,9 @@ describe("Rename a passkey", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(within(dialog).getByRole("alert").textContent).toBe("Enter a name for this passkey.");
     expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(field.getAttribute("aria-describedby")).toBe(within(dialog).getByRole("alert").id);
+    expect(field.getAttribute("aria-describedby")?.split(" ")).toContain(
+      within(dialog).getByRole("alert").id,
+    );
     fireEvent.change(field, { target: { value: "x".repeat(41) } });
     expect(within(dialog).queryByRole("alert")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -254,7 +256,7 @@ describe("Remove a passkey", () => {
 
   it("asks first, saying what will happen, and removes nothing until confirmed", () => {
     const dialog = open();
-    expect(within(dialog).getByText('Remove "YubiKey 5"?')).toBeTruthy();
+    expect(within(dialog).getByRole("heading", { name: 'Remove "YubiKey 5"?' })).toBeTruthy();
     expect(dialog.textContent).toContain("The passkey stays saved on the device");
     expect(remove).not.toHaveBeenCalled();
   });

@@ -1,7 +1,6 @@
 "use client";
 
-import { Button, LoadingButton } from "@/components/account-button";
-import { CARD, CARD_PADDING, CARD_TITLE, FIELD } from "@/components/account-ui";
+import { CARD, CARD_PADDING, CARD_TITLE } from "@/components/account-ui";
 import {
   type AddressFieldErrors,
   type AddressFormValues,
@@ -11,9 +10,7 @@ import {
   validateAddressForm,
 } from "@/server/domain/account-addresses.vm";
 import type { AccountAddressInput } from "@auction/identity-contracts/account";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import { NativeSelect } from "@auction/ui/lax/native-select";
+import { Button, Field, NativeSelect, Notice, TextInput } from "@auction/ui/lax";
 import { type ReactNode, useId, useMemo, useState } from "react";
 
 type AddressFormProps = {
@@ -28,9 +25,6 @@ type AddressFormProps = {
 };
 
 type TextField = Exclude<keyof AddressFormValues, "country">;
-
-/** The country select at the text fields' 44px height and card surface. */
-const COUNTRY_FIELD = "h-11 bg-surface";
 
 /**
  * Add or edit one address. It checks the same rules the issuer applies (postcode shape per
@@ -59,41 +53,34 @@ export function AddressForm({
   function text(
     field: TextField,
     label: string,
-    options: { autoComplete: string; hint?: string; type?: string; inputMode?: "tel" } = {
+    options: {
+      autoComplete: string;
+      hint?: string;
+      type?: string;
+      inputMode?: "tel";
+      optional?: boolean;
+    } = {
       autoComplete: "off",
     },
   ): ReactNode {
     const id = `${formId}-${field}`;
-    const message = errors[field];
-    const describedBy = [message ? `${id}-error` : null, options.hint ? `${id}-hint` : null]
-      .filter(Boolean)
-      .join(" ");
     return (
-      <div className="space-y-1.5">
-        <Label htmlFor={id}>{label}</Label>
-        <Input
-          className={FIELD}
-          id={id}
+      <Field
+        id={id}
+        label={label}
+        error={errors[field]}
+        {...(options.hint ? { description: options.hint } : {})}
+        {...(options.optional ? { optional: true } : {})}
+      >
+        <TextInput
           name={field}
           type={options.type ?? "text"}
           autoComplete={options.autoComplete}
           {...(options.inputMode ? { inputMode: options.inputMode } : {})}
           value={values[field]}
           onChange={(event) => set(field, event.target.value)}
-          aria-invalid={message ? true : undefined}
-          aria-describedby={describedBy || undefined}
         />
-        {options.hint ? (
-          <p id={`${id}-hint`} className="text-xs text-on-surface-variant">
-            {options.hint}
-          </p>
-        ) : null}
-        {message ? (
-          <p id={`${id}-error`} className="text-sm text-error">
-            {message}
-          </p>
-        ) : null}
-      </div>
+      </Field>
     );
   }
 
@@ -126,65 +113,38 @@ export function AddressForm({
         })}
         {text("recipientName", "Full name", { autoComplete: "name" })}
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={countryId}>Country</Label>
-        {/* The platform's own picker, so browser and password-manager autofill can set it. */}
+      {/* The platform's own picker, so browser and password-manager autofill can set it. */}
+      <Field id={countryId} label="Country" error={countryError}>
         <NativeSelect
-          id={countryId}
           name="country"
           autoComplete="country"
-          className={COUNTRY_FIELD}
           value={values.country}
           onValueChange={(value) => set("country", value)}
           options={countries}
-          aria-invalid={countryError ? true : undefined}
-          aria-describedby={countryError ? `${countryId}-error` : undefined}
         />
-        {countryError ? (
-          <p id={`${countryId}-error`} className="text-sm text-error">
-            {countryError}
-          </p>
-        ) : null}
-      </div>
+      </Field>
       {text("line1", "Address line 1", { autoComplete: "address-line1" })}
-      {text("line2", "Address line 2 (optional)", { autoComplete: "address-line2" })}
+      {text("line2", "Address line 2", { autoComplete: "address-line2", optional: true })}
       <div className="grid gap-4 sm:grid-cols-2">
         {text("city", "Town or city", { autoComplete: "address-level2" })}
         {text("region", regionLabel(values.country), { autoComplete: "address-level1" })}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {text("postcode", postcodeLabel(values.country), { autoComplete: "postal-code" })}
-        {text("phone", "Phone number for the courier (optional)", {
+        {text("phone", "Phone number for the courier", {
           autoComplete: "tel",
+          optional: true,
           type: "tel",
           inputMode: "tel",
           hint: "Include the country code, for example +44 7700 900123.",
         })}
       </div>
-      <div aria-live="polite">
-        {error ? (
-          <p role="alert" className="text-sm text-error">
-            {error}
-          </p>
-        ) : null}
-      </div>
+      {error ? <Notice tone="danger" alert title={error} /> : null}
       <div className="flex flex-wrap gap-3">
-        <LoadingButton
-          type="submit"
-          variant="cta"
-          loading={pending}
-          loadingLabel="Saving…"
-          className="min-h-11"
-        >
-          {submitLabel}
-        </LoadingButton>
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11"
-          disabled={pending}
-          onClick={onCancel}
-        >
+        <Button type="submit" variant="primary" loading={pending}>
+          {pending ? "Saving…" : submitLabel}
+        </Button>
+        <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
           Cancel
         </Button>
       </div>

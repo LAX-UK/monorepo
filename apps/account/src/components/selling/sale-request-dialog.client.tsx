@@ -1,7 +1,5 @@
 "use client";
 
-import { Button, LoadingButton } from "@/components/account-button";
-import { FIELD } from "@/components/account-ui";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { requestSaleChangeAction } from "@/server/application/selling-actions.server";
@@ -12,19 +10,7 @@ import {
   describeSaleRequestDraft,
 } from "@/server/domain/selling/selling-editions.vm";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
-import { cn } from "@auction/ui";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@auction/ui/components/dialog";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import { Textarea } from "@auction/ui/components/textarea";
+import { Button, Dialog, Field, TextArea, TextInput } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -72,8 +58,6 @@ export function SaleRequestDialog({
   const router = useRouter();
   const countId = useId();
   const noteId = useId();
-  const hintId = `${countId}-hint`;
-  const errorId = `${countId}-error`;
   const initial = clampAvailableToSell(current >= max ? current - 1 : current + 1, max);
   const [open, setOpen] = useState(defaultOpen);
   const [count, setCount] = useState(initial);
@@ -121,33 +105,68 @@ export function SaleRequestDialog({
     });
   }
 
-  return (
-    <Dialog open={open} onOpenChange={reset}>
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" aria-label={`${triggerLabel} for ${artworkTitle}`}>
-          {triggerLabel}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-md gap-6 rounded-2xl border-border-hairline bg-surface p-6 sm:rounded-2xl">
-        <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
-          <DialogHeader className="gap-1 pl-0 text-left">
-            <DialogTitle className="font-headline text-xl leading-7">{draft.title}</DialogTitle>
-            <DialogDescription>
-              {artworkTitle}. You can sell {current} {current === 1 ? "edition" : "editions"} now.
-              LAX reviews each request.
-            </DialogDescription>
-          </DialogHeader>
+  const formId = useId();
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={countId} className="text-sm font-medium text-on-surface">
-              Editions available to sell
-            </Label>
+  return (
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        aria-label={`${triggerLabel} for ${artworkTitle}`}
+        onClick={() => reset(true)}
+      >
+        {triggerLabel}
+      </Button>
+      <Dialog
+        open={open}
+        onOpenChange={reset}
+        title={draft.title}
+        description={
+          <>
+            {artworkTitle}. You can sell {current} {current === 1 ? "edition" : "editions"} now. LAX
+            reviews each request.
+          </>
+        }
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => reset(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              loading={pending}
+              disabled={!draft.canSubmit}
+            >
+              {pending ? "Sending…" : draft.submitLabel}
+            </Button>
+          </>
+        }
+      >
+        <form id={formId} onSubmit={submit} className="flex flex-col gap-6" noValidate>
+          <Field
+            id={countId}
+            label="Editions available to sell"
+            description={
+              <span aria-live="polite">
+                {draft.changeText}. Between {MIN_AVAILABLE_TO_SELL} and {max}, the{" "}
+                {max === 1 ? "print" : "prints"} you hold that are not sold or reserved.
+              </span>
+            }
+            error={error}
+            announce
+          >
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                variant="outline"
-                size="icon"
-                className="rounded-md border-control-border"
+                variant="secondary"
+                size="icon-md"
                 aria-label="One fewer"
                 aria-controls={countId}
                 disabled={pending || count <= MIN_AVAILABLE_TO_SELL}
@@ -155,8 +174,7 @@ export function SaleRequestDialog({
               >
                 <StepIcon kind="minus" />
               </Button>
-              <Input
-                id={countId}
+              <TextInput
                 type="number"
                 inputMode="numeric"
                 min={MIN_AVAILABLE_TO_SELL}
@@ -164,21 +182,17 @@ export function SaleRequestDialog({
                 step={1}
                 value={count}
                 disabled={pending}
-                aria-describedby={error ? `${hintId} ${errorId}` : hintId}
                 onChange={(event) => {
                   const value = Number(event.target.value);
                   if (event.target.value !== "") setCount(clampAvailableToSell(value, max));
                 }}
-                className={cn(
-                  FIELD,
-                  "w-20 rounded-md text-center font-headline text-lg font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
-                )}
+                boxClassName="w-20 flex-none"
+                className="text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
               <Button
                 type="button"
-                variant="outline"
-                size="icon"
-                className="rounded-md border-control-border"
+                variant="secondary"
+                size="icon-md"
                 aria-label="One more"
                 aria-controls={countId}
                 disabled={pending || count >= max}
@@ -187,56 +201,24 @@ export function SaleRequestDialog({
                 <StepIcon kind="plus" />
               </Button>
             </div>
-            <p id={hintId} aria-live="polite" className="text-sm text-on-surface-variant">
-              {draft.changeText}. Between {MIN_AVAILABLE_TO_SELL} and {max}, the{" "}
-              {max === 1 ? "print" : "prints"} you hold that are not sold or reserved.
-            </p>
-          </div>
+          </Field>
 
-          <div className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between gap-4">
-              <Label htmlFor={noteId} className="text-sm font-medium text-on-surface">
-                Note for LAX <span className="font-normal text-on-surface-variant">(optional)</span>
-              </Label>
-              <span className="text-xs tabular-nums text-on-surface-variant" aria-hidden="true">
-                {note.length}/{SALE_REQUEST_NOTE_MAX}
-              </span>
-            </div>
-            <Textarea
-              id={noteId}
+          <Field id={noteId} label="Note for LAX" optional>
+            <TextArea
               rows={3}
               maxLength={SALE_REQUEST_NOTE_MAX}
               value={note}
               disabled={pending}
               placeholder="For example, why you'd like to sell more now"
               onChange={(event) => setNote(event.target.value)}
-              className="min-h-24 rounded-md border-control-border bg-surface hover:border-on-surface-variant"
             />
-          </div>
-
-          {error ? (
-            <p id={errorId} role="alert" className="text-sm text-error">
-              {error}
-            </p>
-          ) : null}
-
-          <DialogFooter className="gap-2 sm:gap-3 sm:space-x-0">
-            <Button type="button" variant="outline" disabled={pending} onClick={() => reset(false)}>
-              Cancel
-            </Button>
-            <LoadingButton
-              type="submit"
-              variant="cta"
-              loading={pending}
-              loadingLabel="Sending…"
-              disabled={!draft.canSubmit}
-            >
-              {draft.submitLabel}
-            </LoadingButton>
-          </DialogFooter>
+            <span aria-hidden="true" className="self-end text-lax-12 tabular-nums text-lax-muted">
+              {note.length}/{SALE_REQUEST_NOTE_MAX}
+            </span>
+          </Field>
         </form>
-        <StepUpDialog stepUp={stepUp} />
-      </DialogContent>
-    </Dialog>
+      </Dialog>
+      <StepUpDialog stepUp={stepUp} />
+    </>
   );
 }

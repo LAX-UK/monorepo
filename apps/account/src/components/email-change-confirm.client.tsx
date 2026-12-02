@@ -1,8 +1,8 @@
 "use client";
 
-import { Button, LoadingButton } from "@/components/account-button";
 import { confirmEmailChangeAction } from "@/server/application/account-identity-actions.server";
 import { buildEmailChangeConfirmationVm } from "@/server/domain/email-change-confirmation.vm";
+import { Button, ButtonLink } from "@auction/ui/lax";
 import { useState, useTransition } from "react";
 
 type State =
@@ -45,9 +45,9 @@ export function EmailChangeConfirm({ token, signInHref }: EmailChangeConfirmProp
         </h1>
         <p className="max-w-prose text-base leading-7 text-on-surface-variant">{state.body}</p>
         {state.signInAgain ? (
-          <Button asChild variant="cta" size="lg">
-            <a href={signInHref}>Sign in</a>
-          </Button>
+          <ButtonLink href={signInHref} variant="primary" size="lg">
+            Sign in
+          </ButtonLink>
         ) : null}
       </div>
     );
@@ -67,17 +67,16 @@ export function EmailChangeConfirm({ token, signInHref }: EmailChangeConfirmProp
           {state.message}
         </p>
       ) : null}
-      <LoadingButton
+      <Button
         type="button"
-        variant="cta"
+        variant="primary"
         size="lg"
         loading={pending}
-        loadingLabel="Confirming…"
         disabled={!token}
         onClick={confirmChange}
       >
-        Confirm email change
-      </LoadingButton>
+        {pending ? "Confirming…" : "Confirm email change"}
+      </Button>
     </div>
   );
 }

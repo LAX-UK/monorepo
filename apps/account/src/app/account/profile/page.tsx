@@ -1,4 +1,3 @@
-import { Button } from "@/components/account-button";
 import { AccountShell } from "@/components/account-shell";
 import { AccountPageHeader, AccountSection, ListCard, ListCardRow } from "@/components/account-ui";
 import { AccountUnavailable } from "@/components/account-unavailable";
@@ -15,6 +14,7 @@ import { buildAccountLinks } from "@/server/domain/account-links";
 import { buildProfileSections } from "@/server/domain/account-profile.vm";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import { ACCOUNT_NAME_MAX_LENGTH } from "@auction/identity-contracts";
+import { TextLink } from "@auction/ui/lax";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -64,17 +64,14 @@ export default async function PersonalDetailsPage() {
             section.actions.length > 0 ? (
               <div className="flex items-center gap-4">
                 {section.actions.map((action) => (
-                  <Button
+                  <TextLink
                     key={action.href}
-                    asChild
-                    variant="link"
-                    size="inline"
-                    className="min-h-11"
+                    href={action.href}
+                    aria-label={`${action.label}: ${section.title}`}
+                    className="inline-flex min-h-11 items-center"
                   >
-                    <a href={action.href} aria-label={`${action.label}: ${section.title}`}>
-                      {action.label}
-                    </a>
-                  </Button>
+                    {action.label}
+                  </TextLink>
                 ))}
               </div>
             ) : undefined

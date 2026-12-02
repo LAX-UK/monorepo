@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/account-button";
 import { TableCell, TableRow } from "@auction/ui/components/table";
+import { Button } from "@auction/ui/lax";
 import { type ReactNode, useId, useState } from "react";
 
 function Chevron({ open }: { open: boolean }) {
@@ -41,12 +41,11 @@ function GroupHeading({
       <span aria-hidden="true">·</span>
       <Button
         type="button"
-        variant="link"
-        size="inline"
+        variant="ghost"
         aria-expanded={open}
         aria-controls={controls}
         onClick={onToggle}
-        className="min-h-11 gap-1 text-on-surface underline underline-offset-4"
+        className="-mx-2 gap-1 underline underline-offset-4"
       >
         {copyCount} copies
         <span className="sr-only"> of {title}</span>
@@ -116,7 +115,7 @@ export function HoldingGroupCard({
   const [open, setOpen] = useState(defaultOpen);
   const copiesId = useId();
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-border-hairline bg-surface p-4">
+    <li className="flex flex-col gap-3 rounded-lax-card border border-border-hairline bg-surface p-4">
       <div className="flex gap-3">
         {thumbnail}
         <div className="flex min-w-0 flex-1 flex-col gap-2">

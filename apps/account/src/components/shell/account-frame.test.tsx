@@ -146,6 +146,13 @@ describe("AccountFrame signed out", () => {
     expect(html).not.toContain('aria-label="Open menu"');
     expect(html).toContain("Sign in");
   });
+
+  it("draws Sign in as the kit's primary button link", () => {
+    const link =
+      html.match(/<a[^>]*href="\/api\/auth\/login\?returnTo=\/account"[^>]*>/)?.[0] ?? "";
+    expect(link).toContain("bg-lax-ink");
+    expect(link).toContain("rounded-lax-control");
+  });
 });
 
 describe("AccountFrame gutters", () => {

@@ -1,7 +1,7 @@
-import { Button } from "@/components/account-button";
 import type { SecurityCheckupVm } from "@/server/domain/account-security-checkup.vm";
 import { MarketingViewAllChevron } from "@auction/marketing-ui";
 import { ProgressRing } from "@auction/ui/components/progress-ring";
+import { ButtonLink } from "@auction/ui/lax";
 import { CARD } from "./account-ui";
 
 function CheckIcon() {
@@ -39,7 +39,7 @@ export function SecurityCheckupCard({ checkup }: { checkup: SecurityCheckupVm })
         label="Security checkup progress"
         size={40}
         strokeWidth={4}
-        className={checkup.complete ? "text-success" : "text-product-accent"}
+        className={checkup.complete ? "text-success" : "text-on-surface"}
       >
         {checkup.complete ? (
           <CheckIcon />
@@ -53,7 +53,7 @@ export function SecurityCheckupCard({ checkup }: { checkup: SecurityCheckupVm })
         <h2 id="security-checkup-heading" className="text-sm font-semibold text-on-surface">
           <a
             href={checkup.reviewHref}
-            className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+            className="after:absolute after:inset-0 after:rounded-lax-card focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
           >
             {checkup.headline}
           </a>
@@ -63,9 +63,13 @@ export function SecurityCheckupCard({ checkup }: { checkup: SecurityCheckupVm })
         ) : null}
       </div>
       {checkup.complete ? null : (
-        <Button asChild variant="outline" className="relative z-10 hidden shrink-0 sm:inline-flex">
-          <a href={checkup.reviewHref}>Review</a>
-        </Button>
+        <ButtonLink
+          href={checkup.reviewHref}
+          variant="secondary"
+          className="relative z-10 hidden shrink-0 sm:inline-flex"
+        >
+          Review
+        </ButtonLink>
       )}
       <MarketingViewAllChevron
         className={`size-4 shrink-0 text-on-surface-variant ${checkup.complete ? "" : "sm:hidden"}`}
