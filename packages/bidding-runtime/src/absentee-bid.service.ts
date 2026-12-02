@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "@auction/db";
 import {
   type BidAuthorityDecision,
+  PLACE_BID_ERROR_CODES,
   buyerEntityCanBid,
   isBiddingClosedStatus,
   organisationBidRefusalMessage,
@@ -47,7 +48,7 @@ function bidErrorToServiceError(error: BidError): AbsenteeBidServiceError {
 const LOT_OPENED = Symbol("lot_opened");
 
 /** Refusal code for a maximum left on an in-room sale once the sale has started. */
-export const ABSENTEE_CLOSED_CODE = "absentee_closed_sale_started";
+export const ABSENTEE_CLOSED_CODE = PLACE_BID_ERROR_CODES.absentee_closed_sale_started;
 export const ABSENTEE_CLOSED_MESSAGE = "Absentee bids closed when the sale started.";
 
 export function absenteePlacementKey(absenteeBidId: string): string {
