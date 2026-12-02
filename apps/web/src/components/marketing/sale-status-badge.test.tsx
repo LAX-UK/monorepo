@@ -22,4 +22,12 @@ describe("SaleStatusBadge", () => {
     expect(screen.getByText("Closing now")).toBeInTheDocument();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
   });
+
+  it("draws over the picture as the kit's on-image badge, not an overlay-tone pill", () => {
+    render(<SaleStatusBadge status="active" />);
+    const badge = screen.getByText("Live").closest("[data-tone]");
+    expect(badge?.className).toContain("var(--lax-surface");
+    expect(badge?.className).not.toMatch(/overlay-/);
+    expect(screen.getByLabelText("Live auction")).toBeInTheDocument();
+  });
 });

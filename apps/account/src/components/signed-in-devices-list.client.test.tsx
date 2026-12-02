@@ -34,6 +34,9 @@ describe("SignedInDevicesList", () => {
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(5);
     expect(items[0]?.textContent).toContain("This device");
+    expect(screen.getByText("This device").closest("[data-tone]")?.getAttribute("data-tone")).toBe(
+      "neutral",
+    );
     expect(items[1]?.textContent).toContain("Chrome on macOS d1");
     expect(screen.getAllByRole("button", { name: /^Sign out Chrome/ })).toHaveLength(4);
     const more = screen.getByRole("button", { name: "Show 18 more devices" });

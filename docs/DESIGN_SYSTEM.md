@@ -61,7 +61,7 @@ LAX products share identity, branding, and ecosystem contracts; each product kee
 | Bag, checkout, filters (future) | shadcn + RHF per [Forms (RHF + Zod)](./FORMS.md) |
 | Placeholder `#` marketing links | No fake chrome until routes exist |
 | Missing catalogue media | `@auction/ui` `MediaPlaceholder` (diagonal hatch) via `@auction/marketing-ui` `MediaImage` / Shop wrappers |
-| Entity status chips | `@auction/ui` `DotStatusPill` + semantic tokens (`success`, `info`, `warning`, `danger`, `live-red`); registries emit **tones**, not ad hoc Tailwind colours |
+| Entity status chips | `@auction/ui` kit `StatusBadge` (LAX Bid, LAX Account; `DotStatusPill` stays for Shop and lax.art) + semantic tokens (`success`, `info`, `warning`, `danger`, `live-red`); registries emit **tones**, not ad hoc Tailwind colours |
 
 **Explicit non-goals:** one shared header across Bid and Shop; importing `apps/web` into Shop (see `scripts/check-layers.mjs`). Bid migration onto `@auction/marketing-ui` is deferred; Shop adopts the package first.
 

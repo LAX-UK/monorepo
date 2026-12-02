@@ -18,6 +18,7 @@ import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
 import type { AppShellRole } from "@/lib/shell/session-user-shell-role";
 import { shellRolePillLabel } from "@/lib/shell/shell-role-pill-label";
 import { Button } from "@auction/ui/components/button";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -188,15 +189,9 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
             <p className="mt-0.5 truncate font-body text-xs text-on-surface-variant">
               {user.email}
             </p>
-            <div
-              className={cn(
-                "mt-2 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5",
-                roleMeta.pillClassName,
-              )}
-            >
-              <span className={cn("size-1.5 rounded-full", roleMeta.dotClassName)} aria-hidden />
-              <span className="font-label text-xs font-semibold">{rolePillLabel}</span>
-            </div>
+            <StatusBadge tone={roleMeta.tone} shape="dot" className="mt-2">
+              {rolePillLabel}
+            </StatusBadge>
           </div>
 
           {!isClient ? (

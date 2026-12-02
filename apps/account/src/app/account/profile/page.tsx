@@ -15,7 +15,7 @@ import { buildAccountLinks } from "@/server/domain/account-links";
 import { buildProfileSections } from "@/server/domain/account-profile.vm";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import { ACCOUNT_NAME_MAX_LENGTH } from "@auction/identity-contracts";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -89,7 +89,7 @@ export default async function PersonalDetailsPage() {
                   value={field.value ?? <span className="text-on-surface-variant">Not added</span>}
                   trailing={
                     field.status ? (
-                      <DotStatusPill label={field.status.label} tone={field.status.tone} />
+                      <StatusBadge tone={field.status.tone}>{field.status.label}</StatusBadge>
                     ) : null
                   }
                 />

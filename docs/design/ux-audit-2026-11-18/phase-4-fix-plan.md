@@ -889,7 +889,7 @@ first, as a code-only PR, and then each app adopts it in its own PR.
   CSW-87 †, CSW-88, CSW-89 †, CSW-94.
 - **Fix:** Use two public overlay primitives: `MarketingSideSheet` for task panels and lax `Dialog` for confirmations. The
   default close is 44px, titles are in sentence case, and the lax dialog handle either swipes or goes.
-  Add a single public status chip, `DotStatusPill`, which the design system already names, and one media badge variant. Bid
+  Use the kit `StatusBadge` as the single client status chip, with its on-image treatment as the one media badge variant. Bid
   uses `MarketingHeartToggle`. Add one cursor pager with "Showing n of m". lax.art search uses `MarketingSubNav`, and Account
   uses `TabNav`.
   Add one phone-table pattern and one skeleton. Scroll wrappers are focusable and labelled. Fix the local overflow and alt
