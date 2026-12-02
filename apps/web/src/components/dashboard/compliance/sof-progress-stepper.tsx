@@ -81,12 +81,10 @@ export function SofProgressStepper({ view }: Props) {
   return (
     <Surface variant="quiet" padding="md" className="space-y-3">
       <div>
-        <h2 className="font-headline text-sm font-semibold text-on-surface">
-          Verification progress
-        </h2>
-        <p className="mt-1 font-body text-sm text-on-surface-variant">{nextStep.body}</p>
+        <h2 className="font-headline text-sm font-semibold text-lax-fg">Verification progress</h2>
+        <p className="mt-1 font-body text-sm text-lax-muted">{nextStep.body}</p>
         {view.documentsRequested && !view.documentsSubmitted && completion.requiredCount > 0 ? (
-          <p className="mt-1 font-body text-xs text-on-surface-variant">
+          <p className="mt-1 font-body text-xs text-lax-muted">
             {completion.uploadedCount} of {completion.requiredCount} documents uploaded
           </p>
         ) : null}
@@ -103,10 +101,9 @@ export function SofProgressStepper({ view }: Props) {
                 <span
                   className={cn(
                     "flex size-6 shrink-0 items-center justify-center rounded-full font-label text-[10px] font-semibold",
-                    step.state === "complete" && "bg-primary text-on-primary",
-                    step.state === "current" && "border-2 border-primary text-primary",
-                    step.state === "upcoming" &&
-                      "border border-border-hairline text-on-surface-variant",
+                    step.state === "complete" && "bg-lax-ink text-lax-on-ink",
+                    step.state === "current" && "border-2 border-lax-ink text-lax-ink",
+                    step.state === "upcoming" && "border border-lax-line text-lax-muted",
                   )}
                   aria-hidden
                 >
@@ -115,16 +112,14 @@ export function SofProgressStepper({ view }: Props) {
                 <span
                   className={cn(
                     "font-body text-xs",
-                    step.state === "current"
-                      ? "font-medium text-on-surface"
-                      : "text-on-surface-variant",
+                    step.state === "current" ? "font-medium text-lax-fg" : "text-lax-muted",
                   )}
                 >
                   {step.label}
                 </span>
               </div>
               {index < steps.length - 1 ? (
-                <span className="h-px w-6 bg-border-hairline" aria-hidden />
+                <span className="h-px w-6 bg-lax-line" aria-hidden />
               ) : null}
             </li>
           ))}

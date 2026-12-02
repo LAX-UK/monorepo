@@ -23,19 +23,19 @@ export function PhotosStep({ form }: StepProps) {
           <FormItem>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <FormLabel>Images</FormLabel>
-              <span className="rounded-full border border-border-hairline bg-surface-container-low px-2.5 py-0.5 font-label text-xs font-semibold text-on-surface-variant">
+              <span className="rounded-full border border-lax-line bg-lax-sunken px-2.5 py-0.5 font-label text-xs font-semibold text-lax-muted">
                 {imageCount} / 20
                 {imageCount < 3 ? " · 3+ recommended" : ""}
               </span>
             </div>
-            <p className="mb-2 font-body text-xs text-on-surface-variant">
+            <p className="mb-2 font-body text-xs text-lax-muted">
               First image is the primary catalogue image when approved. Include overall, detail, and
               signature or markings where relevant.{" "}
               <Link href="/sell#photos" className="text-link underline underline-offset-4">
                 Photo tips
               </Link>
             </p>
-            <ul className="mb-3 list-inside list-disc space-y-0.5 font-body text-xs text-on-surface-variant">
+            <ul className="mb-3 list-inside list-disc space-y-0.5 font-body text-xs text-lax-muted">
               <li>Sharp, colour-accurate photos in good light</li>
               <li>Scale reference or dimensions visible when helpful</li>
               <li>Drag to reorder after upload</li>

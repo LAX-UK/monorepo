@@ -1,8 +1,8 @@
 import { OrganisationDocumentUpload } from "@/components/organisations/organisation-document-upload";
 import { ORGANISATION_DOCUMENT_FORMATS } from "@/lib/organisations/organisation-document-upload-copy";
 import type { OrganisationDocumentRowView } from "@/lib/organisations/organisation-documents.vm";
-import { StatusBadge } from "@auction/ui/components/status-badge";
 import { Surface } from "@auction/ui/components/surface";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 
 type Props = {
   entityId: string;

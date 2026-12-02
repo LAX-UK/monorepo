@@ -1,60 +1,19 @@
 "use client";
 
 import { STEP_UP_COPY } from "@/lib/step-up";
-import { Button, Dialog } from "@auction/ui/lax";
-import type { ReactNode } from "react";
+import {
+  ConfirmDialog as KitConfirmDialog,
+  type ConfirmDialogProps as KitConfirmDialogProps,
+} from "@auction/ui/lax/confirm-dialog";
 import type { StepUp } from "./use-step-up.client";
 
-export type ConfirmDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  body: ReactNode;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  /** `danger` is the final destructive confirm; the others use the primary button. */
-  tone?: "danger" | "warning" | "info";
-  loading?: boolean;
-  /** Replaces the confirm label while loading ("Removing…"); "Working…" when not given. */
-  loadingLabel?: string;
-  onConfirm: () => void | Promise<void>;
-};
-
-/** An Account confirmation: a kit dialog with Cancel and one confirm button. */
-function ConfirmDialog({
-  open,
-  onOpenChange,
-  title,
-  body,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
-  tone = "danger",
-  loading = false,
-  loadingLabel = "Working…",
-  onConfirm,
-}: ConfirmDialogProps) {
+/**
+ * The action's confirmation, drawn by the kit dialog. Its body always sits in the dialog's scrolling
+ * area in the muted body type (a plain string included). Callers pass the kit tone as it is.
+ */
+function ConfirmDialog({ body, ...rest }: KitConfirmDialogProps) {
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={title}
-      footer={
-        <>
-          <Button variant="secondary" disabled={loading} onClick={() => onOpenChange(false)}>
-            {cancelLabel}
-          </Button>
-          <Button
-            variant={tone === "danger" ? "danger" : "primary"}
-            loading={loading}
-            onClick={() => void onConfirm()}
-          >
-            {loading ? loadingLabel : confirmLabel}
-          </Button>
-        </>
-      }
-    >
-      <div className="text-lax-ui text-lax-muted">{body}</div>
-    </Dialog>
+    <KitConfirmDialog {...rest} body={<div className="text-lax-ui text-lax-muted">{body}</div>} />
   );
 }
 
@@ -65,7 +24,7 @@ type StepUpDialogProps = {
    * then takes its place in the same dialog, and Cancel closes both. Without one, "Confirm it's
    * you" opens on its own over the page.
    */
-  action?: ConfirmDialogProps | null;
+  action?: KitConfirmDialogProps | null;
 };
 
 /**

@@ -31,15 +31,15 @@ type Props = {
 
 function ConditionsText({ conditions }: { conditions: readonly ConditionsSection[] }) {
   return (
-    <div className="space-y-4 font-body text-sm leading-relaxed text-on-surface-variant">
+    <div className="space-y-4 font-body text-sm leading-relaxed text-lax-muted">
       {conditions.map((section) =>
         section.paragraphs.length === 0 && !section.bullets ? (
-          <h3 key={section.title} className="font-headline text-base text-on-surface">
+          <h3 key={section.title} className="font-headline text-base text-lax-fg">
             {section.title.replace(" — ", ": ")}
           </h3>
         ) : (
           <section key={section.title} className="space-y-2">
-            <h4 className="font-body text-sm font-semibold text-on-surface">{section.title}</h4>
+            <h4 className="font-body text-sm font-semibold text-lax-fg">{section.title}</h4>
             {section.paragraphs.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
@@ -108,11 +108,11 @@ export function ConsignmentAgreementPanel({
         <Surface variant="section" className="space-y-1" data-testid="agreement-pending-terms">
           <h2
             id="agreement-heading"
-            className="font-headline text-lg font-semibold tracking-tight text-on-surface"
+            className="font-headline text-lg font-semibold tracking-tight text-lax-fg"
           >
             Consignment agreement
           </h2>
-          <p className="font-body text-sm text-on-surface-variant">
+          <p className="font-body text-sm text-lax-muted">
             Your specialist will send the estimate and terms. You'll read and accept them here.
           </p>
         </Surface>
@@ -126,18 +126,18 @@ export function ConsignmentAgreementPanel({
         <div className="space-y-1">
           <h2
             id="agreement-heading"
-            className="font-headline text-lg font-semibold tracking-tight text-on-surface"
+            className="font-headline text-lg font-semibold tracking-tight text-lax-fg"
           >
             Consignment agreement
           </h2>
-          <p className="font-body text-sm text-on-surface-variant">
+          <p className="font-body text-sm text-lax-muted">
             Your specialist's estimate and terms, under the Conditions for Sellers and Consignors (
             {vm.versionName.toLowerCase()}).
           </p>
           {pdfHref ? (
             <a
               href={pdfHref}
-              className="inline-flex w-fit items-center gap-1.5 pt-1 font-body text-sm font-medium text-on-surface underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex w-fit items-center gap-1.5 pt-1 font-body text-sm font-medium text-lax-fg underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lax-ink"
             >
               <Download className="size-4" aria-hidden />
               Download agreement (PDF)
@@ -148,8 +148,8 @@ export function ConsignmentAgreementPanel({
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
           {vm.terms.map((term) => (
             <div key={term.label} className="space-y-0.5">
-              <dt className="font-body text-xs text-on-surface-variant">{term.label}</dt>
-              <dd className="font-body text-sm font-semibold tabular-nums text-on-surface">
+              <dt className="font-body text-xs text-lax-muted">{term.label}</dt>
+              <dd className="font-body text-sm font-semibold tabular-nums text-lax-fg">
                 {term.value}
               </dd>
             </div>
@@ -157,7 +157,7 @@ export function ConsignmentAgreementPanel({
         </dl>
 
         <div className="space-y-2">
-          <p id={termsId} className="font-body text-sm font-semibold text-on-surface">
+          <p id={termsId} className="font-body text-sm font-semibold text-lax-fg">
             Conditions for Sellers and Consignors
           </p>
           {/* A long legal text reads in its own scrolling region, reachable by keyboard. In a
@@ -166,14 +166,14 @@ export function ConsignmentAgreementPanel({
             aria-labelledby={termsId}
             tabIndex={readOnlyView ? undefined : 0}
             className={cn(
-              "rounded-lg border border-border-hairline bg-surface-container-low p-4",
+              "rounded-lg border border-lax-line bg-lax-sunken p-4",
               !readOnlyView &&
-                "max-h-72 overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "max-h-72 overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lax-ink",
             )}
           >
             <ConditionsText conditions={conditions} />
           </section>
-          <p className="font-body text-xs text-on-surface-variant">
+          <p className="font-body text-xs text-lax-muted">
             Part C of the{" "}
             <Link href="/terms#sellers" className="text-link underline underline-offset-4">
               Conditions of Business
@@ -184,7 +184,7 @@ export function ConsignmentAgreementPanel({
 
         {vm.accepted ? (
           <p
-            className="flex items-start gap-2 font-body text-sm text-on-surface"
+            className="flex items-start gap-2 font-body text-sm text-lax-fg"
             data-testid="agreement-accepted"
           >
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
@@ -195,7 +195,7 @@ export function ConsignmentAgreementPanel({
         ) : heldReason ? (
           <Notice data-testid="agreement-held" title={heldReason} />
         ) : canAccept ? (
-          <div className="space-y-4 border-t border-border-hairline pt-5">
+          <div className="space-y-4 border-t border-lax-line pt-5">
             <div className="flex items-start gap-3">
               <Checkbox
                 id={checkboxId}
@@ -204,10 +204,7 @@ export function ConsignmentAgreementPanel({
                 className="mt-0.5"
                 disabled={pending}
               />
-              <Label
-                htmlFor={checkboxId}
-                className="font-body text-sm leading-snug text-on-surface"
-              >
+              <Label htmlFor={checkboxId} className="font-body text-sm leading-snug text-lax-fg">
                 {accountKind === "organisation"
                   ? `I have read the conditions and accept the agreement for ${accountName}.`
                   : "I have read the conditions and accept the agreement."}

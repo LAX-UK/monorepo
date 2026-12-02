@@ -15,13 +15,13 @@ export function ProvenanceStep({ form }: StepProps) {
     <div className="space-y-8">
       <section className="space-y-4">
         <div>
-          <h3 className="font-headline text-lg font-semibold text-on-surface">Provenance</h3>
-          <p className="font-body text-sm text-on-surface-variant">
+          <h3 className="font-headline text-lg font-semibold text-lax-fg">Provenance</h3>
+          <p className="font-body text-sm text-lax-muted">
             Optional. Add ownership history — newest first if you prefer.
           </p>
         </div>
         {provenanceFields.fields.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-outline-variant/30 px-4 py-3 text-sm text-on-surface-variant">
+          <p className="rounded-lg border border-dashed border-lax-line-strong/30 px-4 py-3 text-sm text-lax-muted">
             No provenance entries yet. Skip if unknown; specialists can follow up.
           </p>
         ) : (
@@ -29,10 +29,10 @@ export function ProvenanceStep({ form }: StepProps) {
             {provenanceFields.fields.map((row, index) => (
               <li
                 key={row.id}
-                className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low/40 p-4"
+                className="space-y-3 rounded-lg border border-lax-line bg-lax-sunken/40 p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-xs font-semibold text-on-surface-variant">
+                  <span className="font-label text-xs font-semibold text-lax-muted">
                     Entry {index + 1}
                   </span>
                   <Button
@@ -80,11 +80,11 @@ export function ProvenanceStep({ form }: StepProps) {
 
       <section className="space-y-4">
         <div>
-          <h3 className="font-headline text-lg font-semibold text-on-surface">Exhibitions</h3>
-          <p className="font-body text-sm text-on-surface-variant">Optional exhibition history.</p>
+          <h3 className="font-headline text-lg font-semibold text-lax-fg">Exhibitions</h3>
+          <p className="font-body text-sm text-lax-muted">Optional exhibition history.</p>
         </div>
         {exhibitionFields.fields.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-outline-variant/30 px-4 py-3 text-sm text-on-surface-variant">
+          <p className="rounded-lg border border-dashed border-lax-line-strong/30 px-4 py-3 text-sm text-lax-muted">
             No exhibitions listed. You can add them later while the consignment is still a draft.
           </p>
         ) : (
@@ -92,10 +92,10 @@ export function ProvenanceStep({ form }: StepProps) {
             {exhibitionFields.fields.map((row, index) => (
               <li
                 key={row.id}
-                className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low/40 p-4"
+                className="space-y-3 rounded-lg border border-lax-line bg-lax-sunken/40 p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-xs font-semibold text-on-surface-variant">
+                  <span className="font-label text-xs font-semibold text-lax-muted">
                     Exhibition {index + 1}
                   </span>
                   <Button

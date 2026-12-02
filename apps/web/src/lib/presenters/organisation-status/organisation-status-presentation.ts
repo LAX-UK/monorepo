@@ -1,5 +1,5 @@
 import type { LegalEntityStatus } from "@auction/types";
-import type { StatusBadgeTone } from "@auction/ui/components/status-badge";
+import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
 
 /**
  * An organisation's state as its members read it: the badge on the Organisation page and Your

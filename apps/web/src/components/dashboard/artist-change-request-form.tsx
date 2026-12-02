@@ -59,12 +59,12 @@ export function ArtistChangeRequestForm({ recipient }: ArtistChangeRequestFormPr
     <Surface
       variant="section"
       padding="md"
-      className="space-y-5 border-border-hairline bg-surface-container-lowest/80 shadow-sm"
+      className="space-y-5 border-lax-line bg-lax-surface/80 shadow-sm"
       id={titleId}
     >
       <header className="space-y-1">
-        <h2 className="font-headline text-lg font-semibold text-on-surface">Request a change</h2>
-        <p className="font-body text-sm text-on-surface-variant">
+        <h2 className="font-headline text-lg font-semibold text-lax-fg">Request a change</h2>
+        <p className="font-body text-sm text-lax-muted">
           Send a structured request to the catalogue team. We&apos;ll reply once a specialist has
           reviewed the update.
         </p>

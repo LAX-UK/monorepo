@@ -124,7 +124,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
       {[...selected].map((categoryId) => (
         <input key={categoryId} type="hidden" name="categoryId" value={categoryId} />
       ))}
-      <p className="text-sm text-on-surface-variant">
+      <p className="text-sm text-lax-muted">
         Choose the categories you want to see across recommendations and discovery. You can update
         these any time — changes here do not repeat onboarding.
       </p>
@@ -135,7 +135,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
           restored.
         </Notice>
       ) : null}
-      <p className="text-sm font-medium text-on-surface-variant" aria-live="polite">
+      <p className="text-sm font-medium text-lax-muted" aria-live="polite">
         {selected.size} of {BUYER_INTERESTS.length} categories selected
         {hasChanges ? " · Unsaved changes" : ""}
       </p>
@@ -148,9 +148,9 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
               <div
                 key={interest.key}
                 aria-disabled="true"
-                className="relative flex h-[190px] flex-col overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest text-on-surface opacity-60 shadow-sm sm:h-[clamp(170px,23vh,239px)]"
+                className="relative flex h-[190px] flex-col overflow-hidden rounded-xl border border-lax-line-strong/40 bg-lax-surface text-lax-fg opacity-60 shadow-sm sm:h-[clamp(170px,23vh,239px)]"
               >
-                <div className="relative min-h-0 flex-1 overflow-hidden bg-surface-container">
+                <div className="relative min-h-0 flex-1 overflow-hidden bg-lax-sunken">
                   <MediaImage
                     src={interest.image}
                     alt=""
@@ -163,7 +163,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
                 <span className="flex h-[62px] shrink-0 items-center justify-center px-2 text-center text-base font-semibold leading-[26px]">
                   {interest.label}
                 </span>
-                <span className="absolute right-2.5 top-2.5 rounded bg-surface-container-high px-2 py-1 text-xs font-semibold text-on-surface shadow-sm">
+                <span className="absolute right-2.5 top-2.5 rounded bg-lax-neutral-bg px-2 py-1 text-xs font-semibold text-lax-fg shadow-sm">
                   Unavailable
                 </span>
               </div>
@@ -177,10 +177,10 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
               htmlFor={controlId}
               // lax-card: the kit's card hover (packages/ui/src/lax/hover-press.css) lifts an
               // unchecked card 1px; the border and shadow change at once.
-              className={`lax-card relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-surface-container-lowest text-on-surface shadow-sm transition-colors duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)] motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
+              className={`lax-card relative flex h-[190px] cursor-pointer flex-col overflow-hidden rounded-xl border bg-lax-surface text-lax-fg shadow-sm transition-colors duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)] motion-reduce:transition-none sm:h-[clamp(170px,23vh,239px)] ${
                 checked
-                  ? "border-primary shadow-md ring-2 ring-primary ring-offset-2"
-                  : "lax-card-lift border-outline-variant/40 hover:border-primary/40 hover:shadow-md"
+                  ? "border-lax-ink shadow-md ring-2 ring-lax-ink ring-offset-2"
+                  : "lax-card-lift border-lax-line-strong/40 hover:border-lax-line-strong hover:shadow-md"
               }`}
             >
               <Checkbox
@@ -197,7 +197,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
                   })
                 }
               />
-              <div className="relative min-h-0 flex-1 overflow-hidden bg-surface-container">
+              <div className="relative min-h-0 flex-1 overflow-hidden bg-lax-sunken">
                 <MediaImage
                   src={interest.image}
                   alt=""
@@ -214,7 +214,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
                 aria-hidden
                 className={`absolute right-2.5 top-2.5 flex size-6 items-center justify-center border transition-colors ${
                   checked
-                    ? "border-primary bg-primary text-on-primary shadow-sm"
+                    ? "border-lax-ink bg-lax-ink text-lax-on-ink shadow-sm"
                     : "border-white bg-black/10 shadow-sm backdrop-blur-[2px]"
                 }`}
               >

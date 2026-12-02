@@ -36,8 +36,8 @@ type StatusPill = {
 };
 
 const TONE_CLASSES: Record<PillTone, string> = {
-  ok: "border-border-hairline bg-surface-container-low/60 text-on-surface",
-  info: "border-primary/30 bg-primary/10 text-primary",
+  ok: "border-lax-line bg-lax-sunken/60 text-lax-fg",
+  info: "border-lax-line-strong bg-lax-selected text-lax-ink",
   warn: "border-lax-warning-dot/35 bg-lax-warning-bg text-lax-warning-fg",
   danger: "border-live-red/40 bg-live-red/10 text-live-red",
 };
@@ -189,7 +189,7 @@ export function ComplianceStatusStrip({
     <nav
       aria-label="Before you pay"
       className={cn(
-        "flex flex-wrap items-center gap-2 rounded-2xl border border-border-hairline bg-surface-container-lowest/60 p-3 shadow-sm",
+        "flex flex-wrap items-center gap-2 rounded-2xl border border-lax-line bg-lax-surface/60 p-3 shadow-sm",
         className,
       )}
     >

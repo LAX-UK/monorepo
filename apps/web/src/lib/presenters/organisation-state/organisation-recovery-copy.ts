@@ -1,5 +1,5 @@
 import type { OrganisationAbilityKey, OrganisationRecoveryKind } from "@auction/domain";
-import type { StatusBadgeTone } from "@auction/ui/components/status-badge";
+import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
 
 /**
  * The words for the recovery panel on Home and the Organisation page. The domain decides which

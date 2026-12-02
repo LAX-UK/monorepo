@@ -16,9 +16,9 @@ function ItemIcon({ state }: { state: ChecklistItemView["state"] }) {
     return <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden />;
   }
   if (state === "waiting") {
-    return <Clock className="size-5 shrink-0 text-on-surface-variant" aria-hidden />;
+    return <Clock className="size-5 shrink-0 text-lax-muted" aria-hidden />;
   }
-  return <Circle className="size-5 shrink-0 text-outline-variant" aria-hidden />;
+  return <Circle className="size-5 shrink-0 text-lax-line-strong" aria-hidden />;
 }
 
 const STATE_LABEL: Record<ChecklistItemView["state"], string> = {
@@ -41,15 +41,15 @@ export function ConsignmentChecklist({ items, doneCount, totalCount }: Props) {
         <div className="space-y-1">
           <h2
             id="consignment-checklist-heading"
-            className="font-headline text-lg font-semibold tracking-tight text-on-surface"
+            className="font-headline text-lg font-semibold tracking-tight text-lax-fg"
           >
             Before your work can go to sale
           </h2>
-          <p className="font-body text-sm text-on-surface-variant">
+          <p className="font-body text-sm text-lax-muted">
             {doneCount} of {totalCount} done
           </p>
         </div>
-        <ul className="divide-y divide-border-hairline">
+        <ul className="divide-y divide-lax-line">
           {items.map((item) => (
             <li
               key={item.id}
@@ -63,18 +63,16 @@ export function ConsignmentChecklist({ items, doneCount, totalCount }: Props) {
                   <p
                     className={cn(
                       "font-body text-sm font-semibold",
-                      item.state === "done" ? "text-on-surface-variant" : "text-on-surface",
+                      item.state === "done" ? "text-lax-muted" : "text-lax-fg",
                     )}
                   >
                     {item.title}
                     <span className="sr-only">: {STATE_LABEL[item.state]}</span>
                   </p>
                   {item.state === "done" ? null : (
-                    <p className="font-body text-sm text-on-surface-variant">{item.why}</p>
+                    <p className="font-body text-sm text-lax-muted">{item.why}</p>
                   )}
-                  <p className="font-body text-xs text-on-surface-variant">
-                    {item.waiting ?? item.due}
-                  </p>
+                  <p className="font-body text-xs text-lax-muted">{item.waiting ?? item.due}</p>
                 </div>
               </div>
               {item.action ? (

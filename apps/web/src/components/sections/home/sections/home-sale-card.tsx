@@ -101,7 +101,7 @@ export function HomeSaleCard({ row, variant, signedIn }: Props) {
           >
             {row.dateMain}
           </span>
-          <span className="font-body text-[13px] leading-5 text-on-surface-variant">
+          <span className="font-body text-lax-13 leading-5 text-on-surface-variant">
             {row.dateSub}
           </span>
         </p>
@@ -116,7 +116,7 @@ export function HomeSaleCard({ row, variant, signedIn }: Props) {
           </h3>
           <p className="m-0 mt-1 font-body text-sm leading-5 text-on-surface-variant">{row.meta}</p>
           {row.time ? (
-            <p className="m-0 mt-2 font-body text-[13px] leading-5 text-on-surface-variant">
+            <p className="m-0 mt-2 font-body text-lax-13 leading-5 text-on-surface-variant">
               <CoverTimeLine text={row.time.text} tick={row.time.tick} />
             </p>
           ) : null}

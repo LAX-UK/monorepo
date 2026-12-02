@@ -410,8 +410,6 @@ export { ScrollRow } from "./components/ui/scroll-row.js";
 export type { ScrollRowProps } from "./components/ui/scroll-row.js";
 export { SectionTabs } from "./components/ui/section-tabs.js";
 export type { SectionTabItem, SectionTabsProps } from "./components/ui/section-tabs.js";
-export { ConfirmDialog } from "./components/ui/confirm-dialog.js";
-export type { ConfirmDialogProps, ConfirmDialogTone } from "./components/ui/confirm-dialog.js";
 export { StickySaveBar } from "./components/ui/sticky-save-bar.js";
 export type { StickySaveBarProps } from "./components/ui/sticky-save-bar.js";
 export { DateTimePicker } from "./components/ui/date-time-picker.js";

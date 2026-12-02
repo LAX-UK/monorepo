@@ -47,11 +47,9 @@ export function LimitIncreaseForm({ currentMax, currentMaxLabel, pending, onRequ
     <form
       onSubmit={(event) => void onSubmit(event)}
       noValidate
-      className="rounded-xl border border-border-hairline bg-surface-container-lowest p-6 space-y-3"
+      className="rounded-xl border border-lax-line bg-lax-surface p-6 space-y-3"
     >
-      <h2 className="font-headline text-base font-semibold text-on-surface">
-        Request limit increase
-      </h2>
+      <h2 className="font-headline text-base font-semibold text-lax-fg">Request limit increase</h2>
       <div className="flex flex-col items-start gap-3">
         <Field
           label="New authorised maximum"

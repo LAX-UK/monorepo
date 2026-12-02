@@ -13,7 +13,7 @@ import Link from "next/link";
 function PrimaryActionCell({ row }: { row: PaymentDisplayRow }) {
   const action = row.primaryAction;
   if (action.kind === "none") {
-    return <span className="text-xs text-on-surface-variant">—</span>;
+    return <span className="text-xs text-lax-muted">—</span>;
   }
   if (action.kind === "review") {
     const isCompliance = isComplianceManualReviewReason(action.reason);
@@ -55,7 +55,7 @@ export function PaymentRowCard({ row }: { row: PaymentDisplayRow }) {
         <div className="grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-3 text-sm">
           <Link
             href={lotPath({ id: row.lotId, title: row.lotTitle })}
-            className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-lax-neutral-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             aria-label={`View ${row.lotTitle}`}
           >
             <MediaImage src={row.lotImageUrl} alt="" label="Lot artwork" sizes="56px" />
@@ -63,16 +63,16 @@ export function PaymentRowCard({ row }: { row: PaymentDisplayRow }) {
           <div className="min-w-0">
             <Link
               href={lotPath({ id: row.lotId, title: row.lotTitle })}
-              className="block truncate font-headline text-sm font-semibold text-on-surface underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="block truncate font-headline text-sm font-semibold text-lax-fg underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {row.lotTitle}
             </Link>
-            <p className="text-xs text-on-surface-variant">
+            <p className="text-xs text-lax-muted">
               <time dateTime={row.createdAtIso}>{row.createdAtLabel}</time>
               {row.invoiceNumber ? <> · Invoice {row.invoiceNumber}</> : null}
             </p>
           </div>
-          <div className="text-right text-base font-semibold tabular-nums text-on-surface">
+          <div className="text-right text-base font-semibold tabular-nums text-lax-fg">
             {row.amountLabel}
           </div>
           <div className="flex items-center justify-end">

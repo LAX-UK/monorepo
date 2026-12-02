@@ -359,10 +359,6 @@
       "types": "./dist/components/ui/section-tabs.d.ts",
       "default": "./dist/components/ui/section-tabs.js"
     },
-    "./components/confirm-dialog": {
-      "types": "./dist/components/ui/confirm-dialog.d.ts",
-      "default": "./dist/components/ui/confirm-dialog.js"
-    },
     "./components/sticky-save-bar": {
       "types": "./dist/components/ui/sticky-save-bar.d.ts",
       "default": "./dist/components/ui/sticky-save-bar.js"

@@ -6,23 +6,21 @@ type Props = {
 export function SubmissionResubmitBanner({ rejectionReason, reviewNotes }: Props) {
   return (
     <output
-      className="block space-y-2 rounded-lg border border-primary/25 bg-primary/5 px-4 py-3"
+      className="block space-y-2 rounded-lg border border-lax-line-strong bg-lax-selected px-4 py-3"
       aria-live="polite"
     >
-      <p className="font-headline text-sm text-on-surface">Starting a new consignment</p>
-      <p className="font-body text-sm text-on-surface-variant">
+      <p className="font-headline text-sm text-lax-fg">Starting a new consignment</p>
+      <p className="font-body text-sm text-lax-muted">
         We pre-filled your previous details. Update anything the specialist flagged before
         submitting again.
       </p>
       {rejectionReason ? (
-        <p className="font-body text-sm text-on-surface">
+        <p className="font-body text-sm text-lax-fg">
           <span className="font-semibold">Previous reason: </span>
           {rejectionReason}
         </p>
       ) : null}
-      {reviewNotes ? (
-        <p className="font-body text-sm text-on-surface-variant">{reviewNotes}</p>
-      ) : null}
+      {reviewNotes ? <p className="font-body text-sm text-lax-muted">{reviewNotes}</p> : null}
     </output>
   );
 }

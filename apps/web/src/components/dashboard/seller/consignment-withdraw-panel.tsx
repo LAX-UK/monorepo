@@ -22,14 +22,14 @@ type Props = {
 function WithdrawalTerms({ lead, terms }: { lead: string; terms: ConditionsSection }) {
   return (
     <div className="space-y-3 pt-1 text-left">
-      <p className="font-body text-sm text-on-surface">{lead}</p>
-      <p className="font-body text-sm font-semibold text-on-surface">{terms.title}</p>
+      <p className="font-body text-sm text-lax-fg">{lead}</p>
+      <p className="font-body text-sm font-semibold text-lax-fg">{terms.title}</p>
       {terms.paragraphs.map((paragraph) => (
-        <p key={paragraph} className="font-body text-sm leading-relaxed text-on-surface-variant">
+        <p key={paragraph} className="font-body text-sm leading-relaxed text-lax-muted">
           {paragraph}
         </p>
       ))}
-      <p className="font-body text-xs text-on-surface-variant">
+      <p className="font-body text-xs text-lax-muted">
         From Part C of the{" "}
         <Link href="/terms#withdrawal-by-seller" className="text-link underline underline-offset-4">
           Conditions of Business
@@ -54,11 +54,11 @@ export function ConsignmentWithdrawPanel({ submissionId, view, terms }: Props) {
   if (view.mode === "requested") {
     return (
       <div className={`${ASIDE_CARD} space-y-2`} data-testid="withdrawal-requested">
-        <h2 className="font-headline text-base font-semibold tracking-tight text-on-surface">
+        <h2 className="font-headline text-base font-semibold tracking-tight text-lax-fg">
           Withdrawal requested
         </h2>
-        <p className="flex items-start gap-2 font-body text-sm text-on-surface">
-          <Clock className="mt-0.5 size-4 shrink-0 text-on-surface-variant" aria-hidden />
+        <p className="flex items-start gap-2 font-body text-sm text-lax-fg">
+          <Clock className="mt-0.5 size-4 shrink-0 text-lax-muted" aria-hidden />
           <span>{view.message}</span>
         </p>
       </div>
@@ -84,17 +84,15 @@ export function ConsignmentWithdrawPanel({ submissionId, view, terms }: Props) {
         <div className="space-y-1">
           <h2
             id="withdraw-heading"
-            className="font-headline text-base font-semibold tracking-tight text-on-surface"
+            className="font-headline text-base font-semibold tracking-tight text-lax-fg"
           >
             {view.copy.title}
           </h2>
-          <p className="font-body text-sm text-on-surface-variant">{view.copy.body}</p>
+          <p className="font-body text-sm text-lax-muted">{view.copy.body}</p>
         </div>
-        {view.declined ? (
-          <p className="font-body text-sm text-on-surface">{view.declined}</p>
-        ) : null}
+        {view.declined ? <p className="font-body text-sm text-lax-fg">{view.declined}</p> : null}
         {view.blockedReason ? (
-          <p className="font-body text-sm text-on-surface-variant">{view.blockedReason}</p>
+          <p className="font-body text-sm text-lax-muted">{view.blockedReason}</p>
         ) : (
           <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}>
             {view.copy.action}

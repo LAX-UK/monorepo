@@ -1,5 +1,5 @@
 import type { OrganisationDocumentState } from "@auction/domain";
-import type { StatusBadgeProps } from "@auction/ui/components/status-badge";
+import type { StatusBadgeProps } from "@auction/ui/lax/status-badge";
 
 export type OrganisationDocumentStateView = {
   /** The badge words. */

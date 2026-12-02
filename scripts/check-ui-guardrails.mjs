@@ -11,6 +11,11 @@
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import {
+  checkLegacyStatusBadgeSource,
+  checkWorkspaceTokensSource,
+  warnArbitraryScaleSource,
+} from "./design-cleanup-guardrail.mjs";
 import { EMPTY_STATE_APPS, checkEmptyStateSource } from "./empty-state-guardrail.mjs";
 import { FIELD_TEXT_SIZE_APPS, checkFieldTextSizeSource } from "./field-text-size-guardrail.mjs";
 
@@ -60,19 +65,21 @@ function checkSharedPrimitives(rel, text, violations) {
 
   if (/window\.(?:confirm|alert|prompt)\(/.test(text)) {
     violations.push(
-      `${rel}: native window dialog — use ConfirmDialog from '@auction/ui/components/confirm-dialog'`,
+      `${rel}: native window dialog — use ConfirmDialog from '@auction/ui/lax/confirm-dialog'`,
     );
   }
 
   if (/(?:^|[^.\w])(?:confirm|alert|prompt)\(/.test(text)) {
     violations.push(
-      `${rel}: native dialog — use ConfirmDialog from '@auction/ui/components/confirm-dialog'`,
+      `${rel}: native dialog — use ConfirmDialog from '@auction/ui/lax/confirm-dialog'`,
     );
   }
 }
 
 function checkWebFile(rel, base, text, violations) {
   checkSharedPrimitives(rel, text, violations);
+  violations.push(...checkWorkspaceTokensSource(rel, text));
+  violations.push(...checkLegacyStatusBadgeSource(rel, text));
 
   if (/MaterialIcon|from ["'][^"']*material-icon/.test(text)) {
     violations.push(`${rel}: MaterialIcon removed — use lucide-react`);
@@ -105,6 +112,7 @@ function checkWebFile(rel, base, text, violations) {
 
 function checkArtFile(rel, _base, text, violations) {
   checkSharedPrimitives(rel, text, violations);
+  violations.push(...checkLegacyStatusBadgeSource(rel, text));
 
   if (/<input(?:\s|\/>|>)/.test(text)) {
     violations.push(`${rel}: raw <input> — use Input from '@auction/ui/components/input'`);
@@ -203,7 +211,27 @@ async function checkFieldTextSizes() {
   return violations;
 }
 
+/** Warnings only: arbitrary text sizes and radii in apps/web client code (see design-cleanup-guardrail). */
+async function collectScaleWarnings() {
+  const warnings = [];
+  for (const file of (await walk(WEB_SRC)).filter((f) => !isSkipped(f) && f.endsWith(".tsx"))) {
+    warnings.push(
+      ...warnArbitraryScaleSource(path.relative(WEB_SRC, file), await readFile(file, "utf8")),
+    );
+  }
+  return warnings;
+}
+
 let failed = false;
+
+const scaleWarnings = await collectScaleWarnings();
+if (scaleWarnings.length > 0) {
+  console.warn(
+    `warning: ${scaleWarnings.length} arbitrary text size/radius value(s) in apps/web (not failing):\n`,
+  );
+  for (const w of scaleWarnings) console.warn(`  ${w}`);
+  console.warn("");
+}
 
 const emptyStateViolations = await checkEmptyStates();
 if (emptyStateViolations.length > 0) {

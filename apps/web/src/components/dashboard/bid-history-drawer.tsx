@@ -140,7 +140,7 @@ export function BidHistoryDrawer({ open, lotId, lotTitle, onOpenChange }: BidHis
         ) : (
           <>
             {ownershipWarning ? (
-              <p role="alert" className="text-xs text-on-surface-variant">
+              <p role="alert" className="text-xs text-lax-muted">
                 We couldn't confirm your account, so your own bids may not be highlighted.
               </p>
             ) : null}
@@ -150,19 +150,19 @@ export function BidHistoryDrawer({ open, lotId, lotTitle, onOpenChange }: BidHis
                   key={row.id}
                   className={
                     row.mine
-                      ? "flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/10 p-3"
-                      : "flex items-center justify-between gap-3 rounded-lg border border-border-hairline bg-surface-container-low/50 p-3"
+                      ? "flex items-center justify-between gap-3 rounded-lg border border-lax-line-strong bg-lax-selected p-3"
+                      : "flex items-center justify-between gap-3 rounded-lg border border-lax-line bg-lax-sunken/50 p-3"
                   }
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <span
-                      className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-container-high font-body text-xs tabular-nums text-on-surface-variant"
+                      className="grid size-7 shrink-0 place-items-center rounded-full bg-lax-neutral-bg font-body text-xs tabular-nums text-lax-muted"
                       aria-hidden
                     >
                       {rows.length - index}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate font-headline text-sm font-semibold text-on-surface">
+                      <span className="block truncate font-headline text-sm font-semibold text-lax-fg">
                         {row.mine ? (
                           "You"
                         ) : row.bidderName ? (
@@ -176,7 +176,7 @@ export function BidHistoryDrawer({ open, lotId, lotTitle, onOpenChange }: BidHis
                       </span>
                       <time
                         dateTime={row.createdAt}
-                        className="block font-body text-xs tabular-nums text-on-surface-variant"
+                        className="block font-body text-xs tabular-nums text-lax-muted"
                       >
                         {formatDateTimeShort(row.createdAt)}
                       </time>

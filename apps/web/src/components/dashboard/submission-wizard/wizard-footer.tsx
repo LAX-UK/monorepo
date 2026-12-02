@@ -89,7 +89,7 @@ export function WizardFooter({
                 <p
                   className={cn(
                     "min-h-5 font-label text-xs",
-                    autosaveStatus === "error" ? "text-live-red" : "text-on-surface-variant",
+                    autosaveStatus === "error" ? "text-live-red" : "text-lax-muted",
                   )}
                   aria-live="polite"
                 >

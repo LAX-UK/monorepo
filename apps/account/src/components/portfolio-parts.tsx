@@ -2,7 +2,7 @@ import { formatCurrencyTotals } from "@/lib/format-money";
 import { PRODUCT_LABELS, STATUS_LABELS, STATUS_STYLES } from "@/server/domain/portfolio-labels";
 import type { CurrencyTotal, LaxPortfolioItemStatus, LaxProductId } from "@auction/lax-ecosystem";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { ProductName } from "./product-name";
 
 /** Which LAX product a work or entry belongs to. The name keeps its own capitalisation. */

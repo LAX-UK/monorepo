@@ -109,7 +109,7 @@ export default async function SellerPayoutSetupPage() {
         />
       ) : null}
 
-      <p className="font-body text-xs text-on-surface-variant">
+      <p className="font-body text-xs text-lax-muted">
         Questions? <EmailLink address={SITE_SUPPORT_EMAIL} className="text-link underline" />
       </p>
     </DashboardPage>
