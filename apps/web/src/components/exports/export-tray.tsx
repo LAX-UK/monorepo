@@ -3,7 +3,7 @@
 import { ExportJobRow } from "@/components/exports/export-job-row";
 import { useExportJobs } from "@/components/exports/export-jobs-provider";
 import { ExportManagerSheet } from "@/components/exports/export-manager-sheet";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -34,8 +34,8 @@ export function ExportTray() {
     return (
       <Button
         type="button"
-        variant="outline"
-        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full border border-outline-variant/50 bg-surface px-4 py-2 font-label text-xs shadow-lg"
+        variant="secondary"
+        className="fixed right-4 bottom-4 z-50 rounded-full"
         onClick={() => setTrayOpen(true)}
       >
         {activeCount} export{activeCount === 1 ? "" : "s"} running
@@ -60,8 +60,7 @@ export function ExportTray() {
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="size-8"
+              size="icon-sm"
               aria-label={collapsed ? "Expand exports panel" : "Collapse exports panel"}
               onClick={() => setCollapsed((c) => !c)}
             >
@@ -70,8 +69,7 @@ export function ExportTray() {
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="size-8"
+              size="icon-sm"
               aria-label="Close exports panel"
               onClick={() => setTrayOpen(false)}
             >
@@ -90,12 +88,7 @@ export function ExportTray() {
             {visible.map((job) => (
               <ExportJobRow key={job.id} job={job} onCancel={cancelJob} onDownload={downloadJob} />
             ))}
-            <Button
-              type="button"
-              variant="link"
-              className="h-auto p-0 font-label text-xs"
-              onClick={() => setManagerOpen(true)}
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={() => setManagerOpen(true)}>
               View all exports
             </Button>
           </div>
