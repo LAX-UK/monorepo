@@ -7,15 +7,8 @@ import {
   MarketingChromeIconButton,
   MarketingMenuIcon,
 } from "@auction/marketing-ui";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from "@auction/ui/components/sheet";
-import { useEffect, useRef, useState } from "react";
-import { AccountAvatar } from "./account-avatar";
+import { Dialog } from "@auction/ui/lax/dialog";
+import { useEffect, useState } from "react";
 import { OPEN_ACCOUNT_MENU_EVENT } from "./account-menu-events";
 import { AccountNav } from "./account-nav.client";
 import type { AccountViewer } from "./account-viewer";
@@ -36,55 +29,41 @@ export function AccountMenuSheet({
   products: LaxFamilyLinkVm[];
 }) {
   const [open, setOpen] = useState(false);
-  // The tab bar's More button, when it opened the sheet: focus goes back to it on close, not to
-  // the header button (the bar is inert while the sheet is open, so Radix cannot restore it).
-  const openedFrom = useRef<HTMLElement | null>(null);
-  // The phone tab bar's More tab opens this same sheet.
+  // The phone tab bar's More tab opens this same sheet. The kit dialog returns focus to whatever
+  // had it when it opened, so the More tab (or the header button) gets it back on close.
   useEffect(() => {
-    const show = () => {
-      openedFrom.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      setOpen(true);
-    };
+    const show = () => setOpen(true);
     window.addEventListener(OPEN_ACCOUNT_MENU_EVENT, show);
     return () => window.removeEventListener(OPEN_ACCOUNT_MENU_EVENT, show);
   }, []);
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <MarketingChromeIconButton label="Open menu" className="lg:hidden">
-          <MarketingMenuIcon />
-        </MarketingChromeIconButton>
-      </SheetTrigger>
-      <SheetContent
-        side="left"
-        className="flex w-[min(85vw,22rem)] flex-col gap-6 overflow-y-auto bg-surface"
-        onCloseAutoFocus={(event) => {
-          const target = openedFrom.current;
-          openedFrom.current = null;
-          if (!target?.isConnected) return;
-          event.preventDefault();
-          // The bar stops being inert on the next frame, after the sheet has gone.
-          requestAnimationFrame(() => target.focus());
-        }}
+    <>
+      <MarketingChromeIconButton
+        label="Open menu"
+        className="lg:hidden"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
       >
-        <div className="flex items-center gap-3 pr-10">
-          <AccountAvatar viewer={viewer} className="size-11" textClassName="text-sm" />
-          <div className="min-w-0">
-            <SheetTitle className="truncate text-sm">{viewer.displayName}</SheetTitle>
-            <SheetDescription className="truncate text-xs">
-              {viewer.name && viewer.email ? viewer.email : "LAX Account"}
-            </SheetDescription>
-          </div>
+        <MarketingMenuIcon />
+      </MarketingChromeIconButton>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        placement="side"
+        title={viewer.displayName}
+        description={viewer.name && viewer.email ? viewer.email : "LAX Account"}
+      >
+        <div className="flex flex-col gap-6">
+          <AccountNav items={items} onNavigate={() => setOpen(false)} />
+          <LaxFamilyMenuLinks
+            links={products}
+            onNavigate={() => setOpen(false)}
+            className="border-t border-lax-line px-3 pt-4"
+          />
+          <SignOutForm />
         </div>
-        <AccountNav items={items} onNavigate={() => setOpen(false)} />
-        <LaxFamilyMenuLinks
-          links={products}
-          onNavigate={() => setOpen(false)}
-          className="border-t border-border-hairline px-3 pt-4"
-        />
-        <SignOutForm className="mt-auto" />
-      </SheetContent>
-    </Sheet>
+      </Dialog>
+    </>
   );
 }
