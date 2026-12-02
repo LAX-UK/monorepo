@@ -16,7 +16,7 @@ import { organisationTabsFor } from "@/lib/navigation/organisation-tabs";
 import { loadOrganisationRecovery } from "@/lib/organisations/organisation-recovery.server";
 import { loadOrganisationStateBanner } from "@/lib/organisations/organisation-state-banner.server";
 import { organisationStatusView } from "@/lib/presenters/organisation-status/organisation-status-presentation";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 

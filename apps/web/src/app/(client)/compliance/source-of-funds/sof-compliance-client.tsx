@@ -19,11 +19,11 @@ import {
   formatUploadMaxSize,
   isImageFileName,
 } from "@/lib/upload-limits";
-import { StatusBadge } from "@auction/ui/components/status-badge";
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
 import { ConfirmDialog } from "@auction/ui/lax/confirm-dialog";
 import { Notice } from "@auction/ui/lax/notice";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";

@@ -13,8 +13,8 @@ import { receivedDocumentBadge } from "@/lib/organisations/organisation-document
 import { FileUploadTrigger } from "@auction/ui/components/file-upload-trigger";
 import { Input } from "@auction/ui/components/input";
 import { Label } from "@auction/ui/components/label";
-import { StatusBadge } from "@auction/ui/components/status-badge";
 import { Button } from "@auction/ui/lax/button";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { PublicOrganisationSubkind } from "@auction/validators";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

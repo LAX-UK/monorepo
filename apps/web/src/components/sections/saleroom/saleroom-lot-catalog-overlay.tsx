@@ -14,7 +14,7 @@ import { resolveCatalogLotOverlay } from "@/lib/lot/catalog-lot-overlay";
 import { useClockNow } from "@/lib/time/use-clock";
 import { overlayPillClasses } from "@/lib/ui/overlay-tone-classes";
 import type { Sale } from "@auction/types";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import { useMemo } from "react";
 

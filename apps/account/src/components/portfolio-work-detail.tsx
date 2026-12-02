@@ -1,7 +1,6 @@
 import { formatDate } from "@/lib/format-date";
 import { formatMinorUnits } from "@/lib/format-money";
 import type { WorkDetailVm } from "@/server/domain/portfolio-work-detail.vm";
-import { StatusBadge } from "@auction/ui/components/status-badge";
 import {
   Table,
   TableBody,
@@ -13,6 +12,7 @@ import {
   TableRow,
 } from "@auction/ui/components/table";
 import { ButtonLink, EmptyState } from "@auction/ui/lax";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { CARD, CARD_PADDING, CARD_TITLE } from "./account-ui";
 import { CurrencyAmounts, WorkThumbnail } from "./portfolio-parts";
 import { ProductText } from "./product-name";

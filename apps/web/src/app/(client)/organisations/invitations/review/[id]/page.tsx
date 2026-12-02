@@ -6,8 +6,8 @@ import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
 import { createPendingInvitationsGateway } from "@/lib/legal-entity/pending-invitations.gateway.server";
 import { organisationRoleLabel } from "@/lib/presenters/organisation-role/organisation-role-presentation";
 import { LONDON_TIME_ZONE, formatDate, formatWeekday } from "@auction/datetime";
-import { StatusBadge } from "@auction/ui/components/status-badge";
 import { Surface } from "@auction/ui/components/surface";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 

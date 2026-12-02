@@ -20,7 +20,7 @@ import {
 } from "@/lib/presenters/status-presentation";
 import { useCountdownTick } from "@/lib/time/use-clock";
 import { LiveBadge } from "@auction/ui/components/live-badge";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 
 export { LotCardTimer as LotStatusTimer, LotCardTimer, type LotCardTimerProps };
 
