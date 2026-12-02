@@ -22,7 +22,7 @@ vi.mock("@/lib/marketing/saleroom/sale-catalogue-live.client", () => ({
 vi.mock("@/lib/sale/use-active-sale-countdown-end-iso", () => ({
   useActiveSaleCountdownEndIso: () => "2026-11-20T18:00:00.000Z",
 }));
-vi.mock("@/components/sections/artwork/onsite/onsite-calendar-actions", () => ({
+vi.mock("@/components/sections/saleroom/sale-visit-actions", () => ({
   AddSaleToCalendarButton: ({ className }: { className?: string }) => (
     <button type="button" className={className}>
       Add to calendar

@@ -18,7 +18,6 @@ export const INLINE_EMPTY_TEXT_ALLOWED = new Set([
   "apps/web/src/components/admin/lot-marketing-form/steps/catalog-step.tsx",
   "apps/web/src/components/admin/sale-form/sale-lot-rows-editor.tsx",
   "apps/web/src/components/dashboard/submission-wizard/steps/provenance-step.tsx",
-  "apps/web/src/components/sections/artwork/onsite/live-bid-feed.tsx",
   "apps/web/src/features/saleroom/components/clerk-console/display-control-panel.tsx",
   "apps/web/src/features/saleroom/components/clerk-console/lot-runway-panel.tsx",
   "apps/account/src/components/portfolio-header.tsx",

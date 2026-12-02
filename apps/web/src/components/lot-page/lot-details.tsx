@@ -1,5 +1,5 @@
 import { LOT_TEXT_LINK } from "@/components/lot-page/lot-text-link";
-import { AddSaleToCalendarButton } from "@/components/sections/artwork/onsite/onsite-calendar-actions";
+import { AddSaleToCalendarButton } from "@/components/sections/saleroom/sale-visit-actions";
 import type { LotDetailsView } from "@/lib/lot-page/lot-details";
 import {
   BUYER_PREMIUM_CONDITIONS_HREF,

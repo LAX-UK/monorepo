@@ -1,4 +1,4 @@
-import type { CalendarSale } from "@/components/sections/artwork/onsite/onsite-calendar-actions";
+import type { CalendarSale } from "@/components/sections/saleroom/sale-visit-actions";
 import { buildRequestViewingMailto } from "@/lib/onsite/request-viewing-mailto";
 import { dayKey, formatDayMonth, formatTime, formatWeekday, formatWhen } from "@auction/datetime";
 import type { Lot, Sale } from "@auction/types";
