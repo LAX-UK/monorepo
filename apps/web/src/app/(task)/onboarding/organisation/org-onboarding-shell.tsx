@@ -12,9 +12,9 @@ import {
   orgOnboardingStepKeyFromPathname,
 } from "@/lib/legal-entity/org-onboarding-steps";
 import type { OrgOnboardingStepKey } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
 import { LabelCaps } from "@auction/ui/components/typography";
 import { WizardProgress } from "@auction/ui/components/wizard-progress";
+import { Button } from "@auction/ui/lax/button";
 import type { PublicOrganisationSubkind } from "@auction/validators";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -135,7 +135,7 @@ export function OrgOnboardingShell({
             />
           </div>
         </div>
-        <Button asChild variant="ghost" size="default" className="shrink-0 self-start sm:self-auto">
+        <Button asChild variant="ghost" size="md" className="shrink-0 self-start sm:self-auto">
           <Link href="/organisations">{WIZARD_COPY.finishLater}</Link>
         </Button>
       </div>

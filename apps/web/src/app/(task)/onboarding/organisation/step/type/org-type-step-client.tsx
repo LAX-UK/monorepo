@@ -3,9 +3,9 @@
 import { postOrgOnboardingStepCompleteAction } from "@/app/(task)/onboarding/organisation/onboarding-actions";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
 import { orgSubkindDescription } from "@/lib/legal-entity/org-onboarding-subkind-descriptions";
-import { Button } from "@auction/ui/components/button";
 import { Label } from "@auction/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
+import { Button } from "@auction/ui/lax/button";
 import { Notice } from "@auction/ui/lax/notice";
 import { cn } from "@auction/ui/lib/utils";
 import type { PublicOrganisationSubkind } from "@auction/validators";
@@ -137,7 +137,7 @@ export function OrgTypeStepClient({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        <Button type="button" disabled={pending} onClick={onContinue}>
+        <Button type="button" variant="primary" size="lg" disabled={pending} onClick={onContinue}>
           {pending ? "Saving…" : "Continue"}
         </Button>
       </div>

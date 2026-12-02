@@ -25,16 +25,25 @@ function expectTaskPrimary(element: HTMLElement) {
   expect(element.className).not.toContain("font-headline");
 }
 
+/** The kit's primary at its 44px size, full width. */
+function expectKitTaskPrimary(element: HTMLElement) {
+  expect(element.className).toContain("h-lax-control-lg");
+  expect(element.className).toContain("w-full");
+  expect(element.className).toContain("bg-lax-ink");
+  expect(element.className).toContain("lax-target");
+  expect(element.className).not.toContain("h-[60px]");
+}
+
 describe("task page primary buttons (CSW-25)", () => {
   it("draws the unsubscribe action at 44px, not 60px Montserrat", async () => {
     const { container } = render(<UnsubscribeForm token="t" />);
-    expectTaskPrimary(screen.getByRole("button"));
+    expectKitTaskPrimary(screen.getByRole("button"));
     expect(await axeViolations(container)).toEqual([]);
   });
 
   it("draws the activation link at 44px", () => {
     render(<ActivateAccountButton token="t" />);
-    expectTaskPrimary(screen.getByRole("link", { name: "Continue" }));
+    expectKitTaskPrimary(screen.getByRole("link", { name: "Continue" }));
   });
 
   it("draws the auth submit button at 44px and keeps a caller's classes", () => {

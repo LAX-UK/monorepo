@@ -18,7 +18,7 @@ import {
   checkOrgNameAction,
   createOrganizationAction,
 } from "@/lib/legal-entity/organization-onboarding.actions";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
@@ -322,10 +322,10 @@ export function OrgDetailsStepClient({
       </fieldset>
       {error ? <Notice tone="danger" alert title={error} /> : null}
       <div className="flex flex-wrap gap-3">
-        <Button type="button" variant="outline" asChild>
+        <Button type="button" variant="secondary" size="lg" asChild>
           <Link href={backHref}>{WIZARD_COPY.back}</Link>
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" variant="primary" size="lg" disabled={pending}>
           {pending ? "Saving…" : "Continue"}
         </Button>
       </div>

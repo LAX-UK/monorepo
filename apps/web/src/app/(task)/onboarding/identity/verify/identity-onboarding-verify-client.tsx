@@ -19,7 +19,7 @@ import {
   identityOnboardingHref,
 } from "@/lib/kyc/identity-onboarding";
 import { resolveIdentityVerifySkipLabel } from "@/lib/kyc/identity-onboarding-presentation";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -120,11 +120,11 @@ export function IdentityOnboardingVerifyClient({ summary, next, source }: Props)
         />
       </div>
       <div className="mx-auto mt-10 flex max-w-4xl flex-wrap items-center justify-between gap-3">
-        <Button asChild variant="ghost">
+        <Button asChild variant="ghost" size="lg">
           <Link href={identityOnboardingHref("why", next, source)}>Back</Link>
         </Button>
         {skipLabel ? (
-          <Button asChild variant="ghost">
+          <Button asChild variant="ghost" size="lg">
             <TrackedIdentityOnboardingLink
               href={next}
               event="kyc_onboarding_skip"

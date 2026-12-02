@@ -18,7 +18,7 @@ import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
 import { WIZARD_COPY } from "@/lib/forms/wizard-copy";
 import { normalizeKycReturnUrl } from "@/lib/kyc";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -113,12 +113,13 @@ export function OrgIdentityStepClient({ entityId, kycSummary }: Props) {
         </p>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        <Button type="button" variant="outline" asChild>
+        <Button type="button" variant="secondary" size="lg" asChild>
           <Link href={orgOnboardingStepHref("connect", queryOpts)}>{WIZARD_COPY.back}</Link>
         </Button>
         <Button
           type="button"
-          variant="secondary"
+          variant="primary"
+          size="lg"
           disabled={pending || !kycApproved}
           onClick={onSubmit}
         >
