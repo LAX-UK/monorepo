@@ -34,7 +34,18 @@ export type LotCardLineSource = Pick<
   AtgLotFacts & {
     hasWinner?: boolean | undefined;
     resultPending?: boolean | undefined;
+    /** Tagged by a list that draws lots without their sale: the sale is in-room only. */
+    inRoomOnly?: boolean | undefined;
   };
+
+/**
+ * What a card knows of a sale it is not given, when the list tagged its lot as in-room only: that
+ * is all the lifecycle needs to leave out the web clock and call the lot an in-room one.
+ */
+const IN_ROOM_ONLY_SALE: NonNullable<LotCardLineSale> = {
+  status: "active",
+  deliveryMode: "onsite",
+};
 
 /** The card line as plain data, so a server page can hand it to the ticking client piece. */
 export type LotCardLineModel = {
@@ -93,7 +104,7 @@ export function lotCardLineModel(
 ): LotCardLineModel {
   const atg = atgLotLine(lot, now);
   if (atg) return { ...atg, time: "none", startsAt: null, endsAt: null, external: true };
-  const sale = opts.sale ?? null;
+  const sale = opts.sale ?? (lot.inRoomOnly ? IN_ROOM_ONLY_SALE : null);
   const lifecycle = classifyLotLifecycle(lot, sale, now.getTime()).kind;
   const currency = lotChargeCurrency(lot);
   const line = cardPriceLine({

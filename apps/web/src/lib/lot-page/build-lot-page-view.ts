@@ -19,6 +19,7 @@ import { formatLotDay } from "./lot-page-dates";
 import { LOT_SECTIONS, type LotSections } from "./lot-page-sections";
 import { type LotInfoRow, TIME_ROW_BUILDERS } from "./lot-time-rows";
 import type { LotViewerView } from "./lot-viewer";
+import type { RoomStripView } from "./room-strip";
 
 /** What the viewer has done on an in-room-only sale; absent until the page reads it. */
 export type InRoomViewerInput = {
@@ -52,6 +53,8 @@ export type LotPageViewInput = {
   /** How many late bids have extended the lot; zero when it has not been. */
   extensions?: number;
   saleroom: PriceBlockInput["saleroom"];
+  /** The room strip for a sale that is live; left out where the lot has no room. */
+  roomStrip?: RoomStripView | null;
   signedIn: boolean;
   viewer: LotViewerView;
   /** The viewer's standing on an in-room-only sale; used only for its lifecycles. */
@@ -70,6 +73,8 @@ export type LotPageView = {
   actionSurface: LotActionSurface;
   /** The absentee and telephone steps of an in-room-only sale; `null` for every other lot. */
   inRoom: InRoomAction | null;
+  /** The strip in the price box while the sale is live; `null` before and after. */
+  roomStrip: RoomStripView | null;
   sections: LotSections;
   /** Until the lot opens or closes; `null` when no clock applies. */
   msLeft: number | null;
@@ -189,6 +194,7 @@ export function buildLotPageView(input: LotPageViewInput): LotPageView {
           format: { money: (amount) => formatLotMoney(amount) },
         })
       : null,
+    roomStrip: input.roomStrip ?? null,
     sections: LOT_SECTIONS[input.lifecycle],
     msLeft: input.msLeft,
   };

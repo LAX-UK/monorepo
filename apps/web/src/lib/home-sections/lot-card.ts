@@ -32,6 +32,7 @@ export function homeLotCard(
     watchable: !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled"),
     status: lot.status,
     ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
+    ...(lot.inRoomOnly ? { inRoomOnly: true as const } : {}),
     lotLabel: label.eyebrow,
     estimate: lotEstimateLine(lot),
     line: lotCardLineModel(lot, now, { premiumSale: sale }),

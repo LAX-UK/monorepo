@@ -49,6 +49,7 @@ export function mapLotToSummary(lot: WithSaleZone<Lot | PublicLotView>): LotSumm
     ...(lot.status === "ended" ? { hasWinner: lot.winnerId != null } : {}),
     ...(lot.status === "ended" && lot.resultPending ? { resultPending: true } : {}),
     ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
+    ...(lot.inRoomOnly ? { inRoomOnly: true as const } : {}),
     ...(lot.atgClosed !== undefined ? { atgClosed: lot.atgClosed } : {}),
     ...(lot.atgSold !== undefined ? { atgSold: lot.atgSold } : {}),
     ...(lot.atgHammerPrice ? { atgHammerPrice: lot.atgHammerPrice } : {}),

@@ -157,6 +157,7 @@ const lotRowSchema = z
       ...(row.atgSaleState === "live" || row.atgSaleState === "ended"
         ? { atgSaleState: row.atgSaleState }
         : {}),
+      ...(row.inRoomOnly === true ? { inRoomOnly: true as const } : {}),
       createdAt: zCoerceDate.parse(row.createdAt),
       updatedAt: zCoerceDate.parse(row.updatedAt),
       marketingDetails: parseMarketingDetails(row.marketingDetails),

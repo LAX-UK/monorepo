@@ -41,7 +41,7 @@ import { isSaleroomSessionLive } from "@/lib/saleroom/public-session-status";
 import { breadcrumbJsonLd, jsonLdScript, lotProductJsonLd } from "@/lib/seo/structured-data";
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
-import { entityRoleCan } from "@auction/domain";
+import { entityRoleCan, sortLotsForRunList } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 import { toLotCardTimingVM } from "@auction/validators";
 
@@ -88,6 +88,7 @@ export type LotPageViewModel = {
     title: string;
     href: string;
     status: Lot["status"];
+    imageUrl: string | null;
   }>;
   queueVMs: ReturnType<typeof mapSaleLotsToQueueVMs>;
   artistNameByLotId: Record<string, string>;
@@ -273,15 +274,18 @@ export function buildLotPageViewModel(input: {
         }
       : null;
 
-  const saleroomLotRefs = isHybridSale
-    ? (saleLots ?? []).map((l) => ({
-        id: l.id,
-        lotNumber: l.lotNumber,
-        title: l.title,
-        href: lotPath(l),
-        status: l.status,
-      }))
-    : [];
+  // The room runs the sale in lot-number order, which is the order the strip counts lots away in.
+  const saleroomLotRefs =
+    isHybridSale || isOnsiteSale
+      ? sortLotsForRunList(saleLots ?? []).map((l) => ({
+          id: l.id,
+          lotNumber: l.lotNumber,
+          title: l.title,
+          href: lotPath(l),
+          status: l.status,
+          imageUrl: l.images?.[0] ?? null,
+        }))
+      : [];
 
   const queueVMs = mapSaleLotsToQueueVMs(
     auction,

@@ -36,6 +36,7 @@ import type { Lot, PublicLotView, SaleDeliveryMode } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { useQueryClient } from "@tanstack/react-query";
+import { Video } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -311,6 +312,20 @@ function LotInRoomEntryLive({
       {phoneBar && barButton ? (
         <LotPhoneBar summary={phoneBar} target={entryRef}>
           {barButton}
+        </LotPhoneBar>
+      ) : phoneBar?.watchHref ? (
+        // Nothing to ask of the room yet: the bar's one action is to watch it.
+        <LotPhoneBar summary={{ ...phoneBar, watchHref: null }} target={entryRef}>
+          <ButtonLink
+            href={phoneBar.watchHref}
+            Link={Link}
+            variant="primary"
+            size="lg"
+            icon={<Video aria-hidden />}
+            className="w-auto min-w-[8.25rem] shrink-0"
+          >
+            Watch
+          </ButtonLink>
         </LotPhoneBar>
       ) : null}
       {absentee.session > 0 ? (
