@@ -130,6 +130,7 @@ describe("phone bar summary", () => {
       lifecycle: "inRoomOnBlock",
       msLeft: null,
       amounts: { starting: "2000.00", current: "2600.00", hammer: null, soldForWithPremium: null },
+      bidCount: 3,
       roomStrip: strip,
     });
     expect(result).toMatchObject({
@@ -137,6 +138,29 @@ describe("phone bar summary", () => {
       amount: "£2,600",
       line: { words: "On the block now" },
       watchHref: "#sale-stream",
+    });
+  });
+
+  it("on the block with no bids yet: the starting bid, in the price block's own words", () => {
+    const result = summary({
+      lifecycle: "inRoomOnBlock",
+      msLeft: null,
+      amounts: { starting: "2000.00", current: "2000.00", hammer: null, soldForWithPremium: null },
+      bidCount: 0,
+      roomStrip: {
+        onBlock: true,
+        lotsAway: null,
+        headline: "On the block now",
+        detail: null,
+        orderOfSaleHref: null,
+        watchHref: null,
+        thumbnail: null,
+      },
+    });
+    expect(result).toMatchObject({
+      label: "Starting bid",
+      amount: "£2,000",
+      line: { words: "On the block now" },
     });
   });
 

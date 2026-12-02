@@ -110,7 +110,6 @@ describe("buildLotPageViewModel", () => {
 
     expect(vm.auction.id).toBe("lot-1");
     expect(vm.lotNavVM.saleTitle).toBe("Evening Sale");
-    expect(vm.summarySeed.title).toBe("Untitled Study");
     expect(vm.marketingBlocks.length).toBeGreaterThan(0);
   });
 

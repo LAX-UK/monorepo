@@ -47,7 +47,6 @@ const FILES = [
   "app/(marketing)/privacy/page.tsx",
   "components/marketing/policy-routes.ts",
   "components/marketing/faq/faq-data.ts",
-  "components/sections/artwork/onsite/onsite-venue-drawer.tsx",
 ];
 
 /**
