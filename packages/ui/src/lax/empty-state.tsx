@@ -140,7 +140,9 @@ export function EmptyState({
           {actions ? (
             <div
               className={cn(
-                "flex flex-wrap items-center gap-3 @max-2xl:[&>*]:flex-1",
+                // Actions share a narrow row but never shrink below their label (the 44px touch minimum would
+                // otherwise let a long label spill out of its button); one that does not fit wraps.
+                "flex flex-wrap items-center gap-3 @max-2xl:[&>*]:flex-[1_1_auto]",
                 compact ? "mt-4" : control ? "mt-4" : "mt-6",
               )}
             >
