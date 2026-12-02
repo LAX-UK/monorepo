@@ -14,18 +14,22 @@ export type QuickLookMainAction =
 
 /**
  * The quick look's main action for this viewer, worded exactly as the lot card and the lot page
- * word it ("Bid", "Register to bid", "Leave a bid", "Sign in to bid"). In-room lots and lots run
- * on ATG never offer a web Bid.
+ * word it ("Bid", "Register to bid", "Leave a bid", "Sign in to bid"). In-room lots (the card's own
+ * `inRoomOnly` rule) and lots run on ATG never offer a web Bid.
  */
 export function quickLookMainAction(
   vm: LotQuickLookVM,
-  options: Pick<LotQuickLookOpenOptions, "isAuthenticated" | "bidSale" | "registerStep">,
+  options: Pick<
+    LotQuickLookOpenOptions,
+    "isAuthenticated" | "bidSale" | "registerStep" | "bidOffered"
+  >,
 ): QuickLookMainAction {
-  if (vm.external || vm.inRoom) return null;
+  if (vm.external || options.bidOffered === false) return null;
   const action = lotCardBidAction({
     lotStatus: vm.status,
     lotHref: vm.href,
     sale: options.bidSale ?? null,
+    inRoomOnly: vm.inRoom === true,
     viewer: { signedIn: options.isAuthenticated, register: options.registerStep ?? null },
   });
   if (!action || action.kind === "pending") return null;

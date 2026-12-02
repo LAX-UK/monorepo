@@ -50,7 +50,8 @@ export function mergeLotQuickLookEnrichment(
       : {}),
     ...(enrichment.dimensions ? { dimensions: enrichment.dimensions } : {}),
     ...(enrichment.price ? { price: enrichment.price } : {}),
-    ...(enrichment.sold ? { sold: enrichment.sold } : {}),
+    ...(enrichment.hasWinner !== undefined ? { hasWinner: enrichment.hasWinner } : {}),
+    ...(enrichment.resultPending ? { resultPending: enrichment.resultPending } : {}),
     ...(enrichment.buyersPremiumHint ? { buyersPremiumHint: enrichment.buyersPremiumHint } : {}),
   };
 }

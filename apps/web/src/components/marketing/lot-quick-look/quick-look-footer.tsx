@@ -30,7 +30,7 @@ export function QuickLookFooter({ vm, options, onCtaNavigate, onSignInNavigate }
     : `${shareBase.replace(/\/$/, "")}${vm.href}`;
 
   return (
-    <div className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 border-t border-lax-line bg-lax-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
+    <div className="sticky bottom-0 flex shrink-0 items-center justify-between gap-3 bg-lax-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="flex items-center gap-2">
         {vm.external ? null : (
           <QuickLookWatchButton
@@ -49,7 +49,7 @@ export function QuickLookFooter({ vm, options, onCtaNavigate, onSignInNavigate }
           variant="primary"
           size="lg"
           onClick={() => {
-            emitQuickLookCta(vm.id, "bid");
+            emitQuickLookCta(vm.id, "sign_in");
             onSignInNavigate(`/login?next=${encodeURIComponent(loginNextPath)}`);
           }}
         >
@@ -63,7 +63,7 @@ export function QuickLookFooter({ vm, options, onCtaNavigate, onSignInNavigate }
           href={action.href}
           replace
           onClick={(event) => {
-            emitQuickLookCta(vm.id, "bid");
+            emitQuickLookCta(vm.id, action.kind);
             onCtaNavigate(event);
           }}
         >
@@ -88,6 +88,7 @@ export function QuickLookViewLotLink({
       Link={Link}
       variant={hasMainAction ? "secondary" : "primary"}
       size="sm"
+      className="lax-target"
       href={vm.href}
       replace
       onClick={(event) => {

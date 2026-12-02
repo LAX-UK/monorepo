@@ -4,7 +4,7 @@ import { formatLotMoney } from "@/lib/lot-page/lot-money";
 import type { LotInfoRow } from "@/lib/lot-page/lot-time-rows";
 import { NO_LOT_VIEWER } from "@/lib/lot-page/lot-viewer";
 import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
-import { type LotLifecycleKind, lotLifecycleCopy } from "@auction/domain";
+import { type LotLifecycleKind, lotLifecycleCopy, lotPriceHasBids } from "@auction/domain";
 import type { LotQuickLookPriceFacts, LotQuickLookVM } from "./types";
 
 /** Lifecycles an in-room-only sale uses while its lot is not yet closed. */
@@ -25,7 +25,8 @@ export function quickLookLifecycle(vm: LotQuickLookVM, now: Date): LotLifecycleK
       id: vm.id,
       status: vm.status,
       winnerId: null,
-      hasWinner: vm.sold === true,
+      hasWinner: vm.hasWinner,
+      resultPending: vm.resultPending,
       currentPrice: vm.price?.current ?? "0",
       startTime: vm.startTime ?? null,
       endTime: vm.endTime ?? null,
@@ -58,6 +59,15 @@ const NO_PRICE_FACTS: LotQuickLookPriceFacts = {
   nextBid: null,
 };
 
+/** The bid line the page builds from a count the quick look does not have: "1 bid" would be invented. */
+const INVENTED_BID_LINE = /^1 bid(?: · |$)/;
+
+function withoutInventedBidCount(view: LotPageView): LotPageView {
+  const { subLine } = view.price;
+  if (!subLine || !INVENTED_BID_LINE.test(subLine)) return view;
+  return { ...view, price: { ...view.price, subLine: null } };
+}
+
 /**
  * The lot page's own view of this lot (badge, headline, estimate and time rows), built by the
  * page's builder from the figures the quick look has. `null` for a lot run on ATG, which has no
@@ -72,7 +82,7 @@ export function quickLookPageView(vm: LotQuickLookVM, now: Date): LotPageView | 
   const endsMs = vm.endTime ? Date.parse(vm.endTime) : Number.NaN;
   const startsMs = vm.startTime ? Date.parse(vm.startTime) : Number.NaN;
   const target = lifecycle === "scheduled" || lifecycle === "inRoomUpcoming" ? startsMs : endsMs;
-  const view = buildLotPageView({
+  const built = buildLotPageView({
     lifecycle,
     now,
     msLeft: Number.isFinite(target) ? target - now.getTime() : null,
@@ -85,7 +95,11 @@ export function quickLookPageView(vm: LotQuickLookVM, now: Date): LotPageView | 
       soldForWithPremium: null,
     },
     estimate: price.estimate,
-    bidCount: price.bidCount,
+    // Unknown count: the presenter still needs to know whether there are bids (headline label and
+    // amount), so it gets 1 or 0, and the count it would print is dropped below.
+    bidCount:
+      price.bidCount ??
+      (lotPriceHasBids({ currentPrice: price.current, startingPrice: price.starting }) ? 1 : 0),
     reserve: "none",
     nextBid: price.nextBid,
     extendedByMs: null,
@@ -93,6 +107,7 @@ export function quickLookPageView(vm: LotQuickLookVM, now: Date): LotPageView | 
     signedIn: false,
     viewer: NO_LOT_VIEWER,
   });
+  const view = price.bidCount === null ? withoutInventedBidCount(built) : built;
   const extra = nextBidRow(vm, lifecycle);
   if (!extra) return view;
   // The facts read estimate, next bid, then the clock, as the card's grid does.

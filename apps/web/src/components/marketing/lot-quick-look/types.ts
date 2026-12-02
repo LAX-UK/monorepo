@@ -10,7 +10,8 @@ export type LotQuickLookPriceFacts = {
   starting: string;
   current: string;
   estimate: { low: string; high: string } | null;
-  bidCount: number;
+  /** Bids placed; `null` when the source does not know, so no count is stated. */
+  bidCount: number | null;
   /** The next valid bid while bidding is open. */
   nextBid: string | null;
   /** ISO 4217 code the amounts are in. */
@@ -41,8 +42,10 @@ export type LotQuickLookVM = {
   buyersPremiumHint?: string;
   /** Raw price figures, when the source has them; see {@link LotQuickLookPriceFacts}. */
   price?: LotQuickLookPriceFacts;
-  /** An ended lot that sold. */
-  sold?: true;
+  /** An ended lot's result, as the lot's own payload gives it: true sold, false passed. */
+  hasWinner?: boolean;
+  /** An ended lot whose result is still open: no result to show yet. */
+  resultPending?: true;
   /** A lot of an in-room-only sale: never offered a web Bid. */
   inRoom?: true;
   /** A lot run on ATG: no Bid and no Watch here; those are on LAX Auctions. */
@@ -61,6 +64,8 @@ export type LotQuickLookOpenOptions = {
   bidSale?: LotCardBidSale | null;
   /** The sale page's register step for this viewer, as its hero words it. */
   registerStep?: LotCardRegisterStep | null;
+  /** The opener's card offers no bid action at all (the viewer cannot take part); so does this. */
+  bidOffered?: boolean;
 };
 
 export type LotQuickLookSession = {

@@ -131,7 +131,13 @@ export function SaleroomCatalogLotsLive({
             },
           };
         })}
-        renderExtras={(lot) => saleroomLotCardExtras(lot, isAuthenticated)}
+        renderExtras={(lot) =>
+          saleroomLotCardExtras(lot, isAuthenticated, {
+            sale: saleForLifecycle ? { ...saleForLifecycle, registrationOffered } : null,
+            registerStep: bidViewer?.register ?? null,
+            canParticipate,
+          })
+        }
         renderActions={(lot) => {
           if (!canParticipate) return null;
           const sale = saleForLifecycle ? { ...saleForLifecycle, registrationOffered } : null;

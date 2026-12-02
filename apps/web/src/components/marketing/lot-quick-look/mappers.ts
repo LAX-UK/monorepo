@@ -8,9 +8,9 @@ import { lotPriceDisplay } from "@/lib/lot-price-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import type { LiveCardFields } from "@/lib/marketing/saleroom/card-live-state";
-import { lotPriceHasBids } from "@auction/domain";
 import type { CatalogLotVM } from "@auction/types";
 import { normalizeAuctionTime } from "@auction/validators";
+import { quickLookOutcome } from "./quick-look-outcome";
 import type { LotQuickLookVM } from "./types";
 
 export function lotQuickLookFromLotCardVM(item: LotCardVM): LotQuickLookVM {
@@ -26,6 +26,7 @@ export function lotQuickLookFromLotCardVM(item: LotCardVM): LotQuickLookVM {
     ...(item.startTime ? { startTime: item.startTime } : {}),
     ...(item.endTime ? { endTime: item.endTime } : {}),
     lotLabel: item.lotLabel,
+    ...(item.status === "ended" ? quickLookOutcome({ winnerId: item.winnerId }) : {}),
   };
   if (rows) {
     return {
@@ -58,6 +59,7 @@ export function lotQuickLookFromRailCard(
     imageAlt: card.title,
     status: card.atgLine ? "ended" : (live?.status ?? "scheduled"),
     ...(endTime && !card.atgLine ? { endTime } : {}),
+    ...(!card.atgLine && live?.status === "ended" ? quickLookOutcome(live) : {}),
     lotLabel: card.lotNumber != null ? `Lot ${card.lotNumber}` : null,
     ...(card.atgLine
       ? {
@@ -96,12 +98,16 @@ export function lotQuickLookFromLot(
     ...(lot.endTime ? { endTime: lot.endTime } : {}),
     medium: lot.medium,
     images: lot.images,
+    ...(lot.status === "ended" ? quickLookOutcome(lot) : {}),
     price: {
       starting: lot.startingPrice,
       current: lot.currentPrice,
       estimate: lotEstimateRange(lot),
-      bidCount: lotPriceHasBids(lot) ? 1 : 0,
+      bidCount: null,
       nextBid: null,
+      ...(lot.marketingDetails?.estimate?.currency
+        ? { currency: lot.marketingDetails.estimate.currency }
+        : {}),
     },
     ...(est
       ? { estimateLabel: "Estimate", estimateValue: est }
@@ -109,6 +115,7 @@ export function lotQuickLookFromLot(
     ...(lot.status === "active"
       ? { currentBidLabel: price.label, currentBidValue: price.value }
       : {}),
+    ...(lot.inRoomOnly ? { inRoom: true as const } : {}),
     ...(isAtgRunLot(lot) ? { external: true as const } : {}),
   };
 }
@@ -125,6 +132,7 @@ export function lotQuickLookFromHomeLot(card: HomeLotCard): LotQuickLookVM {
     status: card.status,
     lotLabel: card.lotLabel,
     ...(card.estimate ? { estimateLabel: "Estimate", estimateValue: card.estimate } : {}),
+    ...(card.inRoomOnly ? { inRoom: true as const } : {}),
     ...(card.line.external ? { external: true as const } : {}),
   };
 }
@@ -141,6 +149,7 @@ export function lotQuickLookFromSaleLotCard(lot: SaleLotCardVM): LotQuickLookVM 
     ...(lot.startTime ? { startTime: lot.startTime } : {}),
     ...(lot.endTime ? { endTime: lot.endTime } : {}),
     lotLabel: lot.lotLabel,
+    ...(lot.status === "ended" ? quickLookOutcome(lot) : {}),
     estimateLabel: "Estimate",
     ...(lot.estimateValue ? { estimateValue: lot.estimateValue } : {}),
     currentBidLabel: lot.currentBidLabel,

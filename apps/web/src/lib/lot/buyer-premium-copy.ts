@@ -18,7 +18,7 @@ import type { BuyerPremiumSchedule, BuyerPremiumSource, Lot, Sale } from "@aucti
 export const BUYER_PREMIUM_CONDITIONS_HREF = "/terms";
 
 /** The one name every link to those Conditions uses, wherever the premium is mentioned. */
-export const CONDITIONS_OF_SALE_LABEL = "Conditions of Sale";
+export const CONDITIONS_OF_SALE_LABEL = "Conditions of sale";
 
 export type BuyerPremiumCopy = {
   /** "15% up to £500,000, then 10% on the part above" or "20% on the hammer". */

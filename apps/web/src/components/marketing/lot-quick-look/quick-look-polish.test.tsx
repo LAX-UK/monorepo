@@ -106,7 +106,8 @@ describe("watch heart", () => {
     expect(button).toHaveAttribute("aria-pressed", "true");
     const heart = button.querySelector("svg");
     expect(heart).toHaveAttribute("data-saved");
-    expect(heart?.getAttribute("class")).toContain("--brand-accent-bid");
+    expect(heart?.getAttribute("class")).toContain("fill-product-accent");
+    expect(heart?.getAttribute("class")).not.toContain("--brand-accent-bid");
     expect(heart?.getAttribute("class")).not.toContain("live-red");
   });
 
@@ -163,7 +164,9 @@ describe("status badge and time row by lifecycle", () => {
   it("classifies as the lot page does", () => {
     expect(quickLookLifecycle(baseVm, NOW)).toBe("live");
     expect(quickLookLifecycle({ ...baseVm, status: "ended" }, NOW)).toBe("endedNoSale");
-    expect(quickLookLifecycle({ ...baseVm, status: "ended", sold: true }, NOW)).toBe("endedSold");
+    expect(quickLookLifecycle({ ...baseVm, status: "ended", hasWinner: true }, NOW)).toBe(
+      "endedSold",
+    );
     expect(quickLookLifecycle({ ...baseVm, status: "voided" }, NOW)).toBe("withdrawn");
     expect(quickLookLifecycle({ ...baseVm, inRoom: true }, NOW)).toBe("inRoomLive");
   });
@@ -239,7 +242,7 @@ describe("price block", () => {
   });
 
   it("says Sold for on a sold lot and Not sold wording on an unsold one", () => {
-    const sold = renderPrice({ ...baseVm, status: "ended", sold: true });
+    const sold = renderPrice({ ...baseVm, status: "ended", hasWinner: true });
     expect(within(sold as HTMLElement).getByText("Hammer price")).toBeInTheDocument();
     cleanup();
     const unsold = renderPrice({ ...baseVm, status: "ended" });

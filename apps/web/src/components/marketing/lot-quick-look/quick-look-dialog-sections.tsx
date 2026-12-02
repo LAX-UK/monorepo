@@ -1,6 +1,9 @@
 import { MediaImage } from "@/components/ui/media-image";
 import type { LotPageView } from "@/lib/lot-page/build-lot-page-view";
-import { BUYER_PREMIUM_CONDITIONS_HREF } from "@/lib/lot/buyer-premium-copy";
+import {
+  BUYER_PREMIUM_CONDITIONS_HREF,
+  CONDITIONS_OF_SALE_LABEL,
+} from "@/lib/lot/buyer-premium-copy";
 import { Button } from "@auction/ui/lax/button";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { TextLink } from "@auction/ui/lax/text-link";
@@ -18,13 +21,10 @@ import { QuickLookPriceBlock } from "./quick-look-price";
 import { distinctDescription, quickLookFactsLine } from "./quick-look-view";
 import type { LotQuickLookVM } from "./types";
 
-/** Sentence case, as the lot page's own conditions link reads in running text. */
 /** The conditions open in place of the quick look's history entry, like View lot. */
 function ReplaceLink(props: ComponentProps<typeof Link>) {
   return <Link {...props} replace />;
 }
-
-const CONDITIONS_LINK_LABEL = "Conditions of sale";
 
 /** "Lot 4" and the lot page's own status badge: the neutral badge with the live dot when live. */
 function QuickLookStatusRow({
@@ -74,10 +74,7 @@ function QuickLookImageStrip({
     if (!enriching) return null;
     return (
       <div
-        className={cn(
-          "lax-skeleton h-12 rounded-md bg-surface-container-high",
-          inDock ? "mx-3 mb-2" : "mt-3",
-        )}
+        className={cn("lax-skeleton h-12 rounded-md bg-lax-sunken", inDock ? "mx-3 mb-2" : "mt-3")}
         aria-hidden
       />
     );
@@ -186,7 +183,7 @@ export function QuickLookBody({
             alt={vm.imageAlt}
             label="Lot artwork"
             className="pointer-events-none absolute inset-0 size-full"
-            imgClassName="size-full object-contain motion-safe:transition-opacity motion-safe:duration-300"
+            imgClassName="size-full object-contain object-center motion-safe:transition-opacity motion-safe:duration-300"
             sizes="(max-width: 640px) 100vw, 480px"
             priority
           />
@@ -194,11 +191,11 @@ export function QuickLookBody({
       </div>
 
       {showGalleryDock ? (
-        <div className="isolate flex shrink-0 flex-col border-t border-outline-variant/20 bg-surface-container-lowest">
+        <div className="isolate flex shrink-0 flex-col border-t border-lax-line bg-lax-surface">
           {images.length > 1 ? (
-            <div className="flex h-9 shrink-0 items-center justify-end border-b border-outline-variant/10 px-3">
+            <div className="flex h-9 shrink-0 items-center justify-end border-b border-lax-line px-3">
               <span
-                className="inline-flex min-w-[3.25rem] items-center justify-center rounded-full bg-surface-container-high px-2.5 py-0.5 font-body text-xs font-medium tabular-nums text-on-surface"
+                className="inline-flex min-w-[3.25rem] items-center justify-center rounded-full bg-lax-sunken px-2.5 py-0.5 text-lax-12 font-medium tabular-nums text-lax-fg"
                 aria-live="polite"
                 aria-atomic="true"
               >
@@ -268,7 +265,7 @@ export function QuickLookMetaPanel({
           {contextLabel}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+          <Button type="button" variant="ghost" size="sm" className="lax-target" onClick={onClose}>
             Back to results
           </Button>
           {headerAction}
@@ -316,7 +313,7 @@ export function QuickLookMetaPanel({
                 onClick={onCtaNavigate}
                 className="whitespace-nowrap"
               >
-                {CONDITIONS_LINK_LABEL}
+                {CONDITIONS_OF_SALE_LABEL}
               </TextLink>
             </p>
           ) : null}

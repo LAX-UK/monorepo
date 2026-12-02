@@ -188,7 +188,7 @@ describe("BidEntryControls, the premium help", () => {
     expect(
       screen.getByText(/Buyer's premium: 15% up to £500,000, then 10% on the part above\./),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Conditions of Sale" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Conditions of sale" })).toHaveAttribute(
       "href",
       "/terms",
     );

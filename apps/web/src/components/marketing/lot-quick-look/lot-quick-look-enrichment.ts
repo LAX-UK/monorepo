@@ -3,11 +3,10 @@ import { formatMoney } from "@/lib/format-currency";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
 import { lotBuyerPremiumCopy } from "@/lib/lot/buyer-premium-copy";
-import { lotWasSold } from "@/lib/lot/lot-outcome";
-import { lotPriceHasBids } from "@auction/domain";
 import type { Lot, PublicLotView } from "@auction/types";
 import { toLotCardTimingVM } from "@auction/validators";
 import type { LotQuickLookEnrichment } from "./enrichment-types";
+import { quickLookOutcome } from "./quick-look-outcome";
 
 /**
  * Build enrichment payload from a full Lot record. The premium line is the one the lot charges
@@ -28,10 +27,12 @@ export function lotQuickLookEnrichmentFromLot(lot: Lot | PublicLotView): LotQuic
       starting: lot.startingPrice,
       current: lot.currentPrice,
       estimate: estimate?.low && estimate.high ? { low: estimate.low, high: estimate.high } : null,
-      bidCount: lotPriceHasBids(lot) ? 1 : 0,
+      // The lot payload carries no count; the lot page's bid history has it.
+      bidCount: null,
       nextBid,
+      ...(estimate?.currency ? { currency: estimate.currency } : {}),
     },
-    ...(lot.status === "ended" && lotWasSold(lot) ? { sold: true as const } : {}),
+    ...(lot.status === "ended" ? quickLookOutcome(lot) : {}),
     medium: lot.medium,
     images: lot.images,
     status: lot.status,

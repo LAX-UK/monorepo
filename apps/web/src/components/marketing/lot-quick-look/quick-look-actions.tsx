@@ -6,15 +6,11 @@ import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { Check, Heart, Share2 } from "lucide-react";
 
-/** Both icon actions are one 44px kit secondary icon button, so they read as a pair. */
-const ICON_BUTTON_CLASS = "size-lax-control-lg";
-
 /**
- * The saved state is the Bid accent, never the live red: an outline heart that fills only once
- * the lot is saved. Bid navy has a lighter twin on dark surfaces.
+ * The saved state is the product accent (the Bid accent here), never the live red: an outline
+ * heart that fills only once the lot is saved, as the lot card's heart does.
  */
-const SAVED_HEART_CLASS =
-  "fill-[light-dark(var(--brand-accent-bid),var(--brand-accent-bid-on-dark))] stroke-[light-dark(var(--brand-accent-bid),var(--brand-accent-bid-on-dark))]";
+const SAVED_HEART_CLASS = "fill-product-accent stroke-product-accent";
 
 type WatchProps = {
   lotId: string;
@@ -46,7 +42,7 @@ export function QuickLookWatchButton({
     return (
       <Button
         variant="secondary"
-        className={ICON_BUTTON_CLASS}
+        size="icon-lg"
         aria-label={`Sign in to watch ${lotTitle}`}
         onClick={() => onSignInNavigate(loginHref)}
       >
@@ -59,7 +55,7 @@ export function QuickLookWatchButton({
     <>
       <Button
         variant="secondary"
-        className={ICON_BUTTON_CLASS}
+        size="icon-lg"
         aria-pressed={watching}
         aria-label={watching ? `Stop watching ${lotTitle}` : `Watch ${lotTitle}`}
         disabled={busy}
@@ -88,7 +84,7 @@ export function QuickLookShareButton({ url, title }: { url: string; title: strin
     <>
       <Button
         variant="secondary"
-        className={ICON_BUTTON_CLASS}
+        size="icon-lg"
         aria-label={`Share ${title}`}
         onClick={() => void share()}
       >
