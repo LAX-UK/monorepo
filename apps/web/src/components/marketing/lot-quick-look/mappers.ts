@@ -57,12 +57,12 @@ export function lotQuickLookFromLot(
 ): LotQuickLookVM {
   const price = lotPriceDisplay(lot);
   const est = lotEstimateLine(lot);
-  const subtitle = lot.medium?.trim() || "Contemporary";
   return {
     id: lot.id,
     href: lotCatalogHref(lot, catalogLinkParams),
     title: lot.title,
-    subtitle,
+    // Never invented: lots are not all art, so with no medium there is no subtitle.
+    subtitle: lot.medium?.trim() ?? "",
     imageUrl: lot.images[0] ?? null,
     imageAlt: lot.title,
     status: lot.status,

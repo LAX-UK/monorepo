@@ -214,7 +214,9 @@ export function LotQuickLookDialog() {
   const contextLabel =
     options.deckSourceLabel ??
     (deckLength > 1 ? `Quick look · ${deckIndex + 1} of ${deckLength}` : "Quick look");
-  const description = quickLookFactsLine(vm) ?? vm.subtitle;
+  // An empty subtitle says nothing: the read-aloud description then falls back to the title, as
+  // the kit dialog's own does.
+  const description = quickLookFactsLine(vm) ?? (vm.subtitle.trim() || vm.title);
   const contextId = "quick-look-context";
   const statusId = "quick-look-status";
 

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { lotQuickLookFromLot } from "./mappers";
 import { QuickLookWatchButton } from "./quick-look-actions";
 import { quickLookMainAction } from "./quick-look-bid-action";
 import { QuickLookMetaPanel } from "./quick-look-dialog-sections";
@@ -161,6 +162,44 @@ describe("medium is shown once", () => {
       />,
     );
     expect(screen.getAllByText(/Woodblock print, ink and colour on paper/)).toHaveLength(1);
+  });
+});
+
+describe("subtitle", () => {
+  it("is never invented: a lot with no medium has none, and the panel draws no line for it", () => {
+    const vm = lotQuickLookFromLot({
+      id: "watch-1",
+      title: "Steel wristwatch",
+      status: "active",
+      currentPrice: "900.00",
+      startingPrice: "400.00",
+      medium: null,
+      images: [],
+      startTime: "2026-11-01T00:00:00.000Z",
+      endTime: "2026-11-16T12:30:00.000Z",
+      marketingDetails: {},
+    } as never);
+    expect(vm.subtitle).toBe("");
+    render(
+      <QuickLookMetaPanel
+        vm={vm}
+        view={quickLookPageView(vm, NOW)}
+        enriching={false}
+        deckDirection={null}
+        contextLabel="Quick look"
+        contextId="ctx"
+        statusId="status"
+        deckIndex={0}
+        deckLength={1}
+        onClose={vi.fn()}
+        onCtaNavigate={vi.fn()}
+        onDeckPrev={vi.fn()}
+        onDeckNext={vi.fn()}
+      />,
+    );
+    const heading = screen.getByRole("heading", { name: "Steel wristwatch" });
+    expect(heading.nextElementSibling).toBeNull();
+    expect(screen.queryByText("Contemporary")).toBeNull();
   });
 });
 
