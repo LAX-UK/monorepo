@@ -2,7 +2,7 @@
 
 import { acceptStaffInvitationAction } from "@/lib/invitations/staff-invitation.actions";
 import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -32,8 +32,9 @@ export function AcceptStaffInvitationButton({ token }: { token: string }) {
       ) : null}
       <Button
         type="button"
-        variant="cta"
-        className="min-h-11 w-full"
+        variant="primary"
+        size="lg"
+        className="w-full"
         disabled={pending}
         onClick={accept}
       >

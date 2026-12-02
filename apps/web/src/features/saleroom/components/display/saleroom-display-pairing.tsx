@@ -1,7 +1,7 @@
 "use client";
 
 import type { SaleroomDisplayPairingStart } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 
 type Props = {
   saleId: string;
@@ -35,22 +35,14 @@ export function SaleroomDisplayPairing({ saleId, start, phase, message, onBegin 
       ) : phase === "expired" ? (
         <div className="text-center">
           <p className="text-2xl">Pairing code expired</p>
-          <Button
-            type="button"
-            onClick={onBegin}
-            className="mt-6 rounded-lg bg-neutral-100 px-6 py-3 text-sm font-semibold text-neutral-950 hover:bg-neutral-100"
-          >
+          <Button type="button" variant="secondary" size="lg" onClick={onBegin} className="mt-6">
             Try again
           </Button>
         </div>
       ) : phase === "error" ? (
         <div className="text-center">
           <p className="text-2xl text-red-300">{message ?? "Something went wrong"}</p>
-          <Button
-            type="button"
-            onClick={onBegin}
-            className="mt-6 rounded-lg bg-neutral-100 px-6 py-3 text-sm font-semibold text-neutral-950 hover:bg-neutral-100"
-          >
+          <Button type="button" variant="secondary" size="lg" onClick={onBegin} className="mt-6">
             Retry
           </Button>
         </div>
@@ -60,9 +52,11 @@ export function SaleroomDisplayPairing({ saleId, start, phase, message, onBegin 
           <p className="mt-3 text-white/50">Pair this screen with the clerk console</p>
           <Button
             type="button"
+            variant="secondary"
+            size="lg"
             onClick={onBegin}
             disabled={phase === "starting"}
-            className="mt-8 rounded-lg bg-neutral-100 px-8 py-3 text-sm font-semibold text-neutral-950 hover:bg-neutral-100 disabled:opacity-60"
+            className="mt-8"
           >
             {phase === "starting" ? "Starting…" : "Connect display"}
           </Button>

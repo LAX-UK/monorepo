@@ -1,7 +1,7 @@
 "use client";
 
 import { clearAccountNotice } from "@/lib/navigation/account-notice-cookie.client";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { ArrowLeftRight, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -57,11 +57,11 @@ export function AccountNoticeLine({ message }: Props) {
       <p className="min-w-0 flex-1 py-px font-body text-sm text-on-surface">{spoken}</p>
       <Button
         variant="ghost"
-        size="link"
+        size="icon-md"
         type="button"
         onClick={() => setOpen(false)}
         aria-label="Close"
-        className="-my-1 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface sm:size-7"
+        className="-my-1"
       >
         <X className="size-4" strokeWidth={1.75} aria-hidden />
       </Button>

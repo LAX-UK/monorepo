@@ -1,8 +1,8 @@
 "use client";
 
 import type { UploadGalleryItem } from "@/lib/forms/image/use-upload-gallery";
-import { Button } from "@auction/ui/components/button";
 import { UploadProgress } from "@auction/ui/components/upload-progress";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 
 type Props = {
@@ -41,9 +41,9 @@ export function UploadItem({ item, onRetry }: Props) {
       {item.status === "error" && item.retryable !== false && onRetry ? (
         <Button
           type="button"
-          variant="outline"
-          size="default"
-          className="mt-2 h-auto px-2 py-1 text-xs"
+          variant="secondary"
+          size="sm"
+          className="mt-2"
           onClick={() => onRetry(item.id)}
         >
           Retry upload

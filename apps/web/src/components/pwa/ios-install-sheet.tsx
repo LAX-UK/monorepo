@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@auction/ui/components/button";
 import {
   Sheet,
   SheetContent,
@@ -8,6 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@auction/ui/components/sheet";
+import { Button } from "@auction/ui/lax/button";
 import { Share } from "lucide-react";
 
 type Props = {
@@ -41,7 +41,13 @@ export function IosInstallSheet({ open, onOpenChange }: Props) {
             Open LAX from the new icon on your home screen, then return here to enable push alerts.
           </li>
         </ol>
-        <Button type="button" className="mt-6 w-full" onClick={() => onOpenChange(false)}>
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          className="mt-6 w-full"
+          onClick={() => onOpenChange(false)}
+        >
           Got it
         </Button>
       </SheetContent>

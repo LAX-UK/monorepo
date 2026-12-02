@@ -6,7 +6,6 @@ import { MediaImage } from "@/components/ui/media-image";
 import { useOverlayTone } from "@/components/ui/overlay-tone-context";
 import { overlayPillClasses, overlayToneProps } from "@/lib/ui/overlay-tone-classes";
 import type { GalleryImage } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
 import {
   Carousel,
   type CarouselApi,
@@ -21,6 +20,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@auction/ui/components/tooltip";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { Maximize2 } from "lucide-react";
 
@@ -178,7 +178,7 @@ function HeroControlsCluster({
   const tone = useOverlayTone("bottomRight");
   const pillBase = cn(
     overlayPillClasses(tone),
-    "pointer-events-auto inline-flex h-auto items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-xs font-medium shadow-md transition-opacity hover:opacity-90 motion-reduce:transition-none",
+    "pointer-events-auto inline-flex h-auto items-center gap-1.5 rounded-full px-3 in-data-[lax-density=client]:px-3 py-1.5 font-label text-xs font-medium shadow-md transition-opacity hover:opacity-90 motion-reduce:transition-none",
   );
 
   return (
@@ -187,7 +187,7 @@ function HeroControlsCluster({
         <Button
           type="button"
           variant="ghost"
-          size="default"
+          size="md"
           className={cn(pillBase, "hidden md:inline-flex")}
           {...overlayToneProps(tone)}
           onClick={onViewAll}
@@ -200,7 +200,7 @@ function HeroControlsCluster({
           <Button
             type="button"
             variant="ghost"
-            size="default"
+            size="md"
             data-lightbox-opener="true"
             className={pillBase}
             {...overlayToneProps(tone)}

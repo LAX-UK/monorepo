@@ -30,6 +30,19 @@ describe("TaskLayout", () => {
     expect(screen.getByText("Page content")).toBeInTheDocument();
   });
 
+  it("sets the client density for every kit control on a task page", () => {
+    render(
+      <TaskLayout>
+        <p>Page content</p>
+      </TaskLayout>,
+    );
+
+    expect(screen.getByText("Page content").closest("[data-lax-density]")).toHaveAttribute(
+      "data-lax-density",
+      "client",
+    );
+  });
+
   it("omits task header chrome throughout onboarding", () => {
     pathname = "/onboarding/interests";
 

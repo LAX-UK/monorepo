@@ -2,7 +2,6 @@
 
 import { previewExport } from "@/lib/exports/export-api";
 import type { ExportEntityType } from "@auction/exports";
-import { Button } from "@auction/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +14,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@auction/ui/components/tooltip";
+import { Button } from "@auction/ui/lax/button";
 import { ChevronDown, Download, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ExportConfirmSheet } from "./export-confirm-sheet";
@@ -25,7 +25,7 @@ type Props = {
   filters?: Record<string, unknown>;
   label?: string;
   className?: string;
-  variant?: "outline" | "secondary" | "default";
+  variant?: "secondary" | "primary";
   disabled?: boolean;
   disabledReason?: string;
   forceAsync?: boolean;
@@ -36,7 +36,7 @@ export function ExportButton({
   filters = {},
   label = "Export",
   className,
-  variant = "outline",
+  variant = "secondary",
   disabled = false,
   disabledReason,
   forceAsync,
@@ -98,8 +98,8 @@ export function ExportButton({
     <Button
       type="button"
       variant={variant}
-      size="default"
-      className={className ?? "min-h-9 gap-1.5 font-label text-xs"}
+      size="md"
+      className={className}
       disabled={disabled || loading}
       aria-busy={loading}
       aria-haspopup="menu"

@@ -4,7 +4,7 @@ import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { loadStaffAccessLaunchLinks } from "@/lib/invitations/staff-access-launch.server";
 import { parseWelcomePlatforms } from "@/lib/invitations/welcome-platforms";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -46,27 +46,34 @@ export default async function StaffAccessWelcomePage({
                 <p className="font-body text-sm font-semibold text-on-surface">{link.label}</p>
                 <p className="font-body text-xs text-on-surface-variant">{link.description}</p>
               </div>
-              <Button
-                asChild
-                variant={link.product === products[0] ? "cta" : "outline"}
-                className="min-h-11"
-              >
-                {link.external ? (
-                  <a href={link.href} target="_blank" rel="noopener noreferrer">
-                    {link.cta}
-                    <ArrowUpRight className="size-4" aria-hidden />
-                  </a>
-                ) : (
-                  <Link href={link.href}>{link.cta}</Link>
-                )}
-              </Button>
+              {link.external ? (
+                <ButtonLink
+                  href={link.href}
+                  variant={link.product === products[0] ? "primary" : "secondary"}
+                  size="lg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {link.cta}
+                  <ArrowUpRight className="size-4" aria-hidden />
+                </ButtonLink>
+              ) : (
+                <ButtonLink
+                  href={link.href}
+                  Link={Link}
+                  variant={link.product === products[0] ? "primary" : "secondary"}
+                  size="lg"
+                >
+                  {link.cta}
+                </ButtonLink>
+              )}
             </li>
           ))}
         </ul>
         {links.length === 0 ? (
-          <Button asChild variant="cta" className="mt-2 min-h-11 w-full">
-            <Link href="/home">Continue</Link>
-          </Button>
+          <ButtonLink href="/home" Link={Link} variant="primary" size="lg" className="mt-2 w-full">
+            Continue
+          </ButtonLink>
         ) : null}
       </AuthLayout>
     </main>

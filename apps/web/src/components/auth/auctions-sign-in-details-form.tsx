@@ -4,7 +4,7 @@ import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-b
 import { PhoneNumberField } from "@/components/forms/phone-number-field";
 import { saveAuctionsSignInDetails } from "@/lib/auth/services/auctions-sign-in.client";
 import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";

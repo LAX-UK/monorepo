@@ -7,7 +7,7 @@ import {
 import { DisplayHeading } from "@/components/ui/typography";
 import { isSessionLookupTransientError } from "@/lib/auth/session-lookup-error";
 import { useReportRouteError } from "@/lib/observability/use-report-route-error";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
@@ -56,7 +56,7 @@ export function AppRouteError({
       </DisplayHeading>
       <p className="mb-8 font-body text-sm text-on-surface-variant">{message}</p>
       <div className="flex flex-wrap justify-center gap-3">
-        <Button type="button" variant="primary" onClick={() => reset()}>
+        <Button type="button" variant="primary" size="lg" onClick={() => reset()}>
           Try again
         </Button>
         <Link

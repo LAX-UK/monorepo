@@ -3,7 +3,7 @@
 import { AUTH_FOOTER_LINK_ROW } from "@/lib/auth/auth-link-classes";
 import { useResendCooldown } from "@/lib/auth/hooks/use-resend-cooldown";
 import { resendVerificationEmailFromPending } from "@/lib/auth/services/send-verification-email.service";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -32,7 +32,13 @@ export function VerifyPendingActions({ email, next }: { email: string; next?: st
 
   return (
     <div className="flex flex-col gap-4">
-      <Button type="button" onClick={() => void resend()} disabled={pending || cooldown > 0}>
+      <Button
+        type="button"
+        variant="primary"
+        size="lg"
+        onClick={() => void resend()}
+        disabled={pending || cooldown > 0}
+      >
         {pending
           ? "Sending..."
           : cooldown > 0

@@ -25,4 +25,12 @@ describe("RecommendationsContinueLink", () => {
     fireEvent.click(link);
     expect(trackRecommendationsContinue).toHaveBeenCalledWith("post_verify");
   });
+
+  it("draws the kit primary at 44px, like every other onboarding step", () => {
+    render(<RecommendationsContinueLink href="/next" source="post_verify" />);
+    expect(screen.getByRole("link", { name: "Continue" })).toHaveClass(
+      "bg-lax-ink",
+      "h-lax-control-lg",
+    );
+  });
 });

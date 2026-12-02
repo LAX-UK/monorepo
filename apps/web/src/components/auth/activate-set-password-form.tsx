@@ -4,7 +4,7 @@ import { FormBanner } from "@/components/auth/primitives/form-error";
 import { RHFPasswordField } from "@/components/auth/primitives/password-field";
 import { AuthSubmitButton } from "@/components/auth/primitives/submit-button";
 import { useActivateSetPasswordController } from "@/lib/auth/hooks/use-activate-set-password-controller";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 
 type ActivateSetPasswordFormProps = {
   /** Server already confirmed the user has no password, so skip the client loading gate. */
@@ -61,7 +61,7 @@ export function ActivateSetPasswordForm({
         <Button
           type="button"
           variant="ghost"
-          className="font-label text-xs"
+          size="lg"
           onClick={() => void onSkip()}
           disabled={loading}
         >

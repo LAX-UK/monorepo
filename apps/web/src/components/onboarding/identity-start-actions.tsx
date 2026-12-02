@@ -5,7 +5,6 @@ import { KycVerificationLauncher } from "@/components/kyc";
 import { canStartKycVerification, kycInitialPhase } from "@/components/kyc/kyc-copy";
 import {
   onboardingActions,
-  onboardingPrimaryButton,
   onboardingTextButton,
 } from "@/components/onboarding/buyer-onboarding-shell";
 import { trackKycOnboarding } from "@/lib/analytics/events";
@@ -20,6 +19,7 @@ import {
   resolveIdentityStartButtonLabel,
   resolveIdentityWaitingExitLabel,
 } from "@/lib/kyc/identity-onboarding-presentation";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 type Props = {
@@ -40,9 +40,15 @@ export function IdentityStartActions({ summary, next, source }: Props) {
   if (!canStart) {
     return (
       <div className="flex w-full justify-end">
-        <Link href={next} className={`${onboardingPrimaryButton} w-full sm:w-auto`}>
+        <ButtonLink
+          Link={Link}
+          href={next}
+          variant="primary"
+          size="lg"
+          className="w-full sm:w-auto"
+        >
           {resolveIdentityWaitingExitLabel(source)}
-        </Link>
+        </ButtonLink>
       </div>
     );
   }
@@ -63,7 +69,7 @@ export function IdentityStartActions({ summary, next, source }: Props) {
         kycSummary={summary}
         onStartSession={startKycVerification}
         buttonLabel={buttonLabel}
-        buttonClassName={`${onboardingPrimaryButton} w-full sm:w-auto`}
+        buttonClassName="w-full sm:w-auto"
       />
     </div>
   );

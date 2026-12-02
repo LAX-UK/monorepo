@@ -4,7 +4,8 @@
  *
  * Applies to Bid's public site: the marketing routes, the marketing and section components, the
  * bid components and the header chrome. Rejects the older Button, Badge, Alert, Tabs and Input,
- * whether imported from their own path or from the package root. Tests are exempt.
+ * whether imported from their own path or from the package root. The older Button is rejected in
+ * every other non-admin file too (client, task and shared components). Tests are exempt.
  */
 const PUBLIC_PREFIXES = [
   "app/(marketing)/",
@@ -22,6 +23,12 @@ const PUBLIC_FILES = new Set([
 /** The signed-in checkout belongs to the client workspace, not the public site. */
 const EXEMPT_PREFIXES = ["components/sections/checkout/"];
 
+/**
+ * The older Button is also barred from the rest of Bid's client, task and marketing code. Only the
+ * staff tools keep it for now (they have their own button).
+ */
+const ADMIN_PREFIXES = ["components/admin/", "app/admin/"];
+
 /** The older element and its kit replacement, by the name it is imported under. */
 export const OLDER_ELEMENTS = {
   Button: "Button from @auction/ui/lax",
@@ -37,7 +44,11 @@ const MODULE_PATHS = {
   "@auction/ui/components/alert": "Alert",
   "@auction/ui/components/tabs": "Tabs",
   "@auction/ui/components/input": "Input",
+  // The loading wrapper around the older Button (LoadingButton, AsyncButton).
+  "@auction/ui/components/loading-button": "Button",
 };
+/** Modules whose every import is the older element, whatever the exported name is. */
+const WHOLE_MODULE_ELEMENTS = new Set(["@auction/ui/components/loading-button"]);
 const ROOT_NAMES = {
   Button: "Button",
   Badge: "Badge",
@@ -52,13 +63,21 @@ export function isPublicFile(rel) {
   return PUBLIC_FILES.has(rel) || PUBLIC_PREFIXES.some((p) => rel.startsWith(p));
 }
 
+/** Files where only the older Button is barred: every non-admin file that is not a test. */
+export function isButtonOnlyFile(rel) {
+  if (/\.test\.tsx?$/.test(rel)) return false;
+  return !ADMIN_PREFIXES.some((p) => rel.startsWith(p));
+}
+
 /**
- * The older elements a public file imports, as a sorted list of element names ("Button", ...).
+ * The older elements a file imports, as a sorted list of element names ("Button", ...). Public
+ * files may use none of them; other non-admin files may not use the older Button.
  * @param {string} rel path relative to apps/web/src
  * @param {string} text file contents
  */
 export function olderElementsImported(rel, text) {
-  if (!isPublicFile(rel)) return [];
+  const wholeKit = isPublicFile(rel);
+  if (!wholeKit && !isButtonOnlyFile(rel)) return [];
   const found = new Set();
   for (const match of text.matchAll(
     /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["']([^"']+)["']/g,
@@ -73,7 +92,11 @@ export function olderElementsImported(rel, text) {
             .replace(/^type\s+/, "")
             .split(/\s+as\s+/)[0],
       );
-      if (imported.some((n) => n.startsWith(element) || n === "buttonVariants")) found.add(element);
+      if (
+        WHOLE_MODULE_ELEMENTS.has(from) ||
+        imported.some((n) => n.startsWith(element) || n === "buttonVariants")
+      )
+        found.add(element);
     } else if (from === "@auction/ui") {
       for (const n of names.split(",").map(
         (x) =>
@@ -87,5 +110,5 @@ export function olderElementsImported(rel, text) {
       }
     }
   }
-  return [...found].sort();
+  return [...found].filter((element) => wholeKit || element === "Button").sort();
 }

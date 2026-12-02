@@ -12,7 +12,7 @@ import {
   buildDisplayBoardVM,
   defaultDisplayBidCurrency,
 } from "@/features/saleroom/lib/display-bid-ticks";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 
 type Props = {
   saleId: string;
@@ -104,8 +104,9 @@ function SaleroomDisplayConnected({
       <Button
         type="button"
         variant="ghost"
+        size="sm"
         onClick={onDisconnect}
-        className="fixed bottom-4 right-4 z-50 h-auto rounded bg-neutral-100/10 px-3 py-1 text-xs text-white/40 opacity-0 hover:bg-neutral-100/10 hover:text-white/40 hover:opacity-100 focus:opacity-100"
+        className="fixed right-4 bottom-4 z-50 opacity-0 hover:opacity-100 focus-visible:opacity-100"
       >
         Disconnect
       </Button>

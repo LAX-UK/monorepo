@@ -30,7 +30,18 @@ export function BasicsStep({ form, categories }: BasicsStepProps) {
             id={sellFieldControlId("categoryIds")}
             error={fieldState.error?.message}
           >
-            <CategoryPicker categories={categories} value={field.value} onChange={field.onChange} />
+            <CategoryPicker
+              id={sellFieldControlId("categoryIds")}
+              categories={categories}
+              value={field.value}
+              onChange={field.onChange}
+              {...(fieldState.error
+                ? {
+                    "aria-invalid": true,
+                    "aria-describedby": `${sellFieldControlId("categoryIds")}-error`,
+                  }
+                : {})}
+            />
           </Field>
         )}
       />

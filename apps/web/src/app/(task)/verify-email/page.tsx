@@ -18,7 +18,7 @@ import {
   canAccessStaffAdminShell,
   staffRoleDefaultDestination,
 } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -99,9 +99,9 @@ export default async function VerifyEmailPage({
                 {...(queryNext ? { next: queryNext } : {})}
               />
             ) : (
-              <Button asChild {...TASK_PRIMARY_BUTTON}>
-                <Link href="/login">Return to sign in</Link>
-              </Button>
+              <ButtonLink href="/login" Link={Link} {...TASK_PRIMARY_BUTTON}>
+                Return to sign in
+              </ButtonLink>
             )}
           </div>
         </AuthLayout>
@@ -126,9 +126,9 @@ export default async function VerifyEmailPage({
                 {...(queryNext ? { next: queryNext } : {})}
               />
             ) : (
-              <Button asChild {...TASK_PRIMARY_BUTTON}>
-                <Link href="/login">Return to sign in</Link>
-              </Button>
+              <ButtonLink href="/login" Link={Link} {...TASK_PRIMARY_BUTTON}>
+                Return to sign in
+              </ButtonLink>
             )}
           </div>
         </AuthLayout>
@@ -154,11 +154,9 @@ export default async function VerifyEmailPage({
             Email verified — your {LAX_PRODUCT_NAMES.account} is secured.
           </p>
           <VerifyEmailSuccessRedirect href={destination.href} />
-          <Button asChild {...TASK_PRIMARY_BUTTON}>
-            <Link href={destination.href} prefetch>
-              {destination.label}
-            </Link>
-          </Button>
+          <ButtonLink href={destination.href} Link={Link} prefetch {...TASK_PRIMARY_BUTTON}>
+            {destination.label}
+          </ButtonLink>
         </div>
       </AuthLayout>
     </main>

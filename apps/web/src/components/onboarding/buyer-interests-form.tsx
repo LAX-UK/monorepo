@@ -3,19 +3,15 @@
 import { INITIAL_BUYER_INTERESTS_ACTION_STATE } from "@/app/(task)/onboarding/interests/action-state";
 import { completeBuyerInterests } from "@/app/(task)/onboarding/interests/actions";
 import { trackBuyerInterestsSubmission } from "@/components/onboarding/buyer-onboarding-analytics";
-import {
-  onboardingActions,
-  onboardingPrimaryButton,
-  onboardingTextButton,
-} from "@/components/onboarding/buyer-onboarding-shell";
+import { onboardingActions } from "@/components/onboarding/buyer-onboarding-shell";
 import { MediaImage } from "@/components/ui/media-image";
 import type { FullBuyerOnboardingSource } from "@/lib/kyc/buyer-onboarding";
 import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";
 import { notify } from "@/lib/ui/notify";
 import { reconcileBuyerInterestSelection } from "@auction/domain";
-import { Button } from "@auction/ui/components/button";
 import { Checkbox } from "@auction/ui/components/checkbox";
-import { Check, Loader2 } from "lucide-react";
+import { Button } from "@auction/ui/lax/button";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -36,23 +32,16 @@ function BuyerInterestActions({
 
   return (
     <div className={onboardingActions}>
-      <Button
-        type="submit"
-        name="skip"
-        value="1"
-        variant="ghost"
-        disabled={pending}
-        className={onboardingTextButton}
-      >
+      <Button type="submit" name="skip" value="1" variant="ghost" size="lg" disabled={pending}>
         Skip personalization
       </Button>
       <Button
         type="submit"
-        disabled={pending}
-        aria-disabled={pending}
-        className={`${onboardingPrimaryButton} w-full sm:w-auto`}
+        variant="primary"
+        size="lg"
+        loading={pending}
+        className="w-full sm:w-auto"
       >
-        {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
         {pending ? "Saving…" : "Continue"}
       </Button>
       <span className="sr-only" aria-live="polite">

@@ -65,7 +65,6 @@ export function ThemeToggle({ headerTone = "on-light", surface = "marketing" }: 
         label={label}
         onClick={toggle}
         aria-pressed={isDark}
-        surface="shell"
         className={className}
       >
         {icon}

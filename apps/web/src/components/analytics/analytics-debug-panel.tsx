@@ -5,7 +5,7 @@ import { useConsent } from "@/lib/analytics/consent/context";
 import { trackPageView } from "@/lib/analytics/events";
 import { pingGtmHealth } from "@/lib/analytics/gtm-health.client";
 import { isAnalyticsEnabled } from "@/lib/analytics/is-enabled";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { useEffect, useMemo, useState } from "react";
 
 type Row = { label: string; value: string; ok: boolean | null };
@@ -109,8 +109,8 @@ export function AnalyticsDebugPanel() {
       <div className="mt-3 flex flex-wrap gap-2">
         <Button
           type="button"
-          variant="default"
-          className="h-auto min-h-0 rounded px-2 py-1 font-sans text-xs"
+          variant="primary"
+          size="sm"
           onClick={() => {
             trackPageView(window.location.pathname);
             setNetworkHint(
@@ -122,8 +122,8 @@ export function AnalyticsDebugPanel() {
         </Button>
         <Button
           type="button"
-          variant="outline"
-          className="h-auto min-h-0 rounded px-2 py-1 font-sans text-xs"
+          variant="secondary"
+          size="sm"
           onClick={() => {
             void pingGtmHealth().then(setNetworkHint);
           }}

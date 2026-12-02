@@ -7,7 +7,7 @@ import {
   AUCTIONS_SIGN_IN_BID_PATH,
   AUCTIONS_SIGN_OUT_FAILED_BID_PATH,
 } from "@auction/identity-contracts/auctions-sign-in";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
@@ -53,10 +53,10 @@ function TaskHeaderBackLink({
   return (
     <Button
       variant="ghost"
-      size="default"
+      size="sm"
       asChild
       className={cn(
-        "min-h-[var(--tap-target-min,44px)] shrink-0 gap-1 px-2 font-label text-xs font-semibold text-on-surface-variant hover:text-on-surface",
+        "shrink-0 gap-1 px-2 in-data-[lax-density=client]:px-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface",
         className,
       )}
       tabIndex={hidden ? -1 : undefined}
