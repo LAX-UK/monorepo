@@ -29,6 +29,14 @@ async function failedFetch(n: number) {
   await act(async () => {});
 }
 
+/** The kit sort button once it is the menu's trigger (the stand-in has the same name but no popup). */
+const menuTrigger = () =>
+  waitFor(() => {
+    const trigger = screen.getByRole("button", { name: "Sort: Price: high to low", hidden: true });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    return trigger;
+  });
+
 describe("LazySaleroomCatalogSort when the sort could not be fetched (pointer)", () => {
   it("fetches again when pointed at or pressed, without taking focus", async () => {
     render(<LazySaleroomCatalogSort sortLabel="Price: high to low" />);
@@ -40,7 +48,7 @@ describe("LazySaleroomCatalogSort when the sort could not be fetched (pointer)",
     chunk.fail = false;
     fireEvent.pointerDown(screen.getByRole("button", { name: "Sort: Price: high to low" }));
 
-    const select = await screen.findByRole("combobox", { name: "Sort lots" });
+    const select = await menuTrigger();
     expect(chunk.loads).toBe(3);
     expect(select).not.toHaveFocus();
   });

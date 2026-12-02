@@ -36,11 +36,9 @@ Copy guide:
 
 ## Filters
 
-- URL-synced filters: `FilterSelect`, `FilterCheckboxGroup`
-- `FilterSelect` uses `useTransition` for pending/disabled feedback during navigation (or inject `usePendingNavigation` for shared marketing catalog pending state)
-- Optional `serializeValue`, `resetParams`, `clearParams`, and `defaultValue` for marketing/admin param rules (e.g. delete default sort param)
-- Long option lists (>20): `FilterSelect` auto-switches to `Combobox`
-- Shared trigger styling: `filterSelectTriggerClassName`
+- URL-synced filters: `FilterCheckboxGroup`
+- Public sort: `UrlSortMenu` (`apps/web/src/components/marketing/url-sort-menu.tsx`), the kit `SortMenu` driven by the `sort` search param; the default order drops the param
+- Public one-of status: the kit `SegmentedLinks`, with counts inside each segment
 
 ## Buttons
 

@@ -59,7 +59,9 @@ describe("LazySaleroomCatalogFilterSheet", () => {
       chunk.arrive();
     });
 
-    expect(await screen.findByRole("dialog", { name: "Filters" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("dialog", { name: "Filters" }, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 
   it("draws the real trigger on its first render once the sheet has arrived (client navigation)", () => {

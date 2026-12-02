@@ -45,4 +45,50 @@ describe("SaleroomCatalogStatusChips", () => {
       "/sales/foo/123?status=upcoming&view=list",
     );
   });
+
+  it("draws the strip as the kit segmented links, with the selected segment lifted", () => {
+    searchParams = new URLSearchParams("status=live");
+
+    render(<SaleroomCatalogStatusChips basePath="/sales/foo/123" layout="strip" />);
+
+    const live = screen.getByRole("link", { name: "Live" });
+    expect(live).toHaveClass("rounded-lax-badge", "aria-[current=page]:bg-lax-raised");
+    expect(live.parentElement).toHaveClass("h-lax-control-md", "rounded-lax-control");
+    expect(live.querySelector('[aria-hidden="true"]')).toHaveClass("bg-[var(--lax-live-dot)]");
+    expect(screen.getByRole("link", { name: "Upcoming" }).querySelector("span")).toBeNull();
+  });
+
+  it("shows each status's lots inside its segment, All with the withdrawn lots too", () => {
+    searchParams = new URLSearchParams();
+
+    render(
+      <SaleroomCatalogStatusChips
+        basePath="/sales/foo/123"
+        layout="strip"
+        counts={{ all: 19, live: 2, upcoming: 10, ended: 5 }}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "All 19 lots" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Live 2 lots" })).toHaveAttribute(
+      "href",
+      "/sales/foo/123?status=live",
+    );
+    expect(screen.getByRole("link", { name: "Upcoming 10 lots" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ended 5 lots" })).toBeInTheDocument();
+  });
+
+  it("keeps the vertical list free of counts and of the segmented look", () => {
+    searchParams = new URLSearchParams();
+
+    render(
+      <SaleroomCatalogStatusChips
+        basePath="/sales/foo/123"
+        layout="list"
+        counts={{ all: 19, live: 2, upcoming: 10, ended: 5 }}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Live" })).toHaveClass("w-full");
+  });
 });
