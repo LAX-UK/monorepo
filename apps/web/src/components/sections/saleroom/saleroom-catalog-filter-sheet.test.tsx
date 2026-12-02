@@ -1,4 +1,5 @@
 import { SaleroomCatalogFilterSheet } from "@/components/sections/saleroom/saleroom-catalog-filter-sheet";
+import type { SaleroomStatusCounts } from "@/lib/marketing/saleroom-status-counts";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
