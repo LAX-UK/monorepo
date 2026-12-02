@@ -2,16 +2,16 @@ import { buildHostedLoginStartHref } from "@/lib/auth/hosted-login-start-href";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import { contextualIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
 import { kycLinkActionLabel } from "@/lib/kyc/kyc-link-action-copy";
-import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { saleLifecycleActions } from "@/lib/sale/sale-lifecycle-actions";
 import type { LegalEntityMemberRole, SaleDeliveryMode } from "@auction/types";
+import { memberMayRegisterForSale } from "@auction/validators";
 
 /*
- * The one thing a sale page asks the person looking at it to do next, for a sale people bid on
- * online. The hero's action row and the phone bottom bar both draw it from here, so the two can
+ * The one thing a sale page asks the person looking at it to do next, for a sale people register
+ * for online (every sale, in-room ones included). The hero's action row and the phone bottom bar both draw it from here, so the two can
  * never offer different things: what the hero shows, the bar shows once the hero scrolls away.
  * `null` means there is nothing to ask (registered already, a private collector who needs no
- * registration, a sale that takes no web registrations, or one that has closed); each surface then
+ * registration, a sale that takes no registrations, or one that has closed); each surface then
  * shows its own quiet default (the bar offers the lots).
  */
 
@@ -30,7 +30,21 @@ export type RegisterToBidActionInput = {
   kycFeedback?: KycUserFeedbackDto | null;
   buyerEntities: readonly { memberRole: LegalEntityMemberRole }[];
   orgModuleEnabled?: boolean;
+  /**
+   * The sale's mode, which decides who registers: on a sale with web bidding only buyer agents
+   * do; an in-room sale registers every bidder, private collectors included. Left out, the web
+   * rule applies.
+   */
+  deliveryMode?: SaleDeliveryMode | undefined;
 };
+
+/** The buyer profiles this person may register for a sale of this mode. */
+export function registrableEntities<E extends { memberRole: LegalEntityMemberRole }>(
+  entities: readonly E[],
+  deliveryMode?: SaleDeliveryMode,
+): E[] {
+  return entities.filter((entity) => memberMayRegisterForSale(entity.memberRole, deliveryMode));
+}
 
 export type SalePrimaryViewerActionInput = RegisterToBidActionInput & {
   status: "draft" | "scheduled" | "active" | "ended" | "cancelled" | "voided";
@@ -72,15 +86,17 @@ export function registerToBidAction(
       emphasis: "secondary",
     };
   }
-  // Private collectors bid once their identity is checked; only buyer agents register per sale.
-  if (!input.buyerEntities.some((entity) => entity.memberRole === "buyer_agent")) return null;
+  // On a web-bidding sale private collectors bid once their identity is checked and only buyer
+  // agents register; an in-room sale registers everyone.
+  if (registrableEntities(input.buyerEntities, input.deliveryMode).length === 0) {
+    return null;
+  }
   return { label: "Register to bid", href: "#register-to-bid", emphasis: "secondary" };
 }
 
 export function salePrimaryViewerAction(
   input: SalePrimaryViewerActionInput,
 ): SalePrimaryViewerAction | null {
-  if (!saleAllowsWebBidding(input.deliveryMode)) return null;
   if (!saleLifecycleActions(input.status).register) return null;
   if (!input.registrationOffered) return null;
   if (input.hasApprovedRegistration) return null;

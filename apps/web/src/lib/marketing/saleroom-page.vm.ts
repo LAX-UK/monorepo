@@ -61,7 +61,6 @@ import type {
   SaleLotCardVM,
   SaleOverviewVM,
 } from "@/lib/marketing/saleroom/view-models";
-import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-status";
 import { salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
@@ -326,9 +325,9 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
     (bundle.sale.status === "scheduled" || bundle.sale.status === "active");
   const showTelephoneBooking = viewer.canParticipateAsBuyer && telephoneSale;
 
-  const registerToBidSale =
-    saleAllowsWebBidding(bundle.sale.deliveryMode) &&
-    (bundle.sale.status === "scheduled" || bundle.sale.status === "active");
+  // Every sale registers online, in-room ones included: bidders sort identity and paddle ahead of
+  // the day, which absentee and telephone bids need too.
+  const registerToBidSale = bundle.sale.status === "scheduled" || bundle.sale.status === "active";
   const registerToBidShow = registerToBidSale && viewer.canParticipateAsBuyer;
 
   const hasCatalogNarrowing = query.statusFilter != null || query.catalogSearch !== "";

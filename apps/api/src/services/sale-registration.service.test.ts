@@ -168,4 +168,52 @@ describe("SaleRegistrationBuyerService.requestRegistration", () => {
     }
     expect(insert).toHaveBeenCalled();
   });
+
+  describe("in-room sales", () => {
+    const registerAs = async (role: string, deliveryMode: string) => {
+      const insert = vi.fn().mockResolvedValue({
+        id: "reg-room",
+        saleId,
+        userId,
+        buyerLegalEntityId: leId,
+        status: "pending",
+        paddleNumber: null,
+      });
+      const repo = {
+        findActiveMembership: vi
+          .fn()
+          .mockResolvedValue({ legalEntityId: leId, userId, role, isPrimaryAdmin: false }),
+        findById: vi.fn().mockResolvedValue(baseEntity),
+      } as unknown as ILegalEntityRepository;
+      const saleRepo = {
+        findById: vi.fn().mockResolvedValue({ id: saleId, status: "scheduled", deliveryMode }),
+      } as unknown as ISaleRepository;
+      const registrationRepo = {
+        findBySaleUserEntity: vi.fn().mockResolvedValue(null),
+        insert,
+      } as unknown as ISaleRegistrationRepository;
+      const svc = createBuyerService({ saleRepo, registrationRepo, legalEntityRepository: repo });
+      const result = await svc.requestRegistration({ userId, saleId, buyerLegalEntityId: leId });
+      return { result, insert };
+    };
+
+    it("lets a private collector (owner) register for an in-room sale", async () => {
+      const { result, insert } = await registerAs("owner", "onsite");
+      expect(result.isOk()).toBe(true);
+      expect(insert).toHaveBeenCalled();
+    });
+
+    it("still refuses a private collector on a sale with web bidding", async () => {
+      for (const mode of ["online", "hybrid"]) {
+        const { result, insert } = await registerAs("owner", mode);
+        expect(result.isErr() && result.error.code).toBe("no_registration_required");
+        expect(insert).not.toHaveBeenCalled();
+      }
+    });
+
+    it("keeps refusing roles that may not bid for the entity", async () => {
+      const { result } = await registerAs("viewer", "onsite");
+      expect(result.isErr() && result.error.code).toBe("no_registration_required");
+    });
+  });
 });

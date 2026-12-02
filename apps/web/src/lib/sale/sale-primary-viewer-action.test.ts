@@ -40,9 +40,38 @@ describe("salePrimaryViewerAction", () => {
       { buyerEntities: [], orgModuleEnabled: false },
     ],
     ["a sale that takes no web registrations", { registrationOffered: false }],
-    ["an onsite sale", { deliveryMode: "onsite" }],
     ["an ended sale", { status: "ended" }],
   ])("asks nothing of %s", (_name, over) => {
     expect(salePrimaryViewerAction({ ...base, ...over })).toBeNull();
+  });
+
+  describe("an in-room sale", () => {
+    const room: SalePrimaryViewerActionInput = { ...base, deliveryMode: "onsite" };
+
+    it("asks a private collector to register, like anyone else", () => {
+      expect(
+        salePrimaryViewerAction({ ...room, buyerEntities: [{ memberRole: "owner" }] }),
+      ).toEqual({ label: "Register to bid", href: "#register-to-bid", emphasis: "secondary" });
+    });
+
+    it("keeps the identity step first", () => {
+      expect(salePrimaryViewerAction({ ...room, kycApproved: false })).toMatchObject({
+        label: "Verify identity to bid",
+      });
+    });
+
+    it("asks nothing of a profile that may not bid, or someone already registered", () => {
+      expect(
+        salePrimaryViewerAction({ ...room, buyerEntities: [{ memberRole: "viewer" }] }),
+      ).toBeNull();
+      expect(salePrimaryViewerAction({ ...room, hasApprovedRegistration: true })).toBeNull();
+    });
+
+    it("sends a signed-out visitor to sign up", () => {
+      expect(salePrimaryViewerAction({ ...room, isAuthenticated: false })).toMatchObject({
+        label: "Register to bid",
+        emphasis: "primary",
+      });
+    });
   });
 });

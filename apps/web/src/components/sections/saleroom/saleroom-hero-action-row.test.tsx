@@ -137,3 +137,82 @@ describe("SaleroomHeroActionRow", () => {
     expect(register.parentElement).toBe(share.parentElement);
   });
 });
+
+describe("SaleroomHeroActionRow, in-room sale", () => {
+  const room = { ...hero, status: "scheduled", isLive: false, deliveryMode: "onsite" } as const;
+  const props = {
+    hero: room,
+    deliveryMode: "onsite",
+    saleId: "sale-1",
+    saleHref: "/sales/test/sale-1",
+    initialFollowing: false,
+  } as const;
+  const owner = [{ id: "le-1", displayName: "Me", memberRole: "owner" }] as const;
+  const registerToBid = (over: Record<string, unknown> = {}) => ({
+    show: true,
+    buyerEntities: [...owner],
+    myRegistrations: [],
+    kycApproved: true,
+    orgModuleEnabled: true,
+    saleCurrency: "GBP",
+    ...over,
+  });
+
+  it("offers a signed-out visitor registration beside the visit plan", () => {
+    render(
+      <SaleroomHeroActionRow
+        {...props}
+        isAuthenticated={false}
+        registerToBid={registerToBid({ buyerEntities: [], kycApproved: false })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Plan your visit" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Register to bid" })).toHaveAttribute(
+      "href",
+      "/api/auth/login?next=%2Fsales%2Ftest%2Fsale-1&intent=signup",
+    );
+  });
+
+  it("sends someone whose identity is unchecked to verify it first", () => {
+    render(
+      <SaleroomHeroActionRow
+        {...props}
+        isAuthenticated
+        registerToBid={registerToBid({ kycApproved: false })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /verify identity/i })).toBeInTheDocument();
+  });
+
+  it("gives a private collector the registration form, worded for the room", () => {
+    render(<SaleroomHeroActionRow {...props} isAuthenticated registerToBid={registerToBid()} />);
+    const form = screen.getByRole("button", { name: "Submit registration" }).closest("form");
+    expect(form).not.toBeNull();
+    expect(within(form as HTMLElement).getByText("Register to bid")).toBeInTheDocument();
+    expect(form).not.toHaveTextContent(/online|buyer agents/i);
+    expect(screen.getByRole("link", { name: "Register to bid" })).toHaveAttribute(
+      "href",
+      "#register-to-bid",
+    );
+  });
+
+  it("says the paddle is for the room, telephone and absentee bids once approved", () => {
+    render(
+      <SaleroomHeroActionRow
+        {...props}
+        isAuthenticated
+        hasApprovedRegistration
+        registerToBid={registerToBid({
+          myRegistrations: [{ buyerLegalEntityId: "le-1", status: "approved", paddleNumber: 47 }],
+        })}
+      />,
+    );
+    const paddle = screen.getByText("47");
+    expect(paddle.tagName).toBe("STRONG");
+    expect(paddle.parentElement?.textContent).toBe(
+      "Your paddle: 47. Use it in the room, or for telephone and absentee bids.",
+    );
+    expect(screen.getByText("You're registered")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Register to bid" })).not.toBeInTheDocument();
+  });
+});

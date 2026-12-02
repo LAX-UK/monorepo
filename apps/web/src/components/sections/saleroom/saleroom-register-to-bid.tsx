@@ -1,11 +1,12 @@
 "use client";
 
+import { PaddleLine } from "@/components/sections/saleroom/paddle-line";
 import { useOverlayTone, useOverlayToneContext } from "@/components/ui/overlay-tone-context";
 import { OverlayToneText } from "@/components/ui/overlay-tone-text";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import { registerForSale } from "@/lib/data/http/sale-registration.client";
 import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
-import { registerToBidAction } from "@/lib/sale/sale-primary-viewer-action";
+import { registerToBidAction, registrableEntities } from "@/lib/sale/sale-primary-viewer-action";
 import {
   type AgentRegistrationErrors,
   bidLimitForApi,
@@ -16,12 +17,13 @@ import {
   bidLimitFieldHelp,
   bidLimitFieldPlaceholder,
 } from "@/lib/saleroom/bid-limit-field-copy";
+import { registrationCopyFor } from "@/lib/saleroom/registration-copy";
 import {
   overlayOutlineButtonClasses,
   overlayToneProps,
   saleroomHeroActionSizing,
 } from "@/lib/ui/overlay-tone-classes";
-import type { LegalEntityMemberRole } from "@auction/types";
+import type { LegalEntityMemberRole, SaleDeliveryMode } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
@@ -54,14 +56,17 @@ type RegisterToBidBaseProps = {
   kycFeedback?: KycUserFeedbackDto | null;
   orgModuleEnabled?: boolean;
   saleCurrency?: string;
+  /** Decides who registers and the words used; left out, the web-bidding rules apply. */
+  deliveryMode?: SaleDeliveryMode | undefined;
 };
 
 type Props = RegisterToBidBaseProps & {
   layout?: SaleroomRegisterToBidLayout;
 };
 
-function agentEntitiesFrom(buyerEntities: Entity[]) {
-  return buyerEntities.filter((e) => e.memberRole === "buyer_agent");
+/** The profiles that register for this sale: buyer agents, or everyone who may bid in a room. */
+function registrableEntitiesFrom(buyerEntities: Entity[], deliveryMode?: SaleDeliveryMode) {
+  return registrableEntities(buyerEntities, deliveryMode);
 }
 
 /** Hero band 2 caption when KYC blocks bidding. */
@@ -83,13 +88,14 @@ export function registerToBidNeedsAgentFormBand({
   isAuthenticated,
   kycApproved,
   buyerEntities,
+  deliveryMode,
 }: Pick<
   RegisterToBidBaseProps,
-  "show" | "isAuthenticated" | "kycApproved" | "buyerEntities"
+  "show" | "isAuthenticated" | "kycApproved" | "buyerEntities" | "deliveryMode"
 >): boolean {
   if (!show || !isAuthenticated || !kycApproved) return false;
   if (buyerEntities.length === 0) return false;
-  return agentEntitiesFrom(buyerEntities).length > 0;
+  return registrableEntitiesFrom(buyerEntities, deliveryMode).length > 0;
 }
 
 export function RegisterHelperText({
@@ -166,14 +172,17 @@ function AgentRegistrationForm({
   agentEntities,
   myRegistrations,
   statusByLe,
+  deliveryMode,
 }: {
   saleId: string;
+  deliveryMode?: SaleDeliveryMode | undefined;
   saleCurrency: string;
   agentEntities: Entity[];
   myRegistrations: RegisterToBidBaseProps["myRegistrations"];
   statusByLe: Map<string, string>;
 }) {
   const router = useRouter();
+  const copy = registrationCopyFor(deliveryMode);
   const [entityId, setEntityId] = useState("");
   const [bidLimit, setBidLimit] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -244,11 +253,8 @@ function AgentRegistrationForm({
       noValidate
       className="flex w-full min-w-0 max-w-md flex-col gap-2 rounded-md border border-outline-variant/30 bg-surface-container-low/40 p-3 sm:max-w-sm"
     >
-      <p className="font-label text-xs text-on-surface-variant">Register to bid (buyer agents)</p>
-      <p className="font-body text-xs text-on-surface-variant">
-        For organisations bidding as agents on this sale. Private collectors can bid online after
-        sign-in and identity verification — no separate registration.
-      </p>
+      <p className="font-label text-xs text-on-surface-variant">{copy.formTitle}</p>
+      <p className="font-body text-xs text-on-surface-variant">{copy.formIntro}</p>
       <ErrorSummary errors={summary} focusKey={failedSubmits} />
       <Field label="Buying as" id={fieldIds.entityId} error={fieldErrors.entityId}>
         <NativeSelect
@@ -308,6 +314,7 @@ export function SaleroomRegisterToBid({
   kycFeedback = null,
   orgModuleEnabled = true,
   saleCurrency = "GBP",
+  deliveryMode,
   layout = "default",
 }: Props) {
   const statusByLe = useMemo(() => {
@@ -318,7 +325,10 @@ export function SaleroomRegisterToBid({
     return m;
   }, [myRegistrations]);
 
-  const agentEntities = useMemo(() => agentEntitiesFrom(buyerEntities), [buyerEntities]);
+  const agentEntities = useMemo(
+    () => registrableEntitiesFrom(buyerEntities, deliveryMode),
+    [buyerEntities, deliveryMode],
+  );
 
   const registerProps: RegisterToBidBaseProps = {
     saleId,
@@ -331,6 +341,7 @@ export function SaleroomRegisterToBid({
     kycFeedback,
     orgModuleEnabled,
     saleCurrency,
+    deliveryMode,
   };
 
   if (!show) return null;
@@ -344,6 +355,7 @@ export function SaleroomRegisterToBid({
         agentEntities={agentEntities}
         myRegistrations={myRegistrations}
         statusByLe={statusByLe}
+        deliveryMode={deliveryMode}
       />
     );
   }
@@ -357,6 +369,7 @@ export function SaleroomRegisterToBid({
     kycFeedback,
     buyerEntities,
     orgModuleEnabled,
+    ...(deliveryMode ? { deliveryMode } : {}),
   });
   const link = action ? (
     <RegisterOutlineLink href={action.href}>{action.label}</RegisterOutlineLink>
@@ -386,8 +399,7 @@ export function SaleroomRegisterToBid({
   if (assignedPaddle != null) {
     return (
       <RegisterHelperText>
-        Your in-room paddle:{" "}
-        <strong className="font-headline tabular-nums text-on-surface">{assignedPaddle}</strong>
+        <PaddleLine deliveryMode={deliveryMode} paddle={assignedPaddle} />
       </RegisterHelperText>
     );
   }
@@ -420,6 +432,7 @@ export function SaleroomRegisterToBid({
       agentEntities={agentEntities}
       myRegistrations={myRegistrations}
       statusByLe={statusByLe}
+      deliveryMode={deliveryMode}
     />
   );
 }
