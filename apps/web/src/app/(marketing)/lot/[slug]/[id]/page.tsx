@@ -5,6 +5,7 @@ import {
   LotBidEntryIsland,
   LotBidHistoryProviderIsland,
   LotConditionReportCtaIsland,
+  LotInRoomEntryIsland,
   LotMoreFromRailIsland,
   LotPageRestoreGate,
   LotPortsProviderIsland,
@@ -30,6 +31,7 @@ import { OnlineLotLifecycleProvider } from "@/lib/context/online-lot-lifecycle";
 import { MaybeSaleroomLiveProvider } from "@/lib/context/saleroom-live-provider";
 import { getLotMediaTreatments } from "@/lib/departments/lot-media-treatments.server";
 import { isEnglishOnlyAuctionsLocked } from "@/lib/feature-flags/english-only-auctions";
+import { contextualIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
 import { withoutLiveBidState } from "@/lib/lot-page/catalogue-lot";
 import {
   getServerWithdrawnLot,
@@ -169,6 +171,23 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     />
   );
 
+  const inRoomEntry = (
+    <LotInRoomEntryIsland
+      auction={catalogueAuction}
+      artistName={artist?.name ?? null}
+      buyersPremium={templateReads?.buyersPremium ?? null}
+      gate={{
+        hrefs: {
+          sign_in: `/login?next=${encodeURIComponent(lotPath(auction))}`,
+          register: parentSale ? salePath(parentSale) : lotPath(auction),
+          verify: contextualIdentityOnboardingHref(lotPath(auction), "bid_gate", auction.id),
+        },
+        saleId: auction.saleId ?? null,
+        deliveryMode: parentSale?.deliveryMode,
+      }}
+    />
+  );
+
   const followSlot = atgReadOnlyCatalog ? null : (
     <LotWatchToggleIsland
       lotId={auction.id}
@@ -283,6 +302,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                               chargesHidden: atgReadOnlyCatalog,
                             })}
                             bidEntry={bidEntry}
+                            inRoomEntry={inRoomEntry}
                             {...(atgLotState
                               ? {
                                   external: {

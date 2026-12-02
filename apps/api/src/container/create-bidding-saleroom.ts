@@ -200,6 +200,7 @@ function composeRegistrationAndBidding(
     new SaleRegistrationBidGate(new DrizzleSaleRegistrationBidReader(db)),
     new BidderSuspensionGate(new DrizzleUserSuspensionChecker(db)),
     new DrizzleTransactionRunner(db),
+    saleModeLookup,
   );
   const adminSaleOperationsSnapshotService = new AdminSaleOperationsSnapshotService(
     repos.adminSaleOperationsSnapshotReader,

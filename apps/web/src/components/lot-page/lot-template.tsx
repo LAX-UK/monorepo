@@ -21,6 +21,8 @@ export type ExternalLotSlot = { badge: LotBadgeCopy; panel: ReactNode };
 export type LotTemplateProps = LotTemplateData & {
   /** The bid area of the price block: the bid button and the dialog it opens. */
   bidEntry: LotActionContext["bidEntry"];
+  /** The action area of a lot in an in-room-only sale; left out where the page has none. */
+  inRoomEntry?: LotActionContext["inRoomEntry"];
   /** Set for a lot run on ATG: LAX shows no price, bid or clock for it. */
   external?: ExternalLotSlot;
   /** A notice above the work: a catalogue preview, or a sale on the floor now. */
@@ -45,6 +47,7 @@ export function LotTemplate({
   premiumTerms,
   storageTerms,
   bidEntry,
+  inRoomEntry,
   external,
   sale,
   initialWatching,
@@ -55,6 +58,7 @@ export function LotTemplate({
 }: LotTemplateProps) {
   const actions: LotActionContext = {
     bidEntry,
+    inRoomEntry: inRoomEntry ?? null,
     lotId: lot.id,
     artist: artist ? { id: artist.id, name: artist.name } : null,
     signedIn: source.signedIn,

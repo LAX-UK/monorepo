@@ -182,10 +182,7 @@ function BidDialogSession({
             }))}
           />
         ) : (
-          <p className="m-0 text-lax-13 leading-5 text-lax-muted">
-            We bid for you from the opening, one step at a time, only as much as needed to keep you
-            ahead.
-          </p>
+          <p className="m-0 text-lax-13 leading-5 text-lax-muted">{view.maximumNote}</p>
         )}
         {view.maximum ? (
           <div

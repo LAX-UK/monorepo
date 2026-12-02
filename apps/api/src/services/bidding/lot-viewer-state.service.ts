@@ -7,11 +7,17 @@ import {
   readLotViewerState,
 } from "@auction/domain";
 import type { ILotViewerFactsReader, LotViewerRawFacts } from "@auction/persistence/interfaces";
-import { LOT_STATES_MAX_LOTS, memberRequiresWebSaleRegistration } from "@auction/validators";
+import {
+  LOT_STATES_MAX_LOTS,
+  memberMayRegisterForSale,
+  memberRequiresWebSaleRegistration,
+  saleRegistersEveryBidder,
+} from "@auction/validators";
 import type {
   ILotViewerStateService,
   LotCardStateView,
   LotViewerActor,
+  LotViewerInRoom,
   LotViewerPurchase,
   LotViewerView,
 } from "../interfaces/lot-viewer-state.js";
@@ -39,10 +45,18 @@ export class LotViewerStateService implements ILotViewerStateService {
       lotIds: [input.lotId],
       userId: input.actor.userId,
       legalEntityId: input.actor.legalEntityId,
+      includeInRoom: true,
     });
     if (!facts) return null;
     const state = this.stateOf(facts);
+    const inRoomOnly =
+      facts.saleDeliveryMode !== null && saleRegistersEveryBidder(facts.saleDeliveryMode);
+    // The same rule as the sale page: who may register depends on how the sale is run.
     const registrationRequired =
+      facts.saleId !== null &&
+      memberMayRegisterForSale(input.actor.memberRole, facts.saleDeliveryMode ?? undefined);
+    // In-room sales too: an absentee bid is booked against the same limits as an online one.
+    const limited =
       facts.saleId !== null && memberRequiresWebSaleRegistration(input.actor.memberRole);
     return {
       lotId: facts.lotId,
@@ -52,7 +66,18 @@ export class LotViewerStateService implements ILotViewerStateService {
       myHighestBid: state.myHighestBid,
       myMaxBid: state.myMaxBid,
       purchase: this.purchaseOf(facts),
-      agentLimitLeft: registrationRequired ? await this.agentLimitLeft(input.actor, facts) : null,
+      agentLimitLeft: limited ? await this.agentLimitLeft(input.actor, facts) : null,
+      ...(inRoomOnly ? { inRoom: this.inRoomOf(facts) } : {}),
+    };
+  }
+
+  private inRoomOf(facts: LotViewerRawFacts): LotViewerInRoom {
+    return {
+      identityVerified: facts.identityVerified,
+      absenteeMax: facts.absenteeMax,
+      telephone: facts.telephone,
+      telephoneBookingId: facts.telephoneBookingId,
+      paddle: facts.registration === "approved" ? facts.paddleNumber : null,
     };
   }
 

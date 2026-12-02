@@ -115,11 +115,11 @@ describe("resolveInRoomAction", () => {
     });
   });
 
-  it("once the sale has started, absentee is closed and the phone is the way in", () => {
+  it("once the sale has started, absentee and booking are closed and the bidder calls us", () => {
     expect(resolveInRoomAction(input({ saleStarted: true }))).toEqual({
-      primary: { intent: "telephone", label: "Book a telephone line" },
+      primary: null,
       secondary: null,
-      help: IN_ROOM_COPY.absenteeClosed,
+      help: IN_ROOM_COPY.callToBid,
       lines: [],
     });
     expect(resolveInRoomAction(input({ saleStarted: false })).primary?.intent).toBe("absentee");
@@ -134,19 +134,26 @@ describe("resolveInRoomAction", () => {
     });
   });
 
-  it("live, not yet offered: telephone only, absentee closed", () => {
+  it("live, not yet offered: no buttons, call client services", () => {
     expect(resolveInRoomAction(input({ lifecycle: "inRoomLive" }))).toEqual({
-      primary: { intent: "telephone", label: "Book a telephone line" },
+      primary: null,
       secondary: null,
-      help: "Absentee bids closed when the sale started. Call client services to bid by telephone.",
+      help: "Call client services to bid by telephone.",
       lines: [],
     });
   });
 
-  it("live, signed out: sign in, with the closed-absentee help", () => {
+  it("live, signed out: the same sentence, with nothing to sign in for", () => {
     const action = resolveInRoomAction(input({ lifecycle: "inRoomLive", signedIn: false }));
-    expect(action.primary).toEqual({ intent: "sign_in", label: IN_ROOM_COPY.signIn });
-    expect(action.help).toBe(IN_ROOM_COPY.absenteeClosed);
+    expect(action.primary).toBeNull();
+    expect(action.help).toBe(IN_ROOM_COPY.callToBid);
+  });
+
+  it("live: a standing absentee bid or telephone line still reads under the sentence", () => {
+    const action = resolveInRoomAction(
+      input({ lifecycle: "inRoomLive", telephone: "booked", absenteeMax: "3000.00" }),
+    );
+    expect(action.lines.map((l) => l.kind)).toEqual(["absentee_set", "telephone_booked"]);
   });
 
   it("on the block: no action and no help", () => {

@@ -184,6 +184,15 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
         saleroom: lifecycle.kind === "liveSaleroom" ? { onBlock, lotsAway: null } : null,
         signedIn,
         viewer,
+        ...(viewer.inRoom
+          ? {
+              inRoomViewer: {
+                identityVerified: viewer.inRoom.identityVerified,
+                absenteeMax: viewer.inRoom.absenteeMax,
+                telephone: viewer.inRoom.telephone,
+              },
+            }
+          : {}),
       }),
     [
       lifecycle,

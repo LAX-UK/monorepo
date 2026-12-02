@@ -65,11 +65,9 @@ describe("an in-room lot before the sale", () => {
     const before = buildLotPageView(input({ msLeft: 1_000 }));
     expect(before.inRoom?.primary?.label).toBe("Leave an absentee bid");
     const after = buildLotPageView(input({ msLeft: 0 }));
-    expect(after.inRoom?.primary?.label).toBe("Book a telephone line");
+    expect(after.inRoom?.primary).toBeNull();
     expect(after.inRoom?.secondary).toBeNull();
-    expect(after.inRoom?.help).toBe(
-      "Absentee bids closed when the sale started. Call client services to bid by telephone.",
-    );
+    expect(after.inRoom?.help).toBe("Call client services to bid by telephone.");
   });
 
   it("signed out: sign in to take part", () => {
@@ -105,7 +103,7 @@ describe("an in-room lot with the room running", () => {
     }),
   );
 
-  it("not yet offered: live badge, current bid, the room closes the lot, telephone only", () => {
+  it("not yet offered: live badge, current bid, the room closes the lot, call to bid", () => {
     expect(live.badge).toEqual({ label: "Live · In the room", tone: "neutral", dot: true });
     expect(live.price).toMatchObject({ label: "Current bid", amountText: "£5,000" });
     const room = live.rows.find((r) => r.label === "Closing");
@@ -115,11 +113,9 @@ describe("an in-room lot with the room running", () => {
       clock: false,
     });
     expect(room?.countdown).toBeUndefined();
-    expect(live.inRoom?.primary?.intent).toBe("telephone");
+    expect(live.inRoom?.primary).toBeNull();
     expect(live.inRoom?.secondary).toBeNull();
-    expect(live.inRoom?.help).toBe(
-      "Absentee bids closed when the sale started. Call client services to bid by telephone.",
-    );
+    expect(live.inRoom?.help).toBe("Call client services to bid by telephone.");
   });
 
   it("starting bid before the first bid", () => {

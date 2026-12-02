@@ -2,15 +2,21 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "@auction/db";
 import {
   type BidAuthorityDecision,
+  PLACE_BID_ERROR_CODES,
   buyerEntityCanBid,
   isBiddingClosedStatus,
   organisationBidRefusalMessage,
 } from "@auction/domain";
-import type { IAbsenteeBidRepository, ITransactionRunner } from "@auction/persistence/interfaces";
+import type {
+  IAbsenteeBidRepository,
+  ISaleModeLookup,
+  ITransactionRunner,
+} from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository } from "@auction/persistence/interfaces";
 import type { IBidRepository } from "@auction/persistence/interfaces";
 import type { Bid, LegalEntityMemberRole, Lot } from "@auction/types";
+import { saleModeAllowsBidding } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { BidError } from "./bid-error.js";
 import { bidAuthorityError } from "./bid/bid-authority-error.js";
@@ -41,6 +47,10 @@ function bidErrorToServiceError(error: BidError): AbsenteeBidServiceError {
 
 const LOT_OPENED = Symbol("lot_opened");
 
+/** Refusal code for a maximum left on an in-room sale once the sale has started. */
+export const ABSENTEE_CLOSED_CODE = PLACE_BID_ERROR_CODES.absentee_closed_sale_started;
+export const ABSENTEE_CLOSED_MESSAGE = "Absentee bids closed when the sale started.";
+
 export function absenteePlacementKey(absenteeBidId: string): string {
   return `absentee:${absenteeBidId}`;
 }
@@ -64,7 +74,24 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     private readonly suspensionGate: IBidderSuspensionGate | null = null,
     /** When set, the limit check that decides a booking runs locked, in the booking's transaction. */
     private readonly transactionRunner: ITransactionRunner | null = null,
+    /**
+     * When set, a sale that takes no web bids (in-room only) accepts a maximum only while its lot
+     * is still waiting for the sale to start; later the clerk owns every bid in the room.
+     */
+    private readonly saleModeLookup: ISaleModeLookup | null = null,
+    private readonly now: () => Date = () => new Date(),
   ) {}
+
+  /** In-room-only sales have no web bidding: a maximum is parked before the start, never placed live. */
+  private async inRoomSale(lotId: string): Promise<boolean> {
+    if (!this.saleModeLookup) return false;
+    const mode = await this.saleModeLookup.findSaleModeForLot(lotId);
+    return mode !== null && !saleModeAllowsBidding(mode);
+  }
+
+  private static closedWhenSaleStarted(): AbsenteeBidServiceError {
+    return { message: ABSENTEE_CLOSED_MESSAGE, status: 409, code: ABSENTEE_CLOSED_CODE };
+  }
 
   /**
    * Books a maximum on a lot that has not opened. The booking transaction takes the lot lock
@@ -160,6 +187,11 @@ export class AbsenteeBidService implements IAbsenteeBidService {
         status: 400,
         ...(isBiddingClosedStatus(lotRow.status) ? { code: "lot_closed" } : {}),
       });
+    }
+    if (await this.inRoomSale(input.lotId)) {
+      const started = lotRow.startTime.getTime() <= this.now().getTime();
+      if (lotRow.status !== "scheduled" || started)
+        return err(AbsenteeBidService.closedWhenSaleStarted());
     }
     if (this.suspensionGate) {
       const suspension = await this.suspensionGate.assertCanBid(input.userId);
@@ -308,6 +340,8 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     maxAmount: number;
     idempotencyKey?: string | undefined;
   }): Promise<Result<ScheduledMaximumResult, AbsenteeBidServiceError>> {
+    // The lot opened while the maximum was being booked: in the room it is no longer a web bid.
+    if (await this.inRoomSale(input.lotId)) return err(AbsenteeBidService.closedWhenSaleStarted());
     const placementKey = `maximum:${input.userId}:${input.lotId}:${
       input.idempotencyKey?.trim() || randomUUID()
     }`;

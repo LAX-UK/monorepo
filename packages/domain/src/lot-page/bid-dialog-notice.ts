@@ -90,6 +90,13 @@ const REFUSAL_NOTICES: Readonly<Record<string, NoticeBuilder>> = {
     detail: "Your bid wasn't placed. The result will show on the lot page in a moment.",
     remedy: { kind: "close" },
   }),
+  [PLACE_BID_ERROR_CODES.absentee_closed_sale_started]: () => ({
+    tone: "info",
+    title: "Absentee bids have closed",
+    detail:
+      "Absentee bids closed when the sale started. To bid now, call client services and we will bid for you in the room.",
+    remedy: { kind: "close" },
+  }),
   [PLACE_BID_ERROR_CODES.account_deletion_pending]: (refusal) => {
     const dueOn = detailOf(refusal, "dueOn");
     return {

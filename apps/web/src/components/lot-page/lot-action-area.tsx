@@ -16,6 +16,8 @@ import { type ReactNode, type RefObject, useRef } from "react";
 export type LotActionContext = {
   /** The bid area: the bid button and the dialog it opens. */
   bidEntry: ReactNode;
+  /** The action area of a lot in an in-room-only sale: absentee, telephone and the steps before. */
+  inRoomEntry: ReactNode;
   lotId: string;
   artist: { id: string; name: string } | null;
   signedIn: boolean;
@@ -34,6 +36,7 @@ type SurfaceRenderer = (
 /** One renderer per surface, so a new kind of action is a new row. */
 const SURFACES: Readonly<Record<LotActionSurface, SurfaceRenderer>> = {
   bid_entry: (ctx) => ctx.bidEntry,
+  in_room_entry: (ctx) => ctx.inRoomEntry,
   artist_alerts: (ctx) =>
     ctx.artist ? (
       <LotArtistAlertsButton
