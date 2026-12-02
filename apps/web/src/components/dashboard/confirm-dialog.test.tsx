@@ -1,5 +1,5 @@
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 function renderDialog(props: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) {
@@ -24,6 +24,41 @@ describe("ConfirmDialog", () => {
     renderDialog();
     const dialog = screen.getByRole("dialog", { name: "Delete this draft?" });
     expect(dialog).toHaveAccessibleDescription("It cannot be restored.");
+  });
+
+  it("puts rich content in the scrolling body, not inside the description paragraph", () => {
+    renderDialog({
+      body: (
+        <div data-testid="terms">
+          <p>First term.</p>
+          <p>Second term.</p>
+        </div>
+      ),
+    });
+    const dialog = screen.getByRole("dialog", { name: "Delete this draft?" });
+    const terms = screen.getByTestId("terms");
+    expect(dialog).toContainElement(terms);
+    expect(terms.closest("p")).toBeNull();
+    expect(terms.parentElement).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("button", { name: "Delete draft" })).toBeInTheDocument();
+  });
+
+  it("returns focus to the main landmark when the opener is gone", async () => {
+    document.body.insertAdjacentHTML("beforeend", '<main id="main-content"></main>');
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    const props = {
+      title: "Delete this draft?",
+      body: "It cannot be restored.",
+      onConfirm: vi.fn(),
+      onOpenChange: vi.fn(),
+    };
+    const { rerender } = render(<ConfirmDialog open {...props} />);
+    opener.remove();
+    rerender(<ConfirmDialog open={false} {...props} />);
+    await waitFor(() => expect(document.getElementById("main-content")).toHaveFocus());
+    document.getElementById("main-content")?.remove();
   });
 
   it("confirms with the danger button and cancels with the secondary one", () => {

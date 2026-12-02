@@ -59,6 +59,8 @@ describe("DocumentUploadForm", () => {
     const notice = found.closest("[data-tone='danger']");
     expect(notice).not.toBeNull();
     expect(await screen.findByRole("button", { name: "Retry" })).toBeInTheDocument();
+    // One announcement: the notice's own status role, not an enclosing live region.
+    expect(notice?.closest("[aria-live]")).toBeNull();
   });
 
   it("attaches with the chosen type and trimmed label", async () => {

@@ -66,7 +66,7 @@ test.describe("submission wizard mobile @journey", () => {
       await expect(title).toHaveValue("Harbour study");
       await expect(year).toHaveValue("2024");
     }).toPass({ timeout: 15_000 });
-    await page.getByRole("button", { name: /select categories/i }).click();
+    await page.getByRole("button", { name: /categories/i }).click();
     await page.getByRole("option").first().click();
     await page.keyboard.press("Escape");
 

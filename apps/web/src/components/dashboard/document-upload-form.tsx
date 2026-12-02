@@ -134,8 +134,10 @@ export function DocumentUploadForm<TKind extends string>({
         onFileSelected={addDocument}
       />
 
-      <div aria-live="polite" aria-atomic="true" className="space-y-2">
-        {statusMessage ? <p className="text-lax-12 text-lax-muted">{statusMessage}</p> : null}
+      <div className="space-y-2">
+        {statusMessage ? (
+          <output className="block text-lax-12 text-lax-muted">{statusMessage}</output>
+        ) : null}
         {errorMessage ? (
           <Notice
             tone="danger"

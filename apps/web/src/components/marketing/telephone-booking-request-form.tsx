@@ -104,11 +104,7 @@ export function TelephoneBookingRequestForm({
   return (
     <form onSubmit={onSubmit} className={cn("flex flex-col gap-4", className)} noValidate>
       <ErrorSummary errors={summary.errors} focusKey={summary.focusKey} />
-      {rootError ? (
-        <Notice tone="danger" alert title="The request could not be sent">
-          {rootError}
-        </Notice>
-      ) : null}
+      {rootError ? <Notice tone="danger" alert title={rootError} /> : null}
       <Field
         label="Buyer profile"
         id={fieldIds.buyerLegalEntityId}

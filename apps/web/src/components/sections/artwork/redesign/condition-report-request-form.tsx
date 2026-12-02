@@ -81,9 +81,7 @@ export function ConditionReportRequestForm({
           </p>
         </Field>
         {form.formState.errors.root?.message ? (
-          <Notice tone="danger" alert title="The request could not be sent">
-            {form.formState.errors.root.message}
-          </Notice>
+          <Notice tone="danger" alert title={form.formState.errors.root.message} />
         ) : null}
         <Button variant="primary" type="submit" className="w-full" disabled={busy} aria-busy={busy}>
           {busy ? "Sending…" : "Request condition report"}

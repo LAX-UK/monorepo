@@ -26,7 +26,7 @@ import { cn } from "@auction/ui/lib/utils";
 import { Mail, Phone } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Controller } from "react-hook-form";
 
 type Entity = {
@@ -89,7 +89,11 @@ export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) 
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setDone(false);
+        if (!next) {
+          // The form outlives its dialog: clear values, errors and the "Error: " page title.
+          form.reset();
+          setDone(false);
+        }
       }}
       done={done}
       doneMessage="Request received. If your email client did not open, use the mailto fallback below or contact support directly."
@@ -99,6 +103,8 @@ export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) 
         <Button
           variant="primary"
           className={cn("w-full gap-1.5", triggerClassName)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
           onClick={() => setOpen(true)}
         >
           <Mail className="size-3.5" />
@@ -108,11 +114,7 @@ export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) 
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <ErrorSummary errors={summary.errors} focusKey={summary.focusKey} />
-        {rootError ? (
-          <Notice tone="danger" alert title="The request could not be sent">
-            {rootError}
-          </Notice>
-        ) : null}
+        {rootError ? <FocusedFailure key={rootError} message={rootError} /> : null}
         <Field
           label="Maximum hammer bid"
           id={fieldIds.maxHammerBidPence}
@@ -166,6 +168,22 @@ export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) 
         </div>
       </form>
     </FormShell>
+  );
+}
+
+/**
+ * A server failure, shown at the top of a sheet while focus is on Submit: it takes focus when it
+ * appears (a new message remounts it) so it is announced and in view.
+ */
+function FocusedFailure({ message }: { message: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  return (
+    <div ref={ref} tabIndex={-1} className="outline-none">
+      <Notice tone="danger" alert title={message} />
+    </div>
   );
 }
 
@@ -264,6 +282,8 @@ export function OnsiteTelephoneBidForm({
         <Button
           variant="secondary"
           className={cn("w-full gap-1.5", triggerClassName)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
           onClick={() => setOpen(true)}
         >
           <Phone className="size-3.5" />
