@@ -3,7 +3,7 @@ import {
   buyerEntityCanRegister,
   organisationBidRefusalMessage,
 } from "../../lib/buyer-entity-bid-eligibility.js";
-import { memberRequiresSaleRegistration } from "../../lib/sale-registration-policy.js";
+import { memberMayRegisterForSale } from "../../lib/sale-registration-policy.js";
 import type {
   ISaleRegistrationBuyerService,
   SaleRegistrationRow,
@@ -55,7 +55,7 @@ export class SaleRegistrationBuyerService implements ISaleRegistrationBuyerServi
       return err({ message: "Not a member of the selected legal entity", status: 403 });
     }
 
-    if (!memberRequiresSaleRegistration(membership.role)) {
+    if (!memberMayRegisterForSale(membership.role, saleRow.deliveryMode)) {
       return err({
         message: "Sale registration is not required for this membership",
         status: 400,

@@ -1,7 +1,7 @@
 import { entityRoleCan } from "@auction/domain";
 import type { LegalEntityMemberRole } from "@auction/types";
 import type { SaleDeliveryMode } from "@auction/types";
-import { isSaleroomDeliveryMode } from "./sale-mode-policy.js";
+import { isSaleroomDeliveryMode, saleModeAllowsBidding } from "./sale-mode-policy.js";
 
 /** Buyer agents must self-register and be approved before bidding on web. */
 export function memberRequiresWebSaleRegistration(
@@ -35,4 +35,24 @@ export function saleAllowsInRoomCheckIn(deliveryMode: SaleDeliveryMode): boolean
 /** Enforce sale_registration.bid_limit when an approved registration exists (any role). */
 export function shouldEnforceRegistrationBidLimit(hasApprovedRegistration: boolean): boolean {
   return hasApprovedRegistration;
+}
+
+/**
+ * In-room-only sales (no web bidding) register every bidder online ahead of the day, so identity
+ * and paddle are sorted before the room; absentee and telephone bids need both. Sales with web
+ * bidding register only buyer agents (private collectors bid once their identity is checked).
+ */
+export function saleRegistersEveryBidder(deliveryMode: SaleDeliveryMode): boolean {
+  return saleAllowsInRoomCheckIn(deliveryMode) && !saleModeAllowsBidding(deliveryMode);
+}
+
+/** Whether a member of the entity may register it for a sale of this mode. */
+export function memberMayRegisterForSale(
+  role: LegalEntityMemberRole | undefined | null,
+  deliveryMode: SaleDeliveryMode | undefined,
+): boolean {
+  if (deliveryMode !== undefined && saleRegistersEveryBidder(deliveryMode)) {
+    return memberEligibleForStaffInRoomCheckIn(role);
+  }
+  return memberRequiresWebSaleRegistration(role);
 }

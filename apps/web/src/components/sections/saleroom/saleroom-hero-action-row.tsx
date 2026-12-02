@@ -16,6 +16,7 @@ import {
   type SalePrimaryViewerAction,
   salePrimaryViewerAction,
 } from "@/lib/sale/sale-primary-viewer-action";
+import { registrationCopyFor } from "@/lib/saleroom/registration-copy";
 import type { LegalEntityMemberRole, SaleDeliveryMode } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
@@ -38,6 +39,7 @@ type Props = {
       buyerLegalEntityId: string;
       status: string;
       bidLimit?: string | null;
+      paddleNumber?: number | null;
     }[];
     kycApproved: boolean;
     kycFeedback?: KycUserFeedbackDto | null;
@@ -66,14 +68,21 @@ function SaleroomHeroPrimaryCta({
   viewerPending?: boolean;
 }) {
   if (!saleAllowsWebBidding(deliveryMode)) {
-    if (hero.status === "scheduled" || hero.status === "draft") {
-      return (
+    const planVisit =
+      hero.status === "scheduled" || hero.status === "draft" ? (
         <Button variant="primary" className="shrink-0" asChild>
           <Link href="#plan-visit">Plan your visit</Link>
         </Button>
-      );
-    }
-    return null;
+      ) : null;
+    // An in-room sale registers online like any other: the step sits beside the visit plan.
+    return (
+      <>
+        {planVisit}
+        {action && !viewerPending ? (
+          <RegisterOutlineLink href={action.href}>{action.label}</RegisterOutlineLink>
+        ) : null}
+      </>
+    );
   }
   if (!action) return null;
   if (viewerPending) {
@@ -92,6 +101,16 @@ function SaleroomHeroPrimaryCta({
     );
   }
   return <RegisterOutlineLink href={action.href}>{action.label}</RegisterOutlineLink>;
+}
+
+/** An in-room sale says the paddle once it is assigned; web-bidding sales show it on the lot page. */
+function inRoomPaddle(
+  deliveryMode: SaleDeliveryMode,
+  registrations: NonNullable<Props["registerToBid"]>["myRegistrations"] | undefined,
+): number | null {
+  if (saleAllowsWebBidding(deliveryMode)) return null;
+  const approved = registrations?.find((r) => r.status === "approved" && r.paddleNumber != null);
+  return approved?.paddleNumber ?? null;
 }
 
 /** Hero actions: one row, the primary first and Notify me after it, then any caption or register form. */
@@ -116,6 +135,7 @@ export function SaleroomHeroActionRow({
           kycApproved: registerToBid.kycApproved,
           kycFeedback: registerToBid.kycFeedback ?? null,
           buyerEntities: registerToBid.buyerEntities,
+          deliveryMode,
         }
       : null;
 
@@ -133,6 +153,7 @@ export function SaleroomHeroActionRow({
     buyerEntities: registerToBid?.buyerEntities ?? [],
     orgModuleEnabled: registerToBid?.orgModuleEnabled !== false,
   });
+  const roomPaddle = inRoomPaddle(deliveryMode, registerToBid?.myRegistrations);
 
   return (
     <div id={SALE_HERO_ACTIONS_ID} className="flex flex-col gap-4">
@@ -159,6 +180,11 @@ export function SaleroomHeroActionRow({
         ) : null}
         {utility}
       </div>
+      {roomPaddle != null ? (
+        <RegisterHelperText className="max-w-xl text-on-surface-variant">
+          {registrationCopyFor(deliveryMode).paddleLine(roomPaddle)}
+        </RegisterHelperText>
+      ) : null}
       {caption ? (
         <RegisterHelperText className="max-w-xl text-on-surface-variant">
           {caption}
@@ -186,6 +212,7 @@ export function SaleroomHeroActionRow({
             kycFeedback={registerToBid.kycFeedback ?? null}
             orgModuleEnabled={registerToBid.orgModuleEnabled !== false}
             saleCurrency={registerToBid.saleCurrency ?? "GBP"}
+            deliveryMode={deliveryMode}
             layout="form"
           />
         </div>
