@@ -277,4 +277,21 @@ describe("bid dialog view", () => {
   it("shows no summary when the premium terms are missing", () => {
     expect(buildBidDialogView(input(idle(), { terms: null })).summary).toBeNull();
   });
+
+  it("an in-room lot's dialog is an absentee bid the room bids for the bidder", () => {
+    const state = openBidDialog({ mode: "maximum", nextBid: "7250.00", ladder });
+    const view = buildBidDialogView(
+      input(state, { modes: ["maximum"], scheduled: true, inRoom: true }),
+    );
+    expect(view.title).toBe("Leave an absentee bid");
+    expect(view.options).toBeNull();
+    expect(view.maximumNote).toBe(
+      "We bid for you in the room, up to your maximum, until the sale starts.",
+    );
+  });
+
+  it("keeps the online wording for every other lot", () => {
+    const view = buildBidDialogView(input(idle()));
+    expect(view.maximumNote).toMatch(/from the opening/);
+  });
 });

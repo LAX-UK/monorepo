@@ -62,6 +62,7 @@ vi.mock("@/components/lot-page/lot-page-view-context", () => ({
 
 const actions = {
   bidEntry: <span data-testid="bid-entry" />,
+  inRoomEntry: null,
   lotId: "lot-1",
   artist: null,
   signedIn: false,

@@ -1,9 +1,11 @@
-import type { LotAuctionType, LotStatus } from "@auction/types";
+import type { LotAuctionType, LotStatus, SaleDeliveryMode } from "@auction/types";
 
 /** Raw facts about one account's part in one lot, as the database holds them. */
 export type LotViewerRawFacts = {
   lotId: string;
   saleId: string | null;
+  /** How the lot's sale is run; `null` for a lot with no sale. */
+  saleDeliveryMode: SaleDeliveryMode | null;
   lotStatus: LotStatus;
   auctionType: LotAuctionType;
   /** Decimal strings, major units. */
@@ -12,6 +14,16 @@ export type LotViewerRawFacts = {
   minBidIncrement: string;
   /** The account's registration for the lot's sale; `null` when it never registered. */
   registration: "pending" | "approved" | "rejected" | "withdrawn" | null;
+  /** The person's paddle for the lot's sale once registered; `null` until one is given. */
+  paddleNumber: number | null;
+  /** The person's identity check is approved. */
+  identityVerified: boolean;
+  /** The ceiling of the account's scheduled absentee bid on the lot, or `null`. */
+  absenteeMax: string | null;
+  /** The account's telephone line for the lot: asked for, or confirmed by staff. */
+  telephone: "none" | "requested" | "booked";
+  /** The booking behind `telephone`, for a link to it; `null` when there is none. */
+  telephoneBookingId: string | null;
   /** The account placed the winning bid on a lot still open. */
   leading: boolean;
   /** The account (or the person, for a personal account) won the lot. */

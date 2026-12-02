@@ -61,9 +61,10 @@ export const IN_ROOM_COPY = {
   registrationPending: "Registration pending",
   telephoneRequested: "Telephone line requested",
   telephoneBooked: "Telephone line booked",
+  absenteeDialogNote: "We bid for you in the room, up to your maximum, until the sale starts.",
   noOnlineBidding: "There is no online bidding in this sale.",
-  absenteeClosed:
-    "Absentee bids closed when the sale started. Call client services to bid by telephone.",
+  /** Telephone lines are booked ahead of the sale; once it has started the bidder rings us. */
+  callToBid: "Call client services to bid by telephone.",
 } as const;
 
 const SIGN_IN: InRoomControl = { intent: "sign_in", label: IN_ROOM_COPY.signIn };
@@ -136,9 +137,9 @@ function beforeSale(): Shape {
   return { primary: ABSENTEE, secondary: TELEPHONE, help: IN_ROOM_COPY.noOnlineBidding };
 }
 
-/** The room is running and the lot is not yet offered: absentee bids are closed, the phone is open. */
+/** The sale has started: absentee bids and telephone bookings are closed, so the bidder rings us. */
 function roomRunning(): Shape {
-  return { primary: TELEPHONE, secondary: null, help: IN_ROOM_COPY.absenteeClosed };
+  return { primary: null, secondary: null, help: IN_ROOM_COPY.callToBid };
 }
 
 /** On the block there is nothing left to do but watch. */

@@ -8,6 +8,7 @@ import {
   payment,
   sale,
   saleRegistration,
+  telephoneBidBooking,
   user,
 } from "@auction/db/schema";
 import { eq, inArray } from "drizzle-orm";
@@ -142,7 +143,26 @@ describe.skipIf(!HAS_DB)("DrizzleLotViewerFactsReader (integration)", () => {
       userId: me,
       buyerLegalEntityId: myEntity,
       status: "approved",
+      paddleNumber: 47,
     });
+    await db.insert(telephoneBidBooking).values([
+      {
+        saleId,
+        userId: me,
+        buyerLegalEntityId: myEntity,
+        phoneE164: "+447700900123",
+        lotIds: [lots.untouched],
+        status: "confirmed",
+      },
+      {
+        saleId,
+        userId: rival,
+        buyerLegalEntityId: rivalEntity,
+        phoneE164: "+447700900456",
+        lotIds: [lots.lost],
+        status: "requested",
+      },
+    ]);
     await db.insert(payment).values({
       lotId: lots.won,
       buyerId: me,
@@ -157,6 +177,7 @@ describe.skipIf(!HAS_DB)("DrizzleLotViewerFactsReader (integration)", () => {
 
   afterAll(async () => {
     const lotIds = Object.values(lots);
+    await db.delete(telephoneBidBooking).where(eq(telephoneBidBooking.saleId, saleId));
     await db.delete(payment).where(inArray(payment.lotId, lotIds));
     await db.delete(absenteeBid).where(inArray(absenteeBid.lotId, lotIds));
     await db.delete(bid).where(inArray(bid.lotId, lotIds));
@@ -207,6 +228,32 @@ describe.skipIf(!HAS_DB)("DrizzleLotViewerFactsReader (integration)", () => {
       highestBid: null,
       maxBid: null,
     });
+  });
+
+  it("reads the paddle, the absentee maximum and the telephone line for the lines of an in-room lot", async () => {
+    const byLot = await load();
+    expect(byLot.get(lots.scheduledMax)).toMatchObject({
+      paddleNumber: 47,
+      absenteeMax: "3000.00",
+      telephone: "none",
+      saleDeliveryMode: "onsite",
+    });
+    const line = byLot.get(lots.untouched);
+    expect(line).toMatchObject({ telephone: "booked" });
+    expect(line?.telephoneBookingId).toEqual(expect.any(String));
+  });
+
+  it("never shows another account's telephone line", async () => {
+    const byLot = await load();
+    expect(byLot.get(lots.lost)).toMatchObject({ telephone: "none", telephoneBookingId: null });
+    const rows = await reader.load({
+      lotIds: [lots.lost, lots.untouched],
+      userId: rival,
+      legalEntityId: rivalEntity,
+    });
+    const rivalByLot = new Map(rows.map((row) => [row.lotId, row]));
+    expect(rivalByLot.get(lots.lost)).toMatchObject({ telephone: "requested" });
+    expect(rivalByLot.get(lots.untouched)).toMatchObject({ telephone: "none" });
   });
 
   it("reads a win with its invoice, and a loss without one", async () => {

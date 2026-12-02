@@ -3,6 +3,7 @@ import {
   type BidMode,
   type BidNotice,
   type BuyersPremiumTerms,
+  IN_ROOM_COPY,
   type NextBidLot,
   bidFailureNotice,
   bidSummary,
@@ -29,6 +30,8 @@ export type BidDialogViewInput = {
   scheduled: boolean;
   /** The lot at its price now, and what a very large maximum is measured against. */
   pricing: { lot: NextBidLot; estimateHigh: string | null };
+  /** The lot is in an in-room-only sale: the maximum is an absentee bid the room bids for them. */
+  inRoom?: boolean | undefined;
   format: Money;
 };
 
@@ -71,6 +74,8 @@ export type BidDialogView = {
   confirm: BidDialogConfirm;
   /** Cancel reads "Close" once there is nothing left to confirm. */
   cancelLabel: string;
+  /** What bidding for them means, under the title when there is no choice of bid type. */
+  maximumNote: string;
   /** The amount the confirm button names, which is also what the summary works from. */
   amount: string | null;
 };
@@ -223,6 +228,14 @@ function accountNoteOf(input: BidDialogViewInput): BidDialogView["accountNote"] 
   };
 }
 
+const MAXIMUM_NOTE =
+  "We bid for you from the opening, one step at a time, only as much as needed to keep you ahead.";
+
+function titleOf(input: BidDialogViewInput): string {
+  if (input.inRoom) return IN_ROOM_COPY.absentee;
+  return input.state.mode === "maximum" ? "Set a maximum bid" : "Place a bid";
+}
+
 /**
  * Everything the bid dialog shows for a state, decided in one place: the words, which choices are
  * open, what the summary works out and what the confirm button says and can do. Pure, so every
@@ -284,7 +297,8 @@ export function buildBidDialogView(input: BidDialogViewInput): BidDialogView {
   const notice = failure ? bidFailureNotice(failure, { mode: state.mode, format }) : null;
   const choosable = input.modes.length > 1;
   return {
-    title: state.mode === "maximum" ? "Set a maximum bid" : "Place a bid",
+    title: titleOf(input),
+    maximumNote: input.inRoom ? IN_ROOM_COPY.absenteeDialogNote : MAXIMUM_NOTE,
     description: lotLine(input.lot),
     options: choosable ? input.modes.map((mode) => OPTION_COPY[mode](input)) : null,
     maximum:

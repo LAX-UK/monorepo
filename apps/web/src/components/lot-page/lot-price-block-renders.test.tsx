@@ -85,6 +85,7 @@ describe("the price block while the clock ticks", () => {
         view={view}
         actions={{
           bidEntry: <BidForm />,
+          inRoomEntry: null,
           lotId: "lot-1",
           artist: { id: "a1", name: "Anna Whitcombe" },
           signedIn: true,

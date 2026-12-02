@@ -46,6 +46,7 @@ export function WithdrawnLotPage({ data, now }: { data: WithdrawnLotPageData; no
                 <LotPriceBlock
                   actions={{
                     bidEntry: null,
+                    inRoomEntry: null,
                     lotId: lot.id,
                     artist: null,
                     signedIn: false,

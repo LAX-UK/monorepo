@@ -41,6 +41,8 @@ export type UseBidDialogInput = {
   estimateHigh: string | null;
   accountName: string | null;
   scheduled: boolean;
+  /** The lot is in an in-room-only sale; the maximum is an absentee bid, never a live one. */
+  inRoom?: boolean | undefined;
   legalEntityId: string | null;
   submitter: BidSubmitter;
   format: BidDialogViewInput["format"];
@@ -101,6 +103,7 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     pricing: { lot, estimateHigh: input.estimateHigh },
     accountName: input.accountName,
     scheduled: input.scheduled,
+    inRoom: input.inRoom,
     format: input.format,
   });
 
