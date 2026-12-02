@@ -116,6 +116,35 @@ describe("phone bar summary", () => {
     expect(next?.line?.words).toBe("In the room · 1 lot away");
   });
 
+  it("on the block: the current bid, said to be on the block, with a way to watch", () => {
+    const strip = {
+      onBlock: true,
+      lotsAway: null,
+      headline: "On the block now",
+      detail: null,
+      orderOfSaleHref: null,
+      watchHref: "#sale-stream",
+      thumbnail: null,
+    };
+    const result = summary({
+      lifecycle: "inRoomOnBlock",
+      msLeft: null,
+      amounts: { starting: "2000.00", current: "2600.00", hammer: null, soldForWithPremium: null },
+      roomStrip: strip,
+    });
+    expect(result).toMatchObject({
+      label: "Current bid",
+      amount: "£2,600",
+      line: { words: "On the block now" },
+      watchHref: "#sale-stream",
+    });
+  });
+
+  it("offers no Watch when the page has no stream", () => {
+    const result = summary({ lifecycle: "inRoomLive", msLeft: null, roomStrip: null });
+    expect(result?.watchHref).toBeNull();
+  });
+
   it("won and unpaid: the way to pay, with when", () => {
     const won = view({
       lifecycle: "endedSold",
