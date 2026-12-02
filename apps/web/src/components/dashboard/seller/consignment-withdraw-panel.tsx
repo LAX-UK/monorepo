@@ -1,12 +1,12 @@
 "use client";
 
-import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { ASIDE_CARD } from "@/components/dashboard/seller/consignment-detail-parts";
 import { withdrawConsignmentAction } from "@/lib/actions/consignment-after-sale";
 import type { ConditionsSection } from "@/lib/legal/conditions-of-business-part-c";
 import type { ConsignmentWithdrawalViewModel } from "@/lib/seller/consignment-withdrawal-view";
 import { notify } from "@/lib/ui/notify";
 import { Button } from "@auction/ui/lax/button";
+import { ConfirmDialog } from "@auction/ui/lax/confirm-dialog";
 import { Clock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

@@ -1,6 +1,6 @@
-import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { ConfirmDialog } from "./confirm-dialog.js";
 
 function renderDialog(props: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) {
   const onConfirm = vi.fn();
@@ -81,5 +81,36 @@ describe("ConfirmDialog", () => {
   it("uses the labels it is given", () => {
     renderDialog({ cancelLabel: "Keep it", tone: "warning" });
     expect(screen.getByRole("button", { name: "Keep it" })).toBeInTheDocument();
+  });
+
+  it("falls back to the default labels", () => {
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        title="Sure?"
+        body="Really."
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+  });
+
+  it("says Working… while loading when no loading label is given", () => {
+    renderDialog({ loading: true });
+    expect(screen.getByRole("button", { name: "Working…" })).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("does not render a description paragraph for a rich body", () => {
+    renderDialog({ body: <p>Rich body</p> });
+    const dialog = screen.getByRole("dialog", { name: "Delete this draft?" });
+    // The dialog falls back to its title as the description when none is given.
+    expect(dialog).toHaveAccessibleDescription("Delete this draft?");
+  });
+
+  it("renders nothing when closed", () => {
+    renderDialog({ open: false });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
