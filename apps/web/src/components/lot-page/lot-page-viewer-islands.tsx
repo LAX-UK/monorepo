@@ -13,6 +13,10 @@ import {
   LotInRoomEntry,
   type LotInRoomGate,
 } from "@/components/lot-page/in-room/lot-in-room-entry";
+import {
+  LotOtherWaysToBid,
+  type LotOtherWaysToBidProps,
+} from "@/components/lot-page/in-room/lot-other-ways-to-bid";
 import { ArtworkConditionReportCta } from "@/components/sections/artwork/artwork-condition-report-cta";
 import { ArtworkWatchToggle } from "@/components/sections/artwork/artwork-watch-toggle";
 import { LotMoreFromRail } from "@/components/sections/artwork/redesign/lot-more-from-rail";
@@ -119,6 +123,26 @@ export function LotInRoomEntryIsland({
         actingLegalEntityId: viewer?.actingLegalEntityId ?? null,
         accountName:
           viewer?.biddingAccount?.kind === "organisation" ? viewer.biddingAccount.name : null,
+        buyerEntities: viewer?.buyerEntities ?? [],
+        mobileDisplay: viewer?.mobileDisplay ?? null,
+      }}
+    />
+  );
+}
+
+/** The telephone line under a hybrid lot's online bid, once `/me` has said who is looking. */
+export function LotOtherWaysToBidIsland({
+  saleId,
+  lot,
+}: { saleId: string | null } & Pick<LotOtherWaysToBidProps, "lot">) {
+  const viewer = useViewer();
+  const resolved = useLotPageViewerResolved();
+  if (!resolved) return null;
+  return (
+    <LotOtherWaysToBid
+      lot={lot}
+      gate={{
+        saleId,
         buyerEntities: viewer?.buyerEntities ?? [],
         mobileDisplay: viewer?.mobileDisplay ?? null,
       }}

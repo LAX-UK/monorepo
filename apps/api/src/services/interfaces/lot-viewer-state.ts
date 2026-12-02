@@ -42,7 +42,7 @@ export type LotViewerView = {
   purchase: LotViewerPurchase | null;
   /** A buyer agent's room under their limits for this lot; `null` when no limit applies. */
   agentLimitLeft: string | null;
-  /** Present only for a lot in an in-room-only sale; online and hybrid lots omit it. */
+  /** Present only for a lot in an in-room-only or hybrid sale; online lots omit it. */
   inRoom?: LotViewerInRoom;
 };
 
