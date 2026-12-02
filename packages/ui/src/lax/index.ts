@@ -113,6 +113,8 @@ export type {
 } from "../components/ui/status-badge.js";
 export { Dialog, DialogClose } from "./dialog.js";
 export type { DialogPlacement, DialogProps } from "./dialog.js";
+export { ConfirmDialog } from "./confirm-dialog.js";
+export type { ConfirmDialogProps, ConfirmDialogTone } from "./confirm-dialog.js";
 export { PresetCards } from "./preset-cards.js";
 export type { PresetOption } from "./preset-cards.js";
 export { SelectionBar } from "./selection-bar.js";

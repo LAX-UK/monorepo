@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@auction/ui/lax/button";
-import { Dialog } from "@auction/ui/lax/dialog";
 import type { ReactNode } from "react";
+import { Button } from "./button.js";
+import { Dialog } from "./dialog.js";
 
 export type ConfirmDialogTone = "danger" | "warning" | "info";
 
@@ -38,8 +38,8 @@ function focusMainLandmark(): HTMLElement | null {
 }
 
 /**
- * The client workspace's confirmation for destructive or high-impact actions, on the kit dialog
- * (the older shared confirm dialog has no focus fallback and no scrolling body): Cancel, then the
+ * The workspace's confirmation for destructive or high-impact actions, on the kit dialog
+ *: Cancel, then the
  * one confirm, which shows its progress and ignores repeat presses. A plain-text `body` is the
  * dialog's description; richer content goes in the scrolling body so a long one (the withdrawal
  * terms) never pushes the buttons out of reach on a phone sheet.

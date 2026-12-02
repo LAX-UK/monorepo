@@ -499,6 +499,10 @@
       "types": "./dist/lax/density-attributes.d.ts",
       "default": "./dist/lax/density-attributes.js"
     },
+    "./lax/confirm-dialog": {
+      "types": "./dist/lax/confirm-dialog.d.ts",
+      "default": "./dist/lax/confirm-dialog.js"
+    },
     "./lax/dialog": {
       "types": "./dist/lax/dialog.d.ts",
       "default": "./dist/lax/dialog.js"

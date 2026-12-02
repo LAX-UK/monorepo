@@ -4,7 +4,10 @@ import type { StatusBadgeTone } from "@auction/ui/lax/status-badge";
 export type AppShellRoleMeta = {
   label: string;
   workspaceLabel: string;
-  /** The status badge tone the role is drawn in. */
+  /**
+   * The status badge tone the role is drawn in. A role is an identity, not a status, so every role
+   * is neutral and the label carries the meaning (colour never does).
+   */
   tone: StatusBadgeTone;
 };
 
@@ -17,11 +20,11 @@ export const appShellRoleMeta: Record<AppShellRole, AppShellRoleMeta> = {
   platform: {
     label: "Staff",
     workspaceLabel: "Admin",
-    tone: "info",
+    tone: "neutral",
   },
   finance: {
     label: "Finance",
     workspaceLabel: "Finance",
-    tone: "success",
+    tone: "neutral",
   },
 };
