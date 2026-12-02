@@ -63,7 +63,7 @@ export function IdentityStartActions({ summary, next, source }: Props) {
         kycSummary={summary}
         onStartSession={startKycVerification}
         buttonLabel={buttonLabel}
-        buttonClassName={`${onboardingPrimaryButton} w-full sm:w-auto`}
+        buttonClassName="w-full sm:w-auto"
       />
     </div>
   );

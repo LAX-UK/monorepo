@@ -46,8 +46,11 @@ describe("BuyerInterestsForm", () => {
     expect(art).not.toBeChecked();
     const skipButton = screen.getByRole("button", { name: /skip personalization/i });
     expect(skipButton).toHaveAttribute("name", "skip");
-    expect(skipButton).toHaveClass("bg-transparent", "text-secondary", "shadow-none");
-    expect(screen.getByRole("button", { name: "Continue" })).toHaveAttribute("type", "submit");
+    // The kit's ghost and primary buttons, both at 44px.
+    expect(skipButton).toHaveClass("bg-transparent", "h-lax-control-lg");
+    const continueButton = screen.getByRole("button", { name: "Continue" });
+    expect(continueButton).toHaveAttribute("type", "submit");
+    expect(continueButton).toHaveClass("bg-lax-ink", "h-lax-control-lg");
   });
 
   it("uses the kit's card hover: an unchecked card lifts 1px and its picture zooms, all by the kit", () => {

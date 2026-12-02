@@ -2,7 +2,7 @@
 
 import { sendVerificationEmailOnDemand } from "@/lib/auth/services/send-verification-email.lazy";
 import { notify } from "@/lib/ui/notify";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 
@@ -20,8 +20,8 @@ export function SendVerificationEmailButton({
   next,
   label = "Send verification email",
   className,
-  variant = "outline",
-  size = "default",
+  variant = "secondary",
+  size = "md",
 }: Props) {
   const [sending, setSending] = useState(false);
 

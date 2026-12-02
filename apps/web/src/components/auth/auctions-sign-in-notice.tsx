@@ -5,7 +5,7 @@ import {
   type AuctionsNoticeKind,
   BACK_TO_AUCTIONS_LABEL,
 } from "@/lib/auth/auctions-sign-in-notices";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 
 type NoticeAction = { href: string; label: string };
@@ -40,7 +40,7 @@ export function AuctionsSignInNotice({
             <Link href={primary.href}>{primary.label}</Link>
           </Button>
           {action ? (
-            <Button asChild variant="outline" size={TASK_PRIMARY_BUTTON.size} className="w-full">
+            <Button asChild variant="secondary" size={TASK_PRIMARY_BUTTON.size} className="w-full">
               <Link href={back.href}>{back.label}</Link>
             </Button>
           ) : null}
