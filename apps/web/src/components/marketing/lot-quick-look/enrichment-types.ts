@@ -10,6 +10,7 @@ export type LotQuickLookEnrichment = Partial<
     | "status"
     | "startTime"
     | "endTime"
+    | "timeZone"
     | "currentBidLabel"
     | "currentBidValue"
     | "dimensions"

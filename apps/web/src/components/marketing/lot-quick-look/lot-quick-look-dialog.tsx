@@ -15,7 +15,7 @@ import { emitQuickLookDeckNav } from "./lot-quick-look-analytics";
 import { useLotQuickLook } from "./lot-quick-look-context";
 import { LotQuickLookDeckNav } from "./lot-quick-look-deck-nav";
 import { LotQuickLookLightbox } from "./lot-quick-look-lightbox";
-import { quickLookMainAction } from "./quick-look-bid-action";
+import { quickLookMainAction, quickLookMainActionPending } from "./quick-look-bid-action";
 import { QuickLookBody, QuickLookMetaPanel } from "./quick-look-dialog-sections";
 import {
   type DeckDirection,
@@ -135,7 +135,7 @@ export function LotQuickLookDialog() {
   const now = useQuickLookNow(vm);
   const nowMs = now.getTime();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `now` is read through `nowMs`.
-  const view = useMemo(() => (vm ? quickLookPageView(vm, now, vm.timeZone) : null), [vm, nowMs]);
+  const view = useMemo(() => (vm ? quickLookPageView(vm, now) : null), [vm, nowMs]);
 
   const goDeckPrev = useCallback(() => {
     if (deckIndex <= 0) return;
@@ -199,6 +199,10 @@ export function LotQuickLookDialog() {
   if (!open || !session || !vm) return null;
 
   const { options } = session;
+  // The page's lifecycle for the lot, so a lot that is closing offers no Bid.
+  const lifecycle = view?.lifecycle ?? null;
+  const mainAction = quickLookMainAction(vm, options, lifecycle);
+  const mainActionPending = quickLookMainActionPending(vm, options, lifecycle, enriching);
   const contextLabel =
     options.deckSourceLabel ??
     (deckLength > 1 ? `Quick look · ${deckIndex + 1} of ${deckLength}` : "Quick look");
@@ -256,7 +260,7 @@ export function LotQuickLookDialog() {
             <QuickLookViewLotLink
               vm={vm}
               onCtaNavigate={handleCtaNavigate}
-              hasMainAction={quickLookMainAction(vm, options) !== null}
+              hasMainAction={mainAction !== null || mainActionPending}
             />
           }
           onCtaNavigate={handleCtaNavigate}
@@ -280,6 +284,7 @@ export function LotQuickLookDialog() {
     <QuickLookFooter
       vm={vm}
       options={options}
+      action={mainAction}
       onCtaNavigate={handleCtaNavigate}
       onSignInNavigate={navigateReplacing}
     />

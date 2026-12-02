@@ -4,6 +4,7 @@ import { formatLotMoney } from "@/lib/lot-page/lot-money";
 import type { LotInfoRow } from "@/lib/lot-page/lot-time-rows";
 import { NO_LOT_VIEWER } from "@/lib/lot-page/lot-viewer";
 import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
+import { PLATFORM_DEFAULT_CURRENCY } from "@/lib/money/currency";
 import { type LotLifecycleKind, lotLifecycleCopy, lotPriceHasBids } from "@auction/domain";
 import type { LotQuickLookPriceFacts, LotQuickLookVM } from "./types";
 
@@ -50,7 +51,7 @@ function nextBidRow(vm: LotQuickLookVM, lifecycle: LotLifecycleKind): LotInfoRow
   if (vm.inRoom || !next || !lotLifecycleCopy(lifecycle).biddingOpen) return null;
   return {
     label: "Next bid",
-    value: formatLotMoney(next, vm.price?.currency),
+    value: formatLotMoney(next, vm.price?.chargeCurrency),
     sub: null,
     tone: "calm",
     clock: false,
@@ -64,20 +65,19 @@ const NO_PRICE_FACTS: LotQuickLookPriceFacts = {
   estimate: null,
   bidCount: 0,
   nextBid: null,
+  chargeCurrency: PLATFORM_DEFAULT_CURRENCY,
 };
 
 /**
  * The lot page's own view of this lot (badge, headline, estimate and time rows), built by the
- * page's builder from the figures the quick look has. `null` for a lot run on ATG, which has no
- * LAX clock or status to show. Without raw figures only the badge and the time row are meaningful;
- * the price block then falls back to the text the source printed.
+ * page's builder from the figures the quick look has, with its times quoted in the lot's sale zone
+ * (`vm.timeZone`). `null` for a lot run on ATG, which has no LAX clock or status to show, and for
+ * a lot whose status is not known yet (`pending`), which states none. Without raw figures only the
+ * badge and the time row are meaningful; the price block then falls back to the text the source
+ * printed.
  */
-export function quickLookPageView(
-  vm: LotQuickLookVM,
-  now: Date,
-  timeZone?: string,
-): LotPageView | null {
-  if (vm.external) return null;
+export function quickLookPageView(vm: LotQuickLookVM, now: Date): LotPageView | null {
+  if (vm.external || vm.pending) return null;
   const price = vm.price ?? NO_PRICE_FACTS;
   const lifecycle = quickLookLifecycle(vm, now);
   const sold = lifecycle === "endedSold";
@@ -90,8 +90,9 @@ export function quickLookPageView(
     msLeft: Number.isFinite(target) ? target - now.getTime() : null,
     startsAt: vm.startTime ?? null,
     endsAt: vm.endTime ?? null,
-    ...(timeZone ? { timeZone } : {}),
-    ...(price.currency ? { currency: price.currency } : {}),
+    ...(vm.timeZone ? { timeZone: vm.timeZone } : {}),
+    chargeCurrency: price.chargeCurrency,
+    ...(price.estimateCurrency ? { estimateCurrency: price.estimateCurrency } : {}),
     amounts: {
       starting: price.starting,
       current: price.current,

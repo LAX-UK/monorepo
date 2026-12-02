@@ -26,11 +26,14 @@ export function mergeLotQuickLookEnrichment(
   enrichment: LotQuickLookEnrichment | null,
 ): LotQuickLookVM {
   if (!enrichment) return vm;
+  // A real status replaces the placeholder: the quick look states it from here on.
+  const { pending: _pending, ...known } = vm;
   return {
-    ...vm,
+    ...(enrichment.status ? known : vm),
     ...(enrichment.status ? { status: enrichment.status } : {}),
     ...(enrichment.startTime ? { startTime: enrichment.startTime } : {}),
     ...(enrichment.endTime ? { endTime: enrichment.endTime } : {}),
+    ...(enrichment.timeZone ? { timeZone: enrichment.timeZone } : {}),
     ...(enrichment.medium ? { medium: enrichment.medium } : {}),
     ...(enrichment.images?.length ? { images: enrichment.images } : {}),
     ...(!vm.estimateValue && enrichment.estimateValue

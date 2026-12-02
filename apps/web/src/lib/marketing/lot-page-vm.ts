@@ -170,6 +170,7 @@ export function buildLotPageViewModel(input: {
         id: saleBundle.sale.id,
         title: saleBundle.sale.title,
         deliveryMode: saleBundle.sale.deliveryMode,
+        timeZone: saleBundle.sale.timeZone,
       }
     : null;
   const catalogLinkParams = catalogLotLinkParamsFromSearchParams(sp);

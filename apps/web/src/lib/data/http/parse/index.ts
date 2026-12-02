@@ -2,7 +2,7 @@ import { parseBidRow } from "@/lib/data/http/bid-row";
 import { parseLotSchema, parsePublicLotViewSchema } from "@/lib/data/http/lot.schema";
 import { parseSaleSchema } from "@/lib/data/http/sale.schema";
 import { parseItemSubmissionSchema } from "@/lib/data/http/submissions.schema";
-import type { Bid, ItemSubmission, Lot, PublicLotView, Sale } from "@auction/types";
+import type { Bid, ItemSubmission, Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 
 export { coerceToDate, coerceToIsoString } from "./coerce";
 export {
@@ -30,7 +30,7 @@ export function parseLot(raw: unknown): Lot {
 }
 
 /** Lot detail from public API — withholds reserve amount when `hasReserve` is present. */
-export function parseLotDetail(raw: unknown): Lot | PublicLotView {
+export function parseLotDetail(raw: unknown): WithSaleZone<Lot> | WithSaleZone<PublicLotView> {
   return parsePublicLotViewSchema(raw);
 }
 

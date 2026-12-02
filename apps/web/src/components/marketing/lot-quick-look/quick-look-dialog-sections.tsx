@@ -5,6 +5,7 @@ import {
   CONDITIONS_OF_BUSINESS_LABEL,
 } from "@/lib/lot/buyer-premium-copy";
 import { Button } from "@auction/ui/lax/button";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { TextLink } from "@auction/ui/lax/text-link";
 import { cn } from "@auction/ui/lib/utils";
@@ -31,12 +32,15 @@ function QuickLookStatusRow({
   vm,
   view,
   statusId,
+  enriching,
 }: {
   vm: LotQuickLookVM;
   view: LotPageView | null;
   statusId: string;
+  enriching: boolean;
 }) {
-  const badge = view?.badge;
+  // A lot whose status is not known yet has no badge: a placeholder bar while it is read.
+  const badge = vm.pending ? null : view?.badge;
   return (
     <div
       id={statusId}
@@ -51,6 +55,8 @@ function QuickLookStatusRow({
         >
           {badge.label}
         </StatusBadge>
+      ) : vm.pending && enriching ? (
+        <Skeleton className="block h-5 w-20" />
       ) : null}
     </div>
   );
@@ -280,7 +286,7 @@ export function QuickLookMetaPanel({
         )}
       >
         <div className="quick-look-stagger flex flex-col gap-4">
-          <QuickLookStatusRow vm={vm} view={view} statusId={statusId} />
+          <QuickLookStatusRow vm={vm} view={view} statusId={statusId} enriching={enriching} />
 
           <div className="space-y-1">
             <h2
@@ -302,7 +308,7 @@ export function QuickLookMetaPanel({
             <div className="lax-skeleton h-4 w-2/3 rounded bg-lax-sunken" aria-hidden />
           ) : null}
 
-          <QuickLookPriceBlock vm={vm} view={view} />
+          <QuickLookPriceBlock vm={vm} view={view} enriching={enriching} />
 
           {vm.buyersPremiumHint ? (
             <p className="m-0 text-lax-13 leading-5 text-lax-muted">

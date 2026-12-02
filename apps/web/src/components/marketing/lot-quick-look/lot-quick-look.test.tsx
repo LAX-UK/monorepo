@@ -1,4 +1,3 @@
-import type { LotCardVM } from "@/components/sections/home/home-view-models";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import type { Lot } from "@auction/types";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -8,7 +7,7 @@ import { LotQuickLookProvider } from "./lot-quick-look-context";
 import { LotQuickLookDialog } from "./lot-quick-look-dialog";
 import { lotQuickLookEnrichmentFromLot } from "./lot-quick-look-enrichment";
 import { LotQuickLookTrigger } from "./lot-quick-look-trigger";
-import { lotQuickLookFromLotCardVM, lotQuickLookRailDeck } from "./mappers";
+import { lotQuickLookRailDeck } from "./mappers";
 import { type LotQuickLookVM, isLotQuickLookBiddable } from "./types";
 import { QUICK_LOOK_HISTORY_KEY, type QuickLookEntry } from "./use-quick-look-history";
 
@@ -121,22 +120,25 @@ vi.mock("@/components/ui/media-image", () => ({
   MediaImage: ({ alt }: { alt?: string }) => <div data-testid="media-image" aria-label={alt} />,
 }));
 
-const lotCardVm: LotCardVM = {
-  id: "lot-1",
-  href: "/lot/test-lot",
-  title: "Blue Horizon",
-  artistName: "Jane Artist",
-  imageUrl: "https://example.com/a.jpg",
-  imageAlt: "Blue Horizon",
-  status: "active",
-  startTime: "2026-01-01T00:00:00.000Z",
-  endTime: "2026-01-02T00:00:00.000Z",
-  lotLabel: "Lot 12",
-  sellerId: "seller-1",
-  priceLabel: "Estimate",
-  priceFormatted: "$1,000 – $2,000",
-  priceEmphasis: "estimate",
-};
+/** A lot card's quick look as an opener hands it over: the card's own printed facts. */
+function cardVm(over: Partial<LotQuickLookVM> = {}): LotQuickLookVM {
+  return {
+    id: "lot-1",
+    href: "/lot/test-lot",
+    title: "Blue Horizon",
+    subtitle: "Jane Artist",
+    imageUrl: "https://example.com/a.jpg",
+    imageAlt: "Blue Horizon",
+    status: "active",
+    startTime: "2026-01-01T00:00:00.000Z",
+    // Open: a lot past its end that the server has not closed is Closing, with no Bid.
+    endTime: "2999-01-01T00:00:00.000Z",
+    lotLabel: "Lot 12",
+    estimateLabel: "Estimate",
+    estimateValue: "$1,000 – $2,000",
+    ...over,
+  };
+}
 
 function baseLot(overrides: Partial<Lot> = {}): Lot {
   return {
@@ -214,21 +216,6 @@ function QuickLookHarness({
 }
 
 describe("lotQuickLook mappers", () => {
-  it("maps LotCardVM fields to LotQuickLookVM", () => {
-    const vm = lotQuickLookFromLotCardVM({
-      ...lotCardVm,
-      endingSoonPriceRows: {
-        estimate: { label: "Estimate", value: "$1k – $2k" },
-        current: { label: "Current bid", value: "$900" },
-      },
-    });
-    expect(vm.id).toBe("lot-1");
-    expect(vm.title).toBe("Blue Horizon");
-    expect(vm.subtitle).toBe("Jane Artist");
-    expect(vm.estimateValue).toBe("$1k – $2k");
-    expect(vm.currentBidValue).toBe("$900");
-  });
-
   it("builds a rail deck with one VM per card", () => {
     const deck = lotQuickLookRailDeck([
       {
@@ -288,7 +275,7 @@ describe("isLotQuickLookBiddable", () => {
 
 describe("mergeLotQuickLookEnrichment", () => {
   it("fills missing estimate and medium from enrichment", () => {
-    const base = lotQuickLookFromLotCardVM(lotCardVm);
+    const base = cardVm();
     const merged = mergeLotQuickLookEnrichment(base, {
       medium: "Oil on canvas",
       estimateValue: "$1,500 – $2,500",
@@ -301,7 +288,7 @@ describe("mergeLotQuickLookEnrichment", () => {
   });
 
   it("merges current bid, dimensions, and min next bid from enrichment", () => {
-    const base = lotQuickLookFromLotCardVM(lotCardVm);
+    const base = cardVm();
     const merged = mergeLotQuickLookEnrichment(base, {
       currentBidLabel: "Current bid",
       currentBidValue: "$950",
@@ -336,7 +323,7 @@ function stubViewport(wide: boolean, matching: Record<string, boolean> = {}): ()
 
 describe("LotQuickLookTrigger", () => {
   it("opens the dialog with the lot title", async () => {
-    const vm = lotQuickLookFromLotCardVM(lotCardVm);
+    const vm = cardVm();
     render(<QuickLookHarness vm={vm} />);
 
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
@@ -350,7 +337,7 @@ describe("LotQuickLookTrigger", () => {
   });
 
   it("shows Bid as primary CTA for active lots", async () => {
-    const vm = lotQuickLookFromLotCardVM(lotCardVm);
+    const vm = cardVm();
     render(<QuickLookHarness vm={vm} />);
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
     await screen.findByRole("dialog");
@@ -366,7 +353,7 @@ describe("LotQuickLookTrigger", () => {
       removeEventListener() {},
     })) as unknown as typeof window.matchMedia;
     try {
-      const vm = lotQuickLookFromLotCardVM(lotCardVm);
+      const vm = cardVm();
       render(<QuickLookHarness vm={vm} />);
       const trigger = screen.getByRole("button", { name: /quick look at blue horizon/i });
 
@@ -391,7 +378,7 @@ describe("LotQuickLookTrigger", () => {
   it("with the image viewer open, Escape closes only the viewer and the quick look stays", async () => {
     const restore = stubViewport(true);
     try {
-      const vm = lotQuickLookFromLotCardVM(lotCardVm);
+      const vm = cardVm();
       render(<QuickLookHarness vm={vm} />);
       fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
       const dialog = await screen.findByRole("dialog");
@@ -410,7 +397,7 @@ describe("LotQuickLookTrigger", () => {
   });
 
   it("switches from the bottom sheet to the centred dialog at 768px, not 640px", async () => {
-    const vm = lotQuickLookFromLotCardVM(lotCardVm);
+    const vm = cardVm();
     const restoreTablet = stubViewport(false, { "min-width: 640px": true });
     try {
       render(<QuickLookHarness vm={vm} />);
@@ -436,7 +423,7 @@ describe("LotQuickLookTrigger", () => {
   });
 
   it("hides Bid CTA for ended lots", async () => {
-    const vm = lotQuickLookFromLotCardVM({ ...lotCardVm, status: "ended" });
+    const vm = cardVm({ status: "ended" });
     render(<QuickLookHarness vm={vm} />);
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
     await screen.findByRole("dialog");
@@ -445,14 +432,14 @@ describe("LotQuickLookTrigger", () => {
   });
 
   it("shows deck source label when provided", async () => {
-    const vm = lotQuickLookFromLotCardVM(lotCardVm);
+    const vm = cardVm();
     render(<QuickLookHarness vm={vm} deckSourceLabel="More from this sale" />);
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
     expect(await screen.findByText("More from this sale")).toBeInTheDocument();
   });
 
   it("carries no dead animation classes; its motion comes from the shared kit", async () => {
-    const vm = lotQuickLookFromLotCardVM(lotCardVm);
+    const vm = cardVm();
     render(<QuickLookHarness vm={vm} />);
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
     const dialog = await screen.findByRole("dialog");
@@ -534,8 +521,7 @@ describe("LotQuickLookTrigger", () => {
 
 describe("LotQuickLookDialog layout", () => {
   it("shows the lot page's status badge and time row, not a timer pill", async () => {
-    const vm = lotQuickLookFromLotCardVM({
-      ...lotCardVm,
+    const vm = cardVm({
       startTime: "2026-01-01T00:00:00.000Z",
       endTime: "2999-01-01T00:00:00.000Z",
     });
@@ -548,12 +534,10 @@ describe("LotQuickLookDialog layout", () => {
   });
 
   it("renders the price in one lot page card with a label and value grid", async () => {
-    const vm = lotQuickLookFromLotCardVM({
-      ...lotCardVm,
-      endingSoonPriceRows: {
-        estimate: { label: "Estimate", value: "$1k – $2k" },
-        current: { label: "Current bid", value: "$900" },
-      },
+    const vm = cardVm({
+      estimateValue: "$1k – $2k",
+      currentBidLabel: "Current bid",
+      currentBidValue: "$900",
     });
     render(<QuickLookHarness vm={vm} />);
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
@@ -568,7 +552,7 @@ describe("LotQuickLookDialog layout", () => {
   });
 
   it("uses a scrollable meta column separate from the media column", async () => {
-    const vm = lotQuickLookFromLotCardVM(lotCardVm);
+    const vm = cardVm();
     render(<QuickLookHarness vm={vm} />);
     fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
     const dialog = await screen.findByRole("dialog");
@@ -582,7 +566,7 @@ describe("LotQuickLookDialog browser history", () => {
 
   const twoLotDeck = (): LotQuickLookVM[] => [
     {
-      ...lotQuickLookFromLotCardVM(lotCardVm),
+      ...cardVm(),
       id: "a",
       href: "/lot/alpha",
       title: "Lot Alpha",
@@ -590,7 +574,7 @@ describe("LotQuickLookDialog browser history", () => {
       buyersPremiumHint: "Buyer's premium applies",
     },
     {
-      ...lotQuickLookFromLotCardVM(lotCardVm),
+      ...cardVm(),
       id: "b",
       href: "/lot/beta",
       title: "Lot Beta",

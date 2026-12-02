@@ -3,6 +3,7 @@
 import { LotFactGrid } from "@/components/lot-page/lot-fact-grid";
 import type { LotPageView } from "@/lib/lot-page/build-lot-page-view";
 import type { LotInfoRow } from "@/lib/lot-page/lot-time-rows";
+import { Skeleton } from "@auction/ui/lax/skeleton";
 import type { LotQuickLookVM } from "./types";
 
 const CARD_CLASS = "rounded-lax-card border border-lax-line bg-lax-surface p-4";
@@ -17,6 +18,29 @@ type Headline = { label: string; amountText: string | null; subLine: string | nu
 function fromFacts(view: LotPageView): { headline: Headline; rows: LotInfoRow[] } {
   const { label, amountText, subLine } = view.price;
   return { headline: { label, amountText, subLine }, rows: view.rows };
+}
+
+/**
+ * A lot whose status is not known yet: only what the card knows for certain, its estimate. No bid
+ * figure, next bid or clock is stated, since each depends on the status.
+ */
+function fromKnownFacts(vm: LotQuickLookVM): { headline: Headline | null; rows: LotInfoRow[] } {
+  if (!vm.estimateLabel || !vm.estimateValue) return { headline: null, rows: [] };
+  return {
+    headline: { label: vm.estimateLabel, amountText: vm.estimateValue, subLine: null },
+    rows: [],
+  };
+}
+
+/** The price card at its final size while the lot's status is read: neutral bars from the kit. */
+function PendingPriceBlock() {
+  return (
+    <section aria-label="Price and bidding" aria-busy="true" className={CARD_CLASS}>
+      <Skeleton className="block h-5 w-24" />
+      <Skeleton className="mt-0.5 block h-9 w-40" />
+      <Skeleton className="mt-4 block h-5 w-32" />
+    </section>
+  );
 }
 
 /**
@@ -51,10 +75,14 @@ function fromText(
 export function QuickLookPriceBlock({
   vm,
   view,
+  enriching = false,
 }: {
   vm: LotQuickLookVM;
   view: LotPageView | null;
+  /** The lot's own read is in flight; a `pending` lot shows placeholders until it answers. */
+  enriching?: boolean;
 }) {
+  if (vm.pending && enriching) return <PendingPriceBlock />;
   if (view?.withdrawn) {
     return (
       <section aria-label="Price and bidding" className={CARD_CLASS}>
@@ -66,7 +94,12 @@ export function QuickLookPriceBlock({
     );
   }
 
-  const { headline, rows } = vm.price && view ? fromFacts(view) : fromText(vm, view);
+  // A lot still `pending` once its read is over (the read failed) states no status-bound figure.
+  const { headline, rows } = vm.pending
+    ? fromKnownFacts(vm)
+    : vm.price && view
+      ? fromFacts(view)
+      : fromText(vm, view);
   if (!headline && rows.length === 0) return null;
 
   return (

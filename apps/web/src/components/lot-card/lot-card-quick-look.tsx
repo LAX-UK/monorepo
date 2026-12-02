@@ -26,11 +26,16 @@ export function LotCardQuickLook({ vm, options }: Props) {
   const quickLook = useLotQuickLookOptional();
   const ref = useRef<HTMLButtonElement>(null);
   const syncOptions = quickLook?.syncOptions;
-  const { bidViewer } = options;
-  // The viewer read can land while this lot's quick look is open: its footer follows it.
+  const { bidViewer, isAuthenticated, watchedLotIds } = options;
+  // The viewer read (/me) can land while this lot's quick look is open: its action and Watch
+  // follow it. The context compares by value, so a re-render with equal options does nothing.
   useEffect(() => {
-    if (bidViewer !== undefined) syncOptions?.(vm.id, { bidViewer });
-  }, [syncOptions, vm.id, bidViewer]);
+    syncOptions?.(vm.id, {
+      isAuthenticated,
+      watchedLotIds,
+      ...(bidViewer !== undefined ? { bidViewer } : {}),
+    });
+  }, [syncOptions, vm.id, bidViewer, isAuthenticated, watchedLotIds]);
   if (!quickLook) return null;
 
   function onClick(e: MouseEvent<HTMLButtonElement>) {

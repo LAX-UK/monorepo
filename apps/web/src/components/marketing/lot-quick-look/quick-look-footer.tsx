@@ -6,12 +6,14 @@ import Link from "next/link";
 import type { MouseEvent } from "react";
 import { emitQuickLookCta } from "./lot-quick-look-analytics";
 import { QuickLookShareButton, QuickLookWatchButton } from "./quick-look-actions";
-import { quickLookMainAction } from "./quick-look-bid-action";
+import type { QuickLookMainAction } from "./quick-look-bid-action";
 import type { LotQuickLookOpenOptions, LotQuickLookVM } from "./types";
 
 type Props = {
   vm: LotQuickLookVM;
   options: LotQuickLookOpenOptions;
+  /** The main action (`quickLookMainAction`), decided once by the dialog for the lot's lifecycle. */
+  action: QuickLookMainAction;
   onCtaNavigate: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Navigates to `href` replacing the quick look's history entry, and closes it. */
   onSignInNavigate: (href: string) => void;
@@ -21,9 +23,8 @@ type Props = {
  * The sticky footer: Watch and Share as one pair on the left, the main action on the right,
  * labelled for the viewer exactly as the lot card and lot page label it.
  */
-export function QuickLookFooter({ vm, options, onCtaNavigate, onSignInNavigate }: Props) {
+export function QuickLookFooter({ vm, options, action, onCtaNavigate, onSignInNavigate }: Props) {
   const loginNextPath = options.loginNextPath ?? vm.href;
-  const action = quickLookMainAction(vm, options);
   const shareBase = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const shareUrl = vm.href.startsWith("http")
     ? vm.href
@@ -76,7 +77,8 @@ export function QuickLookFooter({ vm, options, onCtaNavigate, onSignInNavigate }
 
 /**
  * The way through to the full lot page, at the top of the quick look so it is in view without
- * scrolling. Primary when there is no main action to take that place.
+ * scrolling. Primary when there is no main action to take that place; while one may still appear
+ * (the viewer or the lot is being read) it is already the variant it will be beside that action.
  */
 export function QuickLookViewLotLink({
   vm,

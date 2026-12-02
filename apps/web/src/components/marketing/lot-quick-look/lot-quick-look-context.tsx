@@ -27,7 +27,10 @@ type LotQuickLookContextValue = {
   ) => void;
   closeQuickLook: () => void;
   setDeckIndex: (index: number) => void;
-  /** Hands an open quick look what its opener learned since (the viewer read arriving). */
+  /**
+   * Hands an open quick look what its opener learned since (the viewer read arriving, sign-in,
+   * saved lots), so its action and Watch follow. Compared by value, so re-renders do nothing.
+   */
   syncOptions: (lotId: string, live: LotQuickLookLiveOptions) => void;
   returnFocusRef: RefObject<HTMLElement | null>;
 };
@@ -43,6 +46,35 @@ function resolveDeckVm(
   if (!deck?.length) return fallback;
   const clamped = Math.max(0, Math.min(deckIndex, deck.length - 1));
   return deck[clamped] ?? fallback;
+}
+
+function sameViewer(
+  a: LotQuickLookOpenOptions["bidViewer"],
+  b: LotQuickLookOpenOptions["bidViewer"],
+): boolean {
+  if (a == null || b == null) return a === b;
+  return (
+    a.signedIn === b.signedIn &&
+    a.register?.href === b.register?.href &&
+    a.register?.label === b.register?.label
+  );
+}
+
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+
+/**
+ * The opener re-renders often and rebuilds these each time; only a change in what they say (the
+ * viewer read answering, a sign-in, a lot saved) updates the open quick look.
+ */
+function sameLiveOptions(prev: LotQuickLookOpenOptions, live: LotQuickLookLiveOptions): boolean {
+  return (
+    // An opener with no viewer read leaves the quick look's own viewer as it is.
+    (live.bidViewer === undefined || sameViewer(prev.bidViewer, live.bidViewer)) &&
+    prev.isAuthenticated === live.isAuthenticated &&
+    sameIds(prev.watchedLotIds, live.watchedLotIds)
+  );
 }
 
 export function LotQuickLookProvider({ children }: { children: ReactNode }) {
@@ -82,7 +114,7 @@ export function LotQuickLookProvider({ children }: { children: ReactNode }) {
 
   const syncOptions = useCallback((lotId: string, live: LotQuickLookLiveOptions) => {
     setSession((prev) => {
-      if (!prev || prev.vm.id !== lotId || prev.options.bidViewer === live.bidViewer) return prev;
+      if (!prev || prev.vm.id !== lotId || sameLiveOptions(prev.options, live)) return prev;
       return { ...prev, options: { ...prev.options, ...live } };
     });
   }, []);

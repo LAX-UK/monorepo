@@ -27,6 +27,11 @@ export type LotEstimate = { low: string; high: string };
 export type PriceBlockFormat = {
   /** A decimal major-unit string as money ("£7,250"). */
   money(amount: string): string;
+  /**
+   * An estimate end as money. Bids and charges are in the lot's charge currency; the catalogue may
+   * give its estimate in another, so the estimate has its own formatter. `money` when left out.
+   */
+  estimate?(amount: string): string;
   /** An ISO instant as a short date ("Tue 10 Nov"); optional until a formatter is wired. */
   date?(iso: string): string;
 };
@@ -109,7 +114,8 @@ export function premiumPercentLabel(hammer: string, soldForWithPremium: string):
 }
 
 function estimateText(estimate: LotEstimate, format: PriceBlockFormat): string {
-  return `${format.money(estimate.low)}–${format.money(estimate.high)}`;
+  const money = format.estimate ?? format.money;
+  return `${money(estimate.low)}–${money(estimate.high)}`;
 }
 
 type Headline = Pick<PriceBlockVM, "label" | "amount" | "amountText" | "subLine">;

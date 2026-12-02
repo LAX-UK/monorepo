@@ -379,3 +379,35 @@ describe("an unknown bid count", () => {
     expect(buildPriceBlock({ ...base, reserve: "met" }).subLine).toBe("Reserve met");
   });
 });
+
+describe("estimate currency", () => {
+  const money = (amount: string) => `GBP ${amount}`;
+  const base = {
+    lifecycle: "scheduled" as const,
+    amounts: { starting: "400", current: "0", hammer: null, soldForWithPremium: null },
+    estimate: { low: "1000", high: "2000" },
+    bidCount: 0,
+    reserve: "none" as const,
+    nextBid: null,
+    extendedByMs: null,
+    saleroom: null,
+    signedIn: false,
+    registrationRequired: false,
+    viewer: { position: "none" } as never,
+    purchase: null,
+    agentLimitLeft: null,
+    format: { money, estimate: (amount: string) => `USD ${amount}` },
+  };
+
+  it("prints the estimate with its own formatter and bids with the charge one", () => {
+    const block = buildPriceBlock(base);
+    expect(block.amountText).toBe("GBP 400");
+    expect(block.subLine).toBe("Estimate USD 1000–USD 2000");
+  });
+
+  it("falls back to the money formatter when none is given", () => {
+    expect(buildPriceBlock({ ...base, format: { money } }).subLine).toBe(
+      "Estimate GBP 1000–GBP 2000",
+    );
+  });
+});

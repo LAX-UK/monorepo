@@ -281,6 +281,7 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
       initialWatching: viewer.watchedLotIds.includes(lot.id),
       catalogLinkParams: lotLinkParams,
       premiumSale: bundle.sale,
+      timeZone: bundle.sale.timeZone,
       ...(treatments ? { treatments } : {}),
     });
     return atgState ? card : pendingCardVM(card);

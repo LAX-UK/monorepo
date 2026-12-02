@@ -1,21 +1,26 @@
+import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
 import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-models";
-import type { LotCardVM } from "@/components/sections/home/home-view-models";
+import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
 import type { HomeLotCard } from "@/lib/home-sections/types";
 import type { LotCardBidSale } from "@/lib/lot-card/lot-card-bid-action";
-import type { CatalogLotVM } from "@auction/types";
+import { mapSiblingsToRailVM } from "@/lib/marketing/artwork/view-models/rail";
+import type { CatalogLotVM, Lot } from "@auction/types";
 import { createClockSource, createClockStore, replaceDefaultClockStore } from "@auction/ui/clock";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mergeLotQuickLookEnrichment } from "./fetch-lot-quick-look-enrichment.client";
+import { LotQuickLookProvider, useLotQuickLook } from "./lot-quick-look-context";
 import { lotQuickLookEnrichmentFromLot } from "./lot-quick-look-enrichment";
 import {
   lotQuickLookFromHomeLot,
   lotQuickLookFromLot,
-  lotQuickLookFromLotCardVM,
   lotQuickLookFromRailCard,
+  lotQuickLookFromSaleLotCard,
 } from "./mappers";
-import { quickLookMainAction } from "./quick-look-bid-action";
+import { quickLookMainAction, quickLookMainActionPending } from "./quick-look-bid-action";
 import { QuickLookFooter } from "./quick-look-footer";
+import { QuickLookPriceBlock } from "./quick-look-price";
 import { quickLookLifecycle, quickLookPageView } from "./quick-look-view";
 import type { LotQuickLookOpenOptions, LotQuickLookVM } from "./types";
 import { useQuickLookNow } from "./use-quick-look-now";
@@ -32,6 +37,7 @@ vi.mock("@/lib/watchlist/use-watchlist-toggle", () => ({
     loginHref: "/login",
   }),
 }));
+vi.mock("./lot-quick-look-dialog.lazy", () => ({ preloadLotQuickLookDialog: vi.fn() }));
 vi.mock("next/link", () => ({
   default: ({
     href,
@@ -52,6 +58,18 @@ afterEach(() => {
 });
 
 const NOW = new Date("2026-11-16T12:00:00.000Z");
+
+type ActionOptions = Parameters<typeof quickLookMainAction>[1];
+
+/** The main action as the dialog decides it: with the lot page's lifecycle for the lot now. */
+function mainAction(vm: LotQuickLookVM, options: ActionOptions) {
+  return quickLookMainAction(vm, options, quickLookPageView(vm, NOW)?.lifecycle ?? null);
+}
+
+/** The footer as the dialog draws it, with the action it decided. */
+function Footer(props: Omit<ComponentProps<typeof QuickLookFooter>, "action">) {
+  return <QuickLookFooter {...props} action={mainAction(props.vm, props.options)} />;
+}
 
 function lot(over: Partial<CatalogLotVM> = {}): CatalogLotVM {
   return {
@@ -84,10 +102,11 @@ describe("bid count", () => {
     expect(quickLookPageView(vm, NOW)?.price.subLine).toBeNull();
   });
 
-  it("is left unknown by enrichment too, with the lot's currency", () => {
+  it("is left unknown by enrichment too, with the charge and estimate currencies", () => {
     const price = lotQuickLookEnrichmentFromLot(lot() as never).price;
     expect(price?.bidCount).toBeNull();
-    expect(price?.currency).toBe("GBP");
+    expect(price?.chargeCurrency).toBe("GBP");
+    expect(price?.estimateCurrency).toBe("GBP");
   });
 });
 
@@ -132,7 +151,7 @@ describe("footer action as the card has it", () => {
 
   it("is Register to bid with the sale's register step", () => {
     expect(
-      quickLookMainAction(vm, {
+      mainAction(vm, {
         ...open,
         bidSale: sale,
         bidViewer: {
@@ -144,22 +163,20 @@ describe("footer action as the card has it", () => {
   });
 
   it("is Leave a bid for a registered viewer, and nothing without the sale", () => {
-    expect(quickLookMainAction(vm, { ...open, bidSale: sale })).toMatchObject({
+    expect(mainAction(vm, { ...open, bidSale: sale })).toMatchObject({
       kind: "leave_bid",
     });
-    expect(quickLookMainAction(vm, open)).toBeNull();
+    expect(mainAction(vm, open)).toBeNull();
   });
 
   it("never offers Bid on an in-room lot, even an open one", () => {
     const room = { ...lotQuickLookFromLot(lot({ inRoomOnly: true })) };
     expect(room.inRoom).toBe(true);
-    expect(quickLookMainAction(room, open)).toBeNull();
+    expect(mainAction(room, open)).toBeNull();
   });
 
   it("offers nothing when the opener's card offers nothing", () => {
-    expect(
-      quickLookMainAction({ ...vm, status: "active" }, { ...open, bidOffered: false }),
-    ).toBeNull();
+    expect(mainAction({ ...vm, status: "active" }, { ...open, bidOffered: false })).toBeNull();
   });
 });
 
@@ -168,14 +185,7 @@ describe("footer analytics", () => {
   const base = { isAuthenticated: true, watchedLotIds: [] as string[] };
 
   function draw(options: LotQuickLookOpenOptions, v: LotQuickLookVM = vm) {
-    render(
-      <QuickLookFooter
-        vm={v}
-        options={options}
-        onCtaNavigate={vi.fn()}
-        onSignInNavigate={vi.fn()}
-      />,
-    );
+    render(<Footer vm={v} options={options} onCtaNavigate={vi.fn()} onSignInNavigate={vi.fn()} />);
   }
 
   it("sends the action kind: register, leave_bid, bid and sign_in", () => {
@@ -260,25 +270,6 @@ describe("lifecycle and result never state a wrong fact", () => {
     expect(quickLookLifecycle({ ...vm, hasWinner: true }, NOW)).toBe("endedSold");
   });
 
-  it("a card's lot with no winner field reads Ended", () => {
-    const card = {
-      id: "l",
-      href: "/lot/l",
-      title: "T",
-      artistName: "A",
-      imageUrl: null,
-      imageAlt: "T",
-      status: "ended",
-      lotLabel: "Lot 1",
-      priceLabel: "Estimate",
-      priceFormatted: "£1",
-    } as unknown as LotCardVM;
-    expect(quickLookLifecycle(lotQuickLookFromLotCardVM(card), NOW)).toBe("endedPending");
-    expect(quickLookLifecycle(lotQuickLookFromLotCardVM({ ...card, winnerId: null }), NOW)).toBe(
-      "endedNoSale",
-    );
-  });
-
   it("a home card carries its result into the quick look", () => {
     const home = {
       id: "l",
@@ -325,8 +316,8 @@ describe("bid line with an unknown count", () => {
   });
 });
 
-describe("one currency", () => {
-  it("formats headline, estimate and next bid in the lot's currency", () => {
+describe("currency", () => {
+  it("prints bids in the charge currency and only the estimate in its own", () => {
     const vm = lotQuickLookFromLot(
       lot({ marketingDetails: { estimate: { low: "1000", high: "2000", currency: "USD" } } }),
     );
@@ -334,11 +325,10 @@ describe("one currency", () => {
       { ...vm, price: { ...(vm.price as NonNullable<LotQuickLookVM["price"]>), nextBid: "950" } },
       NOW,
     );
-    const text = [view?.price.amountText, ...(view?.rows.map((r) => r.value) ?? [])].join(" ");
-    expect(text).toContain("US$900");
-    expect(text).toContain("US$1,000–US$2,000");
-    expect(text).toContain("US$950");
-    expect(text).not.toContain("£");
+    const values = view?.rows.map((r) => r.value) ?? [];
+    expect(view?.price.amountText).toBe("£900");
+    expect(values).toContain("US$1,000–US$2,000");
+    expect(values).toContain("£950");
   });
 });
 
@@ -355,34 +345,180 @@ describe("sale time zone", () => {
       startTime: "2026-11-16T23:30:00.000Z",
     };
     const london = quickLookPageView(vm, NOW)?.badge.label;
-    const tokyo = quickLookPageView(vm, NOW, "Asia/Tokyo")?.badge.label;
+    const tokyo = quickLookPageView({ ...vm, timeZone: "Asia/Tokyo" }, NOW)?.badge.label;
     expect(london).not.toBe(tokyo);
   });
 });
 
-describe("in-room lots opened from the lot page rail", () => {
-  const rail = {
+describe("in-room lots opened from the lot page rail, per card", () => {
+  function railLot(id: string, over: Partial<Lot> = {}): Lot {
+    return {
+      id,
+      saleId: "sale-1",
+      title: `Lot ${id}`,
+      lotNumber: 1,
+      images: [],
+      currentPrice: "100.00",
+      status: "active",
+      sellerId: "seller-1",
+      artistId: null,
+      marketingDetails: {},
+      ...over,
+    } as unknown as Lot;
+  }
+  const live = {
+    status: "active",
+    endTime: "2026-11-16T12:30:00.000Z",
+    currentBidLabel: "Current bid",
+    currentBidValue: "£100",
+  } as never;
+  const signedIn = { isAuthenticated: true, watchedLotIds: [] };
+
+  it("offers Bid on an online seller-rail lot shown on an in-room lot's page", () => {
+    const current = railLot("current", { saleId: "room", inRoomOnly: true });
+    // Too few sale siblings: the rail falls back to the seller's lots from other sales.
+    const rail = mapSiblingsToRailVM(
+      current,
+      { id: "room", title: "Room sale", deliveryMode: "onsite" },
+      [current],
+      [railLot("other", { saleId: "online-sale" })],
+      () => null,
+    );
+    expect(rail.mode).toBe("seller");
+    const card = rail.cards[0] as LotRailCardVM;
+    expect(card.inRoomOnly).toBeUndefined();
+    expect(mainAction(lotQuickLookFromRailCard(card, live), signedIn)).toMatchObject({
+      kind: "bid",
+    });
+  });
+
+  it("offers no Bid on an in-room rail lot shown on an online lot's page", () => {
+    const current = railLot("current");
+    const rail = mapSiblingsToRailVM(
+      current,
+      { id: "sale-1", title: "Online sale", deliveryMode: "online" },
+      [current, railLot("room", { inRoomOnly: true })],
+      [],
+      () => null,
+    );
+    const card = rail.cards[0] as LotRailCardVM;
+    expect(card.inRoomOnly).toBe(true);
+    const vm = lotQuickLookFromRailCard(card, live);
+    expect(vm.inRoom).toBe(true);
+    expect(mainAction(vm, signedIn)).toBeNull();
+  });
+
+  it("marks every card of an in-room sale's own rail", () => {
+    const current = railLot("current");
+    const rail = mapSiblingsToRailVM(
+      current,
+      { id: "sale-1", title: "Room sale", deliveryMode: "onsite" },
+      [current, railLot("a")],
+      [],
+      () => null,
+    );
+    expect(rail.cards[0]?.inRoomOnly).toBe(true);
+  });
+});
+
+describe("closing lot", () => {
+  it("offers no Bid once the clock has passed the close and the server has not ended it", () => {
+    const vm = lotQuickLookFromLot(lot({ endTime: "2026-11-16T11:59:00.000Z" }));
+    expect(quickLookLifecycle(vm, NOW)).toBe("closing");
+    expect(mainAction(vm, { isAuthenticated: true })).toBeNull();
+    expect(mainAction(vm, { isAuthenticated: false })).toBeNull();
+  });
+});
+
+describe("placeholder status", () => {
+  const signedIn = { isAuthenticated: true, watchedLotIds: [] };
+  const railCard = {
     id: "l1",
     href: "/lot/x/l1",
     imageUrl: null,
     lotNumber: 1,
     title: "Screenprint",
     artistName: null,
-    estimateLine: null,
+    estimateLine: "£1,000–£2,000",
     saleId: "s",
     sellerId: "u",
-    deliveryMode: "onsite",
   } as unknown as LotRailCardVM;
+  const saleCard = {
+    pending: true,
+    id: "l2",
+    href: "/lot/x/l2",
+    lotLabel: "Lot 2",
+    title: "Etching",
+    imageUrl: null,
+    imageAlt: "Etching",
+    estimateValue: "£500–£700",
+    currentBidLabel: "",
+    currentBidValue: "",
+    cardLine: { label: "", value: null, time: "none", startsAt: null, endsAt: null },
+    status: "scheduled",
+    startTime: "2026-11-01T00:00:00.000Z",
+    endTime: null,
+    artistOrMedium: null,
+  } as unknown as SaleLotCardVM;
 
-  it("never offers Bid", () => {
-    const live = { status: "active" } as never;
-    const room = lotQuickLookFromRailCard(rail, live, true);
-    expect(room.inRoom).toBe(true);
-    expect(quickLookMainAction(room, { isAuthenticated: true })).toBeNull();
-    const online = lotQuickLookFromRailCard(rail, live);
-    expect(quickLookMainAction(online, { isAuthenticated: true })).toMatchObject({
-      kind: "bid",
+  it("is pending on a rail card before its live read and a cached sale card", () => {
+    for (const vm of [lotQuickLookFromRailCard(railCard), lotQuickLookFromSaleLotCard(saleCard)]) {
+      expect(vm.pending).toBe(true);
+      expect(quickLookPageView(vm, NOW)).toBeNull();
+      expect(mainAction(vm, signedIn)).toBeNull();
+    }
+    expect(
+      lotQuickLookFromRailCard(railCard, { status: "active" } as never).pending,
+    ).toBeUndefined();
+  });
+
+  it("shows no badge, figures or action while read: placeholder bars only", () => {
+    const vm = lotQuickLookFromSaleLotCard(saleCard);
+    render(<QuickLookPriceBlock vm={vm} view={null} enriching />);
+    const block = screen.getByRole("region", { name: "Price and bidding" });
+    expect(block).toHaveAttribute("aria-busy", "true");
+    expect(block.textContent).toBe("");
+    expect(screen.queryByText(/Opens/)).toBeNull();
+  });
+
+  it("shows the card's known facts and no status if the read fails", () => {
+    const vm = mergeLotQuickLookEnrichment(lotQuickLookFromSaleLotCard(saleCard), null);
+    expect(vm.pending).toBe(true);
+    render(<QuickLookPriceBlock vm={vm} view={quickLookPageView(vm, NOW)} />);
+    expect(screen.getByText("£500–£700")).toBeInTheDocument();
+    expect(screen.queryByText(/Opens|Live|Ended|Starting bid/)).toBeNull();
+  });
+
+  it("states the real status once the lot's read answers", () => {
+    const vm = mergeLotQuickLookEnrichment(lotQuickLookFromSaleLotCard(saleCard), {
+      status: "active",
+      endTime: "2026-11-16T12:30:00.000Z",
     });
+    expect(vm.pending).toBeUndefined();
+    expect(quickLookPageView(vm, NOW)?.badge.label).toBe("Live");
+    expect(mainAction(vm, signedIn)).toMatchObject({ kind: "bid" });
+  });
+});
+
+describe("time zone from every source", () => {
+  it("is carried by the lot's own read, the sale card, the rail card and the home card", () => {
+    const zone = "Asia/Tokyo";
+    expect(lotQuickLookEnrichmentFromLot({ ...lot(), timeZone: zone } as never).timeZone).toBe(
+      zone,
+    );
+    expect(
+      lotQuickLookFromSaleLotCard({
+        cardLine: { external: false },
+        timeZone: zone,
+      } as unknown as SaleLotCardVM).timeZone,
+    ).toBe(zone);
+    expect(
+      lotQuickLookFromRailCard({ id: "r", timeZone: zone } as unknown as LotRailCardVM).timeZone,
+    ).toBe(zone);
+    expect(
+      lotQuickLookFromHomeLot({ id: "h", line: {}, timeZone: zone } as unknown as HomeLotCard)
+        .timeZone,
+    ).toBe(zone);
   });
 });
 
@@ -397,22 +533,114 @@ describe("pending viewer read", () => {
   };
 
   it("draws no main action until the viewer read arrives", () => {
-    expect(quickLookMainAction(vm, options)).toBeNull();
+    expect(mainAction(vm, options)).toBeNull();
     expect(
-      quickLookMainAction(vm, { ...options, bidViewer: { signedIn: true, register: null } }),
+      mainAction(vm, { ...options, bidViewer: { signedIn: true, register: null } }),
     ).toMatchObject({ kind: "leave_bid" });
   });
 
   it("updates the footer when the read arrives while open", () => {
     const props = { vm, onCtaNavigate: vi.fn(), onSignInNavigate: vi.fn() };
-    const { rerender } = render(<QuickLookFooter {...props} options={options} />);
+    const { rerender } = render(<Footer {...props} options={options} />);
     expect(screen.queryByRole("link", { name: "Leave a bid" })).toBeNull();
     rerender(
-      <QuickLookFooter
-        {...props}
-        options={{ ...options, bidViewer: { signedIn: true, register: null } }}
-      />,
+      <Footer {...props} options={{ ...options, bidViewer: { signedIn: true, register: null } }} />,
     );
     expect(screen.getByRole("link", { name: "Leave a bid" })).toBeInTheDocument();
+  });
+});
+
+describe("quick look opened before the viewer read (/me)", () => {
+  const sale: LotCardBidSale = { status: "active", deliveryMode: "online" };
+  const pendingOptions: LotQuickLookOpenOptions = {
+    isAuthenticated: false,
+    watchedLotIds: [],
+    bidSale: sale,
+    bidViewer: null,
+  };
+
+  it("draws no action on an active lot, whatever the page-level sign-in says", () => {
+    const vm = lotQuickLookFromLot(lot());
+    expect(mainAction(vm, pendingOptions)).toBeNull();
+    expect(mainAction(vm, { ...pendingOptions, isAuthenticated: true })).toBeNull();
+    // View lot keeps the variant it will have beside the action that is coming.
+    expect(quickLookMainActionPending(vm, pendingOptions, "live", false)).toBe(true);
+  });
+
+  it("reads signed in or out from the viewer read, not the page flag", () => {
+    const vm = lotQuickLookFromLot(lot());
+    const signedOut = {
+      ...pendingOptions,
+      isAuthenticated: true,
+      bidViewer: { signedIn: false, register: null },
+    };
+    expect(mainAction(vm, signedOut)).toEqual({ kind: "sign_in", label: "Sign in to bid" });
+    const signedIn = { ...pendingOptions, bidViewer: { signedIn: true, register: null } };
+    expect(mainAction(vm, signedIn)).toMatchObject({ kind: "bid" });
+    expect(quickLookMainActionPending(vm, signedIn, "live", false)).toBe(false);
+  });
+
+  it("has no pending action on an ended lot, so View lot is the primary", () => {
+    const vm = lotQuickLookFromLot(lot({ status: "ended" }));
+    expect(quickLookMainActionPending(vm, pendingOptions, "endedNoSale", false)).toBe(false);
+  });
+
+  function Probe() {
+    const { session } = useLotQuickLook();
+    return <output data-testid="probe">{JSON.stringify(session?.options ?? null)}</output>;
+  }
+
+  function Opener({ vm, options }: { vm: LotQuickLookVM; options: LotQuickLookOpenOptions }) {
+    return (
+      <LotQuickLookProvider>
+        <LotCardQuickLook vm={vm} options={options} />
+        <Probe />
+      </LotQuickLookProvider>
+    );
+  }
+
+  function openOptions() {
+    return JSON.parse(screen.getByTestId("probe").textContent ?? "null") as LotQuickLookOpenOptions;
+  }
+
+  it.each([
+    ["active", lot()],
+    ["scheduled", lot({ status: "scheduled" })],
+  ])("updates an open quick look on a %s lot when the read arrives", (_status, source) => {
+    const vm = lotQuickLookFromLot(source);
+    const { rerender } = render(<Opener vm={vm} options={pendingOptions} />);
+    fireEvent.click(screen.getByRole("button", { name: /Quick look at/ }));
+    expect(openOptions().bidViewer).toBeNull();
+    expect(mainAction(vm, openOptions())).toBeNull();
+
+    rerender(
+      <Opener
+        vm={vm}
+        options={{
+          ...pendingOptions,
+          isAuthenticated: true,
+          watchedLotIds: [vm.id],
+          bidViewer: { signedIn: true, register: null },
+        }}
+      />,
+    );
+    const synced = openOptions();
+    expect(synced.isAuthenticated).toBe(true);
+    expect(synced.watchedLotIds).toEqual([vm.id]);
+    expect(mainAction(vm, synced)).toMatchObject({
+      kind: vm.status === "active" ? "bid" : "leave_bid",
+    });
+  });
+
+  it("keeps the same session when the opener re-renders with equal options", () => {
+    const vm = lotQuickLookFromLot(lot());
+    const viewer = { signedIn: true, register: null };
+    const { rerender } = render(
+      <Opener vm={vm} options={{ ...pendingOptions, bidViewer: viewer }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Quick look at/ }));
+    const before = screen.getByTestId("probe").textContent;
+    rerender(<Opener vm={vm} options={{ ...pendingOptions, bidViewer: { ...viewer } }} />);
+    expect(screen.getByTestId("probe").textContent).toBe(before);
   });
 });

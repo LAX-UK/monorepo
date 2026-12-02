@@ -14,8 +14,10 @@ export type LotQuickLookPriceFacts = {
   bidCount: number | null;
   /** The next valid bid while bidding is open. */
   nextBid: string | null;
-  /** ISO 4217 code the amounts are in. */
-  currency?: string;
+  /** ISO 4217 code bids and charges are in: always the lot's charge currency (`lotChargeCurrency`). */
+  chargeCurrency: string;
+  /** ISO 4217 code the catalogue gives the estimate in; only the estimate keeps its own currency. */
+  estimateCurrency?: string;
 };
 
 /** Minimal lot preview contract for the quick-look modal (card-agnostic). */
@@ -26,7 +28,13 @@ export type LotQuickLookVM = {
   subtitle: string;
   imageUrl: string | null;
   imageAlt: string;
+  /** The lot's status; a placeholder while `pending`, so never stated then. */
   status: LotStatus;
+  /**
+   * The source had no real status yet (a card drawn from the cached page, a rail card before its
+   * live read): no badge, price figures or action are shown until the lot's own read answers.
+   */
+  pending?: true;
   startTime?: string;
   endTime?: string;
   /** The lot's sale zone, which its times are quoted in; London when the source has none. */
@@ -76,7 +84,10 @@ export type LotQuickLookOpenOptions = {
 };
 
 /** The options a viewer read can change while a quick look is already open. */
-export type LotQuickLookLiveOptions = Pick<LotQuickLookOpenOptions, "bidViewer">;
+export type LotQuickLookLiveOptions = Pick<
+  LotQuickLookOpenOptions,
+  "bidViewer" | "isAuthenticated" | "watchedLotIds"
+>;
 
 export type LotQuickLookSession = {
   vm: LotQuickLookVM;

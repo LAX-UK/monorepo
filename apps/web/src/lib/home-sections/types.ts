@@ -23,6 +23,8 @@ export type HomeLotCard = {
   hasWinner?: boolean;
   /** An ended lot whose result is still open: no result to show yet. */
   resultPending?: true;
+  /** The zone of the lot's sale, which its times are quoted in; absent when not known. */
+  timeZone?: string;
   /** Set when the lot's sale is in-room only: it takes no web bid, so the card offers none. */
   inRoomOnly?: true;
   /** "Lot 4": the card's "Lot N" line, which carries the save heart. */

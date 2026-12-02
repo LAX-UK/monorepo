@@ -14,6 +14,9 @@ import {
 } from "./quick-look-view";
 import type { LotQuickLookOpenOptions, LotQuickLookVM } from "./types";
 
+/** The lot page's lifecycle for an open lot that takes bids. */
+const OPEN = "live" as const;
+
 const toggle = vi.hoisted(() => vi.fn());
 const watchState = vi.hoisted(() => ({ watching: false }));
 
@@ -75,6 +78,7 @@ const baseVm: LotQuickLookVM = {
     estimate: { low: "1000", high: "2000" },
     bidCount: 3,
     nextBid: "950",
+    chargeCurrency: "GBP",
   },
 };
 
@@ -288,17 +292,17 @@ describe("price block", () => {
 
 describe("main action by viewer", () => {
   it("is Bid for a signed-in viewer on an open lot, never for an in-room lot", () => {
-    expect(quickLookMainAction(baseVm, signedIn)).toMatchObject({
+    expect(quickLookMainAction(baseVm, signedIn, OPEN)).toMatchObject({
       kind: "bid",
       label: "Bid",
       href: "/lot/blue-horizon#lot-bid-entry",
     });
-    expect(quickLookMainAction({ ...baseVm, inRoom: true }, signedIn)).toBeNull();
-    expect(quickLookMainAction({ ...baseVm, inRoom: true }, signedOut)).toBeNull();
+    expect(quickLookMainAction({ ...baseVm, inRoom: true }, signedIn, OPEN)).toBeNull();
+    expect(quickLookMainAction({ ...baseVm, inRoom: true }, signedOut, OPEN)).toBeNull();
   });
 
   it("is Sign in to bid when signed out", () => {
-    expect(quickLookMainAction(baseVm, signedOut)).toEqual({
+    expect(quickLookMainAction(baseVm, signedOut, OPEN)).toEqual({
       kind: "sign_in",
       label: "Sign in to bid",
     });
@@ -308,21 +312,25 @@ describe("main action by viewer", () => {
     const scheduled = { ...baseVm, status: "scheduled" as const };
     const bidSale = { status: "active" as const, deliveryMode: "online" as const };
     expect(
-      quickLookMainAction(scheduled, {
-        ...signedIn,
-        bidSale,
-        bidViewer: { signedIn: true, register: { href: "/register", label: "Register to bid" } },
-      }),
+      quickLookMainAction(
+        scheduled,
+        {
+          ...signedIn,
+          bidSale,
+          bidViewer: { signedIn: true, register: { href: "/register", label: "Register to bid" } },
+        },
+        OPEN,
+      ),
     ).toMatchObject({ kind: "register", label: "Register to bid" });
-    expect(quickLookMainAction(scheduled, { ...signedIn, bidSale })).toMatchObject({
+    expect(quickLookMainAction(scheduled, { ...signedIn, bidSale }, OPEN)).toMatchObject({
       kind: "leave_bid",
       label: "Leave a bid",
     });
   });
 
   it("offers nothing on an ended lot or a lot run on ATG", () => {
-    expect(quickLookMainAction({ ...baseVm, status: "ended" }, signedIn)).toBeNull();
-    expect(quickLookMainAction({ ...baseVm, external: true }, signedIn)).toBeNull();
+    expect(quickLookMainAction({ ...baseVm, status: "ended" }, signedIn, OPEN)).toBeNull();
+    expect(quickLookMainAction({ ...baseVm, external: true }, signedIn, OPEN)).toBeNull();
   });
 });
 
@@ -332,6 +340,7 @@ describe("footer", () => {
       <QuickLookFooter
         vm={vm}
         options={options}
+        action={quickLookMainAction(vm, options, quickLookPageView(vm, NOW)?.lifecycle ?? null)}
         onCtaNavigate={vi.fn()}
         onSignInNavigate={onSignIn}
       />,
@@ -400,7 +409,8 @@ describe("header row and premium line", () => {
       "href",
       "/terms",
     );
-    expect(screen.queryByText("Conditions of Sale")).toBeNull();
-    expect(screen.getByText(/Buyer's premium: 25% on the hammer\./)).toBeInTheDocument();
+    const premium = screen.getByText(/Buyer's premium: 25% on the hammer\./);
+    expect(within(premium).getByText("Conditions of business")).toBeInTheDocument();
+    expect(within(premium).queryByText("Conditions of Sale")).toBeNull();
   });
 });
