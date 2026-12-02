@@ -256,12 +256,33 @@ describe("LotViewerStateService.forLot in an in-room sale", () => {
     expect(room).not.toHaveBeenCalled();
   });
 
-  it("leaves the in-room part out of online and hybrid lots", async () => {
-    for (const mode of ["online", "hybrid"] as const) {
-      const { svc } = service([facts({ saleDeliveryMode: mode })]);
-      const view = await svc.forLot({ actor: owner, lotId: "lot-1" });
-      expect(view).not.toHaveProperty("inRoom");
-    }
+  it("leaves the in-room part out of online lots", async () => {
+    const { svc } = service([facts({ saleDeliveryMode: "online" })]);
+    const view = await svc.forLot({ actor: owner, lotId: "lot-1" });
+    expect(view).not.toHaveProperty("inRoom");
+  });
+
+  it("returns the telephone line of a hybrid lot, read for the acting person and account only", async () => {
+    const { svc, load } = service([
+      facts({
+        saleDeliveryMode: "hybrid",
+        registration: "approved",
+        identityVerified: true,
+        telephone: "requested",
+        telephoneBookingId: "book-2",
+      }),
+    ]);
+    const view = await svc.forLot({
+      actor: { userId: "u9", legalEntityId: "e9", memberRole: "owner" },
+      lotId: "lot-1",
+    });
+    expect(view?.inRoom).toMatchObject({ telephone: "requested", telephoneBookingId: "book-2" });
+    expect(load).toHaveBeenCalledWith({
+      lotIds: ["lot-1"],
+      userId: "u9",
+      legalEntityId: "e9",
+      includeInRoom: true,
+    });
   });
 
   it("keeps online registration to buyer agents", async () => {

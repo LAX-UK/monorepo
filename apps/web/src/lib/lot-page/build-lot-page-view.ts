@@ -1,5 +1,6 @@
 import { LONDON_TIME_ZONE, dayKey, toDate } from "@auction/datetime";
 import {
+  type HybridOtherWays,
   type InRoomAction,
   type InRoomTelephoneState,
   type LotBadgeCopy,
@@ -10,6 +11,7 @@ import {
   type ResolvedLotAction,
   buildPriceBlock,
   lotLifecycleCopy,
+  resolveHybridOtherWays,
   resolveInRoomAction,
   resolveLotAction,
 } from "@auction/domain";
@@ -57,8 +59,13 @@ export type LotPageViewInput = {
   roomStrip?: RoomStripView | null;
   signedIn: boolean;
   viewer: LotViewerView;
-  /** The viewer's standing on an in-room-only sale; used only for its lifecycles. */
+  /**
+   * The viewer's standing on a sale with a room: an in-room-only sale uses it for its lifecycles,
+   * a hybrid one for its telephone line. Absent until the page has read it.
+   */
   inRoomViewer?: InRoomViewerInput;
+  /** The lot is in a hybrid sale: online bidding and a room, so a telephone line is another way in. */
+  hybrid?: boolean;
 };
 
 export type LotPageView = {
@@ -73,6 +80,8 @@ export type LotPageView = {
   actionSurface: LotActionSurface;
   /** The absentee and telephone steps of an in-room-only sale; `null` for every other lot. */
   inRoom: InRoomAction | null;
+  /** The telephone line under a hybrid lot's online bid; `null` for every other lot. */
+  otherWays: HybridOtherWays | null;
   /** The strip in the price box while the sale is live; `null` before and after. */
   roomStrip: RoomStripView | null;
   sections: LotSections;
@@ -194,6 +203,18 @@ export function buildLotPageView(input: LotPageViewInput): LotPageView {
           format: { money: (amount) => formatLotMoney(amount) },
         })
       : null,
+    otherWays:
+      input.hybrid && input.inRoomViewer
+        ? resolveHybridOtherWays({
+            lifecycle: input.lifecycle,
+            saleStarted: input.msLeft !== null && input.msLeft <= 0,
+            signedIn: input.signedIn,
+            registrationRequired: input.viewer.registrationRequired,
+            registration: input.viewer.registration,
+            identityVerified: input.inRoomViewer.identityVerified,
+            telephone: input.inRoomViewer.telephone,
+          })
+        : null,
     roomStrip: input.roomStrip ?? null,
     sections: LOT_SECTIONS[input.lifecycle],
     msLeft: input.msLeft,

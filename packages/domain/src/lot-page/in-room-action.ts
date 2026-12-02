@@ -61,6 +61,8 @@ export const IN_ROOM_COPY = {
   registrationPending: "Registration pending",
   telephoneRequested: "Telephone line requested",
   telephoneBooked: "Telephone line booked",
+  /** The heading of the group under a hybrid lot's online bid. */
+  otherWays: "Other ways to bid",
   absenteeDialogNote: "We bid for you in the room, up to your maximum, until the sale starts.",
   noOnlineBidding: "There is no online bidding in this sale.",
   /** Telephone lines are booked ahead of the sale; once it has started the bidder rings us. */
