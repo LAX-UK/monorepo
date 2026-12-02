@@ -65,4 +65,10 @@ describe("SubmissionStatusBadge", () => {
 
     expect(screen.queryByRole("button", { name: /What In review means/i })).not.toBeInTheDocument();
   });
+
+  it("keeps the hint button small on touch and widens only its hit area", () => {
+    render(<SubmissionStatusBadge status="submitted" />);
+    const hint = screen.getByRole("button", { name: /What In review means/i });
+    expect(hint).toHaveClass("min-h-0!", "min-w-0!", "after:-inset-3.5");
+  });
 });

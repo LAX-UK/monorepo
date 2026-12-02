@@ -44,7 +44,11 @@ const MODULE_PATHS = {
   "@auction/ui/components/alert": "Alert",
   "@auction/ui/components/tabs": "Tabs",
   "@auction/ui/components/input": "Input",
+  // The loading wrapper around the older Button (LoadingButton, AsyncButton).
+  "@auction/ui/components/loading-button": "Button",
 };
+/** Modules whose every import is the older element, whatever the exported name is. */
+const WHOLE_MODULE_ELEMENTS = new Set(["@auction/ui/components/loading-button"]);
 const ROOT_NAMES = {
   Button: "Button",
   Badge: "Badge",
@@ -88,7 +92,11 @@ export function olderElementsImported(rel, text) {
             .replace(/^type\s+/, "")
             .split(/\s+as\s+/)[0],
       );
-      if (imported.some((n) => n.startsWith(element) || n === "buttonVariants")) found.add(element);
+      if (
+        WHOLE_MODULE_ELEMENTS.has(from) ||
+        imported.some((n) => n.startsWith(element) || n === "buttonVariants")
+      )
+        found.add(element);
     } else if (from === "@auction/ui") {
       for (const n of names.split(",").map(
         (x) =>

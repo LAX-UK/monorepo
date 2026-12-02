@@ -57,4 +57,9 @@ describe("ViewAsClientMenu", () => {
     ]);
     expect(screen.getByText("Read-only view")).toBeTruthy();
   });
+
+  it("keeps Exit light on the dark band", () => {
+    render(<ViewAsClientBanner accountName="Jane Smith" />);
+    expect(screen.getByRole("button", { name: "Exit" })).toHaveClass("text-inverse-on-surface");
+  });
 });

@@ -71,7 +71,7 @@ export function StatusPillWithHint({
               type="button"
               variant="ghost"
               size="icon-xs"
-              className="shrink-0 rounded-full [&_svg]:size-3"
+              className="shrink-0 rounded-full min-h-0! min-w-0! [&_svg]:size-3 after:absolute after:-inset-3.5 after:content-['']"
               aria-label={`What ${label} means`}
               onClick={(e) => e.stopPropagation()}
               onMouseEnter={showOnHover}

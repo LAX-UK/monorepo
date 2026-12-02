@@ -37,7 +37,7 @@ export function RecommendationWatchlistButton({
         {busy ? (
           <Loader2 className="animate-spin" aria-hidden />
         ) : (
-          <Heart className={watching ? "fill-current" : ""} aria-hidden />
+          <Heart className={watching ? "fill-secondary text-secondary" : ""} aria-hidden />
         )}
         {/* The name is the visible word plus the lot ("Watch {lot}"), so it holds the label a
             voice-control user reads (WCAG 2.5.3); aria-pressed carries the state. */}

@@ -44,7 +44,9 @@ export function AccountSwitcher({ account, collapsed = false, showHint = false }
               "flex h-auto w-full items-center justify-start gap-3 whitespace-normal rounded-lax-menu border border-lax-line bg-lax-surface text-left font-normal transition-colors duration-150",
               "hover:border-lax-line-strong hover:bg-lax-surface",
               "data-[state=open]:border-lax-line-strong",
-              collapsed ? "justify-center p-1.5" : "min-h-14 py-2 pr-2 pl-2",
+              collapsed
+                ? "justify-center p-1.5 in-data-[lax-density=client]:px-1.5"
+                : "min-h-14 py-2 pr-2 pl-2 in-data-[lax-density=client]:pr-2 in-data-[lax-density=client]:pl-2",
             )}
           >
             {pendingId ? (

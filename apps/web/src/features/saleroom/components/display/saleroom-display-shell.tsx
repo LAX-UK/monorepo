@@ -103,7 +103,7 @@ function SaleroomDisplayConnected({
       />
       <Button
         type="button"
-        variant="secondary"
+        variant="ghost"
         size="sm"
         onClick={onDisconnect}
         className="fixed right-4 bottom-4 z-50 opacity-0 hover:opacity-100 focus-visible:opacity-100"

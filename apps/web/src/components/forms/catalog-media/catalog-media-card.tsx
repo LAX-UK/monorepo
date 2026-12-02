@@ -93,7 +93,7 @@ export const CatalogMediaCard = forwardRef<HTMLLIElement, Props>(function Catalo
                 variant="ghost"
                 size="md"
                 onClick={() => onOpen?.()}
-                className="h-auto justify-start px-0 text-left"
+                className="h-auto justify-start px-0 text-left in-data-[lax-density=client]:px-0 hover:bg-transparent hover:underline active:bg-transparent"
               >
                 {title}
               </Button>

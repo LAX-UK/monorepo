@@ -52,7 +52,7 @@ export function ViewAsClientMenu({ name }: { name: string }) {
         ref={triggerRef}
         type="button"
         variant="ghost"
-        className="h-auto max-w-[220px] justify-start gap-2 rounded-full py-1 pl-1 pr-2 text-left"
+        className="h-auto max-w-[220px] justify-start gap-2 rounded-full py-1 pl-1 pr-2 text-left in-data-[lax-density=client]:pl-1 in-data-[lax-density=client]:pr-2"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={MENU_ID}
@@ -97,7 +97,7 @@ export function ViewAsClientMenu({ name }: { name: string }) {
               type="submit"
               variant="ghost"
               role="menuitem"
-              className="h-auto w-full justify-start rounded-none px-4 py-2.5 text-left"
+              className="h-auto w-full justify-start rounded-none px-4 py-2.5 text-left in-data-[lax-density=client]:px-4"
             >
               Exit view as client
             </Button>

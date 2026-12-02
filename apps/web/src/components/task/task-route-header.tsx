@@ -53,9 +53,12 @@ function TaskHeaderBackLink({
   return (
     <Button
       variant="ghost"
-      size="md"
+      size="sm"
       asChild
-      className={cn("shrink-0", className)}
+      className={cn(
+        "shrink-0 gap-1 px-2 in-data-[lax-density=client]:px-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface",
+        className,
+      )}
       tabIndex={hidden ? -1 : undefined}
       aria-hidden={hidden ? true : undefined}
     >

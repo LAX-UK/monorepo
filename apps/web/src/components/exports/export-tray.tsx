@@ -35,7 +35,8 @@ export function ExportTray() {
       <Button
         type="button"
         variant="secondary"
-        className="fixed right-4 bottom-4 z-50 rounded-full"
+        size="lg"
+        className="fixed right-4 bottom-4 z-50 rounded-full shadow-lax-lg"
         onClick={() => setTrayOpen(true)}
       >
         {activeCount} export{activeCount === 1 ? "" : "s"} running

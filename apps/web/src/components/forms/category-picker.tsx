@@ -33,7 +33,7 @@ type FlatCategory = CategoryNode & {
 /** The boxed field look (the kit Input) on a button: same edge, height, type and focus. */
 const TRIGGER_CLASS = cn(
   fieldVariantBoxed,
-  "h-auto min-h-9 w-full justify-start px-3 py-1.5 text-left font-body text-base font-normal text-on-surface normal-case tracking-normal hover:bg-surface-container-lowest md:text-sm",
+  "h-auto min-h-9 w-full justify-start px-3 in-data-[lax-density=client]:px-3 py-1.5 text-left font-body text-base font-normal text-on-surface normal-case tracking-normal hover:bg-surface-container-lowest md:text-sm",
 );
 
 type Props = {

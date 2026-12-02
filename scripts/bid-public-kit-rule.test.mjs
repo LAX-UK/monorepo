@@ -69,3 +69,13 @@ test("covers the header chrome files and not the workspace shell", () => {
   assert.equal(isPublicFile("components/layout/header-search.tsx"), true);
   assert.equal(isPublicFile("components/layout/shell-user-menu.tsx"), false);
 });
+
+test("rejects the loading wrapper around the older Button", () => {
+  assert.deepEqual(
+    olderElementsImported(
+      "components/auth/a.tsx",
+      'import { AsyncButton } from "@auction/ui/components/loading-button";',
+    ),
+    ["Button"],
+  );
+});

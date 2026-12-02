@@ -143,8 +143,8 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
         className={cn(
           "h-auto justify-start gap-2 text-left",
           accountView
-            ? "max-w-[280px] rounded-lg py-1 pl-1 pr-2 font-normal"
-            : "max-w-[220px] rounded-full py-1 pl-1 pr-2",
+            ? "max-w-[280px] rounded-lg py-1 pl-1 pr-2 font-normal in-data-[lax-density=client]:pl-1 in-data-[lax-density=client]:pr-2"
+            : "max-w-[220px] rounded-full py-1 pl-1 pr-2 in-data-[lax-density=client]:pl-1 in-data-[lax-density=client]:pr-2",
         )}
         aria-haspopup="menu"
         aria-expanded={open}

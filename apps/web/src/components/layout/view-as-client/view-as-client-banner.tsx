@@ -34,7 +34,12 @@ export function ViewAsClientBanner({ accountName }: Props) {
           </span>
         </p>
         <form action={endAdminImpersonationAction} className="shrink-0">
-          <Button type="submit" size="md" variant="secondary">
+          <Button
+            type="submit"
+            size="md"
+            variant="ghost"
+            className="border border-inverse-on-surface/40 text-inverse-on-surface hover:bg-inverse-on-surface/10 hover:text-inverse-on-surface active:bg-inverse-on-surface/20 focus-visible:outline-inverse-on-surface"
+          >
             Exit
           </Button>
         </form>

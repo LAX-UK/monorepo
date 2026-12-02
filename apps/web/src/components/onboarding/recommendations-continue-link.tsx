@@ -1,8 +1,8 @@
 "use client";
 
 import { trackRecommendationsContinue } from "@/components/onboarding/buyer-onboarding-analytics";
-import { onboardingPrimaryButton } from "@/components/onboarding/buyer-onboarding-shell";
 import type { BuyerOnboardingAnalyticsSource } from "@/lib/analytics/events";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 type Props = {
@@ -12,12 +12,15 @@ type Props = {
 
 export function RecommendationsContinueLink({ href, source }: Props) {
   return (
-    <Link
+    <ButtonLink
+      Link={Link}
       href={href}
-      className={`${onboardingPrimaryButton} w-full sm:w-auto`}
+      variant="primary"
+      size="lg"
+      className="w-full sm:w-auto"
       onClick={() => trackRecommendationsContinue(source)}
     >
       Continue
-    </Link>
+    </ButtonLink>
   );
 }

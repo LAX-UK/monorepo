@@ -5,7 +5,7 @@ import {
   type AuctionsNoticeKind,
   BACK_TO_AUCTIONS_LABEL,
 } from "@/lib/auth/auctions-sign-in-notices";
-import { Button } from "@auction/ui/lax/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
 type NoticeAction = { href: string; label: string };
@@ -36,13 +36,19 @@ export function AuctionsSignInNotice({
     <main id="main-content">
       <AuthLayout chrome="task" framed={false} title={title} description={description}>
         <div className="flex flex-col gap-3">
-          <Button asChild {...TASK_PRIMARY_BUTTON}>
-            <Link href={primary.href}>{primary.label}</Link>
-          </Button>
+          <ButtonLink Link={Link} href={primary.href} {...TASK_PRIMARY_BUTTON}>
+            {primary.label}
+          </ButtonLink>
           {action ? (
-            <Button asChild variant="secondary" size={TASK_PRIMARY_BUTTON.size} className="w-full">
-              <Link href={back.href}>{back.label}</Link>
-            </Button>
+            <ButtonLink
+              Link={Link}
+              href={back.href}
+              variant="secondary"
+              size={TASK_PRIMARY_BUTTON.size}
+              className="w-full"
+            >
+              {back.label}
+            </ButtonLink>
           ) : null}
         </div>
       </AuthLayout>

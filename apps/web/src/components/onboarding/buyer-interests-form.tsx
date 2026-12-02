@@ -11,7 +11,7 @@ import { notify } from "@/lib/ui/notify";
 import { reconcileBuyerInterestSelection } from "@auction/domain";
 import { Checkbox } from "@auction/ui/components/checkbox";
 import { Button } from "@auction/ui/lax/button";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -39,11 +39,9 @@ function BuyerInterestActions({
         type="submit"
         variant="primary"
         size="lg"
-        disabled={pending}
-        aria-disabled={pending}
+        loading={pending}
         className="w-full sm:w-auto"
       >
-        {pending ? <Loader2 aria-hidden /> : null}
         {pending ? "Saving…" : "Continue"}
       </Button>
       <span className="sr-only" aria-live="polite">

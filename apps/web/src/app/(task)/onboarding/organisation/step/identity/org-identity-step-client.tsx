@@ -118,7 +118,7 @@ export function OrgIdentityStepClient({ entityId, kycSummary }: Props) {
         </Button>
         <Button
           type="button"
-          variant="primary"
+          variant={kycApproved ? "primary" : "secondary"}
           size="lg"
           disabled={pending || !kycApproved}
           onClick={onSubmit}
