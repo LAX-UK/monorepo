@@ -43,4 +43,14 @@ describe("Notice", () => {
     );
     expect(screen.getByRole("alert")).toHaveAccessibleName("Verification required");
   });
+
+  it("renders its title as the heading asked for and still names the notice", () => {
+    render(
+      <Notice titleAs="h2" title="Heads a section">
+        Detail.
+      </Notice>,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Heads a section" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveAccessibleName("Heads a section");
+  });
 });

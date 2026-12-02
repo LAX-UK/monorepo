@@ -11,7 +11,7 @@ import { AccountSwitchLink } from "./account-switch-link";
 const KIND_TONE: Record<OrganisationBannerView["kind"], NoticeTone> = {
   info: "info",
   attention: "warning",
-  blocked: "warning",
+  blocked: "danger",
 };
 
 /** The buttons are 44px tall on phones and the kit's control height from `sm` up. */

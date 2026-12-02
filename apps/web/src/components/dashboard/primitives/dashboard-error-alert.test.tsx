@@ -26,4 +26,11 @@ describe("DashboardErrorAlert", () => {
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
+
+  it("renders its title at the heading level it is given, h2 by default", () => {
+    const { rerender } = render(<DashboardErrorAlert title="Failed" message="Try again." />);
+    expect(screen.getByRole("heading", { level: 2, name: "Failed" })).toBeVisible();
+    rerender(<DashboardErrorAlert title="Failed" headingLevel="h3" message="Try again." />);
+    expect(screen.getByRole("heading", { level: 3, name: "Failed" })).toBeVisible();
+  });
 });

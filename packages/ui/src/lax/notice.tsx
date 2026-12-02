@@ -30,6 +30,8 @@ const toneClass = {
   },
 } as const;
 
+export type NoticeTitleElement = "p" | "h2" | "h3" | "h4";
+
 export type NoticeTone = keyof typeof toneClass;
 
 /**
@@ -42,6 +44,7 @@ export type NoticeTone = keyof typeof toneClass;
 export function Notice({
   tone = "info",
   title,
+  titleAs: TitleElement = "p",
   children,
   actions,
   alert = false,
@@ -51,6 +54,8 @@ export function Notice({
 }: Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "role" | "children"> & {
   tone?: NoticeTone;
   title: React.ReactNode;
+  /** The element the title renders as, so a notice that heads a section keeps its heading level. */
+  titleAs?: NoticeTitleElement;
   children?: React.ReactNode;
   actions?: React.ReactNode;
   /** Announce immediately (a failure the person must act on). */
@@ -80,9 +85,12 @@ export function Notice({
       <div className="flex min-w-0 flex-1 gap-2.5 in-data-[lax-density=client]:gap-3">
         <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", icon)} strokeWidth={1.75} />
         <div className="min-w-0">
-          <p id={titleId} className="font-medium in-data-[lax-density=client]:font-semibold">
+          <TitleElement
+            id={titleId}
+            className="font-medium in-data-[lax-density=client]:font-semibold"
+          >
             {title}
-          </p>
+          </TitleElement>
           {children ? <div className="mt-0.5 opacity-90">{children}</div> : null}
         </div>
       </div>

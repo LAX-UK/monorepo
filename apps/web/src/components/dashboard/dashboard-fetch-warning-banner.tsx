@@ -8,7 +8,7 @@ type DashboardFetchWarningBannerProps = {
 /** Non-blocking warning when secondary layout data failed to load. */
 export function DashboardFetchWarningBanner({ title, message }: DashboardFetchWarningBannerProps) {
   return (
-    <Notice tone="warning" alert aria-live="polite" title={title}>
+    <Notice tone="warning" title={title}>
       {message}
     </Notice>
   );

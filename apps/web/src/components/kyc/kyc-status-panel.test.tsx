@@ -26,4 +26,55 @@ describe("KycStatusPanel", () => {
     rerender(<KycStatusPanel summary={null} />);
     expect(screen.getByRole("status")).toHaveAttribute("data-tone", "info");
   });
+
+  it("is info while the check is in review, whatever the phase source", () => {
+    const { rerender } = render(
+      <KycStatusPanel
+        summary={{ ...base, status: "unverified", requiresKyc: true } as KycStatusSummaryDto}
+        phase="submitted"
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-tone", "info");
+    rerender(
+      <KycStatusPanel
+        summary={
+          {
+            ...base,
+            status: "pending",
+            requiresKyc: true,
+            latestSessionStatus: "processing",
+          } as KycStatusSummaryDto
+        }
+        phase="processing"
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-tone", "info");
+  });
+
+  it("stays a warning when a resubmission or an open session needs the person", () => {
+    const { rerender } = render(
+      <KycStatusPanel
+        summary={
+          {
+            ...base,
+            status: "pending",
+            feedback: { needsResubmit: true },
+          } as unknown as KycStatusSummaryDto
+        }
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-tone", "warning");
+    rerender(
+      <KycStatusPanel
+        summary={
+          {
+            ...base,
+            status: "pending",
+            latestSessionStatus: "created",
+          } as KycStatusSummaryDto
+        }
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-tone", "warning");
+  });
 });

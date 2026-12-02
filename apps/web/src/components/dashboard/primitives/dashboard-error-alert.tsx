@@ -1,9 +1,14 @@
-import { Notice } from "@auction/ui/lax/notice";
+import { Notice, type NoticeTitleElement } from "@auction/ui/lax/notice";
 import type { ReactNode } from "react";
 
 export type DashboardErrorAlertProps = {
   /** What failed, in the surface's own words: "Your documents couldn't be loaded". */
   title: string;
+  /**
+   * The title's heading level where the alert sits: h2 directly under the page title (the
+   * default), h3 inside a section that has its own h2. Never skip a level.
+   */
+  headingLevel?: Exclude<NoticeTitleElement, "p">;
   message: string;
   /** Optional retry control (e.g. `<form action={...}>` or client button). */
   children?: ReactNode;
@@ -17,6 +22,7 @@ export type DashboardErrorAlertProps = {
  */
 export function DashboardErrorAlert({
   title,
+  headingLevel = "h2",
   message,
   children,
   role = "alert",
@@ -27,6 +33,7 @@ export function DashboardErrorAlert({
       tone="danger"
       alert={role === "alert"}
       title={title}
+      titleAs={headingLevel}
       {...(ariaLive ? { "aria-live": ariaLive } : {})}
     >
       <div className="flex flex-col gap-3">

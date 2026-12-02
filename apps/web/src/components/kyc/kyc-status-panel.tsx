@@ -5,6 +5,7 @@ import { Notice, type NoticeTone } from "@auction/ui/lax/notice";
 import {
   KYC_VERIFY_DESCRIPTION,
   type KycUiPhase,
+  isKycInReview,
   isKycSessionContinuable,
   kycStatusHint,
   kycStatusLabel,
@@ -17,6 +18,24 @@ type Props = {
   className?: string;
 };
 
+type ToneInput = {
+  summary: KycStatusSummaryDto | null;
+  phase: KycUiPhase;
+  status: string;
+  requiresKyc: boolean;
+  feedback: ReturnType<typeof resolveKycFeedback>;
+};
+
+/** Warning is reserved for "you need to act"; waiting on a decision is information. */
+function kycTone({ summary, phase, status, requiresKyc, feedback }: ToneInput): NoticeTone {
+  if (status === "approved") return "success";
+  if (status === "rejected" || feedback.action === "retry") return "danger";
+  if (feedback.needsResubmit) return "warning";
+  if (phase === "submitted" || phase === "processing" || isKycInReview(summary)) return "info";
+  if (requiresKyc || isKycSessionContinuable(summary)) return "warning";
+  return "info";
+}
+
 export function KycStatusPanel({ summary, phase = "idle", className }: Props) {
   const feedback = resolveKycFeedback(summary);
   const label = kycStatusLabel(summary, phase);
@@ -24,17 +43,7 @@ export function KycStatusPanel({ summary, phase = "idle", className }: Props) {
   const status = summary?.status ?? "unverified";
   const requiresKyc = summary?.requiresKyc ?? false;
 
-  const tone: NoticeTone =
-    status === "approved"
-      ? "success"
-      : status === "rejected" || feedback.action === "retry"
-        ? "danger"
-        : feedback.needsResubmit ||
-            requiresKyc ||
-            phase === "submitted" ||
-            isKycSessionContinuable(summary)
-          ? "warning"
-          : "info";
+  const tone = kycTone({ summary, phase, status, requiresKyc, feedback });
 
   return (
     <Notice tone={tone} title={label} {...(className ? { className } : {})}>

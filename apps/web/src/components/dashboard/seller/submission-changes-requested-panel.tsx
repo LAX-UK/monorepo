@@ -26,6 +26,7 @@ export function SubmissionChangesRequestedPanel({ submission, sentBy, editHref }
     <section data-testid="changes-requested">
       <Notice
         tone="warning"
+        titleAs="h2"
         title="Your specialist asked for changes"
         actions={
           editHref ? (

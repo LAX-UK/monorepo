@@ -1,6 +1,6 @@
-import { Notice } from "@auction/ui/lax/notice";
-("use client");
+"use client";
 
+import { Notice } from "@auction/ui/lax/notice";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 

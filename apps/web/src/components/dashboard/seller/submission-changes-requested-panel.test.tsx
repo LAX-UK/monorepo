@@ -70,4 +70,21 @@ describe("SubmissionChangesRequestedPanel", () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("keeps its h2 heading in the page outline", () => {
+    render(
+      <SubmissionChangesRequestedPanel
+        submission={{
+          status: "changes_requested",
+          changesRequestedNote: null,
+          changesRequestedAt: null,
+        }}
+        sentBy={null}
+        editHref="/x"
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Your specialist asked for changes" }),
+    ).toBeVisible();
+  });
 });

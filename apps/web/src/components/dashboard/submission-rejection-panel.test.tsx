@@ -33,4 +33,13 @@ describe("SubmissionRejectionPanel", () => {
     );
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("keeps its h3 heading in the page outline", () => {
+    render(
+      <SubmissionRejectionPanel
+        submission={{ id: "s1", status: "rejected", rejectionReason: null, reviewNotes: null }}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 3, name: "Work not accepted" })).toBeVisible();
+  });
 });

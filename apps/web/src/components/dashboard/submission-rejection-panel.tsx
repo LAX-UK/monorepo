@@ -13,6 +13,7 @@ export function SubmissionRejectionPanel({ submission }: Props) {
   return (
     <Notice
       tone="danger"
+      titleAs="h3"
       title="Work not accepted"
       actions={
         <ButtonLink
