@@ -99,7 +99,7 @@ describe("buildRoomStrip", () => {
     expect(strip({ lifecycle: "inRoomUpcoming" })).toBeNull();
     expect(strip({ lifecycle: "scheduled" })).toBeNull();
     expect(strip({ lifecycle: "endedSold" })).toBeNull();
-    expect(strip({ lifecycle: "endedNotSold" })).toBeNull();
+    expect(strip({ lifecycle: "endedNoSale" })).toBeNull();
     expect(strip({ lifecycle: "saleroomPaused" })).toBeNull();
   });
 

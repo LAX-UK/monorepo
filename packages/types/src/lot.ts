@@ -59,6 +59,8 @@ export type LotSummary = {
   checkoutPricing?: Lot["checkoutPricing"];
   /** Lot of a sale run on ATG (see `Lot`): cards say where it is bid on, never a LAX price. */
   atgSaleState?: Lot["atgSaleState"];
+  /** Lot of an in-room-only sale (see `Lot`): cards never offer a web bid on it. */
+  inRoomOnly?: Lot["inRoomOnly"];
   atgClosed?: Lot["atgClosed"];
   atgSold?: Lot["atgSold"];
   atgHammerPrice?: Lot["atgHammerPrice"];
@@ -182,6 +184,12 @@ export type Lot = {
   atgHammerPrice?: string;
   /** Public lot lists: set when the parent sale is selling (or sold) on ATG. */
   atgSaleState?: "live" | "ended";
+  /**
+   * Public lot lists: set when the parent sale is in-room only, whose lots take no web bid. Lists
+   * that draw lots without their sale (search, home, artists, departments) read it so a card
+   * never offers a bid there.
+   */
+  inRoomOnly?: true;
   /** winner's acting legal entity at win time */
   buyerLegalEntityId?: string | null;
   createdAt: Date;

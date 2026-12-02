@@ -31,6 +31,22 @@ function heroStep(viewer: {
 }
 
 describe("lotCardBidAction", () => {
+  it("offers no button on a lot a grid tagged as in-room only, open or not", () => {
+    for (const lotStatus of ["active", "scheduled"] as const) {
+      expect(
+        lotCardBidAction({ lotStatus, lotHref, sale: null, inRoomOnly: true, viewer: null }),
+      ).toBeNull();
+    }
+  });
+
+  it("still says Bid on an open lot of a grid that tags no lot in-room only", () => {
+    for (const inRoomOnly of [false, undefined]) {
+      expect(
+        lotCardBidAction({ lotStatus: "active", lotHref, sale: null, inRoomOnly, viewer: null }),
+      ).toEqual({ kind: "bid", label: "Bid", href: lotHref });
+    }
+  });
+
   it("says Bid on an open lot, whoever is looking", () => {
     for (const viewer of [null, registered, mustRegister]) {
       expect(lotCardBidAction({ lotStatus: "active", lotHref, sale: online, viewer })).toEqual({
