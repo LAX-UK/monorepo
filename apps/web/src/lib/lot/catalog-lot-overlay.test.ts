@@ -181,4 +181,39 @@ describe("resolveCatalogLotOverlay", () => {
     });
     expect(vm).toEqual({ kind: "saleroom", label: "In saleroom", tone: "muted" });
   });
+
+  describe("in an in-room-only sale", () => {
+    const onsiteSale = { status: "active" as const, deliveryMode: "onsite" as const };
+
+    it("says the lot is in the room before the sale, with no bid clock", () => {
+      const t = Date.now();
+      const lot = lotBase("scheduled", {
+        startTime: new Date(t + hour),
+        endTime: new Date(t + 2 * hour),
+      });
+      expect(resolveCatalogLotOverlay({ lot, sale: onsiteSale, nowMs: t })).toEqual({
+        kind: "saleroom",
+        label: "In saleroom",
+        tone: "muted",
+      });
+    });
+
+    it("never shows a timer for an opened lot", () => {
+      const t = Date.now();
+      const lot = lotBase("active");
+      expect(resolveCatalogLotOverlay({ lot, sale: onsiteSale, nowMs: t }).kind).toBe("saleroom");
+    });
+
+    it("hides the overlay on the block and marks up next in the room", () => {
+      const t = Date.now();
+      const lot = lotBase("active");
+      const room = { lot, sale: onsiteSale, nowMs: t, saleroomSessionActive: true };
+      expect(resolveCatalogLotOverlay({ ...room, isOnBlock: true })).toEqual({ kind: "hidden" });
+      expect(resolveCatalogLotOverlay({ ...room, isUpNext: true })).toEqual({
+        kind: "saleroom",
+        label: "Up next",
+        tone: "live",
+      });
+    });
+  });
 });

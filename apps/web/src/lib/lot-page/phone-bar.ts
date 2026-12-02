@@ -114,6 +114,24 @@ const opening: LineBuilder = (view, nowMs) => {
   };
 };
 
+const saleStarts: LineBuilder = (view, nowMs) => {
+  if (view.msLeft === null) return null;
+  const timer = timerText(view.msLeft, nowMs);
+  const countdown = countdownOf(view);
+  const extra = countdown ? { countdown } : {};
+  if (view.msLeft <= 0) return { ...plain("Sale starting…", true), ...extra };
+  if (timer.date) return { ...dated("Sale starts", timer.date), ...extra };
+  const face = countdownDisplay("lotBar", view.msLeft);
+  if (face.kind !== "counting") return null;
+  return {
+    words: `Sale starts in ${face.text}`,
+    compact: face.text,
+    tone: "calm",
+    clock: true,
+    ...extra,
+  };
+};
+
 /** One row per lifecycle, so a new lifecycle is a new row rather than another branch. */
 const LINE_BY_LIFECYCLE: Readonly<Partial<Record<LotLifecycleKind, LineBuilder>>> = {
   scheduled: opening,
@@ -122,6 +140,9 @@ const LINE_BY_LIFECYCLE: Readonly<Partial<Record<LotLifecycleKind, LineBuilder>>
   closing: closingNow,
   liveSaleroom: () => plain("In the room"),
   saleroomPaused: () => plain("Sale paused"),
+  inRoomUpcoming: saleStarts,
+  inRoomLive: () => plain("In the room"),
+  inRoomOnBlock: () => plain("In the room"),
 };
 
 /** Where the viewer stands, in the words that replace the price label while it matters. */

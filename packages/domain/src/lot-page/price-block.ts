@@ -198,6 +198,7 @@ function headlineOf(input: PriceBlockInput): Headline {
   switch (input.lifecycle) {
     case "preLaunch":
     case "scheduled":
+    case "inRoomUpcoming":
       return upcomingHeadline(input);
     case "live":
       return headlineWithAmount(openLabel, openAmount, openSubLine(input), format);
@@ -207,6 +208,8 @@ function headlineOf(input: PriceBlockInput): Headline {
     case "closing":
       return headlineWithAmount(openLabel, openAmount, null, format);
     case "liveSaleroom":
+    case "inRoomLive":
+    case "inRoomOnBlock":
       return headlineWithAmount(openLabel, openAmount, saleroomSubLine(input), format);
     case "saleroomPaused":
       return headlineWithAmount(
