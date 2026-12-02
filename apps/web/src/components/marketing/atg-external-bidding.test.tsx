@@ -546,3 +546,26 @@ describe("AtgExternalBiddingPanel both links", () => {
     );
   });
 });
+
+describe("AtgExternalBiddingPanel, one card", () => {
+  const card = (container: HTMLElement) => container.querySelector("section");
+  const KIT = ["rounded-lax-card", "border-lax-line", "bg-lax-surface"];
+
+  it("sale and lot panels draw the same kit card", () => {
+    const saleView = render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
+    const saleClass = card(saleView.container)?.className;
+    saleView.unmount();
+    const lotView = render(
+      <AtgExternalBiddingPanel sale={liveSale} lot={lot(open)} now={duringSale} />,
+    );
+    expect(card(lotView.container)?.className).toBe(saleClass);
+    for (const c of KIT) expect(saleClass).toContain(c);
+    expect(saleClass).not.toMatch(/rounded-lg|border-border-hairline|bg-surface-container/);
+  });
+
+  it("sale panel uses the kit label and title steps", () => {
+    render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
+    expect(screen.getByText("Live on LAX Auctions").className).toMatch(/text-lax-13/);
+    expect(screen.getByText("Live on LAX Auctions").className).toMatch(/text-lax-muted/);
+  });
+});
