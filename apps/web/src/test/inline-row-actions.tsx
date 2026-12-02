@@ -1,5 +1,5 @@
 import type { DataColumn, OverflowAction } from "@auction/staff-ui";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 
 /**
  * Makes each row's `…` menu render its actions in place, for tests. The Radix menu is slow to

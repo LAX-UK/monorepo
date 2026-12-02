@@ -7,8 +7,8 @@ import {
 } from "@/lib/marketing/sell-flow-copy";
 import { resolveDotStatusPresentation } from "@/lib/presenters/status-presentation";
 import type { ItemSubmissionStatus } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
+import { Button } from "@auction/ui/lax/button";
 import { StatusBadge, type StatusBadgeTone } from "@auction/ui/lax/status-badge";
 import { dotToneToBadgeTone } from "@auction/ui/lib/status-presentation-bridge";
 import { CircleAlert } from "lucide-react";
@@ -70,8 +70,8 @@ export function StatusPillWithHint({
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="size-auto min-h-0 min-w-0 shrink-0 rounded-full p-0 opacity-80 hover:opacity-100 hover:bg-transparent [&_svg]:size-3"
+              size="icon-xs"
+              className="shrink-0 rounded-full [&_svg]:size-3"
               aria-label={`What ${label} means`}
               onClick={(e) => e.stopPropagation()}
               onMouseEnter={showOnHover}
