@@ -168,13 +168,19 @@ describe("Bid BFF proxy route", () => {
         "https://lax.bid/api/bff/admin/compliance/source-of-funds/case-1/documents/doc-1/preview",
       );
 
-    function expectApiPolicy(headers: Headers) {
+    /** Headers every proxied response carries, PDFs included. */
+    function expectSharedApiHeaders(headers: Headers) {
       expect(headers.get("x-content-type-options")).toBe("nosniff");
       expect(headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
       expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
-      expect(headers.get("content-security-policy")).toContain("default-src 'none'");
       expect(headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
       expect(headers.has("content-security-policy-report-only")).toBe(false);
+    }
+
+    /** The full policy for anything that is not a PDF: loads nothing, runs nothing. */
+    function expectApiPolicy(headers: Headers) {
+      expectSharedApiHeaders(headers);
+      expect(headers.get("content-security-policy")).toContain("default-src 'none'");
     }
 
     it("lets the staff app frame a proxied PDF preview from its own origin", async () => {
@@ -193,7 +199,7 @@ describe("Bid BFF proxy route", () => {
       const response = await GET(previewRequest(), previewContext);
 
       expect(response.status).toBe(200);
-      expectApiPolicy(response.headers);
+      expectSharedApiHeaders(response.headers);
       expect(response.headers.get("content-security-policy")).toBe("frame-ancestors 'self'");
       expect(response.headers.get("content-security-policy")).not.toContain(
         "frame-ancestors 'none'",
