@@ -16,6 +16,7 @@ import {
 import type {
   IStalePaymentCanceller,
   OpenGroupCheckout,
+  UnpayableCheckout,
 } from "../interfaces/stale-payment-canceller.js";
 
 export class DrizzleStalePaymentCanceller implements IStalePaymentCanceller {
@@ -106,6 +107,41 @@ export class DrizzleStalePaymentCanceller implements IStalePaymentCanceller {
           payerUserId,
           buyerLegalEntityId,
         })),
+    }));
+  }
+
+  async listUnpayableWithUnclosedCheckout(
+    openedSince: Date,
+    limit: number,
+  ): Promise<UnpayableCheckout[]> {
+    const unpayable = or(
+      inArray(payment.status, ["cancelled", "requires_manual_review"]),
+      and(inArray(payment.status, ["pending", "authorized"]), isNotNull(payment.paymentGroupId)),
+    );
+    const rows = await this.db
+      .select({
+        paymentId: paymentCheckoutSession.paymentId,
+        stripeSessionId: paymentCheckoutSession.stripeSessionId,
+      })
+      .from(paymentCheckoutSession)
+      .innerJoin(payment, eq(payment.id, paymentCheckoutSession.paymentId))
+      .where(
+        and(
+          isNull(paymentCheckoutSession.closedAt),
+          gte(paymentCheckoutSession.createdAt, openedSince),
+          unpayable,
+        ),
+      )
+      .orderBy(asc(paymentCheckoutSession.createdAt), asc(paymentCheckoutSession.stripeSessionId));
+    const byPayment = new Map<string, string[]>();
+    for (const row of rows) {
+      const ids = byPayment.get(row.paymentId);
+      if (ids) ids.push(row.stripeSessionId);
+      else if (byPayment.size < limit) byPayment.set(row.paymentId, [row.stripeSessionId]);
+    }
+    return [...byPayment].map(([paymentId, checkoutSessionIds]) => ({
+      paymentId,
+      checkoutSessionIds,
     }));
   }
 

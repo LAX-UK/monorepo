@@ -72,6 +72,7 @@ export async function revokeOpenStripeCheckoutForPayment(
     await deps.stripePayments.revokeOpenCheckoutForPayment(paymentId, row.stripePaymentIntentId);
     recordMoneyPathEvent("stripe_checkout_revoked_for_manual_review");
   } catch (err) {
+    // The payment-expiry run closes it again for an invoice that is no longer payable on its own.
     recordMoneyPathEvent("stripe_checkout_revoke_failed");
     console.error(
       JSON.stringify({

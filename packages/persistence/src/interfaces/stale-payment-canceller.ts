@@ -21,7 +21,20 @@ export interface IStalePaymentCanceller {
    * group's checkout. Groups whose money is on its way (processing) are not listed.
    */
   listOpenGroupsWithCheckout(limit: number): Promise<OpenGroupCheckout[]>;
+  /**
+   * Invoices that can no longer be paid through their own checkout (cancelled, in manual review,
+   * or now paid through a "Pay several" payment) that still have a session opened at or after
+   * `openedSince` and not yet known closed, oldest first: a close that failed earlier is tried
+   * again from here.
+   */
+  listUnpayableWithUnclosedCheckout(openedSince: Date, limit: number): Promise<UnpayableCheckout[]>;
 }
+
+export type UnpayableCheckout = {
+  paymentId: string;
+  /** The invoice's sessions opened at or after `openedSince` that are not yet known closed. */
+  checkoutSessionIds: string[];
+};
 
 export type OpenGroupCheckout = {
   id: string;
