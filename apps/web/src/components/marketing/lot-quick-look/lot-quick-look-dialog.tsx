@@ -1,6 +1,7 @@
 "use client";
 
 import { useSplitOverlayOpen } from "@/hooks/use-split-overlay-open";
+import { useViewerMayTakePart } from "@/lib/auth/use-viewer-may-take-part";
 import {
   BottomSheet,
   BottomSheetContent,
@@ -12,10 +13,14 @@ import { cn } from "@auction/ui/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { type MouseEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { emitQuickLookDeckNav } from "./lot-quick-look-analytics";
-import { useLotQuickLook, watchedLotIdsWithChanges } from "./lot-quick-look-context";
+import { useLotQuickLook } from "./lot-quick-look-context";
 import { LotQuickLookDeckNav } from "./lot-quick-look-deck-nav";
 import { LotQuickLookLightbox } from "./lot-quick-look-lightbox";
-import { quickLookMainAction, quickLookMainActionPending } from "./quick-look-bid-action";
+import {
+  quickLookMainAction,
+  quickLookMainActionPending,
+  withViewerParticipation,
+} from "./quick-look-bid-action";
 import { QuickLookBody, QuickLookMetaPanel } from "./quick-look-dialog-sections";
 import {
   type DeckDirection,
@@ -30,16 +35,9 @@ import { useQuickLookHistory } from "./use-quick-look-history";
 import { useQuickLookNow } from "./use-quick-look-now";
 
 export function LotQuickLookDialog() {
-  const {
-    session,
-    open,
-    openQuickLook,
-    closeQuickLook,
-    setDeckIndex,
-    returnFocusRef,
-    watchChanges,
-    recordWatching,
-  } = useLotQuickLook();
+  const { session, open, openQuickLook, closeQuickLook, setDeckIndex, returnFocusRef } =
+    useLotQuickLook();
+  const mayTakePart = useViewerMayTakePart();
   const router = useRouter();
   const pathname = usePathname();
   const [deckDirection, setDeckDirection] = useState<DeckDirection>(null);
@@ -210,8 +208,10 @@ export function LotQuickLookDialog() {
   const { options } = session;
   // The page's lifecycle for the lot, so a lot that is closing offers no Bid.
   const lifecycle = view?.lifecycle ?? null;
-  const mainAction = quickLookMainAction(vm, options, lifecycle);
-  const mainActionPending = quickLookMainActionPending(vm, options, lifecycle, enriching);
+  // Whichever opener it came from, a viewer who may not bid (staff) is offered no action.
+  const bidOptions = withViewerParticipation(options, mayTakePart);
+  const mainAction = quickLookMainAction(vm, bidOptions, lifecycle);
+  const mainActionPending = quickLookMainActionPending(vm, bidOptions, lifecycle, enriching);
   const contextLabel =
     options.deckSourceLabel ??
     (deckLength > 1 ? `Quick look · ${deckIndex + 1} of ${deckLength}` : "Quick look");
@@ -295,12 +295,8 @@ export function LotQuickLookDialog() {
   const quickLookFooter = (
     <QuickLookFooter
       vm={vm}
-      options={{
-        ...options,
-        watchedLotIds: watchedLotIdsWithChanges(options.watchedLotIds, watchChanges),
-      }}
+      options={options}
       action={mainAction}
-      onWatchingChange={recordWatching}
       onCtaNavigate={handleCtaNavigate}
       onSignInNavigate={navigateReplacing}
     />

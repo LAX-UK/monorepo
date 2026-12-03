@@ -39,7 +39,7 @@ const ok = (data: unknown) => ({ ok: true, json: async () => ({ data }) });
 describe("HomeForYou", () => {
   it("signed out: fetches nothing and renders nothing", async () => {
     session = { user: null, pending: false };
-    const { container } = render(<HomeForYou watchedLotIds={[]} />);
+    const { container } = render(<HomeForYou watchedLotIds={[]} canParticipate />);
     await Promise.resolve();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
@@ -50,7 +50,7 @@ describe("HomeForYou", () => {
     fetchMock.mockResolvedValue(
       ok({ department: "Prints", lots: ["a", "b", "c", "d"].map((id) => ({ id })) }),
     );
-    render(<HomeForYou watchedLotIds={[]} />);
+    render(<HomeForYou watchedLotIds={[]} canParticipate />);
     expect(await screen.findByRole("heading", { name: "From Prints" })).toBeInTheDocument();
     expect(screen.getByText("Because you chose Prints")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Change interests/ })).toHaveAttribute(
@@ -63,7 +63,7 @@ describe("HomeForYou", () => {
   it("signed in with no interests or too few lots: renders nothing", async () => {
     session = { user: { id: "u2" }, pending: false };
     fetchMock.mockResolvedValue(ok(null));
-    const { container } = render(<HomeForYou watchedLotIds={[]} />);
+    const { container } = render(<HomeForYou watchedLotIds={[]} canParticipate />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await waitFor(() => expect(window.localStorage.getItem("bid:for-you:will-show:u2")).toBe("0"));
     expect(container).toBeEmptyDOMElement();
@@ -72,7 +72,7 @@ describe("HomeForYou", () => {
   it("a failed read shows nothing", async () => {
     session = { user: { id: "u3" }, pending: false };
     fetchMock.mockResolvedValue({ ok: false });
-    const { container } = render(<HomeForYou watchedLotIds={[]} />);
+    const { container } = render(<HomeForYou watchedLotIds={[]} canParticipate />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
@@ -81,7 +81,7 @@ describe("HomeForYou", () => {
     session = { user: { id: "u3" }, pending: false };
     window.localStorage.setItem("bid:for-you:will-show:u3", "1");
     fetchMock.mockResolvedValue({ ok: false, status: 429 });
-    render(<HomeForYou watchedLotIds={[]} />);
+    render(<HomeForYou watchedLotIds={[]} canParticipate />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await waitFor(() => expect(document.querySelector("[data-home-section=forYou]")).toBeNull());
     expect(window.localStorage.getItem("bid:for-you:will-show:u3")).toBe("1");
@@ -91,7 +91,7 @@ describe("HomeForYou", () => {
     session = { user: { id: "u4" }, pending: false };
     window.localStorage.setItem("bid:for-you:will-show:u4", "1");
     fetchMock.mockReturnValue(new Promise(() => {}));
-    const { container } = render(<HomeForYou watchedLotIds={[]} />);
+    const { container } = render(<HomeForYou watchedLotIds={[]} canParticipate />);
     await waitFor(() =>
       expect(container.querySelector("[data-home-section=forYou]")).not.toBeNull(),
     );
@@ -106,14 +106,14 @@ describe("HomeForYou", () => {
     if (hint === "other") window.localStorage.setItem("bid:for-you:will-show:u1", "1");
     else if (hint) window.localStorage.setItem("bid:for-you:will-show:u5", hint);
     fetchMock.mockReturnValue(new Promise(() => {}));
-    const { container } = render(<HomeForYou watchedLotIds={[]} />);
+    const { container } = render(<HomeForYou watchedLotIds={[]} canParticipate />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
 
   it("does not fetch while the session is still being read", async () => {
     session = { user: null, pending: true };
-    render(<HomeForYou watchedLotIds={[]} />);
+    render(<HomeForYou watchedLotIds={[]} canParticipate />);
     await Promise.resolve();
     expect(fetchMock).not.toHaveBeenCalled();
   });

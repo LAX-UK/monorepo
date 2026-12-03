@@ -33,6 +33,20 @@ function viewerOf(options: ActionOptions): LotCardBidViewer {
 }
 
 /**
+ * The opener's options with the viewer's own right to take part (`useViewerMayTakePart`), so no
+ * opener offers an action to a viewer who may not bid (staff), however little it knows of them;
+ * while the session is being read the viewer is pending, as an opener's own pending read is.
+ */
+export function withViewerParticipation<T extends ActionOptions>(
+  options: T,
+  mayTakePart: boolean | null,
+): T {
+  if (mayTakePart === false) return { ...options, bidOffered: false };
+  if (mayTakePart === null) return { ...options, bidViewer: null };
+  return options;
+}
+
+/**
  * The quick look's main action for this viewer, worded exactly as the lot card and the lot page
  * word it ("Bid", "Register to bid", "Leave a bid", "Sign in to bid"). In-room lots (the card's own
  * `inRoomOnly` rule) and lots run on ATG never offer a web Bid; a lot whose status is not known

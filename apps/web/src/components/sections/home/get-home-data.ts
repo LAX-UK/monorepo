@@ -32,6 +32,7 @@ import { departmentKeyOf } from "@/lib/home-sections/departments";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import { catalogueOrder, notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
+import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { type HomeSaleFacts, liveTabSaleIds, resolveHomeState } from "@auction/domain";
 import { HANG_MAX_WORKS } from "@auction/marketing-ui/hang/hang-layout";
@@ -243,6 +244,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     jsonLdListFallback,
     upcomingSales,
     isAuthenticated,
+    canParticipate: resolveViewerParticipation(session).canParticipateAsBuyer,
     watchedLotIds,
   };
 });

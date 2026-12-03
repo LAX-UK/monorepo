@@ -19,6 +19,7 @@ export function CatalogLotView({
   isAuthenticated,
   watchedLotIds,
   loginNextPath,
+  canParticipate,
   treatments,
   catalogLinkParams,
 }: CatalogLotViewProps) {
@@ -28,6 +29,7 @@ export function CatalogLotView({
     isAuthenticated,
     watchedLotIds,
     loginNextPath,
+    canParticipate,
     ...(treatments ? { treatments } : {}),
     ...(catalogLinkParams ? { catalogLinkParams } : {}),
   };

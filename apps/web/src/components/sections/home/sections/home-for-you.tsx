@@ -21,7 +21,14 @@ type Load = { status: "idle" } | { status: "loaded"; row: ForYouRow | null };
  * buyer without a qualifying interest gets nothing either. Room is kept while loading only for a
  * browser whose last answer was a row, so visitors and buyers without a row never see a gap.
  */
-export function HomeForYou({ watchedLotIds }: { watchedLotIds: readonly string[] }) {
+export function HomeForYou({
+  watchedLotIds,
+  canParticipate,
+}: {
+  watchedLotIds: readonly string[];
+  /** The viewer may take part (bid), as the page read it: staff get no Bid. */
+  canParticipate: boolean;
+}) {
   const { user, pending } = useAppSession();
   const userId = user?.id ?? null;
   const [load, setLoad] = useState<Load>({ status: "idle" });
@@ -68,7 +75,7 @@ export function HomeForYou({ watchedLotIds }: { watchedLotIds: readonly string[]
         <HomeLotGrid
           lots={lots}
           label={forYouHeading(department)}
-          watch={{ isAuthenticated: true, watchedLotIds }}
+          watch={{ isAuthenticated: true, watchedLotIds, canParticipate }}
         />
       </MarketingForYouRow>
     </div>

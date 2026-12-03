@@ -1,15 +1,15 @@
 "use client";
 
 import { browserApiBase, browserFetch, getBrowserHc } from "@/lib/data/http/hc-browser";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { useWatchlistStore } from "./watchlist-store-context";
 
 export type UseWatchlistToggleArgs = {
   lotId: string;
+  /** The lot's saved state as the page read it; the visit's own answer wins once there is one. */
   initialWatching: boolean;
   isAuthenticated: boolean;
   loginNextPath: string;
-  /** Called with the new state once a toggle has gone through (not on a rolled-back failure). */
-  onWatchingChange?: (watching: boolean) => void;
 };
 
 export type UseWatchlistToggleResult = {
@@ -23,24 +23,24 @@ export type UseWatchlistToggleResult = {
 };
 
 /**
- * Client-side watchlist add/remove with optimistic UI and rollback on failure.
- * Matches the behaviour previously inlined in `ArtworkWatchToggle`.
+ * Client-side watchlist add/remove with optimistic UI and rollback on failure. The lot's state is
+ * the visit's (`WatchlistStoreProvider`), so every control for the lot (card heart, quick look,
+ * lot page) shows and changes the same answer; the error and the announcement stay with the
+ * control the viewer used.
  */
 export function useWatchlistToggle({
   lotId,
   initialWatching,
   isAuthenticated,
   loginNextPath,
-  onWatchingChange,
 }: UseWatchlistToggleArgs): UseWatchlistToggleResult {
-  const [watching, setWatching] = useState(initialWatching);
-  const [busy, setBusy] = useState(false);
+  const store = useWatchlistStore();
+  const readEntry = useCallback(() => store.get(lotId), [store, lotId]);
+  const entry = useSyncExternalStore(store.subscribe, readEntry, readEntry);
+  const watching = entry?.watching ?? initialWatching;
+  const busy = entry?.busy ?? false;
   const [error, setError] = useState<string | null>(null);
   const [announce, setAnnounce] = useState<string | null>(null);
-
-  useEffect(() => {
-    setWatching(initialWatching);
-  }, [initialWatching]);
 
   const loginHref = `/login?next=${encodeURIComponent(loginNextPath)}`;
 
@@ -48,9 +48,9 @@ export function useWatchlistToggle({
     if (!isAuthenticated || busy) return;
     setError(null);
     setAnnounce(null);
+    const before = store.get(lotId);
     const prev = watching;
-    setBusy(true);
-    setWatching(!prev);
+    store.set(lotId, { watching: !prev, busy: true });
     try {
       if (prev) {
         const res = await browserFetch(
@@ -69,14 +69,13 @@ export function useWatchlistToggle({
         trackAddToWishlist(lotId);
         setAnnounce("Now watching");
       }
-      onWatchingChange?.(!prev);
+      store.set(lotId, { watching: !prev, busy: false });
     } catch {
-      setWatching(prev);
+      // Every control for the lot goes back to what it showed before the attempt.
+      store.set(lotId, before);
       setError("We couldn’t change Watching for this lot. Try again.");
-    } finally {
-      setBusy(false);
     }
-  }, [lotId, busy, isAuthenticated, watching, onWatchingChange]);
+  }, [store, lotId, busy, isAuthenticated, watching]);
 
   return { watching, busy, error, announce, toggle, loginHref };
 }

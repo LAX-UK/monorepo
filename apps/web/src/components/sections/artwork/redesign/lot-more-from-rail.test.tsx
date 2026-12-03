@@ -2,6 +2,8 @@ import type {
   LotRailCardVM,
   LotRelatedRailVM,
 } from "@/components/sections/artwork/artwork-view-models";
+import { AuthSessionContext } from "@/lib/auth/auth-session-provider";
+import type { SessionUser } from "@/lib/data/contracts";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LotMoreFromRail } from "./lot-more-from-rail";
@@ -107,6 +109,16 @@ describe("LotMoreFromRail", () => {
 
     expect(screen.queryByTestId("watchlist-lot-a")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^bid$/i })).toBeInTheDocument();
+  });
+
+  it("offers staff no Bid on rich cards", () => {
+    const staff = { id: "s1", email: "s@lax.test", name: "Staff", role: "staff" } as SessionUser;
+    render(
+      <AuthSessionContext.Provider value={{ user: staff, pending: false, refetch: vi.fn() }}>
+        <LotMoreFromRail rail={rail} isAuthenticated watchedLotIds={[]} density="rich" />
+      </AuthSessionContext.Provider>,
+    );
+    expect(screen.queryByRole("link", { name: /^bid$/i })).not.toBeInTheDocument();
   });
 
   it("does not render Bid button on rich cards for onsite delivery mode", () => {

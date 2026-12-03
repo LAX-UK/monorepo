@@ -20,8 +20,6 @@ type WatchProps = {
   loginNextPath: string;
   /** Signed out: sign-in replaces the quick look's history entry instead of adding one. */
   onSignInNavigate: (href: string) => void;
-  /** Told the lot's saved state once a toggle has gone through. */
-  onWatchingChange?: (watching: boolean) => void;
 };
 
 /** The save toggle: an outline heart, filled in the Bid accent when saved, with `aria-pressed`. */
@@ -32,14 +30,12 @@ export function QuickLookWatchButton({
   isAuthenticated,
   loginNextPath,
   onSignInNavigate,
-  onWatchingChange,
 }: WatchProps) {
   const { watching, busy, error, announce, toggle, loginHref } = useWatchlistToggle({
     lotId,
     initialWatching,
     isAuthenticated,
     loginNextPath,
-    ...(onWatchingChange ? { onWatchingChange } : {}),
   });
 
   if (!isAuthenticated) {

@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 import { catalogLotCardExtras } from "./catalog-lot-card-extras";
 import { saleroomLotCardExtras } from "./saleroom-lot-card-extras";
 
-const viewer = { isAuthenticated: true, watchedLotIds: [], loginNextPath: "/search" };
+const viewer = {
+  isAuthenticated: true,
+  watchedLotIds: [],
+  loginNextPath: "/search",
+  canParticipate: true,
+};
 
 describe("watch hearts on lot cards", () => {
   const catalogLot = {

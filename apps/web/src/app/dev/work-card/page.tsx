@@ -38,7 +38,7 @@ export default function WorkCardFixturePage() {
         <HomeLotGrid
           lots={[LOT]}
           label="Lot card"
-          watch={{ isAuthenticated: false, watchedLotIds: [] }}
+          watch={{ isAuthenticated: false, watchedLotIds: [], canParticipate: true }}
         />
       </div>
     </main>
