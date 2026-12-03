@@ -31,6 +31,8 @@ class DeterministicSessionStore {
     return true;
   }
 
+  revoke = vi.fn(async (_id: string | null) => {});
+
   async withRefreshLock<T>(
     _id: string,
     operation: (lock: {
@@ -135,19 +137,23 @@ describe("BidBffTokenService", () => {
     ).toBe(true);
   });
 
-  it("invalidates the session when refresh receives a 4xx from the issuer", async () => {
+  const expiredSession = (): AuthenticatedBidSession => ({
+    kind: "authenticated",
+    subject: "user-1",
+    sid: "sid-1",
+    idToken: "id-token",
+    accessToken: "access-token",
+    refreshToken: "refresh-token",
+    accessTokenExpiresAt: Date.now() - 1,
+    resourceTokens: {},
+  });
+
+  it("ends the session when the issuer rejects the refresh grant", async () => {
     const { IdentityRejectedError } = await import("@auction/identity-rp");
-    const sessions = new DeterministicSessionStore({
-      kind: "authenticated",
-      subject: "user-1",
-      sid: "sid-1",
-      idToken: "id-token",
-      accessToken: "access-token",
-      refreshToken: "refresh-token",
-      accessTokenExpiresAt: Date.now() - 1,
-      resourceTokens: {},
-    });
-    oidc.refreshIdentityTokens.mockRejectedValue(new IdentityRejectedError(401, "invalid_grant"));
+    const sessions = new DeterministicSessionStore(expiredSession());
+    oidc.refreshIdentityTokens.mockRejectedValue(
+      new IdentityRejectedError(400, "Identity token endpoint returned 400", "invalid_grant"),
+    );
     const service = new BidBffTokenService(sessions as never, async () => true);
 
     await expect(
@@ -155,23 +161,37 @@ describe("BidBffTokenService", () => {
     ).rejects.toMatchObject({
       name: "BidBffSessionRequiredError",
     });
+    expect(sessions.revoke).toHaveBeenCalledTimes(1);
+    expect(sessions.revoke).toHaveBeenCalledWith("session-id");
+    expect(oidc.exchangeResourceToken).not.toHaveBeenCalled();
   });
 
-  it("preserves the session and surfaces unavailable when refresh cannot reach the issuer", async () => {
-    const { IdentityUnavailableError } = await import("@auction/identity-rp");
-    const sessions = new DeterministicSessionStore({
-      kind: "authenticated",
-      subject: "user-1",
-      sid: "sid-1",
-      idToken: "id-token",
-      accessToken: "access-token",
-      refreshToken: "refresh-token",
-      accessTokenExpiresAt: Date.now() - 1,
-      resourceTokens: {},
-    });
+  it.each([
+    ["invalid_client", 401, "invalid_client"],
+    ["a 4xx without an OAuth error", 403, undefined],
+  ])("keeps the session when refresh is refused with %s", async (_name, status, oauthError) => {
+    const { IdentityRejectedError } = await import("@auction/identity-rp");
+    const sessions = new DeterministicSessionStore(expiredSession());
     oidc.refreshIdentityTokens.mockRejectedValue(
-      new IdentityUnavailableError("Identity token endpoint is unavailable"),
+      new IdentityRejectedError(status, `Identity token endpoint returned ${status}`, oauthError),
     );
+    const service = new BidBffTokenService(sessions as never, async () => true);
+
+    await expect(
+      service.resourceToken("session-id", "lax-bid-api", "bid.read"),
+    ).rejects.toMatchObject({
+      name: "BidBffSessionRequiredError",
+    });
+    expect(sessions.revoke).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the issuer cannot be reached", "Identity token endpoint is unavailable"],
+    ["the issuer returns a 5xx", "Identity token endpoint returned 503"],
+  ])("preserves the session and surfaces unavailable when %s", async (_name, message) => {
+    const { IdentityUnavailableError } = await import("@auction/identity-rp");
+    const sessions = new DeterministicSessionStore(expiredSession());
+    oidc.refreshIdentityTokens.mockRejectedValue(new IdentityUnavailableError(message));
     const service = new BidBffTokenService(sessions as never, async () => true);
 
     await expect(
@@ -179,6 +199,37 @@ describe("BidBffTokenService", () => {
     ).rejects.toMatchObject({
       name: "BidBffIdentityUnavailableError",
     });
+    expect(sessions.revoke).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session when the refresh fails unexpectedly", async () => {
+    const sessions = new DeterministicSessionStore(expiredSession());
+    oidc.refreshIdentityTokens.mockRejectedValue(new TypeError("fetch failed"));
+    const service = new BidBffTokenService(sessions as never, async () => true);
+
+    await expect(service.resourceToken("session-id", "lax-bid-api", "bid.read")).rejects.toThrow(
+      "fetch failed",
+    );
+    expect(sessions.revoke).not.toHaveBeenCalled();
+  });
+
+  it("does not end the session when the resource token exchange is refused", async () => {
+    const { IdentityRejectedError } = await import("@auction/identity-rp");
+    const sessions = new DeterministicSessionStore({
+      ...expiredSession(),
+      accessTokenExpiresAt: Date.now() + 120_000,
+    });
+    oidc.exchangeResourceToken.mockRejectedValue(
+      new IdentityRejectedError(400, "Identity token endpoint returned 400", "invalid_grant"),
+    );
+    const service = new BidBffTokenService(sessions as never, async () => true);
+
+    await expect(
+      service.resourceToken("session-id", "lax-bid-api", "bid.read"),
+    ).rejects.toMatchObject({
+      name: "BidBffSessionRequiredError",
+    });
+    expect(sessions.revoke).not.toHaveBeenCalled();
   });
 
   it("exchanges again when the cached token's signing key was retired", async () => {
