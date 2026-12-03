@@ -4,7 +4,7 @@ LAX Bid (London Auction Xchange LTD). Design only; nothing here is built yet. Di
 
 ## In short
 
-Today a paddle exists only when staff give one at the in-room desk, so the public bid history reads "Bidder" for almost every online bid. On test.lax.bid every lot with bids returns `"paddleEnding": null` from `/lots/:id/bid-history` (checked 4 Dec 2026).
+Today a paddle exists only when staff give one at the in-room desk, so the public bid history reads "Bidder" for almost every online bid. On test.lax.bid every lot with bids returns `"paddleEnding": null` from `/lots/:id/bid-history` (the four lots with bids linked from the home and sales pages, checked 4 Dec 2026).
 
 The plan:
 
@@ -18,22 +18,22 @@ The plan:
 
 ## Decisions
 
+Each decision number matches the section of the same number below.
+
 | # | Decision | Recommended | Alternatives |
 |---|---|---|---|
-| 1 | Who gets a paddle | Every bidder who takes part in a sale. Registered bidders get theirs at approval. Bidders who need no registration get theirs at their first commitment to bid, through an automatic registration row. | A: registered bidders only (most online bids keep "Bidder"). B: make everyone register for every sale (adds a step for private collectors). |
+| 1 | Who gets a paddle | Every bidder who takes part in a sale. Registered bidders get theirs at approval. Bidders who need no registration get theirs at their first commitment to bid, through an automatic registration row. | A: registered bidders only (most online bids keep "Bidder"). B: make everyone register for every sale (adds a step for private collectors). C: hold the paddles of unregistered bidders only in the new `sale_paddle` table, with no registration row (no approval-like rows, but every paddle reader then joins two sources). |
 | 2 | One assignment path | A single `SalePaddleAllocator`, used by approval, desk check-in, staff changes and the automatic path. Assigning never sets `checked_in_at`. | Keep the two allocators that exist today and add a third. |
 | 3 | Races | A per-sale transaction lock around allocation, with the unique index as a backstop. Up to 3 retries on a unique violation, then a 409 for staff paths. The automatic path logs and moves on. | Retry-only with no lock; a Postgres sequence per sale. |
 | 4 | Numbering | Start at 100. Use the lowest number never held in this sale, so numbers stay compact. Use the preferred number first when it is free. Never give a number to a second account in the same sale. No reserved desk range (see Q2). | Max + 1 as today, which grows without bound after one high preferred number; a reserved desk range such as 100–199. |
-| 5 | Preferred number | Reuse the bidder's last number when it is free (approved direction). The privacy trade-off is stated below. | Reuse only in sales with a room; never reuse. |
-| 6 | Gates on assignment | No KYC, organisation or authority gates on assignment itself. Those gates already run when a registration is requested, at desk check-in, on every bid and on every clerk paddle bid. | Keep today's gates, and add a "paddle waits for KYC" job. |
-| 7 | When a registration stops being approved | The number stays on the row for the life of the sale and is never reused. Earlier bids keep their label. | Clear the number on rejection or withdrawal. |
-| 8 | Backfill | A one-off, idempotent job (dry run first) for scheduled and active sales. It covers approved registrations in decision order, then past bidders with no registration in order of their first bid. Closed sales are left alone. | A SQL migration; including closed sales. |
-| 9 | Bidder sees the paddle | Sale page hero, the lot page under the bid area, the Bids view for that sale, and the approval email. Not the Account › Sales list for automatic rows. | Also list automatic rows in Account › Sales. |
-| 10 | Staff | The roster and clerk paddle bids cover checked-in bidders only. "Clear paddle" becomes "Change paddle" and "Undo check-in". A new "Online bidders" filter on Registrations. Every change is audited. | Keep "Clear paddle", which frees numbers for reuse. |
-| 11 | Public history | Unchanged rules: last two digits only, "You" for the viewer's own bids, "Bidder" when there is no paddle, nothing on sealed lots. No change to realtime frames: the lot page re-reads history whenever the lot moves. | Put endings on realtime frames. |
-| 12 | Events and metrics | A `sale_registration.paddle_assigned` domain event in the same transaction as the assignment, plus labelled counters. | Console logs only, as today. |
-| 13 | Organisations and invoices | A paddle per registration, so one paddle per person per buying entity. Invoices do not change. Deliveries take the winning bidder's paddle. | One paddle per organisation; a paddle on invoices (Q4). |
-| 14 | Sales run on ATG | Out of scope. LAX takes no bids or registrations there, so no trigger fires. | — |
+| 5 | Preferred number | Reuse the bidder's last number when it is free (approved direction). The privacy trade-off is stated in section 5. | Reuse only in sales with a room; never reuse. |
+| 6 | Gates and lifecycle | No KYC, organisation or authority gates on assignment itself: those already run at request, check-in, every bid and every clerk paddle bid. A number stays on its registration for the life of the sale, through rejection, withdrawal or re-request, and is never reused. | Keep today's gates and add a "paddle waits for KYC" job; clear the number when a registration stops being approved. |
+| 7 | Bidder sees the paddle | Sale page hero, the lot page under the bid area, the Bids view for that sale, and the approval email. Automatic rows are left out of the Account › Sales list. | Also list automatic rows in Account › Sales. |
+| 8 | Staff | The roster and clerk paddle bids cover checked-in bidders only. "Clear paddle" becomes "Change paddle" and "Undo check-in". A new "Online bidders" filter on Registrations. Every change is audited. | Keep "Clear paddle", which frees numbers for reuse. |
+| 9 | Public history | Unchanged rules: last two digits only, "You" for the viewer's own bids, "Bidder" when there is no paddle, nothing on sealed lots. No change to realtime frames: the lot page re-reads history whenever the lot moves. | Put endings on realtime frames. |
+| 10 | Events and metrics | A `sale_registration.paddle_assigned` domain event in the same transaction as the assignment, plus labelled counters. | Console logs only, as today. |
+| 11 | Organisations, invoices, ATG | A paddle per registration, so one paddle per person per buying entity. Invoices do not change. Deliveries take the winning bidder's paddle. Sales run on ATG are out of scope: LAX takes no bids or registrations there, so no trigger fires. | One paddle per organisation; a paddle on invoices (Q4). |
+| 12 | Backfill | A one-off, idempotent job (dry run first) for scheduled and active sales. It covers approved registrations in decision order, then past bidders with no registration in order of their first bid. Closed sales are left alone. | A SQL migration; including closed sales. |
 
 ## What the code does today
 
@@ -82,9 +82,12 @@ A paddle belongs to a sale registration: one person, buying for one entity (thei
 Rules for the automatic row:
 
 - **Status.** Approved, with `decided_by_user_id` null, `origin = 'automatic'` (a new column), and no bid limit. Account and organisation limits still apply through the existing gates.
+- **Only where no registration is needed.** `ensureSalePaddle` checks `memberMayRegisterForSale(role, deliveryMode)` itself and does nothing when it is true. It never relies on the bid gate having run first. In an in-room-only sale every bidder must register, so no automatic row is ever created there. The backfill applies the same check.
+- **Only for open LAX sales.** The sale must be scheduled or active, with bidding taken by LAX.
 - **No approval email.** No `sale_registration.decided` event is published, because nobody decided anything.
 - **It never overrides a decision.** If a pending, rejected or withdrawn row exists for the same key, `ensureSalePaddle` does nothing. The bid gate has already refused the bid in those cases.
-- **It never fails a bid.** It runs in its own short transaction before the bid executor. If allocation still fails after retries, the bid goes ahead, the bid reads "Bidder", and an error metric fires.
+- **Where it hooks in.** `BidPrePlacementValidator` (`packages/bidding-runtime/src/bid/bid-pre-placement.validator.ts`) is "the checks every placement passes before its transaction". Every path that commits a bidder to a bid or a maximum runs it: web bids (`bid.service.ts`), auto-bids (`auto-bid.service.ts`) and the saleroom placements wired in `create-bidding-saleroom.ts`. PR 4 confirms each caller in a test. A decorator, `PaddleEnsuringPrePlacementCheck`, wraps `IBidPrePlacementCheck` and calls `ensureSalePaddle` after `validate` succeeds. The bid runtime itself does not change. Absentee booking (`absentee-bid.service.ts`) and the telephone request add one explicit call each after their own validation.
+- **It never fails a bid.** It runs in its own short transaction, outside the bid transaction. If allocation still fails after retries, the bid goes ahead, the bid reads "Bidder", and an error metric fires.
 - **Why before the bid and not after.** Assigning before the bid means other viewers' history refetch, triggered by the new bid, already finds the paddle. A bid refused later (for example, too low) leaves a paddle held by someone with no bid. That is harmless.
 - **Cost.** On every later bid, one indexed read on the registration's unique key `(sale_id, user_id, buyer_legal_entity_id)`.
 
@@ -94,10 +97,14 @@ Side effects of the automatic row, checked against the code:
 |---|---|---|
 | `SaleRegistrationBidGate` | Enforces a registration limit only when one is set; automatic rows have none | None |
 | Lot viewer facts (`registration: "approved"`) | `registrationRequired` stays false for these roles | Verify in PR 4 that no "Registered" wording appears on web lots |
-| Admin Registrations tab | Rows appear | New "Online bidders" filter; the default view hides them (section 7) |
-| Account › Sales (`registrations.vm.ts`) | Would list sales the bidder never asked to join | Exclude `origin = 'automatic'` rows (section 6) |
+| Admin Registrations tab | Rows appear | New "Online bidders" filter; the default view hides them (section 8) |
+| Account › Sales (`registrations.vm.ts`) | Would list sales the bidder never asked to join | Exclude `origin = 'automatic'` rows (section 7) |
 | Pending counts and work items | Pending only | None |
 | Data export (`bidder-profile`, `registrations` categories) | Paddles per sale are already exported | Add `origin` to the registrations category |
+| Staff CSV export (`export-sale-registrations-csv.ts`) | Rows appear | Add a "Source" column |
+| Operations snapshot (`admin-sale-operations-snapshot.service.ts`) | "Approved" count would include online bidders | Split into "Approved" and "Online bidders" |
+| Sale and lot delete guards (`drizzle-sale-soft-delete-guard.reader.ts`, `drizzle-lot-soft-delete-guard.reader.ts`, attention signals) | Count approved registrations | No change in effect: an automatic row exists only where a bid or booking already blocks deletion |
+| Desk check-in bid limit (`checkInWithPaddle`, `CheckInBidLimitLockedError`) | An online bidder arriving at a hybrid sale holds a row, so a limit typed at the desk would be refused | An automatic row with no limit accepts the desk's limit at check-in, recorded as `bid_limit_changed`; a row with a limit keeps today's rule |
 
 ## 2. One assignment path
 
@@ -156,7 +163,7 @@ ISalePaddleAllocator.allocate(tx, {
 
 The approved direction reuses the bidder's last number when it is free. This trade-off has to be on record:
 
-- A regular who keeps 147 shows as "Paddle ••47" in every sale where 147 was free. That gives a weak cross-sale signal: 1 in 100 by chance, stronger in small sales or when combined with bidding patterns. A fresh number each sale gives none.
+- A regular who keeps 147 shows as "Paddle ••47" in every sale where 147 was free. Two digits match by chance 1 time in 100, so this is a weak cross-sale signal. A fresh number each sale gives none.
 
 Recommended: keep reuse as approved. Only two digits ever leave the server, and full numbers stay with staff and the room. If a privacy or legal review objects, the fallback is to reuse the preferred number only in sales with a room (Q1).
 
@@ -175,7 +182,7 @@ The preferred number updates on every assignment, so it always means "the last n
 | Sale deleted (all rows withdrawn) | Numbers stay, and the history stays consistent |
 | Bidder suspended, or KYC lapses | Number stays; the bid gates refuse bids |
 | Staff change the paddle | New number; the old one is released in the ledger and never reused; event recorded |
-| Account erased | Rows go with the user (existing cascade); ledger rows keep only the number and the registration id, set to null |
+| Account erased | Registrations follow today's erasure handling, which does not change. The ledger row holds no personal data, and its `registration_id` is set to null if the registration is deleted, so the number still counts as used |
 
 Why there are no KYC gates on assignment: a number is an identifier, not a permission. Every path that lets someone bid already checks identity:
 
@@ -295,15 +302,15 @@ An alert fires on any `failed`.
 
 | PR | Content | Depends on | Parallel with |
 |---|---|---|---|
-| 1 | `sale_paddle` ledger, the `origin` column, grants, rollback, the seed from existing paddles; `SalePaddleAllocator` with the per-sale lock; `PaddleService` and `checkInWithPaddle` moved onto it (check-in now honours the preferred number; assignment no longer sets `checked_in_at` outside check-in); one constant | — | — |
-| 2 | Staff: roster and paddle bids for checked-in bidders only; Change paddle; Undo check-in; expected-guests labels; attention item; audit events | 1 | 3 |
-| 3 | Assign on approval in one transaction; `paddleNumber` in the `decided` payload; the "Paddle" row in the approval email | 1 | 2 |
-| 4 | `ensureSalePaddle` for bidders without registration: bid pipeline, absentee booking, telephone request; the Registrations "Online bidders" filter; Account › Sales excludes automatic rows; export `origin` | 1, 2 (the roster must exclude online bidders first) | 5 |
+| 1 | `sale_paddle` ledger, the `origin` column, grants, rollback, the seed from existing paddles; `SalePaddleAllocator` with the per-sale lock; `PaddleService` and `checkInWithPaddle` moved onto it; one constant. Behaviour-neutral: staff "Assign paddle" still checks in as today; check-in now honours the preferred number | — | 7 |
+| 2 | Staff: roster and clerk paddle bids for checked-in bidders only; Change paddle (no check-in); Undo check-in; expected-guests labels; attention item; audit events; desk limit on automatic rows | 1 | 7 |
+| 3 | Assign on approval in one transaction; `paddleNumber` in the `decided` payload; the "Paddle" row in the approval email | 2 (approved bidders must not reach the roster before they arrive) | 4 |
+| 4 | `ensureSalePaddle` with its own registration-policy check: the pre-placement decorator, absentee booking, telephone request; the Registrations "Online bidders" filter and Source column; CSV and snapshot split; Account › Sales excludes automatic rows; export `origin` | 2 | 3, 5 |
 | 5 | Bidder surfaces: hero and lot page "Your paddle for this sale", Bids view meta, the web copy change | 3 | 4 |
 | 6 | Backfill job, run on test | 3, 4 | — |
-| 7 | Remove the unused legacy history (`BidHistory`, `BidHistoryInAccordion`, `LotMarketingAccordion` if it has no callers); deliveries winning-bidder paddle | — | any |
+| 7 | Remove the unused legacy history (`BidHistory`, `BidHistoryInAccordion`, `LotMarketingAccordion`, which has no callers); deliveries winning-bidder paddle | — | any |
 
-PRs 1 and 4 change who may bid on the clerk path and add a write to the bid path, so they get an independent review before merge.
+PRs 1, 2 and 4 change paddle numbering, the clerk path and the bid path, so they get an independent review before merge.
 
 ## Open questions (recommended defaults)
 
