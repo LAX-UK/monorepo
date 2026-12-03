@@ -22,6 +22,10 @@ const ALLOWED: Record<string, string> = {
     "logs the raw headers for diagnostics; the value is never used to decide anything",
   "packages/shop-portal/src/bff/create-commerce-bff-client.ts":
     "Shop BFF hands the browser's headers to Shop identity, which resolves them",
+  "apps/api/src/middleware/client-address-diagnostic.ts":
+    "temporary, token-gated diagnostic that reports the headers a proxy added; never in production. Remove with it",
+  "apps/auth/src/infrastructure/client-address-diagnostic.ts":
+    "temporary, token-gated diagnostic that reports the headers a proxy added; never in production. Remove with it",
 };
 
 function sourceFiles(directory: string, found: string[] = []): string[] {
