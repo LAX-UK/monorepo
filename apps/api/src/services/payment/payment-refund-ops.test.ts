@@ -106,6 +106,58 @@ describe("a staff full refund", () => {
   });
 });
 
+describe("a staff full refund with a refund Stripe has not finished", () => {
+  it("takes the unfinished refund off what it asks Stripe for, and records only that", async () => {
+    const { deps, refunds, createRefund, applyRefundedInTransaction } = setup();
+    refunds.unrecordedPence.set("pay-1", 3_000);
+
+    const result = await refundPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result.isOk()).toBe(true);
+    expect(createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 7_000 }));
+    expect(refunds.entries.map((e) => e.amountPence)).toEqual([7_000]);
+    // The unfinished refund is not on the record yet, so the payment is not refunded until it is.
+    expect(applyRefundedInTransaction).not.toHaveBeenCalled();
+  });
+
+  it("measures the unfinished refunds under the payment's lock", async () => {
+    const { deps, refunds } = setup();
+
+    await refundPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(refunds.calls.slice(0, 3)).toEqual(["lock:pay-1", "sum:pay-1", "unrecorded:pay-1"]);
+  });
+
+  it("refuses, without asking Stripe, when an unfinished refund already covers what is left", async () => {
+    const { deps, refunds, createRefund } = setup();
+    await refunds.recordInTransaction({} as never, {
+      paymentId: "pay-1",
+      idempotencyKey: "earlier",
+      amountPence: 4_000,
+      currency: "GBP",
+      source: "staff",
+    });
+    refunds.unrecordedPence.set("pay-1", 6_000);
+
+    const result = await refundPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409 });
+    expect(result._unsafeUnwrapErr().message).toContain("still being completed by Stripe");
+    expect(createRefund).not.toHaveBeenCalled();
+    expect(refunds.entries).toHaveLength(1);
+  });
+
+  it("applies the same rule to money held in manual review", async () => {
+    const { deps, refunds, createRefund } = setup({ status: "requires_manual_review" });
+    refunds.unrecordedPence.set("pay-1", 2_500);
+
+    const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result.isOk()).toBe(true);
+    expect(createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 7_500 }));
+  });
+});
+
 describe("refunding a manual-review payment", () => {
   const review = { status: "requires_manual_review" as const };
 

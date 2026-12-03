@@ -83,15 +83,24 @@ export function stripeRefundMade(
 
 /** What a staff refund of a payment may still return, or why nothing can be measured. */
 export type StaffRefundable =
-  | { kind: "refundable"; pence: number }
+  | {
+      kind: "refundable";
+      /** What may be refunded now. */
+      pence: number;
+      /** Refunds already asked of Stripe that are not on the record yet (already taken off). */
+      unrecordedPence: number;
+    }
   /** A refund in another currency is on the record, so what is left cannot be measured. */
   | { kind: "other_currency" };
 
 /**
  * What a staff refund of the payment may still return, in pence: the one rule for "full refund",
  * so a payment already partly refunded (one of several invoices paid together, for instance) is
- * never refunded for more than is left. This is only a pre-check before Stripe is asked: the
- * refund is measured again when it is recorded, under the payment's lock. Taking that lock also
+ * never refunded for more than is left. Refunds Stripe was already asked for but that are not on
+ * the record yet (still pending at Stripe, for instance) are taken off too, so a second refund
+ * asked while the first is unfinished cannot return the same money twice. This decides what
+ * Stripe is asked for; the refund is measured again when it is recorded, under the payment's
+ * lock. Taking that lock also
  * copies refunds that exist only as payout lines into the buyer's record (idempotent, and needed
  * for the sum to be right), so this runs in a short transaction of its own; it records no refund.
  */
@@ -106,9 +115,17 @@ export async function staffRefundablePence(
       tx,
       payment,
     );
-    return otherCurrencies.length > 0
-      ? { kind: "other_currency" }
-      : { kind: "refundable", pence: refundablePence };
+    if (otherCurrencies.length > 0) return { kind: "other_currency" };
+    const unrecordedPence = await deps.paymentRefunds.sumUnrecordedRefundPenceInTransaction(tx, {
+      id: payment.id,
+      stripeChargeId: payment.stripeChargeId ?? null,
+      paymentGroupId: payment.paymentGroupId ?? null,
+    });
+    return {
+      kind: "refundable",
+      pence: Math.max(0, refundablePence - unrecordedPence),
+      unrecordedPence,
+    };
   });
 }
 
@@ -124,9 +141,13 @@ export function staffRefundBlocked(refundable: StaffRefundable): PaymentProvider
       409,
     );
   }
-  return refundable.pence <= 0
-    ? new PaymentProviderError("Cannot refund: this payment is already fully refunded", 409)
-    : null;
+  if (refundable.pence > 0) return null;
+  return refundable.unrecordedPence > 0
+    ? new PaymentProviderError(
+        "Cannot refund: a refund of this payment is still being completed by Stripe. Nothing was refunded; check it in Stripe once it has finished.",
+        409,
+      )
+    : new PaymentProviderError("Cannot refund: this payment is already fully refunded", 409);
 }
 
 /**
