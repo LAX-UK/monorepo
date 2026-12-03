@@ -1,4 +1,5 @@
 import { SIGN_IN_KEPT_PARAM } from "@/lib/auth/auth-edge-policy";
+import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 import {
   clearBidSilentSuppressed,
   markBidSilentNotice,
@@ -35,6 +36,12 @@ function loginErrorPath(
   // The session cookie still belongs to the sign-in under way: keep the edge from replacing it.
   if (options.signInKept) q.set(SIGN_IN_KEPT_PARAM.name, SIGN_IN_KEPT_PARAM.value);
   return `/login?${q.toString()}`;
+}
+
+/** Where a silent check with no sign-in behind it lands: the callback's own safe `next`, or home. */
+function silentGuestNextPath(request: NextRequest): string {
+  const requested = request.nextUrl.searchParams.get("next");
+  return requested && isSafeNextPath(requested) ? requested : "/";
 }
 
 async function buildLoginFailureResponse(
@@ -82,6 +89,13 @@ export async function GET(request: NextRequest) {
     const stayingSignedIn = NextResponse.redirect(resolvePublicOriginUrl(pendingCtx.nextPath), 302);
     stayingSignedIn.headers.set("cache-control", "no-store");
     return stayingSignedIn;
+  }
+
+  // No sign-in under way here (another tab's silent check already used it, or it expired), and the
+  // issuer answered a prompt=none request: that is a silent check stopping short, not a failed
+  // sign-in, so the page opens as a guest rather than on the sign-in error page.
+  if (pending?.kind !== "pending" && classifySilentCallback(oauthError).kind === "no_idp_session") {
+    return redirectSilentGuest(silentGuestNextPath(request));
   }
 
   // The session this login would replace signed out while the login was in flight: drop the

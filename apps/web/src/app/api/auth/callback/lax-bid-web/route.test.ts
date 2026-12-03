@@ -432,6 +432,63 @@ describe("Bid BFF OIDC callback", () => {
     });
   });
 
+  describe("a silent check's callback with no sign-in under way", () => {
+    beforeEach(() => {
+      // An earlier tab's silent check already used the pending sign-in.
+      readSession.mockResolvedValue(null);
+    });
+
+    function expectGuestLanding(response: Response, location: string) {
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(location);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(clearBidSessionCookie).toHaveBeenCalledWith(response);
+      expect(markBidSilentQuiet).toHaveBeenCalledWith(response);
+      expect(markBidSilentGuestResult).toHaveBeenCalledWith(response);
+      expect(invalidateSession).not.toHaveBeenCalled();
+      expect(exchangeAuthorizationCode).not.toHaveBeenCalled();
+    }
+
+    it.each([
+      "login_required",
+      "interaction_required",
+      "consent_required",
+      "account_selection_required",
+    ])("opens home as a guest on %s, never the sign-in page", async (error) => {
+      const response = await GET(request(`error=${error}&state=used-state`));
+
+      expectGuestLanding(response, "https://lax.bid/");
+    });
+
+    it("opens home as a guest on login_required when the browser has no session cookie", async () => {
+      readBidSessionId.mockReturnValue(undefined);
+
+      const response = await GET(request("error=login_required&state=used-state"));
+
+      expectGuestLanding(response, "https://lax.bid/");
+      expect(readSession).not.toHaveBeenCalled();
+    });
+
+    it("opens the callback's safe next path as a guest", async () => {
+      const response = await GET(request("error=login_required&next=%2Fsales"));
+
+      expectGuestLanding(response, "https://lax.bid/sales");
+    });
+
+    it("ignores an unsafe next path and opens home", async () => {
+      const response = await GET(request("error=login_required&next=%2F%2Fevil.example"));
+
+      expectGuestLanding(response, "https://lax.bid/");
+    });
+
+    it("still sends any other error to the sign-in error page", async () => {
+      const response = await GET(request("error=access_denied&state=used-state"));
+
+      expect(response.headers.get("location")).toMatch(/^https:\/\/lax\.bid\/login\?error=/);
+      expect(markBidSilentGuestResult).not.toHaveBeenCalled();
+    });
+  });
+
   it("does not redirect callback failures back into the OIDC callback route", async () => {
     validateCallbackState.mockReturnValue(false);
     const response = await GET(request("state=bad&code=authorization-code"));
