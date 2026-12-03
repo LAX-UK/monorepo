@@ -188,6 +188,7 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
           soldForWithPremium: snapshot.soldForWithPremium ?? null,
         },
         estimate: estimate ? { low: estimate.low, high: estimate.high } : null,
+        ...(estimate?.currency ? { estimateCurrency: estimate.currency } : {}),
         bidCount: history?.total ?? entries.length,
         reserve: reserveOf(lot, latestSnapshotReserveMet),
         nextBid,

@@ -2,7 +2,8 @@ import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-m
 import type { HomeLotCard } from "@/lib/home-sections/types";
 import type { CatalogLotVM } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { lotQuickLookFromHomeLot, lotQuickLookFromLot, lotQuickLookFromRailCard } from "./mappers";
+import { lotQuickLookFromHomeLot } from "./home-lot-quick-look";
+import { lotQuickLookFromLot, lotQuickLookFromRailCard } from "./mappers";
 
 describe("quick look of a lot run on ATG", () => {
   it("says where it is bid on, and offers no Bid or Watch (external)", () => {

@@ -16,6 +16,7 @@ export {
   isBidSessionId,
   parseBidSessionId,
   readBidSessionIdFromStore,
+  readableBidSessionCookieNames,
 } from "./session-cookie.constants";
 
 export function readBidSessionId(request: NextRequest): string | null {

@@ -9,7 +9,16 @@ import { type Result, err, ok } from "neverthrow";
 import { BidError } from "../bid-error.js";
 import type { IBidEligibility, PlaceBidInput } from "../ports.js";
 
-export class BidPrePlacementValidator {
+/**
+ * The checks every placement passes before its transaction: the sale accepts bids, the bidding
+ * gates (identity, registration, limits) allow it, and the buying organisation may bid. Any path
+ * that commits a bidder to a bid or a maximum runs this one check.
+ */
+export interface IBidPrePlacementCheck {
+  validate(input: PlaceBidInput): Promise<Result<void, BidError>>;
+}
+
+export class BidPrePlacementValidator implements IBidPrePlacementCheck {
   constructor(
     private readonly saleModeLookup: ISaleModeLookup | null,
     private readonly legalEntityRepository: ILegalEntityRepository | null,

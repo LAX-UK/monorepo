@@ -438,6 +438,7 @@ describe("executePaymentRefundLedger", () => {
             return true;
           }),
           sumRefundedPenceInTransaction: vi.fn(async () => ({ pence: 0, otherCurrencies: [] })),
+          sumUnrecordedRefundPenceInTransaction: vi.fn(async () => 0),
           hasStripeRefundInTransaction: vi.fn(async () => false),
         },
         domainEventSink: mockDomainEventSink(

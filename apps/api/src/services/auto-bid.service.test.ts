@@ -1,11 +1,11 @@
+import { BidPrePlacementValidator } from "@auction/bidding-runtime";
 import type { IBidRepository, ILotRepository } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
-import type { Lot } from "@auction/types";
-import { ok } from "neverthrow";
+import type { LegalEntityStatus, Lot } from "@auction/types";
+import { err, ok } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
 import { BidError } from "../lib/errors.js";
-import { AutoBidService } from "./auto-bid.service.js";
-import type { IBidEligibility } from "./interfaces/bid-eligibility.js";
+import { AutoBidService, type AutoBidServiceOptions } from "./auto-bid.service.js";
 import type { IBidPlacer } from "./interfaces/place-bid.js";
 
 const CAT = "c1000001-0000-4000-8000-000000000001";
@@ -103,8 +103,7 @@ describe("AutoBidService", () => {
     const service = new AutoBidService({
       repos: repos({ bid: { findProxySettingsForBidderOnLot: vi.fn().mockResolvedValue(null) } }),
       bidPlacer: { placeBid: vi.fn() },
-      bidEligibility: null,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: null,
     });
     const result = await service.getAutoBid({ lotId: "lot-1", placedByUserId: "u1" });
     expect(result.isOk()).toBe(true);
@@ -115,8 +114,7 @@ describe("AutoBidService", () => {
     const service = new AutoBidService({
       repos: repos({}),
       bidPlacer: { placeBid: vi.fn() },
-      bidEligibility: null,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: null,
     });
     const result = await service.setAutoBid({
       lotId: "lot-1",
@@ -156,10 +154,7 @@ describe("AutoBidService", () => {
         },
       }),
       bidPlacer: { placeBid: vi.fn() },
-      bidEligibility: {
-        assertCanPlaceBid: vi.fn().mockResolvedValue(ok(undefined)),
-      } as unknown as IBidEligibility,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: { validate: vi.fn().mockResolvedValue(ok(undefined)) },
     });
     const result = await service.setAutoBid({
       lotId: "lot-1",
@@ -220,10 +215,7 @@ describe("AutoBidService", () => {
         placeBid: vi.fn(),
         placeBidWithIdempotency,
       },
-      bidEligibility: {
-        assertCanPlaceBid: vi.fn().mockResolvedValue(ok(undefined)),
-      } as unknown as IBidEligibility,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: { validate: vi.fn().mockResolvedValue(ok(undefined)) },
     });
     const result = await service.setAutoBid({
       lotId: "lot-1",
@@ -255,10 +247,7 @@ describe("AutoBidService", () => {
     const service = new AutoBidService({
       repos: repos({}),
       bidPlacer: { placeBid } as IBidPlacer,
-      bidEligibility: {
-        assertCanPlaceBid: vi.fn().mockResolvedValue(ok(undefined)),
-      } as unknown as IBidEligibility,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: { validate: vi.fn().mockResolvedValue(ok(undefined)) },
     });
     const result = await service.setAutoBid({
       lotId: "lot-1",
@@ -284,8 +273,7 @@ describe("AutoBidService", () => {
     const service = new AutoBidService({
       repos: repos({ bid: { clearProxyAutoBidForBidderOnLot: clear } }),
       bidPlacer: { placeBid: vi.fn() },
-      bidEligibility: null,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: null,
       notifications: { notifyProxyCancelled } as never,
     });
     const result = await service.clearAutoBid({ lotId: "lot-1", placedByUserId: "u1" });
@@ -315,20 +303,119 @@ describe("AutoBidService", () => {
       limitGuard?: { assertInTransaction: ReturnType<typeof vi.fn> };
       placeBid?: ReturnType<typeof vi.fn>;
       update?: ReturnType<typeof vi.fn>;
+      prePlacement?: AutoBidServiceOptions["prePlacement"];
+      lot?: Lot;
     }) =>
       new AutoBidService({
         repos: repos({
-          lot: { findByIdForUpdate: vi.fn().mockResolvedValue(lot()) },
+          lot: {
+            findById: vi.fn().mockResolvedValue(opts.lot ?? lot()),
+            findByIdForUpdate: vi.fn().mockResolvedValue(opts.lot ?? lot()),
+          },
           bid: {
             findWinningBid: vi.fn().mockResolvedValue(opts.winning),
             updateProxySettingsForBidderOnLot: opts.update ?? vi.fn(),
           },
         }),
         bidPlacer: { placeBid: opts.placeBid ?? vi.fn().mockResolvedValue(ok({ id: "new" })) },
-        bidEligibility: null,
-        legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+        prePlacement: opts.prePlacement ?? null,
         limitGuard: opts.limitGuard ?? null,
       });
+
+    /** The validator a new bid runs, with an organisation in the given state. */
+    const prePlacementFor = (status: LegalEntityStatus) => {
+      const findById = vi.fn().mockResolvedValue({ id: "org-a", status });
+      return {
+        findById,
+        validator: new BidPrePlacementValidator(null, { findById } as never, null),
+      };
+    };
+
+    it("runs the checks a new bid runs, for the organisation it leads for", async () => {
+      const validate = vi.fn().mockResolvedValue(ok(undefined));
+      const update = vi.fn();
+      const result = await raise(
+        build({ winning: leading("org-a"), prePlacement: { validate }, update }),
+      );
+      expect(result.isOk()).toBe(true);
+      expect(validate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          placedByUserId: "u1",
+          buyerLegalEntityId: "org-a",
+          lotId: "lot-1",
+          maxAutoBidAmount: 300,
+          autoBidStepAmount: 20,
+          placement: { placedVia: "web" },
+        }),
+      );
+      expect(update).toHaveBeenCalled();
+    });
+
+    it("refuses a settings-only raise, and saves nothing, when the organisation may not bid", async () => {
+      const { validator, findById } = prePlacementFor("archived");
+      const update = vi.fn();
+      const assertInTransaction = vi.fn();
+      const result = await raise(
+        build({
+          winning: leading("org-a"),
+          prePlacement: validator,
+          limitGuard: { assertInTransaction },
+          update,
+        }),
+      );
+      expect(findById).toHaveBeenCalledWith("org-a");
+      expect(result.isErr()).toBe(true);
+      expect(result._unsafeUnwrapErr()).toMatchObject({
+        status: 403,
+        code: "entity_not_authorised_to_bid",
+      });
+      expect(update).not.toHaveBeenCalled();
+      expect(assertInTransaction).not.toHaveBeenCalled();
+    });
+
+    it("refuses a raise that would lift the price to the reserve, and places nothing, when the organisation may not bid", async () => {
+      const { validator } = prePlacementFor("archived");
+      const placeBid = vi.fn();
+      const update = vi.fn();
+      const result = await raise(
+        build({
+          winning: leading("org-a"),
+          lot: lot({ reservePrice: "250.00" }),
+          prePlacement: validator,
+          placeBid,
+          update,
+        }),
+      );
+      expect(result.isErr()).toBe(true);
+      expect(result._unsafeUnwrapErr().code).toBe("entity_not_authorised_to_bid");
+      expect(placeBid).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("refuses and saves nothing when a bidding gate refuses (limits, registration, identity)", async () => {
+      const update = vi.fn();
+      const validate = vi
+        .fn()
+        .mockResolvedValue(err(new BidError("over the limit", 403, "organisation_limit")));
+      const result = await raise(
+        build({ winning: leading("org-a"), prePlacement: { validate }, update }),
+      );
+      expect(result._unsafeUnwrapErr().code).toBe("organisation_limit");
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("still saves the raise for an organisation in good standing", async () => {
+      const { validator } = prePlacementFor("approved");
+      const update = vi.fn();
+      const result = await raise(
+        build({ winning: leading("org-a"), prePlacement: validator, update }),
+      );
+      expect(result.isOk()).toBe(true);
+      expect(update).toHaveBeenCalledWith("lot-1", "u1", {
+        maxAutoBidAmount: "300.00",
+        autoBidStepAmount: "20.00",
+      });
+    });
 
     it("runs the locked limit check with the new ceiling before saving", async () => {
       const order: string[] = [];
@@ -399,8 +486,7 @@ describe("AutoBidService", () => {
         },
       }),
       bidPlacer: { placeBid: vi.fn() },
-      bidEligibility: null,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: null,
     });
     await service.clearAutoBid({ lotId: "lot-1", placedByUserId: "u1" });
     expect(order).toEqual(["lock", "clear"]);
@@ -412,8 +498,7 @@ describe("AutoBidService", () => {
         lot: { findById: vi.fn().mockResolvedValue(lot({ autoBidEnabled: false })) },
       }),
       bidPlacer: { placeBid: vi.fn() },
-      bidEligibility: null,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: null,
     });
     const result = await service.setAutoBid({
       lotId: "lot-1",
@@ -444,10 +529,7 @@ describe("AutoBidService", () => {
     const service = new AutoBidService({
       repos: repos({}),
       bidPlacer: { placeBid } as IBidPlacer,
-      bidEligibility: {
-        assertCanPlaceBid: vi.fn().mockResolvedValue(ok(undefined)),
-      } as unknown as IBidEligibility,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: { validate: vi.fn().mockResolvedValue(ok(undefined)) },
     });
     const result = await service.setAutoBid({
       lotId: "lot-1",
@@ -470,8 +552,7 @@ describe("AutoBidService", () => {
     const service = new AutoBidService({
       repos: repos({}),
       bidPlacer: { placeBid } as IBidPlacer,
-      bidEligibility: null,
-      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+      prePlacement: null,
     });
     const result = await service.setAutoBid({
       lotId: "lot-1",

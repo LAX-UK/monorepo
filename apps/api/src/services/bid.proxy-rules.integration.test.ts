@@ -61,8 +61,7 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
   const autoBids = new AutoBidService({
     repos,
     bidPlacer: service,
-    bidEligibility: null,
-    legalEntityRepository: {} as never,
+    prePlacement: null,
   });
 
   async function cleanupFixture(): Promise<void> {
@@ -349,8 +348,7 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
           return service.placeBid(input);
         },
       },
-      bidEligibility: null,
-      legalEntityRepository: {} as never,
+      prePlacement: null,
     });
     const raise = () =>
       gated.setAutoBid({

@@ -62,6 +62,8 @@ export const buttonVariants = cva(
         "icon-xs": "size-lax-control-xs rounded-lax-badge",
         "icon-sm": "size-lax-control-sm",
         "icon-md": "size-lax-control-md",
+        /** 44px at every pointer, the icon twin of `lg`. */
+        "icon-lg": "size-lax-control-lg",
       },
     },
     defaultVariants: { variant: "secondary", size: "md" },

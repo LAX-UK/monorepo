@@ -133,3 +133,19 @@ describe("middleware sign-in error landing", () => {
     expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/auth/post-login");
   });
 });
+
+describe("middleware page security headers", () => {
+  it("keeps the page policy: no framing, nonce'd scripts, nosniff", async () => {
+    const response = await middleware(requestFor("lax.bid", "/"));
+    const csp =
+      response.headers.get("content-security-policy") ??
+      response.headers.get("content-security-policy-report-only") ??
+      "";
+
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+  });
+});

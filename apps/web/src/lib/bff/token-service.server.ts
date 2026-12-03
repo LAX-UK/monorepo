@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { LaxResourceId } from "@auction/identity-contracts";
+import { IdentityRejectedError } from "@auction/identity-rp";
 import {
   exchangeResourceToken,
   isIdentityRejected,
@@ -87,6 +88,15 @@ function mapIssuerFailure(error: unknown): never {
   throw error;
 }
 
+/**
+ * True when the issuer refused the session's refresh token itself (`invalid_grant`: expired,
+ * rotated away or revoked), so no later refresh can succeed. A refusal of the server's own client
+ * credentials, or any failure to reach the issuer, says nothing about the session.
+ */
+function isRefreshGrantRejected(error: unknown): boolean {
+  return error instanceof IdentityRejectedError && error.oauthError === "invalid_grant";
+}
+
 export class BidBffTokenService {
   constructor(
     private readonly sessions = new BidBffSessionStore(getBffRedis()),
@@ -134,6 +144,9 @@ export class BidBffTokenService {
         try {
           current = await refreshIdentityTokens(current);
         } catch (error) {
+          // The session can never refresh again: end it the way signing out does (no call to
+          // the issuer), so the next request is cleanly signed out instead of retrying.
+          if (isRefreshGrantRejected(error)) await this.sessions.revoke(sessionId);
           mapIssuerFailure(error);
         }
       }

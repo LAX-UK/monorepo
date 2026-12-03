@@ -157,6 +157,106 @@ describe("Bid BFF proxy route", () => {
     await expect(response.text()).resolves.toBe("streamed");
   });
 
+  describe("security headers", () => {
+    const previewContext = {
+      params: Promise.resolve({
+        path: ["admin", "compliance", "source-of-funds", "case-1", "documents", "doc-1", "preview"],
+      }),
+    };
+    const previewRequest = () =>
+      new NextRequest(
+        "https://lax.bid/api/bff/admin/compliance/source-of-funds/case-1/documents/doc-1/preview",
+      );
+
+    /** Headers every proxied response carries, PDFs included. */
+    function expectSharedApiHeaders(headers: Headers) {
+      expect(headers.get("x-content-type-options")).toBe("nosniff");
+      expect(headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+      expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
+      expect(headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
+      expect(headers.has("content-security-policy-report-only")).toBe(false);
+    }
+
+    /** The full policy for anything that is not a PDF: loads nothing, runs nothing. */
+    function expectApiPolicy(headers: Headers) {
+      expectSharedApiHeaders(headers);
+      expect(headers.get("content-security-policy")).toContain("default-src 'none'");
+    }
+
+    it("lets the staff app frame a proxied PDF preview from its own origin", async () => {
+      mocks.fetchBidApi.mockResolvedValueOnce(
+        new Response("%PDF-1.7", {
+          headers: {
+            "content-type": "application/pdf",
+            "content-disposition": 'inline; filename="evidence.pdf"',
+            // Upstream framing headers never pass through; the proxy sets its own.
+            "content-security-policy": "frame-ancestors https://api.lax.bid",
+            "x-frame-options": "DENY",
+          },
+        }),
+      );
+
+      const response = await GET(previewRequest(), previewContext);
+
+      expect(response.status).toBe(200);
+      expectSharedApiHeaders(response.headers);
+      expect(response.headers.get("content-security-policy")).toBe("frame-ancestors 'self'");
+      expect(response.headers.get("content-security-policy")).not.toContain(
+        "frame-ancestors 'none'",
+      );
+      expect(response.headers.get("content-security-policy")).not.toContain("nonce-");
+      expect(response.headers.get("content-type")).toBe("application/pdf");
+    });
+
+    it("sandboxes proxied data responses and never sends the page policy", async () => {
+      mocks.fetchBidApi.mockResolvedValueOnce(
+        new Response("{}", {
+          headers: {
+            "content-type": "application/json",
+            "content-security-policy": "default-src *",
+            "x-content-type-options": "sniff",
+          },
+        }),
+      );
+
+      const response = await GET(request(), context);
+
+      expectApiPolicy(response.headers);
+      expect(response.headers.get("content-security-policy")).toBe(
+        "default-src 'none'; frame-ancestors 'self'; sandbox",
+      );
+      expect(response.headers.get("content-security-policy")).not.toContain("script-src");
+    });
+
+    it("sends the API policy on its own 401 reply", async () => {
+      mocks.resourceToken.mockRejectedValueOnce(new mocks.BidBffSessionRequiredError());
+
+      const response = await GET(request(), context);
+
+      expect(response.status).toBe(401);
+      expectApiPolicy(response.headers);
+      expect(response.headers.get("content-security-policy")).toContain("sandbox");
+    });
+
+    it("sends the API policy on its own 502 reply", async () => {
+      mocks.fetchBidApi.mockRejectedValueOnce(new TypeError("fetch failed"));
+
+      const response = await GET(request(), context);
+
+      expect(response.status).toBe(502);
+      expectApiPolicy(response.headers);
+    });
+
+    it("sends the API policy when a path is not proxied", async () => {
+      const response = await GET(request(), {
+        params: Promise.resolve({ path: ["not-a-proxied-path"] }),
+      });
+
+      expect(response.status).toBe(404);
+      expectApiPolicy(response.headers);
+    });
+  });
+
   it("replaces the token once and retries when the Bid API reports an unknown signing key", async () => {
     mocks.resourceToken
       .mockResolvedValueOnce({ token: "cached-token", session: { kind: "authenticated" } })

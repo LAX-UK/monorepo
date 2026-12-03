@@ -26,6 +26,9 @@ export function catalogLotCardExtras(lot: CatalogLotVM, viewer: Viewer): LotCard
         surface="inline"
       />
     ),
-    quickLook: <LotCardQuickLook vm={lotQuickLookFromLot(lot)} options={viewer} />,
+    // Search results: closing the quick look goes back to them.
+    quickLook: (
+      <LotCardQuickLook vm={lotQuickLookFromLot(lot)} options={{ ...viewer, fromResults: true }} />
+    ),
   };
 }

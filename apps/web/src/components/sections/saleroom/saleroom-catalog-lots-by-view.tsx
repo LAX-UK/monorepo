@@ -1,6 +1,7 @@
 import type { LotCardExtras } from "@/components/lot-card/lot-card-extras";
 import { CatalogByView } from "@/components/marketing/catalog-by-view";
 import { SaleroomLotListActions } from "@/components/marketing/lot-quick-look/saleroom-lot-list-actions";
+import type { SaleroomQuickLookBid } from "@/components/marketing/lot-quick-look/saleroom-lot-quick-look";
 import { MarketingEmptyState } from "@/components/marketing/marketing-empty-state";
 import type { SaleroomSaleForLifecycle } from "@/components/sections/saleroom/saleroom-lot-catalog-overlay";
 import type { CatalogueRow } from "@/lib/marketing/saleroom/catalogue-rows";
@@ -20,6 +21,8 @@ type Props = {
   isAuthenticated: boolean;
   /** OCP: each tile's save heart and quick look label; given, list rows get theirs too. */
   renderExtras?: (lot: SaleLotCardVM) => LotCardExtras;
+  /** What the page knows about bidding, so a list row's quick look says what a tile's does. */
+  quickLookBid?: SaleroomQuickLookBid;
   /** OCP: callers render action slot per lot (Bid vs Results). */
   renderActions?: (lot: SaleLotCardVM) => ReactNode;
   emptyMessage?: string;
@@ -32,6 +35,7 @@ export function SaleroomCatalogLotsByView({
   saleForLifecycle,
   isAuthenticated,
   renderExtras,
+  quickLookBid,
   renderActions,
   emptyMessage,
   clearFiltersHref,
@@ -74,7 +78,11 @@ export function SaleroomCatalogLotsByView({
                   saleForLifecycle={saleForLifecycle}
                   listActions={
                     renderExtras ? (
-                      <SaleroomLotListActions lot={entry.lot} isAuthenticated={isAuthenticated} />
+                      <SaleroomLotListActions
+                        lot={entry.lot}
+                        isAuthenticated={isAuthenticated}
+                        {...(quickLookBid ? { bid: quickLookBid } : {})}
+                      />
                     ) : undefined
                   }
                   actions={renderActions?.(entry.lot)}

@@ -10,24 +10,36 @@ import {
 import { Dialog } from "@auction/ui/lax/dialog";
 import { cn } from "@auction/ui/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
-import { type MouseEvent, useCallback, useEffect, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { emitQuickLookDeckNav } from "./lot-quick-look-analytics";
-import { useLotQuickLook } from "./lot-quick-look-context";
+import { useLotQuickLook, watchedLotIdsWithChanges } from "./lot-quick-look-context";
 import { LotQuickLookDeckNav } from "./lot-quick-look-deck-nav";
 import { LotQuickLookLightbox } from "./lot-quick-look-lightbox";
+import { quickLookMainAction, quickLookMainActionPending } from "./quick-look-bid-action";
 import { QuickLookBody, QuickLookMetaPanel } from "./quick-look-dialog-sections";
 import {
   type DeckDirection,
   preloadQuickLookImage,
+  quickLookBackLabel,
   resolveQuickLookImages,
 } from "./quick-look-dialog-utils";
 import { QuickLookFooter, QuickLookViewLotLink } from "./quick-look-footer";
+import { quickLookFactsLine, quickLookPageView } from "./quick-look-view";
 import { useLotQuickLookEnrichment } from "./use-lot-quick-look-enrichment";
 import { useQuickLookHistory } from "./use-quick-look-history";
+import { useQuickLookNow } from "./use-quick-look-now";
 
 export function LotQuickLookDialog() {
-  const { session, open, openQuickLook, closeQuickLook, setDeckIndex, returnFocusRef } =
-    useLotQuickLook();
+  const {
+    session,
+    open,
+    openQuickLook,
+    closeQuickLook,
+    setDeckIndex,
+    returnFocusRef,
+    watchChanges,
+    recordWatching,
+  } = useLotQuickLook();
   const router = useRouter();
   const pathname = usePathname();
   const [deckDirection, setDeckDirection] = useState<DeckDirection>(null);
@@ -127,6 +139,12 @@ export function LotQuickLookDialog() {
   const deckLength = session?.options.deck?.length ?? 0;
   const images = vm ? resolveQuickLookImages(vm) : [];
   const multiImage = images.length > 1;
+  // The lot page's view of this lot (badge, time row, price facts), rebuilt when the lot changes
+  // and when the shared clock passes its opening or closing, so the badge never freezes.
+  const now = useQuickLookNow(vm);
+  const nowMs = now.getTime();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `now` is read through `nowMs`.
+  const view = useMemo(() => (vm ? quickLookPageView(vm, now) : null), [vm, nowMs]);
 
   const goDeckPrev = useCallback(() => {
     if (deckIndex <= 0) return;
@@ -190,13 +208,20 @@ export function LotQuickLookDialog() {
   if (!open || !session || !vm) return null;
 
   const { options } = session;
+  // The page's lifecycle for the lot, so a lot that is closing offers no Bid.
+  const lifecycle = view?.lifecycle ?? null;
+  const mainAction = quickLookMainAction(vm, options, lifecycle);
+  const mainActionPending = quickLookMainActionPending(vm, options, lifecycle, enriching);
   const contextLabel =
     options.deckSourceLabel ??
     (deckLength > 1 ? `Quick look · ${deckIndex + 1} of ${deckLength}` : "Quick look");
+  // An empty subtitle says nothing: the read-aloud description then falls back to the title, as
+  // the kit dialog's own does.
+  const description = quickLookFactsLine(vm) ?? (vm.subtitle.trim() || vm.title);
   const contextId = "quick-look-context";
   const statusId = "quick-look-status";
 
-  const quickLookInner = (
+  const quickLookBody = (
     <>
       <output className="sr-only" aria-live="polite">
         {enrichmentAnnounce}
@@ -233,6 +258,7 @@ export function LotQuickLookDialog() {
 
         <QuickLookMetaPanel
           vm={vm}
+          view={view}
           enriching={enriching}
           deckDirection={deckDirection}
           contextLabel={contextLabel}
@@ -241,19 +267,19 @@ export function LotQuickLookDialog() {
           deckIndex={deckIndex}
           deckLength={deckLength}
           onClose={() => handleOpenChange(false)}
-          headerAction={<QuickLookViewLotLink vm={vm} onCtaNavigate={handleCtaNavigate} />}
+          backLabel={quickLookBackLabel(options)}
+          headerAction={
+            <QuickLookViewLotLink
+              vm={vm}
+              onCtaNavigate={handleCtaNavigate}
+              hasMainAction={mainAction !== null || mainActionPending}
+            />
+          }
           onCtaNavigate={handleCtaNavigate}
           onDeckPrev={goDeckPrev}
           onDeckNext={goDeckNext}
         />
       </div>
-
-      <QuickLookFooter
-        vm={vm}
-        options={options}
-        onCtaNavigate={handleCtaNavigate}
-        onSignInNavigate={navigateReplacing}
-      />
 
       <LotQuickLookLightbox
         title={vm.title}
@@ -266,18 +292,36 @@ export function LotQuickLookDialog() {
     </>
   );
 
+  const quickLookFooter = (
+    <QuickLookFooter
+      vm={vm}
+      options={{
+        ...options,
+        watchedLotIds: watchedLotIdsWithChanges(options.watchedLotIds, watchChanges),
+      }}
+      action={mainAction}
+      onWatchingChange={recordWatching}
+      onCtaNavigate={handleCtaNavigate}
+      onSignInNavigate={navigateReplacing}
+    />
+  );
+
   return (
     <>
       <BottomSheet {...mobile}>
         <BottomSheetContent
           overlayClassName="md:hidden"
+          footer={quickLookFooter}
+          hideClose
+          chromeClassName="bg-lax-surface/95 supports-[backdrop-filter]:bg-lax-surface/80"
+          footerClassName="border-lax-line bg-lax-surface"
           className={cn(
-            "flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-outline-variant/25 bg-surface-container-lowest p-0 md:hidden",
+            "flex max-h-[85dvh] flex-col gap-0 overflow-hidden border-lax-line bg-lax-surface p-0 md:hidden",
           )}
         >
           <BottomSheetTitle className="sr-only">{vm.title}</BottomSheetTitle>
-          <BottomSheetDescription className="sr-only">{vm.subtitle}</BottomSheetDescription>
-          {quickLookInner}
+          <BottomSheetDescription className="sr-only">{description}</BottomSheetDescription>
+          {quickLookBody}
         </BottomSheetContent>
       </BottomSheet>
 
@@ -285,13 +329,14 @@ export function LotQuickLookDialog() {
         open={desktop.open ?? false}
         onOpenChange={handleDesktopOpenChange}
         title={vm.title}
-        description={vm.subtitle}
+        description={description}
         size="xl"
         bleed
         returnFocusFallback={returnFocusFallback}
       >
         <div className="flex max-h-[min(85vh,calc(100dvh-4rem))] min-h-0 flex-col">
-          {quickLookInner}
+          {quickLookBody}
+          <div className="border-t border-lax-line">{quickLookFooter}</div>
         </div>
       </Dialog>
     </>

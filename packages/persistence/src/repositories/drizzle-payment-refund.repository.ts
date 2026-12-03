@@ -1,6 +1,11 @@
 import type { Database } from "@auction/db";
-import { payment, paymentRefund, stripeRefundReversal } from "@auction/db/schema";
-import { and, eq, sql } from "drizzle-orm";
+import {
+  payment,
+  paymentRefund,
+  stripeRefundReversal,
+  stripeRefundWatch,
+} from "@auction/db/schema";
+import { and, eq, inArray, isNull, notExists, or, sql } from "drizzle-orm";
 import type {
   IPaymentRefundLedger,
   IPaymentRefundReader,
@@ -11,6 +16,9 @@ import type {
 } from "../interfaces/payment-refund.repository.js";
 
 const GBP = "GBP";
+
+/** Watched refund statuses that may still return (or have returned) money. */
+const UNRECORDED_REFUND_STATUSES = ["pending", "requires_action", "succeeded"] as const;
 
 export class DrizzlePaymentRefundRepository
   implements IPaymentRefundReader, IPaymentRefundLedger, IRefundReversalLedger
@@ -36,6 +44,46 @@ export class DrizzlePaymentRefundRepository
 
   sumRefundedPenceInTransaction(tx: Database, paymentId: string): Promise<PaymentRefundTotal> {
     return this.sum(tx, paymentId);
+  }
+
+  async sumUnrecordedRefundPenceInTransaction(
+    tx: Database,
+    target: { id: string; stripeChargeId: string | null; paymentGroupId: string | null },
+  ): Promise<number> {
+    // A charge shared by a group is split by the refund's named invoice only; a charge of its own
+    // is the payment's whole, so a refund against it that names no invoice is the payment's too.
+    const ownCharge =
+      target.paymentGroupId === null && target.stripeChargeId
+        ? and(
+            isNull(stripeRefundWatch.paymentId),
+            eq(stripeRefundWatch.stripeChargeId, target.stripeChargeId),
+          )
+        : undefined;
+    const [row] = await tx
+      .select({
+        pence: sql<string>`COALESCE(SUM(${stripeRefundWatch.amountPence}), 0)::text`,
+      })
+      .from(stripeRefundWatch)
+      .where(
+        and(
+          or(eq(stripeRefundWatch.paymentId, target.id), ownCharge),
+          isNull(stripeRefundWatch.settledAt),
+          // A failed or cancelled refund returned nothing.
+          inArray(stripeRefundWatch.status, [...UNRECORDED_REFUND_STATUSES]),
+          notExists(
+            tx
+              .select({ id: paymentRefund.id })
+              .from(paymentRefund)
+              .where(
+                and(
+                  eq(paymentRefund.paymentId, target.id),
+                  eq(paymentRefund.stripeRefundId, stripeRefundWatch.stripeRefundId),
+                ),
+              ),
+          ),
+        ),
+      );
+    return Number.parseInt(row?.pence ?? "0", 10);
   }
 
   async hasStripeRefundInTransaction(

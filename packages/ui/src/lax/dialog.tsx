@@ -7,6 +7,7 @@ import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 import { useLayerAttributes } from "./density.js";
 import { useReturnFocus } from "./return-focus.js";
+import { Scrim } from "./scrim.js";
 
 export type DialogPlacement = "center" | "side";
 
@@ -98,11 +99,7 @@ export function Dialog({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay
-          {...layer}
-          data-lax-motion="scrim"
-          className="fixed inset-0 z-[var(--z-overlay,60)] bg-lax-scrim"
-        />
+        <Scrim />
         <DialogPrimitive.Content
           {...layer}
           data-lax-motion="dialog"
