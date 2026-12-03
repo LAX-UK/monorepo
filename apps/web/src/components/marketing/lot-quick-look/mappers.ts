@@ -1,7 +1,6 @@
 import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-models";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
 import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
-import type { HomeLotCard } from "@/lib/home-sections/types";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
 import { lotOutcomeFields } from "@/lib/lot/lot-outcome";
@@ -81,26 +80,6 @@ export function lotQuickLookFromLot(
       : {}),
     ...(lot.inRoomOnly ? { inRoom: true as const } : {}),
     ...(isAtgRunLot(lot) ? { external: true as const } : {}),
-  };
-}
-
-/** A home rail card's quick look: what the card itself knows (the lot page has the rest). */
-export function lotQuickLookFromHomeLot(card: HomeLotCard): LotQuickLookVM {
-  return {
-    id: card.id,
-    href: card.href,
-    title: card.title,
-    subtitle: card.artistName ?? "",
-    imageUrl: card.imageUrl,
-    imageAlt: card.title,
-    status: card.status,
-    ...(card.timeZone ? { timeZone: card.timeZone } : {}),
-    lotLabel: card.lotLabel,
-    ...(card.hasWinner !== undefined ? { hasWinner: card.hasWinner } : {}),
-    ...(card.resultPending ? { resultPending: true as const } : {}),
-    ...(card.estimate ? { estimateLabel: "Estimate", estimateValue: card.estimate } : {}),
-    ...(card.inRoomOnly ? { inRoom: true as const } : {}),
-    ...(card.line.external ? { external: true as const } : {}),
   };
 }
 

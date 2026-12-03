@@ -11,10 +11,10 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-li
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mergeLotQuickLookEnrichment } from "./fetch-lot-quick-look-enrichment.client";
+import { lotQuickLookFromHomeLot } from "./home-lot-quick-look";
 import { LotQuickLookProvider, useLotQuickLook } from "./lot-quick-look-context";
 import { lotQuickLookEnrichmentFromLot } from "./lot-quick-look-enrichment";
 import {
-  lotQuickLookFromHomeLot,
   lotQuickLookFromLot,
   lotQuickLookFromRailCard,
   lotQuickLookFromSaleLotCard,
