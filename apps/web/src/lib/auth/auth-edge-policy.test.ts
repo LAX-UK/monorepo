@@ -35,6 +35,15 @@ describe("shouldBypassAuthEdgeRedirect", () => {
     expect(shouldBypassAuthEdgeRedirect("/login", new URLSearchParams("switch=1"))).toBe(true);
   });
 
+  it("bypasses a sign-in error landing that kept a sign-in under way, and never purges it", () => {
+    const query = "error=oidc_callback&next=%2Fhome&sign_in=kept";
+    expect(shouldBypassAuthEdgeRedirect("/login", new URLSearchParams(query))).toBe(true);
+    expect(isLoginRecoveryLanding(new URL(`http://localhost:3000/login?${query}`))).toBe(false);
+    expect(shouldBypassAuthEdgeRedirect("/login", new URLSearchParams("error=oidc_callback"))).toBe(
+      false,
+    );
+  });
+
   it("bypasses register with invite", () => {
     expect(shouldBypassAuthEdgeRedirect("/register", new URLSearchParams("invite=abc"))).toBe(true);
   });

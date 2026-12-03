@@ -397,7 +397,10 @@ still forces the screen. Client secrets, exact redirect URIs, PKCE, scopes, and
 the disabled flag stay in the database; Better Auth `trustedClients` is not used
 for this skip because it would replace those records. A pinned
 `better-auth@1.6.22` patch adds `skipConsentClientIds` so DB-backed clients can
-skip consent without storing RP secrets on the issuer. Consent policy is not
+skip consent without storing RP secrets on the issuer. The same patch returns
+the authorize request's `state` on every error redirect to the client
+(`login_required`, `consent_required`, ...), as OAuth 2.0 requires, so the BFF
+can tie an error to the sign-in it started. Consent policy is not
 stored in `oauth_application.metadata`; the typed registry is the only
 authority, so live client disablement and secret rotation cannot change who is
 pre-authorized.
