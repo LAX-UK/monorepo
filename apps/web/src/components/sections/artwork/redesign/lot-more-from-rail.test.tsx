@@ -111,6 +111,42 @@ describe("LotMoreFromRail", () => {
     expect(screen.getByRole("link", { name: /^bid$/i })).toBeInTheDocument();
   });
 
+  it.each(["draft", "scheduled", "ended", "cancelled", "voided"])(
+    "offers no Bid on a %s lot, as the lot grids do",
+    (status) => {
+      liveRead.mockReturnValue(new Map([["lot-a", { ...liveFields, status }]]));
+      render(<LotMoreFromRail rail={rail} isAuthenticated watchedLotIds={[]} density="rich" />);
+
+      expect(screen.queryByRole("link", { name: /^bid$/i })).not.toBeInTheDocument();
+    },
+  );
+
+  it("offers Bid on an open lot, to the lot's bid entry", () => {
+    render(<LotMoreFromRail rail={rail} isAuthenticated watchedLotIds={[]} density="rich" />);
+
+    expect(screen.getByRole("link", { name: /^bid$/i })).toHaveAttribute(
+      "href",
+      "/lot/test/lot-a#lot-bid-entry",
+    );
+  });
+
+  it("offers no Bid before the live read says the lot is open", () => {
+    liveRead.mockReturnValue(null);
+    render(<LotMoreFromRail rail={rail} isAuthenticated watchedLotIds={[]} density="rich" />);
+
+    expect(screen.queryByRole("link", { name: /^bid$/i })).not.toBeInTheDocument();
+  });
+
+  it("offers no Bid on an open in-room-only lot", () => {
+    const inRoom: LotRelatedRailVM = {
+      ...rail,
+      cards: [{ ...(rail.cards[0] as LotRailCardVM), inRoomOnly: true }],
+    };
+    render(<LotMoreFromRail rail={inRoom} isAuthenticated watchedLotIds={[]} density="rich" />);
+
+    expect(screen.queryByRole("link", { name: /^bid$/i })).not.toBeInTheDocument();
+  });
+
   it("offers staff no Bid on rich cards", () => {
     const staff = { id: "s1", email: "s@lax.test", name: "Staff", role: "staff" } as SessionUser;
     render(

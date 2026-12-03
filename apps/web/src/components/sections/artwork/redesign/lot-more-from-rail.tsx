@@ -9,7 +9,10 @@ import {
 } from "@/components/marketing/lot-quick-look/mappers";
 import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
-import type { LotRelatedRailVM } from "@/components/sections/artwork/artwork-view-models";
+import type {
+  LotRailCardVM,
+  LotRelatedRailVM,
+} from "@/components/sections/artwork/artwork-view-models";
 import { ArtworkWatchToggle } from "@/components/sections/artwork/artwork-watch-toggle";
 import { AdaptiveFrameImage } from "@/components/ui/adaptive-frame-image";
 import {
@@ -17,8 +20,10 @@ import {
   AdaptiveMediaFrameContainer,
 } from "@/components/ui/adaptive-media-frame";
 import { useViewerMayTakePart } from "@/lib/auth/use-viewer-may-take-part";
+import { lotCardBidAction } from "@/lib/lot-card/lot-card-bid-action";
 import { useLotRailLive } from "@/lib/marketing/artwork/lot-rail-live.client";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
+import type { LiveCardFields } from "@/lib/marketing/saleroom/card-live-state";
 import { LOT_CARD_GRID_SLOTS } from "@/lib/media/overlay-slot-presets";
 import { useClockNow } from "@/lib/time/use-clock";
 import { Button } from "@auction/ui/lax/button";
@@ -44,6 +49,23 @@ type Props = {
 function closingText(msLeft: number, now: number): string {
   const { words, date } = timerText(msLeft, now);
   return date ?? words;
+}
+
+/**
+ * The lot grids' open-lot rule (`lotCardBidAction` with no sale, as `lotCardGridAction` asks it):
+ * "Bid" only on an open lot that takes web bids. The rail's cards carry no lot state, so none is
+ * offered until the live read says the lot is open.
+ */
+function railCardOffersBid(card: LotRailCardVM, cardLive: LiveCardFields | null): boolean {
+  if (!cardLive) return false;
+  const action = lotCardBidAction({
+    lotStatus: cardLive.status,
+    lotHref: card.href,
+    sale: null,
+    inRoomOnly: card.inRoomOnly === true,
+    viewer: null,
+  });
+  return action?.kind === "bid";
 }
 
 /** Figma: “More from …” with up to four 320px cards and Bid / Follow CTAs.
@@ -248,7 +270,10 @@ export function LotMoreFromRail({
                       </p>
                     )}
                     <div className="mt-auto flex w-full flex-col gap-2 pt-1">
-                      {mayTakePart === true && c.deliveryMode !== "onsite" && !c.atgLine ? (
+                      {mayTakePart === true &&
+                      c.deliveryMode !== "onsite" &&
+                      !c.atgLine &&
+                      railCardOffersBid(c, cardLive) ? (
                         <Button
                           variant="secondary"
                           asChild
