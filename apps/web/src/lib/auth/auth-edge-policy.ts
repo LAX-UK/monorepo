@@ -4,8 +4,15 @@ import { isClientAreaPath } from "@/lib/navigation/client-routes";
 
 const AUTH_EDGE_HANDOFF_PATH = "/auth/post-login";
 
+/**
+ * Marks a `/login` error landing that left a sign-in under way (a callback that did not match it).
+ * The browser's session cookie belongs to that sign-in, so the cookie fast path must not run.
+ */
+export const SIGN_IN_KEPT_PARAM = { name: "sign_in", value: "kept" } as const;
+
 /** Query flags that must keep the user on /login or /register (recovery / explicit intent). */
 const LOGIN_EDGE_BYPASS: ReadonlyArray<[param: string, value: string]> = [
+  [SIGN_IN_KEPT_PARAM.name, SIGN_IN_KEPT_PARAM.value],
   ["switch", "1"],
   ["session_expired", "1"],
   ["auth", "required"],

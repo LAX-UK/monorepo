@@ -148,7 +148,7 @@ packages:
     const rewritten = rewritePatchedDependencyHashes(root, source);
     assert.deepEqual(patchedDependenciesFromLockfile(rewritten), {
       "better-auth@1.6.22": {
-        hash: "2730e70822acf4ad0b3c55364f9d3920f0dcce3d21c71117a661f9207421613d",
+        hash: "37cd6c0b1ffd834c53d83d830a26b2c59b5aac81dfe01b941dfda33c239f68b9",
         path: "patches/better-auth@1.6.22.patch",
       },
     });
@@ -182,7 +182,7 @@ test("Identity root manifest copies patchedDependencies and lock generation pins
     );
     assert.match(
       readFileSync(join(root, "pnpm-lock.yaml"), "utf8"),
-      /hash: 2730e70822acf4ad0b3c55364f9d3920f0dcce3d21c71117a661f9207421613d/,
+      /hash: 37cd6c0b1ffd834c53d83d830a26b2c59b5aac81dfe01b941dfda33c239f68b9/,
     );
   } finally {
     rmSync(root, { force: true, recursive: true });

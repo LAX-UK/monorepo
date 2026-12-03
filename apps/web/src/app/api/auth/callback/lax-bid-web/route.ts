@@ -1,3 +1,4 @@
+import { SIGN_IN_KEPT_PARAM } from "@/lib/auth/auth-edge-policy";
 import {
   clearBidSilentSuppressed,
   markBidSilentNotice,
@@ -26,10 +27,13 @@ function loginErrorPath(
   error: string,
   pending: Pick<PendingBidSession, "nextPath" | "entryIntent">,
   restored: boolean,
+  options: { signInKept?: boolean } = {},
 ): string {
   const q = new URLSearchParams({ error, next: pending.nextPath });
   if (restored) q.set("restored", "1");
   if (pending.entryIntent === "reauth") q.set("intent", "reauth");
+  // The session cookie still belongs to the sign-in under way: keep the edge from replacing it.
+  if (options.signInKept) q.set(SIGN_IN_KEPT_PARAM.name, SIGN_IN_KEPT_PARAM.value);
   return `/login?${q.toString()}`;
 }
 
@@ -96,11 +100,17 @@ export async function GET(request: NextRequest) {
     return signedOut;
   }
 
-  // A callback without this browser's sign-in state was not sent for that sign-in: leave the
-  // sign-in under way and the session cookie as they are.
-  if (hasPendingLogin && !stateMatchesPendingLogin) {
+  // A callback without this browser's sign-in state was not sent for that sign-in: the sign-in
+  // under way is not ended here.
+  if (pending?.kind === "pending" && !stateMatchesPendingLogin) {
+    // A silent check never sends the visitor to sign in: the page opens as a guest, as for any
+    // silent check that stops short, and the quiet period stops the next views probing again.
+    if (pending.entryIntent === "silent") return redirectSilentGuest(pending.nextPath);
+    // An interactive sign-in keeps its session cookie; the flag keeps the edge from replacing it.
     const unmatched = NextResponse.redirect(
-      resolvePublicOriginUrl(loginErrorPath("oidc_callback", pendingCtx, false)),
+      resolvePublicOriginUrl(
+        loginErrorPath("oidc_callback", pendingCtx, false, { signInKept: true }),
+      ),
       302,
     );
     unmatched.headers.set("cache-control", "no-store");
