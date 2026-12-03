@@ -5,6 +5,10 @@ const mocks = vi.hoisted(() => {
   class BidBffSessionRequiredError extends Error {}
   return {
     BidBffSessionRequiredError,
+    bffConfig: vi.fn(() => ({
+      publicOrigin: "https://lax.bid",
+      apiBaseUrl: "https://api.lax.bid",
+    })),
     fetchBidApi: vi.fn(),
     readBidSessionId: vi.fn(),
     resourceToken: vi.fn(),
@@ -13,10 +17,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("@/lib/bff/config.server", () => ({
   BID_API_AUDIENCE: "lax-bid-api",
-  bffConfig: () => ({
-    publicOrigin: "https://lax.bid",
-    apiBaseUrl: "https://api.lax.bid",
-  }),
+  bffConfig: mocks.bffConfig,
 }));
 vi.mock("@/lib/bff/session-cookie.server", () => ({
   readBidSessionId: mocks.readBidSessionId,
@@ -245,6 +246,37 @@ describe("Bid BFF proxy route", () => {
 
       expect(response.status).toBe(502);
       expectApiPolicy(response.headers);
+    });
+
+    it("answers a misconfigured server with its own 500 and the API policy", async () => {
+      mocks.bffConfig.mockImplementationOnce(() => {
+        throw new Error("OIDC_ISSUER_URL is required for the Bid BFF");
+      });
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const response = await GET(request(), context);
+
+      expect(response.status).toBe(500);
+      await expect(response.json()).resolves.toEqual({ error: "proxy_unavailable" });
+      expectApiPolicy(response.headers);
+      expect(mocks.fetchBidApi).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
+
+    it("answers a request body that cannot be read with its own 502 and the API policy", async () => {
+      const post = new NextRequest("https://lax.bid/api/bff/users/me", {
+        method: "PATCH",
+        headers: { origin: "https://lax.bid", "content-type": "application/json" },
+        body: "{}",
+      });
+      vi.spyOn(post, "arrayBuffer").mockRejectedValueOnce(new TypeError("body unusable"));
+
+      const response = await PATCH(post, context);
+
+      expect(response.status).toBe(502);
+      await expect(response.json()).resolves.toEqual({ error: "api_unavailable" });
+      expectApiPolicy(response.headers);
+      expect(mocks.fetchBidApi).not.toHaveBeenCalled();
     });
 
     it("sends the API policy when a path is not proxied", async () => {
