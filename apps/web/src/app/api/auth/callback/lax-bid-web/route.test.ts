@@ -216,7 +216,7 @@ describe("Bid BFF OIDC callback", () => {
     expect(response.headers.get("location")).toContain("/login?error=oidc_callback");
   });
 
-  it("invalidates a pending session when callback binding fails", async () => {
+  it("leaves the sign-in under way untouched when the callback state does not match", async () => {
     validateCallbackState.mockReturnValue(false);
 
     const response = await GET(request("state=attacker-state&code=authorization-code"));
@@ -225,9 +225,94 @@ describe("Bid BFF OIDC callback", () => {
     expect(response.headers.get("location")).toBe(
       "https://lax.bid/login?error=oidc_callback&next=%2Fhome",
     );
-    expect(invalidateSession).toHaveBeenCalledWith("pending-session");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(invalidateSession).not.toHaveBeenCalled();
     expect(exchangeAuthorizationCode).not.toHaveBeenCalled();
+    expect(clearBidSessionCookie).not.toHaveBeenCalled();
+    expect(setBidSessionCookie).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no state", "error=access_denied"],
+    ["another state", "error=access_denied&state=attacker-state"],
+  ])("does not end a sign-in or session on an error callback with %s", async (_name, query) => {
+    readSession.mockResolvedValue({
+      kind: "pending",
+      state: "expected-state",
+      codeVerifier: "pkce-verifier",
+      nonce: "expected-nonce",
+      nextPath: "/home",
+      entryIntent: "reauth",
+      replacesSessionId: "prior-session",
+    });
+    validateCallbackState.mockImplementation(
+      (expected: string, received: string | null) => expected === received,
+    );
+
+    const response = await GET(request(query));
+
+    expect(response.status).toBe(302);
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/login");
+    expect(invalidateSession).not.toHaveBeenCalled();
+    expect(clearBidSessionCookie).not.toHaveBeenCalled();
+    expect(setBidSessionCookie).not.toHaveBeenCalled();
+    expect(markBidSilentQuiet).not.toHaveBeenCalled();
+  });
+
+  it("does not end a silent sign-in on an error callback without its state", async () => {
+    readSession.mockResolvedValue({
+      kind: "pending",
+      state: "expected-state",
+      codeVerifier: "pkce-verifier",
+      nonce: "expected-nonce",
+      nextPath: "/catalog",
+      entryIntent: "silent",
+    });
+    validateCallbackState.mockImplementation(
+      (expected: string, received: string | null) => expected === received,
+    );
+
+    const response = await GET(request("error=login_required"));
+
+    expect(response.status).toBe(302);
+    expect(invalidateSession).not.toHaveBeenCalled();
+    expect(clearBidSessionCookie).not.toHaveBeenCalled();
+    expect(markBidSilentQuiet).not.toHaveBeenCalled();
+    expect(markBidSilentGuestResult).not.toHaveBeenCalled();
+  });
+
+  it("ends the sign-in on an error callback that carries its state", async () => {
+    validateCallbackState.mockImplementation(
+      (expected: string, received: string | null) => expected === received,
+    );
+
+    const response = await GET(request("error=access_denied&state=expected-state"));
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toContain("/login?error=");
+    expect(invalidateSession).toHaveBeenCalledWith("pending-session");
     expect(clearBidSessionCookie).toHaveBeenCalledWith(response);
+  });
+
+  it("restores the replaced session when an error callback with its state ends a re-sign-in", async () => {
+    readSession.mockImplementation(async (id: string) => {
+      if (id === "prior-session") return { kind: "authenticated", subject: "user-1" };
+      return {
+        kind: "pending",
+        state: "expected-state",
+        codeVerifier: "pkce-verifier",
+        nonce: "expected-nonce",
+        nextPath: "/home",
+        entryIntent: "reauth",
+        replacesSessionId: "prior-session",
+      };
+    });
+
+    const response = await GET(request("error=access_denied&state=expected-state"));
+
+    expect(invalidateSession).toHaveBeenCalledWith("pending-session");
+    expect(setBidSessionCookie).toHaveBeenCalledWith(response, "prior-session", "authenticated");
+    expect(clearBidSessionCookie).not.toHaveBeenCalled();
   });
 
   it.each([
