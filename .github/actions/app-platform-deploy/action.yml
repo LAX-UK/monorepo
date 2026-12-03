@@ -23,10 +23,6 @@ inputs:
       patches the live spec and creates one deployment (per-component pins).
     required: false
     default: ""
-  do-token:
-    description: DigitalOcean API token (required when pinning image tags)
-    required: false
-    default: ""
 outputs:
   deployment_id:
     description: Exact App Platform deployment ID

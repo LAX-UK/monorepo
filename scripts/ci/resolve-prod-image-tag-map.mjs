@@ -4,12 +4,11 @@
  *
  * The component list comes from the live spec, so a component added to the app is pinned
  * without editing a list here. Prints the tag map as one line of JSON. Fails closed on a bad
- * SHA, on a spec with no registry images, and (unless --skip-registry-check) when any
- * component's repository has no image tagged with the SHA.
+ * SHA and on a spec with no registry images. Registry presence is checked separately by
+ * verify-prebuilt-images-for-deploy.mjs.
  */
 import { pathToFileURL } from "node:url";
 import { readAppSpec } from "./assert-app-platform-spec.mjs";
-import { digestForTag, listTags } from "./registry-tag-poll.mjs";
 
 const SHA = /^[0-9a-f]{40}$/;
 const KINDS = ["services", "workers", "jobs"];
@@ -42,43 +41,21 @@ export function buildProdTagMap(spec, sha) {
   return Object.fromEntries(components.map(({ name }) => [name, sha]));
 }
 
-/**
- * @param {object} spec live app spec
- * @param {string} sha
- * @param {(repository: string) => { tag?: string, manifest_digest?: string }[]} list
- * @returns {string[]} components whose repository has no image tagged sha
- */
-export function componentsMissingImage(spec, sha, list = listTags) {
-  return listRegistryImageComponents(spec)
-    .filter(({ repository }) => !repository || !digestForTag(list(repository), sha))
-    .map(({ name }) => name);
-}
-
 function parseArgs(argv) {
   let appId = "";
   let sha = "";
-  let skipRegistryCheck = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--app-id") appId = argv[++i] ?? "";
     if (argv[i] === "--sha") sha = argv[++i] ?? "";
-    if (argv[i] === "--skip-registry-check") skipRegistryCheck = true;
   }
   if (!appId) throw new Error("--app-id is required");
-  return { appId, sha, skipRegistryCheck };
+  return { appId, sha };
 }
 
 function main() {
-  const { appId, sha, skipRegistryCheck } = parseArgs(process.argv.slice(2));
+  const { appId, sha } = parseArgs(process.argv.slice(2));
   const spec = readAppSpec(appId);
   const tagMap = buildProdTagMap(spec, sha);
-  if (!skipRegistryCheck) {
-    const missing = componentsMissingImage(spec, sha);
-    if (missing.length > 0) {
-      throw new Error(
-        `No image tagged ${sha} in the registry for: ${missing.join(", ")}. build-images must push every component before deploy.`,
-      );
-    }
-  }
   process.stdout.write(`${JSON.stringify(tagMap)}\n`);
 }
 

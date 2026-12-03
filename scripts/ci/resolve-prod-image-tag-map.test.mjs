@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  buildProdTagMap,
-  componentsMissingImage,
-  listRegistryImageComponents,
-} from "./resolve-prod-image-tag-map.mjs";
+import { buildProdTagMap, listRegistryImageComponents } from "./resolve-prod-image-tag-map.mjs";
 
 const sha = "a".repeat(40);
 const image = (name) => ({
@@ -60,29 +56,6 @@ describe("buildProdTagMap", () => {
     for (const bad of ["", "abc", "A".repeat(40), "g".repeat(40), `${sha}0`]) {
       assert.throws(() => buildProdTagMap(spec, bad), /40-char/);
     }
-  });
-});
-
-describe("componentsMissingImage", () => {
-  it("lists components whose repository lacks the sha tag", () => {
-    const list = (repository) =>
-      repository === "lax-prod-event" || repository === "lax-prod-auth"
-        ? [{ tag: "prod", manifest_digest: "sha256:1" }]
-        : [{ tag: sha, manifest_digest: "sha256:2" }];
-    assert.deepEqual(componentsMissingImage(spec, sha, list), ["auth", "event"]);
-  });
-
-  it("reports nothing when every repository has the tag", () => {
-    const list = () => [{ tag: sha, manifest_digest: "sha256:2" }];
-    assert.deepEqual(componentsMissingImage(spec, sha, list), []);
-  });
-
-  it("treats a component without a repository as missing", () => {
-    const odd = { services: [{ name: "x", image: { registry_type: "DOCR" } }] };
-    assert.deepEqual(
-      componentsMissingImage(odd, sha, () => []),
-      ["x"],
-    );
   });
 });
 
