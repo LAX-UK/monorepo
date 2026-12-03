@@ -503,6 +503,10 @@
       "types": "./dist/lax/dialog.d.ts",
       "default": "./dist/lax/dialog.js"
     },
+    "./lax/drawer": {
+      "types": "./dist/lax/drawer.d.ts",
+      "default": "./dist/lax/drawer.js"
+    },
     "./lax/empty-state": {
       "types": "./dist/lax/empty-state.d.ts",
       "default": "./dist/lax/empty-state.js"

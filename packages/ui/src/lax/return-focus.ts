@@ -32,6 +32,21 @@ export function useReturnFocus(
     const element = captured?.isConnected ? captured : (fallbackRef.current?.() ?? null);
     if (!element?.isConnected) return;
     event.preventDefault();
-    element.focus({ preventScroll: true });
+    focusWhenInteractive(element);
   }, []);
+}
+
+/**
+ * Focuses the element now, or on the next frame when it sits inside an `inert` region: a phone
+ * tab bar goes inert while a modal is open and only comes back once the modal has gone, and an
+ * inert element cannot take focus.
+ */
+function focusWhenInteractive(element: HTMLElement): void {
+  if (!element.closest("[inert]")) {
+    element.focus({ preventScroll: true });
+    return;
+  }
+  requestAnimationFrame(() => {
+    if (element.isConnected) element.focus({ preventScroll: true });
+  });
 }

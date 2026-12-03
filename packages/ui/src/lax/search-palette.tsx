@@ -8,6 +8,7 @@ import { cn } from "../lib/utils.js";
 import { useLayerAttributes } from "./density.js";
 import { Kbd, ShortcutKeys } from "./kbd.js";
 import { useReturnFocus } from "./return-focus.js";
+import { Scrim } from "./scrim.js";
 
 export type PaletteItem = {
   id: string;
@@ -121,11 +122,7 @@ export function SearchPalette({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay
-          {...layer}
-          data-lax-motion="scrim"
-          className="fixed inset-0 z-[var(--z-overlay,60)] bg-lax-scrim max-md:hidden"
-        />
+        <Scrim className="max-md:hidden" />
         <DialogPrimitive.Content
           {...layer}
           data-lax-motion="dialog"
