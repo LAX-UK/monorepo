@@ -90,7 +90,7 @@ function EditionRow({ row }: { row: EditionRowVm }) {
         </div>
       </div>
       {row.pending ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-surface-container-low px-4 py-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lax-card bg-surface-container-low px-4 py-2">
           <p className="flex flex-1 basis-56 items-start gap-2 py-2.5 text-sm text-on-surface">
             <span className="mt-0.5">
               <PendingIcon />

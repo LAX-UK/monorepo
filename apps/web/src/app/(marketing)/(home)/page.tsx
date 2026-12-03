@@ -46,6 +46,7 @@ async function MarketingHomeContent({ alerts }: { alerts: string | undefined }) 
     hang,
     liveNow,
     isAuthenticated,
+    canParticipate,
     watchedLotIds,
   } = data;
   const alertsOutcome = parseCoverAlertsOutcome(alerts);
@@ -89,11 +90,11 @@ async function MarketingHomeContent({ alerts }: { alerts: string | undefined }) 
       ) : (
         <HomeHangSection hang={hang} />
       )}
-      <HomeForYou watchedLotIds={watchedLotIds} />
+      <HomeForYou watchedLotIds={watchedLotIds} canParticipate={canParticipate} />
       <HomeSectionsView
         homeState={homeState}
         sections={sections}
-        watch={{ isAuthenticated, watchedLotIds }}
+        watch={{ isAuthenticated, watchedLotIds, canParticipate }}
         alertsOutcome={alertsOutcome}
       />
     </>

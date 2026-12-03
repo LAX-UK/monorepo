@@ -6,6 +6,7 @@ import {
   StripeCheckoutCloser,
   StripeClientFactory,
   UnappliedMoneyRecorder,
+  UnpayableInvoiceCheckouts,
   createPaymentEligibilityGate,
   expireStalePayments,
   paymentsAreLive,
@@ -58,9 +59,10 @@ export function createWorkerStalePaymentExpiry(input: {
   const { db, env, domainEventSink } = input;
   const runner = new DrizzleTransactionRunner(db);
   const canceller = new DrizzleStalePaymentCanceller(db);
+  const checkoutSessions = new DrizzlePaymentCheckoutSessionRepository(db);
   const payments = new StalePaymentStore(
     new DrizzlePaymentRepository(db),
-    new DrizzlePaymentCheckoutSessionRepository(db),
+    checkoutSessions,
     canceller,
     runner,
   );
@@ -83,6 +85,14 @@ export function createWorkerStalePaymentExpiry(input: {
     }),
     listUnpaidWithCheckout: (limit) => canceller.listUnpaidWithCheckout(limit),
     listOpenGroupsWithCheckout: (limit) => canceller.listOpenGroupsWithCheckout(limit),
+  });
+  // Retries the checkout close of invoices that can no longer be paid on their own.
+  const unpayableCheckouts = new UnpayableInvoiceCheckouts({
+    payments,
+    sessions: checkoutSessions,
+    provider,
+    listUnpayableWithUnclosedCheckout: (openedSince, limit) =>
+      canceller.listUnpayableWithUnclosedCheckout(openedSince, limit),
   });
   const deps = {
     payments,
@@ -116,6 +126,8 @@ export function createWorkerStalePaymentExpiry(input: {
     // Idempotent: closes the checkouts of invoices held at deploy, and of any held since.
     const held = await heldCheckouts.sweep();
     console.info(JSON.stringify({ msg: "held_invoice_checkouts_closed", ...held }));
+    const unpayable = await unpayableCheckouts.sweep();
+    console.info(JSON.stringify({ msg: "unpayable_invoice_checkouts_closed", ...unpayable }));
     return report.expired;
   };
 }

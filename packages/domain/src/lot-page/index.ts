@@ -106,6 +106,22 @@ export {
   type BidderAttentionKind,
 } from "./bidder-attention.js";
 export {
+  resolveHybridOtherWays,
+  type HybridOtherWays,
+  type HybridOtherWaysInput,
+} from "./hybrid-other-ways.js";
+export {
+  IN_ROOM_COPY,
+  resolveInRoomAction,
+  type InRoomAction,
+  type InRoomActionInput,
+  type InRoomBidderLine,
+  type InRoomBidderLineKind,
+  type InRoomControl,
+  type InRoomIntent,
+  type InRoomTelephoneState,
+} from "./in-room-action.js";
+export {
   resolveLotAction,
   type LotActionInput,
   type ResolvedLotAction,

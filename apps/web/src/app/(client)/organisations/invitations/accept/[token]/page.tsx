@@ -70,10 +70,10 @@ export default async function AcceptInvitationTokenPage({
       />
       <Surface variant="section" padding="md" className="space-y-4">
         <div>
-          <p className="font-headline text-base font-semibold text-on-surface">
+          <p className="font-headline text-base font-semibold text-lax-fg">
             Choose how to continue
           </p>
-          <p className="mt-1 font-body text-sm text-on-surface-variant">
+          <p className="mt-1 font-body text-sm text-lax-muted">
             Use the email address this invitation was sent to.
           </p>
         </div>

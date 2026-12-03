@@ -3,7 +3,7 @@ import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
 import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
-import { lotQuickLookFromHomeLot } from "@/components/marketing/lot-quick-look/mappers";
+import { lotQuickLookFromHomeLot } from "@/components/marketing/lot-quick-look/home-lot-quick-look";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import { MediaImage } from "@/components/ui/media-image";
 import type { HomeLotCard } from "@/lib/home-sections/types";
@@ -11,6 +11,8 @@ import type { HomeLotCard } from "@/lib/home-sections/types";
 export type HomeLotWatch = {
   isAuthenticated: boolean;
   watchedLotIds: readonly string[];
+  /** The viewer may take part (bid), from the page's viewer read: staff get no Bid. */
+  canParticipate: boolean;
 };
 
 const HOME_LOT_SIZES = "(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw";
@@ -53,6 +55,7 @@ export function HomeLot({
             isAuthenticated: watch.isAuthenticated,
             watchedLotIds: watch.watchedLotIds,
             loginNextPath: "/",
+            bidOffered: watch.canParticipate,
           }}
         />
       }
@@ -63,7 +66,7 @@ export function HomeLot({
           <LotCardBidderState lotId={lot.id} lotHref={lot.href} lotTitle={lot.title} />
         </>
       }
-      action={lotCardGridAction(lot)}
+      action={lotCardGridAction(lot, watch.canParticipate)}
     />
   );
 }

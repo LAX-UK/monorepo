@@ -1,5 +1,5 @@
 import { SaleroomCatalogToolbarRow } from "@/components/sections/saleroom/saleroom-catalog-toolbar-row";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 let searchParams = new URLSearchParams();
@@ -78,12 +78,45 @@ describe("SaleroomCatalogToolbarRow", () => {
     expect(screen.getByLabelText("Active filters")).toBeInTheDocument();
   });
 
-  it("shows the sort choice as text first and as a select once its part has loaded", async () => {
+  it("shows the sort choice as text first and as the sort menu once its part has loaded", async () => {
     searchParams = new URLSearchParams("sort=priceDesc");
 
     render(<SaleroomCatalogToolbarRow {...baseProps} />);
 
-    expect(await screen.findByRole("combobox", { name: "Sort lots" })).toBeInTheDocument();
+    const standIn = screen.getByRole("button", { name: "Sort: Price: high to low" });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Sort: Price: high to low" })).toHaveAttribute(
+        "aria-haspopup",
+        "menu",
+      ),
+    );
+    expect(standIn.className).toBe(
+      screen.getByRole("button", { name: "Sort: Price: high to low" }).className,
+    );
+  });
+
+  it("keeps the lots count label while the statuses are not counted", () => {
+    searchParams = new URLSearchParams();
+
+    render(<SaleroomCatalogToolbarRow {...baseProps} />);
+
+    expect(screen.getByText("24 lots")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All" })).toBeInTheDocument();
+  });
+
+  it("puts the counts in the status segments instead of a separate lots count", () => {
+    searchParams = new URLSearchParams();
+
+    render(
+      <SaleroomCatalogToolbarRow
+        {...baseProps}
+        statusCounts={{ all: 24, live: 4, upcoming: 12, ended: 8 }}
+      />,
+    );
+
+    expect(screen.queryByText("24 lots")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All 24 lots" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Live 4 lots" })).toBeInTheDocument();
   });
 
   it("offers search only from the search threshold", () => {

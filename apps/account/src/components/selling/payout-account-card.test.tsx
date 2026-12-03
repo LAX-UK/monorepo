@@ -36,6 +36,13 @@ afterEach(() => {
 });
 
 describe("PayoutAccountCard", () => {
+  it("shows the payout status as a kit status badge in its tone", () => {
+    render(<PayoutAccountCard account={ACCOUNT} />);
+    expect(screen.getByText("Not set up").closest("[data-tone]")?.getAttribute("data-tone")).toBe(
+      "warning",
+    );
+  });
+
   it("does not load Stripe Connect when it renders", () => {
     render(<PayoutAccountCard account={ACCOUNT} />);
     expect(screen.getByRole("button", { name: "Set up payouts" })).toBeTruthy();

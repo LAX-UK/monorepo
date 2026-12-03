@@ -114,7 +114,7 @@ describe("KycVerificationLauncher", () => {
       />,
     );
     const { className } = screen.getByRole("button", { name: /start verification/i });
-    expect(className).toContain("bg-cta-bg");
+    expect(className).toContain("bg-lax-ink");
     expect(className).not.toContain("bg-primary");
     expect(className).not.toMatch(/(^|\s)shadow(\s|$)/);
   });

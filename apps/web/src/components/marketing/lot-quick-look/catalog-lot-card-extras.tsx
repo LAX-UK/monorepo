@@ -9,6 +9,8 @@ type Viewer = {
   isAuthenticated: boolean;
   watchedLotIds: readonly string[];
   loginNextPath: string;
+  /** The viewer may take part (bid): the quick look offers staff no Bid either. */
+  canParticipate: boolean;
 };
 
 /** The save heart and quick look label of a search (catalogue grid) lot card. */
@@ -26,6 +28,18 @@ export function catalogLotCardExtras(lot: CatalogLotVM, viewer: Viewer): LotCard
         surface="inline"
       />
     ),
-    quickLook: <LotCardQuickLook vm={lotQuickLookFromLot(lot)} options={viewer} />,
+    // Search results: closing the quick look goes back to them.
+    quickLook: (
+      <LotCardQuickLook
+        vm={lotQuickLookFromLot(lot)}
+        options={{
+          isAuthenticated: viewer.isAuthenticated,
+          watchedLotIds: viewer.watchedLotIds,
+          loginNextPath: viewer.loginNextPath,
+          bidOffered: viewer.canParticipate,
+          fromResults: true,
+        }}
+      />
+    ),
   };
 }

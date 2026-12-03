@@ -8,7 +8,7 @@ import type { LotActionSurface } from "@/lib/lot-page/lot-action-surface";
 import { useLotPageViewerOptional } from "@/lib/lot-page/lot-page-viewer-context";
 import { buildPhoneBarSummary } from "@/lib/lot-page/phone-bar";
 import { ButtonLink } from "@auction/ui/lax/button-link";
-import { ArrowLeft, Mail, Receipt } from "lucide-react";
+import { ArrowLeft, Mail, Receipt, Video } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, type RefObject, useRef } from "react";
 
@@ -16,6 +16,10 @@ import { type ReactNode, type RefObject, useRef } from "react";
 export type LotActionContext = {
   /** The bid area: the bid button and the dialog it opens. */
   bidEntry: ReactNode;
+  /** The action area of a lot in an in-room-only sale: absentee, telephone and the steps before. */
+  inRoomEntry: ReactNode;
+  /** Under the bid area of a hybrid lot: the telephone line; `null` for every other lot. */
+  otherWays: ReactNode;
   lotId: string;
   artist: { id: string; name: string } | null;
   signedIn: boolean;
@@ -33,7 +37,13 @@ type SurfaceRenderer = (
 
 /** One renderer per surface, so a new kind of action is a new row. */
 const SURFACES: Readonly<Record<LotActionSurface, SurfaceRenderer>> = {
-  bid_entry: (ctx) => ctx.bidEntry,
+  bid_entry: (ctx) => (
+    <>
+      {ctx.bidEntry}
+      {ctx.otherWays}
+    </>
+  ),
+  in_room_entry: (ctx) => ctx.inRoomEntry,
   artist_alerts: (ctx) =>
     ctx.artist ? (
       <LotArtistAlertsButton
@@ -85,8 +95,38 @@ const SURFACES: Readonly<Record<LotActionSurface, SurfaceRenderer>> = {
       {ctx.saleLabel}
     </ButtonLink>
   ),
-  none: () => null,
+  none: (_ctx, view, target) => <WatchAction view={view} target={target} />,
 };
+
+/**
+ * A lot on the block has nothing to do on the page, but the room is live: the phone bar says it is
+ * on the block, and its one action jumps to the stream when the page has one.
+ */
+function WatchAction({
+  view,
+  target,
+}: {
+  view: LotPageView;
+  target: RefObject<HTMLDivElement | null>;
+}) {
+  const summary = buildPhoneBarSummary(view, 0);
+  const href = summary?.watchHref ?? null;
+  if (!summary || !href) return null;
+  return (
+    <LotPhoneBar summary={{ ...summary, watchHref: null }} target={target}>
+      <ButtonLink
+        href={href}
+        Link={Link}
+        variant="primary"
+        size="lg"
+        icon={<Video aria-hidden />}
+        className="w-auto min-w-[8.25rem] shrink-0"
+      >
+        Watch
+      </ButtonLink>
+    </LotPhoneBar>
+  );
+}
 
 /** Paying for a won lot: the button, and the phone bar that carries it once it scrolls away. */
 function PayAction({

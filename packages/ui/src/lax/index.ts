@@ -59,8 +59,16 @@ export {
   OverflowTabs,
   SecondaryTabNav,
   SegmentedControl,
+  SegmentedLinks,
   TabNav,
 } from "./tabs.js";
+export { FilterChip, FilterChipLink, RemovableFilterChip } from "./filter-chip.js";
+export { filterChipClass } from "./filter-chip-class.js";
+export type {
+  FilterChipLinkProps,
+  FilterChipProps,
+  RemovableFilterChipProps,
+} from "./filter-chip.js";
 export { Tabs } from "./tab-panels.js";
 export type { TabPanelItem } from "./tab-panels.js";
 export { formatCount } from "./count.js";
@@ -105,6 +113,10 @@ export type {
 } from "../components/ui/status-badge.js";
 export { Dialog, DialogClose } from "./dialog.js";
 export type { DialogPlacement, DialogProps } from "./dialog.js";
+export { Drawer, DrawerDescription, DrawerTitle } from "./drawer.js";
+export type { DrawerProps, DrawerSide } from "./drawer.js";
+export { ConfirmDialog } from "./confirm-dialog.js";
+export type { ConfirmDialogProps, ConfirmDialogTone } from "./confirm-dialog.js";
 export { PresetCards } from "./preset-cards.js";
 export type { PresetOption } from "./preset-cards.js";
 export { SelectionBar } from "./selection-bar.js";

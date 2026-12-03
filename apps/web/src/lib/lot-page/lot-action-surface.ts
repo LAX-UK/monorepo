@@ -3,6 +3,7 @@ import type { ResolvedLotAction } from "@auction/domain";
 /** Which part of the page carries the primary action. */
 export type LotActionSurface =
   | "bid_entry"
+  | "in_room_entry"
   | "artist_alerts"
   | "enquire"
   | "back_to_sale"
@@ -19,6 +20,8 @@ export const LOT_ACTION_SURFACE: Readonly<Record<ResolvedLotAction, LotActionSur
   bid: "bid_entry",
   bid_and_watch_saleroom: "bid_entry",
   bid_disabled: "bid_entry",
+  // An in-room-only sale has no online bid: its steps are the view's `inRoom` data.
+  in_room: "in_room_entry",
   set_maximum: "bid_entry",
   sign_in: "bid_entry",
   register: "bid_entry",

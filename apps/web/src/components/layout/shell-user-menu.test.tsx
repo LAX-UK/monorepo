@@ -173,8 +173,19 @@ describe("ShellUserMenu", () => {
   it("shows the role pill in sentence case at 12px", () => {
     render(<ShellUserMenu {...clientMenu} />);
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
-    const pill = screen.getByText("Client");
+    const pill = screen.getByText("Client").closest("[data-tone]");
+    expect(pill).toHaveAttribute("data-tone", "neutral");
     expect(pill).toHaveClass("text-xs");
-    expect(pill.className).not.toMatch(/uppercase|text-\[10px\]/);
+    expect(pill?.className).not.toMatch(/uppercase|text-\[10px\]/);
+  });
+
+  it("draws a staff role in the neutral tone: the label carries the role", () => {
+    const staff: SessionUser = { ...user, role: "staff", staffRole: null };
+    render(<ShellUserMenu user={staff} role={"platform" as const} />);
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(screen.getByText("Staff").closest("[data-tone]")).toHaveAttribute(
+      "data-tone",
+      "neutral",
+    );
   });
 });

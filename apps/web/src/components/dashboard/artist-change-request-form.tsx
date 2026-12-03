@@ -1,17 +1,10 @@
 "use client";
 
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
 import { Surface } from "@auction/ui/components/surface";
-import { Textarea } from "@auction/ui/components/textarea";
 import { Button } from "@auction/ui/lax/button";
+import { Field } from "@auction/ui/lax/field";
+import { TextArea, TextInput } from "@auction/ui/lax/input";
+import { NativeSelect } from "@auction/ui/lax/native-select";
 import { ArrowRight, Send } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
@@ -66,74 +59,59 @@ export function ArtistChangeRequestForm({ recipient }: ArtistChangeRequestFormPr
     <Surface
       variant="section"
       padding="md"
-      className="space-y-5 border-border-hairline bg-surface-container-lowest/80 shadow-sm"
+      className="space-y-5 border-lax-line bg-lax-surface/80 shadow-sm"
       id={titleId}
     >
       <header className="space-y-1">
-        <h2 className="font-headline text-lg font-semibold text-on-surface">Request a change</h2>
-        <p className="font-body text-sm text-on-surface-variant">
+        <h2 className="font-headline text-lg font-semibold text-lax-fg">Request a change</h2>
+        <p className="font-body text-sm text-lax-muted">
           Send a structured request to the catalogue team. We&apos;ll reply once a specialist has
           reviewed the update.
         </p>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor={artistId}>Artist / maker name</Label>
-          <Input
-            id={artistId}
+        <Field label="Artist / maker name" id={artistId}>
+          <TextInput
             value={artistName}
             onChange={(event) => setArtistName(event.target.value)}
             placeholder="e.g. Hossein Zenderoudi"
             maxLength={120}
             autoComplete="off"
-            required
           />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={kindId}>What needs to change?</Label>
-          <Select value={kind} onValueChange={(v) => setKind(v as ChangeKind)}>
-            <SelectTrigger id={kindId} className="h-11 w-full font-body text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CHANGE_KIND_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="font-body text-xs text-on-surface-variant">
-            {CHANGE_KIND_OPTIONS.find((o) => o.value === kind)?.helper}
-          </p>
-        </div>
+        </Field>
+        <Field
+          label="What needs to change?"
+          id={kindId}
+          description={CHANGE_KIND_OPTIONS.find((o) => o.value === kind)?.helper}
+        >
+          <NativeSelect
+            value={kind}
+            onValueChange={setKind}
+            options={CHANGE_KIND_OPTIONS.map(({ value, label }) => ({ value, label }))}
+          />
+        </Field>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor={detailsId}>Requested change</Label>
-        <Textarea
-          id={detailsId}
+      <Field label="Requested change" id={detailsId}>
+        <TextArea
           value={details}
           onChange={(event) => setDetails(event.target.value)}
           rows={4}
           maxLength={2000}
           placeholder="Describe the exact change — corrected text, new portrait link, attribution wording, etc."
-          required
         />
-      </div>
+      </Field>
 
-      <div className="space-y-1.5">
-        <Label htmlFor={evidenceId}>Supporting evidence (optional)</Label>
-        <Textarea
-          id={evidenceId}
+      <Field label="Supporting evidence" optional id={evidenceId}>
+        <TextArea
           value={evidence}
           onChange={(event) => setEvidence(event.target.value)}
           rows={3}
           maxLength={2000}
           placeholder="Add gallery URLs, scholarly references, or any sources we can verify."
         />
-      </div>
+      </Field>
 
       <div className="flex flex-wrap items-center gap-3">
         {submitDisabled ? (
@@ -148,7 +126,7 @@ export function ArtistChangeRequestForm({ recipient }: ArtistChangeRequestFormPr
             </a>
           </Button>
         )}
-        <p className="font-body text-xs text-on-surface-variant">
+        <p className="text-lax-12 text-lax-muted">
           Submitting opens your email client with a pre-filled draft. We act on requests within 2
           working days.
         </p>

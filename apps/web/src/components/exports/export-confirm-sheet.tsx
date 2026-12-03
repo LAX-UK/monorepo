@@ -1,7 +1,6 @@
 "use client";
 
 import type { ExportEntityType } from "@auction/exports";
-import { Button } from "@auction/ui/components/button";
 import {
   Sheet,
   SheetContent,
@@ -10,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@auction/ui/components/sheet";
+import { Button } from "@auction/ui/lax/button";
 
 type Props = {
   open: boolean;
@@ -82,13 +82,20 @@ export function ExportConfirmSheet({
         <SheetFooter className="gap-2 sm:gap-0">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
+            size="lg"
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
             Cancel
           </Button>
-          <Button type="button" onClick={onConfirm} disabled={loading || previewLoading}>
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            onClick={onConfirm}
+            disabled={loading || previewLoading}
+          >
             {loading ? "Starting…" : runsInBackground ? "Start export" : "Download CSV"}
           </Button>
         </SheetFooter>

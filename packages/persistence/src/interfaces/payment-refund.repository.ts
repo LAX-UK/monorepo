@@ -55,6 +55,17 @@ export interface IPaymentRefundLedger {
    */
   lockPaymentInTransaction(tx: Database, paymentId: string): Promise<boolean>;
   sumRefundedPenceInTransaction(tx: Database, paymentId: string): Promise<PaymentRefundTotal>;
+  /**
+   * Refunds of the payment Stripe has been asked for but that are not on its record yet (still
+   * pending or awaiting action, or finished but not recorded), in pence. The payment is already
+   * committed to them, so they are not refundable again. A refund is the payment's when it names
+   * the payment, or, for a payment paid on its own, when it is against the payment's charge.
+   * Read it under the payment's lock.
+   */
+  sumUnrecordedRefundPenceInTransaction(
+    tx: Database,
+    payment: { id: string; stripeChargeId: string | null; paymentGroupId: string | null },
+  ): Promise<number>;
   /** Whether a refund with this Stripe id is already on the payment's record. */
   hasStripeRefundInTransaction(
     tx: Database,

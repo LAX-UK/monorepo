@@ -15,7 +15,7 @@ import { cn } from "@auction/ui/lib/utils";
  * surfaces in light and dark, unlike the bright live red.
  */
 const TIER_TONE: Record<CountdownTier, string> = {
-  normal: "text-on-surface",
+  normal: "text-lax-fg",
   urgent: "text-warning-on-surface",
   critical: "text-danger-on-surface",
 };
@@ -33,14 +33,14 @@ export function BidCloseCountdown({ endsAt, className }: { endsAt: string; class
   // depend on the clock, so the server and the browser render the same text.
   if (now == null) {
     return (
-      <time dateTime={endsAt} className={cn("tabular-nums text-on-surface", className)}>
+      <time dateTime={endsAt} className={cn("tabular-nums text-lax-fg", className)}>
         {`${formatDayMonthOnly(new Date(end), LONDON_TIME_ZONE)}, ${formatTime(new Date(end), LONDON_TIME_ZONE)}`}
       </time>
     );
   }
   const left = end - now;
   if (left <= 0) {
-    return <span className={cn("text-on-surface-variant", className)}>Closing</span>;
+    return <span className={cn("text-lax-muted", className)}>Closing</span>;
   }
   return (
     <span className={cn("tabular-nums", TIER_TONE[countdownTier(left)], className)}>

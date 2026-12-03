@@ -34,7 +34,18 @@ export type LotCardLineSource = Pick<
   AtgLotFacts & {
     hasWinner?: boolean | undefined;
     resultPending?: boolean | undefined;
+    /** Tagged by a list that draws lots without their sale: the sale is in-room only. */
+    inRoomOnly?: boolean | undefined;
   };
+
+/**
+ * What a card knows of a sale it is not given, when the list tagged its lot as in-room only: that
+ * is all the lifecycle needs to leave out the web clock and call the lot an in-room one.
+ */
+const IN_ROOM_ONLY_SALE: NonNullable<LotCardLineSale> = {
+  status: "active",
+  deliveryMode: "onsite",
+};
 
 /** The card line as plain data, so a server page can hand it to the ticking client piece. */
 export type LotCardLineModel = {
@@ -52,17 +63,23 @@ export type LotCardLineModel = {
 /**
  * The buyer's price of a sold lot: the server's total when it sent one, else hammer plus the
  * premium the shared resolver gives. Without the sale's premium or a rate of the lot's own there
- * is nothing safe to add, so no price is shown.
+ * is nothing safe to add, so no price is given. Cards and the quick look both read it here.
  */
+export function lotSoldForWithPremium(
+  lot: Pick<Lot, "currentPrice" | "buyerPremiumRate"> & Partial<Pick<Lot, "checkoutPricing">>,
+  premiumSale: BuyerPremiumSaleTerms | null | undefined,
+): string | null {
+  if (lot.checkoutPricing) return lot.checkoutPricing.totalMajor;
+  if (!premiumSale && lot.buyerPremiumRate == null) return null;
+  return soldPriceWithPremium(lot, premiumSale ?? null);
+}
+
 function soldForWithPremium(
   lot: LotCardLineSource,
   lifecycle: string,
   premiumSale: BuyerPremiumSaleTerms | null | undefined,
 ): string | null {
-  if (lifecycle !== "endedSold") return null;
-  if (lot.checkoutPricing) return lot.checkoutPricing.totalMajor;
-  if (!premiumSale && lot.buyerPremiumRate == null) return null;
-  return soldPriceWithPremium(lot, premiumSale ?? null);
+  return lifecycle === "endedSold" ? lotSoldForWithPremium(lot, premiumSale) : null;
 }
 
 /** Whether a status badge still earns its place: the line already says anything with a clock. */
@@ -93,7 +110,7 @@ export function lotCardLineModel(
 ): LotCardLineModel {
   const atg = atgLotLine(lot, now);
   if (atg) return { ...atg, time: "none", startsAt: null, endsAt: null, external: true };
-  const sale = opts.sale ?? null;
+  const sale = opts.sale ?? (lot.inRoomOnly ? IN_ROOM_ONLY_SALE : null);
   const lifecycle = classifyLotLifecycle(lot, sale, now.getTime()).kind;
   const currency = lotChargeCurrency(lot);
   const line = cardPriceLine({

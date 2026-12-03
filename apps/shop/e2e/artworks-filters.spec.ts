@@ -54,14 +54,12 @@ test.describe("Artworks catalogue orientation and framing @a11y", () => {
       expect(titles.indexOf("Framing")).toBeLessThan(titles.indexOf("Technique"));
     }
 
-    const portraitChip = page.getByRole("button", { name: "Portrait Remove filter" });
+    const portraitChip = page.getByRole("button", { name: "Remove Portrait" });
     await expect(portraitChip).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Available framed Remove filter" }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove Available framed" })).toBeVisible();
     await portraitChip.click();
     await expect(page).toHaveURL(/\/artworks\?framing=framed$/);
-    await expect(page.getByRole("button", { name: "Portrait Remove filter" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Remove Portrait" })).toHaveCount(0);
   });
 
   test("offers the groups in the phone filter sheet", async ({ page }, testInfo) => {

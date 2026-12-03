@@ -409,10 +409,7 @@ export type {
   PaymentRefundReconcileInput,
   PaymentRefundReconcileRow,
 } from "./payment-refund-reconcile.repository.js";
-export {
-  PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
-  ReconcileQueueOccupied,
-} from "./payment-refund-reconcile.repository.js";
+export { PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS } from "./payment-refund-reconcile.repository.js";
 
 export type {
   IPaymentRefundLedger,
@@ -815,7 +812,11 @@ export type {
   IPaymentTransferReferenceStore,
   TransferReferenceRecord,
 } from "./payment-transfer-reference.store.js";
-export type { IStalePaymentCanceller, OpenGroupCheckout } from "./stale-payment-canceller.js";
+export type {
+  IStalePaymentCanceller,
+  OpenGroupCheckout,
+  UnpayableCheckout,
+} from "./stale-payment-canceller.js";
 export type { OpenUnappliedMoneyFilter } from "./unapplied-money.reader.js";
 export type { IUnappliedMoneyReader, OpenUnappliedMoney } from "./unapplied-money.reader.js";
 

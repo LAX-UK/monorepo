@@ -69,6 +69,10 @@ export {
   PerLotBiddingLimitGate,
 } from "./bid/bidding-limit.gate.js";
 export {
+  BidPrePlacementValidator,
+  type IBidPrePlacementCheck,
+} from "./bid/bid-pre-placement.validator.js";
+export {
   BidPlacementLimitGuard,
   type BidPlacementLimitInput,
   committedAmount,

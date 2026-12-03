@@ -21,10 +21,10 @@ describe("Better Auth 1.6.22 OIDC compatibility contract", () => {
     expect(packageJson.version).toBe("1.6.22");
     await expect(
       sha256(resolve(betterAuthRoot, "dist/plugins/oidc-provider/index.mjs")),
-    ).resolves.toBe("f197a47338d5fddc4c0fb53e078fe77e92e191e9c3e7f36a11cdb9fc434cd037");
+    ).resolves.toBe("004f87330f57d49fd21e1ddff5a20d3163eed14c8500165695a52ef1a65d23ac");
     await expect(
       sha256(resolve(betterAuthRoot, "dist/plugins/oidc-provider/authorize.mjs")),
-    ).resolves.toBe("a5ea7351c982fb5f8c2061745a4a6eaa075287e41ee4ac026530bb76dcdcf377");
+    ).resolves.toBe("348aaa61efda1919ffc46069c61d56cb4dd8520436afaee1846369947b45876c");
     await expect(
       sha256(resolve(betterAuthRoot, "dist/plugins/oidc-provider/utils/prompt.mjs")),
     ).resolves.toBe("a4d05d826b658b77cece36f1302d4640127e052656036a79df66c47f703e4fae");
@@ -102,5 +102,13 @@ describe("Better Auth 1.6.22 OIDC compatibility contract", () => {
       "utf8",
     );
     expect(promptSource).toContain("unsupported prompt value");
+    // Error redirects back to the client carry the authorize request's state.
+    expect(authorizeSource).toContain("function formatErrorURL(url, error, description, state)");
+    expect(authorizeSource).toContain(
+      'formatErrorURL(validRedirectURI, "login_required", "Authentication required but prompt is none", query.state)',
+    );
+    expect(tokenSource).toContain(
+      "error=access_denied&error_description=User denied access${deniedState}",
+    );
   });
 });

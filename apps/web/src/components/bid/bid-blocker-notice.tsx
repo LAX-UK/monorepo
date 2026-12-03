@@ -34,8 +34,8 @@ function BidBlockerActionControl({ action }: { action: BidBlockerAction }) {
           email={action.email}
           next={action.next}
           label={action.label}
-          variant="default"
-          className="min-h-11"
+          variant="primary"
+          size="lg"
         />
       );
     case "status":

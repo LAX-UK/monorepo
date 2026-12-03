@@ -21,16 +21,31 @@ export async function fetchLotQuickLookEnrichment(
   }
 }
 
+/**
+ * The quick look without any result: no sold / not sold, no result pending, no sold-for figure.
+ * An ended lot's own read is the result, so what the opener said before is dropped, never merged.
+ */
+function withoutResult(vm: LotQuickLookVM): LotQuickLookVM {
+  const { hasWinner: _hasWinner, resultPending: _resultPending, ...rest } = vm;
+  if (!rest.price?.soldForWithPremium) return rest;
+  const { soldForWithPremium: _soldFor, ...price } = rest.price;
+  return { ...rest, price };
+}
+
 export function mergeLotQuickLookEnrichment(
   vm: LotQuickLookVM,
   enrichment: LotQuickLookEnrichment | null,
 ): LotQuickLookVM {
   if (!enrichment) return vm;
+  // A real status replaces the placeholder: the quick look states it from here on.
+  const { pending: _pending, ...known } = vm;
+  const base = enrichment.status ? known : vm;
   return {
-    ...vm,
+    ...(enrichment.status === "ended" ? withoutResult(base) : base),
     ...(enrichment.status ? { status: enrichment.status } : {}),
     ...(enrichment.startTime ? { startTime: enrichment.startTime } : {}),
     ...(enrichment.endTime ? { endTime: enrichment.endTime } : {}),
+    ...(enrichment.timeZone ? { timeZone: enrichment.timeZone } : {}),
     ...(enrichment.medium ? { medium: enrichment.medium } : {}),
     ...(enrichment.images?.length ? { images: enrichment.images } : {}),
     ...(!vm.estimateValue && enrichment.estimateValue
@@ -49,6 +64,9 @@ export function mergeLotQuickLookEnrichment(
         }
       : {}),
     ...(enrichment.dimensions ? { dimensions: enrichment.dimensions } : {}),
+    ...(enrichment.price ? { price: enrichment.price } : {}),
+    ...(enrichment.hasWinner !== undefined ? { hasWinner: enrichment.hasWinner } : {}),
+    ...(enrichment.resultPending ? { resultPending: enrichment.resultPending } : {}),
     ...(enrichment.buyersPremiumHint ? { buyersPremiumHint: enrichment.buyersPremiumHint } : {}),
   };
 }

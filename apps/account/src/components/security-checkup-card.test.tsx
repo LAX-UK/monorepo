@@ -48,7 +48,9 @@ describe("SecurityCheckupCard", () => {
     expect(html).not.toContain("text-product-accent");
   });
 
-  it("tints the ring with the product accent while steps are open", () => {
-    expect(render(base)).toContain("text-product-accent");
+  it("draws the ring in neutral ink while steps are open, never the product accent", () => {
+    const html = render(base);
+    expect(html).toContain("text-on-surface");
+    expect(html).not.toContain("product-accent");
   });
 });

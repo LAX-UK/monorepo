@@ -2,8 +2,9 @@
 
 import { RailArrows } from "@/components/marketing/rail/rail-arrows";
 import { ScrollRegion } from "@/components/marketing/rail/scroll-region";
-import { FOCUS_RING, MARKETING_CATALOG_GUTTER } from "@/lib/marketing/chrome";
+import { MARKETING_CATALOG_GUTTER } from "@/lib/marketing/chrome";
 import { getRecentlyViewedLots } from "@/lib/marketing/recently-viewed-lots";
+import { FilterChipLink } from "@auction/ui/lax/filter-chip";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -37,18 +38,12 @@ export function RecentlyViewedRail({ className }: { className?: string }) {
           <RailArrows targetId={RAIL_ID} noun="lots" />
         </div>
         <ScrollRegion id={RAIL_ID} label="Recently viewed lots">
-          <ul className="m-0 flex list-none gap-2 p-0 pb-1">
+          <ul className="-mt-1 m-0 flex list-none gap-2 p-0 py-1">
             {items.slice(0, 6).map((item) => (
               <li key={item.id} className="shrink-0">
-                <Link
-                  href={item.href}
-                  className={cn(
-                    "inline-flex max-w-[14rem] truncate rounded-full border border-outline-variant/40 bg-surface-container-lowest px-3 py-1.5 font-body text-xs text-on-surface transition-colors hover:border-link hover:text-link",
-                    FOCUS_RING,
-                  )}
-                >
+                <FilterChipLink href={item.href} Link={Link} className="max-w-56">
                   {item.title}
-                </Link>
+                </FilterChipLink>
               </li>
             ))}
           </ul>

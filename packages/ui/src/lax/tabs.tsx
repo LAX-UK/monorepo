@@ -6,40 +6,12 @@ import { ScrollRow } from "../components/ui/scroll-row.js";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
-import { formatCount } from "./count.js";
 import type { LinkComponent } from "./link.js";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "./menu.js";
 import { ESTIMATED_MORE_WIDTH, fitViewTabs } from "./tabs-fit.js";
 
-export type CountTone = "neutral" | "attention";
-
-export function Count({
-  value,
-  tone = "neutral",
-  label,
-  className,
-}: {
-  value: number;
-  tone?: CountTone;
-  /** Read after the number by assistive technology: "3 waiting". */
-  label?: string;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-lax-12 font-medium tabular-nums",
-        tone === "attention"
-          ? "bg-lax-ink text-lax-on-ink"
-          : "bg-lax-neutral-bg text-lax-neutral-fg",
-        className,
-      )}
-    >
-      {formatCount(value)}
-      {label ? <span className="sr-only"> {label}</span> : null}
-    </span>
-  );
-}
+import { Count, type CountTone } from "./count-badge.js";
+export { Count, type CountTone };
 
 export type TabNavItem = {
   id: string;
@@ -361,6 +333,20 @@ export function SecondaryTabNav({
   );
 }
 
+/** The track of a segmented control: sunken, 6px, 32 or 36px tall (44px on touch). */
+function segmentTrackClass(size: "sm" | "md") {
+  return cn(
+    "lax-target inline-flex gap-0.5 rounded-lax-control bg-lax-sunken p-0.5 shadow-none ring-1 ring-lax-line ring-inset",
+    size === "sm" ? "h-lax-control-sm" : "h-lax-control-md",
+  );
+}
+
+/** One segment at rest; the selected state is drawn by the caller (`data-[state=on]` or `aria-current`). */
+const SEGMENT_ITEM_CLASS = cn(
+  "inline-flex h-full min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lax-badge border-0 px-2.5 font-lax text-lax-ui font-medium text-lax-muted shadow-none",
+  "lax-focus hover:text-lax-fg [&_svg]:size-4",
+);
+
 export type SegmentOption<T extends string> = {
   value: T;
   label: string;
@@ -402,11 +388,7 @@ export function SegmentedControl<T extends string>({
         const match = options.find((option) => option.value === next);
         if (match) onValueChange(match.value);
       }}
-      className={cn(
-        "lax-target inline-flex gap-0.5 rounded-lax-control bg-lax-sunken p-0.5 shadow-none ring-1 ring-lax-line ring-inset",
-        size === "sm" ? "h-lax-control-sm" : "h-lax-control-md",
-        className,
-      )}
+      className={cn(segmentTrackClass(size), className)}
     >
       {options.map((option) => (
         <ToggleGroupItem
@@ -414,12 +396,8 @@ export function SegmentedControl<T extends string>({
           value={option.value}
           aria-label={option.label}
           className={cn(
-            "h-full min-w-0 gap-1.5 rounded-lax-badge border-0 px-2.5 font-lax text-lax-ui font-medium text-lax-muted shadow-none",
-            "lax-focus focus-visible:ring-0",
-            "hover:bg-transparent hover:text-lax-fg",
-            "data-[state=on]:bg-lax-raised data-[state=on]:text-lax-fg data-[state=on]:shadow-lax-xs",
-            "data-[state=on]:ring-1 data-[state=on]:ring-lax-line",
-            "[&_svg]:size-4",
+            SEGMENT_ITEM_CLASS,
+            "hover:bg-transparent focus-visible:ring-0 data-[state=on]:bg-lax-raised data-[state=on]:text-lax-fg data-[state=on]:shadow-lax-xs data-[state=on]:ring-1 data-[state=on]:ring-lax-line",
             option.iconOnly && "px-1.5",
           )}
         >
@@ -428,5 +406,72 @@ export function SegmentedControl<T extends string>({
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
+  );
+}
+
+export type SegmentLink = {
+  id: string;
+  label: string;
+  href: string;
+  /** Shown in a `Count` after the label; omit when it is not known. */
+  count?: number;
+  /** Read after the count: "lots". */
+  countLabel?: string;
+  /** Drawn before the label (e.g. a live dot); decorative. */
+  leading?: React.ReactNode;
+};
+
+/**
+ * `SegmentedControl` for choices that navigate: the same track and segments, each one a link. The
+ * current one is `aria-current="page"` and lifts onto the surface. When the segments do not fit
+ * (a phone), the row scrolls sideways.
+ */
+export function SegmentedLinks({
+  items,
+  activeId,
+  label,
+  Link,
+  size = "md",
+  scroll,
+  onSelect,
+  className,
+}: {
+  items: readonly SegmentLink[];
+  activeId: string;
+  /** Names the group of choices: "Lot status". */
+  label: string;
+  /** The app's link component (e.g. `next/link`) for client-side navigation. */
+  Link: React.ElementType;
+  size?: "sm" | "md";
+  /** Passed to the link component (`false` keeps the scroll position on navigation). */
+  scroll?: boolean;
+  onSelect?: () => void;
+  className?: string;
+}) {
+  return (
+    <ScrollRow as="nav" aria-label={label} className={cn("rounded-lax-control", className)}>
+      <div className={cn(segmentTrackClass(size), "w-max")}>
+        {items.map((item) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            aria-current={item.id === activeId ? "page" : undefined}
+            {...(scroll === undefined ? {} : { scroll })}
+            {...(onSelect ? { onClick: onSelect } : {})}
+            className={cn(
+              SEGMENT_ITEM_CLASS,
+              "aria-[current=page]:bg-lax-raised aria-[current=page]:text-lax-fg aria-[current=page]:shadow-lax-xs aria-[current=page]:ring-1 aria-[current=page]:ring-lax-line",
+              "hover:bg-transparent",
+            )}
+          >
+            {item.leading}
+            {item.label}
+            {item.count === undefined ? null : (
+              <Count value={item.count} {...(item.countLabel ? { label: item.countLabel } : {})} />
+            )}
+          </Link>
+        ))}
+      </div>
+    </ScrollRow>
   );
 }

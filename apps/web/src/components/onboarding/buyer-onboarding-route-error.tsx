@@ -1,7 +1,7 @@
 "use client";
 
 import { useReportRouteError } from "@/lib/observability/use-report-route-error";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 
 type BuyerOnboardingRouteErrorProps = {
@@ -23,10 +23,10 @@ export function BuyerOnboardingRouteError({
       <h1 className="font-headline text-2xl font-semibold text-on-surface">{title}</h1>
       <p className="font-body text-sm leading-6 text-on-surface-variant">{detail}</p>
       <div className="flex flex-wrap justify-center gap-3">
-        <Button type="button" onClick={reset}>
+        <Button type="button" variant="primary" size="lg" onClick={reset}>
           Try again
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="secondary" size="lg">
           <Link href="/home">Go to My bids</Link>
         </Button>
       </div>

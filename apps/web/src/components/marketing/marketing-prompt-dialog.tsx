@@ -3,13 +3,8 @@
 import { useAuthHeaderLinks } from "@/lib/auth/use-auth-header-links";
 import type { MarketingPromptVariant } from "@/lib/marketing/prompts/types";
 import { sellIntakeHref, sellRegisterHref } from "@/lib/marketing/sell-intake";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@auction/ui/components/dialog";
 import { Button } from "@auction/ui/lax/button";
+import { Dialog } from "@auction/ui/lax/dialog";
 import { TextLink } from "@auction/ui/lax/text-link";
 import Image from "next/image";
 import Link from "next/link";
@@ -62,23 +57,30 @@ export function MarketingPromptDialog({
       onOpenChange={(nextOpen) => {
         if (!nextOpen) onDismiss();
       }}
+      title={content.title}
+      description={content.description}
+      size="2xl"
+      bleed
     >
-      <DialogContent
+      <div
         data-testid="marketing-prompt-dialog"
         data-variant={variant}
-        className="!top-auto !right-0 !bottom-0 !left-0 grid max-h-[min(92svh,48rem)] !w-auto !max-w-none !translate-x-0 !translate-y-0 grid-cols-1 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-outline-variant/50 bg-surface-container-lowest p-0 shadow-2xl motion-reduce:duration-0 sm:!top-1/2 sm:!right-auto sm:!bottom-auto sm:!left-1/2 sm:max-h-[min(86vh,40rem)] sm:!w-[min(64rem,calc(100vw-3rem))] sm:!translate-x-[-50%] sm:!translate-y-[-50%] sm:grid-cols-[minmax(0,45%)_minmax(0,55%)] sm:overflow-hidden sm:rounded-lg"
-        overlayClassName="bg-black/50 motion-reduce:duration-0"
-        overlayProps={{ onClick: onDismiss }}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        closeClassName="top-3 right-3 z-10 flex size-11 items-center justify-center rounded-full bg-on-surface text-surface-container-lowest opacity-100 shadow-md hover:bg-on-surface/85 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:top-4 sm:right-4 [&_svg]:size-5"
+        className="grid grid-cols-1 md:grid-cols-[minmax(0,45%)_minmax(0,55%)]"
       >
-        <div className="order-last flex flex-col items-start justify-center px-6 py-7 pr-14 sm:order-first sm:min-h-[27.5rem] sm:px-10 sm:py-10 sm:pr-12">
-          <DialogTitle className="max-w-md text-left font-headline text-[2rem] leading-[1.12] font-medium tracking-tight text-on-surface sm:text-[2.75rem] sm:leading-[1.16]">
+        <div className="order-last flex flex-col items-start justify-center px-6 py-7 md:order-first md:min-h-[27.5rem] md:px-10 md:py-10 md:pr-12">
+          {/* The dialog reads its title and description aloud already; these are the sighted copy of them. */}
+          <p
+            aria-hidden
+            className="m-0 max-w-md text-left font-lax-display text-lax-28 leading-[1.12] font-medium tracking-tight text-lax-fg md:text-[2.75rem] md:leading-[1.16]"
+          >
             {content.title}
-          </DialogTitle>
-          <DialogDescription className="mt-4 max-w-md text-left font-body text-base leading-relaxed text-on-surface sm:mt-6 sm:text-lg sm:leading-[1.625rem]">
+          </p>
+          <p
+            aria-hidden
+            className="mt-4 mb-0 max-w-md text-left text-lax-16 leading-relaxed text-lax-fg md:mt-6 md:text-lax-18"
+          >
             {content.description}
-          </DialogDescription>
+          </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
             <Button asChild variant="secondary">
               <Link href={primaryHref} onClick={onCta}>
@@ -93,20 +95,20 @@ export function MarketingPromptDialog({
           </div>
         </div>
 
-        <div className="relative order-first h-44 overflow-hidden bg-surface-container-low sm:order-last sm:h-full sm:min-h-[27.5rem]">
+        <div className="relative order-first h-44 overflow-hidden bg-lax-sunken md:order-last md:h-full md:min-h-[27.5rem]">
           <picture>
             <source srcSet={content.imageAvif} type="image/avif" />
             <Image
               src={content.image}
               alt={content.imageAlt}
               fill
-              sizes="(max-width: 639px) 100vw, 55vw"
+              sizes="(max-width: 767px) 100vw, 55vw"
               loading="lazy"
               className="object-cover"
             />
           </picture>
         </div>
-      </DialogContent>
+      </div>
     </Dialog>
   );
 }

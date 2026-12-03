@@ -21,6 +21,8 @@ type Props = {
   fallback: SearchFallback;
   layoutView: CatalogLayoutView;
   isAuthenticated: boolean;
+  /** The viewer may take part (bid): staff get no Bid. */
+  canParticipate: boolean;
   currentUserId: string | null;
   watchedLotIds: string[];
   /** How each department shows its lots on a card. */
@@ -136,6 +138,7 @@ export function SearchNoMatches(props: Props) {
             isAuthenticated={props.isAuthenticated}
             watchedLotIds={props.watchedLotIds}
             loginNextPath={props.alertReturnHref}
+            canParticipate={props.canParticipate}
             treatments={props.treatments}
             {...(props.catalogLinkParams ? { catalogLinkParams: props.catalogLinkParams } : {})}
           />

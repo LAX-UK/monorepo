@@ -1,5 +1,10 @@
 import { isIndexableObject } from "@/lib/data/http/object-guards";
-import type { LotPosition, LotRegistrationState, LotViewerState } from "@auction/domain";
+import type {
+  InRoomTelephoneState,
+  LotPosition,
+  LotRegistrationState,
+  LotViewerState,
+} from "@auction/domain";
 
 /** The invoice behind a lot the viewer won. */
 export type LotViewerPurchase = {
@@ -8,11 +13,25 @@ export type LotViewerPurchase = {
   dueAt: string | null;
 };
 
+/** What the viewer has done on a sale with a room; the server sends it for in-room-only and hybrid lots. */
+export type LotViewerInRoom = {
+  identityVerified: boolean;
+  /** The ceiling of their absentee bid on this lot. */
+  absenteeMax: string | null;
+  telephone: InRoomTelephoneState;
+  /** The booking behind `telephone`, for a link to it. */
+  telephoneBookingId: string | null;
+  /** Their paddle for the sale once registered. */
+  paddle: number | null;
+};
+
 /** `GET /lots/:id/me`: where the acting account stands on one lot. */
 export type LotViewerView = LotViewerState & {
   registrationRequired: boolean;
   purchase: LotViewerPurchase | null;
   agentLimitLeft: string | null;
+  /** `null` for every lot that is not in an in-room-only or hybrid sale. */
+  inRoom: LotViewerInRoom | null;
 };
 
 const REGISTRATIONS: readonly LotRegistrationState[] = ["none", "pending", "approved", "declined"];
@@ -24,6 +43,7 @@ const POSITIONS: readonly LotPosition[] = [
   "won",
   "lost",
 ];
+const TELEPHONE_STATES: readonly InRoomTelephoneState[] = ["none", "requested", "booked"];
 const PURCHASE_STATUSES: readonly LotViewerPurchase["status"][] = [
   "not_invoiced",
   "due",
@@ -43,6 +63,7 @@ export const NO_LOT_VIEWER: LotViewerView = {
   registrationRequired: false,
   purchase: null,
   agentLimitLeft: null,
+  inRoom: null,
 };
 
 function oneOf<T extends string>(allowed: readonly T[], value: unknown, fallback: T): T {
@@ -64,6 +85,17 @@ function parsePurchase(raw: unknown): LotViewerPurchase | null {
   };
 }
 
+function parseInRoom(raw: unknown): LotViewerInRoom | null {
+  if (!isIndexableObject(raw)) return null;
+  return {
+    identityVerified: raw.identityVerified === true,
+    absenteeMax: stringOrNull(raw.absenteeMax),
+    telephone: oneOf(TELEPHONE_STATES, raw.telephone, "none"),
+    telephoneBookingId: stringOrNull(raw.telephoneBookingId),
+    paddle: typeof raw.paddle === "number" && Number.isInteger(raw.paddle) ? raw.paddle : null,
+  };
+}
+
 /** Reads the `/me` payload; an unreadable one is the same as no standing. */
 export function parseLotViewerView(raw: unknown): LotViewerView {
   if (!isIndexableObject(raw)) return NO_LOT_VIEWER;
@@ -75,5 +107,6 @@ export function parseLotViewerView(raw: unknown): LotViewerView {
     registrationRequired: raw.registrationRequired === true,
     purchase: parsePurchase(raw.purchase),
     agentLimitLeft: stringOrNull(raw.agentLimitLeft),
+    inRoom: parseInRoom(raw.inRoom),
   };
 }

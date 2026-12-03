@@ -16,6 +16,20 @@ export type LotViewerPurchase = {
   dueAt: string | null;
 };
 
+/** What the viewer has done on an in-room-only sale, which has no online bid. */
+export type LotViewerInRoom = {
+  /** The person's identity check is approved. */
+  identityVerified: boolean;
+  /** The ceiling of their absentee bid on this lot; `null` when they have none. */
+  absenteeMax: string | null;
+  /** Their telephone line for this lot: asked for, or confirmed by staff. */
+  telephone: "none" | "requested" | "booked";
+  /** The booking behind `telephone`, for a link to it. */
+  telephoneBookingId: string | null;
+  /** Their paddle for the sale once registered; `null` until they have one. */
+  paddle: number | null;
+};
+
 /** Where one person stands on one lot: the response of `GET /lots/:id/me`. */
 export type LotViewerView = {
   lotId: string;
@@ -28,6 +42,8 @@ export type LotViewerView = {
   purchase: LotViewerPurchase | null;
   /** A buyer agent's room under their limits for this lot; `null` when no limit applies. */
   agentLimitLeft: string | null;
+  /** Present only for a lot in an in-room-only or hybrid sale; online lots omit it. */
+  inRoom?: LotViewerInRoom;
 };
 
 /** One entry of `GET /users/me/lot-states`: only lots the viewer has bid on appear. */

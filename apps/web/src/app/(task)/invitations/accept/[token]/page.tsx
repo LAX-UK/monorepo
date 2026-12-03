@@ -5,8 +5,8 @@ import { fetchInvitePreview } from "@/lib/auth/invite-preview.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { laxStaffPlatform, laxStaffRoleOption } from "@auction/types";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
@@ -34,9 +34,7 @@ export default async function AcceptStaffInvitationPage({
     return (
       <main id="main-content">
         <AuthLayout chrome="task" title="Invitation unavailable">
-          <Alert variant="warning">
-            <AlertDescription>{UNAVAILABLE_COPY[preview.reason]}</AlertDescription>
-          </Alert>
+          <Notice tone="warning" title={UNAVAILABLE_COPY[preview.reason]} />
         </AuthLayout>
       </main>
     );
@@ -78,34 +76,37 @@ export default async function AcceptStaffInvitationPage({
 
           {session == null ? (
             <div className="grid gap-3">
-              <Button asChild variant="cta" className="min-h-11">
-                <a href={buildHostedLoginStartHref({ next: selfPath })}>Sign in to accept</a>
-              </Button>
-              <Button asChild variant="outline" className="min-h-11">
-                <a
-                  href={buildHostedLoginStartHref({
-                    next: selfPath,
-                    intent: "signup",
-                    invite: token,
-                  })}
-                >
-                  Create account
-                </a>
-              </Button>
+              <ButtonLink
+                href={buildHostedLoginStartHref({ next: selfPath })}
+                variant="primary"
+                size="lg"
+              >
+                Sign in to accept
+              </ButtonLink>
+              <ButtonLink
+                href={buildHostedLoginStartHref({
+                  next: selfPath,
+                  intent: "signup",
+                  invite: token,
+                })}
+                variant="secondary"
+                size="lg"
+              >
+                Create account
+              </ButtonLink>
             </div>
           ) : signedInAsOther ? (
             <div className="grid gap-3">
-              <Alert variant="warning">
-                <AlertTitle>Signed in with a different account</AlertTitle>
-                <AlertDescription>
-                  You&apos;re signed in as {session.email}. Switch to {invitedEmail} to accept.
-                </AlertDescription>
-              </Alert>
-              <Button asChild variant="cta" className="min-h-11">
-                <a href={buildHostedLoginStartHref({ next: selfPath, forceLoginPrompt: true })}>
-                  Switch account
-                </a>
-              </Button>
+              <Notice tone="warning" title="Signed in with a different account">
+                You&apos;re signed in as {session.email}. Switch to {invitedEmail} to accept.
+              </Notice>
+              <ButtonLink
+                href={buildHostedLoginStartHref({ next: selfPath, forceLoginPrompt: true })}
+                variant="primary"
+                size="lg"
+              >
+                Switch account
+              </ButtonLink>
             </div>
           ) : (
             <AcceptStaffInvitationButton token={token} />

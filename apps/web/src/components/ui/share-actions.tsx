@@ -1,9 +1,8 @@
 "use client";
 
-import { FOCUS_RING } from "@/lib/marketing/chrome";
 import { buildLinkedInShareUrl, buildTwitterShareUrl } from "@/lib/marketing/share-urls";
-import { Button } from "@auction/ui/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/components/tooltip";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { Check, Copy, Share2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -25,10 +24,7 @@ const TARGET_LABELS: Record<ShareTarget, string> = {
   linkedin: "Share on LinkedIn",
 };
 
-const ICON_BUTTON_CLASS = cn(
-  "min-h-11 min-w-11 rounded-full text-on-surface-variant hover:text-link",
-  FOCUS_RING,
-);
+const ICON_BUTTON_CLASS = "rounded-full";
 
 function LinkedInIcon({ className }: { className?: string }) {
   return (
@@ -117,7 +113,7 @@ export function ShareActions({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="icon-md"
                 className={ICON_BUTTON_CLASS}
                 aria-label={label}
                 onClick={(event) => {

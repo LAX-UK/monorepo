@@ -3,7 +3,7 @@
 import { deleteSubmissionDraftAction } from "@/lib/actions/submissions";
 import { DELETE_DRAFT_COPY } from "@/lib/seller/delete-draft";
 import { notify } from "@/lib/ui/notify";
-import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
+import { ConfirmDialog } from "@auction/ui/lax/confirm-dialog";
 import { useTransition } from "react";
 
 type Props = {

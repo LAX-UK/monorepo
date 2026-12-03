@@ -1,5 +1,11 @@
-import { type LotDetailsView, buildLotDetails, lotFactsLine } from "@/lib/lot-page/lot-details";
+import {
+  type LotDetailsView,
+  buildLotDetails,
+  buildLotViewing,
+  lotFactsLine,
+} from "@/lib/lot-page/lot-details";
 import type { LotViewerView } from "@/lib/lot-page/lot-viewer";
+import type { RoomContext } from "@/lib/lot-page/room-strip";
 import type { LotPageLot, LotPageViewSource } from "@/lib/lot-page/use-lot-page-view";
 import { lotBuyerPremiumCopy, termsBuyerPremiumCopy } from "@/lib/lot/buyer-premium-copy";
 import { salePath } from "@/lib/seo/url";
@@ -61,6 +67,15 @@ export type LotTemplateInput = {
    * them with ATG's own surcharge, so they never disagree with what LAX Auctions charges.
    */
   chargesHidden?: boolean;
+  /**
+   * The lot's sale, for the viewing and saleroom card. Left out, or one with no venue or already
+   * over, the card is left out.
+   */
+  viewingSale?: Sale | null;
+  /** The sale's room, for the strip in the price box while it is live. */
+  room?: RoomContext | null;
+  /** The moment the page is drawn, for the viewing card's schedule. */
+  now?: Date;
 };
 
 const NOT_FOR_SALE: ReadonlySet<Lot["status"]> = new Set(["voided", "cancelled"]);
@@ -92,6 +107,20 @@ function pageLotOf(auction: WithSaleZone<Lot | PublicLotView>): LotPageLot {
   };
 }
 
+/** The details, with the viewing card when the lot's sale has a venue and is yet to end. */
+function detailsOf(input: LotTemplateInput): LotDetailsView {
+  const { auction } = input;
+  const details = buildLotDetails({
+    description: auction.description,
+    marketingDetails: auction.marketingDetails,
+    documents: input.documents,
+  });
+  const viewing = input.viewingSale
+    ? buildLotViewing(input.viewingSale, auction.title, input.now)
+    : null;
+  return viewing ? { ...details, viewing } : details;
+}
+
 /** Maps the loaded lot page onto the template's inputs. Pure, so each mapping is a test. */
 export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
   const { auction } = input;
@@ -101,6 +130,7 @@ export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
       sale: input.saleLifecycle,
       signedIn: input.signedIn,
       initialViewer: input.viewer,
+      room: input.room ?? null,
     },
     lot: {
       id: auction.id,
@@ -117,11 +147,7 @@ export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
     },
     artist: input.artist,
     factsLine: lotFactsLine(auction),
-    details: buildLotDetails({
-      description: auction.description,
-      marketingDetails: auction.marketingDetails,
-      documents: input.documents,
-    }),
+    details: detailsOf(input),
     premiumTerms:
       NOT_FOR_SALE.has(auction.status) || input.chargesHidden
         ? null

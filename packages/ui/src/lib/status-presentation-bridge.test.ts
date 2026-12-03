@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  dotToneToBadgeTone,
   presentationToDotStatus,
   statusBadgeVariantToDotTone,
 } from "./status-presentation-bridge.js";
@@ -25,5 +26,19 @@ describe("presentationToDotStatus", () => {
       label: "Cancelled",
       tone: "critical",
     });
+  });
+});
+
+describe("dotToneToBadgeTone", () => {
+  it("maps every pill tone to a kit badge tone", () => {
+    expect(dotToneToBadgeTone("live")).toBe("live");
+    expect(dotToneToBadgeTone("sold")).toBe("success");
+    expect(dotToneToBadgeTone("success")).toBe("success");
+    expect(dotToneToBadgeTone("warning")).toBe("warning");
+    expect(dotToneToBadgeTone("critical")).toBe("danger");
+    expect(dotToneToBadgeTone("neutral")).toBe("neutral");
+    for (const tone of ["info", "public", "pending", "draft", "accent"] as const) {
+      expect(dotToneToBadgeTone(tone)).toBe("info");
+    }
   });
 });

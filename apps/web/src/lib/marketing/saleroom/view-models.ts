@@ -112,6 +112,8 @@ export type SaleLotCardVM = {
   hasWinner?: boolean;
   /** Ended with the result not final yet: the badge says Ended. */
   resultPending?: boolean;
+  /** The zone of the lot's sale, which its times are quoted in. */
+  timeZone?: string;
 } & LotCardTimingVM;
 
 export type RelatedSaleVM = {

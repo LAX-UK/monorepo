@@ -59,14 +59,14 @@ export type HeldInvoiceCheckoutsDeps = {
   onFailure?: (failure: HeldSweepFailure) => void;
 };
 
-type Outcome = "closed" | "alreadyClosed" | "paid" | "inFlight" | "notClosed";
+export type CheckoutCloseOutcome = "closed" | "alreadyClosed" | "paid" | "inFlight" | "notClosed";
 
 /**
  * What one close did. Only `no_money` from a close that shut something itself counts as closed:
  * `paid` and `in_flight` leave money (and possibly the intent) in place, and `unknown` is not
  * confirmed.
  */
-function outcomeOf(state: ProviderMoneyState | null): Outcome {
+export function outcomeOf(state: ProviderMoneyState | null): CheckoutCloseOutcome {
   if (!state) return "notClosed";
   switch (state.kind) {
     case "no_money":

@@ -106,7 +106,7 @@ describe("SaleTelephoneBookingCard: who downloads the form", () => {
 describe("SaleTelephoneBookingCard: typed input", () => {
   it("keeps what was typed when the card renders again and the section tab is pointed at", async () => {
     const { rerender } = render(<SaleTelephoneBookingCard {...eligible} />);
-    const max = await screen.findByLabelText("Authorised maximum (optional)");
+    const max = await screen.findByLabelText(/^Authorised maximum/);
     fireEvent.change(max, { target: { value: "2500" } });
     const notes = screen.getByRole("textbox", { name: /notes/i });
     fireEvent.change(notes, { target: { value: "Call after lot 12" } });
@@ -120,7 +120,7 @@ describe("SaleTelephoneBookingCard: typed input", () => {
     await settle();
     tab.remove();
 
-    expect(screen.getByLabelText("Authorised maximum (optional)")).toBe(max);
+    expect(screen.getByLabelText(/^Authorised maximum/)).toBe(max);
     expect(max).toHaveValue("2500");
     expect(screen.getByRole("textbox", { name: /notes/i })).toHaveValue("Call after lot 12");
   });

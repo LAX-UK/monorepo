@@ -1,8 +1,6 @@
-import { Button } from "@/components/account-button";
 import { formatDate } from "@/lib/format-date";
 import { formatMinorUnits } from "@/lib/format-money";
 import type { WorkDetailVm } from "@/server/domain/portfolio-work-detail.vm";
-import { StatusBadge } from "@auction/ui/components/status-badge";
 import {
   Table,
   TableBody,
@@ -13,7 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@auction/ui/components/table";
-import { EmptyState } from "@auction/ui/lax/empty-state";
+import { ButtonLink, EmptyState } from "@auction/ui/lax";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { CARD, CARD_PADDING, CARD_TITLE } from "./account-ui";
 import { CurrencyAmounts, WorkThumbnail } from "./portfolio-parts";
 import { ProductText } from "./product-name";
@@ -150,9 +149,9 @@ function Actions({ work }: { work: WorkDetailVm }) {
       <ul className="flex flex-wrap gap-3">
         {work.actions.map((action) => (
           <li key={action.key}>
-            <Button asChild variant="outline">
-              <a href={action.href}>{action.label}</a>
-            </Button>
+            <ButtonLink href={action.href} variant="secondary">
+              {action.label}
+            </ButtonLink>
           </li>
         ))}
       </ul>

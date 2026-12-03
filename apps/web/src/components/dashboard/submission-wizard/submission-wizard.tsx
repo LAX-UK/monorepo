@@ -35,18 +35,11 @@ import {
 } from "@/lib/marketing/sell-flow-copy";
 import { HideBottomTabBarWhileMounted } from "@/lib/shell/shell-chrome-context";
 import { evaluateSubmissionQuality } from "@auction/domain";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@auction/ui/components/dialog";
 import { Form } from "@auction/ui/components/form";
 import { Surface } from "@auction/ui/components/surface";
 import type { WizardProgressStep } from "@auction/ui/components/wizard-progress";
 import { Button } from "@auction/ui/lax/button";
+import { Dialog } from "@auction/ui/lax/dialog";
 import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import type { ItemSubmissionFormValues } from "@auction/validators";
 import { useRouter } from "next/navigation";
@@ -320,25 +313,13 @@ export function SubmissionWizardView({
           setExitGuardOpen(open);
           if (!open) clearPendingExit();
         }}
-      >
-        <DialogContent className="max-w-md border-border-hairline">
-          <DialogHeader>
-            <DialogTitle>You haven&apos;t sent it yet</DialogTitle>
-            <DialogDescription>
-              Your work won&apos;t be reviewed until you send it. {SPECIALIST_RESPONSE_PROMISE}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex flex-col gap-2 sm:flex-col">
-            <Button
-              type="button"
-              variant="primary"
-              disabled={isSubmitting}
-              onClick={() => {
-                setExitGuardOpen(false);
-                handlePrimary();
-              }}
-            >
-              {primaryLabel}
+        title="You haven't sent it yet"
+        description={`Your work won't be reviewed until you send it. ${SPECIALIST_RESPONSE_PROMISE}`}
+        footerLayout="stacked"
+        footer={
+          <>
+            <Button type="button" variant="ghost" onClick={() => setExitGuardOpen(false)}>
+              Cancel
             </Button>
             <Button
               type="button"
@@ -363,12 +344,20 @@ export function SubmissionWizardView({
             >
               {SUBMISSION_FINISH_LATER_LABEL}
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setExitGuardOpen(false)}>
-              Cancel
+            <Button
+              type="button"
+              variant="primary"
+              disabled={isSubmitting}
+              onClick={() => {
+                setExitGuardOpen(false);
+                handlePrimary();
+              }}
+            >
+              {primaryLabel}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </>
+        }
+      />
       <Form {...form}>
         <form
           // The page scrolls as a whole and the bar sticks to the bottom of the screen. A field
@@ -411,7 +400,7 @@ export function SubmissionWizardView({
               ref={stepHeadingRef}
               tabIndex={-1}
               // A heading is not a control: focus lands here for screen readers, with no ring.
-              className="font-headline text-xl font-semibold text-on-surface outline-none"
+              className="font-headline text-xl font-semibold text-lax-fg outline-none"
             >
               {currentStep.label}
             </h2>
@@ -425,7 +414,7 @@ export function SubmissionWizardView({
               isLastStep
                 ? "border-0 bg-transparent p-0 sm:p-0"
                 : // Full-width fields on a phone: the frame is for larger screens.
-                  "border-border-hairline max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
+                  "border-lax-line max-sm:border-0 max-sm:bg-transparent max-sm:p-0"
             }
             data-testid={currentStep ? `submission-wizard-step-${currentStep.id}` : undefined}
             aria-labelledby={currentStep ? "submission-wizard-step-heading" : undefined}

@@ -10,11 +10,11 @@ import type { DocumentSlot } from "@/lib/legal-entity/org-document-requirements"
 import { orgDocumentsStepIntro } from "@/lib/legal-entity/org-onboarding-documents-copy";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
 import { receivedDocumentBadge } from "@/lib/organisations/organisation-documents.vm";
-import { Button } from "@auction/ui/components/button";
 import { FileUploadTrigger } from "@auction/ui/components/file-upload-trigger";
 import { Input } from "@auction/ui/components/input";
 import { Label } from "@auction/ui/components/label";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { Button } from "@auction/ui/lax/button";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { PublicOrganisationSubkind } from "@auction/validators";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -185,10 +185,10 @@ export function OrgDocumentsStepClient({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        <Button type="button" variant="outline" asChild>
+        <Button type="button" variant="secondary" size="lg" asChild>
           <Link href={orgOnboardingStepHref("details", queryOpts)}>{WIZARD_COPY.back}</Link>
         </Button>
-        <Button type="button" disabled={pending} onClick={onContinue}>
+        <Button type="button" variant="primary" size="lg" disabled={pending} onClick={onContinue}>
           {pending ? "Saving…" : "Continue"}
         </Button>
       </div>

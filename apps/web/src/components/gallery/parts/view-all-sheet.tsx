@@ -10,7 +10,7 @@ import {
   BottomSheetHeader,
   BottomSheetTitle,
 } from "@auction/ui/components/bottom-sheet";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 import { useCallback, useRef } from "react";
 
@@ -107,7 +107,7 @@ function GridThumb({
       onPointerLeave={clearTimer}
       onPointerCancel={clearTimer}
       className={cn(
-        "relative aspect-square w-full overflow-hidden rounded-md p-0",
+        "relative aspect-square h-auto w-full overflow-hidden rounded-md p-0 in-data-[lax-density=client]:px-0",
         active && "ring-2 ring-primary ring-offset-2",
       )}
     >

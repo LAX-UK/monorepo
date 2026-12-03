@@ -1,5 +1,4 @@
-import { Button } from "@/components/account-button";
-import { EmptyState } from "@auction/ui/lax/empty-state";
+import { ButtonLink, EmptyState } from "@auction/ui/lax";
 import { AccountShell } from "./account-shell";
 
 /**
@@ -15,9 +14,9 @@ export function AccountUnavailableState({ retryHref }: { retryHref: string }) {
       title="We can’t reach your account right now"
       description="You’re still signed in. This is a temporary problem on our side, so nothing has been changed. Try again in a moment."
       actions={
-        <Button asChild variant="cta" size="lg">
-          <a href={retryHref}>Try again</a>
-        </Button>
+        <ButtonLink href={retryHref} variant="primary" size="lg">
+          Try again
+        </ButtonLink>
       }
     />
   );

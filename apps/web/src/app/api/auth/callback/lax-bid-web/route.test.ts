@@ -72,7 +72,10 @@ describe("Bid BFF OIDC callback", () => {
       nonce: "expected-nonce",
       nextPath: "/home",
     });
-    validateCallbackState.mockReturnValue(true);
+    // Like the real check: the callback's state must equal the pending sign-in's.
+    validateCallbackState.mockImplementation(
+      (expected: string, received: string | null) => received !== null && expected === received,
+    );
     exchangeAuthorizationCode.mockResolvedValue({
       subject: "user-1",
       sid: "identity-session-1",
@@ -216,18 +219,84 @@ describe("Bid BFF OIDC callback", () => {
     expect(response.headers.get("location")).toContain("/login?error=oidc_callback");
   });
 
-  it("invalidates a pending session when callback binding fails", async () => {
+  it("leaves the sign-in under way untouched when the callback state does not match", async () => {
     validateCallbackState.mockReturnValue(false);
 
     const response = await GET(request("state=attacker-state&code=authorization-code"));
 
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(
-      "https://lax.bid/login?error=oidc_callback&next=%2Fhome",
+      "https://lax.bid/login?error=oidc_callback&next=%2Fhome&sign_in=kept",
     );
-    expect(invalidateSession).toHaveBeenCalledWith("pending-session");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(invalidateSession).not.toHaveBeenCalled();
     expect(exchangeAuthorizationCode).not.toHaveBeenCalled();
+    expect(clearBidSessionCookie).not.toHaveBeenCalled();
+    expect(setBidSessionCookie).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no state", "error=access_denied"],
+    ["another state", "error=access_denied&state=attacker-state"],
+  ])("does not end a sign-in or session on an error callback with %s", async (_name, query) => {
+    readSession.mockResolvedValue({
+      kind: "pending",
+      state: "expected-state",
+      codeVerifier: "pkce-verifier",
+      nonce: "expected-nonce",
+      nextPath: "/home",
+      entryIntent: "reauth",
+      replacesSessionId: "prior-session",
+    });
+    validateCallbackState.mockImplementation(
+      (expected: string, received: string | null) => expected === received,
+    );
+
+    const response = await GET(request(query));
+
+    expect(response.status).toBe(302);
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("sign_in")).toBe("kept");
+    expect(location.searchParams.get("intent")).toBe("reauth");
+    expect(invalidateSession).not.toHaveBeenCalled();
+    expect(clearBidSessionCookie).not.toHaveBeenCalled();
+    expect(setBidSessionCookie).not.toHaveBeenCalled();
+    expect(markBidSilentQuiet).not.toHaveBeenCalled();
+  });
+
+  it("ends the sign-in on an error callback that carries its state", async () => {
+    validateCallbackState.mockImplementation(
+      (expected: string, received: string | null) => expected === received,
+    );
+
+    const response = await GET(request("error=access_denied&state=expected-state"));
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toContain("/login?error=");
+    expect(invalidateSession).toHaveBeenCalledWith("pending-session");
     expect(clearBidSessionCookie).toHaveBeenCalledWith(response);
+  });
+
+  it("restores the replaced session when an error callback with its state ends a re-sign-in", async () => {
+    readSession.mockImplementation(async (id: string) => {
+      if (id === "prior-session") return { kind: "authenticated", subject: "user-1" };
+      return {
+        kind: "pending",
+        state: "expected-state",
+        codeVerifier: "pkce-verifier",
+        nonce: "expected-nonce",
+        nextPath: "/home",
+        entryIntent: "reauth",
+        replacesSessionId: "prior-session",
+      };
+    });
+
+    const response = await GET(request("error=access_denied&state=expected-state"));
+
+    expect(invalidateSession).toHaveBeenCalledWith("pending-session");
+    expect(setBidSessionCookie).toHaveBeenCalledWith(response, "prior-session", "authenticated");
+    expect(clearBidSessionCookie).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -300,6 +369,124 @@ describe("Bid BFF OIDC callback", () => {
     expect(markBidSilentQuiet).toHaveBeenCalledWith(response);
     expect(markBidSilentGuestResult).toHaveBeenCalledWith(response);
     expect(exchangeAuthorizationCode).not.toHaveBeenCalled();
+  });
+
+  describe("silent sign-in, with the issuer's error callbacks as it sends them", () => {
+    beforeEach(() => {
+      readSession.mockResolvedValue({
+        kind: "pending",
+        state: "expected-state",
+        codeVerifier: "pkce-verifier",
+        nonce: "expected-nonce",
+        nextPath: "/catalog",
+        entryIntent: "silent",
+      });
+    });
+
+    function expectGuestPage(response: Response) {
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe("https://lax.bid/catalog");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(clearBidSessionCookie).toHaveBeenCalledWith(response);
+      expect(markBidSilentQuiet).toHaveBeenCalledWith(response);
+      expect(markBidSilentGuestResult).toHaveBeenCalledWith(response);
+      expect(setBidSessionCookie).not.toHaveBeenCalled();
+      expect(exchangeAuthorizationCode).not.toHaveBeenCalled();
+    }
+
+    it.each([
+      "login_required",
+      "consent_required",
+      "client_disabled",
+      "account_selection_required",
+    ])("opens the page as a guest on %s without a state, never the sign-in page", async (error) => {
+      const response = await GET(
+        request(`error=${error}&error_description=Authentication%20required`),
+      );
+
+      expectGuestPage(response);
+      expect(response.headers.get("location")).not.toContain("/login");
+      // Nothing ties a callback with no state to this sign-in: the session is not touched.
+      expect(invalidateSession).not.toHaveBeenCalled();
+    });
+
+    it("opens the page as a guest on login_required with its state, ending the sign-in", async () => {
+      const response = await GET(request("error=login_required&state=expected-state"));
+
+      expectGuestPage(response);
+      expect(invalidateSession).toHaveBeenCalledWith("pending-session");
+    });
+
+    it("opens the page as a guest on an error with another state, without touching the session", async () => {
+      const response = await GET(request("error=login_required&state=another-state"));
+
+      expectGuestPage(response);
+      expect(invalidateSession).not.toHaveBeenCalled();
+    });
+
+    it("opens the page as a guest on a code with another state, without exchanging it", async () => {
+      const response = await GET(request("code=authorization-code&state=another-state"));
+
+      expectGuestPage(response);
+      expect(invalidateSession).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a silent check's callback with no sign-in under way", () => {
+    beforeEach(() => {
+      // An earlier tab's silent check already used the pending sign-in.
+      readSession.mockResolvedValue(null);
+    });
+
+    function expectGuestLanding(response: Response, location: string) {
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe(location);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(clearBidSessionCookie).toHaveBeenCalledWith(response);
+      expect(markBidSilentQuiet).toHaveBeenCalledWith(response);
+      expect(markBidSilentGuestResult).toHaveBeenCalledWith(response);
+      expect(invalidateSession).not.toHaveBeenCalled();
+      expect(exchangeAuthorizationCode).not.toHaveBeenCalled();
+    }
+
+    it.each([
+      "login_required",
+      "interaction_required",
+      "consent_required",
+      "account_selection_required",
+    ])("opens home as a guest on %s, never the sign-in page", async (error) => {
+      const response = await GET(request(`error=${error}&state=used-state`));
+
+      expectGuestLanding(response, "https://lax.bid/");
+    });
+
+    it("opens home as a guest on login_required when the browser has no session cookie", async () => {
+      readBidSessionId.mockReturnValue(undefined);
+
+      const response = await GET(request("error=login_required&state=used-state"));
+
+      expectGuestLanding(response, "https://lax.bid/");
+      expect(readSession).not.toHaveBeenCalled();
+    });
+
+    it("opens the callback's safe next path as a guest", async () => {
+      const response = await GET(request("error=login_required&next=%2Fsales"));
+
+      expectGuestLanding(response, "https://lax.bid/sales");
+    });
+
+    it("ignores an unsafe next path and opens home", async () => {
+      const response = await GET(request("error=login_required&next=%2F%2Fevil.example"));
+
+      expectGuestLanding(response, "https://lax.bid/");
+    });
+
+    it("still sends any other error to the sign-in error page", async () => {
+      const response = await GET(request("error=access_denied&state=used-state"));
+
+      expect(response.headers.get("location")).toMatch(/^https:\/\/lax\.bid\/login\?error=/);
+      expect(markBidSilentGuestResult).not.toHaveBeenCalled();
+    });
   });
 
   it("does not redirect callback failures back into the OIDC callback route", async () => {

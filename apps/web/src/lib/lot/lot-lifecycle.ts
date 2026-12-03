@@ -5,6 +5,7 @@ import type { Lot, LotTimingSource, Sale } from "@auction/types";
 import {
   isSaleroomDeliveryMode,
   isSaleroomGatedForOnlineBids,
+  saleModeAllowsBidding,
   toLotCardTimingVM,
 } from "@auction/validators";
 
@@ -39,6 +40,16 @@ type LotLifecycleLot = Pick<Lot, "status" | "winnerId" | "currentPrice" | "id"> 
 type LotLifecycleSale =
   | (Pick<Sale, "status" | "deliveryMode"> & Partial<Pick<Sale, "allowOnlineBidsBeforeGoLive">>)
   | null;
+
+/** An in-room-only sale takes no web bids: its lots are bid on in the room, by phone or by absentee. */
+function isInRoomOnlySale(sale: LotLifecycleSale): boolean {
+  return sale != null && !saleModeAllowsBidding(sale.deliveryMode);
+}
+
+/** An in-room lot while the room runs: on the block, or waiting its turn. */
+function inRoomRunning(isOnBlock: boolean | undefined): LotLifecycle {
+  return { kind: isOnBlock ? "inRoomOnBlock" : "inRoomLive", msLeft: null };
+}
 
 /**
  * Single source of truth for lot UX state (badges, banners, bid gating copy).
@@ -87,8 +98,10 @@ export function classifyLotLifecycle(
   const saleroomGated =
     opts?.saleroomGated ?? (sale != null ? isSaleroomGatedForOnlineBids(sale) : false);
 
+  const inRoomOnly = isInRoomOnlySale(sale);
+
   if (timer.kind === "opensSoon") {
-    return { kind: "scheduled", msLeft: timer.msLeft };
+    return { kind: inRoomOnly ? "inRoomUpcoming" : "scheduled", msLeft: timer.msLeft };
   }
 
   const saleroomSessionPaused = opts?.saleroomSessionPaused === true;
@@ -116,7 +129,14 @@ export function classifyLotLifecycle(
     if (saleroomSessionPaused) {
       return { kind: "saleroomPaused", msLeft: null };
     }
+    if (inRoomOnly) return inRoomRunning(opts?.isOnBlock);
     return { kind: "liveSaleroom", msLeft: null };
+  }
+
+  // The sale's time has come but the auctioneer has not started: still the sale day, never a clock
+  // that closes the lot.
+  if (inRoomOnly && timer.kind === "live") {
+    return { kind: "inRoomUpcoming", msLeft: 0 };
   }
 
   if (timer.kind === "live") {
@@ -126,8 +146,17 @@ export function classifyLotLifecycle(
     return { kind: "live", msLeft: timer.msLeft };
   }
   if (timer.kind === "closed") {
-    if (opts?.confirmClose && (lot.status === "active" || lot.status === "scheduled")) {
+    // The room closes lots, not a clock: an in-room lot is never "closing".
+    if (
+      opts?.confirmClose &&
+      !inRoomOnly &&
+      (lot.status === "active" || lot.status === "scheduled")
+    ) {
       return { kind: "closing", msLeft: 0 };
+    }
+    // The room decides when an in-room lot is over; the device clock never declares a result.
+    if (inRoomOnly && (lot.status === "active" || lot.status === "scheduled")) {
+      return inRoomRunning(opts?.isOnBlock);
     }
     if (lot.winnerId) {
       return { kind: "endedSold", msLeft: null, winnerId: lot.winnerId };
@@ -144,6 +173,13 @@ export function classifyLotLifecycle(
       return { kind: "scheduled", msLeft: startMs - nowMs };
     }
     if (Number.isFinite(startMs) && startMs <= nowMs) {
+      // The start has passed: an in-room lot is in the room once the session runs, else still
+      // waiting for the auctioneer.
+      if (inRoomOnly) {
+        return saleroomSessionRunning
+          ? inRoomRunning(opts?.isOnBlock)
+          : { kind: "inRoomUpcoming", msLeft: 0 };
+      }
       return { kind: "scheduled", msLeft: 0 };
     }
   }
@@ -167,6 +203,12 @@ export function lifecycleBadge(lifecycle: LotLifecycle): LifecycleBadgeVM {
       return { label: "Live in saleroom", tone: "live", pulse: true };
     case "saleroomPaused":
       return { label: "Auction paused", tone: "warn", pulse: false };
+    case "inRoomUpcoming":
+      return { label: "In the room", tone: "upcoming", pulse: false };
+    case "inRoomLive":
+    case "inRoomOnBlock":
+      // Neutral with the live dot, as the approved lot page shows it.
+      return { label: "Live · In the room", tone: "muted", pulse: true };
     case "endedSold":
       return { label: "Sold", tone: "ended", pulse: false };
     case "endedNoSale":

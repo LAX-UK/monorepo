@@ -12,6 +12,15 @@ describe("ConsignmentStatusBadge", () => {
     expect(screen.getByText("Relist confirmed")).toBeTruthy();
   });
 
+  it("tells a request from a confirmed plan by tone", () => {
+    const tone = (text: string) =>
+      screen.getByText(text).closest("[data-tone]")?.getAttribute("data-tone");
+    const { rerender } = render(<ConsignmentStatusBadge stage="relist_requested" />);
+    expect(tone("Relist requested")).toBe("info");
+    rerender(<ConsignmentStatusBadge stage="relist_confirmed" />);
+    expect(tone("Relist confirmed")).toBe("accepted");
+  });
+
   it("keeps the submission status before the sale", () => {
     render(<ConsignmentStatusBadge stage="under_review" />);
     expect(screen.getByText("In review")).toBeTruthy();

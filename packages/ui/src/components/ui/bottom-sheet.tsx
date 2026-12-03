@@ -36,59 +36,94 @@ type BottomSheetContentProps = React.ComponentPropsWithoutRef<typeof DrawerPrimi
   overlayClassName?: string;
   /** Sticky region below the scroll body (e.g. Apply / Done). */
   footer?: React.ReactNode;
+  /**
+   * Leaves out the sheet's own Close row, for a sheet whose content has its own header row with
+   * the way out in it, so two rows are not stacked above it.
+   */
+  hideClose?: boolean;
+  /** Classes for the sheet's top strip (the drag handle), to put it on a host's own surface. */
+  chromeClassName?: string;
+  /** Classes for the footer region, to give it a host's own border and surface. */
+  footerClassName?: string;
 };
 
 const BottomSheetContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   BottomSheetContentProps
->(({ className, overlayClassName, footer, children, ...props }, ref) => {
-  const reduceMotion = usePrefersReducedMotion();
+>(
+  (
+    {
+      className,
+      overlayClassName,
+      footer,
+      hideClose = false,
+      chromeClassName,
+      footerClassName,
+      children,
+      ...props
+    },
+    ref,
+  ) => {
+    const reduceMotion = usePrefersReducedMotion();
 
-  return (
-    <BottomSheetPortal>
-      <DrawerPrimitive.Overlay
-        className={cn("fixed inset-0 bg-black/40", overlayZClass, overlayClassName)}
-      />
-      <DrawerPrimitive.Content
-        ref={ref}
-        className={cn(
-          "fixed inset-x-0 bottom-0 flex max-h-[min(92dvh,720px)] flex-col gap-0 rounded-t-2xl border-t border-outline-variant/20 bg-surface-container-lowest shadow-lg outline-none",
-          overlayZClass,
-          className,
-        )}
-        {...props}
-      >
-        <div className="sticky top-0 z-10 flex shrink-0 flex-col items-center bg-surface-container-lowest/95 backdrop-blur supports-[backdrop-filter]:bg-surface-container-lowest/80">
-          {reduceMotion ? (
-            <div
-              className="mb-2 mt-3 h-1.5 w-9 shrink-0 rounded-full bg-outline-variant/60"
-              aria-hidden
-            />
-          ) : (
-            <DrawerPrimitive.Handle className="mb-2 mt-3 h-1.5 w-9 shrink-0 rounded-full bg-outline-variant/60" />
+    return (
+      <BottomSheetPortal>
+        <DrawerPrimitive.Overlay
+          className={cn("fixed inset-0 bg-black/40", overlayZClass, overlayClassName)}
+        />
+        <DrawerPrimitive.Content
+          ref={ref}
+          className={cn(
+            "fixed inset-x-0 bottom-0 flex max-h-[min(92dvh,720px)] flex-col gap-0 rounded-t-2xl border-t border-outline-variant/20 bg-surface-container-lowest shadow-lg outline-none",
+            overlayZClass,
+            className,
           )}
-          <div className="flex w-full items-center justify-end px-3 pb-2">
-            <DrawerPrimitive.Close
-              className="inline-flex size-11 items-center justify-center rounded-full border border-outline-variant/40 bg-surface-container-high/90 text-on-surface shadow-sm transition-colors hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              aria-label="Close"
+          {...props}
+        >
+          <div
+            className={cn(
+              "sticky top-0 z-10 flex shrink-0 flex-col items-center bg-surface-container-lowest/95 backdrop-blur supports-[backdrop-filter]:bg-surface-container-lowest/80",
+              chromeClassName,
+            )}
+          >
+            {reduceMotion ? (
+              <div
+                className="mb-2 mt-3 h-1.5 w-9 shrink-0 rounded-full bg-outline-variant/60"
+                aria-hidden
+              />
+            ) : (
+              <DrawerPrimitive.Handle className="mb-2 mt-3 h-1.5 w-9 shrink-0 rounded-full bg-outline-variant/60" />
+            )}
+            {hideClose ? null : (
+              <div className="flex w-full items-center justify-end px-3 pb-2">
+                <DrawerPrimitive.Close
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-outline-variant/40 bg-surface-container-high/90 text-on-surface shadow-sm transition-colors hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  aria-label="Close"
+                >
+                  <X className="size-5" aria-hidden />
+                  <span className="sr-only">Close</span>
+                </DrawerPrimitive.Close>
+              </div>
+            )}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-lenis-prevent>
+            {children}
+          </div>
+          {footer ? (
+            <div
+              className={cn(
+                "shrink-0 border-t border-outline-variant/20 bg-surface-container-lowest",
+                footerClassName,
+              )}
             >
-              <X className="size-5" aria-hidden />
-              <span className="sr-only">Close</span>
-            </DrawerPrimitive.Close>
-          </div>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-lenis-prevent>
-          {children}
-        </div>
-        {footer ? (
-          <div className="shrink-0 border-t border-outline-variant/20 bg-surface-container-lowest">
-            {footer}
-          </div>
-        ) : null}
-      </DrawerPrimitive.Content>
-    </BottomSheetPortal>
-  );
-});
+              {footer}
+            </div>
+          ) : null}
+        </DrawerPrimitive.Content>
+      </BottomSheetPortal>
+    );
+  },
+);
 BottomSheetContent.displayName = "BottomSheetContent";
 
 const BottomSheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

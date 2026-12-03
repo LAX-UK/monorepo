@@ -13,8 +13,8 @@ import { submitAccountOnboarding } from "@/lib/auth/services/account-onboarding.
 import { SIGN_UP_PERSONA_OPTIONS } from "@/lib/auth/sign-up-persona-options";
 import { SITE_SHORT_NAME } from "@/lib/brand";
 import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
-import { Button } from "@auction/ui/components/button";
 import { RadioCardGroup } from "@auction/ui/components/radio-card-group";
+import { Button } from "@auction/ui/lax/button";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
@@ -149,7 +149,7 @@ export function AccountOnboardingForm({
         and I am 18 or over.
       </RHFCheckboxField>
       {error ? <Notice tone="danger" alert title={error} /> : null}
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" variant="primary" size="lg" disabled={busy}>
         {busy ? "Saving…" : "Continue"}
       </Button>
     </form>

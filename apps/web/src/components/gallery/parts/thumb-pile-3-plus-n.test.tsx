@@ -30,4 +30,9 @@ describe("ThumbPile3PlusN", () => {
     fireEvent.click(screen.getByLabelText("Show image 1 of 5"));
     expect(onSelect).toHaveBeenCalledWith(0);
   });
+
+  it("keeps the +N pill's side padding under the client density", () => {
+    render(<ThumbPile3PlusN total={5} index={0} onSelect={vi.fn()} onOverflow={vi.fn()} />);
+    expect(screen.getByText("+2")).toHaveClass("px-3", "in-data-[lax-density=client]:px-3");
+  });
 });

@@ -1,18 +1,11 @@
-import { Button } from "@/components/account-button";
-import {
-  AccountSection,
-  ListCard,
-  ListCardRow,
-  NOTICE,
-  NoticeTitle,
-} from "@/components/account-ui";
+import { AccountSection, ListCard, ListCardRow } from "@/components/account-ui";
 import { buildReauthHref } from "@/server/domain/account-reauth";
 import type { SettingsRowVm } from "@/server/domain/account-settings.vm";
 import type {
   SignInMethodFlashVm,
   SignInMethodsSectionVm,
 } from "@/server/domain/account-sign-in-methods.vm";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
+import { ButtonLink, Notice } from "@auction/ui/lax";
 import type { ReactNode } from "react";
 import { SignInMethodFlash } from "./sign-in-method-flash.client";
 import { SignInMethodsList } from "./sign-in-methods-list.client";
@@ -40,25 +33,32 @@ function SignInMethodsNotice({
   reauthHref: string;
 }) {
   return section.status === "reauth_required" ? (
-    <Alert variant="warning" className={NOTICE}>
-      <NoticeTitle level={3}>Sign in again to see your sign-in methods</NoticeTitle>
-      <AlertDescription>
-        Your sign-in has ended, so we can't list the ways you sign in.
-      </AlertDescription>
-      <Button asChild variant="cta" className="mt-4 min-h-11">
-        <a href={reauthHref}>Sign in again</a>
-      </Button>
-    </Alert>
+    <Notice
+      tone="warning"
+      titleAs="h3"
+      title="Sign in again to see your sign-in methods"
+      actions={
+        <ButtonLink href={reauthHref} variant="primary">
+          Sign in again
+        </ButtonLink>
+      }
+    >
+      Your sign-in has ended, so we can't list the ways you sign in.
+    </Notice>
   ) : (
-    <Alert variant="destructive" className={NOTICE}>
-      <NoticeTitle level={3}>We can't show your sign-in methods right now</NoticeTitle>
-      <AlertDescription>
-        This is a temporary problem on our side and nothing has changed.
-      </AlertDescription>
-      <Button asChild variant="outline" className="mt-4 min-h-11">
-        <a href={pagePath}>Try again</a>
-      </Button>
-    </Alert>
+    <Notice
+      tone="danger"
+      alert
+      titleAs="h3"
+      title="We can't show your sign-in methods right now"
+      actions={
+        <ButtonLink href={pagePath} variant="secondary">
+          Try again
+        </ButtonLink>
+      }
+    >
+      This is a temporary problem on our side and nothing has changed.
+    </Notice>
   );
 }
 

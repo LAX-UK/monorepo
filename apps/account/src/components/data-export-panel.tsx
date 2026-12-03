@@ -1,4 +1,3 @@
-import { Button } from "@/components/account-button";
 import type { DataExportProblem } from "@/server/domain/data-export-routes";
 import type { DataExportPageVm, DataExportProductVm } from "@/server/domain/data-export.vm";
 import {
@@ -6,16 +5,8 @@ import {
   type SubjectExportProduct,
 } from "@auction/identity-contracts";
 import { cn } from "@auction/ui";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import {
-  CARD,
-  CARD_PADDING,
-  ListCard,
-  ListCardRow,
-  NOTICE,
-  NoticeTitle,
-  SECTION_TITLE,
-} from "./account-ui";
+import { Button, ButtonLink, Notice } from "@auction/ui/lax";
+import { CARD, CARD_PADDING, ListCard, ListCardRow, SECTION_TITLE } from "./account-ui";
 import { DataExportReadyActions } from "./data-export-ready-actions.client";
 import { RequestDataExportButton } from "./data-export-request-button.client";
 import { RefreshOnFocus } from "./refresh-on-focus.client";
@@ -145,24 +136,27 @@ export function DataExportPanel({
   const note = <FullCopyNote href={fullCopyHref} />;
   const notice = problem ? PROBLEM_COPY[problem] : null;
   const banner = notice ? (
-    <Alert variant="warning" className={NOTICE}>
-      <NoticeTitle>{notice.title}</NoticeTitle>
-      <AlertDescription>{notice.body}</AlertDescription>
-    </Alert>
+    <Notice tone="warning" titleAs="h2" title={notice.title}>
+      {notice.body}
+    </Notice>
   ) : null;
 
   switch (vm.kind) {
     case "unavailable":
       return (
-        <Alert variant="destructive" className={NOTICE}>
-          <NoticeTitle>We can't check your data copy right now</NoticeTitle>
-          <AlertDescription>
-            This is a temporary problem on our side and nothing has changed. Try again in a moment.
-          </AlertDescription>
-          <Button asChild variant="outline" className="mt-4">
-            <a href={retryHref}>Try again</a>
-          </Button>
-        </Alert>
+        <Notice
+          tone="danger"
+          alert
+          titleAs="h2"
+          title="We can't check your data copy right now"
+          actions={
+            <ButtonLink href={retryHref} variant="secondary">
+              Try again
+            </ButtonLink>
+          }
+        >
+          This is a temporary problem on our side and nothing has changed. Try again in a moment.
+        </Notice>
       );
 
     case "ready_to_request":
@@ -215,7 +209,7 @@ export function DataExportPanel({
           </StatusCard>
           <div className="flex flex-col gap-3">
             <Button
-              variant="cta"
+              variant="primary"
               disabled
               aria-describedby="one-at-a-time"
               className="w-full sm:w-fit"

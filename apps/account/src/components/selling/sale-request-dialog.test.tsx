@@ -42,13 +42,18 @@ describe("SaleRequestDialog", () => {
     expect(dialog.textContent).toContain("1 more than now");
   });
 
-  it("keeps the note at 16px on phones, so iOS does not zoom on focus (CSW-2)", () => {
+  it("draws the note in the kit field box, which sets 16px on touch screens", () => {
     const dialog = open(3);
     const note = dialog.querySelector("textarea");
-    const classes = (note?.className ?? "").split(/\s+/);
-    expect(classes).toContain("text-base");
-    expect(classes).toContain("md:text-sm");
-    expect(classes).not.toContain("text-sm");
+    expect(note?.parentElement?.className).toContain("text-lax-field");
+    expect(note?.getAttribute("aria-required")).toBeNull();
+  });
+
+  it("sends from the footer button through the form", () => {
+    const dialog = open(3);
+    const form = dialog.querySelector("form");
+    const send = screen.getByRole("button", { name: "Send request" });
+    expect(send.getAttribute("form")).toBe(form?.id);
   });
 
   it("steps down to a smaller number and retitles the dialog", () => {

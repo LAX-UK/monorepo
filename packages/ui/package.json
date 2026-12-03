@@ -183,10 +183,6 @@
       "types": "./dist/components/ui/media-placeholder.d.ts",
       "default": "./dist/components/ui/media-placeholder.js"
     },
-    "./components/filter-chip-group": {
-      "types": "./dist/components/ui/filter-chip-group.d.ts",
-      "default": "./dist/components/ui/filter-chip-group.js"
-    },
     "./components/live-badge": {
       "types": "./dist/components/ui/live-badge.d.ts",
       "default": "./dist/components/ui/live-badge.js"
@@ -363,10 +359,6 @@
       "types": "./dist/components/ui/section-tabs.d.ts",
       "default": "./dist/components/ui/section-tabs.js"
     },
-    "./components/confirm-dialog": {
-      "types": "./dist/components/ui/confirm-dialog.d.ts",
-      "default": "./dist/components/ui/confirm-dialog.js"
-    },
     "./components/sticky-save-bar": {
       "types": "./dist/components/ui/sticky-save-bar.d.ts",
       "default": "./dist/components/ui/sticky-save-bar.js"
@@ -431,10 +423,6 @@
       "types": "./dist/components/ui/field-variant.d.ts",
       "default": "./dist/components/ui/field-variant.js"
     },
-    "./components/filter-chip": {
-      "types": "./dist/components/ui/filter-chip.d.ts",
-      "default": "./dist/components/ui/filter-chip.js"
-    },
     "./components/floating-label-input": {
       "types": "./dist/components/ui/floating-label-input.d.ts",
       "default": "./dist/components/ui/floating-label-input.js"
@@ -479,6 +467,22 @@
       "types": "./dist/lax/checkbox.d.ts",
       "default": "./dist/lax/checkbox.js"
     },
+    "./lax/filter-chip": {
+      "types": "./dist/lax/filter-chip.d.ts",
+      "default": "./dist/lax/filter-chip.js"
+    },
+    "./lax/count-badge": {
+      "types": "./dist/lax/count-badge.d.ts",
+      "default": "./dist/lax/count-badge.js"
+    },
+    "./lax/sort-button": {
+      "types": "./dist/lax/sort-button.d.ts",
+      "default": "./dist/lax/sort-button.js"
+    },
+    "./lax/filter-chip-class": {
+      "types": "./dist/lax/filter-chip-class.d.ts",
+      "default": "./dist/lax/filter-chip-class.js"
+    },
     "./lax/count": {
       "types": "./dist/lax/count.d.ts",
       "default": "./dist/lax/count.js"
@@ -491,9 +495,17 @@
       "types": "./dist/lax/density-attributes.d.ts",
       "default": "./dist/lax/density-attributes.js"
     },
+    "./lax/confirm-dialog": {
+      "types": "./dist/lax/confirm-dialog.d.ts",
+      "default": "./dist/lax/confirm-dialog.js"
+    },
     "./lax/dialog": {
       "types": "./dist/lax/dialog.d.ts",
       "default": "./dist/lax/dialog.js"
+    },
+    "./lax/drawer": {
+      "types": "./dist/lax/drawer.d.ts",
+      "default": "./dist/lax/drawer.js"
     },
     "./lax/empty-state": {
       "types": "./dist/lax/empty-state.d.ts",

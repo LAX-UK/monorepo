@@ -6,6 +6,7 @@ import {
   type LotMarketingDetails,
   type LotWithSaleZone,
   type PublicLotView,
+  type WithSaleZone,
   isBuyerPremiumSource,
 } from "@auction/types";
 import { isBandedPremiumPolicyId, isBuyerPremiumRate } from "@auction/validators";
@@ -157,6 +158,7 @@ const lotRowSchema = z
       ...(row.atgSaleState === "live" || row.atgSaleState === "ended"
         ? { atgSaleState: row.atgSaleState }
         : {}),
+      ...(row.inRoomOnly === true ? { inRoomOnly: true as const } : {}),
       createdAt: zCoerceDate.parse(row.createdAt),
       updatedAt: zCoerceDate.parse(row.updatedAt),
       marketingDetails: parseMarketingDetails(row.marketingDetails),
@@ -171,7 +173,7 @@ export function parseLotSchema(raw: unknown): LotWithSaleZone {
 
 const publicLotViewRowSchema = z
   .preprocess(toObjectRecord, z.record(z.unknown()))
-  .transform((row): Lot | PublicLotView => {
+  .transform((row): WithSaleZone<Lot> | WithSaleZone<PublicLotView> => {
     const lot = lotRowSchema.parse(row);
     if (
       typeof row.hasReserve === "boolean" &&
@@ -187,9 +189,13 @@ const publicLotViewRowSchema = z
     return lot;
   });
 
-export const publicLotViewSchema = publicLotViewRowSchema as z.ZodType<Lot | PublicLotView>;
+export const publicLotViewSchema = publicLotViewRowSchema as z.ZodType<
+  WithSaleZone<Lot> | WithSaleZone<PublicLotView>
+>;
 
-export function parsePublicLotViewSchema(raw: unknown): Lot | PublicLotView {
+export function parsePublicLotViewSchema(
+  raw: unknown,
+): WithSaleZone<Lot> | WithSaleZone<PublicLotView> {
   return publicLotViewSchema.parse(raw);
 }
 

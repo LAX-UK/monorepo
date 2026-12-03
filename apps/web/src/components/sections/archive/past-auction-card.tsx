@@ -1,10 +1,12 @@
 import { OwnerBadge } from "@/components/marketing/owner-badge";
-import { DomainStatusBadge } from "@/components/ui/domain-status-badge";
 import { MediaImage } from "@/components/ui/media-image.server";
 import { archiveLotResult } from "@/lib/archive/archive-lot-result";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
+import { toPublicStatusBadgeProps } from "@/lib/presenters/public-status-badge";
+import { resolveLotStatusPresentation } from "@/lib/presenters/status-presentation";
 import { LONDON_TIME_ZONE, formatMonthYear } from "@auction/datetime";
 import type { Lot } from "@auction/types";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
@@ -29,6 +31,7 @@ export function PastAuctionCard({
 }: Props) {
   const img = auction.images[0];
   const result = archiveLotResult(auction);
+  const statusPresentation = resolveLotStatusPresentation(auction.status, result.statusContext);
   const caption = [result.lotNumberLabel, closingCaption(auction.endTime)]
     .filter(Boolean)
     .join(" · ");
@@ -47,15 +50,10 @@ export function PastAuctionCard({
         <div className="flex items-start justify-between gap-2 md:gap-4">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <DomainStatusBadge
-                domain="lot"
-                status={auction.status}
-                context={{ lot: result.statusContext }}
-                size="sm"
-              />
-              <span className="font-label text-[0.55rem] text-on-surface-variant md:text-xs">
-                {caption}
-              </span>
+              <StatusBadge {...toPublicStatusBadgeProps(statusPresentation)}>
+                {statusPresentation.label}
+              </StatusBadge>
+              <span className="font-label text-lax-12 text-on-surface-variant">{caption}</span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
               <h3 className="font-headline line-clamp-2 text-base tracking-tight text-on-surface transition-colors group-hover:text-link md:text-2xl">
@@ -69,7 +67,7 @@ export function PastAuctionCard({
           </div>
           {result.hammer ? (
             <div className="shrink-0 text-right">
-              <span className="mb-0.5 block font-label text-[0.55rem] text-on-surface-variant md:mb-1 md:text-xs">
+              <span className="mb-0.5 block font-label text-lax-12 text-on-surface-variant md:mb-1">
                 {result.hammer.label}
               </span>
               <span className="font-headline text-base tabular-nums text-on-surface md:text-xl">

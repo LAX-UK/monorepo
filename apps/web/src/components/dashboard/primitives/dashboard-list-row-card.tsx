@@ -87,7 +87,7 @@ export function DashboardDesktopList({
   return (
     <div
       className={cn(
-        "hidden overflow-hidden rounded-xl border border-border-hairline bg-surface-container-lowest shadow-sm lg:block",
+        "hidden overflow-hidden rounded-xl border border-lax-line bg-lax-surface shadow-sm lg:block",
         className,
       )}
     >

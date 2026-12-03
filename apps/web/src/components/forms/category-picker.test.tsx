@@ -22,3 +22,46 @@ describe("CategoryPicker trigger", () => {
     }
   });
 });
+
+describe("CategoryPicker field wiring", () => {
+  it("puts the id on exactly one trigger, so a label or error link can reach it", () => {
+    render(
+      <CategoryPicker
+        id="sell-field-categoryIds-form-item"
+        categories={[]}
+        value={[]}
+        onChange={vi.fn()}
+      />,
+    );
+    const target = document.getElementById("sell-field-categoryIds-form-item");
+    expect(target).not.toBeNull();
+    expect(target?.tagName).toBe("BUTTON");
+    expect(document.querySelectorAll("#sell-field-categoryIds-form-item")).toHaveLength(1);
+  });
+
+  it("forwards aria-invalid and aria-describedby to the triggers", () => {
+    render(
+      <CategoryPicker
+        id="cats"
+        aria-invalid
+        aria-describedby="cats-error"
+        categories={[]}
+        value={[]}
+        onChange={vi.fn()}
+      />,
+    );
+    for (const trigger of screen.getAllByRole("button", { name: /select categories/i })) {
+      expect(trigger).toHaveAttribute("aria-invalid", "true");
+      expect(trigger).toHaveAttribute("aria-describedby", "cats-error");
+    }
+  });
+
+  it("leaves the attributes off when none are given", () => {
+    render(<CategoryPicker categories={[]} value={[]} onChange={vi.fn()} />);
+    for (const trigger of screen.getAllByRole("button", { name: /select categories/i })) {
+      expect(trigger).not.toHaveAttribute("aria-invalid");
+      expect(trigger).not.toHaveAttribute("aria-describedby");
+      expect(trigger).not.toHaveAttribute("id");
+    }
+  });
+});

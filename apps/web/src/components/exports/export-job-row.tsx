@@ -2,8 +2,8 @@
 
 import type { ExportJobView } from "@/lib/exports/types";
 import { exportPhaseLabel } from "@/lib/ui/export-error-message";
-import { Button } from "@auction/ui/components/button";
 import { Progress } from "@auction/ui/components/progress";
+import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
 
 type Props = {
@@ -36,12 +36,12 @@ export function ExportJobRow({ job, onCancel, onDownload }: Props) {
         </div>
         <div className="flex shrink-0 gap-1">
           {job.status === "completed" && onDownload ? (
-            <Button type="button" size="default" variant="outline" onClick={() => onDownload(job)}>
+            <Button type="button" size="md" variant="secondary" onClick={() => onDownload(job)}>
               Download
             </Button>
           ) : null}
           {inProgress && onCancel ? (
-            <Button type="button" size="default" variant="ghost" onClick={() => onCancel(job.id)}>
+            <Button type="button" size="md" variant="ghost" onClick={() => onCancel(job.id)}>
               Cancel
             </Button>
           ) : null}

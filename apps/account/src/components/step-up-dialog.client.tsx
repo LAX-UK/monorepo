@@ -1,8 +1,21 @@
 "use client";
 
 import { STEP_UP_COPY } from "@/lib/step-up";
-import { ConfirmDialog, type ConfirmDialogProps } from "@auction/ui/components/confirm-dialog";
+import {
+  ConfirmDialog as KitConfirmDialog,
+  type ConfirmDialogProps as KitConfirmDialogProps,
+} from "@auction/ui/lax/confirm-dialog";
 import type { StepUp } from "./use-step-up.client";
+
+/**
+ * The action's confirmation, drawn by the kit dialog. Its body always sits in the dialog's scrolling
+ * area in the muted body type (a plain string included). Callers pass the kit tone as it is.
+ */
+function ConfirmDialog({ body, ...rest }: KitConfirmDialogProps) {
+  return (
+    <KitConfirmDialog {...rest} body={<div className="text-lax-ui text-lax-muted">{body}</div>} />
+  );
+}
 
 type StepUpDialogProps = {
   stepUp: StepUp;
@@ -11,7 +24,7 @@ type StepUpDialogProps = {
    * then takes its place in the same dialog, and Cancel closes both. Without one, "Confirm it's
    * you" opens on its own over the page.
    */
-  action?: ConfirmDialogProps | null;
+  action?: KitConfirmDialogProps | null;
 };
 
 /**

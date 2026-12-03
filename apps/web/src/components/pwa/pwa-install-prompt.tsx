@@ -1,7 +1,7 @@
 "use client";
 
 import { isClientAreaPath } from "@/lib/navigation/client-routes";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -88,19 +88,25 @@ export function PwaInstallPrompt() {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-md"
           onClick={onDismiss}
-          className="shrink-0 text-on-surface-variant"
+          className="shrink-0"
           aria-label="Close"
         >
           <X className="size-4" aria-hidden />
         </Button>
       </div>
       <div className="mt-3 flex gap-2">
-        <Button type="button" size="default" disabled={busy} onClick={() => void onInstall()}>
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          disabled={busy}
+          onClick={() => void onInstall()}
+        >
           {busy ? "Installing…" : "Install"}
         </Button>
-        <Button type="button" size="default" variant="ghost" onClick={onDismiss}>
+        <Button type="button" size="md" variant="ghost" onClick={onDismiss}>
           Not now
         </Button>
       </div>

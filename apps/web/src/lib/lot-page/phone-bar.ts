@@ -57,6 +57,8 @@ export type PhoneBarSummary = {
   /** The figure as the page prints it. */
   amount: string | null;
   line: PhoneBarLine | null;
+  /** Where "Watch" jumps to, in either live state of the room, when the page has a stream. */
+  watchHref: string | null;
 };
 
 type LineBuilder = (view: LotPageView, nowMs: number) => PhoneBarLine | null;
@@ -114,14 +116,44 @@ const opening: LineBuilder = (view, nowMs) => {
   };
 };
 
+const saleStarts: LineBuilder = (view, nowMs) => {
+  if (view.msLeft === null) return null;
+  const timer = timerText(view.msLeft, nowMs);
+  const countdown = countdownOf(view);
+  const extra = countdown ? { countdown } : {};
+  if (view.msLeft <= 0) return { ...plain("Sale starting…", true), ...extra };
+  if (timer.date) return { ...dated("Sale starts", timer.date), ...extra };
+  const face = countdownDisplay("lotBar", view.msLeft);
+  if (face.kind !== "counting") return null;
+  return {
+    words: `Sale starts in ${face.text}`,
+    compact: face.text,
+    tone: "calm",
+    clock: true,
+    ...extra,
+  };
+};
+
+/** In the room: that the lot is on the block, or where it stands in the order of sale. */
+const inTheRoom: LineBuilder = (view) => {
+  if (view.roomStrip?.onBlock) return plain("On the block now");
+  const away = view.roomStrip?.lotsAway ?? null;
+  return plain(
+    away !== null ? `In the room · ${away} ${away === 1 ? "lot" : "lots"} away` : "In the room",
+  );
+};
+
 /** One row per lifecycle, so a new lifecycle is a new row rather than another branch. */
 const LINE_BY_LIFECYCLE: Readonly<Partial<Record<LotLifecycleKind, LineBuilder>>> = {
   scheduled: opening,
   live: closing,
   extended: closing,
   closing: closingNow,
-  liveSaleroom: () => plain("In the room"),
+  liveSaleroom: inTheRoom,
   saleroomPaused: () => plain("Sale paused"),
+  inRoomUpcoming: saleStarts,
+  inRoomLive: inTheRoom,
+  inRoomOnBlock: inTheRoom,
 };
 
 /** Where the viewer stands, in the words that replace the price label while it matters. */
@@ -166,5 +198,6 @@ export function buildPhoneBarSummary(
     labelTone: standing?.tone ?? "neutral",
     amount: view.price.amountText,
     line,
+    watchHref: view.roomStrip?.watchHref ?? null,
   };
 }

@@ -1,9 +1,9 @@
-import { Button } from "@/components/account-button";
 import { AccountPageHeader } from "@/components/account-ui";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import { SELLING_TOOL_AUDIENCE, type SellingTool } from "@/server/domain/selling/selling-access";
 import { SELLING_TOOL_LABELS } from "@/server/domain/selling/selling-routes";
 import { AccessDeniedState } from "@auction/ui/components/access-denied-state";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { AccountShell } from "../account-shell";
 import {
   APPLICATION_PAGE_DESCRIPTION,
@@ -42,9 +42,9 @@ export function SellingNoAccessState({
       page={SELLING_TOOL_LABELS[tool]}
       reason={SELLING_TOOL_AUDIENCE[tool]}
       actions={
-        <Button asChild variant="cta">
-          <a href={ACCOUNT_ROUTES.overview}>Back to Home</a>
-        </Button>
+        <ButtonLink href={ACCOUNT_ROUTES.overview} variant="primary">
+          Back to Home
+        </ButtonLink>
       }
     />
   );

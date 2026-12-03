@@ -35,7 +35,7 @@ describe("LazySaleTelephoneBookingPanelForm", () => {
     expect(
       await screen.findByRole("button", { name: "Request telephone line" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Authorised maximum (optional)")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Authorised maximum/)).toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute("aria-busy", "false");
   });
 });

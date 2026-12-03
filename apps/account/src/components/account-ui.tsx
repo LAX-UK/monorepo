@@ -1,37 +1,24 @@
 import type { SettingsGroupVm } from "@/server/domain/account-settings.vm";
 import { MarketingCarouselPreviousIcon, MarketingViewAllChevron } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { AlertTitle } from "@auction/ui/components/alert";
 import type { ReactNode } from "react";
 import { withProductNames } from "./product-name";
 
 /**
  * The shared look of an Account page, so every page keeps one rhythm (an 8px scale):
  *  - sections sit 32px apart in the page column and a heading sits 16px above its content;
- *  - a card is a white surface with a hairline border and 16px radius, padded 16px on a phone
+ *  - a card is a white surface with a hairline border and 12px radius, padded 16px on a phone
  *    and 24px from `sm`;
  *  - the page title is the only h1, section titles are h2 at `text-xl` and card titles `text-lg`.
  */
-export const CARD = "rounded-2xl border border-border-hairline bg-surface";
+export const CARD = "rounded-lax-card border border-border-hairline bg-surface";
 export const CARD_PADDING = "p-4 sm:p-6";
 /** An empty state (lax `EmptyState`) sits in a card of its own: the cards' hairline, radius and surface. */
 export const EMPTY_STATE = CARD;
 export const SECTION_TITLE = "font-headline text-xl font-semibold text-on-surface";
 export const CARD_TITLE = "font-headline text-lg font-semibold text-on-surface";
-/**
- * Text fields and selects: 44px tall on the card surface, with an edge that clears 3:1 (the
- * shared field's 25% border is too faint to see on white or on the dark surface).
- */
-export const FIELD =
-  "h-11 border-control-border bg-surface hover:border-on-surface-variant aria-[invalid=true]:border-error disabled:hover:border-control-border";
 /** Rows of a list card: 64px, whether a row holds two lines of text or a 44px button. */
 export const LIST_ROW = "flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:px-6";
-/** Notices (alerts) share the cards' 16px radius and padding instead of the shared 8px box. */
-export const NOTICE = "rounded-2xl px-4 py-4 sm:px-6";
-/** A quiet tag beside a title ("This device"), in the neutral status badge's grey. */
-export const TAG =
-  "inline-flex w-fit shrink-0 items-center rounded-full bg-surface-container-high px-2 py-0.5 text-xs leading-5 font-medium whitespace-nowrap text-on-surface-variant";
-
 /** The home cards' title: a clear step below the 20px section title. */
 const CARD_HEADER_TITLE = "font-headline text-base font-semibold text-on-surface";
 /** Figure scale under the page title: 28px summary counts, 20px card totals, 14px in tables. */
@@ -236,25 +223,5 @@ export function SettingsGroup({ group }: { group: SettingsGroupVm }) {
         <p className="text-xs text-on-surface-variant">{withProductNames(group.footer)}</p>
       ) : null}
     </AccountSection>
-  );
-}
-
-/**
- * Title of a notice. The shared alert title is always an h5, which skips levels on these pages
- * and reads as plain text, so this states the level it sits at and gives it weight.
- */
-export function NoticeTitle({
-  level = 2,
-  id,
-  children,
-}: {
-  level?: 2 | 3;
-  id?: string;
-  children: string;
-}) {
-  return (
-    <AlertTitle aria-level={level} className="font-semibold" {...(id ? { id } : {})}>
-      {children}
-    </AlertTitle>
   );
 }

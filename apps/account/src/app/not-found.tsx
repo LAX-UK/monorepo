@@ -1,6 +1,6 @@
-import { Button } from "@/components/account-button";
 import { AccountShell } from "@/components/account-shell";
 import { MarketingNotFound } from "@auction/marketing-ui";
+import { ButtonLink } from "@auction/ui/lax";
 import { connection } from "next/server";
 
 export default async function NotFound() {
@@ -15,9 +15,9 @@ export default async function NotFound() {
         description="The link may be mistyped, or the page may have moved. Your account settings are one click away."
         links={[]}
         actions={
-          <Button asChild variant="cta" size="lg">
-            <a href="/account">Go to my account</a>
-          </Button>
+          <ButtonLink href="/account" variant="primary" size="lg">
+            Go to my account
+          </ButtonLink>
         }
       />
     </AccountShell>

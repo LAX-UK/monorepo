@@ -1,4 +1,3 @@
-import { Button } from "@/components/account-button";
 import { buildAccountFooterColumns } from "@/server/domain/account-footer.vm";
 import type { SupportLinksVm } from "@/server/domain/account-links";
 import type { AccountNavItemVm } from "@/server/domain/account-nav.vm";
@@ -17,6 +16,7 @@ import {
   MarketingBottomBarSpace,
   MarketingFooter,
 } from "@auction/marketing-ui";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import type { ReactNode } from "react";
 import { AccountAvatarMenu } from "./account-avatar-menu.client";
 import { AccountBottomTabBar } from "./account-bottom-tab-bar.client";
@@ -95,9 +95,9 @@ export function AccountFrame({
                   ) : null}
                 </>
               ) : (
-                <Button asChild variant="cta" size="default" className="min-h-11">
-                  <a href="/api/auth/login?returnTo=/account">Sign in</a>
-                </Button>
+                <ButtonLink href="/api/auth/login?returnTo=/account" variant="primary">
+                  Sign in
+                </ButtonLink>
               )}
             </div>
           </div>

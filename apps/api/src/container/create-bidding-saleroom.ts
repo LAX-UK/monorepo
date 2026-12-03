@@ -1,5 +1,6 @@
 import {
   BidPlacementLimitGuard,
+  BidPrePlacementValidator,
   BidderSuspensionGate,
   LotEndedSellerNoticeStager,
   SaleRegistrationBidGate,
@@ -157,7 +158,14 @@ function composeRegistrationAndBidding(
   const bidPlacementLimitGuard = new BidPlacementLimitGuard(bidAuthority, biddingLimitGate);
   const bidIdempotencyStore = new RedisIdempotencyStore(redis);
   const saleroomOnBlockPolicy = new SaleroomOnBlockPolicy(repos.saleroomOnBlockReader);
+  // One pre-placement check for every path that places a bid (the bid placer and auto-bids).
+  const bidPrePlacement = new BidPrePlacementValidator(
+    saleModeLookup,
+    legalEntityRepository,
+    bidEligibilityService,
+  );
   const bidService = createBidPlacer({
+    prePlacement: bidPrePlacement,
     repos: repoFactory,
     strategyFactory,
     cache,
@@ -200,6 +208,7 @@ function composeRegistrationAndBidding(
     new SaleRegistrationBidGate(new DrizzleSaleRegistrationBidReader(db)),
     new BidderSuspensionGate(new DrizzleUserSuspensionChecker(db)),
     new DrizzleTransactionRunner(db),
+    saleModeLookup,
   );
   const adminSaleOperationsSnapshotService = new AdminSaleOperationsSnapshotService(
     repos.adminSaleOperationsSnapshotReader,
@@ -210,8 +219,8 @@ function composeRegistrationAndBidding(
     repos: repoFactory,
     bidPlacer: bidService,
     bidPlacerWithIdempotency: bidService,
-    bidEligibility: bidEligibilityService,
-    legalEntityRepository,
+    // The same checks the bid placer runs before a bid: one instance for both.
+    prePlacement: bidPrePlacement,
     notifications: notificationService,
     limitGuard: bidPlacementLimitGuard,
   });

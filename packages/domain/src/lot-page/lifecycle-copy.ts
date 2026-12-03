@@ -12,6 +12,12 @@ export const LOT_LIFECYCLE_KINDS = [
   "closing",
   "liveSaleroom",
   "saleroomPaused",
+  /** An in-room-only sale that has not started: no online bids, absentee and telephone only. */
+  "inRoomUpcoming",
+  /** An in-room-only sale whose session is running, the lot not yet offered. */
+  "inRoomLive",
+  /** An in-room-only sale, this lot on the block. */
+  "inRoomOnBlock",
   "endedSold",
   "endedNoSale",
   /** Ended, and the result is not final: no buyer and no price to show yet. */
@@ -44,6 +50,8 @@ export type LotActionKind =
   | "bid"
   | "bid_and_watch_saleroom"
   | "bid_disabled"
+  /** An in-room-only sale: there is no online bid, only the absentee and telephone steps. */
+  | "in_room"
   | "get_artist_alerts"
   | "enquire"
   | "back_to_sale"
@@ -134,6 +142,39 @@ export const LOT_LIFECYCLE_COPY: Readonly<Record<LotLifecycleKind, LotLifecycleC
     headlineLabelBeforeBids: "Starting bid",
     timeLine: "none",
     action: "bid_disabled",
+    biddingOpen: true,
+    phoneBar: true,
+  },
+  // In-room-only sales have no web bidding: biddingOpen means the sale is open to its own
+  // channels (absentee, telephone, the room), never to an online bid. Its badge day is added by
+  // the page, which knows the sale day.
+  inRoomUpcoming: {
+    badge: { label: "In the room", tone: "info", dot: false },
+    headline: "starting",
+    headlineLabel: "Starting bid",
+    headlineLabelBeforeBids: "Starting bid",
+    timeLine: "opens",
+    action: "in_room",
+    biddingOpen: true,
+    phoneBar: true,
+  },
+  inRoomLive: {
+    badge: { label: "Live · In the room", tone: "neutral", dot: true },
+    headline: "current",
+    headlineLabel: "Current bid",
+    headlineLabelBeforeBids: "Starting bid",
+    timeLine: "none",
+    action: "in_room",
+    biddingOpen: true,
+    phoneBar: true,
+  },
+  inRoomOnBlock: {
+    badge: { label: "Live · In the room", tone: "neutral", dot: true },
+    headline: "current",
+    headlineLabel: "Current bid",
+    headlineLabelBeforeBids: "Starting bid",
+    timeLine: "none",
+    action: "none",
     biddingOpen: true,
     phoneBar: true,
   },

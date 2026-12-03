@@ -56,11 +56,11 @@ function SettingsNavRow({
         title={label}
         trailing={
           <ChevronRight
-            className={cn("size-4 shrink-0", active ? "text-primary" : "text-on-surface-variant")}
+            className={cn("size-4 shrink-0", active ? "text-lax-ink" : "text-lax-muted")}
             aria-hidden
           />
         }
-        className={cn(active && "bg-primary-container/25 ring-1 ring-primary/20")}
+        className={cn(active && "bg-lax-selected ring-1 ring-lax-line-strong")}
       />
     </Link>
   );
@@ -90,9 +90,7 @@ export function SettingsInsetNav({ className }: SettingsInsetNavProps) {
           <ListRow
             title="LAX Account"
             subtitle="Manage your LAX Account: profile, security, addresses"
-            trailing={
-              <ArrowUpRight className="size-4 shrink-0 text-on-surface-variant" aria-hidden />
-            }
+            trailing={<ArrowUpRight className="size-4 shrink-0 text-lax-muted" aria-hidden />}
           />
         </a>
       </InsetGroup>

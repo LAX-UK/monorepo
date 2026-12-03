@@ -2,7 +2,6 @@ import { Breadcrumbs } from "@/components/dashboard/primitives/breadcrumbs";
 import { DashboardDetailHeader } from "@/components/dashboard/primitives/dashboard-detail-header";
 import { DashboardEmptyState } from "@/components/dashboard/primitives/dashboard-empty-state";
 import { KpiRow } from "@/components/dashboard/primitives/kpi-row";
-import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
 import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
 import { FilterRow } from "@auction/ui/components/filter-row";
 import { SectionTabs } from "@auction/ui/components/section-tabs";
@@ -80,7 +79,7 @@ describe("FilterRow", () => {
       <FilterRow
         mode="toggle"
         label="Filter"
-        items={[{ id: "a", label: "Active", pressed: true }]}
+        items={[{ id: "a", label: "Active", selected: true }]}
         onToggle={onToggle}
       />,
     );
@@ -103,22 +102,6 @@ describe("SectionTabs", () => {
       />,
     );
     expect(screen.getByRole("link", { name: "Two" })).toHaveAttribute("aria-current", "page");
-  });
-});
-
-describe("ConfirmDialog", () => {
-  it("renders title and confirm when open", () => {
-    render(
-      <ConfirmDialog
-        open
-        onOpenChange={() => {}}
-        title="Delete lot?"
-        body="This cannot be undone."
-        onConfirm={() => {}}
-      />,
-    );
-    expect(screen.getByText("Delete lot?")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
   });
 });
 
@@ -179,12 +162,13 @@ describe("DashboardDetailHeader (v3)", () => {
   });
 });
 
-describe("DashboardEmptyState (v3)", () => {
-  it("hero variant has no dashed border and exposes a labelled region", () => {
+describe("DashboardEmptyState (kit)", () => {
+  it("hero variant is the page layout without a dashed frame", () => {
     const { container } = render(
       <DashboardEmptyState variant="hero" title="Nothing here" icon={<span aria-hidden>♥</span>} />,
     );
-    expect(screen.getByRole("region", { name: "Nothing here" })).toBeInTheDocument();
+    expect(container.querySelector("[data-empty-state]")).toHaveAttribute("data-layout", "page");
+    expect(screen.getByRole("heading", { level: 2, name: "Nothing here" })).toBeInTheDocument();
     expect(container.querySelector(".border-dashed")).toBeNull();
   });
 
@@ -195,9 +179,42 @@ describe("DashboardEmptyState (v3)", () => {
     ).toBeInTheDocument();
   });
 
-  it("quiet variant keeps dashed frame", () => {
-    const { container } = render(<DashboardEmptyState variant="quiet" title="No rows" />);
-    expect(container.querySelector(".border-dashed")).not.toBeNull();
+  it("quiet variant is the inline layout with the drawing on a paper plate", () => {
+    const { container } = render(
+      <DashboardEmptyState variant="quiet" illustration="search" title="No rows" />,
+    );
+    const root = container.querySelector("[data-empty-state]");
+    expect(root).toHaveAttribute("data-layout", "inline");
+    expect(root).toHaveAttribute("data-empty-state", "search");
+    expect(container.querySelector(".bg-lax-paper")).not.toBeNull();
+    expect(container.querySelector(".border-dashed")).toBeNull();
+  });
+
+  it("keeps a quiet h1 request as h2 and renders description and action", () => {
+    render(
+      <DashboardEmptyState
+        headingLevel="h1"
+        title="No rows"
+        description="Try another filter."
+        action={<button type="button">Clear</button>}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "No rows" })).toBeInTheDocument();
+    expect(screen.getByText("Try another filter.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+  });
+
+  it("maps a Bid illustration key and a context default to the shared drawings", () => {
+    const { container, rerender } = render(<DashboardEmptyState illustration="queue" title="Q" />);
+    expect(container.querySelector("[data-empty-state]")).toHaveAttribute(
+      "data-empty-state",
+      "plinth",
+    );
+    rerender(<DashboardEmptyState title="Q" />);
+    expect(container.querySelector("[data-empty-state]")).toHaveAttribute(
+      "data-empty-state",
+      "frame",
+    );
   });
 });
 

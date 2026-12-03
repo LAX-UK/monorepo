@@ -10,12 +10,12 @@ import {
 } from "@/lib/seller/unsold-choice-view";
 import { notify } from "@/lib/ui/notify";
 import type { UnsoldLotChoiceKind } from "@auction/types";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
 import { RadioCardGroup } from "@auction/ui/components/radio-card-group";
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
+import { Notice } from "@auction/ui/lax/notice";
 import { CheckCircle2, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -36,10 +36,10 @@ const RADIO_OPTIONS = UNSOLD_CHOICE_ORDER.map((value) => ({
 function History({ entries }: { entries: readonly UnsoldChoiceHistoryEntry[] }) {
   if (entries.length === 0) return null;
   return (
-    <ol className="space-y-2 border-t border-border-hairline pt-4" aria-label="History">
+    <ol className="space-y-2 border-t border-lax-line pt-4" aria-label="History">
       {entries.map((entry) => (
-        <li key={entry.label} className="font-body text-sm text-on-surface-variant">
-          <span className="text-on-surface">{entry.label}</span> · {entry.by}, {entry.on}
+        <li key={entry.label} className="font-body text-sm text-lax-muted">
+          <span className="text-lax-fg">{entry.label}</span> · {entry.by}, {entry.on}
         </li>
       ))}
     </ol>
@@ -59,7 +59,6 @@ function ChoiceForm({
 }) {
   const router = useRouter();
   const reserveId = useId();
-  const hintId = useId();
   const [choice, setChoice] = useState<UnsoldLotChoiceKind | "">(initial?.choice ?? "");
   const [reserve, setReserve] = useState(initial?.reserve ?? "");
   const [failure, setFailure] = useState<string | null>(null);
@@ -102,31 +101,24 @@ function ChoiceForm({
         options={RADIO_OPTIONS}
       />
       {choice === "relist" ? (
-        <div className="space-y-1.5">
-          <Label htmlFor={reserveId} className="font-body text-sm text-on-surface">
-            Lower reserve (optional)
-          </Label>
-          <Input
-            id={reserveId}
+        <Field
+          label="Lower reserve"
+          optional
+          id={reserveId}
+          description={reserveHint}
+          disabled={pending}
+          className="max-w-xs"
+        >
+          <TextInput
             inputMode="decimal"
             autoComplete="off"
             placeholder="For example 4500"
             value={reserve}
             onChange={(event) => setReserve(event.target.value)}
-            aria-describedby={hintId}
-            className="max-w-xs"
-            disabled={pending}
           />
-          <p id={hintId} className="font-body text-xs text-on-surface-variant">
-            {reserveHint}
-          </p>
-        </div>
+        </Field>
       ) : null}
-      {failure ? (
-        <Alert variant="destructive" role="alert">
-          <AlertDescription>{failure}</AlertDescription>
-        </Alert>
-      ) : null}
+      {failure ? <Notice tone="danger" alert title={failure} /> : null}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" disabled={pending}>
           {pending ? "Sending…" : "Send to your specialist"}
@@ -164,13 +156,13 @@ export function UnsoldLotChoicePanel({
         <div className="space-y-1">
           <h2
             id="unsold-choice-heading"
-            className="font-headline text-lg font-semibold tracking-tight text-on-surface"
+            className="font-headline text-lg font-semibold tracking-tight text-lax-fg"
           >
             {intro.heading}
           </h2>
-          <p className="font-body text-sm text-on-surface-variant">{intro.intro}</p>
+          <p className="font-body text-sm text-lax-muted">{intro.intro}</p>
           {deadline && (view.mode === "choose" || view.mode === "waiting_on_admin") ? (
-            <p className="font-body text-sm font-medium text-on-surface">
+            <p className="font-body text-sm font-medium text-lax-fg">
               Choose by {deadline}. If no choice is made by then, a specialist will contact you.
             </p>
           ) : null}
@@ -181,12 +173,12 @@ export function UnsoldLotChoicePanel({
         ) : null}
 
         {view.mode === "waiting_on_admin" ? (
-          <p className="font-body text-sm text-on-surface">{view.message}</p>
+          <p className="font-body text-sm text-lax-fg">{view.message}</p>
         ) : null}
 
         {view.mode === "paused" ? (
           <div className="space-y-4">
-            <p className="font-body text-sm text-on-surface">{view.message}</p>
+            <p className="font-body text-sm text-lax-fg">{view.message}</p>
             <Button asChild variant="secondary">
               <a href={view.contact.href}>{view.contact.label}</a>
             </Button>
@@ -203,8 +195,8 @@ export function UnsoldLotChoicePanel({
             />
           ) : (
             <div className="space-y-4">
-              <p className="flex items-start gap-2 font-body text-sm text-on-surface">
-                <Clock className="mt-0.5 size-4 shrink-0 text-on-surface-variant" aria-hidden />
+              <p className="flex items-start gap-2 font-body text-sm text-lax-fg">
+                <Clock className="mt-0.5 size-4 shrink-0 text-lax-muted" aria-hidden />
                 <span>
                   <span className="font-semibold">{view.summary}.</span> Waiting for your specialist
                   to confirm.
@@ -222,16 +214,14 @@ export function UnsoldLotChoicePanel({
 
         {view.mode === "confirmed" ? (
           <div className="space-y-4">
-            <p className="flex items-start gap-2 font-body text-sm text-on-surface">
+            <p className="flex items-start gap-2 font-body text-sm text-lax-fg">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
               <span className="font-semibold">{view.summary}.</span>
             </p>
             {view.note ? (
-              <div className="rounded-lg border border-border-hairline bg-surface-container-low p-4">
-                <p className="font-body text-xs text-on-surface-variant">
-                  Note from your specialist
-                </p>
-                <p className="mt-1 font-body text-sm text-on-surface">{view.note}</p>
+              <div className="rounded-lg border border-lax-line bg-lax-sunken p-4">
+                <p className="font-body text-xs text-lax-muted">Note from your specialist</p>
+                <p className="mt-1 font-body text-sm text-lax-fg">{view.note}</p>
               </div>
             ) : null}
             <History entries={view.history} />

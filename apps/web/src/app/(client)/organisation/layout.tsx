@@ -16,7 +16,7 @@ import { organisationTabsFor } from "@/lib/navigation/organisation-tabs";
 import { loadOrganisationRecovery } from "@/lib/organisations/organisation-recovery.server";
 import { loadOrganisationStateBanner } from "@/lib/organisations/organisation-state-banner.server";
 import { organisationStatusView } from "@/lib/presenters/organisation-status/organisation-status-presentation";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -100,7 +100,7 @@ export default async function OrganisationLayout({ children }: { children: React
             // The state is a status; the organisation's type is a plain fact beside it.
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-              <span className="font-body text-sm leading-5 text-on-surface-variant">
+              <span className="font-body text-sm leading-5 text-lax-muted">
                 {subkindLabel(member.subkind)}
               </span>
             </div>

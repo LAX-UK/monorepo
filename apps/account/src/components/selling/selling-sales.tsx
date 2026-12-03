@@ -1,4 +1,3 @@
-import { Button } from "@/components/account-button";
 import { AccountSection, CARD, EMPTY_STATE } from "@/components/account-ui";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
 import { SELLING_ROUTES, salesStatementCsvHref } from "@/server/domain/selling/selling-routes";
@@ -19,7 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from "@auction/ui/components/table";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import { EmptyState } from "@auction/ui/lax/empty-state";
+import { TextLink } from "@auction/ui/lax/text-link";
 import {
   CELL,
   EDGE,
@@ -167,14 +168,7 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
         headingLevel="h2"
         title="No sales yet"
         description="When an edition you sell is bought, it appears here with the LAX fees and what you are paid."
-        actions={
-          <a
-            href={SELLING_ROUTES.payouts}
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-          >
-            Check your payout setup
-          </a>
-        }
+        actions={<TextLink href={SELLING_ROUTES.payouts}>Check your payout setup</TextLink>}
       />
     );
   }
@@ -185,12 +179,12 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PeriodSelector current={page.period} />
         {page.rows.length > 0 ? (
-          <Button asChild variant="outline" className="self-start sm:self-auto">
-            {/* No `download` attribute: a failed export redirects to a page, which a download
-                link would save as a file instead of showing. The route's Content-Disposition
-                still saves a good CSV under its own name. */}
-            <a href={csvHref}>Download CSV</a>
-          </Button>
+          // No `download` attribute: a failed export redirects to a page, which a download link
+          // would save as a file instead of showing. The route's Content-Disposition still saves a
+          // good CSV under its own name.
+          <ButtonLink href={csvHref} variant="secondary" className="self-start sm:self-auto">
+            Download CSV
+          </ButtonLink>
         ) : null}
       </div>
 
@@ -201,14 +195,7 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
           headingLevel="h2"
           title="No sales in this period"
           description="Choose another period to see its sales."
-          actions={
-            <a
-              href={SELLING_ROUTES.sales}
-              className="inline-flex min-h-11 items-center underline underline-offset-4"
-            >
-              Show all sales
-            </a>
-          }
+          actions={<TextLink href={SELLING_ROUTES.sales}>Show all sales</TextLink>}
         />
       ) : (
         <>

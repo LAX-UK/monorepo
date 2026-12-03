@@ -197,6 +197,16 @@ describe("bidFailureNotice", () => {
     expect(notice.remedy).toEqual({ kind: "close" });
   });
 
+  it("says absentee bids closed when an in-room sale has started", () => {
+    const notice = bidFailureNotice(
+      { kind: "refused", refusal: { code: "absentee_closed_sale_started", details: {} } },
+      next,
+    );
+    expect(notice.title).toBe("Absentee bids have closed");
+    expect(notice.detail).toContain("Absentee bids closed when the sale started.");
+    expect(notice.remedy).toEqual({ kind: "close" });
+  });
+
   it("offers a retry that cannot place the bid twice when the connection dropped", () => {
     const notice = bidFailureNotice({ kind: "unreachable" }, next);
     expect(notice.tone).toBe("danger");

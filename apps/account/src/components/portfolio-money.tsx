@@ -32,7 +32,6 @@ import {
   moneyProductOf,
   moneySectionOf,
 } from "@auction/lax-ecosystem";
-import { StatusBadge } from "@auction/ui/components/status-badge";
 import {
   Table,
   TableBody,
@@ -43,6 +42,7 @@ import {
   TableRow,
 } from "@auction/ui/components/table";
 import { EmptyState } from "@auction/ui/lax/empty-state";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { Fragment } from "react";
 import { FilterToolbar } from "./filter-toolbar.client";
 import { ProductName } from "./product-name";

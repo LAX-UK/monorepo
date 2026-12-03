@@ -63,7 +63,9 @@ export function AuthSessionProvider({
       if (known && shouldForgetActingAccount(userIdRef.current, next?.id ?? null)) {
         clearClientActingLegalEntityId();
       }
-      if (known) userIdRef.current = next?.id ?? null;
+      // A failed read keeps the person the page already knows; only a real answer changes it.
+      if (!known) return;
+      userIdRef.current = next?.id ?? null;
       setUser(next);
     } finally {
       if (showPending) setPending(false);

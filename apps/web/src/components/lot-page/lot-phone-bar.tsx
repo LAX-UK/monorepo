@@ -10,8 +10,10 @@ import type { CountdownContext, CountdownDisplay } from "@auction/domain";
 import type { LotStatusTone } from "@auction/domain";
 import { useClaimBottomSlot } from "@auction/marketing-ui/bottom-bar/bottom-slot";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
+import { TextLink } from "@auction/ui/lax/text-link";
 import { cn } from "@auction/ui/lib/utils";
 import { Clock } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 
 /** Room the bar takes at the bottom edge; the in-page action counts as hidden under it. */
@@ -159,6 +161,11 @@ export function LotPhoneBar({
             ) : null}
           </p>
           {summary.line ? <Line line={summary.line} /> : null}
+          {summary.watchHref ? (
+            <TextLink href={summary.watchHref} Link={Link} className="text-lax-13">
+              Watch
+            </TextLink>
+          ) : null}
         </div>
         {children}
       </section>

@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/account-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
+import { Button } from "@auction/ui/lax";
 import { AccountAvatar } from "./account-avatar";
 import type { AccountViewer } from "./account-viewer";
 import { SignOutForm } from "./sign-out-form";
@@ -17,7 +17,7 @@ export function AccountAvatarMenu({ viewer }: { viewer: AccountViewer }) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-md"
           aria-label={`Account menu for ${viewer.displayName}`}
           className="min-h-11 min-w-11 rounded-full"
         >
@@ -26,7 +26,7 @@ export function AccountAvatarMenu({ viewer }: { viewer: AccountViewer }) {
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="flex w-72 flex-col gap-4 rounded-2xl border-border-hairline bg-surface p-4"
+        className="flex w-72 flex-col gap-4 rounded-lax-card border-border-hairline bg-surface p-4"
       >
         <div className="flex items-center gap-3">
           <AccountAvatar viewer={viewer} className="size-11" textClassName="text-sm" />

@@ -2,7 +2,7 @@ import { KYC_BANNER_DESCRIPTION, isKycAwaitingDecision } from "@/components/kyc"
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
 import { formatMoney } from "@/lib/format-currency";
 import { dashboardIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
+import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
 
 type Props = {
@@ -25,15 +25,17 @@ export function KycVerificationBanner({
   );
   const threshold = formatMoney(summary.thresholdAmount.toFixed(2), summary.thresholdCurrency);
   return (
-    <Alert className="border-outline-variant/40 bg-surface-container-low" data-testid="kyc-banner">
-      <AlertTitle>
-        {awaitingDecision
+    <Notice
+      data-testid="kyc-banner"
+      title={
+        awaitingDecision
           ? "Identity verification in review"
           : proactive
             ? "Verify now for uninterrupted bidding"
-            : "Identity verification required"}
-      </AlertTitle>
-      <AlertDescription className="text-pretty">
+            : "Identity verification required"
+      }
+    >
+      <div className="text-pretty">
         {awaitingDecision ? (
           <>We're reviewing your identity check. You can come back here to see your status.</>
         ) : proactive ? (
@@ -56,7 +58,7 @@ export function KycVerificationBanner({
                 : "Verify identity"}
           </Link>
         </span>
-      </AlertDescription>
-    </Alert>
+      </div>
+    </Notice>
   );
 }

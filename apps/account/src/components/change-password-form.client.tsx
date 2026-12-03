@@ -1,8 +1,6 @@
 "use client";
 
-import { LoadingButton } from "@/components/account-button";
-import { Button } from "@/components/account-button";
-import { FIELD } from "@/components/account-ui";
+import { CARD } from "@/components/account-ui";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { changePasswordAction } from "@/server/application/account-identity-actions.server";
@@ -19,9 +17,7 @@ import {
 } from "@/server/domain/account-password.vm";
 import { MarketingCheckIcon, MarketingMinusIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import { ErrorSummary, TextLink } from "@auction/ui/lax";
+import { Button, ErrorSummary, Field, Notice, PasswordInput, TextLink } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -68,7 +64,6 @@ export function ChangePasswordForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [submitCount, setSubmitCount] = useState(0);
-  const [visible, setVisible] = useState(false);
   const [pending, startTransition] = useTransition();
   const stepUp = useStepUp({ returnTo });
   const copy = PASSWORD_COPY[mode];
@@ -104,7 +99,6 @@ export function ChangePasswordForm({
       }
       if (result?.status === "ok") {
         setValues(EMPTY);
-        setVisible(false);
         setSuccess(PASSWORD_COPY[result.created ? "create" : "change"].success);
         router.refresh();
         return;
@@ -124,10 +118,7 @@ export function ChangePasswordForm({
   return (
     <>
       <form
-        className={cn(
-          "flex flex-col gap-5 rounded-2xl border border-border-hairline bg-surface p-4 sm:p-6",
-          className,
-        )}
+        className={cn("flex flex-col gap-5 p-4 sm:p-6", CARD, className)}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -135,88 +126,53 @@ export function ChangePasswordForm({
         }}
       >
         <ErrorSummary errors={summary} focusKey={submitCount} />
-        {formError ? (
-          <p role="alert" className="text-sm text-error">
-            {formError}
-          </p>
-        ) : null}
+        {formError ? <Notice tone="danger" alert title={formError} /> : null}
         {success ? <output className="text-sm font-medium text-success">{success}</output> : null}
 
-        {fields.map((field) => {
-          const message = errors[field];
-          const describedBy = [
-            message ? `${ids[field]}-error` : null,
-            field === "next" ? hintsId : null,
-          ]
-            .filter(Boolean)
-            .join(" ");
-          return (
-            <div key={field} className="space-y-1.5">
-              <Label htmlFor={ids[field]}>{LABELS[field]}</Label>
-              <Input
-                className={FIELD}
-                id={ids[field]}
+        {fields.map((field) => (
+          <div key={field} className="flex flex-col gap-1.5">
+            <Field id={ids[field]} label={LABELS[field]} error={errors[field]}>
+              <PasswordInput
                 name={field}
-                type={visible ? "text" : "password"}
                 autoComplete={field === "current" ? "current-password" : "new-password"}
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
                 value={values[field]}
                 onChange={(event) => edit(field, event.target.value)}
-                aria-invalid={message ? true : undefined}
-                aria-describedby={describedBy || undefined}
+                {...(field === "next"
+                  ? {
+                      "aria-describedby": [errors.next ? `${ids.next}-error` : null, hintsId]
+                        .filter(Boolean)
+                        .join(" "),
+                    }
+                  : {})}
               />
-              {message ? (
-                <p id={`${ids[field]}-error`} className="text-sm text-error">
-                  {message}
-                </p>
-              ) : null}
-              {field === "next" ? (
-                <ul id={hintsId} className="flex flex-col gap-1 pt-1">
-                  {hints.map((hint) => (
-                    <li
-                      key={hint.id}
-                      className={`flex items-center gap-2 text-xs ${hint.met ? "text-success" : "text-on-surface-variant"}`}
-                    >
-                      {hint.met ? (
-                        <MarketingCheckIcon className="size-4 shrink-0" strokeWidth={1.75} />
-                      ) : (
-                        <MarketingMinusIcon className="size-4 shrink-0" strokeWidth={1.75} />
-                      )}
-                      <span>
-                        {hint.label}
-                        <span className="sr-only">{hint.met ? " (done)" : " (not yet)"}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          );
-        })}
-
-        <Button
-          type="button"
-          variant="link"
-          size="inline"
-          aria-pressed={visible}
-          className="min-h-11 self-start text-on-surface underline underline-offset-4"
-          onClick={() => setVisible((shown) => !shown)}
-        >
-          {visible ? "Hide passwords" : "Show passwords"}
-        </Button>
+            </Field>
+            {field === "next" ? (
+              <ul id={hintsId} className="flex flex-col gap-1 pt-1">
+                {hints.map((hint) => (
+                  <li
+                    key={hint.id}
+                    className={`flex items-center gap-2 text-xs ${hint.met ? "text-success" : "text-on-surface-variant"}`}
+                  >
+                    {hint.met ? (
+                      <MarketingCheckIcon className="size-4 shrink-0" strokeWidth={1.75} />
+                    ) : (
+                      <MarketingMinusIcon className="size-4 shrink-0" strokeWidth={1.75} />
+                    )}
+                    <span>
+                      {hint.label}
+                      <span className="sr-only">{hint.met ? " (done)" : " (not yet)"}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ))}
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <LoadingButton
-            type="submit"
-            variant="cta"
-            loading={pending}
-            loadingLabel="Saving…"
-            className="min-h-11"
-          >
-            {copy.submit}
-          </LoadingButton>
+          <Button type="submit" variant="primary" loading={pending}>
+            {pending ? "Saving…" : copy.submit}
+          </Button>
           {mode === "change" ? (
             <TextLink href={forgotPasswordHref} className="min-h-11 items-center">
               {FORGOT_PASSWORD_LABEL}

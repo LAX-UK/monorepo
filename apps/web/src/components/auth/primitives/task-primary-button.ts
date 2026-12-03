@@ -1,4 +1,4 @@
-import type { ButtonProps } from "@auction/ui/components/button";
+import type { ButtonProps } from "@auction/ui/lax/button";
 
 /**
  * The main action on a task page (verify email, activate, unsubscribe, account suspended): the
@@ -6,7 +6,7 @@ import type { ButtonProps } from "@auction/ui/components/button";
  * Account, so the button does not jump in size or face partway through a journey (CSW-25).
  */
 export const TASK_PRIMARY_BUTTON = {
-  variant: "cta",
+  variant: "primary",
   size: "lg",
   className: "w-full",
 } as const satisfies Pick<ButtonProps, "variant" | "size" | "className">;

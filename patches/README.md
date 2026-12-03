@@ -13,6 +13,9 @@ LAX first-party web clients stay DB-backed, so this patch adds
 - unsupported prompt tokens and `select_account` are rejected instead of ignored
 - unauthenticated `prompt=none` checks client disablement after redirect
   validation
+- every error redirect back to the client (`login_required`, `consent_required`,
+  `account_selection_required`, `client_disabled`, `access_denied`, ...) carries
+  the authorize request's `state`, as OAuth 2.0 requires
 - token auth, PKCE, redirects, and disablement still use the DB row
 
 The monorepo lockfile records pnpm 9 base32 patch hashes. Identity extraction

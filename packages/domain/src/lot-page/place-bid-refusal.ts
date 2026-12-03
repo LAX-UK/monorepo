@@ -8,6 +8,8 @@ export const PLACE_BID_ERROR_CODES = {
   registration_required: "registration_required",
   registration_pending: "registration_pending",
   lot_closed: "lot_closed",
+  /** An in-room sale has started: a maximum can no longer be left for it online. */
+  absentee_closed_sale_started: "absentee_closed_sale_started",
   amount_invalid: "amount_invalid",
   /** A maximum on an open lot that cannot reach the next bid; carries nextBidAmount. */
   maximum_below_next_bid: "maximum_below_next_bid",

@@ -1,7 +1,6 @@
-import { Button } from "@/components/account-button";
 import type { DeletionPageVm } from "@/server/domain/account-deletion.vm";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { ListCard, ListCardRow, NOTICE, NoticeTitle, SECTION_TITLE } from "./account-ui";
+import { ButtonLink, Notice } from "@auction/ui/lax";
+import { ListCard, ListCardRow, SECTION_TITLE } from "./account-ui";
 import { CancelDeletionButton } from "./cancel-deletion-button.client";
 import { DeleteAccountForm } from "./delete-account-form.client";
 import { withProductNames } from "./product-name";
@@ -14,9 +13,9 @@ type DeleteAccountSectionProps = {
 
 function TryAgain({ pagePath, children }: { pagePath: string; children: string }) {
   return (
-    <Button asChild variant="outline" className="mt-4">
-      <a href={pagePath}>{children}</a>
-    </Button>
+    <ButtonLink href={pagePath} variant="secondary">
+      {children}
+    </ButtonLink>
   );
 }
 
@@ -28,13 +27,15 @@ export function DeleteAccountSection({ vm, pagePath }: DeleteAccountSectionProps
   switch (vm.kind) {
     case "unavailable":
       return (
-        <Alert variant="destructive" className={NOTICE}>
-          <NoticeTitle>We can't check your account right now</NoticeTitle>
-          <AlertDescription>
-            This is a temporary problem on our side and nothing has changed. Try again in a moment.
-          </AlertDescription>
-          <TryAgain pagePath={pagePath}>Try again</TryAgain>
-        </Alert>
+        <Notice
+          tone="danger"
+          alert
+          titleAs="h2"
+          title="We can't check your account right now"
+          actions={<TryAgain pagePath={pagePath}>Try again</TryAgain>}
+        >
+          This is a temporary problem on our side and nothing has changed. Try again in a moment.
+        </Notice>
       );
 
     case "requested":
@@ -111,14 +112,15 @@ export function DeleteAccountSection({ vm, pagePath }: DeleteAccountSectionProps
             </div>
           ))}
           {vm.unreachable.length > 0 ? (
-            <Alert variant="warning" className={NOTICE}>
-              <NoticeTitle>We couldn't check everything</NoticeTitle>
-              <AlertDescription>
-                We couldn't check {withProductNames(vm.unreachable.join(" or "))} just now, so there
-                may be more to sort out. Try again in a moment.
-              </AlertDescription>
-              <TryAgain pagePath={pagePath}>Check again</TryAgain>
-            </Alert>
+            <Notice
+              tone="warning"
+              titleAs="h2"
+              title="We couldn't check everything"
+              actions={<TryAgain pagePath={pagePath}>Check again</TryAgain>}
+            >
+              We couldn't check {withProductNames(vm.unreachable.join(" or "))} just now, so there
+              may be more to sort out. Try again in a moment.
+            </Notice>
           ) : (
             <TryAgain pagePath={pagePath}>Check again</TryAgain>
           )}
@@ -127,14 +129,15 @@ export function DeleteAccountSection({ vm, pagePath }: DeleteAccountSectionProps
 
     case "check_failed":
       return (
-        <Alert variant="warning" className={NOTICE}>
-          <NoticeTitle>We couldn't finish checking your account</NoticeTitle>
-          <AlertDescription>
-            We couldn't check {withProductNames(vm.unreachable.join(" or "))} just now. We can't
-            delete your account until we can, so nothing has changed. Try again in a moment.
-          </AlertDescription>
-          <TryAgain pagePath={pagePath}>Try again</TryAgain>
-        </Alert>
+        <Notice
+          tone="warning"
+          titleAs="h2"
+          title="We couldn't finish checking your account"
+          actions={<TryAgain pagePath={pagePath}>Try again</TryAgain>}
+        >
+          We couldn't check {withProductNames(vm.unreachable.join(" or "))} just now. We can't
+          delete your account until we can, so nothing has changed. Try again in a moment.
+        </Notice>
       );
 
     case "eligible":

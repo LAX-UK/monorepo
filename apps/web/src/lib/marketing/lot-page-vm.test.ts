@@ -110,11 +110,10 @@ describe("buildLotPageViewModel", () => {
 
     expect(vm.auction.id).toBe("lot-1");
     expect(vm.lotNavVM.saleTitle).toBe("Evening Sale");
-    expect(vm.summarySeed.title).toBe("Untitled Study");
     expect(vm.marketingBlocks.length).toBeGreaterThan(0);
   });
 
-  it("keeps SSR bid bar active for a hybrid lot live in saleroom past end time", () => {
+  it("draws a hybrid lot live in saleroom past end time as a live lot, not a preview", () => {
     const hybridSale: Sale = { ...baseSale, deliveryMode: "hybrid" };
     const onBlockLot: Lot = {
       ...baseLot,
@@ -139,7 +138,8 @@ describe("buildLotPageViewModel", () => {
       marketingBlocksFor: buildArtworkPageAccordionBlocks,
     });
 
-    expect(vm.lotTimerState.kind).toBe("closed");
+    expect(vm.isHybridSale).toBe(true);
+    expect(vm.showPreviewRibbon).toBe(false);
   });
 });
 

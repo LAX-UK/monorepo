@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import type React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { MarketingPromptDialog } from "./marketing-prompt-dialog";
@@ -86,7 +87,7 @@ describe("MarketingPromptDialog", () => {
     );
   });
 
-  it("dismisses from the close control, Escape, and backdrop", () => {
+  it("dismisses from the close control, Escape, and backdrop", async () => {
     const onDismiss = vi.fn();
     const first = render(
       <MarketingPromptDialog
@@ -129,7 +130,54 @@ describe("MarketingPromptDialog", () => {
       (element) => element !== dialog,
     );
     expect(overlay).toBeDefined();
-    fireEvent.click(overlay as HTMLElement);
+    // Radix starts listening for outside presses a tick after it mounts.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fireEvent.pointerDown(overlay as HTMLElement);
     expect(onDismiss).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps its test id and variant on the layout", () => {
+    render(
+      <MarketingPromptDialog
+        open
+        variant="selling"
+        isAuthenticated
+        onDismiss={vi.fn()}
+        onCta={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("marketing-prompt-dialog")).toHaveAttribute(
+      "data-variant",
+      "selling",
+    );
+  });
+
+  it("closes on Escape and gives focus back to the control that opened it", async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open prompt
+          </button>
+          <MarketingPromptDialog
+            open={open}
+            variant="signup"
+            isAuthenticated={false}
+            onDismiss={() => setOpen(false)}
+            onCta={vi.fn()}
+          />
+        </>
+      );
+    }
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Open prompt" });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(opener).toHaveFocus());
   });
 });

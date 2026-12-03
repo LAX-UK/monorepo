@@ -53,10 +53,7 @@ export function KpiRow({
       aria-label={ariaLabel}
       className={cn(
         showHeroChrome &&
-          cn(
-            "rounded-xl border bg-surface-container-lowest p-4 shadow-lg sm:p-5",
-            accentHeroBorderClass(track),
-          ),
+          cn("rounded-xl border bg-lax-surface p-4 shadow-lg sm:p-5", accentHeroBorderClass(track)),
         className,
       )}
     >

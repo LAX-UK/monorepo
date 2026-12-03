@@ -3,7 +3,7 @@
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
 import { mapKycSessionStartError } from "@/lib/kyc/kyc-session-errors";
 import { notify } from "@/lib/ui/notify";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { MESSAGES, createVeriffFrame } from "@veriff/incontext-sdk";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -29,7 +29,7 @@ type Props = {
   onPhaseChange?: (phase: KycUiPhase) => void;
   onComplete?: () => void;
   buttonLabel?: string;
-  variant?: "primary" | "outline" | "secondary";
+  variant?: "primary" | "secondary";
   disabled?: boolean;
   className?: string;
   buttonClassName?: string;
@@ -156,6 +156,7 @@ export function KycVerificationLauncher({
       <Button
         type="button"
         variant={variant}
+        size="lg"
         className={buttonClassName}
         disabled={disabled || busy || !canStart}
         onClick={() => void onStart()}

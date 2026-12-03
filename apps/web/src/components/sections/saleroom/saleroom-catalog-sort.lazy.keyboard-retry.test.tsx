@@ -25,7 +25,7 @@ vi.mock("@/components/sections/saleroom/saleroom-catalog-sort", async () => {
 });
 
 beforeAll(() => {
-  // jsdom has no layout; Radix scrolls the chosen option into view when the list opens.
+  // jsdom has no layout; Radix measures the menu when it opens.
   Element.prototype.scrollIntoView = vi.fn();
 });
 
@@ -34,6 +34,14 @@ async function failedFetch(n: number) {
   await waitFor(() => expect(chunk.loads).toBe(n));
   await act(async () => {});
 }
+
+/** The kit sort button once it is the menu's trigger (the stand-in has the same name but no popup). */
+const menuTrigger = () =>
+  waitFor(() => {
+    const trigger = screen.getByRole("button", { name: "Sort: Price: high to low", hidden: true });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    return trigger;
+  });
 
 describe("LazySaleroomCatalogSort when the sort could not be fetched (keyboard)", () => {
   it("can be reached by keyboard and fetches again on focus, Enter and Space", async () => {
@@ -57,10 +65,8 @@ describe("LazySaleroomCatalogSort when the sort could not be fetched (keyboard)"
       key: " ",
     });
 
-    // Space on the button also opens the list, so the page behind it is hidden from the tree.
-    const select = await screen.findByRole("combobox", { name: "Sort lots", hidden: true });
+    const select = await menuTrigger();
     expect(chunk.loads).toBe(4);
     expect(select).toHaveAttribute("aria-expanded", "true");
-    expect(screen.queryByRole("button", { name: /^Sort:/ })).not.toBeInTheDocument();
   });
 });

@@ -1,95 +1,82 @@
 "use client";
 
 import type { StepProps } from "@/components/dashboard/submission-wizard/step-props";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@auction/ui/components/form";
-import { Input } from "@auction/ui/components/input";
-import { Textarea } from "@auction/ui/components/textarea";
 import { Checkbox } from "@auction/ui/lax/checkbox";
+import { Field, FieldError } from "@auction/ui/lax/field";
+import { TextArea, TextInput } from "@auction/ui/lax/input";
+import { useId } from "react";
+import { Controller } from "react-hook-form";
 
 export function DetailsStep({ form }: StepProps) {
+  const signedId = useId();
+  const signedErrorId = `${signedId}-error`;
   return (
     <div className="space-y-6">
       <div className="grid gap-6 sm:grid-cols-2">
-        <FormField
+        <Controller
           control={form.control}
           name="medium"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Medium (optional)</FormLabel>
-              <FormControl>
-                <Input placeholder="Oil on canvas" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
+          render={({ field, fieldState }) => (
+            <Field label="Medium" optional error={fieldState.error?.message}>
+              <TextInput placeholder="Oil on canvas" {...field} />
+            </Field>
           )}
         />
-        <FormField
+        <Controller
           control={form.control}
           name="dimensions"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Dimensions (optional)</FormLabel>
-              <FormControl>
-                <Input placeholder="120 × 80 cm" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
+          render={({ field, fieldState }) => (
+            <Field label="Dimensions" optional error={fieldState.error?.message}>
+              <TextInput placeholder="120 × 80 cm" {...field} />
+            </Field>
           )}
         />
       </div>
-      <FormField
+      <Controller
         control={form.control}
         name="isSigned"
-        render={({ field }) => (
-          <FormItem className="flex items-center gap-3">
-            <FormControl>
+        render={({ field, fieldState }) => (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-3">
               <Checkbox
+                id={signedId}
                 checked={field.value}
                 onCheckedChange={(checked) => field.onChange(checked === true)}
+                aria-invalid={fieldState.error ? true : undefined}
+                aria-describedby={fieldState.error ? signedErrorId : undefined}
               />
-            </FormControl>
-            <FormLabel className="font-body text-sm">The work is signed</FormLabel>
-            <FormMessage />
-          </FormItem>
+              <label htmlFor={signedId} className="text-lax-ui font-medium text-lax-fg">
+                The work is signed
+              </label>
+            </div>
+            {fieldState.error?.message ? (
+              <FieldError id={signedErrorId}>{fieldState.error.message}</FieldError>
+            ) : null}
+          </div>
         )}
       />
-      <FormField
+      <Controller
         control={form.control}
         name="signatureNote"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Signature note (optional)</FormLabel>
-            <FormControl>
-              <Input placeholder="Signed lower right, verso label…" {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
+        render={({ field, fieldState }) => (
+          <Field label="Signature note" optional error={fieldState.error?.message}>
+            <TextInput placeholder="Signed lower right, verso label…" {...field} />
+          </Field>
         )}
       />
-      <FormField
+      <Controller
         control={form.control}
         name="description"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Description</FormLabel>
-            <FormControl>
-              <Textarea
-                rows={5}
-                className="font-body"
-                placeholder="Subject, materials, and any catalogue notes for specialists."
-                autoCapitalize="sentences"
-                enterKeyHint="done"
-                {...field}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
+        render={({ field, fieldState }) => (
+          <Field label="Description" error={fieldState.error?.message}>
+            <TextArea
+              rows={5}
+              placeholder="Subject, materials, and any catalogue notes for specialists."
+              autoCapitalize="sentences"
+              enterKeyHint="done"
+              {...field}
+            />
+          </Field>
         )}
       />
     </div>

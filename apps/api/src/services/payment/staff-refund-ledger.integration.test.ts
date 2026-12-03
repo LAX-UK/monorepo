@@ -9,6 +9,7 @@ import {
   paymentGroup,
   paymentRefund,
   paymentRefundReconcile,
+  stripeRefundWatch,
 } from "@auction/db/schema";
 import { PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS } from "@auction/persistence/interfaces";
 import {
@@ -16,7 +17,7 @@ import {
   DrizzlePaymentRefundRepository,
   DrizzlePaymentRepository,
 } from "@auction/persistence/repositories";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FakeChargeRefunds } from "../../test/fake-charge-refunds.js";
 import { transactionRunnerFromDb } from "../../test/transaction-runner-from-db.js";
@@ -27,7 +28,11 @@ import {
 import { DomainEventSink } from "../domain-event-sink.js";
 import { DomainEventPublisher } from "../domain-event.publisher.js";
 import { StripeRefundReconcileService } from "../stripe-webhook/stripe-refund-reconcile.service.js";
-import { completeDeferredStaffRefund, refundManualReviewPayment } from "./payment-refund-ops.js";
+import {
+  completeDeferredStaffRefund,
+  refundManualReviewPayment,
+  refundPayment,
+} from "./payment-refund-ops.js";
 import { PaymentRefundReconcileService } from "./payment-refund-reconcile.service.js";
 import type { PaymentServiceDeps } from "./payment-service-types.js";
 import {
@@ -74,14 +79,11 @@ describe.skipIf(!HAS_DB)("staff refunds against the payment's own record (integr
   const [sellerEntityId, buyerEntityId] = [randomUUID(), randomUUID()];
   const lotIds: string[] = [];
   const paymentIds: string[] = [];
+  /** Watched refunds that name no invoice, removed by id. */
+  const unnamedWatchIds: string[] = [];
   let groupId: string;
 
-  // The follow-up migration drops the old one-row-per-payment key; these tests are about a payment
-  // with several queued refunds, so they run as that migration leaves the table.
   beforeAll(async () => {
-    await db.execute(
-      sql`ALTER TABLE payment_refund_reconcile DROP CONSTRAINT IF EXISTS payment_refund_reconcile_payment_id_unique`,
-    );
     const now = new Date();
     await seedIdentityUserFixtures(db, [
       { id: buyerId, name: buyerId, email: `${buyerId}@integration.test` },
@@ -113,6 +115,10 @@ describe.skipIf(!HAS_DB)("staff refunds against the payment's own record (integr
         .delete(paymentRefundReconcile)
         .where(inArray(paymentRefundReconcile.paymentId, paymentIds));
       await db.delete(paymentRefund).where(inArray(paymentRefund.paymentId, paymentIds));
+      await db.delete(stripeRefundWatch).where(inArray(stripeRefundWatch.paymentId, paymentIds));
+      await db
+        .delete(stripeRefundWatch)
+        .where(inArray(stripeRefundWatch.stripeRefundId, unnamedWatchIds));
       await db.delete(payment).where(inArray(payment.id, paymentIds));
     }
     await db.delete(paymentGroup).where(eq(paymentGroup.id, groupId));
@@ -120,11 +126,6 @@ describe.skipIf(!HAS_DB)("staff refunds against the payment's own record (integr
     await db.delete(legalEntity).where(inArray(legalEntity.id, [sellerEntityId, buyerEntityId]));
     await db.delete(bidUserProfile).where(eq(bidUserProfile.userId, buyerId));
     await deleteIdentityUserFixtures(db, [buyerId]);
-    await db.execute(sql`DO $$ BEGIN
-      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'payment_refund_reconcile_payment_id_unique') THEN
-        ALTER TABLE payment_refund_reconcile ADD CONSTRAINT payment_refund_reconcile_payment_id_unique UNIQUE (payment_id);
-      END IF;
-    END $$`);
   });
 
   async function seedPayment(
@@ -527,6 +528,175 @@ describe.skipIf(!HAS_DB)("staff refunds against the payment's own record (integr
       await executePaymentRefundLedger(deps, staff(held, 2_500, "re_c"));
       expect(await statusOf(row.id)).toBe("refunded");
       expect((await recorded(row.id)).map((r) => r.amountPence).sort()).toEqual([1_500, 2_500]);
+    });
+  });
+
+  describe("a staff full refund returns only what is left", () => {
+    /**
+     * Stripe as the gateway sees it: one refund per idempotency key (charge, invoice, amount), so
+     * a request repeated with the same amount gets the same refund back.
+     */
+    function stripeFake() {
+      const made = new Map<string, { refundId: string; amountPence: number }>();
+      const createRefund = vi.fn(
+        async (input: { chargeId?: string; paymentId?: string; amount?: number }) => {
+          const key = `${input.chargeId}:${input.paymentId ?? ""}:${input.amount}`;
+          let refund = made.get(key);
+          if (!refund) {
+            refund = { refundId: `re_${randomUUID().slice(0, 8)}`, amountPence: input.amount ?? 0 };
+            made.set(key, refund);
+          }
+          return { kind: "created" as const, status: "succeeded", ...refund };
+        },
+      );
+      return { createRefund, made };
+    }
+    function serviceWith(createRefund: ReturnType<typeof stripeFake>["createRefund"]) {
+      return {
+        payments,
+        paymentRefunds,
+        transactionRunner: runner,
+        domainEventSink: events,
+        payoutAdjustments: null,
+        paymentRefundReconcile: reconcile,
+        xeroPaymentRecorder: null,
+        stripePayments: { isConfigured: () => true, createRefund },
+        refundWatch: null,
+      } as unknown as PaymentServiceDeps;
+    }
+    const fullRefund = (serviceDeps: PaymentServiceDeps, paymentId: string) =>
+      refundPayment(serviceDeps, buyerId, "staff", paymentId, ["administrator"] as never);
+    async function watchUnfinished(
+      row: typeof payment.$inferSelect,
+      pence: number,
+      over: { names?: string | null; status?: string; settled?: boolean } = {},
+    ) {
+      const stripeRefundId = `re_w_${randomUUID().slice(0, 8)}`;
+      const names = over.names === undefined ? row.id : over.names;
+      if (names === null) unnamedWatchIds.push(stripeRefundId);
+      await db.insert(stripeRefundWatch).values({
+        stripeRefundId,
+        stripeChargeId: row.stripeChargeId as string,
+        status: over.status ?? "pending",
+        amountPence: pence,
+        paymentId: names,
+        ...(over.settled ? { settledAt: new Date() } : {}),
+      });
+      return stripeRefundId;
+    }
+
+    it("after a part refund, refunds the rest and the payment ends refunded", async () => {
+      const row = await seedPayment();
+      await executePaymentRefundLedger(deps, staff(row, 4_000, "re_part"));
+      const stripe = stripeFake();
+
+      const result = await fullRefund(serviceWith(stripe.createRefund), row.id);
+
+      expect(result.isOk()).toBe(true);
+      expect(stripe.createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 6_000 }));
+      expect((await recorded(row.id)).map((r) => r.amountPence).sort()).toEqual([4_000, 6_000]);
+      expect(await statusOf(row.id)).toBe("refunded");
+    });
+
+    it("refuses when earlier refunds already reach what was captured, and asks Stripe nothing", async () => {
+      const row = await seedPayment();
+      // Two card refunds of half each: the record holds it all, though the invoice still reads
+      // captured.
+      await cardEventRecords(row.id, 5_000, "card_webhook");
+      await cardEventRecords(row.id, 5_000, "card_webhook");
+      const stripe = stripeFake();
+
+      const result = await fullRefund(serviceWith(stripe.createRefund), row.id);
+
+      expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409 });
+      expect(stripe.createRefund).not.toHaveBeenCalled();
+      expect((await recorded(row.id)).map((r) => r.amountPence)).toEqual([5_000, 5_000]);
+    });
+
+    it("two full refunds submitted together return the money once", async () => {
+      const row = await seedPayment();
+      const stripe = stripeFake();
+      const service = serviceWith(stripe.createRefund);
+
+      const results = await Promise.all([fullRefund(service, row.id), fullRefund(service, row.id)]);
+
+      // Whichever measured first refunds the whole; the other either gets the same Stripe refund
+      // back (it measured before the first was recorded) or is told nothing is left.
+      const outcomes = results.map((r) => (r.isOk() ? "ok" : r.error.message));
+      expect(outcomes).toContain("ok");
+      for (const outcome of outcomes) {
+        expect(["ok", "Cannot refund: this payment is already fully refunded"]).toContain(outcome);
+      }
+      expect(stripe.made.size).toBe(1);
+      expect((await recorded(row.id)).map((r) => r.amountPence)).toEqual([10_000]);
+      expect(await refundedEvents(row.id)).toHaveLength(1);
+      expect(await statusOf(row.id)).toBe("refunded");
+      expect(await queued(row.id)).toEqual([]);
+    });
+
+    it("takes off a refund Stripe has not finished, and the payment is refunded once it is recorded", async () => {
+      const row = await seedPayment();
+      const pendingId = await watchUnfinished(row, 3_000);
+      const stripe = stripeFake();
+
+      const result = await fullRefund(serviceWith(stripe.createRefund), row.id);
+
+      expect(result.isOk()).toBe(true);
+      expect(stripe.createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 7_000 }));
+      expect(await statusOf(row.id)).toBe("captured");
+
+      // Stripe finishes the earlier refund and it is recorded: everything is now returned.
+      const done = await executePaymentRefundLedger(deps, staff(row, 3_000, pendingId));
+      expect(done.isOk()).toBe(true);
+      expect(await statusOf(row.id)).toBe("refunded");
+    });
+
+    it("refuses, asking Stripe nothing, while an unfinished refund covers what is left", async () => {
+      const row = await seedPayment();
+      await executePaymentRefundLedger(deps, staff(row, 4_000, "re_part"));
+      await watchUnfinished(row, 6_000, { status: "requires_action" });
+      const stripe = stripeFake();
+
+      const result = await fullRefund(serviceWith(stripe.createRefund), row.id);
+
+      expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409 });
+      expect(result._unsafeUnwrapErr().message).toContain("still being completed by Stripe");
+      expect(stripe.createRefund).not.toHaveBeenCalled();
+      expect((await recorded(row.id)).map((r) => r.amountPence)).toEqual([4_000]);
+    });
+
+    it("counts only unfinished refunds that are the payment's and not already recorded", async () => {
+      const row = await seedPayment();
+      // Finished and settled, failed, or already on the record: none of these hold money back.
+      await watchUnfinished(row, 1_000, { status: "succeeded", settled: true });
+      await watchUnfinished(row, 1_000, { status: "failed" });
+      const recordedId = await watchUnfinished(row, 1_000);
+      await executePaymentRefundLedger(deps, staff(row, 1_000, recordedId));
+      // A refund against the payment's own charge that names no invoice is the payment's.
+      await watchUnfinished(row, 2_000, { names: null });
+      const stripe = stripeFake();
+
+      const result = await fullRefund(serviceWith(stripe.createRefund), row.id);
+
+      expect(result.isOk()).toBe(true);
+      expect(stripe.createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 7_000 }));
+    });
+
+    it("on a charge shared by several invoices, counts only the refunds that name this one", async () => {
+      const row = await seedPayment({ grouped: true });
+      const sibling = await seedPayment({ grouped: true });
+      const sharedCharge = { ...sibling, stripeChargeId: row.stripeChargeId };
+      await watchUnfinished(sharedCharge, 5_000);
+      await watchUnfinished(row, 2_000, { names: null });
+      await watchUnfinished(row, 1_500);
+      const stripe = stripeFake();
+
+      const result = await fullRefund(serviceWith(stripe.createRefund), row.id);
+
+      expect(result.isOk()).toBe(true);
+      expect(stripe.createRefund).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 8_500, paymentId: row.id }),
+      );
     });
   });
 

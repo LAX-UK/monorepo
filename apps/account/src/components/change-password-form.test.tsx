@@ -26,10 +26,18 @@ describe("ChangePasswordForm", () => {
     expect(html.match(/type="password"/g)).toHaveLength(3);
   });
 
-  it("offers one show toggle, off by default", () => {
+  it("gives each password its own show button, off by default", () => {
     const html = render("change");
-    expect(html).toContain("Show passwords");
-    expect(html).toContain('aria-pressed="false"');
+    expect(html.match(/aria-label="Show password"/g)).toHaveLength(3);
+    expect(html.match(/aria-pressed="false"/g)).toHaveLength(3);
+    expect(html).not.toContain("Show passwords");
+  });
+
+  it("labels each field and ties the new password to its hints", () => {
+    const html = render("change");
+    expect(html).toMatch(/<label[^>]*>Current password/);
+    expect(html).toMatch(/<label[^>]*>New password/);
+    expect(html).toMatch(/aria-describedby="[^"]*-hints"/);
   });
 
   it("shows the hints before anything is typed, each marked as not yet met", () => {

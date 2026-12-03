@@ -1,7 +1,7 @@
 import { laxFaviconMetadataIcons } from "@auction/branding";
 import { BOTTOM_BAR_TOAST_MOBILE_OFFSET } from "@auction/marketing-ui/bottom-bar/bottom-toast-offset";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
-import { Toaster } from "@auction/ui/lax";
+import { LaxDensityProvider, Toaster, laxDensityAttributes } from "@auction/ui/lax";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { THEME_INIT_SNIPPET } from "../lib/theme";
@@ -29,6 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en-GB"
       data-lax-product="account"
+      {...laxDensityAttributes("client")}
       className={`${montserrat.variable} ${outfit.variable}`}
       suppressHydrationWarning
     >
@@ -46,7 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <MarketingOfflineBanner probePath="/health/live" />
-        {children}
+        <LaxDensityProvider density="client">{children}</LaxDensityProvider>
         <Toaster density="client" mobileOffset={BOTTOM_BAR_TOAST_MOBILE_OFFSET} />
       </body>
     </html>

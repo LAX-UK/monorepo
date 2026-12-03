@@ -208,6 +208,22 @@ function build(input: {
 const manyLots = (n: number): Lot[] =>
   Array.from({ length: n }, (_, i) => ({ ...baseLot, id: `lot-${i + 1}`, lotNumber: i + 1 }));
 
+describe("registration block by delivery mode", () => {
+  it.each(["online", "hybrid", "onsite"] as const)(
+    "offers registration on a live %s sale",
+    (deliveryMode) => {
+      expect(build({ sale: { deliveryMode, status: "active" } }).registerToBidSale).toBe(true);
+      expect(build({ sale: { deliveryMode, status: "scheduled" } }).registerToBidSale).toBe(true);
+    },
+  );
+
+  it("offers none once the sale has ended, in any mode", () => {
+    for (const deliveryMode of ["online", "onsite"] as const) {
+      expect(build({ sale: { deliveryMode, status: "ended" } }).registerToBidSale).toBe(false);
+    }
+  });
+});
+
 describe("sale page states", () => {
   it("is a catalogue for a live sale with lots", () => {
     const vm = build({});

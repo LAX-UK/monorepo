@@ -2,6 +2,7 @@
 
 import { LotCardAction } from "@/components/lot-card/lot-card-action";
 import { saleroomLotCardExtras } from "@/components/marketing/lot-quick-look/saleroom-lot-card-extras";
+import type { SaleroomQuickLookBid } from "@/components/marketing/lot-quick-look/saleroom-lot-quick-look";
 import { SaleroomCatalogLotsByView } from "@/components/sections/saleroom/saleroom-catalog-lots-by-view";
 import { SaleroomLiveLotBanner } from "@/components/sections/saleroom/saleroom-live-lot-banner";
 import type { SaleroomSaleForLifecycle } from "@/components/sections/saleroom/saleroom-lot-catalog-overlay";
@@ -96,13 +97,16 @@ export function SaleroomCatalogLotsLive({
     live?.endedLotPatches ?? null,
   );
 
+  const sale = saleForLifecycle ? { ...saleForLifecycle, registrationOffered } : null;
+  // The tile and the list row open the same quick look, as the card's action has it.
+  const quickLookBid: SaleroomQuickLookBid = { sale, viewer: bidViewer, canParticipate };
+
   const hideBannerOnMobile = live != null && isSaleroomSessionActive(live.status);
 
   return (
     <>
       <SaleroomLiveLotBanner
         lots={bannerLots}
-        canParticipate={canParticipate}
         className={cn(hideBannerOnMobile && "max-lg:hidden")}
       />
       <SaleroomCatalogLotsByView
@@ -132,10 +136,10 @@ export function SaleroomCatalogLotsLive({
             },
           };
         })}
-        renderExtras={(lot) => saleroomLotCardExtras(lot, isAuthenticated)}
+        renderExtras={(lot) => saleroomLotCardExtras(lot, isAuthenticated, quickLookBid)}
+        quickLookBid={quickLookBid}
         renderActions={(lot) => {
           if (!canParticipate) return null;
-          const sale = saleForLifecycle ? { ...saleForLifecycle, registrationOffered } : null;
           // One rule for both pending paths (the live read and the viewer read): keep the
           // button's place only when this sale can ever show a button; otherwise no slot at all.
           const action = lot.pending

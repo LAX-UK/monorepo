@@ -6,14 +6,16 @@ import {
   AdaptiveMediaFrame,
   AdaptiveMediaFrameContainer,
 } from "@/components/ui/adaptive-media-frame";
-import { DomainStatusBadge } from "@/components/ui/domain-status-badge";
 import { HeroVerticalScrim } from "@/components/ui/hero-tone-scrim";
 import { OverlayToneText } from "@/components/ui/overlay-tone-text";
 import { archiveLotResult } from "@/lib/archive/archive-lot-result";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
 import { EDITORIAL_BOLD_SLOTS } from "@/lib/media/overlay-slot-presets";
+import { toPublicStatusBadgeProps } from "@/lib/presenters/public-status-badge";
+import { resolveLotStatusPresentation } from "@/lib/presenters/status-presentation";
 import { LONDON_TIME_ZONE, formatMonthYear } from "@auction/datetime";
 import type { Lot } from "@auction/types";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
@@ -45,6 +47,7 @@ function ArchiveHeroCardInner({
 }) {
   const a = row.auction;
   const result = archiveLotResult(a);
+  const statusPresentation = resolveLotStatusPresentation(a.status, result.statusContext);
   return (
     <article className="lax-card lax-card-lift overflow-hidden rounded-xl border border-border-hairline bg-surface-container-lowest ring-1 ring-outline-variant/10">
       <Link href={href} className={cn("group block rounded-xl", FOCUS_RING)}>
@@ -65,11 +68,9 @@ function ArchiveHeroCardInner({
           >
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <DomainStatusBadge
-                  domain="lot"
-                  status={a.status}
-                  context={{ lot: result.statusContext }}
-                />
+                <StatusBadge {...toPublicStatusBadgeProps(statusPresentation)} onImage>
+                  {statusPresentation.label}
+                </StatusBadge>
                 <span className="font-label text-xs font-medium text-on-surface-variant">
                   {closingSeason(a.endTime)}
                 </span>

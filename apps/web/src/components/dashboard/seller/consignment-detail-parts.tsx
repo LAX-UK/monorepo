@@ -30,14 +30,14 @@ export function ConsignmentDetailHead({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-5">
-        <span className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-surface-container-high md:size-28">
+        <span className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-lax-neutral-bg md:size-28">
           <MediaImage src={vm.image} alt="" label="Photo to follow" sizes="112px" />
         </span>
         <div className="min-w-0">
           {status}
           <h1 className={cn("mt-2 text-balance", pageTitleClass)}>{title}</h1>
           {line.length > 0 ? (
-            <p className="mt-1.5 font-body text-base text-on-surface-variant">
+            <p className="mt-1.5 font-body text-base text-lax-muted">
               {line.map((fact, index) => (
                 <span key={fact}>
                   {index > 0 ? " · " : null}
@@ -49,7 +49,7 @@ export function ConsignmentDetailHead({
         </div>
       </div>
       {vm.steps ? (
-        <div className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-4 py-4 md:px-5">
+        <div className="rounded-xl border border-lax-line-strong/60 bg-lax-surface px-4 py-4 md:px-5">
           <AccountProgress label="Consignment progress" steps={vm.steps} />
         </div>
       ) : null}
@@ -57,21 +57,20 @@ export function ConsignmentDetailHead({
   );
 }
 
-export const ASIDE_CARD =
-  "rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5";
+export const ASIDE_CARD = "rounded-xl border border-lax-line-strong/60 bg-lax-surface p-5";
 
 /** "About the work" beside the consignment: the known facts and the way to the full record. */
 export function AboutTheWork({ vm }: { vm: ConsignmentDetailVm }) {
   return (
     <section aria-labelledby="about-work-heading" className={ASIDE_CARD}>
-      <h2 id="about-work-heading" className="font-headline text-base font-semibold text-on-surface">
+      <h2 id="about-work-heading" className="font-headline text-base font-semibold text-lax-fg">
         About the work
       </h2>
       <dl className="mt-3 flex flex-col gap-2.5">
         {vm.facts.map((fact) => (
           <div key={fact.label} className="flex justify-between gap-4 font-body text-sm">
-            <dt className="text-on-surface-variant">{fact.label}</dt>
-            <dd className="text-right text-on-surface">{fact.value}</dd>
+            <dt className="text-lax-muted">{fact.label}</dt>
+            <dd className="text-right text-lax-fg">{fact.value}</dd>
           </div>
         ))}
       </dl>
@@ -105,10 +104,10 @@ export function AskYourSpecialist({
   const readOnly = canWrite === false;
   return (
     <section aria-labelledby="specialist-heading" className={ASIDE_CARD}>
-      <h2 id="specialist-heading" className="font-headline text-base font-semibold text-on-surface">
+      <h2 id="specialist-heading" className="font-headline text-base font-semibold text-lax-fg">
         Your specialist
       </h2>
-      <p className="mt-2 font-body text-sm text-on-surface-variant">
+      <p className="mt-2 font-body text-sm text-lax-muted">
         {readOnly
           ? "You can read the conversation with your specialist. Owners, admins and the person who sent this work can write."
           : `Questions about the estimate, the terms or the sale? ${SPECIALIST_RESPONSE_PROMISE}`}

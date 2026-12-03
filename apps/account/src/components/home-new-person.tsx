@@ -1,6 +1,5 @@
-import { Button } from "@/components/account-button";
 import type { AccountProductVm } from "@/server/domain/account-products.vm";
-import { EmptyState } from "@auction/ui/lax/empty-state";
+import { ButtonLink, EmptyState } from "@auction/ui/lax";
 import { EMPTY_STATE } from "./account-ui";
 
 /** Home for someone with no works yet: where to start, with the three products as the actions. */
@@ -16,9 +15,9 @@ export function HomeNewPerson({ products }: { products: AccountProductVm[] }) {
         products.length > 0 ? (
           <>
             {products.map((product) => (
-              <Button key={product.id} asChild variant="outline">
-                <a href={product.href}>{`Open ${product.name}`}</a>
-              </Button>
+              <ButtonLink key={product.id} href={product.href} variant="secondary">
+                {`Open ${product.name}`}
+              </ButtonLink>
             ))}
           </>
         ) : undefined

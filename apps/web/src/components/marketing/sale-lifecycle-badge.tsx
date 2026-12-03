@@ -3,7 +3,8 @@ import { toPublicStatusBadgeProps } from "@/lib/presenters/public-status-badge";
 import { resolveStatusPresentation } from "@/lib/presenters/status-presentation";
 import { opensBadgeLabel } from "@/lib/time/opens-line";
 import type { SaleStatus } from "@auction/types";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
+import type { ReactNode } from "react";
 
 export type SaleLifecycleBadgeProps = {
   status: SaleStatus | string;
@@ -13,6 +14,10 @@ export type SaleLifecycleBadgeProps = {
   opensAt?: Date | string | null | undefined;
   /** An ATG-run sale whose lots are closing or closed: its own label, in place of the status. */
   pill?: AtgSalePill | undefined;
+  /** Drawn after the label inside the badge, such as a countdown. */
+  trailing?: ReactNode;
+  /** Opaque surface and hairline, for a badge over a picture. */
+  onImage?: boolean;
   className?: string;
 };
 
@@ -25,12 +30,20 @@ export function SaleLifecycleBadge({
   label,
   opensAt,
   pill,
+  trailing,
+  onImage = false,
   className,
 }: SaleLifecycleBadgeProps) {
   if (pill) {
     return (
-      <StatusBadge tone="neutral" {...(pill.dot ? { live: true } : {})} className={className}>
+      <StatusBadge
+        tone="neutral"
+        onImage={onImage}
+        {...(pill.dot ? { live: true } : {})}
+        className={className}
+      >
         {pill.label}
+        {trailing}
       </StatusBadge>
     );
   }
@@ -41,14 +54,20 @@ export function SaleLifecycleBadge({
       label ??
       (opens && !Number.isNaN(opens.getTime()) ? opensBadgeLabel(opens, new Date()) : "Upcoming");
     return (
-      <StatusBadge tone="neutral" shape="ring" className={className}>
+      <StatusBadge tone="neutral" shape="ring" onImage={onImage} className={className}>
         {words}
+        {trailing}
       </StatusBadge>
     );
   }
   return (
-    <StatusBadge {...toPublicStatusBadgeProps(presentation)} className={className}>
+    <StatusBadge
+      {...toPublicStatusBadgeProps(presentation)}
+      onImage={onImage}
+      className={className}
+    >
       {label ?? presentation.label}
+      {trailing}
     </StatusBadge>
   );
 }

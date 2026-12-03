@@ -9,6 +9,14 @@ import {
   type LotBidEntryGate,
   LotBidEntryPending,
 } from "@/components/lot-page/bid/lot-bid-entry";
+import {
+  LotInRoomEntry,
+  type LotInRoomGate,
+} from "@/components/lot-page/in-room/lot-in-room-entry";
+import {
+  LotOtherWaysToBid,
+  type LotOtherWaysToBidProps,
+} from "@/components/lot-page/in-room/lot-other-ways-to-bid";
 import { ArtworkConditionReportCta } from "@/components/sections/artwork/artwork-condition-report-cta";
 import { ArtworkWatchToggle } from "@/components/sections/artwork/artwork-watch-toggle";
 import { LotMoreFromRail } from "@/components/sections/artwork/redesign/lot-more-from-rail";
@@ -92,6 +100,51 @@ export function LotBidEntryIsland({
         kycBidGate: viewer?.kycBidGate ?? null,
         saleRegistrationBidGate: viewer?.saleRegistrationBidGate ?? null,
         orgModuleEnabled: viewer?.orgModuleEnabled ?? false,
+      }}
+    />
+  );
+}
+
+type PublicInRoomGate = Pick<LotInRoomGate, "hrefs" | "saleId" | "deliveryMode">;
+
+/** The in-room action area, once `/me` has said who is looking; its place is held until then. */
+export function LotInRoomEntryIsland({
+  gate,
+  ...props
+}: Omit<ComponentProps<typeof LotInRoomEntry>, "gate"> & { gate: PublicInRoomGate }) {
+  const viewer = useViewer();
+  const resolved = useLotPageViewerResolved();
+  if (!resolved) return <LotBidEntryPending />;
+  return (
+    <LotInRoomEntry
+      {...props}
+      gate={{
+        ...gate,
+        actingLegalEntityId: viewer?.actingLegalEntityId ?? null,
+        accountName:
+          viewer?.biddingAccount?.kind === "organisation" ? viewer.biddingAccount.name : null,
+        buyerEntities: viewer?.buyerEntities ?? [],
+        mobileDisplay: viewer?.mobileDisplay ?? null,
+      }}
+    />
+  );
+}
+
+/** The telephone line under a hybrid lot's online bid, once `/me` has said who is looking. */
+export function LotOtherWaysToBidIsland({
+  saleId,
+  lot,
+}: { saleId: string | null } & Pick<LotOtherWaysToBidProps, "lot">) {
+  const viewer = useViewer();
+  const resolved = useLotPageViewerResolved();
+  if (!resolved) return null;
+  return (
+    <LotOtherWaysToBid
+      lot={lot}
+      gate={{
+        saleId,
+        buyerEntities: viewer?.buyerEntities ?? [],
+        mobileDisplay: viewer?.mobileDisplay ?? null,
       }}
     />
   );

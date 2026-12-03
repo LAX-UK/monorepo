@@ -2,10 +2,15 @@ import type { LotCardExtras } from "@/components/lot-card/lot-card-extras";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
-import { lotQuickLookFromSaleLotCard } from "./mappers";
+import { type SaleroomQuickLookBid, saleroomLotQuickLook } from "./saleroom-lot-quick-look";
 
 /** The save heart and quick look label of a sale page lot card. */
-export function saleroomLotCardExtras(lot: SaleLotCardVM, isAuthenticated: boolean): LotCardExtras {
+export function saleroomLotCardExtras(
+  lot: SaleLotCardVM,
+  isAuthenticated: boolean,
+  bid?: SaleroomQuickLookBid,
+): LotCardExtras {
+  const quickLook = saleroomLotQuickLook(lot, isAuthenticated, bid);
   return {
     // Watching a lot run on ATG does nothing here: its clock and bids are on LAX Auctions.
     save: lot.cardLine.external ? null : (
@@ -19,15 +24,6 @@ export function saleroomLotCardExtras(lot: SaleLotCardVM, isAuthenticated: boole
         surface="inline"
       />
     ),
-    quickLook: (
-      <LotCardQuickLook
-        vm={lotQuickLookFromSaleLotCard(lot)}
-        options={{
-          isAuthenticated,
-          watchedLotIds: lot.viewerIsWatching ? [lot.id] : [],
-          loginNextPath: lot.href,
-        }}
-      />
-    ),
+    quickLook: <LotCardQuickLook vm={quickLook.vm} options={quickLook.options} />,
   };
 }

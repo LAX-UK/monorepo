@@ -58,3 +58,18 @@ describe("success text (WCAG 1.4.3)", () => {
     }
   });
 });
+
+describe("Account teal on the kit primary button", () => {
+  it("fills only an enabled kit primary button with the CTA colours, with hover and pressed steps", () => {
+    const rule = (suffix: string) =>
+      css.match(
+        new RegExp(
+          `:root\\[data-lax-product="account"\\]\\s*:is\\(button, a\\)\\.bg-lax-ink:not\\(:disabled, \\[aria-disabled="true"\\]\\)${suffix}\\s*\\{([^}]*)\\}`,
+        ),
+      )?.[1] ?? "";
+    expect(rule("")).toContain("background-color: var(--color-cta-bg)");
+    expect(rule("")).toContain("color: var(--color-cta-on)");
+    expect(rule(":hover")).toContain("var(--color-cta-bg-hover)");
+    expect(rule(":active")).toContain("var(--color-cta-bg-pressed)");
+  });
+});

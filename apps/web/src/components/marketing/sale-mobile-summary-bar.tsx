@@ -4,7 +4,7 @@ import { CountdownFadeSlot } from "@/components/marketing/countdown-fade-slot";
 import { MarketingStickyBidBar } from "@/components/marketing/marketing-sticky-bid-bar";
 import { SaleLifecycleBadge } from "@/components/marketing/sale-lifecycle-badge";
 import { SaleroomMobileSummaryBar } from "@/components/marketing/saleroom-mobile-summary-bar";
-import { AddSaleToCalendarButton } from "@/components/sections/artwork/onsite/onsite-calendar-actions";
+import { AddSaleToCalendarButton } from "@/components/sections/saleroom/sale-visit-actions";
 import { useSalePhoneBarVisible } from "@/hooks/use-sale-phone-bar-visible";
 import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
 import { useSaleroomLive } from "@/lib/context/saleroom-live-provider";

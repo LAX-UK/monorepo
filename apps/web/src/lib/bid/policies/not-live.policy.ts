@@ -74,6 +74,15 @@ function lifecycleBlockPresentation(kind: LotLifecycleKind): BidBlockerPresentat
         action: { kind: "status", label: "Paused" },
         preview: FUTURE_BIDDING_PREVIEW,
       };
+    case "inRoomUpcoming":
+    case "inRoomLive":
+    case "inRoomOnBlock":
+      return {
+        tone: "neutral",
+        title: "Bidding is in the room",
+        detail: "There is no online bidding in this sale.",
+        action: { kind: "status", label: "In the room" },
+      };
     case "live":
     case "extended":
     case "liveSaleroom":

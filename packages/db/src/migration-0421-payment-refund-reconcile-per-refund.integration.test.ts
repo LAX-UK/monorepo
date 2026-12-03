@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
-import { runMigrationsPerTransaction } from "./migrate-runner.js";
+import { runMigrationsPerTransactionThrough } from "./migrate-runner.js";
 import {
   migrationTestDatabaseUrl as migrationUrl,
   withTemporaryDatabase,
@@ -12,6 +12,8 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rollback = readFileSync(join(__dirname, "../drizzle/0421_rollback.sql"), "utf8");
+/** The journal time of 0421: these tests run on the database as 0421 leaves it. */
+const MIGRATION_0421_FOLDER_MILLIS = 1814616000000;
 const OLD_KEY = "payment_refund_reconcile_payment_id_unique";
 const BACKUP = "payment_refund_reconcile_0421_removed";
 
@@ -83,7 +85,7 @@ async function dropOldKey(pool: pg.Pool) {
 describe.skipIf(!migrationUrl)("migration 0421 payment refund reconcile per refund", () => {
   it("adds the per-refund indexes beside the old key, so the running release keeps working", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransaction(pool);
+      await runMigrationsPerTransactionThrough(pool, MIGRATION_0421_FOLDER_MILLIS);
       const paymentId = await seedPayment(pool);
       // The running release's statement: an upsert on the payment alone.
       const upsert = `insert into payment_refund_reconcile (payment_id, payload)
@@ -106,7 +108,7 @@ describe.skipIf(!migrationUrl)("migration 0421 payment refund reconcile per refu
 
   it("rolls back keeping the refund finance still has to act on, over a newer settled one, and copies what it removes", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransaction(pool);
+      await runMigrationsPerTransactionThrough(pool, MIGRATION_0421_FOLDER_MILLIS);
       await dropOldKey(pool);
       const paymentId = await seedPayment(pool);
       // A flagged (unreconciled) older row, and two newer settled ones.
@@ -138,7 +140,7 @@ describe.skipIf(!migrationUrl)("migration 0421 payment refund reconcile per refu
 
   it("rolls back, among rows that all need action, keeping the most recently updated, then the highest id", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransaction(pool);
+      await runMigrationsPerTransactionThrough(pool, MIGRATION_0421_FOLDER_MILLIS);
       await dropOldKey(pool);
       const byUpdate = await seedPayment(pool);
       const [older, newer] = await seedRows(pool, byUpdate, [
@@ -163,7 +165,7 @@ describe.skipIf(!migrationUrl)("migration 0421 payment refund reconcile per refu
 
   it("leaves a payment with one row untouched, and can be run on a table the old key never left", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransaction(pool);
+      await runMigrationsPerTransactionThrough(pool, MIGRATION_0421_FOLDER_MILLIS);
       const paymentId = await seedPayment(pool);
       const [only] = await seedRows(pool, paymentId, [
         { refund: null, reconciled: true, updatedAt: 1 },

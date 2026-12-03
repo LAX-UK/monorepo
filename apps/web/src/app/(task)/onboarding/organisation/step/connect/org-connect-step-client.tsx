@@ -7,7 +7,7 @@ import type { StripeConnectStatus } from "@/lib/data/http/stripe-connect.server"
 import { WIZARD_COPY } from "@/lib/forms/wizard-copy";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
 import type { LegalEntityMemberRole } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -105,10 +105,16 @@ export function OrgConnectStepClient({
       ) : null}
 
       <div className="flex flex-wrap gap-3">
-        <Button type="button" variant="outline" asChild>
+        <Button type="button" variant="secondary" size="lg" asChild>
           <Link href={orgOnboardingStepHref("documents", queryOpts)}>{WIZARD_COPY.back}</Link>
         </Button>
-        <Button type="button" disabled={pending || !connectReady} onClick={advanceWizard}>
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          disabled={pending || !connectReady}
+          onClick={advanceWizard}
+        >
           Continue to identity verification
         </Button>
       </div>

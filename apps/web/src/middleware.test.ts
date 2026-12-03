@@ -92,3 +92,60 @@ describe("middleware archive redirect", () => {
     );
   });
 });
+
+describe("middleware sign-in error landing", () => {
+  function loginLanding(query: string): NextRequest {
+    return new NextRequest(new URL(`https://lax.bid/login?${query}`), {
+      headers: { cookie: "__Host-lax-bid-session=pending-session; lax-theme=light" },
+    });
+  }
+
+  function sessionCookieWrites(response: Response): string[] {
+    return response.headers
+      .getSetCookie()
+      .filter((cookie) => /^(?:__Host-)?lax-bid-session=/.test(cookie));
+  }
+
+  it("keeps the session cookie of a sign-in left under way by an unmatched callback", async () => {
+    const response = await middleware(
+      loginLanding("error=oidc_callback&next=%2Fhome&sign_in=kept"),
+    );
+
+    // The error page renders; no hop through post-login, which would end the sign-in.
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(sessionCookieWrites(response)).toEqual([]);
+  });
+
+  it("keeps the flag on a re-sign-in landing too", async () => {
+    const response = await middleware(
+      loginLanding("error=oidc_callback&next=%2Fhome&intent=reauth&sign_in=kept"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(sessionCookieWrites(response)).toEqual([]);
+  });
+
+  it("still sends other sign-in error landings with a session cookie through post-login", async () => {
+    const response = await middleware(loginLanding("error=oidc_callback&next=%2Fhome"));
+
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/auth/post-login");
+  });
+});
+
+describe("middleware page security headers", () => {
+  it("keeps the page policy: no framing, nonce'd scripts, nosniff", async () => {
+    const response = await middleware(requestFor("lax.bid", "/"));
+    const csp =
+      response.headers.get("content-security-policy") ??
+      response.headers.get("content-security-policy-report-only") ??
+      "";
+
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+  });
+});

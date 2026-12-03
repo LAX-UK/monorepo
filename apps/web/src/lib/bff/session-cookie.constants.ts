@@ -20,18 +20,27 @@ export function getBidSessionCookieName(env: NodeJS.ProcessEnv = process.env): s
   return bidSessionCookieUsesSecureTransport(env) ? "__Host-lax-bid-session" : "lax-bid-session";
 }
 
-/** Reads the active BFF session id from any registered cookie name. */
+/**
+ * Cookie names the BFF accepts a session id from, most preferred first. Over HTTPS only the
+ * `__Host-` cookie the writer sets is read; the plain name is honoured only when the app is
+ * configured for non-HTTPS local dev/test (the same switch {@link getBidSessionCookieName} uses).
+ */
+export function readableBidSessionCookieNames(
+  env: NodeJS.ProcessEnv = process.env,
+): readonly string[] {
+  const preferredName = getBidSessionCookieName(env);
+  if (bidSessionCookieUsesSecureTransport(env)) return [preferredName];
+  return [preferredName, ...BID_SESSION_COOKIE_NAMES.filter((name) => name !== preferredName)];
+}
+
+/** Reads the active BFF session id from the cookie names valid for this runtime. */
 export function readBidSessionIdFromStore(
   store: {
     get(name: string): { value: string } | undefined;
   },
   env: NodeJS.ProcessEnv = process.env,
 ): string | null {
-  const preferredName = getBidSessionCookieName(env);
-  const preferredId = parseBidSessionId(store.get(preferredName)?.value);
-  if (preferredId) return preferredId;
-  for (const name of BID_SESSION_COOKIE_NAMES) {
-    if (name === preferredName) continue;
+  for (const name of readableBidSessionCookieNames(env)) {
     const id = parseBidSessionId(store.get(name)?.value);
     if (id) return id;
   }

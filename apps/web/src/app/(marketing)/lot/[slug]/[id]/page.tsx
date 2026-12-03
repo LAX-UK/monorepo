@@ -5,11 +5,13 @@ import {
   LotBidEntryIsland,
   LotBidHistoryProviderIsland,
   LotConditionReportCtaIsland,
+  LotInRoomEntryIsland,
   LotMoreFromRailIsland,
+  LotOtherWaysToBidIsland,
   LotPageRestoreGate,
   LotPortsProviderIsland,
-  LotWatchToggleIsland,
 } from "@/components/lot-page/lot-page-viewer-islands";
+import { LotSaleUnavailable } from "@/components/lot-page/lot-sale-unavailable";
 import { LotTemplate } from "@/components/lot-page/lot-template";
 import { LotWayfinding } from "@/components/lot-page/lot-wayfinding";
 import { WithdrawnLotPage } from "@/components/lot-page/withdrawn-lot-page";
@@ -18,9 +20,7 @@ import { LotPager } from "@/components/marketing/lot-pager";
 import { MarketingDetailShell } from "@/components/marketing/marketing-detail-shell";
 import { MarketingDetailWayfinding } from "@/components/marketing/marketing-detail-wayfinding";
 import { RecentlyViewedTracker } from "@/components/marketing/recently-viewed-tracker";
-import { LotOnsiteMarketingLayout } from "@/components/sections/artwork/layouts/lot-onsite-marketing-layout";
 import { OnlineVideoStreamPanel } from "@/components/sections/artwork/online/online-video-stream-panel";
-import { OnsiteLotUnavailable } from "@/components/sections/artwork/onsite/onsite-lot-unavailable";
 import { SaleroomLiveLotBanner } from "@/components/sections/saleroom/saleroom-live-lot-banner";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
 import { LiveConnectivityNoticeProvider } from "@/lib/connection/live-connectivity-notice";
@@ -30,15 +30,18 @@ import { OnlineLotLifecycleProvider } from "@/lib/context/online-lot-lifecycle";
 import { MaybeSaleroomLiveProvider } from "@/lib/context/saleroom-live-provider";
 import { getLotMediaTreatments } from "@/lib/departments/lot-media-treatments.server";
 import { isEnglishOnlyAuctionsLocked } from "@/lib/feature-flags/english-only-auctions";
+import { contextualIdentityOnboardingHref } from "@/lib/kyc/identity-onboarding";
 import { withoutLiveBidState } from "@/lib/lot-page/catalogue-lot";
 import {
   getServerWithdrawnLot,
   loadWithdrawnLotPage,
 } from "@/lib/lot-page/load-withdrawn-lot.server";
+import { chooseLotPageLayout, lotHasRoom } from "@/lib/lot-page/lot-page-route";
 import { lotPageViewerFrom } from "@/lib/lot-page/lot-page-viewer";
 import { LotPageViewerProvider } from "@/lib/lot-page/lot-page-viewer-context";
 import { toLotTemplateData } from "@/lib/lot-page/lot-template-props";
 import { loadPublicLotTemplateReads } from "@/lib/lot-page/public-lot-page-reads.server";
+import { SALE_STREAM_ANCHOR, saleStreamHref } from "@/lib/lot-page/room-strip";
 import {
   ensureCanonicalLotSlug,
   loadLotDetailMetadata,
@@ -109,8 +112,6 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     catalogBackLabel,
     lotNavVM,
     shareUrl,
-    summarySeed,
-    marketingBlocks,
     rail,
     jsonLdText,
     isOnsiteSale,
@@ -118,12 +119,8 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     lotStreamCtx,
     conditionReport,
     saleroomLotRefs,
-    queueVMs,
-    sessionHeaderVM,
     saleLifecyclePick,
     showPreviewRibbon,
-    isSaleQueueLoading,
-    onsiteOverviewVM,
     breadcrumbItems,
     artist,
     lotDocuments,
@@ -139,18 +136,31 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
   const atgLotState = vm.atgLot;
   const atgReadOnlyCatalog = atgLotState !== null;
 
-  // A lot run on ATG never takes the in-person or LAX-bidding layouts, whatever its sale's format
-  // says and even when its sale did not load.
-  const onsiteLayout = Boolean(
-    !atgReadOnlyCatalog && isOnsiteSale && saleBundle && onsiteOverviewVM,
-  );
-  const onsiteUnavailable = Boolean(!atgReadOnlyCatalog && auction.saleId && !saleBundle);
-  const usesLotTemplate = !onsiteLayout && !onsiteUnavailable;
+  // Every sale, in-room-only ones included, draws the lot template. Only a lot whose sale could
+  // not be loaded has nothing to draw it from.
+  const layout = chooseLotPageLayout({
+    atgReadOnlyCatalog,
+    saleId: auction.saleId,
+    saleLoaded: Boolean(saleBundle),
+  });
+  const onsiteUnavailable = layout === "sale_unavailable";
+  const usesLotTemplate = layout === "template";
 
   const templateReads = usesLotTemplate ? await loadPublicLotTemplateReads(auction.id) : null;
   const mediaTreatment = usesLotTemplate
     ? lotMediaTreatment(auction, await getLotMediaTreatments())
     : DEFAULT_LOT_MEDIA_TREATMENT;
+
+  // The room's live feed and stream are wired for every sale that has a room: hybrid and in-room.
+  const hasRoom = lotHasRoom({ atgReadOnlyCatalog, isHybridSale, isOnsiteSale });
+  const watchStream = Boolean(lotStreamCtx?.showOnLotPage && saleBundle?.sale?.streamUrl);
+  const room = hasRoom
+    ? {
+        lots: saleroomLotRefs,
+        watchHref: saleStreamHref(watchStream),
+        orderOfSaleHref: parentSale ? salePath(parentSale) : null,
+      }
+    : null;
 
   const bidEntry = (
     <LotBidEntryIsland
@@ -169,13 +179,29 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     />
   );
 
-  const followSlot = atgReadOnlyCatalog ? null : (
-    <LotWatchToggleIsland
-      lotId={auction.id}
-      loginNextPath={lotPath(auction)}
-      appearance="outlined-block"
+  const inRoomEntry = (
+    <LotInRoomEntryIsland
+      auction={catalogueAuction}
+      artistName={artist?.name ?? null}
+      buyersPremium={templateReads?.buyersPremium ?? null}
+      gate={{
+        hrefs: {
+          sign_in: `/login?next=${encodeURIComponent(lotPath(auction))}`,
+          register: parentSale ? salePath(parentSale) : lotPath(auction),
+          verify: contextualIdentityOnboardingHref(lotPath(auction), "bid_gate", auction.id),
+        },
+        saleId: auction.saleId ?? null,
+        deliveryMode: parentSale?.deliveryMode,
+      }}
     />
   );
+
+  const otherWays = isHybridSale ? (
+    <LotOtherWaysToBidIsland
+      saleId={auction.saleId ?? null}
+      lot={{ id: auction.id, lotNumber: auction.lotNumber, title: auction.title }}
+    />
+  ) : undefined;
 
   const wayfinding = usesLotTemplate ? (
     <LotWayfinding
@@ -209,7 +235,8 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
         <MarketingDetailShell
           useCatalogPt={false}
           className="pt-[calc(var(--header-height)+8px)]"
-          wrapChildren={usesLotTemplate}
+          // The page shell gives the lot (and its "couldn't load" notice) the site gutter and width.
+          wrapChildren={usesLotTemplate || onsiteUnavailable}
           wayfinding={wayfinding}
           wayfindingClassName="pb-2 md:pb-4"
           jsonLd={
@@ -230,34 +257,15 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
           />
           <RecentlyViewedTracker lotId={auction.id} href={lotPath(auction)} title={auction.title} />
           <LotActingEntityReconcilerIsland />
-          {onsiteLayout && saleBundle && onsiteOverviewVM ? (
-            <LotOnsiteMarketingLayout
-              auction={auction}
-              sale={saleBundle.sale}
-              summarySeed={summarySeed}
-              marketingAccordionBlocks={marketingBlocks}
-              rail={rail}
-              shareUrl={shareUrl}
-              followSlot={followSlot}
-              showPreviewRibbon={showPreviewRibbon}
-              serverClockMs={serverNow}
-              sessionHeader={sessionHeaderVM}
-              queueCurrent={queueVMs.current}
-              queueUpNext={queueVMs.upNext}
-              queueRest={queueVMs.queue}
-              isSaleQueueLoading={isSaleQueueLoading}
-              saleForLifecycle={saleLifecyclePick}
-              overview={onsiteOverviewVM}
-            />
-          ) : onsiteUnavailable ? (
-            <OnsiteLotUnavailable saleTitle={parentSale?.title ?? null} saleId={auction.saleId} />
+          {onsiteUnavailable && auction.saleId ? (
+            <LotSaleUnavailable saleId={auction.saleId} />
           ) : templateReads ? (
             <RealtimeHealthProvider>
               <LiveConnectivityNoticeProvider>
                 <LotPortsProviderIsland>
                   <LotRealtimeProvider lotId={auction.id}>
                     <MaybeSaleroomLiveProvider
-                      saleId={isHybridSale ? auction.saleId : null}
+                      saleId={hasRoom ? auction.saleId : null}
                       initial={initialSaleroomStatus}
                     >
                       <OnlineLotLifecycleProvider
@@ -281,8 +289,13 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                               viewer: null,
                               media: mediaTreatment,
                               chargesHidden: atgReadOnlyCatalog,
+                              viewingSale: atgReadOnlyCatalog ? null : (saleBundle?.sale ?? null),
+                              room,
+                              now: new Date(serverNow),
                             })}
                             bidEntry={bidEntry}
+                            inRoomEntry={inRoomEntry}
+                            otherWays={otherWays}
                             {...(atgLotState
                               ? {
                                   external: {
@@ -304,9 +317,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                                     Catalogue preview. Bidding opens when the sale is published.
                                   </p>
                                 ) : null}
-                                {!atgReadOnlyCatalog &&
-                                isHybridSale &&
-                                saleroomLotRefs.length > 0 ? (
+                                {hasRoom && saleroomLotRefs.length > 0 ? (
                                   <SaleroomLiveLotBanner
                                     lots={saleroomLotRefs}
                                     viewedLotId={auction.id}
@@ -320,13 +331,17 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                                   signedOutModel={conditionReport.session}
                                 />
                                 {lotStreamCtx?.showOnLotPage && saleBundle?.sale?.streamUrl ? (
-                                  <OnlineVideoStreamPanel
-                                    streamUrl={saleBundle.sale.streamUrl}
-                                    saleTitle={saleBundle.sale.title ?? auction.title}
-                                    posterUrl={
-                                      auction.images[0] ?? saleBundle.sale.coverImages?.[0] ?? null
-                                    }
-                                  />
+                                  <div id={SALE_STREAM_ANCHOR} className="scroll-mt-24">
+                                    <OnlineVideoStreamPanel
+                                      streamUrl={saleBundle.sale.streamUrl}
+                                      saleTitle={saleBundle.sale.title ?? auction.title}
+                                      posterUrl={
+                                        auction.images[0] ??
+                                        saleBundle.sale.coverImages?.[0] ??
+                                        null
+                                      }
+                                    />
+                                  </div>
                                 ) : null}
                               </>
                             }

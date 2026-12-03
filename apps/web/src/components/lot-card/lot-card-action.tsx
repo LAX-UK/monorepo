@@ -50,18 +50,30 @@ export function LotCardAction({ action }: Props) {
  * The action slot of a lot card on a grid of lots from many sales (search, home, artist and
  * department pages), where the card does not know the lot's sale or the viewer's register step:
  * "Bid" on an open lot (as the sale page's card says for it), and no button otherwise, rather than
- * a label for a step it cannot check. A lot selling on ATG is bid on there, so it gets none.
+ * a label for a step it cannot check. A lot selling on ATG is bid on there, and a lot of an
+ * in-room-only sale is bid on in the room, so neither gets one.
+ *
+ * `mayTakePart` is the viewer's right to take part (`canParticipateAsBuyer` of the page's viewer
+ * read): a viewer who may not (staff) gets no action, and none is drawn while the read is pending
+ * (`null`). A page with no viewer read of its own (cached) passes `true` and wraps the result in
+ * `LotCardViewerGate`, which asks the app's session instead.
  */
-export function lotCardGridAction(lot: {
-  status: LotStatus;
-  href: string;
-  atgSaleState?: "live" | "ended" | undefined;
-}): ReactNode {
-  if (isAtgRunLot(lot)) return null;
+export function lotCardGridAction(
+  lot: {
+    status: LotStatus;
+    href: string;
+    atgSaleState?: "live" | "ended" | undefined;
+    /** The lot's sale is in-room only: it takes no web bid, so the card offers none. */
+    inRoomOnly?: boolean | undefined;
+  },
+  mayTakePart: boolean | null,
+): ReactNode {
+  if (mayTakePart !== true || isAtgRunLot(lot)) return null;
   const action = lotCardBidAction({
     lotStatus: lot.status,
     lotHref: lot.href,
     sale: null,
+    inRoomOnly: lot.inRoomOnly === true,
     viewer: null,
   });
   return action && action.kind !== "pending" ? <LotCardAction action={action} /> : null;

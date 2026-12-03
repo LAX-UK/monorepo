@@ -41,6 +41,8 @@ export type CatalogLotViewsProps = {
   isAuthenticated: boolean;
   watchedLotIds: readonly string[];
   loginNextPath: string;
+  /** The viewer may take part (bid), from the page's viewer read: staff get no Bid. */
+  canParticipate: boolean;
   /** How each department shows its lots on a card; left out, every lot is a wall work. */
   treatments?: LotMediaTreatmentIndex;
   /** Optional query params to preserve catalogue context (e.g. `view=list`). */
@@ -113,6 +115,7 @@ function CatalogLotCard({
   isAuthenticated,
   watchedLotIds,
   loginNextPath,
+  canParticipate,
   treatments,
   catalogLinkParams,
   sizes,
@@ -121,7 +124,12 @@ function CatalogLotCard({
   const style = lotMediaTreatment(lot, treatments).style;
   const fit = lotCardMediaFrame(style).fit;
   const owned = Boolean(currentUserId && lot.sellerId === currentUserId);
-  const extras = catalogLotCardExtras(lot, { isAuthenticated, watchedLotIds, loginNextPath });
+  const extras = catalogLotCardExtras(lot, {
+    isAuthenticated,
+    watchedLotIds,
+    loginNextPath,
+    canParticipate,
+  });
   const status = <LotStatusOverlay lot={lot} />;
   return (
     <AdaptiveMediaFrame
@@ -164,7 +172,7 @@ function CatalogLotCard({
             <LotCardBidderState lotId={lot.id} lotHref={href} lotTitle={lot.title} />
           </>
         }
-        action={lotCardGridAction({ ...lot, href })}
+        action={lotCardGridAction({ ...lot, href }, canParticipate)}
       />
     </AdaptiveMediaFrame>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/account-button";
 import { RESUME_QUERY, withoutResume } from "@/lib/step-up";
 import {
   signOutDeviceAction,
@@ -22,9 +21,11 @@ import {
   splitOtherDevices,
 } from "@/server/domain/account-sessions.vm";
 import { cn } from "@auction/ui";
+import { Button } from "@auction/ui/lax";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { useRouter } from "next/navigation";
 import { type Ref, useEffect, useRef, useState } from "react";
-import { ListCard, TAG } from "./account-ui";
+import { ListCard } from "./account-ui";
 import { DeviceKindIcon } from "./device-kind-icon";
 import { ProductText } from "./product-name";
 import { StepUpDialog } from "./step-up-dialog.client";
@@ -68,7 +69,7 @@ function DeviceRow({
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-on-surface">
           {row.deviceLabel}
-          {row.isCurrent ? <span className={TAG}>This device</span> : null}
+          {row.isCurrent ? <StatusBadge tone="neutral">This device</StatusBadge> : null}
         </p>
         <p className="mt-0.5 text-xs text-on-surface-variant">{row.activity}</p>
         <p className="text-xs text-on-surface-variant">
@@ -78,7 +79,7 @@ function DeviceRow({
       {onSignOut ? (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="col-start-2 justify-self-start sm:col-start-3 sm:row-start-1 sm:justify-self-end"
           aria-label={`Sign out ${row.deviceLabel}`}
           onClick={onSignOut}
@@ -200,8 +201,8 @@ export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListP
       {!expanded && hidden.length > 0 ? (
         <Button
           type="button"
-          variant="outline"
-          className="min-h-11 self-start"
+          variant="secondary"
+          className="self-start"
           aria-expanded={false}
           onClick={() => setExpanded(true)}
         >
@@ -213,7 +214,7 @@ export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListP
       ) : (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="self-start"
           onClick={() => {
             setNotice(null);

@@ -5,7 +5,8 @@ import { AUTH_INLINE_LINK } from "@/lib/auth/auth-link-classes";
 import type { SessionUser } from "@/lib/data/contracts";
 import { laxAccountUrl } from "@/lib/lax-account-url";
 import { isClientAreaPath } from "@/lib/navigation/client-routes";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
+import { Notice } from "@auction/ui/lax/notice";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -30,23 +31,31 @@ export function EmailStatusBanner({ user }: { user: SessionUser }) {
 
   if (user.emailStatus === "bounced" || user.emailStatus === "complained") {
     return (
-      <BannerShell dismissKey={dismissKey} onDismiss={() => setDismissed(true)} tone="error">
-        <p>
-          We could not deliver email to your current address.{" "}
-          <a href={laxAccountUrl("/account/profile")} className={AUTH_INLINE_LINK}>
-            Update your email address
-          </a>
-          .
-        </p>
-      </BannerShell>
+      <BannerShell
+        dismissKey={dismissKey}
+        onDismiss={() => setDismissed(true)}
+        tone="danger"
+        title={
+          <>
+            We could not deliver email to your current address.{" "}
+            <a href={laxAccountUrl("/account/profile")} className={AUTH_INLINE_LINK}>
+              Update your email address
+            </a>
+            .
+          </>
+        }
+      />
     );
   }
 
   if (user.emailVerified === false) {
     return (
-      <BannerShell dismissKey={dismissKey} onDismiss={() => setDismissed(true)} tone="info">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p>Verify your email to keep account recovery and bidding alerts working.</p>
+      <BannerShell
+        dismissKey={dismissKey}
+        onDismiss={() => setDismissed(true)}
+        tone="info"
+        title="Verify your email to keep account recovery and bidding alerts working."
+        action={
           <SendVerificationEmailButton
             email={user.email}
             next={
@@ -59,8 +68,8 @@ export function EmailStatusBanner({ user }: { user: SessionUser }) {
             label="Send a new link"
             className="min-h-11 shrink-0"
           />
-        </div>
-      </BannerShell>
+        }
+      />
     );
   }
 
@@ -68,38 +77,40 @@ export function EmailStatusBanner({ user }: { user: SessionUser }) {
 }
 
 function BannerShell({
-  children,
+  title,
+  action,
   dismissKey,
   onDismiss,
   tone,
 }: {
-  children: ReactNode;
+  title: ReactNode;
+  action?: ReactNode;
   dismissKey: string;
   onDismiss: () => void;
-  tone: "error" | "info";
+  tone: "danger" | "info";
 }) {
   return (
-    <div
-      className={
-        tone === "error"
-          ? "mb-6 flex items-start justify-between gap-4 rounded-sm border border-error/40 bg-error-container/20 px-4 py-3 font-body text-sm text-on-surface"
-          : "mb-6 flex items-start justify-between gap-4 rounded-sm border border-primary/30 bg-primary-container/30 px-4 py-3 font-body text-sm text-on-surface"
+    <Notice
+      tone={tone}
+      title={title}
+      className="mb-6"
+      actions={
+        <>
+          {action}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-md"
+            aria-label="Close"
+            onClick={() => {
+              window.sessionStorage.setItem(dismissKey, "1");
+              onDismiss();
+            }}
+          >
+            <X aria-hidden />
+          </Button>
+        </>
       }
-    >
-      <div className="min-w-0 flex-1">{children}</div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="min-h-11 min-w-11 shrink-0 text-on-surface-variant"
-        onClick={() => {
-          window.sessionStorage.setItem(dismissKey, "1");
-          onDismiss();
-        }}
-        aria-label="Close"
-      >
-        <X className="size-4" aria-hidden />
-      </Button>
-    </div>
+    />
   );
 }

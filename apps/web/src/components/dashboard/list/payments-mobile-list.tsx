@@ -11,16 +11,15 @@ import {
   manualReviewQueueEyebrow,
 } from "@/lib/admin/compliance-manual-review";
 import type { PaymentDisplayRow } from "@/lib/data/view-models/dashboard-payments.vm";
-import { paymentDisplayDotStatus } from "@/lib/presenters/payment-status";
 import { lotPath } from "@/lib/seo/url";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
 import { Button } from "@auction/ui/lax/button";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import Link from "next/link";
 
 function PrimaryAction({ row }: { row: PaymentDisplayRow }) {
   const action = row.primaryAction;
   if (action.kind === "none") {
-    return <span className="text-xs text-on-surface-variant">—</span>;
+    return <span className="text-xs text-lax-muted">—</span>;
   }
   if (action.kind === "review") {
     return (
@@ -75,26 +74,23 @@ export function PaymentsMobileList({ rows }: Props) {
             title={
               <Link
                 href={lotPath({ id: row.lotId, title: row.lotTitle })}
-                className="block truncate font-headline text-sm font-semibold text-on-surface underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="block truncate font-headline text-sm font-semibold text-lax-fg underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {row.lotTitle}
               </Link>
             }
             subtitle={
-              <p className="text-xs text-on-surface-variant">
+              <p className="text-xs text-lax-muted">
                 <time dateTime={row.createdAtIso}>{row.createdAtLabel}</time>
                 {row.invoiceNumber ? <> · Invoice {row.invoiceNumber}</> : null}
               </p>
             }
             badges={
               <>
-                <span className="text-base font-semibold tabular-nums text-on-surface">
+                <span className="text-base font-semibold tabular-nums text-lax-fg">
                   {row.amountLabel}
                 </span>
-                {(() => {
-                  const presentation = paymentDisplayDotStatus(row.statusLabel, row.statusTone);
-                  return <DotStatusPill label={presentation.label} tone={presentation.tone} />;
-                })()}
+                <StatusBadge tone={row.statusTone}>{row.statusLabel}</StatusBadge>
               </>
             }
             footer={<PrimaryAction row={row} />}

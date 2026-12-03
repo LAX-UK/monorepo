@@ -19,11 +19,11 @@ import {
   formatUploadMaxSize,
   isImageFileName,
 } from "@/lib/upload-limits";
-import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
-import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
-import { StatusBadge } from "@auction/ui/components/status-badge";
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
+import { ConfirmDialog } from "@auction/ui/lax/confirm-dialog";
+import { Notice } from "@auction/ui/lax/notice";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -164,19 +164,17 @@ export function SofComplianceClient({ initial }: Props) {
 
   if (view.decisionOutcome === "approved") {
     return (
-      <Alert>
-        <AlertTitle>Source of funds verified</AlertTitle>
-        <AlertDescription>{nextStep.body}</AlertDescription>
-      </Alert>
+      <Notice tone="info" title={"Source of funds verified"}>
+        {nextStep.body}
+      </Notice>
     );
   }
 
   if (view.decisionOutcome === "rejected") {
     return (
-      <Alert>
-        <AlertTitle>{nextStep.title}</AlertTitle>
-        <AlertDescription>{nextStep.body}</AlertDescription>
-      </Alert>
+      <Notice tone="info" title={nextStep.title}>
+        {nextStep.body}
+      </Notice>
     );
   }
 
@@ -188,31 +186,28 @@ export function SofComplianceClient({ initial }: Props) {
       <SofProgressStepper view={view} />
 
       {view.settlementSummary ? (
-        <p className="font-body text-sm text-on-surface-variant">{view.settlementSummary}</p>
+        <p className="font-body text-sm text-lax-muted">{view.settlementSummary}</p>
       ) : null}
 
       {!view.documentsRequested ? (
-        <Alert>
-          <AlertTitle>{nextStep.title}</AlertTitle>
-          <AlertDescription>{nextStep.body}</AlertDescription>
-        </Alert>
+        <Notice tone="info" title={nextStep.title}>
+          {nextStep.body}
+        </Notice>
       ) : (
         <>
           {view.documentRequestNote ? (
             <Surface variant="card" padding="md" className="space-y-2">
-              <p className="font-label text-xs font-medium text-on-surface-variant">
-                Message from our team
-              </p>
-              <p className="font-body text-sm text-on-surface">{view.documentRequestNote}</p>
+              <p className="font-label text-xs font-medium text-lax-muted">Message from our team</p>
+              <p className="font-body text-sm text-lax-fg">{view.documentRequestNote}</p>
             </Surface>
           ) : null}
 
           <section className="space-y-4" aria-labelledby="sof-documents-heading">
             <div>
-              <h2 id="sof-documents-heading" className="font-headline text-lg text-on-surface">
+              <h2 id="sof-documents-heading" className="font-headline text-lg text-lax-fg">
                 Requested documents
               </h2>
-              <p id={helperId} className="mt-1 font-body text-xs text-on-surface-variant">
+              <p id={helperId} className="mt-1 font-body text-xs text-lax-muted">
                 PDF or image · max {maxSizeLabel} per file
               </p>
             </div>
@@ -230,7 +225,7 @@ export function SofComplianceClient({ initial }: Props) {
                   <li key={type}>
                     <Surface variant="card" padding="md" className="space-y-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <p className="font-body text-sm font-medium text-on-surface">{type}</p>
+                        <p className="font-body text-sm font-medium text-lax-fg">{type}</p>
                         {activeDoc ? (
                           activeDoc.statusLabel === "under_review" ? (
                             <StatusBadge tone="info">Under review</StatusBadge>
@@ -242,7 +237,7 @@ export function SofComplianceClient({ initial }: Props) {
                         ) : null}
                       </div>
                       {previewUrl ? (
-                        <div className="relative h-28 w-full max-w-xs overflow-hidden rounded-lg border border-border-hairline bg-surface-container-low">
+                        <div className="relative h-28 w-full max-w-xs overflow-hidden rounded-lg border border-lax-line bg-lax-sunken">
                           <Image
                             src={previewUrl}
                             alt={`Preview of ${type}`}
@@ -254,20 +249,18 @@ export function SofComplianceClient({ initial }: Props) {
                         </div>
                       ) : null}
                       {activeDoc?.fileName ? (
-                        <p className="font-body text-xs text-on-surface-variant">
-                          {activeDoc.fileName}
-                        </p>
+                        <p className="font-body text-xs text-lax-muted">{activeDoc.fileName}</p>
                       ) : null}
                       {typeState?.phase === "uploading" || typeState?.phase === "scanning" ? (
                         <div aria-live="polite" className="space-y-1">
-                          <p className="font-body text-xs text-on-surface-variant">
+                          <p className="font-body text-xs text-lax-muted">
                             {typeState.phase === "scanning"
                               ? "Scanning file…"
                               : `Uploading… ${typeState.progress}%`}
                           </p>
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-lax-neutral-bg">
                             <div
-                              className="h-full bg-primary"
+                              className="h-full bg-lax-ink"
                               style={{
                                 width: `${typeState.phase === "scanning" ? 100 : typeState.progress}%`,
                               }}
@@ -281,18 +274,18 @@ export function SofComplianceClient({ initial }: Props) {
                             errorRefs.current[type] = el;
                           }}
                           tabIndex={-1}
-                          className="font-body text-xs text-error"
+                          className="font-body text-xs text-lax-danger"
                           role="alert"
                         >
                           {typeState.error}
                         </p>
                       ) : null}
                       {supersededDocs.length > 0 ? (
-                        <ul className="space-y-1 border-t border-border-hairline pt-2">
+                        <ul className="space-y-1 border-t border-lax-line pt-2">
                           {supersededDocs.map((doc) => (
                             <li
                               key={doc.id}
-                              className="font-body text-xs text-on-surface-variant line-through decoration-on-surface-variant/50"
+                              className="font-body text-xs text-lax-muted line-through decoration-lax-muted/50"
                             >
                               Replaced: {doc.fileName ?? doc.label ?? "Previous file"}
                             </li>
@@ -319,10 +312,9 @@ export function SofComplianceClient({ initial }: Props) {
           </section>
 
           {view.documentsSubmitted ? (
-            <Alert>
-              <AlertTitle>{nextStep.title}</AlertTitle>
-              <AlertDescription>{nextStep.body}</AlertDescription>
-            </Alert>
+            <Notice tone="info" title={nextStep.title}>
+              {nextStep.body}
+            </Notice>
           ) : canUpload ? (
             <div className="space-y-2">
               <Button
@@ -334,7 +326,7 @@ export function SofComplianceClient({ initial }: Props) {
                 Submit for review
               </Button>
               {submitBlockReason ? (
-                <p className="font-body text-xs text-on-surface-variant">{submitBlockReason}</p>
+                <p className="font-body text-xs text-lax-muted">{submitBlockReason}</p>
               ) : null}
             </div>
           ) : null}
@@ -342,7 +334,7 @@ export function SofComplianceClient({ initial }: Props) {
       )}
 
       {globalError ? (
-        <p className="font-body text-sm text-error" role="alert">
+        <p className="font-body text-sm text-lax-danger" role="alert">
           {globalError}
         </p>
       ) : null}

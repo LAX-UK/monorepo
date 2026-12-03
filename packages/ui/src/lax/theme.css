@@ -59,6 +59,7 @@
   --radius-lax-control: var(--lax-radius-control);
   --radius-lax-menu: var(--lax-radius-menu);
   --radius-lax-card: var(--lax-radius-card);
+  --radius-lax-pill: var(--lax-radius-pill);
 
   /* Control heights: 24 inline (kbd, row icons), 32 compact, 36 default, 44 touch. */
   --spacing-lax-control-xs: 24px;

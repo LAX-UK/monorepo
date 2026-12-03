@@ -1,7 +1,7 @@
 "use client";
 
 import { ConfirmedRemoveButton } from "@/components/admin/confirmed-remove-button";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import type { DraggableAttributes } from "@dnd-kit/core";
 import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 import { ArrowDown, ArrowUp, GripVertical, Pencil, Star } from "lucide-react";
@@ -61,8 +61,8 @@ export function CatalogMediaManageActions({
       <Button
         type="button"
         variant="secondary"
-        size="icon"
-        className="size-9 shrink-0"
+        size="icon-md"
+        className="shrink-0"
         aria-label={dragAriaLabel}
         disabled={disabled}
         {...(dragAttributes ?? {})}
@@ -74,12 +74,12 @@ export function CatalogMediaManageActions({
         <Button
           type="button"
           variant="ghost"
-          size="default"
+          size="md"
           onClick={onEditDetails}
           disabled={disabled}
           aria-label={editDetailsAriaLabel}
         >
-          <Pencil className="mr-1.5 size-4" aria-hidden />
+          <Pencil aria-hidden />
           Edit
         </Button>
       ) : null}
@@ -87,18 +87,18 @@ export function CatalogMediaManageActions({
         <Button
           type="button"
           variant="secondary"
-          size="default"
+          size="md"
           onClick={onMakePrimary}
           disabled={disabled}
         >
-          <Star className="mr-1.5 size-4" aria-hidden />
+          <Star aria-hidden />
           {makePrimaryLabel}
         </Button>
       ) : null}
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size="icon-md"
         onClick={onMoveUp}
         disabled={disabled || index === 0}
         aria-label={moveEarlierAriaLabel}
@@ -108,7 +108,7 @@ export function CatalogMediaManageActions({
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size="icon-md"
         onClick={onMoveDown}
         disabled={disabled || isLast}
         aria-label={moveLaterAriaLabel}

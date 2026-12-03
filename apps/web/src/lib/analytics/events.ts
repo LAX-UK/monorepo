@@ -164,9 +164,12 @@ export function trackQuickLookDeckNav(input: {
   return eventId;
 }
 
+/** What a quick look's button did: its main action's kind, or the way through to the lot page. */
+export type QuickLookCta = "bid" | "register" | "leave_bid" | "sign_in" | "view_lot";
+
 export function trackQuickLookCtaClick(input: {
   lotId: string;
-  cta: "bid" | "view_lot";
+  cta: QuickLookCta;
 }): string | null {
   if (!guardAnalytics()) return null;
   const eventId = newEventId();

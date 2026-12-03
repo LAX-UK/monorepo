@@ -1,11 +1,11 @@
 "use client";
 
-import { LoadingButton } from "@/components/account-button";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { focusForResume } from "@/lib/focus-for-resume";
 import { requestDataExportAction } from "@/server/application/data-export-actions.server";
 import { DATA_EXPORT_ROUTE, dataExportReturnTo } from "@/server/domain/data-export-routes";
+import { Button } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
@@ -81,13 +81,12 @@ export function RequestDataExportButton({
 
   return (
     <div className="flex flex-col gap-3">
-      <LoadingButton
+      <Button
         type="button"
-        variant="cta"
+        variant="primary"
         ref={buttonRef}
         loading={pending}
-        loadingLabel="Requesting…"
-        className="w-full min-h-11 sm:w-fit"
+        className="w-full sm:w-fit"
         aria-describedby={notice ? noticeId : undefined}
         onClick={() => {
           const resumed = resume && !resumeUsed.current;
@@ -95,8 +94,8 @@ export function RequestDataExportButton({
           request(resumed);
         }}
       >
-        {label}
-      </LoadingButton>
+        {pending ? "Requesting…" : label}
+      </Button>
       <div aria-live="polite">
         {notice ? (
           <p

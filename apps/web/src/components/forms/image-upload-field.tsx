@@ -15,7 +15,7 @@ import {
   catalogImageHelperCopy,
   getCatalogImagePolicy,
 } from "@/lib/upload/upload-policies.client";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 
 /** Image-only upload kinds (presign + thumbnail UI). */
 export type ImageUploadKind = CatalogImageUploadKind;
@@ -129,7 +129,8 @@ function MultiImageUploadField({
               <Button
                 type="button"
                 variant="ghost"
-                className="mt-2 h-auto px-2 py-1 text-xs"
+                size="sm"
+                className="mt-2"
                 disabled={disabled}
                 onClick={() => removeAt(index)}
               >

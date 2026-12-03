@@ -1,16 +1,47 @@
 diff --git a/dist/plugins/oidc-provider/authorize.mjs b/dist/plugins/oidc-provider/authorize.mjs
-index 9ecfefb..eb249de 100644
+index 9ecfefbcf7880bae57068d9a015ed1047e3757cb..efdd7eb63426c7ad8b2bc1221dbe4f83319fc2ad 100644
 --- a/dist/plugins/oidc-provider/authorize.mjs
 +++ b/dist/plugins/oidc-provider/authorize.mjs
-@@ -46,6 +46,7 @@ async function authorize(ctx, options) {
+@@ -6,8 +6,9 @@ import { getClient } from "./index.mjs";
+ import { APIError } from "@better-auth/core/error";
+ import { isBrowserFetchRequest } from "@better-auth/core/utils/fetch-metadata";
+ //#region src/plugins/oidc-provider/authorize.ts
+-function formatErrorURL(url, error, description) {
+-	return `${url}${url.includes("?") ? "&" : "?"}error=${error}&error_description=${description}`;
++function formatErrorURL(url, error, description, state) {
++	const stateParam = typeof state === "string" && state ? `&state=${encodeURIComponent(state)}` : "";
++	return `${url}${url.includes("?") ? "&" : "?"}error=${error}&error_description=${description}${stateParam}`;
+ }
+ function getErrorURL(ctx, error, description) {
+ 	return formatErrorURL(ctx.context.options.onAPIError?.errorURL || `${ctx.context.baseURL}/error`, error, description);
+@@ -46,7 +47,8 @@ async function authorize(ctx, options) {
  			if (!client) throw new InvalidClient("client_id is required");
  			const validRedirectURI = client.redirectUrls.find((url) => url === query.redirect_uri);
  			if (!validRedirectURI) throw new InvalidRequest("redirect_uri is invalid or not registered for this client");
-+			if (client.disabled) return handleRedirect(formatErrorURL(validRedirectURI, "client_disabled", "client is disabled"));
- 			return handleRedirect(formatErrorURL(validRedirectURI, "login_required", "Authentication required but prompt is none"));
+-			return handleRedirect(formatErrorURL(validRedirectURI, "login_required", "Authentication required but prompt is none"));
++			if (client.disabled) return handleRedirect(formatErrorURL(validRedirectURI, "client_disabled", "client is disabled", query.state));
++			return handleRedirect(formatErrorURL(validRedirectURI, "login_required", "Authentication required but prompt is none", query.state));
  		}
  		/**
-@@ -104,7 +105,6 @@ async function authorize(ctx, options) {
+ 		* If the user is not logged in, we need to redirect them to the
+@@ -91,20 +93,19 @@ async function authorize(ctx, options) {
+ 	const invalidScopes = requestScope.filter((scope) => {
+ 		return !opts.scopes.includes(scope);
+ 	});
+-	if (invalidScopes.length) return handleRedirect(formatErrorURL(query.redirect_uri, "invalid_scope", `The following scopes are invalid: ${invalidScopes.join(", ")}`));
+-	if ((!query.code_challenge || !query.code_challenge_method) && options.requirePKCE) return handleRedirect(formatErrorURL(query.redirect_uri, "invalid_request", "pkce is required"));
+-	if (query.code_challenge_method && !query.code_challenge) return handleRedirect(formatErrorURL(query.redirect_uri, "invalid_request", "code_challenge_method requires code_challenge"));
++	if (invalidScopes.length) return handleRedirect(formatErrorURL(query.redirect_uri, "invalid_scope", `The following scopes are invalid: ${invalidScopes.join(", ")}`, query.state));
++	if ((!query.code_challenge || !query.code_challenge_method) && options.requirePKCE) return handleRedirect(formatErrorURL(query.redirect_uri, "invalid_request", "pkce is required", query.state));
++	if (query.code_challenge_method && !query.code_challenge) return handleRedirect(formatErrorURL(query.redirect_uri, "invalid_request", "code_challenge_method requires code_challenge", query.state));
+ 	if (query.code_challenge) {
+ 		const allowedCodeChallengeMethods = options.allowPlainCodeChallengeMethod ? ["s256", "plain"] : ["s256"];
+ 		let codeChallengeMethod = query.code_challenge_method?.toLowerCase();
+ 		if (!codeChallengeMethod && options.allowPlainCodeChallengeMethod) codeChallengeMethod = "plain";
+-		if (!codeChallengeMethod || !allowedCodeChallengeMethods.includes(codeChallengeMethod)) return handleRedirect(formatErrorURL(query.redirect_uri, "invalid_request", "invalid code_challenge method"));
++		if (!codeChallengeMethod || !allowedCodeChallengeMethods.includes(codeChallengeMethod)) return handleRedirect(formatErrorURL(query.redirect_uri, "invalid_request", "invalid code_challenge method", query.state));
+ 		query.code_challenge_method = codeChallengeMethod;
+ 	}
  	const code = generateRandomString(32, "a-z", "A-Z", "0-9");
  	const codeExpiresInMs = opts.codeExpiresIn * 1e3;
  	const expiresAt = new Date(Date.now() + codeExpiresInMs);
@@ -18,7 +49,7 @@ index 9ecfefb..eb249de 100644
  	const hasAlreadyConsented = await ctx.context.adapter.findOne({
  		model: "oauthConsent",
  		where: [{
-@@ -120,9 +120,9 @@ async function authorize(ctx, options) {
+@@ -120,9 +121,9 @@ async function authorize(ctx, options) {
  		return requestScope.every((scope) => consentedScopes.includes(scope));
  	});
  	const promptSet = parsePrompt(query.prompt ?? "");
@@ -27,23 +58,46 @@ index 9ecfefb..eb249de 100644
 -	}
 +	const skipConsentByPolicy = !promptSet.has("consent") && Array.isArray(options.skipConsentClientIds) && options.skipConsentClientIds.includes(client.clientId);
 +	const skipConsentForTrustedClient = Boolean(client.skipConsent) || skipConsentByPolicy;
-+	if (promptSet.has("select_account")) return handleRedirect(formatErrorURL(query.redirect_uri, "account_selection_required", "Account selection is not supported"));
++	if (promptSet.has("select_account")) return handleRedirect(formatErrorURL(query.redirect_uri, "account_selection_required", "Account selection is not supported", query.state));
  	let requireLogin = promptSet.has("login");
  	if (query.max_age !== void 0) {
  		const maxAge = Number(query.max_age);
-@@ -130,6 +130,10 @@ async function authorize(ctx, options) {
+@@ -130,6 +131,10 @@ async function authorize(ctx, options) {
  			if ((Date.now() - new Date(session.session.createdAt).getTime()) / 1e3 > maxAge) requireLogin = true;
  		}
  	}
 +	if (promptSet.has("none")) {
-+		if (requireLogin) return handleRedirect(formatErrorURL(query.redirect_uri, "login_required", "Authentication required but prompt is none"));
-+		if (!skipConsentForTrustedClient && !hasAlreadyConsented) return handleRedirect(formatErrorURL(query.redirect_uri, "consent_required", "Consent required but prompt is none"));
++		if (requireLogin) return handleRedirect(formatErrorURL(query.redirect_uri, "login_required", "Authentication required but prompt is none", query.state));
++		if (!skipConsentForTrustedClient && !hasAlreadyConsented) return handleRedirect(formatErrorURL(query.redirect_uri, "consent_required", "Consent required but prompt is none", query.state));
 +	}
  	const requireConsent = !skipConsentForTrustedClient && (!hasAlreadyConsented || promptSet.has("consent"));
  	try {
  		/**
+@@ -152,7 +157,7 @@ async function authorize(ctx, options) {
+ 			expiresAt
+ 		});
+ 	} catch {
+-		return handleRedirect(formatErrorURL(query.redirect_uri, "server_error", "An error occurred while processing the request"));
++		return handleRedirect(formatErrorURL(query.redirect_uri, "server_error", "An error occurred while processing the request", query.state));
+ 	}
+ 	if (requireLogin) {
+ 		await ctx.setSignedCookie("oidc_login_prompt", JSON.stringify(ctx.query), ctx.context.secret, {
+diff --git a/dist/plugins/oidc-provider/index.mjs b/dist/plugins/oidc-provider/index.mjs
+index fe8a113e0ac5a023c06acd680e514db5b95d7c9d..9de173fe9c9457f9872889b3e10808cf71830ea4 100644
+--- a/dist/plugins/oidc-provider/index.mjs
++++ b/dist/plugins/oidc-provider/index.mjs
+@@ -326,7 +326,8 @@ const oidcProvider = (options) => {
+ 				});
+ 				if (!ctx.body.accept) {
+ 					await ctx.context.internalAdapter.deleteVerificationByIdentifier(consentCode);
+-					return ctx.json({ redirectURI: `${value.redirectURI}?error=access_denied&error_description=User denied access` });
++					const deniedState = typeof value.state === "string" && value.state ? `&state=${encodeURIComponent(value.state)}` : "";
++					return ctx.json({ redirectURI: `${value.redirectURI}?error=access_denied&error_description=User denied access${deniedState}` });
+ 				}
+ 				const code = generateRandomString(32, "a-z", "A-Z", "0-9");
+ 				const codeExpiresInMs = (opts?.codeExpiresIn ?? DEFAULT_CODE_EXPIRES_IN) * 1e3;
 diff --git a/dist/plugins/oidc-provider/types.d.mts b/dist/plugins/oidc-provider/types.d.mts
-index 299127c..bf01b98 100644
+index 299127c025363a951385fda56abea0334d779844..bf01b981bad4da2dda7622da79cba88078790aa8 100644
 --- a/dist/plugins/oidc-provider/types.d.mts
 +++ b/dist/plugins/oidc-provider/types.d.mts
 @@ -129,6 +129,12 @@ interface OIDCOptions {
@@ -60,7 +114,7 @@ index 299127c..bf01b98 100644
     * Store the client secret in your database in a secure way
     * Note: This will not affect the client secret sent to the user, it will only affect the client secret stored in your database
 diff --git a/dist/plugins/oidc-provider/utils/prompt.mjs b/dist/plugins/oidc-provider/utils/prompt.mjs
-index f53fe0f..94cb144 100644
+index f53fe0f5563ec61c8ad5b9df5322fb59c54fb913..94cb1444224e9513c233c947d04ef416eaaa5e22 100644
 --- a/dist/plugins/oidc-provider/utils/prompt.mjs
 +++ b/dist/plugins/oidc-provider/utils/prompt.mjs
 @@ -6,9 +6,13 @@ import { InvalidRequest } from "../error.mjs";

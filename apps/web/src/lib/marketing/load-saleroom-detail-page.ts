@@ -116,6 +116,7 @@ export async function loadSaleroomDetailPage(input: {
   const statusCounts = countSaleroomStatuses(lotsPage.items, {
     catalogSearch: query.catalogSearch,
     holdsWholeCatalogue: lotsPage.items.length + lotsPage.withdrawn.length >= lotsPage.total,
+    withdrawn: lotsPage.withdrawn,
   });
 
   const registeredBidderCount = await getPublicSaleBidderCount(shell.sale.id).catch(() => null);

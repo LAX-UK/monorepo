@@ -1,8 +1,7 @@
-import { Button } from "@/components/account-button";
 import { EMPTY_STATE } from "@/components/account-ui";
 import type { AccountProductVm } from "@/server/domain/account-products.vm";
 import type { PortfolioEmptyState as EmptyStateKind } from "@auction/lax-ecosystem";
-import { EmptyState } from "@auction/ui/lax/empty-state";
+import { ButtonLink, EmptyState } from "@auction/ui/lax";
 import { ProductText } from "./product-name";
 
 export const NO_DOCUMENTS_NOTE =
@@ -39,9 +38,9 @@ export function PortfolioEmptyState({
           products.length > 0 ? (
             <>
               {products.map((product) => (
-                <Button key={product.id} asChild variant="outline">
-                  <a href={product.href}>Open {product.name}</a>
-                </Button>
+                <ButtonLink key={product.id} href={product.href} variant="secondary">
+                  Open {product.name}
+                </ButtonLink>
               ))}
             </>
           ) : undefined
@@ -59,16 +58,16 @@ export function PortfolioEmptyState({
         description="Your purchases are waiting for payment. Once they are paid, they appear here with their documents."
         actions={
           payHref ? (
-            <Button asChild variant="cta">
-              <a href={payHref}>Pay now</a>
-            </Button>
+            <ButtonLink href={payHref} variant="primary">
+              Pay now
+            </ButtonLink>
           ) : undefined
         }
       />
     );
   }
   return (
-    <p className="rounded-2xl border border-border-hairline bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant sm:px-6">
+    <p className="rounded-lax-card border border-border-hairline bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant sm:px-6">
       {NO_DOCUMENTS_NOTE}
     </p>
   );

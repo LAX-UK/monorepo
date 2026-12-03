@@ -1,4 +1,4 @@
-import { Button } from "@/components/account-button";
+import { ButtonLink } from "@auction/ui/lax";
 import { CARD as BASE_CARD, CARD_PADDING, CARD_TITLE } from "./account-ui";
 import { ProductName } from "./product-name";
 
@@ -19,9 +19,9 @@ export function OrganisationsCard({ href }: { href: string }) {
         Galleries and businesses you belong to are managed in{" "}
         <ProductName product="bid">LAX Bid</ProductName>, where you can see your role in each.
       </p>
-      <Button asChild variant="outline" className="self-start">
-        <a href={href}>Open in LAX Bid</a>
-      </Button>
+      <ButtonLink href={href} variant="secondary" className="self-start">
+        Open in LAX Bid
+      </ButtonLink>
     </section>
   );
 }

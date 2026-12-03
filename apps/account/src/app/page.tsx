@@ -1,9 +1,9 @@
-import { Button } from "@/components/account-button";
 import { SignInSplit } from "@/components/sign-in-split";
 import { loadAccountSession } from "@/server/application/load-account-session";
 import { getLaxAccountContainer } from "@/server/container";
 import { ACCOUNT_SIGN_IN_HREF, decideAccountLanding } from "@/server/domain/account-landing";
 import { buildAccountLinks } from "@/server/domain/account-links";
+import { ButtonLink } from "@auction/ui/lax";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -35,14 +35,14 @@ export default async function LandingPage({
         <p className="text-base leading-7 text-on-surface-variant">{notice.message}</p>
       </div>
       {notice.canRetry ? (
-        <Button asChild variant="cta" className="w-full">
-          <a href={ACCOUNT_SIGN_IN_HREF}>Try signing in again</a>
-        </Button>
+        <ButtonLink href={ACCOUNT_SIGN_IN_HREF} variant="primary" size="lg" className="w-full">
+          Try signing in again
+        </ButtonLink>
       ) : null}
       {notice.offerContact && support ? (
-        <Button asChild variant="cta" className="w-full">
-          <a href={support.contact}>Contact us</a>
-        </Button>
+        <ButtonLink href={support.contact} variant="primary" size="lg" className="w-full">
+          Contact us
+        </ButtonLink>
       ) : null}
     </SignInSplit>
   );

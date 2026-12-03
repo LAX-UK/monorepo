@@ -18,8 +18,8 @@ import {
   canAccessStaffAdminShell,
   staffRoleDefaultDestination,
 } from "@auction/types";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { Notice } from "@auction/ui/lax/notice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -88,20 +88,20 @@ export default async function VerifyEmailPage({
           description="Send yourself a fresh verification link to finish securing your account."
         >
           <div className="flex flex-col gap-6">
-            <Alert variant="destructive">
-              <AlertDescription>
-                This verification link is no longer valid. Send a new link and try again.
-              </AlertDescription>
-            </Alert>
+            <Notice
+              tone="danger"
+              alert
+              title="This verification link is no longer valid. Send a new link and try again."
+            />
             {resendEmail ? (
               <VerifyPendingActions
                 email={resendEmail}
                 {...(queryNext ? { next: queryNext } : {})}
               />
             ) : (
-              <Button asChild {...TASK_PRIMARY_BUTTON}>
-                <Link href="/login">Return to sign in</Link>
-              </Button>
+              <ButtonLink href="/login" Link={Link} {...TASK_PRIMARY_BUTTON}>
+                Return to sign in
+              </ButtonLink>
             )}
           </div>
         </AuthLayout>
@@ -126,9 +126,9 @@ export default async function VerifyEmailPage({
                 {...(queryNext ? { next: queryNext } : {})}
               />
             ) : (
-              <Button asChild {...TASK_PRIMARY_BUTTON}>
-                <Link href="/login">Return to sign in</Link>
-              </Button>
+              <ButtonLink href="/login" Link={Link} {...TASK_PRIMARY_BUTTON}>
+                Return to sign in
+              </ButtonLink>
             )}
           </div>
         </AuthLayout>
@@ -154,11 +154,9 @@ export default async function VerifyEmailPage({
             Email verified — your {LAX_PRODUCT_NAMES.account} is secured.
           </p>
           <VerifyEmailSuccessRedirect href={destination.href} />
-          <Button asChild {...TASK_PRIMARY_BUTTON}>
-            <Link href={destination.href} prefetch>
-              {destination.label}
-            </Link>
-          </Button>
+          <ButtonLink href={destination.href} Link={Link} prefetch {...TASK_PRIMARY_BUTTON}>
+            {destination.label}
+          </ButtonLink>
         </div>
       </AuthLayout>
     </main>

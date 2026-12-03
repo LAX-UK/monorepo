@@ -118,4 +118,17 @@ describe("EmptyState product options", () => {
     expect(container.querySelector("p")?.textContent).toBe("t");
     expect(screen.queryByRole("heading")).toBeNull();
   });
+
+  it("lets narrow actions grow but never shrink below their label", () => {
+    render(
+      <EmptyState
+        illustration="search"
+        title="t"
+        actions={<button type="button">Get an alert for this search</button>}
+      />,
+    );
+    const row = screen.getByRole("button").parentElement;
+    expect(row?.className).toContain("@max-2xl:[&>*]:flex-[1_1_auto]");
+    expect(row?.className).not.toContain("@max-2xl:[&>*]:flex-1");
+  });
 });

@@ -1,7 +1,7 @@
 "use client";
 
-import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
 import { Button, type ButtonProps } from "@auction/ui/lax/button";
+import { ConfirmDialog } from "@auction/ui/lax/confirm-dialog";
 import { useState, useTransition } from "react";
 
 type ConfirmActionButtonProps = Omit<ButtonProps, "onClick"> & {

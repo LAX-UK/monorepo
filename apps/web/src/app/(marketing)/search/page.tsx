@@ -40,6 +40,7 @@ import { shouldOfferPastResults } from "@/lib/marketing/search-fallback";
 import { buildSearchQs } from "@/lib/marketing/search-qs";
 import { alertAccessOf, searchTopicEmailOn } from "@/lib/notifications/engine-alert-state";
 import { resolveMarketingLayoutView } from "@/lib/preferences/resolve-marketing-layout-view.server";
+import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import { metadataForListing } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, itemListJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import { lotPath } from "@/lib/seo/url";
@@ -139,6 +140,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
 
   const currentUserId = session?.id ?? null;
   const isAuthenticated = Boolean(session);
+  const { canParticipateAsBuyer: canParticipate } = resolveViewerParticipation(session);
   const watchedLotIds = Array.from(watchedSet);
 
   let auctions: Lot[] = [];
@@ -405,6 +407,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
               fallback={fallback}
               layoutView={layoutView}
               isAuthenticated={isAuthenticated}
+              canParticipate={canParticipate}
               currentUserId={currentUserId}
               watchedLotIds={watchedLotIds}
               treatments={treatments}
@@ -467,6 +470,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                   isAuthenticated={isAuthenticated}
                   watchedLotIds={watchedLotIds}
                   loginNextPath={loginNextPath}
+                  canParticipate={canParticipate}
                   treatments={treatments}
                   {...(lotCatalogLinkParams ? { catalogLinkParams: lotCatalogLinkParams } : {})}
                 />

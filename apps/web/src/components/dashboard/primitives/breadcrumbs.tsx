@@ -41,7 +41,7 @@ export function Breadcrumbs({
     if (!currentLabel) return null;
 
     const list = (
-      <ol className="flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden text-on-surface-variant">
+      <ol className="flex min-w-0 flex-nowrap items-center gap-1 overflow-hidden text-lax-muted">
         {root?.href ? (
           <li className="inline-flex shrink-0 items-center">
             <Link href={root.href} className={linkClassName}>
@@ -55,7 +55,7 @@ export function Breadcrumbs({
           </li>
         ) : null}
         <li className="inline-flex min-w-0 items-center">
-          <span className="truncate text-on-surface" aria-current="page">
+          <span className="truncate text-lax-fg" aria-current="page">
             {currentLabel}
           </span>
         </li>
@@ -74,7 +74,7 @@ export function Breadcrumbs({
   }
 
   const list = (
-    <ol className="flex flex-wrap items-center gap-1 text-on-surface-variant">
+    <ol className="flex flex-wrap items-center gap-1 text-lax-muted">
       {items.map((item, index) => (
         <li key={`${item.label}-${index}`} className="inline-flex items-center gap-1">
           {index > 0 ? <ChevronRight className="size-3.5 shrink-0 opacity-50" aria-hidden /> : null}
@@ -92,7 +92,7 @@ export function Breadcrumbs({
           {items.length > 0 ? (
             <ChevronRight className="size-3.5 shrink-0 opacity-50" aria-hidden />
           ) : null}
-          <span className="text-on-surface" aria-current="page">
+          <span className="text-lax-fg" aria-current="page">
             {current}
           </span>
         </li>

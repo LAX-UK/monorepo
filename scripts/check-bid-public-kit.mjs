@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * Bid public-site kit guard: the public folders build on `@auction/ui/lax`, not the older Button,
- * Badge, Alert, Tabs and Input. The older Button is gone from these folders and may not return.
- * Badge, Alert, Tabs and Input still have callers waiting for their own migration; they are listed
- * in bid-public-kit-allowlist.json, which can only shrink: a new use fails, and so does an entry
- * whose file no longer needs it (remove it). The rule itself lives in bid-public-kit-rule.mjs.
+ * Badge, Alert, Tabs and Input. The older Button is gone from these folders and from the rest of
+ * Bid's non-admin code, and may not return. Files that still use an older element are listed in
+ * bid-public-kit-allowlist.json with a one-line reason each. The list can only shrink: a new use
+ * fails, and so does an entry whose file no longer needs it (remove it). The rule itself lives in
+ * bid-public-kit-rule.mjs.
  */
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -35,6 +36,13 @@ for (const file of await walk(WEB_SRC)) {
 
 const allowed = new Set(ALLOWLIST.entries);
 const violations = [];
+for (const key of allowed) {
+  if (!ALLOWLIST.reasons?.[key]?.trim()) {
+    violations.push(
+      `${key}: allowlist entry has no reason — add one to "reasons" in bid-public-kit-allowlist.json`,
+    );
+  }
+}
 for (const key of used) {
   if (allowed.has(key)) continue;
   const [rel, element] = key.split("::");

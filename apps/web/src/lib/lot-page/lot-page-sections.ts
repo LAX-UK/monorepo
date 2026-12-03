@@ -21,6 +21,9 @@ export const LOT_SECTIONS: Readonly<Record<LotLifecycleKind, LotSections>> = {
   closing: { watchShare: true, history: true },
   liveSaleroom: { watchShare: true, history: true },
   saleroomPaused: { watchShare: true, history: true },
+  inRoomUpcoming: { watchShare: true, history: false },
+  inRoomLive: { watchShare: true, history: true },
+  inRoomOnBlock: { watchShare: true, history: true },
   endedSold: { watchShare: true, history: true },
   endedNoSale: { watchShare: true, history: true },
   // The highest bid is the first buyer's price, so a lot with an open result shows no history.

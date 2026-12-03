@@ -15,6 +15,7 @@ import { type MouseEvent, useRef } from "react";
 import { useLotQuickLookOptional } from "./lot-quick-look-context";
 import { preloadLotQuickLookDialog } from "./lot-quick-look-dialog.lazy";
 import type { LotQuickLookOpenOptions, LotQuickLookVM } from "./types";
+import { useSyncQuickLookOptions } from "./use-sync-quick-look-options";
 
 type LayoutMode = "overlay" | "inline";
 
@@ -51,6 +52,7 @@ export function LotQuickLookTrigger({
   const inFrame = useOverlayToneContext() != null;
   const overlayTone = useOverlayTone(overlaySlot);
   const useOverlayChrome = resolveOverlayChrome(surface, layout, inFrame);
+  useSyncQuickLookOptions(vm.id, options);
 
   if (!quickLook) return null;
 

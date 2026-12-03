@@ -53,6 +53,7 @@ const SUMMARY: PhoneBarSummary = {
   labelTone: "neutral",
   amount: "£7,000",
   line: { words: "42 minutes 9 seconds left", compact: "42:09 left", tone: "soon", clock: true },
+  watchHref: null,
 };
 
 function setup() {
@@ -92,6 +93,21 @@ describe("LotPhoneBar", () => {
     expect(region.textContent).toContain("£7,000");
     expect(region.textContent).toContain("42:09 left");
     expect(screen.getByRole("button", { name: "Bid £7,250" })).toBeTruthy();
+  });
+
+  it("offers Watch, a link to the stream, when there is one", () => {
+    const target = createRef<HTMLDivElement>();
+    render(
+      <>
+        <div ref={target}>The in-page action</div>
+        <CookieDock />
+        <LotPhoneBar summary={{ ...SUMMARY, watchHref: "#sale-stream" }} target={target}>
+          <button type="button">Bid £7,250</button>
+        </LotPhoneBar>
+      </>,
+    );
+    setVisible(false);
+    expect(screen.getByRole("link", { name: "Watch" })).toHaveAttribute("href", "#sale-stream");
   });
 
   it("goes again when the action comes back into view", () => {

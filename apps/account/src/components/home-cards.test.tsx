@@ -26,11 +26,12 @@ const needsYou = (...items: Parameters<typeof buildAttentionRows>[0]) =>
   buildNeedsYou(buildAttentionRows(items));
 
 describe("NeedsYouCard", () => {
-  it("opens the purchase from the row and the Pay button, with one teal primary", () => {
+  it("opens the purchase from the row and the Pay button, with one primary button", () => {
     const html = renderToStaticMarkup(<NeedsYouCard needsYou={needsYou(pay("a"), pay("b"))} />);
     expect(textOf(html)).toContain("Pay for Work a");
     expect(html.match(/href="https:\/\/lax\.bid\/purchases\/checkout\/1"/g)).toHaveLength(4);
-    expect(html.match(/bg-cta-bg/g)).toHaveLength(1);
+    // The kit primary (Account paints it teal in globals.css); the secondary draws no fill class.
+    expect(html.match(/[ "]bg-lax-ink[ "]/g)).toHaveLength(1);
     expect(html).toContain("See all in Portfolio");
   });
 

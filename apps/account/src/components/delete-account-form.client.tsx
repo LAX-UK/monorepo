@@ -1,13 +1,11 @@
 "use client";
 
-import { LoadingButton } from "@/components/account-button";
-import { FIELD } from "@/components/account-ui";
+import { CARD } from "@/components/account-ui";
 import { ProductText } from "@/components/product-name";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
 import { requestAccountDeletionAction } from "@/server/application/account-identity-actions.server";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
+import { Button, Field, TextInput } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -27,7 +25,6 @@ type DeleteAccountFormProps = {
  */
 export function DeleteAccountForm({ phrase, consequences, returnTo }: DeleteAccountFormProps) {
   const inputId = useId();
-  const messageId = `${inputId}-message`;
   const router = useRouter();
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +51,7 @@ export function DeleteAccountForm({ phrase, consequences, returnTo }: DeleteAcco
   return (
     <>
       <form
-        className="flex flex-col gap-4 rounded-2xl border border-border-hairline bg-surface p-4 sm:p-6"
+        className={`flex flex-col gap-4 ${CARD} p-4 sm:p-6`}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -68,13 +65,17 @@ export function DeleteAccountForm({ phrase, consequences, returnTo }: DeleteAcco
             </li>
           ))}
         </ul>
-        <div className="space-y-1.5">
-          <Label htmlFor={inputId}>
-            Type <span className="font-semibold">{phrase}</span> to confirm
-          </Label>
-          <Input
-            className={FIELD}
-            id={inputId}
+        <Field
+          id={inputId}
+          error={error}
+          announce
+          label={
+            <span>
+              Type <span className="font-semibold">{phrase}</span> to confirm
+            </span>
+          }
+        >
+          <TextInput
             name="confirmation"
             autoComplete="off"
             autoCapitalize="characters"
@@ -84,27 +85,11 @@ export function DeleteAccountForm({ phrase, consequences, returnTo }: DeleteAcco
               setTyped(event.target.value);
               if (error) setError(null);
             }}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? messageId : undefined}
           />
-        </div>
-        <div id={messageId} aria-live="polite">
-          {error ? (
-            <p role="alert" className="text-sm text-error">
-              {error}
-            </p>
-          ) : null}
-        </div>
-        <LoadingButton
-          type="submit"
-          variant="destructive"
-          loading={pending}
-          loadingLabel="Deleting…"
-          disabled={typed !== phrase}
-          className="min-h-11"
-        >
-          Delete my account
-        </LoadingButton>
+        </Field>
+        <Button type="submit" variant="danger" loading={pending} disabled={typed !== phrase}>
+          {pending ? "Deleting…" : "Delete my account"}
+        </Button>
       </form>
       <StepUpDialog stepUp={stepUp} />
     </>

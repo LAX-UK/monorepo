@@ -1,4 +1,6 @@
 import { createHmac } from "node:crypto";
+import { AUTH_IP_ADDRESS_HEADERS } from "@auction/auth";
+import { getIp } from "better-auth/api";
 import { Hono } from "hono";
 import pino from "pino";
 import { describe, expect, it, vi } from "vitest";
@@ -429,6 +431,26 @@ describe("trusted client address for Better Auth hooks", () => {
     await expect(
       seenAddress("198.51.100.20", { "x-forwarded-for": "1.2.3.4" }, "10.0.0.0/8"),
     ).resolves.toBe("198.51.100.20");
+  });
+
+  it("does not store a forged X-Forwarded-For as the session address", async () => {
+    let recorded: string | null = null;
+    const app = buildApp(null, undefined, {
+      trustedProxyCidrs: "10.0.0.0/8",
+      authHandler: async (request) => {
+        // The address Better Auth writes on the session row, read with the issuer's settings.
+        recorded = getIp(request.headers, {
+          advanced: { ipAddress: { ipAddressHeaders: [...AUTH_IP_ADDRESS_HEADERS] } },
+        });
+        return Response.json({});
+      },
+    });
+    await app.request(
+      "/api/auth/sign-in/email",
+      { method: "POST", headers: { "x-forwarded-for": "1.2.3.4" }, body: "{}" },
+      { incoming: { socket: { remoteAddress: "198.51.100.20" } } },
+    );
+    expect(recorded).toBe("198.51.100.20");
   });
 
   it("uses the forwarded client behind a trusted proxy", async () => {

@@ -27,7 +27,7 @@ import {
   formatWhen,
 } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
-import type { Lot, Sale, SaleDayMedia } from "@auction/types";
+import type { Lot, Sale, SaleDayMedia, WithSaleZone } from "@auction/types";
 import { toLotCardTimingVM, toSaleCardTimingVM, toSaleCountdownEndIso } from "@auction/validators";
 import {
   buildGoogleMapsEmbedUrl,
@@ -203,9 +203,11 @@ function lotSubtitle(lot: Lot): string | null {
 }
 
 export function mapLotToCardVM(
-  lot: Lot,
+  lot: WithSaleZone<Lot>,
   opts: {
     viewerUserId: string | null;
+    /** The sale's zone, when the lot payload does not carry its own. */
+    timeZone?: string;
     now: Date;
     initialWatching?: boolean;
     catalogLinkParams?: CatalogLinkParams;
@@ -259,6 +261,7 @@ export function mapLotToCardVM(
     winnerId: lot.winnerId,
     ...(lot.hasWinner !== undefined ? { hasWinner: lot.hasWinner } : {}),
     ...(lot.resultPending ? { resultPending: true } : {}),
+    ...((lot.timeZone ?? opts.timeZone) ? { timeZone: lot.timeZone ?? opts.timeZone } : {}),
     ...toLotCardTimingVM(lot),
   };
 }

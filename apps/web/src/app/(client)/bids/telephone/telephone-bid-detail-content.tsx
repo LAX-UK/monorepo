@@ -13,8 +13,8 @@ import { telephoneBookingStatusLabel } from "@/lib/telephone/telephone-booking-t
 import { formatDateTime, formatMoney } from "@/lib/ui/format";
 import { notify } from "@/lib/ui/notify";
 import { Badge } from "@auction/ui/components/badge";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { Button } from "@auction/ui/lax/button";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -74,7 +74,7 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
   }
 
   if (!booking) {
-    return <p className="font-body text-sm text-on-surface-variant">Loading booking…</p>;
+    return <p className="font-body text-sm text-lax-muted">Loading booking…</p>;
   }
 
   const canRequestIncrease =
@@ -116,17 +116,17 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-border-hairline bg-surface-container-lowest p-6">
+      <div className="rounded-xl border border-lax-line bg-lax-surface p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="font-headline text-lg font-semibold text-on-surface">
+            <p className="font-headline text-lg font-semibold text-lax-fg">
               {booking.saleTitle ?? "Onsite sale"}
             </p>
-            <p className="mt-1 font-body text-sm text-on-surface-variant">
+            <p className="mt-1 font-body text-sm text-lax-muted">
               Requested {formatDateTime(booking.createdAt)}
             </p>
             {isLive ? (
-              <p className="mt-1 font-body text-xs text-on-surface-variant">
+              <p className="mt-1 font-body text-xs text-lax-muted">
                 Standing refreshes every 10 seconds while your line is active.
               </p>
             ) : null}
@@ -135,12 +135,12 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
         </div>
         <dl className="mt-6 grid gap-4 sm:grid-cols-2 font-body text-sm">
           <div>
-            <dt className="text-xs text-on-surface-variant">Phone</dt>
-            <dd className="mt-1 text-on-surface">{booking.phoneE164}</dd>
+            <dt className="text-xs text-lax-muted">Phone</dt>
+            <dd className="mt-1 text-lax-fg">{booking.phoneE164}</dd>
           </div>
           <div>
-            <dt className="text-xs text-on-surface-variant">Authorised max</dt>
-            <dd className="mt-1 text-on-surface">
+            <dt className="text-xs text-lax-muted">Authorised max</dt>
+            <dd className="mt-1 text-lax-fg">
               {booking.authorizedMax
                 ? formatMoney(booking.authorizedMax, PLATFORM_DEFAULT_CURRENCY)
                 : "Not set"}
@@ -148,8 +148,8 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
           </div>
           {booking.limitIncreaseRequestedAt ? (
             <div className="sm:col-span-2">
-              <dt className="text-xs text-on-surface-variant">Limit increase pending</dt>
-              <dd className="mt-1 text-on-surface">
+              <dt className="text-xs text-lax-muted">Limit increase pending</dt>
+              <dd className="mt-1 text-lax-fg">
                 {booking.limitIncreaseAmount
                   ? formatMoney(booking.limitIncreaseAmount, PLATFORM_DEFAULT_CURRENCY)
                   : "Awaiting staff approval"}
@@ -158,20 +158,17 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
           ) : null}
           {booking.buyerNotes ? (
             <div className="sm:col-span-2">
-              <dt className="text-xs text-on-surface-variant">Your notes</dt>
-              <dd className="mt-1 text-on-surface">{booking.buyerNotes}</dd>
+              <dt className="text-xs text-lax-muted">Your notes</dt>
+              <dd className="mt-1 text-lax-fg">{booking.buyerNotes}</dd>
             </div>
           ) : null}
         </dl>
       </div>
 
-      <div className="rounded-xl border border-border-hairline bg-surface-container-lowest p-6">
-        <h2 className="font-headline text-base font-semibold text-on-surface">
-          Bids on your behalf
-        </h2>
+      <div className="rounded-xl border border-lax-line bg-lax-surface p-6">
+        <h2 className="font-headline text-base font-semibold text-lax-fg">Bids on your behalf</h2>
         {linkedBids.length === 0 ? (
           <EmptyState
-            variant="plain"
             size="compact"
             headingLevel="h3"
             illustration="gavel"
@@ -179,14 +176,14 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
             description="Your clerk will bid for you during the live call."
           />
         ) : (
-          <ul className="mt-4 divide-y divide-border-hairline">
+          <ul className="mt-4 divide-y divide-lax-line">
             {linkedBids.map((bid) => (
               <li key={bid.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div>
-                  <p className="font-body text-sm text-on-surface tabular-nums">
+                  <p className="font-body text-sm text-lax-fg tabular-nums">
                     {formatMoney(bid.amount, PLATFORM_DEFAULT_CURRENCY)}
                   </p>
-                  <p className="font-body text-xs text-on-surface-variant">
+                  <p className="font-body text-xs text-lax-muted">
                     {formatDateTime(bid.createdAt)}
                   </p>
                 </div>

@@ -1,18 +1,11 @@
 "use client";
 
 import type { StepProps } from "@/components/dashboard/submission-wizard/step-props";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@auction/ui/components/form";
-import { Input } from "@auction/ui/components/input";
-import { Textarea } from "@auction/ui/components/textarea";
 import { Button } from "@auction/ui/lax/button";
+import { Field } from "@auction/ui/lax/field";
+import { TextArea, TextInput } from "@auction/ui/lax/input";
 import { Plus, Trash2 } from "lucide-react";
-import { useFieldArray } from "react-hook-form";
+import { Controller, useFieldArray } from "react-hook-form";
 
 export function ProvenanceStep({ form }: StepProps) {
   const provenanceFields = useFieldArray({ control: form.control, name: "provenance" });
@@ -22,13 +15,13 @@ export function ProvenanceStep({ form }: StepProps) {
     <div className="space-y-8">
       <section className="space-y-4">
         <div>
-          <h3 className="font-headline text-lg font-semibold text-on-surface">Provenance</h3>
-          <p className="font-body text-sm text-on-surface-variant">
+          <h3 className="font-headline text-lg font-semibold text-lax-fg">Provenance</h3>
+          <p className="font-body text-sm text-lax-muted">
             Optional. Add ownership history — newest first if you prefer.
           </p>
         </div>
         {provenanceFields.fields.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-outline-variant/30 px-4 py-3 text-sm text-on-surface-variant">
+          <p className="rounded-lg border border-dashed border-lax-line-strong/30 px-4 py-3 text-sm text-lax-muted">
             No provenance entries yet. Skip if unknown; specialists can follow up.
           </p>
         ) : (
@@ -36,10 +29,10 @@ export function ProvenanceStep({ form }: StepProps) {
             {provenanceFields.fields.map((row, index) => (
               <li
                 key={row.id}
-                className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low/40 p-4"
+                className="space-y-3 rounded-lg border border-lax-line bg-lax-sunken/40 p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-xs font-semibold text-on-surface-variant">
+                  <span className="font-label text-xs font-semibold text-lax-muted">
                     Entry {index + 1}
                   </span>
                   <Button
@@ -52,30 +45,22 @@ export function ProvenanceStep({ form }: StepProps) {
                     <Trash2 className="size-4" aria-hidden />
                   </Button>
                 </div>
-                <FormField
+                <Controller
                   control={form.control}
                   name={`provenance.${index}.period`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Period (optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. 2022" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                  render={({ field, fieldState }) => (
+                    <Field label="Period" optional error={fieldState.error?.message}>
+                      <TextInput placeholder="e.g. 2022" {...field} />
+                    </Field>
                   )}
                 />
-                <FormField
+                <Controller
                   control={form.control}
                   name={`provenance.${index}.note`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Note</FormLabel>
-                      <FormControl>
-                        <Textarea rows={2} className="font-body" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                  render={({ field, fieldState }) => (
+                    <Field label="Note" error={fieldState.error?.message}>
+                      <TextArea rows={2} {...field} />
+                    </Field>
                   )}
                 />
               </li>
@@ -95,11 +80,11 @@ export function ProvenanceStep({ form }: StepProps) {
 
       <section className="space-y-4">
         <div>
-          <h3 className="font-headline text-lg font-semibold text-on-surface">Exhibitions</h3>
-          <p className="font-body text-sm text-on-surface-variant">Optional exhibition history.</p>
+          <h3 className="font-headline text-lg font-semibold text-lax-fg">Exhibitions</h3>
+          <p className="font-body text-sm text-lax-muted">Optional exhibition history.</p>
         </div>
         {exhibitionFields.fields.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-outline-variant/30 px-4 py-3 text-sm text-on-surface-variant">
+          <p className="rounded-lg border border-dashed border-lax-line-strong/30 px-4 py-3 text-sm text-lax-muted">
             No exhibitions listed. You can add them later while the consignment is still a draft.
           </p>
         ) : (
@@ -107,10 +92,10 @@ export function ProvenanceStep({ form }: StepProps) {
             {exhibitionFields.fields.map((row, index) => (
               <li
                 key={row.id}
-                className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low/40 p-4"
+                className="space-y-3 rounded-lg border border-lax-line bg-lax-sunken/40 p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-xs font-semibold text-on-surface-variant">
+                  <span className="font-label text-xs font-semibold text-lax-muted">
                     Exhibition {index + 1}
                   </span>
                   <Button
@@ -124,44 +109,32 @@ export function ProvenanceStep({ form }: StepProps) {
                   </Button>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
+                  <Controller
                     control={form.control}
                     name={`exhibitions.${index}.year`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Year (optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="2023" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                    render={({ field, fieldState }) => (
+                      <Field label="Year" optional error={fieldState.error?.message}>
+                        <TextInput placeholder="2023" {...field} />
+                      </Field>
                     )}
                   />
-                  <FormField
+                  <Controller
                     control={form.control}
                     name={`exhibitions.${index}.venue`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Venue</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Gallery or museum" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                    render={({ field, fieldState }) => (
+                      <Field label="Venue" error={fieldState.error?.message}>
+                        <TextInput placeholder="Gallery or museum" {...field} />
+                      </Field>
                     )}
                   />
                 </div>
-                <FormField
+                <Controller
                   control={form.control}
                   name={`exhibitions.${index}.note`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Note (optional)</FormLabel>
-                      <FormControl>
-                        <Textarea rows={2} className="font-body" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                  render={({ field, fieldState }) => (
+                    <Field label="Note" optional error={fieldState.error?.message}>
+                      <TextArea rows={2} {...field} />
+                    </Field>
                   )}
                 />
               </li>

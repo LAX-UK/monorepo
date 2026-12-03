@@ -1,13 +1,11 @@
-export type DeckDirection = "left" | "right" | null;
+import type { LotQuickLookOpenOptions } from "./types";
 
-/**
- * The scrim's blur. Its fade and the panel's motion come from the shared kit
- * (`data-lax-motion`, packages/ui/src/lax/motion.css); only the static blur is set here, and
- * not under reduced motion.
- */
-export function quickLookOverlayBlur(reduceMotion: boolean): string {
-  return reduceMotion ? "" : "backdrop-blur-sm";
+/** The close button's words, from where the quick look was opened. */
+export function quickLookBackLabel(options: Pick<LotQuickLookOpenOptions, "fromResults">): string {
+  return options.fromResults ? "Back to results" : "Back";
 }
+
+export type DeckDirection = "left" | "right" | null;
 
 export function deckEnterClass(direction: DeckDirection): string {
   if (direction === "left") return "quick-look-deck-enter-from-right";

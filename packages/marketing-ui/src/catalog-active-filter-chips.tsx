@@ -3,7 +3,7 @@
 import { FOCUS_RING } from "@auction/branding";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
-import { X } from "lucide-react";
+import { RemovableFilterChip } from "@auction/ui/lax/filter-chip";
 import Link from "next/link";
 import { MarketingChipStrip } from "./marketing-chip-strip.js";
 
@@ -21,6 +21,9 @@ type CatalogActiveFilterChipsProps = {
   onNavigate?: (href: string) => void;
 };
 
+/** Hook for per-product accent overrides of applied chips (Shop draws its accent edge on it). */
+const APPLIED_CHIP_CLASS = "catalog-filter-chip";
+
 /** Shared removable active-filter chip strip for marketing catalogues. */
 export function CatalogActiveFilterChips({
   chips,
@@ -31,11 +34,6 @@ export function CatalogActiveFilterChips({
 }: CatalogActiveFilterChipsProps) {
   if (chips.length === 0) return null;
 
-  const chipClassName = cn(
-    "catalog-filter-chip inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 font-body text-sm font-medium text-on-surface hover:border-link/50 disabled:opacity-60",
-    FOCUS_RING,
-  );
-
   const clearClassName = cn(
     "min-h-11 px-2 font-body text-sm font-medium text-link underline-offset-4 hover:underline disabled:opacity-60",
     FOCUS_RING,
@@ -45,34 +43,26 @@ export function CatalogActiveFilterChips({
     <MarketingChipStrip
       wrapOnDesktop
       aria-label="Active filters"
-      className={cn(
-        "mb-4 md:mb-6",
-        pending && "opacity-70 motion-safe:transition-opacity",
-        className,
-      )}
+      className={cn("mb-4 md:mb-6", className)}
     >
       {chips.map((chip) =>
         onNavigate ? (
-          <Button
+          <RemovableFilterChip
             key={chip.key}
-            type="button"
-            variant="ghost"
-            disabled={pending}
-            onClick={() => onNavigate(chip.removeHref)}
-            className={chipClassName}
-          >
-            <span>{chip.label}</span>
-            <X className="size-3.5 shrink-0" aria-hidden />
-            <span className="sr-only">Remove filter</span>
-          </Button>
+            label={chip.label}
+            pending={pending}
+            onRemove={() => onNavigate(chip.removeHref)}
+            className={APPLIED_CHIP_CLASS}
+          />
         ) : (
-          <Button key={chip.key} type="button" variant="ghost" asChild className={chipClassName}>
-            <Link href={chip.removeHref} scroll={false}>
-              <span>{chip.label}</span>
-              <X className="size-3.5 shrink-0" aria-hidden />
-              <span className="sr-only">Remove filter</span>
-            </Link>
-          </Button>
+          <RemovableFilterChip
+            key={chip.key}
+            label={chip.label}
+            href={chip.removeHref}
+            Link={Link}
+            scroll={false}
+            className={APPLIED_CHIP_CLASS}
+          />
         ),
       )}
       {clearHref ? (

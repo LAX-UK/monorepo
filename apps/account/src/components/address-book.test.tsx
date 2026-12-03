@@ -46,6 +46,7 @@ describe("AddressBook", () => {
     const html = render([home]);
     expect(html).toContain("Home");
     expect(html).toContain("Default shipping");
+    expect(html).toContain('data-tone="success"');
     expect(html).toContain("United Kingdom");
     expect(html).toContain("+447700900123");
     expect(html).toContain('aria-label="Edit Home"');

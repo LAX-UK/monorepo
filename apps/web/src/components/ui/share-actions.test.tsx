@@ -66,7 +66,10 @@ describe("ShareActions", () => {
     renderShareActions({ url: "https://example.com/article", title: "Headline" });
 
     for (const name of ["Copy link", "Share on X", "Share on LinkedIn"]) {
-      expect(screen.getByRole("button", { name }).className).toContain("min-h-11");
+      // The kit button: 36px, and 44px on a touch screen through `lax-target`.
+      const { className } = screen.getByRole("button", { name });
+      expect(className).toContain("size-lax-control-md");
+      expect(className).toContain("lax-target");
     }
   });
 });

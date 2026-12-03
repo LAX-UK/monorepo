@@ -215,10 +215,6 @@ Ended sale pages also emit a [`VideoObject`](https://schema.org/VideoObject) JSO
 
 Bottom reserve: the phone bars (the lot page's bid bar, the sale page's summary bar) render through `CookieDockSlot`, stacked under the cookie banner. The dock publishes its height as `--cookie-dock-height` and the body pads by that much, so the last control on a page is never covered. The lot bar appears only after the in-page action has scrolled out of view; ended, not sold and withdrawn lots have none.
 
-### Participation warnings (bid flow)
-
-Anti-snipe extensions and onsite no-web-bidding callouts are **bid-participation UX**, not API lifecycle status. Use [`participation-warning-presentation.ts`](apps/web/src/lib/presenters/participation-warning-presentation.ts) → `ParticipationWarningBadge` / `ParticipationWarningCallout` (`StatusBadge variant="warning"`).
-
 ## Forms (marketing-adjacent)
 
 - **Auth:** `FloatingLabelInput` + `AuthSubmitButton` (`variant="cta" size="xl"`).

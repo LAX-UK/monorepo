@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/account-button";
 import { CARD, CARD_PADDING, CARD_TITLE } from "@/components/account-ui";
 import { ProductText } from "@/components/product-name";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
@@ -23,7 +22,7 @@ import type {
   AccountAddress,
   AccountAddressDefaultKind,
 } from "@auction/identity-contracts/account";
-import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { Button, Notice, StatusBadge } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { AddressForm } from "./address-form.client";
@@ -37,7 +36,7 @@ type AddressBookProps = {
 };
 
 type Editing = { kind: "none" } | { kind: "new" } | { kind: "edit"; address: AccountAddress };
-type Notice = { kind: "error" | "success"; message: string };
+type Message = { kind: "error" | "success"; message: string };
 
 /**
  * The person's LAX-wide address book. Adding, editing and deleting need a recent sign-in; when
@@ -49,7 +48,7 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
   const router = useRouter();
   const [editing, setEditing] = useState<Editing>({ kind: "none" });
   const [deleting, setDeleting] = useState<AccountAddress | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Message | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const stepUp = useStepUp({ returnTo });
@@ -93,12 +92,11 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
     <div className="flex flex-col gap-4">
       <div aria-live="polite">
         {notice && editing.kind === "none" ? (
-          <p
-            role={notice.kind === "error" ? "alert" : "status"}
-            className={notice.kind === "error" ? "text-sm text-error" : "text-sm text-success"}
-          >
-            {notice.message}
-          </p>
+          <Notice
+            tone={notice.kind === "error" ? "danger" : "success"}
+            alert={notice.kind === "error"}
+            title={notice.message}
+          />
         ) : null}
       </div>
 
@@ -116,7 +114,9 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className={`${CARD_TITLE} break-words`}>{address.label}</h3>
                 {badges.map((badge) => (
-                  <DotStatusPill key={badge} label={badge} tone="success" />
+                  <StatusBadge key={badge} tone="success">
+                    {badge}
+                  </StatusBadge>
                 ))}
               </div>
               <address className="text-sm leading-relaxed text-on-surface not-italic">
@@ -132,9 +132,7 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
               <div className="flex flex-wrap gap-x-4 gap-y-1">
                 <Button
                   type="button"
-                  variant="link"
-                  size="inline"
-                  className="min-h-11 text-on-surface underline underline-offset-4"
+                  variant="ghost"
                   disabled={pending}
                   aria-label={`Edit ${address.label}`}
                   onClick={() => {
@@ -148,9 +146,7 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
                 {address.isDefaultShipping ? null : (
                   <Button
                     type="button"
-                    variant="link"
-                    size="inline"
-                    className="min-h-11 text-on-surface underline underline-offset-4"
+                    variant="ghost"
                     disabled={pending}
                     aria-label={`Make ${address.label} your default shipping address`}
                     onClick={() => makeDefault(address, "shipping")}
@@ -161,9 +157,7 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
                 {address.isDefaultBilling ? null : (
                   <Button
                     type="button"
-                    variant="link"
-                    size="inline"
-                    className="min-h-11 text-on-surface underline underline-offset-4"
+                    variant="ghost"
                     disabled={pending}
                     aria-label={`Make ${address.label} your default billing address`}
                     onClick={() => makeDefault(address, "billing")}
@@ -173,9 +167,7 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
                 )}
                 <Button
                   type="button"
-                  variant="link"
-                  size="inline"
-                  className="min-h-11 text-error underline underline-offset-4"
+                  variant="danger-secondary"
                   disabled={pending}
                   aria-label={`Delete ${address.label}`}
                   onClick={() => {
@@ -230,8 +222,8 @@ export function AddressBook({ addresses, defaultRecipient, returnTo }: AddressBo
         canAddAddress(addresses.length) ? (
           <Button
             type="button"
-            variant="outline"
-            className="min-h-11 self-start"
+            variant="secondary"
+            className="self-start"
             disabled={pending}
             onClick={() => {
               setNotice(null);

@@ -36,7 +36,10 @@ const DARK_TOKENS = `
     --color-cta-on: ${t.obsidian};
     --color-error: ${t.errorOnDark};
     --color-success: ${t.successOnDark};
-    --color-ring: ${t.lightCream};
+    --color-ring: ${t.darkText};
+    --color-disabled-fg: ${t.darkDisabledFg};
+    --color-disabled-bg: ${t.darkDisabledBg};
+    --color-disabled-border: ${t.darkDisabledBorder};
     --color-product-bid: ${t.productBidOnDark};
     --color-product-shop: ${t.productShopOnDark};
     --color-product-art: ${t.darkText};
@@ -89,7 +92,10 @@ ${fontFace("Outfit", HOSTED_FONT_FILES.outfit)}
   --color-cta-on: ${t.white};
   --color-error: ${t.errorOnLight};
   --color-success: ${t.successOnLight};
-  --color-ring: ${t.obsidian};
+  --color-ring: ${t.text};
+  --color-disabled-fg: ${t.disabledFg};
+  --color-disabled-bg: ${t.disabledBg};
+  --color-disabled-border: ${t.disabledBorder};
   --color-product-bid: ${t.productBid};
   --color-product-shop: ${t.productShop};
   --color-product-art: ${t.text};
@@ -443,7 +449,7 @@ h1 {
   font-family: var(--font-supporting);
   font-size: 1rem;
   line-height: 1.5;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms ease;
 }
 
 .field-control-password .field-input {
@@ -454,10 +460,10 @@ h1 {
   border-color: var(--color-on-surface-variant);
 }
 
-/* Account's ring: 2px of the page, then 2px of the ring colour. */
+/* The kit's focus: a 2px outline in the focus colour, 2px outside the field. */
 .field-input:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-page-bg), 0 0 0 4px var(--color-ring);
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 
 .field-input[aria-invalid="true"],
@@ -467,11 +473,15 @@ h1 {
 
 .field-input[aria-invalid="true"]:focus-visible,
 .field-control.is-invalid .field-input:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-page-bg), 0 0 0 4px var(--color-error);
+  outline-color: var(--color-error);
 }
 
+/* Disabled, as in the kit: a quiet fill, hairline edge and muted label, never a fade. */
 .field-input:disabled {
-  opacity: 0.5;
+  border-color: var(--color-disabled-border);
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-fg);
+  -webkit-text-fill-color: var(--color-disabled-fg);
   cursor: not-allowed;
 }
 
@@ -495,15 +505,15 @@ h1 {
 .btn-reveal {
   position: absolute;
   top: 50%;
-  right: 0.25rem;
+  right: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--control-min);
+  height: var(--control-min);
   padding: 0;
   border: 0;
-  border-radius: 0.25rem;
+  border-radius: 0 var(--radius) var(--radius) 0;
   background: transparent;
   color: var(--color-on-surface-variant);
   cursor: pointer;
@@ -512,7 +522,11 @@ h1 {
 
 .btn-reveal:hover {
   color: var(--color-on-surface);
-  background: color-mix(in srgb, var(--color-on-surface) 6%, transparent);
+}
+
+.btn-reveal:disabled {
+  color: var(--color-disabled-fg);
+  cursor: not-allowed;
 }
 
 .btn-reveal .reveal-icon--hide,
@@ -545,8 +559,15 @@ h1 {
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  border: 1px solid var(--color-disabled-border);
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-fg);
   cursor: not-allowed;
+}
+
+.btn-link:disabled {
+  border-color: transparent;
+  background: transparent;
 }
 
 .btn-primary {
@@ -793,6 +814,11 @@ ol {
 a:focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
+}
+
+/* The reveal button sits on the field's edge, so its outline is drawn inside. */
+.btn-reveal:focus-visible {
+  outline-offset: -2px;
 }
 
 /* The one-account promise under sign-in and sign-up. */

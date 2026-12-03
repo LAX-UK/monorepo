@@ -13,7 +13,8 @@ export function classifySilentCallback(
   if (
     normalized === "login_required" ||
     normalized === "interaction_required" ||
-    normalized === "consent_required"
+    normalized === "consent_required" ||
+    normalized === "account_selection_required"
   ) {
     return { kind: "no_idp_session" };
   }

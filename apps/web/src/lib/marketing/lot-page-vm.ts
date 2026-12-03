@@ -17,15 +17,8 @@ import type { LotConditionReportViewModel } from "@/lib/condition-report/lot-con
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { artistLifespan } from "@/lib/lot-page/artist-lifespan";
 import { withoutLiveBidState } from "@/lib/lot-page/catalogue-lot";
-import { classifyLotTimerState } from "@/lib/lot/classify-lot-timer-state";
 import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
-import {
-  mapAuctionSessionHeaderVM,
-  mapLotToHeroVM,
-  mapLotToSummarySeed,
-  mapSaleLotsToQueueVMs,
-  mapSiblingsToRailVM,
-} from "@/lib/marketing/artwork/artwork-view-models";
+import { mapLotToHeroVM, mapSiblingsToRailVM } from "@/lib/marketing/artwork/artwork-view-models";
 import type { buildArtworkPageAccordionBlocks } from "@/lib/marketing/artwork/build-artwork-accordion-blocks";
 import {
   catalogLotLinkParamsFromSearchParams,
@@ -33,7 +26,6 @@ import {
   lotCatalogBackLabel,
 } from "@/lib/marketing/catalog-links";
 import type { LotPageSecondaryData, LotPageShellData } from "@/lib/marketing/lot-page-data.service";
-import { mapSaleToOverviewVM } from "@/lib/marketing/saleroom/mappers";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { resolveSaleStreamContext } from "@/lib/sale-stream-policy";
@@ -41,9 +33,8 @@ import { isSaleroomSessionLive } from "@/lib/saleroom/public-session-status";
 import { breadcrumbJsonLd, jsonLdScript, lotProductJsonLd } from "@/lib/seo/structured-data";
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
-import { entityRoleCan } from "@auction/domain";
+import { entityRoleCan, sortLotsForRunList } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
-import { toLotCardTimingVM } from "@auction/validators";
 
 type SaleLifecyclePick =
   | (Pick<Sale, "status" | "deliveryMode"> & Partial<Pick<Sale, "allowOnlineBidsBeforeGoLive">>)
@@ -74,7 +65,6 @@ export type LotPageViewModel = {
   lotNavVM: ReturnType<typeof mapLotToHeroVM>;
   sellerName: string;
   shareUrl: string;
-  summarySeed: ReturnType<typeof mapLotToSummarySeed>;
   marketingBlocks: ReturnType<typeof buildArtworkPageAccordionBlocks>;
   rail: ReturnType<typeof mapSiblingsToRailVM>;
   jsonLdText: string;
@@ -88,17 +78,11 @@ export type LotPageViewModel = {
     title: string;
     href: string;
     status: Lot["status"];
+    imageUrl: string | null;
   }>;
-  queueVMs: ReturnType<typeof mapSaleLotsToQueueVMs>;
-  artistNameByLotId: Record<string, string>;
-  assignedPaddle: number | null;
-  sessionHeaderVM: ReturnType<typeof mapAuctionSessionHeaderVM>;
   saleLifecyclePick: SaleLifecyclePick;
   lifecycleLotPick: LifecycleLotPick;
   showPreviewRibbon: boolean;
-  isSaleQueueLoading: boolean;
-  lotTimerState: ReturnType<typeof classifyLotTimerState>;
-  onsiteOverviewVM: ReturnType<typeof mapSaleToOverviewVM> | null;
   saleRegistrationBidGate: ReturnType<typeof buildSaleRegistrationBidGate>;
   isOwnLot: boolean;
   actingLegalEntityId: string | null;
@@ -175,6 +159,7 @@ export function buildLotPageViewModel(input: {
         id: saleBundle.sale.id,
         title: saleBundle.sale.title,
         deliveryMode: saleBundle.sale.deliveryMode,
+        timeZone: saleBundle.sale.timeZone,
       }
     : null;
   const catalogLinkParams = catalogLotLinkParamsFromSearchParams(sp);
@@ -189,10 +174,6 @@ export function buildLotPageViewModel(input: {
   );
   const sellerName = seller?.name ?? "Private seller";
   const shareUrl = `${getSiteUrl()}${lotPath(auction)}`;
-  const sellerHref = catalogArtist
-    ? artistPath({ id: catalogArtist.id, name: catalogArtist.displayName })
-    : "";
-  const summarySeed = mapLotToSummarySeed(auction, sellerName, sellerHref, seller?.image ?? null);
   const marketingBlocks = marketingBlocksFor({
     lot: auction,
     artist: artistForAccordion,
@@ -273,37 +254,18 @@ export function buildLotPageViewModel(input: {
         }
       : null;
 
-  const saleroomLotRefs = isHybridSale
-    ? (saleLots ?? []).map((l) => ({
-        id: l.id,
-        lotNumber: l.lotNumber,
-        title: l.title,
-        href: lotPath(l),
-        status: l.status,
-      }))
-    : [];
-
-  const queueVMs = mapSaleLotsToQueueVMs(
-    auction,
-    saleLots,
-    (l) => (l.sellerId === auction.sellerId ? sellerName : "Seller"),
-    catalogLinkParams,
-  );
-
-  const artistNameByLotId = Object.fromEntries(
-    (saleLots ?? []).map((l) => [l.id, l.sellerId === auction.sellerId ? sellerName : "Seller"]),
-  );
-
-  const assignedPaddle =
-    mySaleRegs.find((reg) => reg.status === "approved" && reg.paddleNumber != null)?.paddleNumber ??
-    null;
-
-  const sessionHeaderVM = mapAuctionSessionHeaderVM({
-    saleTitle: parentSale?.title ?? "Auction",
-    lot: auction,
-    userVerified: session?.emailVerified ?? false,
-    paddleNumber: assignedPaddle != null ? String(assignedPaddle) : null,
-  });
+  // The room runs the sale in lot-number order, which is the order the strip counts lots away in.
+  const saleroomLotRefs =
+    isHybridSale || isOnsiteSale
+      ? sortLotsForRunList(saleLots ?? []).map((l) => ({
+          id: l.id,
+          lotNumber: l.lotNumber,
+          title: l.title,
+          href: lotPath(l),
+          status: l.status,
+          imageUrl: l.images?.[0] ?? null,
+        }))
+      : [];
 
   const saleLifecyclePick = saleBundle?.sale
     ? {
@@ -336,14 +298,6 @@ export function buildLotPageViewModel(input: {
     isOnBlock: initialSaleroomStatus.currentLotId === auction.id,
   });
   const showPreviewRibbon = previewLife.kind === "preLaunch";
-  const isSaleQueueLoading = Boolean(auction.saleId && saleBundle === null);
-  const lotTimerState = classifyLotTimerState(toLotCardTimingVM(lifecycleLotPick), serverNow);
-
-  const onsiteOverviewVM = saleBundle
-    ? mapSaleToOverviewVM(saleBundle.sale, {
-        categoryLabel: null,
-      })
-    : null;
 
   const kycApprovedForBid = session?.kycStatus === "approved";
   const viewer = resolveViewerParticipation(session);
@@ -449,7 +403,6 @@ export function buildLotPageViewModel(input: {
     lotNavVM,
     sellerName,
     shareUrl,
-    summarySeed,
     marketingBlocks,
     rail,
     jsonLdText,
@@ -458,16 +411,9 @@ export function buildLotPageViewModel(input: {
     lotStreamCtx,
     conditionReport,
     saleroomLotRefs,
-    queueVMs,
-    artistNameByLotId,
-    assignedPaddle,
-    sessionHeaderVM,
     saleLifecyclePick,
     lifecycleLotPick,
     showPreviewRibbon,
-    isSaleQueueLoading,
-    lotTimerState,
-    onsiteOverviewVM,
     saleRegistrationBidGate,
     isOwnLot,
     actingLegalEntityId,

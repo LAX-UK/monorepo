@@ -49,6 +49,11 @@ export type LotCardBidActionInput = {
    * offers only "Bid" on an open lot.
    */
   sale: LotCardBidSale | null;
+  /**
+   * The lot's sale is known to be in-room only although the sale itself is not (a list that draws
+   * lots from many sales tags them from their data). Such a lot takes no web bid.
+   */
+  inRoomOnly?: boolean | undefined;
   viewer: LotCardBidViewer;
 };
 
@@ -85,6 +90,9 @@ function lotMayTakeAdvanceBid(lotStatus: LotStatus, sale: LotCardBidSale): boole
 export function lotCardBidAction(input: LotCardBidActionInput): LotCardBidAction | null {
   const { lotStatus, lotHref, sale, viewer } = input;
   if (!lotShowsBidAction(lotStatus)) return null;
+  // An in-room-only sale takes no web bid, whatever state its lot is in.
+  if (input.inRoomOnly === true) return null;
+  if (sale && !saleAllowsWebBidding(sale.deliveryMode)) return null;
   if (lotStatus === "active") return { kind: "bid", label: LOT_CARD_COPY.bid, href: lotHref };
   if (!sale) return null;
   const mayRegister = saleMayAskToRegister(sale);

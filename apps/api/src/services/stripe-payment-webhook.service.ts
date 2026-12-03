@@ -51,6 +51,8 @@ const UNWIRED_PAYMENT_REFUNDS: IPaymentRefundLedger & IRefundReversalLedger = {
   recordInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
   lockPaymentInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
   sumRefundedPenceInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
+  sumUnrecordedRefundPenceInTransaction: () =>
+    Promise.reject(new Error("Payment refunds are not wired")),
   hasStripeRefundInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
   reversedRefundIdsInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),
   recordReversalInTransaction: () => Promise.reject(new Error("Payment refunds are not wired")),

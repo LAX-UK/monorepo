@@ -55,7 +55,7 @@ export function SubmissionWorkflowActions({
   return (
     <section
       aria-label="Consignment actions"
-      className="flex flex-wrap gap-3 rounded-xl border border-border-hairline bg-surface-container-lowest p-4 shadow-sm"
+      className="flex flex-wrap gap-3 rounded-xl border border-lax-line bg-lax-surface p-4 shadow-sm"
     >
       {canSubmit ? (
         <Button
