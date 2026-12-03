@@ -177,7 +177,6 @@ jobs:
           readiness-urls: ${{ steps.readiness.outputs.urls }}
           expected-releases: ${{ steps.expected_releases.outputs.json }}
           image-tag-map: ${{ vars.USE_PREBUILT_IMAGES_TEST == 'true' && needs.plan.outputs.tag_map || '' }}
-          prebuilt-environment: test
           do-token: ${{ secrets.DIGITALOCEAN_TOKEN }}
       - name: Fast staging smoke
         id: smoke
