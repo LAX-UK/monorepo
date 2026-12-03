@@ -249,6 +249,72 @@ describe.skipIf(!HAS_DB)("stale payment cancel statement (integration)", () => {
     }
   });
 
+  describe("invoices no longer payable on their own, with a checkout not known closed", () => {
+    const listed = async (openedSince: Date) =>
+      (await canceller.listUnpayableWithUnclosedCheckout(openedSince, 500)).find(
+        (r) => r.paymentId === paymentId,
+      );
+    const anHourAgo = () => new Date(Date.now() - 3_600_000);
+
+    it("lists a cancelled invoice's unclosed sessions, and drops each once it is marked closed", async () => {
+      await sessions.record(paymentId, `cs_spc_${run}_u1`);
+      await sessions.record(paymentId, `cs_spc_${run}_u2`);
+      // Still payable: nothing to close.
+      expect(await listed(anHourAgo())).toBeUndefined();
+
+      await db.update(payment).set({ status: "cancelled" }).where(eq(payment.id, paymentId));
+      expect(await listed(anHourAgo())).toEqual({
+        paymentId,
+        checkoutSessionIds: [`cs_spc_${run}_u1`, `cs_spc_${run}_u2`],
+      });
+
+      await sessions.markClosed(`cs_spc_${run}_u1`);
+      expect((await listed(anHourAgo()))?.checkoutSessionIds).toEqual([`cs_spc_${run}_u2`]);
+      await sessions.markClosed(`cs_spc_${run}_u2`);
+      expect(await listed(anHourAgo())).toBeUndefined();
+    });
+
+    it("leaves out sessions opened before the window (Stripe has expired them)", async () => {
+      await sessions.record(paymentId, `cs_spc_${run}_old_window`);
+      await db.update(payment).set({ status: "cancelled" }).where(eq(payment.id, paymentId));
+      expect(await listed(new Date(Date.now() + 60_000))).toBeUndefined();
+      expect(await listed(anHourAgo())).toBeDefined();
+    });
+
+    it("lists an invoice in manual review, and one now paid through a Pay several payment", async () => {
+      await sessions.record(paymentId, `cs_spc_${run}_review`);
+      await db
+        .update(payment)
+        .set({ status: "requires_manual_review" })
+        .where(eq(payment.id, paymentId));
+      expect(await listed(anHourAgo())).toBeDefined();
+
+      const [group] = await db
+        .insert(paymentGroup)
+        .values({
+          buyerLegalEntityId: entityId,
+          createdByUserId: buyerId,
+          currency: "GBP",
+          totalAmount: "100.00",
+          checkoutRail: "card",
+          status: "open",
+        })
+        .returning({ id: paymentGroup.id });
+      await db
+        .update(payment)
+        .set({ status: "pending", paymentGroupId: group?.id })
+        .where(eq(payment.id, paymentId));
+      expect(await listed(anHourAgo())).toBeDefined();
+      await db.update(payment).set({ paymentGroupId: null }).where(eq(payment.id, paymentId));
+    });
+
+    it("never lists a paid invoice", async () => {
+      await sessions.record(paymentId, `cs_spc_${run}_paid`);
+      await db.update(payment).set({ status: "captured" }).where(eq(payment.id, paymentId));
+      expect(await listed(anHourAgo())).toBeUndefined();
+    });
+  });
+
   it("removes the checkout sessions with their payment", async () => {
     await sessions.record(paymentId, `cs_spc_${run}_gone`);
     await db.delete(payment).where(eq(payment.id, paymentId));

@@ -6,6 +6,7 @@ import {
   type IUnappliedMoneyRecorder,
   StalePaymentStore,
   StripeCheckoutCloser,
+  UnpayableInvoiceCheckouts,
   expireStalePayments,
 } from "@auction/finance-runtime";
 import type {
@@ -36,16 +37,26 @@ export function createStalePaymentExpiry(input: {
   /** Closes held invoices' checkouts; run with every expiry pass (idempotent). */
   heldCheckouts: IHeldInvoiceCheckouts;
 }): IStalePaymentMaintenance {
+  const payments = new StalePaymentStore(
+    input.payments,
+    input.checkoutSessions,
+    input.canceller,
+    input.transactionRunner,
+  );
+  const provider = new StripeCheckoutCloser(input.stripeClientFactory, {
+    stripeExpected: input.stripeExpected,
+  });
+  // Retries the checkout close of invoices that can no longer be paid on their own.
+  const unpayableCheckouts = new UnpayableInvoiceCheckouts({
+    payments,
+    sessions: input.checkoutSessions,
+    provider,
+    listUnpayableWithUnclosedCheckout: (openedSince, limit) =>
+      input.canceller.listUnpayableWithUnclosedCheckout(openedSince, limit),
+  });
   const deps = {
-    payments: new StalePaymentStore(
-      input.payments,
-      input.checkoutSessions,
-      input.canceller,
-      input.transactionRunner,
-    ),
-    provider: new StripeCheckoutCloser(input.stripeClientFactory, {
-      stripeExpected: input.stripeExpected,
-    }),
+    payments,
+    provider,
     latePayments: new CapturingLatePaymentRecorder(
       input.paymentCapture,
       input.unappliedMoney,
@@ -81,6 +92,8 @@ export function createStalePaymentExpiry(input: {
       console.info(JSON.stringify({ msg: "stale_payment_expiry", ...report }));
       const held = await input.heldCheckouts.sweep();
       console.info(JSON.stringify({ msg: "held_invoice_checkouts_closed", ...held }));
+      const unpayable = await unpayableCheckouts.sweep();
+      console.info(JSON.stringify({ msg: "unpayable_invoice_checkouts_closed", ...unpayable }));
       return report.expired;
     },
   };

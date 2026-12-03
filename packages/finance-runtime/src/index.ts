@@ -270,6 +270,11 @@ export {
   type IHeldInvoiceCheckouts,
 } from "./payment-expiry/held-invoice-checkouts.js";
 export {
+  UnpayableInvoiceCheckouts,
+  type UnpayableCheckoutSweepReport,
+  type UnpayableInvoiceCheckoutsDeps,
+} from "./payment-expiry/unpayable-invoice-checkouts.js";
+export {
   type IPaymentCaptureGate,
   type IPaymentEligibilityGate,
   PaymentEligibilityGate,

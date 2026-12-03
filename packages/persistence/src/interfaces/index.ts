@@ -812,7 +812,11 @@ export type {
   IPaymentTransferReferenceStore,
   TransferReferenceRecord,
 } from "./payment-transfer-reference.store.js";
-export type { IStalePaymentCanceller, OpenGroupCheckout } from "./stale-payment-canceller.js";
+export type {
+  IStalePaymentCanceller,
+  OpenGroupCheckout,
+  UnpayableCheckout,
+} from "./stale-payment-canceller.js";
 export type { OpenUnappliedMoneyFilter } from "./unapplied-money.reader.js";
 export type { IUnappliedMoneyReader, OpenUnappliedMoney } from "./unapplied-money.reader.js";
 
