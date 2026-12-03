@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: app-deploy-prod
+  cancel-in-progress: false
 jobs:
   ci-gate:
     runs-on: ubuntu-latest
@@ -25,7 +28,7 @@ jobs:
       environment: prod
       git_sha: ${{ github.sha }}
     secrets: inherit
-  # Prebuilt images (api, auth, ws, worker, migrate, web) pushed to DOCR so App
+  # Prebuilt images (every app component) pushed to DOCR so App
   # Platform only pulls. Runs in parallel with sentry-release. Gated on the
   # repository variable USE_PREBUILT_IMAGES_PROD (caller jobs cannot bind an
   # environment, so only repo/org vars are visible in the `if:`).
@@ -57,12 +60,32 @@ jobs:
         with:
           version: 2.0.0
           token: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      # Every image-based component of the live spec is pinned to the built SHA in one spec
+      # update, so no service can stay on an older build.
+      - name: Resolve image tag map for every app component
+        id: tags
+        if: env.APP_ID != '' && vars.USE_PREBUILT_IMAGES_PROD == 'true'
+        env:
+          GIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag_map="$(node scripts/ci/resolve-prod-image-tag-map.mjs --app-id "$APP_ID" --sha "$GIT_SHA")"
+          echo "tag_map=$tag_map" >> "$GITHUB_OUTPUT"
+      - name: Verify DOCR tags for every component
+        if: env.APP_ID != '' && vars.USE_PREBUILT_IMAGES_PROD == 'true'
+        env:
+          GIT_SHA: ${{ github.sha }}
+          TAG_MAP: ${{ steps.tags.outputs.tag_map }}
+        run: |
+          node scripts/ci/verify-prebuilt-images-for-deploy.mjs \
+            --environment prod \
+            --deploy-sha "$GIT_SHA" \
+            --tag-map "$TAG_MAP" \
+            --app-id "$APP_ID"
       - if: env.APP_ID != ''
         uses: ./.github/actions/app-platform-deploy
         with:
           app-id: ${{ env.APP_ID }}
           readiness-urls: >-
             ["https://api.lax.bid/health/ready"]
-          rolling-image-tag: ${{ vars.USE_PREBUILT_IMAGES_PROD == 'true' && github.sha || '' }}
-          prebuilt-environment: prod
-          do-token: ${{ secrets.DIGITALOCEAN_TOKEN }}
+          image-tag-map: ${{ steps.tags.outputs.tag_map || '' }}
