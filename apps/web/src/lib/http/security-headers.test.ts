@@ -107,17 +107,16 @@ describe("applyApiSecurityHeaders", () => {
   });
 
   it.each(["application/pdf", "Application/PDF; charset=binary"])(
-    "does not sandbox a %s document, so the browser's viewer can render it",
+    "only limits framing of a %s document, so every browser's viewer can render it",
     async (type) => {
       const { applyApiSecurityHeaders } = await loadFresh();
       const headers = new Headers({ "content-type": type });
 
       applyApiSecurityHeaders(headers);
 
-      expect(headers.get("content-security-policy")).toBe(
-        "default-src 'none'; frame-ancestors 'self'",
-      );
+      expect(headers.get("content-security-policy")).toBe("frame-ancestors 'self'");
       expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
+      expect(headers.get("x-content-type-options")).toBe("nosniff");
     },
   );
 

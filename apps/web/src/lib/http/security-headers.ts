@@ -104,20 +104,27 @@ export async function applyPageSecurityHeaders(
   applySharedSecurityHeaders(headers);
 }
 
-/** PDFs open in the browser's built-in viewer, which a sandboxed document cannot load. */
+/**
+ * PDFs open in the browser's built-in viewer, which a sandboxed document cannot load and which a
+ * `default-src 'none'` policy can blank in some browsers (it also stops plugin content).
+ */
 function isPdfContentType(contentType: string | null): boolean {
   return contentType?.split(";")[0]?.trim().toLowerCase() === "application/pdf";
 }
 
+/** A PDF only limits who may frame it, as the API's own preview response does. */
+const PDF_CSP = "frame-ancestors 'self'";
+/** Anything else loads nothing, runs nothing and is framed by the app's own pages only. */
+const API_CSP = "default-src 'none'; frame-ancestors 'self'; sandbox";
+
 /**
  * Set the API response security headers on `headers`: no scripts, styles or subresources, and
- * framing by the app's own pages only. Set the response's content type first; PDFs skip the
- * CSP sandbox so the staff document preview can render them.
+ * framing by the app's own pages only. Set the response's content type first; a PDF only
+ * restricts framing so the staff document preview can render it in every browser's viewer.
  */
 export function applyApiSecurityHeaders(headers: Headers): void {
-  const directives = ["default-src 'none'", "frame-ancestors 'self'"];
-  if (!isPdfContentType(headers.get("content-type"))) directives.push("sandbox");
-  headers.set("content-security-policy", directives.join("; "));
+  const csp = isPdfContentType(headers.get("content-type")) ? PDF_CSP : API_CSP;
+  headers.set("content-security-policy", csp);
   headers.delete("content-security-policy-report-only");
   headers.set("x-frame-options", "SAMEORIGIN");
   applySharedSecurityHeaders(headers);

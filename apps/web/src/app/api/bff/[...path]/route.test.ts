@@ -194,9 +194,7 @@ describe("Bid BFF proxy route", () => {
 
       expect(response.status).toBe(200);
       expectApiPolicy(response.headers);
-      expect(response.headers.get("content-security-policy")).toBe(
-        "default-src 'none'; frame-ancestors 'self'",
-      );
+      expect(response.headers.get("content-security-policy")).toBe("frame-ancestors 'self'");
       expect(response.headers.get("content-security-policy")).not.toContain(
         "frame-ancestors 'none'",
       );
