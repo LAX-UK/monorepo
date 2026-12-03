@@ -40,6 +40,7 @@ vi.mock("@/lib/data/http/bid-api.server", () => ({
 }));
 
 const { GET, PATCH, POST } = await import("./route");
+const { applySecurityHeaders } = await import("@/lib/http/security-headers");
 
 function request() {
   return new NextRequest("https://lax.bid/api/bff/users/me?include=bids");
@@ -155,6 +156,37 @@ describe("Bid BFF proxy route", () => {
     expect(response.headers.get("x-request-id")).toBe("request-1");
     expect(response.headers.has("set-cookie")).toBe(false);
     await expect(response.text()).resolves.toBe("streamed");
+  });
+
+  it("adds the app's security headers to proxied responses", async () => {
+    mocks.fetchBidApi.mockResolvedValueOnce(
+      new Response("{}", {
+        headers: {
+          "content-type": "application/json",
+          "content-security-policy": "default-src *",
+          "x-content-type-options": "sniff",
+        },
+      }),
+    );
+
+    const response = await GET(request(), context);
+    const appHeaders = new Headers();
+    await applySecurityHeaders(appHeaders);
+
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+    expect(response.headers.has("content-security-policy")).toBe(
+      appHeaders.has("content-security-policy"),
+    );
+    const cspHeader = appHeaders.has("content-security-policy")
+      ? "content-security-policy"
+      : "content-security-policy-report-only";
+    const withoutNonce = (csp: string | null) => csp?.replace(/'nonce-[^']+'/, "'nonce'");
+    expect(withoutNonce(response.headers.get(cspHeader))).toBe(
+      withoutNonce(appHeaders.get(cspHeader)),
+    );
+    expect(response.headers.get(cspHeader)).toContain("frame-ancestors 'none'");
   });
 
   it("replaces the token once and retries when the Bid API reports an unknown signing key", async () => {

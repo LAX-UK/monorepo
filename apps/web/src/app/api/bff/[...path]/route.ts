@@ -11,6 +11,7 @@ import {
 } from "@/lib/bff/proxy-policy";
 import { readBidSessionId } from "@/lib/bff/session-cookie.server";
 import { BidBffSessionRequiredError } from "@/lib/bff/token-service.server";
+import { applySecurityHeaders } from "@/lib/http/security-headers";
 import { resolveVisitorIp } from "@/lib/http/visitor-ip";
 import { visitorIpHeadersFor } from "@/lib/http/visitor-ip.server";
 import { type NextRequest, NextResponse } from "next/server";
@@ -80,10 +81,13 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
       result = await send(null);
     }
     const { response: upstream } = result;
+    const headers = sanitizedProxyResponseHeaders(upstream.headers);
+    // Proxied responses carry the same security headers as the app's own pages.
+    await applySecurityHeaders(headers);
     return new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
-      headers: sanitizedProxyResponseHeaders(upstream.headers),
+      headers,
     });
   } catch (error) {
     if (error instanceof TokenExchangeFailedError) {
