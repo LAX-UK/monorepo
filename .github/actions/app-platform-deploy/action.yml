@@ -23,18 +23,8 @@ inputs:
       patches the live spec and creates one deployment (per-component pins).
     required: false
     default: ""
-  rolling-image-tag:
-    description: >-
-      Legacy single-tag pin for api/ws/worker/web/migrate/clamav via
-      digitalocean/app_action/deploy@v2. Prefer image-tag-map for test deploys.
-    required: false
-    default: ""
   do-token:
     description: DigitalOcean API token (required when pinning image tags)
-    required: false
-    default: ""
-  prebuilt-environment:
-    description: test or prod — enables DOCR pre-pin checks for lax-<env>-web
     required: false
     default: ""
 outputs:
@@ -61,17 +51,8 @@ runs:
         test -n "$app_name"
         echo "name=$app_name" >> "$GITHUB_OUTPUT"
 
-    - name: Verify prebuilt web image in DOCR
-      if: inputs.rolling-image-tag != '' && inputs.prebuilt-environment != ''
-      shell: bash
-      run: |
-        set -euo pipefail
-        node scripts/ci/verify-prebuilt-web-for-deploy.mjs \
-          --environment "${{ inputs.prebuilt-environment }}" \
-          --sha "${{ inputs.rolling-image-tag }}"
-
     - name: Assert App Platform spec before pin
-      if: inputs.image-tag-map != '' || inputs.rolling-image-tag != ''
+      if: inputs.image-tag-map != ''
       shell: bash
       env:
         APP_ID: ${{ inputs.app-id }}
@@ -97,25 +78,9 @@ runs:
         )"
         echo "deployment_id=$deployment_id" >> "$GITHUB_OUTPUT"
 
-    - name: Pin prebuilt component image tags (rolling)
-      id: pin
-      if: inputs.image-tag-map == '' && inputs.rolling-image-tag != ''
-      uses: digitalocean/app_action/deploy@v2
-      env:
-        IMAGE_TAG_API: ${{ inputs.rolling-image-tag }}
-        IMAGE_TAG_WS: ${{ inputs.rolling-image-tag }}
-        IMAGE_TAG_WORKER: ${{ inputs.rolling-image-tag }}
-        IMAGE_TAG_WEB: ${{ inputs.rolling-image-tag }}
-        IMAGE_TAG_MIGRATE: ${{ inputs.rolling-image-tag }}
-        IMAGE_TAG_CLAMAV: ${{ inputs.rolling-image-tag }}
-      with:
-        token: ${{ inputs.do-token }}
-        app_name: ${{ steps.meta.outputs.name }}
-        print_deploy_logs: true
-
     - name: Create App Platform deployment
       id: create
-      if: inputs.image-tag-map == '' && inputs.rolling-image-tag == ''
+      if: inputs.image-tag-map == ''
       shell: bash
       env:
         APP_ID: ${{ inputs.app-id }}
@@ -134,24 +99,12 @@ runs:
       env:
         APP_ID: ${{ inputs.app-id }}
         PINNED_MAP: ${{ inputs.image-tag-map != '' && 'true' || 'false' }}
-        PINNED_ROLLING: ${{ inputs.image-tag-map == '' && inputs.rolling-image-tag != '' && 'true' || 'false' }}
         MAP_DEPLOYMENT_ID: ${{ steps.pin_map.outputs.deployment_id }}
         CREATE_DEPLOYMENT_ID: ${{ steps.create.outputs.deployment_id }}
       run: |
         set -euo pipefail
         if test "$PINNED_MAP" = "true"; then
           deployment_id="$MAP_DEPLOYMENT_ID"
-        elif test "$PINNED_ROLLING" = "true"; then
-          deployment_id="$(
-            doctl apps list-deployments "$APP_ID" --output json |
-              jq -r '
-                if type == "array" then
-                  (sort_by(.created_at) | reverse | .[0].id)
-                else
-                  .id
-                end // empty
-              '
-          )"
         else
           deployment_id="$CREATE_DEPLOYMENT_ID"
         fi
@@ -196,25 +149,17 @@ runs:
         fi
 
     - name: Assert App Platform spec after pin
-      if: inputs.image-tag-map != '' || inputs.rolling-image-tag != ''
+      if: inputs.image-tag-map != ''
       shell: bash
       env:
         APP_ID: ${{ inputs.app-id }}
-        EXPECTED_TAG: ${{ inputs.rolling-image-tag }}
         EXPECTED_TAG_MAP: ${{ inputs.image-tag-map }}
       run: |
         set -euo pipefail
-        if test -n "$EXPECTED_TAG_MAP"; then
-          node scripts/ci/assert-app-platform-spec.mjs \
-            --app-id "$APP_ID" \
-            --expected-tag-map "$EXPECTED_TAG_MAP" \
-            --mode post
-        else
-          node scripts/ci/assert-app-platform-spec.mjs \
-            --app-id "$APP_ID" \
-            --expected-tag "$EXPECTED_TAG" \
-            --mode post
-        fi
+        node scripts/ci/assert-app-platform-spec.mjs \
+          --app-id "$APP_ID" \
+          --expected-tag-map "$EXPECTED_TAG_MAP" \
+          --mode post
 
     - name: Verify readiness URLs
       if: inputs.readiness-urls != '[]'
