@@ -4,6 +4,7 @@ import {
   getBidSessionCookieName,
   parseBidSessionId,
   readBidSessionIdFromStore,
+  readableBidSessionCookieNames,
 } from "./session-cookie.server";
 
 const validSessionId = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm0123";
@@ -21,26 +22,65 @@ describe("parseBidSessionId", () => {
 });
 
 describe("readBidSessionIdFromStore", () => {
-  it("reads either registered cookie name", () => {
-    const store = {
-      get: (name: string) =>
-        name === "__Host-lax-bid-session" ? { value: validSessionId } : undefined,
-    };
+  const storeOf = (cookies: Record<string, string>) => ({
+    get: (name: string) => (name in cookies ? { value: cookies[name] as string } : undefined),
+  });
+
+  it("reads the __Host- cookie over HTTPS", () => {
+    const store = storeOf({ "__Host-lax-bid-session": validSessionId });
     expect(readBidSessionIdFromStore(store, { NODE_ENV: "production" })).toBe(validSessionId);
   });
 
-  it("prefers the canonical cookie name when both legacy names are present", () => {
-    const store = {
-      get: (name: string) => {
-        if (name === "lax-bid-session") return { value: legacySessionId };
-        if (name === "__Host-lax-bid-session") return { value: validSessionId };
-        return undefined;
-      },
-    };
+  it("ignores the plain cookie name over HTTPS", () => {
+    const store = storeOf({ "lax-bid-session": legacySessionId });
+    expect(readBidSessionIdFromStore(store, { NODE_ENV: "production" })).toBeNull();
+  });
+
+  it("uses the __Host- cookie over HTTPS when both names are present", () => {
+    const store = storeOf({
+      "lax-bid-session": legacySessionId,
+      "__Host-lax-bid-session": validSessionId,
+    });
     expect(readBidSessionIdFromStore(store, { NODE_ENV: "production" })).toBe(validSessionId);
+  });
+
+  it("does not fall back to the plain name when the __Host- value is malformed", () => {
+    const store = storeOf({
+      "lax-bid-session": legacySessionId,
+      "__Host-lax-bid-session": "not-a-session-id",
+    });
+    expect(readBidSessionIdFromStore(store, { NODE_ENV: "production" })).toBeNull();
+  });
+
+  it("reads the plain cookie name when HTTP cookies are allowed", () => {
+    const store = storeOf({
+      "lax-bid-session": legacySessionId,
+      "__Host-lax-bid-session": validSessionId,
+    });
     expect(
       readBidSessionIdFromStore(store, { NODE_ENV: "production", ALLOW_HTTP_COOKIES: "true" }),
     ).toBe(legacySessionId);
+    expect(readBidSessionIdFromStore(store, { NODE_ENV: "development" })).toBe(legacySessionId);
+  });
+
+  it("keeps the local dev/test fallback to the __Host- name", () => {
+    const store = storeOf({ "__Host-lax-bid-session": validSessionId });
+    expect(readBidSessionIdFromStore(store, { NODE_ENV: "test" })).toBe(validSessionId);
+  });
+});
+
+describe("readableBidSessionCookieNames", () => {
+  it("is only the __Host- cookie over HTTPS", () => {
+    expect(readableBidSessionCookieNames({ NODE_ENV: "production" })).toEqual([
+      "__Host-lax-bid-session",
+    ]);
+  });
+
+  it("prefers the plain name for non-HTTPS local dev/test", () => {
+    expect(readableBidSessionCookieNames({ NODE_ENV: "development" })).toEqual([
+      "lax-bid-session",
+      "__Host-lax-bid-session",
+    ]);
   });
 });
 
