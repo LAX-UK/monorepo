@@ -1,4 +1,5 @@
 import { HostedLoginErrorPanel } from "@/components/auth/hosted-login-error-panel";
+import { SIGN_IN_KEPT_PARAM } from "@/lib/auth/sign-in-kept-param";
 import { ensureHostedAuthRedirect } from "@/lib/bff/hosted-auth-page.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
@@ -17,6 +18,7 @@ export default async function LoginPage({
     intent?: string;
     error?: string;
     restored?: string;
+    sign_in?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -27,6 +29,7 @@ export default async function LoginPage({
         next={sp.next ?? null}
         restored={sp.restored === "1"}
         retryIntent={sp.intent ?? null}
+        signInKept={sp[SIGN_IN_KEPT_PARAM.name] === SIGN_IN_KEPT_PARAM.value}
       />
     );
   }
