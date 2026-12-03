@@ -52,7 +52,7 @@ export default function AboutPage() {
         embedded
       >
         <p>
-          {SITE_NAME} is the dedicated auction platform of {SITE_HOUSE_NAME}, developed to
+          {SITE_NAME} is the dedicated auction platform of {SITE_COMPANY_NAME}, developed to
           facilitate the structured sale and acquisition of fine art, rare collectibles, and
           culturally significant assets.
         </p>
