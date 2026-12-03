@@ -17,7 +17,10 @@ import {
 import { BidCriticalNotificationStager } from "./bid/bid-critical-notification.stager.js";
 import { BidNotificationCoordinator } from "./bid/bid-notification.coordinator.js";
 import type { IBidPlacementLimitGuard } from "./bid/bid-placement-limit.guard.js";
-import { BidPrePlacementValidator } from "./bid/bid-pre-placement.validator.js";
+import {
+  BidPrePlacementValidator,
+  type IBidPrePlacementCheck,
+} from "./bid/bid-pre-placement.validator.js";
 import { EarlyCloseHandler } from "./bid/early-close.handler.js";
 import { IdempotentBidExecutor } from "./bid/idempotent-bid.executor.js";
 import type { PlaceBidWithIdempotencyOutcome } from "./bid/place-bid-idempotency.js";
@@ -80,12 +83,18 @@ export type BidServiceOptions = {
   lotEndedSellerNotice: ILotEndedSellerNotice;
   /** Organisation bidding limits, checked again inside the bid transaction. */
   limitGuard?: IBidPlacementLimitGuard | null;
+  /**
+   * The checks every placement passes before its transaction. A composition root passes the one
+   * instance it shares with other placement paths (auto-bids); left out, it is built from
+   * `saleModeLookup`, `legalEntityRepository` and `bidEligibility`.
+   */
+  prePlacement?: IBidPrePlacementCheck | null;
 };
 
 export class BidService implements IBidPlacerWithIdempotency {
   private readonly repos: IRepositoryFactory;
   private readonly strategyFactory: ILotStrategyFactory;
-  private readonly prePlacementValidator: BidPrePlacementValidator;
+  private readonly prePlacementValidator: IBidPrePlacementCheck;
   private readonly saleroomBidGate: SaleroomBidGate;
   private readonly notificationCoordinator: BidNotificationCoordinator;
   private readonly criticalNotificationStager: BidCriticalNotificationStager;
@@ -113,11 +122,13 @@ export class BidService implements IBidPlacerWithIdempotency {
 
     const notificationFactory = opts.notificationFactory;
 
-    this.prePlacementValidator = new BidPrePlacementValidator(
-      opts.saleModeLookup ?? null,
-      opts.legalEntityRepository ?? null,
-      opts.bidEligibility ?? null,
-    );
+    this.prePlacementValidator =
+      opts.prePlacement ??
+      new BidPrePlacementValidator(
+        opts.saleModeLookup ?? null,
+        opts.legalEntityRepository ?? null,
+        opts.bidEligibility ?? null,
+      );
     this.saleroomBidGate = new SaleroomBidGate(
       opts.saleroomSessionLookup ?? null,
       opts.saleroomOnBlockPolicy ?? null,
