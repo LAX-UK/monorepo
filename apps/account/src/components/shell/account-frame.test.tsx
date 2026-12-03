@@ -13,14 +13,29 @@ vi.mock("@auction/ui/components/popover", () => ({
     <div data-testid="avatar-menu">{children}</div>
   ),
 }));
-vi.mock("@auction/ui/components/sheet", () => ({
-  Sheet: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  SheetTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
-  SheetContent: ({ children }: { children: ReactNode }) => (
-    <div data-testid="menu-sheet">{children}</div>
+vi.mock("@auction/ui/lax/drawer", () => ({
+  Drawer: ({
+    trigger,
+    header,
+    children,
+    footer,
+  }: {
+    trigger: ReactNode;
+    header: ReactNode;
+    children: ReactNode;
+    footer: ReactNode;
+  }) => (
+    <div>
+      {trigger}
+      <div data-testid="menu-sheet">
+        {header}
+        {children}
+        {footer}
+      </div>
+    </div>
   ),
-  SheetTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
-  SheetDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
+  DrawerTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
+  DrawerDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/account/portfolio/money" }));
 vi.mock("next/link", () => ({
