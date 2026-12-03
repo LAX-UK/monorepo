@@ -26,12 +26,20 @@ describe("LotCardAction", () => {
 describe("lotCardGridAction", () => {
   const lot = { status: "active", href: "/lot/a/1" } as const;
 
-  it("draws Bid on an open lot of a grid with no sale", () => {
-    render(lotCardGridAction(lot));
+  it("draws Bid on an open lot of a grid with no sale, for a viewer who may take part", () => {
+    render(<div>{lotCardGridAction(lot, true)}</div>);
     expect(screen.getByText("Bid")).toBeInTheDocument();
   });
 
-  it("draws nothing on a lot of an in-room-only sale", () => {
-    expect(lotCardGridAction({ ...lot, inRoomOnly: true })).toBeNull();
+  it("draws nothing for a viewer who may not take part (staff)", () => {
+    expect(lotCardGridAction(lot, false)).toBeNull();
+  });
+
+  it("draws nothing while the viewer read is pending", () => {
+    expect(lotCardGridAction(lot, null)).toBeNull();
+  });
+
+  it("draws nothing on a lot of an in-room-only sale, whoever is looking", () => {
+    expect(lotCardGridAction({ ...lot, inRoomOnly: true }, true)).toBeNull();
   });
 });

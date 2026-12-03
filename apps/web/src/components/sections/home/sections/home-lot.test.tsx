@@ -27,7 +27,7 @@ const card = (over: Partial<HomeLotCard> = {}): HomeLotCard =>
     ...over,
   }) as HomeLotCard;
 
-const watch = { isAuthenticated: false, watchedLotIds: [] };
+const watch = { isAuthenticated: false, watchedLotIds: [], canParticipate: true };
 
 describe("HomeLot watch heart", () => {
   it("shows the heart on a lot LAX runs", () => {

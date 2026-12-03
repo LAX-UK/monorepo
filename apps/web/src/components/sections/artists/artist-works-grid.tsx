@@ -24,6 +24,8 @@ export type ArtistWorksWatch = {
   watchedLotIds: readonly string[];
   /** Where signing in from a heart comes back to: the artist page. */
   loginNextPath: string;
+  /** The viewer may take part (bid), from the page's viewer read: staff get no Bid. */
+  canParticipate: boolean;
 };
 
 type Props = {
@@ -93,7 +95,17 @@ function ArtistWork({
           />
         ) : null
       }
-      quickLook={<LotCardQuickLook vm={lotQuickLookFromLot(toCatalogLotVM(lot))} options={watch} />}
+      quickLook={
+        <LotCardQuickLook
+          vm={lotQuickLookFromLot(toCatalogLotVM(lot))}
+          options={{
+            isAuthenticated: watch.isAuthenticated,
+            watchedLotIds: watch.watchedLotIds,
+            loginNextPath: watch.loginNextPath,
+            bidOffered: watch.canParticipate,
+          }}
+        />
+      }
       subtitle={lotYearMedium(lot)}
       meta={
         <>
@@ -101,7 +113,7 @@ function ArtistWork({
           <LotCardBidderState lotId={lot.id} lotHref={href} lotTitle={lot.title} />
         </>
       }
-      action={lotCardGridAction({ ...lot, href })}
+      action={lotCardGridAction({ ...lot, href }, watch.canParticipate)}
     />
   );
 }

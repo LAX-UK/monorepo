@@ -2,6 +2,7 @@ import { LOT_CARD_STATUS_CORNER, LotCard } from "@/components/lot-card/lot-card"
 import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
 import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
+import { LotCardViewerGate } from "@/components/lot-card/lot-card-viewer-gate";
 import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
 import { MediaImage } from "@/components/ui/media-image";
 import { lotCardLineModel, lotCardShowsStatusBadge } from "@/lib/lot-card/lot-card-line";
@@ -27,6 +28,8 @@ type Props = {
 export function DepartmentWorkCard({ lot, displayStyle = "wall" }: Props) {
   const href = lotPath(lot);
   const line = lotCardLineModel(lot, new Date());
+  // The page has no viewer read, so whether this viewer may bid is the app session's answer.
+  const action = lotCardGridAction({ ...lot, href }, true);
   return (
     <LotCard
       href={href}
@@ -55,7 +58,7 @@ export function DepartmentWorkCard({ lot, displayStyle = "wall" }: Props) {
           <LotCardBidderState lotId={lot.id} lotHref={href} lotTitle={lot.title} />
         </>
       }
-      action={lotCardGridAction({ ...lot, href })}
+      action={action ? <LotCardViewerGate>{action}</LotCardViewerGate> : null}
     />
   );
 }

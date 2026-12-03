@@ -17,22 +17,13 @@ type Props = {
   onCtaNavigate: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Navigates to `href` replacing the quick look's history entry, and closes it. */
   onSignInNavigate: (href: string) => void;
-  /** The viewer saved or unsaved this lot here, so the deck keeps it when it comes back. */
-  onWatchingChange?: (lotId: string, watching: boolean) => void;
 };
 
 /**
  * The sticky footer: Watch and Share as one pair on the left, the main action on the right,
  * labelled for the viewer exactly as the lot card and lot page label it.
  */
-export function QuickLookFooter({
-  vm,
-  options,
-  action,
-  onCtaNavigate,
-  onSignInNavigate,
-  onWatchingChange,
-}: Props) {
+export function QuickLookFooter({ vm, options, action, onCtaNavigate, onSignInNavigate }: Props) {
   const loginNextPath = options.loginNextPath ?? vm.href;
   const shareBase = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const shareUrl = vm.href.startsWith("http")
@@ -44,7 +35,8 @@ export function QuickLookFooter({
       <div className="flex items-center gap-2">
         {vm.external ? null : (
           <QuickLookWatchButton
-            // One lot's toggle state never carries over to the next lot of the deck.
+            // One lot's message never carries over to the next lot of the deck; its saved state is
+            // the visit's (`WatchlistStoreProvider`), so it is right when the deck comes back.
             key={vm.id}
             lotId={vm.id}
             lotTitle={vm.title}
@@ -52,9 +44,6 @@ export function QuickLookFooter({
             isAuthenticated={options.isAuthenticated}
             loginNextPath={loginNextPath}
             onSignInNavigate={onSignInNavigate}
-            {...(onWatchingChange
-              ? { onWatchingChange: (watching: boolean) => onWatchingChange(vm.id, watching) }
-              : {})}
           />
         )}
         <QuickLookShareButton url={shareUrl} title={vm.title} />

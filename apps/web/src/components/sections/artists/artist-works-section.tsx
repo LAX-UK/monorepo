@@ -21,6 +21,8 @@ type Props = {
   currentUserId: string | null;
   watching: boolean;
   isAuthenticated: boolean;
+  /** The viewer may take part (bid): staff get no Bid on the works' cards. */
+  canParticipate: boolean;
   /** The viewer's watched lots, for each work's save heart. */
   watchedLotIds: readonly string[];
 };
@@ -35,6 +37,7 @@ export function ArtistWorksSection({
   currentUserId,
   watching,
   isAuthenticated,
+  canParticipate,
   watchedLotIds,
 }: Props) {
   const lots = activeTab === "results" ? works.results : works.onSale;
@@ -67,7 +70,7 @@ export function ArtistWorksSection({
             lots={lots}
             currentUserId={currentUserId}
             label={label}
-            watch={{ isAuthenticated, watchedLotIds, loginNextPath: profilePath }}
+            watch={{ isAuthenticated, watchedLotIds, loginNextPath: profilePath, canParticipate }}
           />
         </>
       ) : activeTab === "results" ? (

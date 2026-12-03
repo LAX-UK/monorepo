@@ -321,7 +321,7 @@ const catalogLot = {
 
 function renderSearch(
   View: typeof CatalogLotGridView,
-  { watched = false, isAuthenticated = true } = {},
+  { watched = false, isAuthenticated = true, canParticipate = true } = {},
 ) {
   watch.watching = watched;
   return render(
@@ -331,6 +331,7 @@ function renderSearch(
       isAuthenticated={isAuthenticated}
       watchedLotIds={watched ? ["lot-9"] : []}
       loginNextPath="/search"
+      canParticipate={canParticipate}
     />,
   );
 }
@@ -359,6 +360,18 @@ describe.each([
     const trigger = screen.getByRole("button", { name: "Quick look at Harbour at Dusk" });
     expect(pictureBox().box).not.toContainElement(trigger);
     expect(trigger.parentElement).toBe(screen.getByTestId("lot-card"));
+  });
+
+  it("offers a client Bid on the open lot, and staff none", () => {
+    const { unmount } = renderSearch(View);
+    expect(screen.getByTestId("lot-card-action")).toHaveTextContent("Bid");
+    unmount();
+
+    renderSearch(View, { canParticipate: false });
+    expect(screen.queryByTestId("lot-card-action")).toBeNull();
+    // Its quick look is told too, so it offers no Bid either.
+    fireEvent.click(screen.getByRole("button", { name: "Quick look at Harbour at Dusk" }));
+    expect(quickLook.open.mock.lastCall?.[1]).toMatchObject({ bidOffered: false });
   });
 
   it("names the card by its title, read before quick look", () => {
@@ -422,7 +435,7 @@ describe("home rails: the same lot card", () => {
       <HomeLotGrid
         lots={[homeLot]}
         label="Coming up"
-        watch={{ isAuthenticated: true, watchedLotIds: ["lot-4"] }}
+        watch={{ isAuthenticated: true, watchedLotIds: ["lot-4"], canParticipate: true }}
       />,
     );
     const { box } = pictureBox();
@@ -452,7 +465,12 @@ describe("artist page: the same lot card", () => {
         ]}
         currentUserId={null}
         label="On sale"
-        watch={{ isAuthenticated: true, watchedLotIds: [], loginNextPath: "/artist/a/1" }}
+        watch={{
+          isAuthenticated: true,
+          watchedLotIds: [],
+          loginNextPath: "/artist/a/1",
+          canParticipate: true,
+        }}
       />,
     );
     const { box } = pictureBox();

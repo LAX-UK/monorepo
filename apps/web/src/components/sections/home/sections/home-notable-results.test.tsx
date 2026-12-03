@@ -30,7 +30,7 @@ const lot = (n: number) =>
     new Date("2026-11-24T12:00:00.000Z"),
     {},
   );
-const watch = { isAuthenticated: false, watchedLotIds: [] };
+const watch = { isAuthenticated: false, watchedLotIds: [], canParticipate: true };
 const rail: HomeLotRail = {
   heading: "Notable results",
   subtitle: "The highest prices at LAX Bid in the last 12 months",

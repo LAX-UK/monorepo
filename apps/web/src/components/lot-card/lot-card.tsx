@@ -177,7 +177,8 @@ export function LotCard({
       <div className="lot-card-foot flex min-w-0 flex-col gap-1.5">
         {meta}
         {action ? (
-          <div className="mt-1 w-full min-w-0" data-testid="lot-card-action">
+          // `empty:hidden`: an action drawn only for some viewers (`LotCardViewerGate`) leaves no gap.
+          <div className="mt-1 w-full min-w-0 empty:hidden" data-testid="lot-card-action">
             {action}
           </div>
         ) : null}

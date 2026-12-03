@@ -1,5 +1,6 @@
 "use client";
 
+import { WatchlistStoreProvider } from "@/lib/watchlist/watchlist-store-context";
 import { type ReactNode, useState } from "react";
 import { LotQuickLookProvider, useLotQuickLook } from "./lot-quick-look-context";
 import { LazyLotQuickLookDialog } from "./lot-quick-look-dialog.lazy";
@@ -17,12 +18,17 @@ function QuickLookDialogMount() {
   return requested ? <LazyLotQuickLookDialog /> : null;
 }
 
-/** Mount once in the marketing layout — provides quick-look context + dialog portal. */
+/**
+ * Mount once in the marketing layout — provides quick-look context + dialog portal, and the
+ * visit's watchlist store every heart and Watch button on these pages shares.
+ */
 export function MarketingLotQuickLookShell({ children }: { children: ReactNode }) {
   return (
-    <LotQuickLookProvider>
-      {children}
-      <QuickLookDialogMount />
-    </LotQuickLookProvider>
+    <WatchlistStoreProvider>
+      <LotQuickLookProvider>
+        {children}
+        <QuickLookDialogMount />
+      </LotQuickLookProvider>
+    </WatchlistStoreProvider>
   );
 }

@@ -19,7 +19,7 @@ import { HomeSectionsView } from "./home-sections-view";
 
 afterEach(cleanup);
 
-const watch = { isAuthenticated: false, watchedLotIds: [] };
+const watch = { isAuthenticated: false, watchedLotIds: [], canParticipate: true };
 
 function homeState(state: HomeStateResult["state"]): HomeStateResult {
   return { state } as HomeStateResult;

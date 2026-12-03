@@ -426,7 +426,12 @@ describe("back label", () => {
   });
 
   it("is set by the search results card", () => {
-    const viewer = { isAuthenticated: false, watchedLotIds: [], loginNextPath: "/search" };
+    const viewer = {
+      isAuthenticated: false,
+      watchedLotIds: [],
+      loginNextPath: "/search",
+      canParticipate: true,
+    };
     const searchCard = catalogLotCardExtras(
       { id: "lot-1", title: "Blue Horizon", images: [], marketingDetails: {} } as never,
       viewer,

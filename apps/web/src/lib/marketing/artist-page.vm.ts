@@ -12,6 +12,7 @@ import {
 import type { SessionUser } from "@/lib/data/contracts";
 import { portraitForPublicArtist } from "@/lib/data/http/artist.server";
 import { artistDirectoryBackHref } from "@/lib/marketing/catalog-links";
+import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import { artistPath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type {
@@ -46,6 +47,8 @@ export type ArtistDetailPageVM = {
   isFeatured: boolean;
   watching: boolean;
   isAuthed: boolean;
+  /** The viewer may take part (bid): staff get no Bid on the works' cards. */
+  canParticipate: boolean;
   kindConfig: ReturnType<typeof getCreatorKindConfig>;
   pivotChips: ArtistPivotChip[];
   categoryChips: Array<{ id: string; name: string; slug: string }>;
@@ -159,6 +162,7 @@ export function buildArtistPageVM(input: BuildArtistPageVMInput): ArtistDetailPa
     isFeatured,
     watching,
     isAuthed,
+    canParticipate: resolveViewerParticipation(session).canParticipateAsBuyer,
     kindConfig,
     pivotChips,
     categoryChips,

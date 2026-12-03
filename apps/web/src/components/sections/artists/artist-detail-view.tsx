@@ -170,6 +170,7 @@ export function ArtistDetailView({ vm, jsonLdText }: ArtistDetailViewProps) {
         currentUserId={vm.currentUserId}
         watching={vm.watching}
         isAuthenticated={vm.isAuthed}
+        canParticipate={vm.canParticipate}
         watchedLotIds={vm.watchedLotIds}
       />
 

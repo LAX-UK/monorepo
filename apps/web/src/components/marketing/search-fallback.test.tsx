@@ -48,6 +48,7 @@ function draw(fallback: SearchFallback) {
       isAuthenticated={false}
       currentUserId={null}
       watchedLotIds={[]}
+      canParticipate
       treatments={{} as never}
       watchedArtistIds={new Set()}
       clearHref="/search"

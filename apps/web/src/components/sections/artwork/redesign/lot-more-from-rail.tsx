@@ -16,6 +16,7 @@ import {
   AdaptiveMediaFrame,
   AdaptiveMediaFrameContainer,
 } from "@/components/ui/adaptive-media-frame";
+import { useViewerMayTakePart } from "@/lib/auth/use-viewer-may-take-part";
 import { useLotRailLive } from "@/lib/marketing/artwork/lot-rail-live.client";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
 import { LOT_CARD_GRID_SLOTS } from "@/lib/media/overlay-slot-presets";
@@ -59,6 +60,8 @@ export function LotMoreFromRail({
   const nowMs = useClockNow(30_000);
   // CO-7: the rail's cards carry no bid state; price, label and close fill from a live read.
   const live = useLotRailLive(rail);
+  // Staff never get Bid; none while the session is read.
+  const mayTakePart = useViewerMayTakePart();
   if (rail.cards.length === 0 || !rail.heading) {
     return null;
   }
@@ -245,7 +248,7 @@ export function LotMoreFromRail({
                       </p>
                     )}
                     <div className="mt-auto flex w-full flex-col gap-2 pt-1">
-                      {c.deliveryMode !== "onsite" && !c.atgLine ? (
+                      {mayTakePart === true && c.deliveryMode !== "onsite" && !c.atgLine ? (
                         <Button
                           variant="secondary"
                           asChild

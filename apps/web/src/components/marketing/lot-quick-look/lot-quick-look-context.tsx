@@ -32,13 +32,6 @@ type LotQuickLookContextValue = {
    * saved lots), so its action and Watch follow. Compared by value, so re-renders do nothing.
    */
   syncOptions: (lotId: string, live: LotQuickLookLiveOptions) => void;
-  /**
-   * Lots saved or unsaved from the quick look this visit (lot id to watching). The opener's saved
-   * list was read before; these say what the viewer has done since, so a lot shows its real state
-   * when the deck comes back to it.
-   */
-  watchChanges: ReadonlyMap<string, boolean>;
-  recordWatching: (lotId: string, watching: boolean) => void;
   returnFocusRef: RefObject<HTMLElement | null>;
 };
 
@@ -87,25 +80,10 @@ function sameLiveOptions(prev: LotQuickLookOpenOptions, live: LotQuickLookLiveOp
   );
 }
 
-/** The opener's saved lots, with what the viewer saved or unsaved from the quick look since. */
-export function watchedLotIdsWithChanges(
-  watchedLotIds: readonly string[],
-  changes: ReadonlyMap<string, boolean>,
-): readonly string[] {
-  if (changes.size === 0) return watchedLotIds;
-  const ids = new Set(watchedLotIds);
-  for (const [lotId, watching] of changes) {
-    if (watching) ids.add(lotId);
-    else ids.delete(lotId);
-  }
-  return [...ids];
-}
-
 export function LotQuickLookProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState<LotQuickLookSession | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
-  const [watchChanges, setWatchChanges] = useState<ReadonlyMap<string, boolean>>(() => new Map());
 
   const openQuickLook = useCallback(
     (
@@ -144,12 +122,6 @@ export function LotQuickLookProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const recordWatching = useCallback((lotId: string, watching: boolean) => {
-    setWatchChanges((prev) =>
-      prev.get(lotId) === watching ? prev : new Map(prev).set(lotId, watching),
-    );
-  }, []);
-
   const value = useMemo(
     () => ({
       session,
@@ -158,20 +130,9 @@ export function LotQuickLookProvider({ children }: { children: ReactNode }) {
       closeQuickLook,
       setDeckIndex,
       syncOptions,
-      watchChanges,
-      recordWatching,
       returnFocusRef,
     }),
-    [
-      session,
-      open,
-      openQuickLook,
-      closeQuickLook,
-      setDeckIndex,
-      syncOptions,
-      watchChanges,
-      recordWatching,
-    ],
+    [session, open, openQuickLook, closeQuickLook, setDeckIndex, syncOptions],
   );
 
   return <LotQuickLookContext.Provider value={value}>{children}</LotQuickLookContext.Provider>;
