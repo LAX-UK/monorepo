@@ -6,13 +6,9 @@ import {
   stampTrustedClientIp,
 } from "./client-ip-headers.js";
 
-describe("forwarded client IP headers", () => {
-  it("keeps Cloudflare and DigitalOcean precedence consistent", () => {
-    expect(AUTH_IP_ADDRESS_HEADERS).toEqual([
-      "cf-connecting-ip",
-      "do-connecting-ip",
-      "x-forwarded-for",
-    ]);
+describe("addresses Better Auth records", () => {
+  it("reads only the address the issuer resolved from the peer", () => {
+    expect(AUTH_IP_ADDRESS_HEADERS).toEqual([TRUSTED_CLIENT_IP_HEADER]);
   });
 });
 
