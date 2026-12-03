@@ -304,6 +304,37 @@ describe("BidService.placeBid", () => {
     });
   });
 
+  it("runs the pre-placement check it is given instead of building its own", async () => {
+    const lotRepo = baseLotRepo({
+      findByIdForUpdate: vi.fn(),
+    });
+    const bidEligibility: IBidEligibility = { assertCanPlaceBid: vi.fn() };
+    const prePlacement = {
+      validate: vi.fn().mockResolvedValue(err(new BidError("Sale is closed", 409, "sale_closed"))),
+    };
+    const service = createBidService({
+      repos: createMockFactory(lotRepo, baseBidRepo()),
+      strategyFactory,
+      cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
+      notifications: new NotificationService(
+        { notifyBidPlaced: vi.fn() },
+        { notifyLotExtended: vi.fn(), notifyLotEnded: vi.fn(), notifyProxyCancelled: vi.fn() },
+      ),
+      lotJobs: null,
+      bidEligibility,
+      prePlacement,
+    });
+    const input = { placedByUserId: "u1", buyerLegalEntityId: "le-1", lotId: "auc-1", amount: 150 };
+
+    const result = await service.placeBid(input);
+
+    expect(result.isErr()).toBe(true);
+    if (result.isErr()) expect(result.error.code).toBe("sale_closed");
+    expect(prePlacement.validate).toHaveBeenCalledWith(input);
+    expect(bidEligibility.assertCanPlaceBid).not.toHaveBeenCalled();
+    expect(lotRepo.findByIdForUpdate).not.toHaveBeenCalled();
+  });
+
   it("allows connect_pending buyer entity to place a bid", async () => {
     const active = lot({ currentPrice: "100.00" });
     const created = createBid({ amount: "150.00", buyerLegalEntityId: "le-collector" });
