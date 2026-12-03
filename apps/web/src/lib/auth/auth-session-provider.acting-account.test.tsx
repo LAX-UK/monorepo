@@ -1,4 +1,5 @@
 import { AuthSessionProvider } from "@/lib/auth/auth-session-provider";
+import { useAppSession } from "@/lib/auth/use-app-session";
 import { useRefetchAppSession } from "@/lib/auth/use-refetch-app-session";
 import type { SessionUser } from "@/lib/data/contracts";
 import { act, renderHook } from "@testing-library/react";
@@ -63,5 +64,31 @@ describe("AuthSessionProvider and the acting account", () => {
   it("drops a leftover choice when the server saw no session", () => {
     renderProvider(null, false);
     expect(clearActing).toHaveBeenCalledOnce();
+  });
+});
+
+describe("AuthSessionProvider when the session read fails", () => {
+  function renderSession(serverUser: SessionUser | null) {
+    return renderHook(() => ({ refetch: useRefetchAppSession(), session: useAppSession() }), {
+      wrapper: ({ children }) => (
+        <AuthSessionProvider serverUser={serverUser} authCookiePresent>
+          {children}
+        </AuthSessionProvider>
+      ),
+    });
+  }
+
+  it("keeps the signed-in person on a failed read (5xx, 429)", async () => {
+    fetchSession.mockResolvedValue({ kind: "unknown" });
+    const { result } = renderSession(user("victoria"));
+    await act(() => result.current.refetch());
+    expect(result.current.session.user?.id).toBe("victoria");
+  });
+
+  it("still signs the person out on a real signed-out answer", async () => {
+    fetchSession.mockResolvedValue({ kind: "signed-out" });
+    const { result } = renderSession(user("victoria"));
+    await act(() => result.current.refetch());
+    expect(result.current.session.user).toBeNull();
   });
 });
