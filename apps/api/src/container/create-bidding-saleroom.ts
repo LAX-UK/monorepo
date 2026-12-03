@@ -1,5 +1,6 @@
 import {
   BidPlacementLimitGuard,
+  BidPrePlacementValidator,
   BidderSuspensionGate,
   LotEndedSellerNoticeStager,
   SaleRegistrationBidGate,
@@ -211,8 +212,12 @@ function composeRegistrationAndBidding(
     repos: repoFactory,
     bidPlacer: bidService,
     bidPlacerWithIdempotency: bidService,
-    bidEligibility: bidEligibilityService,
-    legalEntityRepository,
+    // The same checks the bid placer runs before a bid, built from the same inputs.
+    prePlacement: new BidPrePlacementValidator(
+      saleModeLookup,
+      legalEntityRepository,
+      bidEligibilityService,
+    ),
     notifications: notificationService,
     limitGuard: bidPlacementLimitGuard,
   });

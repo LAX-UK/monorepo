@@ -1,4 +1,4 @@
-import type { IBidPlacementLimitGuard } from "@auction/bidding-runtime";
+import type { IBidPlacementLimitGuard, IBidPrePlacementCheck } from "@auction/bidding-runtime";
 import {
   LEADING_FOR_OTHER_ACCOUNT_CODE,
   LEADING_FOR_OTHER_ACCOUNT_MESSAGE,
@@ -6,7 +6,6 @@ import {
   bidParty,
   isLeadingAs,
 } from "@auction/domain";
-import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Bid, Lot } from "@auction/types";
 import {
@@ -24,7 +23,6 @@ import {
   numberToMoneyString,
   settleProxyPrice,
 } from "./bid/bid-money.js";
-import type { IBidEligibility } from "./interfaces/bid-eligibility.js";
 import type { IBidPlacer, IBidPlacerWithIdempotency } from "./interfaces/place-bid.js";
 import type { NotificationService } from "./notification.service.js";
 
@@ -43,8 +41,12 @@ export type AutoBidServiceOptions = {
   repos: IRepositoryFactory;
   bidPlacer: IBidPlacer;
   bidPlacerWithIdempotency?: IBidPlacerWithIdempotency;
-  bidEligibility: IBidEligibility | null;
-  legalEntityRepository: ILegalEntityRepository;
+  /**
+   * The checks a new bid passes before its transaction (sale mode, bidding gates and limits, the
+   * buying organisation's standing); wire the one the bid placer uses. A raise that only saves
+   * settings places no bid, so it must pass them here.
+   */
+  prePlacement: IBidPrePlacementCheck | null;
   notifications?: NotificationService | null;
   /** The locked bidding-limit check a bid runs; wire the one the bid placer uses. */
   limitGuard?: IBidPlacementLimitGuard | null;
@@ -114,16 +116,17 @@ export class AutoBidService {
       );
     }
 
-    if (this.opts.bidEligibility) {
-      const elig = await this.opts.bidEligibility.assertCanPlaceBid({
+    if (this.opts.prePlacement) {
+      const preCheck = await this.opts.prePlacement.validate({
         placedByUserId: input.placedByUserId,
         buyerLegalEntityId: input.buyerLegalEntityId,
         lotId: input.lotId,
         amount: Number.parseFloat(minNextMoney),
         maxAutoBidAmount: input.maxAutoBidAmount,
         autoBidStepAmount: input.autoBidStepAmount,
+        placement: { placedVia: "web" },
       });
-      if (elig.isErr()) return err(elig.error);
+      if (preCheck.isErr()) return err(preCheck.error);
     }
 
     const winning = await this.opts.repos.root.bid.findWinningBid(input.lotId);

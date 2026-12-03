@@ -1,4 +1,4 @@
-import { BidPlacementLimitGuard } from "@auction/bidding-runtime";
+import { BidPlacementLimitGuard, BidPrePlacementValidator } from "@auction/bidding-runtime";
 import { createDb } from "@auction/db";
 import {
   bid,
@@ -7,7 +7,10 @@ import {
   legalEntityMember,
   lot,
 } from "@auction/db/schema";
-import { DrizzleRepositoryFactory } from "@auction/persistence/repositories";
+import {
+  DrizzleRepositoryFactory,
+  createDrizzleLegalEntityRepository,
+} from "@auction/persistence/repositories";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBidAuthority, createBiddingLimitGate } from "../container/create-bid-eligibility.js";
@@ -38,8 +41,7 @@ describe.skipIf(!HAS_DB)("AutoBidService under real locks (integration)", () => 
   const service = new AutoBidService({
     repos: new DrizzleRepositoryFactory(db),
     bidPlacer: { placeBid },
-    bidEligibility: null,
-    legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+    prePlacement: null,
     limitGuard: new BidPlacementLimitGuard(createBidAuthority(db), createBiddingLimitGate(db)),
   });
 
@@ -172,6 +174,33 @@ describe.skipIf(!HAS_DB)("AutoBidService under real locks (integration)", () => 
     expect(result.isErr() && result.error.message).toBe(
       "You already lead this lot for another account.",
     );
+    expect(placeBid).not.toHaveBeenCalled();
+    expect(await storedMax(lotA)).toBe("300.00");
+  });
+
+  it("refuses a leading maximum raised for an organisation that may no longer bid, and keeps the old one", async () => {
+    await leadFor(lotA, orgLeId, "300.00");
+    await db.update(legalEntity).set({ status: "archived" }).where(eq(legalEntity.id, orgLeId));
+    const checked = new AutoBidService({
+      repos: new DrizzleRepositoryFactory(db),
+      bidPlacer: { placeBid },
+      prePlacement: new BidPrePlacementValidator(
+        null,
+        createDrizzleLegalEntityRepository(db),
+        null,
+      ),
+      limitGuard: new BidPlacementLimitGuard(createBidAuthority(db), createBiddingLimitGate(db)),
+    });
+
+    const result = await checked.setAutoBid({
+      lotId: lotA,
+      placedByUserId: ownerUserId,
+      buyerLegalEntityId: orgLeId,
+      maxAutoBidAmount: 600,
+      autoBidStepAmount: 10,
+    });
+
+    expect(result.isErr() && result.error.code).toBe("entity_not_authorised_to_bid");
     expect(placeBid).not.toHaveBeenCalled();
     expect(await storedMax(lotA)).toBe("300.00");
   });
