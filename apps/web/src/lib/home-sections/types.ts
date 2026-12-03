@@ -19,6 +19,12 @@ export type HomeLotCard = {
   status: LotStatus;
   /** Set while the lot sells on ATG: it is bid on there, so the card offers no button. */
   atgSaleState?: "live" | "ended";
+  /** An ended lot's result as its payload gives it: true sold, false passed; absent if unknown. */
+  hasWinner?: boolean;
+  /** An ended lot whose result is still open: no result to show yet. */
+  resultPending?: true;
+  /** The zone of the lot's sale, which its times are quoted in; absent when not known. */
+  timeZone?: string;
   /** Set when the lot's sale is in-room only: it takes no web bid, so the card offers none. */
   inRoomOnly?: true;
   /** "Lot 4": the card's "Lot N" line, which carries the save heart. */

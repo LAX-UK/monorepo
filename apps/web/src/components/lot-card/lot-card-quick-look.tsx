@@ -6,6 +6,7 @@ import type {
   LotQuickLookOpenOptions,
   LotQuickLookVM,
 } from "@/components/marketing/lot-quick-look/types";
+import { useSyncQuickLookOptions } from "@/components/marketing/lot-quick-look/use-sync-quick-look-options";
 import { LOT_CARD_COPY } from "@/lib/lot-card/lot-card-copy";
 import { Button } from "@auction/ui/lax/button";
 import { type MouseEvent, useRef } from "react";
@@ -25,6 +26,7 @@ type Props = {
 export function LotCardQuickLook({ vm, options }: Props) {
   const quickLook = useLotQuickLookOptional();
   const ref = useRef<HTMLButtonElement>(null);
+  useSyncQuickLookOptions(vm.id, options);
   if (!quickLook) return null;
 
   function onClick(e: MouseEvent<HTMLButtonElement>) {

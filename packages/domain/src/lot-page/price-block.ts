@@ -27,6 +27,11 @@ export type LotEstimate = { low: string; high: string };
 export type PriceBlockFormat = {
   /** A decimal major-unit string as money ("£7,250"). */
   money(amount: string): string;
+  /**
+   * An estimate end as money. Bids and charges are in the lot's charge currency; the catalogue may
+   * give its estimate in another, so the estimate has its own formatter. `money` when left out.
+   */
+  estimate?(amount: string): string;
   /** An ISO instant as a short date ("Tue 10 Nov"); optional until a formatter is wired. */
   date?(iso: string): string;
 };
@@ -47,6 +52,11 @@ export type PriceBlockInput = {
   };
   estimate: LotEstimate | null;
   bidCount: number;
+  /**
+   * Whether `bidCount` is a real count. When a source does not know it, `bidCount` only says
+   * whether there are bids (for the headline) and the open fact line states no count. Default true.
+   */
+  bidCountKnown?: boolean;
   reserve: "met" | "below" | "none";
   /** The next valid bid while bidding is open. */
   nextBid: string | null;
@@ -104,17 +114,20 @@ export function premiumPercentLabel(hammer: string, soldForWithPremium: string):
 }
 
 function estimateText(estimate: LotEstimate, format: PriceBlockFormat): string {
-  return `${format.money(estimate.low)}–${format.money(estimate.high)}`;
+  const money = format.estimate ?? format.money;
+  return `${money(estimate.low)}–${money(estimate.high)}`;
 }
 
 type Headline = Pick<PriceBlockVM, "label" | "amount" | "amountText" | "subLine">;
 
 function openSubLine(input: PriceBlockInput): string | null {
   const parts: string[] = [];
-  parts.push(input.bidCount > 0 ? plural(input.bidCount, "bid") : "No bids yet");
+  if (input.bidCountKnown !== false) {
+    parts.push(input.bidCount > 0 ? plural(input.bidCount, "bid") : "No bids yet");
+  }
   if (input.reserve === "met") parts.push("Reserve met");
   if (input.reserve === "below") parts.push("Reserve not yet met");
-  return parts.join(" · ");
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 function saleroomSubLine(input: PriceBlockInput): string | null {

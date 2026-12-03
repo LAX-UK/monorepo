@@ -183,12 +183,12 @@ describe("viewer announcements", () => {
 });
 
 describe("BidEntryControls, the premium help", () => {
-  it("links the Conditions of Sale beside the premium, then how bidding works", () => {
+  it("links the Conditions of business beside the premium, then how bidding works", () => {
     draw();
     expect(
       screen.getByText(/Buyer's premium: 15% up to £500,000, then 10% on the part above\./),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Conditions of Sale" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Conditions of business" })).toHaveAttribute(
       "href",
       "/terms",
     );

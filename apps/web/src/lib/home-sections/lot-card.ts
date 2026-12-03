@@ -3,9 +3,10 @@ import { hangLabelModel } from "@/lib/hang/hang-label";
 import type { HomeLotCard } from "@/lib/home-sections/types";
 import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
+import { lotOutcomeFields } from "@/lib/lot/lot-outcome";
 import { lotPath } from "@/lib/seo/url";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
-import type { Lot, Sale } from "@auction/types";
+import type { Lot, Sale, WithSaleZone } from "@auction/types";
 
 export type ArtistNames = Readonly<Record<string, string>>;
 
@@ -14,7 +15,7 @@ export type ArtistNames = Readonly<Record<string, string>>;
  * here as on its sale page and its own page.
  */
 export function homeLotCard(
-  lot: Lot,
+  lot: WithSaleZone<Lot>,
   sale: Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers"> | null,
   artistNames: ArtistNames,
   now: Date,
@@ -32,7 +33,10 @@ export function homeLotCard(
     watchable: !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled"),
     status: lot.status,
     ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
+    // An ended lot's result, read through the shared outcome helper.
+    ...(lot.status === "ended" ? lotOutcomeFields(lot) : {}),
     ...(lot.inRoomOnly ? { inRoomOnly: true as const } : {}),
+    ...(lot.timeZone ? { timeZone: lot.timeZone } : {}),
     lotLabel: label.eyebrow,
     estimate: lotEstimateLine(lot),
     line: lotCardLineModel(lot, now, { premiumSale: sale }),

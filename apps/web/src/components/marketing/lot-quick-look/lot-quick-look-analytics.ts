@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type QuickLookCta,
   trackQuickLookCtaClick,
   trackQuickLookDeckNav,
   trackQuickLookOpen,
@@ -14,6 +15,6 @@ export function emitQuickLookDeckNav(lotId: string, direction: "prev" | "next"):
   trackQuickLookDeckNav({ lotId, direction });
 }
 
-export function emitQuickLookCta(lotId: string, cta: "bid" | "view_lot"): void {
+export function emitQuickLookCta(lotId: string, cta: QuickLookCta): void {
   trackQuickLookCtaClick({ lotId, cta });
 }

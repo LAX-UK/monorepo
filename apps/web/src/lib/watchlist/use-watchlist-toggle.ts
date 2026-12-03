@@ -8,6 +8,8 @@ export type UseWatchlistToggleArgs = {
   initialWatching: boolean;
   isAuthenticated: boolean;
   loginNextPath: string;
+  /** Called with the new state once a toggle has gone through (not on a rolled-back failure). */
+  onWatchingChange?: (watching: boolean) => void;
 };
 
 export type UseWatchlistToggleResult = {
@@ -29,6 +31,7 @@ export function useWatchlistToggle({
   initialWatching,
   isAuthenticated,
   loginNextPath,
+  onWatchingChange,
 }: UseWatchlistToggleArgs): UseWatchlistToggleResult {
   const [watching, setWatching] = useState(initialWatching);
   const [busy, setBusy] = useState(false);
@@ -66,13 +69,14 @@ export function useWatchlistToggle({
         trackAddToWishlist(lotId);
         setAnnounce("Now watching");
       }
+      onWatchingChange?.(!prev);
     } catch {
       setWatching(prev);
       setError("We couldn’t change Watching for this lot. Try again.");
     } finally {
       setBusy(false);
     }
-  }, [lotId, busy, isAuthenticated, watching]);
+  }, [lotId, busy, isAuthenticated, watching, onWatchingChange]);
 
   return { watching, busy, error, announce, toggle, loginHref };
 }

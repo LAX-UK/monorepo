@@ -1,8 +1,9 @@
 import { atgLotLine } from "@/lib/catalog/atg-lot-line";
 import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
+import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { salePath } from "@/lib/seo/url";
-import type { Lot, PublicLotView, Sale } from "@auction/types";
+import type { Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
 import { resolveLotHref, sortSaleLotsForNav } from "./shared";
 
 export type LotRailCardVM = {
@@ -27,6 +28,13 @@ export type LotRailCardVM = {
   saleId: string | null;
   sellerId: string;
   deliveryMode?: Sale["deliveryMode"] | null;
+  /**
+   * The lot takes no web bid: it is in-room only itself, or its sale is. Set per card, since a
+   * seller rail mixes lots from other sales with their own modes.
+   */
+  inRoomOnly?: true;
+  /** The zone of the lot's sale, which its times are quoted in; absent when not known. */
+  timeZone?: string;
 };
 
 export type LotRelatedRailVM = {
@@ -46,12 +54,16 @@ function atgLineOf(
 }
 
 function lotToRailCard(
-  lot: Lot,
+  lot: WithSaleZone<Lot>,
   artistName: string | null,
   catalogLinkParams?: CatalogLinkParams,
-  deliveryMode?: Sale["deliveryMode"] | null,
+  sale?: { deliveryMode?: Sale["deliveryMode"] | null; timeZone?: string } | null,
 ): LotRailCardVM {
+  const deliveryMode = sale?.deliveryMode ?? null;
+  const timeZone = lot.timeZone ?? sale?.timeZone;
   const est = lot.marketingDetails.estimate;
+  const inRoomOnly =
+    lot.inRoomOnly === true || (deliveryMode != null && !saleAllowsWebBidding(deliveryMode));
   return {
     id: lot.id,
     href: resolveLotHref(lot, catalogLinkParams),
@@ -63,7 +75,9 @@ function lotToRailCard(
     ...atgLineOf(lot),
     saleId: lot.saleId ?? null,
     sellerId: lot.sellerId ?? lot.sellerLegalEntityId ?? "",
-    deliveryMode: deliveryMode ?? null,
+    deliveryMode,
+    ...(inRoomOnly ? { inRoomOnly: true as const } : {}),
+    ...(timeZone ? { timeZone } : {}),
   };
 }
 
@@ -78,11 +92,12 @@ export function mapSiblingsToRailVM(
     id: string;
     title: string;
     deliveryMode?: Sale["deliveryMode"] | null;
+    timeZone?: string;
     buyerPremiumRate?: Sale["buyerPremiumRate"];
     buyerPremiumTiers?: Sale["buyerPremiumTiers"];
   } | null,
-  saleLots: Lot[] | null,
-  sellerRelated: Lot[],
+  saleLots: WithSaleZone<Lot>[] | null,
+  sellerRelated: WithSaleZone<Lot>[],
   resolveArtistName: (l: Lot) => string | null,
   catalogLinkParams?: CatalogLinkParams,
 ): LotRelatedRailVM {
@@ -116,12 +131,7 @@ export function mapSiblingsToRailVM(
           }
         : null,
     cards: source.map((l) =>
-      lotToRailCard(
-        l,
-        resolveArtistName(l),
-        catalogLinkParams,
-        useSale && parentSale ? parentSale.deliveryMode : null,
-      ),
+      lotToRailCard(l, resolveArtistName(l), catalogLinkParams, useSale ? parentSale : null),
     ),
   };
 }

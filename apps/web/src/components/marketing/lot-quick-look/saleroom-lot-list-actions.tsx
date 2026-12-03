@@ -3,16 +3,18 @@
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
 import { LotQuickLookTrigger } from "./lot-quick-look-trigger";
-import { lotQuickLookFromSaleLotCard } from "./mappers";
+import { type SaleroomQuickLookBid, saleroomLotQuickLook } from "./saleroom-lot-quick-look";
 
 type Props = {
   lot: SaleLotCardVM;
   isAuthenticated: boolean;
+  /** What the sale page knows about bidding; the list row's quick look says what the tile's does. */
+  bid?: SaleroomQuickLookBid;
 };
 
 /** Watchlist + quick-look beside list row title (not on the 96px thumb). */
-export function SaleroomLotListActions({ lot, isAuthenticated }: Props) {
-  const vm = lotQuickLookFromSaleLotCard(lot);
+export function SaleroomLotListActions({ lot, isAuthenticated, bid }: Props) {
+  const quickLook = saleroomLotQuickLook(lot, isAuthenticated, bid);
   return (
     <div className="flex shrink-0 items-center gap-2">
       {lot.cardLine.external ? null : (
@@ -27,14 +29,10 @@ export function SaleroomLotListActions({ lot, isAuthenticated }: Props) {
         />
       )}
       <LotQuickLookTrigger
-        vm={vm}
+        vm={quickLook.vm}
         layout="inline"
         surface="inline"
-        options={{
-          isAuthenticated,
-          watchedLotIds: lot.viewerIsWatching ? [lot.id] : [],
-          loginNextPath: lot.href,
-        }}
+        options={quickLook.options}
       />
     </div>
   );

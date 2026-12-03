@@ -49,6 +49,18 @@ export type LotPageViewInput = {
   amounts: PriceBlockInput["amounts"];
   estimate: LotEstimate | null;
   bidCount: number;
+  /** `false` when `bidCount` only says whether there are bids; no count is then printed. */
+  bidCountKnown?: boolean;
+  /**
+   * ISO 4217 code bids and charges are in (`lotChargeCurrency`): the headline, next bid and
+   * premium. The platform default when left out.
+   */
+  chargeCurrency?: string;
+  /**
+   * ISO 4217 code the catalogue gives the estimate in. Only the estimate keeps its own currency;
+   * bids and charges are always in the lot's charge currency. The platform default when left out.
+   */
+  estimateCurrency?: string;
   reserve: PriceBlockInput["reserve"];
   nextBid: string | null;
   extendedByMs: number | null;
@@ -125,7 +137,7 @@ function estimateRow(input: LotPageViewInput, price: PriceBlockVM): LotInfoRow |
   // A lot with no price to show (withdrawn, cancelled) shows no figures at all.
   if (!estimate || price.label === "Estimate") return null;
   if (lotLifecycleCopy(input.lifecycle).headline === "none") return null;
-  const text = `${formatLotMoney(estimate.low)}–${formatLotMoney(estimate.high)}`;
+  const text = `${formatLotMoney(estimate.low, input.estimateCurrency)}–${formatLotMoney(estimate.high, input.estimateCurrency)}`;
   // The fact line already says it for an upcoming lot.
   if (price.subLine?.includes(text)) return null;
   return { label: "Estimate", value: text, sub: null, tone: "calm", clock: false };
@@ -138,6 +150,7 @@ function priceInputOf(input: LotPageViewInput): PriceBlockInput {
     amounts: input.amounts,
     estimate: input.estimate,
     bidCount: input.bidCount,
+    ...(input.bidCountKnown === false ? { bidCountKnown: false } : {}),
     reserve: input.reserve,
     nextBid: input.nextBid,
     extendedByMs: input.extendedByMs,
@@ -148,7 +161,8 @@ function priceInputOf(input: LotPageViewInput): PriceBlockInput {
     purchase: viewer.purchase,
     agentLimitLeft: viewer.agentLimitLeft,
     format: {
-      money: (amount) => formatLotMoney(amount),
+      money: (amount) => formatLotMoney(amount, input.chargeCurrency),
+      estimate: (amount) => formatLotMoney(amount, input.estimateCurrency),
       date: (iso) => formatLotDay(iso, input.now, input.timeZone ?? LONDON_TIME_ZONE),
     },
   };
@@ -200,7 +214,7 @@ export function buildLotPageView(input: LotPageViewInput): LotPageView {
           identityVerified: inRoomViewer.identityVerified,
           absenteeMax: inRoomViewer.absenteeMax,
           telephone: inRoomViewer.telephone,
-          format: { money: (amount) => formatLotMoney(amount) },
+          format: { money: (amount) => formatLotMoney(amount, input.chargeCurrency) },
         })
       : null,
     otherWays:
