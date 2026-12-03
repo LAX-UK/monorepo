@@ -58,8 +58,17 @@ describe("request signals", () => {
 });
 
 describe("classifySilentCallback", () => {
-  it("maps login_required to no_idp_session", () => {
-    expect(classifySilentCallback("login_required").kind).toBe("no_idp_session");
+  it.each([
+    "login_required",
+    "interaction_required",
+    "consent_required",
+    "account_selection_required",
+    "LOGIN_REQUIRED",
+  ])("maps the prompt=none error %s to no_idp_session", (error) => {
+    expect(classifySilentCallback(error).kind).toBe("no_idp_session");
+  });
+  it("treats any other error as an error", () => {
+    expect(classifySilentCallback("access_denied").kind).toBe("error");
   });
   it("treats missing error as success", () => {
     expect(classifySilentCallback(null).kind).toBe("success");
