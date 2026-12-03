@@ -45,6 +45,17 @@ export class InMemoryPaymentRefunds
     return this.sumRefundedPence(paymentId);
   }
 
+  /** Refunds asked of Stripe and not yet recorded, per payment id, as a test sets them. */
+  readonly unrecordedPence = new Map<string, number>();
+
+  async sumUnrecordedRefundPenceInTransaction(
+    _tx: unknown,
+    payment: { id: string },
+  ): Promise<number> {
+    this.calls.push(`unrecorded:${payment.id}`);
+    return this.unrecordedPence.get(payment.id) ?? 0;
+  }
+
   async hasStripeRefundInTransaction(
     _tx: unknown,
     paymentId: string,
