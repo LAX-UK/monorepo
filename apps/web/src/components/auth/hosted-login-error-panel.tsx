@@ -2,6 +2,7 @@
 
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { isSafeNextPath } from "@/lib/auth/safe-next-path";
+import { SIGN_IN_KEPT_PARAM } from "@/lib/auth/sign-in-kept-param";
 import Link from "next/link";
 
 const ERROR_COPY: Record<string, { title: string; description: string }> = {
@@ -35,11 +36,14 @@ export function HostedLoginErrorPanel({
   next,
   restored,
   retryIntent,
+  signInKept,
 }: {
   errorCode: string;
   next?: string | null;
   restored?: boolean;
   retryIntent?: string | null;
+  /** The error landing left a sign-in under way; the way back must keep the session cookie fast path off. */
+  signInKept?: boolean;
 }) {
   const copy =
     restored === true
@@ -56,7 +60,11 @@ export function HostedLoginErrorPanel({
   if (reauth) retryParams.set("intent", "reauth");
   const retryQuery = retryParams.toString();
   const retryHref = retryQuery ? `/api/auth/login?${retryQuery}` : "/api/auth/login";
-  const backHref = safeNext ? `/login?next=${encodeURIComponent(safeNext)}` : "/login";
+  const backParams = new URLSearchParams();
+  if (safeNext) backParams.set("next", safeNext);
+  if (signInKept) backParams.set(SIGN_IN_KEPT_PARAM.name, SIGN_IN_KEPT_PARAM.value);
+  const backQuery = backParams.toString();
+  const backHref = backQuery ? `/login?${backQuery}` : "/login";
 
   return (
     <main id="main-content">
