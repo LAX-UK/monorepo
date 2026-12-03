@@ -82,10 +82,30 @@ jobs:
             --deploy-sha "$GIT_SHA" \
             --tag-map "$TAG_MAP" \
             --app-id "$APP_ID"
+      # With every component pinned to the built SHA, each service that reports its release on
+      # its readiness route must report that SHA before the deploy counts as good.
+      - name: Build post-deploy readiness URL list
+        id: readiness
+        if: env.APP_ID != '' && vars.USE_PREBUILT_IMAGES_PROD == 'true'
+        env:
+          TARGET_SHA: ${{ github.sha }}
+          TAG_MAP: ${{ steps.tags.outputs.tag_map }}
+          ENVIRONMENT: prod
+          MODE: readiness-urls
+        run: node scripts/ci/build-expected-releases.mjs
+      - name: Build expected release map
+        id: expected_releases
+        if: env.APP_ID != '' && vars.USE_PREBUILT_IMAGES_PROD == 'true'
+        env:
+          TARGET_SHA: ${{ github.sha }}
+          TAG_MAP: ${{ steps.tags.outputs.tag_map }}
+          ENVIRONMENT: prod
+          READINESS_URLS: ${{ steps.readiness.outputs.urls }}
+        run: node scripts/ci/build-expected-releases.mjs
       - if: env.APP_ID != ''
         uses: ./.github/actions/app-platform-deploy
         with:
           app-id: ${{ env.APP_ID }}
-          readiness-urls: >-
-            ["https://api.lax.bid/health/ready"]
+          readiness-urls: ${{ steps.readiness.outputs.urls || '["https://api.lax.bid/health/ready"]' }}
+          expected-releases: ${{ steps.expected_releases.outputs.json || '{}' }}
           image-tag-map: ${{ steps.tags.outputs.tag_map || '' }}
