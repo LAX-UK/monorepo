@@ -11,7 +11,7 @@ import {
 } from "@/lib/bff/proxy-policy";
 import { readBidSessionId } from "@/lib/bff/session-cookie.server";
 import { BidBffSessionRequiredError } from "@/lib/bff/token-service.server";
-import { applySecurityHeaders } from "@/lib/http/security-headers";
+import { applyApiSecurityHeaders } from "@/lib/http/security-headers";
 import { resolveVisitorIp } from "@/lib/http/visitor-ip";
 import { visitorIpHeadersFor } from "@/lib/http/visitor-ip.server";
 import { type NextRequest, NextResponse } from "next/server";
@@ -24,20 +24,27 @@ function withHeaders(headers: Headers, extra: Record<string, string>): Headers {
   return headers;
 }
 
+/** The proxy's own JSON replies carry the same API security headers as proxied responses. */
+function jsonReply(body: { error: string }, status: number): NextResponse {
+  const response = NextResponse.json(body, { status });
+  applyApiSecurityHeaders(response.headers);
+  return response;
+}
+
 type RouteContext = { params: Promise<{ path: string[] }> };
 
 async function proxy(request: NextRequest, context: RouteContext): Promise<Response> {
   const method = request.method.toUpperCase();
   const { path } = await context.params;
   if (!APPROVED_PROXY_METHODS.has(method) || !isApprovedProxyPath(path)) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
+    return jsonReply({ error: "not_found" }, 404);
   }
   const config = bffConfig();
   if (UNSAFE_PROXY_METHODS.has(method)) {
     const origin = request.headers.get("origin");
     const fetchSite = request.headers.get("sec-fetch-site");
     if (origin !== config.publicOrigin || (fetchSite && fetchSite !== "same-origin")) {
-      return NextResponse.json({ error: "csrf_rejected" }, { status: 403 });
+      return jsonReply({ error: "csrf_rejected" }, 403);
     }
   }
   // The server clock is public: no session, so no token exchange to skew the round trip.
@@ -82,8 +89,8 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     }
     const { response: upstream } = result;
     const headers = sanitizedProxyResponseHeaders(upstream.headers);
-    // Proxied responses carry the same security headers as the app's own pages.
-    await applySecurityHeaders(headers);
+    // API responses get their own policy: same-origin framing only (staff document preview).
+    applyApiSecurityHeaders(headers);
     return new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
@@ -92,10 +99,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   } catch (error) {
     if (error instanceof TokenExchangeFailedError) {
       return error.cause instanceof BidBffSessionRequiredError
-        ? NextResponse.json({ error: "session_required" }, { status: 401 })
-        : NextResponse.json({ error: "identity_unavailable" }, { status: 503 });
+        ? jsonReply({ error: "session_required" }, 401)
+        : jsonReply({ error: "identity_unavailable" }, 503);
     }
-    return NextResponse.json({ error: "api_unavailable" }, { status: 502 });
+    return jsonReply({ error: "api_unavailable" }, 502);
   }
 }
 

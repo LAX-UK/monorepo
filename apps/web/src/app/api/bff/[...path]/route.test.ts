@@ -40,7 +40,6 @@ vi.mock("@/lib/data/http/bid-api.server", () => ({
 }));
 
 const { GET, PATCH, POST } = await import("./route");
-const { applySecurityHeaders } = await import("@/lib/http/security-headers");
 
 function request() {
   return new NextRequest("https://lax.bid/api/bff/users/me?include=bids");
@@ -158,35 +157,100 @@ describe("Bid BFF proxy route", () => {
     await expect(response.text()).resolves.toBe("streamed");
   });
 
-  it("adds the app's security headers to proxied responses", async () => {
-    mocks.fetchBidApi.mockResolvedValueOnce(
-      new Response("{}", {
-        headers: {
-          "content-type": "application/json",
-          "content-security-policy": "default-src *",
-          "x-content-type-options": "sniff",
-        },
+  describe("security headers", () => {
+    const previewContext = {
+      params: Promise.resolve({
+        path: ["admin", "compliance", "source-of-funds", "case-1", "documents", "doc-1", "preview"],
       }),
-    );
+    };
+    const previewRequest = () =>
+      new NextRequest(
+        "https://lax.bid/api/bff/admin/compliance/source-of-funds/case-1/documents/doc-1/preview",
+      );
 
-    const response = await GET(request(), context);
-    const appHeaders = new Headers();
-    await applySecurityHeaders(appHeaders);
+    function expectApiPolicy(headers: Headers) {
+      expect(headers.get("x-content-type-options")).toBe("nosniff");
+      expect(headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+      expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
+      expect(headers.get("content-security-policy")).toContain("default-src 'none'");
+      expect(headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
+      expect(headers.has("content-security-policy-report-only")).toBe(false);
+    }
 
-    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(response.headers.get("x-frame-options")).toBe("DENY");
-    expect(response.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
-    expect(response.headers.has("content-security-policy")).toBe(
-      appHeaders.has("content-security-policy"),
-    );
-    const cspHeader = appHeaders.has("content-security-policy")
-      ? "content-security-policy"
-      : "content-security-policy-report-only";
-    const withoutNonce = (csp: string | null) => csp?.replace(/'nonce-[^']+'/, "'nonce'");
-    expect(withoutNonce(response.headers.get(cspHeader))).toBe(
-      withoutNonce(appHeaders.get(cspHeader)),
-    );
-    expect(response.headers.get(cspHeader)).toContain("frame-ancestors 'none'");
+    it("lets the staff app frame a proxied PDF preview from its own origin", async () => {
+      mocks.fetchBidApi.mockResolvedValueOnce(
+        new Response("%PDF-1.7", {
+          headers: {
+            "content-type": "application/pdf",
+            "content-disposition": 'inline; filename="evidence.pdf"',
+            // Upstream framing headers never pass through; the proxy sets its own.
+            "content-security-policy": "frame-ancestors https://api.lax.bid",
+            "x-frame-options": "DENY",
+          },
+        }),
+      );
+
+      const response = await GET(previewRequest(), previewContext);
+
+      expect(response.status).toBe(200);
+      expectApiPolicy(response.headers);
+      expect(response.headers.get("content-security-policy")).toBe(
+        "default-src 'none'; frame-ancestors 'self'",
+      );
+      expect(response.headers.get("content-security-policy")).not.toContain(
+        "frame-ancestors 'none'",
+      );
+      expect(response.headers.get("content-security-policy")).not.toContain("nonce-");
+      expect(response.headers.get("content-type")).toBe("application/pdf");
+    });
+
+    it("sandboxes proxied data responses and never sends the page policy", async () => {
+      mocks.fetchBidApi.mockResolvedValueOnce(
+        new Response("{}", {
+          headers: {
+            "content-type": "application/json",
+            "content-security-policy": "default-src *",
+            "x-content-type-options": "sniff",
+          },
+        }),
+      );
+
+      const response = await GET(request(), context);
+
+      expectApiPolicy(response.headers);
+      expect(response.headers.get("content-security-policy")).toBe(
+        "default-src 'none'; frame-ancestors 'self'; sandbox",
+      );
+      expect(response.headers.get("content-security-policy")).not.toContain("script-src");
+    });
+
+    it("sends the API policy on its own 401 reply", async () => {
+      mocks.resourceToken.mockRejectedValueOnce(new mocks.BidBffSessionRequiredError());
+
+      const response = await GET(request(), context);
+
+      expect(response.status).toBe(401);
+      expectApiPolicy(response.headers);
+      expect(response.headers.get("content-security-policy")).toContain("sandbox");
+    });
+
+    it("sends the API policy on its own 502 reply", async () => {
+      mocks.fetchBidApi.mockRejectedValueOnce(new TypeError("fetch failed"));
+
+      const response = await GET(request(), context);
+
+      expect(response.status).toBe(502);
+      expectApiPolicy(response.headers);
+    });
+
+    it("sends the API policy when a path is not proxied", async () => {
+      const response = await GET(request(), {
+        params: Promise.resolve({ path: ["not-a-proxied-path"] }),
+      });
+
+      expect(response.status).toBe(404);
+      expectApiPolicy(response.headers);
+    });
   });
 
   it("replaces the token once and retries when the Bid API reports an unknown signing key", async () => {

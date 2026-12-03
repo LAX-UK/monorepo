@@ -1,10 +1,27 @@
 import { INLINE_HEAD_SCRIPTS } from "@/lib/csp/inline-head-scripts";
 
 /**
- * The app's security response headers: Content-Security-Policy plus framing, sniffing, referrer
- * and transport headers. One source for the page middleware and for responses route handlers
- * pass through from other services, so both carry the same policy. Edge and Node safe.
+ * The app's security response headers, in two sets that share their transport values:
+ * - pages (middleware): the page Content-Security-Policy with the script nonce, no framing;
+ * - API responses (the BFF proxy): a locked-down policy for data and documents that may be
+ *   framed by the app's own pages only, e.g. the staff source-of-funds PDF preview.
+ * Edge and Node safe.
  */
+
+const NOSNIFF = "nosniff";
+const REFERRER_POLICY = "strict-origin-when-cross-origin";
+const HSTS = "max-age=63072000; includeSubDomains; preload";
+
+/** Headers every response carries, page or API: sniffing, referrer and (production) HSTS. */
+function applySharedSecurityHeaders(headers: Headers): void {
+  headers.set("x-content-type-options", NOSNIFF);
+  headers.set("referrer-policy", REFERRER_POLICY);
+  // HSTS is a transport-layer control; it must be sent in production regardless
+  // of whether CSP is in report-only or enforcing mode.
+  if (process.env.NODE_ENV === "production") {
+    headers.set("strict-transport-security", HSTS);
+  }
+}
 
 /** Generate a cryptographically random nonce string for CSP. */
 export function generateCspNonce(): string {
@@ -71,10 +88,10 @@ function buildCsp(nonce: string, inlineHeadScriptSrcTokens: string): string {
 const CSP_REPORT_ONLY = process.env.CSP_ENFORCE !== "1";
 
 /**
- * Set the app's security headers on `headers`. Pages pass the nonce they render scripts with;
- * responses that carry no page scripts can let a fresh one be generated.
+ * Set the page security headers on `headers`. Pages pass the nonce they render scripts with;
+ * a fresh one is generated when none is given.
  */
-export async function applySecurityHeaders(
+export async function applyPageSecurityHeaders(
   headers: Headers,
   nonce: string = generateCspNonce(),
 ): Promise<void> {
@@ -84,11 +101,24 @@ export async function applySecurityHeaders(
     : "content-security-policy";
   headers.set(headerName, csp);
   headers.set("x-frame-options", "DENY");
-  headers.set("x-content-type-options", "nosniff");
-  headers.set("referrer-policy", "strict-origin-when-cross-origin");
-  // HSTS is a transport-layer control; it must be sent in production regardless
-  // of whether CSP is in report-only or enforcing mode.
-  if (process.env.NODE_ENV === "production") {
-    headers.set("strict-transport-security", "max-age=63072000; includeSubDomains; preload");
-  }
+  applySharedSecurityHeaders(headers);
+}
+
+/** PDFs open in the browser's built-in viewer, which a sandboxed document cannot load. */
+function isPdfContentType(contentType: string | null): boolean {
+  return contentType?.split(";")[0]?.trim().toLowerCase() === "application/pdf";
+}
+
+/**
+ * Set the API response security headers on `headers`: no scripts, styles or subresources, and
+ * framing by the app's own pages only. Set the response's content type first; PDFs skip the
+ * CSP sandbox so the staff document preview can render them.
+ */
+export function applyApiSecurityHeaders(headers: Headers): void {
+  const directives = ["default-src 'none'", "frame-ancestors 'self'"];
+  if (!isPdfContentType(headers.get("content-type"))) directives.push("sandbox");
+  headers.set("content-security-policy", directives.join("; "));
+  headers.delete("content-security-policy-report-only");
+  headers.set("x-frame-options", "SAMEORIGIN");
+  applySharedSecurityHeaders(headers);
 }

@@ -7,7 +7,7 @@ import {
 } from "@/lib/auth/auth-public-edge";
 import { purgeStaleAuthCookies } from "@/lib/auth/purge-stale-auth-cookies";
 import { applySilentSignInEdge } from "@/lib/auth/silent-sign-in/apply-silent-sign-in-edge";
-import { applySecurityHeaders, generateCspNonce } from "@/lib/http/security-headers";
+import { applyPageSecurityHeaders, generateCspNonce } from "@/lib/http/security-headers";
 import { isOrgModuleEnabled } from "@/lib/legal-entity/org-module-enabled";
 import { legacyArchiveRedirect } from "@/lib/marketing/archive-redirect";
 import { accountLinkRedirect } from "@/lib/navigation/account-link";
@@ -108,7 +108,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  await applySecurityHeaders(baseResponse.headers, nonce);
+  await applyPageSecurityHeaders(baseResponse.headers, nonce);
 
   applyClientHintHeaders(baseResponse);
 
