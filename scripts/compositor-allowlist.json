@@ -21,11 +21,6 @@
       "count": 1
     },
     {
-      "file": "apps/web/src/components/sections/artwork/online/auction-session-header.tsx",
-      "rule": "transition:box-shadow",
-      "count": 1
-    },
-    {
       "file": "apps/web/src/components/workspace/workspace-search.tsx",
       "rule": "transition:box-shadow",
       "count": 1

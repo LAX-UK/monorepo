@@ -18,6 +18,8 @@ export type LotActionContext = {
   bidEntry: ReactNode;
   /** The action area of a lot in an in-room-only sale: absentee, telephone and the steps before. */
   inRoomEntry: ReactNode;
+  /** Under the bid area of a hybrid lot: the telephone line; `null` for every other lot. */
+  otherWays: ReactNode;
   lotId: string;
   artist: { id: string; name: string } | null;
   signedIn: boolean;
@@ -35,7 +37,12 @@ type SurfaceRenderer = (
 
 /** One renderer per surface, so a new kind of action is a new row. */
 const SURFACES: Readonly<Record<LotActionSurface, SurfaceRenderer>> = {
-  bid_entry: (ctx) => ctx.bidEntry,
+  bid_entry: (ctx) => (
+    <>
+      {ctx.bidEntry}
+      {ctx.otherWays}
+    </>
+  ),
   in_room_entry: (ctx) => ctx.inRoomEntry,
   artist_alerts: (ctx) =>
     ctx.artist ? (

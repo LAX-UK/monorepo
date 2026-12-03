@@ -49,7 +49,8 @@ export const BUYER_PREMIUM_MODE_OPTIONS: ReadonlyArray<{
     // The terms themselves are in the example below, so they are not repeated here.
     value: "standard",
     label: "Standard",
-    description: "The premium in the Conditions of Sale. Use it unless the sale has agreed terms.",
+    description:
+      "The premium in the Conditions of business. Use it unless the sale has agreed terms.",
   },
   {
     value: "flat",

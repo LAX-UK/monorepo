@@ -217,3 +217,50 @@ describe("online and hybrid views are unchanged", () => {
     expect(v.inRoom).toBeNull();
   });
 });
+
+describe("the other ways to bid on a hybrid lot", () => {
+  const hybrid = (over: Partial<LotPageViewInput> = {}) =>
+    buildLotPageView(
+      input({
+        lifecycle: "scheduled",
+        hybrid: true,
+        inRoomViewer: { identityVerified: true, absenteeMax: null, telephone: "none" },
+        ...over,
+      }),
+    );
+
+  it("offers a telephone line under the online action before the sale starts", () => {
+    const view = hybrid();
+    expect(view.action).toBe("set_maximum");
+    expect(view.inRoom).toBeNull();
+    expect(view.otherWays?.telephone?.label).toBe("Book a telephone line");
+  });
+
+  it("asks the bidder to call once the sale has started", () => {
+    const view = hybrid({ lifecycle: "liveSaleroom", msLeft: null });
+    expect(view.action).toBe("bid_and_watch_saleroom");
+    expect(view.otherWays).toMatchObject({
+      telephone: null,
+      help: "Call client services to bid by telephone.",
+    });
+  });
+
+  it("carries the telephone line the viewer holds", () => {
+    const view = hybrid({
+      inRoomViewer: { identityVerified: true, absenteeMax: null, telephone: "requested" },
+    });
+    expect(view.otherWays?.lines.map((line) => line.text)).toEqual(["Telephone line requested"]);
+  });
+
+  it("waits until the viewer's standing has been read", () => {
+    const { inRoomViewer: _unread, ...unread } = {
+      ...input({ lifecycle: "scheduled", hybrid: true }),
+      inRoomViewer: { identityVerified: true, absenteeMax: null, telephone: "none" as const },
+    };
+    expect(buildLotPageView(unread).otherWays).toBeNull();
+  });
+
+  it("is absent from online-only lots", () => {
+    expect(hybrid({ hybrid: false }).otherWays).toBeNull();
+  });
+});

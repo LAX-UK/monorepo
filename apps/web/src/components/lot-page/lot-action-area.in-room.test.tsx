@@ -12,6 +12,7 @@ vi.mock("@/lib/lot-page/lot-page-viewer-context", () => ({
 const context: LotActionContext = {
   bidEntry: <p>Bid entry</p>,
   inRoomEntry: <p>In-room entry</p>,
+  otherWays: null,
   lotId: "lot-1",
   artist: null,
   signedIn: true,
@@ -71,5 +72,31 @@ describe("the surface chosen for each kind of sale", () => {
     render(<LotActionArea surface={surface} context={context} view={room} />);
     expect(screen.getByText("In-room entry")).toBeInTheDocument();
     expect(screen.queryByText("Bid entry")).not.toBeInTheDocument();
+  });
+});
+
+describe("a hybrid lot's other ways to bid", () => {
+  it("sit under the bid entry, which stays the main action", () => {
+    render(
+      <LotActionArea
+        surface="bid_entry"
+        context={{ ...context, otherWays: <p>Other ways</p> }}
+        view={view}
+      />,
+    );
+    const bid = screen.getByText("Bid entry");
+    const other = screen.getByText("Other ways");
+    expect(bid.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("are not drawn for an in-room lot", () => {
+    render(
+      <LotActionArea
+        surface="in_room_entry"
+        context={{ ...context, otherWays: <p>Other ways</p> }}
+        view={view}
+      />,
+    );
+    expect(screen.queryByText("Other ways")).not.toBeInTheDocument();
   });
 });

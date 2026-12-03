@@ -23,6 +23,8 @@ export type LotTemplateProps = LotTemplateData & {
   bidEntry: LotActionContext["bidEntry"];
   /** The action area of a lot in an in-room-only sale; left out where the page has none. */
   inRoomEntry?: LotActionContext["inRoomEntry"];
+  /** Under the bid area of a lot in a hybrid sale: the telephone line; left out for any other. */
+  otherWays?: LotActionContext["otherWays"];
   /** Set for a lot run on ATG: LAX shows no price, bid or clock for it. */
   external?: ExternalLotSlot;
   /** A notice above the work: a catalogue preview, or a sale on the floor now. */
@@ -48,6 +50,7 @@ export function LotTemplate({
   storageTerms,
   bidEntry,
   inRoomEntry,
+  otherWays,
   external,
   sale,
   initialWatching,
@@ -59,6 +62,7 @@ export function LotTemplate({
   const actions: LotActionContext = {
     bidEntry,
     inRoomEntry: inRoomEntry ?? null,
+    otherWays: otherWays ?? null,
     lotId: lot.id,
     artist: artist ? { id: artist.id, name: artist.name } : null,
     signedIn: source.signedIn,

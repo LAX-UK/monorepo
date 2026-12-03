@@ -17,13 +17,8 @@ import type { LotConditionReportViewModel } from "@/lib/condition-report/lot-con
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { artistLifespan } from "@/lib/lot-page/artist-lifespan";
 import { withoutLiveBidState } from "@/lib/lot-page/catalogue-lot";
-import { classifyLotTimerState } from "@/lib/lot/classify-lot-timer-state";
 import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
-import {
-  mapAuctionSessionHeaderVM,
-  mapLotToHeroVM,
-  mapSiblingsToRailVM,
-} from "@/lib/marketing/artwork/artwork-view-models";
+import { mapLotToHeroVM, mapSiblingsToRailVM } from "@/lib/marketing/artwork/artwork-view-models";
 import type { buildArtworkPageAccordionBlocks } from "@/lib/marketing/artwork/build-artwork-accordion-blocks";
 import {
   catalogLotLinkParamsFromSearchParams,
@@ -40,7 +35,6 @@ import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import { entityRoleCan, sortLotsForRunList } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
-import { toLotCardTimingVM } from "@auction/validators";
 
 type SaleLifecyclePick =
   | (Pick<Sale, "status" | "deliveryMode"> & Partial<Pick<Sale, "allowOnlineBidsBeforeGoLive">>)
@@ -86,14 +80,9 @@ export type LotPageViewModel = {
     status: Lot["status"];
     imageUrl: string | null;
   }>;
-  artistNameByLotId: Record<string, string>;
-  assignedPaddle: number | null;
-  sessionHeaderVM: ReturnType<typeof mapAuctionSessionHeaderVM>;
   saleLifecyclePick: SaleLifecyclePick;
   lifecycleLotPick: LifecycleLotPick;
   showPreviewRibbon: boolean;
-  isSaleQueueLoading: boolean;
-  lotTimerState: ReturnType<typeof classifyLotTimerState>;
   saleRegistrationBidGate: ReturnType<typeof buildSaleRegistrationBidGate>;
   isOwnLot: boolean;
   actingLegalEntityId: string | null;
@@ -278,21 +267,6 @@ export function buildLotPageViewModel(input: {
         }))
       : [];
 
-  const artistNameByLotId = Object.fromEntries(
-    (saleLots ?? []).map((l) => [l.id, l.sellerId === auction.sellerId ? sellerName : "Seller"]),
-  );
-
-  const assignedPaddle =
-    mySaleRegs.find((reg) => reg.status === "approved" && reg.paddleNumber != null)?.paddleNumber ??
-    null;
-
-  const sessionHeaderVM = mapAuctionSessionHeaderVM({
-    saleTitle: parentSale?.title ?? "Auction",
-    lot: auction,
-    userVerified: session?.emailVerified ?? false,
-    paddleNumber: assignedPaddle != null ? String(assignedPaddle) : null,
-  });
-
   const saleLifecyclePick = saleBundle?.sale
     ? {
         status: saleBundle.sale.status,
@@ -324,8 +298,6 @@ export function buildLotPageViewModel(input: {
     isOnBlock: initialSaleroomStatus.currentLotId === auction.id,
   });
   const showPreviewRibbon = previewLife.kind === "preLaunch";
-  const isSaleQueueLoading = Boolean(auction.saleId && saleBundle === null);
-  const lotTimerState = classifyLotTimerState(toLotCardTimingVM(lifecycleLotPick), serverNow);
 
   const kycApprovedForBid = session?.kycStatus === "approved";
   const viewer = resolveViewerParticipation(session);
@@ -439,14 +411,9 @@ export function buildLotPageViewModel(input: {
     lotStreamCtx,
     conditionReport,
     saleroomLotRefs,
-    artistNameByLotId,
-    assignedPaddle,
-    sessionHeaderVM,
     saleLifecyclePick,
     lifecycleLotPick,
     showPreviewRibbon,
-    isSaleQueueLoading,
-    lotTimerState,
     saleRegistrationBidGate,
     isOwnLot,
     actingLegalEntityId,

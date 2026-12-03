@@ -77,8 +77,8 @@ export function SalePremiumSection({ saleId, overview }: Props) {
       title="Buyer's premium"
       description={
         overview.isStandard
-          ? "The standard premium in the Conditions of Sale. Lots use it unless they have their own."
-          : "This sale's own premium, not the standard one in the Conditions of Sale. Lots use it unless they have their own."
+          ? "The standard premium in the Conditions of business. Lots use it unless they have their own."
+          : "This sale's own premium, not the standard one in the Conditions of business. Lots use it unless they have their own."
       }
     >
       <KeyValueList

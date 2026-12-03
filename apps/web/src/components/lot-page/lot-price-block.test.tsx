@@ -44,6 +44,7 @@ function input(over: Partial<LotPageViewInput> = {}): LotPageViewInput {
 const actions = {
   bidEntry: <button type="button">Bid entry</button>,
   inRoomEntry: null,
+  otherWays: null,
   lotId: "lot-1",
   artist: { id: "a1", name: "Anna Whitcombe" },
   signedIn: true,

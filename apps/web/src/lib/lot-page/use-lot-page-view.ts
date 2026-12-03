@@ -204,6 +204,7 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
         roomStrip,
         signedIn,
         viewer,
+        hybrid: sale?.deliveryMode === "hybrid",
         ...(viewer.inRoom
           ? {
               inRoomViewer: {
@@ -235,6 +236,7 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
       lifecycleKind,
       signedIn,
       viewer,
+      sale?.deliveryMode,
     ],
   );
   return { live, view, history: live ? history : null, nowMs, currentPrice, nextBid, viewer };

@@ -13,7 +13,7 @@ export type LotViewerPurchase = {
   dueAt: string | null;
 };
 
-/** What the viewer has done on an in-room-only sale; the server sends it for those lots only. */
+/** What the viewer has done on a sale with a room; the server sends it for in-room-only and hybrid lots. */
 export type LotViewerInRoom = {
   identityVerified: boolean;
   /** The ceiling of their absentee bid on this lot. */
@@ -30,7 +30,7 @@ export type LotViewerView = LotViewerState & {
   registrationRequired: boolean;
   purchase: LotViewerPurchase | null;
   agentLimitLeft: string | null;
-  /** `null` for every lot that is not in an in-room-only sale. */
+  /** `null` for every lot that is not in an in-room-only or hybrid sale. */
   inRoom: LotViewerInRoom | null;
 };
 
