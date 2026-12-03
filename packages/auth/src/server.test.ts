@@ -1,5 +1,6 @@
-import { APIError } from "better-auth/api";
+import { APIError, getIp } from "better-auth/api";
 import { describe, expect, it, vi } from "vitest";
+import { TRUSTED_CLIENT_IP_HEADER } from "./client-ip-headers.js";
 import type { AuthDatabase } from "./phone-number-plugin.js";
 import type { AccountLinkReader, AuthPorts, PhoneNumberStore } from "./ports/index.js";
 import {
@@ -179,6 +180,27 @@ describe("createAuth", () => {
     });
 
     expect((await auth.$context).rateLimit.enabled).toBe(false);
+  });
+
+  it("records a session's address from the resolved header, never a forwarding header", async () => {
+    const auth = createAuth({
+      database: mockAuthDatabase(),
+      ports: mockAuthPorts(),
+      secret: "test-secret-that-is-long-enough",
+      baseURL: "https://auth.example.com",
+    });
+    const { options } = await auth.$context;
+
+    const forged = new Headers({
+      "x-forwarded-for": "192.0.2.66",
+      "cf-connecting-ip": "192.0.2.67",
+      "do-connecting-ip": "192.0.2.68",
+      [TRUSTED_CLIENT_IP_HEADER]: "198.51.100.20",
+    });
+    expect(getIp(forged, options)).toBe("198.51.100.20");
+
+    const unresolved = new Headers({ "x-forwarded-for": "192.0.2.66" });
+    expect(getIp(unresolved, options)).not.toBe("192.0.2.66");
   });
 
   it("rejects credential writes from an untrusted browser origin", async () => {
