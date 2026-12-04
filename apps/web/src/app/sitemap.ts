@@ -67,6 +67,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // The public, session-free read: the sitemap is the same for everyone, and the API leaves out
   // drafts, withdrawn and voided lots and lots of a sale the public cannot see.
+  // An ATG lot is in both the scheduled and the active list while its sale is live.
+  const seenLots = new Set<string>();
   const readLots = (
     status: "scheduled" | "active" | "ended",
     sort: "endingAsc" | "endedDesc",
@@ -77,6 +79,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       readPage: (offset) => getPublicLotList({ status, limit: SITEMAP_PAGE_SIZE, offset, sort }),
       keyOf: (lot) => lot.id,
       maxRows,
+      seen: seenLots,
     });
   const [scheduled, active, ended, saleList, artistList, pressFreshness, pressMeta] =
     await Promise.all([

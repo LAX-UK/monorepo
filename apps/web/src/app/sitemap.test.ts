@@ -188,6 +188,16 @@ describe("sitemap lot images", () => {
     }
   });
 
+  it("lists a lot once when it comes back in both the scheduled and the active list", async () => {
+    list.mockImplementation(async ({ status }: { status: string }) =>
+      status === "scheduled" || status === "active" ? [lot("atg-1", [])] : [],
+    );
+    const { default: sitemap } = await import("./sitemap");
+    const entries = await sitemap();
+
+    expect(entries.filter((e) => e.url.includes("atg-1"))).toHaveLength(1);
+  });
+
   it("leaves lastmod off entries that have no real date", async () => {
     list.mockResolvedValue([]);
     const { default: sitemap } = await import("./sitemap");

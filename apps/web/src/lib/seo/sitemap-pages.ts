@@ -18,43 +18,53 @@ export type CollectedRows<T> = {
  * Reads a list page by page within the API's page limit, up to `maxRows`. A failed read is
  * reported to Sentry and the rows fetched so far are returned, so one bad page never empties the
  * sitemap and never goes unnoticed. Rows are de-duplicated by `keyOf`, since a list that changes
- * while it is walked can repeat a row across two pages.
+ * while it is walked can repeat a row across two pages. Lists that can return the same row (an
+ * ATG lot is in both the scheduled and the active list) share one `seen` set, so a repeat is
+ * neither listed twice nor counted against the cap.
  */
 export async function collectSitemapRows<T>(input: {
   label: string;
   readPage: SitemapPageReader<T>;
   keyOf: (row: T) => string;
   maxRows: number;
+  seen?: Set<string>;
 }): Promise<CollectedRows<T>> {
   const rows: T[] = [];
-  const seen = new Set<string>();
+  const seen = input.seen ?? new Set<string>();
   let offset = 0;
   try {
-    while (rows.length < input.maxRows) {
+    for (;;) {
       const page = await input.readPage(offset);
-      const before = rows.length;
+      let added = 0;
       for (const row of page) {
         const key = input.keyOf(row);
         if (seen.has(key)) continue;
+        // An unseen row beyond the cap: the list really is cut short.
+        if (rows.length >= input.maxRows) {
+          Sentry.captureMessage(`Sitemap list "${input.label}" reached its cap`, {
+            level: "warning",
+            tags: { area: "sitemap", list: input.label },
+            fingerprint: ["sitemap-list-capped", input.label],
+            extra: { maxRows: input.maxRows },
+          });
+          return { rows, failed: false, truncated: true };
+        }
         seen.add(key);
         rows.push(row);
+        added += 1;
       }
       // A page can come back shorter than asked when the reader drops rows it cannot use, so
       // only an empty page (or one that repeats rows already seen) ends the list.
-      if (rows.length === before) return { rows, failed: false, truncated: false };
+      if (added === 0) return { rows, failed: false, truncated: false };
       offset += SITEMAP_PAGE_SIZE;
     }
   } catch (error) {
+    // One fingerprint per list, so a crawler hitting /sitemap.xml during an outage groups.
     Sentry.captureException(error, {
       tags: { area: "sitemap", list: input.label },
+      fingerprint: ["sitemap-list-failed", input.label],
       extra: { fetched: rows.length },
     });
     return { rows, failed: true, truncated: false };
   }
-  Sentry.captureMessage(`Sitemap list "${input.label}" reached its cap`, {
-    level: "warning",
-    tags: { area: "sitemap", list: input.label },
-    extra: { maxRows: input.maxRows },
-  });
-  return { rows: rows.slice(0, input.maxRows), failed: false, truncated: true };
 }
