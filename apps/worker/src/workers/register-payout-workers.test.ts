@@ -34,10 +34,13 @@ vi.mock("../jobs/bulk-payout-settlement.js", () => ({ runBulkPayoutSettlementJob
 
 import { registerPayoutWorkers } from "./register-payout-workers.js";
 
-function register(automatic: boolean, cronSecret: string | undefined = "x".repeat(32)) {
+function register(automatic: boolean, cronSecret: string | null = "x".repeat(32)) {
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const deps = {
-    env: { CRON_INTERNAL_SECRET: cronSecret, PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED: automatic },
+    env: {
+      CRON_INTERNAL_SECRET: cronSecret ?? undefined,
+      PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED: automatic,
+    },
     log,
     bullConnection: { connection: {} },
     queueOpts: () => ({}),
@@ -105,7 +108,7 @@ describe("registerPayoutWorkers weekly settlement", () => {
   });
 
   it("schedules nothing without the cron secret", () => {
-    const { queue } = register(true, undefined);
+    const { queue } = register(true, null);
     expect(queue).toBeUndefined();
   });
 });
