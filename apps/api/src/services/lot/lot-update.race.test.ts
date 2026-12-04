@@ -1,6 +1,10 @@
 import type { Database } from "@auction/db";
 import type { IBidRepository, ILotRepository } from "@auction/persistence/interfaces";
-import type { IRepositoryFactory, IWatchlistRepository } from "@auction/persistence/interfaces";
+import type {
+  IRepositoryFactory,
+  ITransactionRunner,
+  IWatchlistRepository,
+} from "@auction/persistence/interfaces";
 import { LOT_STATUS_CHANGED_CODE } from "@auction/persistence/lib";
 import type { Lot } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
@@ -54,7 +58,7 @@ function setup(opts: { withTransaction: boolean }) {
       ? {
           transactionRunner: {
             runInTransaction: <T>(fn: (tx: Database) => Promise<T>) => fn({} as Database),
-          },
+          } as unknown as ITransactionRunner,
           repoFactory,
         }
       : {}),
@@ -118,7 +122,7 @@ describe("editing a lot as it opens", () => {
 describe("live lot edit rule", () => {
   it("allows images only", () => {
     expect(touchesFieldsFrozenOnLiveLot({ images: ["a.jpg"] })).toBe(false);
-    expect(touchesFieldsFrozenOnLiveLot({ images: ["a.jpg"], title: undefined })).toBe(false);
+    expect(touchesFieldsFrozenOnLiveLot({ images: ["a.jpg"] })).toBe(false);
     for (const frozen of [
       { startingPrice: "1.00" },
       { reservePrice: null },

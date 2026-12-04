@@ -6,6 +6,7 @@ import { OnsiteEventSaleLinkService } from "./onsite-event-sale-link.service.js"
 
 function mockSaleRepo(row: Pick<Sale, "id" | "title" | "deliveryMode"> | null): ISaleRepository {
   return {
+    findByIdForUpdate: vi.fn(),
     findById: vi.fn().mockResolvedValue(
       row
         ? ({
