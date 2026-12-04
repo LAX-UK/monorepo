@@ -324,9 +324,12 @@ describe("renderEmail", () => {
   it("renders payment-invoice with bill-to block", async () => {
     const rendered = await renderEmail("payment-invoice", {
       userName: "Ada",
+      viewer: "payer",
       invoiceNumber: "INV-100",
-      amount: "GBP 500",
-      invoiceUrl: "https://lax.bid/invoices/100",
+      lot: { title: "Lot 3 · Study", lines: [{ label: "Hammer price", amount: "£500.00" }] },
+      total: "£500.00",
+      invoiceUrl: "https://lax.bid/purchases/100",
+      addBillingAddressUrl: "https://account.lax.bid/account/profile#addresses",
       billTo: {
         kind: "organisation",
         billToName: "Acme Ltd",
@@ -336,7 +339,7 @@ describe("renderEmail", () => {
         addressIncomplete: false,
       },
     });
-    expect(rendered.subject).toBe("Payment invoice");
+    expect(rendered.subject).toBe("Payment due for Lot 3 · Study");
     expect(rendered.html).toContain("Bill to");
     expect(rendered.html).toContain("Acme Ltd");
     expect(rendered.html).toContain("VAT: GB123");

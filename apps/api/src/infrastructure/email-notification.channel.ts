@@ -8,7 +8,6 @@ import type {
   IUserRepository,
 } from "@auction/persistence/interfaces";
 import { notificationTypeToTemplate } from "@auction/persistence/lib";
-import type { BillToContext } from "@auction/types";
 import {
   OPT_OUT_TYPES,
   type OptOutType,
@@ -23,6 +22,12 @@ import {
   notificationLotWebPath,
   notificationWebPath,
 } from "../services/notification-payload.js";
+import type {
+  IPaymentInvoiceDetails,
+  PaymentInvoiceDetails,
+  PaymentInvoiceLookup,
+} from "./payment-invoice-details.reader.js";
+import { paymentInvoiceVars } from "./payment-invoice-vars.js";
 
 /** Where a person goes with a question about an unpaid purchase. */
 const SUPPORT_EMAIL = "support@lax.bid";
@@ -73,6 +78,10 @@ export class EmailNotificationChannel implements INotificationChannel {
     private readonly zones: IRecipientZoneReader,
     /** LAX Account's time zone setting: the link in the footer under a local time. */
     private readonly changeZoneUrl: string,
+    /** What the payment-due email says about an invoice: its stored lines, number and bill-to. */
+    private readonly paymentInvoices: IPaymentInvoiceDetails,
+    /** LAX Account's address book: where a person adds the billing address for their invoices. */
+    private readonly addressBookUrl: string,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -93,6 +102,13 @@ export class EmailNotificationChannel implements INotificationChannel {
       this.now(),
       this.changeZoneUrl,
     );
+    let invoice: PaymentInvoiceDetails | null = null;
+    if (template === "payment-invoice") {
+      const found = await this.invoiceFor(payload, userId);
+      // An invoice this notice may not show (cancelled, or another lot's or account's) is not sent.
+      if (found.kind === "skip") return;
+      invoice = found.details;
+    }
     const emailKey = payload.meta?.emailIdempotencyKey ?? payload.meta?.outboxIdempotencyKey;
     await this.email.enqueue({
       template,
@@ -102,7 +118,7 @@ export class EmailNotificationChannel implements INotificationChannel {
       // The outbox row's own key keeps a retry (a push failing after the email went out) from
       // sending the email again.
       ...(emailKey ? { idempotencyKey: emailKey } : {}),
-      vars: this.varsFor(template, payload, recipient.name, userId, clock) as never,
+      vars: this.varsFor(template, payload, recipient.name, userId, clock, invoice) as never,
     });
     if (template === "payment-invoice" || template === "payment-reminder") {
       await this.copyInvoiceToBilling(template, payload, recipient.email);
@@ -123,10 +139,17 @@ export class EmailNotificationChannel implements INotificationChannel {
     const details = await this.invoiceDetails.find(payload.legalEntityId);
     const billingEmail = details?.billingEmail;
     if (!billingEmail || billingEmail.toLowerCase() === memberEmail.toLowerCase()) return;
-    const invoice = payload.meta?.paymentId ?? payload.meta?.invoiceNumber ?? payload.lotId ?? null;
+    // The billing inbox is the finance team's own address, so it gets the payer's full copy.
+    let invoice: PaymentInvoiceDetails | null = null;
+    if (template === "payment-invoice") {
+      const found = await this.invoiceFor(payload, null);
+      if (found.kind === "skip") return;
+      invoice = found.details;
+    }
+    const invoiceRef = payload.meta?.paymentId ?? payload.lotId ?? null;
     // Once per invoice for the invoice email, once per step for each reminder.
     const step = template === "payment-reminder" ? payload.meta?.reminderStep : undefined;
-    const key = invoice ? `${invoice}${step ? `:${step}` : ""}` : null;
+    const key = invoiceRef ? `${invoiceRef}${step ? `:${step}` : ""}` : null;
     await this.email.enqueue({
       template,
       to: billingEmail,
@@ -134,7 +157,7 @@ export class EmailNotificationChannel implements INotificationChannel {
       category: "transactional",
       ...(key ? { idempotencyKey: `${template}-billing:${payload.legalEntityId}:${key}` } : {}),
       // The billing inbox is not the member: it has no saved zone, so it sees official times only.
-      vars: this.varsFor(template, payload, "", "", this.officialOnlyClock()) as never,
+      vars: this.varsFor(template, payload, "", "", this.officialOnlyClock(), invoice) as never,
     });
   }
 
@@ -144,6 +167,7 @@ export class EmailNotificationChannel implements INotificationChannel {
     userName: string,
     userId: string,
     clock: RecipientClock,
+    invoice: PaymentInvoiceDetails | null = null,
   ): TemplateVarsByName[TemplateName] {
     const lotUrl = this.lotUrl(payload);
     const lotTitle = notificationLotTitle(payload);
@@ -202,31 +226,22 @@ export class EmailNotificationChannel implements INotificationChannel {
           receiptUrl: `${this.baseUrl()}/purchases`,
           ...receiptBreakdown(payload.meta),
         };
-      case "payment-invoice": {
-        const m = payload.meta;
-        const amount = m?.amount ?? payload.message;
-        const invoiceNumber = m?.invoiceNumber ?? "Invoice";
-        const dueDate = typeof m?.dueDate === "string" ? m.dueDate : undefined;
-        const base = this.apiBaseUrl.replace(/\/$/, "");
-        const invoiceUrl =
-          m?.invoiceUrl && /^https?:\/\//i.test(m.invoiceUrl) ? m.invoiceUrl : `${base}/home`;
-        const billTo: BillToContext = {
-          kind: "individual",
-          billToName: userName,
-          addressLines: [],
-          vatLine: null,
-          addressIncomplete: true,
-          poReference: null,
-        };
-        return {
+      case "payment-invoice":
+        if (!invoice) throw new Error("payment_invoice_email_without_invoice");
+        return paymentInvoiceVars({
+          details: invoice,
           userName,
-          invoiceNumber,
-          amount,
-          invoiceUrl,
-          billTo,
-          ...(dueDate ? { dueDate } : {}),
-        };
-      }
+          clock,
+          // The purchase page, in the account the invoice belongs to, whether or not the payment
+          // has a checkout link; signing in returns the person to it.
+          invoiceUrl: payload.lotId
+            ? this.accountUrl(payload, `/purchases/${encodeURIComponent(payload.lotId)}`)
+            : this.accountUrl(payload, "/purchases"),
+          addBillingAddressUrls: {
+            individual: this.addressBookUrl,
+            organisation: `${this.accountUrl(payload, "/organisation")}#invoice-details-heading`,
+          },
+        });
       case "submission-approved":
       case "submission-converted": {
         const submissionUrl = this.absoluteWebPath(payload);
@@ -391,6 +406,23 @@ export class EmailNotificationChannel implements INotificationChannel {
       default:
         throw new Error(`Notification payload cannot render template ${template}`);
     }
+  }
+
+  /**
+   * The stored invoice behind a payment-due notice, as the recipient may see it (`null` is the
+   * billing inbox). When there is none the lookup says skip and nothing is sent: an email with
+   * invented figures is worse than none, and retrying cannot create the invoice.
+   */
+  private invoiceFor(
+    payload: NotificationPayload,
+    recipientUserId: string | null,
+  ): Promise<PaymentInvoiceLookup> {
+    return this.paymentInvoices.forPayment({
+      paymentId: payload.meta?.paymentId ?? null,
+      lotId: payload.lotId ?? null,
+      buyerLegalEntityId: payload.legalEntityId,
+      recipientUserId,
+    });
   }
 
   /** Settings, Alerts: where email preferences are managed. */

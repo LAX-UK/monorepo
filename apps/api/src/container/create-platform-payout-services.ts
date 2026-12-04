@@ -1,11 +1,9 @@
 import type { Database } from "@auction/db";
 import {
-  DrizzleInvoiceDetailsRepository,
   DrizzlePrivateSaleDealPayoutStore,
   DrizzleStaffLotSellerProceedsReader,
 } from "@auction/persistence/repositories";
 import type { Env } from "../env.js";
-import { createBaseLogger } from "../lib/logger.js";
 import type {
   IPayoutAdminService,
   IPayoutMaintenanceService,
@@ -14,7 +12,7 @@ import type {
   IPayoutSettlementService,
 } from "../services/interfaces/payout.js";
 import type { IStripeConnectService } from "../services/interfaces/stripe-connect.js";
-import { InvoiceAddressingService } from "../services/invoice-addressing.js";
+import type { InvoiceAddressingService } from "../services/invoice-addressing.js";
 import type { NotificationDispatcher } from "../services/notification.dispatcher.js";
 import { OrganisationTeamNotifier } from "../services/organisation-team/organisation-team.notifier.js";
 import { PaymentRefundReconcileService } from "../services/payment/payment-refund-reconcile.service.js";
@@ -44,6 +42,8 @@ export type CreatePlatformPayoutServicesInput = {
   db: Database;
   /** In-app notices: the payout bank account changed, and a payout that ran into a problem. */
   notificationDispatcher: Pick<NotificationDispatcher, "dispatch">;
+  /** The shared bill-to resolver, built once; the payment-due email reads it too. */
+  invoiceAddressingService: InvoiceAddressingService;
   infra: ContainerInfra;
   repos: ContainerRepositories;
   core: ContainerPlatformCore;
@@ -58,9 +58,6 @@ export function createPlatformPayoutServices(
     payoutRepository,
     paymentRepo,
     paymentRefundReconcileRepository,
-    legalEntityRepository,
-    profileRepo,
-    addressRepo,
     connectTransferRepository,
   } = repos;
   const { domainEventSink } = core;
@@ -121,15 +118,6 @@ export function createPlatformPayoutServices(
     paymentRefundReconcileRepository,
     repos.paymentRefundRepository,
   );
-  const invoiceAddressingService = new InvoiceAddressingService(
-    paymentRepo,
-    legalEntityRepository,
-    profileRepo,
-    addressRepo,
-    new DrizzleInvoiceDetailsRepository(input.db),
-    createBaseLogger(env).child({ component: "invoice_addressing" }),
-  );
-
   return {
     payoutAdjustmentService,
     payoutService,
@@ -139,6 +127,6 @@ export function createPlatformPayoutServices(
     payoutMaintenanceService,
     stripeConnectService,
     paymentRefundReconcileService,
-    invoiceAddressingService,
+    invoiceAddressingService: input.invoiceAddressingService,
   };
 }
