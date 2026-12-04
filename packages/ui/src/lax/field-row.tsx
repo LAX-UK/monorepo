@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/utils.js";
 
-const FieldRowContext = React.createContext(false);
+export const FieldRowContext = React.createContext(false);
 
 /** Whether the field is placed in a `FieldRow` (it then draws its parts on the row's grid). */
 export function useInFieldRow(): boolean {
@@ -35,17 +35,19 @@ export function FieldRow({
 }: FieldRowProps) {
   return (
     <FieldRowContext.Provider value>
-      <div
-        data-from={from}
-        className={cn("lax-field-row", className)}
-        style={
-          {
-            "--lax-row-columns": columns,
-            "--lax-row-gap": `${gap * 0.25}rem`,
-          } as React.CSSProperties
-        }
-      >
-        {children}
+      <div className={cn("flow-root", className)}>
+        <div
+          data-from={from}
+          className="lax-field-row"
+          style={
+            {
+              "--lax-row-columns": columns,
+              "--lax-row-gap": `${gap * 0.25}rem`,
+            } as React.CSSProperties
+          }
+        >
+          {children}
+        </div>
       </div>
     </FieldRowContext.Provider>
   );

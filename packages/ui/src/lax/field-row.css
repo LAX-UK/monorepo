@@ -70,6 +70,13 @@
       row-gap: 0;
       margin-bottom: calc(-1 * var(--lax-row-gap, 1rem));
     }
+    /* Anything else placed in the row (a fieldset, a read-only value) takes the whole band, top
+       aligned, with the same foot margin as a field. */
+    .lax-field-row > :not([data-lax-row-field]) {
+      grid-row: span 4;
+      align-self: start;
+      margin-bottom: var(--lax-row-gap, 1rem);
+    }
     .lax-field-row > [data-lax-row-field] > [data-lax-slot="header"]:not([data-label-hidden]) {
       display: contents;
     }

@@ -29,6 +29,9 @@ const UTILITIES = `@layer components, utilities;
   .gap-1\\.5 { gap: 0.375rem; }
   .gap-0\\.5 { gap: 0.125rem; }
   .min-w-0 { min-width: 0; }
+  .flow-root { display: flow-root; }
+  .mb-6 { margin-bottom: 1.5rem; }
+  .space-y-3 > :not(:last-child) { margin-bottom: 0.75rem; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0; }
   .sm\\:col-span-2 { }
   @media (min-width: 640px) { .sm\\:col-span-2 { grid-column: span 2 / span 2; } }
@@ -327,6 +330,103 @@ describe("fields in a row line up", () => {
         box(page, controlOf("b")),
       ]);
       expect(controlA.bottom).toBe(controlB.bottom);
+    } finally {
+      await page.close();
+    }
+  });
+});
+
+describe("fields in a row with other content", () => {
+  const group = () =>
+    h(
+      "fieldset",
+      { id: "group", className: "flex min-w-0 flex-col gap-1.5", style: { border: 0, padding: 0 } },
+      h("legend", { style: { padding: 0 } }, "Identity"),
+      h("div", { style: { height: 100 } }, "choices"),
+    );
+
+  it("a group beside a Field with a hint is top-aligned and does not push the Field's control down", async () => {
+    const page = await open(h(FieldRow, null, fieldWithHint("b"), group()), "staff", 1280);
+    try {
+      const [label, control, block] = await Promise.all([
+        box(page, labelOf("b")),
+        box(page, controlOf("b")),
+        box(page, "#group"),
+      ]);
+      expect(block.top).toBe(label.top);
+      expect(control.top - label.top).toBeLessThan(60);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("stacked at 375px a group keeps the row gap below it", async () => {
+    const page = await open(h(FieldRow, null, group(), plainField("a")), "staff", 375);
+    try {
+      const [block, next] = await Promise.all([box(page, "#group"), box(page, labelOf("a"))]);
+      expect(next.top - block.bottom).toBe(16);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("the space below a row inside space-y is the stack's, not the row's", async () => {
+    const page = await open(
+      h(
+        "div",
+        { className: "space-y-3" },
+        h(FieldRow, null, plainField("a"), fieldWithHint("b")),
+        h("div", { id: "next" }, "next"),
+      ),
+      "staff",
+      1280,
+    );
+    try {
+      const [control, next] = await Promise.all([box(page, slotOf("b")), box(page, "#next")]);
+      expect(next.top - control.bottom).toBe(12);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("a margin class on the row is honoured", async () => {
+    const page = await open(
+      h(
+        "div",
+        null,
+        h(FieldRow, { className: "mb-6" }, plainField("a"), fieldWithHint("b")),
+        h("div", { id: "next" }, "next"),
+      ),
+      "staff",
+      1280,
+    );
+    try {
+      const [control, next] = await Promise.all([box(page, slotOf("b")), box(page, "#next")]);
+      expect(next.top - control.bottom).toBe(24);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("several children of a control keep the lone Field's 6px between them", async () => {
+    const page = await open(
+      h(
+        FieldRow,
+        null,
+        h(
+          Field,
+          { id: "a", label: "Date" },
+          h("div", { id: "first", style: { height: 20 } }),
+          h("div", { id: "second", style: { height: 20 } }),
+        ),
+        fieldWithHint("b"),
+      ),
+      "staff",
+      1280,
+    );
+    try {
+      const [first, second] = await Promise.all([box(page, "#first"), box(page, "#second")]);
+      expect(second.top - first.bottom).toBe(6);
     } finally {
       await page.close();
     }

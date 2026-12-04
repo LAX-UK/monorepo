@@ -66,8 +66,21 @@ describe("FieldRow", () => {
         </Field>
       </FieldRow>,
     );
-    const row = container.firstElementChild as HTMLElement;
+    const row = container.querySelector(".lax-field-row") as HTMLElement;
     expect(row.dataset.from).toBe("md");
     expect(row.style.getPropertyValue("--lax-row-columns")).toBe("3");
+  });
+
+  it("does not place a Field nested inside another Field's control on the row", () => {
+    const { container } = render(
+      <FieldRow>
+        <Field label="Outer">
+          <Field label="Inner">
+            <TextInput />
+          </Field>
+        </Field>
+      </FieldRow>,
+    );
+    expect(container.querySelectorAll("[data-lax-row-field]")).toHaveLength(1);
   });
 });

@@ -59,3 +59,34 @@ test("every allowed file states why", () => {
     assert.ok(reason.length > 20);
   }
 });
+
+test("counts Field wrappers and reads type arguments as part of the tag", () => {
+  const src = `<div className="grid sm:grid-cols-2">
+  <StaffMoneyField<Form, "a"> name="a" label="A" />
+  <StaffTextField name="b" label="B" />
+</div>`;
+  assert.equal(checkFieldRowSource(FILE, src).length, 1);
+  assert.deepEqual(
+    checkFieldRowSource(
+      FILE,
+      `const [a, setA] = useState<Array<string>>([]);\n<div className="grid grid-cols-2"><X /></div>`,
+    ),
+    [],
+  );
+});
+
+test("flags a non-Field child directly in a FieldRow unless allow-listed", () => {
+  const out = checkFieldRowSource(
+    FILE,
+    `<FieldRow><Field label="A"><X /></Field><Aside /></FieldRow>`,
+  );
+  assert.equal(out.length, 1);
+  assert.match(out[0], /<Aside> directly in a FieldRow/);
+  assert.deepEqual(
+    checkFieldRowSource(
+      FILE,
+      `<FieldRow><Field label="A"><X /></Field><ChoiceFieldset legend="L" /></FieldRow>`,
+    ),
+    [],
+  );
+});

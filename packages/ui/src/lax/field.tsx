@@ -3,7 +3,7 @@
 import { CircleAlert } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
-import { useInFieldRow } from "./field-row.js";
+import { FieldRowContext, useInFieldRow } from "./field-row.js";
 
 const ReadOnlyContext = React.createContext(false);
 
@@ -114,7 +114,12 @@ export function Field({
   );
 
   const slot = (name: string) => (inRow ? { "data-lax-slot": name } : {});
-  const controls = <FieldContext.Provider value={value}>{children}</FieldContext.Provider>;
+  // A field inside this one (a picker's own, a portalled panel) is not placed on the row's grid.
+  const controls = (
+    <FieldRowContext.Provider value={false}>
+      <FieldContext.Provider value={value}>{children}</FieldContext.Provider>
+    </FieldRowContext.Provider>
+  );
 
   return (
     <div
@@ -147,7 +152,7 @@ export function Field({
         ) : null}
       </div>
       {inRow ? (
-        <div {...slot("control")} className="flex min-w-0 flex-col">
+        <div {...slot("control")} className="flex min-w-0 flex-col gap-1.5">
           {controls}
         </div>
       ) : (

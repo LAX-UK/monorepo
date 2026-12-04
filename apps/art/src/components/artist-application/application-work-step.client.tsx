@@ -21,6 +21,7 @@ import type { MyArtistApplication } from "@auction/shop-contracts";
 import { ARTIST_APPLICATION_LIMITS, type ArtistApplicationWorkKind } from "@auction/shop-domain";
 import { FileUploadTrigger, RadioGroup, RadioGroupItem, cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { ProgressBar } from "@auction/ui/lax/progress-bar";
 import { type DragEvent, useId, useState } from "react";
 import { ApplicationTextField } from "./application-fields";
@@ -91,7 +92,7 @@ function WorkFields({
           Remove
         </Button>
       </div>
-      <div className="grid min-w-0 gap-6 sm:grid-cols-2">
+      <FieldRow gap={6}>
         <ApplicationTextField
           className="sm:col-span-2"
           field={`works.${index}.title`}
@@ -167,7 +168,7 @@ function WorkFields({
             </RadioGroup>
           )}
         </MarketingFormField>
-      </div>
+      </FieldRow>
     </li>
   );
 }

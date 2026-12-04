@@ -7,7 +7,7 @@ import {
   termsFormSchema,
 } from "@/lib/admin/submissions/accept-proposal-form";
 import { STAFF_PARSE_PARAMS } from "@/lib/forms/staff-error-map";
-import { FormActions, Notice, StaffButton } from "@auction/staff-ui";
+import { FieldRow, FormActions, Notice, StaffButton } from "@auction/staff-ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import { SUBMISSION_TERMS_FORM_ID } from "./form-ids";
@@ -41,7 +41,7 @@ export function SubmissionTermsForm({ pending, onSubmit }: Props) {
           {failure}
         </Notice>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FieldRow>
         <StaffMoneyField
           {...fieldProps}
           name="estimateLow"
@@ -67,7 +67,7 @@ export function SubmissionTermsForm({ pending, onSubmit }: Props) {
           label="Seller's commission"
           disabled={pending}
         />
-      </div>
+      </FieldRow>
       <FormActions>
         <StaffButton type="submit" variant="primary" loading={pending}>
           Send the terms to the seller
