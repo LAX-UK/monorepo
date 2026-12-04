@@ -8,7 +8,7 @@ these screens is Fri 4 Dec 2026.
 
 `index.html` holds every screen. Each capture below is one frame of it, by id. The theme follows the system; set
 `data-theme="light"` or `"dark"` on the html element to force one. There is no horizontal scroll at 375 px, and
-every control at 375 px is at least 44 px tall.
+every button, field, checkbox, radio, switch and tab at 375 px is at least 44 px tall (links inside sentences excepted).
 
 ## Main screens: 1440 and 375, light and dark
 
@@ -26,7 +26,7 @@ every control at 375 px is at least 44 px tall.
 
 | File | Screen |
 |---|---|
-| `list-views-1440-light.png` | Waiting and Needs attention views, empty Ready to pay, read-only staff |
+| `list-views-1440-light.png` | Waiting, Needs attention and Automatic views, empty Ready to pay, read-only staff |
 | `batch-dialog-1440-light.png` | Batch pay confirm, listing each seller, amount and destination |
 | `batch-approval-1440-light.png` | Batch over the batch threshold, asking for approval |
 | `pay-dialog-1440-light.png` | Pay with Stripe confirm |
@@ -37,11 +37,13 @@ every control at 375 px is at least 44 px tall.
 | `payout-part-sent-1440-light.png` | Part-sent: one transfer refused, retry or pay the rest outside Stripe |
 | `payout-unknown-1440-light.png` | A transfer Stripe hasn't confirmed yet |
 | `payout-paid-outside-1440-light.png` | Paid outside Stripe, with the recorded payment |
+| `payout-paid-stripe-1440-light.png` | Paid with Stripe, with its transfer |
 | `payout-automatic-1440-light.png` | Automatic run due, with Skip this run |
 | `payout-attention-1440-light.png` | Needs attention: the seller's bank returned the payout |
 | `payout-readonly-1440-light.png` | Read-only role |
 | `mark-paid-sheet-1440-light.png` | Mark paid outside Stripe sheet, filled after approval |
 | `approval-dialogs-1440-light.png` | Ask for approval; approve outside Stripe; approve an adjustment; requester can't approve |
 | `undo-move-dialogs-1440-light.png` | Undo a payment; move a lot to the next payout; already being paid; figures changed |
+| `automatic-dialogs-1440-light.png` | Turn on automatic payouts (lists opted-in sellers); pay one seller automatically; change refused while sending |
 | `seller-states-1440-light.png` | The seller's payout states |
 | `emails-1440-light.png` | Emails: paid outside Stripe, payment details updated, bank couldn't accept the payout |
