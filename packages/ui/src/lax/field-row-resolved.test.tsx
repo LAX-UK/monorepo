@@ -38,7 +38,12 @@ body { margin: 0; } p { margin: 0; }
 .small { font-size: 12px; line-height: 16px; }`;
 const CSS = `${UTILITIES}\n${FIELD_ROW_CSS}`;
 
-const h = React.createElement;
+/** `createElement` with loose typing: the cases pass props as plain records. */
+const h = React.createElement as unknown as (
+  type: unknown,
+  props?: unknown,
+  ...children: unknown[]
+) => React.ReactElement;
 const probe = (_id: string) => h(TextInput);
 
 type Density = "staff" | "client";
