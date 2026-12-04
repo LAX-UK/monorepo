@@ -1,4 +1,5 @@
 import type { SaleroomOnBlockPolicy } from "@auction/bidding-runtime";
+import { majorGbpToPence } from "@auction/domain";
 import type { ISaleExpectedGuestsReader } from "@auction/persistence/interfaces";
 import type {
   IBidRepository,
@@ -21,6 +22,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { EmailAddressReactivationProducer } from "@auction/queues";
 import type { Redis } from "ioredis";
+import { gbpAmountToPence } from "../../lib/decimal-money.js";
 import type { AdminMetricsService } from "../admin-metrics.service.js";
 import type { AdminSaleOperationsSnapshotService } from "../admin-sale-operations-snapshot.service.js";
 import type { BidService } from "../bid.service.js";
@@ -92,6 +94,8 @@ export type CreateAdminOperationsServicesInput = {
   adminWorkItemsReader: IAdminWorkItemsReader;
   adminSaleReadinessReader: IAdminSaleReadinessReader;
   bidRepo: IBidRepository;
+  /** The most one online payment takes, in pounds; manual-review rows above it say so. */
+  onlineLimitMajor?: number;
 };
 
 export type AdminOperationsServicesWithDomainEvents = AdminOperationsRouteServices & {
@@ -139,6 +143,9 @@ export function createAdminOperationsServices(
     manualReviewPayments: new AdminManualReviewPaymentQueryService(
       input.adminManualReviewPaymentReader,
       input.adminManualReviewPaymentEnrichmentReader,
+      (amount) =>
+        input.onlineLimitMajor !== undefined &&
+        gbpAmountToPence(amount) > majorGbpToPence(input.onlineLimitMajor),
     ),
     reviewTasks: new AdminReviewTaskQueryService(input.adminReviewTaskReader),
     workItems: new AdminWorkItemsService(input.adminWorkItemsReader),

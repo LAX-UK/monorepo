@@ -521,7 +521,7 @@ export class DrizzleLotRepository implements ILotRepository {
     return countActiveBiddersForSale(this.db, saleId);
   }
 
-  async listSoldLotsMissingPayment(limit: number): Promise<string[]> {
-    return listSoldLotIdsMissingPayment(this.db, limit);
+  async listSoldLotsMissingPayment(limit: number, afterLotId?: string): Promise<string[]> {
+    return listSoldLotIdsMissingPayment(this.db, limit, afterLotId);
   }
 }

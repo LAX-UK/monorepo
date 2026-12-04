@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  needsManualReviewGate,
   parsePaymentTierLimits,
   resolveCheckoutRail,
   resolveManualReviewReason,
@@ -36,5 +37,19 @@ describe("payment tier policy", () => {
 
   it("seller archived manual review reason", () => {
     expect(resolveManualReviewReason(5_000_000, defaultLimits, true)).toBe("seller_archived");
+  });
+
+  describe("a total above the online limit", () => {
+    const loose = { ...defaultLimits, manualReviewMinPence: 200_000_000 };
+
+    it("goes to finance even when the review minimum sits above the limit", () => {
+      expect(needsManualReviewGate(100_000_000, loose, false)).toBe(true);
+      expect(resolveManualReviewReason(100_000_000, loose, false)).toBe("high_value");
+    });
+
+    it("is not held at the limit itself", () => {
+      expect(needsManualReviewGate(99_999_999, loose, false)).toBe(false);
+      expect(resolveManualReviewReason(99_999_999, loose, false)).toBeNull();
+    });
   });
 });

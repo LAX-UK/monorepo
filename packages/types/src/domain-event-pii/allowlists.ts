@@ -191,6 +191,14 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "sellerLegalEntityId",
     "action",
   ]),
+  /** Finance recorded a bank transfer for an invoice above the online limit. */
+  "payment.bank_transfer_recorded": new Set([
+    "paymentId",
+    "lotId",
+    "amountCents",
+    "reference",
+    "receivedOn",
+  ]),
   /** UK bank transfer received but underpaid — buyer must send remainder. */
   "payment.bank_transfer_partially_funded": new Set([
     "paymentId",

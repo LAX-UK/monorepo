@@ -46,6 +46,22 @@ export {
   settleStaffRefundInTransaction,
 } from "./staff-refund-settlement.js";
 export { ensureXeroInvoiceForPayment } from "./ensure-xero-invoice.js";
+export {
+  ENSURE_INVOICES_MAX_PAGES,
+  ENSURE_INVOICES_PAGE_SIZE,
+  ensureSoldLotInvoices,
+} from "./ensure-sold-lot-invoices.js";
+export type {
+  EnsureSoldLotInvoicesResult,
+  IEnsureInvoicesObserver,
+  ILotInvoiceEnsurer,
+  ISoldLotsMissingInvoice,
+} from "./ensure-sold-lot-invoices.js";
+export {
+  LOT_INVOICE_NOT_RAISED_REASONS,
+  lotInvoiceFollowUp,
+} from "./lot-invoice-outcome.js";
+export type { LotInvoiceFollowUp, LotInvoiceNotRaisedReason } from "./lot-invoice-outcome.js";
 export type { IDomainEventSinkPort } from "./domain-event-sink-port.js";
 export {
   LotInvoiceInitiationService,
@@ -54,6 +70,7 @@ export {
 export type {
   EnsureLotInvoiceResult,
   ILotInvoiceDomainEventPublisher,
+  ILotInvoiceLogger,
   ILotInvoiceNotificationFactory,
   ILotInvoiceNotificationOutbox,
 } from "./lot-invoice-initiation.service.js";

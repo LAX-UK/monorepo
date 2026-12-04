@@ -97,8 +97,11 @@ export interface ILotLifecycleRepository {
   findActiveByEndTimeBetween(endAfter: Date, endBeforeInclusive: Date): Promise<Lot[]>;
   /** Active Dutch lots (for timed price decrements). */
   findActiveDutchLots(): Promise<Lot[]>;
-  /** Ended sold lots with a winner but no payment row (reconciliation sweep). */
-  listSoldLotsMissingPayment(limit: number): Promise<string[]>;
+  /**
+   * Ended sold lots with a winner but no payment row (reconciliation sweep), oldest first. With
+   * `afterLotId`, only the lots that come after that one in the same order.
+   */
+  listSoldLotsMissingPayment(limit: number, afterLotId?: string): Promise<string[]>;
 }
 
 export interface ILotAnalyticsRepository {
