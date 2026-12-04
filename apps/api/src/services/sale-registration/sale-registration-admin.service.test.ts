@@ -138,6 +138,30 @@ describe("SaleRegistrationAdminService decisions", () => {
     );
   });
 
+  it("records no assignment when the bidder keeps the paddle they held before", async () => {
+    const { service, events, registrationRepo } = setup(row());
+    registrationRepo.approveWithPaddle.mockImplementationOnce((async (
+      _id: string,
+      _by: string,
+      hook?: (tx: unknown, approved: unknown) => Promise<void>,
+    ) => {
+      const approved = {
+        registration: row({ status: "approved", paddleNumber: 120 }),
+        paddle: { paddleNumber: 120, outcome: "kept" },
+      };
+      await hook?.({}, approved);
+      return approved;
+    }) as never);
+    await service.approve(approveInput);
+    const sink = (events.withTx as ReturnType<typeof vi.fn>).mock.results[0]?.value as {
+      publish: ReturnType<typeof vi.fn>;
+    };
+    const types = sink.publish.mock.calls.map(
+      ([event]) => (event as { eventType: string }).eventType,
+    );
+    expect(types).toEqual(["sale_registration.decided"]);
+  });
+
   it("approves twice at once with one paddle and one decision", async () => {
     const { service, committed } = setup(row());
     const [a, b] = await Promise.all([

@@ -141,9 +141,10 @@ describe("ChangePaddleDialog", () => {
     expect(screen.getByRole("button", { name: "Assign paddle" })).toBeInTheDocument();
   });
 
-  it("asks for no identity check: the change is always available and says numbers are not reused", () => {
+  it("asks for no identity check: the change is always available", () => {
     open(target());
 
+    expect(screen.getByText("Paddle 147 will not be used again in this sale.")).toBeInTheDocument();
     expect(screen.queryByText("Identity check not complete")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Change paddle" })).not.toHaveAttribute(
       "aria-disabled",

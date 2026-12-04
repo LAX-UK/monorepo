@@ -90,6 +90,8 @@ export class SaleRegistrationAdminService implements ISaleRegistrationAdminServi
               paddleNumber: paddle.paddleNumber,
             },
           );
+          // A bidder who asked again keeps the number they held: nothing was assigned to record.
+          if (paddle.outcome === "kept") return;
           await publishPaddleAssigned(sink, {
             saleId: registration.saleId,
             registrationId: registration.id,
