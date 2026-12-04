@@ -24,6 +24,7 @@ import { loadPurchaseSources } from "@/lib/purchases/purchase-sources.server";
 import { purchaseSubtitle } from "@/lib/purchases/purchase-subtitle";
 import { purchaseCard } from "@/lib/purchases/purchases.vm";
 import { reofferBoughtOn } from "@/lib/reoffer/bidder-reoffer.server";
+import { requireRecordId } from "@/lib/routing/record-id";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -44,6 +45,8 @@ type PageProps = {
  */
 export default async function PurchaseDetailPage({ params, searchParams }: PageProps) {
   const { lotId } = await params;
+  // A link cut short is not a purchase: say so, never ask the account service about it.
+  requireRecordId(lotId);
   const paidLots = parsePaidLots((await searchParams).paid);
   const scope = await (await getServerDataContainer()).buying.scope();
   const view = buyingPageView(scope, "purchases");

@@ -30,4 +30,17 @@ describe("LotCardLine", () => {
     render(<LotCardLine model={model({})} />);
     expect(screen.getByText("£3,000").parentElement).toHaveClass("truncate");
   });
+
+  it("says Closing once the planned close has passed on a lot still open", () => {
+    render(
+      <LotCardLine
+        model={model({
+          label: "Current bid",
+          time: "closes",
+          endsAt: new Date(Date.now() - 3_600_000).toISOString(),
+        })}
+      />,
+    );
+    expect(screen.getAllByText("Closing").length).toBeGreaterThan(0);
+  });
 });
