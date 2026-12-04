@@ -27,7 +27,7 @@ Seller statements become final documents, issued when a payout is paid, opened t
 | Making a payout | Staff run a settlement for one seller from **Payouts › Settlement run** after checking a preview; the run pays exactly the confirmed figures or refuses with `figures_changed`. Each run creates a new payout in `scheduled`. Seller commission comes from the signed agreement's snapshot on each sale. | `apps/web/src/app/admin/(finance)/payouts/settlement/page.tsx`, `apps/web/src/components/admin/payout-settlement-workspace.tsx`, `apps/api/src/routes/payouts.ts` (`/run-settlement`), `packages/finance-runtime/src/payout/settlement-seller-terms.ts` |
 | Sending money | Only the weekly bulk run (Monday 09:00 UTC) and **Retry transfer** on a failed payout call Stripe. Since the automatic run was switched off by default, a payout that staff create stays `scheduled` with no button to send it. | `packages/finance-runtime/src/payout/payout-bulk-transfer.ts`, `apps/worker/src/workers/register-payout-workers.ts`, `apps/worker/src/jobs/bulk-payout-settlement.ts`, `apps/api/src/services/admin/admin-failed-payout-retry.service.ts` |
 | The transfer | One Stripe transfer per payout, for the whole net, with the first sale's charge as its source. The payout row is locked while the amount is read and the transfer decided; Stripe is asked what it already holds before any create; the idempotency key names payout and amount. | `packages/finance-runtime/src/stripe/connect-transfer-initiation.service.ts`, `packages/stripe-connect/src/connect-transfer-decision.ts`, `packages/stripe-connect/src/connect-adapters.ts` |
-| Money owed back | A refund or dispute line goes on the seller's open payout if there is one; otherwise on a new payout with a negative net. New sales go on a separate new payout, which is sent in full; the negative one is marked `clawback_pending` afterwards. | `packages/finance-runtime/src/payout/payout-adjustment.service.ts`, `docs/runbooks/dispute-clawback.md` |
+| Money owed back | A refund or dispute after a payout is recorded as a negative line on a seller payout; a payout still negative at send time becomes `clawback_pending` and finance recovers it by hand. Decision 5 sets the target. | `packages/finance-runtime/src/payout/payout-adjustment.service.ts`, `docs/runbooks/dispute-clawback.md` |
 | Transfer reversals | `transfer.reversed` moves the whole payout to `reversed`, whatever the amount; a second reversal on the same transfer adds no line. | `apps/api/src/services/stripe/connect/connect-transfer-webhook.service.ts`, `apps/api/src/services/stripe/connect/connect-transfer-shared.ts`, `apps/api/src/services/payout/payout-admin.ts` |
 | Staff actions | **Mark paid** (asks for a Stripe transfer ID, free text, and writes it as the payout's transfer), **Add adjustment**, **Retry transfer**, **Adopt Stripe transfer**, **Release for retry**, **Reverse** (Administrator, typed phrase). All need `payout.process` or `payout.reverse` and a recent sign-in. | `apps/web/src/components/admin/payouts/payout-money-actions.tsx`, `apps/api/src/routes/payouts.ts` |
 | Staff list | **Finance › Payouts**: status views, summary strip (scheduled, in transit, net payable, failed or clawback), attention strip, queue panel on row click. The settlement page still says "The nightly run settles everyone else". | `apps/web/src/components/admin/payouts/payouts-staff-list.tsx`, `apps/web/src/lib/admin/finance/payouts-staff-list.vm.ts`, `apps/web/src/components/admin/payouts/payout-quick-view.tsx` |
@@ -36,14 +36,14 @@ Seller statements become final documents, issued when a payout is paid, opened t
 | Seller's Stripe account | `stripe_connect_account_id`, charges enabled, payouts enabled, requirements due, disabled reason on the legal entity. Seller set-up at **Selling › Payout setup**. A "bank details changed" notice exists. | `packages/db/src/schema/legal-entities.ts`, `apps/web/src/app/(client)/selling/payout-setup`, `packages/email/src/templates/payout-bank-changed-notice.tsx` |
 | Seller side | Payouts list and payout page in the selling workspace and LAX Account; emails for payout started, transfer failed, transfer blocked, clawback required; a statement PDF made on first request and kept. | `apps/web/src/app/(client)/selling/payouts`, `apps/account/src/app/account/selling/payouts/page.tsx`, `packages/email/src/templates/payout-initiated-notice.tsx`, `apps/api/src/services/finance/payout-statement-application.service.ts`, `apps/worker/src/jobs/payout-statement.renderer.ts` |
 | Books | A bill when a payout is created; the bill paid in full from Stripe clearing when it is paid. A payout paid without a Stripe transfer is parked (`payout_paid_outside_stripe`) for the accountant. Settings live in `bid_finance_setting`. | `apps/worker/src/finance/accounting/accounting-event-routes.ts`, `packages/accounting-domain/src/projection/payouts.ts`, `packages/persistence/src/repositories/accounting/drizzle-payout-accounting-facts.reader.ts`, `packages/db/src/schema/bid-finance-setting.ts` |
-| Automatic run switch | Worker env `PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED` (default off). A queued run while off logs a refusal and returns normally. The internal endpoint `/internal/jobs/bulk-payout-settlement` runs whenever it is called with the cron secret. | `apps/worker/src/env.ts`, `apps/api/src/routes/internal-cron.ts`, `apps/api/src/services/cron/settlement-cron.service.ts`, `docs/runbooks/settlement-day-ops.md` |
+| Automatic run switch | Worker env `PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED` (default off). The internal endpoint `/internal/jobs/bulk-payout-settlement` is guarded by the cron secret, the finance worker gate and `DISABLE_PAYOUT_SETTLEMENT`. Decision 11 sets the target. | `apps/worker/src/env.ts`, `apps/api/src/routes/internal-cron.ts`, `apps/api/src/services/cron/settlement-cron.service.ts`, `docs/runbooks/settlement-day-ops.md` |
 | Shop precedent | LAX Admin already has a "mark payout paid" confirm on the kit (payee, amount, reference, step-up). Books tells Stripe-paid and hand-paid Shop payouts apart. | `apps/shop-admin/src/components/payouts/mark-payout-paid-dialog.client.tsx` |
 
 ## Decisions at a glance
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 1 | Lifecycle and "ready to pay" | One open payout per seller collects lines. A derived readiness (not a new status) says whether it can be paid: payment cleared 14 days ago, no open dispute, no held sale, positive net, destination ready. Two new statuses only: `sending`, and `paid` gains a method. |
+| 1 | Lifecycle and "ready to pay" | One open payout per seller collects lines. A sale joins it only once its buyer's payment has cleared and been held 14 days. A derived readiness (not a new status) says whether the payout can be paid: no open dispute, positive net, destination ready. One new status, `sending`; `paid` records its method. |
 | 2 | Pay with Stripe | Payout page → review → "Pay £x with Stripe" → confirm with reason + step-up → background send. One transfer per sale line with its own source charge. Batch pay from the list. Partial success keeps sent lines; retry sends only what is left. |
 | 3 | Paid by hand | "Mark paid outside Stripe" with date, method, reference, optional proof. Only from a ready payout with nothing sent. Correct details: Finance. Undo: Administrator, not the recorder. Books pays the bill from the chosen bank account. |
 | 4 | Automatic by choice | Global switch (Administrator) plus per-seller opt-in (Finance). Weekly, Monday 10:00 London. First payout, large payouts and recently changed bank details always go to a person. Env flag stays as a hard kill switch. |
@@ -88,7 +88,6 @@ Readiness (a pure domain function, `payoutReadiness(payout, facts, settings)`) r
 
 | Check | Rule | Reason shown to staff |
 |---|---|---|
-| Cleared and held | Every sale line's buyer payment cleared at least the hold period ago (default 14 days, 0–60, in finance settings). Bank-transfer money clears when it is received. | "Buyer's payment clears for 14 days, until 18 Dec" |
 | No open dispute | No line whose payment has a dispute open or waiting for allocation. | "Dispute open on lot 17" |
 | No held sale | No sale held by seller terms (unsigned agreement, VAT treatment not set). | "Lot 3 is held: seller agreement not signed" |
 | Positive net | Net after money brought forward is above zero. | "Nothing to pay: the seller owes £300.00" |
@@ -98,7 +97,7 @@ Readiness (a pure domain function, `payoutReadiness(payout, facts, settings)`) r
 
 A ready payout can be paid with Stripe or by hand. "Destination ready" applies to Stripe only, so a seller without Stripe can still be ready to pay by hand.
 
-**How lines join the open payout.** A settlement step (today's `createSettlementCore`) runs hourly and on demand. It adds every eligible sale for a seller to that seller's open payout, creating one only if none exists. It moves no money, so it is safe to run automatically in every mode. The **Settlement run** page becomes **Prepare now** on the payout page (for "add today's sales before I pay").
+**How lines join the open payout.** A settlement step (today's `createSettlementCore`) runs hourly and on demand. It adds every eligible sale for a seller to that seller's open payout, creating one only if none exists. A sale is eligible once its buyer's payment cleared at least the hold period ago (default 14 days, 0–60, in finance settings; bank-transfer money clears when it is received), it has no open dispute, and its seller terms are not held. Because the hold is a condition for joining, not for paying, a seller who sells every week is never kept waiting by their newest sale: it simply waits for the next payout. Sales still in their hold are shown as **Clearing** on the seller record and in the Waiting view ("3 sales clearing · £6,200.00 · first clears 18 Dec"). Refund, dispute and adjustment lines join at once, whatever the hold, so money owed back is never delayed. It moves no money, so it is safe to run automatically in every mode. The **Settlement run** page becomes **Prepare now** on the payout page (for "add today's sales before I pay").
 
 **Alternatives.**
 - A. Stored statuses for every readiness state (`ready`, `on_hold`...). Rejected: readiness changes with time and with other records (a dispute opens), so a stored status would go stale and need a sweeper.
@@ -118,6 +117,7 @@ A ready payout can be paid with Stripe or by hand. "Destination ready" applies t
 - Each sale line becomes one Stripe transfer with that line's charge as its source. Its amount is the line's seller net, never more than what is still transferable from that charge (charge less earlier transfers and refunds from it).
 - Negative lines (refunds, dispute losses, adjustments, money brought forward) are taken off the sale lines, largest sale first, so each transfer stays at zero or more and within its charge.
 - Lines with no Stripe charge (a sale paid by bank transfer, a private-sale deal paid outside Stripe) go in one combined transfer from the LAX balance with no source.
+- When a line's share is more than what can still be sent from its charge (for example after a positive adjustment), the excess moves to the combined transfer from the LAX balance.
 - A transfer that would be £0 is not sent.
 - All transfers share the transfer group `payout:{id}` and carry payout ID and line ID in metadata.
 - Each is a `payout_disbursement` row created before the Stripe call (status `pending`) with its own idempotency key `payout:{payoutId}:line:{lineId}:{amountMinor}:{attempt}`.
@@ -271,7 +271,7 @@ Bank details for payments outside Stripe are not stored in LAX in this design. S
 ## Decision 7. What the seller sees
 
 **Statuses** (selling workspace, LAX Account, statement):
-- `scheduled` → "Waiting to be paid", with readiness in seller words: "Your buyer's payment clears on 18 Dec" or "We're checking a query on lot 17".
+- `scheduled` → "Waiting to be paid", with readiness in seller words, for example "We're checking a query on lot 17". A sold lot still in its hold shows "Buyer's payment clears on 18 Dec" on the sold lots list.
 - `sending` / `in_transit` → "On its way".
 - `paid` → "Paid · 4 Dec 2026", plus "by bank transfer" when paid outside Stripe.
 - `failed` / `transfer_blocked` → "Payout delayed. We're on it."
@@ -287,7 +287,7 @@ For sellers on automatic, also "Expected on Mon 14 Dec". Manual sellers get no d
 
 **Statements.**
 - Issued when a payout reaches `paid`. Before that the seller sees an on-screen "draft" breakdown, not a PDF.
-- Each issue is a version (`statement_version`). A line added later (for example a reversal) issues a new version, "Version 2 · replaces the statement of 4 Dec", and the seller is told.
+- Each issue is a version (`statement_version`). A later change to a paid payout (a Stripe reversal recorded against one of its transfers, or a correction of a payment outside Stripe) issues a new version, "Version 2 · replaces the statement of 4 Dec", and the seller is told.
 - Kept in private storage. Opened only through the API, which checks the seller's access and returns a signed link valid for 5 minutes. No permanent link is ever emailed; emails link to the payout page.
 - Content: seller name and VAT number, LAX company details, period, each sale (lot, hammer, commission, VAT on commission, net), refunds and disputes, money brought forward, how and when it was paid (method, reference or Stripe), total paid.
 
@@ -325,7 +325,7 @@ Search payouts…   Seller ▾  Method ▾  Paid between ▾
 - **Bulk:** checkbox column only in Ready to pay. Bar action "Pay with Stripe" (disabled with reason if any selected payout is not Stripe-ready). No bulk "paid outside Stripe": each needs its own reference.
 - **States:**
   - Loading: skeleton rows.
-  - Empty Ready to pay: "Nothing is ready to pay. Payouts appear here 14 days after the buyer's payment clears." with a link to Waiting.
+  - Empty Ready to pay: "Nothing is ready to pay. Sales join a payout 14 days after the buyer's payment clears." with a link to Waiting.
   - Empty filtered: "No payouts match these filters." with "Clear filters".
   - Error: kit route error with Retry.
   - Read-only staff: no checkboxes or pay actions, and the note "You can view payouts. Paying them needs the Finance role."
@@ -366,7 +366,7 @@ History
 ### 8.3 Settings (Finance › Payouts › Settings)
 
 Cards:
-- **Hold after the buyer pays:** 14 days, 0–60.
+- **Hold after the buyer pays:** 14 days, 0–60. A sale joins a payout once its hold has passed.
 - **Second approver:** at or above £10,000.00; Off allowed for Administrator only.
 - **Automatic payouts:** switch, day and time, cap, next run summary, the environment notice when relevant.
 - **Recover money owed after:** 30 days.
@@ -450,7 +450,7 @@ Uses the same pattern as the storage terms settings. Each change opens an in-pag
 
 ## Decision 10. Books and reconciliation
 
-- **Bill:** unchanged. One bill per payout to the seller's supplier contact, raised when the payout is first created. Updated while it is open, as lines change, and frozen at pay.
+- **Bill:** one bill per payout to the seller's supplier contact, raised when the payout stops taking lines (it moves to `sending`, or is recorded as paid outside Stripe), not when it is created. Books bills are not revised after registration, and an open payout keeps changing, so the bill waits for the final figures. The event that raises it moves from payout creation to that moment.
 - **Payments:** one bill payment per money movement.
   - Stripe transfers are paid from Stripe clearing, dated the transfer's creation day.
   - Payments outside Stripe are paid from the bank account chosen in the sheet, dated "Paid on", with the reference.
@@ -468,7 +468,8 @@ Uses the same pattern as the storage terms settings. Each change opens an in-pag
 ## Decision 11. Hardening and monitoring
 
 - **Internal endpoint:** `/internal/jobs/bulk-payout-settlement` refuses with 409 `automatic_payouts_off` unless the environment allows automatic runs **and** the dashboard switch is on, read at call time. The worker's in-process path applies the same check through one shared policy function, so the two paths cannot differ.
-- **Refused runs are not healthy:** a refused or failed run reports an error check-in to the cron monitor and increments `payout_automatic_run_total{outcome="refused"}`. When automatic is off, the job is not registered at all, so no check-in is expected.
+- **Off by setting means no job:** the worker registers the weekly job only while the environment allows it and the dashboard switch is on. Turning the switch on or off re-registers or removes it at once, and the worker checks again at start. With automatic off, no run is expected and the cron monitor expects no check-in.
+- **Any run that refuses is not healthy:** a run that starts while automatic is off (left over in the queue, or the endpoint called by hand) refuses, reports an error check-in and increments `payout_automatic_run_total{outcome="refused"}`. A failed or partly failed run does the same with its own outcome.
 - **Settlement step:** the hourly preparation job is separate from sending and moves no money. It has its own heartbeat.
 - **Alerts:**
 
@@ -476,7 +477,8 @@ Uses the same pattern as the storage terms settings. Each change opens an in-pag
 |---|---|
 | Any transfer refused | Finance inbox + staff inbox task |
 | Outcome unknown for over 1 hour | Engineering + finance |
-| A payout in `sending` for over 2 hours | Engineering + finance |
+| A Stripe transfer pending or unconfirmed for over 2 hours | Engineering + finance |
+| A payment outside Stripe waiting for its second check for over 2 working days | Finance task |
 | Ready to pay for over 10 days (setting) | Finance task |
 | Seller owes money for over 30 days | Finance task (decision 5) |
 | Reconciliation mismatch | Finance task |
@@ -493,12 +495,12 @@ Uses the same pattern as the storage terms settings. Each change opens an in-pag
 3. Paid payouts whose recorded transfer ID is not a Stripe transfer ID become `outside_stripe` with method Other, the text as reference, and are listed for finance to confirm.
 4. Sellers with more than one `scheduled` payout and no transfer attempt: lines are moved onto the oldest, under the settlement lock. The dry-run lists every move and the new net first.
 5. `clawback_pending` payouts stay as they are and appear under Needs attention.
-6. Statement links already issued are retired; statements are reissued from private storage on next open.
+6. Statements are reissued in the new form on next open.
 
-**Rollout order:** hardening (1) → money core (2–7) → staff screens (8–9) → seller side and Books (10–12) → automatic (13) → alerts and runbooks (14). Automatic is last so it inherits every fix. Until PR 8 lands, the gap of "no Pay button" is covered by the existing **Retry transfer** path only for failed payouts, so finance should not create new payouts on prod before PR 8 unless they pay them by hand through Books (open question 9).
+**Rollout order:** hardening (1) → money core (2–7) → staff screens and settings (8, 9, 12) → Books and seller side (10, 11) → automatic (13) → alerts and runbooks (14). Automatic is last so it inherits every fix. Until PR 8 lands, the gap of "no Pay button" is covered by the existing **Retry transfer** path only for failed payouts, so finance should not create new payouts on prod before PR 8 unless they pay them by hand through Books (open question 9).
 
 **Test plan.**
-- **Domain** (unit): readiness rules; per-line allocation (negative lines, charge caps, no-charge lines, zero lines); state machine transitions; double-pay guard; netting order; partial reversal sums.
+- **Domain** (unit): joining rules (hold, dispute, held terms); readiness rules; per-line allocation (negative lines, charge caps, no-charge lines, zero lines); state machine transitions; double-pay guard; netting order; partial reversal sums.
 - **Persistence** (integration, CI database): lock order for settlement, refund line, pay and mark paid racing on one payout; idempotent disbursement creation; backfill dry-run on a seeded copy.
 - **Stripe** (test mode, scripted): source-charge limit check; multi-sale payout; part-refunded first sale; refused line then retry; lost response then reconcile; partial reversal then second reversal.
 - **API:** capability and step-up on every route; second-approver rule including requester ≠ approver; figures-changed refusal; internal endpoint refusal.
@@ -518,7 +520,7 @@ Uses the same pattern as the storage terms settings. Each change opens an in-pag
 | 7 | Partial reversals per reversal ID; recovery actions | 3 | 4 | Yes |
 | 8 | Staff: payouts list views, payout page, pay dialogs, batch bar | 6 | 11 | — |
 | 9 | Staff: paid-outside-Stripe sheet, proof upload, correct/undo, approvals UI | 8 | 10 | — |
-| 10 | Books: payments per money movement, bank account mapping, reconciliation report | 6 | 9 | Yes |
+| 10 | Books: bill raised when the payout freezes, payments per money movement, bank account mapping, reconciliation report | 6 | 9 | Yes |
 | 11 | Seller: statuses, emails per mode, versioned private statements with signed links | 3 | 8 | Yes (security) |
 | 12 | Settings page and seller payout preference card | 8 | 10 | — |
 | 13 | Automatic by choice: switches, schedule, guard-rails, notices, run limited to chosen payouts | 6, 12 | — | Yes |
