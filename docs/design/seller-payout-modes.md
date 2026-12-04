@@ -668,7 +668,7 @@ Everything else in this design is decided. These answers are still needed. Each 
 1. **How long each payment method is held before a sale can join a payout.** Decides: the owner and the lawyer, together with item 4.
    - Options: (a) card N days, bank transfer 0 once received; (b) one hold for every method; (c) no hold, relying on Move to next payout when a dispute arrives.
    - Recommendation: (a). A card payment can be disputed for months; a received bank transfer has cleared. How much a card hold delays the seller depends on item 4: if the settlement period starts on the payment date, the hold is inside the 10 business days; if it starts when the hold ends, the hold comes before them.
-   - Blocked until then: setting the hold values, so payouts can be prepared on a live site. No PR waits.
+   - Blocked until then: setting the hold values, so payouts can be prepared on a live site. PR 7 is built and tested but does not reach the live site until then.
 2. **Proof for payments outside Stripe.** Decides: the accountant.
    - Options: (a) required at or above the four-eyes threshold, optional below; (b) always required; (c) optional, strongly suggested.
    - Recommendation: (a). It ships as the default setting, the stricter of the two common choices; the accountant confirms it or changes the setting.
@@ -680,7 +680,7 @@ Everything else in this design is decided. These answers are still needed. Each 
 4. **The settlement timing promise to sellers.** Decides: the lawyer and the owner, together with item 1.
    - Options: (a) keep clause 30 as written ("within 10 business days after full cleared buyer payment") and decide which date it runs from: the day the buyer paid or the day that payment method's hold ends; (b) change the period or the wording; (c) also show sellers the pay-by date on their payout page.
    - Recommendation: (a), running from the day the hold ends, with each hold short, plus (c). Staff screens and alerts work to whichever start date is set.
-   - Blocked until then: setting the settlement start, so payouts can be prepared on a live site, and PR 20 (dates shown to sellers and any terms wording).
+   - Blocked until then: setting the settlement start, so payouts can be prepared on a live site (PR 7 does not reach the live site until then), and PR 20 (dates shown to sellers and any terms wording).
 5. **The corrected statement after a paid payout changes.** Decides: the accountant.
    - Applies to any change after a statement was issued: a Stripe reversal, a correction of a payment outside Stripe, or an undone payment.
    - Options: (a) issue a new version of the statement that replaces the old one; (b) keep the original and issue a credit or debit note, if the statement serves as the VAT invoice for commission.
