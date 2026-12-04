@@ -386,7 +386,6 @@ describe.skipIf(!HAS_DB)("staff edit guards (integration)", () => {
       const otherLotId = randomUUID();
       await db.insert(lot).values({
         id: otherLotId,
-        saleId,
         title: "Publish guard lot",
         images: [],
         auctionType: "english",
