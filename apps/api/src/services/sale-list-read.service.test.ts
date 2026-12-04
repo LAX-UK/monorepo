@@ -428,7 +428,10 @@ describe("SaleListReadService lot counts", () => {
       [draftAtg, sale("s1"), sale("s2")],
     );
 
-    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 }, { role: "admin" });
+    const { data } = await svc.listForPublicApi(
+      { limit: 20, offset: 0 },
+      { role: "staff", staffRoles: ["cataloguer"] },
+    );
 
     expect(data.map((row) => [row.sale.id, row.lotCount])).toEqual([
       ["s-atg", 265],
@@ -444,7 +447,10 @@ describe("SaleListReadService lot counts", () => {
   it("reports 0, not the preview length, when the count has no entry for a sale", async () => {
     const { svc } = countingService(new Map(), [sale("s1")]);
 
-    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 }, { role: "admin" });
+    const { data } = await svc.listForPublicApi(
+      { limit: 20, offset: 0 },
+      { role: "staff", staffRoles: ["cataloguer"] },
+    );
 
     expect(data[0]?.previewLots.length).toBeGreaterThan(0);
     expect(data[0]?.lotCount).toBe(0);

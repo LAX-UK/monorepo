@@ -153,6 +153,7 @@ describe("public sale rows of ATG-run sales", () => {
       ...extra,
     },
     lots: [],
+    lotCount: 0,
   });
 
   it("reads a hybrid or onsite ATG-run sale as online, and a LAX sale as it is", () => {
