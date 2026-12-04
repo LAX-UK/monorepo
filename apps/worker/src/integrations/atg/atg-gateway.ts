@@ -42,6 +42,9 @@ export type AtgRemoteAuctionFees = {
   internetSurchargeVatRate: number | null;
 };
 
+/** A start and end ATG holds for an auction; each is null when absent or not a real date. */
+export type AtgRemoteDates = { startsAt: Date | null; endsAt: Date | null };
+
 /** Auction state as ATG reports it. */
 export type AtgRemoteAuction = {
   atgAuctionId: string;
@@ -50,10 +53,12 @@ export type AtgRemoteAuction = {
   isApproved: boolean;
   isPublished: boolean;
   statusCode: number | null;
-  /** The start ATG holds (`TimedStart`, or the first `SaleDates` entry); null when it sent none. */
-  startsAt: Date | null;
-  /** The first lot end ATG holds (`TimedFirstLotEnds`, or the first `SaleDates` entry). */
-  endsAt: Date | null;
+  /** The dates of a timed auction (`TimedStart`, `TimedFirstLotEnds`). */
+  timedDates: AtgRemoteDates;
+  /** The dates of a live auction: the earliest start and latest end in `SaleDates`. */
+  liveDates: AtgRemoteDates;
+  /** The date fields exactly as ATG sent them, as JSON; null when it sent none. For the worker log. */
+  rawDates: string | null;
   fees: AtgRemoteAuctionFees;
 };
 

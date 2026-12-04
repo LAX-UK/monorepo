@@ -617,6 +617,9 @@ export function createWorkerContainer(): WorkerContainer {
         log.warn({ err, saleId }, "ATG tick failed for sale");
         captureBackgroundError("atg-sync-tick", err, { extra: { saleId } });
       },
+      onRemoteDates: (saleId, rawDates) => {
+        log.info({ saleId, rawDates }, "ATG auction dates as ATG sent them");
+      },
       onFeeMismatch: (saleId, message) => {
         log.error({ saleId, message }, "ATG holds different fees from LAX");
         captureBackgroundError("atg-fee-mismatch", new Error(message), { extra: { saleId } });

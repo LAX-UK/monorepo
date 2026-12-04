@@ -232,6 +232,26 @@ async function withOwnerDocuments<T>(
 }
 
 describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
+  it("reads the ATG auction read columns the worker poll stores", async () => {
+    await withApiClient(async (client) => {
+      for (const column of [
+        "remote_checked_at",
+        "remote_published",
+        "remote_approved",
+        "remote_status_code",
+        "remote_missing_at",
+        "remote_starts_at",
+        "remote_ends_at",
+      ]) {
+        const result = await client.query<{ allowed: boolean }>(
+          "select has_column_privilege(current_user, 'public.atg_auction_link', $1, 'SELECT') as allowed",
+          [column],
+        );
+        expect(result.rows[0]?.allowed, column).toBe(true);
+      }
+    });
+  });
+
   it("deletes a draft and purges it: writes deleted_at and deletes the row (0408)", async () => {
     await withApiClient(async (client) => {
       for (const privilege of ["SELECT", "UPDATE"]) {

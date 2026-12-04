@@ -152,8 +152,9 @@ describe("GapHttpAdapter", () => {
       isApproved: true,
       isPublished: false,
       statusCode: 2,
-      startsAt: null,
-      endsAt: null,
+      timedDates: { startsAt: null, endsAt: null },
+      liveDates: { startsAt: null, endsAt: null },
+      rawDates: null,
       fees: {
         buyersPremium: 25,
         buyersPremiumVatRate: 0.2,
@@ -165,27 +166,88 @@ describe("GapHttpAdapter", () => {
     expect(await adapter.getAuction("a-2")).toBeNull();
   });
 
-  it("reads the auction dates when ATG sends them, for timed and live auctions", async () => {
-    const { adapter } = adapterWith([
-      json({
-        AuctionId: "a-1",
-        TimedStart: "2026-10-20T10:00:00Z",
-        TimedFirstLotEnds: "/Date(1793037600000)/",
-      }),
-      json({
-        AuctionId: "a-2",
-        SaleDates: [{ Starts: "2026-10-20T10:00:00Z", Ends: "2026-10-20T18:00:00Z" }],
-      }),
-    ]);
+  describe("auction dates", () => {
+    it("reads timed dates in the WCF and ISO forms and the live dates in any order", async () => {
+      const { adapter } = adapterWith([
+        json({
+          AuctionId: "a-1",
+          TimedStart: "2026-10-20T10:00:00Z",
+          TimedFirstLotEnds: "/Date(1793037600000)/",
+        }),
+        json({
+          AuctionId: "a-2",
+          SaleDates: [
+            { Starts: "2026-10-21T10:00:00+01:00", Ends: "2026-10-21T18:00:00Z" },
+            { Starts: "2026-10-20T10:00:00Z", Ends: "2026-10-20T18:00:00Z" },
+          ],
+        }),
+      ]);
 
-    expect(await adapter.getAuction("a-1")).toMatchObject({
-      startsAt: new Date("2026-10-20T10:00:00Z"),
-      endsAt: new Date(1793037600000),
+      expect(await adapter.getAuction("a-1")).toMatchObject({
+        timedDates: {
+          startsAt: new Date("2026-10-20T10:00:00Z"),
+          endsAt: new Date(1793037600000),
+        },
+        liveDates: { startsAt: null, endsAt: null },
+      });
+      expect(await adapter.getAuction("a-2")).toMatchObject({
+        liveDates: {
+          startsAt: new Date("2026-10-20T10:00:00Z"),
+          endsAt: new Date("2026-10-21T18:00:00Z"),
+        },
+        timedDates: { startsAt: null, endsAt: null },
+      });
     });
-    expect(await adapter.getAuction("a-2")).toMatchObject({
-      startsAt: new Date("2026-10-20T10:00:00Z"),
-      endsAt: new Date("2026-10-20T18:00:00Z"),
+
+    it("rejects a date with no zone, so it is never read in the worker's own zone", async () => {
+      const { adapter } = adapterWith([
+        json({
+          AuctionId: "a-1",
+          TimedStart: "2026-10-20T10:00:00",
+          TimedFirstLotEnds: "2026-10-20",
+        }),
+      ]);
+
+      expect(await adapter.getAuction("a-1")).toMatchObject({
+        timedDates: { startsAt: null, endsAt: null },
+      });
     });
+
+    it("rejects the .NET minimum date and anything before 1970", async () => {
+      const { adapter } = adapterWith([
+        json({
+          AuctionId: "a-1",
+          TimedStart: "/Date(-62135596800000)/",
+          TimedFirstLotEnds: "0001-01-01T00:00:00Z",
+          SaleDates: [{ Starts: "/Date(-62135596800000)/", Ends: "1969-12-31T23:59:59Z" }],
+        }),
+      ]);
+
+      expect(await adapter.getAuction("a-1")).toMatchObject({
+        timedDates: { startsAt: null, endsAt: null },
+        liveDates: { startsAt: null, endsAt: null },
+      });
+    });
+
+    it("keeps the raw date fields exactly as sent, for the worker log", async () => {
+      const { adapter } = adapterWith([
+        json({ AuctionId: "a-1", TimedStart: "/Date(-62135596800000)/" }),
+        json({ AuctionId: "a-2" }),
+      ]);
+
+      const first = await adapter.getAuction("a-1");
+      expect(JSON.parse(first?.rawDates ?? "null")).toEqual({
+        TimedStart: "/Date(-62135596800000)/",
+      });
+      expect((await adapter.getAuction("a-2"))?.rawDates).toBeNull();
+    });
+  });
+
+  it("treats only a 404 as an unknown auction; an empty answer is an error", async () => {
+    const { adapter } = adapterWith([json(""), json(null)]);
+
+    await expect(adapter.getAuction("a-1")).rejects.toMatchObject({ operation: "getAuction" });
+    await expect(adapter.getAuction("a-1")).rejects.toMatchObject({ operation: "getAuction" });
   });
 
   it("lists a client's auctions from a date, whether ATG returns a list or one object", async () => {
@@ -203,8 +265,9 @@ describe("GapHttpAdapter", () => {
         isApproved: false,
         isPublished: false,
         statusCode: null,
-        startsAt: null,
-        endsAt: null,
+        timedDates: { startsAt: null, endsAt: null },
+        liveDates: { startsAt: null, endsAt: null },
+        rawDates: null,
         fees: {
           buyersPremium: null,
           buyersPremiumVatRate: null,

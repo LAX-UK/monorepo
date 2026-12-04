@@ -197,7 +197,7 @@ describe.skipIf(!HAS_DB)("DrizzleAtgSyncStore (integration)", () => {
     });
   });
 
-  it("round-trips the stored auction read, its missing mark and a cleared payload hash", async () => {
+  it("round-trips the stored auction read and its missing mark", async () => {
     await withSeededSale(async (store, db) => {
       const checkedAt = new Date("2026-11-01T18:05:00Z");
       const startsAt = new Date("2026-10-20T10:00:00Z");
@@ -225,7 +225,6 @@ describe.skipIf(!HAS_DB)("DrizzleAtgSyncStore (integration)", () => {
         remoteStatusCode: 3,
         remoteStartsAt: startsAt,
         remoteEndsAt: endsAt,
-        payloadHash: "",
       });
       const [stored] = await db
         .select()
@@ -238,7 +237,6 @@ describe.skipIf(!HAS_DB)("DrizzleAtgSyncStore (integration)", () => {
         remoteStatusCode: 3,
         remoteStartsAt: startsAt,
         remoteEndsAt: endsAt,
-        payloadHash: "",
       });
 
       await store.saveAuctionLink(saleId, { remoteMissingAt: checkedAt });

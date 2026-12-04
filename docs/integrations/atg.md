@@ -247,12 +247,16 @@ by hand ([ATG manual settlement](../runbooks/atg-manual-settlement.md)).
 Each poll also reads the auction itself (`GetAuctionById`) and stores what ATG reports in
 `atg_auction_link`: `remote_checked_at`, `remote_published`, `remote_approved`,
 `remote_status_code`, and the dates ATG holds (`remote_starts_at`, `remote_ends_at`) when its
-response carries them. When ATG answers not found, `remote_missing_at` is set, the lot reads are
-skipped and no poll error is written; a close that ATG answers with not found counts as closed.
-LAX stays the master for the sale's times: when ATG's dates differ from LAX's by more than a
-minute (compared as instants), the poll clears `payload_hash` and the next tick sends LAX's
-auction again. Whether the auction response carries the dates is not confirmed against ATG yet;
-until it does, the date columns stay empty and no date difference is detected.
+response carries them. When ATG answers not found, `remote_missing_at` is set and the first
+sighting is reported through the worker's error path; the lots and results are still read. Only a
+404 means missing: an empty answer is an error. A close that ATG answers with not found counts as
+closed only when an earlier poll already found the auction missing.
+
+LAX never rewrites a published ATG auction's dates automatically. The stored dates are read
+strictly (WCF form or ISO with a zone; anything before 1970 is empty) from the fields of the
+auction's type, and are for staff to compare with LAX's. The worker logs the raw date fields ATG
+sent, once per change ("ATG auction dates as ATG sent them"), so the wire format can be confirmed.
+Until the response is confirmed to carry the dates, the columns stay empty.
 
 ## Gotchas
 

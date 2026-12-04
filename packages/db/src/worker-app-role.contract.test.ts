@@ -129,6 +129,28 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
+  it("reads and writes the ATG auction read columns the poll stores", async () => {
+    await withWorkerClient(async (client) => {
+      for (const column of [
+        "remote_checked_at",
+        "remote_published",
+        "remote_approved",
+        "remote_status_code",
+        "remote_missing_at",
+        "remote_starts_at",
+        "remote_ends_at",
+      ]) {
+        for (const privilege of ["SELECT", "UPDATE"]) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_column_privilege(current_user, 'public.atg_auction_link', $1, $2) as allowed",
+            [column, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${column}:${privilege}`).toBe(true);
+        }
+      }
+    });
+  });
+
   it("updates only the worker Sold-while-live columns, so it cannot re-point an item", async () => {
     await withWorkerClient(async (client) => {
       const rows = await client.query<{ column_name: string; allowed: boolean }>(
