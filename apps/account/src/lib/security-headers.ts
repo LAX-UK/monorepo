@@ -3,6 +3,9 @@ export type SecurityHeader = { key: string; value: string };
 /** Where Stripe's embedded Connect components load their script and frames from. */
 const STRIPE_CONNECT_SCRIPT_ORIGINS = ["https://connect-js.stripe.com", "https://js.stripe.com"];
 
+/** Same value as LAX Bid's pages: two years, covering every subdomain, preload-eligible. */
+const HSTS = "max-age=63072000; includeSubDomains; preload";
+
 /** The page that shows Stripe's payout setup, the one place Stripe is allowed. */
 export const STRIPE_CONNECT_PATH = "/account/selling/payouts";
 
@@ -60,5 +63,7 @@ export function securityHeaders(options: {
       value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
     },
     { key: "X-Content-Type-Options", value: "nosniff" },
+    // Browsers ignore it over plain HTTP, and a local dev server has no TLS to pin.
+    ...(options.development ? [] : [{ key: "Strict-Transport-Security", value: HSTS }]),
   ];
 }

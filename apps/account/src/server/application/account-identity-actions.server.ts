@@ -247,7 +247,7 @@ export async function removePasskeyAction(passkeyId: string): Promise<AccountAct
   const { identity } = getLaxAccountContainer();
   return actAsSignedInPerson(
     (actor) => identity.removePasskey(actor, id.data),
-    () => "Passkey removed. We've emailed you to confirm.",
+    () => "Passkey removed. Every other device has been signed out, and we've emailed you.",
     PASSKEY_GONE,
   );
 }

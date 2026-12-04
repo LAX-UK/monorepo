@@ -211,7 +211,7 @@ describe("account identity actions", () => {
       });
       expect(await removePasskeyAction("pk-1")).toEqual({
         status: "ok",
-        message: "Passkey removed. We've emailed you to confirm.",
+        message: "Passkey removed. Every other device has been signed out, and we've emailed you.",
       });
       expect(identity.removePasskey).toHaveBeenCalledWith(ACTOR, "pk-1");
     });

@@ -264,13 +264,17 @@ describe("Remove a passkey", () => {
   it("removes the chosen passkey, closes, tells the person and reloads the list", async () => {
     remove.mockResolvedValue({
       status: "ok",
-      message: "Passkey removed. We've emailed you to confirm.",
+      message: "Passkey removed. Every other device has been signed out, and we've emailed you.",
     });
     const dialog = open();
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove passkey" }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith("pk-2"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByText("Passkey removed. We've emailed you to confirm.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Passkey removed. Every other device has been signed out, and we've emailed you.",
+      ),
+    ).toBeTruthy();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
