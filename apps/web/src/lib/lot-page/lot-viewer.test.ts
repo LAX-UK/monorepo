@@ -13,6 +13,7 @@ describe("parseLotViewerView", () => {
         myMaxBid: null,
         purchase: { id: "p-1", status: "overdue", dueAt: "2026-11-10T00:00:00.000Z" },
         agentLimitLeft: "1500.00",
+        salePaddle: 147,
       }),
     ).toEqual({
       registration: "approved",
@@ -22,8 +23,16 @@ describe("parseLotViewerView", () => {
       myMaxBid: null,
       purchase: { id: "p-1", status: "overdue", dueAt: "2026-11-10T00:00:00.000Z" },
       agentLimitLeft: "1500.00",
+      salePaddle: 147,
       inRoom: null,
     });
+  });
+
+  it("reads no sale paddle unless it is a whole positive number", () => {
+    for (const salePaddle of [undefined, null, 0, -4, 4.5, "147"]) {
+      expect(parseLotViewerView({ salePaddle }).salePaddle).toBeNull();
+    }
+    expect(NO_LOT_VIEWER.salePaddle).toBeNull();
   });
 
   it("reads what the viewer has done in an in-room sale", () => {

@@ -13,6 +13,7 @@ export {
   fetchSalesPageForSitemap,
   getServerSaleBidderCount,
   getServerSaleLotsPage,
+  getServerSaleMyPaddle,
   getServerSaleMyRegistrations,
   getServerSaleShell,
   getServerSalesList,

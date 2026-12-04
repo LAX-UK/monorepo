@@ -69,6 +69,7 @@ export class LotViewerStateService implements ILotViewerStateService {
       myHighestBid: state.myHighestBid,
       myMaxBid: state.myMaxBid,
       purchase: this.purchaseOf(facts),
+      salePaddle: facts.registration === "approved" ? facts.paddleNumber : null,
       agentLimitLeft: limited ? await this.agentLimitLeft(input.actor, facts) : null,
       ...(inRoomStanding ? { inRoom: this.inRoomOf(facts) } : {}),
     };

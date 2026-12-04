@@ -46,4 +46,13 @@ export class BiddingSaleRegistrationHttpApplicationService
     const items = await this.saleRegistrationBuyer.listMineForSale(input);
     return { kind: "ok", data: { items } };
   }
+
+  async getMyPaddle(input: {
+    userId: string;
+    saleId: string;
+    buyerLegalEntityId: string;
+  }): Promise<BiddingRouteOutcome<{ paddleNumber: number | null }>> {
+    const paddleNumber = await this.saleRegistrationBuyer.findMyPaddle(input);
+    return { kind: "ok", data: { paddleNumber } };
+  }
 }

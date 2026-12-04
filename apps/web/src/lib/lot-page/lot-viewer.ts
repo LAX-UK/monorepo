@@ -30,6 +30,8 @@ export type LotViewerView = LotViewerState & {
   registrationRequired: boolean;
   purchase: LotViewerPurchase | null;
   agentLimitLeft: string | null;
+  /** The acting account's own paddle for the lot's sale, however it was given; `null` until it holds one. */
+  salePaddle: number | null;
   /** `null` for every lot that is not in an in-room-only or hybrid sale. */
   inRoom: LotViewerInRoom | null;
 };
@@ -63,6 +65,7 @@ export const NO_LOT_VIEWER: LotViewerView = {
   registrationRequired: false,
   purchase: null,
   agentLimitLeft: null,
+  salePaddle: null,
   inRoom: null,
 };
 
@@ -85,6 +88,10 @@ function parsePurchase(raw: unknown): LotViewerPurchase | null {
   };
 }
 
+function paddleOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
+}
+
 function parseInRoom(raw: unknown): LotViewerInRoom | null {
   if (!isIndexableObject(raw)) return null;
   return {
@@ -92,7 +99,7 @@ function parseInRoom(raw: unknown): LotViewerInRoom | null {
     absenteeMax: stringOrNull(raw.absenteeMax),
     telephone: oneOf(TELEPHONE_STATES, raw.telephone, "none"),
     telephoneBookingId: stringOrNull(raw.telephoneBookingId),
-    paddle: typeof raw.paddle === "number" && Number.isInteger(raw.paddle) ? raw.paddle : null,
+    paddle: paddleOrNull(raw.paddle),
   };
 }
 
@@ -107,6 +114,7 @@ export function parseLotViewerView(raw: unknown): LotViewerView {
     registrationRequired: raw.registrationRequired === true,
     purchase: parsePurchase(raw.purchase),
     agentLimitLeft: stringOrNull(raw.agentLimitLeft),
+    salePaddle: paddleOrNull(raw.salePaddle),
     inRoom: parseInRoom(raw.inRoom),
   };
 }

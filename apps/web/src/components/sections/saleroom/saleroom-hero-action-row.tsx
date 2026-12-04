@@ -11,7 +11,6 @@ import {
 } from "@/components/sections/saleroom/saleroom-register-to-bid";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import type { SaleroomRegistrationPaused } from "@/lib/marketing/sale-viewer";
-import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { saleLifecycleActions } from "@/lib/sale/sale-lifecycle-actions";
 import { SALE_HERO_ACTIONS_ID } from "@/lib/sale/sale-phone-bar-visibility";
 import {
@@ -50,6 +49,8 @@ type Props = {
     registrationPaused?: readonly SaleroomRegistrationPaused[];
   };
   hasApprovedRegistration?: boolean;
+  /** The paddle the person holds for this sale, as the account they act as; `null` until they do. */
+  salePaddle?: number | null;
   /** `/me` has not answered: the primary action is only the signed-out guess, so it is held back. */
   viewerPending?: boolean;
   /** Quiet utility (Share) that sits with the actions, after them. */
@@ -104,16 +105,6 @@ function SaleroomHeroPrimaryCta({
   return <RegisterOutlineLink href={action.href}>{action.label}</RegisterOutlineLink>;
 }
 
-/** An in-room sale says the paddle once it is assigned; web-bidding sales show it on the lot page. */
-function inRoomPaddle(
-  deliveryMode: SaleDeliveryMode,
-  registrations: NonNullable<Props["registerToBid"]>["myRegistrations"] | undefined,
-): number | null {
-  if (saleAllowsWebBidding(deliveryMode)) return null;
-  const approved = registrations?.find((r) => r.status === "approved" && r.paddleNumber != null);
-  return approved?.paddleNumber ?? null;
-}
-
 /** Hero actions: one row, the primary first and Notify me after it, then any caption or register form. */
 export function SaleroomHeroActionRow({
   hero,
@@ -124,6 +115,7 @@ export function SaleroomHeroActionRow({
   initialFollowing,
   registerToBid,
   hasApprovedRegistration = false,
+  salePaddle = null,
   viewerPending = false,
   utility,
 }: Props) {
@@ -155,7 +147,6 @@ export function SaleroomHeroActionRow({
     orgModuleEnabled: registerToBid?.orgModuleEnabled !== false,
     registrationPaused: registerToBid?.registrationPaused,
   });
-  const roomPaddle = inRoomPaddle(deliveryMode, registerToBid?.myRegistrations);
 
   return (
     <div id={SALE_HERO_ACTIONS_ID} className="flex flex-col gap-4">
@@ -182,9 +173,9 @@ export function SaleroomHeroActionRow({
         ) : null}
         {utility}
       </div>
-      {roomPaddle != null ? (
+      {salePaddle != null ? (
         <RegisterHelperText className="max-w-xl text-on-surface-variant">
-          <PaddleLine deliveryMode={deliveryMode} paddle={roomPaddle} />
+          <PaddleLine deliveryMode={deliveryMode} paddle={salePaddle} />
         </RegisterHelperText>
       ) : null}
       {caption ? (

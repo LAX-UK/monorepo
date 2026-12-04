@@ -19,6 +19,19 @@ export class SaleRegistrationBuyerService implements ISaleRegistrationBuyerServi
     return this.ctx.registrationRepo.listBySaleAndUser(input.saleId, input.userId);
   }
 
+  async findMyPaddle(input: {
+    userId: string;
+    saleId: string;
+    buyerLegalEntityId: string;
+  }): Promise<number | null> {
+    const row = await this.ctx.registrationRepo.findBySaleUserEntity(
+      input.saleId,
+      input.userId,
+      input.buyerLegalEntityId,
+    );
+    return row?.status === "approved" ? (row.paddleNumber ?? null) : null;
+  }
+
   async requestRegistration(input: {
     userId: string;
     saleId: string;

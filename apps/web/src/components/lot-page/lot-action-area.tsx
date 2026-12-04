@@ -2,6 +2,7 @@
 
 import { LotArtistAlertsButton } from "@/components/lot-page/lot-artist-alerts-button";
 import { LotPhoneBar } from "@/components/lot-page/lot-phone-bar";
+import { LotSalePaddle } from "@/components/lot-page/lot-sale-paddle";
 import { dashboardCheckoutLotUrl } from "@/lib/dashboard/dashboard-copy";
 import type { LotPageView } from "@/lib/lot-page/build-lot-page-view";
 import type { LotActionSurface } from "@/lib/lot-page/lot-action-surface";
@@ -41,6 +42,7 @@ const SURFACES: Readonly<Record<LotActionSurface, SurfaceRenderer>> = {
     <>
       {ctx.bidEntry}
       {ctx.otherWays}
+      <LotSalePaddle />
     </>
   ),
   in_room_entry: (ctx) => ctx.inRoomEntry,

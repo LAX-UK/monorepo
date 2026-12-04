@@ -60,6 +60,7 @@ export function SaleroomHeroActionRowIsland({
         saleCurrency,
       }}
       hasApprovedRegistration={viewer.hasApprovedRegistration}
+      salePaddle={viewer.salePaddle}
     />
   );
 }

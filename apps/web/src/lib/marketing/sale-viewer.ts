@@ -54,6 +54,11 @@ export type SaleViewerVM = {
   registrationPaused: SaleroomRegistrationPaused[];
   myRegistrations: SaleroomMyRegistration[];
   /**
+   * The paddle the person holds for this sale as the account they act as, however it was given.
+   * Their own number only; the cached page is drawn with `null`.
+   */
+  salePaddle: number | null;
+  /**
    * The person holds an approved registration for this sale. Decided here, once, so the hero's
    * "You're registered" and the phone bar's action can never disagree about it.
    */
@@ -78,6 +83,7 @@ export type SaleViewerInput = {
     status: LegalEntityStatus;
   }> | null;
   mySaleRegs: SaleRegistrationMineRow[];
+  salePaddle: number | null;
   kycSummary: Parameters<typeof resolveKycSurfaceFeedback>[0]["summary"];
   kycUnavailable: boolean;
   orgModuleEnabled: boolean;
@@ -125,6 +131,7 @@ export function buildSaleViewerVM(input: SaleViewerInput): SaleViewerVM {
       paddleNumber: r.paddleNumber,
       checkedInAt: r.checkedInAt,
     })),
+    salePaddle: input.salePaddle,
     hasApprovedRegistration: hasApprovedRegistration(input.mySaleRegs),
     kycApproved,
     kycFeedback: kycApproved
@@ -145,6 +152,7 @@ export const SIGNED_OUT_SALE_VIEWER: SaleViewerVM = buildSaleViewerVM({
   watchedLotIds: [],
   actingMemberships: null,
   mySaleRegs: [],
+  salePaddle: null,
   kycSummary: null,
   kycUnavailable: false,
   orgModuleEnabled: false,
