@@ -146,6 +146,8 @@ export const dealRecordSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   money: moneySchema.nullable(),
+  /** What a part refund to the buyer takes from the seller, once one is recorded. */
+  sellerRefund: z.object({ chargeMinor: z.number(), netAfterRefundMinor: z.number() }).nullable(),
   /** `null` while no register artwork is linked. */
   artwork: dealArtworkSchema.nullable(),
   artworkUnlinkedReason: unlinkedReason.nullable(),

@@ -196,6 +196,17 @@ export type PrivateSaleDealMoney = {
   netToSellerMinor: number | null;
 };
 
+/**
+ * What a part refund to the buyer before the payout takes from the seller, and what is left. Shown
+ * once a part refund is recorded; absent before that.
+ */
+export type PrivateSaleDealSellerRefund = {
+  /** The seller's share of what the buyer has had back, in pence. */
+  chargeMinor: number;
+  /** What the seller receives after that share, in pence. */
+  netAfterRefundMinor: number;
+};
+
 /** What staff see: everything, including both parties and their checks. */
 export type PrivateSaleDealStaffView = {
   audience: "staff";
@@ -225,7 +236,12 @@ export type PrivateSaleDealPartyView = {
   /** The buyer's side: the price, the fee and the total due. */
   buyerMoney: Pick<PrivateSaleDealMoney, "priceMinor" | "buyerFeeMinor" | "totalDueMinor"> | null;
   /** The seller's side: the price, their commission, costs and what they receive. */
-  sellerMoney: Omit<PrivateSaleDealMoney, "buyerFeeMinor" | "totalDueMinor"> | null;
+  sellerMoney:
+    | (Omit<PrivateSaleDealMoney, "buyerFeeMinor" | "totalDueMinor"> & {
+        /** `null` until the buyer has part of their money back. */
+        refund: PrivateSaleDealSellerRefund | null;
+      })
+    | null;
   paymentDueAt: Date | null;
   collectionDueAt: Date | null;
   documents: readonly Pick<

@@ -628,6 +628,14 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "amountMinor",
     "refundedMinor",
   ]),
+  "private_sale_deal.payment_refund_reversed": new Set([
+    "dealId",
+    "reference",
+    "paymentId",
+    "amountMinor",
+    "reversedMinor",
+    "refundedMinor",
+  ]),
   "private_sale_deal.payment_refunded": new Set([
     "dealId",
     "reference",

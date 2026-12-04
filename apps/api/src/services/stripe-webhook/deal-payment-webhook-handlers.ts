@@ -148,6 +148,8 @@ export function withDealPaymentHandlers(
   };
 }
 
+const MAX_REFUND_MEASURES = 3;
+
 /**
  * A refund made on a deal's charge, in the payment provider, is recorded on the deal payment. Only
  * refunds Stripe reports succeeded count; a pending one is watched and recorded once it succeeds.
@@ -158,12 +160,25 @@ export async function dealChargeRefunded(
   charge: Stripe.Charge,
   chargeRefunds: Pick<IChargeRefundsReader, "listChargeRefunds">,
 ): Promise<PaymentWebhookResult | null> {
-  if (!(await deals.payments.findByChargeId(charge.id))) return null;
-  const refunds = await chargeRefunds.listChargeRefunds(charge.id);
-  return deals.settlement.refunded({
-    eventId: event.id,
-    chargeId: charge.id,
-    refundedMinor: chargeRefundTotals(refunds).countedPence,
-    refundId: refunds.find((r) => isCountedRefund(r.status))?.id ?? null,
-  });
+  // The list is read with no lock held. A refund is taken back only while the payment's record
+  // still says what it said when the list was read; if it moved, the list is read again.
+  for (let attempt = 0; attempt < MAX_REFUND_MEASURES; attempt += 1) {
+    const payment = await deals.payments.findByChargeId(charge.id);
+    if (!payment) return null;
+    const refunds = await chargeRefunds.listChargeRefunds(charge.id);
+    const totals = chargeRefundTotals(refunds);
+    const result = await deals.settlement.refunded({
+      eventId: event.id,
+      chargeId: charge.id,
+      refundedMinor: totals.countedPence,
+      refundId: refunds.find((r) => isCountedRefund(r.status))?.id ?? null,
+      // Only refunds of this charge write the payment's total, so what failed or was cancelled
+      // bounds what can be taken back; the record is lowered to what succeeded, never below it.
+      reversibleMinor: totals.returnedNothingPence,
+      recordedMinorWhenListed: payment.refundedMinor,
+    });
+    if (result.reason !== "stale_refund_measure") return result;
+  }
+  // Stripe delivers the event again.
+  throw new Error("Deal refund could not be measured against a settled record");
 }

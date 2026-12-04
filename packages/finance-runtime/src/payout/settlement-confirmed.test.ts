@@ -21,6 +21,8 @@ const DEAL: PrivateSalePayoutDeal = {
   priceMinor: 4_800_000,
   sellerCommissionBps: 1500,
   costsMinor: 25_000,
+  paymentMinor: 4_800_000,
+  refundedMinor: 0,
 };
 const input = { legalEntityId: "e1", periodStart: new Date(0), periodEnd: new Date() };
 
@@ -30,6 +32,7 @@ function dealStore(deals: PrivateSalePayoutDeal[]): IPrivateSaleDealPayoutStore 
     listSellerLegalEntityIdsWithUnsettledReleased: async () => [],
     hasPayoutLine: async () => false,
     listReleasedWithPaidPayout: async () => [],
+    insertRefundLine: vi.fn(),
     insertSaleLine: vi.fn(
       async ({ payoutId, dealId, amount }): Promise<PayoutLine> => ({
         id: `line-${dealId}`,
@@ -79,6 +82,7 @@ describe("settlement preview: released private-sale deals", () => {
         pricePence: 4_800_000,
         commissionPence: 720_000,
         costsPence: 25_000,
+        refundChargePence: 0,
         netPence: 4_055_000,
       },
     ]);
