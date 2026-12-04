@@ -92,7 +92,7 @@ describe("BidsView, the paddle for one sale", () => {
       <BidsView
         vm={bids}
         registrations={undefined}
-        query={parseBidsListQuery({ view: "won", ...params })}
+        query={parseBidsListQuery({ tab: "won", ...params })}
         organisation={null}
         shared={over.shared ?? false}
         offersSales
