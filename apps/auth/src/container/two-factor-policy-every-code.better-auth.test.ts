@@ -253,6 +253,7 @@ async function issuer(options: { staffPolicy: { required: boolean } | null }) {
     rows,
     issuedCodeRows,
     captureAuthorizationSession,
+    auth,
   };
 }
 
@@ -298,6 +299,26 @@ async function currentTotp(totpUri: string): Promise<string> {
 }
 
 const STAFF_REQUIRED = { staffPolicy: { required: true } };
+
+describe("issuer storage settings", () => {
+  it("keeps verification identifiers as written, which revoking trusted browsers relies on", async () => {
+    const { auth } = await issuer(STAFF_REQUIRED);
+    const context = await (auth as unknown as { $context: Promise<{ options: object }> }).$context;
+    const verification = (context.options as { verification?: { storeIdentifier?: unknown } })
+      .verification;
+    expect(verification?.storeIdentifier).toBeUndefined();
+  });
+});
+
+describe("issuer storage settings", () => {
+  it("keeps verification identifiers as written, which revoking trusted browsers relies on", async () => {
+    const { auth } = await issuer(STAFF_REQUIRED);
+    const context = await (auth as unknown as { $context: Promise<{ options: object }> }).$context;
+    const verification = (context.options as { verification?: { storeIdentifier?: unknown } })
+      .verification;
+    expect(verification?.storeIdentifier).toBeUndefined();
+  });
+});
 
 describe("two-step policy on every path that issues an authorisation code", () => {
   it("sends a staff member to setup on a direct authorize, without a code", async () => {

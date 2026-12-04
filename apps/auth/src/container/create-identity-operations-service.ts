@@ -10,6 +10,7 @@ import { DrizzleIdentitySessionRepository } from "../infrastructure/drizzle-iden
 import { DrizzleIdentitySubjectRepository } from "../infrastructure/drizzle-identity-subject-repository.js";
 import { DrizzleIdentityUnitOfWork } from "../infrastructure/drizzle-identity-unit-of-work.js";
 import { DrizzleIdentityVerificationPurger } from "../infrastructure/drizzle-identity-verification-purger.js";
+import { DrizzleTrustedDeviceRepository } from "../infrastructure/drizzle-trusted-device.repository.js";
 import { EmailIdentityNotifier } from "../infrastructure/email-identity-notifier.js";
 import { HibpRangeBreachedPasswordChecker } from "../infrastructure/hibp-range-breached-password-checker.js";
 import type { BackchannelLogoutService } from "../services/backchannel-logout.service.js";
@@ -33,6 +34,7 @@ export function createIdentityOperationsService(options: {
       sessions: new DrizzleIdentitySessionRepository(db),
       emailChanges: new DrizzleIdentityEmailChangeRepository(db),
       verifications: new DrizzleIdentityVerificationPurger(db),
+      trustedDevices: new DrizzleTrustedDeviceRepository(db),
     },
     new EmailIdentityNotifier(options.notices),
     options.productSubjectUsage,
