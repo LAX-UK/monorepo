@@ -115,24 +115,20 @@ export async function fetchPublicArtistAliases(artistId: string): Promise<string
   }
 }
 
-/** Sitemap-only helper: list public artists for the discovery sitemap.
- * Returns an empty array when artists are disabled or when the upstream
- * endpoint fails — sitemaps must still be generated even on partial outages.
+/**
+ * One page of public artists for the sitemap, from `offset`. The API caps a page at 100 rows.
+ * Empty while the artist pages are off; a failed read throws so the sitemap can report it.
  */
-export async function fetchArtistsForSitemap(limit = 1000): Promise<SitemapArtist[]> {
+export async function fetchArtistsPageForSitemap(offset: number): Promise<SitemapArtist[]> {
   if (process.env.NEXT_PUBLIC_ENABLE_ARTISTS === "false") return [];
-  try {
-    const res = await catalogueFetch(
-      `${getServerApiBase()}/artists/public?limit=${limit}&offset=0`,
-      CATALOGUE_FETCH_POLICIES.artists,
-    );
-    if (!res.ok) return [];
-    const body = await readJsonBody(res);
-    const { rows } = readNullableListEnvelope(body, sitemapArtistRowSchema, "GET /artists/public");
-    return rows;
-  } catch {
-    return [];
-  }
+  const res = await catalogueFetch(
+    `${getServerApiBase()}/artists/public?limit=100&offset=${offset}`,
+    CATALOGUE_FETCH_POLICIES.artists,
+  );
+  if (!res.ok) throw new Error(`Failed to list artists for the sitemap: ${res.status}`);
+  const body = await readJsonBody(res);
+  const { rows } = readNullableListEnvelope(body, sitemapArtistRowSchema, "GET /artists/public");
+  return rows;
 }
 
 /** Composition root for artist reads (DIP). Reads the canonical artist

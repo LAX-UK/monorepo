@@ -1,19 +1,24 @@
 import crypto from "node:crypto";
 
 /** Notice types a person can turn off from the email itself (their email switch for it). */
-export const OPT_OUT_TYPES = [
-  "outbid",
-  "lot_won",
-  "lot_ended_seller",
-  "watchlist_reminder",
-] as const;
+export const OPT_OUT_TYPES = ["lot_ended_seller", "watchlist_reminder"] as const;
 export type OptOutType = (typeof OPT_OUT_TYPES)[number];
+
+/**
+ * Essential notice types no email links an unsubscribe for any more. Links already in people's
+ * inboxes still verify, so they land on the page explaining why these emails stay on.
+ */
+export const ESSENTIAL_NOTICE_TYPES = ["outbid", "lot_won"] as const;
+export type EssentialNoticeType = (typeof ESSENTIAL_NOTICE_TYPES)[number];
+
+/** Every type a type-scoped token may carry: the ones we mint now and the ones we still accept. */
+const ACCEPTED_TYPES: readonly string[] = [...OPT_OUT_TYPES, ...ESSENTIAL_NOTICE_TYPES];
 
 export type UnsubscribeTokenPayload =
   | {
       scope: "type";
       userId: string;
-      notificationType: OptOutType;
+      notificationType: OptOutType | EssentialNoticeType;
     }
   | {
       scope: "global";
@@ -49,6 +54,6 @@ function isPayload(value: unknown): value is UnsubscribeTokenPayload {
   return (
     v.scope === "type" &&
     typeof v.userId === "string" &&
-    (OPT_OUT_TYPES as readonly unknown[]).includes(v.notificationType)
+    ACCEPTED_TYPES.includes(v.notificationType as string)
   );
 }

@@ -110,14 +110,15 @@ export class EmailNotificationChannel implements INotificationChannel {
       if (found.kind === "skip") return;
       invoice = found.details;
     }
+    const emailKey = payload.meta?.emailIdempotencyKey ?? payload.meta?.outboxIdempotencyKey;
     await this.email.enqueue({
       template,
       to: recipient.email,
       userId,
       category: "transactional",
-      ...(payload.meta?.emailIdempotencyKey
-        ? { idempotencyKey: payload.meta.emailIdempotencyKey }
-        : {}),
+      // The outbox row's own key keeps a retry (a push failing after the email went out) from
+      // sending the email again.
+      ...(emailKey ? { idempotencyKey: emailKey } : {}),
       vars: this.varsFor(template, payload, recipient.name, userId, clock, invoice) as never,
     });
     if (template === "payment-invoice" || template === "payment-reminder") {
@@ -179,7 +180,8 @@ export class EmailNotificationChannel implements INotificationChannel {
           lotTitle,
           lotUrl,
           currentBid: formatMoneyMajor(payload.meta?.bidAmount, payload.meta?.currency),
-          unsubscribeUrl,
+          // Essential: no unsubscribe link or header, only where to manage the other emails.
+          manageUrl: this.manageUrl(),
         };
       case "lot-won": {
         const m = payload.meta;
@@ -194,7 +196,7 @@ export class EmailNotificationChannel implements INotificationChannel {
           paymentUrl: payload.lotId
             ? `${this.baseUrl()}/purchases/checkout/${encodeURIComponent(payload.lotId)}`
             : `${this.baseUrl()}/purchases/checkout`,
-          unsubscribeUrl,
+          manageUrl: this.manageUrl(),
           ...(hammerPrice ? { hammerPrice } : {}),
           ...(totalDue ? { totalDue } : {}),
         };
@@ -426,6 +428,11 @@ export class EmailNotificationChannel implements INotificationChannel {
       buyerLegalEntityId: payload.legalEntityId,
       recipientUserId,
     });
+  }
+
+  /** Settings, Alerts: where email preferences are managed. */
+  private manageUrl(): string {
+    return `${this.baseUrl()}/settings#alerts`;
   }
 
   private officialOnlyClock(): RecipientClock {

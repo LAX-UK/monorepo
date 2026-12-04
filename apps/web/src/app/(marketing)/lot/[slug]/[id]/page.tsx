@@ -42,11 +42,7 @@ import { LotPageViewerProvider } from "@/lib/lot-page/lot-page-viewer-context";
 import { toLotTemplateData } from "@/lib/lot-page/lot-template-props";
 import { loadPublicLotTemplateReads } from "@/lib/lot-page/public-lot-page-reads.server";
 import { SALE_STREAM_ANCHOR, saleStreamHref } from "@/lib/lot-page/room-strip";
-import {
-  ensureCanonicalLotSlug,
-  loadLotDetailMetadata,
-  loadLotDetailPage,
-} from "@/lib/marketing/load-lot-detail-page";
+import { loadLotDetailMetadata, loadLotDetailPage } from "@/lib/marketing/load-lot-detail-page";
 import { metadataForLot, metadataForNotFound } from "@/lib/seo/metadata-factory";
 import { lotPath, salePath } from "@/lib/seo/url";
 import { DEFAULT_LOT_MEDIA_TREATMENT, lotMediaTreatment } from "@auction/domain";
@@ -58,9 +54,8 @@ type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
-  const { id, slug } = await params;
-  const sp = await searchParams;
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
   const auction = await loadLotDetailMetadata(id);
   if (!auction) {
     const withdrawn = await getServerWithdrawnLot(id);
@@ -68,7 +63,6 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       ? metadataForNotFound(`${withdrawn.title} (withdrawn)`)
       : metadataForNotFound("Lot not found");
   }
-  ensureCanonicalLotSlug(slug, auction, sp);
   return metadataForLot(auction);
 }
 

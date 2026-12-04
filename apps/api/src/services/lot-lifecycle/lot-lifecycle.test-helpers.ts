@@ -1,5 +1,6 @@
 import { LotEndedSellerNoticeStager } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
+import type { TimedRunnerOptions } from "@auction/lot-lifecycle-app";
 import type { IAntiShillingGuard } from "@auction/persistence/interfaces";
 import type {
   ILotSellerNoticeRecipientReader,
@@ -37,6 +38,7 @@ export type LotLifecycleTestDeps = {
   antiShillingGuard?: IAntiShillingGuard | null;
   domainEventSink?: IDomainEventSink | null;
   onLotActivated?: ((lotId: string) => Promise<void>) | null;
+  runnerOptions?: TimedRunnerOptions;
   lotLifecycleRecording?: LotLifecycleRecording | null;
   lotNotifications?: ILotNotificationSender | null;
   lotOpened?: ILotOpenedNotifier | null;
@@ -87,6 +89,7 @@ export function createLotLifecycleTestStack(deps: LotLifecycleTestDeps): LotLife
     deps.saleroomSessionLookup ?? null,
     toLotLifecycleTransitionRecorder(deps.lotLifecycleRecording),
     deps.onLotActivated ?? null,
+    deps.runnerOptions,
   );
   return new LotLifecycleService(clerkOutcomes, timedRunner);
 }
@@ -181,6 +184,7 @@ export function createTimedRunnerStack(deps: LotLifecycleTestDeps) {
     deps.saleroomSessionLookup ?? null,
     toLotLifecycleTransitionRecorder(deps.lotLifecycleRecording),
     deps.onLotActivated ?? null,
+    deps.runnerOptions,
   );
   return { timedRunner, clerkOutcomes, notifications };
 }

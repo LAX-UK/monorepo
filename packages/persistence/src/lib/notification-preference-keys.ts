@@ -16,7 +16,7 @@ const DEFAULTS: NotificationPreference = {
   outbidPush: true,
   wonPush: true,
   endingSoonPush: false,
-  outbidEmail: false,
+  outbidEmail: true,
   wonEmail: true,
   lostEmail: true,
   endingSoonEmail: true,
