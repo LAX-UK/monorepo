@@ -77,6 +77,9 @@ function statusPresentationForLifecycle(
       return resolveLotStatusPresentation("cancelled");
     case "withdrawn":
       return resolveLotStatusPresentation("voided");
+    case "closing":
+      // The same word and tone as the lot page and the state pill give it.
+      return { label: "Closing", variant: "warning" };
     case "preLaunch":
       return { label: "Soon", variant: "neutral" };
     default:

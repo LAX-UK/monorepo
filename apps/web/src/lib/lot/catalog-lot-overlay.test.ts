@@ -153,7 +153,8 @@ describe("resolveCatalogLotOverlay", () => {
     });
     expect(vm.kind).toBe("status");
     if (vm.kind === "status") {
-      expect(vm.presentation.label).toBe("Live");
+      expect(vm.presentation.label).toBe("Closing");
+      expect(vm.presentation.variant).toBe("warning");
     }
   });
 

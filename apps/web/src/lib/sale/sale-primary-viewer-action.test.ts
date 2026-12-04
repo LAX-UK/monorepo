@@ -18,6 +18,12 @@ const base: SalePrimaryViewerActionInput = {
 };
 
 describe("salePrimaryViewerAction", () => {
+  it("still sends someone with no buyer profile and nothing paused to set one up", () => {
+    expect(salePrimaryViewerAction({ ...base, buyerEntities: [] })).toMatchObject({
+      label: "Set up a buyer profile",
+    });
+  });
+
   it("asks a buyer agent who is not registered to register on the page", () => {
     expect(salePrimaryViewerAction(base)).toEqual({
       label: "Register to bid",
@@ -38,6 +44,10 @@ describe("salePrimaryViewerAction", () => {
     [
       "no buyer profiles while organisations are off",
       { buyerEntities: [], orgModuleEnabled: false },
+    ],
+    [
+      "someone whose only organisation is paused, who is told why instead",
+      { buyerEntities: [], registrationPaused: [{ id: "le-h" }] },
     ],
     ["a sale that takes no web registrations", { registrationOffered: false }],
     ["an ended sale", { status: "ended" }],

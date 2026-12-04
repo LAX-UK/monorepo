@@ -153,6 +153,7 @@ export function SaleroomHeroActionRow({
     kycFeedback: registerToBid?.kycFeedback ?? null,
     buyerEntities: registerToBid?.buyerEntities ?? [],
     orgModuleEnabled: registerToBid?.orgModuleEnabled !== false,
+    registrationPaused: registerToBid?.registrationPaused,
   });
   const roomPaddle = inRoomPaddle(deliveryMode, registerToBid?.myRegistrations);
 
@@ -201,7 +202,7 @@ export function SaleroomHeroActionRow({
                     {" "}
                     <a
                       href={paused.contact.href}
-                      className="font-medium text-on-surface underline underline-offset-2"
+                      className="font-medium text-inherit underline underline-offset-2"
                     >
                       {paused.contact.label}
                     </a>

@@ -17,6 +17,14 @@ const paused = {
   canSwitchToPersonal: true,
 } as const;
 
+const noGrant = {
+  kind: "organisation",
+  name: "Harrington Advisors",
+  allowed: false,
+  reason: "authorisation_required",
+  canSwitchToPersonal: true,
+} as const;
+
 const registerSteps = ["register", "registration_pending", "registration_declined"] as const;
 
 describe("policiesForLotAction", () => {
@@ -25,6 +33,26 @@ describe("policiesForLotAction", () => {
     const decision = evaluateBidPolicies(
       entry?.policies ?? [],
       policyContext({ biddingAccount: paused }),
+    );
+    expect(decision.kind).toBe("block");
+  });
+
+  it("an agent without an authorisation can still register, as the server allows", () => {
+    const entry = policiesForLotAction("register");
+    const decision = evaluateBidPolicies(
+      entry?.policies ?? [],
+      policyContext({ biddingAccount: noGrant }),
+    );
+    expect(decision.kind).toBe("allow");
+  });
+
+  it("a suspended person is not offered the register step", () => {
+    const entry = policiesForLotAction("register");
+    const decision = evaluateBidPolicies(
+      entry?.policies ?? [],
+      policyContext({
+        user: { id: "u1", email: "a@b.c", name: "A", role: "client", suspended: true },
+      }),
     );
     expect(decision.kind).toBe("block");
   });

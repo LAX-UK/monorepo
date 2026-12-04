@@ -1,3 +1,4 @@
+import { NOT_FOUND_COPY } from "@/components/not-found/not-found-copy";
 import { SaleroomCancelledNotice } from "@/components/sections/saleroom/saleroom-cancelled-notice";
 import { SaleroomDetailView } from "@/components/sections/saleroom/saleroom-detail-view";
 import {
@@ -22,7 +23,7 @@ type PageProps = {
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { id, slug } = await params;
-  if (!isRecordId(id)) return metadataForNotFound("Sale not found");
+  if (!isRecordId(id)) return metadataForNotFound(NOT_FOUND_COPY.sale.documentTitle);
   const sp = await searchParams;
   const shell = await loadSaleroomDetailMetadataShell(id, slug, sp);
   if (!shell) {

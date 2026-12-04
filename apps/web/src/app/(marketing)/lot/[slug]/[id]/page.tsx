@@ -20,6 +20,7 @@ import { LotPager } from "@/components/marketing/lot-pager";
 import { MarketingDetailShell } from "@/components/marketing/marketing-detail-shell";
 import { MarketingDetailWayfinding } from "@/components/marketing/marketing-detail-wayfinding";
 import { RecentlyViewedTracker } from "@/components/marketing/recently-viewed-tracker";
+import { NOT_FOUND_COPY } from "@/components/not-found/not-found-copy";
 import { OnlineVideoStreamPanel } from "@/components/sections/artwork/online/online-video-stream-panel";
 import { SaleroomLiveLotBanner } from "@/components/sections/saleroom/saleroom-live-lot-banner";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
@@ -57,7 +58,7 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  if (!isRecordId(id)) return metadataForNotFound("Lot not found");
+  if (!isRecordId(id)) return metadataForNotFound(NOT_FOUND_COPY.lot.documentTitle);
   const auction = await loadLotDetailMetadata(id);
   if (!auction) {
     const withdrawn = await getServerWithdrawnLot(id);

@@ -1,7 +1,8 @@
 import type { ResolvedLotAction } from "@auction/domain";
-import { biddingAccountPolicy } from "./bidding-account.policy";
 import { defaultBidPolicies } from "./index";
 import { notLivePolicy } from "./not-live.policy";
+import { registrationAccountPolicy } from "./registration-account.policy";
+import { suspendedPolicy } from "./suspended.policy";
 import type { BidPolicy } from "./types";
 
 /** The policies that may stop an action with a reason, and whether the next bid's size matters. */
@@ -15,8 +16,11 @@ const MAXIMUM: ActionPolicies = {
   bidSizeMatters: true,
 };
 
-/** Registering for the sale: only the account's own standing decides, not the lot or the bid. */
-const REGISTERING: ActionPolicies = { policies: [biddingAccountPolicy], bidSizeMatters: false };
+/** Registering for the sale: only the person's and the account's standing decide, as on the server; not the lot or the bid. */
+const REGISTERING: ActionPolicies = {
+  policies: [suspendedPolicy, registrationAccountPolicy],
+  bidSizeMatters: false,
+};
 
 /**
  * The policies for what the lot page offers, or `null` when none ever stop it (signing in,
