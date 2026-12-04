@@ -144,6 +144,7 @@ th .sort svg{width:12px;height:12px}
  .tabs .opt{display:none}
  .tabs .more{display:inline-flex}
  .bar{flex-direction:column}
+ .input{flex:none}
  .tools{display:grid;grid-template-columns:1fr 1fr}
  table.list{display:none}
  .stack{display:block}
@@ -199,7 +200,7 @@ th .sort svg{width:12px;height:12px}
   <section class="attn" aria-label="Needs attention">
     <a href="#"><svg class="ic"><use href="#i-tri"/></svg><span class="txt"><b>1</b> sale has finished bidding on ATG</span><span class="act">Close on ATG<svg><use href="#i-arrow"/></svg></span></a>
     <a href="#"><svg class="ic"><use href="#i-tri"/></svg><span class="txt"><b>1</b> ATG sale has changed on ATG</span><span class="act">Open ATG sync<svg><use href="#i-arrow"/></svg></span></a>
-    <a href="#"><svg class="ic"><use href="#i-tri"/></svg><span class="txt"><b>1</b> ATG sale has not been checked for over an hour</span><span class="act">Check ATG now<svg><use href="#i-arrow"/></svg></span></a>
+    <a href="#"><svg class="ic"><use href="#i-tri"/></svg><span class="txt"><b>1</b> ATG sale has not been checked for over an hour</span><span class="act">Open ATG sync<svg><use href="#i-arrow"/></svg></span></a>
     <a href="#"><svg class="ic"><use href="#i-tri"/></svg><span class="txt"><b>1</b> draft sale has no lots yet</span><span class="act">Finish setup<svg><use href="#i-arrow"/></svg></span></a>
   </section>
 
@@ -273,10 +274,10 @@ th .sort svg{width:12px;height:12px}
       <section class="panel" aria-label="This sale runs on ATG">
         <h3>This sale runs on ATG</h3>
         <dl class="kv">
-          <dt>State</dt><dd><span class="b live-tone"><span class="cue"><span class="live"></span></span>Closing</span></dd>
+          <dt>State</dt><dd><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></dd>
           <dt>Lots on ATG</dt><dd>265</dd>
-          <dt>Ended so far</dt><dd>120 of 265</dd>
-          <dt>Last checked</dt><dd>Sun 13 Dec, 19:42 GMT</dd>
+          <dt>First lot ends</dt><dd>Sun 13 Dec, 19:00 GMT</dd>
+          <dt>Last checked</dt><dd>Sat 12 Dec, 09:58 GMT</dd>
         </dl>
         <p class="note">Bidding happens on LAX Auctions, run by ATG. Changes to details reach ATG within about 2 minutes. Publish, cancel and delete are done on ATG.</p>
         <div class="row-actions"><button class="btn">Open on LAX Auctions<svg><use href="#i-ext"/></svg></button><button class="btn">Open ATG sync</button><button class="btn">Check ATG now</button></div>
@@ -331,10 +332,10 @@ th .sort svg{width:12px;height:12px}
         <tr><td>ATG, every lot ended, not closed</td><td><span class="b warn"><span class="cue"><span class="dot"></span></span>Bidding closed</span></td><td class="meta">Fine art · On ATG · close it on ATG</td><td class="bucket">Live</td></tr>
         <tr><td>ATG, no lots sent, end time passed</td><td><span class="b warn"><span class="cue"><span class="dot"></span></span>Bidding closed</span></td><td class="meta">Watches · On ATG · no lots sent</td><td class="bucket">Live</td></tr>
         <tr><td>Ended (LAX, or ATG closed with sales)</td><td><span class="b neu"><span class="cue"><svg><use href="#i-check"/></svg></span>Ended</span></td><td class="meta">Fine art · On ATG · 212 of 265 sold · settle by hand</td><td class="bucket">Ended</td></tr>
-        <tr><td>ATG, not checked for over an hour</td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Not confirmed</span></td><td class="meta">Jewellery · On ATG · Live when last checked Sun 13 Dec, 17:02 GMT</td><td class="bucket">Last known phase</td></tr>
-        <tr><td>ATG, checked 10 to 60 minutes ago</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="meta">Fine art · On ATG · <span class="w">Last checked Sun 13 Dec, 18:37 GMT</span></td><td class="bucket">Live</td></tr>
-        <tr><td>ATG no longer shows the auction as published</td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Changed on ATG</span></td><td class="meta">Watches · On ATG · <span class="w">Not published on ATG · last checked Sun 13 Dec, 18:58 GMT</span></td><td class="bucket">Last known phase</td></tr>
-        <tr><td>ATG no longer has the auction</td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Changed on ATG</span></td><td class="meta">Watches · On ATG · <span class="w">Not found on ATG · last checked Sun 13 Dec, 18:58 GMT</span></td><td class="bucket">Last known phase</td></tr>
+        <tr><td>ATG, not checked for over an hour</td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Not confirmed</span></td><td class="meta">Jewellery · On ATG · Live when last checked Sat 12 Dec, 08:41 GMT</td><td class="bucket">Last known phase</td></tr>
+        <tr><td>ATG, checked 10 to 60 minutes ago</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="meta">Fine art · On ATG · <span class="w">Last checked Sat 12 Dec, 09:37 GMT</span></td><td class="bucket">Live</td></tr>
+        <tr><td>ATG no longer shows the auction as published</td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Changed on ATG</span></td><td class="meta">Watches · On ATG · <span class="w">Not published on ATG · last checked Sat 12 Dec, 09:58 GMT</span></td><td class="bucket">Last known phase</td></tr>
+        <tr><td>ATG no longer has the auction</td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Changed on ATG</span></td><td class="meta">Watches · On ATG · <span class="w">Not found on ATG · last checked Sat 12 Dec, 09:58 GMT</span></td><td class="bucket">Last known phase</td></tr>
         <tr><td>ATG dates differ from LAX</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="meta">Fine art · On ATG · <span class="w">ATG dates differ · sending LAX's times</span></td><td class="bucket">Live</td></tr>
         <tr><td>ATG sync is off in this environment</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="meta">Fine art · On ATG · ATG sync is off here</td><td class="bucket">Live</td></tr>
         <tr><td>Linked, not sent to ATG yet</td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></td><td class="meta">Jewellery · Not sent to ATG yet</td><td class="bucket">Drafts</td></tr>

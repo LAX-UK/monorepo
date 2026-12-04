@@ -1,4 +1,4 @@
-# Staff see the real state of sales that run on ATG; Sales list improvements (design for approval)
+# Staff see the real state of sales that run on ATG; Sales list improvements
 
 LAX Bid (London Auction Xchange LTD), Bid admin. Design only: nothing here is built yet. Mockups:
 `docs/design/mockups/staff-sales-atg/` (`index.html`, with captures at 1440 and 375 px, light and
@@ -60,11 +60,11 @@ own sections.
 | A1 | One rule for the state staff see | `saleStaffState(facts, now)` in `@auction/domain`. ATG-owned sales take their state from the ATG facts LAX stores (upcoming, live, closing, bidding closed, ended), with two overlays: not confirmed and changed on ATG. Other sales take it from LAX. The public `atgSalePhase` moves into the same module and the public side keeps only its visibility gate. An SQL twin in `packages/persistence` buckets sales the same way for counts and tabs, and a parity test keeps the two in step. Buckets follow the phase only; overlays never change a bucket. | A: map the state in each web view model (the rule is then written five times and counts stay wrong). B: change ATG sales' stored LAX status (breaks the ownership rule and every guard built on it). |
 | A2 | Staff gate | Staff key on ownership only (`sellingPlatform === "atg"`), so private-test and test ATG auctions show their real state too. The public gate (`isAtgOwnedCatalogSale`: not test, `public_marketplace`) stays public-only. | Reuse the public gate (a private-test auction would read "Draft" to staff). |
 | A3 | Surfaces | Every staff surface that shows, counts or acts on a sale's state uses A1 (table in section 3). | Fix the Sales list only (cards, nav counts, dashboard and the Lots list stay wrong). |
-| A4 | Showing "runs on ATG" | One status badge says the state. The muted line under the title says where it runs: "On ATG · 265 lots". The stacked ATG chip goes. Staff copy says "ATG". Public copy keeps "LAX Auctions". For ATG rows the Ends cell names the first lot ("First lot ends", "First lot ended"), because ATG closes lots one after another. | A: keep a compact "ATG" chip on the same line as the badge (two badges per row, which leaves no room for "Test"). B: a separate "Sells on" column (an 8th column at 1280 px). |
+| A4 | Showing "runs on ATG" | One status badge says the state. The muted line under the title says where it runs: "On ATG · 265 lots". The stacked ATG chip goes. Staff copy says "ATG". Public copy keeps "LAX Auctions". For Timed ATG auctions the Ends cell names the first lot ("First lot ends", "First lot ended"), because the time LAX sends is `TimedFirstLotEnds`. | A: keep a compact "ATG" chip on the same line as the badge (two badges per row, which leaves no room for "Test"). B: a separate "Sells on" column (an 8th column at 1280 px). |
 | A5 | Labels, tones and shapes | The state table in section 5, drawn with the kit's own cues: ring (not started), dot (in progress), the red live dot (happening now), check (done), alert (needs attention or stopped). Linked sales that ATG does not own keep their real LAX state, Draft, with the ATG step on the meta line. | Use the ATG remote statuses as labels ("Published", "Closed"), which name ATG's workflow, not where the sale stands. |
 | A6 | Unknown or stale ATG state | Freshness is a display overlay. Up to 10 minutes since the last check is fresh. From 10 to 60 minutes the badge stays and the meta line adds "Last checked Sun 13 Dec, 18:37 GMT" in warning text. Over 60 minutes the badge reads **Not confirmed** and the meta line reads "Live when last checked Sun 13 Dec, 17:02 GMT". The sale stays in the bucket of its last known phase. Where ATG sync is off, freshness is not judged. "Check ATG now" queues a new poll-only job. | A: always show the derived state (a sync outage would show "Live" after the sale closed). B: hide the state when stale (staff lose the last known state). |
-| A7 | Actions | Hide **Continue setup**. Keep **Publish**, **Cancel** and **Delete** disabled, under one note that gives the reason, taken from the same text the server returns. Add **Check ATG now**, **Open ATG sync** and **Open on LAX Auctions** (when staff have entered its link). Add **Close on ATG** when every lot has ended. Bulk actions follow B13 ("Publish 2 of 3"). The server already refuses every LAX lifecycle action. Add one guard test file that proves it. | Hide the disabled actions too (staff would not learn why a sale cannot be published). |
-| A8 | Cards | **Live** and **Upcoming** include ATG sales, with a hint ("1 on ATG"). **Drafts** excludes sales ATG owns or still holds. **Hammer** adds ATG hammer prices once the ATG auction is closed, with the hint "incl. £X on ATG". Test sales and private-test auctions are left out of every card. | A: a separate "On ATG" card (five cards; the ATG sale is still missing from Live). B: leave ATG hammer out and label the card "LAX only". |
+| A7 | Actions | Hide **Continue setup**. Keep **Publish**, **Cancel** and **Delete** disabled, under one note that gives the reason for the sale's state, taken from the same text the server returns. Add **Check ATG now**, **Open ATG sync** and **Open on LAX Auctions** (when staff have entered its link). Add **Close on ATG** when the state is Bidding closed or Changed on ATG. Bulk actions follow B13 ("Publish 2 of 3"). The server already refuses every LAX lifecycle action. Add one guard test file that proves it. | Hide the disabled actions too (staff would not learn why a sale cannot be published). |
+| A8 | Cards | **Live** and **Upcoming** include ATG sales, with a hint ("1 on ATG"). **Drafts** is the Draft bucket, the same as the Drafts tab: ATG-owned sales are never in it, and its hint counts only drafts that need setup. **Hammer** adds ATG hammer prices once the ATG auction is closed, with the hint "incl. £X on ATG". Test sales and private-test auctions are left out of every card. | A: a separate "On ATG" card (five cards; the ATG sale is still missing from Live). B: leave ATG hammer out and label the card "LAX only". |
 | A9 | Tabs, counts and attention | Tabs and counts use the SQL twin. "Needs setup" leaves out sales ATG owns or still holds, and ATG auctions that ended with nothing sold until staff give the sale new dates. Four ATG attention items: ready to close, not confirmed, changed on ATG, and no lots sent. They also go to the dashboard and the inbox. | Leave tabs on stored status (Live stays empty during an ATG sale). |
 | A10 | Sorting and filtering | ATG sales sort by their own start and end, which are the times sent to ATG. A **Sells on** filter (Any, lax.bid, ATG) goes in the Filter sheet. | A "Runs on" tab (tabs are for lifecycle, not platform). |
 | A11 | Sale page | The header badge uses A1, and the selling badge becomes "On ATG" (a link to the ATG tab). The Overview opens with a "This sale runs on ATG" card showing state, lots on ATG, ended or sold counts, last check and links. LAX-bidding tabs (Registrations, Telephone bids) show a kit empty state explaining why they are empty. | Hide those tabs (staff would think the data was lost). |
@@ -153,7 +153,8 @@ result: { runsOn: "lax" | "atg",
   - `draft` maps to `draft`.
   - `scheduled` maps to `upcoming`.
   - `active` maps to `live`. A paused saleroom session stays `live`; the meta line adds "Room
-    paused", the kit's saleroom word.
+    paused", the kit's saleroom word. `roomPaused` comes from the sale's saleroom session status,
+    read in one batched query by sale id for the live LAX sales on the page.
   - `ended` and `cancelled` keep their names.
 - **Linked to ATG but not owned.** The phase is `draft`, which is true: nobody can bid.
   `atgStep` names where the sale stands on ATG, from `atg_auction_link`:
@@ -242,9 +243,10 @@ From `lg` up, where the Lots column shows, the count leaves the meta line (B12).
 - **Tooltip.** "On ATG" carries the tooltip "Bidding happens on LAX Auctions
   (auctions.lax.bid), run by ATG. Publish, cancel and delete are done on ATG." The sentence is
   also read by screen readers.
-- **Ends column.** For a Timed ATG auction LAX sends the sale's end time as `TimedFirstLotEnds`,
-  and ATG then closes lots one after another. The sale's end time is therefore when the first
-  lot closes, not when the sale ends. For ATG rows the Ends cell shows the date with a muted
+- **Ends column.** For a Timed ATG auction LAX sends the sale's end time as `TimedFirstLotEnds`:
+  by its name, the time the first lot ends, with the other lots ending after it. The sale's end
+  time is therefore not when the last lot ends. For Timed ATG rows the Ends cell shows the date
+  with a muted
   second line: "First lot ends" before that time and "First lot ended" after it. On a phone, the
   date line follows the state:
   - "First lot ends Sun 13 Dec, 19:00 GMT" before that time;
@@ -252,7 +254,8 @@ From `lg` up, where the Lots column shows, the count leaves the meta line (B12).
     closed;
   - "Ended Sun 13 Dec, 19:00 GMT" only when the state is Ended.
 
-  LAX sales follow the same rule: "Starts" for drafts and upcoming sales, "Ends" while live,
+  Live ATG auctions (sent with `SaleDates`) and LAX sales follow the same rule without "First
+  lot": "Starts" for drafts and upcoming sales, "Ends" while live,
   "Ended" only for the Ended state, and "Planned for" for a cancelled sale.
 - **Wording.**
   - Staff screens say **ATG**. That is the approved staff term and the name on every staff tool
@@ -293,6 +296,8 @@ must not look like Draft.
   new kit shape.
 - **Why Bidding closed is a warning.** Staff have one thing left to do: press **Close on ATG**,
   which locks the results and starts manual settlement.
+- **When Changed on ATG applies.** Only while LAX has the auction as published
+  (`remote_status = published`), never after LAX has closed it (section 6a).
 - **Which overlay wins.** Changed on ATG wins over Not confirmed: when the auction read shows a
   change, that is the fact staff need, whatever the age of the lot data.
 - **Settlement words.** LAX cannot know whether an ATG sale has been settled, so the meta line
@@ -324,7 +329,8 @@ must not look like Draft.
 independent: a failed auction read never drops lot results, and a failed lot read never drops the
 auction read. What the auction read returns is stored in typed columns (section 12):
 
-- `remote_checked_at`: when the auction was last read successfully.
+- `remote_checked_at`: when ATG last answered the auction read, including a "not found" answer.
+  It is the date shown as "last checked" for Changed on ATG.
 - `remote_published` and `remote_approved`: `IsPublished` and `IsApproved` as ATG reported them.
 - `remote_status_code`: ATG's `AuctionStatusCode`, stored as given. Its meanings are not
   documented yet (`docs/integrations/atg.md`, question 4), so it is shown on the ATG tab and
@@ -382,22 +388,32 @@ result.
 | Dates changed | The auction's dates as ATG holds them (see below) | Phase from LAX's times. Meta line adds "ATG dates differ · sending LAX's times" in warning text until they match | Phase | Nothing. LAX is the master for the sale's times and sends them back on the next tick. |
 | A lot withdrawn or deleted | `getLots` no longer returns the lot | No change to the sale badge. The lot shows on the ATG tab as missing, as today | Phase | As today on the ATG tab. |
 
+- **When it applies.** Both triggers (not published, not found) apply only while
+  `remote_status` is `published`. An auction LAX has closed is still polled for 7 days, and
+  ATG's answers about it never raise Changed on ATG. A table test covers a closed auction.
 - **Ownership does not change by itself.** While `remote_status` is `published`, the sale stays
   ATG-owned, so LAX keeps refusing publish, cancel and delete. LAX never decides on its own that
   an auction it pushed is gone: staff confirm with ATG and act. This keeps the one-platform rule
   safe against a wrong or partial answer from ATG.
 - **Dates.** A push today sends the auction only when LAX's own fields change: an unchanged
   auction is never re-sent, so LAX would never undo a date change made on ATG. When the auction
-  read shows dates that differ from the ones LAX sent, the worker clears the auction's stored
-  payload hash, so the next tick sends LAX's full auction, times included. The meta line note
-  clears when the next read matches. If ATG refuses the change (for example once bids exist),
+  read shows dates that differ from LAX's by more than one minute (compared as instants, so a
+  different format or zone never counts), the worker clears the stored payload hash and
+  `needsPush` returns true for that link, which it does not today: it checks only
+  `last_synced_at`, `last_error` and catalogue changes. The next tick then sends LAX's full
+  auction, times included. The meta line note clears when the next read matches. If ATG refuses the change (for example once bids exist),
   the refusal is stored in `last_error` and shown as a sync error, as for any push.
 
-  `getAuction` maps only approval, publishing, status and fees today. PR 2 first reads one
-  auction from the ATG sandbox to confirm `GetAuctionById` returns `TimedStart` and
-  `TimedFirstLotEnds` (`SaleDates` for Live auctions). If it does, the two date columns are added
-  and compared. If it does not, the two columns are left out, the "Dates changed" row reads "not
-  detected", and the ATG runbook says to edit dates in LAX only.
+  `getAuction` maps only approval, publishing, status and fees today. PR 2 first reads a
+  private-test auction through `GetAuctionById` at each step (published, open, every lot ended,
+  closed) to confirm two things:
+  - whether the response carries `TimedStart` and `TimedFirstLotEnds` (`SaleDates` for Live
+    auctions). If it does, the two date columns are added and compared. If it does not, they are
+    left out, the "Dates changed" row reads "not detected", and the ATG runbook says to edit dates
+    in LAX only;
+  - that `IsPublished` stays true while lots close and after every lot has ended. If it turns
+    false at either point, the "not published" trigger also requires that lots are still open, so
+    a normal finish never reads Changed on ATG.
 - **Status codes.** `remote_status_code` is shown on the ATG tab only. Once ATG documents the
   codes, a cancelled or closed code can join the "Changed on ATG" rule without a schema change.
 
@@ -421,7 +437,7 @@ result.
 | Delete sale… | Disabled, same text | Disabled, under one note |
 
 - **One note, not three.** The three disabled lifecycle items sit in one group under a single
-  muted note that gives the reason: "Bidding is open on ATG. Close the ATG auction first." Each
+  muted note that gives the reason for the sale's state (the list below). Each
   disabled item points to the note with `aria-describedby`, so a screen reader still hears the
   reason on each item. This is a small kit change: `OverflowMenu` today shows a `disabledReason`
   per item, and gains an optional note for a group of disabled items.
@@ -429,10 +445,13 @@ result.
   differently: the menu reads "This sale is selling on ATG, so it is managed there", and the
   server's `saleOnAtgError` (`apps/api/src/services/sale-channel-guards.ts`) reads "This sale is
   live on ATG. Close the ATG auction before you …". The text moves to `@auction/types` and both
-  use it:
-  - While published: "Bidding is open on ATG. Close the ATG auction first."
-  - After close with sales: "Lots in this sale sold on ATG, so it stays as it is. Settle it by
-    hand."
+  use it, one sentence per state:
+  - Upcoming: "This sale is published on ATG. Close the ATG auction first."
+  - Live or Closing: "Bidding is open on ATG. Close the ATG auction first."
+  - Bidding closed: "Bidding has finished on ATG. Close the ATG auction first."
+  - Changed on ATG: "ATG no longer shows this auction as published. Check it on ATG, then close
+    it here." (or "ATG no longer has this auction." for not found)
+  - Ended: "Lots in this sale sold on ATG, so it stays as it is. Settle it by hand."
 - **Phone.** The menu is the same kit row menu: the `…` at the right of each stacked row opens
   it, with the same groups and the same note. While rows are selected, the bulk bar takes over,
   as the kit already does.
@@ -486,7 +505,7 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
 |---|---|---|
 | Live | LAX `active` | Live bucket: LAX live, plus ATG live, closing and bidding closed. Hint "1 on ATG" when there is one. Links to the Live tab. |
 | Upcoming | LAX `scheduled` | Upcoming bucket: LAX scheduled, plus ATG upcoming. Hint as above. Links to the Upcoming tab. |
-| Drafts | Every `draft`, ATG included | Draft bucket: LAX drafts not owned or held by ATG. Hint "2 need setup" counts only sales that need setup, so an ATG auction that ended unsold is counted as a draft but not in the hint (A15). Links to the Drafts tab. |
+| Drafts | Every `draft`, ATG included | Draft bucket, the same as the Drafts tab: every draft ATG does not own, including sales linked to ATG that are not published there. ATG-owned sales are never in it. Hint "2 need setup" counts only drafts that need setup, so linked drafts and an ATG auction that ended unsold are counted as drafts but not in the hint (A15). Links to the Drafts tab. |
 | Hammer, last 12 months | Sum of sold LAX lots, all time, test sales included | Sold LAX lots, plus sold ATG lots of closed ATG auctions (`atg_lot_link.hammer_price` where sold). Test sales and private-test auctions are left out. Hint "incl. £18,400.00 on ATG". |
 
 - **Period.** The period sits on each card's label: "Hammer, last 12 months". The kit's
@@ -526,7 +545,8 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
   set. The API reads the ownership snapshot of sales whose ATG auction is published, or closed in
   the last 7 days, and applies the domain rule to each, freshness included. This is the one count
   that uses freshness, and it is computed in TypeScript, not in the SQL twin.
-  - "Ready to close": every sent lot ended, auction still published.
+  - "Ready to close": the sale's phase is Bidding closed (every sent lot ended, or no lots sent
+    and the end time passed), auction still published.
   - The fuller `atgCloseAdvice` result ("check": lots stalled or with a status LAX does not
     recognise) needs the per-lot sync view, so it stays on the sale page and the ATG tab.
 - **Attention items.** They appear on the list, the dashboard and the inbox, only for staff with
@@ -537,7 +557,7 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
 | Item | Sentence (count 1) | Action |
 |---|---|---|
 | Ready to close | 1 sale has finished bidding on ATG | Close on ATG |
-| Not confirmed | 1 ATG sale has not been checked for over an hour | Check ATG now |
+| Not confirmed | 1 ATG sale has not been checked for over an hour | Open ATG sync |
 | Changed on ATG | 1 ATG sale has changed on ATG | Open ATG sync |
 | No lots sent | 1 ATG sale has no lots | Open ATG sync |
 
@@ -568,7 +588,8 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
   - "Last checked Sun 13 Dec, 18:58 GMT", plus the sync error or the "Changed on ATG" sentence
     when there is one.
   - Buttons, for staff with `auction.manage`: **Open on LAX Auctions** (secondary, external),
-    **Open ATG sync**, **Check ATG now**, and **Close on ATG** when every lot has ended. Other
+    **Open ATG sync**, **Check ATG now**, and **Close on ATG** when the state is Bidding closed or
+    Changed on ATG. Other
     staff see the facts and the **Open on LAX Auctions** link only.
 - **What is read-only.**
   - Publish, cancel and delete, as in section 7.
@@ -597,7 +618,7 @@ ALTER TABLE "atg_auction_link"
   ADD COLUMN "remote_approved" boolean,
   ADD COLUMN "remote_status_code" integer,
   ADD COLUMN "remote_missing_at" timestamp with time zone,
-  -- Only if the sandbox read confirms GetAuctionById returns the auction's dates (section 6a):
+  -- Only if the private-test read confirms GetAuctionById returns the auction's dates (6a):
   ADD COLUMN "remote_starts_at" timestamp with time zone,
   ADD COLUMN "remote_ends_at" timestamp with time zone;
 ```
@@ -634,7 +655,8 @@ Rollback: `ALTER TABLE "atg_auction_link" DROP COLUMN …` for the same columns.
 - **Worker.**
   - `pollSale` adds `getAuction`, stores the read, and skips lot reads when the auction is
     missing (section 6).
-  - When the read shows dates that differ from LAX's, it clears the stored payload hash.
+  - When the read shows dates that differ from LAX's, it clears the stored payload hash and
+    `needsPush` returns true for that link (section 6a).
   - `closeSale` treats "not found" from ATG as already closed.
   - New `atg.poll-sale` job.
 - **API.**
@@ -662,10 +684,11 @@ Rollback: `ALTER TABLE "atg_auction_link" DROP COLUMN …` for the same columns.
     - sync off (no freshness judged);
     - not confirmed and changed on ATG keep the bucket of the last known phase, including a stale
       sale whose end time passes;
-    - "changed on ATG" wins over "not confirmed".
+    - "changed on ATG" wins over "not confirmed";
+    - "changed on ATG" never applies to an auction LAX has closed.
   - SQL parity integration test (section 1).
   - Worker tests: the auction read stored; a failed auction read keeps lot results; a missing
-    auction skips lot reads and writes no poll error; a date difference clears the payload hash;
+    auction skips lot reads and writes no poll error; a date difference of more than a minute makes `needsPush` true and clears the payload hash, while the same instant in another format does not;
     close treats not found as closed.
   - Migration contract test.
   - API read-model tests, and role tests for A14.
@@ -684,7 +707,7 @@ Rollback: `ALTER TABLE "atg_auction_link" DROP COLUMN …` for the same columns.
 | PR | Scope | Depends on |
 |---|---|---|
 | 1 | Domain: `atgSalePhaseOf`, `saleStaffState` with buckets and overlays, freshness constants, one `saleNeedsSetup`. Public `atgSalePhase` delegates. Table tests as above. No visible change. | – |
-| 2 | Migration and poll: sandbox read of `GetAuctionById`, the additive migration with rollback and contract test, `getAuction` in `pollSale`, missing-auction handling, payload-hash reset on a date difference, close treats not found as closed | – |
+| 2 | Migration and poll: private-test read of `GetAuctionById` at each step, the additive migration with rollback and contract test, `getAuction` in `pollSale`, missing-auction handling, date difference resend (payload hash and `needsPush`), close treats not found as closed | – |
 | 3 | Read model and rows: staff ATG facts, last check times and auction read; list status cell, shapes, meta line and Ends wording; sale header; read-only staff included; seed fixture | 1, 2 |
 | 4 | Counts: SQL twin plus parity test; cards (hammer included, period on the card); tabs; needs setup and nav count from SQL | 1 |
 | 5 | Actions: row menu with one note, shared refusal text, `auction.manage` gating, bulk reach (B13 pattern), guard test file; `atg.poll-sale` job and `poll` route action | 3 |
@@ -733,7 +756,7 @@ days, L is more.
 | B9 | **Search.** Search covers the title only (`ilike` on `sale.title`), with the placeholder "Search by sale title". | Also search the ATG auction id and ATG catalogue id, and the department name. The placeholder becomes "Search title, department or ATG id". | M |
 | B11 | **Departments hidden.** Bid sells art, watches, jewellery, cars and more, yet a row never says which department a sale belongs to, and the Filter sheet cannot filter by it. The repository already supports `categoryIds`. | Department leads the meta line ("Watches · Online", "Fine art · On ATG"). The Filter sheet gets Department (multi-select). Saved views per department follow the kit's saved views. | M |
 | B13 | **Bulk select.** Every row can be selected, but bulk publish, cancel and delete apply only to some states. Staff learn which rows were skipped only after the run. | The bulk bar names the actions with their reach before running: "Publish 2 of 3", with the skipped reason on hover and in the confirm. ATG and ended sales are counted as skipped. This is the one bulk pattern; A7 uses it. | M |
-| B16 | **Phone layout.** The 375 px layout had not been drawn. | Drawn in the mockups at 375 px (light and dark), on the kit's stacked rows: checkbox strip, thumbnail, title with the badge on its right, the meta line (department, where it runs, lots), a note line, the date line, and the `…` menu at the right of each row. Two small kit changes: the stacked title wraps to two lines before it is cut, and the state notes (Room paused, Close it on ATG, Settle by hand, last checked, changed on ATG) use the stacked row's `detail` slot, which wraps, so no note is ever cut. Cards in a 2 × 2 grid. Tabs give way into the kit's "More". Search takes the full width, with Filter and Display sharing the row below. Header actions (Export, New sale) below the title, at full width. The attention action sits on its own line (section 9). Every state has a phone row. PR 3 checks the build against these captures. | M |
+| B16 | **Phone layout.** At 375 px the cards, tabs, toolbar and stacked rows need a layout of their own. | Drawn in the mockups at 375 px (light and dark), on the kit's stacked rows: checkbox strip, thumbnail, title with the badge on its right, the meta line (department, where it runs, lots), a note line, the date line, and the `…` menu at the right of each row. Two small kit changes: the stacked title wraps to two lines before it is cut, and the state notes (Room paused, Close it on ATG, Settle by hand, last checked, changed on ATG) use the stacked row's `detail` slot, which wraps, so no note is ever cut. Cards in a 2 × 2 grid. Tabs give way into the kit's "More". Search takes the full width, with Filter and Display sharing the row below. Header actions (Export, New sale) below the title, at full width. The attention action sits on its own line (section 9). Every state has a phone row. PR 3 checks the build against these captures. | M |
 | B17 | **Empty states.** There is one empty state for the whole list ("No sales yet"), and a generic no-results message for empty tabs. | Each tab gets its own words. Live: "No sale is live right now." with the next start date when there is one. Upcoming: "Nothing scheduled yet." with **New sale**. Drafts: "No drafts." Ended: "No sale has ended yet." Cancelled: "No cancelled sales." | S |
 | B18 | **Different from Lots.** The Lots list uses saved views ("Drafts missing photos") and other state names, unlike Sales. | Once B1 lands, Lots uses the same lifecycle words for its lots (Draft, Upcoming, Live, Ended, Withdrawn) and the same tab-count behaviour (B8). | M |
 
@@ -749,7 +772,7 @@ days, L is more.
 
 ## Decided questions
 
-These were asked with recommended defaults; each is decided as recommended.
+Each is decided as follows.
 
 1. **Production timing.** Build on main. A minimal release port of PR 3's status cell and the
    Drafts card exclusion is made only on an explicit go before 13 Dec, and anything ported to
