@@ -2,7 +2,9 @@ import type { Lot, Sale } from "@auction/types";
 
 export type AdminSaleListRow = {
   sale: Sale;
+  /** Preview lots only (the list caps them); `lotCount` is the sale's real number of lots. */
   lots: Lot[];
+  lotCount: number;
   deleteEligibility?: SaleDeleteEligibility | null;
 };
 

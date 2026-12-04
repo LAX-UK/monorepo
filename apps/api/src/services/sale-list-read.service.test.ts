@@ -393,3 +393,69 @@ describe("SaleListReadService sealed preview lots", () => {
     expect(byId["open-english"]?.currentPrice).toBe("750.00");
   });
 });
+
+describe("SaleListReadService lot counts", () => {
+  function countingService(counts: Map<string, number>, sales: Sale[]) {
+    const lotRepo = {
+      countLotsBySaleIds: vi.fn(async () => counts),
+      // The preview is capped at four lots per sale, whatever the sale holds.
+      findPreviewLotsBySaleIds: vi.fn(async (ids: string[], limit: number) =>
+        ids.flatMap((saleId) =>
+          Array.from({ length: limit }, (_, i) => lotRow(`${saleId}-lot-${i + 1}`, saleId)),
+        ),
+      ),
+    };
+    const svc = new SaleListReadService(
+      { list: vi.fn(async () => sales) } as never,
+      lotRepo as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(async () => []),
+        buildGalleryImagesWithLookup: vi.fn(async () => []),
+      } as never,
+    );
+    return { svc, lotRepo };
+  }
+
+  it("gives staff the real count of a sale with more lots than the preview shows", async () => {
+    const draftAtg = { ...sale("s-atg"), status: "draft" } as Sale;
+    const { svc, lotRepo } = countingService(
+      new Map([
+        ["s-atg", 265],
+        ["s1", 3],
+      ]),
+      [draftAtg, sale("s1"), sale("s2")],
+    );
+
+    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 }, { role: "admin" });
+
+    expect(data.map((row) => [row.sale.id, row.lotCount])).toEqual([
+      ["s-atg", 265],
+      ["s1", 3],
+      ["s2", 0],
+    ]);
+    expect(data[0]?.previewLots).toHaveLength(4);
+    // One grouped count for the whole page, counting every non-deleted lot (no public filter).
+    expect(lotRepo.countLotsBySaleIds).toHaveBeenCalledTimes(1);
+    expect(lotRepo.countLotsBySaleIds).toHaveBeenCalledWith(["s-atg", "s1", "s2"], undefined);
+  });
+
+  it("reports 0, not the preview length, when the count has no entry for a sale", async () => {
+    const { svc } = countingService(new Map(), [sale("s1")]);
+
+    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 }, { role: "admin" });
+
+    expect(data[0]?.previewLots.length).toBeGreaterThan(0);
+    expect(data[0]?.lotCount).toBe(0);
+  });
+
+  it("counts only public lots for a visitor", async () => {
+    const { svc, lotRepo } = countingService(new Map([["s1", 265]]), [sale("s1")]);
+
+    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 });
+
+    expect(data[0]?.lotCount).toBe(265);
+    expect(lotRepo.countLotsBySaleIds).toHaveBeenCalledWith(["s1"], { publicOnly: true });
+  });
+});
