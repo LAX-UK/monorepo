@@ -11,6 +11,7 @@ import {
 } from "@/components/sections/saleroom/saleroom-register-to-bid";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import type { SaleroomRegistrationPaused } from "@/lib/marketing/sale-viewer";
+import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { saleLifecycleActions } from "@/lib/sale/sale-lifecycle-actions";
 import { SALE_HERO_ACTIONS_ID } from "@/lib/sale/sale-phone-bar-visibility";
 import {
