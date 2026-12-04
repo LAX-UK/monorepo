@@ -3,7 +3,10 @@ import {
   disputeCase,
   itemSubmission,
   legalEntity,
+  lot,
+  payment,
   payout,
+  payoutLine,
   privateSaleDeal,
   user,
 } from "@auction/db/schema";
@@ -282,6 +285,123 @@ describe.skipIf(!HAS_DB)("private sale deal payments and payouts (integration)",
       ]);
     });
   });
+  it("flags a payout line for a deal paid by recorded bank transfer, not one paid through Stripe", async () => {
+    await inRollback(async (db, dealId) => {
+      const payments = new DrizzlePrivateSaleDealPaymentRepository(db);
+      const store = new DrizzlePrivateSaleDealPayoutStore(db);
+      const payouts = new DrizzlePayoutRepository(db);
+      const draft = {
+        legalEntityId: sellerEntityId,
+        periodStart: new Date(0),
+        periodEnd: new Date(),
+        grossAmount: "48000.00",
+        platformFee: "7450.00",
+        stripeFee: "0.00",
+        netAmount: "40550.00",
+        currency: "GBP",
+      };
+      const { payment } = await payments.claim(newPayment(dealId));
+      const created = await payouts.create(draft);
+      await store.insertSaleLine({ payoutId: created.id, dealId, amount: "48000.00" });
+
+      // Not paid yet: nothing was received outside Stripe.
+      expect(await payouts.hasLinePaidOutsideStripe(created.id)).toBe(false);
+
+      await payments.markPaidByTransfer(payment.id, {
+        recordedByUserId: staffId,
+        bankReference: "FP 4411",
+        at: t,
+      });
+      expect(await payouts.hasLinePaidOutsideStripe(created.id)).toBe(true);
+    });
+  });
+
+  it("does not flag a payout line for a deal paid through Stripe", async () => {
+    await inRollback(async (db, dealId) => {
+      const payments = new DrizzlePrivateSaleDealPaymentRepository(db);
+      const store = new DrizzlePrivateSaleDealPayoutStore(db);
+      const payouts = new DrizzlePayoutRepository(db);
+      const { payment } = await payments.claim(newPayment(dealId));
+      await payments.markPaid(payment.id, { chargeId: "ch_4", paymentIntentId: "pi_4", at: t });
+      const created = await payouts.create({
+        legalEntityId: sellerEntityId,
+        periodStart: new Date(0),
+        periodEnd: new Date(),
+        grossAmount: "48000.00",
+        platformFee: "7450.00",
+        stripeFee: "0.00",
+        netAmount: "40550.00",
+        currency: "GBP",
+      });
+      await store.insertSaleLine({ payoutId: created.id, dealId, amount: "48000.00" });
+      expect(await payouts.hasLinePaidOutsideStripe(created.id)).toBe(false);
+    });
+  });
+
+  it("flags a payout that mixes a Stripe-paid lot with a deal paid by recorded bank transfer", async () => {
+    await inRollback(async (db, dealId) => {
+      const payments = new DrizzlePrivateSaleDealPaymentRepository(db);
+      const store = new DrizzlePrivateSaleDealPayoutStore(db);
+      const payouts = new DrizzlePayoutRepository(db);
+      const [lotRow] = await db
+        .insert(lot)
+        .values({
+          title: "Mixed payout lot",
+          images: [],
+          auctionType: "english",
+          startingPrice: "100.00",
+          currentPrice: "6200.00",
+          minBidIncrement: "10.00",
+          startTime: new Date(Date.now() - 10 * 86_400_000),
+          endTime: new Date(Date.now() - 2 * 86_400_000),
+          status: "ended",
+          sellerLegalEntityId: sellerEntityId,
+          winnerId: buyerUserId,
+          buyerLegalEntityId: buyerEntityId,
+        })
+        .returning({ id: lot.id });
+      const [lotPayment] = await db
+        .insert(payment)
+        .values({
+          lotId: lotRow?.id as string,
+          buyerId: buyerUserId,
+          buyerLegalEntityId: buyerEntityId,
+          sellerLegalEntityId: sellerEntityId,
+          amount: "7750.00",
+          platformFee: "0.00",
+          status: "captured",
+          stripeChargeId: "ch_mixed_lot",
+        })
+        .returning({ id: payment.id });
+      const created = await payouts.create({
+        legalEntityId: sellerEntityId,
+        periodStart: new Date(0),
+        periodEnd: new Date(),
+        grossAmount: "55750.00",
+        platformFee: "7450.00",
+        stripeFee: "0.00",
+        netAmount: "48300.00",
+        currency: "GBP",
+      });
+      await db.insert(payoutLine).values({
+        payoutId: created.id,
+        paymentId: lotPayment?.id as string,
+        amount: "7750.00",
+        kind: "sale",
+      });
+      expect(await payouts.hasLinePaidOutsideStripe(created.id)).toBe(false);
+
+      const { payment: dealPayment } = await payments.claim(newPayment(dealId));
+      await payments.markPaidByTransfer(dealPayment.id, {
+        recordedByUserId: staffId,
+        bankReference: "FP 4412",
+        at: t,
+      });
+      await store.insertSaleLine({ payoutId: created.id, dealId, amount: "48000.00" });
+      expect(await payouts.hasLinePaidOutsideStripe(created.id)).toBe(true);
+    });
+  });
+
   it("offers a part-refunded deal with what was refunded, and writes its refund line beside the sale", async () => {
     await inRollback(async (db, dealId) => {
       const payments = new DrizzlePrivateSaleDealPaymentRepository(db);
