@@ -1,3 +1,4 @@
+import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
 import type { ItemSubmission, Lot } from "@auction/types";
 import {
@@ -26,7 +27,7 @@ function known(label: string, value: string | null | undefined) {
 /** The consignment page's head, steps and facts, from the submission and its lot. */
 export function buildConsignmentDetailVm(input: {
   submission: ItemSubmission;
-  lot: Pick<Lot, "status" | "winnerId" | "lotNumber"> | null;
+  lot: (Pick<Lot, "status" | "winnerId" | "lotNumber"> & Partial<Pick<Lot, "hasWinner">>) | null;
   agreement: ConsignmentJourneyFacts["agreement"];
   listingHref: string | null;
 }): ConsignmentDetailVm {
@@ -34,7 +35,7 @@ export function buildConsignmentDetailVm(input: {
   const journey: ConsignmentJourney | null = consignmentJourney({
     submissionStatus: submission.status,
     agreement: input.agreement,
-    lot: lot ? { status: lot.status, sold: Boolean(lot.winnerId) } : null,
+    lot: lot ? { status: lot.status, sold: lotWasSold(lot) } : null,
   });
   const lotLabel = lot?.lotNumber == null ? null : `Lot ${lot.lotNumber}`;
   const meta = [submission.medium, submission.dimensions, lotLabel]

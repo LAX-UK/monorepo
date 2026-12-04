@@ -140,6 +140,27 @@ function emitLotEnded(io: Server, room: string, message: LotRealtimeLotEnded): v
   target.emit("lotEnded", anonymous);
 }
 
+/** The fields of a saleroom event a browser may receive (`SaleroomRealtimePayload`). */
+const SALEROOM_FRAME_FIELDS = [
+  "kind",
+  "saleId",
+  "emittedAt",
+  "lotId",
+  "nextLotId",
+  "lotStatus",
+  "lotOutcome",
+  "clearedFromBlock",
+] as const;
+
+function saleroomFrame(message: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    SALEROOM_FRAME_FIELDS.filter((field) => field in message).map((field) => [
+      field,
+      message[field],
+    ]),
+  );
+}
+
 const channelRouters: ChannelRouter[] = [
   {
     pattern: "user:*:notifications",
@@ -159,8 +180,10 @@ const channelRouters: ChannelRouter[] = [
     },
     emit: (io, room, parsed) => {
       // The room is open to signed-out visitors: a hammer says how the lot ended, never who won.
-      const { winnerId: _winnerId, ...frame } = parsed;
-      io.to(room).emit("saleroomEvent", frame);
+      // Only the fields of `SaleroomRealtimePayload` reach a browser, and only for a message of a
+      // known kind.
+      if (typeof parsed.kind !== "string") return;
+      io.to(room).emit("saleroomEvent", saleroomFrame(parsed));
     },
   },
   {

@@ -500,12 +500,27 @@ describe("saleroomEvent frame", () => {
         lotStatus: "ended",
         lotOutcome: "sold",
         winnerId: "winner-secret",
+        actorUserId: "clerk-secret",
         nextLotId: "lot-2",
       }),
     );
     const frame = sent.find((e) => e.event === "saleroomEvent");
     expect(frame?.to).toBe("sale:sale-1");
-    expect(frame?.payload).toMatchObject({ kind: "hammer", lotOutcome: "sold", lotId: "lot-1" });
-    expect(JSON.stringify(frame?.payload)).not.toContain("winner-secret");
+    expect(frame?.payload).toStrictEqual({
+      kind: "hammer",
+      saleId: "sale-1",
+      lotId: "lot-1",
+      lotStatus: "ended",
+      lotOutcome: "sold",
+      nextLotId: "lot-2",
+    });
+  });
+
+  it("drops a message that is not a saleroom event", () => {
+    const { io, sent } = createRoomIo([], "sale:sale-1");
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+    sub.emit("pmessage", "sale:*:saleroom", "sale:sale-1:saleroom", "not json at all");
+    expect(sent).toEqual([]);
   });
 });

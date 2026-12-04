@@ -1,3 +1,4 @@
+import { lotWasSold } from "@/lib/lot/lot-outcome";
 import type { HomeActivityEvent } from "@auction/domain";
 import type { ItemSubmission, Lot, PortfolioRow } from "@auction/types";
 
@@ -55,7 +56,7 @@ function lotEvents(sources: HomeActivitySources): HomeActivityEvent[] {
   return sources.lots
     .filter((lot) => lot.status === "ended")
     .map((lot) => ({
-      kind: lot.winnerId ? ("lot_sold" as const) : ("lot_unsold" as const),
+      kind: lotWasSold(lot) ? ("lot_sold" as const) : ("lot_unsold" as const),
       at: lot.endTime,
       subject: { id: lot.id, title: lot.title },
     }));

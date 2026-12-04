@@ -15,19 +15,17 @@ function event(
 }
 
 describe("extractSaleroomEndedLotPatch", () => {
-  it("returns sold patch for hammer with winner", () => {
+  it("returns sold patch for a hammer that sold", () => {
     expect(
       extractSaleroomEndedLotPatch(
         event("hammer", {
           lotId: "lot-1",
           lotStatus: "ended",
-          winnerId: "user-1",
           lotOutcome: "sold",
         }),
       ),
     ).toEqual({
       status: "ended",
-      winnerId: "user-1",
       hasWinner: true,
     });
   });
@@ -38,25 +36,20 @@ describe("extractSaleroomEndedLotPatch", () => {
         event("no_sale", {
           lotId: "lot-2",
           lotStatus: "ended",
-          winnerId: null,
           lotOutcome: "no_sale",
         }),
       ),
     ).toEqual({
       status: "ended",
-      winnerId: null,
       hasWinner: false,
     });
   });
 
   it("returns voided patch without hasWinner", () => {
     expect(
-      extractSaleroomEndedLotPatch(
-        event("hammer", { lotId: "lot-3", lotStatus: "voided", winnerId: null }),
-      ),
+      extractSaleroomEndedLotPatch(event("hammer", { lotId: "lot-3", lotStatus: "voided" })),
     ).toEqual({
       status: "voided",
-      winnerId: null,
       hasWinner: false,
     });
   });

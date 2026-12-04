@@ -337,6 +337,9 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
           hasWinner: sold,
         },
       }));
+      // A lot sold to the person leading it, on a frame that names nobody: the signed-in read
+      // says whether it is theirs.
+      if (sold && ev.winnerId == null && leading) void refetch();
     },
     onLotExtended: (payload) => {
       const extension = parseLotExtension(payload);

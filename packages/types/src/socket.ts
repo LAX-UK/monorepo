@@ -70,7 +70,7 @@ export type SaleroomRealtimePayload = {
   nextLotId?: string | null;
   /** Present on hammer/no_sale — lets catalog cards flip to Sold/Unsold without refetch. */
   lotStatus?: "ended" | "voided";
-  winnerId?: string | null;
+  /** How the hammer fell. The room is told how a lot ended, never who won it. */
   lotOutcome?: "sold" | "no_sale";
   /**
    * Present on hammer/no_sale. True when resolving `lotId` took it off the block; false when the
