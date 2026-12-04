@@ -43,6 +43,7 @@ import { toLotTemplateData } from "@/lib/lot-page/lot-template-props";
 import { loadPublicLotTemplateReads } from "@/lib/lot-page/public-lot-page-reads.server";
 import { SALE_STREAM_ANCHOR, saleStreamHref } from "@/lib/lot-page/room-strip";
 import { loadLotDetailMetadata, loadLotDetailPage } from "@/lib/marketing/load-lot-detail-page";
+import { isRecordId } from "@/lib/routing/record-id";
 import { metadataForLot, metadataForNotFound } from "@/lib/seo/metadata-factory";
 import { lotPath, salePath } from "@/lib/seo/url";
 import { DEFAULT_LOT_MEDIA_TREATMENT, lotMediaTreatment } from "@auction/domain";
@@ -56,6 +57,7 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
+  if (!isRecordId(id)) return metadataForNotFound("Lot not found");
   const auction = await loadLotDetailMetadata(id);
   if (!auction) {
     const withdrawn = await getServerWithdrawnLot(id);

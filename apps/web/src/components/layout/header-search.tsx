@@ -119,7 +119,7 @@ export function HeaderSearchPaletteTrigger({
           "site-header-search-placeholder min-w-0 flex-1 truncate py-2 font-label text-sm font-medium leading-[21px]",
         )}
       >
-        Search lots, artists and sales
+        Search lots
       </span>
       <KbdHint className={cn(SITE_HEADER_CHROME, "site-header-search-kbd hidden sm:inline")}>
         {isMac ? "⌘K" : "Ctrl+K"}

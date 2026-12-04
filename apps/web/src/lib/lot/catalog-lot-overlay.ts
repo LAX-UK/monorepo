@@ -1,5 +1,9 @@
 import type { LotTimerState } from "@/lib/lot/classify-lot-timer-state";
-import { type LotLifecycleKind, classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
+import {
+  type LotLifecycleKind,
+  SERVER_CLOSE_OPTIONS,
+  classifyLotLifecycle,
+} from "@/lib/lot/lot-lifecycle";
 import type { StatusPresentation } from "@/lib/presenters/status-presentation";
 import { resolveLotStatusPresentation } from "@/lib/presenters/status-presentation";
 import type { Lot, LotStatus, Sale } from "@auction/types";
@@ -110,6 +114,7 @@ export function resolveCatalogLotOverlay(
     input.sale,
     input.nowMs,
     {
+      ...SERVER_CLOSE_OPTIONS,
       ...(input.recentlyExtended !== undefined ? { recentlyExtended: input.recentlyExtended } : {}),
       ...(input.saleroomSessionActive !== undefined
         ? { saleroomSessionActive: input.saleroomSessionActive }

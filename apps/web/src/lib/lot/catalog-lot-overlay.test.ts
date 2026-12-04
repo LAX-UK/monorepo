@@ -140,7 +140,7 @@ describe("resolveCatalogLotOverlay", () => {
     }
   });
 
-  it("shows Unsold status when past endTime with no session", () => {
+  it("never calls a lot the server still has open Unsold, however late it runs", () => {
     const t = Date.now();
     const lot = lotBase("active", {
       startTime: new Date(t - 2 * hour),
@@ -153,7 +153,7 @@ describe("resolveCatalogLotOverlay", () => {
     });
     expect(vm.kind).toBe("status");
     if (vm.kind === "status") {
-      expect(vm.presentation.label).toBe("Unsold");
+      expect(vm.presentation.label).toBe("Live");
     }
   });
 
