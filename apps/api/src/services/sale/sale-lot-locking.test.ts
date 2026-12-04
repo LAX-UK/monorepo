@@ -3,7 +3,10 @@ import type { Lot, Sale } from "@auction/types";
 import type { CreateNestedLotForSaleInput } from "@auction/validators";
 import { describe, expect, it, vi } from "vitest";
 import { addLotToSale } from "./sale-lot-membership.js";
-import { scheduleSaleLotsForPublish } from "./sale-publish.pipeline.js";
+import {
+  type PublishReadinessBundle,
+  scheduleSaleLotsForPublish,
+} from "./sale-publish.pipeline.js";
 import type { SaleServiceDeps } from "./sale-types.js";
 
 vi.mock("../../lib/publish-single-lot.js", () => ({
@@ -106,11 +109,12 @@ describe("adding a lot to a live sale", () => {
 });
 
 describe("publishing a sale while a lot is attached", () => {
-  const bundle = (lots: Lot[]) => ({
-    sale: mkSale("draft"),
-    lots,
-    caps: { inheritsLotTiming: false },
-  });
+  const bundle = (lots: Lot[]) =>
+    ({
+      sale: mkSale("draft"),
+      lots,
+      caps: { inheritsLotTiming: false },
+    }) as unknown as PublishReadinessBundle;
 
   function setup(committedLots: Lot[], saleStatus: Sale["status"] = "draft") {
     const calls: string[] = [];

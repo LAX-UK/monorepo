@@ -210,10 +210,10 @@ describe("SaleRegistrationAdminService.updateBidLimit event", () => {
       row({ status: "approved", bidLimit: "1000.00" }),
     );
     // Another change lands between this request's read and its write.
-    registrationRepo.updateBidLimit.mockImplementationOnce(async () => ({
+    registrationRepo.updateBidLimit.mockImplementationOnce((async () => ({
       row: row({ status: "approved", bidLimit: "2500.00" }),
       previousBidLimit: "1800.00",
-    }));
+    })) as never);
     await service.updateBidLimit({
       saleId: SALE,
       registrationId: "reg-1",
