@@ -6,9 +6,12 @@ import {
 import { captureBackgroundError } from "@auction/observability";
 import {
   type LotRealtimeBidPlacedPublic,
+  type LotRealtimeLotEnded,
   bidOwnerUserId,
   bidPlacedFrameForViewer,
+  lotEndedFrameForViewer,
   lotLiveDeliveries,
+  mayLearnLotWinner,
   parseLotRealtimeRedisMessage,
 } from "@auction/validators";
 import type { Redis } from "ioredis";
@@ -111,6 +114,32 @@ function emitBidPlaced(io: Server, room: string, message: LotRealtimeBidPlacedPu
   target.emit("bidUpdate", anonymous);
 }
 
+/**
+ * A `lot_ended` as each socket in the lot room may see it. The room gets the frame without the
+ * winner or the winning bid, since signed-out visitors join it; the winner's own sockets and staff
+ * who run sales get the full message one by one. The winner learns of the win here, and from the
+ * lot read, which names them as the buyer.
+ *
+ * The tailored sockets are read from this node's room membership, as for {@link emitBidPlaced}.
+ */
+function emitLotEnded(io: Server, room: string, message: LotRealtimeLotEnded): void {
+  const tailored: string[] = [];
+  for (const socketId of io.sockets.adapter.rooms.get(room) ?? []) {
+    const socket = io.sockets.sockets.get(socketId);
+    if (!socket) continue;
+    const viewer = {
+      userId: socket.data.userId,
+      canSeeBidders: socket.data.canSeeBidders === true,
+    };
+    if (!mayLearnLotWinner(message, viewer)) continue;
+    tailored.push(socketId);
+    socket.emit("lotEnded", lotEndedFrameForViewer(message, viewer));
+  }
+  const anonymous = lotEndedFrameForViewer(message, { canSeeBidders: false });
+  const target = tailored.length > 0 ? io.to(room).except(tailored) : io.to(room);
+  target.emit("lotEnded", anonymous);
+}
+
 const channelRouters: ChannelRouter[] = [
   {
     pattern: "user:*:notifications",
@@ -129,7 +158,9 @@ const channelRouters: ChannelRouter[] = [
       return saleRoomMatch ? `sale:${saleRoomMatch[1]}` : null;
     },
     emit: (io, room, parsed) => {
-      io.to(room).emit("saleroomEvent", parsed);
+      // The room is open to signed-out visitors: a hammer says how the lot ended, never who won.
+      const { winnerId: _winnerId, ...frame } = parsed;
+      io.to(room).emit("saleroomEvent", frame);
     },
   },
   {
@@ -159,8 +190,10 @@ const channelRouters: ChannelRouter[] = [
           return;
         }
       }
-      const validated = message ?? parsed;
-      const payload = validated as Record<string, unknown>;
+      // Only a message that matches the contract is forwarded, and only as the contract's fields:
+      // a payload the contract does not know could carry anything, so it is dropped.
+      if (!message) return;
+      const payload = message as Record<string, unknown>;
       if (payload.type === "bid_placed" && payload.sealed === true) {
         void io
           .in(room)
@@ -178,24 +211,22 @@ const channelRouters: ChannelRouter[] = [
           });
         return;
       }
-      deliverLotLiveEvents(io, room, validated);
-      if (payload.type === "proxy_cancelled") {
-        // About one account's own maximum (a suspension can be the reason): only that bidder's
-        // sockets hear it, never everyone watching the lot.
-        if (message?.type === "proxy_cancelled") {
+      deliverLotLiveEvents(io, room, message);
+      switch (message.type) {
+        case "proxy_cancelled":
+          // About one account's own maximum (a suspension can be the reason): only that bidder's
+          // sockets hear it, never everyone watching the lot.
           io.to(`user:${message.bidderUserId}`).emit("lotEvent", message);
-        }
-        return;
-      }
-      if (payload.type === "lot_extended") {
-        io.to(room).emit("lotExtended", payload);
-      } else if (payload.type === "lot_ended") {
-        io.to(room).emit("lotEnded", payload);
-      } else if (payload.type === "lot_opened") {
-        // Delivered above as `lot.opened`; no other client listens for it.
-        return;
-      } else {
-        io.to(room).emit("lotEvent", payload);
+          return;
+        case "lot_extended":
+          io.to(room).emit("lotExtended", message);
+          return;
+        case "lot_ended":
+          emitLotEnded(io, room, message);
+          return;
+        default:
+          // `lot_opened` is delivered above as `lot.opened`; no other client listens for it.
+          return;
       }
     },
   },

@@ -92,4 +92,51 @@ describe("createSocketLotRealtime", () => {
     fakeRef.current.trigger("lot.opened", { lotId: "lot-a" });
     expect(onLotOpened).toHaveBeenCalledOnce();
   });
+  describe("lotEnded", () => {
+    it("tells the room a lot sold without naming the buyer", () => {
+      const onLotEnded = vi.fn();
+      createSocketLotRealtime().subscribeToLot("lot-a", { onLotEnded });
+      fakeRef.current.trigger("lotEnded", {
+        type: "lot_ended",
+        lotId: "lot-a",
+        currentPrice: "900.00",
+        status: "ended",
+        outcome: "sold",
+      });
+      expect(onLotEnded).toHaveBeenCalledWith(
+        expect.objectContaining({ lotId: "lot-a", outcome: "sold", winnerId: null }),
+      );
+    });
+
+    it("tells the winner their own win", () => {
+      const onLotEnded = vi.fn();
+      createSocketLotRealtime().subscribeToLot("lot-a", { onLotEnded });
+      fakeRef.current.trigger("lotEnded", {
+        type: "lot_ended",
+        lotId: "lot-a",
+        winnerId: "me",
+        bidId: "bid-1",
+        currentPrice: "900.00",
+        status: "ended",
+        outcome: "sold",
+      });
+      expect(onLotEnded).toHaveBeenCalledWith(
+        expect.objectContaining({ winnerId: "me", outcome: "sold" }),
+      );
+    });
+
+    it("still reads an unsold lot as no sale", () => {
+      const onLotEnded = vi.fn();
+      createSocketLotRealtime().subscribeToLot("lot-a", { onLotEnded });
+      fakeRef.current.trigger("lotEnded", {
+        type: "lot_ended",
+        lotId: "lot-a",
+        currentPrice: "100.00",
+        status: "ended",
+        outcome: "no_sale",
+        noSale: true,
+      });
+      expect(onLotEnded).toHaveBeenCalledWith(expect.objectContaining({ noSale: true }));
+    });
+  });
 });

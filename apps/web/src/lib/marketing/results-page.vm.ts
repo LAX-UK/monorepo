@@ -1,4 +1,5 @@
 import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
+import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { formatWholeMoney } from "@/lib/money/currency";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
@@ -61,7 +62,7 @@ function endedLabel(sale: Sale, ended: Date | null, now: Date): string {
 }
 
 function isSold(lot: Lot): boolean {
-  return lot.status === "ended" && lot.winnerId != null;
+  return lot.status === "ended" && lotWasSold(lot);
 }
 
 /** Up to two works for the cover: the top lot first, then other sold works, then any with an image. */

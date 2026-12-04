@@ -25,6 +25,7 @@ import {
   pendingLotBidHydrate,
 } from "@/lib/data/queries/lot-bid";
 import { heardIsNewer, readsAsExtended, reconcileEnd } from "@/lib/lot-page/reconcile-end";
+import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { useQueryCacheState } from "@/lib/query/use-query-cache-state";
 import { parseLotExtension } from "@/lib/realtime/lot-extension";
 import { announceLotLead } from "@/lib/realtime/lot-lead-signal";
@@ -169,7 +170,7 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
         // never reads a sold lot as "No sale" before a realtime event names the winner.
         onlineLifecycle?.setLiveLotEnded({
           winnerId: snapshot.winnerId ?? null,
-          noSale: snapshot.winnerId == null,
+          noSale: !lotWasSold(snapshot),
         });
       } else {
         onlineLifecycle?.setLiveLotStatus(snapshot.status);
@@ -242,6 +243,7 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
           currentPrice,
           status: "ended",
           winnerId,
+          hasWinner: winnerId != null,
         },
       }));
     },
@@ -322,6 +324,8 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
     },
     onLotEnded: (p) => {
       const ev = p as LotEndedEvent;
+      // Everyone learns how the lot ended; only the winner's own frame names the buyer.
+      const sold = ev.outcome === "sold" || ev.winnerId != null;
       patchHydrateCache((prev) => ({
         ...prev,
         leadingBidderId: ev.winnerId ?? null,
@@ -330,6 +334,7 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
           currentPrice: ev.currentPrice,
           status: "ended",
           winnerId: ev.winnerId ?? null,
+          hasWinner: sold,
         },
       }));
     },

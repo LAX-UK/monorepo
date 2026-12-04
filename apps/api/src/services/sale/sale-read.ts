@@ -15,7 +15,7 @@ import {
   presentSaleImages,
   presentSalesWithLotsImages,
 } from "../../lib/media-presenters.js";
-import { withPublicLotResults } from "../../lib/public-lot-result.js";
+import { presentLotsForPublic } from "../../lib/public-lot-result.js";
 import {
   withAtgLotResults,
   withSellingPlatform,
@@ -90,7 +90,7 @@ export async function getSaleDetailForPublicApi(
   // whose invoice is raised show what it charged.
   const priced = await withInvoicedSalePrices(
     deps.invoicedSalePrices,
-    canPreview ? lots : await withPublicLotResults(deps.publicLotResults, lots),
+    canPreview ? lots : await presentLotsForPublic(deps.publicLotResults, lots),
     () => saleWithPlatform,
   );
   const visibleLots = canPreview
@@ -144,7 +144,7 @@ export async function listSalesForPublicApi(
     ? null
     : new Map(
         (
-          await withPublicLotResults(
+          await presentLotsForPublic(
             deps.publicLotResults,
             listed.flatMap(({ lots }) => lots),
           )
@@ -225,7 +225,7 @@ export async function listSaleLotsPageForPublicApi(
   // Sold lots whose invoice is raised show what it charged.
   const priced = await withInvoicedSalePrices(
     deps.invoicedSalePrices,
-    canPreview ? items : await withPublicLotResults(deps.publicLotResults, items),
+    canPreview ? items : await presentLotsForPublic(deps.publicLotResults, items),
     () => sale,
   );
   return {

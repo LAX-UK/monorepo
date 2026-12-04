@@ -46,12 +46,16 @@ export async function loadPublicLotShell(
       auction.artistId
         ? fetchRegistryArtistById(auction.artistId).catch(() => null)
         : Promise.resolve(null),
-      getPublicLotList({
-        ...(sellerLookupId ? { sellerId: sellerLookupId } : {}),
-        limit: 12,
-        status: "active",
-        sort: "endingAsc",
-      }).catch(() => []),
+      // A public lot names no seller, so there is no seller's other work to list: only a seller
+      // reading their own lot has one.
+      sellerLookupId
+        ? getPublicLotList({
+            sellerId: sellerLookupId,
+            limit: 12,
+            status: "active",
+            sort: "endingAsc",
+          }).catch(() => [])
+        : Promise.resolve([]),
       auction.saleId
         ? getPublicSaleWithLots(auction.saleId).catch(() => null)
         : Promise.resolve(null),

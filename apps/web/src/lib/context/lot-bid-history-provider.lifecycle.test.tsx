@@ -136,6 +136,45 @@ describe("LotBidHistoryProvider takes the lot's state only from the live read (C
     expect(result.current.lifecycle?.liveWinnerId).toBe("buyer-1");
   });
 
+  it("reads a sold lot as sold for a reader who is not told who bought it", async () => {
+    mockFetchLotBidSnapshot.mockResolvedValue({
+      currentPrice: "95000.00",
+      endTime: new Date(NOW - HOUR),
+      status: "ended",
+      winnerId: null,
+      hasWinner: true,
+    });
+    mockFetchLotBidHistory.mockResolvedValue([]);
+    const { result } = renderLive();
+    await waitFor(() => expect(result.current.lifecycle?.liveLotStatus).toBe("ended"));
+    expect(result.current.lifecycle?.liveHasWinner).toBe(true);
+    expect(result.current.lifecycle?.liveWinnerId).toBeNull();
+  });
+
+  it("reads a lot the room is told sold as sold, though the frame names no buyer", async () => {
+    mockFetchLotBidSnapshot.mockResolvedValue({
+      currentPrice: "4000.00",
+      endTime: new Date(NOW + HOUR),
+      status: "active",
+      winnerId: null,
+    });
+    mockFetchLotBidHistory.mockResolvedValue([]);
+    const { result } = renderLive();
+    await waitFor(() => expect(result.current.bids.live).toBe(true));
+    act(() => {
+      realtime.callbacks?.onLotEnded?.({
+        type: "lot_ended",
+        lotId: "lot-1",
+        currentPrice: "4200.00",
+        status: "ended",
+        outcome: "sold",
+      });
+    });
+    await waitFor(() => expect(result.current.lifecycle?.liveLotStatus).toBe("ended"));
+    expect(result.current.lifecycle?.liveHasWinner).toBe(true);
+    expect(result.current.bids.snapshot.hasWinner).toBe(true);
+  });
+
   it("a lot a late bid had already extended reads as extended from the first live read", async () => {
     const endTime = new Date(NOW + 20_000);
     mockFetchLotBidSnapshot.mockResolvedValue({

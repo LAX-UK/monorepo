@@ -11,7 +11,7 @@ import { resolvePublicLotListFilter, viewerCanSeeNonPublicCatalog } from "@aucti
 import { bidderDisplayNames } from "../../lib/bidder-display-names.js";
 import { maskLotForPublicView } from "../../lib/lot-public-view.js";
 import { presentLotsImages } from "../../lib/media-presenters.js";
-import { withPublicLotResults } from "../../lib/public-lot-result.js";
+import { presentLotsForPublic } from "../../lib/public-lot-result.js";
 import { withInRoomOnlyLots } from "../sale-room-mode.js";
 import { withAtgLotStates } from "../sale-selling-platform.js";
 import { clampLotBidsLimitQuery } from "./lot-read.js";
@@ -59,8 +59,8 @@ export async function listLotsForPublicApi(
     await withAtgLotStates(
       // Staff read the same ATG tags as everyone: LAX holds no price for these lots.
       deps.saleChannelReader,
-      // Staff see the real buyer and price; everyone else sees an open result as "ended".
-      viewerCanSeeNonPublic ? listed : await withPublicLotResults(deps.publicLotResults, listed),
+      // Staff see the real buyer and price; everyone else sees an open result as "ended", and no buyer or seller.
+      viewerCanSeeNonPublic ? listed : await presentLotsForPublic(deps.publicLotResults, listed),
     ),
   );
 

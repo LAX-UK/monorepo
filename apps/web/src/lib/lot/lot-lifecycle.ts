@@ -158,8 +158,8 @@ export function classifyLotLifecycle(
     if (inRoomOnly && (lot.status === "active" || lot.status === "scheduled")) {
       return inRoomRunning(opts?.isOnBlock);
     }
-    if (lot.winnerId) {
-      return { kind: "endedSold", msLeft: null, winnerId: lot.winnerId };
+    if (lotWasSold(lot)) {
+      return { kind: "endedSold", msLeft: null, winnerId: lot.winnerId ?? null };
     }
     return { kind: "endedNoSale", msLeft: null };
   }

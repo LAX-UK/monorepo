@@ -100,14 +100,18 @@ export class LotPageDataService {
       auction.artistId
         ? fetchRegistryArtistById(auction.artistId).catch(() => null)
         : Promise.resolve(null),
-      reader
-        .list({
-          ...(sellerLookupId ? { sellerId: sellerLookupId } : {}),
-          limit: 12,
-          status: "active",
-          sort: "endingAsc",
-        })
-        .catch(() => []),
+      // A public lot names no seller, so there is no seller's other work to list: only a seller
+      // (or a member of the seller's account) reading their own lot has one.
+      sellerLookupId
+        ? reader
+            .list({
+              sellerId: sellerLookupId,
+              limit: 12,
+              status: "active",
+              sort: "endingAsc",
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
       watchlistPromise,
       auction.saleId
         ? getServerSaleWithLots(auction.saleId).catch(() => null)

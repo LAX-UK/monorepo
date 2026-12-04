@@ -24,6 +24,7 @@ import { lotsWithSaleTimeZone, withSaleTimeZone } from "../../lib/lot-sale-time-
 import { lotsWithCheckoutPricing } from "../../lib/lots-with-checkout-pricing.js";
 import { mapLotToStaffListRow, mapLotToSummary } from "../../lib/mappers.js";
 import { presentLotImages } from "../../lib/media-presenters.js";
+import { ANONYMOUS_LOT_VIEWER, type LotViewer } from "../../lib/public-lot-parties.js";
 import {
   type StorageTermsInForce,
   listPlaceStorageTerms,
@@ -234,10 +235,14 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
     // A lot of a sale run on ATG carries its ATG state, so the page never has to guess it from the
     // sale: LAX holds no bids or price for it.
     const [tagged] = await this.lotService.withAtgState([withImages], sale);
-    // Staff see the real buyer and price; everyone else sees an open result as "ended".
+    // Staff see the real buyer and price; everyone else sees an open result as "ended", and the
+    // buyer and seller only when they are the reader's own.
     const [presented] = canPreview
       ? [tagged]
-      : await this.lotService.presentForPublic([tagged as typeof withImages]);
+      : await this.lotService.presentForPublic(
+          [tagged as typeof withImages],
+          await this.viewerOf(input.viewer),
+        );
     if (!presented) return { status: 404, body: { error: "Not found" } };
     if (!canPreview && !isPublicCatalogueLot(presented, sale)) {
       return { status: 404, body: { error: "Not found" } };
@@ -281,6 +286,13 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
         },
       },
     };
+  }
+
+  /** The reader as a party to lots: the person and the accounts they act for; nobody when signed out. */
+  private async viewerOf(viewer: CatalogViewerContext): Promise<LotViewer> {
+    if (!viewer.userId) return ANONYMOUS_LOT_VIEWER;
+    const accounts = await this.legalEntityRepository.listActiveMembershipsForUser(viewer.userId);
+    return { userId: viewer.userId, accountIds: new Set(accounts.map((account) => account.id)) };
   }
 
   /** The terms sentence for the place the lot waits at, as in force when its sale closes; a failed read leaves the page without it. */

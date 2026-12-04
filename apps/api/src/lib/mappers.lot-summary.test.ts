@@ -151,3 +151,29 @@ describe("mapLotToSummary checkout pricing", () => {
     ).toBeUndefined();
   });
 });
+
+describe("mapLotToSummary of a lot read without its buyer", () => {
+  const pricing = {
+    hammerMajor: "1000.00",
+    premiumMajor: "250.00",
+    totalMajor: "1250.00",
+    policyId: "flat-25",
+    kind: "flat" as const,
+  };
+
+  it("still says the lot sold, and carries its price with premium", () => {
+    const { winnerId: _winnerId, ...unnamed } = baseLot({
+      status: "ended",
+      hasWinner: true,
+      checkoutPricing: pricing,
+    });
+    const summary = mapLotToSummary(unnamed as Lot);
+    expect(summary).toMatchObject({ hasWinner: true, checkoutPricing: pricing });
+    expect(summary).not.toHaveProperty("winnerId");
+  });
+
+  it("says the lot did not sell when it names no buyer and no sale", () => {
+    const { winnerId: _winnerId, ...unnamed } = baseLot({ status: "ended" });
+    expect(mapLotToSummary(unnamed as Lot)).toMatchObject({ hasWinner: false });
+  });
+});

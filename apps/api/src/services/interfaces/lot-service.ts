@@ -12,6 +12,7 @@ import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
 import type { Result } from "neverthrow";
 import type { LotCancelledPayload } from "../../domain/lot-events.js";
 import type { AuthzError, LotError } from "../../lib/errors.js";
+import type { LotViewer } from "../../lib/public-lot-parties.js";
 import type { ReturnToInventoryInput } from "../lot-transition-orchestrator.js";
 import type { ListBidsForPublicApiResult } from "../lot/lot-types.js";
 
@@ -26,8 +27,11 @@ export interface ILotReadService {
     viewerStaffRoles?: StaffRoles | undefined,
   ): Promise<{ data: (Lot | PublicLotView)[] }>;
 
-  /** Lots as the public reads them: one whose result is still open shows as ended, with no result. */
-  presentForPublic<T extends Lot>(lots: readonly T[]): Promise<T[]>;
+  /**
+   * Lots as a non-staff reader gets them: one whose result is still open shows as ended, with no
+   * result, and no buyer or seller id is left unless `viewer` is that party.
+   */
+  presentForPublic<T extends Lot>(lots: readonly T[], viewer?: LotViewer): Promise<T[]>;
 
   /** Tags the lots of a sale run on ATG with their ATG state and result; other lots pass through. */
   withAtgState<T extends Lot>(

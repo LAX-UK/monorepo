@@ -87,10 +87,12 @@ function normalizeLotForLifecycle(lot: CatalogLotOverlayLot): Pick<
   Lot,
   "status" | "startTime" | "endTime" | "winnerId" | "currentPrice" | "id"
 > & {
+  hasWinner?: boolean;
   resultPending?: boolean;
 } {
   return {
     ...(lot.resultPending ? { resultPending: true } : {}),
+    ...(lot.hasWinner !== undefined ? { hasWinner: lot.hasWinner } : {}),
     id: lot.id,
     status: lot.status,
     winnerId: lot.winnerId ?? null,

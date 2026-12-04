@@ -81,6 +81,8 @@ function catalogueLifecycleLot(lot: Lot | PublicLotView) {
     endTime: lot.endTime,
     winnerId: lot.winnerId,
     currentPrice: lot.currentPrice,
+    ...(lot.hasWinner !== undefined ? { hasWinner: lot.hasWinner } : {}),
+    ...(lot.resultPending ? { resultPending: true } : {}),
   };
 }
 

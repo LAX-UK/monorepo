@@ -90,6 +90,19 @@ function createMockSub(): Redis & EventEmitter {
   return sub;
 }
 
+const lotEnded = {
+  type: "lot_ended",
+  lotId: "lot-1",
+  winnerId: "winner-secret",
+  bidId: "bid-secret",
+  currentPrice: "900.00",
+  status: "ended",
+  outcome: "sold",
+  hadBids: true,
+  // A careless publisher that hands over more than the contract lists:
+  buyerLegalEntityId: "account-secret",
+};
+
 describe("bridgeRedisToSockets", () => {
   it("emits lotExtended for lot_extended events", () => {
     const io = createMockIo();
@@ -177,29 +190,14 @@ describe("bridgeRedisToSockets", () => {
   });
 
   it("sends lot.closed with the result but never the winner", () => {
-    const io = createMockIo();
+    const { io, sent } = createRoomIo([]);
     const sub = createMockSub();
     bridgeRedisToSockets(io as never, sub);
 
-    sub.emit(
-      "pmessage",
-      LOT_EVENTS_PATTERN,
-      "lot:lot-1:events",
-      JSON.stringify({
-        type: "lot_ended",
-        lotId: "lot-1",
-        winnerId: "winner-secret",
-        currentPrice: "900.00",
-        status: "ended",
-        outcome: "sold",
-        hadBids: true,
-      }),
-    );
+    sub.emit("pmessage", LOT_EVENTS_PATTERN, "lot:lot-1:events", JSON.stringify(lotEnded));
 
-    const closed = io.to.mock.results
-      .flatMap((r) => r.value.emit.mock.calls)
-      .find(([name]) => name === "lot.closed");
-    expect(closed?.[1]).toMatchObject({
+    const closed = sent.find((e) => e.event === "lot.closed");
+    expect(closed?.payload).toMatchObject({
       lotId: "lot-1",
       result: { outcome: "sold", hammerPrice: "900.00" },
     });
@@ -425,5 +423,89 @@ describe("bidUpdate frame per viewer", () => {
     expect(updates).toHaveLength(1);
     expect(updates[0]?.to).toBe("lot:lot-1");
     expect(updates[0]).not.toHaveProperty("except");
+  });
+});
+
+describe("lotEnded frame per viewer", () => {
+  const viewers: FakeSocket[] = [
+    { id: "s-anon", data: {} },
+    { id: "s-other", data: { userId: "user-c" } },
+    { id: "s-winner", data: { userId: "winner-secret" } },
+    { id: "s-staff", data: { userId: "clerk-9", canSeeBidders: true } },
+  ];
+
+  function run(message: unknown = lotEnded) {
+    const { io, sent } = createRoomIo(viewers);
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+    sub.emit("pmessage", LOT_EVENTS_PATTERN, "lot:lot-1:events", JSON.stringify(message));
+    return sent.filter((e) => e.event === "lotEnded");
+  }
+
+  it("sends the room a frame that says how the lot ended and names nobody", () => {
+    const room = run().filter((e) => e.to === "lot:lot-1");
+    expect(room).toHaveLength(1);
+    expect(room[0]?.except).toEqual(["s-winner", "s-staff"]);
+    expect(room[0]?.payload).toStrictEqual({
+      type: "lot_ended",
+      lotId: "lot-1",
+      currentPrice: "900.00",
+      status: "ended",
+      outcome: "sold",
+      hadBids: true,
+    });
+    const text = JSON.stringify(room[0]?.payload);
+    for (const secret of ["winner-secret", "bid-secret", "account-secret"]) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it("tells the winner their own win, and staff who run sales, one socket each", () => {
+    const own = run().filter((e) => e.to !== "lot:lot-1");
+    expect(own.map((e) => e.to).sort()).toEqual(["s-staff", "s-winner"]);
+    for (const frame of own) {
+      expect(frame.payload).toMatchObject({ winnerId: "winner-secret", bidId: "bid-secret" });
+      expect(JSON.stringify(frame.payload)).not.toContain("account-secret");
+    }
+  });
+
+  it("gives no separate frame to anyone else, signed in or not", () => {
+    expect(run().map((e) => e.to)).not.toContain("s-anon");
+    expect(run().map((e) => e.to)).not.toContain("s-other");
+  });
+
+  it("sends an unsold lot to the whole room alike", () => {
+    const frames = run({ ...lotEnded, winnerId: null, bidId: null, outcome: "no_sale" });
+    expect(frames.every((e) => !JSON.stringify(e.payload).includes("secret"))).toBe(true);
+  });
+
+  it("drops a message that does not match the contract instead of forwarding it", () => {
+    expect(run({ type: "lot_surprise", lotId: "lot-1", winnerId: "winner-secret" })).toEqual([]);
+  });
+});
+
+describe("saleroomEvent frame", () => {
+  it("says how a lot was hammered but never who won it", () => {
+    const { io, sent } = createRoomIo([], "sale:sale-1");
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+    sub.emit(
+      "pmessage",
+      "sale:*:saleroom",
+      "sale:sale-1:saleroom",
+      JSON.stringify({
+        kind: "hammer",
+        saleId: "sale-1",
+        lotId: "lot-1",
+        lotStatus: "ended",
+        lotOutcome: "sold",
+        winnerId: "winner-secret",
+        nextLotId: "lot-2",
+      }),
+    );
+    const frame = sent.find((e) => e.event === "saleroomEvent");
+    expect(frame?.to).toBe("sale:sale-1");
+    expect(frame?.payload).toMatchObject({ kind: "hammer", lotOutcome: "sold", lotId: "lot-1" });
+    expect(JSON.stringify(frame?.payload)).not.toContain("winner-secret");
   });
 });

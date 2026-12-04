@@ -5,6 +5,7 @@ import {
   encodeBidPlacedPublicRedisMessage,
   encodeBidPlacedSealedRedisMessage,
   encodeLotOpenedRedisMessage,
+  lotEndedFrameForViewer,
   parseLotRealtimeRedisMessage,
   sealedBidPlacedHasNoBidderIdentity,
 } from "./lot-realtime-events.js";
@@ -64,5 +65,54 @@ describe("lot realtime redis contract", () => {
 
   it("lot_opened needs a lot id", () => {
     expect(parseLotRealtimeRedisMessage({ type: "lot_opened" })).toBeNull();
+  });
+});
+
+describe("lot_ended frame per viewer", () => {
+  const message = parseLotRealtimeRedisMessage({
+    type: "lot_ended",
+    lotId: "lot-1",
+    winnerId: "winner-1",
+    bidId: "bid-1",
+    currentPrice: "900.00",
+    status: "ended",
+    outcome: "sold",
+    buyerLegalEntityId: "account-1",
+  });
+  if (message?.type !== "lot_ended") throw new Error("the fixture is a lot_ended message");
+
+  it("keeps only the fields the contract lists", () => {
+    expect(message).not.toHaveProperty("buyerLegalEntityId");
+  });
+
+  it("names the winner to the winner and to staff who run sales", () => {
+    for (const viewer of [
+      { userId: "winner-1", canSeeBidders: false },
+      { userId: "clerk-1", canSeeBidders: true },
+    ]) {
+      expect(lotEndedFrameForViewer(message, viewer)).toMatchObject({
+        winnerId: "winner-1",
+        bidId: "bid-1",
+      });
+    }
+  });
+
+  it("names nobody to anyone else, and still says how the lot ended", () => {
+    for (const viewer of [
+      { canSeeBidders: false },
+      { userId: "someone-else", canSeeBidders: false },
+    ]) {
+      const frame = lotEndedFrameForViewer(message, viewer);
+      expect(frame).not.toHaveProperty("winnerId");
+      expect(frame).not.toHaveProperty("bidId");
+      expect(frame).toMatchObject({ outcome: "sold", currentPrice: "900.00" });
+    }
+  });
+
+  it("does not take a signed-out viewer for the winner of a lot with no winner", () => {
+    const unsold = { ...message, winnerId: null };
+    expect(
+      lotEndedFrameForViewer(unsold, { userId: null, canSeeBidders: false }),
+    ).not.toHaveProperty("winnerId");
   });
 });

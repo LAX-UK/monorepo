@@ -19,15 +19,17 @@ function asLotEnded(raw: unknown): LotEndedEvent | null {
     typeof o.lotId === "string" ? o.lotId : typeof o.auctionId === "string" ? o.auctionId : null;
   const winnerId = o.winnerId;
   const bidId = o.bidId;
-  const hasWinner =
-    typeof winnerId === "string" && winnerId.length > 0 && typeof bidId === "string";
+  // The room is told how the lot ended, not who won: only the winner's own frame names them.
+  const sold =
+    o.outcome === "sold" ||
+    (typeof winnerId === "string" && winnerId.length > 0 && typeof bidId === "string");
   const noSale = o.noSale === true || o.outcome === "no_sale";
   if (
     (o.type === "lot_ended" || o.type === "auction_ended") &&
     lotId &&
     typeof o.currentPrice === "string" &&
     typeof o.status === "string" &&
-    (hasWinner || noSale)
+    (sold || noSale)
   ) {
     const event: LotEndedEvent = {
       type: "lot_ended",

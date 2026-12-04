@@ -87,22 +87,27 @@ export const lotRealtimeProxyCancelledSchema = z.object({
   reason: z.string().optional(),
 });
 
-export const lotRealtimeLotEndedSchema = z
-  .object({
-    type: z.literal("lot_ended"),
-    lotId: z.string(),
-    winnerId: z.string().nullable().optional(),
-    bidId: z.string().nullable().optional(),
-    currentPrice: moneyString,
-    status: z.string(),
-    noSale: z.boolean().optional(),
-    outcome: z.enum(["sold", "no_sale"]).optional(),
-    noSaleReason: z.enum(["reserve_not_met", "no_bids", "clerk_passed", "voided"]).optional(),
-    reserveMet: z.boolean().optional(),
-    hadBids: z.boolean().optional(),
-    trigger: z.enum(["timed", "clerk_hammer", "clerk_no_sale", "early_close"]).optional(),
-  })
-  .passthrough();
+/**
+ * The lot ended. On Redis (publisher to gateway) the message names the winner and the winning bid,
+ * so the gateway can tell the winner. What a socket receives is {@link lotEndedFrameForViewer}.
+ * Anything not listed is stripped, so a field a publisher adds never reaches a browser.
+ */
+export const lotRealtimeLotEndedSchema = z.object({
+  type: z.literal("lot_ended"),
+  lotId: z.string(),
+  winnerId: z.string().nullable().optional(),
+  bidId: z.string().nullable().optional(),
+  currentPrice: moneyString,
+  status: z.string(),
+  noSale: z.boolean().optional(),
+  outcome: z.enum(["sold", "no_sale"]).optional(),
+  noSaleReason: z.enum(["reserve_not_met", "no_bids", "clerk_passed", "voided"]).optional(),
+  reserveMet: z.boolean().optional(),
+  hadBids: z.boolean().optional(),
+  trigger: z.enum(["timed", "clerk_hammer", "clerk_no_sale", "early_close"]).optional(),
+});
+
+export type LotRealtimeLotEnded = z.infer<typeof lotRealtimeLotEndedSchema>;
 
 export const lotRealtimeRedisMessageSchema = z.union([
   lotRealtimeBidPlacedSealedSchema,
@@ -156,6 +161,35 @@ export function bidPlacedFrameForViewer(
     },
     ...(outbidUserId && viewer.userId === outbidUserId ? { outbidUserId } : {}),
   };
+}
+
+/** The socket a `lot_ended` frame is for: its signed-in user, and whether it is staff who run sales. */
+export type LotEndedFrameViewer = {
+  userId?: string | null | undefined;
+  canSeeBidders: boolean;
+};
+
+/** Whether `viewer` is this lot's winner, or staff who may see who won; anyone else may not. */
+export function mayLearnLotWinner(
+  message: Pick<LotRealtimeLotEnded, "winnerId">,
+  viewer: LotEndedFrameViewer,
+): boolean {
+  if (viewer.canSeeBidders) return true;
+  return Boolean(viewer.userId && message.winnerId && viewer.userId === message.winnerId);
+}
+
+/**
+ * The `lot_ended` frame one viewer receives. Staff who run sales and the winner get the message as
+ * published. Everyone else gets how the lot ended (`outcome`, the price, the reason) but not who
+ * won or which bid: a signed-out visitor can join the lot's room, so the frame names nobody.
+ */
+export function lotEndedFrameForViewer(
+  message: LotRealtimeLotEnded,
+  viewer: LotEndedFrameViewer,
+): LotRealtimeLotEnded {
+  if (mayLearnLotWinner(message, viewer)) return message;
+  const { winnerId: _winnerId, bidId: _bidId, ...anonymous } = message;
+  return anonymous;
 }
 
 export function parseLotRealtimeRedisMessage(raw: unknown): LotRealtimeRedisMessage | null {

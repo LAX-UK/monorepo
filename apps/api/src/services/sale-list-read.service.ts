@@ -17,7 +17,7 @@ import { withInvoicedSalePrices } from "../lib/invoiced-sale-prices.js";
 import { maskLotForPublicView } from "../lib/lot-public-view.js";
 import { mapLotToSummary } from "../lib/mappers.js";
 import { presentSalesWithLotsImages } from "../lib/media-presenters.js";
-import { withPublicLotResults } from "../lib/public-lot-result.js";
+import { presentLotsForPublic } from "../lib/public-lot-result.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type { ISaleResultsSummaryService } from "./sale-results-summary.service.js";
@@ -98,7 +98,7 @@ export class SaleListReadService implements ISaleListReadService {
         this.invoicedSalePrices,
         canPreview
           ? foundPreviewLots
-          : await withPublicLotResults(this.publicLotResults, foundPreviewLots),
+          : await presentLotsForPublic(this.publicLotResults, foundPreviewLots),
         (lot) => (lot.saleId ? (saleById.get(lot.saleId) ?? null) : null),
       ),
     );

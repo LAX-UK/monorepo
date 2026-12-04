@@ -55,9 +55,10 @@ describe("public lot reads while a result is open", () => {
       undefined,
     );
     const [open, final] = data as Lot[];
-    expect(open).toMatchObject({ resultPending: true, winnerId: null, currentPrice: "100.00" });
+    expect(open).toMatchObject({ resultPending: true, hasWinner: false, currentPrice: "100.00" });
     expect(JSON.stringify(open)).not.toContain("next-bidder");
-    expect(final).toMatchObject({ winnerId: "next-bidder-user", currentPrice: "88000.00" });
+    expect(final).toMatchObject({ hasWinner: true, currentPrice: "88000.00" });
+    expect(JSON.stringify(final)).not.toContain("next-bidder");
   });
 
   it("lists the real buyer and price for staff", async () => {

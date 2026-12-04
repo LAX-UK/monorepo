@@ -28,6 +28,11 @@ function summaryMarketingDetails(lot: Lot | PublicLotView): Lot["marketingDetail
   return estimate ? { estimate } : {};
 }
 
+/** Whether an ended lot sold: from the buyer when the row names one, else from `hasWinner`. */
+function lotSold(lot: Pick<Lot, "winnerId" | "hasWinner">): boolean {
+  return lot.winnerId != null || lot.hasWinner === true;
+}
+
 export function mapLotToSummary(lot: WithSaleZone<Lot | PublicLotView>): LotSummary {
   return {
     id: lot.id,
@@ -46,7 +51,7 @@ export function mapLotToSummary(lot: WithSaleZone<Lot | PublicLotView>): LotSumm
     ...(lot.imageAssets?.length ? { imageAssets: lot.imageAssets } : {}),
     categoryIds: lot.categoryIds ?? (lot.categoryId ? [lot.categoryId] : []),
     marketingDetails: summaryMarketingDetails(lot),
-    ...(lot.status === "ended" ? { hasWinner: lot.winnerId != null } : {}),
+    ...(lot.status === "ended" ? { hasWinner: lotSold(lot) } : {}),
     ...(lot.status === "ended" && lot.resultPending ? { resultPending: true } : {}),
     ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
     ...(lot.inRoomOnly ? { inRoomOnly: true as const } : {}),
@@ -54,7 +59,7 @@ export function mapLotToSummary(lot: WithSaleZone<Lot | PublicLotView>): LotSumm
     ...(lot.atgSold !== undefined ? { atgSold: lot.atgSold } : {}),
     ...(lot.atgHammerPrice ? { atgHammerPrice: lot.atgHammerPrice } : {}),
     // A sold lot's price with the buyer's premium, so a result is shown as the buyer paid it.
-    ...(lot.status === "ended" && lot.winnerId != null && lot.checkoutPricing
+    ...(lot.status === "ended" && lotSold(lot) && lot.checkoutPricing
       ? { checkoutPricing: lot.checkoutPricing }
       : {}),
   };

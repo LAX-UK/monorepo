@@ -7,7 +7,8 @@ import type { Bid, Lot, PublicLotView, Sale, StaffRoles } from "@auction/types";
 import { computeLotCheckoutPricing } from "../lib/lot-checkout-pricing.js";
 import { maskLotForPublicView } from "../lib/lot-public-view.js";
 import { presentLotsImages } from "../lib/media-presenters.js";
-import { type LotViewer, presentLotsForViewer } from "../lib/public-lot-result.js";
+import type { LotViewer } from "../lib/public-lot-parties.js";
+import { presentLotsForViewer } from "../lib/public-lot-result.js";
 import {
   type StoredInvoicePricing,
   checkoutPricingFromInvoice,

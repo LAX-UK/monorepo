@@ -29,7 +29,8 @@ import { type Result, err } from "neverthrow";
 import type { LotCancelledPayload } from "../domain/lot-events.js";
 import type { BidderIdentityReader } from "../lib/bidder-display-names.js";
 import { type AuthzError, LotError } from "../lib/errors.js";
-import { withPublicLotResults } from "../lib/public-lot-result.js";
+import type { LotViewer } from "../lib/public-lot-parties.js";
+import { presentLotsForPublic } from "../lib/public-lot-result.js";
 import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { IImageCleanup } from "./interfaces/image-cleanup.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
@@ -206,8 +207,8 @@ export class LotService implements ILotService {
     return listLotsForPublicApi(this.deps, filter, viewerRole, viewerStaffRoles);
   }
 
-  presentForPublic<T extends Lot>(lots: readonly T[]): Promise<T[]> {
-    return withPublicLotResults(this.deps.publicLotResults, lots);
+  presentForPublic<T extends Lot>(lots: readonly T[], viewer?: LotViewer): Promise<T[]> {
+    return presentLotsForPublic(this.deps.publicLotResults, lots, viewer);
   }
 
   withAtgState<T extends Lot>(

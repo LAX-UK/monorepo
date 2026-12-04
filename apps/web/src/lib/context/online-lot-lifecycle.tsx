@@ -44,8 +44,10 @@ type Ctx = {
   /** Lot status after reconnect hydrate or realtime lotEnded (null until first sync). */
   liveLotStatus: Lot["status"] | null;
   setLiveLotStatus: (status: Lot["status"]) => void;
-  /** Winner after realtime lotEnded; null when passed unsold or unknown. */
+  /** The buyer after realtime lotEnded, when the reader is that buyer; null otherwise. */
   liveWinnerId: string | null;
+  /** Whether the lot sold, once it has ended live; null until then. Anyone may know this. */
+  liveHasWinner: boolean | null;
   setLiveLotEnded: (result: { winnerId: string | null; noSale: boolean }) => void;
   /** Mobile sticky coordination: bid card intersects viewport. */
   bidCardInView: boolean;
@@ -66,6 +68,7 @@ export function OnlineLotLifecycleProvider({ lot, sale, children }: ProviderProp
   const [liveEndTimeMs, setLiveEndTimeMs] = useState<number | null>(null);
   const [liveLotStatus, setLiveLotStatus] = useState<Lot["status"] | null>(null);
   const [liveWinnerId, setLiveWinnerId] = useState<string | null>(null);
+  const [liveHasWinner, setLiveHasWinner] = useState<boolean | null>(null);
   const [bidCardInView, setBidCardInView] = useState(true);
   const ownBidEchoGuardRef = useRef<OwnBidEchoGuard | null>(null);
 
@@ -89,6 +92,7 @@ export function OnlineLotLifecycleProvider({ lot, sale, children }: ProviderProp
   const setLiveLotEnded = useCallback((result: { winnerId: string | null; noSale: boolean }) => {
     setLiveLotStatus("ended");
     setLiveWinnerId(result.noSale ? null : result.winnerId);
+    setLiveHasWinner(!result.noSale);
   }, []);
 
   const value = useMemo(
@@ -106,6 +110,7 @@ export function OnlineLotLifecycleProvider({ lot, sale, children }: ProviderProp
       liveLotStatus,
       setLiveLotStatus,
       liveWinnerId,
+      liveHasWinner,
       setLiveLotEnded,
       bidCardInView,
       setBidCardInView,
@@ -123,6 +128,7 @@ export function OnlineLotLifecycleProvider({ lot, sale, children }: ProviderProp
       liveEndTimeMs,
       liveLotStatus,
       liveWinnerId,
+      liveHasWinner,
       setLiveLotEnded,
       bidCardInView,
     ],
