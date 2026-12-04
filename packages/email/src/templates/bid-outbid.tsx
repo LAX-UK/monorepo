@@ -10,7 +10,7 @@ export default function BidOutbidEmail({
   lotTitle,
   lotUrl,
   currentBid,
-  unsubscribeUrl,
+  manageUrl,
 }: TemplateVarsByName["bid-outbid"]) {
   return (
     <Layout
@@ -18,7 +18,7 @@ export default function BidOutbidEmail({
       eyebrow="Outbid"
       preview={`You've been outbid on ${lotTitle}.`}
       title="You've been outbid"
-      unsubscribeUrl={unsubscribeUrl}
+      {...(manageUrl ? { manage: { href: manageUrl, label: "Manage email preferences" } } : {})}
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>

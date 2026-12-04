@@ -407,12 +407,27 @@ describe("renderEmail", () => {
       lotTitle: "Untitled",
       lotUrl: "https://lax.bid/lot/lot",
       currentBid: "GBP 100",
-      unsubscribeUrl: "https://lax.bid/unsubscribe?t=token",
+      manageUrl: "https://lax.bid/settings#alerts",
     });
 
     expect(rendered.subject).toBe("You've been outbid");
-    expect(rendered.html).toContain("Unsubscribe from this notification type");
+    expect(rendered.html).toContain("Manage email preferences");
+    expect(rendered.html).toContain("https://lax.bid/settings#alerts");
+    expect(rendered.html).not.toMatch(/unsubscribe/i);
     expect(rendered.text).toContain("GBP 100");
+  });
+
+  it("renders the won email with a manage link and no unsubscribe", async () => {
+    const rendered = await renderEmail("lot-won", {
+      userName: "Ada",
+      lotTitle: "Untitled",
+      lotUrl: "https://lax.bid/lot/lot",
+      paymentUrl: "https://lax.bid/purchases/checkout/lot",
+      manageUrl: "https://lax.bid/settings#alerts",
+    });
+
+    expect(rendered.html).toContain("Manage email preferences");
+    expect(rendered.html).not.toMatch(/unsubscribe/i);
   });
 
   it("renders admin impersonation notice with dynamic subject", async () => {
@@ -459,7 +474,6 @@ describe("renderEmail", () => {
     const bid = await renderEmail("bid-outbid", {
       lotTitle: "Lot 1",
       lotUrl: "https://lax.bid/lot/1",
-      unsubscribeUrl: "https://lax.bid/unsubscribe",
     });
     expect(bid.text).toContain("© ");
     expect(bid.text).toContain("London Auction Xchange LTD. All rights reserved.");
@@ -596,7 +610,6 @@ describe("renderEmail", () => {
         lotTitle: "Untitled",
         lotUrl: "https://lax.bid/lot",
         currentBid: "GBP 1",
-        unsubscribeUrl: "https://lax.bid/unsub",
       })
     ).html;
     expect(auctionHtml).toContain("#d4af37");

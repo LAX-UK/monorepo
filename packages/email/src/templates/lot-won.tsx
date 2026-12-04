@@ -11,7 +11,7 @@ export default function LotWonEmail({
   lotUrl,
   winningBid,
   paymentUrl,
-  unsubscribeUrl,
+  manageUrl,
   hammerPrice,
   totalDue,
 }: TemplateVarsByName["lot-won"]) {
@@ -27,7 +27,7 @@ export default function LotWonEmail({
       eyebrow="Auction won"
       preview={`You won ${lotTitle}.`}
       title="Congratulations, you won"
-      unsubscribeUrl={unsubscribeUrl}
+      {...(manageUrl ? { manage: { href: manageUrl, label: "Manage email preferences" } } : {})}
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>{bidLine} Complete payment from checkout when you are ready.</TextBlock>

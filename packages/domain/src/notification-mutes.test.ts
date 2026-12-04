@@ -79,12 +79,26 @@ describe("notificationSilencedByMute", () => {
   });
 });
 
-describe("notices that go out during quiet hours", () => {
-  it("is only the payout bank change, which is also always delivered", () => {
-    expect([...NOTIFICATION_IGNORES_QUIET_HOURS_TYPES]).toEqual(["payout_bank_changed"]);
+describe("notices whose push goes out during quiet hours", () => {
+  it("are the alerts that protect a bid or a payment, and the payout bank change", () => {
+    expect([...NOTIFICATION_IGNORES_QUIET_HOURS_TYPES].sort()).toEqual(
+      [
+        "buyer_default_notice",
+        "lot_won",
+        "outbid",
+        "payment_due",
+        "payment_reminder",
+        "payout_bank_changed",
+      ].sort(),
+    );
     for (const type of NOTIFICATION_IGNORES_QUIET_HOURS_TYPES) {
-      expect(NOTIFICATION_ALWAYS_DELIVERED_TYPES).toContain(type);
+      expect(notificationIgnoresQuietHours(type)).toBe(true);
     }
-    expect(notificationIgnoresQuietHours("lot_won")).toBe(false);
+  });
+
+  it("do not include informational notices", () => {
+    expect(notificationIgnoresQuietHours("lot_ending_soon")).toBe(false);
+    expect(notificationIgnoresQuietHours("watchlist_reminder")).toBe(false);
+    expect(notificationIgnoresQuietHours("consignment_message")).toBe(false);
   });
 });
