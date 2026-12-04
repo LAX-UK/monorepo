@@ -14,6 +14,7 @@ export const EMAIL_TEMPLATE_LABELS: Readonly<Record<TemplateName, string>> = {
   "account-suspended": "Account suspended",
   welcome: "Welcome",
   "verify-email": "Verify your email",
+  "account-exists": "You already have an account",
   "account-activation": "Activate your account",
   "sign-in-link": "Sign-in link",
   "reset-password": "Reset your password",

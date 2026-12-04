@@ -4,6 +4,7 @@ const names = [
   "account-suspended",
   "welcome",
   "verify-email",
+  "account-exists",
   "account-activation",
   "sign-in-link",
   "reset-password",
@@ -74,6 +75,14 @@ type AuthTemplateVarsBase = {
   };
   "verify-email": {
     verificationUrl: string;
+    userName?: string | null;
+  };
+  /** To the address of an account that already exists, when someone signs up with it again. */
+  "account-exists": {
+    /** The issuer's sign-in page. */
+    signInUrl: string;
+    /** The issuer's page that asks for a password reset. */
+    resetPasswordUrl: string;
     userName?: string | null;
   };
   "account-activation": {
@@ -238,6 +247,7 @@ export const authTemplates = {
     "account-suspended": "live",
     welcome: "live",
     "verify-email": "live",
+    "account-exists": "live",
     "account-activation": "live",
     "sign-in-link": "live",
     "reset-password": "live",

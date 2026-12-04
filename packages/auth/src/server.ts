@@ -32,6 +32,7 @@ import { AUTH_IP_ADDRESS_HEADERS } from "./client-ip-headers.js";
 import { type AuthLifecycleCallbacks, DISABLED_AUTH_ENDPOINT_PATHS } from "./contracts.js";
 import { type PasskeyConfig, type PasskeyPorts, buildPasskeyPlugin } from "./passkey-plugin.js";
 import type { AuthDatabase } from "./phone-number-plugin.js";
+import { buildExistingAccountSignUpNotice } from "./plugins/existing-account-sign-up.js";
 import type { AuthPorts } from "./ports/index.js";
 import {
   buildEmailAndPasswordBlock,
@@ -236,6 +237,12 @@ export function createAuth(env: AuthEnv): Auth {
     onSocialPolicyReadFailed: env.onSocialPolicyReadFailed,
   };
 
+  const emailVerification = buildEmailVerificationBlock({
+    email: ports.email,
+    credentialEmail: ports.credentialEmail,
+    onEmailVerified: env.onEmailVerified,
+  });
+
   return betterAuth({
     secret: env.secret,
     baseURL: issuer,
@@ -307,12 +314,20 @@ export function createAuth(env: AuthEnv): Auth {
       requireEmailVerification: env.requireEmailVerification,
       revokeAllSessions: env.revokeAllSessions,
       sessionsSettingsUrl,
+      onExistingUserSignUp: buildExistingAccountSignUpNotice({
+        credentialEmail: ports.credentialEmail,
+        sendVerificationEmail: emailVerification.sendVerificationEmail,
+        secret: env.secret,
+        issuerUrl: issuer,
+        verificationExpiresInSec: AUTH_TIMINGS.emailVerificationExpiresSec,
+        onFailure: (userId, error) =>
+          console.error("[auth] existing-account sign-up email failed", {
+            userId,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+      }),
     }),
-    emailVerification: buildEmailVerificationBlock({
-      email: ports.email,
-      credentialEmail: ports.credentialEmail,
-      onEmailVerified: env.onEmailVerified,
-    }),
+    emailVerification,
     databaseHooks: buildDatabaseHooks(hookDeps),
     session: {
       expiresIn: AUTH_TIMINGS.sessionExpiresSec,
