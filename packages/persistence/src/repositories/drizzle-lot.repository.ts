@@ -12,7 +12,7 @@ import type {
 } from "../interfaces/index.js";
 import { mapLotRow } from "../lib/entity-row-mappers.js";
 import { mergeLotMarketingDetailsPatch } from "../lib/lot-marketing-details-merge.js";
-import { LOT_STATUS_CHANGED_CODE, LotError } from "../lib/lot.error.js";
+import { LOT_CHANGED_MESSAGE, LOT_STATUS_CHANGED_CODE, LotError } from "../lib/lot.error.js";
 import {
   countActiveBiddersForSale,
   countLotsCreatedAtByDay,
@@ -406,11 +406,7 @@ export class DrizzleLotRepository implements ILotRepository {
       const [updated] = await tx.update(lot).set(patch).where(guard).returning();
       if (!updated) {
         if (options?.onlyIfStatus) {
-          throw new LotError(
-            "This lot was changed by someone else. Reload and try again.",
-            409,
-            LOT_STATUS_CHANGED_CODE,
-          );
+          throw new LotError(LOT_CHANGED_MESSAGE, 409, LOT_STATUS_CHANGED_CODE);
         }
         throw new Error("Lot update failed");
       }

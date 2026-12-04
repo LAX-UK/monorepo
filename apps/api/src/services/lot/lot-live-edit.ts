@@ -1,10 +1,9 @@
-import { LOT_STATUS_CHANGED_CODE } from "@auction/persistence/lib";
+import { LOT_CHANGED_MESSAGE, LOT_STATUS_CHANGED_CODE } from "@auction/persistence/lib";
 import type { CreateLotInput } from "@auction/types";
 import { LotError } from "../../lib/errors.js";
 
 export const LIVE_LOT_BIDDING_LOCKED_MESSAGE =
-  "This lot is now live — bidding fields can no longer be edited";
-export const LOT_CHANGED_MESSAGE = "This lot was changed by someone else. Reload and try again.";
+  "This lot is live — only images can be changed. Reload to see the current lot.";
 
 export const LIVE_LOT_BIDDING_LOCKED_CODE = "lot_live_bidding_locked";
 

@@ -52,7 +52,7 @@ describe("lot save toast (STF-66)", () => {
 
 describe("lot save refused because the lot went live", () => {
   it("shows the reason on the form and keeps the draft and the page as they are", async () => {
-    const message = "This lot is now live — bidding fields can no longer be edited";
+    const message = "This lot is live — only images can be changed. Reload to see the current lot.";
     vi.mocked(adminUpdateLotResultAction).mockResolvedValueOnce({
       ok: false,
       error: message,

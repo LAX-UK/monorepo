@@ -186,4 +186,100 @@ describe.skipIf(!HAS_DB)("staff edit guards (integration)", () => {
       expect(await sales.findById(saleId)).not.toBeNull();
     });
   });
+  describe("registration changes that must not repeat or misreport", () => {
+    const freshRegistration = async (status: "pending" | "approved" | "rejected" | "withdrawn") => {
+      await db.delete(saleRegistration).where(eq(saleRegistration.saleId, saleId));
+      const [reg] = await db
+        .insert(saleRegistration)
+        .values({ saleId, userId: bidderId, buyerLegalEntityId: buyerId, status })
+        .returning({ id: saleRegistration.id });
+      return reg?.id as string;
+    };
+
+    it("leaves an approved registration alone when a re-register request repeats", async () => {
+      const id = await freshRegistration("approved");
+
+      const row = await registrations.reactivateToPending(id, "250.00");
+
+      expect(row?.status).toBe("approved");
+      const [stored] = await db.select().from(saleRegistration).where(eq(saleRegistration.id, id));
+      expect(stored?.status).toBe("approved");
+      expect(stored?.bidLimit).toBeNull();
+    });
+
+    it("reopens a rejected registration once", async () => {
+      const id = await freshRegistration("rejected");
+
+      const [first, second] = await Promise.all([
+        registrations.reactivateToPending(id, "250.00"),
+        registrations.reactivateToPending(id, "250.00"),
+      ]);
+
+      expect(first?.status).toBe("pending");
+      expect(second?.status).toBe("pending");
+      const [stored] = await db.select().from(saleRegistration).where(eq(saleRegistration.id, id));
+      expect(stored?.status).toBe("pending");
+      expect(stored?.bidLimit).toBe("250.00");
+    });
+
+    it("reports the limit each bid-limit change replaced, even when two run at once", async () => {
+      const id = await freshRegistration("approved");
+      await registrations.updateBidLimit(id, "100.00", staffId);
+
+      const [a, b] = await Promise.all([
+        registrations.updateBidLimit(id, "200.00", staffId),
+        registrations.updateBidLimit(id, "300.00", staffId),
+      ]);
+
+      const replaced = [a?.previousBidLimit, b?.previousBidLimit].sort();
+      const [stored] = await db.select().from(saleRegistration).where(eq(saleRegistration.id, id));
+      // One change replaced 100.00; the other replaced the first change's value.
+      expect(replaced).toContain("100.00");
+      expect(replaced.filter((v) => v !== "100.00")).toEqual([
+        stored?.bidLimit === "200.00" ? "300.00" : "200.00",
+      ]);
+    });
+  });
+
+  describe("lot edit: lock, re-check, update", () => {
+    it("makes the opening wait for an edit that holds the lot, and the edit lands against the status it checked", async () => {
+      await db
+        .update(lot)
+        .set({ status: "scheduled", currentPrice: "100.00", title: "Before" })
+        .where(eq(lot.id, lotId));
+      let releaseEditor: () => void = () => undefined;
+      const editorHolds = new Promise<void>((resolve) => {
+        releaseEditor = resolve;
+      });
+      let editorLocked: () => void = () => undefined;
+      const editorHasLock = new Promise<void>((resolve) => {
+        editorLocked = resolve;
+      });
+      const asRepo = (tx: unknown) => new DrizzleLotRepository(tx as Database);
+
+      const editor = db.transaction(async (tx) => {
+        const locked = await asRepo(tx).findByIdForUpdate(lotId);
+        editorLocked();
+        await editorHolds;
+        expect(locked?.status).toBe("scheduled");
+        return asRepo(tx).update(lotId, { title: "Edited" }, { onlyIfStatus: "scheduled" });
+      });
+      await editorHasLock;
+      let opened = false;
+      const opening = db.transaction(async (tx) => {
+        await asRepo(tx).findByIdForUpdate(lotId);
+        await asRepo(tx).updateStatus(lotId, "active");
+        opened = true;
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(opened).toBe(false);
+      releaseEditor();
+      expect((await editor).title).toBe("Edited");
+      await opening;
+      const [row] = await db.select().from(lot).where(eq(lot.id, lotId));
+      expect(row?.status).toBe("active");
+      expect(row?.title).toBe("Edited");
+    });
+  });
 });

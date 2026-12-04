@@ -327,7 +327,7 @@ describe("LotService.update", () => {
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
       expect(result.error.message).toBe(
-        "This lot is now live — bidding fields can no longer be edited",
+        "This lot is live — only images can be changed. Reload to see the current lot.",
       );
       expect(result.error.status).toBe(409);
     }

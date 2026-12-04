@@ -50,12 +50,15 @@ export interface ISaleRegistrationRepository {
     decidedByUserId: string,
     reason: string | null,
   ): Promise<SaleRegistrationRow | null>;
-  /** Changes the limit of a registration that is still approved; null when it is not. */
+  /**
+   * Changes the limit of a registration that is still approved and returns the limit it replaced;
+   * null when the registration is not approved.
+   */
   updateBidLimit(
     registrationId: string,
     bidLimit: string | null,
     decidedByUserId: string,
-  ): Promise<SaleRegistrationRow | null>;
+  ): Promise<{ row: SaleRegistrationRow; previousBidLimit: string | null } | null>;
   listForAdmin(input: {
     saleId: string;
     status?: "pending" | "approved" | "rejected" | "withdrawn" | undefined;

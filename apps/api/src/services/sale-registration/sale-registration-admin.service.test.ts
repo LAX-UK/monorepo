@@ -32,9 +32,11 @@ function setup(found: ReturnType<typeof row> | null) {
     findByIdAndSale: vi.fn(async () => current),
     setApproved: vi.fn(async () => cas("pending", { status: "approved" })),
     setRejected: vi.fn(async () => cas("pending", { status: "rejected" })),
-    updateBidLimit: vi.fn(async (_id: string, bidLimit: string | null) =>
-      cas("approved", { bidLimit }),
-    ),
+    updateBidLimit: vi.fn(async (_id: string, bidLimit: string | null) => {
+      const previousBidLimit = current?.bidLimit ?? null;
+      const changed = cas("approved", { bidLimit });
+      return changed ? { row: changed, previousBidLimit } : null;
+    }),
   };
   const events = {
     publish: vi.fn(async () => undefined),
@@ -199,5 +201,42 @@ describe("SaleRegistrationAdminService.updateBidLimit conflicts", () => {
       expect.objectContaining({ status: 409, currentStatus: "withdrawn" }),
     );
     expect(events.publish).not.toHaveBeenCalled();
+  });
+});
+
+describe("SaleRegistrationAdminService.updateBidLimit event", () => {
+  it("reports the limit the write replaced, not the one read earlier", async () => {
+    const { service, events, registrationRepo } = setup(
+      row({ status: "approved", bidLimit: "1000.00" }),
+    );
+    // Another change lands between this request's read and its write.
+    registrationRepo.updateBidLimit.mockImplementationOnce(async () => ({
+      row: row({ status: "approved", bidLimit: "2500.00" }),
+      previousBidLimit: "1800.00",
+    }));
+    await service.updateBidLimit({
+      saleId: SALE,
+      registrationId: "reg-1",
+      bidLimit: 2500,
+      decidedByUserId: STAFF,
+    });
+    expect(events.publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ previousLimit: "1800.00", limit: "2500.00" }),
+      }),
+    );
+  });
+
+  it("gives the 409 a code the screen can act on", async () => {
+    const { service } = setup(row({ status: "rejected" }));
+    const result = await service.updateBidLimit({
+      saleId: SALE,
+      registrationId: "reg-1",
+      bidLimit: 2500,
+      decidedByUserId: STAFF,
+    });
+    expect(result.isErr() && result.error).toEqual(
+      expect.objectContaining({ status: 409, code: "registration_not_approved" }),
+    );
   });
 });

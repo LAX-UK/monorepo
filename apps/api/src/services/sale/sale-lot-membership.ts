@@ -4,7 +4,7 @@ import {
   canAttachLotToSale,
   canDetachLotFromSale,
 } from "@auction/domain";
-import type { Lot, Sale, StaffRoles } from "@auction/types";
+import type { CreateLotInput, Lot, Sale, StaffRoles } from "@auction/types";
 import { normalizeUserRoleOrClient } from "@auction/types";
 import type { CreateNestedLotForSaleInput } from "@auction/validators";
 import { englishOnlyAdminLotAuctionTypeViolation } from "@auction/validators";
@@ -42,80 +42,103 @@ export async function addLotToSale(
       ),
     );
   }
-  const sale = await deps.saleRepo.findById(saleId);
-  if (!sale) return err(new LotError("Sale not found", 404));
-  if (!canAddLotToSale(sale)) {
-    return err(new LotError(LOT_ADD_BLOCKED_MESSAGE));
+  try {
+    const { created, sale } =
+      deps.transactionRunner && deps.lotLifecycleRecording && deps.repoFactory
+        ? await deps.transactionRunner.runInTransaction(async (tx) => {
+            // The sale row lock first: numbering and the "sale still takes lots" check are made
+            // against what is committed, so a concurrent attach, add or publish is seen.
+            const repos = txRepos(deps, tx);
+            const locked = await repos.sale.findByIdForUpdate(saleId);
+            const plan = await planNewLot(deps, locked, saleId, row, (id) =>
+              repos.lot.findBySaleId(id),
+            );
+            const lot = await repos.lot.create(plan.createFields);
+            await deps.lotLifecycleRecording?.recordCreated(tx, {
+              lot,
+              source: plan.createdSource,
+            });
+            return { created: lot, sale: plan.sale };
+          })
+        : await addLotWithoutTransaction(deps, saleId, row);
+    if (sale.status !== "draft") {
+      const published = await publishSingleLot({ lot: created, sale }, publishSingleLotDeps(deps));
+      if (published.isErr()) {
+        await rollbackFailedEmergencyLotAdd(created, publishSingleLotDeps(deps));
+        return err(emergencyAddPublishFailedError(published.error, created.id, true));
+      }
+      return ok(published.value);
+    }
+    return ok(created);
+  } catch (e) {
+    if (e instanceof LotError) return err(e);
+    const mapped = mapSaleAddLotDbError(e);
+    if (mapped) return err(mapped);
+    throw e;
   }
+}
+
+type NewLotPlan = {
+  sale: Sale;
+  createdSource: "sale_create" | "emergency_add";
+  createFields: CreateLotInput;
+};
+
+async function addLotWithoutTransaction(
+  deps: SaleServiceDeps,
+  saleId: string,
+  row: CreateNestedLotForSaleInput,
+): Promise<{ created: Lot; sale: Sale }> {
+  const sale = await deps.saleRepo.findById(saleId);
+  const plan = await planNewLot(deps, sale, saleId, row, (id) => deps.lotRepo.findBySaleId(id));
+  const created = await deps.lotRepo.create(plan.createFields);
+  await recordLotLifecycle(deps, async (tx) => {
+    await deps.lotLifecycleRecording?.recordCreated(tx, {
+      lot: created,
+      source: plan.createdSource,
+    });
+  });
+  return { created, sale: plan.sale };
+}
+
+/** Checks the sale as it is now and works out the new lot's timing and number; throws a `LotError` when it cannot be added. */
+async function planNewLot(
+  deps: SaleServiceDeps,
+  sale: Sale | null,
+  saleId: string,
+  row: CreateNestedLotForSaleInput,
+  findLotsInSale: (saleId: string) => Promise<Lot[]>,
+): Promise<NewLotPlan> {
+  if (!sale) throw new LotError("Sale not found", 404);
+  if (!canAddLotToSale(sale)) throw new LotError(LOT_ADD_BLOCKED_MESSAGE);
   const { sellerId, ...lotFields } = row;
   const resolved = resolveLotTimingForSale(sale, lotFields.startTime, lotFields.endTime);
-  if (!resolved.ok) {
-    return err(new LotError(resolved.message, 400));
-  }
+  if (!resolved.ok) throw new LotError(resolved.message, 400);
   if (resolved.endTime <= resolved.startTime) {
-    return err(new LotError("endTime must be after startTime"));
+    throw new LotError("endTime must be after startTime");
   }
   const lockMsg = englishOnlyAdminLotAuctionTypeViolation({
     enabled: deps.englishOnlyAuctions,
     requested: row.auctionType,
   });
-  if (lockMsg) {
-    return err(new LotError(lockMsg));
-  }
-  const inSaleLots = await deps.lotRepo.findBySaleId(saleId);
+  if (lockMsg) throw new LotError(lockMsg);
   const lotNumber = resolveLotNumberForEmergencyAdd({
     sale,
     requestedLotNumber: lotFields.lotNumber,
-    inSaleLots,
+    inSaleLots: await findLotsInSale(saleId),
   });
-  const createdSource =
-    sale.status === "draft" ? ("sale_create" as const) : ("emergency_add" as const);
-  const createFields = {
-    ...lotFields,
-    sellerLegalEntityId: sellerId,
-    startTime: resolved.startTime,
-    endTime: resolved.endTime,
-    saleId,
-    ...(lotNumber !== undefined ? { lotNumber } : {}),
+  return {
+    sale,
+    createdSource: sale.status === "draft" ? "sale_create" : "emergency_add",
+    createFields: {
+      ...lotFields,
+      sellerLegalEntityId: sellerId,
+      startTime: resolved.startTime,
+      endTime: resolved.endTime,
+      saleId,
+      ...(lotNumber !== undefined ? { lotNumber } : {}),
+    },
   };
-  let created: Lot;
-  if (deps.transactionRunner && deps.lotLifecycleRecording) {
-    try {
-      created = await deps.transactionRunner.runInTransaction(async (tx) => {
-        const lotRepo = txRepos(deps, tx).lot;
-        const row = await lotRepo.create(createFields);
-        await deps.lotLifecycleRecording?.recordCreated(tx, { lot: row, source: createdSource });
-        return row;
-      });
-    } catch (e) {
-      const mapped = mapSaleAddLotDbError(e);
-      if (mapped) return err(mapped);
-      throw e;
-    }
-  } else {
-    try {
-      created = await deps.lotRepo.create(createFields);
-    } catch (e) {
-      const mapped = mapSaleAddLotDbError(e);
-      if (mapped) return err(mapped);
-      throw e;
-    }
-    await recordLotLifecycle(deps, async (tx) => {
-      await deps.lotLifecycleRecording?.recordCreated(tx, {
-        lot: created,
-        source: createdSource,
-      });
-    });
-  }
-  if (sale.status !== "draft") {
-    const published = await publishSingleLot({ lot: created, sale }, publishSingleLotDeps(deps));
-    if (published.isErr()) {
-      await rollbackFailedEmergencyLotAdd(created, publishSingleLotDeps(deps));
-      return err(emergencyAddPublishFailedError(published.error, created.id, true));
-    }
-    return ok(published.value);
-  }
-  return ok(created);
 }
 
 export async function attachExistingLotToSale(

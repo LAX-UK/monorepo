@@ -1,4 +1,5 @@
 import type { Database } from "@auction/db";
+import type { ISaleRepository, TransactionRepos } from "@auction/persistence/interfaces";
 import type { CreateLotInput, Lot, StaffRoles } from "@auction/types";
 import { normalizeUserRoleOrClient } from "@auction/types";
 import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
@@ -17,7 +18,7 @@ import {
   lotChangedUnderEditError,
   touchesFieldsFrozenOnLiveLot,
 } from "./lot-live-edit.js";
-import { recordLifecycle, txLot } from "./lot-mutation-context.js";
+import { recordLifecycle } from "./lot-mutation-context.js";
 import { mapLotUpdateDbError } from "./lot-number.js";
 import { prepareSaleAssignmentPatch } from "./lot-sale-membership.js";
 import { applySaleTimingPolicyToLot } from "./lot-sale-timing.js";
@@ -87,11 +88,12 @@ export async function updateLot(
   }
   let updated: Lot;
   try {
-    updated = await saveValidatedEdit(deps, a, patch);
+    updated = await saveValidatedEdit(deps, a, patch, input);
   } catch (error) {
     if (isLotStatusChanged(error)) {
       return explainLostEdit(deps, lotId, input);
     }
+    if (error instanceof LotError) return err(error);
     const mapped = mapLotUpdateDbError(error);
     if (mapped) {
       return err(mapped);
@@ -148,13 +150,16 @@ async function editLiveLot(
 
 /**
  * Writes an edit that was validated against `before.status`. The write only lands while the lot
- * still has that status: under the lot's row lock when a transaction is available (the same single
- * lock, taken first, that bidding and the lifecycle take), and by the guarded UPDATE regardless.
+ * still has that status: under the lot's row lock when a transaction is available (the lock that
+ * bidding and the lifecycle take), and by the guarded UPDATE regardless. Moving the lot between
+ * sales takes the sales' row locks first, in id order, then the lot: the order attach, add and
+ * publish use, so the lot's number and the sale's draft state are decided under the sale lock.
  */
 async function saveValidatedEdit(
   deps: LotServiceDeps,
   before: Lot,
   patch: Partial<CreateLotInput>,
+  input: Partial<CreateLotInput>,
 ): Promise<Lot> {
   const guard = { onlyIfStatus: before.status };
   const saleChanged = patch.saleId !== undefined && patch.saleId !== before.saleId;
@@ -171,10 +176,15 @@ async function saveValidatedEdit(
   };
   if (deps.transactionRunner && deps.repoFactory) {
     return deps.transactionRunner.runInTransaction(async (tx) => {
-      const lotRepo = txLot(deps, tx);
-      const locked = await lotRepo.findByIdForUpdate(before.id);
+      const repos = deps.repoFactory?.forTransaction(tx);
+      if (!repos) throw new Error("lot_service_repo_factory_required");
+      if (saleChanged) await lockSalesInIdOrder(repos.sale, [before.saleId, patch.saleId]);
+      const locked = await repos.lot.findByIdForUpdate(before.id);
       if (!locked || locked.status !== before.status) throw lotChangedUnderEditError();
-      const row = await lotRepo.update(before.id, patch, guard);
+      const finalPatch = saleChanged
+        ? await replanSaleChangeUnderLock(deps, repos, locked, input)
+        : patch;
+      const row = await repos.lot.update(before.id, finalPatch, guard);
       if (saleChanged) await recordSaleChange(tx, row);
       return row;
     });
@@ -182,6 +192,29 @@ async function saveValidatedEdit(
   const row = await deps.lotRepo.update(before.id, patch, guard);
   if (saleChanged) await recordLifecycle(deps, (tx) => recordSaleChange(tx, row));
   return row;
+}
+
+async function lockSalesInIdOrder(
+  saleRepo: Pick<ISaleRepository, "findByIdForUpdate">,
+  saleIds: ReadonlyArray<string | null | undefined>,
+): Promise<void> {
+  const ids = [...new Set(saleIds.filter((id): id is string => id != null))].sort();
+  for (const id of ids) await saleRepo.findByIdForUpdate(id);
+}
+
+/** Works out the new sale, number and timing again from what is committed now that the locks are held. */
+async function replanSaleChangeUnderLock(
+  deps: LotServiceDeps,
+  repos: TransactionRepos,
+  locked: Lot,
+  input: Partial<CreateLotInput>,
+): Promise<Partial<CreateLotInput>> {
+  const txDeps: LotServiceDeps = { ...deps, lotRepo: repos.lot, saleRepo: repos.sale };
+  const assigned = await prepareSaleAssignmentPatch(txDeps, locked.id, locked, input);
+  if (assigned.isErr()) throw assigned.error;
+  const timed = await applySaleTimingPolicyToLot(txDeps, locked, assigned.value);
+  if (timed.isErr()) throw timed.error;
+  return timed.value;
 }
 
 /**

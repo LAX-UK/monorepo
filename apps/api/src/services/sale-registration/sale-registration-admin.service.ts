@@ -112,36 +112,31 @@ export class SaleRegistrationAdminService implements ISaleRegistrationAdminServi
     if (!row) {
       return err({ message: "Registration not found", status: 404 });
     }
-    if (row.status !== "approved") {
-      return err({
-        message: "Only approved registrations can update bid limits",
-        status: 409,
-        currentStatus: row.status,
-      });
-    }
+    if (row.status !== "approved") return err(notApprovedConflict(row.status));
     const bidLimitStr = input.bidLimit != null ? toBidLimitString(input.bidLimit) : null;
-    const updated = await this.ctx.registrationRepo.updateBidLimit(
+    const changed = await this.ctx.registrationRepo.updateBidLimit(
       input.registrationId,
       bidLimitStr,
       input.decidedByUserId,
     );
-    if (!updated) {
+    if (!changed) {
       const current = await this.ctx.registrationRepo.findByIdAndSale(
         input.registrationId,
         input.saleId,
       );
       if (!current) return err({ message: "Registration not found", status: 404 });
-      return err({
-        message: "Only approved registrations can update bid limits",
-        status: 409,
-        currentStatus: current.status,
-      });
+      return err(notApprovedConflict(current.status));
     }
-    if (row.bidLimit !== bidLimitStr) {
-      await this.publish("sale_registration.bid_limit_changed", updated, input.decidedByUserId, {
-        previousLimit: row.bidLimit,
-        limit: bidLimitStr,
-      });
+    if (changed.previousBidLimit !== bidLimitStr) {
+      await this.publish(
+        "sale_registration.bid_limit_changed",
+        changed.row,
+        input.decidedByUserId,
+        {
+          previousLimit: changed.previousBidLimit,
+          limit: bidLimitStr,
+        },
+      );
     }
     return ok(undefined);
   }
@@ -150,7 +145,7 @@ export class SaleRegistrationAdminService implements ISaleRegistrationAdminServi
 export const REGISTRATION_ALREADY_DECIDED_MESSAGE =
   "Someone else has already decided this registration";
 export const REGISTRATION_WITHDRAWN_MESSAGE =
-  "The bidder has withdrawn this registration, so it can no longer be decided";
+  "This registration was withdrawn and can no longer be decided";
 
 /** A decision can only start from pending; any other state is a 409 that names the state it is in. */
 function decisionConflict(
@@ -163,6 +158,17 @@ function decisionConflict(
         : REGISTRATION_ALREADY_DECIDED_MESSAGE,
     status: 409,
     code: "registration_already_decided",
+    currentStatus,
+  };
+}
+
+function notApprovedConflict(
+  currentStatus: SaleRegistrationRow["status"],
+): SaleRegistrationServiceError {
+  return {
+    message: "Only approved registrations can update bid limits",
+    status: 409,
+    code: "registration_not_approved",
     currentStatus,
   };
 }
