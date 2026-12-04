@@ -1,4 +1,5 @@
 import { forwardAlertSignup } from "@/lib/data/http/alerts.server";
+import { relativeSeeOther } from "@/lib/http/relative-redirect";
 import {
   COVER_ALERTS_PARAM,
   type CoverAlertsOutcome,
@@ -6,14 +7,13 @@ import {
   parseAlertSignupSource,
 } from "@/lib/marketing-cover/cover-alerts-outcome";
 import { alertSignupSchema } from "@auction/validators";
-import { NextResponse } from "next/server";
 
 /** Sends the visitor back to the alerts band with the outcome, so the sign-up works without script. */
-function backToBand(req: Request, outcome: CoverAlertsOutcome): NextResponse {
-  const url = new URL("/", req.url);
-  url.searchParams.set(COVER_ALERTS_PARAM, outcome);
-  url.hash = HOME_ALERTS_ANCHOR;
-  return NextResponse.redirect(url, 303);
+function backToBand(outcome: CoverAlertsOutcome): Response {
+  return relativeSeeOther("/", {
+    params: { [COVER_ALERTS_PARAM]: outcome },
+    hash: HOME_ALERTS_ANCHOR,
+  });
 }
 
 /** The email fields on the home page post here as plain forms. */
@@ -23,11 +23,11 @@ export async function POST(req: Request) {
     email: form?.get("email"),
     source: parseAlertSignupSource(form?.get("source")),
   });
-  if (!parsed.success) return backToBand(req, "invalid");
+  if (!parsed.success) return backToBand("invalid");
   const res = await forwardAlertSignup({
     email: parsed.data.email,
     source: parsed.data.source ?? "web_home_cover",
   });
-  if (res.status === 429) return backToBand(req, "limited");
-  return backToBand(req, res.ok ? "submitted" : "failed");
+  if (res.status === 429) return backToBand("limited");
+  return backToBand(res.ok ? "submitted" : "failed");
 }

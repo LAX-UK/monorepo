@@ -5,6 +5,7 @@ import { createUnsubscribeToken } from "../lib/email-unsubscribe-token.js";
 import {
   EmailUnsubscribeService,
   EssentialEmailError,
+  InvalidUnsubscribeLinkError,
   unsubscribeTokenIsEssential,
 } from "./email-unsubscribe.service.js";
 
@@ -40,6 +41,28 @@ describe("email unsubscribe", () => {
     const { service, upsert } = build();
     await service.applyToken(typeToken("lot_ended_seller"));
     expect(upsert).toHaveBeenCalledWith("u1", { lotEndedSellerEmail: false });
+  });
+
+  it("is idempotent: a repeated link leaves the same switch off and reports what it covered", async () => {
+    const { service, upsert } = build();
+    const token = typeToken("lot_ended_seller");
+    const first = await service.applyToken(token);
+    const second = await service.applyToken(token);
+    expect(first).toEqual(second);
+    expect(first).toMatchObject({ scope: "type", notificationType: "lot_ended_seller" });
+    expect(upsert).toHaveBeenCalledTimes(2);
+    expect(upsert.mock.calls[0]).toEqual(upsert.mock.calls[1]);
+  });
+
+  it("changes nothing for a token with a bad signature", async () => {
+    const { service, upsert, suppress } = build();
+    const forged = createUnsubscribeToken(
+      { scope: "global", userId: "u1" },
+      "another-secret-long-enough-xx",
+    );
+    await expect(service.applyToken(forged)).rejects.toBeInstanceOf(InvalidUnsubscribeLinkError);
+    expect(upsert).not.toHaveBeenCalled();
+    expect(suppress).not.toHaveBeenCalled();
   });
 
   it("still suppresses optional email on a global token", async () => {
