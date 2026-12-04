@@ -35,8 +35,8 @@ state staff see comes from ATG, never from LAX's internal draft.**
 - **Stale data says so.** When ATG data is late, staff see "Not confirmed" with the last check
   time, and can ask for a fresh check.
 
-Part B reviews the whole Sales list screen. It proposes 18 improvements: 10 quick wins and 8 that
-need design. The headline is one status vocabulary for badges and tabs, and a default order that
+Part B reviews the whole Sales list screen. It proposes 20 items: 12 quick wins (one of them a
+check that needs no change) and 8 that need design. The headline is one status vocabulary for badges and tabs, and a default order that
 reads newest first.
 
 The lot-count bug (the Lots column showed 4 for a 265-lot sale) is being fixed in #1896. This
@@ -53,10 +53,10 @@ Each number matches the section of the same number below.
 | A3 | Surfaces | Every staff surface that shows, counts or acts on a sale's state uses A1 (table in section 3). | Fix the Sales list only (cards, nav counts, dashboard and the Lots list stay wrong). |
 | A4 | Showing "runs on ATG" | One status badge says the state. The muted line under the title says where it runs: "On ATG · 265 lots". The stacked ATG chip goes. Staff copy says "ATG". Public copy keeps "LAX Auctions". | A: keep a compact "ATG" chip on the same line as the badge (two badges per row, which leaves no room for "Test"). B: a separate "Sells on" column (an 8th column at 1280 px). |
 | A5 | Labels and tones | The state table in section 5: Upcoming (info), Live (live pulse), Closing (live pulse), Bidding closed (warning), Ended (neutral), Not confirmed (warning). Linked sales that ATG does not own keep their real LAX state, Draft, with the ATG step on the meta line. | Use the ATG remote statuses as labels ("Published", "Closed"), which name ATG's workflow, not where the sale stands. |
-| A6 | Unknown or stale ATG state | Use `atg_auction_link.last_polled_at`. Up to 10 minutes old is fresh. From 10 to 60 minutes the badge stays and the meta line adds "Last checked 25 min ago" in the warning colour. Over 60 minutes, or never polled, the badge reads **Not confirmed**. This applies only while ATG is polled: published auctions, and auctions closed in the last 7 days. "Check ATG now" queues a new poll-only job. | A: always show the derived state (a sync outage would show "Live" after the sale closed). B: hide the state when stale (staff lose the last known state). |
+| A6 | Unknown or stale ATG state | Use `atg_auction_link.last_polled_at`. Up to 10 minutes old is fresh. From 10 to 60 minutes the badge stays and the meta line adds "Last checked 25 min ago" in the warning colour. Over 60 minutes (measured from the later of publish and last poll), the badge reads **Not confirmed**. Where ATG sync is off, freshness is not judged. This applies only while ATG is polled: published auctions, and auctions closed in the last 7 days. "Check ATG now" queues a new poll-only job. | A: always show the derived state (a sync outage would show "Live" after the sale closed). B: hide the state when stale (staff lose the last known state). |
 | A7 | Actions | Hide **Continue setup**. Keep **Publish**, **Cancel** and **Delete** disabled, each with a state-specific reason taken from the same text the server returns. Add **Check ATG now**, **Open ATG sync** and **Open on LAX Auctions** (when staff have entered its link). Add **Close on ATG** when every lot has ended. Bulk actions tell staff that ATG sales are skipped. The server already refuses every LAX lifecycle action. Add one guard test file that proves it. | Hide the disabled actions too (staff would not learn why a sale cannot be published). |
 | A8 | Cards | **Live** and **Upcoming** include ATG sales, with a hint ("1 on ATG"). **Drafts** excludes them. **Hammer** adds ATG hammer prices once the ATG auction is closed, with the hint "incl. £X on ATG". Test sales and private-test auctions are left out of every card. | A: a separate "On ATG" card (five cards; the ATG sale is still missing from Live). B: leave ATG hammer out and label the card "LAX only". |
-| A9 | Tabs, counts and attention | Tabs and counts use the SQL twin. "Needs setup" leaves out every sale linked to ATG. Two new attention items: "ready to close on ATG" and "ATG state not confirmed". These also go to the dashboard and the inbox. | Leave tabs on stored status (Live stays empty during an ATG sale). |
+| A9 | Tabs, counts and attention | Tabs and counts use the SQL twin. "Needs setup" leaves out sales ATG owns or still holds. Two new attention items: "ready to close on ATG" and "ATG state not confirmed". These also go to the dashboard and the inbox. | Leave tabs on stored status (Live stays empty during an ATG sale). |
 | A10 | Sorting and filtering | ATG sales sort by their own start and end, which are the times sent to ATG. A **Sells on** filter (Any, lax.bid, ATG) goes in the Filter sheet. | A "Runs on" tab (tabs are for lifecycle, not platform). |
 | A11 | Sale page | The header badge uses A1, and the selling badge becomes "On ATG" (a link to the ATG tab). The Overview opens with a "This sale runs on ATG" card showing state, lots on ATG, ended or sold counts, last check and links. LAX-bidding tabs (Registrations, Telephone bids) show a kit empty state explaining why they are empty. | Hide those tabs (staff would think the data was lost). |
 | A12 | Data and delivery | No schema change. The staff read model carries the ATG facts the API already loads, plus `last_polled_at`. Seven small PRs follow, domain first. | One large PR. |
@@ -93,7 +93,9 @@ Each number matches the section of the same number below.
   requires `public_marketplace` and a non-test sale.
 - **What the staff list receives.** The staff list already gets every one of these fields. The
   admin list calls the same `listForPublicApi`, which calls `withSellingPlatforms` for staff
-  too. The web drops them in `toAdminSaleBoardRow`
+  too. The web reads `GET /sales` through `getAdminSalesList`, and `saleSchema`
+  (`apps/web/src/lib/data/http/sale.schema.ts`) keeps them. The web then drops them in
+  `toAdminSaleBoardRow`
   (`apps/web/src/lib/data/view-models/admin-sales.vm.ts`). The page then makes a second call,
   `getAtgSaleSellingSummaries`, only when the viewer can manage sales.
 - **Counts.** Counts are separate queries: `AdminSalesListSummaryService` calls `countMatching`
@@ -144,7 +146,8 @@ result: { runsOn: "lax" | "atg",
 - **One copy of "needs setup".** `saleNeedsSetup` exists twice today:
   `apps/web/src/lib/admin/catalog/sales-lenses.ts` and a private copy in
   `apps/api/src/services/admin/admin-nav-counts.deps.ts`. It moves into the same domain module
-  and leaves out sales linked to ATG.
+  and leaves out sales that ATG owns or still holds. A sale whose ATG auction closed with
+  nothing sold is free to publish on lax.bid again, so it can still need setup.
 
 ## 2. Why one rule and not per-screen fixes
 
@@ -165,9 +168,9 @@ the phase". Staff get the same single place.
 | Sales list rows (`sales-staff-list.tsx`, `sales-staff-list.vm.ts`) | "Draft" with a stacked "ATG" chip, and the chip only for managers | One badge from A1. Meta line "On ATG · 265 lots". The same for every role. |
 | Sales cards (`admin-sales-list-summary.service.ts`) | `countMatching` on stored status: Live 0, Upcoming 0, Drafts 4 | Bucket counts from the SQL twin (A8) |
 | Lifecycle tabs and counts (`sales-list-controller.ts`, `sales-lenses.ts`) | Stored status: an ATG sale appears only in All and Needs setup | Bucket predicates. An ATG sale appears in Upcoming, Live or Ended. |
-| "Needs setup" banner, tab and nav count (`saleNeedsSetup`, two copies, nav count capped at 100 rows) | Any draft with no lots, or onsite without a venue | One domain function. Sales linked to ATG are left out. The count comes from SQL, not a capped list. |
+| "Needs setup" banner, tab and nav count (`saleNeedsSetup`, two copies, nav count capped at 100 rows) | Any draft with no lots, or onsite without a venue | One domain function. Sales ATG owns or still holds are left out. The count comes from SQL, not a capped list. |
 | Dashboard sale readiness (`drizzle-admin-sale-readiness.reader.ts`) | ATG sale reads as a draft with "265 draft lots" | State from A1. ATG lots are not counted as draft lots. |
-| Dashboard work inbox and list attention | Nothing about ATG | "Ready to close on ATG" (from `atgCloseAdvice` `ready` or `check`) and "ATG state not confirmed" |
+| Dashboard work inbox and list attention | Nothing about ATG | "Ready to close on ATG" (every sent lot ended, from the ownership snapshot) and "ATG state not confirmed" |
 | Lots list rows and cards (`lots-staff-list.vm.ts`, `admin-lots-list-summary.service.ts`) | 265 lots read "Draft" and count as drafts | Lot badge from the ATG lot result: Upcoming, Live, Closed, Sold, Not sold. Drafts card excludes them, Live card includes them. |
 | Sale page header and tabs (`sale-detail-shell.tsx`, `build-sale-detail-nav.ts`) | "Draft" plus "ATG · Live" | "Live" plus "On ATG". ATG card on Overview (A11). |
 | Saleroom hub | ATG sales never appear (they are drafts) | No change: ATG sales are online-only and never use a LAX saleroom |
@@ -217,7 +220,7 @@ the phase". Staff get the same single place.
 | ATG published, end time passed, lots still open | Closing | Live pulse | `On ATG · 120 of 265 lots ended` |
 | ATG reports every lot ended, auction not closed | Bidding closed | Warning, dot | `On ATG · close it on ATG` (links to the ATG tab) |
 | ATG auction closed with sales | Ended | Neutral, check | `On ATG · 212 of 265 sold` |
-| ATG published, last check over 60 min ago or never | Not confirmed | Warning, alert | `On ATG · last checked Sun 13 Dec, 17:02 GMT` |
+| ATG published, last check over 60 min ago (from the later of publish and last poll) | Not confirmed | Warning, alert | `On ATG · last checked Sun 13 Dec, 17:02 GMT` |
 | Last ATG push or poll left an error | (state unchanged) | | `ATG sync error` in danger text, linked to the ATG tab |
 
 "Bidding closed" is a warning because staff have one thing left to do: press **Close on ATG**,
@@ -247,7 +250,14 @@ These are named constants in the domain module:
 |---|---|---|
 | Fresh | Polled within 10 minutes (five default intervals, more than twice the longest allowed) | The state badge, nothing more |
 | Late | 10 to 60 minutes | The state badge. Meta line adds "Last checked 25 min ago" in warning text. |
-| Stale | Over 60 minutes, or published and never polled | Badge **Not confirmed**, with the last check time on the meta line |
+| Stale | Over 60 minutes | Badge **Not confirmed**, with the last check time on the meta line |
+
+- **What age is measured from.** Age runs from the later of `published_at` and
+  `last_polled_at`. A just-published auction therefore reads fresh until its first poll, and
+  does not show "Not confirmed" for the first two minutes.
+- **When sync is off.** When the ATG integration is disabled in an environment, nothing is
+  polled. The meta line then reads "ATG sync is off here" and freshness is not judged. This is
+  what the test environment shows.
 
 - **Outside the polling window.** Thresholds apply only while ATG is polled: published auctions,
   and auctions closed in the last 7 days. An auction closed more than 7 days ago is final, and an
@@ -278,9 +288,10 @@ These are named constants in the domain module:
 | Cancel sale… | Disabled, same text | Disabled, with the state reason below |
 | Delete sale… | Disabled, same text | Disabled, with the state reason below |
 
-The reasons match the server's messages (`saleOnAtgError` in
-`apps/api/src/services/sale-channel-guards.ts`). The text moves to `@auction/types`, so the menu
-and the API cannot drift apart:
+Today the menu and the server word the same refusal differently: the menu reads "This sale is
+selling on ATG, so it is managed there", and the server's `saleOnAtgError`
+(`apps/api/src/services/sale-channel-guards.ts`) reads "This sale is live on ATG. Close the ATG
+auction before you …". The text moves to `@auction/types` and both use it. Proposed wording:
 
 - While published: "Bidding is open on ATG. Close the ATG auction first."
 - After close with sales: "Lots in this sale sold on ATG, so it stays as it is. Settle it by hand."
@@ -335,12 +346,18 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
   An ATG sale has no LAX winners, so that test would call it "settled" at once, which is false.
   On the row, an ended ATG sale's meta line says "On ATG · 212 of 265 sold · settled by hand". Part B (B1) gives
   settlement its own filter, which takes "By hand (ATG)" as a value.
-- **Needs setup.** It leaves out every sale linked to ATG, owned or not: its catalogue is set up
-  on ATG's side and checked by ATG's approval.
+- **Needs setup.** It leaves out sales that ATG owns or still holds (draft, approved or
+  published there): their catalogue is set up on ATG's side and checked by ATG's approval. A sale
+  whose ATG auction closed with nothing sold counts again, because it is free to publish on
+  lax.bid.
+- **Where the attention counts come from.** List, dashboard and inbox counts use the lot counts
+  already in the ownership snapshot: every sent lot ended, auction still published, means
+  "ready to close". The fuller `atgCloseAdvice` result ("check": lots stalled or with a status
+  LAX does not recognise) needs the per-lot sync view, so it stays on the sale page and the ATG
+  tab.
 - **New attention items.** They appear on the list, the dashboard and the inbox, and link to the
   sale's ATG tab:
-  - **Ready to close.** "1 sale has finished bidding on ATG" with the action "Close on ATG". The
-    source is `atgCloseAdvice` returning `ready`, or `check`, which reads "check lots on ATG".
+  - **Ready to close.** "1 sale has finished bidding on ATG" with the action "Close on ATG".
   - **Not confirmed.** "1 ATG sale has not been checked for over an hour" with the action "Check
     ATG now".
 
@@ -383,13 +400,15 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
 
 - **No schema change.** Every fact already exists in `atg_auction_link` and `atg_lot_link`.
 - **Types.**
-  - `AtgSaleOwnershipSnapshot` and the staff `Sale` fields gain `atgLastPolledAt` and
+  - `AtgSaleOwnershipSnapshot` gains `atgLastPolledAt` and `atgPublishedAt`. It already has
     `atgEndedLotCount`.
+  - The staff `Sale` fields gain `atgLastPolledAt`, `atgPublishedAt` and `atgEndedLotCount`.
   - Linked sales that ATG does not own gain `atgRemoteStatus`, `atgLinked` and `atgApprovedAt`.
   - `atgHasSyncError` already exists on the snapshot. It reaches staff reads only, never the
     public payload.
 - **Persistence.**
-  - `ownershipRows` (`drizzle-atg-link.reader.ts`) also selects `last_polled_at`.
+  - `ownershipRows` (`drizzle-atg-link.reader.ts`) also selects `last_polled_at` and
+    `published_at`.
   - New: `saleStaffStateSql`, a `staffState` and `sellsOn` filter on `listWhere` and
     `countMatching`, and `sumClosedAtgHammer()`.
   - New sort keys `startDesc` and `endAsc`, next to the existing `createdDesc`, `startAsc` and
@@ -419,7 +438,9 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
     dark.
 - **Test environment.** The test environment has no ATG credentials by design, so PR 2 adds a
   seed fixture: one sale linked to a made-up private-test auction, with `last_polled_at` set at
-  seed time. It is never public, because private-test auctions are hidden.
+  seed time. It is never public, because private-test auctions are hidden. With sync off on test,
+  its meta line reads "ATG sync is off here" (section 6), so the fixture never turns "Not
+  confirmed".
 
 ### PR breakdown (Part A)
 
@@ -454,13 +475,15 @@ days, L is more.
 | B2 | **Default order.** The list sorts by the hidden "Added" column (`SALES_DEFAULT_SORT`, created newest first). No header shows an arrow, which fails TBL-4, and the rows read out of date order (7 Sep, then 18 Aug, then 1 Sep). | Each tab sorts by a visible column. All: Starts, newest first (new key `startDesc`). Upcoming: Starts, soonest first. Live: Ends, soonest first (new key `endAsc`). Ended: Ends, newest first (`endDesc`, which exists but is unused). Drafts: Added, newest first. Starts and Ends are both sortable in both directions. | S |
 | B3 | **Dates.** Dates show no year. | Checked, no change needed. `formatDayMonth` (`packages/datetime/src/date-style.ts`) adds the year whenever it is not the current year, so January 2027 will show "Sun 13 Dec 2026, 19:00 GMT". All the dates in the screenshot are in 2026. | – |
 | B4 | **Status cell.** The badge and the ATG chip stack in a 132 px cell, so the row is taller than 44 px (TBL-1). | One state badge, plus "Test" when it applies. "On ATG" moves to the meta line (A4). The cell is 148 px wide so "Bidding closed" fits on one line. | S |
-| B5 | **Blank thumbnails.** These are not the kit's "no picture" tile, which is a dashed box with an icon. They are cover URLs that load blank or fail: `CellThumbnail` has no error fallback, so a failed image shows as an empty sunken square. | `CellThumbnail` falls back to its own existing "no picture" tile when the image fails to load. This is kit-internal and the tile's look is unchanged. Separately, check those sales' cover URLs on production. | S |
+| B5 | **Blank thumbnails.** These are not the kit's "no picture" tile, which is a dashed box with an icon. They are most likely cover URLs that fail to load, or images that are almost white. `CellThumbnail` has no error fallback, so a failed image shows as an empty sunken square. The cause is to confirm on production. | `CellThumbnail` falls back to its own existing "no picture" tile when the image fails to load. This is kit-internal and the tile's look is unchanged. Separately, check those sales' cover URLs on production. | S |
 | B7 | **Attention banner.** "1 draft sale needs setting up" does not say what is missing. "Finish setup" opens a filtered list even when there is only one sale. | Use "1 draft sale has no lots yet" or "has no venue" when only one reason applies. Otherwise use "2 draft sales need setup". With one sale, the action links to that sale's setup. The ATG items from A9 go in the same strip. | S |
 | B8 | **Tab counts.** Tabs show counts only above zero (`applySalesLensBadges`), so Upcoming and Live look unknown rather than empty. | Every tab shows its count. Zero is muted, matching TBL-0 ("the same Count everywhere"). | S |
 | B10 | **Cancelled badge.** "Cancelled" is red with the alert shape, while red is reserved for failures (CRF-7) and the kit already treats publishing-cancelled as neutral. | Neutral tone, ring shape. Applies in `staff-kit-status.ts` (sale family only). | S |
 | B12 | **Lot count shown twice.** The Lots column and the meta line ("Online · 4 lots") both show the count. | From `lg` up, where the Lots column shows, the meta line drops the count: "Online", "On ATG". Below `lg` the column hides and the meta line keeps it. | S |
-| B14 | **Row menu.** "Open sale page" repeats the row click. Navigation and lifecycle actions are mixed in one run. | Remove "Open sale page" (the row is a link, and cmd-click opens a new tab). Group with separators: go to (Open lots, View on lax.bid, ATG links), work (Edit sale, Continue setup), lifecycle (Publish, Cancel, Delete). | S |
-| B15 | **Sidebar focus ring.** The heavy ring on "Sales" is the kit focus ring (2 px, `:focus-visible` only, via `staff-focus`), not a stuck style. It stays because focus remains on the clicked link after client navigation. A keyboard or command-palette visit triggers `:focus-visible`. | After a route change, the shell moves focus to the page heading (`tabIndex=-1`), so screen-reader users land on the new page and the ring shows only while someone is moving through the sidebar. Kit change in `staff-shell.tsx`, with an a11y test. | S |
+| B14 | **Row menu.** "Open sale page" repeats the row click. Navigation and lifecycle actions are mixed in one run. | Remove "Open sale page": the approved row-click rules (R1, R3) already make the row a real link to the page, and cmd-click opens a new tab. Group with separators: go to (Open lots, View on lax.bid, ATG links), work (Edit sale, Continue setup), lifecycle (Publish, Cancel, Delete). | S |
+| B19 | **Filter and Display.** The Filter sheet offers only "How it is sold" with Online and Onsite, while sales can also be Hybrid. Its description ("The time window is set by the tabs above the list") explains a limit rather than a filter. Display holds columns, rows and page size, and hides "Added" by default, which is also the default sort column (B2). | Add Hybrid. Department, Sells on and Settlement join the sheet (B11, A10, B1). Display keeps its kit contents. Once B2 lands, the default sort is a visible column. | S |
+| B20 | **Loading and error states.** On a failed load the list shows the raw `error.message` from the fetch (for example "Failed to load sales: 500"). Loading reuses the kit skeleton, which is right. The cards fall back to zeros when the summary fails (`EMPTY_ADMIN_SALES_LIST_SUMMARY`), so a failure reads as "Live 0". | Error: "We couldn't load the sales. Try again." with Retry, and the technical detail only in logs. Cards: show the kit "—" with `emptyText` "Couldn't load" instead of zeros. | S |
+| B15 | **Sidebar focus ring.** The heavy ring on "Sales" is the kit focus ring (2 px, `:focus-visible` only, via `staff-focus`), not a stuck style. A mouse click alone does not normally show `:focus-visible`, so the screenshot most likely followed keyboard or command-palette use, after which focus stays on the sidebar link across client navigation. The shell already has a focus target (`<main id="main-content" tabIndex={-1}>` in `staff-shell.tsx`) but does not move focus to it on a route change. The cause is to confirm on test. | After a route change, the shell moves focus to `#main-content` (or the page heading), so screen-reader users land on the new page and the ring shows only while someone is moving through the sidebar. Kit change in `staff-shell.tsx`, with an a11y test. | S |
 
 ### Needs design
 
@@ -479,7 +502,7 @@ days, L is more.
 
 | PR | Items | Depends on |
 |---|---|---|
-| B-a | Quick wins B2, B4, B7, B8, B10, B12, B14 (Sales list), with screenshots | Part A PR 2 (status cell) |
+| B-a | Quick wins B2, B4, B7, B8, B10, B12, B14, B19, B20 (Sales list), with screenshots | Part A PR 2 (status cell) |
 | B-b | Kit: B5 thumbnail fallback, B15 route focus | – |
 | B-c | B1 vocabulary and tabs, plus B17 empty states | Approval of B1, Part A PR 3 |
 | B-d | B6 cards period, B9 search, B11 departments, B13 bulk reach | B-c |
