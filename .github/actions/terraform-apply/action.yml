@@ -19,9 +19,12 @@ inputs:
 runs:
   using: composite
   steps:
-    - shell: bash
-      working-directory: ${{ inputs.working-directory }}
-      run: terraform plan -input=false -out=tfapply.tfplan
+    - name: Terraform plan (text kept in private storage)
+      uses: ./.github/actions/terraform-plan
+      with:
+        working-directory: ${{ inputs.working-directory }}
+        plan-name: tfapply
+        state-key: ${{ inputs.state-key }}
     - name: Back up Terraform state before apply
       shell: bash
       run: |
@@ -40,23 +43,24 @@ runs:
           cat "$error_file" >&2
           exit 1
         fi
-    - name: Render redacted Terraform plan evidence
-      shell: bash
-      working-directory: ${{ inputs.working-directory }}
-      run: terraform show -no-color tfapply.tfplan > "$RUNNER_TEMP/${{ inputs.state-key }}-plan.txt"
-    - name: Retain redacted Terraform plan
-      uses: actions/upload-artifact@v4
-      with:
-        name: terraform-plan-${{ inputs.state-key }}-${{ github.run_attempt }}
-        path: ${{ runner.temp }}/${{ inputs.state-key }}-plan.txt
-        if-no-files-found: error
-        retention-days: 30
     - shell: bash
       if: inputs.verify-plan-safe == 'true'
       working-directory: ${{ inputs.working-directory }}
       env:
         TF_ALLOWED_DELETE_ADDRESSES: ${{ inputs.allowed-delete-addresses }}
-      run: node "$GITHUB_WORKSPACE/scripts/ci/verify-terraform-plan-safe.mjs" tfapply.tfplan
+        STATE_KEY: ${{ inputs.state-key }}
+      run: |
+        set -uo pipefail
+        mkdir -p "$RUNNER_TEMP/terraform-private"
+        report="$RUNNER_TEMP/terraform-private/${STATE_KEY}-plan-safety-report.txt"
+        code=0
+        TF_PLAN_SAFETY_REPORT="$report" node "$GITHUB_WORKSPACE/scripts/ci/verify-terraform-plan-safe.mjs" tfapply.tfplan || code=$?
+        if test -s "$report"; then
+          # Blocked resource addresses stay in private storage; the public log has counts only.
+          node "$GITHUB_WORKSPACE/scripts/ci/terraform-private-store.mjs" \
+            --state-key "$STATE_KEY" --file "$report" --label plan-safety --ext txt || true
+        fi
+        exit "$code"
     - name: Snapshot App Platform deployments before apply
       if: inputs.app-id != ''
       shell: bash
@@ -70,7 +74,15 @@ runs:
       continue-on-error: true
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: terraform apply -input=false tfapply.tfplan
+      env:
+        STATE_KEY: ${{ inputs.state-key }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/terraform-private"
+        node "$GITHUB_WORKSPACE/scripts/ci/terraform-quiet-run.mjs" \
+          --label apply --best-effort-store \
+          --output "$RUNNER_TEMP/terraform-private/${STATE_KEY}-apply-console.log" \
+          --state-key "$STATE_KEY" --store-label apply-console \
+          -- terraform apply -input=false tfapply.tfplan
     - name: Capture exact App Platform deployment diagnostics
       if: always() && inputs.app-id != ''
       shell: bash
@@ -145,19 +157,20 @@ runs:
         path: ${{ runner.temp }}/${{ inputs.state-key }}-*
         if-no-files-found: warn
         retention-days: 30
-    - name: Capture post-apply state addresses
+    - name: Store post-apply state addresses privately
       if: always()
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: terraform state list > "$RUNNER_TEMP/${{ inputs.state-key }}-state-addresses.txt" || true
-    - name: Retain post-apply state diagnostics
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: terraform-state-addresses-${{ inputs.state-key }}-${{ github.run_attempt }}
-        path: ${{ runner.temp }}/${{ inputs.state-key }}-state-addresses.txt
-        if-no-files-found: warn
-        retention-days: 30
+      env:
+        STATE_KEY: ${{ inputs.state-key }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/terraform-private"
+        addresses="$RUNNER_TEMP/terraform-private/${STATE_KEY}-state-addresses.txt"
+        terraform state list > "$addresses" 2>/dev/null || true
+        node "$GITHUB_WORKSPACE/scripts/ci/terraform-private-store.mjs" \
+          --state-key "$STATE_KEY" --file "$addresses" --label state-addresses --ext txt \
+          || echo "::warning::Could not store post-apply state addresses privately."
+        rm -f "$addresses"
     - name: Back up Terraform state after apply attempt
       if: always()
       shell: bash

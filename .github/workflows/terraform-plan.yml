@@ -198,6 +198,7 @@ jobs:
         with:
           working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}
           plan-name: terraform-${{ matrix.layer }}-${{ matrix.env }}
+          state-key: ${{ matrix.layer }}-${{ matrix.env }}
       - uses: infracost/actions/setup@v3
         if: env.INFRACOST_API_KEY != ''
       - name: Record plan summary

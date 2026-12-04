@@ -100,5 +100,12 @@ jobs:
             echo '__DATABASE_CA_CERT__'
           } >> "$GITHUB_ENV"
       - run: pnpm tsx scripts/jwks-snapshot.ts test
-      - working-directory: .infra-config/terraform/ephemeral/test
-        run: terraform destroy -auto-approve -input=false
+      - name: Terraform destroy (console output kept private)
+        working-directory: .infra-config/terraform/ephemeral/test
+        run: |
+          mkdir -p "$RUNNER_TEMP/terraform-private"
+          node "$GITHUB_WORKSPACE/scripts/ci/terraform-quiet-run.mjs" \
+            --label destroy \
+            --output "$RUNNER_TEMP/terraform-private/ephemeral-test-destroy-console.log" \
+            --state-key ephemeral-test --store-label destroy-console \
+            -- terraform destroy -auto-approve -input=false

@@ -184,12 +184,18 @@ jobs:
       - name: Detect drift
         id: plan
         if: steps.resolve.outputs.skip != 'true'
-        working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}
-        run: terraform plan -detailed-exitcode -input=false
+        uses: ./.github/actions/terraform-plan
+        with:
+          working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}
+          plan-name: drift
+          state-key: ${{ matrix.layer }}-${{ matrix.env }}
+          detailed-exitcode: "true"
         continue-on-error: true
       - name: Open issue on drift
-        if: steps.plan.outcome == 'failure'
+        if: steps.plan.outcome == 'failure' || steps.plan.outputs.exitcode == '2'
         uses: actions/github-script@v7
+        env:
+          PLAN_SUMMARY: ${{ steps.plan.outputs.summary }}
         with:
           script: |
-            await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: `Terraform drift detected: ${{ matrix.layer }}/${{ matrix.env }}`, labels: ['drift-detected'], body: 'Scheduled Terraform drift check found a non-zero plan. Review the workflow logs and follow the private drift-remediation procedure.' });
+            await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: `Terraform drift detected: ${{ matrix.layer }}/${{ matrix.env }}`, labels: ['drift-detected'], body: ['Scheduled Terraform drift check found a non-zero plan.', process.env.PLAN_SUMMARY ? `Changes: ${process.env.PLAN_SUMMARY}` : 'The plan did not complete.', 'The full plan is kept in private storage. Follow the private drift-remediation procedure.'].join('\n\n') });

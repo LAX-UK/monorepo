@@ -25,8 +25,10 @@ apply, and it waits up to 5 minutes (`-lock-timeout=5m`) for a running apply to 
 
 ## Reading the result
 
-The job summary lists changed resources and the `Plan:` line; the full redacted text is the
-`terraform-plan-prod-ephemeral` artifact (the binary plan is not uploaded: it can embed secrets).
+The repository is public, so the run log and job summary show only counts of creates, updates,
+replacements and deletes. The full plan text and JSON plan are stored in the private state bucket
+under `ephemeral-prod/plans/` (object names carry the UTC timestamp, run id and attempt). The
+binary plan is never uploaded: it can embed secrets.
 
 Look for:
 - **No changes** other than the image/tag updates you expect (web, api, ws, worker, migrate, shop*, account, art).

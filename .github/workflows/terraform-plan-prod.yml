@@ -294,25 +294,20 @@ jobs:
           spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
       - name: Terraform plan (read-only)
         id: plan
-        working-directory: .infra-config/terraform/ephemeral/prod
-        run: |
-          set +e
-          terraform plan -input=false -lock-timeout=5m -detailed-exitcode -out=prod-ephemeral.tfplan
-          code=$?
-          set -e
-          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
-          # 0 = no changes, 2 = changes present (both are successful plans); 1 = error.
-          if [ "$code" -eq 1 ]; then exit 1; fi
-      - name: Render human-readable plan
-        working-directory: .infra-config/terraform/ephemeral/prod
-        run: terraform show -no-color prod-ephemeral.tfplan > prod-ephemeral-plan.txt
+        uses: ./.github/actions/terraform-plan
+        with:
+          working-directory: .infra-config/terraform/ephemeral/prod
+          plan-name: prod-ephemeral
+          state-key: ephemeral-prod
+          detailed-exitcode: "true"
+          lock-timeout: 5m
       - name: Job summary
-        working-directory: .infra-config/terraform/ephemeral/prod
         env:
           INPUT_APP_IMAGE_TAG: ${{ inputs.app_image_tag }}
           INPUT_INFRA_REF: ${{ inputs.infra_ref }}
           INPUT_APP_GIT_BRANCH: ${{ inputs.app_git_branch }}
           PLAN_EXITCODE: ${{ steps.plan.outputs.exitcode }}
+          PLAN_SUMMARY: ${{ steps.plan.outputs.summary }}
         run: |
           {
             echo "## Terraform plan: ephemeral/prod (read-only, nothing applied)"
@@ -324,21 +319,7 @@ jobs:
             else
               echo "- Result: **no changes**"
             fi
+            echo "- Changes: $PLAN_SUMMARY"
             echo
-            echo "### Resource changes"
-            grep -E '^\s*# .* (will be|must be|has been|is tainted)' prod-ephemeral-plan.txt || echo "(none)"
-            echo
-            echo "### Plan summary"
-            grep -E '^(Plan:|No changes\.)' prod-ephemeral-plan.txt || true
-            echo
-            echo "Full plan: download the \`terraform-plan-prod-ephemeral\` artifact."
+            echo "The full plan is kept in private storage, not in this run."
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Retain plan
-        uses: actions/upload-artifact@v4
-        with:
-          name: terraform-plan-prod-ephemeral
-          # Text plan only (sensitive values redacted). The binary .tfplan can embed secrets,
-          # so it is deliberately not uploaded; apply workflows re-plan anyway.
-          path: .infra-config/terraform/ephemeral/prod/prod-ephemeral-plan.txt
-          if-no-files-found: error
-          retention-days: 14
