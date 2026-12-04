@@ -277,6 +277,17 @@ export type {
   SalePaddleTarget,
 } from "./sale-paddle-ensure.repository.js";
 
+export type {
+  ApprovedPaddleOutcome,
+  ApprovedPaddleWritten,
+  ApprovedPaddleWrittenHook,
+  ApprovedWithoutPaddle,
+  CommittedBidderWithoutPaddle,
+  IApprovedRegistrationPaddleWriter,
+  ISalePaddleBackfillReader,
+  PaddleBackfillSale,
+} from "./sale-paddle-backfill.repository.js";
+
 export type { IPaddleBidWindowReader } from "./paddle-bid-window.reader.js";
 
 export type {

@@ -265,7 +265,7 @@ An alert fires on any `failed`.
 
 ## 12. Backfill
 
-- **Form.** A one-off job, `paddles:backfill --sale <id>|--open-sales [--dry-run]`, in the API scripts. It uses the allocator, so it gets the same locks, ledger and events (`trigger = backfill`).
+- **Form.** A one-off job, `backfill:sale-paddles [--sale <id>] [--apply]` (a dry run unless `--apply` is given), in the API scripts. It uses the allocator, so it gets the same locks, ledger and events (`trigger = backfill`).
 - **Order within a sale.**
   1. Approved registrations without a paddle, ordered by `decided_at`, then `requested_at`, then `id`.
   2. Distinct (bidder, entity) pairs with bids in the sale and no registration, ordered by first bid time. Each gets an automatic row.

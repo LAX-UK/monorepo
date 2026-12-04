@@ -21,6 +21,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "backfill:dispute-cases": "tsx scripts/backfill-dispute-cases.ts",
+    "backfill:sale-paddles": "tsx scripts/backfill-sale-paddles.ts",
     "repair:group-refund-totals": "tsx scripts/repair-group-refund-totals.ts",
     "check:admin-dip": "node scripts/check-admin-routes-dip.mjs",
     "check:bidding-dip": "node scripts/check-bidding-routes-dip.mjs",
