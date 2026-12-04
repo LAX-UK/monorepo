@@ -130,7 +130,9 @@ export class SaleListReadService implements ISaleListReadService {
       const visibleLots = canPreview ? lots : lots.filter((lot) => isPublicCatalogLot(lot, sale));
       return {
         sale,
-        lotCount: lotCounts.get(sale.id) ?? visibleLots.length,
+        // A sale with no lots has no entry in the grouped count. The preview is capped and is
+        // never a count.
+        lotCount: lotCounts.get(sale.id) ?? 0,
         // Same mask as lot detail and the dashboard: an open sealed lot shows its starting price
         // to everyone without staff pricing access; staff keep the real price.
         previewLots: visibleLots.map((lot) =>

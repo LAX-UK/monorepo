@@ -12,11 +12,14 @@ export type SaleListRow = {
   resultsSummary?: SaleResultsSummary | null;
 };
 
-/** Resolve API lotCount with safe fallback to preview array length. */
-export function resolveSaleLotCount(lotCount: unknown, previewLength: number): number {
-  if (lotCount == null) return previewLength;
-  const n = Number(lotCount);
-  return Number.isFinite(n) && n >= 0 ? n : previewLength;
+/**
+ * The API's `lotCount`. The preview array is capped and is never a count, so a missing or invalid
+ * value is an error rather than a plausible wrong number.
+ */
+export function readSaleLotCount(lotCount: unknown): number {
+  const n = lotCount == null ? Number.NaN : Number(lotCount);
+  if (!Number.isInteger(n) || n < 0) throw new Error("Sale list row has no valid lotCount");
+  return n;
 }
 
 /** Card, grid, agenda and related rail copy: "1 lot" | "10 lots". */
@@ -62,7 +65,7 @@ export function parseSaleListRowApiPayload(row: unknown): SaleListRow {
   return {
     sale: atgPublicSale(parseSale(o.sale)),
     lots,
-    lotCount: resolveSaleLotCount(o.lotCount, lots.length),
+    lotCount: readSaleLotCount(o.lotCount),
     resultsSummary: parseResultsSummary(o.resultsSummary),
   };
 }

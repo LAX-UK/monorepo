@@ -264,12 +264,12 @@ export function CategoryOverviewTab({
           label="Recent sales in this category"
           viewAllHref={categoryDetailTabHref(categoryId, "sales")}
           columns={SALE_COLUMNS}
-          rows={previewSales.map(({ sale, lots }) => ({
+          rows={previewSales.map(({ sale, lotCount }) => ({
             id: sale.id,
             title: sale.title,
             href: `/admin/sales/${sale.id}`,
             status: sale.status,
-            detail: `${lots.length} ${lots.length === 1 ? "lot" : "lots"}`,
+            detail: `${lotCount} ${lotCount === 1 ? "lot" : "lots"}`,
           }))}
         />
       ) : null}

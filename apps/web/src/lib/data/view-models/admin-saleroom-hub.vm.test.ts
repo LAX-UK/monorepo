@@ -12,6 +12,7 @@ function row(deliveryMode: SaleDeliveryMode, status: SaleStatus, id = "sale-1"):
       status,
     } as AdminSaleListRow["sale"],
     lots: [],
+    lotCount: 0,
   };
 }
 
