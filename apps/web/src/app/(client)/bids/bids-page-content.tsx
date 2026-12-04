@@ -48,10 +48,11 @@ export async function BidsPageContent({
   const user = userResult.status === "fulfilled" ? userResult.value : null;
   const page = await loadBidsPage(user);
   // The account's paddle shows only while the list is of one sale, so one read answers it.
-  const salePaddle =
-    query.sale && query.view !== "sales"
-      ? await getServerSaleMyPaddle(query.sale).catch(() => null)
-      : null;
+  const paddleForSale = query.sale && query.view !== "sales" ? query.sale : null;
+  const paddle = paddleForSale
+    ? await getServerSaleMyPaddle(paddleForSale).catch(() => null)
+    : null;
+  const salePaddle = paddleForSale && paddle !== null ? { saleId: paddleForSale, paddle } : null;
 
   // Identity checks matter here, where bids are placed and tracked, so the notice sits on this
   // page instead of in an alert on every page. The bid panel and checkout raise their own.

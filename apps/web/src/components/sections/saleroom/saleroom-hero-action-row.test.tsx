@@ -238,6 +238,25 @@ describe("SaleroomHeroActionRow, the paddle for this sale", () => {
     },
   );
 
+  it("says the paddle once for a buyer agent whose registration also carries it", () => {
+    render(
+      <SaleroomHeroActionRow
+        {...props}
+        deliveryMode="online"
+        salePaddle={47}
+        registerToBid={{
+          show: true,
+          buyerEntities: [{ id: "le-1", displayName: "Northbank", memberRole: "buyer_agent" }],
+          myRegistrations: [{ buyerLegalEntityId: "le-1", status: "approved", paddleNumber: 47 }],
+          kycApproved: true,
+          orgModuleEnabled: true,
+          saleCurrency: "GBP",
+        }}
+      />,
+    );
+    expect(screen.getAllByText(/Your paddle for this sale/)).toHaveLength(1);
+  });
+
   it("says nothing about a paddle until the person holds one", () => {
     render(<SaleroomHeroActionRow {...props} deliveryMode="online" salePaddle={null} />);
     expect(screen.queryByText(/paddle/i)).not.toBeInTheDocument();
