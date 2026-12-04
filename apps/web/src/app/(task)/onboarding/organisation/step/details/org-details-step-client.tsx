@@ -22,6 +22,7 @@ import { Button } from "@auction/ui/lax/button";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextInput } from "@auction/ui/lax/input";
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { Notice } from "@auction/ui/lax/notice";
@@ -269,7 +270,7 @@ export function OrgDetailsStepClient({
       </Field>
       <fieldset className="space-y-3 border-t pt-6">
         <legend className="text-sm font-semibold">Registered address</legend>
-        <div className="grid gap-4 md:grid-cols-2">
+        <FieldRow from="md">
           <Field
             label="Line 1"
             id={FIELD_IDS.line1}
@@ -318,7 +319,7 @@ export function OrgDetailsStepClient({
               autoComplete="country-name"
             />
           </Field>
-        </div>
+        </FieldRow>
       </fieldset>
       {error ? <Notice tone="danger" alert title={error} /> : null}
       <div className="flex flex-wrap gap-3">

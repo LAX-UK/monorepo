@@ -23,6 +23,7 @@ import {
   DateInput,
   EnumSelect,
   Field,
+  FieldRow,
   FormErrorSummary,
   StaffButton,
   StaffDialog,
@@ -215,7 +216,7 @@ export function ExtendDataRequestDialog({
             onChange={(event) => set("note", event.target.value)}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow>
           <Field
             label="Person told on"
             id={fieldIds.personToldOn}
@@ -243,7 +244,7 @@ export function ExtendDataRequestDialog({
               onValueChange={(next) => set("personToldVia", next)}
             />
           </Field>
-        </div>
+        </FieldRow>
         <p className="flex items-center gap-2 rounded-staff-md bg-staff-sunken px-3 py-2 text-staff-sm text-staff-fg">
           <Clock aria-hidden className="size-4 shrink-0 text-staff-muted" />
           <span>

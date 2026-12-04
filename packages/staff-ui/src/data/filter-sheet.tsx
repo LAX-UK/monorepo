@@ -7,7 +7,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@auction/ui/components/sheet";
-import { Count, Field, TextInput, useReturnFocus } from "@auction/ui/lax";
+import { Count, Field, FieldRow, TextInput, useReturnFocus } from "@auction/ui/lax";
 import { ListFilter, X } from "lucide-react";
 import * as React from "react";
 import { type EntityOption, EntityPicker } from "../forms/entity-picker.js";
@@ -365,7 +365,7 @@ function SectionBody({
           );
         })}
       </ul>
-      <div className="grid grid-cols-2 gap-2">
+      <FieldRow from="base" gap={2}>
         <Field label="From" optional>
           <TextInput
             size="sm"
@@ -384,7 +384,7 @@ function SectionBody({
             onChange={(event) => setRange({ from: range.from, to: event.target.value })}
           />
         </Field>
-      </div>
+      </FieldRow>
     </div>
   );
 }

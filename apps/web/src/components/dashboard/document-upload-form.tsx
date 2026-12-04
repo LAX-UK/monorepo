@@ -9,6 +9,7 @@ import { notify } from "@/lib/ui/notify";
 import type { DocumentEntityKind, EntityDocument } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
 import { Field } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextInput } from "@auction/ui/lax/input";
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { Notice } from "@auction/ui/lax/notice";
@@ -107,7 +108,7 @@ export function DocumentUploadForm<TKind extends string>({
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <FieldRow gap={3}>
         <Field label="Document type" id={`doc-kind-${entityId}`} disabled={busy}>
           <NativeSelect
             value={kind}
@@ -123,7 +124,7 @@ export function DocumentUploadForm<TKind extends string>({
             placeholder="e.g. Addendum A"
           />
         </Field>
-      </div>
+      </FieldRow>
 
       <DocumentUploadField
         kind={uploadKind}

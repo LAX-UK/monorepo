@@ -3,6 +3,7 @@
 import type { AddressFieldErrors, AddressValues } from "@/lib/address/address-fields";
 import { countriesByName } from "@/lib/ui/countries";
 import { Field } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextInput } from "@auction/ui/lax/input";
 import { SelectMenu } from "@auction/ui/lax/select-menu";
 import { useMemo } from "react";
@@ -26,7 +27,7 @@ export function AddressFields({
 }) {
   const countries = useMemo(() => countriesByName(), []);
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <FieldRow from="md">
       <Field label="Address line 1" error={errors.line1 ?? null} className="md:col-span-2">
         <TextInput
           autoComplete="address-line1"
@@ -78,6 +79,6 @@ export function AddressFields({
           className="w-full"
         />
       </Field>
-    </div>
+    </FieldRow>
   );
 }

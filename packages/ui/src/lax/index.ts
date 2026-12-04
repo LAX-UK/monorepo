@@ -30,6 +30,8 @@ export type {
 } from "./shortcuts-dialog.js";
 export { Field, FieldError, ReadOnlyView, useField, useReadOnlyView } from "./field.js";
 export type { FieldProps } from "./field.js";
+export { FieldRow } from "./field-row.js";
+export type { FieldRowProps } from "./field-row.js";
 export { ErrorSummary } from "./error-summary.js";
 export type { ErrorSummaryItem, ErrorSummaryProps } from "./error-summary.js";
 export { TextArea, TextInput } from "./input.js";

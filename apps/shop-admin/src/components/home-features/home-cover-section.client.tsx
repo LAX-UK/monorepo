@@ -28,6 +28,7 @@ import {
   type EntityOption,
   EntityPicker,
   Field,
+  FieldRow,
   FileDropzone,
   FocalPointPicker,
   FormActions,
@@ -316,7 +317,7 @@ function HomeCoverEditor({
       ) : null}
 
       {!draft && actions ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow>
           <Field
             label={HOME_COVER_COPY.pickerFieldLabel}
             id={editorialFieldId("home-cover-choose")}
@@ -372,7 +373,7 @@ function HomeCoverEditor({
               </p>
             )}
           </Field>
-        </div>
+        </FieldRow>
       ) : null}
 
       {draft ? (

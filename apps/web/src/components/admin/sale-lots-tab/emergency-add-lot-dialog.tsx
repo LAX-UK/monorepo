@@ -21,6 +21,7 @@ import {
   EntityPicker,
   EnumSelect,
   Field,
+  FieldRow,
   FormErrorSummary,
   MoneyInput,
   Notice,
@@ -365,7 +366,7 @@ export function EmergencyAddLotDialog({
             emptyText="No categories match."
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow>
           <Field
             id={fieldId("auctionType")}
             label="Auction type"
@@ -390,7 +391,7 @@ export function EmergencyAddLotDialog({
               onValueChange={(startingPence) => patch({ startingPence })}
             />
           </Field>
-        </div>
+        </FieldRow>
         {inheritsTiming ? null : (
           <LotWindowFields
             start={draft.start}

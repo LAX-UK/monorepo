@@ -11,7 +11,7 @@ import {
   acceptProposalFormSchema,
 } from "@/lib/admin/submissions/accept-proposal-form";
 import { STAFF_PARSE_PARAMS } from "@/lib/forms/staff-error-map";
-import { FormActions, Notice, Section, StaffButton } from "@auction/staff-ui";
+import { FieldRow, FormActions, Notice, Section, StaffButton } from "@auction/staff-ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactNode, type RefObject, useEffect } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
@@ -78,7 +78,7 @@ export function SubmissionApproveForm({
             {failure}
           </Notice>
         ) : null}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow>
           <StaffMoneyField
             {...fieldProps}
             name="estimateLow"
@@ -107,7 +107,7 @@ export function SubmissionApproveForm({
             optional
             disabled={pending}
           />
-        </div>
+        </FieldRow>
         <StaffTextAreaField
           {...fieldProps}
           name="reviewNotes"

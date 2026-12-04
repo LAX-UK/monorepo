@@ -13,6 +13,7 @@ import { Button } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextArea, TextInput } from "@auction/ui/lax/input";
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { Notice } from "@auction/ui/lax/notice";
@@ -145,7 +146,7 @@ export function ContactForm({
       />
 
       {nameMode === "split" ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <FieldRow gap={5}>
           <Field
             label="First name"
             id={FIELD_IDS.split.firstName}
@@ -156,7 +157,7 @@ export function ContactForm({
           <Field label="Last name" id={FIELD_IDS.split.lastName} error={errors.lastName?.message}>
             <TextInput maxLength={120} autoComplete="family-name" {...form.register("lastName")} />
           </Field>
-        </div>
+        </FieldRow>
       ) : (
         <Field
           label="Name"

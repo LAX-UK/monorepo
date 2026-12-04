@@ -1,0 +1,111 @@
+/*
+ * Fields side by side (`FieldRow`). Each field in the row spans four grid rows (label, hint,
+ * control, error) and, where the browser supports subgrid, shares them with its neighbours: the
+ * labels line up, the controls line up, and a hint or an error on one field never moves the
+ * control of the next. A row nobody has a hint or error in collapses to label + control, exactly
+ * a lone Field. A lone Field is not touched: everything here needs `.lax-field-row` as the parent.
+ *
+ * Bands of fields are one gap apart. Spacing between the parts (hint 2px under the label, control
+ * 6px under the label or hint, error 6px under the control) is padding on the part that has it,
+ * so an empty grid row has no height.
+ *
+ * Without subgrid (Chrome before 117, Safari before 16) each field stays the vertical stack a lone
+ * Field is, and the control is pushed to the foot of its field, so controls still line up as long
+ * as no field shows an error.
+ */
+@layer components {
+  .lax-field-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lax-row-gap, 1rem);
+  }
+
+  .lax-field-row[data-from="base"] {
+    grid-template-columns: repeat(var(--lax-row-columns, 2), minmax(0, 1fr));
+  }
+
+  @media (min-width: 640px) {
+    .lax-field-row[data-from="sm"] {
+      grid-template-columns: repeat(var(--lax-row-columns, 2), minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 768px) {
+    .lax-field-row[data-from="md"] {
+      grid-template-columns: repeat(var(--lax-row-columns, 2), minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .lax-field-row[data-from="lg"] {
+      grid-template-columns: repeat(var(--lax-row-columns, 2), minmax(0, 1fr));
+    }
+  }
+
+  /* Fallback, and a Field placed deeper than the row's direct child: the lone Field's stack, the
+     control pushed to the foot. */
+  [data-lax-row-field] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+  [data-lax-row-field] > [data-lax-slot="header"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+  .lax-field-row > [data-lax-row-field] > [data-lax-slot="control"] {
+    margin-top: auto;
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    .lax-field-row > [data-lax-row-field] {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+      margin-bottom: var(--lax-row-gap, 1rem);
+    }
+    /* The space between bands is each field's foot margin, not the row gap: a subgrid whose gap
+       differs from its parent's would shift its own tracks. The last band's is taken back. */
+    .lax-field-row {
+      row-gap: 0;
+      margin-bottom: calc(-1 * var(--lax-row-gap, 1rem));
+    }
+    /* Anything else placed in the row (a fieldset, a read-only value) takes the whole band, top
+       aligned, with the same foot margin as a field. */
+    .lax-field-row > :not([data-lax-row-field]) {
+      grid-row: span 4;
+      align-self: start;
+      margin-bottom: var(--lax-row-gap, 1rem);
+    }
+    .lax-field-row > [data-lax-row-field] > [data-lax-slot="header"]:not([data-label-hidden]) {
+      display: contents;
+    }
+    .lax-field-row > [data-lax-row-field] > [data-lax-slot="header"] > [data-lax-slot="label"] {
+      grid-row: 1;
+    }
+    .lax-field-row
+      > [data-lax-row-field]
+      > [data-lax-slot="header"]:not([data-label-hidden])
+      > [data-lax-slot="description"] {
+      grid-row: 2;
+      padding-top: 0.125rem;
+    }
+    .lax-field-row > [data-lax-row-field] > [data-lax-slot="control"] {
+      grid-row: 3;
+      margin-top: 0;
+      padding-top: 0.375rem;
+    }
+    .lax-field-row > [data-lax-row-field] > [data-lax-slot="error"] {
+      grid-row: 4;
+      padding-top: 0.375rem;
+    }
+    /* Every label hidden: nothing above the controls to space them from. */
+    .lax-field-row:not(
+        :has(> [data-lax-row-field] > [data-lax-slot="header"]:not([data-label-hidden]))
+      )
+      > [data-lax-row-field]
+      > [data-lax-slot="control"] {
+      padding-top: 0;
+    }
+  }
+}

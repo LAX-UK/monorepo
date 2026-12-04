@@ -1,7 +1,7 @@
 "use client";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
-import { Count, Field, TextInput } from "@auction/ui/lax";
+import { Count, Field, FieldRow, TextInput } from "@auction/ui/lax";
 import { CalendarDays } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/cn.js";
@@ -83,7 +83,7 @@ export function DateRangeFilter({
               );
             })}
           </ul>
-          <div className="grid grid-cols-2 gap-2">
+          <FieldRow from="base" gap={2}>
             <Field label="From" optional>
               <TextInput
                 size="sm"
@@ -102,7 +102,7 @@ export function DateRangeFilter({
                 onChange={(event) => apply({ from: value.from, to: event.target.value })}
               />
             </Field>
-          </div>
+          </FieldRow>
           {active > 0 ? (
             <StaffButton
               size="sm"

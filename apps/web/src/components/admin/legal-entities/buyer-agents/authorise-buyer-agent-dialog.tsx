@@ -15,6 +15,7 @@ import {
   DateInput,
   EnumSelect,
   Field,
+  FieldRow,
   MoneyInput,
   Notice,
   SegmentedControl,
@@ -186,7 +187,7 @@ export function AuthoriseBuyerAgentDialog({
             }}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow>
           <Field label="Starts" optional description="Today if left empty." error={errors.startDay}>
             <DateInput
               value={draft.startDay || null}
@@ -206,7 +207,7 @@ export function AuthoriseBuyerAgentDialog({
               min={draft.startDay || today}
             />
           </Field>
-        </div>
+        </FieldRow>
       </form>
       {stepUp.dialog}
     </StaffDialog>

@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import * as React from "react";
 import { Button } from "./button.js";
 import { Dialog, DialogClose } from "./dialog.js";
+import { FieldRow } from "./field-row.js";
 import { Field } from "./field.js";
 import { TextInput } from "./input.js";
 import { PresetCards, type PresetOption } from "./preset-cards.js";
@@ -106,7 +107,7 @@ export function ExportSheet<F extends string>({
           />
         </fieldset>
         {period ? (
-          <div className="grid grid-cols-2 gap-4">
+          <FieldRow from="base">
             <Field label="From">
               <TextInput
                 type="date"
@@ -117,7 +118,7 @@ export function ExportSheet<F extends string>({
             <Field label="To" error={invalidPeriod ? "Choose a date after the start" : null}>
               <TextInput type="date" value={to} onChange={(event) => setTo(event.target.value)} />
             </Field>
-          </div>
+          </FieldRow>
         ) : null}
         <fieldset>
           <legend className="mb-2 text-lax-ui font-medium text-lax-fg">Format</legend>
