@@ -222,6 +222,22 @@ export function dealInUnallocatedDispute(dealId: SQL): SQL {
     )`;
 }
 
+/**
+ * True when a private-sale deal was paid by a bank transfer that finance recorded by hand: its
+ * paid payment carries the transfer's bank reference and no Stripe charge or payment intent, so
+ * the money never reached the platform's Stripe balance.
+ */
+export function dealPaidOutsideStripe(dealId: SQL): SQL {
+  return sql`EXISTS (
+      SELECT 1 FROM private_sale_deal_payment dp
+      WHERE dp.deal_id = ${dealId}
+        AND dp.status = 'paid'
+        AND dp.bank_reference IS NOT NULL
+        AND dp.stripe_charge_id IS NULL
+        AND dp.stripe_payment_intent_id IS NULL
+    )`;
+}
+
 /** Escapes `%`, `_` and `\\` so typed text is matched literally by LIKE. */
 function likeLiteral(text: string): string {
   return text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
@@ -646,13 +662,19 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
   async hasLinePaidOutsideStripe(payoutId: string): Promise<boolean> {
     const result = await this.db.execute(sql`
       SELECT 1 AS outside FROM payout_line pl
-      JOIN payment p ON p.id = pl.payment_id
       WHERE pl.payout_id = ${payoutId}
         AND pl.kind = 'sale'
-        AND p.status = 'captured'
-        AND p.stripe_charge_id IS NULL
-        AND p.stripe_payment_intent_id IS NULL
-        AND p.payment_group_id IS NULL
+        AND (
+          EXISTS (
+            SELECT 1 FROM payment p
+            WHERE p.id = pl.payment_id
+              AND p.status = 'captured'
+              AND p.stripe_charge_id IS NULL
+              AND p.stripe_payment_intent_id IS NULL
+              AND p.payment_group_id IS NULL
+          )
+          OR ${dealPaidOutsideStripe(sql`pl.private_sale_deal_id`)}
+        )
       LIMIT 1`);
     return (result as unknown as { rows: unknown[] }).rows.length > 0;
   }
