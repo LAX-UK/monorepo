@@ -61,6 +61,26 @@ describe("ensureSoldLotInvoices", () => {
 
     expect(result.processed).toBe(4);
   });
+
+  it("says so when it stops with lots still waiting, and not when it reached the end", async () => {
+    const ensureForLot = vi.fn(
+      async (lotId: string): Promise<EnsureLotInvoiceResult> => ({ created: true, lotId }),
+    );
+    const observer = { backlogTruncated: vi.fn() };
+
+    await ensureSoldLotInvoices(
+      { lots: backlog(["a", "b", "c", "d", "e"]), invoices: { ensureForLot }, observer },
+      { pageSize: 2, maxPages: 2 },
+    );
+    expect(observer.backlogTruncated).toHaveBeenCalledWith({ pages: 2, processed: 4 });
+
+    observer.backlogTruncated.mockClear();
+    await ensureSoldLotInvoices(
+      { lots: backlog(["a", "b", "c"]), invoices: { ensureForLot }, observer },
+      { pageSize: 2, maxPages: 2 },
+    );
+    expect(observer.backlogTruncated).not.toHaveBeenCalled();
+  });
 });
 
 describe("lotInvoiceFollowUp", () => {

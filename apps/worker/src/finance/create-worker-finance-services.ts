@@ -130,6 +130,7 @@ export function createWorkerFinanceServices(
     env,
     domainEventSink,
     xeroStack,
+    log,
   });
 
   const payoutSettlement = createWorkerPayoutSettlementContext({
@@ -190,7 +191,13 @@ export function createWorkerFinanceServices(
       return result.data;
     },
     ensureLotInvoices: () =>
-      ensureSoldLotInvoices({ lots: repoFactory.root.lot, invoices: lotInvoiceInitiation }),
+      ensureSoldLotInvoices({
+        lots: repoFactory.root.lot,
+        invoices: lotInvoiceInitiation,
+        observer: {
+          backlogTruncated: (info) => log.warn(info, "ensure_lot_invoices_backlog_truncated"),
+        },
+      }),
     processNotificationOutbox: () => lifecycleCronService.processNotificationOutbox(),
     cleanupDisplayPairings: async () => {
       const now = new Date();

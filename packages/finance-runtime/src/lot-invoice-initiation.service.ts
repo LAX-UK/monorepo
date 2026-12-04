@@ -22,6 +22,7 @@ import {
   type IInvoiceRecipients,
   paymentDueNoticeKey,
 } from "./notifications/invoice-recipients.js";
+import { OncePerDay } from "./once-per-day.js";
 import { formatPaymentDueDate } from "./payment-due-date.js";
 import type { PaymentTierPolicy } from "./payment-tier.policy.js";
 import { resolveNewPaymentReviewDecision } from "./resolve-manual-review-reason.js";
@@ -64,6 +65,13 @@ export function notificationRowToPayload(row: CreateNotificationRow): Notificati
   };
 }
 
+/** The part of a structured logger this service writes to. */
+export interface ILotInvoiceLogger {
+  warn(fields: Record<string, unknown>, message: string): void;
+}
+
+const silentLotInvoiceLogger: ILotInvoiceLogger = { warn: () => {} };
+
 export interface ILotInvoiceDomainEventPublisher {
   publish(event: DomainEventPublishInput): Promise<void>;
 }
@@ -92,6 +100,8 @@ export class LotInvoiceInitiationService {
     private readonly users: IUserRepository,
     private readonly recipients: IInvoiceRecipients,
     private readonly metrics: IMoneyPathMetrics = noMoneyPathMetrics,
+    private readonly log: ILotInvoiceLogger = silentLotInvoiceLogger,
+    private readonly staffAlerts: OncePerDay = new OncePerDay(),
   ) {}
 
   /**
@@ -133,14 +143,15 @@ export class LotInvoiceInitiationService {
 
   /**
    * An owed invoice that cannot be raised until a person fixes the data is counted and logged with
-   * its lot, whichever caller asked (lot end, the backfill, a payer's checkout, a re-offer).
+   * its lot, whichever caller asked (lot end, the backfill, a payer's checkout, a re-offer). The
+   * job retries every few minutes, so the log line repeats at most once a day per lot and reason in
+   * a process; the finance inbox lists the lot until its invoice exists.
    */
   private reportIfStaffMustAct(result: EnsureLotInvoiceResult): void {
     if (result.created || !result.reason || lotInvoiceFollowUp(result.reason) !== "staff") return;
     this.metrics.record(`invoice_not_raised_${result.reason}`);
-    console.error(
-      JSON.stringify({ msg: "invoice_not_raised", lotId: result.lotId, reason: result.reason }),
-    );
+    if (!this.staffAlerts.firstToday(`${result.lotId}:${result.reason}`)) return;
+    this.log.warn({ lotId: result.lotId, reason: result.reason }, "invoice_not_raised");
   }
 
   private async ensure(

@@ -42,6 +42,7 @@ function buildService(
     outbox?: Partial<INotificationOutboxService>;
     accounting?: Partial<IInvoiceAccountingProvider>;
     domainEvents?: Partial<IDomainEventSink>;
+    log?: { warn: ReturnType<typeof vi.fn> };
   } = {},
 ) {
   const stageDispatch = vi.fn().mockResolvedValue(undefined);
@@ -107,6 +108,8 @@ function buildService(
         .mockResolvedValue({ id: "buyer-1", email: "buyer@example.com", name: "Buyer" }),
     } as unknown as IUserRepository,
     { forInvoice: async ({ winnerUserId }) => [winnerUserId] },
+    undefined,
+    overrides.log,
   );
 
   return {
@@ -233,22 +236,27 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
     });
   });
 
-  it("reports an invoice a person must fix instead of dropping it", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("reports an invoice a person must fix, once a day per lot", async () => {
+    const log = { warn: vi.fn() };
     const { service } = buildService({
       lots: {
         findById: vi.fn().mockResolvedValue({ ...baseLot, sellerLegalEntityId: null }),
       },
+      log,
     });
 
     const result = await service.ensureForLot(baseLot.id);
+    await service.ensureForLot(baseLot.id);
 
     expect(result).toEqual({
       created: false,
       reason: "missing_seller_legal_entity",
       lotId: baseLot.id,
     });
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('"msg":"invoice_not_raised"'));
-    error.mockRestore();
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.warn).toHaveBeenCalledWith(
+      { lotId: baseLot.id, reason: "missing_seller_legal_entity" },
+      "invoice_not_raised",
+    );
   });
 });

@@ -111,6 +111,7 @@ export {
 export { determineHighestBid } from "./highest-bid-winner.js";
 export {
   majorGbpToPence,
+  exceedsOnlineLimit,
   needsManualReviewGate,
   paymentMethodsFor,
   parsePaymentTierLimits,

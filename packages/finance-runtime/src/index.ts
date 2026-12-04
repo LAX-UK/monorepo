@@ -53,6 +53,7 @@ export {
 } from "./ensure-sold-lot-invoices.js";
 export type {
   EnsureSoldLotInvoicesResult,
+  IEnsureInvoicesObserver,
   ILotInvoiceEnsurer,
   ISoldLotsMissingInvoice,
 } from "./ensure-sold-lot-invoices.js";
@@ -69,6 +70,7 @@ export {
 export type {
   EnsureLotInvoiceResult,
   ILotInvoiceDomainEventPublisher,
+  ILotInvoiceLogger,
   ILotInvoiceNotificationFactory,
   ILotInvoiceNotificationOutbox,
 } from "./lot-invoice-initiation.service.js";

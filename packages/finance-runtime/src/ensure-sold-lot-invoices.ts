@@ -14,6 +14,11 @@ export interface ILotInvoiceEnsurer {
   ensureForLot(lotId: string): Promise<EnsureLotInvoiceResult>;
 }
 
+/** Told when a run stops with sold lots still waiting, so a long backlog is seen, not silent. */
+export interface IEnsureInvoicesObserver {
+  backlogTruncated(info: { pages: number; processed: number }): void;
+}
+
 export type EnsureSoldLotInvoicesResult = {
   processed: number;
   created: number;
@@ -29,7 +34,11 @@ export type EnsureSoldLotInvoicesResult = {
  * their turn.
  */
 export async function ensureSoldLotInvoices(
-  deps: { lots: ISoldLotsMissingInvoice; invoices: ILotInvoiceEnsurer },
+  deps: {
+    lots: ISoldLotsMissingInvoice;
+    invoices: ILotInvoiceEnsurer;
+    observer?: IEnsureInvoicesObserver;
+  },
   options: { pageSize?: number; maxPages?: number } = {},
 ): Promise<EnsureSoldLotInvoicesResult> {
   const pageSize = options.pageSize ?? ENSURE_INVOICES_PAGE_SIZE;
@@ -37,6 +46,7 @@ export async function ensureSoldLotInvoices(
   const results: EnsureLotInvoiceResult[] = [];
   let failed = 0;
   let cursor: string | undefined;
+  let truncated = false;
 
   for (let page = 0; page < maxPages; page += 1) {
     const lotIds = await deps.lots.listSoldLotsMissingPayment(pageSize, cursor);
@@ -56,7 +66,9 @@ export async function ensureSoldLotInvoices(
     });
     cursor = lotIds[lotIds.length - 1];
     if (lotIds.length < pageSize) break;
+    truncated = page === maxPages - 1;
   }
+  if (truncated) deps.observer?.backlogTruncated({ pages: maxPages, processed: results.length });
 
   return {
     processed: results.length,

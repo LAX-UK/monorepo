@@ -2,6 +2,7 @@ import { ensureSoldLotInvoices } from "@auction/finance-runtime";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Env } from "../../env.js";
 import { createBaseLogger } from "../../lib/logger.js";
+import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { XeroPayoutBillWriter } from "../accounting/xero-payout-bill.writer.js";
 import type { IPayoutSettlementService } from "../interfaces/payout.js";
 import type { IStripeConnectService } from "../interfaces/stripe-connect.js";
@@ -58,6 +59,14 @@ export class SettlementCronService {
     return ensureSoldLotInvoices({
       lots: this.repoFactory.root.lot,
       invoices: this.lotInvoiceInitiationService,
+      observer: {
+        backlogTruncated: (info) => {
+          recordMoneyPathEvent("ensure_lot_invoices_backlog_truncated");
+          createBaseLogger(this.env)
+            .child({ component: "ensure_lot_invoices" })
+            .warn(info, "ensure_lot_invoices_backlog_truncated");
+        },
+      },
     });
   }
 }

@@ -4,6 +4,7 @@ export const adminWorkItemKindSchema = z.enum([
   "payment_manual_review",
   "payment_capture_blocked",
   "payment_money_unapplied",
+  "sold_lot_without_invoice",
   "payment_overdue",
   "aml_screening",
   "sof_case",

@@ -271,6 +271,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "marketing_enquiry.received",
   "marketing_enquiry.status_changed",
   "payment.bank_transfer_partially_funded",
+  "payment.bank_transfer_recorded",
   "payment.cancelled",
   "payment.capture_blocked_terminal_status",
   "payment.captured",
