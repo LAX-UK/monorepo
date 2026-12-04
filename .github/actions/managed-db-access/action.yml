@@ -1,0 +1,22 @@
+name: Managed database access
+description: Grants this job's address temporary access to a managed database cluster and removes it when the job ends.
+inputs:
+  cluster-id:
+    description: Managed database cluster id (Postgres or Valkey), passed in by the caller.
+    required: true
+  token:
+    description: API token limited to database access changes.
+    required: true
+  max-attempts:
+    description: Read-write-verify attempts before giving up (1-10).
+    required: false
+    default: "3"
+  settle-seconds:
+    description: Base wait before re-reading after a write, plus up to one second of jitter (0-60).
+    required: false
+    default: "3"
+runs:
+  using: node24
+  main: main.mjs
+  post: post.mjs
+  post-if: always()
