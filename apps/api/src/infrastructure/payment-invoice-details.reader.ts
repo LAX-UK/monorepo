@@ -40,8 +40,9 @@ export type PaymentInvoiceDetails = {
 };
 
 export type PaymentInvoiceRequest = {
-  paymentId: string;
-  lotId: string;
+  /** `null` for a notice that names no payment: it has no invoice to show. */
+  paymentId: string | null;
+  lotId: string | null;
   /** The buying account the notice was raised for. */
   buyerLegalEntityId: string | null;
   /** The member being emailed, or `null` for an organisation's billing inbox (a payer copy). */
@@ -50,23 +51,15 @@ export type PaymentInvoiceRequest = {
 
 export type PaymentInvoiceLookup =
   | { kind: "ready"; details: PaymentInvoiceDetails }
-  | { kind: "skip"; reason: "voided" | "other_lot" | "other_account" };
+  | { kind: "skip"; reason: "missing" | "voided" | "other_lot" | "other_account" };
 
 export interface IPaymentInvoiceDetails {
   /**
-   * The invoice behind a payment-due notice. Throws when the stored invoice or lot is missing:
-   * the invoice and its lines are stored with the payment before the notice is staged, so that is
-   * a fault to retry, never something to paper over.
+   * The invoice behind a payment-due notice. A missing invoice or lot is a permanent fault (they
+   * are stored with the payment before the notice is staged), so it is reported and returned as a
+   * skip: retrying cannot fix it. Only transient read errors throw, and those are retried.
    */
   forPayment(request: PaymentInvoiceRequest): Promise<PaymentInvoiceLookup>;
-}
-
-/** The payment has no readable invoice or lot; the notice is retried. */
-export class PaymentInvoiceUnavailableError extends Error {
-  constructor(readonly paymentId: string) {
-    super(`No stored invoice or lot for payment ${paymentId}`);
-    this.name = "PaymentInvoiceUnavailableError";
-  }
 }
 
 export const INVOICE_EMAIL_INVOICE_MISSING_EVENT = "invoice_email_invoice_missing";
@@ -96,15 +89,18 @@ export class PaymentInvoiceDetailsReader implements IPaymentInvoiceDetails {
   async forPayment(request: PaymentInvoiceRequest): Promise<PaymentInvoiceLookup> {
     const { paymentId, lotId } = request;
     const { invoices, lots, accounts, addressing, metrics, log } = this.deps;
-    const invoice = (await invoices.findByPaymentIds([paymentId])).get(paymentId);
-    const lot = await lots.findById(lotId);
-    if (!invoice || !lot) {
+    const invoice = paymentId
+      ? (await invoices.findByPaymentIds([paymentId])).get(paymentId)
+      : null;
+    const lot = lotId ? await lots.findById(lotId) : null;
+    if (!paymentId || !lotId || !invoice || !lot) {
+      // Permanent: retrying only repeats the push and in-app notices. Finance sees the metric.
       metrics.record(INVOICE_EMAIL_INVOICE_MISSING_EVENT);
       log.warn(
         { event: INVOICE_EMAIL_INVOICE_MISSING_EVENT, paymentId, lotId },
-        "The payment-due email has no stored invoice or lot to read; it will be retried",
+        "The payment-due email has no stored invoice or lot to read; it is not sent",
       );
-      throw new PaymentInvoiceUnavailableError(paymentId);
+      return { kind: "skip", reason: "missing" };
     }
     const skip = this.skipReason(request, invoice);
     if (skip) {

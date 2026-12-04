@@ -177,7 +177,10 @@ describe("the payment-due email for a member who is only told about the purchase
     for (const text of ["Lot 12 · Blue Vase", "Hammer price", "£1,200.00", "£1,543.20"]) {
       expect(rendered.html).toContain(text);
     }
-    expect(rendered.html).toContain("Northbank Ltd&#x27;s finance team pays this invoice");
+    expect(rendered.html).toContain("Northbank Ltd is paying for your purchase");
+    expect(rendered.html).toContain("We&#x27;re letting you know because you won this lot.");
+    expect(rendered.html).not.toContain("Payment is due");
+    expect(rendered.html).not.toContain("copied");
     expect(rendered.html).toContain("View purchase");
     expect(rendered.html).not.toContain("View invoice and pay");
     expect(rendered.text).not.toContain("Pay by");
@@ -247,11 +250,12 @@ describe("the payment-due email's figures", () => {
     expect(sent.enqueued).toEqual([]);
   });
 
-  it("fails, so the outbox retries, for a notice that names no payment", async () => {
+  it("asks the reader about a notice that names no payment, which sends nothing", async () => {
+    const asked: PaymentInvoiceRequest[] = [];
     const withoutPayment: NotificationPayload = { ...notice(), meta: { lotTitle: "Blue Vase" } };
-    await expect(sentInvoice(ready(details()), withoutPayment)).rejects.toThrow(
-      /No stored invoice/,
-    );
+    const sent = await sentInvoice({ kind: "skip", reason: "missing" }, withoutPayment, asked);
+    expect(asked[0]).toMatchObject({ paymentId: null, lotId: LOT_ID });
+    expect(sent.enqueued).toEqual([]);
   });
 });
 

@@ -65,21 +65,29 @@ export default function PaymentInvoiceEmail(vars: Vars) {
   const { userName, viewer, invoiceNumber, lot, total, invoiceUrl, billTo, due } = vars;
   const payer = viewer === "payer";
   const how = payer ? howToPay(vars.payWith) : null;
-  const finance = vars.accountName
-    ? `${vars.accountName}'s finance team`
-    : "Your account's finance team";
+  const payerName = vars.accountName || "Your account";
   return (
     <Layout
       category="finance"
-      eyebrow="Payment due"
-      preview={`Payment of ${total} is due${due ? ` by ${due.official}` : ""}.`}
-      title={invoiceNumber ? "Your invoice is ready" : "Payment is due"}
+      eyebrow={payer ? "Payment due" : "Your purchase"}
+      preview={
+        payer
+          ? `Payment of ${total} is due${due ? ` by ${due.official}` : ""}.`
+          : `${payerName} is paying for ${lot.title}.`
+      }
+      title={
+        payer
+          ? invoiceNumber
+            ? "Your invoice is ready"
+            : "Payment is due"
+          : `${payerName} is paying for your purchase`
+      }
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>
         {payer
           ? "Here is what is due for this lot."
-          : `${finance} pays this invoice. You are copied for your information.`}
+          : "We're letting you know because you won this lot."}
       </TextBlock>
       <FactCard
         rows={[
@@ -114,7 +122,7 @@ export default function PaymentInvoiceEmail(vars: Vars) {
           })),
         ]}
       />
-      <FactCard rows={[{ label: "Total to pay", value: total }]} />
+      <FactCard rows={[{ label: payer ? "Total to pay" : "Total", value: total }]} />
       {how ? <TextBlock>{how}</TextBlock> : null}
       <Button href={invoiceUrl}>{payer ? "View invoice and pay" : "View purchase"}</Button>
     </Layout>

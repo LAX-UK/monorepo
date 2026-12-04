@@ -22,11 +22,10 @@ import {
   notificationLotWebPath,
   notificationWebPath,
 } from "../services/notification-payload.js";
-import {
-  type IPaymentInvoiceDetails,
-  type PaymentInvoiceDetails,
-  type PaymentInvoiceLookup,
-  PaymentInvoiceUnavailableError,
+import type {
+  IPaymentInvoiceDetails,
+  PaymentInvoiceDetails,
+  PaymentInvoiceLookup,
 } from "./payment-invoice-details.reader.js";
 import { paymentInvoiceVars } from "./payment-invoice-vars.js";
 
@@ -411,20 +410,16 @@ export class EmailNotificationChannel implements INotificationChannel {
 
   /**
    * The stored invoice behind a payment-due notice, as the recipient may see it (`null` is the
-   * billing inbox). A notice that names no payment or lot cannot be shown: it throws, so the
-   * outbox retries and finance is told, rather than sending an email with invented figures.
+   * billing inbox). When there is none the lookup says skip and nothing is sent: an email with
+   * invented figures is worse than none, and retrying cannot create the invoice.
    */
-  private async invoiceFor(
+  private invoiceFor(
     payload: NotificationPayload,
     recipientUserId: string | null,
   ): Promise<PaymentInvoiceLookup> {
-    const paymentId = payload.meta?.paymentId;
-    if (!paymentId || !payload.lotId) {
-      throw new PaymentInvoiceUnavailableError(paymentId ?? "unknown");
-    }
     return this.paymentInvoices.forPayment({
-      paymentId,
-      lotId: payload.lotId,
+      paymentId: payload.meta?.paymentId ?? null,
+      lotId: payload.lotId ?? null,
       buyerLegalEntityId: payload.legalEntityId,
       recipientUserId,
     });

@@ -8,7 +8,6 @@ import {
   INVOICE_EMAIL_SKIPPED_EVENT,
   PaymentInvoiceDetailsReader,
   type PaymentInvoiceRequest,
-  PaymentInvoiceUnavailableError,
 } from "./payment-invoice-details.reader.js";
 
 const PAYMENT = "pay-1";
@@ -54,14 +53,23 @@ function invoice(overrides: Partial<BidInvoiceRecord> = {}): BidInvoiceRecord {
 }
 
 function setup(
-  options: { invoice?: BidInvoiceRecord | null; role?: LegalEntityMemberRole | null } = {},
+  options: {
+    invoice?: BidInvoiceRecord | null;
+    role?: LegalEntityMemberRole | null;
+    readFails?: boolean;
+  } = {},
 ) {
   const found = options.invoice === undefined ? invoice() : options.invoice;
   const resolveForPayment = vi.fn(async () => ({ billTo: BILL_TO, warnings: [] }));
   const metrics = { record: vi.fn() };
   const log = { warn: vi.fn() };
   const reader = new PaymentInvoiceDetailsReader({
-    invoices: { findByPaymentIds: async () => new Map(found ? [[PAYMENT, found]] : []) },
+    invoices: {
+      findByPaymentIds: async () => {
+        if (options.readFails) throw new Error("db down");
+        return new Map(found ? [[PAYMENT, found]] : []);
+      },
+    },
     lots: {
       findById: async () => ({ title: "Blue Vase", lotNumber: 12 }) as never,
     },
@@ -98,6 +106,24 @@ describe("PaymentInvoiceDetailsReader viewer", () => {
     },
   );
 
+  it("gives a private collector who owns their own account the full bill-to, never the informed view", async () => {
+    const personal: BillToContext = {
+      kind: "individual",
+      billToName: "Ada Lovelace",
+      addressLines: ["10 Baker St"],
+      vatLine: null,
+      addressIncomplete: false,
+      poReference: null,
+    };
+    const { reader, resolveForPayment } = setup({ role: "owner" });
+    resolveForPayment.mockResolvedValueOnce({ billTo: personal, warnings: [] });
+    const found = await reader.forPayment(request());
+    expect(found).toMatchObject({
+      kind: "ready",
+      details: { viewer: "payer", number: "LAX-BID-000123", billTo: personal },
+    });
+  });
+
   it("gives a buyer agent no bill-to and no number, and never reads the address", async () => {
     const { reader, resolveForPayment } = setup({ role: "buyer_agent" });
     const found = await reader.forPayment(request());
@@ -122,13 +148,29 @@ describe("PaymentInvoiceDetailsReader viewer", () => {
 });
 
 describe("PaymentInvoiceDetailsReader faults and skips", () => {
-  it("throws and reports when the payment has no stored invoice", async () => {
+  it("reports a missing invoice and skips it, since retrying cannot create one", async () => {
     const { reader, metrics, log } = setup({ invoice: null, role: "owner" });
-    await expect(reader.forPayment(request())).rejects.toBeInstanceOf(
-      PaymentInvoiceUnavailableError,
-    );
+    expect(await reader.forPayment(request())).toEqual({ kind: "skip", reason: "missing" });
     expect(metrics.record).toHaveBeenCalledWith(INVOICE_EMAIL_INVOICE_MISSING_EVENT);
     expect(log.warn).toHaveBeenCalled();
+  });
+
+  it("treats a notice that names no payment or lot as a missing invoice", async () => {
+    const { reader, metrics } = setup({ role: "owner" });
+    expect(await reader.forPayment(request({ paymentId: null }))).toEqual({
+      kind: "skip",
+      reason: "missing",
+    });
+    expect(await reader.forPayment(request({ lotId: null }))).toEqual({
+      kind: "skip",
+      reason: "missing",
+    });
+    expect(metrics.record).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets a transient read error through, so the outbox retries it", async () => {
+    const { reader } = setup({ role: "owner", readFails: true });
+    await expect(reader.forPayment(request())).rejects.toThrow("db down");
   });
 
   it("skips a voided invoice", async () => {
