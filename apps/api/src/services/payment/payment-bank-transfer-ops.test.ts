@@ -31,7 +31,7 @@ function held(overrides: Partial<PaymentRecord> = {}): PaymentRecord {
   } as PaymentRecord;
 }
 
-function world(payment: PaymentRecord = held()) {
+function world(payment: PaymentRecord = held(), lotEndTime?: Date) {
   const events: string[] = [];
   const afterCommit = vi.fn(async () => {});
   const capture = vi.fn(async () => {
@@ -48,7 +48,13 @@ function world(payment: PaymentRecord = held()) {
   const updateStatus = vi.fn();
   const deps = {
     payments: { findById: vi.fn(async () => payment), updateStatus },
-    lots: { findById: vi.fn(async () => ({ id: "lot-1", buyerLegalEntityId: "le-1" })) },
+    lots: {
+      findById: vi.fn(async () => ({
+        id: "lot-1",
+        buyerLegalEntityId: "le-1",
+        ...(lotEndTime ? { endTime: lotEndTime } : {}),
+      })),
+    },
     users: { findById: vi.fn(async () => ({ id: "buyer-1", email: "b@example.com", name: "B" })) },
     accounting: { isConfigured: () => true, ensureInvoiceForPayment },
     paymentTierPolicy: tierPolicy,
@@ -72,7 +78,7 @@ describe("recordBankTransferReceived", () => {
     expect(result.isOk()).toBe(true);
     expect(w.events).toEqual(["accounting_invoice", "capture", "publish"]);
     expect(w.capture).toHaveBeenCalledWith(
-      expect.objectContaining({ paymentId: "pay-1", via: "admin_manual", requireApply: true }),
+      expect.objectContaining({ paymentId: "pay-1", via: "admin_manual" }),
     );
     expect(w.publish).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -136,6 +142,64 @@ describe("recordBankTransferReceived", () => {
     );
     expect(client._unsafeUnwrapErr()).toMatchObject({ status: 403 });
     expect(w.capture).not.toHaveBeenCalled();
+  });
+
+  it("records a second request that applied nothing as already recorded, with no second audit event", async () => {
+    const w = world();
+    const first = await recordBankTransferReceived(w.deps, finance, "pay-1", input, today);
+    expect(first.isOk()).toBe(true);
+    w.capture.mockResolvedValueOnce({ captured: false, afterCommit: undefined } as never);
+
+    const second = await recordBankTransferReceived(
+      w.deps,
+      finance,
+      "pay-1",
+      { reference: "FPS OTHER 99", receivedOn: "2026-12-03" },
+      today,
+    );
+
+    expect(second._unsafeUnwrapErr()).toMatchObject({ status: 409 });
+    expect(second._unsafeUnwrapErr().message).toMatch(/already been recorded/);
+    expect(w.publish).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a day that is not on the calendar", async () => {
+    const w = world();
+    const result = await recordBankTransferReceived(
+      w.deps,
+      finance,
+      "pay-1",
+      { ...input, receivedOn: "2026-02-31" },
+      today,
+    );
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 400 });
+    expect(w.capture).not.toHaveBeenCalled();
+  });
+
+  it("refuses a day before the lot ended", async () => {
+    const w = world(held(), new Date("2026-12-04T18:00:00.000Z"));
+    const result = await recordBankTransferReceived(
+      w.deps,
+      finance,
+      "pay-1",
+      { ...input, receivedOn: "2026-12-03" },
+      today,
+    );
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 400 });
+    expect(result._unsafeUnwrapErr().message).toMatch(/before the lot ended/);
+  });
+
+  it("compares with the London day, so the hour after midnight in summer is already today", async () => {
+    const w = world();
+    // 23:30 UTC on 1 July is 00:30 on 2 July in London.
+    const result = await recordBankTransferReceived(
+      w.deps,
+      finance,
+      "pay-1",
+      { ...input, receivedOn: "2026-07-02" },
+      new Date("2026-07-01T23:30:00.000Z"),
+    );
+    expect(result.isOk()).toBe(true);
   });
 
   it("does not capture when the accounting invoice is required and unavailable", async () => {

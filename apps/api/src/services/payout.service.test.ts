@@ -22,6 +22,7 @@ function makeRepo(overrides: Partial<IPayoutRepository> = {}): IPayoutRepository
   const repo = {
     create: vi.fn(),
     hasLineInUnallocatedDispute: vi.fn().mockResolvedValue(false),
+    hasLinePaidOutsideStripe: vi.fn().mockResolvedValue(false),
     insertLine,
     tryInsertSaleLine:
       overrides.tryInsertSaleLine ??

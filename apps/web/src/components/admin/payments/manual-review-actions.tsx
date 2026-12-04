@@ -72,7 +72,8 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
   const stepUp = useAdminStepUp();
 
   const [receivedOn, setReceivedOn] = useState<string | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  // The London day, which is the day the bank statement shows.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
 
   const open = useCallback((kind: "release" | "refund" | "record", row: ManualReviewStaffRow) => {
     setFailure(null);
@@ -182,7 +183,7 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
           if (!next) close();
         }}
         title={pending ? `Record the bank transfer for ${pending.row.amount}?` : "Record transfer"}
-        description="Marks the invoice paid, raises it in the accounts and tells the buyer. Only record a transfer you have seen arrive in the bank account."
+        description="Marks the invoice paid, raises it in the accounts and tells the buyer. Record it only once the full total has cleared in the bank account; a short payment stays held."
         confirmLabel="Record bank transfer"
         loading={busy}
         confirmDisabled={receivedOn === null}

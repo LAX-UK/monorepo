@@ -48,6 +48,19 @@ export async function findActiveDutchLots(db: Database): Promise<Lot[]> {
   return mapLotsWithCategories(db, rows);
 }
 
+/**
+ * The lots the invoice job owes an invoice: ended, with a winner, no payment row, not deleted. The
+ * finance inbox lists the lots that are still in this set, so the two cannot disagree.
+ */
+export function soldLotMissingPaymentCondition(db: Database) {
+  return and(
+    eq(lot.status, "ended"),
+    isNotNull(lot.winnerId),
+    notExists(db.select({ id: payment.id }).from(payment).where(eq(payment.lotId, lot.id))),
+    lotNotDeleted(),
+  );
+}
+
 export async function listSoldLotIdsMissingPayment(
   db: Database,
   limit: number,
@@ -58,10 +71,7 @@ export async function listSoldLotIdsMissingPayment(
     .from(lot)
     .where(
       and(
-        eq(lot.status, "ended"),
-        isNotNull(lot.winnerId),
-        notExists(db.select({ id: payment.id }).from(payment).where(eq(payment.lotId, lot.id))),
-        lotNotDeleted(),
+        soldLotMissingPaymentCondition(db),
         // Keyset paging on the order below, so a lot that cannot be invoiced does not hide the rest.
         afterLotId
           ? sql`(${lot.endTime}, ${lot.id}) > (select after_lot.end_time, after_lot.id from lot after_lot where after_lot.id = ${afterLotId})`

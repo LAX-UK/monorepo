@@ -39,6 +39,7 @@ import { BLOCKED_CAPTURE_EVENT, toBlockedCapture } from "./blocked-capture.query
 import { DrizzleHeldSellerTermsWorkItemsReader } from "./drizzle-held-seller-terms-work-items.reader.js";
 import { DrizzleReofferWorkItemsReader } from "./drizzle-reoffer-work-items.reader.js";
 import { DrizzleUnappliedMoneyReader } from "./drizzle-unapplied-money.reader.js";
+import { soldLotMissingPaymentCondition } from "./lot/lot-lifecycle-queries.js";
 import { lotWorkItemTitle, sentenceCase } from "./work-item-labels.js";
 
 const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
@@ -224,11 +225,9 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
       .from(lot)
       .where(
         and(
-          eq(lot.status, "ended"),
-          isNotNull(lot.winnerId),
+          // The invoice job's own eligibility, so an item is a lot the job still owes an invoice.
+          soldLotMissingPaymentCondition(this.db),
           lt(lot.endTime, sql`now() - interval '1 hour'`),
-          sql`not exists (select 1 from ${payment} where ${payment.lotId} = ${lot.id})`,
-          lotNotDeleted(),
         ),
       )
       .orderBy(lot.endTime)

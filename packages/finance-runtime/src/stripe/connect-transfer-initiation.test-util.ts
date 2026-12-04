@@ -11,6 +11,7 @@ export function inlinePayoutTransactions(): PayoutTransferTransactions {
       ...root,
       findByIdForUpdate: root.findByIdForUpdate ?? root.findById,
       hasLineInUnallocatedDispute: root.hasLineInUnallocatedDispute ?? (async () => false),
+      hasLinePaidOutsideStripe: root.hasLinePaidOutsideStripe ?? (async () => false),
     }),
   };
 }

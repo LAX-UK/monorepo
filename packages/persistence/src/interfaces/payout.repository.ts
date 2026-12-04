@@ -88,6 +88,12 @@ export interface IPayoutReadRepository {
    * allocated or ends without a loss.
    */
   hasLineInUnallocatedDispute(payoutId: string): Promise<boolean>;
+  /**
+   * Whether a sale line of the payout belongs to an invoice the buyer paid outside Stripe (marked
+   * paid by hand, with no Stripe charge, intent or "Pay several" group behind it). A Stripe transfer
+   * would pay the seller out of the platform's own balance, so such a payout is paid by hand.
+   */
+  hasLinePaidOutsideStripe(payoutId: string): Promise<boolean>;
 
   /**
    * Hold the payment's row (`FOR UPDATE`) until the surrounding transaction ends. A line for a
