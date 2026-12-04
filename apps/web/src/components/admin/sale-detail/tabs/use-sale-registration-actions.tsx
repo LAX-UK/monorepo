@@ -1,6 +1,9 @@
 "use client";
 
-import { ChangePaddleDialog } from "@/components/admin/change-paddle-dialog";
+import {
+  ChangePaddleDialog,
+  type PaddleChangeTarget,
+} from "@/components/admin/change-paddle-dialog";
 import { rejectRegistrationRequest } from "@/components/admin/sale-detail/tabs/reject-registration-request";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminDecideSaleRegistrationResultAction } from "@/lib/actions/admin";
@@ -21,12 +24,12 @@ type Options = {
 
 /**
  * What staff can do with one registration, the same from a row's `…` menu: approve, reject with a
- * reason, change a paddle, mark present. Each asks first; a failure stays in the dialog.
+ * reason, change a paddle, check in. Each asks first; a failure stays in the dialog.
  */
 export function useSaleRegistrationActions({ saleId, saleroom, hybrid }: Options) {
   const confirm = useStaffConfirm();
   const { ask } = confirm;
-  const [paddleRow, setPaddleRow] = useState<AdminSaleRegistrationRow | null>(null);
+  const [paddleTarget, setPaddleTarget] = useState<PaddleChangeTarget | null>(null);
 
   const actionsFor = useCallback(
     (row: AdminSaleRegistrationRow): OverflowAction[] => {
@@ -63,12 +66,46 @@ export function useSaleRegistrationActions({ saleId, saleroom, hybrid }: Options
         actions.unshift({
           id: "paddle",
           label: row.paddleNumber == null ? "Assign paddle" : "Change paddle",
-          onSelect: () => setPaddleRow(row),
+          onSelect: () =>
+            setPaddleTarget({
+              registrationId: row.id,
+              bidder,
+              paddleNumber: row.paddleNumber,
+              identityVerified: row.kycStatus === "approved",
+            }),
           ...(row.kycStatus === "approved"
             ? {}
             : { disabledReason: "Opens once the identity check is complete" }),
         });
-        if (hybrid && row.checkedInAt == null) {
+        if (row.checkedInAt == null && row.paddleNumber != null) {
+          // Arriving with the paddle they hold: checking in never gives them another.
+          actions.unshift({
+            id: "check-in",
+            label: "Check in",
+            onSelect: () =>
+              ask({
+                title: `Check in ${bidder}?`,
+                description: `They are recorded as arrived and keep paddle ${row.paddleNumber}.`,
+                confirmLabel: "Check in",
+                run: async () => {
+                  const result = await checkInBidder({
+                    saleId,
+                    userId: row.userId,
+                    buyerLegalEntityId: row.buyerLegalEntityId,
+                    assignPaddle: true,
+                  });
+                  return result.ok
+                    ? { ok: true }
+                    : {
+                        ok: false,
+                        error: saleroomCheckInErrorMessage(result.errorCode, result.error),
+                        errorCode: result.errorCode,
+                      };
+                },
+                success: `${bidder} checked in with paddle ${row.paddleNumber}`,
+              }),
+          });
+        } else if (hybrid && row.checkedInAt == null) {
           actions.unshift({
             id: "present",
             label: "Mark present",
@@ -114,14 +151,14 @@ export function useSaleRegistrationActions({ saleId, saleroom, hybrid }: Options
   const dialogs = (
     <>
       {confirm.dialog}
-      {paddleRow ? (
+      {paddleTarget ? (
         <ChangePaddleDialog
-          key={paddleRow.id}
+          key={paddleTarget.registrationId}
           saleId={saleId}
-          row={paddleRow}
+          target={paddleTarget}
           open
           onOpenChange={(open) => {
-            if (!open) setPaddleRow(null);
+            if (!open) setPaddleTarget(null);
           }}
         />
       ) : null}

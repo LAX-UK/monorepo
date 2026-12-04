@@ -1,6 +1,8 @@
-import { ChangePaddleDialog } from "@/components/admin/change-paddle-dialog";
+import {
+  ChangePaddleDialog,
+  type PaddleChangeTarget,
+} from "@/components/admin/change-paddle-dialog";
 import { adminChangePaddleResultAction } from "@/lib/actions/admin";
-import type { AdminSaleRegistrationRow } from "@/lib/data/http/admin-sale-registrations.types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -12,34 +14,20 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 
-function row(overrides: Partial<AdminSaleRegistrationRow> = {}): AdminSaleRegistrationRow {
+function target(overrides: Partial<PaddleChangeTarget> = {}): PaddleChangeTarget {
   return {
-    id: "reg-1",
-    saleId: "sale-1",
-    userId: "user-1",
-    buyerLegalEntityId: "le-1",
-    status: "approved",
-    requestedAt: "2026-06-01T10:00:00.000Z",
-    decidedAt: null,
-    decidedByUserId: null,
-    bidLimit: null,
+    registrationId: "reg-1",
+    bidder: "Ada Lovelace",
     paddleNumber: 147,
-    checkedInAt: null,
-    kycStatus: "approved",
-    laxNotes: null,
-    rejectionReason: null,
-    userEmail: "ada@example.com",
-    userName: "Ada Lovelace",
-    buyerLegalEntityDisplayName: "Ada Lovelace",
-    memberRole: null,
+    identityVerified: true,
     ...overrides,
   };
 }
 
-function open(registration = row()) {
+function open(paddleTarget = target()) {
   const onOpenChange = vi.fn();
   render(
-    <ChangePaddleDialog saleId="sale-1" row={registration} open onOpenChange={onOpenChange} />,
+    <ChangePaddleDialog saleId="sale-1" target={paddleTarget} open onOpenChange={onOpenChange} />,
   );
   return { onOpenChange };
 }
@@ -148,14 +136,14 @@ describe("ChangePaddleDialog", () => {
   });
 
   it("gives a bidder with no paddle their first one, under an Assign paddle title", () => {
-    open(row({ paddleNumber: null }));
+    open(target({ paddleNumber: null }));
 
     expect(screen.getByText("Give Ada Lovelace a paddle for this sale.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Assign paddle" })).toBeInTheDocument();
   });
 
   it("holds the change back, with the reason, until the identity check is complete", () => {
-    open(row({ kycStatus: "pending" }));
+    open(target({ identityVerified: false }));
 
     expect(screen.getByText("Identity check not complete")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Change paddle" })).toHaveAttribute(

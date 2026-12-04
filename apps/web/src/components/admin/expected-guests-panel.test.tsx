@@ -209,7 +209,21 @@ describe("useExpectedGuestActions", () => {
     expect(labels()).toEqual(["Change paddle", "Undo check-in", "Open client"]);
   });
 
-  it("offers no undo for a guest who holds a paddle but has not arrived", () => {
+  it("lets a guest who holds a paddle and has not arrived check in with it, on onsite and hybrid sales", () => {
+    for (const deliveryMode of ["onsite", "hybrid"] as const) {
+      const { unmount } = render(
+        <Menu
+          guest={{ ...baseGuest(), saleRegistration: { ...arrived, checkedInAt: null } }}
+          deliveryMode={deliveryMode}
+        />,
+      );
+
+      expect(labels()).toEqual(["Check in", "Change paddle", "Open client"]);
+      unmount();
+    }
+  });
+
+  it("still offers the way back after an undone check-in: Check in is the first action", () => {
     render(
       <Menu
         guest={{ ...baseGuest(), saleRegistration: { ...arrived, checkedInAt: null } }}
@@ -217,7 +231,8 @@ describe("useExpectedGuestActions", () => {
       />,
     );
 
-    expect(labels()).toEqual(["Change paddle", "Open client"]);
+    expect(screen.queryByText("Undo check-in")).not.toBeInTheDocument();
+    expect(labels()[0]).toBe("Check in");
   });
 
   it("never offers to clear a paddle", () => {

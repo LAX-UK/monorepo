@@ -1,8 +1,6 @@
 "use client";
 
 import { adminChangePaddleResultAction } from "@/lib/actions/admin";
-import type { AdminSaleRegistrationRow } from "@/lib/data/http/admin-sale-registrations.types";
-import { registrationBidderLabel } from "@/lib/data/view-models/sale-registrations-tab.vm";
 import {
   paddleTakenMessage,
   saleroomCheckInErrorMessage,
@@ -20,9 +18,19 @@ import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/valida
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
+/** Who the paddle belongs to, whichever screen asks: just what the dialog shows and sends. */
+export type PaddleChangeTarget = {
+  registrationId: string;
+  /** The name staff know the bidder by. */
+  bidder: string;
+  /** The paddle they hold now; null when they have none yet. */
+  paddleNumber: number | null;
+  identityVerified: boolean;
+};
+
 type Props = {
   saleId: string;
-  row: AdminSaleRegistrationRow;
+  target: PaddleChangeTarget;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -47,7 +55,7 @@ function parsePaddle(text: string): number | null {
  * It never changes whether they have arrived. A bidder with no paddle yet is given one. The number
  * given up is not used again in the sale.
  */
-export function ChangePaddleDialog({ saleId, row, open, onOpenChange }: Props) {
+export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props) {
   const router = useRouter();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<Mode>("auto");
@@ -57,9 +65,8 @@ export function ChangePaddleDialog({ saleId, row, open, onOpenChange }: Props) {
   const [attempted, setAttempted] = useState(false);
   const [busy, startTransition] = useTransition();
 
-  const kycApproved = row.kycStatus === "approved";
-  const bidder = registrationBidderLabel(row);
-  const holdsPaddle = row.paddleNumber != null;
+  const { bidder, identityVerified } = target;
+  const holdsPaddle = target.paddleNumber != null;
   const title = holdsPaddle ? "Change paddle" : "Assign paddle";
 
   const close = () => {
@@ -84,7 +91,7 @@ export function ChangePaddleDialog({ saleId, row, open, onOpenChange }: Props) {
     startTransition(async () => {
       const result = await adminChangePaddleResultAction({
         saleId,
-        registrationId: row.id,
+        registrationId: target.registrationId,
         ...(chosen != null ? { paddleNumber: chosen } : {}),
       });
       if (!result.ok || result.data == null) {
@@ -113,7 +120,7 @@ export function ChangePaddleDialog({ saleId, row, open, onOpenChange }: Props) {
       title={title}
       description={
         holdsPaddle
-          ? `Paddle ${row.paddleNumber} will not be used again in this sale.`
+          ? `Paddle ${target.paddleNumber} will not be used again in this sale.`
           : `Give ${bidder} a paddle for this sale.`
       }
       initialFocusRef={cancelRef}
@@ -125,7 +132,9 @@ export function ChangePaddleDialog({ saleId, row, open, onOpenChange }: Props) {
           <StaffButton
             variant="primary"
             loading={busy}
-            {...(kycApproved ? {} : { disabledReason: "Identity check must be complete first" })}
+            {...(identityVerified
+              ? {}
+              : { disabledReason: "Identity check must be complete first" })}
             onClick={submit}
           >
             {title}
@@ -146,7 +155,7 @@ export function ChangePaddleDialog({ saleId, row, open, onOpenChange }: Props) {
             {failure}
           </Notice>
         ) : null}
-        {kycApproved ? null : (
+        {identityVerified ? null : (
           <Notice tone="warning" title="Identity check not complete">
             A paddle can be changed once the bidder has passed their identity check.
           </Notice>
