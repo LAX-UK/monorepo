@@ -13,7 +13,7 @@ import type {
 import { saleModeAllowsBidding } from "@auction/validators";
 import { memberMayRegisterForSale } from "../lib/sale-registration-policy.js";
 import type { IDomainEventSink } from "./domain-event-sink.js";
-import { publishPaddleAssigned } from "./paddle-events.js";
+import { type PaddleAssignmentTrigger, publishPaddleAssigned } from "./paddle-events.js";
 import { paddleAssignmentTotal, recordPaddleAllocation } from "./paddle-metrics.js";
 
 /** A row lock (the bidder's profile, say) may be waited for this long; the sale's paddle lock never is. */
@@ -26,22 +26,24 @@ export interface ILotHistoryRefresh {
   historyChanged(lotId: string): Promise<void>;
 }
 
+export type SalePaddleSkipReason =
+  | "sale_not_found"
+  | "sale_not_open"
+  | "no_web_bidding"
+  | "atg_sale"
+  | "not_a_member"
+  | "registration_required"
+  | "registration_decided"
+  | "already_assigned"
+  | "sale_busy";
+
 export type EnsureSalePaddleResult =
   | { status: "assigned"; paddleNumber: number; saleId: string }
   | {
       status: "skipped";
       /** The sale, when the read found it. */
       saleId?: string;
-      reason:
-        | "sale_not_found"
-        | "sale_not_open"
-        | "no_web_bidding"
-        | "atg_sale"
-        | "not_a_member"
-        | "registration_required"
-        | "registration_decided"
-        | "already_assigned"
-        | "sale_busy";
+      reason: SalePaddleSkipReason;
     };
 
 /** A failed assignment, carrying the sale it was for so a failure is recorded per sale. */
@@ -84,6 +86,8 @@ export class SalePaddleService implements ISalePaddleAssigner {
     private readonly channels: Pick<ISaleChannelReader, "getSaleOwnership"> | null = null,
     /** Told, once a paddle is given on a lot, to have open lot pages re-read the lot's bid history. */
     private readonly refresh: ILotHistoryRefresh | null = null,
+    /** What the event and the metrics say made the number: a bid, or the backfill. */
+    private readonly trigger: PaddleAssignmentTrigger = "automatic",
   ) {}
 
   async assign(input: EnsureSalePaddleInput): Promise<SalePaddleHeld | undefined> {
@@ -106,7 +110,7 @@ export class SalePaddleService implements ISalePaddleAssigner {
     // A bidder who already has what they need costs this one read, however often they bid.
     const standing = await this.standing.find(target, buyer);
     if (!standing) return { status: "skipped", reason: "sale_not_found" };
-    const skipped = this.skipReason(standing);
+    const skipped = automaticPaddleSkipReason(standing);
     if (skipped) return { status: "skipped", reason: skipped, saleId: standing.saleId };
     if (await this.runsOnAtg(standing.saleId)) {
       return { status: "skipped", reason: "atg_sale", saleId: standing.saleId };
@@ -125,20 +129,20 @@ export class SalePaddleService implements ISalePaddleAssigner {
             buyerLegalEntityId: record.buyerLegalEntityId,
             paddleNumber: record.paddleNumber,
             previousPaddleNumber: null,
-            trigger: "automatic",
+            trigger: this.trigger,
             actorUserId: null,
           }),
       );
       const elapsed = Date.now() - started;
       if (written.outcome === "skipped") {
         recordPaddleAllocation(
-          "automatic",
+          this.trigger,
           written.reason === "sale_busy" ? "skipped_busy" : "kept",
           elapsed,
         );
         return { status: "skipped", reason: written.reason, saleId: standing.saleId };
       }
-      recordPaddleAllocation("automatic", "assigned", elapsed);
+      recordPaddleAllocation(this.trigger, "assigned", elapsed);
       await this.announce(input.lotId);
       return { status: "assigned", paddleNumber: written.paddleNumber, saleId: standing.saleId };
     } catch (cause) {
@@ -160,25 +164,28 @@ export class SalePaddleService implements ISalePaddleAssigner {
     if (!this.channels) return false;
     return (await this.channels.getSaleOwnership(saleId))?.sellingPlatform === "atg";
   }
+}
 
-  /** Why this bidder gets no automatic paddle, or null when they should. */
-  private skipReason(
-    standing: SalePaddleStanding,
-  ): Exclude<EnsureSalePaddleResult, { status: "assigned" }>["reason"] | null {
-    if (!OPEN_SALE_STATUSES.has(standing.saleStatus)) return "sale_not_open";
-    if (!saleModeAllowsBidding(standing.deliveryMode)) return "no_web_bidding";
-    if (standing.memberRole == null) return "not_a_member";
-    if (memberMayRegisterForSale(standing.memberRole, standing.deliveryMode)) {
-      return "registration_required";
-    }
-    const registration = standing.registration;
-    if (!registration) return null;
-    // A row made any other way holds someone's decision (or the desk's): it is never touched.
-    if (registration.status !== "approved" || registration.origin !== "automatic") {
-      return "registration_decided";
-    }
-    return registration.paddleNumber == null ? null : "already_assigned";
+/**
+ * Why this bidder gets no automatic paddle, or null when they should. The one rule for every path
+ * that gives a paddle to a bidder who needs no registration: a bid, and the backfill.
+ */
+export function automaticPaddleSkipReason(
+  standing: SalePaddleStanding,
+): Exclude<SalePaddleSkipReason, "sale_not_found" | "atg_sale" | "sale_busy"> | null {
+  if (!OPEN_SALE_STATUSES.has(standing.saleStatus)) return "sale_not_open";
+  if (!saleModeAllowsBidding(standing.deliveryMode)) return "no_web_bidding";
+  if (standing.memberRole == null) return "not_a_member";
+  if (memberMayRegisterForSale(standing.memberRole, standing.deliveryMode)) {
+    return "registration_required";
   }
+  const registration = standing.registration;
+  if (!registration) return null;
+  // A row made any other way holds someone's decision (or the desk's): it is never touched.
+  if (registration.status !== "approved" || registration.origin !== "automatic") {
+    return "registration_decided";
+  }
+  return registration.paddleNumber == null ? null : "already_assigned";
 }
 
 /** Records a failed assignment (a metric, a log line, one Sentry issue per sale) or a dropped one (a metric). */

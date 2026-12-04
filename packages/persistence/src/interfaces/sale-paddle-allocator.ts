@@ -124,8 +124,9 @@ export interface ISalePaddleAllocator<Tx> {
   allocate(tx: Tx, input: SalePaddleAllocationInput): Promise<SalePaddleAllocation>;
   /**
    * Takes the number off the registration. The ledger keeps it, so it is never given out again.
-   * No production code calls it; the allocator's tests use it to set up a registration whose
-   * number was released. Remove it in the backfill change if that job does not need it.
+   * No production code calls it. It stays because the allocator's unit and integration tests use
+   * it to set up a registration whose number was released, which is how they pin the rule the
+   * backfill also relies on: a number held earlier is never given to anyone else in the sale.
    */
   clear(tx: Tx, registrationId: string): Promise<void>;
   /** Takes the sale lock early, so a caller that locks rows first can keep one lock order. */

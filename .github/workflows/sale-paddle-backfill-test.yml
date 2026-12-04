@@ -1,0 +1,88 @@
+name: Sale paddle backfill (test)
+
+# Gives existing bidders in scheduled and active sales on test the paddles they are missing
+# (docs/runbooks/sale-paddle-backfill.md). Manual only. It runs with the Bid API's database role,
+# never the worker's: the worker has no grants on the paddle ledger. The default is a dry run, which
+# writes nothing. Safe to run again, and while a sale is live.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry-run reports what would be given; apply gives the paddles
+        type: choice
+        required: true
+        default: dry-run
+        options:
+          - dry-run
+          - apply
+      sale_id:
+        description: One sale id (optional; empty means every scheduled and active sale)
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  group: sale-paddle-backfill-test
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ inputs.mode }}
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 30
+    env:
+      DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      SALE_ID: ${{ inputs.sale_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build API dependencies
+        run: pnpm turbo run build --filter=@auction/api^...
+      - uses: ./.github/actions/checkout-infra
+        with:
+          ref: main
+          app-id: ${{ vars.INFRA_REPO_APP_ID }}
+          private-key: ${{ secrets.INFRA_REPO_APP_PRIVATE_KEY }}
+      - uses: ./.github/actions/terraform-setup
+        with:
+          working-directory: .infra-config/terraform/ephemeral/test
+          spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+          spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      - name: Load masked test database contract (API role)
+        run: |
+          set -euo pipefail
+          tf_dir=.infra-config/terraform/ephemeral/test
+          api_url="$(terraform -chdir="$tf_dir" output -raw database_url_api)"
+          database_ca_cert="$(terraform -chdir="$tf_dir" output -raw database_ca_certificate)"
+          test -n "$api_url"
+          test -n "$database_ca_cert"
+          echo "::add-mask::$api_url"
+          while IFS= read -r cert_line; do
+            case "$cert_line" in -----*|"") ;; *) echo "::add-mask::$cert_line" ;; esac
+          done <<< "$database_ca_cert"
+          echo "DATABASE_URL=$api_url" >> "$GITHUB_ENV"
+          {
+            echo 'DATABASE_CA_CERT<<__DATABASE_CA_CERT__'
+            printf '%s\n' "$database_ca_cert"
+            echo '__DATABASE_CA_CERT__'
+          } >> "$GITHUB_ENV"
+      - name: Give the missing paddles
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "$MODE" = "apply" ]; then args+=(--apply); fi
+          if [ -n "$SALE_ID" ]; then args+=(--sale "$SALE_ID"); fi
+          pnpm --filter @auction/api backfill:sale-paddles -- "${args[@]}"
