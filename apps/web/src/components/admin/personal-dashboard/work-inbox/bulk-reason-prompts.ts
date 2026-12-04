@@ -7,7 +7,7 @@ import type { BulkReasonPromptConfig } from "@/lib/admin/bulk-ops/types";
 import type { AdminWorkItemAction } from "@/lib/data/http/admin-work-items.schema";
 import type { ConfirmReason } from "@auction/staff-ui";
 
-function prompt(
+function bulkReasonPrompt(
   reason: ConfirmReason,
   copy: { title: string; description: string; placeholder: string; actionLabel: string },
 ): BulkReasonPromptConfig {
@@ -23,20 +23,20 @@ function prompt(
  * selection, with the same limits as the single-item confirm. The reason goes to every item.
  */
 export const BULK_REASON_PROMPTS: Partial<Record<AdminWorkItemAction, BulkReasonPromptConfig>> = {
-  reject: prompt(SUBMISSION_REJECT_REASON, {
+  reject: bulkReasonPrompt(SUBMISSION_REJECT_REASON, {
     title: "Reject the selected submissions?",
     description: "Each seller is emailed your reason. Rejected submissions cannot be reopened.",
     placeholder: "Sent to each seller as written",
     actionLabel: "Reject submissions",
   }),
-  decline: prompt(CONDITION_REPORT_DECLINE_REASON, {
+  decline: bulkReasonPrompt(CONDITION_REPORT_DECLINE_REASON, {
     title: "Decline the selected requests?",
     description:
       "No condition reports will be published for these lots, and each buyer is told. This cannot be undone.",
     placeholder: "Sent to each buyer as written",
     actionLabel: "Decline requests",
   }),
-  reject_registration: prompt(REGISTRATION_REJECT_REASON, {
+  reject_registration: bulkReasonPrompt(REGISTRATION_REJECT_REASON, {
     title: "Reject the selected registrations?",
     description: "These bidders will not be able to bid in their sale unless they register again.",
     placeholder: "Kept with each registration",
