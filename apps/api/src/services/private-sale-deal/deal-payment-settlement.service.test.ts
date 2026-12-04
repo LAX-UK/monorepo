@@ -532,3 +532,85 @@ describe("DealPaymentSettlementService part refunds after the payout", () => {
     expect(unapplied).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("DealPaymentSettlementService refunds that fail", () => {
+  const paidWithRefund = (refundedMinor: number, status: "paid" | "refunded" = "paid") => ({
+    status,
+    payment: { stripeChargeId: "ch_1", refundedMinor },
+  });
+  const failed = {
+    eventId: "f1",
+    chargeId: "ch_1",
+    refundedMinor: 0,
+    refundId: null,
+    reversiblePence: 100_000,
+  };
+
+  it("takes a part refund Stripe reports failed back, so the seller is settled on the lower total", async () => {
+    const { service, payments, events, unapplied } = setup(paidWithRefund(100_000));
+    expect(await service.refunded(failed)).toEqual({ processed: true, action: "refund_reversed" });
+    expect(payments.rows[0]).toMatchObject({ status: "paid", refundedMinor: 0 });
+    expect(events.events.at(-1)).toMatchObject({
+      eventType: "private_sale_deal.payment_partly_refunded",
+      payload: { refundedMinor: 0 },
+    });
+    // Not yet on a payout: the run reads the lower total, so there is nothing for finance to do.
+    expect(unapplied).not.toHaveBeenCalled();
+  });
+
+  it("takes back only what failed: a refund that went through stays", async () => {
+    const { service, payments } = setup(paidWithRefund(250_000));
+    await service.refunded({ ...failed, refundedMinor: 150_000 });
+    expect(payments.rows[0]).toMatchObject({ refundedMinor: 150_000 });
+  });
+
+  it("never takes back more than failed, so money returned another way is left for finance", async () => {
+    const { service, payments } = setup(paidWithRefund(250_000));
+    await service.refunded({ ...failed, refundedMinor: 0, reversiblePence: 50_000 });
+    expect(payments.rows[0]).toMatchObject({ refundedMinor: 200_000 });
+  });
+
+  it("makes a payment closed as refunded paid again", async () => {
+    const { service, payments } = setup(paidWithRefund(4_800_000, "refunded"));
+    await service.refunded({ ...failed, reversiblePence: 4_800_000 });
+    expect(payments.rows[0]).toMatchObject({ status: "paid", refundedMinor: 0 });
+  });
+
+  it("takes a refund back once: a second report of the same failure changes nothing", async () => {
+    const { service, payments, events } = setup(paidWithRefund(100_000));
+    await service.refunded(failed);
+    const repeat = await service.refunded({ ...failed, eventId: "f2" });
+    expect(repeat).toMatchObject({ action: "skipped" });
+    expect(payments.rows[0]?.refundedMinor).toBe(0);
+    expect(events.events).toHaveLength(1);
+  });
+
+  it("measures again once the payment is held, and records nothing when the refund had gone through", async () => {
+    const { service, payments } = setup(paidWithRefund(100_000));
+    const remeasure = vi.fn(async () => ({ refundedMinor: 100_000, reversiblePence: 0 }));
+    const result = await service.refunded({ ...failed, remeasure });
+    expect(remeasure).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ action: "skipped" });
+    expect(payments.rows[0]).toMatchObject({ refundedMinor: 100_000 });
+  });
+
+  it("does not measure again when nothing is to be taken back", async () => {
+    const { service } = setup(paidWithRefund(0));
+    const remeasure = vi.fn(async () => ({ refundedMinor: 0, reversiblePence: 0 }));
+    await service.refunded({ ...failed, refundedMinor: 100_000, remeasure });
+    expect(remeasure).not.toHaveBeenCalled();
+  });
+
+  it("asks finance to put the seller's payout right when the payout already included the deal", async () => {
+    const { service, unapplied } = setup({ ...paidWithRefund(100_000), payoutLine: true });
+    await service.refunded(failed);
+    expect(unapplied).toHaveBeenCalledTimes(1);
+    expect(unapplied.mock.calls[0]?.[1]).toMatchObject({
+      reason: "private_sale_refund_reversed_after_payout",
+      stripeEventId: "f1",
+      privateSaleDealId: "deal-1",
+      privateSaleDealPaymentId: "pay-1",
+      amountCents: 100_000,
+    });
+  });
+});

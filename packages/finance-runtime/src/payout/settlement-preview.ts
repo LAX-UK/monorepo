@@ -47,7 +47,9 @@ export type SettlementPreviewDeal = {
   commissionPence: number;
   /** The agreed costs taken from the price. */
   costsPence: number;
-  /** What the seller receives for the deal. */
+  /** What the seller is charged for part refunds the buyer had before the payout, as a lot is. */
+  refundChargePence: number;
+  /** What the seller receives for the deal, after that charge. */
   netPence: number;
 };
 
@@ -127,7 +129,8 @@ export async function previewSettlement(
   for (const deal of (await dealStore?.findUnsettledReleased(legalEntityId)) ?? []) {
     const line = dealLine(deal);
     if (!line) continue;
-    gross += line.amounts.grossMinor;
+    const refundChargePence = line.refund?.chargeMinor ?? 0;
+    gross += line.amounts.grossMinor - refundChargePence;
     deductions += line.amounts.deductionsMinor;
     deals.push({
       dealId: deal.dealId,
@@ -135,7 +138,8 @@ export async function previewSettlement(
       pricePence: line.amounts.grossMinor,
       commissionPence: line.amounts.commissionMinor,
       costsPence: line.amounts.costsMinor,
-      netPence: line.amounts.netMinor,
+      refundChargePence,
+      netPence: line.amounts.netMinor - refundChargePence,
     });
   }
   return {

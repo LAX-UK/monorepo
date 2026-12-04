@@ -160,6 +160,7 @@ export const FIXTURE_PREVIEW_DEALS: SettlementPreviewDealDto[] = [
     pricePence: 1_800_000,
     commissionPence: 216_000,
     costsPence: 15_000,
+    refundChargePence: 0,
     netPence: 1_569_000,
   },
 ];

@@ -1,4 +1,5 @@
 import type { PrivateSaleDeal } from "@auction/types";
+import { sellerClawbackPence } from "../seller-payout.js";
 import { computeDealMoney } from "./money.js";
 
 /** What the buyer is charged: the price plus any buyer's fee. `null` until a price is agreed. */
@@ -47,4 +48,22 @@ export function dealPayoutAmounts(
     deductionsMinor: commissionMinor + money.costsMinor,
     netMinor: money.netToSellerMinor ?? 0,
   };
+}
+
+/**
+ * What a part refund to the buyer before the payout takes from the seller: their share of it, by
+ * the rule a lot sale follows (`sellerClawbackPence`): the seller's net in the same share as the
+ * refund is of what the buyer paid. The commission and costs stay as agreed, so the refund comes
+ * off what the seller receives. `0` when nothing was refunded.
+ */
+export function dealRefundChargeMinor(input: {
+  netMinor: number;
+  paymentMinor: number;
+  refundedMinor: number;
+}): number {
+  return sellerClawbackPence({
+    sellerNetPence: Math.max(0, input.netMinor),
+    paymentPence: input.paymentMinor,
+    buyerRefundedPence: input.refundedMinor,
+  });
 }

@@ -63,6 +63,15 @@ export interface IPrivateSaleDealPaymentWriter {
     id: string,
     refund: { refundedMinor: number; refundId: string | null; at: Date },
   ): Promise<PrivateSaleDealPayment | null>;
+  /**
+   * A refund the payment provider reported failed or cancelled is taken back: the total returned
+   * goes down to `refundedMinor`, and a payment closed as refunded is paid again. Returns `null`
+   * when the total is not lower than the one recorded, so a repeated report changes nothing.
+   */
+  markRefundReversed(
+    id: string,
+    reversal: { refundedMinor: number },
+  ): Promise<PrivateSaleDealPayment | null>;
 }
 
 /** What the invoice stage leaves on the deal, and what the buyer's other open deals add up to. */
@@ -86,6 +95,18 @@ export interface IPrivateSaleDealPayoutStore {
     dealId: string;
     amount: string;
   }): Promise<PayoutLine | null>;
+  /**
+   * Adds the refund line that goes with the deal's sale line: what the seller is charged for the
+   * part refunds the buyer had before the payout (a negative amount). A refund line cannot name
+   * the deal, so the deal's reference is in its note.
+   */
+  insertRefundLine(input: {
+    payoutId: string;
+    dealId: string;
+    amount: string;
+    buyerRefundPence: number;
+    note: string;
+  }): Promise<PayoutLine>;
   /** Whether a payout line already settles the deal, so its money can no longer be pulled back. */
   hasPayoutLine(dealId: string): Promise<boolean>;
   /** Released deals whose payout has been paid, so the deal can be settled. */

@@ -6,6 +6,7 @@ import {
   type SellerTermsTotals,
   type SettlementSale,
   dealPayoutAmounts,
+  dealRefundChargeMinor,
   minorUnitsToMoneyString,
   parseMoneyToMinorUnits,
   payoutTotals,
@@ -68,7 +69,13 @@ export function dealLine(deal: PrivateSalePayoutDeal) {
       platformFee: minorUnitsToMoneyString(BigInt(amounts.deductionsMinor)),
     },
   };
-  return { gross, facts, amounts, netMinor: amounts.netMinor };
+  return {
+    gross,
+    facts,
+    amounts,
+    netMinor: amounts.netMinor,
+    refund: dealRefundLine(deal, amounts.netMinor),
+  };
 }
 
 const pounds = (pence: number) => minorUnitsToMoneyString(BigInt(pence));
@@ -116,6 +123,39 @@ export async function refundBeforePayout(
     chargePence: charge.chargePence,
     buyerRefundPence: charge.buyerRefundPence,
     note: charge.chargePence < 0 ? REFUND_TRUE_UP_NOTE : REFUND_BEFORE_PAYOUT_NOTE,
+  };
+}
+
+/** The refund line of a deal's payout, charged to the seller for what the buyer had back. */
+export type DealRefundLine = {
+  facts: PayoutLineFacts;
+  chargeMinor: number;
+  buyerRefundMinor: number;
+  note: string;
+};
+
+/**
+ * What the seller is charged for the part refunds the buyer had before the deal was paid out: their
+ * share of them, by the rule a lot sale follows. The commission and costs stay as agreed, so the
+ * charge comes off what the seller receives. `null` when nothing was refunded. A deal refunded in
+ * full never reaches the run: its payment is no longer paid.
+ */
+export function dealRefundLine(
+  deal: Pick<PrivateSalePayoutDeal, "reference" | "paymentMinor" | "refundedMinor">,
+  netMinor: number,
+): DealRefundLine | null {
+  if (deal.refundedMinor <= 0) return null;
+  const chargeMinor = dealRefundChargeMinor({
+    netMinor,
+    paymentMinor: deal.paymentMinor,
+    refundedMinor: deal.refundedMinor,
+  });
+  if (chargeMinor <= 0) return null;
+  return {
+    facts: { kind: "refund", amount: minorUnitsToMoneyString(BigInt(-chargeMinor)) },
+    chargeMinor,
+    buyerRefundMinor: deal.refundedMinor,
+    note: `${REFUND_BEFORE_PAYOUT_NOTE}: ${deal.reference}`,
   };
 }
 
@@ -220,7 +260,7 @@ export async function createSettlementCore(
   const initial = totalsOf(
     [
       ...saleLines.flatMap((s) => (s.refund ? [s.line.facts, s.refund.facts] : [s.line.facts])),
-      ...dealLines.map((d) => d.facts),
+      ...dealLines.flatMap((d) => (d.refund ? [d.facts, d.refund.facts] : [d.facts])),
     ],
     saleLines.map((s) => s.sale.terms),
   );
@@ -287,14 +327,26 @@ export async function createSettlementCore(
       dealId: d.deal.dealId,
       amount: d.gross,
     });
-    if (line) {
-      inserted.push({ line, facts: d.facts });
-      queuedDeals.push({
+    // Another run settled this deal first: its refund is on that payout, not this one.
+    if (!line) continue;
+    inserted.push({ line, facts: d.facts });
+    let netToSellerMinor = d.netMinor;
+    if (d.refund && deals) {
+      const refundLine = await deals.insertRefundLine({
+        payoutId: created.id,
         dealId: d.deal.dealId,
-        reference: d.deal.reference,
-        netToSellerMinor: d.netMinor,
+        amount: d.refund.facts.amount,
+        buyerRefundPence: d.refund.buyerRefundMinor,
+        note: d.refund.note,
       });
+      inserted.push({ line: refundLine, facts: d.refund.facts });
+      netToSellerMinor -= d.refund.chargeMinor;
     }
+    queuedDeals.push({
+      dealId: d.deal.dealId,
+      reference: d.deal.reference,
+      netToSellerMinor,
+    });
   }
 
   if (inserted.length === 0) {
@@ -302,7 +354,9 @@ export async function createSettlementCore(
   }
 
   const result = { ok: true as const, queuedDeals, heldSales, settledSales };
-  const expected = saleLines.reduce((n, s) => n + (s.refund ? 2 : 1), 0) + dealLines.length;
+  const expected =
+    saleLines.reduce((n, s) => n + (s.refund ? 2 : 1), 0) +
+    dealLines.reduce((n, d) => n + (d.refund ? 2 : 1), 0);
   // A confirmed run pays exactly what was confirmed or nothing: a skipped line rolls it all back.
   if (input.confirmed && inserted.length < expected) {
     throw new SettlementFiguresChangedError(heldSales);

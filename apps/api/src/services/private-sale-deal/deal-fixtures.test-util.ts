@@ -174,6 +174,16 @@ export class InMemoryDealPayments
     });
   }
 
+  async markRefundReversed(id: string, r: { refundedMinor: number }) {
+    const row = this.rows.find((p) => p.id === id);
+    if (!row || r.refundedMinor >= row.refundedMinor) return null;
+    return this.patch(id, ["paid", "refunded"], {
+      status: "paid",
+      refundedMinor: r.refundedMinor,
+      stripeRefundId: null,
+    });
+  }
+
   private patch(
     id: string,
     from: PrivateSaleDealPayment["status"][] | null,

@@ -130,6 +130,7 @@ export const settlementPreviewDealSchema = z.object({
   pricePence: pence,
   commissionPence: pence,
   costsPence: pence,
+  refundChargePence: pence.optional().default(0),
   netPence: pence,
 });
 export type SettlementPreviewDealDto = z.infer<typeof settlementPreviewDealSchema>;

@@ -9,7 +9,11 @@ import {
   dealRefundRecorded,
   dealRefundableMinor,
 } from "./payment-rules.js";
-import { dealPaymentDueMinor, dealPayoutAmounts } from "./settlement-amounts.js";
+import {
+  dealPaymentDueMinor,
+  dealPayoutAmounts,
+  dealRefundChargeMinor,
+} from "./settlement-amounts.js";
 
 describe("dealPaymentDueMinor", () => {
   it("is the price when there is no buyer's fee", () => {
@@ -181,5 +185,46 @@ describe("deal payment status", () => {
     expect(dealRefundableMinor({ amountMinor: 100, refundedMinor: 40 })).toBe(60);
     expect(dealRefundableMinor({ amountMinor: 100, refundedMinor: 100 })).toBe(0);
     expect(dealRefundableMinor({ amountMinor: 100, refundedMinor: 150 })).toBe(0);
+  });
+});
+
+describe("dealRefundChargeMinor", () => {
+  it("is the seller's share of the refund, as the refund is a share of what the buyer paid", () => {
+    // Net £40,550 on a £48,000 payment: a tenth refunded takes a tenth of the net.
+    expect(
+      dealRefundChargeMinor({
+        netMinor: 4_055_000,
+        paymentMinor: 4_800_000,
+        refundedMinor: 480_000,
+      }),
+    ).toBe(405_500);
+  });
+
+  it("never charges the seller the buyer's fee", () => {
+    // The buyer paid £50,400 (a 5% fee on £48,000); £5,040 back is a tenth, not £5,040 of the net.
+    expect(
+      dealRefundChargeMinor({
+        netMinor: 4_055_000,
+        paymentMinor: 5_040_000,
+        refundedMinor: 504_000,
+      }),
+    ).toBe(405_500);
+  });
+
+  it("rounds half up to the penny and is the whole net once the buyer is refunded in full", () => {
+    expect(dealRefundChargeMinor({ netMinor: 5, paymentMinor: 4, refundedMinor: 1 })).toBe(1);
+    expect(
+      dealRefundChargeMinor({
+        netMinor: 4_055_000,
+        paymentMinor: 4_800_000,
+        refundedMinor: 4_800_000,
+      }),
+    ).toBe(4_055_000);
+  });
+
+  it("is nothing when nothing was refunded", () => {
+    expect(
+      dealRefundChargeMinor({ netMinor: 4_055_000, paymentMinor: 4_800_000, refundedMinor: 0 }),
+    ).toBe(0);
   });
 });

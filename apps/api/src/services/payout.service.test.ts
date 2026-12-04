@@ -264,6 +264,8 @@ describe("PayoutService.previewPending released deals", () => {
         priceMinor: 100_000,
         sellerCommissionBps: 1000,
         costsMinor: 0,
+        paymentMinor: 100_000,
+        refundedMinor: 0,
       },
     ]);
     const dealPayouts = { findUnsettledReleased } as never;
@@ -291,6 +293,7 @@ describe("PayoutService.previewPending released deals", () => {
         pricePence: 100_000,
         commissionPence: 10_000,
         costsPence: 0,
+        refundChargePence: 0,
         netPence: 90_000,
       },
     ]);

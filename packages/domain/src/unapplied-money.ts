@@ -42,6 +42,12 @@ export const UNAPPLIED_MONEY_REASONS = [
    */
   "private_sale_refund_after_payout",
   /**
+   * A refund to a private sale buyer that the payment provider reported failed or cancelled was
+   * taken back, and the seller's payout already included the deal, so the payout may need
+   * adjusting. The amount is what was taken back in this report.
+   */
+  "private_sale_refund_reversed_after_payout",
+  /**
    * A Shop buyer's payment arrived after their order had been closed (expired, cancelled or
    * failed) and its prints released. Nothing is refunded automatically: finance decides.
    */

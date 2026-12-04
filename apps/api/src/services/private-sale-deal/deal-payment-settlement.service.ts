@@ -21,6 +21,7 @@ import type { PrivateSaleDeal, PrivateSaleDealPayment } from "@auction/types";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { IProviderEventClaim } from "../payment-group/payment-group-settlement.service.js";
 import type { PaymentWebhookResult } from "../stripe-webhook/payment-webhook-types.js";
+import { refundCorrectionPence } from "../stripe/stripe-refund-status.js";
 import type { DealTransitionScope, DealTransitionService } from "./deal-transition.service.js";
 
 export type DealPaymentScope = DealTransitionScope & {
@@ -103,6 +104,14 @@ const UNKNOWN: PaymentWebhookResult = {
 };
 
 type DealRef = Pick<PrivateSaleDeal, "id" | "reference">;
+
+/** What the provider lists on a deal's charge: what went back, and what failed or was cancelled. */
+export type DealRefundMeasure = {
+  /** The total of the refunds that succeeded. */
+  refundedMinor: number;
+  /** The refunds that failed or were cancelled, which may still be recorded as returned. */
+  reversiblePence: number;
+};
 
 /**
  * What the payment provider reports about a deal's checkout, applied once however often it is
@@ -221,6 +230,34 @@ export class DealPaymentSettlementService {
     );
   }
 
+  /** Finance is told that a refund went back after the seller's payout included the deal. */
+  private async raiseRefundReversedAfterPayout(
+    tx: Database,
+    payment: PrivateSaleDealPayment,
+    reversal: { key: string; amountMinor: number },
+  ): Promise<void> {
+    recordMoneyPathEvent("private_sale_refund_reversed_after_payout");
+    const deal = await this.deps.scopeForTx(tx).deals.findById(payment.dealId);
+    await this.deps.unappliedMoney.record(
+      tx,
+      {
+        reason: "private_sale_refund_reversed_after_payout",
+        paymentId: null,
+        paymentGroupId: null,
+        stripePaymentIntentId: null,
+        stripeChargeId: null,
+        stripeCustomerId: null,
+        stripeEventId: reversal.key,
+        privateSaleDealId: payment.dealId,
+        privateSaleDealReference: deal?.reference ?? null,
+        privateSaleDealPaymentId: payment.id,
+        amountCents: reversal.amountMinor,
+        currency: payment.currency,
+      },
+      payment.buyerLegalEntityId,
+    );
+  }
+
   /** Opens the finance task for money the deal's payment could not take. */
   private async unapplied(
     tx: Database,
@@ -302,6 +339,10 @@ export class DealPaymentSettlementService {
     chargeId: string;
     refundedMinor: number;
     refundId: string | null;
+    /** What failed or was cancelled on the charge, which a recorded refund may be taken back for. */
+    reversiblePence?: number;
+    /** Reads the charge's refunds again once the payment is held, before anything is taken back. */
+    remeasure?: () => Promise<DealRefundMeasure>;
   }): Promise<PaymentWebhookResult> {
     return this.deps.transactionRunner.runInTransaction(async (tx) => {
       if (!(await this.deps.claims.claim(tx, input.eventId))) return DUPLICATE;
@@ -310,6 +351,26 @@ export class DealPaymentSettlementService {
       if (!found) return UNKNOWN;
       const payment = await scope.payments.findByIdForUpdate(found.id);
       if (!payment) return UNKNOWN;
+      let measured: DealRefundMeasure = {
+        refundedMinor: input.refundedMinor,
+        reversiblePence: input.reversiblePence ?? 0,
+      };
+      if (measured.refundedMinor < payment.refundedMinor && input.remeasure) {
+        // A list read before the payment was held may predate a refund that has since gone through
+        // and been recorded, which would look like one that failed.
+        measured = await input.remeasure();
+      }
+      const correction = refundCorrectionPence({
+        recordedPence: payment.refundedMinor,
+        countedPence: measured.refundedMinor,
+        reversiblePence: measured.reversiblePence,
+      });
+      if (correction < 0) {
+        return this.reverseRefund(tx, scope, payment, {
+          eventId: input.eventId,
+          refundedMinor: payment.refundedMinor + correction,
+        });
+      }
       const updated = await this.recordRefund(scope, payment, input);
       if (updated && (await this.deps.payouts.hasPayoutLine(payment.dealId))) {
         await this.raiseRefundAfterPayout(tx, payment, {
@@ -327,6 +388,37 @@ export class DealPaymentSettlementService {
       // Nothing more than is already recorded, or the payment is not paid: a repeat changes nothing.
       return { processed: true, action: "skipped", reason: "payment_not_paid" };
     });
+  }
+
+  /**
+   * Takes back a refund the provider reported failed or cancelled: the payment's total returned
+   * goes down (a payment closed as refunded is paid again) and the deal's seller is owed that money
+   * again. A deal not yet on a payout is settled from the lower total, so nothing else moves. When
+   * the payout already includes the deal, finance is asked to put the seller's payout right, as for
+   * a refund after payout.
+   */
+  private async reverseRefund(
+    tx: Database,
+    scope: DealPaymentScope,
+    payment: PrivateSaleDealPayment,
+    reversal: { eventId: string; refundedMinor: number },
+  ): Promise<PaymentWebhookResult> {
+    const updated = await scope.payments.markRefundReversed(payment.id, {
+      refundedMinor: reversal.refundedMinor,
+    });
+    if (!updated) return { processed: true, action: "skipped", reason: "no_new_refund_amount" };
+    recordMoneyPathEvent("private_sale_refund_reversed_after_failure");
+    const deal = await scope.deals.findById(payment.dealId);
+    if (deal) {
+      await this.publish(scope, deal, dealPaymentPartlyRefundedEvent(deal, updated), null, payment);
+    }
+    if (await this.deps.payouts.hasPayoutLine(payment.dealId)) {
+      await this.raiseRefundReversedAfterPayout(tx, payment, {
+        key: reversal.eventId,
+        amountMinor: payment.refundedMinor - updated.refundedMinor,
+      });
+    }
+    return { processed: true, action: "refund_reversed" };
   }
 
   /**

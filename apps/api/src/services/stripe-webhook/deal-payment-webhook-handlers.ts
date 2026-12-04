@@ -160,10 +160,17 @@ export async function dealChargeRefunded(
 ): Promise<PaymentWebhookResult | null> {
   if (!(await deals.payments.findByChargeId(charge.id))) return null;
   const refunds = await chargeRefunds.listChargeRefunds(charge.id);
+  const measureOf = (listed: Awaited<ReturnType<typeof chargeRefunds.listChargeRefunds>>) => {
+    const totals = chargeRefundTotals(listed);
+    return { refundedMinor: totals.countedPence, reversiblePence: totals.returnedNothingPence };
+  };
+  const measured = measureOf(refunds);
   return deals.settlement.refunded({
     eventId: event.id,
     chargeId: charge.id,
-    refundedMinor: chargeRefundTotals(refunds).countedPence,
+    refundedMinor: measured.refundedMinor,
     refundId: refunds.find((r) => isCountedRefund(r.status))?.id ?? null,
+    reversiblePence: measured.reversiblePence,
+    remeasure: async () => measureOf(await chargeRefunds.listChargeRefunds(charge.id)),
   });
 }
