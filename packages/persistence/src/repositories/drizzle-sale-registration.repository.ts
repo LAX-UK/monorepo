@@ -84,7 +84,7 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
   }
 
   async setApproved(registrationId: string, decidedByUserId: string) {
-    await this.db
+    const [updated] = await this.db
       .update(saleRegistration)
       .set({
         status: "approved",
@@ -92,11 +92,13 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         decidedByUserId,
         rejectionReason: null,
       })
-      .where(eq(saleRegistration.id, registrationId));
+      .where(and(eq(saleRegistration.id, registrationId), eq(saleRegistration.status, "pending")))
+      .returning();
+    return updated ? mapSaleRegistrationRow(updated) : null;
   }
 
   async setRejected(registrationId: string, decidedByUserId: string, reason: string | null) {
-    await this.db
+    const [updated] = await this.db
       .update(saleRegistration)
       .set({
         status: "rejected",
@@ -104,18 +106,22 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         decidedByUserId,
         rejectionReason: reason,
       })
-      .where(eq(saleRegistration.id, registrationId));
+      .where(and(eq(saleRegistration.id, registrationId), eq(saleRegistration.status, "pending")))
+      .returning();
+    return updated ? mapSaleRegistrationRow(updated) : null;
   }
 
   async updateBidLimit(registrationId: string, bidLimit: string | null, decidedByUserId: string) {
-    await this.db
+    const [updated] = await this.db
       .update(saleRegistration)
       .set({
         bidLimit,
         decidedAt: new Date(),
         decidedByUserId,
       })
-      .where(eq(saleRegistration.id, registrationId));
+      .where(and(eq(saleRegistration.id, registrationId), eq(saleRegistration.status, "approved")))
+      .returning();
+    return updated ? mapSaleRegistrationRow(updated) : null;
   }
 
   async listForAdmin(input: {

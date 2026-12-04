@@ -3,6 +3,8 @@ import type { ListSalesFilter } from "./filters.js";
 
 export interface ISaleRepository {
   findById(id: string): Promise<Sale | null>;
+  /** Locks the sale row (SELECT FOR UPDATE) until the surrounding transaction ends. */
+  findByIdForUpdate(id: string): Promise<Sale | null>;
   /** Batch fetch by ids — returns only the rows that exist (order not guaranteed). */
   findByIds(ids: string[]): Promise<Sale[]>;
   create(input: CreateSaleInput): Promise<Sale>;

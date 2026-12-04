@@ -20,12 +20,21 @@ function row(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** A registration held in memory; each write is a compare-and-set on the status, like the repository's. */
 function setup(found: ReturnType<typeof row> | null) {
+  let current = found;
+  const cas = (from: string, patch: Record<string, unknown>) => {
+    if (!current || current.status !== from) return null;
+    current = { ...current, ...patch };
+    return current;
+  };
   const registrationRepo = {
-    findByIdAndSale: vi.fn(async () => found),
-    setApproved: vi.fn(async () => undefined),
-    setRejected: vi.fn(async () => undefined),
-    updateBidLimit: vi.fn(async () => undefined),
+    findByIdAndSale: vi.fn(async () => current),
+    setApproved: vi.fn(async () => cas("pending", { status: "approved" })),
+    setRejected: vi.fn(async () => cas("pending", { status: "rejected" })),
+    updateBidLimit: vi.fn(async (_id: string, bidLimit: string | null) =>
+      cas("approved", { bidLimit }),
+    ),
   };
   const events = {
     publish: vi.fn(async () => undefined),
@@ -84,15 +93,66 @@ describe("SaleRegistrationAdminService decisions", () => {
     );
   });
 
-  it("publishes nothing when the registration is not pending", async () => {
+  it("answers 409 with the current state and publishes nothing when it is already decided", async () => {
     const { service, events, registrationRepo } = setup(row({ status: "approved" }));
+    const result = await service.reject({
+      saleId: SALE,
+      registrationId: "reg-1",
+      decidedByUserId: STAFF,
+    });
+    expect(result.isErr() && result.error).toEqual(
+      expect.objectContaining({
+        status: 409,
+        message: "Someone else has already decided this registration",
+        currentStatus: "approved",
+      }),
+    );
+    expect(registrationRepo.setRejected).not.toHaveBeenCalled();
+    expect(events.publish).not.toHaveBeenCalled();
+  });
+
+  it("will not approve or reject a registration the bidder withdrew", async () => {
+    const { service, events } = setup(row({ status: "withdrawn" }));
+    const input = { saleId: SALE, registrationId: "reg-1", decidedByUserId: STAFF };
+    const approved = await service.approve(input);
+    const rejected = await service.reject(input);
+    for (const result of [approved, rejected]) {
+      expect(result.isErr() && result.error).toEqual(
+        expect.objectContaining({ status: 409, currentStatus: "withdrawn" }),
+      );
+    }
+    expect(events.publish).not.toHaveBeenCalled();
+  });
+
+  it("lets one of two simultaneous opposite decisions win and tells the bidder once", async () => {
+    const { service, events } = setup(row());
+    const input = { saleId: SALE, registrationId: "reg-1", decidedByUserId: STAFF };
+
+    const [approved, rejected] = await Promise.all([service.approve(input), service.reject(input)]);
+
+    expect([approved.isOk(), rejected.isOk()].filter(Boolean)).toHaveLength(1);
+    const loser = approved.isErr() ? approved : rejected;
+    expect(loser.isErr() && loser.error).toEqual(
+      expect.objectContaining({ status: 409, currentStatus: expect.any(String) }),
+    );
+    expect(events.publish).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports the state it lost to when the write finds the registration already moved", async () => {
+    const { service, events, registrationRepo } = setup(row());
+    // The read still shows pending, but the bidder withdrew before the write landed.
+    registrationRepo.setApproved.mockImplementationOnce(async () => {
+      registrationRepo.findByIdAndSale.mockResolvedValueOnce(row({ status: "withdrawn" }));
+      return null as never;
+    });
     const result = await service.approve({
       saleId: SALE,
       registrationId: "reg-1",
       decidedByUserId: STAFF,
     });
-    expect(result.isErr()).toBe(true);
-    expect(registrationRepo.setApproved).not.toHaveBeenCalled();
+    expect(result.isErr() && result.error).toEqual(
+      expect.objectContaining({ status: 409, currentStatus: "withdrawn" }),
+    );
     expect(events.publish).not.toHaveBeenCalled();
   });
 });
@@ -122,6 +182,22 @@ describe("SaleRegistrationAdminService.updateBidLimit", () => {
       bidLimit: 1000,
       decidedByUserId: STAFF,
     });
+    expect(events.publish).not.toHaveBeenCalled();
+  });
+});
+
+describe("SaleRegistrationAdminService.updateBidLimit conflicts", () => {
+  it("answers 409 and publishes nothing when the registration is no longer approved", async () => {
+    const { service, events } = setup(row({ status: "withdrawn", bidLimit: "1000.00" }));
+    const result = await service.updateBidLimit({
+      saleId: SALE,
+      registrationId: "reg-1",
+      bidLimit: 2500,
+      decidedByUserId: STAFF,
+    });
+    expect(result.isErr() && result.error).toEqual(
+      expect.objectContaining({ status: 409, currentStatus: "withdrawn" }),
+    );
     expect(events.publish).not.toHaveBeenCalled();
   });
 });

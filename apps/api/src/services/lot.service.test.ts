@@ -206,7 +206,7 @@ describe("LotService.update", () => {
     const result = await svc.update("staff", lotId, { images: ["new.jpg"] }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
-    expect(update).toHaveBeenCalledWith(lotId, { images: ["new.jpg"] });
+    expect(update).toHaveBeenCalledWith(lotId, { images: ["new.jpg"] }, { onlyIfStatus: "active" });
     expect(enqueueRemovedMany).toHaveBeenCalledWith(["old.jpg"], ["new.jpg"]);
   });
 
@@ -231,7 +231,7 @@ describe("LotService.update", () => {
     const result = await svc.update("staff", lotId, { images: [] }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
-    expect(update).toHaveBeenCalledWith(lotId, { images: [] });
+    expect(update).toHaveBeenCalledWith(lotId, { images: [] }, { onlyIfStatus: "active" });
     expect(enqueueRemovedMany).toHaveBeenCalledWith(["old.jpg"], []);
   });
 
@@ -256,7 +256,7 @@ describe("LotService.update", () => {
     ]);
 
     expect(result.isOk()).toBe(true);
-    expect(update).toHaveBeenCalledWith(lotId, { images: ["new.jpg"] });
+    expect(update).toHaveBeenCalledWith(lotId, { images: ["new.jpg"] }, { onlyIfStatus: "active" });
   });
 
   it("allows full patch on scheduled lot and reschedules lifecycle jobs when times change", async () => {
@@ -294,11 +294,15 @@ describe("LotService.update", () => {
     );
 
     expect(result.isOk()).toBe(true);
-    expect(update).toHaveBeenCalledWith(lotId, {
-      title: "Renamed",
-      startTime: nextStart,
-      endTime: nextEnd,
-    });
+    expect(update).toHaveBeenCalledWith(
+      lotId,
+      {
+        title: "Renamed",
+        startTime: nextStart,
+        endTime: nextEnd,
+      },
+      { onlyIfStatus: "scheduled" },
+    );
     expect(cancelLotJobs).toHaveBeenCalledWith(lotId);
     expect(scheduleLot).toHaveBeenCalledWith(lotId, nextStart, nextEnd);
   });
@@ -321,8 +325,12 @@ describe("LotService.update", () => {
     const result = await svc.update("staff", lotId, { title: "Renamed" }, ["cataloguer"]);
 
     expect(result.isErr()).toBe(true);
-    if (result.isErr())
-      expect(result.error.message).toBe("Only images can be edited on an active lot");
+    if (result.isErr()) {
+      expect(result.error.message).toBe(
+        "This lot is now live — bidding fields can no longer be edited",
+      );
+      expect(result.error.status).toBe(409);
+    }
     expect(update).not.toHaveBeenCalled();
   });
 
@@ -378,12 +386,16 @@ describe("LotService.update", () => {
     const result = await svc.update("staff", lotId, { saleId: saleBId }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
-    expect(update).toHaveBeenCalledWith(lotId, {
-      saleId: saleBId,
-      lotNumber: 3,
-      startTime,
-      endTime,
-    });
+    expect(update).toHaveBeenCalledWith(
+      lotId,
+      {
+        saleId: saleBId,
+        lotNumber: 3,
+        startTime,
+        endTime,
+      },
+      { onlyIfStatus: "draft" },
+    );
   });
 
   it("rejects reassigning scheduled lot to another sale", async () => {
@@ -503,12 +515,16 @@ describe("LotService.update", () => {
     const result = await svc.update("staff", lotId, { saleId: saleBId }, ["cataloguer"]);
 
     expect(result.isOk()).toBe(true);
-    expect(update).toHaveBeenCalledWith(lotId, {
-      saleId: saleBId,
-      lotNumber: 1,
-      startTime: saleStart,
-      endTime: saleEnd,
-    });
+    expect(update).toHaveBeenCalledWith(
+      lotId,
+      {
+        saleId: saleBId,
+        lotNumber: 1,
+        startTime: saleStart,
+        endTime: saleEnd,
+      },
+      { onlyIfStatus: "draft" },
+    );
   });
 
   it("maps lot number unique violations from the database to a 400 LotError", async () => {

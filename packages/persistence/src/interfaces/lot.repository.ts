@@ -54,8 +54,16 @@ export interface ILotWriteRepository {
   voidLotAntiShillingClose(id: string): Promise<void>;
   /** flag draft/scheduled lots whose seller entity was archived. */
   markArchivedSellerOnDraftScheduledLots(sellerLegalEntityId: string): Promise<number>;
-  /** Partial update for editable fields (e.g. draft lots). */
-  update(id: string, input: Partial<CreateLotInput>): Promise<Lot>;
+  /**
+   * Partial update for editable fields (e.g. draft lots). With `onlyIfStatus` the write applies
+   * only while the lot still has that status; otherwise it throws a 409 `LotError` with code
+   * `LOT_STATUS_CHANGED_CODE` and changes nothing.
+   */
+  update(
+    id: string,
+    input: Partial<CreateLotInput>,
+    options?: { onlyIfStatus?: Lot["status"] },
+  ): Promise<Lot>;
   /** Merge marketing JSONB for the four managed keys; preserves other marketing keys. */
   updateMarketingDetails(id: string, patch: UpdateLotMarketingDetailsInput): Promise<Lot>;
   setWinner(id: string, winnerId: string, buyerLegalEntityId: string): Promise<void>;

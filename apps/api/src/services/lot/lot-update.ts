@@ -1,3 +1,4 @@
+import type { Database } from "@auction/db";
 import type { CreateLotInput, Lot, StaffRoles } from "@auction/types";
 import { normalizeUserRoleOrClient } from "@auction/types";
 import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
@@ -10,6 +11,12 @@ import { canManageCatalogue } from "../../lib/catalogue-auth.js";
 import { type AuthzError, LotError, missingCatalogueCapabilityError } from "../../lib/errors.js";
 import { assertLotMovableOnAtg } from "../sale-channel-guards.js";
 import { announceLotCloseChange } from "./lot-close-change.js";
+import {
+  isLotStatusChanged,
+  liveLotBiddingLockedError,
+  lotChangedUnderEditError,
+  touchesFieldsFrozenOnLiveLot,
+} from "./lot-live-edit.js";
 import { recordLifecycle, txLot } from "./lot-mutation-context.js";
 import { mapLotUpdateDbError } from "./lot-number.js";
 import { prepareSaleAssignmentPatch } from "./lot-sale-membership.js";
@@ -42,12 +49,7 @@ export async function updateLot(
   }
 
   if (a.status === "active") {
-    if (input.images === undefined) {
-      return err(new LotError("Only images can be edited on an active lot"));
-    }
-    const updated = await deps.lotRepo.update(lotId, { images: input.images });
-    await deps.imageCleanup?.enqueueRemovedMany(a.images, input.images);
-    return ok(updated);
+    return editLiveLot(deps, a, input, "ignoreFrozen");
   }
 
   const lockMsg = englishOnlyAdminLotAuctionTypeViolation({
@@ -85,47 +87,11 @@ export async function updateLot(
   }
   let updated: Lot;
   try {
-    if (
-      patch.saleId !== undefined &&
-      patch.saleId !== a.saleId &&
-      deps.transactionRunner &&
-      deps.lotLifecycleRecording
-    ) {
-      updated = await deps.transactionRunner.runInTransaction(async (tx) => {
-        const lotRepo = txLot(deps, tx);
-        const row = await lotRepo.update(lotId, patch);
-        if (a.saleId && patch.saleId !== a.saleId) {
-          await deps.lotLifecycleRecording?.recordDetached(tx, a, a.saleId);
-        }
-        if (patch.saleId) {
-          await deps.lotLifecycleRecording?.recordAttached(tx, row, {
-            saleId: patch.saleId,
-            lotNumber: row.lotNumber,
-            fromSaleId: a.saleId,
-            via: "patch",
-          });
-        }
-        return row;
-      });
-    } else {
-      updated = await deps.lotRepo.update(lotId, patch);
-      if (patch.saleId !== undefined && patch.saleId !== a.saleId) {
-        await recordLifecycle(deps, async (tx) => {
-          if (a.saleId && patch.saleId !== a.saleId) {
-            await deps.lotLifecycleRecording?.recordDetached(tx, a, a.saleId);
-          }
-          if (patch.saleId) {
-            await deps.lotLifecycleRecording?.recordAttached(tx, updated, {
-              saleId: patch.saleId,
-              lotNumber: updated.lotNumber,
-              fromSaleId: a.saleId,
-              via: "patch",
-            });
-          }
-        });
-      }
-    }
+    updated = await saveValidatedEdit(deps, a, patch);
   } catch (error) {
+    if (isLotStatusChanged(error)) {
+      return explainLostEdit(deps, lotId, input);
+    }
     const mapped = mapLotUpdateDbError(error);
     if (mapped) {
       return err(mapped);
@@ -149,6 +115,93 @@ export async function updateLot(
     closesAt: updated.endTime,
   });
   return ok(updated);
+}
+
+/**
+ * A live lot keeps its bidding fields; only the allowed ones (images) save. The staff form sends
+ * every field, so on a lot that was already live the others are ignored (`ignoreFrozen`). An edit
+ * that was started on the lot before it opened is refused outright when it carries any of them.
+ */
+async function editLiveLot(
+  deps: LotServiceDeps,
+  live: Lot,
+  input: Partial<CreateLotInput>,
+  mode: "ignoreFrozen" | "refuseFrozen",
+): Promise<Result<Lot, LotError>> {
+  const refused = mode === "refuseFrozen" && touchesFieldsFrozenOnLiveLot(input);
+  if (refused || input.images === undefined) {
+    return err(liveLotBiddingLockedError());
+  }
+  try {
+    const updated = await deps.lotRepo.update(
+      live.id,
+      { images: input.images },
+      { onlyIfStatus: "active" },
+    );
+    await deps.imageCleanup?.enqueueRemovedMany(live.images, input.images);
+    return ok(updated);
+  } catch (error) {
+    if (isLotStatusChanged(error)) return err(lotChangedUnderEditError());
+    throw error;
+  }
+}
+
+/**
+ * Writes an edit that was validated against `before.status`. The write only lands while the lot
+ * still has that status: under the lot's row lock when a transaction is available (the same single
+ * lock, taken first, that bidding and the lifecycle take), and by the guarded UPDATE regardless.
+ */
+async function saveValidatedEdit(
+  deps: LotServiceDeps,
+  before: Lot,
+  patch: Partial<CreateLotInput>,
+): Promise<Lot> {
+  const guard = { onlyIfStatus: before.status };
+  const saleChanged = patch.saleId !== undefined && patch.saleId !== before.saleId;
+  const recordSaleChange = async (tx: Database, row: Lot) => {
+    if (before.saleId) await deps.lotLifecycleRecording?.recordDetached(tx, before, before.saleId);
+    if (patch.saleId) {
+      await deps.lotLifecycleRecording?.recordAttached(tx, row, {
+        saleId: patch.saleId,
+        lotNumber: row.lotNumber,
+        fromSaleId: before.saleId,
+        via: "patch",
+      });
+    }
+  };
+  if (deps.transactionRunner && deps.repoFactory) {
+    return deps.transactionRunner.runInTransaction(async (tx) => {
+      const lotRepo = txLot(deps, tx);
+      const locked = await lotRepo.findByIdForUpdate(before.id);
+      if (!locked || locked.status !== before.status) throw lotChangedUnderEditError();
+      const row = await lotRepo.update(before.id, patch, guard);
+      if (saleChanged) await recordSaleChange(tx, row);
+      return row;
+    });
+  }
+  const row = await deps.lotRepo.update(before.id, patch, guard);
+  if (saleChanged) await recordLifecycle(deps, (tx) => recordSaleChange(tx, row));
+  return row;
+}
+
+/**
+ * Settles an edit that lost the race with a status change: on a lot that has since opened, the
+ * allowed fields still save and anything touching a bidding field is refused with a 409.
+ */
+async function explainLostEdit(
+  deps: LotServiceDeps,
+  lotId: string,
+  input: Partial<CreateLotInput>,
+): Promise<Result<Lot, LotError>> {
+  const current = await deps.lotRepo.findById(lotId);
+  if (!current) return err(new LotError("Lot not found", 404));
+  if (current.status === "active") {
+    return editLiveLot(deps, current, input, "refuseFrozen");
+  }
+  if (current.status === "ended" || current.status === "cancelled" || current.status === "voided") {
+    return err(new LotError("This lot cannot be edited"));
+  }
+  return err(lotChangedUnderEditError());
 }
 
 export async function updateLotMarketingDetails(

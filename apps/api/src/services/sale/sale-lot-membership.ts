@@ -4,7 +4,7 @@ import {
   canAttachLotToSale,
   canDetachLotFromSale,
 } from "@auction/domain";
-import type { Lot, StaffRoles } from "@auction/types";
+import type { Lot, Sale, StaffRoles } from "@auction/types";
 import { normalizeUserRoleOrClient } from "@auction/types";
 import type { CreateNestedLotForSaleInput } from "@auction/validators";
 import { englishOnlyAdminLotAuctionTypeViolation } from "@auction/validators";
@@ -137,61 +137,79 @@ export async function attachExistingLotToSale(
       ),
     );
   }
-  const sale = await deps.saleRepo.findById(saleId);
-  if (!sale) return err(new LotError("Sale not found", 404));
-  if (!canAttachLotToSale(sale)) {
-    return err(new LotError("Lots can only be attached while the sale is draft"));
-  }
-  const existingLot = await deps.lotRepo.findById(lotId);
-  if (!existingLot) return err(new LotError("Lot not found", 404));
-  if (existingLot.status !== "draft") {
-    return err(new LotError("Only draft standalone lots can be attached"));
-  }
-  if (existingLot.saleId != null) {
-    return err(new LotError("Lot already belongs to a sale"));
-  }
-  const inSale = await deps.lotRepo.findBySaleId(saleId);
-  const maxNum = inSale.reduce((m, l) => Math.max(m, l.lotNumber ?? 0), 0);
-  const lotNumber = maxNum + 1;
-  const resolved = resolveLotTimingForSale(sale, existingLot.startTime, existingLot.endTime);
-  if (!resolved.ok) {
-    return err(new LotError(resolved.message, 400));
-  }
-  let updated: Lot;
-  if (deps.transactionRunner && deps.lotLifecycleRecording) {
-    updated = await deps.transactionRunner.runInTransaction(async (tx) => {
-      const lotRepo = txRepos(deps, tx).lot;
-      const row = await lotRepo.update(lotId, {
+  try {
+    if (deps.transactionRunner && deps.lotLifecycleRecording && deps.repoFactory) {
+      // Sale lock first, then the lot (the order sale end takes them in), so two attaches to one
+      // sale queue up and each numbers its lot from what the other left.
+      return ok(
+        await deps.transactionRunner.runInTransaction(async (tx) => {
+          const repos = txRepos(deps, tx);
+          const sale = await repos.sale.findByIdForUpdate(saleId);
+          const lot = await repos.lot.findByIdForUpdate(lotId);
+          const placement = await planAttachment(sale, lot, (id) => repos.lot.findBySaleId(id));
+          const row = await repos.lot.update(lotId, placement.patch);
+          await deps.lotLifecycleRecording?.recordAttached(tx, placement.lot, {
+            saleId,
+            lotNumber: placement.patch.lotNumber,
+            fromSaleId: null,
+            via: attachVia,
+          });
+          return row;
+        }),
+      );
+    }
+    const sale = await deps.saleRepo.findById(saleId);
+    const lot = await deps.lotRepo.findById(lotId);
+    const placement = await planAttachment(sale, lot, (id) => deps.lotRepo.findBySaleId(id));
+    const updated = await deps.lotRepo.update(lotId, placement.patch);
+    await recordLotLifecycle(deps, async (tx) => {
+      await deps.lotLifecycleRecording?.recordAttached(tx, placement.lot, {
         saleId,
-        lotNumber,
-        startTime: resolved.startTime,
-        endTime: resolved.endTime,
-      });
-      await deps.lotLifecycleRecording?.recordAttached(tx, existingLot, {
-        saleId,
-        lotNumber,
+        lotNumber: placement.patch.lotNumber,
         fromSaleId: null,
         via: attachVia,
       });
-      return row;
     });
-  } else {
-    updated = await deps.lotRepo.update(lotId, {
-      saleId,
-      lotNumber,
+    return ok(updated);
+  } catch (e) {
+    if (e instanceof LotError) return err(e);
+    const mapped = mapSaleAddLotDbError(e);
+    if (mapped) return err(mapped);
+    throw e;
+  }
+}
+
+type AttachPlacement = {
+  lot: Lot;
+  patch: { saleId: string; lotNumber: number; startTime: Date; endTime: Date };
+};
+
+/** Checks the sale and lot as they are now and works out the lot's number and timing; throws a `LotError` when it cannot be attached. */
+async function planAttachment(
+  sale: Sale | null,
+  lot: Lot | null,
+  findLotsInSale: (saleId: string) => Promise<Lot[]>,
+): Promise<AttachPlacement> {
+  if (!sale) throw new LotError("Sale not found", 404);
+  if (!canAttachLotToSale(sale)) {
+    throw new LotError("Lots can only be attached while the sale is draft");
+  }
+  if (!lot) throw new LotError("Lot not found", 404);
+  if (lot.status !== "draft") throw new LotError("Only draft standalone lots can be attached");
+  if (lot.saleId != null) throw new LotError("Lot already belongs to a sale");
+  const resolved = resolveLotTimingForSale(sale, lot.startTime, lot.endTime);
+  if (!resolved.ok) throw new LotError(resolved.message, 400);
+  const inSale = await findLotsInSale(sale.id);
+  const maxNum = inSale.reduce((m, l) => Math.max(m, l.lotNumber ?? 0), 0);
+  return {
+    lot,
+    patch: {
+      saleId: sale.id,
+      lotNumber: maxNum + 1,
       startTime: resolved.startTime,
       endTime: resolved.endTime,
-    });
-    await recordLotLifecycle(deps, async (tx) => {
-      await deps.lotLifecycleRecording?.recordAttached(tx, existingLot, {
-        saleId,
-        lotNumber,
-        fromSaleId: null,
-        via: attachVia,
-      });
-    });
-  }
-  return ok(updated);
+    },
+  };
 }
 
 export async function detachLotFromSale(

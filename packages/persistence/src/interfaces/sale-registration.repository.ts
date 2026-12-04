@@ -42,17 +42,20 @@ export interface ISaleRegistrationRepository {
   findByIdAndSale(registrationId: string, saleId: string): Promise<SaleRegistrationRow | null>;
   insert(input: InsertSaleRegistrationInput): Promise<SaleRegistrationRow | null>;
   reactivateToPending(id: string, bidLimit: string | null): Promise<SaleRegistrationRow | null>;
-  setApproved(registrationId: string, decidedByUserId: string): Promise<void>;
+  /** Approves a registration that is still pending; null when it is no longer pending. */
+  setApproved(registrationId: string, decidedByUserId: string): Promise<SaleRegistrationRow | null>;
+  /** Rejects a registration that is still pending; null when it is no longer pending. */
   setRejected(
     registrationId: string,
     decidedByUserId: string,
     reason: string | null,
-  ): Promise<void>;
+  ): Promise<SaleRegistrationRow | null>;
+  /** Changes the limit of a registration that is still approved; null when it is not. */
   updateBidLimit(
     registrationId: string,
     bidLimit: string | null,
     decidedByUserId: string,
-  ): Promise<void>;
+  ): Promise<SaleRegistrationRow | null>;
   listForAdmin(input: {
     saleId: string;
     status?: "pending" | "approved" | "rejected" | "withdrawn" | undefined;
