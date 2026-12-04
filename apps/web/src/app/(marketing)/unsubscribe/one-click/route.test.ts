@@ -9,7 +9,7 @@ import { GET, POST } from "./route";
 
 beforeEach(() => unsubscribeOneClick.mockReset());
 
-const post = (url: string, body?: string) =>
+const post = (url: string, body = "") =>
   POST(
     new Request(url, {
       method: "POST",

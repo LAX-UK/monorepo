@@ -44,11 +44,11 @@ describe("email unsubscribe", () => {
 
   it("is idempotent: a repeated link leaves the same switch off and reports what it covered", async () => {
     const { service, upsert } = build();
-    const token = typeToken("watchlist_reminder");
+    const token = typeToken("lot_ended_seller");
     const first = await service.applyToken(token);
     const second = await service.applyToken(token);
     expect(first).toEqual(second);
-    expect(first).toMatchObject({ scope: "type", notificationType: "watchlist_reminder" });
+    expect(first).toMatchObject({ scope: "type", notificationType: "lot_ended_seller" });
     expect(upsert).toHaveBeenCalledTimes(2);
     expect(upsert.mock.calls[0]).toEqual(upsert.mock.calls[1]);
   });
