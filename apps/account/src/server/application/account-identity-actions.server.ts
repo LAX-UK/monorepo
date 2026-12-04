@@ -147,11 +147,15 @@ export async function reportDeviceZoneAction(zone: string): Promise<TimeZoneActi
   return preference ? { status: "ok", mode: preference.mode, zone: preference.zone } : UNAVAILABLE;
 }
 
+/** Trusted browsers are asked for the code again, but the page cannot tell who uses two-step. */
+const ASKED_FOR_CODE_AGAIN =
+  "If you use two-step verification, you'll be asked for your code again.";
+
 export async function signOutDeviceAction(sessionId: string): Promise<AccountActionResult> {
   const { identity } = getLaxAccountContainer();
   return actAsSignedInPerson(
     (actor) => identity.revokeSession(actor, sessionId),
-    () => "That device has been signed out.",
+    () => `That device has been signed out. ${ASKED_FOR_CODE_AGAIN}`,
   );
 }
 
@@ -159,7 +163,7 @@ export async function signOutOtherDevicesAction(): Promise<AccountActionResult> 
   const { identity } = getLaxAccountContainer();
   return actAsSignedInPerson(
     (actor) => identity.revokeOtherSessions(actor),
-    () => "Every other device has been signed out.",
+    () => `Every other device has been signed out. ${ASKED_FOR_CODE_AGAIN}`,
   );
 }
 
@@ -247,7 +251,7 @@ export async function removePasskeyAction(passkeyId: string): Promise<AccountAct
   const { identity } = getLaxAccountContainer();
   return actAsSignedInPerson(
     (actor) => identity.removePasskey(actor, id.data),
-    () => "Passkey removed. We've emailed you to confirm.",
+    () => "Passkey removed. Every other device has been signed out, and we've emailed you.",
     PASSKEY_GONE,
   );
 }

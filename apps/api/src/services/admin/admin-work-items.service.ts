@@ -51,6 +51,8 @@ export const WORK_ITEM_KIND_ACCESS: Record<AdminWorkItemSourceKind, CapabilityRe
   payment_manual_review: FINANCE_ACCESS,
   payment_capture_blocked: FINANCE_ACCESS,
   payment_money_unapplied: FINANCE_ACCESS,
+  // The fix (the seller or buyer account on the lot) starts from the lot page, which sales staff open.
+  sold_lot_without_invoice: SALES_ACCESS,
   aml_screening: AML_REVIEW_ACCESS,
   sof_case: AML_REVIEW_ACCESS,
   submission_review: SUBMISSIONS_ACCESS,
@@ -126,6 +128,8 @@ function stampActions(
       break;
     case "payment_money_unapplied":
       if (can(PAYMENT_WRITE_ACCESS)) actions.push("mark_handled");
+      break;
+    case "sold_lot_without_invoice":
       break;
     case "aml_screening":
       break;
@@ -229,6 +233,10 @@ export class AdminWorkItemsService {
       {
         access: WORK_ITEM_KIND_ACCESS.payment_capture_blocked,
         fetch: () => this.reader.listBlockedCaptures(perSourceLimit),
+      },
+      {
+        access: WORK_ITEM_KIND_ACCESS.sold_lot_without_invoice,
+        fetch: () => this.reader.listSoldLotsWithoutInvoice(perSourceLimit),
       },
       {
         access: WORK_ITEM_KIND_ACCESS.payment_money_unapplied,

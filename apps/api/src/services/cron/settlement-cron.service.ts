@@ -1,6 +1,8 @@
+import { ensureSoldLotInvoices } from "@auction/finance-runtime";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Env } from "../../env.js";
 import { createBaseLogger } from "../../lib/logger.js";
+import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { XeroPayoutBillWriter } from "../accounting/xero-payout-bill.writer.js";
 import type { IPayoutSettlementService } from "../interfaces/payout.js";
 import type { IStripeConnectService } from "../interfaces/stripe-connect.js";
@@ -53,25 +55,18 @@ export class SettlementCronService {
     return data;
   }
 
-  async ensureLotInvoices() {
-    const lotIds = await this.repoFactory.root.lot.listSoldLotsMissingPayment(50);
-    const settled = await Promise.allSettled(
-      lotIds.map((id) => this.lotInvoiceInitiationService.ensureForLot(id)),
-    );
-    const results = settled.map((outcome, index) => {
-      if (outcome.status === "fulfilled") return outcome.value;
-      return {
-        created: false,
-        reason: "ensure_failed",
-        lotId: lotIds[index],
-        error: outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason),
-      };
+  ensureLotInvoices() {
+    return ensureSoldLotInvoices({
+      lots: this.repoFactory.root.lot,
+      invoices: this.lotInvoiceInitiationService,
+      observer: {
+        backlogTruncated: (info) => {
+          recordMoneyPathEvent("ensure_lot_invoices_backlog_truncated");
+          createBaseLogger(this.env)
+            .child({ component: "ensure_lot_invoices" })
+            .warn(info, "ensure_lot_invoices_backlog_truncated");
+        },
+      },
     });
-    return {
-      processed: lotIds.length,
-      created: results.filter((r) => r.created).length,
-      failed: settled.filter((r) => r.status === "rejected").length,
-      results,
-    };
   }
 }

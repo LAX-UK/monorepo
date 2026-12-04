@@ -40,13 +40,25 @@ export function parsePaymentTierLimits(env: {
   };
 }
 
+/**
+ * A total no online payment can take. Its invoice is still raised; only the way it is paid
+ * changes, so it always goes to finance.
+ */
+export function exceedsOnlineLimit(amountPence: number, limits: PaymentTierLimits): boolean {
+  return amountPence > limits.absoluteMaxPence;
+}
+
 /** Whether checkout must wait for finance review before a Stripe URL is issued. */
 export function needsManualReviewGate(
   amountPence: number,
   limits: PaymentTierLimits,
   sellerArchived: boolean,
 ): boolean {
-  return sellerArchived || amountPence >= limits.manualReviewMinPence;
+  return (
+    sellerArchived ||
+    amountPence >= limits.manualReviewMinPence ||
+    exceedsOnlineLimit(amountPence, limits)
+  );
 }
 
 export function resolveManualReviewReason(
@@ -54,7 +66,8 @@ export function resolveManualReviewReason(
   limits: PaymentTierLimits,
   sellerArchived: boolean,
 ): ManualReviewReason | null {
-  const highValue = amountPence >= limits.manualReviewMinPence;
+  const highValue =
+    amountPence >= limits.manualReviewMinPence || exceedsOnlineLimit(amountPence, limits);
   if (sellerArchived && highValue) return "seller_archived_and_high_value";
   if (sellerArchived) return "seller_archived";
   if (highValue) return "high_value";

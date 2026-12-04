@@ -43,8 +43,22 @@ function moneyLines(detail: PartyDealDetail): Line[] | null {
       ...(sellerMoney.costsMinor > 0
         ? [{ label: "Costs", value: `−${money(sellerMoney.costsMinor)}` }]
         : []),
+      ...(sellerMoney.refund
+        ? [
+            {
+              label: "Part refund to the buyer",
+              value: `−${money(sellerMoney.refund.chargeMinor)}`,
+            },
+          ]
+        : []),
       ...(sellerMoney.netToSellerMinor !== null
-        ? [{ label: "You receive", value: money(sellerMoney.netToSellerMinor), strong: true }]
+        ? [
+            {
+              label: "You receive",
+              value: money(sellerMoney.refund?.netAfterRefundMinor ?? sellerMoney.netToSellerMinor),
+              strong: true,
+            },
+          ]
         : []),
     ];
   }

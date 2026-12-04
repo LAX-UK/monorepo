@@ -54,6 +54,9 @@ export type PendingPreviewDeal = {
   pricePence: number;
   commissionPence: number;
   costsPence: number;
+  /** What the seller is charged for part refunds the buyer had before the payout. */
+  refundChargePence: number;
+  /** What the seller receives, after that charge. */
   netPence: number;
 };
 

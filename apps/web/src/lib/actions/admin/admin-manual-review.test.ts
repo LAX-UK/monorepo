@@ -14,8 +14,11 @@ vi.mock("@/lib/data/http/authed-server-fetch", () => ({
   authedServerFetch: (...args: unknown[]) => fetchMock(...args),
 }));
 
-const { refundManualReviewPaymentResultAction, releaseManualReviewPaymentResultAction } =
-  await import("./admin-manual-review");
+const {
+  recordBankTransferResultAction,
+  refundManualReviewPaymentResultAction,
+  releaseManualReviewPaymentResultAction,
+} = await import("./admin-manual-review");
 
 const PAYMENT_ID = "payment-held-one";
 const KEY = "key-for-this-dialog";
@@ -43,6 +46,29 @@ describe("manual review actions", () => {
     expect(result.ok).toBe(true);
     expect(sent().path).toBe(`/admin/payments/${PAYMENT_ID}/capture-and-process`);
     expect(sent().init.headers["Idempotency-Key"]).toBe(KEY);
+  });
+
+  it("records a bank transfer with its reference and day, and refuses a missing day", async () => {
+    fetchMock.mockResolvedValue(ok());
+
+    const missing = await recordBankTransferResultAction(PAYMENT_ID, {
+      reference: "FPS 0042",
+      receivedOn: "",
+    });
+    expect(missing.ok).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const result = await recordBankTransferResultAction(PAYMENT_ID, {
+      reference: "  FPS 0042 ",
+      receivedOn: "2026-12-04",
+      idempotencyKey: KEY,
+    });
+    expect(result.ok).toBe(true);
+    expect(sent().path).toBe(`/admin/payments/${PAYMENT_ID}/record-bank-transfer`);
+    expect(JSON.parse(sent().init.body ?? "{}")).toEqual({
+      reference: "FPS 0042",
+      receivedOn: "2026-12-04",
+    });
   });
 
   it("sends the refund reason and refuses one that is too short", async () => {

@@ -29,6 +29,8 @@ import AccountDeletionReminderEmail, {
 import AccountDeletionRequestedEmail, {
   subject as accountDeletionRequestedSubject,
 } from "./templates/account-deletion-requested.js";
+import AccountExists, { subject as accountExistsSubject } from "./templates/account-exists.js";
+import AccountSetup, { subject as accountSetupSubject } from "./templates/account-setup.js";
 import AccountSuspendedEmail, {
   subject as accountSuspendedSubject,
 } from "./templates/account-suspended.js";
@@ -392,6 +394,14 @@ const renderers: { [T in TemplateName]: TemplateRenderer<T> } = {
   },
   welcome: { subject: welcomeSubject, component: (vars) => <WelcomeEmail {...vars} /> },
   "verify-email": { subject: verifyEmailSubject, component: (vars) => <VerifyEmail {...vars} /> },
+  "account-setup": {
+    subject: accountSetupSubject,
+    component: (vars) => <AccountSetup {...vars} />,
+  },
+  "account-exists": {
+    subject: accountExistsSubject,
+    component: (vars) => <AccountExists {...vars} />,
+  },
   "account-activation": {
     subject: accountActivationSubject,
     component: (vars) => <AccountActivation {...vars} />,

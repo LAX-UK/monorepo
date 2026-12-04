@@ -2,6 +2,7 @@ import {
   type CheckoutRailKind,
   type ManualReviewReason,
   type PaymentTierLimits,
+  exceedsOnlineLimit,
   needsManualReviewGate,
   resolveCheckoutRail,
   resolveManualReviewReason,
@@ -10,6 +11,7 @@ import {
 
 export {
   STRIPE_GBP_MIN_PENCE,
+  exceedsOnlineLimit,
   majorGbpToPence,
   needsManualReviewGate,
   parsePaymentTierLimits,
@@ -38,6 +40,11 @@ export class PaymentTierPolicy {
     sellerArchived: boolean,
   ): ManualReviewReason | null {
     return resolveManualReviewReason(amountPence, this.limits, sellerArchived);
+  }
+
+  /** A total no online payment takes: it is settled by a recorded bank transfer. */
+  exceedsOnlineLimit(amountPence: number): boolean {
+    return exceedsOnlineLimit(amountPence, this.limits);
   }
 
   validateCheckoutAmountPence(amountPence: number): "ok" | "invalid_amount" | "blocked" {

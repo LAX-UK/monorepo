@@ -157,7 +157,7 @@ export async function markCapturedByAdmin(
 }
 
 /** The error to return when the buyer's settlement is on an AML or source-of-funds hold. */
-async function complianceReleaseHold(
+export async function complianceReleaseHold(
   deps: PaymentServiceDeps,
   p: PaymentRecord,
   paymentId: string,
@@ -201,6 +201,15 @@ async function complianceReleaseHold(
   return null;
 }
 
+/** The refusal a release gets for a total no online payment can take. */
+function releaseRefusedOverOnlineLimit(): AuthzError {
+  return new AuthzError(
+    "This total is above the online payment limit, so it cannot be released for checkout. Record the bank transfer when it arrives instead.",
+    409,
+    { code: "payment_over_online_limit_record_transfer" },
+  );
+}
+
 export async function releaseManualReviewForCapture(
   deps: PaymentServiceDeps,
   adminUserId: string,
@@ -217,6 +226,10 @@ export async function releaseManualReviewForCapture(
   }
   if (p.status !== "requires_manual_review") {
     return err(new AuthzError("Payment is not in manual review", 409));
+  }
+  // Nothing online can take it: opening it for checkout would only chase the buyer to pay it.
+  if (deps.paymentTierPolicy.exceedsOnlineLimit(gbpAmountToPence(p.amount))) {
+    return err(releaseRefusedOverOnlineLimit());
   }
   const held = await complianceReleaseHold(deps, p, paymentId);
   if (held) return err(held);

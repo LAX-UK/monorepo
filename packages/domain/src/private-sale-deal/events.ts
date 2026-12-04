@@ -61,6 +61,19 @@ export type PrivateSaleDealEvent =
       };
     }
   | {
+      eventType: "private_sale_deal.payment_refund_reversed";
+      payload: {
+        dealId: string;
+        reference: string;
+        paymentId: string;
+        amountMinor: number;
+        /** What was taken back from the total returned. */
+        reversedMinor: number;
+        /** The total returned now. */
+        refundedMinor: number;
+      };
+    }
+  | {
       eventType: "private_sale_deal.party_named";
       payload: {
         dealId: string;
@@ -350,6 +363,24 @@ export function dealPaymentPartlyRefundedEvent(
       paymentId: payment.id,
       amountMinor: payment.amountMinor,
       refundedMinor: payment.refundedMinor,
+    },
+  };
+}
+
+/** A refund the payment provider reported failed or cancelled was taken back from the payment. */
+export function dealPaymentRefundReversedEvent(
+  deal: DealRef,
+  reversal: { id: string; amountMinor: number; refundedMinor: number; reversedMinor: number },
+): PrivateSaleDealEvent {
+  return {
+    eventType: "private_sale_deal.payment_refund_reversed",
+    payload: {
+      dealId: deal.id,
+      reference: deal.reference,
+      paymentId: reversal.id,
+      amountMinor: reversal.amountMinor,
+      reversedMinor: reversal.reversedMinor,
+      refundedMinor: reversal.refundedMinor,
     },
   };
 }

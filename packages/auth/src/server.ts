@@ -32,6 +32,12 @@ import { AUTH_IP_ADDRESS_HEADERS } from "./client-ip-headers.js";
 import { type AuthLifecycleCallbacks, DISABLED_AUTH_ENDPOINT_PATHS } from "./contracts.js";
 import { type PasskeyConfig, type PasskeyPorts, buildPasskeyPlugin } from "./passkey-plugin.js";
 import type { AuthDatabase } from "./phone-number-plugin.js";
+import {
+  type AccountSetupContext,
+  buildAccountSetupLinkSender,
+} from "./plugins/account-setup-link.js";
+import { buildExistingAccountSignUpNotice } from "./plugins/existing-account-sign-up.js";
+import { buildSetupCutoffPlugin, setupCutoffIdentifier } from "./plugins/setup-cutoff.js";
 import type { AuthPorts } from "./ports/index.js";
 import {
   buildEmailAndPasswordBlock,
@@ -236,7 +242,39 @@ export function createAuth(env: AuthEnv): Auth {
     onSocialPolicyReadFailed: env.onSocialPolicyReadFailed,
   };
 
-  return betterAuth({
+  // The library instance is built after the blocks that need its context, so they read it lazily.
+  const instance: {
+    current?: {
+      $context: Promise<AccountSetupContext>;
+      api: { getSession(input: { headers: Headers }): Promise<{ user: { id: string } } | null> };
+    };
+  } = {};
+  const context = async () => {
+    if (!instance.current) throw new Error("auth is not ready");
+    return instance.current.$context;
+  };
+  const sendAccountSetupLink = buildAccountSetupLinkSender({
+    context,
+    credentialEmail: ports.credentialEmail,
+    issuerUrl: issuer,
+    expiresInSec: AUTH_TIMINGS.resetPasswordExpiresSec,
+    verificationExpiresInSec: AUTH_TIMINGS.emailVerificationExpiresSec,
+  });
+  const emailVerification = buildEmailVerificationBlock({
+    email: ports.email,
+    credentialEmail: ports.credentialEmail,
+    onEmailVerified: env.onEmailVerified,
+    sendAccountSetupLink,
+    hasSessionFor: async (request, userId) => {
+      if (!request || !instance.current) return false;
+      const session = await instance.current.api
+        .getSession({ headers: request.headers })
+        .catch(() => null);
+      return session?.user.id === userId;
+    },
+  });
+
+  const auth = betterAuth({
     secret: env.secret,
     baseURL: issuer,
     basePath: "/api/auth",
@@ -307,12 +345,24 @@ export function createAuth(env: AuthEnv): Auth {
       requireEmailVerification: env.requireEmailVerification,
       revokeAllSessions: env.revokeAllSessions,
       sessionsSettingsUrl,
+      confirmEmailAfterReset: async (authUser) => {
+        const { internalAdapter } = await context();
+        await internalAdapter.updateUser(authUser.id, { emailVerified: true });
+        await internalAdapter.deleteVerificationByIdentifier(setupCutoffIdentifier(authUser.id));
+        await emailVerification.afterEmailVerification(authUser);
+      },
+      onExistingUserSignUp: buildExistingAccountSignUpNotice({
+        credentialEmail: ports.credentialEmail,
+        sendAccountSetupLink,
+        issuerUrl: issuer,
+        onFailure: (userId, error) =>
+          console.error("[auth] existing-account sign-up email failed", {
+            userId,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+      }),
     }),
-    emailVerification: buildEmailVerificationBlock({
-      email: ports.email,
-      credentialEmail: ports.credentialEmail,
-      onEmailVerified: env.onEmailVerified,
-    }),
+    emailVerification,
     databaseHooks: buildDatabaseHooks(hookDeps),
     session: {
       expiresIn: AUTH_TIMINGS.sessionExpiresSec,
@@ -325,6 +375,7 @@ export function createAuth(env: AuthEnv): Auth {
     plugins: [
       ...(env.passkey ? [buildPasskeyPlugin(env.passkey.config, env.passkey.ports)] : []),
       buildSocialSignInPolicyPlugin(hookDeps),
+      buildSetupCutoffPlugin({ issuerUrl: issuer }),
       ...buildJwtAndOidcPlugins({
         jwksStore: ports.jwksStore,
         accountLinkReader: ports.accountLinkReader,
@@ -347,7 +398,9 @@ export function createAuth(env: AuthEnv): Auth {
         ipAddressHeaders: [...AUTH_IP_ADDRESS_HEADERS],
       },
     },
-  }) as unknown as Auth;
+  });
+  instance.current = auth as unknown as NonNullable<typeof instance.current>;
+  return auth as unknown as Auth;
 }
 
 export { AUTH_TIMINGS, DEFAULT_JWT_AUDIENCE } from "./auth-timings.js";

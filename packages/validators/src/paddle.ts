@@ -1,9 +1,20 @@
 import { z } from "zod";
 
 export const PADDLE_NUMBER_MIN = 100;
+/** Five digits, what a paddle card and the room's paper sheets hold. The database enforces it too. */
+export const PADDLE_NUMBER_MAX = 99999;
+
+export const PADDLE_NUMBER_RANGE_MESSAGE = `Paddle number must be a whole number from ${PADDLE_NUMBER_MIN} to ${PADDLE_NUMBER_MAX}`;
+
+/** A paddle number staff type or send: whole, from the minimum to the maximum. */
+export const paddleNumberSchema = z.coerce
+  .number()
+  .int(PADDLE_NUMBER_RANGE_MESSAGE)
+  .min(PADDLE_NUMBER_MIN, PADDLE_NUMBER_RANGE_MESSAGE)
+  .max(PADDLE_NUMBER_MAX, PADDLE_NUMBER_RANGE_MESSAGE);
 
 export const adminPaddleAssignBodySchema = z.object({
-  paddleNumber: z.coerce.number().int().min(PADDLE_NUMBER_MIN).optional(),
+  paddleNumber: paddleNumberSchema.optional(),
 });
 
 export type AdminPaddleAssignBody = z.infer<typeof adminPaddleAssignBodySchema>;
@@ -36,7 +47,7 @@ export const staffBidIdempotencyHeaderSchema = z.object({
 export const adminPaddlePlaceBidBodySchema = z.object({
   saleId: z.string().uuid(),
   lotId: z.string().uuid(),
-  paddleNumber: z.coerce.number().int().min(PADDLE_NUMBER_MIN),
+  paddleNumber: paddleNumberSchema,
   amount: z.coerce.number().finite().positive().max(1e12),
   maxAutoBidAmount: z.coerce.number().finite().positive().max(1e12).optional(),
   idempotencyKey: staffBidIdempotencyKeySchema.optional(),

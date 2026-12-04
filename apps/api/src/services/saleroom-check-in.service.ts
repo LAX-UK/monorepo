@@ -6,6 +6,7 @@ import {
   CheckInBidLimitLockedError,
   PaddleTakenError,
   RegistrationNotCheckInEligibleError,
+  SalePaddleExhaustedError,
 } from "@auction/persistence/interfaces";
 import type { DomainEventConnection } from "@auction/persistence/lib";
 import { type Result, err, ok } from "neverthrow";
@@ -165,6 +166,10 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
           409,
           e.code,
         );
+      }
+      if (e instanceof SalePaddleExhaustedError) {
+        saleroomCheckInTotal.inc({ outcome: "paddles_exhausted" });
+        return this.serviceErr(e.message, 409, e.code);
       }
       if (e instanceof CheckInBidLimitLockedError) {
         saleroomCheckInTotal.inc({ outcome: "bid_limit_locked" });

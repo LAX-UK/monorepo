@@ -296,17 +296,8 @@ export async function computeNewPaymentTerms(
   }
   const amountPence = priced.totalPence;
   const amount = gbpPenceToMajorString(amountPence);
-  const amountValidation = deps.paymentTierPolicy.validateCheckoutAmountPence(amountPence);
-  if (amountValidation === "blocked") {
-    return err(
-      new LotError(
-        "Payment amount exceeds the maximum online payment limit. Contact settlements.",
-        400,
-        "payment_amount_exceeds_limit",
-      ),
-    );
-  }
-  if (amountValidation === "invalid_amount") {
+  // A total above the online limit is still invoiced: the tier policy holds it for finance.
+  if (deps.paymentTierPolicy.validateCheckoutAmountPence(amountPence) === "invalid_amount") {
     return err(new LotError("Invalid payment amount", 400, "invalid_payment_amount"));
   }
 

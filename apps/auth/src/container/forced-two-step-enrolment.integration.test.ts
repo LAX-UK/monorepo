@@ -175,6 +175,7 @@ describe.skipIf(!DATABASE_URL)("forced two-step enrolment in the middle of a sta
           revokeSubject: vi.fn(async () => undefined),
           revokeSubjectExceptIdentitySession: vi.fn(async () => undefined),
         },
+        trustedDevices: { revokeAll: vi.fn(async () => 0) },
         events: { publish: vi.fn(async () => undefined) },
         notices: { deliver: vi.fn(async () => undefined) },
         email: { enqueue: vi.fn(async () => undefined) },

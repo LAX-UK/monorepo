@@ -75,6 +75,12 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
   ),
   a(
     "payout_release",
+    "payment.record-bank-transfer",
+    "POST",
+    "/admin/payments/:id/record-bank-transfer",
+  ),
+  a(
+    "payout_release",
     "payment.reinstate-blocked-capture",
     "POST",
     "/admin/payments/:id/reinstate-blocked-capture",

@@ -6,6 +6,7 @@ import type {
   PrivateSalePartyRole,
 } from "@auction/types";
 import { computeDealMoney } from "./money.js";
+import { dealSellerRefund } from "./settlement-amounts.js";
 
 /** Who is looking at a deal. */
 export type DealViewer = { audience: "staff" } | { audience: PrivateSalePartyRole };
@@ -47,6 +48,8 @@ const sees = (audience: PrivateSaleDocumentAudience, role: PrivateSalePartyRole)
 export function projectDealForParty(
   deal: PrivateSaleDealDetail,
   role: PrivateSalePartyRole,
+  /** The deal's paid payment, so a part refund shows in what the seller receives. */
+  payment: Parameters<typeof dealSellerRefund>[0]["payment"] = null,
 ): PrivateSaleDealPartyView | null {
   const you = role === "seller" ? deal.seller : deal.buyer;
   if (!you) return null;
@@ -79,6 +82,7 @@ export function projectDealForParty(
             sellerCommissionMinor: money.sellerCommissionMinor,
             costsMinor: money.costsMinor,
             netToSellerMinor: money.netToSellerMinor,
+            refund: dealSellerRefund({ netMinor: money.netToSellerMinor, payment }),
           }
         : null,
     paymentDueAt: role === "buyer" ? deal.paymentDueAt : null,

@@ -16,11 +16,13 @@ import { ensureXeroInvoiceForPayment } from "./ensure-xero-invoice.js";
 import type { IInvoiceAccountingProvider } from "./interfaces/invoice-accounting.js";
 import { InvoicePricingUnavailableError, type InvoiceRaiser } from "./invoice-raiser.js";
 import { isOpenPaymentUniqueViolation } from "./is-open-payment-unique-violation.js";
+import { type LotInvoiceNotRaisedReason, lotInvoiceFollowUp } from "./lot-invoice-outcome.js";
 import { type IMoneyPathMetrics, noMoneyPathMetrics } from "./money-path-metrics.js";
 import {
   type IInvoiceRecipients,
   paymentDueNoticeKey,
 } from "./notifications/invoice-recipients.js";
+import { OncePerDay } from "./once-per-day.js";
 import { formatPaymentDueDate } from "./payment-due-date.js";
 import type { PaymentTierPolicy } from "./payment-tier.policy.js";
 import { resolveNewPaymentReviewDecision } from "./resolve-manual-review-reason.js";
@@ -29,7 +31,7 @@ import type { ISettlementCompliancePolicy } from "./settlement-compliance.policy
 
 export type EnsureLotInvoiceResult = {
   created: boolean;
-  reason?: string;
+  reason?: LotInvoiceNotRaisedReason;
   paymentId?: string;
   lotId?: string;
   error?: string;
@@ -63,6 +65,13 @@ export function notificationRowToPayload(row: CreateNotificationRow): Notificati
   };
 }
 
+/** The part of a structured logger this service writes to. */
+export interface ILotInvoiceLogger {
+  warn(fields: Record<string, unknown>, message: string): void;
+}
+
+const silentLotInvoiceLogger: ILotInvoiceLogger = { warn: () => {} };
+
 export interface ILotInvoiceDomainEventPublisher {
   publish(event: DomainEventPublishInput): Promise<void>;
 }
@@ -91,6 +100,8 @@ export class LotInvoiceInitiationService {
     private readonly users: IUserRepository,
     private readonly recipients: IInvoiceRecipients,
     private readonly metrics: IMoneyPathMetrics = noMoneyPathMetrics,
+    private readonly log: ILotInvoiceLogger = silentLotInvoiceLogger,
+    private readonly staffAlerts: OncePerDay = new OncePerDay(),
   ) {}
 
   /**
@@ -124,6 +135,28 @@ export class LotInvoiceInitiationService {
   async ensureForLot(
     lotId: string,
     options: { accounting?: "write" | "defer" } = {},
+  ): Promise<EnsureLotInvoiceResult> {
+    const result = await this.ensure(lotId, options);
+    this.reportIfStaffMustAct(result);
+    return result;
+  }
+
+  /**
+   * An owed invoice that cannot be raised until a person fixes the data is counted and logged with
+   * its lot, whichever caller asked (lot end, the backfill, a payer's checkout, a re-offer). The
+   * job retries every few minutes, so the log line repeats at most once a day per lot and reason in
+   * a process; the finance inbox lists the lot until its invoice exists.
+   */
+  private reportIfStaffMustAct(result: EnsureLotInvoiceResult): void {
+    if (result.created || !result.reason || lotInvoiceFollowUp(result.reason) !== "staff") return;
+    this.metrics.record(`invoice_not_raised_${result.reason}`);
+    if (!this.staffAlerts.firstToday(`${result.lotId}:${result.reason}`)) return;
+    this.log.warn({ lotId: result.lotId, reason: result.reason }, "invoice_not_raised");
+  }
+
+  private async ensure(
+    lotId: string,
+    options: { accounting?: "write" | "defer" },
   ): Promise<EnsureLotInvoiceResult> {
     const lot = await this.lots.findById(lotId);
     if (!lot) {
@@ -161,11 +194,9 @@ export class LotInvoiceInitiationService {
     const amountPence = priced.totalPence;
     const amount = gbpPenceToMajorString(amountPence);
 
-    const amountValidation = this.paymentTierPolicy.validateCheckoutAmountPence(amountPence);
-    if (amountValidation === "blocked") {
-      return { created: false, reason: "payment_amount_exceeds_limit", lotId };
-    }
-    if (amountValidation === "invalid_amount") {
+    // The limit only decides how a total is paid, never whether it is invoiced: a total above the
+    // online limit is raised held for finance (see `needsManualReviewGate`) and paid by hand.
+    if (this.paymentTierPolicy.validateCheckoutAmountPence(amountPence) === "invalid_amount") {
       return { created: false, reason: "invalid_payment_amount", lotId };
     }
 

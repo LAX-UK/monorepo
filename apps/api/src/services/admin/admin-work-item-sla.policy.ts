@@ -26,6 +26,8 @@ const SLA_MS: Partial<Record<AdminWorkItemSourceKind, number>> = {
   payment_capture_blocked: 24 * 60 * 60 * 1000,
   // Money was taken and not applied; it is never refunded automatically.
   payment_money_unapplied: 24 * 60 * 60 * 1000,
+  // A sold lot with no invoice: no due date, no reminders, nothing owed on record.
+  sold_lot_without_invoice: 24 * 60 * 60 * 1000,
   submission_review: 72 * 60 * 60 * 1000,
   condition_report: 48 * 60 * 60 * 1000,
   sale_registration: 24 * 60 * 60 * 1000,
@@ -72,6 +74,7 @@ const BASE_SEVERITY: Record<AdminWorkItemSourceKind, WorkItemSeverity> = {
   payment_manual_review: "critical",
   payment_capture_blocked: "critical",
   payment_money_unapplied: "critical",
+  sold_lot_without_invoice: "high",
   aml_screening: "high",
   sof_case: "high",
   submission_review: "medium",

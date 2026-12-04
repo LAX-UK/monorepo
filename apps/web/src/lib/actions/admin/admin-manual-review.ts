@@ -9,7 +9,11 @@ import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/form-result";
 import { PAYMENT_MANUAL_REVIEW_WRITE_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
-import { ADMIN_REFUND_BUYER_REASON_MIN, adminRefundBuyerBodySchema } from "@auction/validators";
+import {
+  ADMIN_REFUND_BUYER_REASON_MIN,
+  adminRecordBankTransferBodySchema,
+  adminRefundBuyerBodySchema,
+} from "@auction/validators";
 import { revalidatePath } from "next/cache";
 
 /** The API's answer as an action result; a stale sign-in becomes the step-up code. */
@@ -65,5 +69,35 @@ export async function refundManualReviewPaymentResultAction(
       body: JSON.stringify(parsed.data),
     });
     return callResult(res, "The refund did not go through.");
+  });
+}
+
+/** Records the bank transfer for a held invoice above the online limit, which marks it paid. */
+export async function recordBankTransferResultAction(
+  paymentId: string,
+  input: { reference: string; receivedOn: string; idempotencyKey?: string },
+): Promise<ActionResult<void>> {
+  return instrumentServerAction("recordBankTransferResultAction", async () => {
+    const denied = await denyUnlessAdminCapability(PAYMENT_MANUAL_REVIEW_WRITE_ACCESS);
+    if (denied) return denied;
+    const id = paymentId.trim();
+    if (!id) return actionFailure("Missing payment");
+    const parsed = adminRecordBankTransferBodySchema.safeParse({
+      reference: input.reference,
+      receivedOn: input.receivedOn,
+    });
+    if (!parsed.success) {
+      const message = "Enter the bank reference (at least 3 characters) and the day it arrived.";
+      return actionFailure(message, undefined, 400);
+    }
+    const res = await authedServerFetch(
+      `/admin/payments/${encodeURIComponent(id)}/record-bank-transfer`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...idempotencyHeader(input.idempotencyKey) },
+        body: JSON.stringify(parsed.data),
+      },
+    );
+    return callResult(res, "The bank transfer could not be recorded.");
   });
 }
