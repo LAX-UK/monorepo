@@ -12,6 +12,7 @@ const reads = vi.hoisted(() => ({
   telephone: vi.fn(),
   acting: vi.fn(),
   regs: vi.fn(),
+  paddle: vi.fn(),
 }));
 vi.mock("@/lib/data/http/public-catalogue.server", () => ({
   getPublicSaleShell: reads.publicShell,
@@ -19,6 +20,7 @@ vi.mock("@/lib/data/http/public-catalogue.server", () => ({
 vi.mock("@/lib/data/http/sales.server", () => ({
   getServerSaleShell: reads.staffShell,
   getServerSaleMyRegistrations: reads.regs,
+  getServerSaleMyPaddle: reads.paddle,
 }));
 vi.mock("@/lib/data/http/session.server", () => ({ getServerSessionUser: reads.session }));
 vi.mock("@/lib/data/http/saleroom.server", () => ({ getServerSaleFollowState: reads.follow }));
@@ -60,6 +62,7 @@ beforeEach(() => {
   reads.telephone.mockResolvedValue(null);
   reads.acting.mockResolvedValue({ ok: true, context: { memberships: [] } });
   reads.regs.mockResolvedValue([]);
+  reads.paddle.mockResolvedValue(null);
 });
 
 describe("GET /api/sales/:id/me", () => {
@@ -86,6 +89,23 @@ describe("GET /api/sales/:id/me", () => {
       watchedLotIds: ["lot-a"],
       kycApproved: true,
     });
+  });
+
+  it("carries the caller's own paddle for the sale, and no one else's", async () => {
+    reads.session.mockResolvedValue({ id: "user-bob", role: "client" });
+    reads.follow.mockResolvedValue({ isFollowing: false });
+    reads.watched.mockResolvedValue(new Set());
+    reads.paddle.mockResolvedValue(147);
+    const { body } = await get();
+    expect(body.data).toMatchObject({ salePaddle: 147 });
+    expect(reads.paddle).toHaveBeenCalledTimes(1);
+  });
+
+  it("carries no paddle for a signed-out caller, and reads none", async () => {
+    reads.session.mockResolvedValue(null);
+    const { body } = await get();
+    expect(body.data).toMatchObject({ salePaddle: null });
+    expect(reads.paddle).not.toHaveBeenCalled();
   });
 
   it("gives another person only their own data", async () => {
