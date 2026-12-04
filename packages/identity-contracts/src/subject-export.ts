@@ -361,6 +361,10 @@ const BID_CATEGORIES = [
         "status",
         "Approved, pending or not approved; a refusal shows the public reason category only.",
       ),
+      f(
+        "registrationOrigin",
+        "For a sale registration: you asked for it, our desk checked you in, or it was made automatically so you have a paddle number for the sale.",
+      ),
       f("registeredAt", "When you registered or booked."),
       f("decidedAt", "When LAX made its decision, or null."),
       f("checkedInAt", "When you were checked in at an event, or null."),

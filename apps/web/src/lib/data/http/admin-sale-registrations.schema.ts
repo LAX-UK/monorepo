@@ -102,6 +102,7 @@ export const adminSaleRegistrationRowSchema = z
       kycStatus: row.kycStatus == null ? null : String(row.kycStatus),
       laxNotes: row.laxNotes == null ? null : String(row.laxNotes),
       rejectionReason: row.rejectionReason == null ? null : String(row.rejectionReason),
+      origin: row.origin === "desk" || row.origin === "automatic" ? row.origin : "requested",
       userEmail: row.userEmail == null ? null : String(row.userEmail),
       userName: row.userName == null ? null : String(row.userName),
       buyerLegalEntityDisplayName:

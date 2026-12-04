@@ -73,6 +73,17 @@ export {
   BidPrePlacementValidator,
   type IBidPrePlacementCheck,
 } from "./bid/bid-pre-placement.validator.js";
+export { PaddleEnsuringPrePlacementCheck } from "./bid/paddle-ensuring-pre-placement.check.js";
+export {
+  BestEffortSalePaddleEnsurer,
+  NO_SALE_PADDLE_ENSURER,
+  SALE_PADDLE_ENSURE_DEADLINE_MS,
+  type EnsureSalePaddleFailure,
+  type EnsureSalePaddleInput,
+  type ISalePaddleAssigner,
+  type ISalePaddleEnsurer,
+  type ISalePaddleFailureReporter,
+} from "./bid/sale-paddle-ensurer.js";
 export {
   BidPlacementLimitGuard,
   type BidPlacementLimitInput,

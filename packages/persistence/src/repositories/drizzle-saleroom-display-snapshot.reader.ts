@@ -2,7 +2,7 @@ import type { Database } from "@auction/db";
 import { lotNotDeleted, saleNotDeleted } from "@auction/db";
 import { bid, lot, sale, saleRegistration, saleroomSession } from "@auction/db/schema";
 import type { SaleroomDisplayOverlay } from "@auction/types";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type {
   ISaleroomDisplaySnapshotReader,
   SaleroomDisplayCurrentLotRow,
@@ -96,7 +96,14 @@ export class DrizzleSaleroomDisplaySnapshotReader implements ISaleroomDisplaySna
     const [reg] = await this.db
       .select({ paddleNumber: saleRegistration.paddleNumber })
       .from(saleRegistration)
-      .where(and(eq(saleRegistration.saleId, saleId), eq(saleRegistration.userId, userId)))
+      .where(
+        and(
+          eq(saleRegistration.saleId, saleId),
+          eq(saleRegistration.userId, userId),
+          // The room screen names a paddle only for a bidder who is in the room.
+          isNotNull(saleRegistration.checkedInAt),
+        ),
+      )
       .limit(1);
     return reg?.paddleNumber ?? null;
   }

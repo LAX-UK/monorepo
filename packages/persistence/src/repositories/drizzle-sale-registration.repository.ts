@@ -77,6 +77,8 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         decidedAt: null,
         decidedByUserId: null,
         rejectionReason: null,
+        // Asking again makes it the bidder's own request, whatever made the row before.
+        origin: "requested",
       })
       .where(eq(saleRegistration.id, id))
       .returning();
@@ -141,6 +143,7 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         checkedInAt: saleRegistration.checkedInAt,
         laxNotes: saleRegistration.laxNotes,
         rejectionReason: saleRegistration.rejectionReason,
+        origin: saleRegistration.origin,
         userEmail: bidIdentityDirectory.email,
         userName: bidIdentityDirectory.name,
         kycStatus: bidUserProfile.kycStatus,
@@ -177,6 +180,7 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         rejectionReason: r.rejectionReason,
         paddleNumber: r.paddleNumber,
         checkedInAt: r.checkedInAt,
+        origin: r.origin,
       } as SaleRegistrationDbRow),
       userEmail: r.userEmail,
       userName: r.userName,

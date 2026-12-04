@@ -2,7 +2,7 @@ import { SaleRegistrationsTab } from "@/components/admin/sale-detail/tabs/regist
 import { useSaleRegistrationActions } from "@/components/admin/sale-detail/tabs/use-sale-registration-actions";
 import type { AdminSaleRegistrationRow } from "@/lib/data/http/admin-sale-registrations.types";
 import type { Sale } from "@auction/types";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/actions/admin", () => ({
@@ -41,6 +41,7 @@ function registration(overrides: Partial<AdminSaleRegistrationRow> = {}): AdminS
     kycStatus: "approved",
     laxNotes: null,
     rejectionReason: null,
+    origin: "requested",
     userEmail: "ada@example.com",
     userName: "Ada Lovelace",
     buyerLegalEntityDisplayName: "Ada Lovelace",
@@ -103,6 +104,74 @@ describe("SaleRegistrationsTab", () => {
     render(<SaleRegistrationsTab {...baseProps} liveish={false} sale={sale()} rows={[]} />);
 
     expect(screen.getByText("Registrations open with the sale")).toBeInTheDocument();
+  });
+
+  describe("online bidders", () => {
+    const requested = registration({ status: "approved", paddleNumber: 101 });
+    const online = registration({
+      id: "reg-2",
+      userId: "user-2",
+      status: "approved",
+      paddleNumber: 147,
+      origin: "automatic",
+      userName: "Grace Hopper",
+      userEmail: "grace@example.com",
+      buyerLegalEntityDisplayName: "Grace Hopper",
+    });
+    const source = () => screen.getByRole("group", { name: "Registration source" });
+
+    it("keeps online bidders out of the default view and names each row's source", () => {
+      render(<SaleRegistrationsTab {...baseProps} sale={sale()} rows={[requested, online]} />);
+
+      expect(screen.getAllByText("Ada Lovelace").length).toBeGreaterThan(0);
+      expect(screen.queryByText("Grace Hopper")).not.toBeInTheDocument();
+      expect(screen.getAllByText("Requested").length).toBeGreaterThan(0);
+    });
+
+    it("lists them under the Online bidders filter, with their paddle and source", () => {
+      render(<SaleRegistrationsTab {...baseProps} sale={sale()} rows={[requested, online]} />);
+
+      fireEvent.click(within(source()).getByRole("radio", { name: "Online bidders" }));
+
+      expect(screen.getAllByText("Grace Hopper").length).toBeGreaterThan(0);
+      expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
+      expect(screen.getAllByText("Online").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("147").length).toBeGreaterThan(0);
+    });
+
+    it("tells staff why the Online bidders list is empty", () => {
+      render(<SaleRegistrationsTab {...baseProps} sale={sale()} rows={[requested]} />);
+
+      fireEvent.click(within(source()).getByRole("radio", { name: "Online bidders" }));
+
+      expect(screen.getByText("No online bidders yet")).toBeInTheDocument();
+      expect(
+        screen.getByText("Bidders who don't need to register get a paddle when they first bid."),
+      ).toBeInTheDocument();
+    });
+
+    it("splits requests from desk check-ins", () => {
+      const desk = registration({
+        id: "reg-3",
+        origin: "desk",
+        userName: "Alan Turing",
+        buyerLegalEntityDisplayName: "Alan Turing",
+      });
+      render(<SaleRegistrationsTab {...baseProps} sale={sale()} rows={[requested, desk]} />);
+
+      fireEvent.click(within(source()).getByRole("radio", { name: "Desk" }));
+
+      expect(screen.getAllByText("Alan Turing").length).toBeGreaterThan(0);
+      expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
+    });
+
+    it("offers no Online bidders filter where every bidder registers", () => {
+      render(<SaleRegistrationsTab {...baseProps} sale={sale("onsite")} rows={[requested]} />);
+
+      expect(
+        within(source()).queryByRole("radio", { name: "Online bidders" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("adds in-room check-in to a saleroom sale", () => {

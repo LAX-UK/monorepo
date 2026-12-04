@@ -48,6 +48,12 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
     const lotsCheck = await validateLotIds(deps, input.saleId, lotIds);
     if (lotsCheck.isErr()) return err(lotsCheck.error);
 
+    await this.ctx.paddles.ensure({
+      userId: input.userId,
+      buyerLegalEntityId: input.buyerLegalEntityId,
+      saleId: input.saleId,
+    });
+
     const existing = await repo.findActiveForSaleUserEntity({
       saleId: input.saleId,
       userId: input.userId,

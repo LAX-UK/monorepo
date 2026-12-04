@@ -35,4 +35,41 @@ describe("AdminSaleOperationsSnapshotService.listOperationsRadar", () => {
     expect(reader.listActiveSaleroomSaleIds).toHaveBeenCalledWith(6);
     expect(items).toHaveLength(2);
   });
+
+  it("counts online bidders apart from approved registrations", async () => {
+    const reader = {
+      findSaleroomSale: vi.fn().mockResolvedValue({
+        id: "sale-1",
+        title: "Hybrid sale",
+        status: "active",
+        deliveryMode: "hybrid",
+        startTime: null,
+        locationName: null,
+        streamUrl: null,
+      }),
+      findSession: vi.fn().mockResolvedValue(null),
+    };
+    const rows = [
+      { status: "pending", origin: "requested" },
+      { status: "approved", origin: "requested" },
+      { status: "approved", origin: "desk" },
+      { status: "approved", origin: "automatic" },
+      { status: "approved", origin: "automatic" },
+      { status: "rejected", origin: "requested" },
+    ];
+    const service = new AdminSaleOperationsSnapshotService(
+      reader as never,
+      { listForSaleAdmin: vi.fn().mockResolvedValue(rows) } as never,
+      { listForSaleAdmin: vi.fn().mockResolvedValue([]) } as never,
+    );
+
+    const snapshot = await service.getSnapshot("sale-1");
+
+    expect(snapshot?.registrations).toEqual({
+      pending: 1,
+      approved: 2,
+      onlineBidders: 2,
+      rejected: 1,
+    });
+  });
 });

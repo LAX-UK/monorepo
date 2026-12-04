@@ -30,7 +30,7 @@ function snapshot(
       leaderRef: "Paddle 142",
       bidCount: 3,
     },
-    registrations: { pending: 0, approved: 2, rejected: 0 },
+    registrations: { pending: 0, approved: 2, onlineBidders: 0, rejected: 0 },
     telephoneBookings: {
       requested: 0,
       confirmed: 0,

@@ -45,6 +45,8 @@ export {
   DrizzleSalePaddleLedger,
   createSalePaddleAllocator,
 } from "./drizzle-sale-paddle.ledger.js";
+export { DrizzleAutomaticSalePaddleWriter } from "./drizzle-automatic-sale-paddle.writer.js";
+export { DrizzleSalePaddleStandingReader } from "./drizzle-sale-paddle-standing.reader.js";
 export { DrizzlePaddleBidWindowReader } from "./drizzle-paddle-bid-window.reader.js";
 export { DrizzleOperatorPlacementReader } from "./drizzle-operator-placement.reader.js";
 export { DrizzleSaleroomDisplaySessionRepository } from "./drizzle-saleroom-display-session.repository.js";

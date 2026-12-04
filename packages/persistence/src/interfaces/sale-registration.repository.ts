@@ -1,3 +1,4 @@
+import type { SaleRegistrationOrigin } from "@auction/db/schema";
 import type { LegalEntityMemberRole } from "@auction/types";
 
 export type SaleRegistrationRow = {
@@ -14,6 +15,8 @@ export type SaleRegistrationRow = {
   checkedInAt: Date | null;
   laxNotes: string | null;
   rejectionReason: string | null;
+  /** How the registration came to exist: asked for, made at the desk, or made for a bidder who needs none. */
+  origin: SaleRegistrationOrigin;
 };
 
 export type SaleRegistrationAdminRow = SaleRegistrationRow & {

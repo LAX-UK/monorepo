@@ -10,12 +10,16 @@ import type { AdminExpectedGuestsSummary } from "@/lib/data/http/admin-expected-
 import type { AdminSaleRegistrationRow } from "@/lib/data/http/admin-sale-registrations.types";
 import { decimalToMinorUnits } from "@/lib/data/view-models/client-commerce-tab.vm";
 import {
+  REGISTRATION_SOURCE_LABEL,
   type SaleRegistrationsFilter,
+  type SaleRegistrationsSource,
   filterSaleRegistrations,
+  filterSaleRegistrationsBySource,
   matchesSaleRegistrationSearch,
   registrationBidderLabel,
   registrationCheckInStatus,
   saleRegistrationsFilters,
+  saleRegistrationsSourceFilters,
 } from "@/lib/data/view-models/sale-registrations-tab.vm";
 import { CsvExportMenu } from "@auction/staff-ui";
 import {
@@ -34,11 +38,16 @@ import {
   rowActionsColumn,
 } from "@auction/staff-ui";
 import type { Sale } from "@auction/types";
-import { isSaleroomDeliveryMode } from "@auction/validators";
+import { isSaleroomDeliveryMode, saleModeAllowsBidding } from "@auction/validators";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
 const NextLink: StaffLinkComponent = Link;
+
+const ONLINE_BIDDERS_EMPTY = {
+  title: "No online bidders yet",
+  description: "Bidders who don't need to register get a paddle when they first bid.",
+} as const;
 
 type Props = {
   saleId: string;
@@ -61,7 +70,9 @@ export function SaleRegistrationsTab({
   expectedGuests = null,
 }: Props) {
   const saleroom = isSaleroomDeliveryMode(sale.deliveryMode);
+  const webBidding = saleModeAllowsBidding(sale.deliveryMode);
   const [filter, setFilter] = useState<SaleRegistrationsFilter>("all");
+  const [source, setSource] = useState<SaleRegistrationsSource>("all");
   const [search, setSearch] = useState("");
   const { actionsFor, dialogs } = useSaleRegistrationActions({
     saleId,
@@ -71,10 +82,10 @@ export function SaleRegistrationsTab({
 
   const filtered = useMemo(
     () =>
-      filterSaleRegistrations(rows, filter).filter((row) =>
+      filterSaleRegistrations(filterSaleRegistrationsBySource(rows, source), filter).filter((row) =>
         matchesSaleRegistrationSearch(row, search),
       ),
-    [rows, filter, search],
+    [rows, filter, source, search],
   );
 
   const columns = useMemo<DataColumn<AdminSaleRegistrationRow>[]>(
@@ -117,6 +128,16 @@ export function SaleRegistrationsTab({
           const status = staffStatus("registration", row.status);
           return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
         },
+      },
+      {
+        id: "source",
+        header: "Source",
+        width: "112px",
+        hideBelow: "md",
+        mobile: "hidden",
+        sortable: true,
+        sortValue: (row) => REGISTRATION_SOURCE_LABEL[row.origin],
+        cell: (row) => REGISTRATION_SOURCE_LABEL[row.origin],
       },
       ...(saleroom
         ? [
@@ -188,7 +209,8 @@ export function SaleRegistrationsTab({
     );
   }
 
-  const filtering = search.trim() !== "" || filter !== "all";
+  const filtering = search.trim() !== "" || filter !== "all" || source !== "all";
+  const onlineBiddersOnly = source === "automatic" && filter === "all" && search.trim() === "";
 
   return (
     <div className="flex flex-col gap-6">
@@ -238,27 +260,37 @@ export function SaleRegistrationsTab({
                 />
               }
               filters={
-                <SegmentedControl<SaleRegistrationsFilter>
-                  label="Registration status"
-                  value={filter}
-                  onValueChange={setFilter}
-                  options={saleRegistrationsFilters(saleroom)}
-                />
+                <>
+                  <SegmentedControl<SaleRegistrationsSource>
+                    label="Registration source"
+                    value={source}
+                    onValueChange={setSource}
+                    options={saleRegistrationsSourceFilters(webBidding)}
+                  />
+                  <SegmentedControl<SaleRegistrationsFilter>
+                    label="Registration status"
+                    value={filter}
+                    onValueChange={setFilter}
+                    options={saleRegistrationsFilters(saleroom)}
+                  />
+                </>
               }
             />
           }
           empty={
-            filtering
-              ? {
-                  title: "No registrations match",
-                  description: "Try a different search or status.",
-                }
-              : {
-                  title: "No registrations yet",
-                  description: saleroom
-                    ? "Requests to bid appear here for approval. Use in-room check-in below for walk-ins."
-                    : "Buyers who ask to bid on this sale appear here for approval.",
-                }
+            onlineBiddersOnly
+              ? ONLINE_BIDDERS_EMPTY
+              : filtering
+                ? {
+                    title: "No registrations match",
+                    description: "Try a different search or status.",
+                  }
+                : {
+                    title: "No registrations yet",
+                    description: saleroom
+                      ? "Requests to bid appear here for approval. Use in-room check-in below for walk-ins."
+                      : "Buyers who ask to bid on this sale appear here for approval.",
+                  }
           }
         />
       )}

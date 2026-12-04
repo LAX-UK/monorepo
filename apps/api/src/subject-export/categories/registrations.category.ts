@@ -1,3 +1,4 @@
+import type { SaleRegistrationOrigin } from "@auction/db/schema";
 import {
   onsiteEvent,
   onsiteEventRsvp,
@@ -42,6 +43,8 @@ export function mapSaleRegistration(
     requestedAt: Date;
     decidedAt: Date | null;
     checkedInAt: Date | null;
+    /** How the registration came about; named apart from `origin`, which says who made the data. */
+    registrationOrigin: SaleRegistrationOrigin;
     sale: SaleLike;
   },
   webOrigin: string,
@@ -53,6 +56,7 @@ export function mapSaleRegistration(
     kind: "sale_registration",
     sale: saleRef(row.sale, webOrigin),
     status: REGISTRATION_STATUS[row.status] ?? row.status,
+    registrationOrigin: row.registrationOrigin,
     registeredAt: isoRequired(row.requestedAt),
     decidedAt: iso(row.decidedAt),
     checkedInAt: iso(row.checkedInAt),
@@ -118,6 +122,7 @@ export class RegistrationsCategory extends SourcedExportCategory {
               requestedAt: saleRegistration.requestedAt,
               decidedAt: saleRegistration.decidedAt,
               checkedInAt: saleRegistration.checkedInAt,
+              registrationOrigin: saleRegistration.origin,
               saleId: sale.id,
               saleTitle: sale.title,
             })

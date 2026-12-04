@@ -24,6 +24,7 @@ import type { IBidAuthority } from "./bid/bid-authority.service.js";
 import type { IBidderSuspensionGate } from "./bid/bidder-suspension.gate.js";
 import { type IBiddingLimitGate, PerLotBiddingLimitGate } from "./bid/bidding-limit.gate.js";
 import type { IBidIdentityEligibilityGate } from "./bid/identity-bid-eligibility.gate.js";
+import { type ISalePaddleEnsurer, NO_SALE_PADDLE_ENSURER } from "./bid/sale-paddle-ensurer.js";
 import type { SaleRegistrationBidGate } from "./bid/sale-registration-bid.gate.js";
 import { isPgUniqueViolation } from "./pg-unique-violation.js";
 import type {
@@ -80,6 +81,11 @@ export class AbsenteeBidService implements IAbsenteeBidService {
      */
     private readonly saleModeLookup: ISaleModeLookup | null = null,
     private readonly now: () => Date = () => new Date(),
+    /**
+     * Gives the bidder their sale paddle once the booking passes its checks. Left out where the
+     * paddle must already exist (the worker replays bookings made earlier through the API).
+     */
+    private readonly paddles: ISalePaddleEnsurer = NO_SALE_PADDLE_ENSURER,
   ) {}
 
   /** In-room-only sales have no web bidding: a maximum is parked before the start, never placed live. */
@@ -277,6 +283,13 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       authority,
     });
     if (limits.isErr()) return err(bidErrorToServiceError(limits.error));
+
+    await this.paddles.ensure({
+      userId: input.userId,
+      buyerLegalEntityId: input.buyerLegalEntityId,
+      lotId: input.lotId,
+      saleId: lotRow.saleId ?? null,
+    });
 
     // A lot that is already open has no opening to wait for, and replay only runs at opening: a
     // first maximum is placed now, as a live maximum through the normal bid pipeline (which

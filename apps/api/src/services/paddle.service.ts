@@ -18,19 +18,11 @@ import { BidError } from "../lib/errors.js";
 import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { ICacheProvider } from "./interfaces/cache.js";
 import { publishCheckInUndone, publishPaddleAssigned } from "./paddle-events.js";
+import { paddleAssignmentConflictTotal, paddleAssignmentTotal } from "./paddle-metrics.js";
 
 const ROSTER_CACHE_TTL_SEC = 5;
 
-export const paddleAssignmentTotal = new Counter({
-  name: "paddle_assignment_total",
-  help: "Paddle assignment attempts",
-  labelNames: ["outcome"] as const,
-});
-
-export const paddleAssignmentConflictTotal = new Counter({
-  name: "paddle_assignment_conflict_total",
-  help: "Paddle number conflicts (409)",
-});
+export { paddleAssignmentConflictTotal, paddleAssignmentTotal };
 
 export const paddleBidPlacedTotal = new Counter({
   name: "paddle_bid_placed_total",
