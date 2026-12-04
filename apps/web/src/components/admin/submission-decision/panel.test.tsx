@@ -294,11 +294,13 @@ describe("AdminSubmissionDecisionPanel", () => {
         error: "Reject failed",
       });
       renderPanel("under_review");
-      const dialog = await openRejectConfirm("Weak");
+      const dialog = await openRejectConfirm("Weak photographs");
       fireEvent.click(within(dialog).getByRole("button", { name: "Reject submission" }));
 
       expect(await within(dialog).findByText("Reject failed")).toBeInTheDocument();
-      expect((document.getElementById(REASON_ID) as HTMLTextAreaElement).value).toBe("Weak");
+      expect((document.getElementById(REASON_ID) as HTMLTextAreaElement).value).toBe(
+        "Weak photographs",
+      );
     });
 
     it("shows the missing reason on its field and does not ask", async () => {
