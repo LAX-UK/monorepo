@@ -17,6 +17,7 @@ import {
   warnArbitraryScaleSource,
 } from "./design-cleanup-guardrail.mjs";
 import { EMPTY_STATE_APPS, checkEmptyStateSource } from "./empty-state-guardrail.mjs";
+import { FIELD_ROW_ROOTS, checkFieldRowSource } from "./field-row-guardrail.mjs";
 import { FIELD_TEXT_SIZE_APPS, checkFieldTextSizeSource } from "./field-text-size-guardrail.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -211,6 +212,22 @@ async function checkFieldTextSizes() {
   return violations;
 }
 
+async function checkFieldRows() {
+  const violations = [];
+  for (const group of FIELD_ROW_ROOTS) {
+    for (const entry of await readdir(path.join(ROOT, group), { withFileTypes: true })) {
+      const src = path.join(ROOT, group, entry.name, "src");
+      if (!entry.isDirectory() || !existsSync(src)) continue;
+      for (const file of (await walk(src)).filter((f) => !isSkipped(f) && f.endsWith(".tsx"))) {
+        violations.push(
+          ...checkFieldRowSource(path.relative(ROOT, file), await readFile(file, "utf8")),
+        );
+      }
+    }
+  }
+  return violations;
+}
+
 /** Warnings only: arbitrary text sizes and radii in apps/web client code (see design-cleanup-guardrail). */
 async function collectScaleWarnings() {
   const warnings = [];
@@ -246,6 +263,14 @@ if (fieldTextViolations.length > 0) {
   failed = true;
   console.error("error: client text fields must keep the kit's 16px phone size:\n");
   for (const v of fieldTextViolations) console.error(`  ${v}`);
+  console.error("");
+}
+
+const fieldRowViolations = await checkFieldRows();
+if (fieldRowViolations.length > 0) {
+  failed = true;
+  console.error("error: fields side by side must use FieldRow so labels and controls align:\n");
+  for (const v of fieldRowViolations) console.error(`  ${v}`);
   console.error("");
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { TimesZoneNote } from "@/components/admin/forms/times-zone-note";
-import { DateTimeInput, Field } from "@auction/staff-ui";
+import { DateTimeInput, Field, FieldRow } from "@auction/staff-ui";
 import { toDatetimeFormString } from "@auction/ui/lib/datetime";
 
 /** The wall-clock string the sale-setup validators take, from the kit's ISO instant in `zone`. */
@@ -38,7 +38,7 @@ export function LotWindowFields({
   return (
     <div className="flex flex-col gap-3">
       <TimesZoneNote zone={timeZone} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FieldRow>
         <Field
           label="Lot opens"
           error={startError}
@@ -67,7 +67,7 @@ export function LotWindowFields({
             showZone={false}
           />
         </Field>
-      </div>
+      </FieldRow>
     </div>
   );
 }

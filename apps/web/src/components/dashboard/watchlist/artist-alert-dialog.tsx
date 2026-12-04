@@ -15,6 +15,7 @@ import { type ArtistAlertCriteria, EMPTY_ARTIST_ALERT_CRITERIA } from "@auction/
 import { Button } from "@auction/ui/lax/button";
 import { Dialog, DialogClose } from "@auction/ui/lax/dialog";
 import { Field } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextInput } from "@auction/ui/lax/input";
 import { Notice } from "@auction/ui/lax/notice";
 import Link from "next/link";
@@ -130,7 +131,7 @@ export function ArtistAlertDialog({
             onChange={(event) => setDraft({ ...draft, medium: event.target.value })}
           />
         </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <FieldRow gap={5}>
           <Field label="Lowest estimate" optional error={errors.priceMin ?? null}>
             <TextInput
               inputMode="decimal"
@@ -149,7 +150,7 @@ export function ArtistAlertDialog({
               onChange={(event) => setDraft({ ...draft, priceMax: event.target.value })}
             />
           </Field>
-        </div>
+        </FieldRow>
         {failure ? <Notice tone="danger" alert title={failure} /> : null}
         <p className="text-lax-13 text-lax-muted">
           Alerts reach you by email and in the app.{" "}

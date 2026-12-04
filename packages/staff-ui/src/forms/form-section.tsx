@@ -40,10 +40,8 @@ export function FormSection({
   );
 }
 
-/** Two fields side by side from `sm`, e.g. carrier and tracking number. */
-export function FieldRow({ children }: { children: React.ReactNode }) {
-  return <div className="grid gap-4 sm:grid-cols-2">{children}</div>;
-}
+/** Fields side by side from `sm`, e.g. carrier and tracking number: the kit row (labels and controls stay aligned). */
+export { FieldRow } from "@auction/ui/lax";
 
 /**
  * The form's actions: primary last (right), aligned to the fields. `sticky` keeps them in view at

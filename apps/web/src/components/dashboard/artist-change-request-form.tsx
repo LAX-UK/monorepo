@@ -3,6 +3,7 @@
 import { Surface } from "@auction/ui/components/surface";
 import { Button } from "@auction/ui/lax/button";
 import { Field } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextArea, TextInput } from "@auction/ui/lax/input";
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { ArrowRight, Send } from "lucide-react";
@@ -70,7 +71,7 @@ export function ArtistChangeRequestForm({ recipient }: ArtistChangeRequestFormPr
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FieldRow>
         <Field label="Artist / maker name" id={artistId}>
           <TextInput
             value={artistName}
@@ -91,7 +92,7 @@ export function ArtistChangeRequestForm({ recipient }: ArtistChangeRequestFormPr
             options={CHANGE_KIND_OPTIONS.map(({ value, label }) => ({ value, label }))}
           />
         </Field>
-      </div>
+      </FieldRow>
 
       <Field label="Requested change" id={detailsId}>
         <TextArea

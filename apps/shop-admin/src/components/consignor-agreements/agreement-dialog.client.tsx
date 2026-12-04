@@ -27,6 +27,7 @@ import {
   ChoiceRow,
   DateInput,
   Field,
+  FieldRow,
   FileDropzone,
   FormErrorSummary,
   MoneyInput,
@@ -200,7 +201,7 @@ export function AgreementDialog({
             />
           ))}
         </ChoiceFieldset>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow>
           <Field
             id={fieldId("startsOn")}
             label={AGREEMENT_FIELD_LABELS.startsOn}
@@ -250,7 +251,7 @@ export function AgreementDialog({
               onValueChange={(rate) => set("commissionRate", rate)}
             />
           </Field>
-        </div>
+        </FieldRow>
         <Field
           id={fieldId("signedFileKey")}
           label={AGREEMENT_FIELD_LABELS.signedFileKey}

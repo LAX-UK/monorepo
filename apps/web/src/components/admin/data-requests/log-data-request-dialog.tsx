@@ -38,6 +38,7 @@ import {
   DateInput,
   EnumSelect,
   Field,
+  FieldRow,
   FormErrorSummary,
   Notice,
   StaffAvatar,
@@ -336,7 +337,7 @@ export function LogDataRequestDialog({ open, onOpenChange, today, api = SERVER_A
                 </Field>
               )
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <FieldRow>
                 <Field
                   label="Name"
                   id={fieldIds.contactName}
@@ -361,11 +362,11 @@ export function LogDataRequestDialog({ open, onOpenChange, today, api = SERVER_A
                     onChange={(event) => set("contactDetail", event.target.value)}
                   />
                 </Field>
-              </div>
+              </FieldRow>
             )}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <FieldRow>
             <Field label="Reason" disabled={submitting}>
               <EnumSelect
                 value={draft.reason}
@@ -382,9 +383,9 @@ export function LogDataRequestDialog({ open, onOpenChange, today, api = SERVER_A
                 onValueChange={(next) => set("channel", next)}
               />
             </Field>
-          </div>
+          </FieldRow>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <FieldRow>
             <Field
               label="Received"
               id={fieldIds.receivedOn}
@@ -422,7 +423,7 @@ export function LogDataRequestDialog({ open, onOpenChange, today, api = SERVER_A
                 />
               </StaffRadioGroup>
             </ChoiceFieldset>
-          </div>
+          </FieldRow>
           {oldWarning ? (
             <Notice tone="warning" title="Received more than a month ago">
               {oldWarning}

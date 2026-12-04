@@ -5,6 +5,7 @@ import {
   DateInput,
   EnumSelect,
   Field,
+  FieldRow,
   Notice,
   StaffButton,
   StaffDialog,
@@ -166,7 +167,7 @@ export function PressMentionDialog({ open, onOpenChange, mode, initial, onSubmit
             onChange={(event) => patch({ url: event.target.value })}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow>
           <Field label="Outlet" error={errors.outletName} disabled={busy}>
             <TextInput
               value={form.outletName}
@@ -180,7 +181,7 @@ export function PressMentionDialog({ open, onOpenChange, mode, initial, onSubmit
               onValueChange={(day) => patch({ publishedAt: day ?? "" })}
             />
           </Field>
-        </div>
+        </FieldRow>
         <Field label="Headline" error={errors.headline} disabled={busy}>
           <TextInput
             value={form.headline}

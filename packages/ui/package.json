@@ -523,6 +523,10 @@
       "types": "./dist/lax/fact-list.d.ts",
       "default": "./dist/lax/fact-list.js"
     },
+    "./lax/field-row": {
+      "types": "./dist/lax/field-row.d.ts",
+      "default": "./dist/lax/field-row.js"
+    },
     "./lax/field": {
       "types": "./dist/lax/field.d.ts",
       "default": "./dist/lax/field.js"
