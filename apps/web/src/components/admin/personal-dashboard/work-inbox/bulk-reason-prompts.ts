@@ -14,7 +14,9 @@ function bulkReasonPrompt(
   return {
     ...copy,
     fieldLabel: reason.label,
+    ...(typeof reason.description === "string" ? { fieldDescription: reason.description } : {}),
     ...(reason.minLength ? { minLength: reason.minLength } : {}),
+    ...(reason.maxLength ? { maxLength: reason.maxLength } : {}),
   };
 }
 
@@ -26,20 +28,20 @@ export const BULK_REASON_PROMPTS: Partial<Record<AdminWorkItemAction, BulkReason
   reject: bulkReasonPrompt(SUBMISSION_REJECT_REASON, {
     title: "Reject the selected submissions?",
     description: "Each seller is emailed your reason. Rejected submissions cannot be reopened.",
-    placeholder: "Sent to each seller as written",
+    placeholder: "Why these are not accepted",
     actionLabel: "Reject submissions",
   }),
   decline: bulkReasonPrompt(CONDITION_REPORT_DECLINE_REASON, {
     title: "Decline the selected requests?",
     description:
       "No condition reports will be published for these lots, and each buyer is told. This cannot be undone.",
-    placeholder: "Sent to each buyer as written",
+    placeholder: "Why these cannot be fulfilled",
     actionLabel: "Decline requests",
   }),
   reject_registration: bulkReasonPrompt(REGISTRATION_REJECT_REASON, {
     title: "Reject the selected registrations?",
     description: "These bidders will not be able to bid in their sale unless they register again.",
-    placeholder: "Kept with each registration",
+    placeholder: "Why these are not accepted",
     actionLabel: "Reject registrations",
   }),
 };

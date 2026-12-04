@@ -13,8 +13,8 @@ import {
   workActionConfirm,
   workActionDone,
   workActionIsDestructive,
-  workActionOpensRecord,
   workItemEntityId,
+  workItemSubject,
 } from "@/lib/admin/dashboard/work-inbox.vm";
 import type { AdminWorkItem, AdminWorkItemAction } from "@/lib/data/http/admin-work-items.schema";
 import { notify } from "@/lib/ui/notify";
@@ -55,10 +55,10 @@ function customerDecisionRequest(
     case "reject":
       return rejectSubmissionRequest({ id, title: item.title }, run);
     case "decline":
-      return declineConditionReportRequest({ id, lotTitle: item.title }, { run });
+      return declineConditionReportRequest({ id, lotTitle: workItemSubject(item) }, { run });
     case "reject_registration":
       return rejectRegistrationRequest(
-        { saleId: item.saleId ?? "", registrationId: id, bidder: item.title },
+        { saleId: item.saleId ?? "", registrationId: id, bidder: item.subtitle ?? "this bidder" },
         run,
       );
     default:
@@ -70,8 +70,7 @@ function customerDecisionRequest(
  * A work item's actions for its `…` menu and its panel. Actions that move money, tell a customer
  * or cannot be taken back ask first through the kit confirm; a refund also asks for a reason kept
  * in the audit log, and a fresh sign-in when the API wants one. Rejecting or declining asks for
- * the written reason the customer is told. Approving a submission opens its review screen, which
- * collects what an approval needs. Quick actions run at once.
+ * the written reason the customer is told. Quick actions run at once.
  */
 export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
   const router = useRouter();
@@ -139,10 +138,6 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
             router.refresh();
           },
         });
-        return;
-      }
-      if (workActionOpensRecord(action)) {
-        router.push(item.href);
         return;
       }
       const decision = customerDecisionRequest(item, action);

@@ -33,7 +33,6 @@ const AREAS_BY_QUEUE: Record<AttentionDomain, AdminWorkItemDomain[]> = {
 /** Each action as a menu item and a button: the verb, and the object where it helps. */
 export const WORK_ACTION_LABELS: Record<AdminWorkItemAction, string> = {
   start_review: "Start review",
-  approve: "Review submission",
   reject: "Reject",
   assign_to_me: "Assign to me",
   mark_in_progress: "Claim",
@@ -76,7 +75,6 @@ export function workItemGuidance(item: Pick<AdminWorkItem, "kind" | "actions">):
 /** Past tense for the toast once an action is done: "Payment captured". */
 const WORK_ACTION_DONE: Record<AdminWorkItemAction, string> = {
   start_review: "Review started",
-  approve: "Approved",
   reject: "Rejected",
   assign_to_me: "Assigned to you",
   mark_in_progress: "Claimed",
@@ -94,13 +92,15 @@ const WORK_ACTION_DONE: Record<AdminWorkItemAction, string> = {
   delivered: "Marked delivered",
 };
 
-/** Actions that ask first: they move money, tell a customer, or cannot be taken back. */
+/**
+ * Actions that ask first with a plain confirm: they move money or cannot be taken back.
+ * Decisions that tell a customer (reject, decline) ask for a written reason instead, in the
+ * dialogs the full screens share.
+ */
 const CONFIRMED_ACTIONS = new Set<AdminWorkItemAction>([
-  "reject",
   "capture",
   "refund",
   "reinstate_payment",
-  "reject_registration",
   "release_fulfilment",
   "delivered",
 ]);
@@ -125,13 +125,12 @@ export function workActionDone(item: AdminWorkItem, action: AdminWorkItemAction)
 }
 
 /**
- * Actions that open the full record instead of running here: approving a submission needs the
- * consignment terms and the seller's agreement, which only its review screen collects.
+ * What an item is about, without its kind prefix: "Lot 12: Blue interior" from "Condition report
+ * — Lot 12: Blue interior". Titles with no prefix are returned as they are.
  */
-const RECORD_OPENING_ACTIONS = new Set<AdminWorkItemAction>(["approve"]);
-
-export function workActionOpensRecord(action: AdminWorkItemAction): boolean {
-  return RECORD_OPENING_ACTIONS.has(action);
+export function workItemSubject(item: Pick<AdminWorkItem, "title">): string {
+  const at = item.title.indexOf(" — ");
+  return at >= 0 ? item.title.slice(at + 3) : item.title;
 }
 
 export function workActionIsDestructive(action: AdminWorkItemAction): boolean {
@@ -146,10 +145,6 @@ export function workActionConfirm(
   if (!CONFIRMED_ACTIONS.has(action) || action === "refund") return null;
   const label = WORK_ACTION_LABELS[action];
   const asks: Partial<Record<AdminWorkItemAction, { title: string; description: string }>> = {
-    reject: {
-      title: `Reject ${item.title}?`,
-      description: "The submitter is told it was not accepted. This cannot be undone from here.",
-    },
     capture: {
       title: `Capture the payment for ${item.title}?`,
       description: "The buyer's card is charged the authorised amount.",
@@ -158,10 +153,6 @@ export function workActionConfirm(
       title: `Reinstate the payment for ${item.title}?`,
       description:
         "The buyer's payment is recorded as paid and the lot moves on, as if the checkout had finished.",
-    },
-    reject_registration: {
-      title: `Reject the registration for ${item.title}?`,
-      description: "The bidder is told they cannot bid in this sale.",
     },
     release_fulfilment: {
       title: `Release ${item.title} for fulfilment?`,
@@ -256,10 +247,7 @@ export function sharedWorkAction(items: readonly AdminWorkItem[]): AdminWorkItem
   if (!first) return null;
   return (
     first.actions.find(
-      (action) =>
-        action !== "refund" &&
-        !workActionOpensRecord(action) &&
-        rest.every((item) => item.actions.includes(action)),
+      (action) => action !== "refund" && rest.every((item) => item.actions.includes(action)),
     ) ?? null
   );
 }

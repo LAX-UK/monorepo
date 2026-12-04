@@ -1,17 +1,15 @@
 import type { ConfirmReason } from "@auction/staff-ui";
+import { SUBMISSION_REJECTION_REASON_MIN } from "@auction/validators";
 
 /**
  * The written reason each customer-facing staff decision asks for, in one place so the full
  * screens, the dashboard inbox and its bulk bar ask the same question with the same limits.
  */
 
-/** The shortest rejection reason accepted; it is sent to the seller. */
-export const SUBMISSION_REJECT_REASON_MIN = 10;
-
 export const SUBMISSION_REJECT_REASON: ConfirmReason = {
   label: "Reason for the seller",
   description: "Sent to the seller as written.",
-  minLength: SUBMISSION_REJECT_REASON_MIN,
+  minLength: SUBMISSION_REJECTION_REASON_MIN,
   maxLength: 2000,
 };
 

@@ -52,7 +52,7 @@ export const updateSaleStatusBodySchema = z.object({
 export const updateLotStatusBodySchema = z
   .object({
     status: z.enum(["draft", "scheduled", "active", "ended", "cancelled"]),
-    reason: z.string().max(500).optional(),
+    reason: z.string().trim().max(500).optional(),
   })
   .superRefine((data, ctx) => {
     if (

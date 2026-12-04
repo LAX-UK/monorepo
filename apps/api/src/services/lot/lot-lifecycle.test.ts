@@ -110,6 +110,46 @@ describe("cancelLot", () => {
       cancelledLot,
       "withdrawal",
       "admin-1",
+      undefined,
+    );
+  });
+});
+
+describe("cancelLot note", () => {
+  it("hands the written reason to the audit event", async () => {
+    const cancelledLot = { ...activeLot, status: "cancelled" as const };
+    const recordCancelled = vi.fn().mockResolvedValue(undefined);
+    const txLotRepo = {
+      updateStatus: vi.fn().mockResolvedValue(undefined),
+      findById: vi.fn().mockResolvedValue(cancelledLot),
+    };
+    const deps = baseDeps({
+      lotRepo: {
+        findById: vi.fn().mockResolvedValue(activeLot),
+      } as unknown as ILotRepository,
+      transactionRunner: {
+        runInTransaction: vi.fn(async (cb) => cb({} as never)),
+      } as never,
+      repoFactory: {
+        forConnection: vi.fn().mockReturnValue({ lot: txLotRepo }),
+      } as never,
+      lotLifecycleRecording: { recordCancelled } as unknown as LotLifecycleRecording,
+    });
+    await cancelLot(
+      deps,
+      "admin-1",
+      "staff",
+      "lot-1",
+      ["administrator"],
+      "admin_override",
+      "Seller asked to pull it",
+    );
+    expect(recordCancelled).toHaveBeenCalledWith(
+      expect.anything(),
+      cancelledLot,
+      "admin_override",
+      "admin-1",
+      "Seller asked to pull it",
     );
   });
 });
@@ -160,6 +200,7 @@ describe("bulkPublishOrCancel", () => {
       cancelledLot,
       "admin_override",
       "admin-1",
+      "ops",
     );
   });
 });

@@ -42,7 +42,6 @@ export const adminWorkItemSeveritySchema = z.enum(["critical", "high", "medium",
 
 export const adminWorkItemActionSchema = z.enum([
   "start_review",
-  "approve",
   "reject",
   "assign_to_me",
   "mark_in_progress",

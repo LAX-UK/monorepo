@@ -110,6 +110,17 @@ describe("work inbox decisions that tell a customer", () => {
     expect(rejectSubmission).not.toHaveBeenCalled();
   });
 
+  it("refuses a rejection reason shorter than the full screen accepts", async () => {
+    const result = await executeWorkItemActionAction({
+      itemId: "submission:sub-1",
+      kind: "submission_review",
+      action: "reject",
+      notes: "Too short",
+    });
+    expect(result.ok).toBe(false);
+    expect(rejectSubmission).not.toHaveBeenCalled();
+  });
+
   it("refuses a blank reason too", async () => {
     const result = await executeWorkItemActionAction({
       itemId: "submission:sub-1",

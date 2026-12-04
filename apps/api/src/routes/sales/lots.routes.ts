@@ -110,7 +110,7 @@ export function attachSaleLotsRoutes(r: SaleHono, deps: SaleLotMembershipRouteDe
           saleId: id,
           lotId,
           staffRoles,
-          ...(reason !== undefined ? { reason } : {}),
+          reason,
         }),
       );
     },

@@ -113,7 +113,7 @@ export function useLotActions(
         tone: "danger",
         reason: {
           label: "Reason for withdrawing",
-          description: "Kept with the lot and in the audit log.",
+          description: "Kept in the audit log with your name.",
           maxLength: 500,
         },
         stepUpAction: "withdraw this lot",

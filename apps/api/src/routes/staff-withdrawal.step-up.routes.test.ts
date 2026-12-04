@@ -177,6 +177,52 @@ describe("withdrawing a lot needs a recent sign-in and a reason on every route",
   });
 });
 
+describe("withdrawal bodies are read strictly", () => {
+  it("refuses a bulk withdrawal sent as text/plain, and does nothing", async () => {
+    const h = harness(true);
+    const res = await h.app.request("http://t/lots/bulk", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ ids: [lotId], op: "cancel", reason: REASON }),
+    });
+    expect(res.status).toBe(400);
+    expect(h.lotLifecycle.bulkLots).not.toHaveBeenCalled();
+  });
+
+  it("still asks for the sign-in when the same body is sent as text/plain", async () => {
+    const h = harness(false);
+    const res = await h.app.request("http://t/lots/bulk", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ ids: [lotId], op: "cancel", reason: REASON }),
+    });
+    expect(res.status).toBe(403);
+    expect(h.lotLifecycle.bulkLots).not.toHaveBeenCalled();
+  });
+
+  it("refuses a status of Cancelled in another case, and does nothing", async () => {
+    const h = harness(false);
+    const res = await post(h.app, `/sales/${saleId}/lots/${lotId}/status`, {
+      status: "Cancelled",
+      reason: REASON,
+    });
+    expect(res.status).toBe(400);
+    expect(h.saleLots.setLotStatus).not.toHaveBeenCalled();
+  });
+
+  it("passes the trimmed reason on to the withdrawal", async () => {
+    const h = harness(true);
+    h.saleLots.setLotStatus.mockResolvedValue(cancelledLot);
+    await post(h.app, `/sales/${saleId}/lots/${lotId}/status`, {
+      status: "cancelled",
+      reason: `  ${REASON}  `,
+    });
+    expect(h.saleLots.setLotStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: REASON }),
+    );
+  });
+});
+
 describe("deleting lots or sales in bulk needs a recent sign-in", () => {
   it("refuses bulk lot delete when the sign-in is old", async () => {
     const h = harness(false);

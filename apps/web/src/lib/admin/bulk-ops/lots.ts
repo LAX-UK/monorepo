@@ -21,7 +21,7 @@ export function getLotBulkOperations(canManageAuction: boolean): BulkOperation[]
           description:
             "Live bidding stops and the lots come off the site. Bidders and watchers are told. They stay in the lists as withdrawn. This cannot be undone.",
           fieldLabel: "Reason for withdrawing",
-          placeholder: "Kept with each lot and in the audit log",
+          placeholder: "Kept in the audit log",
           actionLabel: "Withdraw lots",
         },
         run: (ids, opts) =>

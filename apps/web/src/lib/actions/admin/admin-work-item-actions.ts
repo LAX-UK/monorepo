@@ -24,7 +24,10 @@ import {
   SUBMISSIONS_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
-import { ADMIN_REFUND_BUYER_REASON_MIN } from "@auction/validators";
+import {
+  ADMIN_REFUND_BUYER_REASON_MIN,
+  SUBMISSION_REJECTION_REASON_MIN,
+} from "@auction/validators";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -45,8 +48,14 @@ function entityId(itemId: string): string {
 }
 
 /** A failure when a decision that tells a customer has no written reason; null when it has one. */
-function missingReason(notes: string | undefined, message: string): ActionResult<void> | null {
-  return notes?.trim() ? null : actionFailure(message, { reason: [message] }, 400);
+function missingReason(
+  notes: string | undefined,
+  message: string,
+  minLength = 1,
+): ActionResult<void> | null {
+  return (notes?.trim().length ?? 0) >= minLength
+    ? null
+    : actionFailure(message, { reason: [message] }, 400);
 }
 
 async function runWithTelemetry(
@@ -82,7 +91,11 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
         const denied = await denyUnlessAdminCapability(SUBMISSIONS_ACCESS);
         if (denied) return denied;
         // The seller is emailed this text, so a missing reason is refused, never replaced.
-        const missing = missingReason(notes, "Enter a reason for the seller.");
+        const missing = missingReason(
+          notes,
+          `Enter a reason of at least ${SUBMISSION_REJECTION_REASON_MIN} characters.`,
+          SUBMISSION_REJECTION_REASON_MIN,
+        );
         if (missing) return missing;
         return runWithTelemetry(kind, action, () =>
           adminRejectSubmissionResultAction(id, { rejectionReason: notes?.trim() ?? "" }),

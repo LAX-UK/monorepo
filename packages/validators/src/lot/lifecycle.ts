@@ -37,7 +37,7 @@ export const bulkLotsBodySchema = z
   .object({
     ids: bulkIdListSchema,
     op: z.enum(["publish", "cancel", "soft_delete"]),
-    reason: z.string().max(500).optional(),
+    reason: z.string().trim().max(500).optional(),
     confirmationPhrase: z.string().min(1).max(500).optional(),
   })
   .superRefine((data, ctx) => {

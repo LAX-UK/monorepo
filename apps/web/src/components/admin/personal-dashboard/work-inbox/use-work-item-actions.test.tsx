@@ -40,7 +40,7 @@ const base: AdminWorkItem = {
   dueAt: null,
   severity: "medium",
   assignedToUserId: null,
-  actions: ["approve", "reject", "assign_to_me"],
+  actions: ["start_review", "reject", "assign_to_me"],
 };
 
 function Harness({ item }: { item: AdminWorkItem }) {
@@ -94,11 +94,13 @@ describe("work inbox decisions that tell a customer", () => {
       ...base,
       id: "condition_report:req_1",
       kind: "condition_report",
-      title: "Blue interior",
+      title: "Condition report — Lot 12: Blue interior",
+      subtitle: "Pending",
       actions: ["decline"],
     };
     render(<Harness item={report} />);
     fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+    expect(screen.getByText("Decline the request for Lot 12: Blue interior?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Decline request" }));
     expect(execute).not.toHaveBeenCalled();
 
@@ -120,11 +122,13 @@ describe("work inbox decisions that tell a customer", () => {
       id: "sale_registration:reg_1",
       kind: "sale_registration",
       saleId: "sale_1",
-      title: "A. Bidder",
+      title: "Registration pending — Spring Sale",
+      subtitle: "A. Bidder",
       actions: ["approve_registration", "reject_registration"],
     };
     render(<Harness item={registration} />);
     fireEvent.click(screen.getByRole("button", { name: "Reject registration" }));
+    expect(screen.getByText("Reject A. Bidder's registration?")).toBeInTheDocument();
     // The menu item and the dialog's confirm share a name; the dialog's comes last.
     const confirmButton = () =>
       screen.getAllByRole("button", { name: "Reject registration" }).at(-1);
@@ -145,12 +149,5 @@ describe("work inbox decisions that tell a customer", () => {
         }),
       ),
     );
-  });
-
-  it("opens the full review screen instead of approving from the inbox", () => {
-    render(<Harness item={base} />);
-    fireEvent.click(screen.getByRole("button", { name: "Review submission" }));
-    expect(push).toHaveBeenCalledWith("/admin/submissions/sub-1");
-    expect(execute).not.toHaveBeenCalled();
   });
 });

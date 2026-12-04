@@ -89,7 +89,7 @@ export function attachLotLifecycleRoutes(r: LotHono, deps: LotRouteDeps): void {
           role,
           lotId: id,
           staffRoles: c.get("userStaffRoles"),
-          cancelReason: body.reason?.trim() ? "admin_override" : "manual",
+          note: body.reason,
         }),
       );
     },

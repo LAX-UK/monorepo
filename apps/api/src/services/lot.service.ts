@@ -168,8 +168,9 @@ export class LotService implements ILotService {
     lotId: string,
     userStaffRoles?: StaffRoles | undefined,
     cancelReason: LotCancelledPayload["reason"] = "manual",
+    note?: string,
   ): Promise<Result<Lot, LotError | AuthzError>> {
-    return cancelLot(this.deps, _userId, userRole, lotId, userStaffRoles, cancelReason);
+    return cancelLot(this.deps, _userId, userRole, lotId, userStaffRoles, cancelReason, note);
   }
 
   update(
