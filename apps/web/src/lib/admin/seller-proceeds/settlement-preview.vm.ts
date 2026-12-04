@@ -82,6 +82,8 @@ export type SettlementDealRow = {
   price: string;
   commission: string;
   costs: string;
+  /** What the seller is charged for a part refund the buyer had, or null when none. */
+  refund: string | null;
   net: string;
 };
 
@@ -100,8 +102,10 @@ export type SettlementSummary = {
   hammer: string;
   commission: string;
   vat: string;
-  /** What the deals pay, or null when there are none. */
+  /** What the deals pay before part refunds, or null when there are none. */
   deals: string | null;
+  /** What part refunds the buyers had take from the seller, or null when there are none. */
+  refunds: string | null;
   net: string;
 };
 
@@ -178,6 +182,7 @@ function dealRowFor(deal: SettlementPreviewDealDto, currency: string): Settlemen
     price: money(deal.pricePence, currency),
     commission: minus(deal.commissionPence, currency),
     costs: minus(deal.costsPence, currency),
+    refund: deal.refundChargePence > 0 ? minus(deal.refundChargePence, currency) : null,
     net: money(deal.netPence, currency),
   };
 }
@@ -246,6 +251,7 @@ export function buildSettlementPreview(
       commission: money(totals.commissionPence, currency),
       vat: money(totals.commissionVatPence, currency),
       deals: dealRows.length > 0 ? money(totals.dealsNetPence, currency) : null,
+      refunds: totals.refundChargePence > 0 ? minus(totals.refundChargePence, currency) : null,
       net: amount,
     },
     premiumLine: `Buyer's premium on these sales is kept by LAX and isn't part of this payout.${heldSentence(held)}`,

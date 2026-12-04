@@ -9,7 +9,12 @@ import {
   dealRefundRecorded,
   dealRefundableMinor,
 } from "./payment-rules.js";
-import { dealPaymentDueMinor, dealPayoutAmounts } from "./settlement-amounts.js";
+import {
+  dealPaymentDueMinor,
+  dealPayoutAmounts,
+  dealRefundChargeMinor,
+  dealSellerRefund,
+} from "./settlement-amounts.js";
 
 describe("dealPaymentDueMinor", () => {
   it("is the price when there is no buyer's fee", () => {
@@ -181,5 +186,68 @@ describe("deal payment status", () => {
     expect(dealRefundableMinor({ amountMinor: 100, refundedMinor: 40 })).toBe(60);
     expect(dealRefundableMinor({ amountMinor: 100, refundedMinor: 100 })).toBe(0);
     expect(dealRefundableMinor({ amountMinor: 100, refundedMinor: 150 })).toBe(0);
+  });
+});
+
+describe("dealRefundChargeMinor", () => {
+  it("is the seller's share of the refund, as the refund is a share of what the buyer paid", () => {
+    // Net £40,550 on a £48,000 payment: a tenth refunded takes a tenth of the net.
+    expect(
+      dealRefundChargeMinor({
+        netMinor: 4_055_000,
+        paymentMinor: 4_800_000,
+        refundedMinor: 480_000,
+      }),
+    ).toBe(405_500);
+  });
+
+  it("shares the refund pro rata to the whole payment, buyer's fee included", () => {
+    // The buyer paid £50,400 (a 5% fee on £48,000); a tenth of it back is a tenth of the net.
+    expect(
+      dealRefundChargeMinor({
+        netMinor: 4_055_000,
+        paymentMinor: 5_040_000,
+        refundedMinor: 504_000,
+      }),
+    ).toBe(405_500);
+  });
+
+  it("rounds half up to the penny and is the whole net once the buyer is refunded in full", () => {
+    expect(dealRefundChargeMinor({ netMinor: 5, paymentMinor: 4, refundedMinor: 1 })).toBe(1);
+    expect(
+      dealRefundChargeMinor({
+        netMinor: 4_055_000,
+        paymentMinor: 4_800_000,
+        refundedMinor: 4_800_000,
+      }),
+    ).toBe(4_055_000);
+  });
+
+  it("is nothing when nothing was refunded", () => {
+    expect(
+      dealRefundChargeMinor({ netMinor: 4_055_000, paymentMinor: 4_800_000, refundedMinor: 0 }),
+    ).toBe(0);
+  });
+});
+
+describe("dealSellerRefund", () => {
+  const paid = { status: "paid" as const, amountMinor: 4_800_000, refundedMinor: 480_000 };
+
+  it("gives what a part refund takes from the seller and what is left", () => {
+    expect(dealSellerRefund({ netMinor: 4_055_000, payment: paid })).toEqual({
+      chargeMinor: 405_500,
+      netAfterRefundMinor: 3_649_500,
+    });
+  });
+
+  it("is null before a refund, without a payment or a net, and unless the payment is paid", () => {
+    expect(
+      dealSellerRefund({ netMinor: 4_055_000, payment: { ...paid, refundedMinor: 0 } }),
+    ).toBeNull();
+    expect(dealSellerRefund({ netMinor: 4_055_000, payment: null })).toBeNull();
+    expect(dealSellerRefund({ netMinor: null, payment: paid })).toBeNull();
+    expect(
+      dealSellerRefund({ netMinor: 4_055_000, payment: { ...paid, status: "refunded" } }),
+    ).toBeNull();
   });
 });

@@ -342,6 +342,8 @@ The `upload_object` table tracks browser-direct uploads to DigitalOcean Spaces. 
 
 The `bid_home_setting` table (migration 0409) holds staff choices for the LAX Bid home page that belong to no sale, one row per `key`; an absent row means unset. Its first key is `selling_image`: the storage key of a still picture shown beside "Thinking of selling?" only when no recent sale sold a work and no live or scheduled sale has highlights. Staff set it in Bid admin under Setup → Home page (`/admin/home-selling-image`, sales rights); the public home reads it from `GET /home/selling-image`. Only `api_app` has grants (the default for Bid tables); the worker and LAX Shop never touch it.
 
+The `sale_paddle` table (migration 0424) is the ledger of paddle numbers: one row for every number ever held in a sale, keyed `(sale_id, paddle_number)`, with the registration that holds or held it, and `released_at` / `released_reason` once the holder gives it up. `sale_registration.paddle_number` stays the current number and what every reader uses; `sale_registration.origin` records whether the registration was `requested`, made at the `desk`, or made `automatic`ally. Numbers run from 100 to 99999, enforced by the application and by a CHECK on both tables. `api_app` adds, reads and releases ledger rows and never deletes them; `worker_app` has no access. Every number is chosen by `SalePaddleAllocator` in `@auction/persistence`, under a per-sale advisory lock.
+
 ### Outbox and worker tables — readable by worker_app
 
 The `domain_events` table is append-only and the source of truth for all integrations per D5. Every meaningful business action writes a row here in the same DB transaction as the entity write — non-negotiable per D8. The schema is intentionally generic: `aggregate_type` says what kind of entity changed (`user`, `lot`, `payment`), `aggregate_id` is its primary key, `event_type` is the verb (`user.registered`, `bid.lot_won`, `payment.captured`), `payload` is the jsonb snapshot of relevant data at the moment of the event.
@@ -394,6 +396,8 @@ These are the rules the schema enforces or the application code maintains. Viola
 **Verified-email gating for account linking.** A row is added to `external_accounts` linking a user to an external identity only when the linking decision is based on a verified email. Apple privacy-relay users (per D11/F6) are the deliberate exception — they link by `sub` alone and never inherit other identity links via email.
 
 **JWKS retirement window.** A retired key remains in the `jwks_key` table with `status='retired'` for 30 minutes after rotation per D2 before deletion. The rotation procedure (P6 quarterly cron + the runbook) enforces this; do not write ad-hoc cleanup queries that delete retired keys faster than this.
+
+**A paddle number is never reused within a sale.** The `sale_paddle` primary key `(sale_id, paddle_number)` keeps every number ever held, including released ones. The previous release writes `sale_registration.paddle_number` without the ledger, so the allocator reconciles the ledger from the registrations, under the sale lock, before it picks or clears a number.
 
 **Single canonical user per verified email.** The `user.email` column has a unique constraint. Any ambiguous external-identity email collision goes through the admin-review flow per Q25 — never auto-merge until both sides are email-verified and the operator confirms.
 

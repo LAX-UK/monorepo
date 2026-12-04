@@ -13,6 +13,7 @@ import type {
   PrivateSaleDealDocument,
   PrivateSaleDealMoney,
   PrivateSaleDealPartyView,
+  PrivateSaleDealSellerRefund,
   PrivateSaleDealStage,
   PrivateSalePartyRole,
   PrivateSaleStageHistoryEntry,
@@ -164,6 +165,8 @@ export type DealStaffRecord = {
   createdAt: Date;
   updatedAt: Date;
   money: PrivateSaleDealMoney | null;
+  /** What a part refund to the buyer takes from the seller; `null` until one is recorded. */
+  sellerRefund: PrivateSaleDealSellerRefund | null;
   /** `null` while no register artwork is linked. */
   artwork: DealRecordArtwork | null;
   /** Why there is no register artwork, when one was recorded. */

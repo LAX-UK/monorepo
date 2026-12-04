@@ -1,11 +1,19 @@
 import type { Database } from "@auction/db";
 import { bidIdentityDirectory, bidUserProfile, saleRegistration } from "@auction/db/schema";
-import { and, eq, isNotNull, max } from "drizzle-orm";
-import { writeBidUserProfile } from "../bid-user-profile-sync.js";
+import { and, eq, isNotNull } from "drizzle-orm";
+import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
 import type { IPaddleRepository, PaddleRegistrationRow } from "../interfaces/paddle.repository.js";
+import type {
+  ISalePaddleAllocator,
+  SalePaddleAllocation,
+} from "../interfaces/sale-paddle-allocator.js";
+import { createSalePaddleAllocator } from "./drizzle-sale-paddle.ledger.js";
 
 export class DrizzlePaddleRepository implements IPaddleRepository {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly paddles: ISalePaddleAllocator<DbTransaction> = createSalePaddleAllocator(),
+  ) {}
 
   async findBySaleAndPaddle(
     saleId: string,
@@ -108,58 +116,35 @@ export class DrizzlePaddleRepository implements IPaddleRepository {
       }));
   }
 
-  async nextPaddleNumber(saleId: string): Promise<number> {
-    const [row] = await this.db
-      .select({ maxNum: max(saleRegistration.paddleNumber) })
-      .from(saleRegistration)
-      .where(and(eq(saleRegistration.saleId, saleId), isNotNull(saleRegistration.paddleNumber)));
-    const current = row?.maxNum ?? null;
-    if (current == null) return 100;
-    return Math.max(current + 1, 100);
-  }
-
-  async isPaddleFree(saleId: string, paddleNumber: number): Promise<boolean> {
-    const [row] = await this.db
-      .select({ id: saleRegistration.id })
-      .from(saleRegistration)
-      .where(
-        and(eq(saleRegistration.saleId, saleId), eq(saleRegistration.paddleNumber, paddleNumber)),
-      )
-      .limit(1);
-    return !row;
-  }
-
   async assignPaddle(input: {
+    saleId: string;
     registrationId: string;
-    paddleNumber: number;
+    requestedPaddleNumber: number | null;
     checkedInAt: Date;
-  }): Promise<void> {
-    await this.db
-      .update(saleRegistration)
-      .set({
-        paddleNumber: input.paddleNumber,
-        checkedInAt: input.checkedInAt,
-      })
-      .where(eq(saleRegistration.id, input.registrationId));
+  }): Promise<SalePaddleAllocation> {
+    return this.db.transaction(async (tx) => {
+      const allocation = await this.paddles.allocate(tx, {
+        saleId: input.saleId,
+        registrationId: input.registrationId,
+        requested: input.requestedPaddleNumber,
+      });
+      await tx
+        .update(saleRegistration)
+        .set({ checkedInAt: input.checkedInAt })
+        .where(eq(saleRegistration.id, input.registrationId));
+      return allocation;
+    });
   }
 
   async clearPaddle(registrationId: string): Promise<void> {
-    await this.db
-      .update(saleRegistration)
-      .set({ paddleNumber: null, checkedInAt: null })
-      .where(eq(saleRegistration.id, registrationId));
-  }
-
-  async updatePreferredPaddle(userId: string, paddleNumber: number): Promise<void> {
-    await writeBidUserProfile(this.db, userId, { preferredPaddleNumber: paddleNumber });
+    await this.db.transaction(async (tx) => {
+      await this.paddles.clear(tx, registrationId);
+      await tx
+        .update(saleRegistration)
+        .set({ checkedInAt: null })
+        .where(eq(saleRegistration.id, registrationId));
+    });
   }
 }
 
-/** Detect Postgres unique violation on sale paddle assignment. */
-export function isPaddleUniqueViolation(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const code = "code" in error ? String((error as { code?: string }).code) : "";
-  if (code !== "23505") return false;
-  const msg = "message" in error ? String((error as { message?: string }).message) : "";
-  return msg.includes("sale_registration_sale_paddle") || msg.includes("paddle");
-}
+export { isPaddleUniqueViolation } from "../lib/paddle-unique-violation.js";

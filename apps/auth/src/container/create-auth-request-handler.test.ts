@@ -49,10 +49,11 @@ function setup(
   };
   const outbox = new InMemorySecurityEffectOutbox();
   const operations = { removeOtherSessions: vi.fn(async () => ["other"]) };
+  const trustedDevices = { revokeAll: vi.fn(async () => 1) };
   const clock = { now: new Date("2026-10-23T12:00:00.000Z") };
   const durable = new DurableSecurityEffects(
     outbox,
-    { operations, logout, events: { publish } } as never,
+    { operations, logout, trustedDevices, events: { publish } } as never,
     log,
     () => clock.now,
   );
@@ -91,6 +92,7 @@ function setup(
     notices,
     outbox,
     operations,
+    trustedDevices,
     durable,
     advance,
   };
@@ -734,6 +736,67 @@ describe("security notices", () => {
     await handler(post("/two-factor/verify-totp"));
 
     expect(notices.notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("trusted browsers", () => {
+  const post = (path: string) =>
+    new Request(`https://auth.test/api/auth${path}`, { method: "POST" });
+
+  it.each([
+    ["turning two-step off", "/two-factor/disable", true],
+    ["turning two-step on", "/two-factor/verify-totp", false],
+    ["regenerating backup codes", "/two-factor/generate-backup-codes", true],
+    ["changing the password", "/change-password", false],
+    ["ending sessions", "/revoke-sessions", false],
+  ] as const)("ends trust after %s", async (_label, path, twoFactorEnabled) => {
+    const { handler, trustedDevices } = setup(undefined, {
+      twoFactorEnabled,
+      response: rotatedSessionResponse,
+    });
+
+    await handler(post(path));
+
+    expect(trustedDevices.revokeAll).toHaveBeenCalledWith(null, "subject-1");
+  });
+
+  it("ends trust and says so when the authenticator is replaced on an account that has two-step", async () => {
+    const { handler, trustedDevices, notices } = setup(undefined, { twoFactorEnabled: true });
+
+    await handler(post("/two-factor/enable"));
+
+    expect(trustedDevices.revokeAll).toHaveBeenCalledWith(null, "subject-1");
+    expect(notices.notify).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "backup_codes_regenerated", userId: "subject-1" }),
+    );
+  });
+
+  it("leaves trust alone on a first enrolment, which its verification step ends", async () => {
+    const { handler, trustedDevices } = setup(undefined, { twoFactorEnabled: false });
+
+    await handler(post("/two-factor/enable"));
+
+    expect(trustedDevices.revokeAll).not.toHaveBeenCalled();
+  });
+
+  it("keeps trust when the change did not happen", async () => {
+    const { handler, trustedDevices } = setup(undefined, {
+      twoFactorEnabled: true,
+      response: () => Response.json({ code: "INVALID_CODE" }, { status: 401 }),
+    });
+
+    await handler(post("/two-factor/generate-backup-codes"));
+
+    expect(trustedDevices.revokeAll).not.toHaveBeenCalled();
+  });
+
+  it("keeps trust across a plain sign-out and a step-up verification", async () => {
+    const { handler, trustedDevices } = setup(undefined, { twoFactorEnabled: true });
+
+    await handler(post("/sign-out"));
+    await handler(post("/two-factor/verify-totp"));
+
+    expect(trustedDevices.revokeAll).not.toHaveBeenCalled();
   });
 });
 

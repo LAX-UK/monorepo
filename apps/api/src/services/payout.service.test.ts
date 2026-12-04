@@ -264,6 +264,8 @@ describe("PayoutService.previewPending released deals", () => {
         priceMinor: 100_000,
         sellerCommissionBps: 1000,
         costsMinor: 0,
+        paymentMinor: 100_000,
+        refundedMinor: 0,
       },
     ]);
     const dealPayouts = { findUnsettledReleased } as never;
@@ -291,11 +293,52 @@ describe("PayoutService.previewPending released deals", () => {
         pricePence: 100_000,
         commissionPence: 10_000,
         costsPence: 0,
+        refundChargePence: 0,
         netPence: 90_000,
       },
     ]);
     expect(preview.totals).toMatchObject({ dealsNetPence: 90_000, netPence: 90_000 });
     expect(preview.pendingNet).toBe("900.00");
+  });
+
+  it("takes a deal's part refund into the totals, so private sales less refunds is the net", async () => {
+    const repo = makeRepo();
+    const findUnsettledReleased = vi.fn().mockResolvedValue([
+      {
+        dealId: "deal-1",
+        reference: "PS-0001",
+        sellerLegalEntityId: ENTITY_ID,
+        priceMinor: 100_000,
+        sellerCommissionBps: 1000,
+        costsMinor: 0,
+        paymentMinor: 100_000,
+        refundedMinor: 10_000,
+      },
+    ]);
+    const dealPayouts = { findUnsettledReleased } as never;
+    const preview = await previewPending(
+      {
+        repo,
+        transactionRunner: { runInTransaction: (fn) => fn({} as never) },
+        domainEventSink: undefined,
+        payoutAdjustments: undefined,
+        payoutRepoForTx: () => repo,
+        payoutProcessorsForTx: () => ({ listProcessorUserIds: async () => [] }),
+        problemNotifier: undefined,
+        dealPayouts,
+        dealPayoutsForTx: () => dealPayouts,
+        sellerTermsForTx: () => storedSellerTerms(),
+        saleLabels: undefined,
+      } as PayoutServiceDeps,
+      ENTITY_ID,
+    );
+    // A tenth of the payment back is a tenth of the £900 net.
+    expect(preview.deals?.[0]).toMatchObject({ refundChargePence: 9_000, netPence: 81_000 });
+    expect(preview.totals).toMatchObject({
+      dealsNetPence: 90_000,
+      refundChargePence: 9_000,
+      netPence: 81_000,
+    });
   });
 });
 
