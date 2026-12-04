@@ -4,6 +4,7 @@ import type {
   ISalePaddleBackfillReader,
   ISalePaddleStandingReader,
   PaddleBackfillSale,
+  SalePaddleBuyer,
 } from "@auction/persistence/interfaces";
 import type { IDomainEventSink } from "./domain-event-sink.js";
 import { publishPaddleAssigned } from "./paddle-events.js";
@@ -251,7 +252,7 @@ export class SalePaddleBackfillService {
   }
 
   /** A bidder with commitments and no registration: the same service and rule a first bid uses. */
-  private async ensureAutomatic(saleId: string, row: BackfillEnsureInput): Promise<Outcome> {
+  private async ensureAutomatic(saleId: string, row: SalePaddleBuyer): Promise<Outcome> {
     return this.retryWhileBusy(async () => {
       const result = await this.deps.ensurer.ensureSalePaddle({
         userId: row.userId,
@@ -263,7 +264,7 @@ export class SalePaddleBackfillService {
   }
 
   /** The same decision a first bid makes, read without writing anything. */
-  private async dryRunAutomatic(saleId: string, row: BackfillEnsureInput): Promise<Outcome> {
+  private async dryRunAutomatic(saleId: string, row: SalePaddleBuyer): Promise<Outcome> {
     const standing = await this.deps.standing.find(
       { saleId },
       { userId: row.userId, buyerLegalEntityId: row.buyerLegalEntityId },
