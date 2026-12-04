@@ -38,6 +38,15 @@ export default async function UnsubscribePage({
               Manage preferences
             </ButtonLink>
           </div>
+        ) : preview.essential ? (
+          <div className="flex flex-col gap-6">
+            <Notice tone="info" title="This email cannot be switched off">
+              {`${capitalise(labelForNotification(preview.notificationType))} emails are essential service messages: they keep you from missing a bid or a payment, so they stay on. You can change your other email preferences in your settings.`}
+            </Notice>
+            <ButtonLink Link={Link} variant="primary" href="/settings#alerts" prefetch>
+              Manage preferences
+            </ButtonLink>
+          </div>
         ) : (
           <div className="flex flex-col gap-8">
             <Notice tone="info" title="What will change">
@@ -51,6 +60,10 @@ export default async function UnsubscribePage({
       </AuthLayout>
     </div>
   );
+}
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function labelForNotification(type: string | null): string {

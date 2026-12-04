@@ -6,6 +6,8 @@ export type UnsubscribePreview = {
   scope: "global" | "type";
   notificationType: string | null;
   email: string;
+  /** An essential service email (outbid, won): it cannot be switched off from the email. */
+  essential?: boolean;
 };
 
 export async function getUnsubscribePreview(token: string): Promise<UnsubscribePreview | null> {

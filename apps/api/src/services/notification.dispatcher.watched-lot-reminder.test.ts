@@ -60,7 +60,7 @@ describe("watched-lot reminders and the Watching switches", () => {
     expect(inApp.sent).toBe(1);
   });
 
-  it("holds the email back in quiet hours, keeping the in-app notice", async () => {
+  it("still emails in quiet hours, alongside the in-app notice", async () => {
     const email = new SpyChannel("email");
     const inApp = new SpyChannel("in_app");
     const dispatcher = new NotificationDispatcher(
@@ -69,7 +69,7 @@ describe("watched-lot reminders and the Watching switches", () => {
       { isQuietTime: () => true },
     );
     await dispatcher.dispatch("u1", reminder);
-    expect(email.sent).toBe(0);
+    expect(email.sent).toBe(1);
     expect(inApp.sent).toBe(1);
   });
 });
