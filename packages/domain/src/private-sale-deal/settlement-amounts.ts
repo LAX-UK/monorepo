@@ -1,4 +1,8 @@
-import type { PrivateSaleDeal } from "@auction/types";
+import type {
+  PrivateSaleDeal,
+  PrivateSaleDealPayment,
+  PrivateSaleDealSellerRefund,
+} from "@auction/types";
 import { sellerClawbackPence } from "../seller-payout.js";
 import { computeDealMoney } from "./money.js";
 
@@ -51,10 +55,10 @@ export function dealPayoutAmounts(
 }
 
 /**
- * What a part refund to the buyer before the payout takes from the seller: their share of it, by
- * the rule a lot sale follows (`sellerClawbackPence`): the seller's net in the same share as the
- * refund is of what the buyer paid. The commission and costs stay as agreed, so the refund comes
- * off what the seller receives. `0` when nothing was refunded.
+ * What a part refund to the buyer before the payout takes from the seller, by the rule a lot sale
+ * follows (`sellerClawbackPence`): the seller's net in the same share as the refund is of the whole
+ * payment, buyer's fee included. A refund of the fee alone therefore also charges the seller a
+ * share, and LAX bears the same share of the commission and costs. `0` when nothing was refunded.
  */
 export function dealRefundChargeMinor(input: {
   netMinor: number;
@@ -66,4 +70,25 @@ export function dealRefundChargeMinor(input: {
     paymentPence: input.paymentMinor,
     buyerRefundedPence: input.refundedMinor,
   });
+}
+
+/**
+ * What the seller is charged for the part refund recorded on the deal's paid payment, and what they
+ * receive after it: the one figure the payout run, the seller's view and the staff record share.
+ * `null` until a part refund is recorded, or while the seller's net is not known.
+ */
+export function dealSellerRefund(input: {
+  netMinor: number | null;
+  payment: Pick<PrivateSaleDealPayment, "status" | "amountMinor" | "refundedMinor"> | null;
+}): PrivateSaleDealSellerRefund | null {
+  const { netMinor, payment } = input;
+  if (netMinor === null || !payment || payment.status !== "paid" || payment.refundedMinor <= 0) {
+    return null;
+  }
+  const chargeMinor = dealRefundChargeMinor({
+    netMinor,
+    paymentMinor: payment.amountMinor,
+    refundedMinor: payment.refundedMinor,
+  });
+  return chargeMinor > 0 ? { chargeMinor, netAfterRefundMinor: netMinor - chargeMinor } : null;
 }

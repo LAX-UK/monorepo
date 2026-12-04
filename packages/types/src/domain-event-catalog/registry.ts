@@ -245,6 +245,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "private_sale_deal.payment_paid",
   "private_sale_deal.payment_cancelled",
   "private_sale_deal.payment_refunded",
+  "private_sale_deal.payment_refund_reversed",
   "private_sale_deal.payout_queued",
   "private_sale_deal.artwork_record_not_updated",
   "private_sale_deal.settlement_follow_up_raised",
@@ -1105,6 +1106,12 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     piiClassification: "none",
   },
   "private_sale_deal.payment_refunded": {
+    producers: ["apps/api"],
+    consumers: [],
+    idempotencyPolicy: "none",
+    piiClassification: "none",
+  },
+  "private_sale_deal.payment_refund_reversed": {
     producers: ["apps/api"],
     consumers: [],
     idempotencyPolicy: "none",

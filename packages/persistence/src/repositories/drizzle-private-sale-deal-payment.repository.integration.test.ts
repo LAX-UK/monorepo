@@ -320,7 +320,7 @@ describe.skipIf(!HAS_DB)("private sale deal payments and payouts (integration)",
         payoutId: created.id,
         dealId,
         amount: "-4055.00",
-        buyerRefundPence: 480_000,
+        buyerRefundMinor: 480_000,
         note: "Part refund to the buyer before this payout: PS-0001",
       });
       expect(refundLine).toMatchObject({ kind: "refund", amount: "-4055.00" });

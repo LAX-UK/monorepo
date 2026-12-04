@@ -13,6 +13,7 @@ import {
   dealPaymentDueMinor,
   dealPayoutAmounts,
   dealRefundChargeMinor,
+  dealSellerRefund,
 } from "./settlement-amounts.js";
 
 describe("dealPaymentDueMinor", () => {
@@ -200,8 +201,8 @@ describe("dealRefundChargeMinor", () => {
     ).toBe(405_500);
   });
 
-  it("never charges the seller the buyer's fee", () => {
-    // The buyer paid £50,400 (a 5% fee on £48,000); £5,040 back is a tenth, not £5,040 of the net.
+  it("shares the refund pro rata to the whole payment, buyer's fee included", () => {
+    // The buyer paid £50,400 (a 5% fee on £48,000); a tenth of it back is a tenth of the net.
     expect(
       dealRefundChargeMinor({
         netMinor: 4_055_000,
@@ -226,5 +227,27 @@ describe("dealRefundChargeMinor", () => {
     expect(
       dealRefundChargeMinor({ netMinor: 4_055_000, paymentMinor: 4_800_000, refundedMinor: 0 }),
     ).toBe(0);
+  });
+});
+
+describe("dealSellerRefund", () => {
+  const paid = { status: "paid" as const, amountMinor: 4_800_000, refundedMinor: 480_000 };
+
+  it("gives what a part refund takes from the seller and what is left", () => {
+    expect(dealSellerRefund({ netMinor: 4_055_000, payment: paid })).toEqual({
+      chargeMinor: 405_500,
+      netAfterRefundMinor: 3_649_500,
+    });
+  });
+
+  it("is null before a refund, without a payment or a net, and unless the payment is paid", () => {
+    expect(
+      dealSellerRefund({ netMinor: 4_055_000, payment: { ...paid, refundedMinor: 0 } }),
+    ).toBeNull();
+    expect(dealSellerRefund({ netMinor: 4_055_000, payment: null })).toBeNull();
+    expect(dealSellerRefund({ netMinor: null, payment: paid })).toBeNull();
+    expect(
+      dealSellerRefund({ netMinor: 4_055_000, payment: { ...paid, status: "refunded" } }),
+    ).toBeNull();
   });
 });

@@ -543,19 +543,70 @@ describe("DealPaymentSettlementService refunds that fail", () => {
     chargeId: "ch_1",
     refundedMinor: 0,
     refundId: null,
-    reversiblePence: 100_000,
+    reversibleMinor: 100_000,
   };
+  const reasons = (unapplied: { mock: { calls: unknown[][] } }) =>
+    unapplied.mock.calls.map((call) => (call[1] as { reason: string }).reason);
 
   it("takes a part refund Stripe reports failed back, so the seller is settled on the lower total", async () => {
-    const { service, payments, events, unapplied } = setup(paidWithRefund(100_000));
+    const { service, payments, events } = setup(paidWithRefund(100_000));
     expect(await service.refunded(failed)).toEqual({ processed: true, action: "refund_reversed" });
     expect(payments.rows[0]).toMatchObject({ status: "paid", refundedMinor: 0 });
-    expect(events.events.at(-1)).toMatchObject({
-      eventType: "private_sale_deal.payment_partly_refunded",
-      payload: { refundedMinor: 0 },
+    expect(events.events.at(-1)).toEqual({
+      eventType: "private_sale_deal.payment_refund_reversed",
+      payload: {
+        dealId: "deal-1",
+        reference: "PS-0001",
+        paymentId: "pay-1",
+        amountMinor: 4_800_000,
+        reversedMinor: 100_000,
+        refundedMinor: 0,
+      },
     });
-    // Not yet on a payout: the run reads the lower total, so there is nothing for finance to do.
-    expect(unapplied).not.toHaveBeenCalled();
+  });
+
+  it("tells finance the buyer is still owed the money, even when no payout includes the deal", async () => {
+    const { service, unapplied } = setup(paidWithRefund(100_000));
+    await service.refunded(failed);
+    expect(reasons(unapplied)).toEqual(["private_sale_refund_failed"]);
+    expect(unapplied.mock.calls[0]?.[1]).toMatchObject({
+      stripeEventId: "refund_failed:pay-1:0",
+      privateSaleDealId: "deal-1",
+      privateSaleDealPaymentId: "pay-1",
+      amountCents: 100_000,
+    });
+  });
+
+  it("tells finance for a deal already cancelled after it was refunded in full", async () => {
+    // The payment goes back to paid on a cancelled deal: LAX holds the buyer's money again.
+    const { service, payments, unapplied } = setup(paidWithRefund(4_800_000, "refunded"));
+    await service.refunded({ ...failed, reversibleMinor: 4_800_000 });
+    expect(payments.rows[0]).toMatchObject({ status: "paid", refundedMinor: 0 });
+    expect(reasons(unapplied)).toEqual(["private_sale_refund_failed"]);
+    expect(unapplied.mock.calls[0]?.[1]).toMatchObject({ amountCents: 4_800_000 });
+  });
+
+  it("tells finance for a released deal not yet paid out, which is settled at the full price again", async () => {
+    const { service, payments, unapplied } = setup({
+      ...paidWithRefund(4_800_000, "refunded"),
+      payoutLine: false,
+    });
+    await service.refunded({ ...failed, reversibleMinor: 4_800_000 });
+    expect(payments.rows[0]).toMatchObject({ status: "paid", refundedMinor: 0 });
+    expect(reasons(unapplied)).toEqual(["private_sale_refund_failed"]);
+  });
+
+  it("also asks finance to put the seller's payout right when the payout already included the deal", async () => {
+    const { service, unapplied } = setup({ ...paidWithRefund(100_000), payoutLine: true });
+    await service.refunded(failed);
+    expect(reasons(unapplied)).toEqual([
+      "private_sale_refund_failed",
+      "private_sale_refund_reversed_after_payout",
+    ]);
+    expect(unapplied.mock.calls[1]?.[1]).toMatchObject({
+      stripeEventId: "f1",
+      amountCents: 100_000,
+    });
   });
 
   it("takes back only what failed: a refund that went through stays", async () => {
@@ -566,51 +617,42 @@ describe("DealPaymentSettlementService refunds that fail", () => {
 
   it("never takes back more than failed, so money returned another way is left for finance", async () => {
     const { service, payments } = setup(paidWithRefund(250_000));
-    await service.refunded({ ...failed, refundedMinor: 0, reversiblePence: 50_000 });
+    await service.refunded({ ...failed, refundedMinor: 0, reversibleMinor: 50_000 });
     expect(payments.rows[0]).toMatchObject({ refundedMinor: 200_000 });
   });
 
-  it("makes a payment closed as refunded paid again", async () => {
-    const { service, payments } = setup(paidWithRefund(4_800_000, "refunded"));
-    await service.refunded({ ...failed, reversiblePence: 4_800_000 });
-    expect(payments.rows[0]).toMatchObject({ status: "paid", refundedMinor: 0 });
-  });
-
   it("takes a refund back once: a second report of the same failure changes nothing", async () => {
-    const { service, payments, events } = setup(paidWithRefund(100_000));
+    const { service, payments, events, unapplied } = setup(paidWithRefund(100_000));
     await service.refunded(failed);
     const repeat = await service.refunded({ ...failed, eventId: "f2" });
     expect(repeat).toMatchObject({ action: "skipped" });
     expect(payments.rows[0]?.refundedMinor).toBe(0);
     expect(events.events).toHaveLength(1);
-  });
-
-  it("measures again once the payment is held, and records nothing when the refund had gone through", async () => {
-    const { service, payments } = setup(paidWithRefund(100_000));
-    const remeasure = vi.fn(async () => ({ refundedMinor: 100_000, reversiblePence: 0 }));
-    const result = await service.refunded({ ...failed, remeasure });
-    expect(remeasure).toHaveBeenCalledTimes(1);
-    expect(result).toMatchObject({ action: "skipped" });
-    expect(payments.rows[0]).toMatchObject({ refundedMinor: 100_000 });
-  });
-
-  it("does not measure again when nothing is to be taken back", async () => {
-    const { service } = setup(paidWithRefund(0));
-    const remeasure = vi.fn(async () => ({ refundedMinor: 0, reversiblePence: 0 }));
-    await service.refunded({ ...failed, refundedMinor: 100_000, remeasure });
-    expect(remeasure).not.toHaveBeenCalled();
-  });
-
-  it("asks finance to put the seller's payout right when the payout already included the deal", async () => {
-    const { service, unapplied } = setup({ ...paidWithRefund(100_000), payoutLine: true });
-    await service.refunded(failed);
     expect(unapplied).toHaveBeenCalledTimes(1);
-    expect(unapplied.mock.calls[0]?.[1]).toMatchObject({
-      reason: "private_sale_refund_reversed_after_payout",
-      stripeEventId: "f1",
-      privateSaleDealId: "deal-1",
-      privateSaleDealPaymentId: "pay-1",
-      amountCents: 100_000,
+  });
+
+  it("does not take a refund back from a list read before the record last changed", async () => {
+    // The list was read when the record said 0; by the time the payment is held it says 100,000.
+    const { service, payments, unapplied } = setup(paidWithRefund(100_000));
+    const result = await service.refunded({ ...failed, recordedMinorWhenListed: 0 });
+    expect(result).toEqual({ processed: false, action: "skipped", reason: "stale_refund_measure" });
+    expect(payments.rows[0]?.refundedMinor).toBe(100_000);
+    expect(unapplied).not.toHaveBeenCalled();
+    // Listed again against the record as it now stands, the same report goes through.
+    const again = await service.refunded({
+      ...failed,
+      eventId: "f1-again",
+      recordedMinorWhenListed: 100_000,
     });
+    expect(again).toEqual({ processed: true, action: "refund_reversed" });
+  });
+
+  it("keeps a recorded refund's id while other refunds stand", async () => {
+    const { service, payments } = setup({
+      status: "refunded",
+      payment: { stripeChargeId: "ch_1", refundedMinor: 4_800_000, stripeRefundId: "re_last" },
+    });
+    await service.refunded({ ...failed, refundedMinor: 1_000_000, reversibleMinor: 3_800_000 });
+    expect(payments.rows[0]).toMatchObject({ status: "paid", stripeRefundId: "re_last" });
   });
 });

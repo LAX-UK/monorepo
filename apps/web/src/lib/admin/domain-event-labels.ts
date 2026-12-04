@@ -227,6 +227,7 @@ const LABELS: Record<string, string> = {
   "private_sale_deal.payment_paid": "Private sale payment received",
   "private_sale_deal.payment_cancelled": "Private sale payment cancelled",
   "private_sale_deal.payment_refunded": "Private sale payment refunded",
+  "private_sale_deal.payment_refund_reversed": "Private sale refund failed and taken back",
   "private_sale_deal.payout_queued": "Private sale payout queued",
   "private_sale_deal.artwork_linked": "Private sale artwork linked",
   "private_sale_deal.artwork_changed": "Private sale artwork changed",

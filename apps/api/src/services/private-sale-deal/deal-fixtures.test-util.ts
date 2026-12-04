@@ -180,7 +180,7 @@ export class InMemoryDealPayments
     return this.patch(id, ["paid", "refunded"], {
       status: "paid",
       refundedMinor: r.refundedMinor,
-      stripeRefundId: null,
+      ...(r.refundedMinor === 0 ? { stripeRefundId: null } : {}),
     });
   }
 

@@ -1,7 +1,7 @@
 import { type DealClearanceSnapshot, resolvePrivateSalePolicy } from "@auction/domain";
 import type { PrivateSaleDealDetail } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
-import { makeDeal, recordingSink } from "./deal-fixtures.test-util.js";
+import { makeDeal, makePayment, recordingSink } from "./deal-fixtures.test-util.js";
 import { PrivateSaleDealPartyService } from "./deal-party.service.js";
 
 const CLEAR: DealClearanceSnapshot = {
@@ -20,6 +20,8 @@ function setup(
     policy?: typeof POLICY;
     /** The entities a person still has an active place in; everyone has theirs by default. */
     members?: (userId: string, legalEntityId: string) => boolean;
+    /** The deal's payments, which carry what has gone back to the buyer. */
+    payments?: ReturnType<typeof makePayment>[];
   } = {},
 ) {
   const events = recordingSink();
@@ -59,6 +61,7 @@ function setup(
       ensurePersonalEntity: ensured,
     } as never,
     payments: { start },
+    paymentReader: { listForDeal: async () => options.payments ?? [] },
     events,
     now: () => new Date("2026-11-04T09:00:00Z"),
   });
@@ -90,6 +93,27 @@ describe("PrivateSaleDealPartyService", () => {
       });
       expect(detail?.view.buyerMoney).toBeNull();
       expect(JSON.stringify(detail)).not.toMatch(/Marlow|le-buyer|120000/);
+    });
+
+    it("shows a seller what a part refund to the buyer takes, in the detail and in the list", async () => {
+      const { service } = setup(makeDeal({ stage: "released" }), {
+        payments: [makePayment({ status: "paid", amountMinor: 4_800_000, refundedMinor: 480_000 })],
+      });
+      const detail = await service.detail("u-seller", "PS-0001");
+      expect(detail?.view.sellerMoney).toMatchObject({
+        netToSellerMinor: 4_055_000,
+        refund: { chargeMinor: 405_500, netAfterRefundMinor: 3_649_500 },
+      });
+      const [row] = await service.list("u-seller");
+      expect(row?.netToSellerMinor).toBe(3_649_500);
+    });
+
+    it("shows no refund line before any part of the payment has gone back", async () => {
+      const { service } = setup(makeDeal({ stage: "released" }), {
+        payments: [makePayment({ status: "paid" })],
+      });
+      const detail = await service.detail("u-seller", "PS-0001");
+      expect(detail?.view.sellerMoney?.refund).toBeNull();
     });
 
     it("keeps the price under discussion until it is agreed", async () => {

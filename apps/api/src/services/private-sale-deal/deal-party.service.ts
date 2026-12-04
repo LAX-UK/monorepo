@@ -11,6 +11,7 @@ import {
 } from "@auction/domain";
 import type {
   ILegalEntityMembershipReader,
+  IPrivateSaleDealPaymentReader,
   IPrivateSaleDealQueryReader,
   IPrivateSaleDealReader,
   IPrivateSaleDocumentWriter,
@@ -36,6 +37,8 @@ export type DealPartiesDeps = {
   policy: PrivateSalePolicy;
   memberships: Pick<ILegalEntityMembershipReader, "findActiveMembership">;
   payments: Pick<DealPaymentService, "start">;
+  /** The deal's payments, so a part refund shows in what the seller receives. */
+  paymentReader: Pick<IPrivateSaleDealPaymentReader, "listForDeal">;
   events: IDomainEventSink;
   now?: () => Date;
 };
@@ -59,7 +62,7 @@ export class PrivateSaleDealPartyService implements IPrivateSaleDealParties {
     for (const deal of deals) {
       const role = deal ? await this.roleOf(deal, userId) : null;
       if (!deal || !role) continue;
-      const view = projectDealForParty(deal, role);
+      const view = projectDealForParty(deal, role, await this.paidPaymentOf(deal.id));
       if (!view) continue;
       const work = await this.deps.queries.findWorkSummary(deal.itemSubmissionId);
       rows.push({
@@ -70,7 +73,10 @@ export class PrivateSaleDealPartyService implements IPrivateSaleDealParties {
         workReference: work?.reference ?? "",
         priceMinor: view.buyerMoney?.priceMinor ?? view.sellerMoney?.priceMinor ?? null,
         totalDueMinor: view.buyerMoney?.totalDueMinor ?? null,
-        netToSellerMinor: view.sellerMoney?.netToSellerMinor ?? null,
+        netToSellerMinor:
+          view.sellerMoney?.refund?.netAfterRefundMinor ??
+          view.sellerMoney?.netToSellerMinor ??
+          null,
         paymentDueAt: view.paymentDueAt,
         needs: (await this.needsOf(deal, role)).need,
         updatedAt: deal.updatedAt,
@@ -170,12 +176,18 @@ export class PrivateSaleDealPartyService implements IPrivateSaleDealParties {
     return (await this.deps.memberships.findActiveMembership(userId, legalEntityId)) !== null;
   }
 
+  /** The deal's paid payment, which carries what has gone back to the buyer. */
+  private async paidPaymentOf(dealId: string) {
+    const payments = await this.deps.paymentReader.listForDeal(dealId);
+    return payments.find((p) => p.status === "paid") ?? null;
+  }
+
   private async detailOf(
     deal: PrivateSaleDealDetail,
     userId: string,
   ): Promise<PartyDealDetail | null> {
     const role = await this.roleOf(deal, userId);
-    const view = role ? projectDealForParty(deal, role) : null;
+    const view = role ? projectDealForParty(deal, role, await this.paidPaymentOf(deal.id)) : null;
     if (!role || !view) return null;
     const [work, { need, buyerClear }] = await Promise.all([
       this.deps.queries.findWorkSummary(deal.itemSubmissionId),

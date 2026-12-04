@@ -8,6 +8,7 @@ import {
   dealCommandsFrom,
   dealRefundRecorded,
   dealRefundableMinor,
+  dealSellerRefund,
   dealViewCounts,
   privateSalePolicyGaps,
   projectDealForStaff,
@@ -215,6 +216,10 @@ export class PrivateSaleDealQueryService implements IPrivateSaleDealQueries {
       createdAt: deal.createdAt,
       updatedAt: deal.updatedAt,
       money: projectDealForStaff(deal).money,
+      sellerRefund: dealSellerRefund({
+        netMinor: projectDealForStaff(deal).money?.netToSellerMinor ?? null,
+        payment: livePayment,
+      }),
       artwork: artwork.shown,
       artworkUnlinkedReason: deal.artworkUnlinkedReason,
       artworkAccess: artworkAccessOf(viewer, deal),

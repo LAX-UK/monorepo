@@ -218,6 +218,9 @@ export function PayoutSettlementWorkspace({
                     ...(model.summary.deals
                       ? [{ label: "Private sales", value: model.summary.deals, numeric: true }]
                       : []),
+                    ...(model.summary.refunds
+                      ? [{ label: "Part refunds", value: model.summary.refunds, numeric: true }]
+                      : []),
                     { label: "Net to the seller", value: model.summary.net, numeric: true },
                   ]}
                 />

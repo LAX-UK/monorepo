@@ -345,6 +345,26 @@ describe("the staff desk record", () => {
     ).toEqual(["same_person_agreed_and_invoiced"]);
   });
 
+  it("shows what a part refund takes from the seller once one is recorded, and nothing before", async () => {
+    const before = new InMemoryDealPayments([makePayment({ status: "paid", paidAt: new Date() })]);
+    expect(
+      (
+        await setup({ deal: stageDeal("released"), payments: before }).desk.detail(
+          FINANCE,
+          "PS-0001",
+        )
+      )?.sellerRefund,
+    ).toBeNull();
+    const after = new InMemoryDealPayments([
+      makePayment({ status: "paid", paidAt: new Date(), refundedMinor: 480_000 }),
+    ]);
+    const record = await setup({ deal: stageDeal("released"), payments: after }).desk.detail(
+      FINANCE,
+      "PS-0001",
+    );
+    expect(record?.sellerRefund).toEqual({ chargeMinor: 405_500, netAfterRefundMinor: 3_649_500 });
+  });
+
   it("offers a refund only once the buyer has paid, and not after a payout includes the deal", async () => {
     const paid = new InMemoryDealPayments([makePayment({ status: "paid", paidAt: new Date() })]);
     const open = await setup({ deal: stageDeal("paid"), payments: paid }).desk.detail(

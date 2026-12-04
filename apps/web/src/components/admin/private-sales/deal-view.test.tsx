@@ -69,6 +69,17 @@ describe("DealView: an offer waiting on the buyer's acceptance", () => {
     expect(within(money).getByText("£40,550.00")).toBeInTheDocument();
   });
 
+  it("shows the part refund to the buyer and the reduced net once one is recorded", () => {
+    renderView(
+      dealRecord({ sellerRefund: { chargeMinor: 405_500, netAfterRefundMinor: 3_649_500 } }),
+    );
+    const money = screen.getByRole("region", { name: "Money" });
+    expect(within(money).getByText("Part refund to the buyer")).toBeInTheDocument();
+    expect(within(money).getByText("−£4,055.00")).toBeInTheDocument();
+    expect(within(money).getByText("£36,495.00")).toBeInTheDocument();
+    expect(within(money).queryByText("£40,550.00")).toBeNull();
+  });
+
   it("makes the next move the primary action, switched off, and says why in words", () => {
     renderView();
     const button = screen.getByRole("button", { name: "Record the agreement" });

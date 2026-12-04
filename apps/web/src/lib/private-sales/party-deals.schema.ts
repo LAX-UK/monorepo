@@ -41,6 +41,8 @@ export const partyDealDetailSchema = z.object({
         sellerCommissionMinor: z.number().nullable(),
         costsMinor: z.number(),
         netToSellerMinor: z.number().nullable(),
+        /** What a part refund to the buyer takes from the seller, once one is recorded. */
+        refund: z.object({ chargeMinor: z.number(), netAfterRefundMinor: z.number() }).nullable(),
       })
       .nullable(),
     paymentDueAt: z.string().nullable(),

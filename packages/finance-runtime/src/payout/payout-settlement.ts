@@ -221,7 +221,8 @@ export async function createSettlementCore(
   sellerTerms: ISettlementSellerTerms,
 ): Promise<CreatedSettlementResult> {
   const pending = await pendingPayments(r, input.legalEntityId, input.heldPaymentIds);
-  const pendingDeals = (await deals?.findUnsettledReleased(input.legalEntityId)) ?? [];
+  const pendingDeals =
+    (await deals?.findUnsettledReleased(input.legalEntityId, { lockPayments: true })) ?? [];
   // One at a time: each sale's terms are read and stored through the run's transaction.
   const sales: SettlementSale[] = [];
   for (const p of pending) sales.push(await sellerTerms.forRun(p, input.legalEntityId));
@@ -336,7 +337,7 @@ export async function createSettlementCore(
         payoutId: created.id,
         dealId: d.deal.dealId,
         amount: d.refund.facts.amount,
-        buyerRefundPence: d.refund.buyerRefundMinor,
+        buyerRefundMinor: d.refund.buyerRefundMinor,
         note: d.refund.note,
       });
       inserted.push({ line: refundLine, facts: d.refund.facts });

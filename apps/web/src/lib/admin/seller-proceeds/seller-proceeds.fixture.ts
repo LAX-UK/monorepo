@@ -187,7 +187,8 @@ function apiTotals(
     totals.netPence += sale.netPence;
   }
   for (const deal of deals) {
-    totals.dealsNetPence += deal.netPence;
+    totals.dealsNetPence += deal.netPence + deal.refundChargePence;
+    totals.refundChargePence += deal.refundChargePence;
     totals.netPence += deal.netPence;
   }
   return totals;

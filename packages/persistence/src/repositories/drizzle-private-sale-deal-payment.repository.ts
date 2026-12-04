@@ -201,8 +201,8 @@ export class DrizzlePrivateSaleDealPaymentRepository
       .set({
         status: "paid",
         refundedMinor: reversal.refundedMinor,
-        stripeRefundId: null,
-        ...(reversal.refundedMinor === 0 ? { refundedAt: null } : {}),
+        // Refunds that stand keep the record of the last one; with none left there is nothing to name.
+        ...(reversal.refundedMinor === 0 ? { stripeRefundId: null, refundedAt: null } : {}),
         updatedAt: sql`now()`,
       })
       .where(
@@ -283,8 +283,11 @@ export function dealRefundSourceEventId(dealId: string): string {
 export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayoutStore {
   constructor(private readonly db: Database) {}
 
-  async findUnsettledReleased(sellerLegalEntityId: string): Promise<PrivateSalePayoutDeal[]> {
-    const rows = await this.db
+  async findUnsettledReleased(
+    sellerLegalEntityId: string,
+    options: { lockPayments?: boolean } = {},
+  ): Promise<PrivateSalePayoutDeal[]> {
+    const query = this.db
       .select({
         dealId: privateSaleDeal.id,
         reference: privateSaleDeal.reference,
@@ -313,11 +316,13 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
       .where(
         and(eq(privateSaleDealParty.legalEntityId, sellerLegalEntityId), this.unsettledReleased()),
       )
-      .orderBy(privateSaleDeal.updatedAt, privateSaleDeal.id)
-      // The payment rows are held while the run reads what was refunded, as a lot payment's are:
-      // a refund that started first is committed and counted, one that starts now waits for the
-      // run and is then seen as a refund after payout.
-      .for("update", { of: privateSaleDealPayment });
+      .orderBy(privateSaleDeal.updatedAt, privateSaleDeal.id);
+    // The run holds the payment rows while it reads what was refunded, as it does a lot payment's:
+    // a refund that started first is committed and counted, one that starts now waits for the run
+    // and is then seen as a refund after payout.
+    const rows = await (options.lockPayments
+      ? query.for("update", { of: privateSaleDealPayment })
+      : query);
     return rows.flatMap((r) =>
       r.priceMinor === null || r.sellerCommissionBps === null
         ? []
@@ -386,7 +391,7 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
     payoutId: string;
     dealId: string;
     amount: string;
-    buyerRefundPence: number;
+    buyerRefundMinor: number;
     note: string;
   }): Promise<PayoutLine> {
     const [row] = await this.db
@@ -399,7 +404,7 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
         note: input.note,
         // A refund line cannot name the deal, so this key is how the deal's line is found.
         sourceEventId: dealRefundSourceEventId(input.dealId),
-        buyerRefundPence: input.buyerRefundPence,
+        buyerRefundPence: input.buyerRefundMinor,
       })
       .returning();
     if (!row) throw new Error("private sale deal refund line was not created");

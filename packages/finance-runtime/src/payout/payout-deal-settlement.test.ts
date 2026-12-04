@@ -169,7 +169,7 @@ describe("settling a released private sale deal", () => {
         payoutId: "po1",
         dealId: "deal-1",
         amount: "-4055.00",
-        buyerRefundPence: 480_000,
+        buyerRefundMinor: 480_000,
         note: "Part refund to the buyer before this payout: PS-0001",
       });
       expect(result.ok && result.queuedDeals).toEqual([
@@ -177,12 +177,29 @@ describe("settling a released private sale deal", () => {
       ]);
     });
 
-    it("charges the seller's share of the payment, not the buyer's fee", async () => {
+    it("shares the refund pro rata to the whole payment, buyer's fee included", async () => {
       const store = dealStore([{ ...REFUNDED, paymentMinor: 5_040_000, refundedMinor: 504_000 }]);
       await createSettlementCore(makeSettlementRepo(), input, store, storedSellerTerms());
       expect(store.insertRefundLine).toHaveBeenCalledWith(
-        expect.objectContaining({ amount: "-4055.00", buyerRefundPence: 504_000 }),
+        expect.objectContaining({ amount: "-4055.00", buyerRefundMinor: 504_000 }),
       );
+    });
+
+    it("holds the deals' payment rows while the run reads them, and the preview does not", async () => {
+      const lockedStore = dealStore([REFUNDED]);
+      const findUnsettled = vi.fn(lockedStore.findUnsettledReleased);
+      await createSettlementCore(
+        makeSettlementRepo(),
+        input,
+        { ...lockedStore, findUnsettledReleased: findUnsettled },
+        storedSellerTerms(),
+      );
+      expect(findUnsettled).toHaveBeenCalledWith("e1", { lockPayments: true });
+      const previewStore = vi.fn(lockedStore.findUnsettledReleased);
+      await previewSettlement(makeSettlementRepo(), storedSellerTerms(), "e1", {
+        findUnsettledReleased: previewStore,
+      });
+      expect(previewStore).toHaveBeenCalledWith("e1");
     });
 
     it("writes no refund line for a deal nothing was refunded on", async () => {
