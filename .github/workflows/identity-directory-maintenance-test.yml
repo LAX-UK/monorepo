@@ -42,6 +42,7 @@ jobs:
     if: inputs.mode != 'apply' || inputs.confirm_backup
     runs-on: ubuntu-latest
     environment: test
+    timeout-minutes: 60
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
     steps:
@@ -62,6 +63,12 @@ jobs:
           working-directory: .infra-config/terraform/ephemeral/test
           spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
           spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      - name: Request temporary database access (Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
       - name: Load masked staging database contract
         run: |
           set -euo pipefail

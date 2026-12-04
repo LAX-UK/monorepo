@@ -16,6 +16,7 @@ jobs:
   down:
     runs-on: ubuntu-latest
     environment: test
+    timeout-minutes: 90
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
       TF_VAR_digitalocean_token: ${{ secrets.DIGITALOCEAN_TOKEN }}
@@ -73,6 +74,12 @@ jobs:
           node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Request temporary database access (Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
       - run: pnpm tsx scripts/jwks-snapshot.ts test
       - uses: ./.github/actions/terraform-setup
         with:

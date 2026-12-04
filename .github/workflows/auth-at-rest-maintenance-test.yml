@@ -42,6 +42,7 @@ jobs:
     if: inputs.confirm_backup || inputs.mode == 'inventory'
     runs-on: ubuntu-latest
     environment: test
+    timeout-minutes: 60
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
     steps:
@@ -68,6 +69,12 @@ jobs:
         with:
           version: 2.0.0
           token: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      - name: Request temporary database access (Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
       - name: Load managed Postgres CA certificate
         run: |
           set -euo pipefail

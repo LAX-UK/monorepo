@@ -23,7 +23,8 @@ export async function withFloor(task, { floor, now = Date.now, sleep = realSleep
 }
 
 /**
- * One shape for every path: read, optionally write, wait, re-read, confirm.
+ * One shape for every path: read, write or read again, wait, re-read, confirm. Every
+ * attempt makes the same three requests, so a slow API cannot tell the writing path apart.
  * `plan(rules)` returns { next, confirm(verified), fail }. Transient API
  * failures (429, 5xx, network) retry inside the attempt budget.
  */
@@ -33,6 +34,7 @@ async function converge({ client, clusterId, plan, attempts, settleMs, sleep, ra
     try {
       const step = plan(await client.getRules(clusterId));
       if (step.next) await client.putRules(clusterId, step.next.map(toWriteRule));
+      else await client.getRules(clusterId);
       await pause();
       const verified = await client.getRules(clusterId);
       if (step.fail) throw new Error("unavailable");
