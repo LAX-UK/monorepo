@@ -89,6 +89,7 @@ export function createSaleRegistrationServices(
     cache,
     bidAuthority,
     legalEntityRepository,
+    domainEventSink,
     (saleId, userId) => paddleBidWindowReader.hasRecentSelfServiceBid(saleId, userId),
   );
 

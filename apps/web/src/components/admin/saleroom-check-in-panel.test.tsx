@@ -74,7 +74,7 @@ describe("SaleroomCheckInPanel", () => {
       buyerLegalEntityId: ENTITY,
       assignPaddle: true,
     });
-    expect(await screen.findByText("Paddle 104 assigned to Jane Doe")).toBeInTheDocument();
+    expect(await screen.findByText("Jane Doe checked in with paddle 104")).toBeInTheDocument();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -96,7 +96,7 @@ describe("SaleroomCheckInPanel", () => {
 
     expect(
       await screen.findByText(
-        "That paddle number is already in use. Try another or leave blank to auto-assign.",
+        "That paddle number is already used in this sale. Choose another number.",
       ),
     ).toBeInTheDocument();
   });

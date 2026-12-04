@@ -4,6 +4,7 @@ import { type ServiceResult, serviceFailure, serviceSuccess } from "../http/serv
 import type {
   AdminCheckInInput,
   AdminCheckInResult,
+  AdminPaddleChangeResult,
   AdminPaddlePlaceBidInput,
   IAdminPaddleService,
 } from "../interfaces/admin-paddle-service";
@@ -60,8 +61,14 @@ export class AdminPaddleService implements IAdminPaddleService {
     );
   }
 
-  async assignPaddle(saleId: string, registrationId: string, paddleNumber?: number) {
-    const r = await this.api.json<{ data?: { paddleNumber?: number } }>(
+  async changePaddle(
+    saleId: string,
+    registrationId: string,
+    paddleNumber?: number,
+  ): Promise<ServiceResult<AdminPaddleChangeResult>> {
+    const r = await this.api.json<{
+      data?: { paddleNumber?: number; previousPaddleNumber?: number | null };
+    }>(
       `/admin/sales/${encodeURIComponent(saleId)}/registrations/${encodeURIComponent(registrationId)}/paddle`,
       {
         method: "POST",
@@ -74,12 +81,15 @@ export class AdminPaddleService implements IAdminPaddleService {
     if (assigned == null) {
       return serviceFailure("Unexpected response from server", r.status, r.data);
     }
-    return serviceSuccess({ paddleNumber: assigned }, r.status);
+    return serviceSuccess(
+      { paddleNumber: assigned, previousPaddleNumber: r.data?.data?.previousPaddleNumber ?? null },
+      r.status,
+    );
   }
 
-  async clearPaddle(saleId: string, registrationId: string) {
+  async undoCheckIn(saleId: string, registrationId: string) {
     const r = await this.api.json<unknown>(
-      `/admin/sales/${encodeURIComponent(saleId)}/registrations/${encodeURIComponent(registrationId)}/paddle`,
+      registrationPath(saleId, `${encodeURIComponent(registrationId)}/check-in`),
       { method: "DELETE" },
     );
     return r.ok ? serviceSuccess({ ok: true as const }, r.status) : r;

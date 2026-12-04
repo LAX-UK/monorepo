@@ -244,7 +244,13 @@ export type {
 
 export type { IGuestPaddleReader } from "./guest-paddle.reader.js";
 
-export type { IPaddleRepository, PaddleRegistrationRow } from "./paddle.repository.js";
+export type {
+  CheckInUndoResult,
+  IPaddleRepository,
+  PaddleChangeResult,
+  PaddleRegistrationRow,
+  PaddleWrittenHook,
+} from "./paddle.repository.js";
 export {
   SalePaddleConflictError,
   SalePaddleExhaustedError,

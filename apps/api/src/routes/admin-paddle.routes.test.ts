@@ -14,8 +14,10 @@ function buildPaddleApp() {
     httpStatus: 201,
     body: { data: { id: "bid-paddle-1", amount: "500.00" } },
   });
-  const assignPaddle = vi.fn().mockResolvedValue(ok({ paddleNumber: 142 }));
-  const clearPaddle = vi.fn().mockResolvedValue(ok(undefined));
+  const changePaddle = vi
+    .fn()
+    .mockResolvedValue(ok({ paddleNumber: 142, previousPaddleNumber: 120 }));
+  const undoCheckIn = vi.fn().mockResolvedValue(ok(undefined));
   const listSaleRoster = vi.fn().mockResolvedValue([
     {
       paddleNumber: 142,
@@ -34,7 +36,7 @@ function buildPaddleApp() {
         reconcileAdminRequestCookie: vi.fn().mockResolvedValue(undefined),
       },
       disputeCases: { countOpenCases: vi.fn().mockResolvedValue(0) },
-      liveBidding: { placeClerkPaddleBid, assignPaddle, clearPaddle, listSaleRoster },
+      liveBidding: { placeClerkPaddleBid, changePaddle, undoCheckIn, listSaleRoster },
       onsiteEvents: { listAdminEvents: vi.fn().mockResolvedValue([]) },
     },
     redis: {
@@ -67,8 +69,8 @@ function buildPaddleApp() {
   return {
     app,
     placeClerkPaddleBid,
-    assignPaddle,
-    clearPaddle,
+    changePaddle,
+    undoCheckIn,
     listSaleRoster,
   };
 }
@@ -131,8 +133,8 @@ describe("paddle admin routes", () => {
     );
   });
 
-  it("POST /admin/sales/:saleId/registrations/:registrationId/paddle assigns paddle", async () => {
-    const { app, assignPaddle } = buildPaddleApp();
+  it("POST /admin/sales/:saleId/registrations/:registrationId/paddle changes the paddle", async () => {
+    const { app, changePaddle } = buildPaddleApp();
     const res = await app.request(
       `http://test/admin/sales/${SALE_ID}/registrations/${REG_ID}/paddle`,
       {
@@ -143,7 +145,8 @@ describe("paddle admin routes", () => {
     );
 
     expect(res.status).toBe(200);
-    expect(assignPaddle).toHaveBeenCalledWith(
+    expect(await res.json()).toEqual({ data: { paddleNumber: 142, previousPaddleNumber: 120 } });
+    expect(changePaddle).toHaveBeenCalledWith(
       expect.objectContaining({
         saleId: SALE_ID,
         registrationId: REG_ID,
@@ -153,15 +156,15 @@ describe("paddle admin routes", () => {
     );
   });
 
-  it("DELETE /admin/sales/:saleId/registrations/:registrationId/paddle clears paddle", async () => {
-    const { app, clearPaddle } = buildPaddleApp();
+  it("DELETE /admin/sales/:saleId/registrations/:registrationId/check-in undoes the check-in", async () => {
+    const { app, undoCheckIn } = buildPaddleApp();
     const res = await app.request(
-      `http://test/admin/sales/${SALE_ID}/registrations/${REG_ID}/paddle`,
+      `http://test/admin/sales/${SALE_ID}/registrations/${REG_ID}/check-in`,
       { method: "DELETE" },
     );
 
     expect(res.status).toBe(200);
-    expect(clearPaddle).toHaveBeenCalledWith(
+    expect(undoCheckIn).toHaveBeenCalledWith(
       expect.objectContaining({
         saleId: SALE_ID,
         registrationId: REG_ID,

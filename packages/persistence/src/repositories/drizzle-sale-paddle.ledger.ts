@@ -62,17 +62,22 @@ export class DrizzleSalePaddleLedger implements ISalePaddleLedger {
     minimum: number,
     maximum: number,
     registrationId: string,
+    countOwnAsHeld = false,
   ): Promise<number | null> {
+    const notOwnLedgerRow = countOwnAsHeld
+      ? sql`true`
+      : sql`registration_id is distinct from ${registrationId}::uuid`;
+    const notOwnRegistration = countOwnAsHeld ? sql`true` : sql`id <> ${registrationId}::uuid`;
     // The answer is the minimum or the number after one that is held, so candidates are the held
     // numbers plus one: the work follows how many numbers the sale holds, not how large they are.
     const result = await this.tx.execute(sql`
       with held as (
         select paddle_number::bigint as n from sale_paddle
-         where sale_id = ${saleId} and registration_id is distinct from ${registrationId}::uuid
+         where sale_id = ${saleId} and ${notOwnLedgerRow}
            and paddle_number between ${minimum} and ${maximum}
         union
         select paddle_number::bigint from sale_registration
-         where sale_id = ${saleId} and id <> ${registrationId}::uuid
+         where sale_id = ${saleId} and ${notOwnRegistration}
            and paddle_number between ${minimum} and ${maximum}
       )
       select min(candidate.n) as paddle_number
@@ -117,8 +122,12 @@ export class DrizzleSalePaddleLedger implements ISalePaddleLedger {
     // is not free either way.
     await this.tx.execute(sql`
       insert into sale_paddle (sale_id, paddle_number, registration_id)
-      select sale_id, paddle_number, id from sale_registration
-       where sale_id = ${saleId} and paddle_number between 1 and ${PADDLE_NUMBER_MAX}
+      select r.sale_id, r.paddle_number, r.id from sale_registration r
+       where r.sale_id = ${saleId} and r.paddle_number between 1 and ${PADDLE_NUMBER_MAX}
+         and not exists (
+           select 1 from sale_paddle p
+            where p.sale_id = r.sale_id and p.paddle_number = r.paddle_number
+              and p.registration_id = r.id and p.released_at is null)
       on conflict (sale_id, paddle_number) do update
         set released_at = null, released_reason = null, assigned_at = now()
         where sale_paddle.registration_id = excluded.registration_id

@@ -7,8 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/actions/admin", () => ({
   adminDecideSaleRegistrationResultAction: vi.fn(),
-  adminAssignPaddleResultAction: vi.fn(),
-  adminClearPaddleResultAction: vi.fn(),
+  adminChangePaddleResultAction: vi.fn(),
+  adminUndoCheckInResultAction: vi.fn(),
 }));
 
 vi.mock("@/lib/admin/saleroom/check-in.client", () => ({
@@ -129,6 +129,59 @@ describe("useSaleRegistrationActions", () => {
     render(<Menu row={registration({ status: "approved" })} saleroom />);
 
     expect(labels()).toEqual(["Assign paddle", "Open client"]);
+  });
+
+  it("offers Change paddle, never Clear paddle, to an approved saleroom bidder who holds one", () => {
+    render(
+      <Menu
+        row={registration({
+          status: "approved",
+          paddleNumber: 147,
+          checkedInAt: "2026-06-18T18:05:00.000Z",
+        })}
+        saleroom
+      />,
+    );
+
+    expect(labels()).toEqual(["Change paddle", "Open client"]);
+    expect(labels().join(" ")).not.toMatch(/clear/i);
+  });
+
+  it("lets an approved saleroom bidder with a paddle check in, keeping it, on onsite and hybrid sales", () => {
+    for (const hybrid of [false, true]) {
+      const { unmount } = render(
+        <Menu
+          row={registration({ status: "approved", paddleNumber: 147, checkedInAt: null })}
+          saleroom
+          hybrid={hybrid}
+        />,
+      );
+
+      expect(labels()).toEqual(["Check in", "Change paddle", "Open client"]);
+      unmount();
+    }
+  });
+
+  it("offers no check-in to a bidder who has already arrived", () => {
+    render(
+      <Menu
+        row={registration({
+          status: "approved",
+          paddleNumber: 147,
+          checkedInAt: "2026-06-18T18:05:00.000Z",
+        })}
+        saleroom
+        hybrid
+      />,
+    );
+
+    expect(labels()).toEqual(["Change paddle", "Open client"]);
+  });
+
+  it("offers no paddle action on a registration that is not approved", () => {
+    render(<Menu row={registration({ status: "pending", paddleNumber: null })} saleroom />);
+
+    expect(labels()).toEqual(["Approve", "Open client", "Reject"]);
   });
 
   it("holds the paddle back until the identity check is complete", () => {

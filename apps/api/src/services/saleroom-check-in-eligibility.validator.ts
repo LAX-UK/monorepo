@@ -2,7 +2,12 @@ import { type IBidAuthority, bidAuthorityError } from "@auction/bidding-runtime"
 import type { ISaleRegistrationCheckInReader } from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { SaleDeliveryMode } from "@auction/types";
-import { PADDLE_NUMBER_MIN, saleAllowsInRoomCheckIn } from "@auction/validators";
+import {
+  PADDLE_NUMBER_MAX,
+  PADDLE_NUMBER_MIN,
+  PADDLE_NUMBER_RANGE_MESSAGE,
+  saleAllowsInRoomCheckIn,
+} from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import {
   buyerEntityCanBid,
@@ -86,13 +91,11 @@ export class SaleroomCheckInEligibilityValidator {
     if (
       input.assignPaddle !== false &&
       input.paddleNumber != null &&
-      (!Number.isInteger(input.paddleNumber) || input.paddleNumber < PADDLE_NUMBER_MIN)
+      (!Number.isInteger(input.paddleNumber) ||
+        input.paddleNumber < PADDLE_NUMBER_MIN ||
+        input.paddleNumber > PADDLE_NUMBER_MAX)
     ) {
-      return this.serviceErr(
-        `Paddle number must be at least ${PADDLE_NUMBER_MIN}`,
-        400,
-        "invalid_paddle",
-      );
+      return this.serviceErr(PADDLE_NUMBER_RANGE_MESSAGE, 400, "invalid_paddle");
     }
 
     return ok(undefined);

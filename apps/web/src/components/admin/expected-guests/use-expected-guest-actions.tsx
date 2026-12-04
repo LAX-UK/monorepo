@@ -1,10 +1,17 @@
 "use client";
 
+import {
+  ChangePaddleDialog,
+  type PaddleChangeTarget,
+} from "@/components/admin/change-paddle-dialog";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
-import { adminAssignPaddleResultAction, adminClearPaddleResultAction } from "@/lib/actions/admin";
+import { adminUndoCheckInResultAction } from "@/lib/actions/admin";
 import { checkInBidder } from "@/lib/admin/saleroom/check-in.client";
 import type { AdminExpectedGuestRow } from "@/lib/data/http/admin-expected-guests.server";
-import { saleroomCheckInErrorMessage } from "@/lib/saleroom/check-in-error-messages";
+import {
+  paddleTakenMessage,
+  saleroomCheckInErrorMessage,
+} from "@/lib/saleroom/check-in-error-messages";
 import { notify } from "@/lib/ui/notify";
 import {
   EnumSelect,
@@ -16,6 +23,7 @@ import {
   TextInput,
 } from "@auction/staff-ui";
 import type { SaleDeliveryMode } from "@auction/types";
+import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
 import {
@@ -25,23 +33,18 @@ import {
   hasNoBuyingEntity,
 } from "./guest-helpers";
 
-type CheckIn = { kind: "check-in"; guest: AdminExpectedGuestRow; assignPaddle: boolean };
-type Reassign = { kind: "reassign"; guest: AdminExpectedGuestRow; registrationId: string };
-type Step = CheckIn | Reassign;
+type Step = { guest: AdminExpectedGuestRow; assignPaddle: boolean };
 
 function parseOptionalPaddle(text: string): { ok: true; value: number | null } | { ok: false } {
   const trimmed = text.trim();
   if (trimmed === "") return { ok: true, value: null };
-  const parsed = Number.parseInt(trimmed, 10);
-  if (!Number.isInteger(parsed) || parsed < 100 || String(parsed) !== trimmed) {
-    return { ok: false };
-  }
-  return { ok: true, value: parsed };
+  const parsed = /^\d+$/.test(trimmed) ? paddleNumberSchema.safeParse(trimmed) : null;
+  return parsed?.success ? { ok: true, value: parsed.data } : { ok: false };
 }
 
-const PADDLE_ERROR = "Enter a paddle number of 100 or more, or leave it blank.";
+const PADDLE_ERROR = `${PADDLE_NUMBER_RANGE_MESSAGE}, or leave it blank.`;
 
-/** Checks a guest in, or moves their paddle: the buying entity when there is a choice, then confirm. */
+/** Checks a guest in: the buying entity when there is a choice, the paddle when one is wanted, then confirm. */
 function GuestStepDialog({
   saleId,
   step,
@@ -53,9 +56,7 @@ function GuestStepDialog({
 }) {
   const router = useRouter();
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const [entityId, setEntityId] = useState(() =>
-    step?.kind === "check-in" ? defaultGuestEntityId(step.guest) : "",
-  );
+  const [entityId, setEntityId] = useState(() => (step ? defaultGuestEntityId(step.guest) : ""));
   const [paddle, setPaddle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -64,9 +65,9 @@ function GuestStepDialog({
 
   const guest = step?.guest;
   const name = guest ? guestDisplayName(guest) : "";
-  const choosesPaddle =
-    step?.kind === "reassign" || (step?.kind === "check-in" && step.assignPaddle);
-  const entities = step?.kind === "check-in" ? (guest?.eligibleEntities ?? []) : [];
+  const heldPaddle = guest?.saleRegistration?.paddleNumber ?? null;
+  const choosesPaddle = step?.assignPaddle === true;
+  const entities = guest?.eligibleEntities ?? [];
 
   const validate = (text: string) => (parseOptionalPaddle(text).ok ? null : PADDLE_ERROR);
 
@@ -82,42 +83,28 @@ function GuestStepDialog({
     const chosen = parsed.ok ? parsed.value : null;
     setFailure(null);
     startTransition(async () => {
-      if (step.kind === "check-in") {
-        const result = await checkInBidder({
-          saleId,
-          userId: step.guest.userId,
-          buyerLegalEntityId: entityId,
-          assignPaddle: step.assignPaddle,
-          ...(step.assignPaddle && chosen != null ? { paddleNumber: chosen } : {}),
-        });
-        if (!result.ok || !result.data) {
-          setFailure(
-            result.ok
-              ? "Check-in failed."
-              : saleroomCheckInErrorMessage(result.errorCode, result.error),
-          );
-          return;
-        }
-        if (step.assignPaddle && result.data.paddleNumber != null) {
-          notify.success(`Paddle ${result.data.paddleNumber} assigned`, { description: name });
+      const result = await checkInBidder({
+        saleId,
+        userId: step.guest.userId,
+        buyerLegalEntityId: entityId,
+        assignPaddle: step.assignPaddle,
+        ...(step.assignPaddle && chosen != null ? { paddleNumber: chosen } : {}),
+      });
+      if (!result.ok || !result.data) {
+        if (result.ok) {
+          setFailure("Check-in failed.");
+        } else if (result.errorCode === "paddle_taken" && chosen != null) {
+          // One field in the form: the refusal belongs under it, not in a banner.
+          setError(paddleTakenMessage(chosen));
         } else {
-          notify.success("Marked present", { description: name });
+          setFailure(saleroomCheckInErrorMessage(result.errorCode, result.error));
         }
+        return;
+      }
+      if (step.assignPaddle && result.data.paddleNumber != null) {
+        notify.success(`${name} checked in with paddle ${result.data.paddleNumber}`);
       } else {
-        const result = await adminAssignPaddleResultAction({
-          saleId,
-          registrationId: step.registrationId,
-          ...(chosen != null ? { paddleNumber: chosen } : {}),
-        });
-        if (!result.ok || !result.data) {
-          setFailure(
-            result.ok
-              ? "Paddle assignment failed."
-              : saleroomCheckInErrorMessage(result.errorCode, result.error),
-          );
-          return;
-        }
-        notify.success(`Paddle ${result.data.paddleNumber} assigned`, { description: name });
+        notify.success("Marked present", { description: name });
       }
       onClose();
       router.refresh();
@@ -126,11 +113,11 @@ function GuestStepDialog({
 
   const title = !step
     ? ""
-    : step.kind === "reassign"
-      ? `Reassign ${name}'s paddle`
-      : step.assignPaddle
-        ? `Assign a paddle to ${name}`
-        : `Mark ${name} present`;
+    : !step.assignPaddle
+      ? `Mark ${name} present`
+      : heldPaddle != null
+        ? `Check in ${name}`
+        : `Check ${name} in with a paddle`;
 
   return (
     <StaffDialog
@@ -140,9 +127,11 @@ function GuestStepDialog({
       }}
       title={title}
       description={
-        step?.kind === "check-in" && !step.assignPaddle
+        step && !step.assignPaddle
           ? "They are recorded as attending. A paddle can be given later."
-          : "Leave the number blank to give the next free paddle."
+          : heldPaddle != null
+            ? `They keep paddle ${heldPaddle}. Type another number only to give them a different one.`
+            : "Leave the number blank to give the next free paddle."
       }
       initialFocusRef={cancelRef}
       footer={
@@ -151,7 +140,7 @@ function GuestStepDialog({
             Cancel
           </StaffButton>
           <StaffButton variant="primary" loading={busy} onClick={submit}>
-            {step?.kind === "check-in" && !step.assignPaddle ? "Mark present" : "Assign paddle"}
+            {step && !step.assignPaddle ? "Mark present" : "Check in"}
           </StaffButton>
         </>
       }
@@ -184,7 +173,7 @@ function GuestStepDialog({
         {choosesPaddle ? (
           <Field
             label="Paddle number"
-            description="A number of 100 or more that no one else holds."
+            description="A whole number from 100 to 99999 that no one else has held in this sale."
             optional
             error={error}
             disabled={busy}
@@ -192,7 +181,7 @@ function GuestStepDialog({
             <TextInput
               inputMode="numeric"
               autoComplete="off"
-              placeholder="Next free paddle"
+              placeholder={heldPaddle != null ? `Keep ${heldPaddle}` : "Next free paddle"}
               value={paddle}
               onChange={(event) => {
                 setPaddle(event.target.value);
@@ -208,12 +197,14 @@ function GuestStepDialog({
 
 /**
  * What staff can do with an expected guest at the door, from the row's `…` menu: mark present,
- * give or move a paddle, clear it, or open the profile when something blocks check-in.
+ * check in (keeping the paddle they hold, or giving one), change the paddle, undo the check-in,
+ * or open the profile when something blocks check-in.
  */
 export function useExpectedGuestActions(saleId: string, deliveryMode: SaleDeliveryMode) {
   const confirm = useStaffConfirm();
   const { ask } = confirm;
   const [step, setStep] = useState<Step | null>(null);
+  const [changing, setChanging] = useState<PaddleChangeTarget | null>(null);
   const hybrid = deliveryMode === "hybrid";
 
   const actionsFor = useCallback(
@@ -232,47 +223,59 @@ export function useExpectedGuestActions(saleId: string, deliveryMode: SaleDelive
       const present = registration?.checkedInAt != null;
       const actions: OverflowAction[] = [];
 
-      if (!present && hybrid) {
+      if (!present && hybrid && !hasPaddle) {
         actions.push({
           id: "present",
           label: "Mark present",
-          onSelect: () => setStep({ kind: "check-in", guest, assignPaddle: false }),
+          onSelect: () => setStep({ guest, assignPaddle: false }),
           ...gate,
         });
       }
-      if (!hasPaddle) {
+      if (!hasPaddle || !present) {
+        // A guest who holds a paddle and has not arrived checks in with it: after Undo check-in
+        // this is the way back.
         actions.push({
           id: "paddle",
-          label: hybrid ? "Give paddle" : "Assign paddle",
-          onSelect: () => setStep({ kind: "check-in", guest, assignPaddle: true }),
+          label: hasPaddle ? "Check in" : hybrid ? "Give paddle" : "Assign paddle",
+          onSelect: () => setStep({ guest, assignPaddle: true }),
           ...gate,
         });
       }
       if (hasPaddle && registration) {
         actions.push({
-          id: "reassign",
-          label: "Reassign paddle",
+          id: "change",
+          label: "Change paddle",
           onSelect: () =>
-            setStep({ kind: "reassign", guest, registrationId: registration.registrationId }),
+            setChanging({
+              registrationId: registration.registrationId,
+              bidder: name,
+              paddleNumber: registration.paddleNumber,
+              identityVerified: guest.kycApproved,
+            }),
         });
+      }
+      if (present && registration) {
         actions.push({
-          id: "clear",
-          label: "Clear paddle",
-          tone: "danger",
+          id: "undo-check-in",
+          label: "Undo check-in",
           onSelect: () =>
             ask({
-              title: `Clear ${name}'s paddle?`,
-              description: `Paddle ${registration.paddleNumber} is released and can be given to someone else.`,
-              confirmLabel: "Clear paddle",
-              tone: "danger",
+              title: `Undo check-in for ${name}?`,
+              description:
+                registration.paddleNumber != null
+                  ? `They keep paddle ${registration.paddleNumber}.`
+                  : "They are shown as not arrived.",
+              confirmLabel: "Undo check-in",
               run: async () => {
-                const result = await adminClearPaddleResultAction({
+                const result = await adminUndoCheckInResultAction({
                   saleId,
                   registrationId: registration.registrationId,
                 });
-                return result.ok ? { ok: true } : { ok: false, error: result.error };
+                return result.ok
+                  ? { ok: true }
+                  : { ok: false, error: result.error, errorCode: result.errorCode };
               },
-              success: "Paddle cleared",
+              success: `Check-in undone for ${name}`,
             }),
         });
       }
@@ -293,11 +296,22 @@ export function useExpectedGuestActions(saleId: string, deliveryMode: SaleDelive
     <>
       {confirm.dialog}
       <GuestStepDialog
-        key={step ? `${step.kind}-${step.guest.rsvpId}` : "closed"}
+        key={step ? `check-in-${step.guest.rsvpId}-${step.assignPaddle}` : "closed"}
         saleId={saleId}
         step={step}
         onClose={() => setStep(null)}
       />
+      {changing ? (
+        <ChangePaddleDialog
+          key={changing.registrationId}
+          saleId={saleId}
+          target={changing}
+          open
+          onOpenChange={(open) => {
+            if (!open) setChanging(null);
+          }}
+        />
+      ) : null}
     </>
   );
 

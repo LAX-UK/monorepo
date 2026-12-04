@@ -11,6 +11,8 @@ import {
 } from "@/lib/forms/form-result";
 import { SALEROOM_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
+import type { AdminPaddleChangeResult } from "@/lib/services/interfaces/admin-paddle-service";
+import { paddleNumberSchema } from "@auction/validators";
 import { z } from "zod";
 
 const paddleRegistrationActionForm = z.object({
@@ -18,31 +20,32 @@ const paddleRegistrationActionForm = z.object({
   registrationId: z.string().uuid(),
 });
 
-const paddleAssignForm = paddleRegistrationActionForm.extend({
-  paddleNumber: z.coerce.number().int().min(100).optional(),
+const paddleChangeForm = paddleRegistrationActionForm.extend({
+  paddleNumber: paddleNumberSchema.optional(),
 });
 
-export async function adminAssignPaddleResultAction(
+/** Gives a bidder a different paddle: the number typed, or the next one never used in the sale. */
+export async function adminChangePaddleResultAction(
   input: unknown,
-): Promise<ActionResult<{ paddleNumber: number }>> {
-  return instrumentServerAction("adminAssignPaddleResultAction", async () => {
+): Promise<ActionResult<AdminPaddleChangeResult>> {
+  return instrumentServerAction("adminChangePaddleResultAction", async () => {
     const denied = await denyUnlessAdminCapability(SALEROOM_ACCESS);
     if (denied) return denied;
 
-    const parsed = paddleAssignForm.safeParse(input);
+    const parsed = paddleChangeForm.safeParse(input);
     if (!parsed.success) {
       return actionFailure(firstZodErrorMessage(parsed.error));
     }
 
     const { saleId, registrationId, paddleNumber } = parsed.data;
-    const res = await getWriteContainer().adminPaddle.assignPaddle(
+    const res = await getWriteContainer().adminPaddle.changePaddle(
       saleId,
       registrationId,
       paddleNumber,
     );
     if (!res.ok) {
       return actionFailure(
-        readApiError(res.body, "Paddle assignment failed"),
+        readApiError(res.body, "Paddle change failed"),
         undefined,
         res.status,
         res.code,
@@ -52,10 +55,11 @@ export async function adminAssignPaddleResultAction(
   });
 }
 
-export async function adminClearPaddleResultAction(
+/** Marks a checked-in bidder as not arrived. They keep their paddle. */
+export async function adminUndoCheckInResultAction(
   input: unknown,
 ): Promise<ActionResult<{ ok: true }>> {
-  return instrumentServerAction("adminClearPaddleResultAction", async () => {
+  return instrumentServerAction("adminUndoCheckInResultAction", async () => {
     const denied = await denyUnlessAdminCapability(SALEROOM_ACCESS);
     if (denied) return denied;
 
@@ -65,10 +69,10 @@ export async function adminClearPaddleResultAction(
     }
 
     const { saleId, registrationId } = parsed.data;
-    const res = await getWriteContainer().adminPaddle.clearPaddle(saleId, registrationId);
+    const res = await getWriteContainer().adminPaddle.undoCheckIn(saleId, registrationId);
     if (!res.ok) {
       return actionFailure(
-        readApiError(res.body, "Clear paddle failed"),
+        readApiError(res.body, "Undo check-in failed"),
         undefined,
         res.status,
         res.code,

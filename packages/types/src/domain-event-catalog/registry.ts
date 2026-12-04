@@ -321,6 +321,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "sale.unpublished",
   "sale_registration.decided",
   "sale_registration.bid_limit_changed",
+  "sale_registration.paddle_assigned",
+  "sale_registration.check_in_undone",
   "shop.artwork.created",
   "shop.artwork.interest_registered",
   "shop.artwork.updated",
@@ -485,6 +487,10 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     consumers: ["notification_fanout"],
     piiClassification: "none",
   },
+  /** Audit trail only: a bidder's paddle was given or changed. Nobody is notified. */
+  "sale_registration.paddle_assigned": { piiClassification: "none" },
+  /** Audit trail only: the desk marked a checked-in bidder as not arrived. The paddle stays. */
+  "sale_registration.check_in_undone": { piiClassification: "none" },
   /**
    * A payment cancelled (by the buyer, by expiry, or by a buyer default). The books read only a
    * buyer default's (`reason: "buyer_default"`): the invoice it voids is cancelled or credited.

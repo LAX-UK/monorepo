@@ -1,13 +1,14 @@
 import { ExpectedGuestsPanel } from "@/components/admin/expected-guests-panel";
 import { useExpectedGuestActions } from "@/components/admin/expected-guests/use-expected-guest-actions";
+import { adminUndoCheckInResultAction } from "@/lib/actions/admin";
 import type { AdminExpectedGuestRow } from "@/lib/data/http/admin-expected-guests.server";
 import type { SaleDeliveryMode } from "@auction/types";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/actions/admin", () => ({
-  adminAssignPaddleResultAction: vi.fn(),
-  adminClearPaddleResultAction: vi.fn(),
+  adminChangePaddleResultAction: vi.fn(),
+  adminUndoCheckInResultAction: vi.fn().mockResolvedValue({ ok: true, data: { ok: true } }),
 }));
 
 vi.mock("@/lib/admin/saleroom/check-in.client", () => ({
@@ -50,6 +51,13 @@ const baseGuest = (): AdminExpectedGuestRow => ({
   ],
   saleRegistration: null,
 });
+
+const arrived = {
+  registrationId: "reg-1",
+  status: "approved",
+  checkedInAt: "2026-06-18T18:05:00.000Z",
+  paddleNumber: 142,
+};
 
 const panelProps = {
   saleId: "sale-1",
@@ -111,26 +119,51 @@ describe("ExpectedGuestsPanel", () => {
     expect(screen.getAllByText("Identity check incomplete").length).toBeGreaterThan(0);
   });
 
-  it("shows the paddle a checked-in guest holds", () => {
+  it("reads arrival first, then the paddle, for a guest who has arrived", () => {
+    render(
+      <ExpectedGuestsPanel
+        {...panelProps}
+        deliveryMode="onsite"
+        items={[{ ...baseGuest(), saleRegistration: arrived }]}
+      />,
+    );
+
+    expect(screen.getAllByText("Present \u00b7 paddle 142").length).toBeGreaterThan(0);
+  });
+
+  it("reads not arrived with the paddle for a guest who holds one but has not arrived", () => {
+    render(
+      <ExpectedGuestsPanel
+        {...panelProps}
+        deliveryMode="onsite"
+        items={[{ ...baseGuest(), saleRegistration: { ...arrived, checkedInAt: null } }]}
+      />,
+    );
+
+    expect(screen.getAllByText("Not arrived \u00b7 paddle 142").length).toBeGreaterThan(0);
+  });
+
+  it("counts a guest as checked in by their arrival, not by holding a paddle", () => {
     render(
       <ExpectedGuestsPanel
         {...panelProps}
         deliveryMode="onsite"
         items={[
+          { ...baseGuest(), saleRegistration: { ...arrived, checkedInAt: null } },
           {
             ...baseGuest(),
-            saleRegistration: {
-              registrationId: "reg-1",
-              status: "checked_in",
-              checkedInAt: "2026-06-18T18:05:00.000Z",
-              paddleNumber: 142,
-            },
+            rsvpId: "rsvp-2",
+            userId: "user-2",
+            email: "second@example.com",
+            saleRegistration: arrived,
           },
         ]}
       />,
     );
 
-    expect(screen.getAllByText("Paddle 142").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/2 expected, 0 at the gala, 1 checked in, 2 with a paddle\./),
+    ).toBeInTheDocument();
   });
 
   it("explains an empty search instead of showing a blank table", () => {
@@ -170,22 +203,72 @@ describe("useExpectedGuestActions", () => {
     );
   });
 
-  it("offers reassign and clear for a guest who holds a paddle", () => {
+  it("offers change paddle and undo check-in for a guest who has arrived with a paddle", () => {
+    render(<Menu guest={{ ...baseGuest(), saleRegistration: arrived }} deliveryMode="onsite" />);
+
+    expect(labels()).toEqual(["Change paddle", "Undo check-in", "Open client"]);
+  });
+
+  it("lets a guest who holds a paddle and has not arrived check in with it, on onsite and hybrid sales", () => {
+    for (const deliveryMode of ["onsite", "hybrid"] as const) {
+      const { unmount } = render(
+        <Menu
+          guest={{ ...baseGuest(), saleRegistration: { ...arrived, checkedInAt: null } }}
+          deliveryMode={deliveryMode}
+        />,
+      );
+
+      expect(labels()).toEqual(["Check in", "Change paddle", "Open client"]);
+      unmount();
+    }
+  });
+
+  it("still offers the way back after an undone check-in: Check in is the first action", () => {
     render(
       <Menu
-        guest={{
-          ...baseGuest(),
-          saleRegistration: {
-            registrationId: "reg-1",
-            status: "checked_in",
-            checkedInAt: "2026-06-18T18:05:00.000Z",
-            paddleNumber: 142,
-          },
-        }}
+        guest={{ ...baseGuest(), saleRegistration: { ...arrived, checkedInAt: null } }}
         deliveryMode="onsite"
       />,
     );
 
-    expect(labels()).toEqual(["Reassign paddle", "Clear paddle", "Open client"]);
+    expect(screen.queryByText("Undo check-in")).not.toBeInTheDocument();
+    expect(labels()[0]).toBe("Check in");
+  });
+
+  it("never offers to clear a paddle", () => {
+    render(<Menu guest={{ ...baseGuest(), saleRegistration: arrived }} deliveryMode="hybrid" />);
+
+    expect(labels().join(" ")).not.toMatch(/clear/i);
+  });
+
+  it("asks before undoing a check-in, says the paddle stays, and then undoes it", async () => {
+    function UndoMenu() {
+      const { actionsFor, dialogs } = useExpectedGuestActions("sale-1", "onsite");
+      const undo = actionsFor({ ...baseGuest(), saleRegistration: arrived }).find(
+        (action) => action.id === "undo-check-in",
+      );
+      return (
+        <>
+          <button type="button" onClick={() => undo?.onSelect?.()}>
+            open
+          </button>
+          {dialogs}
+        </>
+      );
+    }
+    render(<UndoMenu />);
+    fireEvent.click(screen.getByText("open"));
+
+    expect(await screen.findByText("Undo check-in for Guest User?")).toBeInTheDocument();
+    expect(screen.getByText("They keep paddle 142.")).toBeInTheDocument();
+    expect(adminUndoCheckInResultAction).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo check-in" }));
+    await waitFor(() =>
+      expect(adminUndoCheckInResultAction).toHaveBeenCalledWith({
+        saleId: "sale-1",
+        registrationId: "reg-1",
+      }),
+    );
   });
 });

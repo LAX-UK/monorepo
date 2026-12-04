@@ -78,15 +78,16 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
     }
     const current = registration.paddleNumber;
 
-    if (current != null && (requested == null || requested === current)) {
+    const replacing = current != null && requested == null && input.replaceCurrent === true;
+    if (current != null && !replacing && (requested == null || requested === current)) {
       await this.remember(ledger, registration, current);
       return { paddleNumber: current, outcome: "kept" };
     }
 
-    const paddleNumber =
-      requested != null
-        ? await this.chooseRequested(ledger, input, requested)
-        : await this.choose(ledger, input, registration.preferredPaddleNumber);
+    let paddleNumber: number;
+    if (requested != null) paddleNumber = await this.chooseRequested(ledger, input, requested);
+    else if (replacing) paddleNumber = await this.chooseNew(ledger, input);
+    else paddleNumber = await this.choose(ledger, input, registration.preferredPaddleNumber);
 
     await ledger.releaseRegistration(input.registrationId, "changed");
     await ledger.hold(input.saleId, paddleNumber, input.registrationId);
@@ -104,6 +105,22 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
       throw new SalePaddleTakenError();
     }
     return requested;
+  }
+
+  /** The lowest number the registration has never held and no one else holds or has held. */
+  private async chooseNew(
+    ledger: ISalePaddleLedger,
+    input: SalePaddleAllocationInput,
+  ): Promise<number> {
+    const lowest = await ledger.lowestAvailable(
+      input.saleId,
+      PADDLE_NUMBER_MIN,
+      PADDLE_NUMBER_MAX,
+      input.registrationId,
+      true,
+    );
+    if (lowest == null) throw new SalePaddleExhaustedError();
+    return lowest;
   }
 
   private async choose(

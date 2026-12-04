@@ -15,7 +15,9 @@ import {
 import { type Result, err, ok } from "neverthrow";
 import { Counter, Histogram } from "prom-client";
 import { BidError } from "../lib/errors.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { ICacheProvider } from "./interfaces/cache.js";
+import { publishCheckInUndone, publishPaddleAssigned } from "./paddle-events.js";
 
 const ROSTER_CACHE_TTL_SEC = 5;
 
@@ -56,6 +58,12 @@ export type PaddleRosterEntry = {
   hasActiveSelfServiceSession: boolean;
 };
 
+/** The number a change gave, and the one it replaced (null when the bidder held none). */
+export type PaddleChangeOutcome = {
+  paddleNumber: number;
+  previousPaddleNumber: number | null;
+};
+
 export type PaddleBidResolution = {
   userId: string;
   buyerLegalEntityId: string;
@@ -69,6 +77,7 @@ export class PaddleService {
     private readonly cache: ICacheProvider | null,
     private readonly bidAuthority: IBidAuthority,
     private readonly legalEntityRepository: ILegalEntityRepository,
+    private readonly events: IDomainEventSink,
     private readonly hasActiveSelfServiceSession?: (
       saleId: string,
       userId: string,
@@ -79,12 +88,17 @@ export class PaddleService {
     return err({ message, status, ...(code ? { code } : {}) });
   }
 
-  async assignPaddle(input: {
+  /**
+   * Gives an approved bidder a different paddle: the number staff typed, or the next one never
+   * used in the sale. Whether the bidder has arrived does not change. The number given up is not
+   * used again in this sale.
+   */
+  async changePaddle(input: {
     saleId: string;
     registrationId: string;
     paddleNumber?: number;
     clerkUserId: string;
-  }): Promise<Result<{ paddleNumber: number }, PaddleServiceError>> {
+  }): Promise<Result<PaddleChangeOutcome, PaddleServiceError>> {
     const reg = await this.repo.findRegistrationById(input.saleId, input.registrationId);
     if (!reg) return this.err("Registration not found", 404);
     if (reg.status !== "approved") {
@@ -127,25 +141,40 @@ export class PaddleService {
     }
 
     try {
-      const { paddleNumber } = await this.repo.assignPaddle({
-        saleId: input.saleId,
-        registrationId: reg.id,
-        requestedPaddleNumber: requested,
-        checkedInAt: new Date(),
-      });
+      const change = await this.repo.changePaddle(
+        { saleId: input.saleId, registrationId: reg.id, requestedPaddleNumber: requested },
+        // Recorded in the transaction that wrote the number, so neither is saved without the other.
+        async (tx, written) => {
+          if (written.outcome === "kept") return;
+          await publishPaddleAssigned(this.events.withTx(tx), {
+            saleId: input.saleId,
+            registrationId: reg.id,
+            userId: reg.userId,
+            buyerLegalEntityId: reg.buyerLegalEntityId,
+            paddleNumber: written.paddleNumber,
+            previousPaddleNumber: written.previousPaddleNumber,
+            trigger: "staff_change",
+            actorUserId: input.clerkUserId,
+          });
+        },
+      );
       await this.invalidateRosterCache(input.saleId);
       paddleAssignmentTotal.inc({ outcome: "ok" });
       console.info(
         JSON.stringify({
-          action: "paddle_assigned",
+          action: "paddle_changed",
           saleId: input.saleId,
           registrationId: reg.id,
-          paddleNumber,
+          paddleNumber: change.paddleNumber,
+          previousPaddleNumber: change.previousPaddleNumber,
           clerkUserId: input.clerkUserId,
-          outcome: "ok",
+          outcome: change.outcome,
         }),
       );
-      return ok({ paddleNumber });
+      return ok({
+        paddleNumber: change.paddleNumber,
+        previousPaddleNumber: change.previousPaddleNumber,
+      });
     } catch (e) {
       if (e instanceof SalePaddleTakenError) {
         paddleAssignmentConflictTotal.inc();
@@ -163,22 +192,38 @@ export class PaddleService {
     }
   }
 
-  async clearPaddle(input: {
+  /**
+   * Marks a checked-in bidder as not arrived. They keep their paddle, so the number still means
+   * them in the room and in the bid history. Repeating it for a bidder who has not arrived does
+   * nothing.
+   */
+  async undoCheckIn(input: {
     saleId: string;
     registrationId: string;
     clerkUserId: string;
   }): Promise<Result<void, PaddleServiceError>> {
     const reg = await this.repo.findRegistrationById(input.saleId, input.registrationId);
     if (!reg) return this.err("Registration not found", 404);
-    await this.repo.clearPaddle(reg.id);
+    const undone = await this.repo.undoCheckIn(
+      { saleId: input.saleId, registrationId: reg.id },
+      (tx, written) =>
+        publishCheckInUndone(this.events.withTx(tx), {
+          saleId: written.saleId,
+          registrationId: written.registrationId,
+          userId: written.userId,
+          buyerLegalEntityId: written.buyerLegalEntityId,
+          paddleNumber: written.paddleNumber,
+          actorUserId: input.clerkUserId,
+        }),
+    );
     await this.invalidateRosterCache(input.saleId);
     console.info(
       JSON.stringify({
-        action: "paddle_cleared",
+        action: "check_in_undone",
         saleId: input.saleId,
         registrationId: reg.id,
         clerkUserId: input.clerkUserId,
-        outcome: "ok",
+        outcome: undone ? "ok" : "not_checked_in",
       }),
     );
     return ok(undefined);
@@ -226,6 +271,15 @@ export class PaddleService {
     const row = await this.repo.findBySaleAndPaddle(input.saleId, input.paddleNumber);
     if (!row) {
       return err(new BidError("Paddle not found for this sale", 404, "paddle_not_found"));
+    }
+    if (row.checkedInAt == null) {
+      return err(
+        new BidError(
+          `Paddle ${input.paddleNumber} isn't checked in to the room. Check them in at the desk first.`,
+          409,
+          "paddle_not_checked_in",
+        ),
+      );
     }
     if (row.kycStatus !== "approved") {
       return err(

@@ -14,6 +14,12 @@ export type SalePaddleAllocationInput = {
   registrationId: string;
   /** A number chosen by staff. Without one the registration keeps its number, or gets a new one. */
   requested?: number | null;
+  /**
+   * With no `requested` number, give a registration that already holds a number a different one:
+   * the lowest never held in the sale. The number it gives up, and any it gave up before, are not
+   * picked again.
+   */
+  replaceCurrent?: boolean;
 };
 
 /** What the allocator needs to know about the registration, read under the sale lock. */
@@ -75,13 +81,15 @@ export interface ISalePaddleLedger {
   /**
    * The lowest number from `minimum` to `maximum` that no other registration holds or has ever
    * held, or null when every number in the range is used. Work grows with the numbers the sale
-   * holds, not with how large they are.
+   * holds, not with how large they are. `countOwnAsHeld` also treats the registration's own
+   * numbers, current and released, as held, so a replacement is always a number it never had.
    */
   lowestAvailable(
     saleId: string,
     minimum: number,
     maximum: number,
     registrationId: string,
+    countOwnAsHeld?: boolean,
   ): Promise<number | null>;
   /** Records the number as held by the registration, or takes back its own released one. */
   hold(saleId: string, paddleNumber: number, registrationId: string): Promise<void>;

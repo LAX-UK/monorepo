@@ -25,7 +25,10 @@ import type { ILiftEmailBlockService } from "../../admin/email-delivery/lift-ema
 import type { IPersonEmailDeliveryService } from "../../admin/email-delivery/person-email-delivery.service.js";
 import type { PaddleServiceError } from "../../paddle.service.js";
 import type { SaleroomCheckInService } from "../../saleroom-check-in.service.js";
-import type { AdminPaddleAssignInput, AdminPaddleClearInput } from "../admin-live-bidding-ports.js";
+import type {
+  AdminPaddleChangeInput,
+  AdminPaddleUndoCheckInInput,
+} from "../admin-live-bidding-ports.js";
 import type { IDisplayOverlayService } from "../display-overlay-service.js";
 import type { IDisplayPairingService } from "../display-pairing-service.js";
 import type {
@@ -230,10 +233,15 @@ export interface IAdminLiveBiddingApplicationService {
     telephoneBookingId?: string | undefined;
     idempotencyKey?: string | undefined;
   }): Promise<PlaceBidWithIdempotencyOutcome>;
-  assignPaddle(
-    input: AdminPaddleAssignInput,
-  ): Promise<Result<{ paddleNumber: number }, PaddleServiceError | AdminLiveBiddingRateLimitError>>;
-  clearPaddle(input: AdminPaddleClearInput): Promise<Result<void, PaddleServiceError>>;
+  changePaddle(
+    input: AdminPaddleChangeInput,
+  ): Promise<
+    Result<
+      import("../../paddle.service.js").PaddleChangeOutcome,
+      PaddleServiceError | AdminLiveBiddingRateLimitError
+    >
+  >;
+  undoCheckIn(input: AdminPaddleUndoCheckInInput): Promise<Result<void, PaddleServiceError>>;
   listSaleRoster(saleId: string): Promise<import("../../paddle.service.js").PaddleRosterEntry[]>;
 }
 
