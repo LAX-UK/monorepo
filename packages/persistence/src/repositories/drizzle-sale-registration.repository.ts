@@ -7,7 +7,7 @@ import {
   saleRegistration,
 } from "@auction/db/schema";
 import type { LegalEntityMemberRole } from "@auction/types";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
 import type { ISalePaddleAllocator } from "../interfaces/sale-paddle-allocator.js";
 import type {
@@ -75,8 +75,9 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
   }
 
   async reactivateToPending(id: string, bidLimit: string | null) {
-    // Only a rejected or withdrawn registration is reopened. A repeated request that finds it
-    // pending or approved already leaves it as it is and gets the current row back.
+    // Only a rejected or withdrawn registration is reopened, and an approval made automatically for
+    // a bidder who needed none (it decided nothing about them). A repeated request that finds it
+    // pending, or approved by a person, leaves it as it is and gets the current row back.
     const [updated] = await this.db
       .update(saleRegistration)
       .set({
@@ -92,7 +93,10 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
       .where(
         and(
           eq(saleRegistration.id, id),
-          inArray(saleRegistration.status, ["rejected", "withdrawn"]),
+          or(
+            inArray(saleRegistration.status, ["rejected", "withdrawn"]),
+            and(eq(saleRegistration.status, "approved"), eq(saleRegistration.origin, "automatic")),
+          ),
         ),
       )
       .returning();
