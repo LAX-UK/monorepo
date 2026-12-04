@@ -439,6 +439,8 @@ export class EmailNotificationChannel implements INotificationChannel {
         : { scope: "global", userId },
       this.unsubscribeSecret,
     );
-    return `${base}/unsubscribe?t=${encodeURIComponent(token)}`;
+    // One address for the body link and the List-Unsubscribe header: a GET opens the page, and a
+    // mail app's one-click POST (RFC 8058) unsubscribes.
+    return `${base}/unsubscribe/one-click?t=${encodeURIComponent(token)}`;
   }
 }

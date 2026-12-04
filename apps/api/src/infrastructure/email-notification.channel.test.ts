@@ -116,6 +116,21 @@ describe("EmailNotificationChannel outbid and won", () => {
     expect(enqueued[0]?.vars).toHaveProperty("unsubscribeUrl");
   });
 
+  it("points the unsubscribe link, which becomes the List-Unsubscribe header, at the one-click address", async () => {
+    const { channel, enqueued } = setup();
+    await channel.send(
+      USER_ID,
+      payload({
+        type: "lot_ended_seller",
+        meta: { lotTitle: "Blue Vase", outcome: "sold", hammerPrice: "1000.00" },
+      }),
+    );
+    const url = new URL((enqueued[0]?.vars as { unsubscribeUrl: string }).unsubscribeUrl);
+    expect(url.origin).toBe("https://test.lax.bid");
+    expect(url.pathname).toBe("/unsubscribe/one-click");
+    expect(url.searchParams.get("t")).toBeTruthy();
+  });
+
   it("falls back to the outbox row's key so a retry cannot send the email twice", async () => {
     const { channel, enqueued } = setup();
     await channel.send(

@@ -205,6 +205,8 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
     "/sale-alerts/*",
     createRateLimitMiddleware(container.rateLimitStore, { maxRequests: 20 }),
   );
+  // Unsubscribe links are public and token-only; the same per-address budget as the alert links.
+  app.use("/email/*", createRateLimitMiddleware(container.rateLimitStore, { maxRequests: 20 }));
   app.use("/alerts/*", createRateLimitMiddleware(container.rateLimitStore, { maxRequests: 20 }));
   app.use("/payments/*", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/q/*", createRateLimitMiddleware(container.rateLimitStore));

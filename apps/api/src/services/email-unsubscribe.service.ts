@@ -34,7 +34,8 @@ export class EmailUnsubscribeService {
     private readonly notificationPreferences: INotificationPreferenceRepository,
   ) {}
 
-  async applyToken(token: string): Promise<void> {
+  /** Applies the token's switch-off, idempotently, and returns what it covered. */
+  async applyToken(token: string): Promise<UnsubscribeTokenPayload> {
     const payload = verifyUnsubscribeToken(token, this.env.EMAIL_UNSUBSCRIBE_SECRET);
     const user = await this.users.findById(payload.userId);
     if (!user) throw new Error("User not found");
@@ -43,7 +44,7 @@ export class EmailUnsubscribeService {
 
     if (payload.scope === "global") {
       await this.emailSuppressions.upsert(emailHash(user.email), "unsubscribe");
-      return;
+      return payload;
     }
 
     const key = emailPreferenceKey(payload.notificationType);
@@ -51,5 +52,6 @@ export class EmailUnsubscribeService {
     await this.notificationPreferences.upsert(payload.userId, {
       [key]: false,
     } as Partial<NotificationPreferenceInput>);
+    return payload;
   }
 }

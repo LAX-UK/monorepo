@@ -99,12 +99,15 @@ describe("PostmarkEmailSender essential mail", () => {
         lotTitle: "Vase",
         lotUrl: "https://lax.bid/lots/1",
         outcome: "sold",
-        unsubscribeUrl: "https://lax.bid/unsubscribe?t=u",
+        unsubscribeUrl: "https://lax.bid/unsubscribe/one-click?t=u",
       } as never,
       stream: "transactional",
       flaggedAddress: false,
     });
-    expect(sendEmail.mock.calls.at(-1)?.[0].Headers?.[0]?.Name).toBe("List-Unsubscribe");
+    expect(sendEmail.mock.calls.at(-1)?.[0].Headers).toEqual([
+      { Name: "List-Unsubscribe", Value: "<https://lax.bid/unsubscribe/one-click?t=u>" },
+      { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" },
+    ]);
   });
 });
 

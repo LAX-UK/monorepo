@@ -42,6 +42,28 @@ describe("email unsubscribe", () => {
     expect(upsert).toHaveBeenCalledWith("u1", { lotEndedSellerEmail: false });
   });
 
+  it("is idempotent: a repeated link leaves the same switch off and reports what it covered", async () => {
+    const { service, upsert } = build();
+    const token = typeToken("watchlist_reminder");
+    const first = await service.applyToken(token);
+    const second = await service.applyToken(token);
+    expect(first).toEqual(second);
+    expect(first).toMatchObject({ scope: "type", notificationType: "watchlist_reminder" });
+    expect(upsert).toHaveBeenCalledTimes(2);
+    expect(upsert.mock.calls[0]).toEqual(upsert.mock.calls[1]);
+  });
+
+  it("changes nothing for a token with a bad signature", async () => {
+    const { service, upsert, suppress } = build();
+    const forged = createUnsubscribeToken(
+      { scope: "global", userId: "u1" },
+      "another-secret-long-enough-xx",
+    );
+    await expect(service.applyToken(forged)).rejects.toThrow();
+    expect(upsert).not.toHaveBeenCalled();
+    expect(suppress).not.toHaveBeenCalled();
+  });
+
   it("still suppresses optional email on a global token", async () => {
     const { service, suppress } = build();
     await service.applyToken(createUnsubscribeToken({ scope: "global", userId: "u1" }, secret));

@@ -149,3 +149,19 @@ describe("middleware page security headers", () => {
     expect(csp).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
   });
 });
+
+describe("middleware one-click unsubscribe", () => {
+  it("sends a POST to an older unsubscribe link to the handler, keeping the token", async () => {
+    const response = await middleware(
+      new NextRequest(new URL("https://lax.bid/unsubscribe?t=abc.def"), { method: "POST" }),
+    );
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      "https://lax.bid/unsubscribe/one-click?t=abc.def",
+    );
+  });
+
+  it("leaves a GET of the page alone", async () => {
+    const response = await middleware(requestFor("lax.bid", "/unsubscribe?t=abc.def"));
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+  });
+});
