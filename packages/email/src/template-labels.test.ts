@@ -26,7 +26,8 @@ describe("email template labels", () => {
   });
 
   it("marks optional mail from the suppression policy", () => {
-    expect(describeEmailTemplate("bid-outbid")).toEqual({ label: "Outbid", essential: false });
+    expect(describeEmailTemplate("lot-ended-seller")).toMatchObject({ essential: false });
+    expect(describeEmailTemplate("bid-outbid")).toEqual({ label: "Outbid", essential: true });
     expect(describeEmailTemplate("payment-invoice")).toEqual({
       label: "Invoice",
       essential: true,

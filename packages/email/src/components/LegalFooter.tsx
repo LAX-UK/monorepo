@@ -90,6 +90,12 @@ export function LegalFooter({
           </Link>
           .
         </Text>
+      ) : manage ? (
+        <Text style={muted}>
+          <Link href={manage.href} style={link}>
+            {manage.label}
+          </Link>
+        </Text>
       ) : null}
       <Text style={company}>
         {legalOperatorSentence(resolved)} Registered office: {registeredOffice}

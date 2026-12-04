@@ -270,7 +270,10 @@ describe("PostmarkEmailService.enqueue", () => {
 });
 
 describe("PostmarkEmailService.enqueue suppression", () => {
-  async function enqueueWith(template: "payment-receipt" | "bid-outbid", reason: string) {
+  async function enqueueWith(
+    template: "payment-receipt" | "bid-outbid" | "lot-won" | "lot-ended-seller",
+    reason: string,
+  ) {
     const { db, insertCalls } = createFakeDb({
       outboxLookups: [undefined],
       suppressionRows: [{ emailHash: "h", reason }],
@@ -301,7 +304,12 @@ describe("PostmarkEmailService.enqueue suppression", () => {
   });
 
   it("suppresses an optional notification after an unsubscribe", async () => {
-    expect((await enqueueWith("bid-outbid", "unsubscribe")).status).toBe("suppressed");
+    expect((await enqueueWith("lot-ended-seller", "unsubscribe")).status).toBe("suppressed");
+  });
+
+  it("still queues the outbid and won emails for someone who unsubscribed", async () => {
+    expect((await enqueueWith("bid-outbid", "unsubscribe")).status).toBe("pending");
+    expect((await enqueueWith("lot-won", "unsubscribe")).status).toBe("pending");
   });
 
   it("suppresses a receipt for a hard bounce or complaint", async () => {

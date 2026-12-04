@@ -18,6 +18,18 @@ export type OptOutableLotVars = {
   unsubscribeUrl: string;
 };
 
+/**
+ * A lot notice that stays on whatever the person unsubscribes from (outbid, won): no unsubscribe
+ * link or header, only where to manage the other email preferences.
+ */
+export type EssentialLotVars = {
+  userName?: string | null;
+  lotTitle: string;
+  lotUrl: string;
+  /** Where the person manages email preferences (Settings, Alerts). */
+  manageUrl?: string | null;
+};
+
 export type TemplateDomainSlice<TNames extends string, TVars extends Record<TNames, unknown>> = {
   names: readonly TNames[];
   vars: TVars;
