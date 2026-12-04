@@ -7,6 +7,7 @@ import {
   type FinanceRuntimeEnv,
   PaymentRefundReconcileService,
   createXeroAccountingStack,
+  ensureSoldLotInvoices,
 } from "@auction/finance-runtime";
 import {
   DrizzleAddressRepository,
@@ -188,27 +189,8 @@ export function createWorkerFinanceServices(
       if (!result.ok) throw new Error(result.error ?? "retry_xero_invoice_creation_failed");
       return result.data;
     },
-    ensureLotInvoices: async () => {
-      const lotIds = await repoFactory.root.lot.listSoldLotsMissingPayment(50);
-      const settled = await Promise.allSettled(
-        lotIds.map((id) => lotInvoiceInitiation.ensureForLot(id)),
-      );
-      const results = settled.map((outcome, index) => {
-        if (outcome.status === "fulfilled") return outcome.value;
-        return {
-          created: false,
-          reason: "ensure_failed",
-          lotId: lotIds[index],
-          error: outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason),
-        };
-      });
-      return {
-        processed: lotIds.length,
-        created: results.filter((r) => r.created).length,
-        failed: settled.filter((r) => r.status === "rejected").length,
-        results,
-      };
-    },
+    ensureLotInvoices: () =>
+      ensureSoldLotInvoices({ lots: repoFactory.root.lot, invoices: lotInvoiceInitiation }),
     processNotificationOutbox: () => lifecycleCronService.processNotificationOutbox(),
     cleanupDisplayPairings: async () => {
       const now = new Date();

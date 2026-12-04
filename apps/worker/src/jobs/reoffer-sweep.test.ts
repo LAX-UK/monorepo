@@ -148,26 +148,24 @@ describe("runReofferSweepJob", () => {
     },
   );
 
-  it.each([
-    "missing_seller_legal_entity",
-    "payment_amount_exceeds_limit",
-    "invalid_payment_amount",
-    "some_future_reason",
-  ])("counts, logs and marks %s for a retry after the back-off, never for good", async (reason) => {
-    const marker = markerOf();
-    const warn = vi.fn();
-    const result = await sweepOnce(reason, marker, warn);
-    expect(result.invoicesUnraised).toBe(1);
-    expect(result.failed).toBe(0);
-    expect(marker.markInvoiceNotRaised).toHaveBeenCalledWith(
-      "offer-1",
-      `invoice_not_raised:retry:${reason}`,
-    );
-    expect(warn).toHaveBeenCalledWith(
-      expect.objectContaining({ reason, retry: true }),
-      "reoffer_invoice_not_raised",
-    );
-  });
+  it.each(["missing_seller_legal_entity", "invalid_payment_amount", "some_future_reason"])(
+    "counts, logs and marks %s for a retry after the back-off, never for good",
+    async (reason) => {
+      const marker = markerOf();
+      const warn = vi.fn();
+      const result = await sweepOnce(reason, marker, warn);
+      expect(result.invoicesUnraised).toBe(1);
+      expect(result.failed).toBe(0);
+      expect(marker.markInvoiceNotRaised).toHaveBeenCalledWith(
+        "offer-1",
+        `invoice_not_raised:retry:${reason}`,
+      );
+      expect(warn).toHaveBeenCalledWith(
+        expect.objectContaining({ reason, retry: true }),
+        "reoffer_invoice_not_raised",
+      );
+    },
+  );
 
   it("retries an unexplained refusal", async () => {
     const marker = markerOf();

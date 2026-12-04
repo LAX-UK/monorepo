@@ -1,3 +1,4 @@
+import { ensureSoldLotInvoices } from "@auction/finance-runtime";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Env } from "../../env.js";
 import { createBaseLogger } from "../../lib/logger.js";
@@ -53,25 +54,10 @@ export class SettlementCronService {
     return data;
   }
 
-  async ensureLotInvoices() {
-    const lotIds = await this.repoFactory.root.lot.listSoldLotsMissingPayment(50);
-    const settled = await Promise.allSettled(
-      lotIds.map((id) => this.lotInvoiceInitiationService.ensureForLot(id)),
-    );
-    const results = settled.map((outcome, index) => {
-      if (outcome.status === "fulfilled") return outcome.value;
-      return {
-        created: false,
-        reason: "ensure_failed",
-        lotId: lotIds[index],
-        error: outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason),
-      };
+  ensureLotInvoices() {
+    return ensureSoldLotInvoices({
+      lots: this.repoFactory.root.lot,
+      invoices: this.lotInvoiceInitiationService,
     });
-    return {
-      processed: lotIds.length,
-      created: results.filter((r) => r.created).length,
-      failed: settled.filter((r) => r.status === "rejected").length,
-      results,
-    };
   }
 }

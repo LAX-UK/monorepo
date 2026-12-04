@@ -9,7 +9,7 @@ Buyers pay on the **LAX Stripe Connect platform account** via hosted **Stripe Ch
 | Card | ≤ £10,000 | Stripe card Checkout |
 | Bank transfer | > £10,000 and < £500,000 | Stripe `gb_bank_transfer` |
 | Manual review | ≥ £500,000 or archived seller | No URL until finance **Release for checkout** |
-| Blocked | > £999,999.99 | `400 payment_amount_exceeds_limit` |
+| Above the online limit | > £999,999.99 | Invoice raised held for finance; no checkout URL (card, bank transfer and Pay several all refuse it). Finance releases the invoice and marks it paid when the transfer arrives |
 
 Env: `STRIPE_CARD_CHECKOUT_MAX`, `STRIPE_MANUAL_REVIEW_MIN`, `STRIPE_ABSOLUTE_MAX` (major GBP units).
 

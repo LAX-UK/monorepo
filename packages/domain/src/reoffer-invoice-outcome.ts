@@ -6,7 +6,7 @@
  * - `terminal`: the answer means an invoice already exists or the award is gone, so another attempt
  *   can never raise one. The sweep reports it once and marks the offer for good.
  * - `retry`: the invoice is owed but something someone can fix stands in the way (the seller's
- *   account, the payment limit, the amount), or the answer is one we do not know. The sweep reports
+ *   account, the amount), or the answer is one we do not know. The sweep reports
  *   it and marks the offer with a back-off, so the row is listed again a day later and the invoice
  *   is raised as soon as the data is fixed. An unknown answer is never terminal: listing a row
  *   again costs one warning a day, never raising an owed invoice costs the sale.
@@ -38,7 +38,6 @@ export const TERMINAL_INVOICE_REASONS = [
  */
 export const RECOVERABLE_INVOICE_REASONS = [
   "missing_seller_legal_entity",
-  "payment_amount_exceeds_limit",
   "invalid_payment_amount",
   "unchanged",
 ] as const;

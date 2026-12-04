@@ -16,6 +16,7 @@ import { ensureXeroInvoiceForPayment } from "./ensure-xero-invoice.js";
 import type { IInvoiceAccountingProvider } from "./interfaces/invoice-accounting.js";
 import { InvoicePricingUnavailableError, type InvoiceRaiser } from "./invoice-raiser.js";
 import { isOpenPaymentUniqueViolation } from "./is-open-payment-unique-violation.js";
+import { type LotInvoiceNotRaisedReason, lotInvoiceFollowUp } from "./lot-invoice-outcome.js";
 import { type IMoneyPathMetrics, noMoneyPathMetrics } from "./money-path-metrics.js";
 import {
   type IInvoiceRecipients,
@@ -29,7 +30,7 @@ import type { ISettlementCompliancePolicy } from "./settlement-compliance.policy
 
 export type EnsureLotInvoiceResult = {
   created: boolean;
-  reason?: string;
+  reason?: LotInvoiceNotRaisedReason;
   paymentId?: string;
   lotId?: string;
   error?: string;
@@ -125,6 +126,27 @@ export class LotInvoiceInitiationService {
     lotId: string,
     options: { accounting?: "write" | "defer" } = {},
   ): Promise<EnsureLotInvoiceResult> {
+    const result = await this.ensure(lotId, options);
+    this.reportIfStaffMustAct(result);
+    return result;
+  }
+
+  /**
+   * An owed invoice that cannot be raised until a person fixes the data is counted and logged with
+   * its lot, whichever caller asked (lot end, the backfill, a payer's checkout, a re-offer).
+   */
+  private reportIfStaffMustAct(result: EnsureLotInvoiceResult): void {
+    if (result.created || !result.reason || lotInvoiceFollowUp(result.reason) !== "staff") return;
+    this.metrics.record(`invoice_not_raised_${result.reason}`);
+    console.error(
+      JSON.stringify({ msg: "invoice_not_raised", lotId: result.lotId, reason: result.reason }),
+    );
+  }
+
+  private async ensure(
+    lotId: string,
+    options: { accounting?: "write" | "defer" },
+  ): Promise<EnsureLotInvoiceResult> {
     const lot = await this.lots.findById(lotId);
     if (!lot) {
       return { created: false, reason: "lot_not_found", lotId };
@@ -161,11 +183,9 @@ export class LotInvoiceInitiationService {
     const amountPence = priced.totalPence;
     const amount = gbpPenceToMajorString(amountPence);
 
-    const amountValidation = this.paymentTierPolicy.validateCheckoutAmountPence(amountPence);
-    if (amountValidation === "blocked") {
-      return { created: false, reason: "payment_amount_exceeds_limit", lotId };
-    }
-    if (amountValidation === "invalid_amount") {
+    // The limit only decides how a total is paid, never whether it is invoiced: a total above the
+    // online limit is raised held for finance (see `needsManualReviewGate`) and paid by hand.
+    if (this.paymentTierPolicy.validateCheckoutAmountPence(amountPence) === "invalid_amount") {
       return { created: false, reason: "invalid_payment_amount", lotId };
     }
 

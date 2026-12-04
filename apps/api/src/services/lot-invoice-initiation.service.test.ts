@@ -200,4 +200,55 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
       paymentId: "pay-raced",
     });
   });
+
+  describe("a total above the online payment limit", () => {
+    const overLimitLot = { ...baseLot, currentPrice: "1000000.00" } as Lot;
+
+    it("is still invoiced and held for finance through the review event", async () => {
+      const create = vi.fn().mockResolvedValue({
+        id: "pay-big",
+        lotId: baseLot.id,
+        amount: "1250000.00",
+        createdAt: new Date("2026-06-26T12:00:00.000Z"),
+      } as PaymentRecord);
+      const { service, stageDispatch, publish } = buildService({
+        lots: { findById: vi.fn().mockResolvedValue(overLimitLot) },
+        payments: { create },
+      });
+
+      const result = await service.ensureForLot(baseLot.id);
+
+      expect(result).toEqual({ created: true, paymentId: "pay-big", lotId: baseLot.id });
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "requires_manual_review" }),
+      );
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "payment.requires_manual_review",
+          payload: expect.objectContaining({ paymentId: "pay-big", reason: "high_value" }),
+        }),
+      );
+      // No card checkout is opened for it, so no "pay now" notice goes out.
+      expect(stageDispatch).not.toHaveBeenCalled();
+    });
+  });
+
+  it("reports an invoice a person must fix instead of dropping it", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { service } = buildService({
+      lots: {
+        findById: vi.fn().mockResolvedValue({ ...baseLot, sellerLegalEntityId: null }),
+      },
+    });
+
+    const result = await service.ensureForLot(baseLot.id);
+
+    expect(result).toEqual({
+      created: false,
+      reason: "missing_seller_legal_entity",
+      lotId: baseLot.id,
+    });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('"msg":"invoice_not_raised"'));
+    error.mockRestore();
+  });
 });

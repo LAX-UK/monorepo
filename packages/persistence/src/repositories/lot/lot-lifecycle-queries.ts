@@ -2,7 +2,7 @@ import type { Database } from "@auction/db";
 import { lotNotDeleted } from "@auction/db";
 import { lot, payment } from "@auction/db/schema";
 import type { Lot } from "@auction/types";
-import { and, eq, gt, inArray, isNotNull, lte, notExists } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, lte, notExists, sql } from "drizzle-orm";
 import { mapLotsWithCategories } from "./lot-category-queries.js";
 
 export async function findScheduledLotsToActivate(db: Database, asOf: Date): Promise<Lot[]> {
@@ -48,7 +48,11 @@ export async function findActiveDutchLots(db: Database): Promise<Lot[]> {
   return mapLotsWithCategories(db, rows);
 }
 
-export async function listSoldLotIdsMissingPayment(db: Database, limit: number): Promise<string[]> {
+export async function listSoldLotIdsMissingPayment(
+  db: Database,
+  limit: number,
+  afterLotId?: string,
+): Promise<string[]> {
   const rows = await db
     .select({ id: lot.id })
     .from(lot)
@@ -58,9 +62,13 @@ export async function listSoldLotIdsMissingPayment(db: Database, limit: number):
         isNotNull(lot.winnerId),
         notExists(db.select({ id: payment.id }).from(payment).where(eq(payment.lotId, lot.id))),
         lotNotDeleted(),
+        // Keyset paging on the order below, so a lot that cannot be invoiced does not hide the rest.
+        afterLotId
+          ? sql`(${lot.endTime}, ${lot.id}) > (select after_lot.end_time, after_lot.id from lot after_lot where after_lot.id = ${afterLotId})`
+          : undefined,
       ),
     )
-    .orderBy(lot.endTime)
+    .orderBy(lot.endTime, lot.id)
     .limit(limit);
   return rows.map((row) => row.id);
 }
