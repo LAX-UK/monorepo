@@ -1,5 +1,5 @@
-import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
 import { prependBidHistoryEntry } from "@/components/sections/artwork/bid-history-utils";
+import type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
 import { describe, expect, it } from "vitest";
 
 describe("prependBidHistoryEntry", () => {

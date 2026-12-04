@@ -8,7 +8,6 @@ import type { ReactNode } from "react";
 /** Ids for programmatic accordion items (see `buildArtworkPageAccordionBlocks`). */
 export const ARTWORK_PAGE_ACCORDION_IDS = {
   lotDetails: "lot-details",
-  bidHistory: "bid-history",
   fees: "fees",
   documents: "lot-documents",
 } as const;

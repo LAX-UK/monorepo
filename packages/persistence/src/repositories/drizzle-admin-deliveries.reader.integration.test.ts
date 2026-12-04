@@ -84,6 +84,29 @@ async function seed(tx: Database) {
     status: "approved",
     paddleNumber: 118,
   });
+  /** A member of the same firm, who may hold a paddle of their own or none. */
+  async function colleague(paddleNumber: number | null) {
+    const id = `dl-colleague-${randomUUID().slice(0, 8)}`;
+    await tx.insert(user).values({
+      id,
+      name: id,
+      email: `${id}@integration.test`,
+      emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await tx.insert(bidUserProfile).values({ userId: id, createdAt: now, updatedAt: now });
+    if (paddleNumber !== null) {
+      await tx.insert(saleRegistration).values({
+        saleId,
+        userId: id,
+        buyerLegalEntityId: buyerEntityId,
+        status: "approved",
+        paddleNumber,
+      });
+    }
+    return id;
+  }
 
   let next = 0;
   async function wonLot(options: {
@@ -96,6 +119,8 @@ async function seed(tx: Database) {
     /** Hours ago the buyer asked. */
     askedHoursAgo?: number;
     images?: string[];
+    /** The account that won the lot; the seeded buyer when omitted. */
+    winnerId?: string;
   }) {
     next += 1;
     const lotId = randomUUID();
@@ -114,7 +139,7 @@ async function seed(tx: Database) {
       startTime: new Date(now.getTime() - 48 * HOUR),
       endTime: new Date(now.getTime() - 24 * HOUR),
       status: "ended" as const,
-      winnerId: buyerId,
+      winnerId: options.winnerId ?? buyerId,
       buyerLegalEntityId: buyerEntityId,
       createdAt: now,
       updatedAt: now,
@@ -163,7 +188,7 @@ async function seed(tx: Database) {
     }
     return lotId;
   }
-  return { tag, saleId, buyerEntityId, wonLot };
+  return { tag, saleId, buyerEntityId, wonLot, colleague };
 }
 
 /** The invoice the buyer's page reads from each payment row (a fresh invoice is not overdue). */
@@ -257,6 +282,34 @@ describe.skipIf(!HAS_DB)("admin deliveries reader (integration)", () => {
         fulfilment: null,
       });
       expect(rows[0]?.statusSince).toEqual(rows[0]?.quote.requestedAt);
+    });
+  });
+
+  it("shows the paddle of the member who won the lot, not a colleague's lower one", async () => {
+    await inRollback(async (tx) => {
+      const { wonLot, colleague, saleId } = await seed(tx);
+      const mine = await wonLot({});
+      const theirs = await wonLot({ winnerId: await colleague(77) });
+      const reader = new DrizzleAdminDeliveriesReader(tx);
+      expect((await reader.findByLotId(mine))?.buyer.paddleNumber).toBe(118);
+      expect((await reader.findByLotId(theirs))?.buyer.paddleNumber).toBe(77);
+      const { rows } = await reader.list({
+        status: "waiting",
+        saleId,
+        search: "77",
+        limit: 50,
+        offset: 0,
+      });
+      expect(rows.map((row) => row.lotId)).toEqual([theirs]);
+    });
+  });
+
+  it("has no paddle when the winner holds none in the sale", async () => {
+    await inRollback(async (tx) => {
+      const { wonLot, colleague } = await seed(tx);
+      const lotId = await wonLot({ winnerId: await colleague(null) });
+      const record = await new DrizzleAdminDeliveriesReader(tx).findByLotId(lotId);
+      expect(record?.buyer.paddleNumber).toBeNull();
     });
   });
 
