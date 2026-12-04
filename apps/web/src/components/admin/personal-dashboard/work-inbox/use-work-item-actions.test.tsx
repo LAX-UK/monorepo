@@ -195,3 +195,47 @@ describe("work inbox on a payment held for manual review", () => {
     expect(screen.getByText("buyer@example.com · £12,000.00")).toBeInTheDocument();
   });
 });
+
+describe("work inbox idempotency keys on a held payment", () => {
+  beforeEach(() => execute.mockReset());
+
+  const held: AdminWorkItem = {
+    ...base,
+    id: "payment_manual_review:pay_1",
+    kind: "payment_manual_review",
+    domain: "finance",
+    title: "Payment manual review — Lot 12: Blue interior",
+    subtitle: "buyer@example.com · £12,000.00",
+    actions: ["capture", "refund"],
+  };
+  const confirmButton = () =>
+    screen.getAllByRole("button", { name: "Release for checkout" }).at(-1) as HTMLElement;
+  const keysSent = () =>
+    execute.mock.calls.map((call) => (call[0] as { idempotencyKey?: string }).idempotencyKey);
+
+  it("repeats one key within a dialog and makes a new one when it is reopened", async () => {
+    execute.mockResolvedValue({ ok: false, error: "Try again" });
+    render(<Harness item={held} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Release for checkout" }));
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(1));
+    await screen.findByText("Try again");
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).not.toBeDisabled());
+
+    const [first, second] = keysSent();
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Release for checkout" })[0] as HTMLElement,
+    );
+    fireEvent.click(confirmButton());
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(3));
+    expect(keysSent()[2]).not.toBe(first);
+  });
+});

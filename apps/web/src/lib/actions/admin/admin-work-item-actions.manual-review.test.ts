@@ -64,6 +64,22 @@ describe("work inbox on a payment held for manual review", () => {
     expect(JSON.parse(init.body)).toEqual({ reason: REASON });
   });
 
+  it("sends the dialog's idempotency key to both endpoints", async () => {
+    fetchMock.mockImplementation(
+      async () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
+    const idempotencyKey = "dialog-key-0001";
+
+    await executeWorkItemActionAction({ ...item("capture"), idempotencyKey });
+    await executeWorkItemActionAction({ ...item("refund", REASON), idempotencyKey });
+
+    for (const call of fetchMock.mock.calls) {
+      expect((call[1] as { headers: Record<string, string> }).headers["Idempotency-Key"]).toBe(
+        idempotencyKey,
+      );
+    }
+  });
+
   it("refuses a refund with too short a reason before calling the API", async () => {
     const result = await executeWorkItemActionAction(item("refund", "short"));
 

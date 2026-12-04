@@ -30,6 +30,7 @@ export function runWorkItemAction(
   item: AdminWorkItem,
   action: AdminWorkItemAction,
   notes?: string,
+  idempotencyKey?: string,
 ) {
   return executeWorkItemActionAction({
     itemId: item.id,
@@ -39,6 +40,7 @@ export function runWorkItemAction(
     registrationId: item.kind === "sale_registration" ? workItemEntityId(item) : undefined,
     bookingId: item.kind === "telephone_booking" ? workItemEntityId(item) : undefined,
     ...(notes ? { notes } : {}),
+    ...(idempotencyKey ? { idempotencyKey } : {}),
   });
 }
 
@@ -82,6 +84,8 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
     (item: AdminWorkItem, action: AdminWorkItemAction) => {
       if (action === "refund") {
         const held = item.kind === "payment_manual_review";
+        // One key per dialog: a second press repeats the request, a reopened dialog starts anew.
+        const key = held ? crypto.randomUUID() : undefined;
         confirm.ask({
           title: `Refund the payment for ${item.title}?`,
           description: held
@@ -95,7 +99,7 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
           tone: "danger",
           reason: MANUAL_REVIEW_REFUND.reason,
           stepUpAction: "refund the payment",
-          run: ({ reason }) => runWorkItemAction(item, action, reason),
+          run: ({ reason }) => runWorkItemAction(item, action, reason, key),
           success: workActionDone(item, action),
           onSuccess: () => {
             onDone?.();
@@ -151,6 +155,7 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
         return;
       }
       const ask = workActionConfirm(item, action);
+      const key = action === "capture" ? crypto.randomUUID() : undefined;
       if (ask) {
         confirm.ask({
           ...ask,
@@ -164,7 +169,7 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
               }
             : {}),
           tone: workActionIsDestructive(action) ? "danger" : "default",
-          run: () => runWorkItemAction(item, action),
+          run: () => runWorkItemAction(item, action, undefined, key),
           success: workActionDone(item, action),
           onSuccess: () => {
             onDone?.();

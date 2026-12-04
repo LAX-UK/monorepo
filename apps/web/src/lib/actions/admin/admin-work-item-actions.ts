@@ -40,6 +40,8 @@ const workItemActionInput = z.object({
   registrationId: z.string().trim().optional(),
   bookingId: z.string().trim().optional(),
   notes: z.string().trim().max(2000).optional(),
+  /** One per dialog, so a repeated press repeats one request. */
+  idempotencyKey: z.string().trim().min(8).max(128).optional(),
 });
 
 /** The record an item is about: everything after "kind:" (a source id may itself hold colons). */
@@ -83,7 +85,8 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
   return instrumentServerAction("executeWorkItemActionAction", async () => {
     const parsed = workItemActionInput.safeParse(input);
     if (!parsed.success) return actionFailure("Invalid work item action");
-    const { itemId, kind, action, saleId, registrationId, bookingId, notes } = parsed.data;
+    const { itemId, kind, action, saleId, registrationId, bookingId, notes, idempotencyKey } =
+      parsed.data;
     const id = entityId(itemId);
 
     switch (action as AdminWorkItemAction) {
@@ -121,7 +124,9 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
         // A held payment is released through the payment page's own path, so the same checks,
         // fresh sign-in and audit event apply.
         if (kind !== "payment_manual_review") return unsupported(kind, action);
-        return runWithTelemetry(kind, action, () => releaseManualReviewPaymentResultAction(id));
+        return runWithTelemetry(kind, action, () =>
+          releaseManualReviewPaymentResultAction(id, { idempotencyKey }),
+        );
       }
       case "mark_handled": {
         const denied = await denyUnlessAdminCapability(PAYMENT_WRITE_ACCESS);
@@ -145,7 +150,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
         }
         if (kind === "payment_manual_review") {
           return runWithTelemetry(kind, action, () =>
-            refundManualReviewPaymentResultAction(id, { reason: notes ?? "" }),
+            refundManualReviewPaymentResultAction(id, { reason: notes ?? "", idempotencyKey }),
           );
         }
         return unsupported(kind, action);

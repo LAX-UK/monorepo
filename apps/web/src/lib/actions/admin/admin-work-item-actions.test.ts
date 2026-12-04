@@ -64,7 +64,7 @@ describe("work inbox: payments held for manual review", () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(release).toHaveBeenCalledWith("payment-one");
+    expect(release).toHaveBeenCalledWith("payment-one", { idempotencyKey: undefined });
   });
 
   it("refunds through the payment page's own action, with the reason as typed", async () => {
@@ -73,7 +73,10 @@ describe("work inbox: payments held for manual review", () => {
     const result = await executeWorkItemActionAction(refundInput(REASON));
 
     expect(result.ok).toBe(true);
-    expect(refundHeld).toHaveBeenCalledWith("payment-one", { reason: REASON });
+    expect(refundHeld).toHaveBeenCalledWith("payment-one", {
+      reason: REASON,
+      idempotencyKey: undefined,
+    });
   });
 
   it("hands the page action's failure back unchanged, so a stale item reads the same", async () => {
