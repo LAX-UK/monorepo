@@ -50,6 +50,10 @@ export type AtgRemoteAuction = {
   isApproved: boolean;
   isPublished: boolean;
   statusCode: number | null;
+  /** The start ATG holds (`TimedStart`, or the first `SaleDates` entry); null when it sent none. */
+  startsAt: Date | null;
+  /** The first lot end ATG holds (`TimedFirstLotEnds`, or the first `SaleDates` entry). */
+  endsAt: Date | null;
   fees: AtgRemoteAuctionFees;
 };
 

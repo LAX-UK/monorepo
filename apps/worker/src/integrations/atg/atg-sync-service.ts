@@ -5,7 +5,7 @@ import {
 } from "@auction/types";
 import { joinMessages, withFeeMismatch, withoutFeeMismatch } from "./atg-fee-check.js";
 import { AtgFeeVerifier } from "./atg-fee-verifier.js";
-import { type AtgGateway, AtgGatewayError } from "./atg-gateway.js";
+import { type AtgGateway, AtgGatewayError, type AtgRemoteAuction } from "./atg-gateway.js";
 import type { AtgImageInspector } from "./atg-image-inspector.js";
 import { AtgLotSyncer, AtgPartialSyncError } from "./atg-lot-syncer.js";
 import { AtgMappingError, mapSaleToAuctionFields, payloadHash } from "./atg-mappers.js";
@@ -49,6 +49,14 @@ const POLL_CLOSED_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 const RECONCILE_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 /** A retry after an earlier failed create also searches this far back before creating again. */
 const RETRY_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** ATG and LAX dates within this of each other count as the same time. */
+const DATE_TOLERANCE_MS = 60_000;
+
+/** True when ATG gave a date and it is more than the tolerance from LAX's, as instants. */
+function differByMoreThanTolerance(remote: Date | null, lax: Date): boolean {
+  return remote !== null && Math.abs(remote.getTime() - lax.getTime()) > DATE_TOLERANCE_MS;
+}
 
 /**
  * A timeout or 5xx on create may still have created the auction, so retrying blindly risks a
@@ -218,8 +226,11 @@ export class AtgSyncService {
       try {
         await this.gateway.closeAuction(link.atgAuctionId);
       } catch (err) {
-        await this.saveError(saleId, errorText(err));
-        throw err;
+        // ATG not knowing the auction means there is nothing left to close there.
+        if (!(err instanceof AtgGatewayError && err.status === 404)) {
+          await this.saveError(saleId, errorText(err));
+          throw err;
+        }
       }
       await this.store.saveAuctionLink(saleId, {
         remoteStatus: "closed",
@@ -242,28 +253,107 @@ export class AtgSyncService {
     await this.store.deleteLotLink(lotId);
   }
 
+  /**
+   * Reads the auction, its lots and its results. The auction read is independent of the lot reads:
+   * a failed one never drops what the others returned. When ATG no longer knows the auction the
+   * lot reads are skipped, so the stored results stay as last read and no poll error is written.
+   * A failure is recorded as "Poll failed" and rethrown once everything that succeeded is stored.
+   */
   async pollSale(saleId: string): Promise<void> {
     const link = await this.requireAuction(saleId);
     const polledAt = this.now();
-    const priorError = link.lastError;
-    try {
-      const [lots, results] = await Promise.all([
-        this.gateway.getLots(link.atgAuctionId),
-        this.gateway.getSaleResults(link.atgAuctionId),
-      ]);
-      await this.store.applyRemoteLots(saleId, lots, polledAt);
-      await this.recordSoldLots(saleId);
-      await this.store.saveAuctionLink(saleId, {
-        lastPolledAt: polledAt,
-        resultsSnapshot: results,
-        ...(withoutFeeMismatch(priorError)?.startsWith("Poll failed:")
-          ? { lastError: withFeeMismatch(priorError, null) }
-          : {}),
+    const failures: unknown[] = [];
+    const track = <T>(read: Promise<T>): Promise<T | undefined> =>
+      read.catch((err: unknown) => {
+        failures.push(err);
+        return undefined;
       });
+
+    let remote: AtgRemoteAuction | null | undefined;
+    try {
+      remote = await this.gateway.getAuction(link.atgAuctionId);
     } catch (err) {
-      await this.saveError(saleId, `Poll failed: ${errorText(err)}`);
-      throw err;
+      failures.push(err);
     }
+    if (remote === null) {
+      await this.recordMissingAuction(link, polledAt);
+      return;
+    }
+
+    const [lots, results] = await Promise.all([
+      track(this.gateway.getLots(link.atgAuctionId)),
+      track(this.gateway.getSaleResults(link.atgAuctionId)),
+    ]);
+    try {
+      if (remote) await this.recordRemoteAuction(link, remote, polledAt);
+      if (lots && results) {
+        await this.store.applyRemoteLots(saleId, lots, polledAt);
+        await this.recordSoldLots(saleId);
+        await this.store.saveAuctionLink(saleId, {
+          lastPolledAt: polledAt,
+          resultsSnapshot: results,
+          ...this.clearedPollError(link.lastError),
+        });
+      }
+    } catch (err) {
+      failures.push(err);
+    }
+    if (failures.length > 0) {
+      await this.saveError(saleId, `Poll failed: ${errorText(failures[0])}`);
+      throw failures[0];
+    }
+  }
+
+  /** The patch that drops this poll's own earlier error, leaving a push error or fee mismatch. */
+  private clearedPollError(priorError: string | null): Pick<AtgAuctionLinkPatch, "lastError"> {
+    return withoutFeeMismatch(priorError)?.startsWith("Poll failed:")
+      ? { lastError: withFeeMismatch(priorError, null) }
+      : {};
+  }
+
+  /** ATG answered that it does not know the auction: note it, keeping when it was first noticed. */
+  private async recordMissingAuction(link: AtgAuctionLink, checkedAt: Date): Promise<void> {
+    await this.store.saveAuctionLink(link.saleId, {
+      remoteCheckedAt: checkedAt,
+      remoteMissingAt: link.remoteMissingAt ?? checkedAt,
+      ...this.clearedPollError(link.lastError),
+    });
+  }
+
+  /**
+   * Stores the auction as ATG reports it. When its dates differ from LAX's, the payload hash is
+   * cleared so the next tick sends LAX's full auction back (LAX is the master for the times).
+   */
+  private async recordRemoteAuction(
+    link: AtgAuctionLink,
+    remote: AtgRemoteAuction,
+    checkedAt: Date,
+  ): Promise<void> {
+    const patch: AtgAuctionLinkPatch = {
+      remoteCheckedAt: checkedAt,
+      remotePublished: remote.isPublished,
+      remoteApproved: remote.isApproved,
+      remoteStatusCode: remote.statusCode,
+      remoteMissingAt: null,
+      remoteStartsAt: remote.startsAt,
+      remoteEndsAt: remote.endsAt,
+    };
+    if (link.remoteStatus !== "closed" && (await this.datesDifferFromLax(link.saleId, remote))) {
+      patch.payloadHash = "";
+    }
+    await this.store.saveAuctionLink(link.saleId, patch);
+  }
+
+  /** True when ATG shows a start or end that is more than a minute from LAX's, as instants. */
+  private async datesDifferFromLax(saleId: string, remote: AtgRemoteAuction): Promise<boolean> {
+    if (!remote.startsAt && !remote.endsAt) return false;
+    const sale = await this.store.loadSale(saleId);
+    // A cancelled sale is no longer pushed, so it has nothing to send back.
+    if (!sale || sale.cancelled) return false;
+    return (
+      differByMoreThanTolerance(remote.startsAt, sale.startTime) ||
+      differByMoreThanTolerance(remote.endsAt, sale.endTime)
+    );
   }
 
   /**
@@ -385,6 +475,8 @@ export class AtgSyncService {
     return (
       !link.lastSyncedAt ||
       Boolean(link.lastError) ||
+      // The poll clears the hash when ATG's dates differ from LAX's: send LAX's auction again.
+      link.payloadHash === "" ||
       (await this.store.hasCatalogueChangesSince(link.saleId, link.lastSyncedAt))
     );
   }

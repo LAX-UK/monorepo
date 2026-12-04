@@ -269,6 +269,8 @@ function toRemoteAuction(row: GapAuctionResponse, fallbackId: string): AtgRemote
     isApproved: row.IsApproved === true,
     isPublished: row.IsPublished === true,
     statusCode: row.AuctionStatusCode ?? null,
+    startsAt: parseGapDate(row.TimedStart) ?? parseGapDate(row.SaleDates?.[0]?.Starts),
+    endsAt: parseGapDate(row.TimedFirstLotEnds) ?? parseGapDate(row.SaleDates?.[0]?.Ends),
     fees: {
       buyersPremium: row.BuyersPremium ?? null,
       buyersPremiumVatRate: row.BuyersPremiumVatRate ?? null,

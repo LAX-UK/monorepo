@@ -11,7 +11,12 @@ import {
   InMemoryAtgSyncStore,
 } from "./__fixtures__/fakes.js";
 import { FEE_MISMATCH_PREFIX } from "./atg-fee-check.js";
-import { AtgGatewayError, type AtgRemoteAuctionFees, type AtgRemoteLot } from "./atg-gateway.js";
+import {
+  AtgGatewayError,
+  type AtgRemoteAuction,
+  type AtgRemoteAuctionFees,
+  type AtgRemoteLot,
+} from "./atg-gateway.js";
 import {
   AWAITING_ATG_APPROVAL_MESSAGE,
   AtgPartialSyncError,
@@ -595,7 +600,7 @@ describe("AtgSyncService", () => {
 
       await service.closeSale("sale-1");
 
-      expect(gateway.ops()).toEqual(["closeAuction", "getLots", "getSaleResults"]);
+      expect(gateway.ops()).toEqual(["closeAuction", "getAuction", "getLots", "getSaleResults"]);
       expect(store.auctionLinks.get("sale-1")).toMatchObject({
         remoteStatus: "closed",
         closedAt: NOW,
@@ -653,6 +658,274 @@ describe("AtgSyncService", () => {
       expect(store.auctionLinks.get("sale-1")?.lastError).toBe(
         "Poll failed: ATG getLots failed with HTTP 503: busy",
       );
+    });
+  });
+
+  describe("pollSale auction read", () => {
+    const AUCTION = "atg-auction-1";
+    const laxStart = new Date("2026-10-20T10:00:00Z");
+    const laxEnd = new Date("2026-11-01T18:00:00Z");
+    const remote = (patch: Partial<AtgRemoteAuction> = {}) =>
+      testRemoteAuction({ isApproved: true, isPublished: true, statusCode: 3, ...patch });
+
+    beforeEach(async () => {
+      await service.publishSale("sale-1");
+      gateway.calls.length = 0;
+    });
+
+    it("stores a published auction as ATG reports it", async () => {
+      gateway.remoteAuctions.set(AUCTION, remote({ startsAt: laxStart, endsAt: laxEnd }));
+
+      await service.pollSale("sale-1");
+
+      expect(store.auctionLinks.get("sale-1")).toMatchObject({
+        remoteCheckedAt: NOW,
+        remotePublished: true,
+        remoteApproved: true,
+        remoteStatusCode: 3,
+        remoteMissingAt: null,
+        remoteStartsAt: laxStart,
+        remoteEndsAt: laxEnd,
+        lastPolledAt: NOW,
+      });
+    });
+
+    it("stores an auction ATG no longer shows as published, and its absent dates as null", async () => {
+      gateway.remoteAuctions.set(AUCTION, remote({ isPublished: false }));
+
+      await service.pollSale("sale-1");
+
+      expect(store.auctionLinks.get("sale-1")).toMatchObject({
+        remoteCheckedAt: NOW,
+        remotePublished: false,
+        remoteApproved: true,
+        remoteStartsAt: null,
+        remoteEndsAt: null,
+      });
+      expect(store.auctionLinks.get("sale-1")?.remoteStatus).toBe("published");
+    });
+
+    describe("an auction ATG does not know", () => {
+      beforeEach(() => {
+        gateway.missingAuctions.add(AUCTION);
+      });
+
+      it("records when it was noticed, skips the lot reads and writes no error", async () => {
+        const lots = vi.spyOn(gateway, "getLots");
+        const kept = [
+          {
+            atgLotId: "atg-lot-1",
+            lotNumber: "1",
+            lotStatus: "Sold",
+            numberOfBids: 3,
+            paddleNumber: "1042",
+            hammerPrice: 900,
+            totalHammerPrice: 900,
+            endTimeUtc: null,
+          },
+        ];
+        await store.saveAuctionLink("sale-1", { resultsSnapshot: kept });
+
+        await expect(service.pollSale("sale-1")).resolves.toBeUndefined();
+
+        expect(lots).not.toHaveBeenCalled();
+        expect(gateway.ops()).toEqual(["getAuction"]);
+        expect(store.auctionLinks.get("sale-1")).toMatchObject({
+          remoteCheckedAt: NOW,
+          remoteMissingAt: NOW,
+          lastError: null,
+          resultsSnapshot: kept,
+        });
+      });
+
+      it("keeps the first time it was noticed, and clears it when ATG has the auction again", async () => {
+        const earlier = new Date("2026-10-13T09:00:00Z");
+        await store.saveAuctionLink("sale-1", { remoteMissingAt: earlier });
+
+        await service.pollSale("sale-1");
+        expect(store.auctionLinks.get("sale-1")?.remoteMissingAt).toEqual(earlier);
+
+        gateway.missingAuctions.clear();
+        gateway.remoteAuctions.set(AUCTION, remote());
+        await service.pollSale("sale-1");
+        expect(store.auctionLinks.get("sale-1")?.remoteMissingAt).toBeNull();
+      });
+
+      it("drops its own earlier poll error", async () => {
+        await store.saveAuctionLink("sale-1", { lastError: "Poll failed: ATG busy" });
+
+        await service.pollSale("sale-1");
+
+        expect(store.auctionLinks.get("sale-1")?.lastError).toBeNull();
+      });
+    });
+
+    describe("when ATG's dates differ from LAX's", () => {
+      const hashBefore = () => store.auctionLinks.get("sale-1")?.payloadHash;
+
+      it("clears the payload hash so the next tick sends LAX's times back", async () => {
+        gateway.remoteAuctions.set(
+          AUCTION,
+          remote({ startsAt: laxStart, endsAt: new Date("2026-11-01T19:00:00Z") }),
+        );
+        expect(hashBefore()).toBeTruthy();
+
+        await service.pollSale("sale-1");
+        expect(hashBefore()).toBe("");
+
+        gateway.calls.length = 0;
+        gateway.remoteAuctions.set(AUCTION, remote({ startsAt: laxStart, endsAt: laxEnd }));
+        await service.tick();
+
+        const update = gateway.calls.find((c) => c.op === "updateAuction")?.arg;
+        expect(update).toMatchObject({
+          AuctionId: AUCTION,
+          TimedStart: "2026-10-20T10:00:00.000Z",
+          TimedFirstLotEnds: "2026-11-01T18:00:00.000Z",
+        });
+        expect(hashBefore()).toBeTruthy();
+        expect(hashBefore()).not.toBe("");
+      });
+
+      it("does not push on an unchanged hash when the dates match", async () => {
+        gateway.remoteAuctions.set(AUCTION, remote({ startsAt: laxStart, endsAt: laxEnd }));
+        await service.pollSale("sale-1");
+        gateway.calls.length = 0;
+
+        await service.tick();
+
+        expect(gateway.ops()).not.toContain("updateAuction");
+      });
+
+      it("counts the same instant written in another zone as equal", async () => {
+        gateway.remoteAuctions.set(
+          AUCTION,
+          remote({
+            startsAt: new Date("2026-10-20T11:00:00+01:00"),
+            endsAt: new Date("2026-11-01T18:00:00+00:00"),
+          }),
+        );
+        const before = hashBefore();
+
+        await service.pollSale("sale-1");
+
+        expect(hashBefore()).toBe(before);
+      });
+
+      it("keeps instants apart across a clock change", async () => {
+        // The clocks go back at 01:00 UTC on 25 Oct 2026, so 01:30 on the clock is two instants.
+        store.sales.set(
+          "sale-1",
+          testSale({
+            startTime: new Date("2026-10-25T00:30:00Z"),
+            lots: [],
+          }),
+        );
+        gateway.remoteAuctions.set(
+          AUCTION,
+          remote({ startsAt: new Date("2026-10-25T01:30:00Z"), endsAt: laxEnd }),
+        );
+
+        await service.pollSale("sale-1");
+
+        expect(hashBefore()).toBe("");
+      });
+
+      it("tolerates up to a minute and flags more", async () => {
+        gateway.remoteAuctions.set(
+          AUCTION,
+          remote({ startsAt: new Date(laxStart.getTime() + 60_000), endsAt: laxEnd }),
+        );
+        const before = hashBefore();
+        await service.pollSale("sale-1");
+        expect(hashBefore()).toBe(before);
+
+        gateway.remoteAuctions.set(
+          AUCTION,
+          remote({ startsAt: new Date(laxStart.getTime() - 60_001), endsAt: laxEnd }),
+        );
+        await service.pollSale("sale-1");
+        expect(hashBefore()).toBe("");
+      });
+
+      it("leaves a closed auction alone, since ATG no longer takes updates", async () => {
+        await service.closeSale("sale-1");
+        gateway.remoteAuctions.set(
+          AUCTION,
+          remote({ startsAt: new Date("2026-10-21T10:00:00Z"), endsAt: laxEnd }),
+        );
+        const before = hashBefore();
+
+        await service.pollSale("sale-1");
+
+        expect(hashBefore()).toBe(before);
+      });
+
+      it("ignores dates when the auction read carries none", async () => {
+        gateway.remoteAuctions.set(AUCTION, remote());
+        const before = hashBefore();
+
+        await service.pollSale("sale-1");
+
+        expect(hashBefore()).toBe(before);
+      });
+    });
+
+    it("writes nothing from the auction read when it fails, and still stores the lots", async () => {
+      gateway.remoteLots = [{ ...remoteLot("atg-lot-1"), numberOfBids: 4 }];
+      gateway.failNext("getAuction", transient("getAuction"));
+
+      await expect(service.pollSale("sale-1")).rejects.toMatchObject({ retryable: true });
+
+      const link = store.auctionLinks.get("sale-1");
+      expect(link?.remoteCheckedAt).toBeUndefined();
+      expect(link?.remotePublished).toBeUndefined();
+      expect(link?.remoteMissingAt).toBeNull();
+      expect(link?.lastError).toBe("Poll failed: ATG getAuction failed with HTTP 503: busy");
+      expect(store.lotLinks.get("lot-1")).toMatchObject({ numberOfBids: 4 });
+    });
+
+    it("still stores the auction read when a lot read fails", async () => {
+      gateway.remoteAuctions.set(AUCTION, remote({ isPublished: false }));
+      gateway.failNext("getLots", transient("getLots"));
+
+      await expect(service.pollSale("sale-1")).rejects.toBeDefined();
+
+      expect(store.auctionLinks.get("sale-1")).toMatchObject({
+        remoteCheckedAt: NOW,
+        remotePublished: false,
+        lastError: "Poll failed: ATG getLots failed with HTTP 503: busy",
+      });
+    });
+
+    it("treats a close ATG answers with not found as already closed", async () => {
+      gateway.failNext(
+        "closeAuction",
+        new AtgGatewayError(
+          "ATG closeAuction failed with HTTP 404: gone",
+          false,
+          404,
+          "closeAuction",
+        ),
+      );
+      gateway.missingAuctions.add(AUCTION);
+
+      await service.closeSale("sale-1");
+
+      expect(store.auctionLinks.get("sale-1")).toMatchObject({
+        remoteStatus: "closed",
+        closedAt: NOW,
+        remoteMissingAt: NOW,
+        lastError: null,
+      });
+    });
+
+    it("still reports a close ATG refuses for any other reason", async () => {
+      gateway.failNext("closeAuction", rejected("closeAuction"));
+
+      await expect(service.closeSale("sale-1")).rejects.toBeDefined();
+
+      expect(store.auctionLinks.get("sale-1")?.remoteStatus).toBe("published");
     });
   });
 
@@ -733,13 +1006,13 @@ describe("AtgSyncService", () => {
         });
       });
 
-      it("does not ask ATG about auctions that are already published", async () => {
+      it("asks ATG about a published auction once a tick, for the poll and not for approval", async () => {
         await service.publishSale("sale-1");
         gateway.calls.length = 0;
 
         await service.tick();
 
-        expect(gateway.ops()).not.toContain("getAuction");
+        expect(gateway.ops()).toEqual(["getAuction", "getLots", "getSaleResults"]);
       });
 
       it("reports a failed lookup for that sale and carries on", async () => {
@@ -1120,7 +1393,8 @@ describe("AtgSyncService", () => {
 
       await service.tick();
 
-      expect(reads()).toBe(1);
+      // The fee check and the poll each read the auction.
+      expect(reads()).toBe(2);
       expect(store.auctionLinks.get("sale-1")?.lastError).toContain(showing);
       expect(mismatches).toHaveLength(1);
     });
@@ -1150,7 +1424,8 @@ describe("AtgSyncService", () => {
 
       await service.tick();
 
-      expect(reads()).toBe(1);
+      // The fee check and the poll each read the auction.
+      expect(reads()).toBe(2);
     });
 
     it("keeps the message through close and through a failed or recovered poll", async () => {
@@ -1222,14 +1497,16 @@ describe("AtgSyncService", () => {
 
       await restarted.tick();
 
-      expect(gateway.ops().filter((op) => op === "getAuction")).toHaveLength(1);
+      // The fee check and the poll each read the auction.
+      expect(gateway.ops().filter((op) => op === "getAuction")).toHaveLength(2);
       expect(store.auctionLinks.get("sale-1")?.lastError).toContain("ATG holds different fees");
 
       await store.saveAuctionLink("sale-1", { lastError: null });
       gateway.remoteAuctions.set("atg-auction-1", testRemoteAuction({}));
       gateway.calls.length = 0;
       await restarted.tick();
-      expect(gateway.ops()).not.toContain("getAuction");
+      // Fees were verified already: only the poll reads the auction.
+      expect(gateway.ops().filter((op) => op === "getAuction")).toHaveLength(1);
     });
 
     it("clears a stale message once ATG agrees, and reports each wrong set once", async () => {
@@ -1264,7 +1541,7 @@ describe("AtgSyncService", () => {
       expect(reports).toEqual([]);
     });
 
-    it("does not read closed auctions", async () => {
+    it("does not check the fees of closed auctions", async () => {
       await service.publishSale("sale-1");
       await service.closeSale("sale-1");
       const restarted = new AtgSyncService({
@@ -1278,7 +1555,8 @@ describe("AtgSyncService", () => {
 
       await restarted.tick();
 
-      expect(gateway.ops()).not.toContain("getAuction");
+      // The poll still reads a closed auction; the fee check does not.
+      expect(gateway.ops().filter((op) => op === "getAuction")).toHaveLength(1);
     });
   });
 
@@ -1289,7 +1567,7 @@ describe("AtgSyncService", () => {
       gateway.calls.length = 0;
 
       expect(await service.tick()).toEqual({ pushed: 0, polled: 1, failed: 0 });
-      expect(gateway.ops()).toEqual(["getLots", "getSaleResults"]);
+      expect(gateway.ops()).toEqual(["getAuction", "getLots", "getSaleResults"]);
     });
 
     it("polls a closed link whose sale went live on lax.bid but never pushes it", async () => {

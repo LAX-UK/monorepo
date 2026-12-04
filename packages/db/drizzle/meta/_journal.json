@@ -2920,6 +2920,13 @@
       "when": 1814875200000,
       "tag": "0424_sale_paddle_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 417,
+      "version": "7",
+      "when": 1814961600000,
+      "tag": "0425_atg_auction_remote_state",
+      "breakpoints": true
     }
   ]
 }

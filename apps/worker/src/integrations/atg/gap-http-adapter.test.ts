@@ -152,6 +152,8 @@ describe("GapHttpAdapter", () => {
       isApproved: true,
       isPublished: false,
       statusCode: 2,
+      startsAt: null,
+      endsAt: null,
       fees: {
         buyersPremium: 25,
         buyersPremiumVatRate: 0.2,
@@ -161,6 +163,29 @@ describe("GapHttpAdapter", () => {
     });
     expect(calls[0]?.url).toBe("https://gap.test/Auction/GetAuctionById/a-1");
     expect(await adapter.getAuction("a-2")).toBeNull();
+  });
+
+  it("reads the auction dates when ATG sends them, for timed and live auctions", async () => {
+    const { adapter } = adapterWith([
+      json({
+        AuctionId: "a-1",
+        TimedStart: "2026-10-20T10:00:00Z",
+        TimedFirstLotEnds: "/Date(1793037600000)/",
+      }),
+      json({
+        AuctionId: "a-2",
+        SaleDates: [{ Starts: "2026-10-20T10:00:00Z", Ends: "2026-10-20T18:00:00Z" }],
+      }),
+    ]);
+
+    expect(await adapter.getAuction("a-1")).toMatchObject({
+      startsAt: new Date("2026-10-20T10:00:00Z"),
+      endsAt: new Date(1793037600000),
+    });
+    expect(await adapter.getAuction("a-2")).toMatchObject({
+      startsAt: new Date("2026-10-20T10:00:00Z"),
+      endsAt: new Date("2026-10-20T18:00:00Z"),
+    });
   });
 
   it("lists a client's auctions from a date, whether ATG returns a list or one object", async () => {
@@ -178,6 +203,8 @@ describe("GapHttpAdapter", () => {
         isApproved: false,
         isPublished: false,
         statusCode: null,
+        startsAt: null,
+        endsAt: null,
         fees: {
           buyersPremium: null,
           buyersPremiumVatRate: null,

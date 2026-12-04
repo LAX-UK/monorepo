@@ -80,6 +80,8 @@ export function testRemoteAuction(overrides: Partial<AtgRemoteAuction> = {}): At
     isApproved: false,
     isPublished: false,
     statusCode: 0,
+    startsAt: null,
+    endsAt: null,
     fees: {
       buyersPremium: null,
       buyersPremiumVatRate: null,

@@ -90,6 +90,8 @@ export type AtgAuctionLink = {
   approvedAt: Date | null;
   closedAt: Date | null;
   lastError: string | null;
+  /** When ATG first answered that it does not know the auction; null while it knows it. */
+  remoteMissingAt: Date | null;
 };
 
 export type AtgLotLink = {

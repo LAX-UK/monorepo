@@ -22,6 +22,7 @@ import type {
   GapUpdateAuctionRequest,
   GapUpdateLotRequest,
 } from "../gap-types.js";
+import { testRemoteAuction } from "./atg-snapshots.js";
 
 type GatewayCall = { op: keyof AtgGateway; arg: unknown };
 
@@ -41,8 +42,12 @@ export class FakeAtgGateway implements AtgGateway {
   readonly calls: GatewayCall[] = [];
   remoteLots: AtgRemoteLot[] = [];
   saleResults: AtgSaleResult[] = [];
-  /** `getAuction` answers from here by auction id; unknown ids are null. */
+  /**
+   * `getAuction` answers from here by auction id. An id that is not listed is an unpublished,
+   * unapproved auction, unless it is in `missingAuctions`, which ATG does not know (null).
+   */
   remoteAuctions = new Map<string, AtgRemoteAuction>();
+  missingAuctions = new Set<string>();
   /** What `findAuctionsByClientId` returns. */
   clientAuctions: AtgRemoteAuction[] = [];
   /** What `getClientSurchargeRates` returns. */
@@ -106,7 +111,8 @@ export class FakeAtgGateway implements AtgGateway {
   }
   async getAuction(auctionId: string) {
     this.record("getAuction", auctionId);
-    return this.remoteAuctions.get(auctionId) ?? null;
+    if (this.missingAuctions.has(auctionId)) return null;
+    return this.remoteAuctions.get(auctionId) ?? testRemoteAuction({ atgAuctionId: auctionId });
   }
   async findAuctionsByClientId(clientId: string, fromDate: Date) {
     this.record("findAuctionsByClientId", { clientId, fromDate });
@@ -165,6 +171,7 @@ export class InMemoryAtgSyncStore implements AtgSyncStore {
       approvedAt: null,
       closedAt: null,
       lastError: null,
+      remoteMissingAt: null,
     };
     this.auctionLinks.set(saleId, { ...current, ...patch });
   }
