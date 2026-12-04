@@ -12,6 +12,7 @@ import {
 import type {
   ILegalEntityMembershipReader,
   IPrivateSaleDealPaymentReader,
+  IPrivateSaleDealPayoutStore,
   IPrivateSaleDealQueryReader,
   IPrivateSaleDealReader,
   IPrivateSaleDocumentWriter,
@@ -39,6 +40,8 @@ export type DealPartiesDeps = {
   payments: Pick<DealPaymentService, "start">;
   /** The deal's payments, so a part refund shows in what the seller receives. */
   paymentReader: Pick<IPrivateSaleDealPaymentReader, "listForDeal">;
+  /** Whether a payout already includes a deal, after which the payout's own figure stands. */
+  payouts: Pick<IPrivateSaleDealPayoutStore, "hasPayoutLine">;
   events: IDomainEventSink;
   now?: () => Date;
 };
@@ -62,7 +65,7 @@ export class PrivateSaleDealPartyService implements IPrivateSaleDealParties {
     for (const deal of deals) {
       const role = deal ? await this.roleOf(deal, userId) : null;
       if (!deal || !role) continue;
-      const view = projectDealForParty(deal, role, await this.paidPaymentOf(deal.id));
+      const view = projectDealForParty(deal, role, await this.refundBasisOf(deal.id, role));
       if (!view) continue;
       const work = await this.deps.queries.findWorkSummary(deal.itemSubmissionId);
       rows.push({
@@ -176,8 +179,12 @@ export class PrivateSaleDealPartyService implements IPrivateSaleDealParties {
     return (await this.deps.memberships.findActiveMembership(userId, legalEntityId)) !== null;
   }
 
-  /** The deal's paid payment, which carries what has gone back to the buyer. */
-  private async paidPaymentOf(dealId: string) {
+  /**
+   * The paid payment a seller's reduced net is worked out from: only for the seller, and only while
+   * no payout includes the deal. Once it is on a payout, what that payout paid stands.
+   */
+  private async refundBasisOf(dealId: string, role: PrivateSalePartyRole) {
+    if (role !== "seller" || (await this.deps.payouts.hasPayoutLine(dealId))) return null;
     const payments = await this.deps.paymentReader.listForDeal(dealId);
     return payments.find((p) => p.status === "paid") ?? null;
   }
@@ -187,7 +194,9 @@ export class PrivateSaleDealPartyService implements IPrivateSaleDealParties {
     userId: string,
   ): Promise<PartyDealDetail | null> {
     const role = await this.roleOf(deal, userId);
-    const view = role ? projectDealForParty(deal, role, await this.paidPaymentOf(deal.id)) : null;
+    const view = role
+      ? projectDealForParty(deal, role, await this.refundBasisOf(deal.id, role))
+      : null;
     if (!role || !view) return null;
     const [work, { need, buyerClear }] = await Promise.all([
       this.deps.queries.findWorkSummary(deal.itemSubmissionId),

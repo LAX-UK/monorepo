@@ -363,6 +363,13 @@ describe("the staff desk record", () => {
       "PS-0001",
     );
     expect(record?.sellerRefund).toEqual({ chargeMinor: 405_500, netAfterRefundMinor: 3_649_500 });
+    // Once a payout includes the deal, what the payout paid stands.
+    const queued = await setup({
+      deal: stageDeal("released"),
+      payments: after,
+      hasPayoutLine: true,
+    }).desk.detail(FINANCE, "PS-0001");
+    expect(queued?.sellerRefund).toBeNull();
   });
 
   it("offers a refund only once the buyer has paid, and not after a payout includes the deal", async () => {

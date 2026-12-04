@@ -570,11 +570,29 @@ describe("DealPaymentSettlementService refunds that fail", () => {
     await service.refunded(failed);
     expect(reasons(unapplied)).toEqual(["private_sale_refund_failed"]);
     expect(unapplied.mock.calls[0]?.[1]).toMatchObject({
-      stripeEventId: "refund_failed:pay-1:0",
+      stripeEventId: "refund_failed:f1",
       privateSaleDealId: "deal-1",
       privateSaleDealPaymentId: "pay-1",
       amountCents: 100_000,
     });
+  });
+
+  it("raises a task for each failure, even when two take the total to the same figure", async () => {
+    const { service, payments, unapplied } = setup(paidWithRefund(100_000));
+    await service.refunded(failed);
+    // Staff refund again; that refund fails too and the total returns to the same figure.
+    const row = payments.rows[0];
+    if (!row) throw new Error("payment missing");
+    payments.rows[0] = { ...row, refundedMinor: 100_000 };
+    await service.refunded({ ...failed, eventId: "f2" });
+    expect(unapplied.mock.calls.map((c) => c[1].stripeEventId)).toEqual([
+      "refund_failed:f1",
+      "refund_failed:f2",
+    ]);
+    // A replay of the same event raises nothing.
+    const replay = await service.refunded({ ...failed, eventId: "f2" });
+    expect(replay).toMatchObject({ processed: false, reason: "duplicate_event" });
+    expect(unapplied).toHaveBeenCalledTimes(2);
   });
 
   it("tells finance for a deal already cancelled after it was refunded in full", async () => {

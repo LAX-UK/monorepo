@@ -22,6 +22,8 @@ function setup(
     members?: (userId: string, legalEntityId: string) => boolean;
     /** The deal's payments, which carry what has gone back to the buyer. */
     payments?: ReturnType<typeof makePayment>[];
+    /** Whether a payout already includes the deal. */
+    payoutLine?: boolean;
   } = {},
 ) {
   const events = recordingSink();
@@ -62,6 +64,7 @@ function setup(
     } as never,
     payments: { start },
     paymentReader: { listForDeal: async () => options.payments ?? [] },
+    payouts: { hasPayoutLine: async () => options.payoutLine ?? false },
     events,
     now: () => new Date("2026-11-04T09:00:00Z"),
   });
@@ -106,6 +109,17 @@ describe("PrivateSaleDealPartyService", () => {
       });
       const [row] = await service.list("u-seller");
       expect(row?.netToSellerMinor).toBe(3_649_500);
+    });
+
+    it("shows what the payout paid once a payout includes the deal, not a reduced figure it never took", async () => {
+      const { service } = setup(makeDeal({ stage: "released" }), {
+        payments: [makePayment({ status: "paid", amountMinor: 4_800_000, refundedMinor: 480_000 })],
+        payoutLine: true,
+      });
+      const detail = await service.detail("u-seller", "PS-0001");
+      expect(detail?.view.sellerMoney).toMatchObject({ netToSellerMinor: 4_055_000, refund: null });
+      const [row] = await service.list("u-seller");
+      expect(row?.netToSellerMinor).toBe(4_055_000);
     });
 
     it("shows no refund line before any part of the payment has gone back", async () => {

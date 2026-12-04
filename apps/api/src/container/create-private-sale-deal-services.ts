@@ -310,6 +310,7 @@ export function createPrivateSaleDealServices(
       memberships: input.memberships,
       payments: dealPayments,
       paymentReader: payments,
+      payouts,
       events,
     }),
   };

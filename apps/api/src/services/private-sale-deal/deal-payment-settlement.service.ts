@@ -449,10 +449,11 @@ export class DealPaymentSettlementService {
         payment,
       );
     }
-    // One task per resulting total, so a repeat of the same report raises nothing new.
+    // One task per report: the event is claimed in this transaction, so a replay raises nothing, and
+    // a later failure that takes the total to the same figure is a new task.
     await this.raiseDealMoneyTask(tx, payment, {
       reason: "private_sale_refund_failed",
-      key: `refund_failed:${payment.id}:${updated.refundedMinor}`,
+      key: `refund_failed:${reversal.eventId}`,
       amountMinor: reversedMinor,
     });
     if (await this.deps.payouts.hasPayoutLine(payment.dealId)) {

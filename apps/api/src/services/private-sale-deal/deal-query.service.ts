@@ -218,7 +218,8 @@ export class PrivateSaleDealQueryService implements IPrivateSaleDealQueries {
       money: projectDealForStaff(deal).money,
       sellerRefund: dealSellerRefund({
         netMinor: projectDealForStaff(deal).money?.netToSellerMinor ?? null,
-        payment: livePayment,
+        // Once a payout includes the deal, what that payout paid stands.
+        payment: hasPayoutLine ? null : livePayment,
       }),
       artwork: artwork.shown,
       artworkUnlinkedReason: deal.artworkUnlinkedReason,
