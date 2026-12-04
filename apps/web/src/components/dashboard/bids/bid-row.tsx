@@ -34,11 +34,14 @@ export function BidRow({
   card,
   onOpenHistory,
   bidBlockedReason,
+  paddle = null,
 }: {
   card: MyBidCardVm;
   onOpenHistory: (card: MyBidCardVm) => void;
   /** Set while the account may not bid: the step stays visible and says why it is off. */
   bidBlockedReason: string | null;
+  /** The account's paddle for this row's sale, shown beside the sale when the list is of one sale. */
+  paddle?: number | null;
 }) {
   const router = useRouter();
   const { href } = card;
@@ -74,6 +77,7 @@ export function BidRow({
       meta={[
         card.lotLabel,
         card.saleTitle,
+        paddle === null ? null : `Paddle ${paddle}`,
         card.placedBy ? `Placed by ${card.placedBy}` : null,
         card.placementNote,
       ]}

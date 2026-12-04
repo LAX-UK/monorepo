@@ -43,4 +43,27 @@ export function attachSaleRegistrationRoutes(r: SaleHono, deps: SaleAuxRouteDeps
     });
     return respondBiddingRouteOutcome(c, outcome);
   });
+
+  /**
+   * The paddle the acting account holds for this sale, for "Your paddle for this sale". The caller's
+   * own number only, for the account they are acting as; private and never cached.
+   */
+  r.get(
+    "/:id/my-paddle",
+    requireAuth,
+    requireLegalEntity,
+    zValidator("param", saleIdParamSchema),
+    async (c) => {
+      const legalEntityContext = c.get("legalEntityContext");
+      if (!legalEntityContext) return c.json({ error: "missing_legal_entity_context" }, 400);
+      const { id: saleId } = c.req.valid("param");
+      const outcome = await container.bidding.saleRegistrationHttp.getMyPaddle({
+        userId: c.get("userId") as string,
+        saleId,
+        buyerLegalEntityId: legalEntityContext.legalEntityId,
+      });
+      c.header("Cache-Control", "private, no-store");
+      return respondBiddingRouteOutcome(c, outcome);
+    },
+  );
 }

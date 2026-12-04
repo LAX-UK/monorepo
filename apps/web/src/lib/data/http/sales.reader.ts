@@ -14,6 +14,7 @@ import {
   bidderCountSchema,
   saleListRowSchema,
   saleLotsPageDataSchema,
+  saleMyPaddleSchema,
   saleRegistrationItemsSchema,
   saleRegistrationMineRowSchema,
   saleShellDataSchema,
@@ -146,6 +147,20 @@ export async function getServerSaleMyRegistrations(
     `GET /sales/${saleId}/my-registrations`,
   );
   return parsed.items.map((row) => saleRegistrationMineRowSchema.parse(row));
+}
+
+/**
+ * The paddle the signed-in person holds for a sale as the account they are acting as (`null`
+ * when they hold none, are signed out, or it could not be read). Private and never cached: it is
+ * only ever read for the viewer, never for the shared page.
+ */
+export async function getServerSaleMyPaddle(saleId: string): Promise<number | null> {
+  const res = await authedServerFetch(`/sales/${encodeURIComponent(saleId)}/my-paddle`, {
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  const body = await readJsonBody(res);
+  return readDataEnvelope(body, saleMyPaddleSchema, `GET /sales/${saleId}/my-paddle`).paddleNumber;
 }
 
 /** Masked registered bidder count for social proof (public endpoint). */

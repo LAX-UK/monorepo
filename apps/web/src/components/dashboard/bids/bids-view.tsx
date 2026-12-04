@@ -54,6 +54,12 @@ export type BidsViewProps = {
   /** Why bidding is off for the account just now, shown on each bid step. */
   bidBlockedReason: string | null;
   userId: string | null;
+  /**
+   * The account's paddle for the sale the list was opened filtered to; `null` when there is none.
+   * Shown only while the list is still filtered to that sale, and never on a shared list, whose
+   * rows were placed by different members.
+   */
+  salePaddle?: { saleId: string; paddle: number } | null;
 };
 
 const EMPTY_VIEW: Record<
@@ -99,6 +105,7 @@ export function BidsView({
   offersSales,
   bidBlockedReason,
   userId,
+  salePaddle = null,
 }: BidsViewProps) {
   const { query, setQuery, search, setSearch } = useListQuery(initialQuery, bidsListSearch);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -200,6 +207,7 @@ export function BidsView({
           onOpenHistory={setHistory}
           bidBlockedReason={bidBlockedReason}
           offersSales={offersSales}
+          salePaddle={shared ? null : salePaddle}
         />
       )}
       {vm ? (
@@ -234,6 +242,7 @@ function BidList({
   onOpenHistory,
   bidBlockedReason,
   offersSales,
+  salePaddle,
 }: {
   cards: MyBidCardVm[];
   total: number;
@@ -243,6 +252,7 @@ function BidList({
   onOpenHistory: (card: MyBidCardVm) => void;
   bidBlockedReason: string | null;
   offersSales: boolean;
+  salePaddle: { saleId: string; paddle: number } | null;
 }) {
   if (cards.length === 0) {
     if (isNarrowed(query) && total > 0) return <ListNoResults query={query.q} onClear={onClear} />;
@@ -275,6 +285,11 @@ function BidList({
             card={card}
             onOpenHistory={onOpenHistory}
             bidBlockedReason={bidBlockedReason}
+            paddle={
+              salePaddle && query.sale === salePaddle.saleId && card.saleId === salePaddle.saleId
+                ? salePaddle.paddle
+                : null
+            }
           />
         ))}
       </RecordList>

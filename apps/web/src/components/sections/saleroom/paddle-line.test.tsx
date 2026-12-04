@@ -11,7 +11,7 @@ describe("PaddleLine", () => {
     );
     const number = screen.getByText("5");
     expect(number.tagName).toBe("STRONG");
-    expect(number.parentElement?.textContent).toBe("Your in-room paddle: 5");
+    expect(number.parentElement?.textContent).toBe("Your paddle for this sale: 5");
   });
 
   it("uses the room wording for an in-room sale", () => {

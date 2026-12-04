@@ -97,3 +97,19 @@ describe("BidRow's own-time text", () => {
     expect(container.querySelector("time")).toBeNull();
   });
 });
+
+describe("BidRow's paddle for the sale", () => {
+  it("names the paddle beside the sale when the list is of one sale", () => {
+    renderAsVisitorIn(
+      "Europe/London",
+      <BidRow card={card()} onOpenHistory={vi.fn()} bidBlockedReason={null} paddle={147} />,
+    );
+    expect(screen.getByText("Paddle 147")).toBeInTheDocument();
+    expect(screen.getByText("Winter Evening Sale")).toBeInTheDocument();
+  });
+
+  it("says nothing about a paddle when there is none to show", () => {
+    renderAsVisitorIn("Europe/London", row(card()));
+    expect(screen.queryByText(/paddle/i)).not.toBeInTheDocument();
+  });
+});

@@ -26,7 +26,7 @@ const WEB_COPY = withPaddleLine({
   formTitle: "Register to bid (buyer agents)",
   formIntro:
     "For organisations bidding as agents on this sale. Private collectors can bid online after sign-in and identity verification — no separate registration.",
-  paddleParts: { before: "Your in-room paddle: ", after: "" },
+  paddleParts: { before: "Your paddle for this sale: ", after: "" },
 });
 
 const ROOM_COPY = withPaddleLine({

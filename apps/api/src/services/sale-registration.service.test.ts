@@ -218,6 +218,36 @@ describe("SaleRegistrationBuyerService.requestRegistration", () => {
   });
 });
 
+describe("SaleRegistrationBuyerService.findMyPaddle", () => {
+  const ask = async (row: Record<string, unknown> | null) => {
+    const findBySaleUserEntity = vi.fn().mockResolvedValue(row);
+    const svc = createBuyerService({
+      saleRepo: {} as ISaleRepository,
+      registrationRepo: { findBySaleUserEntity } as unknown as ISaleRegistrationRepository,
+      legalEntityRepository: {} as ILegalEntityRepository,
+    });
+    const paddle = await svc.findMyPaddle({ userId, saleId, buyerLegalEntityId: leId });
+    return { paddle, findBySaleUserEntity };
+  };
+
+  it("returns the paddle of the asking person's own registration for the acting account", async () => {
+    const { paddle, findBySaleUserEntity } = await ask({ status: "approved", paddleNumber: 147 });
+    expect(paddle).toBe(147);
+    expect(findBySaleUserEntity).toHaveBeenCalledWith(saleId, userId, leId);
+  });
+
+  it("returns a paddle given automatically as well as one the bidder asked for", async () => {
+    const { paddle } = await ask({ status: "approved", origin: "automatic", paddleNumber: 212 });
+    expect(paddle).toBe(212);
+  });
+
+  it("returns nothing before approval, without a paddle, or without a registration", async () => {
+    expect((await ask({ status: "pending", paddleNumber: 147 })).paddle).toBeNull();
+    expect((await ask({ status: "approved", paddleNumber: null })).paddle).toBeNull();
+    expect((await ask(null)).paddle).toBeNull();
+  });
+});
+
 describe("SaleRegistrationBuyerService and automatic registrations", () => {
   const baseRow = {
     id: "reg-auto",

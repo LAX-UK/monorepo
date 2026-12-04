@@ -13,6 +13,7 @@ const context: LotActionContext = {
   bidEntry: <p>Bid entry</p>,
   inRoomEntry: <p>In-room entry</p>,
   otherWays: null,
+  salePaddle: null,
   lotId: "lot-1",
   artist: null,
   signedIn: true,
@@ -33,6 +34,31 @@ describe("LotActionArea surfaces", () => {
     render(<LotActionArea surface="bid_entry" context={context} view={view} />);
     expect(screen.getByText("Bid entry")).toBeInTheDocument();
     expect(screen.queryByText("In-room entry")).not.toBeInTheDocument();
+  });
+});
+
+describe("the bidder's paddle under the bid area", () => {
+  it("is drawn under the bid entry on an online or hybrid lot", () => {
+    render(
+      <LotActionArea
+        surface="bid_entry"
+        context={{ ...context, salePaddle: <p>Your paddle for this sale: 147</p> }}
+        view={view}
+      />,
+    );
+    expect(screen.getByText("Bid entry")).toBeInTheDocument();
+    expect(screen.getByText("Your paddle for this sale: 147")).toBeInTheDocument();
+  });
+
+  it("is not drawn in an in-room lot's entry, which has its own paddle line", () => {
+    render(
+      <LotActionArea
+        surface="in_room_entry"
+        context={{ ...context, salePaddle: <p>Your paddle for this sale: 147</p> }}
+        view={view}
+      />,
+    );
+    expect(screen.queryByText(/for this sale/)).not.toBeInTheDocument();
   });
 });
 

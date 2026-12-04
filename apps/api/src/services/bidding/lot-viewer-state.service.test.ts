@@ -253,6 +253,18 @@ describe("LotViewerStateService.forLot in an in-room sale", () => {
     });
   });
 
+  it("returns the acting account's paddle for the sale on any kind of sale", async () => {
+    const { svc } = service([facts({ registration: "approved", paddleNumber: 147 })]);
+    expect((await svc.forLot({ actor: owner, lotId: "lot-1" }))?.salePaddle).toBe(147);
+  });
+
+  it("returns no sale paddle before approval or when the account holds none", async () => {
+    const pending = service([facts({ registration: "pending", paddleNumber: 147 })]);
+    expect((await pending.svc.forLot({ actor: owner, lotId: "lot-1" }))?.salePaddle).toBeNull();
+    const none = service([facts()]);
+    expect((await none.svc.forLot({ actor: owner, lotId: "lot-1" }))?.salePaddle).toBeNull();
+  });
+
   it("gives no paddle until the registration is approved", async () => {
     const { svc } = service([inRoom({ registration: "pending", paddleNumber: 47 })]);
     expect((await svc.forLot({ actor: owner, lotId: "lot-1" }))?.inRoom?.paddle).toBeNull();

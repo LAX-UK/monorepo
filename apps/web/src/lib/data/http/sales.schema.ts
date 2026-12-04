@@ -160,6 +160,11 @@ export const saleRegistrationItemsSchema = z.object({
   items: z.array(z.unknown()),
 });
 
+/** `GET /sales/:id/my-paddle`: the acting account's own paddle, or `null` until it holds one. */
+export const saleMyPaddleSchema = z.object({
+  paddleNumber: z.number().int().positive().nullable(),
+});
+
 export const saleListRowSchema = z
   .unknown()
   .transform((row) => parseSaleListRowApiPayload(row)) as z.ZodType<SaleListRow>;

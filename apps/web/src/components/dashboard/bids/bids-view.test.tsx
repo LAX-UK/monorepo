@@ -55,3 +55,70 @@ describe("BidsView", () => {
     expect(screen.queryByRole("link", { name: "Browse upcoming sales" })).toBeNull();
   });
 });
+
+describe("BidsView, the paddle for one sale", () => {
+  const card = (id: string, saleId: string): MyBidCardVm =>
+    ({
+      id,
+      lotId: `lot-${id}`,
+      href: null,
+      image: null,
+      title: `Work ${id}`,
+      lotLabel: `Lot ${id}`,
+      saleId,
+      saleTitle: `Sale ${saleId}`,
+      placedBy: null,
+      placementNote: null,
+      status: "won",
+      statusLabel: "Won",
+      figures: [],
+      closes: null,
+      next: null,
+      more: [],
+      closesAt: 0,
+      amount: 0,
+    }) as MyBidCardVm;
+  const bids: MyBidsVm = {
+    cardsByTab: { active: [], won: [card("a", "s1"), card("b", "s2")], lost: [] },
+    sales: [
+      { id: "s1", title: "Sale s1" },
+      { id: "s2", title: "Sale s2" },
+    ],
+    placers: [],
+    liveLots: [],
+  };
+  const draw = (params: Record<string, string>, over: { shared?: boolean } = {}) =>
+    render(
+      <BidsView
+        vm={bids}
+        registrations={undefined}
+        query={parseBidsListQuery({ tab: "won", ...params })}
+        organisation={null}
+        shared={over.shared ?? false}
+        offersSales
+        bidBlockedReason={null}
+        userId={null}
+        salePaddle={{ saleId: "s1", paddle: 147 }}
+      />,
+    );
+
+  it("names the paddle beside the sale it is for, while the list is of that sale", () => {
+    draw({ sale: "s1" });
+    expect(screen.getAllByText("Paddle 147")).toHaveLength(1);
+  });
+
+  it("names no paddle on another sale's rows", () => {
+    draw({});
+    expect(screen.queryByText("Paddle 147")).not.toBeInTheDocument();
+  });
+
+  it("names no paddle once the list is of a different sale", () => {
+    draw({ sale: "s2" });
+    expect(screen.queryByText("Paddle 147")).not.toBeInTheDocument();
+  });
+
+  it("names no paddle on a list shared by several members", () => {
+    draw({ sale: "s1" }, { shared: true });
+    expect(screen.queryByText("Paddle 147")).not.toBeInTheDocument();
+  });
+});

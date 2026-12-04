@@ -27,6 +27,7 @@ const VIEW: LotViewerView = {
   myMaxBid: "9000.00",
   purchase: null,
   agentLimitLeft: "1500.00",
+  salePaddle: 147,
 };
 
 function mount(opts: {

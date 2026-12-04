@@ -143,6 +143,7 @@ describe("buildSaleroomPageVM", () => {
         { id: "le-c", displayName: "Crowley Fine Art", role: "viewer", status: "under_review" },
       ],
       mySaleRegs: [],
+      salePaddle: null,
       kycSummary: null,
       kycUnavailable: false,
       orgModuleEnabled: true,

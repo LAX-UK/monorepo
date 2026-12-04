@@ -64,6 +64,7 @@ const actions = {
   bidEntry: <span data-testid="bid-entry" />,
   inRoomEntry: null,
   otherWays: null,
+  salePaddle: null,
   lotId: "lot-1",
   artist: null,
   signedIn: false,

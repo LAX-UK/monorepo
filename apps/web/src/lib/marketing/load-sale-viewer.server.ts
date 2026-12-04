@@ -9,7 +9,11 @@ import type { SessionUser } from "@/lib/data/contracts";
 import { getServerKycStatusSummary } from "@/lib/data/http/kyc.server";
 import { getPublicSaleShell } from "@/lib/data/http/public-catalogue.server";
 import { getServerSaleFollowState } from "@/lib/data/http/saleroom.server";
-import { getServerSaleMyRegistrations, getServerSaleShell } from "@/lib/data/http/sales.server";
+import {
+  getServerSaleMyPaddle,
+  getServerSaleMyRegistrations,
+  getServerSaleShell,
+} from "@/lib/data/http/sales.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerTelephoneBookingForSale } from "@/lib/data/http/telephone-booking.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
@@ -58,24 +62,33 @@ export async function loadSaleViewer(saleId: string): Promise<SaleViewerLookup> 
   if (!sale) return { kind: "not_found" };
   if (!session) return { kind: "viewer", viewer: SIGNED_OUT_SALE_VIEWER };
 
-  const [follow, kycLookup, watchedLotIds, telephoneBooking, actingLookup, mySaleRegs, orgModule] =
-    await Promise.all([
-      getServerSaleFollowState(saleId).catch(() => ({ isFollowing: false })),
-      getServerKycStatusSummary()
-        .then((summary) => ({ summary, unavailable: false }))
-        .catch((error) => {
-          if (isKycStatusUnavailableError(error)) return { summary: null, unavailable: true };
-          throw error;
-        }),
-      getServerWatchedLotIdSet(),
-      isSaleroomDeliveryMode(sale.deliveryMode)
-        ? getServerTelephoneBookingForSale(saleId).catch(() => null)
-        : Promise.resolve(null),
-      // While the accounts cannot be read the page offers no account choice, as signed out.
-      lookupActingContext(session.role, session.staffRoles),
-      getServerSaleMyRegistrations(saleId).catch(() => []),
-      resolveOrgModuleEnabledFromRequest(),
-    ]);
+  const [
+    follow,
+    kycLookup,
+    watchedLotIds,
+    telephoneBooking,
+    actingLookup,
+    mySaleRegs,
+    salePaddle,
+    orgModule,
+  ] = await Promise.all([
+    getServerSaleFollowState(saleId).catch(() => ({ isFollowing: false })),
+    getServerKycStatusSummary()
+      .then((summary) => ({ summary, unavailable: false }))
+      .catch((error) => {
+        if (isKycStatusUnavailableError(error)) return { summary: null, unavailable: true };
+        throw error;
+      }),
+    getServerWatchedLotIdSet(),
+    isSaleroomDeliveryMode(sale.deliveryMode)
+      ? getServerTelephoneBookingForSale(saleId).catch(() => null)
+      : Promise.resolve(null),
+    // While the accounts cannot be read the page offers no account choice, as signed out.
+    lookupActingContext(session.role, session.staffRoles),
+    getServerSaleMyRegistrations(saleId).catch(() => []),
+    getServerSaleMyPaddle(saleId).catch(() => null),
+    resolveOrgModuleEnabledFromRequest(),
+  ]);
 
   return {
     kind: "viewer",
@@ -85,6 +98,7 @@ export async function loadSaleViewer(saleId: string): Promise<SaleViewerLookup> 
       watchedLotIds,
       actingMemberships: actingLookup.ok ? actingLookup.context.memberships : null,
       mySaleRegs,
+      salePaddle,
       kycSummary: kycLookup.summary,
       kycUnavailable: kycLookup.unavailable,
       orgModuleEnabled: orgModule,

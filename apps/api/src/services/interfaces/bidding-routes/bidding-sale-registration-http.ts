@@ -14,4 +14,11 @@ export interface IBiddingSaleRegistrationHttpApplicationService {
     userId: string;
     saleId: string;
   }): Promise<BiddingRouteOutcome<{ items: SaleRegistrationRow[] }>>;
+
+  /** The acting account's own paddle for the sale; `null` until it holds one. */
+  getMyPaddle(input: {
+    userId: string;
+    saleId: string;
+    buyerLegalEntityId: string;
+  }): Promise<BiddingRouteOutcome<{ paddleNumber: number | null }>>;
 }

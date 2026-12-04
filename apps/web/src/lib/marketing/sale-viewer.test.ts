@@ -17,13 +17,14 @@ const registration = (status: Status): SaleRegistrationMineRow => ({
   checkedInAt: null,
 });
 
-const build = (statuses: Status[]) =>
+const build = (statuses: Status[], salePaddle: number | null = null) =>
   buildSaleViewerVM({
     session: null,
     isFollowing: false,
     watchedLotIds: [],
     actingMemberships: null,
     mySaleRegs: statuses.map(registration),
+    salePaddle,
     kycSummary: null,
     kycUnavailable: false,
     orgModuleEnabled: false,
@@ -44,5 +45,20 @@ describe("SaleViewerVM.hasApprovedRegistration", () => {
 
   it("is false for the signed-out page", () => {
     expect(SIGNED_OUT_SALE_VIEWER.hasApprovedRegistration).toBe(false);
+  });
+});
+
+// The paddle is the viewer's own: the signed-out render the cached page uses never carries one.
+describe("SaleViewerVM.salePaddle", () => {
+  it("carries the paddle the person holds for the sale", () => {
+    expect(build(["approved"], 147).salePaddle).toBe(147);
+  });
+
+  it("is empty when the person holds none", () => {
+    expect(build(["pending"]).salePaddle).toBeNull();
+  });
+
+  it("is empty on the signed-out page the cache is drawn with", () => {
+    expect(SIGNED_OUT_SALE_VIEWER.salePaddle).toBeNull();
   });
 });

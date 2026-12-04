@@ -19,7 +19,7 @@ describe("registrationCopyFor", () => {
     for (const mode of ["online", "hybrid", undefined] as const) {
       const copy = registrationCopyFor(mode);
       expect(copy.formTitle).toBe("Register to bid (buyer agents)");
-      expect(copy.paddleLine(5)).toBe("Your in-room paddle: 5");
+      expect(copy.paddleLine(5)).toBe("Your paddle for this sale: 5");
     }
   });
 });
