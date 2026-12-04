@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const refund = vi.hoisted(() => vi.fn());
+const release = vi.hoisted(() => vi.fn());
+const refundHeld = vi.hoisted(() => vi.fn());
 const markHandled = vi.hoisted(() => vi.fn());
 const rejectSubmission = vi.hoisted(() => vi.fn());
 const declineReport = vi.hoisted(() => vi.fn());
@@ -19,13 +20,16 @@ vi.mock("@/lib/admin/dashboard/dashboard-telemetry", () => ({
 }));
 vi.mock("@/lib/data/write-container.server", () => ({
   getWriteContainer: () => ({
-    adminPayments: { refund },
     adminConditionReports: { decline: declineReport },
     adminSaleRegistrations: { reject: rejectRegistration },
   }),
 }));
 vi.mock("@/lib/actions/admin-submissions", () => ({
   adminRejectSubmissionResultAction: rejectSubmission,
+}));
+vi.mock("@/lib/actions/admin/admin-manual-review", () => ({
+  releaseManualReviewPaymentResultAction: release,
+  refundManualReviewPaymentResultAction: refundHeld,
 }));
 vi.mock("@/lib/actions/admin/admin-blocked-capture", () => ({
   markUnappliedMoneyHandledResultAction: markHandled,
@@ -44,36 +48,71 @@ const refundInput = (notes?: string) => ({
   ...(notes ? { notes } : {}),
 });
 
-describe("work inbox refund", () => {
-  beforeEach(() => refund.mockReset());
-
-  it("refuses a refund without a reason and never calls the API", async () => {
-    const result = await executeWorkItemActionAction(refundInput());
-
-    expect(result.ok).toBe(false);
-    expect(refund).not.toHaveBeenCalled();
+describe("work inbox: payments held for manual review", () => {
+  beforeEach(() => {
+    release.mockReset();
+    refundHeld.mockReset();
   });
 
-  it("sends the reason with the refund", async () => {
-    refund.mockResolvedValue({ ok: true, data: {} });
+  it("releases through the payment page's own action", async () => {
+    release.mockResolvedValue({ ok: true, data: undefined });
+
+    const result = await executeWorkItemActionAction({
+      itemId: "payment_manual_review:payment-one",
+      kind: "payment_manual_review",
+      action: "capture",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(release).toHaveBeenCalledWith("payment-one");
+  });
+
+  it("refunds through the payment page's own action, with the reason as typed", async () => {
+    refundHeld.mockResolvedValue({ ok: true, data: undefined });
 
     const result = await executeWorkItemActionAction(refundInput(REASON));
 
     expect(result.ok).toBe(true);
-    expect(refund).toHaveBeenCalledWith("payment-one", REASON);
+    expect(refundHeld).toHaveBeenCalledWith("payment-one", { reason: REASON });
+  });
+
+  it("hands the page action's failure back unchanged, so a stale item reads the same", async () => {
+    release.mockResolvedValue({
+      ok: false,
+      error: "Payment is not in manual review",
+      status: 409,
+    });
+
+    const result = await executeWorkItemActionAction({
+      itemId: "payment_manual_review:payment-one",
+      kind: "payment_manual_review",
+      action: "capture",
+    });
+
+    expect(result).toMatchObject({ ok: false, error: "Payment is not in manual review" });
   });
 
   it("passes the step-up code through so the inbox can ask for a fresh sign-in", async () => {
-    refund.mockResolvedValue({
+    refundHeld.mockResolvedValue({
       ok: false,
-      message: "Recent sign-in required",
+      error: "Recent sign-in required",
       status: 403,
-      code: "step_up_required",
+      errorCode: "step_up_required",
     });
 
     const result = await executeWorkItemActionAction(refundInput(REASON));
 
     expect(result).toMatchObject({ ok: false, errorCode: "step_up_required" });
+  });
+
+  it("does not release or refund an item of another kind", async () => {
+    const other = { itemId: "invoice:inv-1", kind: "sold_lot_without_invoice" };
+    expect((await executeWorkItemActionAction({ ...other, action: "capture" })).ok).toBe(false);
+    expect(
+      (await executeWorkItemActionAction({ ...other, action: "refund", notes: REASON })).ok,
+    ).toBe(false);
+    expect(release).not.toHaveBeenCalled();
+    expect(refundHeld).not.toHaveBeenCalled();
   });
 });
 

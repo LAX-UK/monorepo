@@ -1,4 +1,5 @@
 import type { AttentionDomain } from "@/lib/admin/admin-home-types";
+import { MANUAL_REVIEW_RELEASE } from "@/lib/admin/finance/manual-review-copy";
 import type {
   AdminWorkItem,
   AdminWorkItemAction,
@@ -37,7 +38,7 @@ export const WORK_ACTION_LABELS: Record<AdminWorkItemAction, string> = {
   assign_to_me: "Assign to me",
   mark_in_progress: "Claim",
   decline: "Decline",
-  capture: "Capture payment",
+  capture: MANUAL_REVIEW_RELEASE.confirmLabel,
   refund: "Refund payment",
   reinstate_payment: "Reinstate payment",
   mark_handled: "Mark handled",
@@ -79,7 +80,7 @@ const WORK_ACTION_DONE: Record<AdminWorkItemAction, string> = {
   assign_to_me: "Assigned to you",
   mark_in_progress: "Claimed",
   decline: "Declined",
-  capture: "Payment captured",
+  capture: "Released for checkout",
   refund: "Refund started",
   reinstate_payment: "Payment reinstated",
   mark_handled: "Marked handled",
@@ -146,8 +147,8 @@ export function workActionConfirm(
   const label = WORK_ACTION_LABELS[action];
   const asks: Partial<Record<AdminWorkItemAction, { title: string; description: string }>> = {
     capture: {
-      title: `Capture the payment for ${item.title}?`,
-      description: "The buyer's card is charged the authorised amount.",
+      title: `Release ${workItemSubject(item)} for checkout?`,
+      description: MANUAL_REVIEW_RELEASE.description,
     },
     reinstate_payment: {
       title: `Reinstate the payment for ${item.title}?`,

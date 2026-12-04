@@ -16,6 +16,7 @@ import {
   workItemEntityId,
   workItemSubject,
 } from "@/lib/admin/dashboard/work-inbox.vm";
+import { MANUAL_REVIEW_REFUND } from "@/lib/admin/finance/manual-review-copy";
 import type { AdminWorkItem, AdminWorkItemAction } from "@/lib/data/http/admin-work-items.schema";
 import { notify } from "@/lib/ui/notify";
 import { KeyValueList, type OverflowAction } from "@auction/staff-ui";
@@ -80,21 +81,19 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
   const run = useCallback(
     (item: AdminWorkItem, action: AdminWorkItemAction) => {
       if (action === "refund") {
+        const held = item.kind === "payment_manual_review";
         confirm.ask({
           title: `Refund the payment for ${item.title}?`,
-          description:
-            "The buyer gets the full amount back on their original payment method. A refund cannot be undone.",
+          description: held
+            ? MANUAL_REVIEW_REFUND.description
+            : "The buyer gets the full amount back on their original payment method. A refund cannot be undone.",
           ...(item.subtitle
             ? { body: <KeyValueList items={[{ label: "Payment", value: item.subtitle }]} /> }
             : {}),
           confirmLabel: "Refund payment",
           cancelLabel: "Keep payment",
           tone: "danger",
-          reason: {
-            label: "Reason for the refund",
-            description: "Kept in the audit log with your name.",
-            minLength: ADMIN_REFUND_BUYER_REASON_MIN,
-          },
+          reason: MANUAL_REVIEW_REFUND.reason,
           stepUpAction: "refund the payment",
           run: ({ reason }) => runWorkItemAction(item, action, reason),
           success: workActionDone(item, action),
@@ -156,6 +155,14 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
         confirm.ask({
           ...ask,
           ...(action === "reinstate_payment" ? { stepUpAction: "reinstate the payment" } : {}),
+          ...(action === "capture"
+            ? {
+                stepUpAction: "release the payment for checkout",
+                ...(item.subtitle
+                  ? { body: <KeyValueList items={[{ label: "Payment", value: item.subtitle }]} /> }
+                  : {}),
+              }
+            : {}),
           tone: workActionIsDestructive(action) ? "danger" : "default",
           run: () => runWorkItemAction(item, action),
           success: workActionDone(item, action),

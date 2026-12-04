@@ -5,6 +5,10 @@ import {
   refundManualReviewPaymentResultAction,
   releaseManualReviewPaymentResultAction,
 } from "@/lib/actions/admin/admin-manual-review";
+import {
+  MANUAL_REVIEW_REFUND,
+  MANUAL_REVIEW_RELEASE,
+} from "@/lib/admin/finance/manual-review-copy";
 import type { ManualReviewStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
@@ -17,7 +21,6 @@ import {
   Notice,
   type OverflowAction,
 } from "@auction/staff-ui";
-import { ADMIN_REFUND_BUYER_REASON_MIN } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 
@@ -158,8 +161,8 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
           if (!next) close();
         }}
         title={pending ? `Release ${pending.row.amount} for checkout?` : "Release for checkout"}
-        description="The winner can check out again, usually by UK bank transfer for high-value lots. No money is taken until Stripe confirms the payment."
-        confirmLabel="Release for checkout"
+        description={MANUAL_REVIEW_RELEASE.description}
+        confirmLabel={MANUAL_REVIEW_RELEASE.confirmLabel}
         loading={busy}
         onConfirm={() => {
           if (!pending) return;
@@ -224,15 +227,11 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
           if (!next) close();
         }}
         title={pending ? `Refund ${pending.row.refundAmount} to ${pending.row.winner}?` : "Refund"}
-        description="The winning payment is refunded and the lot does not settle. A refund cannot be undone."
+        description={MANUAL_REVIEW_REFUND.description}
         confirmLabel={pending ? `Refund ${pending.row.refundAmount}` : "Refund"}
         tone="danger"
         loading={busy}
-        reason={{
-          label: "Reason for the refund",
-          description: "Kept in the audit log with your name.",
-          minLength: ADMIN_REFUND_BUYER_REASON_MIN,
-        }}
+        reason={MANUAL_REVIEW_REFUND.reason}
         onConfirm={({ reason }) => {
           if (!pending) return;
           const { row, key } = pending;

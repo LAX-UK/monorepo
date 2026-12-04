@@ -12,6 +12,7 @@ import {
   LOTS_ACCESS,
   LOT_FULFILMENT_ACCESS,
   MARKETING_ENQUIRIES_ACCESS,
+  PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
   PAYMENT_WRITE_ACCESS,
   PURCHASE_PROBLEMS_ACCESS,
   SALES_ACCESS,
@@ -121,7 +122,7 @@ function stampActions(
       }
       break;
     case "payment_manual_review":
-      if (can(PAYMENT_WRITE_ACCESS)) actions.push("capture", "refund");
+      if (can(PAYMENT_MANUAL_REVIEW_WRITE_ACCESS)) actions.push("capture", "refund");
       break;
     case "payment_capture_blocked":
       if (can(PAYMENT_WRITE_ACCESS)) actions.push("reinstate_payment", "refund");

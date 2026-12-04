@@ -10,6 +10,10 @@ import {
   refundBlockedCaptureResultAction,
   reinstateBlockedCaptureResultAction,
 } from "@/lib/actions/admin/admin-blocked-capture";
+import {
+  refundManualReviewPaymentResultAction,
+  releaseManualReviewPaymentResultAction,
+} from "@/lib/actions/admin/admin-manual-review";
 import { recordDashboardTelemetry } from "@/lib/admin/dashboard/dashboard-telemetry";
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
 import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
@@ -24,10 +28,7 @@ import {
   SUBMISSIONS_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
-import {
-  ADMIN_REFUND_BUYER_REASON_MIN,
-  SUBMISSION_REJECTION_REASON_MIN,
-} from "@auction/validators";
+import { SUBMISSION_REJECTION_REASON_MIN } from "@auction/validators";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -56,6 +57,10 @@ function missingReason(
   return (notes?.trim().length ?? 0) >= minLength
     ? null
     : actionFailure(message, { reason: [message] }, 400);
+}
+
+function unsupported(kind: string, action: string): ActionResult<void> {
+  return actionFailure(`Unsupported action ${action} for kind ${kind}`);
 }
 
 async function runWithTelemetry(
@@ -113,12 +118,10 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
       case "capture": {
         const denied = await denyUnlessAdminCapability(PAYMENT_WRITE_ACCESS);
         if (denied) return denied;
-        return runWithTelemetry(kind, action, async () => {
-          const res = await getWriteContainer().adminPayments.capture(id);
-          if (!res.ok) return actionFailure(res.message, undefined, res.status);
-          revalidatePath("/admin");
-          return actionSuccess();
-        });
+        // A held payment is released through the payment page's own path, so the same checks,
+        // fresh sign-in and audit event apply.
+        if (kind !== "payment_manual_review") return unsupported(kind, action);
+        return runWithTelemetry(kind, action, () => releaseManualReviewPaymentResultAction(id));
       }
       case "mark_handled": {
         const denied = await denyUnlessAdminCapability(PAYMENT_WRITE_ACCESS);
@@ -140,18 +143,12 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
             refundBlockedCaptureResultAction(id, { reason: notes ?? "" }),
           );
         }
-        // A refund is audited with its reason, wherever it starts.
-        const reason = notes?.trim() ?? "";
-        if (reason.length < ADMIN_REFUND_BUYER_REASON_MIN) {
-          const message = `Enter a reason of at least ${ADMIN_REFUND_BUYER_REASON_MIN} characters.`;
-          return actionFailure(message, { reason: [message] }, 400);
+        if (kind === "payment_manual_review") {
+          return runWithTelemetry(kind, action, () =>
+            refundManualReviewPaymentResultAction(id, { reason: notes ?? "" }),
+          );
         }
-        return runWithTelemetry(kind, action, async () => {
-          const res = await getWriteContainer().adminPayments.refund(id, reason);
-          if (!res.ok) return actionFailure(res.message, undefined, res.status, res.code);
-          revalidatePath("/admin");
-          return actionSuccess();
-        });
+        return unsupported(kind, action);
       }
       case "mark_in_progress": {
         const denied = await denyUnlessAdminCapability(CONDITION_REPORTS_ACCESS);
@@ -268,7 +265,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
         });
       }
       default:
-        return actionFailure(`Unsupported action ${action} for kind ${kind}`);
+        return unsupported(kind, action);
     }
   });
 }

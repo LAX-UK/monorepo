@@ -100,7 +100,7 @@ describe("PersonalDashboard", () => {
     expect(
       screen.getAllByRole("button", { name: "Actions for Harbour at dusk" }).length,
     ).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Capture payment" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Release for checkout" })).toBeNull();
   });
 
   it("says nothing needs the person when the inbox is empty", () => {

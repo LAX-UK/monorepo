@@ -88,9 +88,7 @@ describe("work inbox view model", () => {
   });
 
   it("asks first before actions that cannot be taken back", () => {
-    expect(workActionConfirm(item(), "capture")?.title).toBe(
-      "Capture the payment for Blue interior?",
-    );
+    expect(workActionConfirm(item(), "capture")?.title).toBe("Release Blue interior for checkout?");
     // Decisions that tell a customer ask for a written reason in their own dialog instead.
     expect(workActionConfirm(item(), "reject")).toBeNull();
     expect(workActionConfirm(item(), "reject_registration")).toBeNull();
@@ -128,7 +126,7 @@ describe("workItemGuidance", () => {
     const { workItemGuidance } = await import("./work-inbox.vm");
     expect(
       workItemGuidance({ kind: "payment_manual_review", actions: ["capture", "refund"] }),
-    ).toBe("Capture payment, Refund payment");
+    ).toBe("Release for checkout, Refund payment");
     expect(workItemGuidance({ kind: "deletion_hold", actions: [] })).toBe(
       "Open the record to deal with it",
     );

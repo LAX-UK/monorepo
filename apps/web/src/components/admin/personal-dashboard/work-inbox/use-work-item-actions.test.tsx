@@ -151,3 +151,47 @@ describe("work inbox decisions that tell a customer", () => {
     );
   });
 });
+
+describe("work inbox on a payment held for manual review", () => {
+  beforeEach(() => execute.mockReset());
+
+  const held: AdminWorkItem = {
+    ...base,
+    id: "payment_manual_review:pay_1",
+    kind: "payment_manual_review",
+    domain: "finance",
+    title: "Payment manual review — Lot 12: Blue interior",
+    subtitle: "buyer@example.com · £12,000.00",
+    actions: ["capture", "refund"],
+  };
+
+  it("confirms a release with the payments page's words, the buyer and the amount", async () => {
+    execute.mockResolvedValue({ ok: true, data: undefined });
+    render(<Harness item={held} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Release for checkout" }));
+
+    expect(screen.getByText("Release Lot 12: Blue interior for checkout?")).toBeInTheDocument();
+    expect(screen.getByText(/No money is taken until Stripe confirms/)).toBeInTheDocument();
+    expect(screen.getByText("buyer@example.com · £12,000.00")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Release for checkout" }).at(-1) as HTMLElement,
+    );
+    await waitFor(() =>
+      expect(execute).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "payment_manual_review", action: "capture" }),
+      ),
+    );
+  });
+
+  it("confirms a refund with the payments page's words and asks for the reason", () => {
+    render(<Harness item={held} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Refund payment" }));
+
+    expect(screen.getByText(/the lot does not settle/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Reason for the refund")).toBeInTheDocument();
+    expect(screen.getByText("buyer@example.com · £12,000.00")).toBeInTheDocument();
+  });
+});
