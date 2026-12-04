@@ -12,6 +12,7 @@ import type {
 } from "../interfaces/index.js";
 import { mapLotRow } from "../lib/entity-row-mappers.js";
 import { mergeLotMarketingDetailsPatch } from "../lib/lot-marketing-details-merge.js";
+import { LOT_CHANGED_MESSAGE, LOT_STATUS_CHANGED_CODE, LotError } from "../lib/lot.error.js";
 import {
   countActiveBiddersForSale,
   countLotsCreatedAtByDay,
@@ -326,7 +327,11 @@ export class DrizzleLotRepository implements ILotRepository {
     return rows as { lotId: string; previousRate: string }[];
   }
 
-  async update(id: string, input: Partial<CreateLotInput>): Promise<Lot> {
+  async update(
+    id: string,
+    input: Partial<CreateLotInput>,
+    options?: { onlyIfStatus?: Lot["status"] },
+  ): Promise<Lot> {
     const patch: Partial<typeof lot.$inferInsert> = {
       updatedAt: new Date(),
     };
@@ -395,8 +400,16 @@ export class DrizzleLotRepository implements ILotRepository {
         }
       }
 
-      const [updated] = await tx.update(lot).set(patch).where(eq(lot.id, id)).returning();
-      if (!updated) throw new Error("Lot update failed");
+      const guard = options?.onlyIfStatus
+        ? and(eq(lot.id, id), eq(lot.status, options.onlyIfStatus))
+        : eq(lot.id, id);
+      const [updated] = await tx.update(lot).set(patch).where(guard).returning();
+      if (!updated) {
+        if (options?.onlyIfStatus) {
+          throw new LotError(LOT_CHANGED_MESSAGE, 409, LOT_STATUS_CHANGED_CODE);
+        }
+        throw new Error("Lot update failed");
+      }
       if (categoryIds !== undefined) {
         await tx.delete(lotCategories).where(eq(lotCategories.lotId, id));
         if (categoryIds.length > 0) {

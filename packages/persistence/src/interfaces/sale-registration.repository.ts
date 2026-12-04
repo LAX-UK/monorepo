@@ -57,25 +57,31 @@ export interface ISaleRegistrationRepository {
   insert(input: InsertSaleRegistrationInput): Promise<SaleRegistrationRow | null>;
   reactivateToPending(id: string, bidLimit: string | null): Promise<SaleRegistrationRow | null>;
   /**
-   * Approves a pending registration and gives it a paddle in one transaction: both are saved, or
-   * neither. Returns null, writing nothing and not calling `onApproved`, when the registration is
-   * no longer pending. Throws the allocator's errors (taken, exhausted) after rolling back.
+   * Approves a registration that is still pending and gives it a paddle in one transaction: both
+   * are saved, or neither. Returns null, writing nothing and not calling `onApproved`, when the
+   * registration is no longer pending. Throws the allocator's errors (taken, exhausted) after
+   * rolling back.
    */
   approveWithPaddle(
     registrationId: string,
     decidedByUserId: string,
     onApproved?: RegistrationApprovedHook,
   ): Promise<ApprovedWithPaddle | null>;
+  /** Rejects a registration that is still pending; null when it is no longer pending. */
   setRejected(
     registrationId: string,
     decidedByUserId: string,
     reason: string | null,
-  ): Promise<void>;
+  ): Promise<SaleRegistrationRow | null>;
+  /**
+   * Changes the limit of a registration that is still approved and returns the limit it replaced;
+   * null when the registration is not approved.
+   */
   updateBidLimit(
     registrationId: string,
     bidLimit: string | null,
     decidedByUserId: string,
-  ): Promise<void>;
+  ): Promise<{ row: SaleRegistrationRow; previousBidLimit: string | null } | null>;
   listForAdmin(input: {
     saleId: string;
     status?: "pending" | "approved" | "rejected" | "withdrawn" | undefined;

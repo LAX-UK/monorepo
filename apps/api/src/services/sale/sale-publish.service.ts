@@ -44,7 +44,8 @@ export class SalePublishService implements ISalePublishService {
     if (withVenue.isErr()) return err(withVenue.error);
 
     const { lots } = withVenue.value;
-    await scheduleSaleLotsForPublish(this.deps, saleId, userId, withVenue.value);
+    const scheduled = await scheduleSaleLotsForPublish(this.deps, saleId, userId, withVenue.value);
+    if (scheduled.isErr()) return err(scheduled.error);
 
     const scheduledLotIds: string[] = [];
     for (const l of lots) {
