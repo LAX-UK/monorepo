@@ -1,4 +1,5 @@
 export { closeDb, createDb, createDbFromPool, type Database } from "./client.js";
+export type { PoolErrorReporter, PoolErrorSource } from "./ssl.js";
 export * from "./schema/index.js";
 export { saleNotDeleted, lotNotDeleted, venueNotDeleted } from "./lib/soft-delete-filters.js";
 export {

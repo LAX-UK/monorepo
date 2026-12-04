@@ -21,7 +21,7 @@ export type AdminSaleOperationsSnapshot = {
     leaderRef: string | null;
     bidCount: number;
   } | null;
-  registrations: { pending: number; approved: number; rejected: number };
+  registrations: { pending: number; approved: number; onlineBidders: number; rejected: number };
   telephoneBookings: {
     requested: number;
     confirmed: number;

@@ -1,7 +1,7 @@
 import pg from "pg";
 import { runMigrationsPerTransaction } from "./migrate-runner.js";
 import { onlineIndexStepOptedIn, runOnlineIndexPreStep } from "./online-index/index.js";
-import { buildPgPoolConfig } from "./ssl.js";
+import { attachPoolErrorHandlers, buildPgPoolConfig } from "./ssl.js";
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -15,7 +15,7 @@ async function main() {
   if (onlineIndexStepOptedIn(process.env)) {
     await runOnlineIndexPreStep(url, null);
   }
-  const pool = new pg.Pool(buildPgPoolConfig(url));
+  const pool = attachPoolErrorHandlers(new pg.Pool(buildPgPoolConfig(url)));
   try {
     await runMigrationsPerTransaction(pool);
   } finally {

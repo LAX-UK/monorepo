@@ -10,10 +10,14 @@ import { PaddleLine } from "@/components/sections/saleroom/paddle-line";
  */
 export function LotSalePaddle() {
   const { viewer } = useLotPageViewContext();
-  if (viewer.salePaddle === null) return null;
+  // The region stays in the page so that the line appearing after a first bid is announced, once.
   return (
-    <p className="m-0 mt-3 text-lax-13 leading-5 text-lax-muted">
-      <PaddleLine paddle={viewer.salePaddle} />
-    </p>
+    <div aria-live="polite">
+      {viewer.salePaddle === null ? null : (
+        <p className="m-0 mt-3 text-lax-13 leading-5 text-lax-muted">
+          <PaddleLine paddle={viewer.salePaddle} />
+        </p>
+      )}
+    </div>
   );
 }

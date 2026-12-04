@@ -28,6 +28,17 @@ export class SaleRegistrationBidGate {
     );
 
     if (memberRequiresSaleRegistration(input.memberRole)) {
+      // A registration made for a bidder who needed none is not an approval: if their role later
+      // changes to one that must register, a staff decision is still required.
+      if (reg?.origin === "automatic") {
+        return err(
+          new BidError(
+            "Register and be approved to bid on this sale",
+            403,
+            "sale_registration_required",
+          ),
+        );
+      }
       if (reg?.status === "pending") {
         return err(
           new BidError(

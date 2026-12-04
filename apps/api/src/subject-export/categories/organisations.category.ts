@@ -16,7 +16,7 @@ import {
   type SourceRow,
   SourcedExportCategory,
 } from "@auction/identity-contracts/subject-export-readers";
-import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { SubjectExportDeps } from "../subject-export-deps.js";
 import { iso, isoRequired, lotRef, money, saleRef } from "../subject-export-values.js";
@@ -277,6 +277,8 @@ export class OrganisationsCategory extends SourcedExportCategory {
               and(
                 eq(saleRegistration.userId, s),
                 eq(legalEntity.kind, "organisation"),
+                // A row made so a bidder has a paddle is not a registration they made.
+                ne(saleRegistration.origin, "automatic"),
                 afterKey(saleRegistration.id, after),
               ),
             )
@@ -295,7 +297,13 @@ export class OrganisationsCategory extends SourcedExportCategory {
             .select({ n: sql<number>`count(*)` })
             .from(saleRegistration)
             .innerJoin(legalEntity, eq(legalEntity.id, saleRegistration.buyerLegalEntityId))
-            .where(and(eq(saleRegistration.userId, s), eq(legalEntity.kind, "organisation")));
+            .where(
+              and(
+                eq(saleRegistration.userId, s),
+                eq(legalEntity.kind, "organisation"),
+                ne(saleRegistration.origin, "automatic"),
+              ),
+            );
           return Number(row?.n ?? 0);
         },
       ),

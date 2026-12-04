@@ -1,4 +1,9 @@
-import type { IBidAuthority, IBidIdentityEligibilityGate } from "@auction/bidding-runtime";
+import {
+  type IBidAuthority,
+  type IBidIdentityEligibilityGate,
+  type ISalePaddleEnsurer,
+  NO_SALE_PADDLE_ENSURER,
+} from "@auction/bidding-runtime";
 import type { ITelephoneBookingUserPhoneReader } from "@auction/persistence/interfaces";
 import type { ITelephoneBidBookingDetailReader } from "@auction/persistence/interfaces";
 import type { ITelephoneBidBookingRepository } from "@auction/persistence/interfaces";
@@ -15,6 +20,8 @@ export type TelephoneBidBookingContext = {
   detailReader: ITelephoneBidBookingDetailReader;
   validationDeps: TelephoneBookingValidationDeps;
   eventsDeps: TelephoneBookingEventsDeps;
+  /** Gives a bidder who needs no registration their sale paddle when they request a line. */
+  paddles: ISalePaddleEnsurer;
 };
 
 export function createTelephoneBidBookingContext(input: {
@@ -29,8 +36,10 @@ export function createTelephoneBidBookingContext(input: {
   amlHoldStore: IAmlHoldStore | null;
   domainEventSink: IDomainEventSink | null;
   notifier: ITelephoneBookingNotifier | null;
+  paddles?: ISalePaddleEnsurer | null;
 }): TelephoneBidBookingContext {
   return {
+    paddles: input.paddles ?? NO_SALE_PADDLE_ENSURER,
     repo: input.repo,
     detailReader: input.detailReader,
     validationDeps: {

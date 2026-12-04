@@ -1,4 +1,8 @@
-import type { IBidPlacementLimitGuard, IBidPrePlacementCheck } from "@auction/bidding-runtime";
+import type {
+  IBidPlacementLimitGuard,
+  IBidPrePlacementCheck,
+  ISalePaddleEnsurer,
+} from "@auction/bidding-runtime";
 import {
   LEADING_FOR_OTHER_ACCOUNT_CODE,
   LEADING_FOR_OTHER_ACCOUNT_MESSAGE,
@@ -50,6 +54,8 @@ export type AutoBidServiceOptions = {
   notifications?: NotificationService | null;
   /** The locked bidding-limit check a bid runs; wire the one the bid placer uses. */
   limitGuard?: IBidPlacementLimitGuard | null;
+  /** Schedules the bidder's sale paddle when a maximum is saved without a new bid. */
+  paddles?: ISalePaddleEnsurer | null;
 };
 
 export class AutoBidService {
@@ -206,6 +212,12 @@ export class AutoBidService {
           throw e;
         }
         if (updated) {
+          this.opts.paddles?.ensure({
+            userId: input.placedByUserId,
+            buyerLegalEntityId: input.buyerLegalEntityId,
+            lotId: input.lotId,
+            saleId: lot.saleId ?? null,
+          });
           return ok(updated);
         }
       }

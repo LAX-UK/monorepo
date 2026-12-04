@@ -73,6 +73,8 @@ export class SalePaddleConflictError extends Error {
 export interface ISalePaddleLedger {
   /** Serialises allocation within one sale until the transaction ends. */
   lockSale(saleId: string): Promise<void>;
+  /** Takes the same lock only if it is free right now, and says whether it did. Never waits. */
+  tryLockSale(saleId: string): Promise<boolean>;
   /** Runs `work` so that a failure undoes only what `work` wrote (a savepoint). */
   attempt<T>(work: (ledger: ISalePaddleLedger) => Promise<T>): Promise<T>;
   readRegistration(registrationId: string): Promise<PaddleRegistrationState | null>;
@@ -128,4 +130,6 @@ export interface ISalePaddleAllocator<Tx> {
   clear(tx: Tx, registrationId: string): Promise<void>;
   /** Takes the sale lock early, so a caller that locks rows first can keep one lock order. */
   lockSale(tx: Tx, saleId: string): Promise<void>;
+  /** Takes the sale lock only if it is free right now (for work that must not wait). */
+  tryLockSale(tx: Tx, saleId: string): Promise<boolean>;
 }

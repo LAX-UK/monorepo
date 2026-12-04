@@ -18,9 +18,20 @@ describe("LotSalePaddle", () => {
     expect(number.parentElement).toHaveTextContent("Your paddle for this sale: 147");
   });
 
+  it("announces the line politely, from a region that is already in the page", () => {
+    viewer = { ...NO_LOT_VIEWER, salePaddle: 147 };
+    const { container } = render(<LotSalePaddle />);
+    const region = container.querySelector("[aria-live]");
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(region).toHaveTextContent("Your paddle for this sale: 147");
+    viewer = { ...NO_LOT_VIEWER, salePaddle: null };
+    const empty = render(<LotSalePaddle />);
+    expect(empty.container.querySelector("[aria-live]")).toBeInTheDocument();
+  });
+
   it("shows nothing before the person holds a paddle", () => {
     viewer = { ...NO_LOT_VIEWER, salePaddle: null };
     const { container } = render(<LotSalePaddle />);
-    expect(container).toBeEmptyDOMElement();
+    expect(container).not.toHaveTextContent(/paddle/i);
   });
 });

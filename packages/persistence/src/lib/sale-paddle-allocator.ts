@@ -29,6 +29,10 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
     await this.openLedger(tx).lockSale(saleId);
   }
 
+  async tryLockSale(tx: Tx, saleId: string): Promise<boolean> {
+    return this.openLedger(tx).tryLockSale(saleId);
+  }
+
   async allocate(tx: Tx, input: SalePaddleAllocationInput): Promise<SalePaddleAllocation> {
     const requested = input.requested ?? null;
     if (

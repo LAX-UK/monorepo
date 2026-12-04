@@ -14,6 +14,8 @@ export type LotViewerRawFacts = {
   minBidIncrement: string;
   /** The account's registration for the lot's sale; `null` when it never registered. */
   registration: "pending" | "approved" | "rejected" | "withdrawn" | null;
+  /** How that registration came to exist; `null` when there is none. */
+  registrationOrigin: "requested" | "desk" | "automatic" | null;
   /** The person's paddle for the lot's sale once registered; `null` until one is given. */
   paddleNumber: number | null;
   /** The person's identity check is approved. */

@@ -24,7 +24,8 @@ export type AdminSaleOperationsSnapshot = {
     leaderRef: string | null;
     bidCount: number;
   } | null;
-  registrations: { pending: number; approved: number; rejected: number };
+  /** `approved` counts registrations people made; online bidders who got a paddle by bidding are counted apart. */
+  registrations: { pending: number; approved: number; onlineBidders: number; rejected: number };
   telephoneBookings: {
     requested: number;
     confirmed: number;
@@ -92,7 +93,9 @@ export class AdminSaleOperationsSnapshotService {
       currentLotBidding,
       registrations: {
         pending: allRegs.filter((r) => r.status === "pending").length,
-        approved: allRegs.filter((r) => r.status === "approved").length,
+        approved: allRegs.filter((r) => r.status === "approved" && r.origin !== "automatic").length,
+        onlineBidders: allRegs.filter((r) => r.status === "approved" && r.origin === "automatic")
+          .length,
         rejected: allRegs.filter((r) => r.status === "rejected").length,
       },
       telephoneBookings: {

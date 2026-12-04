@@ -32,7 +32,7 @@ const initialSnapshot: AdminSaleOperationsSnapshot = {
     currentLotTitle: "Lot 1",
   },
   currentLotBidding: null,
-  registrations: { pending: 2, approved: 5, rejected: 0 },
+  registrations: { pending: 2, approved: 5, onlineBidders: 0, rejected: 0 },
   telephoneBookings: { requested: 1, confirmed: 0, inProgress: 0, completed: 0 },
   pendingActions: { registrations: [], telephone: [] },
 };
@@ -53,7 +53,7 @@ describe("useOperationsMetricsPoll", () => {
     fetchAdminSalePaddleRoster.mockReset();
     fetchAdminSaleOperationsSnapshot.mockResolvedValue({
       ...initialSnapshot,
-      registrations: { pending: 0, approved: 6, rejected: 0 },
+      registrations: { pending: 0, approved: 6, onlineBidders: 0, rejected: 0 },
     });
     fetchAdminSalePaddleRoster.mockResolvedValue([
       ...initialRoster,
@@ -97,7 +97,7 @@ describe("useOperationsMetricsPoll", () => {
       .mockImplementationOnce(() => slowPromise)
       .mockResolvedValueOnce({
         ...initialSnapshot,
-        registrations: { pending: 9, approved: 1, rejected: 0 },
+        registrations: { pending: 9, approved: 1, onlineBidders: 0, rejected: 0 },
       });
 
     const { result, rerender } = renderHook(
@@ -115,7 +115,7 @@ describe("useOperationsMetricsPoll", () => {
     await act(async () => {
       resolveSlow?.({
         ...initialSnapshot,
-        registrations: { pending: 99, approved: 0, rejected: 0 },
+        registrations: { pending: 99, approved: 0, onlineBidders: 0, rejected: 0 },
       });
       await Promise.resolve();
     });

@@ -4,6 +4,7 @@ import {
   bidPlacedRedisMessageToBidUpdate,
   encodeBidPlacedPublicRedisMessage,
   encodeBidPlacedSealedRedisMessage,
+  encodeLotHistoryChangedRedisMessage,
   encodeLotOpenedRedisMessage,
   parseLotRealtimeRedisMessage,
   sealedBidPlacedHasNoBidderIdentity,
@@ -40,6 +41,13 @@ describe("lot realtime redis contract", () => {
     if (!parsed) throw new Error("expected parsed message");
     expect(sealedBidPlacedHasNoBidderIdentity(parsed)).toBe(true);
     expect(bidPlacedRedisMessageToBidUpdate(parsed)).toBeNull();
+  });
+
+  it("lot_history_changed names only the lot: no bidder and no paddle", () => {
+    const raw = encodeLotHistoryChangedRedisMessage({ lotId: "lot-1" });
+    const expected = { type: "lot_history_changed", lotId: "lot-1" };
+    expect(JSON.parse(raw)).toEqual(expected);
+    expect(parseLotRealtimeRedisMessage(JSON.parse(raw))).toEqual(expected);
   });
 
   it("lot_opened round-trips and carries nothing but the lot and when it opened", () => {

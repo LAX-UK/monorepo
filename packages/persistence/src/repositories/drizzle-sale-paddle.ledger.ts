@@ -20,6 +20,13 @@ export class DrizzleSalePaddleLedger implements ISalePaddleLedger {
     await this.tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`sale_paddle:${saleId}`}))`);
   }
 
+  async tryLockSale(saleId: string): Promise<boolean> {
+    const result = await this.tx.execute(
+      sql`select pg_try_advisory_xact_lock(hashtext(${`sale_paddle:${saleId}`})) as locked`,
+    );
+    return rowsOf<{ locked: boolean }>(result)[0]?.locked === true;
+  }
+
   attempt<T>(work: (ledger: ISalePaddleLedger) => Promise<T>): Promise<T> {
     return this.tx.transaction((savepoint) => work(new DrizzleSalePaddleLedger(savepoint)));
   }

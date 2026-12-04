@@ -34,6 +34,7 @@ import {
   ProxyAutoBidResolver,
   type ProxyCancelNotification,
 } from "./bid/proxy-auto-bid.resolver.js";
+import { type ISalePaddleEnsurer, NO_SALE_PADDLE_ENSURER } from "./bid/sale-paddle-ensurer.js";
 import { SaleroomBidGate } from "./bid/saleroom-bid.gate.js";
 import type { SaleroomOnBlockPolicy } from "./bid/saleroom-on-block.policy.js";
 import { StandingBidEligibilityValidator } from "./bid/standing-bid-eligibility.validator.js";
@@ -89,6 +90,11 @@ export type BidServiceOptions = {
    * `saleModeLookup`, `legalEntityRepository` and `bidEligibility`.
    */
   prePlacement?: IBidPrePlacementCheck | null;
+  /**
+   * Gives the bidder their sale paddle once their bid is saved. It only schedules the work, so it
+   * adds nothing to the bid's response. Left out where the paddle must already exist (the worker).
+   */
+  paddles?: ISalePaddleEnsurer | null;
 };
 
 export class BidService implements IBidPlacerWithIdempotency {
@@ -108,6 +114,7 @@ export class BidService implements IBidPlacerWithIdempotency {
   private readonly bidPolicy: BidPolicyConfig;
   private readonly domainEventSink: IDomainEventSink | null;
   private readonly limitGuard: IBidPlacementLimitGuard | null;
+  private readonly paddles: ISalePaddleEnsurer;
 
   constructor(opts: BidServiceOptions) {
     this.repos = opts.repos;
@@ -119,6 +126,7 @@ export class BidService implements IBidPlacerWithIdempotency {
     this.antiShillingGuard = opts.antiShillingGuard ?? null;
     this.domainEventSink = opts.domainEventSink ?? null;
     this.limitGuard = opts.limitGuard ?? null;
+    this.paddles = opts.paddles ?? NO_SALE_PADDLE_ENSURER;
 
     const notificationFactory = opts.notificationFactory;
 
@@ -219,6 +227,14 @@ export class BidService implements IBidPlacerWithIdempotency {
         }
         throw e;
       }
+
+      // Scheduled, not awaited: the bid is saved and its response does not wait for a paddle.
+      this.paddles.ensure({
+        userId: input.placedByUserId,
+        buyerLegalEntityId: input.buyerLegalEntityId,
+        lotId: input.lotId,
+        saleId: input.placement?.saleId ?? null,
+      });
 
       await notifyAfterBidCommitted(pipelineDeps, input, txOutcome, pendingProxyCancels);
 

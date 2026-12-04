@@ -16,7 +16,10 @@ export class SaleRegistrationBuyerService implements ISaleRegistrationBuyerServi
   constructor(private readonly ctx: SaleRegistrationContext) {}
 
   async listMineForSale(input: { userId: string; saleId: string }): Promise<SaleRegistrationRow[]> {
-    return this.ctx.registrationRepo.listBySaleAndUser(input.saleId, input.userId);
+    const rows = await this.ctx.registrationRepo.listBySaleAndUser(input.saleId, input.userId);
+    // Only what the bidder asked for or the desk made for them: a row made so a bidder who needs
+    // no registration has a paddle is not a registration to show them.
+    return rows.filter((row) => row.origin !== "automatic");
   }
 
   async findMyPaddle(input: {
@@ -99,7 +102,9 @@ export class SaleRegistrationBuyerService implements ISaleRegistrationBuyerServi
     );
 
     if (existing) {
-      if (existing.status === "approved" || existing.status === "pending") {
+      // An automatic approval is not a decision about this bidder: asking starts a real request.
+      const standing = existing.origin !== "automatic";
+      if (standing && (existing.status === "approved" || existing.status === "pending")) {
         return ok(existing);
       }
       const updated = await this.ctx.registrationRepo.reactivateToPending(existing.id, bidLimitStr);
