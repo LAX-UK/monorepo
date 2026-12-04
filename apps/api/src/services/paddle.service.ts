@@ -2,13 +2,13 @@ import { type IBidAuthority, bidAuthorityError } from "@auction/bidding-runtime"
 import { buyerEntityCanBid, organisationBidRefusalMessage } from "@auction/domain";
 import type { ILegalEntityRepository, IPaddleRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository } from "@auction/persistence/interfaces";
-import { isPaddleUniqueViolation } from "@auction/persistence/lib";
+import { SalePaddleTakenError } from "@auction/persistence/interfaces";
+import { PADDLE_NUMBER_MIN } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { Counter, Histogram } from "prom-client";
 import { BidError } from "../lib/errors.js";
 import type { ICacheProvider } from "./interfaces/cache.js";
 
-const PADDLE_START = 100;
 const ROSTER_CACHE_TTL_SEC = 5;
 
 export const paddleAssignmentTotal = new Counter({
@@ -108,33 +108,18 @@ export class PaddleService {
       return this.err(message, status, code);
     }
 
-    let paddleNumber = input.paddleNumber;
-    if (paddleNumber == null) {
-      const preferred = reg.preferredPaddleNumber;
-      if (preferred != null && (await this.repo.isPaddleFree(input.saleId, preferred))) {
-        paddleNumber = preferred;
-      } else {
-        paddleNumber = await this.repo.nextPaddleNumber(input.saleId);
-      }
-    }
-    if (!Number.isInteger(paddleNumber) || paddleNumber < PADDLE_START) {
-      return this.err(`Paddle number must be at least ${PADDLE_START}`, 400, "invalid_paddle");
-    }
-    if (
-      !(await this.repo.isPaddleFree(input.saleId, paddleNumber)) &&
-      reg.paddleNumber !== paddleNumber
-    ) {
-      paddleAssignmentConflictTotal.inc();
-      return this.err("Paddle number is already assigned in this sale", 409, "paddle_taken");
+    const requested = input.paddleNumber ?? null;
+    if (requested != null && (!Number.isInteger(requested) || requested < PADDLE_NUMBER_MIN)) {
+      return this.err(`Paddle number must be at least ${PADDLE_NUMBER_MIN}`, 400, "invalid_paddle");
     }
 
     try {
-      await this.repo.assignPaddle({
+      const { paddleNumber } = await this.repo.assignPaddle({
+        saleId: input.saleId,
         registrationId: reg.id,
-        paddleNumber,
+        requestedPaddleNumber: requested,
         checkedInAt: new Date(),
       });
-      await this.repo.updatePreferredPaddle(reg.userId, paddleNumber);
       await this.invalidateRosterCache(input.saleId);
       paddleAssignmentTotal.inc({ outcome: "ok" });
       console.info(
@@ -149,7 +134,7 @@ export class PaddleService {
       );
       return ok({ paddleNumber });
     } catch (e) {
-      if (isPaddleUniqueViolation(e)) {
+      if (e instanceof SalePaddleTakenError) {
         paddleAssignmentConflictTotal.inc();
         paddleAssignmentTotal.inc({ outcome: "conflict" });
         return this.err("Paddle number is already assigned in this sale", 409, "paddle_taken");

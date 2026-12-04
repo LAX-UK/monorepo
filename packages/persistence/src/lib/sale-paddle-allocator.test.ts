@@ -1,0 +1,250 @@
+import { describe, expect, it } from "vitest";
+import {
+  type ISalePaddleLedger,
+  type PaddleRegistrationState,
+  type PaddleReleaseReason,
+  SalePaddleConflictError,
+  SalePaddleTakenError,
+} from "../interfaces/sale-paddle-allocator.js";
+import { SALE_PADDLE_MAX_ATTEMPTS, SalePaddleAllocator } from "./sale-paddle-allocator.js";
+
+type LedgerRow = { registrationId: string | null; releasedReason: PaddleReleaseReason | null };
+
+/** An in-memory sale: the ledger, the registrations and the order things were done in. */
+class FakeSale {
+  readonly ledger = new Map<number, LedgerRow>();
+  readonly registrations = new Map<string, PaddleRegistrationState>();
+  readonly calls: string[] = [];
+  /** Conflicts to raise from the next `hold` calls, to stand in for a lost race. */
+  holdConflicts = 0;
+
+  register(id: string, state: Partial<PaddleRegistrationState> = {}): void {
+    this.registrations.set(id, {
+      saleId: "sale-1",
+      userId: `user-${id}`,
+      paddleNumber: null,
+      preferredPaddleNumber: null,
+      ...state,
+    });
+    if (state.paddleNumber != null) {
+      this.ledger.set(state.paddleNumber, { registrationId: id, releasedReason: null });
+    }
+  }
+
+  open(): ISalePaddleLedger {
+    const sale = this;
+    const ledger: ISalePaddleLedger = {
+      async lockSale(saleId) {
+        sale.calls.push(`lock:${saleId}`);
+      },
+      async attempt(work) {
+        sale.calls.push("attempt");
+        return work(ledger);
+      },
+      async readRegistration(id) {
+        const state = sale.registrations.get(id);
+        return state ? { ...state } : null;
+      },
+      async isAvailable(_saleId, n, registrationId) {
+        const held = sale.ledger.get(n);
+        if (held && held.registrationId !== registrationId) return false;
+        return ![...sale.registrations].some(
+          ([id, r]) => id !== registrationId && r.paddleNumber === n,
+        );
+      },
+      async lowestAvailable(saleId, minimum, registrationId) {
+        for (let n = minimum; ; n++) {
+          if (await ledger.isAvailable(saleId, n, registrationId)) return n;
+        }
+      },
+      async hold(_saleId, n, registrationId) {
+        if (sale.holdConflicts > 0) {
+          sale.holdConflicts -= 1;
+          throw new SalePaddleConflictError();
+        }
+        const held = sale.ledger.get(n);
+        if (held && held.registrationId !== registrationId) throw new SalePaddleConflictError();
+        sale.ledger.set(n, { registrationId, releasedReason: null });
+      },
+      async release(_saleId, n, reason) {
+        const held = sale.ledger.get(n);
+        if (held) sale.ledger.set(n, { ...held, releasedReason: reason });
+      },
+      async setRegistrationPaddle(id, n) {
+        const state = sale.registrations.get(id);
+        if (state) sale.registrations.set(id, { ...state, paddleNumber: n });
+      },
+      async rememberPreferred(userId, n) {
+        sale.calls.push(`prefer:${n}`);
+        for (const [id, r] of sale.registrations) {
+          if (r.userId === userId) sale.registrations.set(id, { ...r, preferredPaddleNumber: n });
+        }
+      },
+      isConflict: (error) => error instanceof SalePaddleConflictError,
+    };
+    return ledger;
+  }
+}
+
+function setup() {
+  const sale = new FakeSale();
+  const allocator = new SalePaddleAllocator<null>(() => sale.open());
+  const allocate = (registrationId: string, requested?: number | null) =>
+    allocator.allocate(null, { saleId: "sale-1", registrationId, requested });
+  return { sale, allocator, allocate };
+}
+
+describe("SalePaddleAllocator.allocate", () => {
+  it("starts at 100 and hands out the lowest number the sale has never held", async () => {
+    const { sale, allocate } = setup();
+    for (const id of ["a", "b", "c"]) sale.register(id);
+    expect((await allocate("a")).paddleNumber).toBe(100);
+    expect((await allocate("b")).paddleNumber).toBe(101);
+    expect((await allocate("c")).paddleNumber).toBe(102);
+  });
+
+  it("fills a gap that was never held, so one high number does not push everyone past it", async () => {
+    const { sale, allocate } = setup();
+    sale.register("high", { paddleNumber: 1042 });
+    sale.register("next");
+    expect((await allocate("next")).paddleNumber).toBe(100);
+  });
+
+  it("never reuses a number that was held and then cleared", async () => {
+    const { sale, allocator, allocate } = setup();
+    sale.register("a");
+    sale.register("b");
+    expect((await allocate("a")).paddleNumber).toBe(100);
+    await allocator.clear(null, "a");
+    expect(sale.registrations.get("a")?.paddleNumber).toBeNull();
+    expect(sale.ledger.get(100)).toEqual({ registrationId: "a", releasedReason: "cleared" });
+    expect((await allocate("b")).paddleNumber).toBe(101);
+  });
+
+  it("never reuses a number its holder swapped away from", async () => {
+    const { sale, allocate } = setup();
+    sale.register("a");
+    sale.register("b");
+    await allocate("a");
+    expect(await allocate("a", 150)).toEqual({ paddleNumber: 150, outcome: "changed" });
+    expect(sale.ledger.get(100)).toEqual({ registrationId: "a", releasedReason: "changed" });
+    expect((await allocate("b")).paddleNumber).toBe(101);
+    await expect(allocate("b", 100)).rejects.toBeInstanceOf(SalePaddleTakenError);
+  });
+
+  it("gives a bidder their own released number back", async () => {
+    const { sale, allocator, allocate } = setup();
+    sale.register("a", { preferredPaddleNumber: 100 });
+    await allocate("a");
+    await allocator.clear(null, "a");
+    expect(await allocate("a")).toEqual({ paddleNumber: 100, outcome: "assigned" });
+    expect(sale.ledger.get(100)).toEqual({ registrationId: "a", releasedReason: null });
+  });
+
+  it("keeps the number a registration holds, and reports it as kept", async () => {
+    const { sale, allocate } = setup();
+    sale.register("a", { paddleNumber: 120, preferredPaddleNumber: 120 });
+    expect(await allocate("a")).toEqual({ paddleNumber: 120, outcome: "kept" });
+    expect(await allocate("a", 120)).toEqual({ paddleNumber: 120, outcome: "kept" });
+  });
+
+  it("reuses the bidder's last number when it is free in this sale", async () => {
+    const { sale, allocate } = setup();
+    sale.register("a", { preferredPaddleNumber: 147 });
+    expect(await allocate("a")).toEqual({ paddleNumber: 147, outcome: "assigned" });
+  });
+
+  it("falls back to the lowest free number when the preferred one is taken or below the minimum", async () => {
+    const { sale, allocate } = setup();
+    sale.register("holder", { paddleNumber: 147 });
+    sale.register("a", { preferredPaddleNumber: 147 });
+    sale.register("b", { preferredPaddleNumber: 7 });
+    expect((await allocate("a")).paddleNumber).toBe(100);
+    expect((await allocate("b")).paddleNumber).toBe(101);
+  });
+
+  it("remembers the number as the bidder's last, unless it already is", async () => {
+    const { sale, allocate } = setup();
+    sale.register("a");
+    sale.register("b", { paddleNumber: 130, preferredPaddleNumber: 130 });
+    await allocate("a");
+    await allocate("b");
+    expect(sale.registrations.get("a")?.preferredPaddleNumber).toBe(100);
+    expect(sale.calls.filter((c) => c.startsWith("prefer:"))).toEqual(["prefer:100"]);
+  });
+
+  it("takes a requested number that is free, and refuses one held by someone else", async () => {
+    const { sale, allocate } = setup();
+    sale.register("a");
+    sale.register("b", { paddleNumber: 205 });
+    await expect(allocate("a", 205)).rejects.toBeInstanceOf(SalePaddleTakenError);
+    expect(await allocate("a", 206)).toEqual({ paddleNumber: 206, outcome: "assigned" });
+  });
+
+  it("refuses a requested number below the minimum or not a whole number", async () => {
+    const { sale, allocate } = setup();
+    sale.register("a");
+    await expect(allocate("a", 99)).rejects.toBeInstanceOf(RangeError);
+    await expect(allocate("a", 100.5)).rejects.toBeInstanceOf(RangeError);
+  });
+
+  it("takes the sale lock before it reads anything", async () => {
+    const { sale, allocate } = setup();
+    sale.register("a");
+    await allocate("a");
+    expect(sale.calls.slice(0, 2)).toEqual(["lock:sale-1", "attempt"]);
+  });
+
+  it("picks again when a write loses a race, and gives up after the attempts are used", async () => {
+    const { sale, allocate } = setup();
+    sale.register("a");
+    sale.holdConflicts = 1;
+    expect((await allocate("a")).paddleNumber).toBe(100);
+
+    sale.register("b");
+    sale.holdConflicts = SALE_PADDLE_MAX_ATTEMPTS;
+    await expect(allocate("b")).rejects.toBeInstanceOf(SalePaddleTakenError);
+    expect(sale.calls.filter((c) => c === "attempt")).toHaveLength(
+      1 + 1 + SALE_PADDLE_MAX_ATTEMPTS,
+    );
+  });
+
+  it("does not retry a requested number that lost a race: it is taken", async () => {
+    const { sale, allocate } = setup();
+    sale.register("a");
+    sale.holdConflicts = 1;
+    await expect(allocate("a", 150)).rejects.toBeInstanceOf(SalePaddleTakenError);
+    expect(sale.calls.filter((c) => c === "attempt")).toHaveLength(1);
+  });
+
+  it("lets errors that are not conflicts through", async () => {
+    const { allocate } = setup();
+    await expect(allocate("missing")).rejects.toThrow("sale_paddle_registration_not_found");
+  });
+
+  it("refuses a registration of another sale", async () => {
+    const { sale, allocator } = setup();
+    sale.register("a", { saleId: "sale-2" });
+    await expect(
+      allocator.allocate(null, { saleId: "sale-1", registrationId: "a" }),
+    ).rejects.toThrow("sale_paddle_registration_not_found");
+  });
+});
+
+describe("SalePaddleAllocator.clear", () => {
+  it("does nothing for a registration without a paddle or one that does not exist", async () => {
+    const { sale, allocator } = setup();
+    sale.register("a");
+    await allocator.clear(null, "a");
+    await allocator.clear(null, "missing");
+    expect(sale.ledger.size).toBe(0);
+  });
+});
+
+describe("SalePaddleAllocator.lockSale", () => {
+  it("takes the sale lock on its own, for callers that lock rows first", async () => {
+    const { sale, allocator } = setup();
+    await allocator.lockSale(null, "sale-9");
+    expect(sale.calls).toEqual(["lock:sale-9"]);
+  });
+});

@@ -6,9 +6,14 @@ import {
   legalEntityMember,
   saleRegistration,
 } from "@auction/db/schema";
-import { PADDLE_NUMBER_MIN, moneyEq } from "@auction/validators";
+import { moneyEq } from "@auction/validators";
 import { and, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { writeBidUserProfile } from "../bid-user-profile-sync.js";
+import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
+import {
+  type ISalePaddleAllocator,
+  SalePaddleTakenError,
+} from "../interfaces/sale-paddle-allocator.js";
 import type {
   CheckInCandidateRow,
   CheckInWithPaddleInput,
@@ -23,7 +28,7 @@ import {
 } from "../interfaces/saleroom-check-in.repository.js";
 import { containsPattern } from "../lib/like-pattern.js";
 import { groupEligibleCheckInEntities } from "../lib/saleroom-check-in-entities.js";
-import { isPaddleUniqueViolation } from "./drizzle-paddle.repository.js";
+import { createSalePaddleAllocator } from "./drizzle-sale-paddle.ledger.js";
 
 export {
   CheckInBidLimitLockedError,
@@ -51,7 +56,10 @@ function sameBidLimit(requested: string | null, existing: string | null): boolea
 }
 
 export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInRepository {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly paddles: ISalePaddleAllocator<DbTransaction> = createSalePaddleAllocator(),
+  ) {}
 
   async searchCandidates(saleId: string, q: string, limit = 10): Promise<CheckInCandidateRow[]> {
     const needle = containsPattern(q.trim());
@@ -137,6 +145,9 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtext(${`sale_check_in:${input.saleId}:${input.userId}:${input.buyerLegalEntityId}`}))`,
         );
+        // Allocation locks the sale and then writes registration rows. Taking the sale lock
+        // before this transaction's row lock keeps one lock order for every paddle writer.
+        if (input.assignPaddle) await this.paddles.lockSale(tx, input.saleId);
         const [existing] = await tx
           .select({
             status: saleRegistration.status,
@@ -166,17 +177,6 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
           }
         }
 
-        // Prefer explicit paddle when assigning; otherwise keep existing on re-check-in.
-        let paddleNumber: number | null;
-        if (input.assignPaddle) {
-          paddleNumber = input.requestedPaddleNumber ?? existing?.paddleNumber ?? null;
-          if (paddleNumber == null) {
-            paddleNumber = await this.nextPaddleNumber(tx, input.saleId);
-          }
-        } else {
-          paddleNumber = existing?.paddleNumber ?? null;
-        }
-
         // Upsert on the natural key so concurrent/double-submitted first check-ins
         // resolve to a single approved row instead of a raw unique-violation 500.
         const [row] = await tx
@@ -191,7 +191,8 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
             decidedAt: now,
             decidedByUserId: input.decidedByUserId,
             requestedAt: now,
-            paddleNumber,
+            origin: "desk",
+            paddleNumber: existing?.paddleNumber ?? null,
             checkedInAt: now,
           })
           .onConflictDoUpdate({
@@ -210,7 +211,6 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
               // registration is decided by this check-in; an approved one keeps its decider.
               decidedAt: sql`case when ${saleRegistration.status} = 'pending' then excluded.decided_at else ${saleRegistration.decidedAt} end`,
               decidedByUserId: sql`case when ${saleRegistration.status} = 'pending' then excluded.decided_by_user_id else ${saleRegistration.decidedByUserId} end`,
-              paddleNumber,
               checkedInAt: now,
             },
           })
@@ -220,10 +220,19 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
           throw new RegistrationNotCheckInEligibleError("declined");
         }
 
-        if (paddleNumber != null) {
-          await writeBidUserProfile(tx, input.userId, {
-            preferredPaddleNumber: paddleNumber,
+        // The allocator keeps a number the registration holds, takes the requested one, or picks
+        // the bidder's last number or the lowest free one. It never sets `checked_in_at`: this
+        // method did, in the upsert above.
+        let paddleNumber = existing?.paddleNumber ?? null;
+        if (input.assignPaddle) {
+          const allocation = await this.paddles.allocate(tx, {
+            saleId: input.saleId,
+            registrationId: row.id,
+            requested: input.requestedPaddleNumber,
           });
+          paddleNumber = allocation.paddleNumber;
+        } else if (paddleNumber != null) {
+          await writeBidUserProfile(tx, input.userId, { preferredPaddleNumber: paddleNumber });
         }
 
         const result: CheckInWithPaddleResult = {
@@ -241,20 +250,8 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
         return result;
       });
     } catch (e) {
-      if (isPaddleUniqueViolation(e)) throw new PaddleTakenError();
+      if (e instanceof SalePaddleTakenError) throw new PaddleTakenError();
       throw e;
     }
-  }
-
-  private async nextPaddleNumber(tx: Pick<Database, "select">, saleId: string): Promise<number> {
-    const rows = await tx
-      .select({ paddleNumber: saleRegistration.paddleNumber })
-      .from(saleRegistration)
-      .where(and(eq(saleRegistration.saleId, saleId), isNotNull(saleRegistration.paddleNumber)));
-    let max = PADDLE_NUMBER_MIN - 1;
-    for (const r of rows) {
-      if (r.paddleNumber != null && r.paddleNumber > max) max = r.paddleNumber;
-    }
-    return Math.max(max + 1, PADDLE_NUMBER_MIN);
   }
 }
