@@ -1,13 +1,17 @@
 import { type Context, Hono } from "hono";
 import type { ContainerEmailRoutesSlice } from "../container.js";
 import { verifyUnsubscribeToken } from "../lib/email-unsubscribe-token.js";
-import { createBaseLogger } from "../lib/logger.js";
+import { type AppLogger, createBaseLogger } from "../lib/logger.js";
 import {
   EssentialEmailError,
+  InvalidUnsubscribeLinkError,
   unsubscribeTokenIsEssential,
 } from "../services/email-unsubscribe.service.js";
 
-export function createEmailRoutes(container: ContainerEmailRoutesSlice) {
+export function createEmailRoutes(
+  container: ContainerEmailRoutesSlice,
+  logger: AppLogger = createBaseLogger(container.env),
+) {
   const r = new Hono();
 
   // The page lives on the web host; an older link or a rewritten one lands there with its token.
@@ -45,7 +49,7 @@ export function createEmailRoutes(container: ContainerEmailRoutesSlice) {
     if (!token) return c.json({ ok: false, error: "Missing unsubscribe token" }, 400);
     try {
       const payload = await container.emailUnsubscribeService.applyToken(token);
-      createBaseLogger(container.env).info(
+      logger.info(
         {
           event: "email_unsubscribed",
           via: c.req.query("via") === "one_click" ? "one_click" : "page",
@@ -60,7 +64,12 @@ export function createEmailRoutes(container: ContainerEmailRoutesSlice) {
       if (err instanceof EssentialEmailError) {
         return c.json({ ok: false, error: err.message, essential: true }, 409);
       }
-      return c.json({ ok: false, error: "Invalid unsubscribe token" }, 400);
+      if (err instanceof InvalidUnsubscribeLinkError) {
+        return c.json({ ok: false, error: "Invalid unsubscribe token" }, 400);
+      }
+      // A store or network failure is the server's, not a bad link: let it answer 5xx so the
+      // caller (a mail provider included) retries.
+      throw err;
     }
   });
 

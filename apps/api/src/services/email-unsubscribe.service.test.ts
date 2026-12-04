@@ -5,6 +5,7 @@ import { createUnsubscribeToken } from "../lib/email-unsubscribe-token.js";
 import {
   EmailUnsubscribeService,
   EssentialEmailError,
+  InvalidUnsubscribeLinkError,
   unsubscribeTokenIsEssential,
 } from "./email-unsubscribe.service.js";
 
@@ -59,7 +60,7 @@ describe("email unsubscribe", () => {
       { scope: "global", userId: "u1" },
       "another-secret-long-enough-xx",
     );
-    await expect(service.applyToken(forged)).rejects.toThrow();
+    await expect(service.applyToken(forged)).rejects.toBeInstanceOf(InvalidUnsubscribeLinkError);
     expect(upsert).not.toHaveBeenCalled();
     expect(suppress).not.toHaveBeenCalled();
   });

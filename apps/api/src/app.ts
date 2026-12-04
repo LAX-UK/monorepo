@@ -19,6 +19,7 @@ import { createAuditAccessMiddleware } from "./middleware/audit-access.js";
 import { mountClientAddressDiagnostic } from "./middleware/client-address-diagnostic.js";
 import { createClientIpMiddleware } from "./middleware/client-ip.js";
 import { createCollectionWriteRateLimit } from "./middleware/collection-write-rate-limit.js";
+import { createEmailLinkRateLimit } from "./middleware/email-link-rate-limit.js";
 import { createMarketingClientContextMiddleware } from "./middleware/marketing-client-context.js";
 import { createMarketingConsentMiddleware } from "./middleware/marketing-consent.js";
 import { createMetricsMiddleware, renderMetrics } from "./middleware/metrics.js";
@@ -205,8 +206,9 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
     "/sale-alerts/*",
     createRateLimitMiddleware(container.rateLimitStore, { maxRequests: 20 }),
   );
-  // Unsubscribe links are public and token-only; the same per-address budget as the alert links.
-  app.use("/email/*", createRateLimitMiddleware(container.rateLimitStore, { maxRequests: 20 }));
+  // Unsubscribe links are public and token-only: page views count per address, a mail app's
+  // one-click POSTs per link.
+  app.use("/email/*", createEmailLinkRateLimit(container.rateLimitStore));
   app.use("/alerts/*", createRateLimitMiddleware(container.rateLimitStore, { maxRequests: 20 }));
   app.use("/payments/*", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/q/*", createRateLimitMiddleware(container.rateLimitStore));

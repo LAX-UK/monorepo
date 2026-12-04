@@ -11,6 +11,14 @@ import {
   verifyUnsubscribeToken,
 } from "../lib/email-unsubscribe-token.js";
 
+/** The link does not verify, or names someone or something that is gone. */
+export class InvalidUnsubscribeLinkError extends Error {
+  constructor() {
+    super("Invalid unsubscribe token");
+    this.name = "InvalidUnsubscribeLinkError";
+  }
+}
+
 /** The link belongs to an essential service message, which cannot be switched off from an email. */
 export class EssentialEmailError extends Error {
   constructor() {
@@ -36,9 +44,14 @@ export class EmailUnsubscribeService {
 
   /** Applies the token's switch-off, idempotently, and returns what it covered. */
   async applyToken(token: string): Promise<UnsubscribeTokenPayload> {
-    const payload = verifyUnsubscribeToken(token, this.env.EMAIL_UNSUBSCRIBE_SECRET);
+    let payload: UnsubscribeTokenPayload;
+    try {
+      payload = verifyUnsubscribeToken(token, this.env.EMAIL_UNSUBSCRIBE_SECRET);
+    } catch {
+      throw new InvalidUnsubscribeLinkError();
+    }
     const user = await this.users.findById(payload.userId);
-    if (!user) throw new Error("User not found");
+    if (!user) throw new InvalidUnsubscribeLinkError();
 
     if (unsubscribeTokenIsEssential(payload)) throw new EssentialEmailError();
 
@@ -48,7 +61,7 @@ export class EmailUnsubscribeService {
     }
 
     const key = emailPreferenceKey(payload.notificationType);
-    if (!key) throw new Error("Unsupported notification type");
+    if (!key) throw new InvalidUnsubscribeLinkError();
     await this.notificationPreferences.upsert(payload.userId, {
       [key]: false,
     } as Partial<NotificationPreferenceInput>);

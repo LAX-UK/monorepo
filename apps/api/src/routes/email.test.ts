@@ -1,21 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
 import { createUnsubscribeToken } from "../lib/email-unsubscribe-token.js";
-import { EssentialEmailError } from "../services/email-unsubscribe.service.js";
+import {
+  EssentialEmailError,
+  InvalidUnsubscribeLinkError,
+} from "../services/email-unsubscribe.service.js";
 import { createEmailRoutes } from "./email.js";
 
 const secret = "test-unsubscribe-secret-long-enough";
 
+const info = vi.fn();
+
 function app(applyToken: (token: string) => Promise<unknown> = async () => typeTokenPayload) {
-  return createEmailRoutes({
-    env: {
-      EMAIL_UNSUBSCRIBE_SECRET: secret,
-      WEB_ORIGIN: "https://lax.bid/",
-      LOG_LEVEL: "silent",
-      NODE_ENV: "test",
-    },
-    userService: { getById: async () => ({ id: "u1", email: "ada@example.com" }) },
-    emailUnsubscribeService: { applyToken },
-  } as never);
+  return createEmailRoutes(
+    {
+      env: { EMAIL_UNSUBSCRIBE_SECRET: secret, WEB_ORIGIN: "https://lax.bid/" },
+      userService: { getById: async () => ({ id: "u1", email: "ada@example.com" }) },
+      emailUnsubscribeService: { applyToken },
+    } as never,
+    { info } as never,
+  );
 }
 
 const typeTokenPayload = {
@@ -53,15 +56,27 @@ describe("email unsubscribe routes", () => {
     );
     expect(res.status).toBe(200);
     expect(applyToken).toHaveBeenCalledWith(token);
+    expect(info).toHaveBeenCalledWith(
+      expect.objectContaining({ event: "email_unsubscribed", via: "one_click", scope: "type" }),
+      expect.any(String),
+    );
   });
 
   it("answers 400 and changes nothing for an invalid token", async () => {
     const applyToken = vi.fn(async () => {
-      throw new Error("Invalid unsubscribe token");
+      throw new InvalidUnsubscribeLinkError();
     });
     const res = await app(applyToken).request("/unsubscribe?t=bad.token", { method: "POST" });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ ok: false, error: "Invalid unsubscribe token" });
+  });
+
+  it("does not call a store failure a bad link", async () => {
+    const applyToken = vi.fn(async () => {
+      throw new Error("db down");
+    });
+    const res = await app(applyToken).request("/unsubscribe?t=abc.def", { method: "POST" });
+    expect(res.status).toBe(500);
   });
 
   it("reports an essential email in the preview", async () => {
