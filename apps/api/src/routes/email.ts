@@ -14,13 +14,13 @@ export function createEmailRoutes(container: ContainerEmailRoutesSlice) {
     if (!token) return c.text("Missing unsubscribe token", 400);
     try {
       const payload = verifyUnsubscribeToken(token, container.env.EMAIL_UNSUBSCRIBE_SECRET);
-      if (unsubscribeTokenIsEssential(payload)) {
-        const settingsUrl = `${container.env.WEB_ORIGIN.replace(/\/$/, "")}/settings#alerts`;
-        return c.html(
-          `<h1>This email stays on</h1><p>The "${escapeHtml(essentialEmailName(payload.notificationType))}" email is an essential service message: it keeps you from missing a bid or a payment, so it stays on. You can change your other email preferences in Settings.</p><p><a href="${escapeHtml(settingsUrl)}">Manage preferences</a></p>`,
-        );
-      }
       if (payload.scope === "type") {
+        if (unsubscribeTokenIsEssential(payload)) {
+          const settingsUrl = `${container.env.WEB_ORIGIN.replace(/\/$/, "")}/settings#alerts`;
+          return c.html(
+            `<h1>This email stays on</h1><p>The "${escapeHtml(essentialEmailName(payload.notificationType))}" email is an essential service message: it keeps you from missing a bid or a payment, so it stays on. You can change your other email preferences in Settings.</p><p><a href="${escapeHtml(settingsUrl)}">Manage preferences</a></p>`,
+          );
+        }
         return c.html(
           `<p>You are unsubscribing from ${escapeHtml(payload.notificationType)} notifications.</p><form method="post"><input type="hidden" name="t" value="${escapeHtml(token)}"><button type="submit">Confirm unsubscribe</button></form>`,
         );
