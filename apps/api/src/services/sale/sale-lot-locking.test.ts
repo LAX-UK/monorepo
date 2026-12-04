@@ -116,13 +116,18 @@ describe("publishing a sale while a lot is attached", () => {
       caps: { inheritsLotTiming: false },
     }) as unknown as PublishReadinessBundle;
 
-  function setup(committedLots: Lot[], saleStatus: Sale["status"] = "draft") {
+  function setup(
+    committedLots: Lot[],
+    saleStatus: Sale["status"] = "draft",
+    unschedulable: string[] = [],
+  ) {
     const calls: string[] = [];
     const lotRepo = {
       findBySaleId: vi.fn(async () => committedLots),
       findById: vi.fn(async (id: string) => committedLots.find((l) => l.id === id) ?? null),
-      updateStatus: vi.fn(async (id: string) => {
-        calls.push(`lot.status:${id}`);
+      schedulePublishedLot: vi.fn(async (id: string) => {
+        calls.push(`lot.schedule:${id}`);
+        return !unschedulable.includes(id);
       }),
       update: vi.fn(),
     };
@@ -154,7 +159,7 @@ describe("publishing a sale while a lot is attached", () => {
     expect(result.isErr() && result.error.status).toBe(409);
     expect(result.isErr() && result.error.code).toBe("sale_lots_changed");
     expect(saleRepo.updateStatus).not.toHaveBeenCalled();
-    expect(lotRepo.updateStatus).not.toHaveBeenCalled();
+    expect(lotRepo.schedulePublishedLot).not.toHaveBeenCalled();
   });
 
   it("refuses when a checked lot was taken out of the sale", async () => {
@@ -177,7 +182,21 @@ describe("publishing a sale while a lot is attached", () => {
     const result = await scheduleSaleLotsForPublish(deps, SALE_ID, "staff-1", bundle([mkLot("a")]));
 
     expect(result.isErr() && result.error.message).toBe("Only draft sales can be published");
-    expect(lotRepo.updateStatus).not.toHaveBeenCalled();
+    expect(lotRepo.schedulePublishedLot).not.toHaveBeenCalled();
+  });
+
+  it("fails the publish when a lot is no longer a draft lot of this sale at the moment it is scheduled", async () => {
+    const { deps } = setup([mkLot("a"), mkLot("b")], "draft", ["b"]);
+
+    const result = await scheduleSaleLotsForPublish(
+      deps,
+      SALE_ID,
+      "staff-1",
+      bundle([mkLot("a"), mkLot("b")]),
+    );
+
+    expect(result.isErr() && result.error.code).toBe("sale_lots_changed");
+    expect(result.isErr() && result.error.status).toBe(409);
   });
 
   it("takes the sale lock before it touches any lot, then schedules the lots it checked", async () => {
@@ -191,6 +210,6 @@ describe("publishing a sale while a lot is attached", () => {
     );
 
     expect(result.isOk()).toBe(true);
-    expect(calls).toEqual(["sale.lock", "sale.status", "lot.status:a", "lot.status:b"]);
+    expect(calls).toEqual(["sale.lock", "sale.status", "lot.schedule:a", "lot.schedule:b"]);
   });
 });

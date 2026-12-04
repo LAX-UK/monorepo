@@ -268,12 +268,31 @@ export async function detachLotFromSale(
     return err(new LotError("Only draft lots can be moved between sales"));
   }
   const fromSaleId = l.saleId;
-  if (deps.transactionRunner && deps.lotLifecycleRecording) {
-    await deps.transactionRunner.runInTransaction(async (tx) => {
-      const lotRepo = txRepos(deps, tx).lot;
-      await lotRepo.clearSaleId(lotId);
-      await deps.lotLifecycleRecording?.recordDetached(tx, l, fromSaleId);
-    });
+  if (deps.transactionRunner && deps.lotLifecycleRecording && deps.repoFactory) {
+    try {
+      await deps.transactionRunner.runInTransaction(async (tx) => {
+        const repos = txRepos(deps, tx);
+        // Sale before lot, as publish does: a detach cannot slip in between publish's checks and
+        // its writes, and what was validated is checked again under the locks.
+        const lockedSale = await repos.sale.findByIdForUpdate(saleId);
+        if (!lockedSale) throw new LotError("Sale not found", 404);
+        if (!canDetachLotFromSale(lockedSale)) {
+          throw new LotError("Lots can only be detached while the sale is draft");
+        }
+        const lockedLot = await repos.lot.findByIdForUpdate(lotId);
+        if (!lockedLot || lockedLot.saleId !== saleId) {
+          throw new LotError("Lot not found in this sale", 404);
+        }
+        if (lockedLot.status !== "draft") {
+          throw new LotError("Only draft lots can be moved between sales");
+        }
+        await repos.lot.clearSaleId(lotId);
+        await deps.lotLifecycleRecording?.recordDetached(tx, lockedLot, fromSaleId);
+      });
+    } catch (e) {
+      if (e instanceof LotError) return err(e);
+      throw e;
+    }
   } else {
     await deps.lotRepo.clearSaleId(lotId);
     await recordLotLifecycle(deps, async (tx) => {
