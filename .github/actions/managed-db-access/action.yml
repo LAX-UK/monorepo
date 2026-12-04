@@ -1,0 +1,29 @@
+name: Managed database access
+description: >-
+  Grants this job's address temporary access to a managed database cluster and removes it when the
+  job ends. Each of the main and post steps takes at least settle-seconds + 4 s. Worst case per step
+  is about 10 s for address discovery plus max-attempts x (30 s of requests + settle-seconds + 1 s);
+  with the defaults that is under 2 minutes.
+inputs:
+  cluster-id:
+    description: >-
+      Managed database cluster id (Postgres or Valkey). MUST be passed from a repository or
+      environment secret (the secrets context), never from vars, a literal or a step output. A
+      repository check enforces this.
+    required: true
+  token:
+    description: API token limited to database access changes. MUST be passed from the secrets context.
+    required: true
+  max-attempts:
+    description: Read-write-verify attempts before giving up (1-10).
+    required: false
+    default: "3"
+  settle-seconds:
+    description: Base wait before re-reading after a write, plus up to one second of jitter (0-60).
+    required: false
+    default: "3"
+runs:
+  using: node24
+  main: main.mjs
+  post: post.mjs
+  post-if: always()
