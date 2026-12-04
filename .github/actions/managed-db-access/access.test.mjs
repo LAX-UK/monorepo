@@ -95,7 +95,7 @@ describe("openAccess: every path has the same shape", () => {
       const t = timing();
       await openAccess({ client: api.client, clusterId: "c", address: ADDR, ...t });
       assert.equal(api.calls.puts.length, puts);
-      assert.equal(api.calls.gets, 2);
+      assert.equal(api.calls.gets, 3 - puts);
       assert.deepEqual(t.sleeps, [1000]);
     });
   }
@@ -105,7 +105,7 @@ describe("openAccess: every path has the same shape", () => {
     const t = timing();
     await assert.rejects(openAccess({ client: api.client, clusterId: "c", address: ADDR, ...t }));
     assert.equal(api.calls.puts.length, 0);
-    assert.equal(api.calls.gets, 2);
+    assert.equal(api.calls.gets, 3);
     assert.deepEqual(t.sleeps, [1000]);
   });
 
@@ -173,6 +173,37 @@ describe("openAccess: every path has the same shape", () => {
   });
 });
 
+describe("every path makes the same number of requests", () => {
+  const total = (api) => api.calls.gets + api.calls.puts.length;
+  const open = (initial) => {
+    const api = fakeApi(initial);
+    return openAccess({ client: api.client, clusterId: "c", address: ADDR, ...timing() }).then(
+      () => api,
+      () => api,
+    );
+  };
+  const close = (initial) => {
+    const api = fakeApi(initial);
+    return closeAccess({ client: api.client, clusterId: "c", addresses: [ADDR], ...timing() }).then(
+      () => api,
+      () => api,
+    );
+  };
+  const own = { uuid: "u-mine", type: "ip_addr", value: ADDR };
+
+  it("open: writing, skipping, present and refused all make three requests", async () => {
+    for (const initial of [[APP], [], [APP, { type: "ip_addr", value: ADDR }], [OTHER]]) {
+      assert.equal(total(await open(initial)), 3, JSON.stringify(initial));
+    }
+  });
+
+  it("close: writing, nothing to remove, missing cluster and refused all make three", async () => {
+    for (const initial of [[APP, own], [APP, OTHER], null, [own]]) {
+      assert.equal(total(await close(initial)), 3, JSON.stringify(initial));
+    }
+  });
+});
+
 describe("closeAccess: every path has the same shape", () => {
   const own = { uuid: "u-mine", type: "ip_addr", value: ADDR };
   const cases = [
@@ -186,7 +217,7 @@ describe("closeAccess: every path has the same shape", () => {
       const t = timing();
       await closeAccess({ client: api.client, clusterId: "c", addresses: [ADDR], ...t });
       assert.equal(api.calls.puts.length, puts);
-      assert.equal(api.calls.gets, 2);
+      assert.equal(api.calls.gets, 3 - puts);
       assert.deepEqual(t.sleeps, [1000]);
     });
   }
@@ -216,7 +247,7 @@ describe("closeAccess: every path has the same shape", () => {
       closeAccess({ client: api.client, clusterId: "c", addresses: [ADDR], ...timing() }),
     );
     assert.equal(api.calls.puts.length, 0);
-    assert.equal(api.calls.gets, 2);
+    assert.equal(api.calls.gets, 3);
   });
 
   it("retries when a stale write brings the rule back", async () => {
