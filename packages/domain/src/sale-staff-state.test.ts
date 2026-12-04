@@ -102,7 +102,7 @@ describe("saleStaffState: sales LAX runs", () => {
 });
 
 describe("saleStaffState: draft linked to ATG, not owned", () => {
-  const linked = (over: Partial<SaleStaffStateFacts>) => lax({ atgLinked: true, ...over });
+  const linked = (over: Partial<OtherStaffStateFacts>) => lax({ atgLinked: true, ...over });
 
   it.each([
     ["pending", { atgRemoteStatus: "pending" as const }, "not_sent"],
