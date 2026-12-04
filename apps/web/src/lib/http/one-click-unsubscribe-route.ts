@@ -1,3 +1,5 @@
+import { relativeSeeOther } from "@/lib/http/relative-redirect";
+
 /** What the API said to a mail app's one-click unsubscribe. */
 export type OneClickOutcome = "done" | "essential" | "invalid" | "unavailable";
 
@@ -17,21 +19,6 @@ const plain = (body: string, status: number) =>
   new Response(body, { status, headers: { "content-type": "text/plain" } });
 
 /**
- * A GET redirect with a relative Location. Behind the platform proxy `req.url` carries the
- * container's internal address (0.0.0.0:3000), so an absolute target built from it sends readers
- * to a dead page. A relative Location (RFC 9110) is resolved by the browser against the address it
- * actually used. NextResponse.redirect only takes absolute URLs, so the response is built directly.
- */
-function seeOther(pagePath: string, token: string | null): Response {
-  const target = new URL(pagePath, "http://relative.invalid");
-  if (token) target.searchParams.set("t", token);
-  return new Response(null, {
-    status: 303,
-    headers: { location: `${target.pathname}${target.search}` },
-  });
-}
-
-/**
  * The address in an email's unsubscribe link and its List-Unsubscribe header (RFC 8058).
  * Opening it never changes anything: a GET goes to the confirmation page, where a button does. A
  * mail app's one-click button POSTs here with no cookies and no page, so the signed token is the
@@ -45,7 +32,9 @@ export function oneClickUnsubscribeRoute(options: {
 }) {
   return {
     GET(req: Request): Response {
-      return seeOther(options.pagePath, new URL(req.url).searchParams.get("t"));
+      return relativeSeeOther(options.pagePath, {
+        params: { t: new URL(req.url).searchParams.get("t") },
+      });
     },
     async POST(req: Request): Promise<Response> {
       const fromQuery = new URL(req.url).searchParams.get("t");

@@ -19,7 +19,7 @@ import { createAuditAccessMiddleware } from "./middleware/audit-access.js";
 import { mountClientAddressDiagnostic } from "./middleware/client-address-diagnostic.js";
 import { createClientIpMiddleware } from "./middleware/client-ip.js";
 import { createCollectionWriteRateLimit } from "./middleware/collection-write-rate-limit.js";
-import { createEmailLinkRateLimit } from "./middleware/email-link-rate-limit.js";
+import { createLinkActionRateLimit } from "./middleware/link-action-rate-limit.js";
 import { createMarketingClientContextMiddleware } from "./middleware/marketing-client-context.js";
 import { createMarketingConsentMiddleware } from "./middleware/marketing-consent.js";
 import { createMetricsMiddleware, renderMetrics } from "./middleware/metrics.js";
@@ -206,10 +206,14 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
     "/sale-alerts/*",
     createRateLimitMiddleware(container.rateLimitStore, { maxRequests: 20 }),
   );
-  // Unsubscribe links are public and token-only: page views count per address, a mail app's
-  // one-click POSTs per link.
-  app.use("/email/*", createEmailLinkRateLimit(container.rateLimitStore));
-  app.use("/alerts/*", createRateLimitMiddleware(container.rateLimitStore, { maxRequests: 20 }));
+  // Unsubscribe and alert-stop links are public and token-only: page views count per address, a
+  // mail app's one-click POSTs per link.
+  const linkActionLimit = createLinkActionRateLimit(container.rateLimitStore);
+  app.use("/email/*", linkActionLimit);
+  const alertsLimit = createRateLimitMiddleware(container.rateLimitStore, { maxRequests: 20 });
+  app.use("/alerts/*", (c, next) =>
+    c.req.path === "/alerts/stop" ? linkActionLimit(c, next) : alertsLimit(c, next),
+  );
   app.use("/payments/*", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/q/*", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/categories/*", createRateLimitMiddleware(container.rateLimitStore));
