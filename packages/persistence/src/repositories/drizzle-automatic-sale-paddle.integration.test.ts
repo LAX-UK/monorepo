@@ -13,8 +13,12 @@ import {
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DrizzleAutomaticSalePaddleWriter } from "./drizzle-automatic-sale-paddle.writer.js";
+import { DrizzleLotSoftDeleteGuardReader } from "./drizzle-lot-soft-delete-guard.reader.js";
 import { DrizzleSalePaddleStandingReader } from "./drizzle-sale-paddle-standing.reader.js";
 import { createSalePaddleAllocator } from "./drizzle-sale-paddle.ledger.js";
+import { DrizzleSaleRegistrationRepository } from "./drizzle-sale-registration.repository.js";
+import { DrizzleSaleSoftDeleteGuardReader } from "./drizzle-sale-soft-delete-guard.reader.js";
+import { DrizzleAccountRegistrationsReader } from "./drizzle-workspace-buying.readers.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 
@@ -30,7 +34,11 @@ describe.skipIf(!HAS_DB)("automatic sale paddles (integration)", () => {
   const hour = 3_600_000;
   const saleIds: string[] = [];
   /** Generous: these tests prove the serialisation, not the bound (see the lock-wait test). */
-  const patient = { lockTimeoutMs: 10_000, statementTimeoutMs: 20_000 };
+  const patient = {
+    lockTimeoutMs: 10_000,
+    statementTimeoutMs: 20_000,
+    transactionTimeoutMs: 30_000,
+  };
 
   async function newSale(over: Partial<typeof sale.$inferInsert> = {}): Promise<string> {
     const saleId = randomUUID();
@@ -73,6 +81,20 @@ describe.skipIf(!HAS_DB)("automatic sale paddles (integration)", () => {
 
   const ensure = (saleId: string, userId: string) =>
     writer.ensure({ saleId, userId, buyerLegalEntityId: entityId }, patient);
+
+  /** What the bidder's next bid does: asks again until a paddle is theirs (a busy sale says "later"). */
+  async function ensureUntilHeld(saleId: string, userId: string): Promise<number> {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const outcome = await ensure(saleId, userId);
+      if (outcome.outcome === "assigned") return outcome.paddleNumber;
+      if (outcome.reason !== "sale_busy") break;
+    }
+    const [row] = await db
+      .select({ paddleNumber: saleRegistration.paddleNumber })
+      .from(saleRegistration)
+      .where(and(eq(saleRegistration.saleId, saleId), eq(saleRegistration.userId, userId)));
+    return row?.paddleNumber ?? -1;
+  }
 
   const registrationsOf = (saleId: string) =>
     db.select().from(saleRegistration).where(eq(saleRegistration.saleId, saleId));
@@ -161,10 +183,9 @@ describe.skipIf(!HAS_DB)("automatic sale paddles (integration)", () => {
     const saleId = await newSale();
     const users = await Promise.all(Array.from({ length: 20 }, () => newBidder()));
 
-    const outcomes = await Promise.all(users.map((id) => ensure(saleId, id)));
+    const numbers = await Promise.all(users.map((id) => ensureUntilHeld(saleId, id)));
 
-    const numbers = outcomes.map((o) => (o.outcome === "assigned" ? o.paddleNumber : null));
-    expect([...numbers].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual(
+    expect([...numbers].sort((a, b) => a - b)).toEqual(
       Array.from({ length: 20 }, (_, i) => 100 + i),
     );
     expect(await ledgerOf(saleId)).toHaveLength(20);
@@ -263,7 +284,7 @@ describe.skipIf(!HAS_DB)("automatic sale paddles (integration)", () => {
     await db.delete(domainEvent).where(eq(domainEvent.aggregateId, aggregateId));
   });
 
-  it("gives up waiting for the sale's lock within the bound, and writes nothing", async () => {
+  it("never waits for the sale's lock: busy means skipped, nothing written, and a later ask succeeds", async () => {
     const saleId = await newSale();
     const userId = await newBidder();
     let release: () => void = () => {};
@@ -282,20 +303,126 @@ describe.skipIf(!HAS_DB)("automatic sale paddles (integration)", () => {
     await lockTaken;
 
     const started = Date.now();
-    await expect(
-      writer.ensure(
-        { saleId, userId, buyerLegalEntityId: entityId },
-        { lockTimeoutMs: 150, statementTimeoutMs: 1_000 },
-      ),
-    ).rejects.toThrow();
+    const busy = await writer.ensure(
+      { saleId, userId, buyerLegalEntityId: entityId },
+      { lockTimeoutMs: 150, statementTimeoutMs: 1_000, transactionTimeoutMs: 2_000 },
+    );
     const waited = Date.now() - started;
-    release();
-    await holder;
 
-    expect(waited).toBeLessThan(2_000);
+    expect(busy).toEqual({ outcome: "skipped", reason: "sale_busy" });
+    expect(waited).toBeLessThan(1_000);
     expect(await registrationsOf(saleId)).toHaveLength(0);
     expect(await ledgerOf(saleId)).toHaveLength(0);
+
+    release();
+    await holder;
+    expect((await ensure(saleId, userId)).outcome).toBe("assigned");
   }, 30_000);
+
+  it("leaves other sales alone while one sale is busy", async () => {
+    const busySaleId = await newSale();
+    const otherSaleId = await newSale();
+    const userId = await newBidder();
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let taken: () => void = () => {};
+    const lockTaken = new Promise<void>((resolve) => {
+      taken = resolve;
+    });
+    const holder = db.transaction(async (tx) => {
+      await allocator.lockSale(tx, busySaleId);
+      taken();
+      await held;
+    });
+    await lockTaken;
+
+    const outcome = await ensure(otherSaleId, userId);
+
+    release();
+    await holder;
+    expect(outcome.outcome).toBe("assigned");
+  }, 30_000);
+
+  describe("Account › Sales and asking to register", () => {
+    const accountSales = new DrizzleAccountRegistrationsReader(db);
+    const registrations = new DrizzleSaleRegistrationRepository(db);
+    const listFor = (userId: string) =>
+      accountSales.list({ legalEntityId: entityId, memberUserId: userId });
+
+    it("leaves a registration made for an online bidder out of the list", async () => {
+      const saleId = await newSale();
+      const userId = await newBidder();
+      await ensure(saleId, userId);
+
+      expect(await listFor(userId)).toEqual([]);
+    });
+
+    it("shows it as a pending request, with the paddle kept, once the bidder asks to register", async () => {
+      const saleId = await newSale();
+      const userId = await newBidder();
+      await ensure(saleId, userId);
+      const [row] = await registrationsOf(saleId);
+
+      await registrations.reactivateToPending(row?.id ?? "", null);
+
+      const [after] = await registrationsOf(saleId);
+      expect(after).toMatchObject({
+        status: "pending",
+        origin: "requested",
+        paddleNumber: 100,
+        decidedAt: null,
+        decidedByUserId: null,
+      });
+      const listed = await listFor(userId);
+      expect(listed.map((r) => [r.saleId, r.status, r.paddleNumber])).toEqual([
+        [saleId, "pending", 100],
+      ]);
+    });
+  });
+
+  describe("delete guards", () => {
+    const lotGuards = new DrizzleLotSoftDeleteGuardReader(db);
+    const saleGuards = new DrizzleSaleSoftDeleteGuardReader(db);
+
+    it("do not count the registrations made for online bidders as approved bidders", async () => {
+      const saleId = await newSale();
+      const userId = await newBidder();
+      await ensure(saleId, userId);
+
+      expect((await saleGuards.countGuardsForSale(saleId)).approvedRegistrationCount).toBe(0);
+      expect(
+        (await lotGuards.countGuardsForLot(randomUUID(), saleId)).approvedRegistrationCount,
+      ).toBe(0);
+      expect(
+        (await saleGuards.countGuardsForSales([saleId])).get(saleId)?.approvedRegistrationCount ??
+          0,
+      ).toBe(0);
+      const lotId = randomUUID();
+      expect(
+        (await lotGuards.countGuardsForLots([{ lotId, saleId }])).get(lotId)
+          ?.approvedRegistrationCount,
+      ).toBe(0);
+    });
+
+    it("still count a registration staff approved or the desk made", async () => {
+      const saleId = await newSale();
+      const userId = await newBidder();
+      await db.insert(saleRegistration).values({
+        saleId,
+        userId,
+        buyerLegalEntityId: entityId,
+        status: "approved",
+        origin: "requested",
+      });
+
+      expect((await saleGuards.countGuardsForSale(saleId)).approvedRegistrationCount).toBe(1);
+      expect(
+        (await lotGuards.countGuardsForLot(randomUUID(), saleId)).approvedRegistrationCount,
+      ).toBe(1);
+    });
+  });
 
   describe("standing reader", () => {
     it("reads the sale, the member's role and the registration in one go", async () => {

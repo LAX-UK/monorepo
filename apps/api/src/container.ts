@@ -969,6 +969,7 @@ export function createContainer(env: Env): Container {
     organisationSecurity,
     queueAdmin: userMisc.queueAdmin,
     closeBullQueues: userMisc.closeBullQueues,
+    salePaddleEnsurer: catalog.salePaddleEnsurer,
   };
 }
 

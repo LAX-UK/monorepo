@@ -5,6 +5,7 @@ import type {
 } from "@auction/bidding-runtime";
 import type {
   IAutomaticSalePaddleWriter,
+  ISaleChannelReader,
   ISalePaddleStandingReader,
   SalePaddleStanding,
 } from "@auction/persistence/interfaces";
@@ -12,12 +13,19 @@ import { saleModeAllowsBidding } from "@auction/validators";
 import { memberMayRegisterForSale } from "../lib/sale-registration-policy.js";
 import type { IDomainEventSink } from "./domain-event-sink.js";
 import { publishPaddleAssigned } from "./paddle-events.js";
-import { paddleAllocationDurationMs, paddleAssignmentTotal } from "./paddle-metrics.js";
+import { paddleAssignmentTotal, recordPaddleAllocation } from "./paddle-metrics.js";
 
-/** Waits this long for the sale's paddle lock: staff approvals and the desk hold it for moments. */
-export const AUTOMATIC_PADDLE_LOCK_TIMEOUT_MS = 400;
+/** A row lock (the bidder's profile, say) may be waited for this long; the sale's paddle lock never is. */
+export const AUTOMATIC_PADDLE_LOCK_TIMEOUT_MS = 300;
 /** The longest any statement of the automatic assignment may run. */
 export const AUTOMATIC_PADDLE_STATEMENT_TIMEOUT_MS = 1_500;
+/** An attempt whose caller is gone is ended by the database after sitting idle this long. */
+export const AUTOMATIC_PADDLE_TRANSACTION_TIMEOUT_MS = 3_000;
+
+/** Tells open lot pages the lot's bid history changed: a paddle now labels bids it did not before. */
+export interface ILotHistoryRefresh {
+  historyChanged(lotId: string): Promise<void>;
+}
 
 export type EnsureSalePaddleResult =
   | { status: "assigned"; paddleNumber: number }
@@ -27,10 +35,12 @@ export type EnsureSalePaddleResult =
         | "sale_not_found"
         | "sale_not_open"
         | "no_web_bidding"
+        | "atg_sale"
         | "not_a_member"
         | "registration_required"
         | "registration_decided"
-        | "already_assigned";
+        | "already_assigned"
+        | "sale_busy";
     };
 
 /** A failed assignment, carrying the sale it was for so a failure is recorded per sale. */
@@ -48,9 +58,16 @@ export const SALE_PADDLE_ENSURE_FAILED = "sale_paddle.ensure_failed";
 
 const OPEN_SALE_STATUSES: ReadonlySet<string> = new Set(["scheduled", "active"]);
 
+const DEFAULT_LIMITS = {
+  lockTimeoutMs: AUTOMATIC_PADDLE_LOCK_TIMEOUT_MS,
+  statementTimeoutMs: AUTOMATIC_PADDLE_STATEMENT_TIMEOUT_MS,
+  transactionTimeoutMs: AUTOMATIC_PADDLE_TRANSACTION_TIMEOUT_MS,
+};
+
 /**
  * Gives a bidder who needs no registration their paddle for a sale, through an automatic
- * registration row, the first time they commit to bidding in it.
+ * registration row, once they have committed to bidding in it. It runs after the bid is saved,
+ * never inside it, and never waits for the sale's paddle lock.
  *
  * The decision is made here, from the sale's mode and the bidder's role, and never relies on a bid
  * gate having run first: where registration is required (buyer agents; every bidder in an
@@ -62,10 +79,11 @@ export class SalePaddleService implements ISalePaddleAssigner {
     private readonly standing: ISalePaddleStandingReader,
     private readonly writer: IAutomaticSalePaddleWriter,
     private readonly events: IDomainEventSink,
-    private readonly limits = {
-      lockTimeoutMs: AUTOMATIC_PADDLE_LOCK_TIMEOUT_MS,
-      statementTimeoutMs: AUTOMATIC_PADDLE_STATEMENT_TIMEOUT_MS,
-    },
+    private readonly limits = DEFAULT_LIMITS,
+    /** Where a sale's selling platform is read, so a sale run on ATG is never given paddles here. */
+    private readonly channels: Pick<ISaleChannelReader, "getSaleOwnership"> | null = null,
+    /** Told, once a paddle is given on a lot, to have open lot pages re-read the lot's bid history. */
+    private readonly refresh: ILotHistoryRefresh | null = null,
   ) {}
 
   async assign(input: EnsureSalePaddleInput): Promise<void> {
@@ -83,10 +101,10 @@ export class SalePaddleService implements ISalePaddleAssigner {
 
     // A bidder who already has what they need costs this one read, however often they bid.
     const standing = await this.standing.find(target, buyer);
-    const skipped = standing ? this.skipReason(standing) : "sale_not_found";
-    if (!standing || skipped) {
-      return { status: "skipped", reason: skipped ?? "sale_not_found" };
-    }
+    if (!standing) return { status: "skipped", reason: "sale_not_found" };
+    const skipped = this.skipReason(standing);
+    if (skipped) return { status: "skipped", reason: skipped };
+    if (await this.runsOnAtg(standing.saleId)) return { status: "skipped", reason: "atg_sale" };
 
     const started = Date.now();
     try {
@@ -105,17 +123,36 @@ export class SalePaddleService implements ISalePaddleAssigner {
             actorUserId: null,
           }),
       );
+      const elapsed = Date.now() - started;
       if (written.outcome === "skipped") {
-        paddleAssignmentTotal.inc({ outcome: "kept", trigger: "automatic" });
+        recordPaddleAllocation(
+          "automatic",
+          written.reason === "sale_busy" ? "skipped_busy" : "kept",
+          elapsed,
+        );
         return { status: "skipped", reason: written.reason };
       }
-      paddleAssignmentTotal.inc({ outcome: "assigned", trigger: "automatic" });
+      recordPaddleAllocation("automatic", "assigned", elapsed);
+      await this.announce(input.lotId);
       return { status: "assigned", paddleNumber: written.paddleNumber };
     } catch (cause) {
       throw new SalePaddleEnsureError(standing.saleId, { cause });
-    } finally {
-      paddleAllocationDurationMs.observe({ trigger: "automatic" }, Date.now() - started);
     }
+  }
+
+  /** Open pages read paddles at read time, so they are told to read the history again. */
+  private async announce(lotId: string | null | undefined): Promise<void> {
+    if (!lotId || !this.refresh) return;
+    try {
+      await this.refresh.historyChanged(lotId);
+    } catch {
+      // The paddle is given; the next bid or page load shows it. Telling pages is a courtesy.
+    }
+  }
+
+  private async runsOnAtg(saleId: string): Promise<boolean> {
+    if (!this.channels) return false;
+    return (await this.channels.getSaleOwnership(saleId))?.sellingPlatform === "atg";
   }
 
   /** Why this bidder gets no automatic paddle, or null when they should. */
@@ -138,7 +175,7 @@ export class SalePaddleService implements ISalePaddleAssigner {
   }
 }
 
-/** Records a failed or timed-out assignment: a metric, a log line, and one Sentry issue per sale. */
+/** Records a failed assignment (a metric, a log line, one Sentry issue per sale) or a dropped one (a metric). */
 export function createSalePaddleFailureReporter(deps: {
   log: { error(fields: Record<string, unknown>, message: string): void };
   captureMessage: (
@@ -152,7 +189,7 @@ export function createSalePaddleFailureReporter(deps: {
   ) => void;
 }): ISalePaddleFailureReporter {
   return {
-    failed({ input, reason, error }) {
+    failed({ input, error }) {
       paddleAssignmentTotal.inc({ outcome: "failed", trigger: "automatic" });
       const saleKey =
         error instanceof SalePaddleEnsureError
@@ -160,7 +197,6 @@ export function createSalePaddleFailureReporter(deps: {
           : (input.saleId ?? (input.lotId ? `lot:${input.lotId}` : "unknown"));
       const fields = {
         event: SALE_PADDLE_ENSURE_FAILED,
-        reason,
         saleKey,
         lotId: input.lotId ?? null,
         error: String(error instanceof Error && error.cause !== undefined ? error.cause : error),
@@ -169,9 +205,12 @@ export function createSalePaddleFailureReporter(deps: {
       deps.captureMessage(SALE_PADDLE_ENSURE_FAILED, {
         level: "error",
         fingerprint: [SALE_PADDLE_ENSURE_FAILED, saleKey],
-        tags: { alert: SALE_PADDLE_ENSURE_FAILED, reason },
+        tags: { alert: SALE_PADDLE_ENSURE_FAILED },
         extra: fields,
       });
+    },
+    dropped() {
+      paddleAssignmentTotal.inc({ outcome: "dropped_busy", trigger: "automatic" });
     },
   };
 }

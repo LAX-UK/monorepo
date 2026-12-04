@@ -59,14 +59,20 @@ export function saleRegistrationsSourceFilters(
   return webBidding ? SOURCE_FILTERS : SOURCE_FILTERS.filter((o) => o.value !== "automatic");
 }
 
-/** "All" is the registrations people made; the bidders who got a paddle by bidding have their own filter. */
+/**
+ * Browsing "All" shows the registrations people made; the bidders who got a paddle by bidding have
+ * their own filter. A search looks across every source, so a name typed in finds the bidder
+ * wherever they are listed. Choosing a source narrows both.
+ */
 export function filterSaleRegistrationsBySource(
   rows: readonly AdminSaleRegistrationRow[],
   source: SaleRegistrationsSource,
+  options: { searching?: boolean } = {},
 ): AdminSaleRegistrationRow[] {
-  return rows.filter((row) =>
-    source === "all" ? row.origin !== "automatic" : row.origin === source,
-  );
+  if (source === "all") {
+    return options.searching ? [...rows] : rows.filter((row) => row.origin !== "automatic");
+  }
+  return rows.filter((row) => row.origin === source);
 }
 
 export function filterSaleRegistrations(

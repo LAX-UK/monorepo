@@ -15,6 +15,7 @@ import { listSaleSoftDeleteBlockers } from "@auction/domain";
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import type { ISaleAttentionSignalsReader } from "../interfaces/sale-attention-signals.reader.js";
 import { mapSaleRow } from "../lib/entity-row-mappers.js";
+import { approvedRegistrationByPeople } from "../lib/registered-by-people.js";
 import { findLotsBySaleId } from "./lot/lot-catalog-queries.js";
 
 const STALE_PAYMENT_HOURS = 48;
@@ -247,7 +248,7 @@ export class DrizzleSaleAttentionSignalsReader implements ISaleAttentionSignalsR
     const [regRow] = await this.db
       .select({ n: sql<number>`count(*)::int` })
       .from(saleRegistration)
-      .where(and(eq(saleRegistration.saleId, saleId), eq(saleRegistration.status, "approved")));
+      .where(and(eq(saleRegistration.saleId, saleId), approvedRegistrationByPeople()));
 
     return {
       bidCount: bidRow?.n ?? 0,

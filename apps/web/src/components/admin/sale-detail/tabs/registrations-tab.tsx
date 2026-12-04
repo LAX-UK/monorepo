@@ -82,9 +82,10 @@ export function SaleRegistrationsTab({
 
   const filtered = useMemo(
     () =>
-      filterSaleRegistrations(filterSaleRegistrationsBySource(rows, source), filter).filter((row) =>
-        matchesSaleRegistrationSearch(row, search),
-      ),
+      filterSaleRegistrations(
+        filterSaleRegistrationsBySource(rows, source, { searching: search.trim() !== "" }),
+        filter,
+      ).filter((row) => matchesSaleRegistrationSearch(row, search)),
     [rows, filter, source, search],
   );
 

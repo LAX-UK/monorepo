@@ -25,7 +25,14 @@ function standing(over: Partial<SalePaddleStanding> = {}): SalePaddleStanding {
   };
 }
 
-function setup(found: SalePaddleStanding | null, written?: AutomaticPaddleOutcome) {
+function setup(
+  found: SalePaddleStanding | null,
+  written?: AutomaticPaddleOutcome,
+  extras: {
+    channels?: { getSaleOwnership: ReturnType<typeof vi.fn> };
+    refresh?: { historyChanged: ReturnType<typeof vi.fn> };
+  } = {},
+) {
   const published: unknown[] = [];
   const sink = {
     publish: vi.fn(async (event: unknown) => {
@@ -51,10 +58,14 @@ function setup(found: SalePaddleStanding | null, written?: AutomaticPaddleOutcom
       return outcome;
     },
   );
-  const service = new SalePaddleService({ find }, { ensure }, sink, {
-    lockTimeoutMs: 123,
-    statementTimeoutMs: 456,
-  });
+  const service = new SalePaddleService(
+    { find },
+    { ensure },
+    sink,
+    { lockTimeoutMs: 123, statementTimeoutMs: 456, transactionTimeoutMs: 789 },
+    (extras.channels as never) ?? null,
+    (extras.refresh as never) ?? null,
+  );
   return { service, find, ensure, published, sink };
 }
 
@@ -67,7 +78,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
     expect(result).toEqual({ status: "assigned", paddleNumber: 147 });
     expect(ensure).toHaveBeenCalledWith(
       { saleId: "sale-1", userId: "u1", buyerLegalEntityId: "le1" },
-      { lockTimeoutMs: 123, statementTimeoutMs: 456 },
+      { lockTimeoutMs: 123, statementTimeoutMs: 456, transactionTimeoutMs: 789 },
       expect.any(Function),
     );
     expect(sink.withTx).toHaveBeenCalledOnce();
@@ -209,6 +220,88 @@ describe("SalePaddleService.ensureSalePaddle", () => {
     });
   });
 
+  describe("without waiting", () => {
+    it("skips, counting it, when the sale's paddle lock is busy: the next bid gives the paddle", async () => {
+      const { service, published } = setup(standing(), { outcome: "skipped", reason: "sale_busy" });
+
+      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+        status: "skipped",
+        reason: "sale_busy",
+      });
+      expect(published).toEqual([]);
+    });
+  });
+
+  describe("a sale run on ATG", () => {
+    it("is never given automatic paddles", async () => {
+      const channels = {
+        getSaleOwnership: vi.fn().mockResolvedValue({ sellingPlatform: "atg" }),
+      };
+      const { service, ensure } = setup(standing(), undefined, { channels });
+
+      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+        status: "skipped",
+        reason: "atg_sale",
+      });
+      expect(ensure).not.toHaveBeenCalled();
+    });
+
+    it("does not ask who runs the sale for a bidder who already holds a paddle", async () => {
+      const channels = { getSaleOwnership: vi.fn() };
+      const { service } = setup(
+        standing({ registration: { status: "approved", origin: "automatic", paddleNumber: 147 } }),
+        undefined,
+        { channels },
+      );
+
+      await service.ensureSalePaddle(BIDDER);
+
+      expect(channels.getSaleOwnership).not.toHaveBeenCalled();
+    });
+
+    it("gives paddles when LAX sells the sale", async () => {
+      const channels = { getSaleOwnership: vi.fn().mockResolvedValue({ sellingPlatform: "lax" }) };
+      const { service } = setup(standing(), undefined, { channels });
+
+      expect((await service.ensureSalePaddle(BIDDER)).status).toBe("assigned");
+    });
+  });
+
+  describe("telling open lot pages", () => {
+    it("announces the lot's history changed once a paddle is given on it", async () => {
+      const refresh = { historyChanged: vi.fn().mockResolvedValue(undefined) };
+      const { service } = setup(standing(), undefined, { refresh });
+
+      await service.ensureSalePaddle(BIDDER);
+
+      expect(refresh.historyChanged).toHaveBeenCalledExactlyOnceWith("lot-1");
+    });
+
+    it("says nothing when no paddle was given, or the commitment named no lot", async () => {
+      const refresh = { historyChanged: vi.fn() };
+      const busy = setup(standing(), { outcome: "skipped", reason: "sale_busy" }, { refresh });
+      await busy.service.ensureSalePaddle(BIDDER);
+      const noLot = setup(standing(), undefined, { refresh });
+      await noLot.service.ensureSalePaddle({
+        userId: "u1",
+        buyerLegalEntityId: "le1",
+        saleId: "s",
+      });
+
+      expect(refresh.historyChanged).not.toHaveBeenCalled();
+    });
+
+    it("still counts the paddle as given when the announcement fails", async () => {
+      const refresh = { historyChanged: vi.fn().mockRejectedValue(new Error("redis down")) };
+      const { service } = setup(standing(), undefined, { refresh });
+
+      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+        status: "assigned",
+        paddleNumber: 147,
+      });
+    });
+  });
+
   it("names the sale on a failure, and keeps the cause", async () => {
     const { service, ensure } = setup(standing());
     const cause = new Error("lock timeout");
@@ -239,7 +332,6 @@ describe("createSalePaddleFailureReporter", () => {
 
     report.failed({
       input,
-      reason: "error",
       error: new SalePaddleEnsureError("sale-1", { cause: new Error("x") }),
     });
 
@@ -249,18 +341,26 @@ describe("createSalePaddleFailureReporter", () => {
       expect.objectContaining({
         level: "error",
         fingerprint: ["sale_paddle.ensure_failed", "sale-1"],
-        tags: { alert: "sale_paddle.ensure_failed", reason: "error" },
+        tags: { alert: "sale_paddle.ensure_failed" },
       }),
     );
   });
 
-  it("falls back to the lot when a timeout knows no sale, and logs no bidder identity", () => {
+  it("counts a dropped attempt without raising an issue", () => {
+    const { report, captureMessage, log } = reporter();
+
+    report.dropped({ userId: "u1", buyerLegalEntityId: "le1", lotId: "lot-1" });
+
+    expect(captureMessage).not.toHaveBeenCalled();
+    expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the lot when a failure knows no sale, and logs no bidder identity", () => {
     const { report, captureMessage, log } = reporter();
 
     report.failed({
       input: { userId: "u1", buyerLegalEntityId: "le1", lotId: "lot-1" },
-      reason: "timeout",
-      error: new Error("timed out"),
+      error: new Error("connection reset"),
     });
 
     expect(captureMessage.mock.calls[0]?.[1]).toMatchObject({

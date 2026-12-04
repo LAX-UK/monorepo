@@ -40,13 +40,22 @@ export type AutomaticPaddleWrittenHook = (
 
 export type AutomaticPaddleOutcome =
   | ({ outcome: "assigned" } & AutomaticPaddleWritten)
-  | { outcome: "skipped"; reason: "registration_decided" | "already_assigned" };
+  | {
+      outcome: "skipped";
+      reason: "registration_decided" | "already_assigned" | "sale_busy";
+    };
 
 export type AutomaticPaddleOptions = {
-  /** How long to wait for the sale's paddle lock before giving up, in milliseconds. */
+  /** How long a row lock may be waited for, in milliseconds. The sale's paddle lock is never waited for. */
   lockTimeoutMs: number;
   /** The longest any statement may run, in milliseconds. */
   statementTimeoutMs: number;
+  /**
+   * How long the transaction may sit idle between statements before the database ends it, in
+   * milliseconds. With the statement limit this bounds an attempt whose caller is gone, so it can
+   * hold neither the sale's lock nor a connection for long.
+   */
+  transactionTimeoutMs: number;
 };
 
 /** Reads what the automatic paddle decision needs. One indexed read; no transaction. */
@@ -60,8 +69,9 @@ export interface IAutomaticSalePaddleWriter {
    * Makes the bidder's approved, automatic registration for the sale if they have none, and gives
    * it a paddle if it holds none. Never touches a pending, rejected or withdrawn registration,
    * a registration someone decided on, or `checked_in_at`. Safe to call many times at once: the
-   * sale's paddle lock serialises the writers, so one row and one paddle result. Waits for the
-   * lock no longer than `options.lockTimeoutMs` and throws when it is not free in that time.
+   * sale's paddle lock serialises the writers, so one row and one paddle result. It never waits
+   * for that lock: when staff or another bidder hold it, nothing is written and the outcome is
+   * `skipped` with reason `sale_busy`; the next attempt or the backfill gives the paddle.
    */
   ensure(
     input: SalePaddleBuyer & { saleId: string },

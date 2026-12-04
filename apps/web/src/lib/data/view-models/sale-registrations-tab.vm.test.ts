@@ -15,6 +15,18 @@ describe("filterSaleRegistrationsBySource", () => {
     expect(filterSaleRegistrationsBySource(rows, "all").map((r) => r.id)).toEqual(["a", "b"]);
   });
 
+  it("looks across every source when searching, so an online bidder is found by name", () => {
+    expect(
+      filterSaleRegistrationsBySource(rows, "all", { searching: true }).map((r) => r.id),
+    ).toEqual(["a", "b", "c"]);
+  });
+
+  it("still narrows to the chosen source while searching", () => {
+    expect(
+      filterSaleRegistrationsBySource(rows, "desk", { searching: true }).map((r) => r.id),
+    ).toEqual(["b"]);
+  });
+
   it.each([
     ["requested", ["a"]],
     ["desk", ["b"]],

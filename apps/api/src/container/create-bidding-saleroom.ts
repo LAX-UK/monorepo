@@ -1,5 +1,6 @@
 import {
   BidPlacementLimitGuard,
+  BidPrePlacementValidator,
   BidderSuspensionGate,
   LotEndedSellerNoticeStager,
   SaleRegistrationBidGate,
@@ -43,7 +44,6 @@ import type { ContainerInfra } from "./create-infra.js";
 import type { ContainerLotLifecycle } from "./create-lot-lifecycle.js";
 import type { ContainerPlatformServices } from "./create-platform-services.js";
 import type { ContainerRepositories } from "./create-repositories.js";
-import { createBidPrePlacement } from "./create-sale-paddle-ensurer.js";
 
 export type ContainerBiddingSaleroom = {
   saleRegistrationService: SaleRegistrationService;
@@ -159,14 +159,15 @@ function composeRegistrationAndBidding(
   const bidIdempotencyStore = new RedisIdempotencyStore(redis);
   const saleroomOnBlockPolicy = new SaleroomOnBlockPolicy(repos.saleroomOnBlockReader);
   // One pre-placement check for every path that places a bid (the bid placer and auto-bids).
-  const bidPrePlacement = createBidPrePlacement({
+  const bidPrePlacement = new BidPrePlacementValidator(
     saleModeLookup,
     legalEntityRepository,
-    bidEligibility: bidEligibilityService,
-    paddles: salePaddleEnsurer,
-  });
+    bidEligibilityService,
+  );
   const bidService = createBidPlacer({
     prePlacement: bidPrePlacement,
+    // Scheduled once a bid is saved; the bid's response never waits for it.
+    paddles: salePaddleEnsurer,
     repos: repoFactory,
     strategyFactory,
     cache,
@@ -226,6 +227,7 @@ function composeRegistrationAndBidding(
     prePlacement: bidPrePlacement,
     notifications: notificationService,
     limitGuard: bidPlacementLimitGuard,
+    paddles: salePaddleEnsurer,
   });
   lotLifecycleHooks.onLotActivated = (lotId) => absenteeBidService.replayScheduledForLot(lotId);
 

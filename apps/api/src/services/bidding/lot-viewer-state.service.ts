@@ -41,13 +41,14 @@ export class LotViewerStateService implements ILotViewerStateService {
   }
 
   async forLot(input: { actor: LotViewerActor; lotId: string }): Promise<LotViewerView | null> {
-    const [facts] = await this.deps.facts.load({
+    const [loaded] = await this.deps.facts.load({
       lotIds: [input.lotId],
       userId: input.actor.userId,
       legalEntityId: input.actor.legalEntityId,
       includeInRoom: true,
     });
-    if (!facts) return null;
+    if (!loaded) return null;
+    const facts = this.asSeenBy(loaded, input.actor);
     const state = this.stateOf(facts);
     // An in-room-only sale offers every in-room step; a hybrid sale's online bid stays the main
     // action, with a telephone line beside it, so its page needs the same standing.
@@ -108,6 +109,18 @@ export class LotViewerStateService implements ILotViewerStateService {
       });
     }
     return states;
+  }
+
+  /**
+   * A registration made for a bidder who needed none is not an approval for a person who must now
+   * register (they became a buyer agent): the page offers them Register, as the bid gate asks.
+   */
+  private asSeenBy(facts: LotViewerRawFacts, actor: LotViewerActor): LotViewerRawFacts {
+    const mustRegister =
+      facts.saleId !== null &&
+      memberMayRegisterForSale(actor.memberRole, facts.saleDeliveryMode ?? undefined);
+    if (facts.registrationOrigin !== "automatic" || !mustRegister) return facts;
+    return { ...facts, registration: null, registrationOrigin: null };
   }
 
   private stateOf(facts: LotViewerRawFacts): LotViewerState {

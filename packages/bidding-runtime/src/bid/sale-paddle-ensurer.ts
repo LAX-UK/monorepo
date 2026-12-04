@@ -7,79 +7,89 @@ export type EnsureSalePaddleInput = {
 };
 
 /**
- * Gives a bidder their paddle for a sale when they commit to bidding: placing a bid or a maximum,
- * booking an absentee bid, requesting a telephone line.
+ * Gives a bidder their paddle for a sale once they have committed to bidding: a bid or a maximum
+ * that has been saved, an absentee booking, a telephone request.
  *
- * `ensure` never throws and never holds the caller for long: a paddle is a label on the bid
- * history, so failing to give one must never refuse or delay a bid.
+ * `ensure` only schedules the work and returns at once. It adds no awaited time to the bid, never
+ * throws, and drops the request when the process is already busy with paddles: a paddle is a label
+ * on the bid history, so it must never delay, refuse or queue up behind a bid. The bidder's next
+ * commitment, or the backfill, gives the paddle a dropped or skipped attempt did not.
  */
 export interface ISalePaddleEnsurer {
-  ensure(input: EnsureSalePaddleInput): Promise<void>;
+  ensure(input: EnsureSalePaddleInput): void;
 }
 
-/** The source that may fail or take long. Wrapped by {@link BestEffortSalePaddleEnsurer}. */
+/** The work that may fail, wait or take long. Run by {@link PostCommitSalePaddleEnsurer}. */
 export interface ISalePaddleAssigner {
   assign(input: EnsureSalePaddleInput): Promise<void>;
 }
 
 export type EnsureSalePaddleFailure = {
   input: EnsureSalePaddleInput;
-  reason: "error" | "timeout";
   error: unknown;
 };
 
-/** Where a failed attempt is recorded (metric, log, error tracker). Must not throw. */
+/** Where an attempt that failed, or was dropped for being one too many, is recorded. Must not throw. */
 export interface ISalePaddleFailureReporter {
   failed(failure: EnsureSalePaddleFailure): void;
+  dropped(input: EnsureSalePaddleInput): void;
 }
 
-/** Leaves a paddle un-given when an attempt takes longer than this; the bid goes ahead without it. */
-export const SALE_PADDLE_ENSURE_DEADLINE_MS = 2_500;
+/** At most this many paddle attempts run at once in one process, so they cannot crowd out the bids. */
+export const SALE_PADDLE_MAX_CONCURRENT = 2;
 
-export const NO_SALE_PADDLE_ENSURER: ISalePaddleEnsurer = { ensure: async () => {} };
+export const NO_SALE_PADDLE_ENSURER: ISalePaddleEnsurer = { ensure: () => {} };
+
+const keyOf = (input: EnsureSalePaddleInput): string =>
+  `${input.userId}:${input.buyerLegalEntityId}:${input.saleId ?? `lot:${input.lotId ?? ""}`}`;
 
 /**
- * Runs the assigner within a deadline and records, instead of raising, anything that goes wrong.
- * An attempt that outlives the deadline is left to finish or fail on its own; its late outcome
- * is recorded too, so it never becomes an unhandled rejection.
+ * Runs the assigner after the caller has moved on, a few at a time. A bidder already being given a
+ * paddle is not given a second attempt; past the cap a request is dropped and counted. Nothing the
+ * assigner or the reporter does can reach the caller or become an unhandled rejection.
  */
-export class BestEffortSalePaddleEnsurer implements ISalePaddleEnsurer {
+export class PostCommitSalePaddleEnsurer implements ISalePaddleEnsurer {
+  private readonly inFlight = new Map<string, Promise<void>>();
+
   constructor(
     private readonly assigner: ISalePaddleAssigner,
     private readonly reporter: ISalePaddleFailureReporter,
-    private readonly deadlineMs: number = SALE_PADDLE_ENSURE_DEADLINE_MS,
+    private readonly maxConcurrent: number = SALE_PADDLE_MAX_CONCURRENT,
   ) {}
 
-  async ensure(input: EnsureSalePaddleInput): Promise<void> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let timedOut = false;
-    const attempt = this.attempt(input, () => timedOut);
-    const deadline = new Promise<void>((resolve) => {
-      timer = setTimeout(() => {
-        timedOut = true;
-        this.report({ input, reason: "timeout", error: new Error("sale paddle ensure timed out") });
-        resolve();
-      }, this.deadlineMs);
-    });
+  ensure(input: EnsureSalePaddleInput): void {
     try {
-      await Promise.race([attempt, deadline]);
-    } finally {
-      clearTimeout(timer);
+      const key = keyOf(input);
+      if (this.inFlight.has(key)) return;
+      if (this.inFlight.size >= this.maxConcurrent) {
+        this.report(() => this.reporter.dropped(input));
+        return;
+      }
+      const attempt = this.run(input).finally(() => this.inFlight.delete(key));
+      this.inFlight.set(key, attempt);
+    } catch (error) {
+      this.report(() => this.reporter.failed({ input, error }));
     }
   }
 
-  private async attempt(input: EnsureSalePaddleInput, timedOut: () => boolean): Promise<void> {
+  /** Waits for the attempts in flight, so a shutdown does not cut one off mid-write. */
+  async drain(): Promise<void> {
+    await Promise.allSettled([...this.inFlight.values()]);
+  }
+
+  private async run(input: EnsureSalePaddleInput): Promise<void> {
     try {
+      // Let the caller finish its turn first: the assigner's synchronous part is not the bid's.
+      await Promise.resolve();
       await this.assigner.assign(input);
     } catch (error) {
-      // After the deadline the timeout has been recorded: one failure, one record.
-      if (!timedOut()) this.report({ input, reason: "error", error });
+      this.report(() => this.reporter.failed({ input, error }));
     }
   }
 
-  private report(failure: EnsureSalePaddleFailure): void {
+  private report(record: () => void): void {
     try {
-      this.reporter.failed(failure);
+      record();
     } catch {
       // Recording a failure must not become one.
     }

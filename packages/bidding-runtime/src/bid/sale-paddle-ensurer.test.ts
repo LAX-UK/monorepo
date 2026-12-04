@@ -1,94 +1,148 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
-  BestEffortSalePaddleEnsurer,
   type EnsureSalePaddleInput,
   type ISalePaddleFailureReporter,
+  PostCommitSalePaddleEnsurer,
 } from "./sale-paddle-ensurer.js";
 
 const INPUT: EnsureSalePaddleInput = { userId: "u1", buyerLegalEntityId: "le1", lotId: "lot1" };
+const OTHER: EnsureSalePaddleInput = { userId: "u2", buyerLegalEntityId: "le2", lotId: "lot1" };
+const THIRD: EnsureSalePaddleInput = { userId: "u3", buyerLegalEntityId: "le3", lotId: "lot1" };
 
 function reporter() {
-  const failed = vi.fn<ISalePaddleFailureReporter["failed"]>();
-  return { failed };
+  return { failed: vi.fn(), dropped: vi.fn() } satisfies ISalePaddleFailureReporter;
 }
 
-describe("BestEffortSalePaddleEnsurer", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+/** An assigner that stays busy until released, to hold a slot. */
+function slowAssigner() {
+  const releases: Array<() => void> = [];
+  const assign = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        releases.push(resolve);
+      }),
+  );
+  const releaseAll = () => {
+    for (const release of releases.splice(0)) release();
+  };
+  return { assign, releaseAll };
+}
 
-  it("passes the bidder to the assigner and records nothing on success", async () => {
+const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+describe("PostCommitSalePaddleEnsurer", () => {
+  it("returns at once, however long the assignment takes", () => {
+    const { assign } = slowAssigner();
+    const ensurer = new PostCommitSalePaddleEnsurer({ assign }, reporter());
+
+    // Not a promise: there is nothing for a bid to wait on.
+    expect(ensurer.ensure(INPUT)).toBeUndefined();
+  });
+
+  it("gives the paddle after the caller's turn, passing the bidder on", async () => {
     const assign = vi.fn().mockResolvedValue(undefined);
-    const report = reporter();
+    const ensurer = new PostCommitSalePaddleEnsurer({ assign }, reporter());
 
-    await new BestEffortSalePaddleEnsurer({ assign }, report, 1000).ensure(INPUT);
+    ensurer.ensure(INPUT);
+    expect(assign).not.toHaveBeenCalled();
+    await ensurer.drain();
 
     expect(assign).toHaveBeenCalledWith(INPUT);
-    expect(report.failed).not.toHaveBeenCalled();
   });
 
-  it("records a failure and returns, so the bid goes ahead", async () => {
+  it("records a failure and keeps going, with no unhandled rejection", async () => {
     const boom = new Error("deadlock detected");
     const report = reporter();
-    const ensurer = new BestEffortSalePaddleEnsurer(
+    const ensurer = new PostCommitSalePaddleEnsurer(
       { assign: vi.fn().mockRejectedValue(boom) },
       report,
-      1000,
     );
 
-    await expect(ensurer.ensure(INPUT)).resolves.toBeUndefined();
+    ensurer.ensure(INPUT);
+    await ensurer.drain();
 
-    expect(report.failed).toHaveBeenCalledOnce();
-    expect(report.failed).toHaveBeenCalledWith({ input: INPUT, reason: "error", error: boom });
-  });
-
-  it("gives up at the deadline, records one timeout and does not wait for the attempt", async () => {
-    let finish: () => void = () => {};
-    const slow = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    const report = reporter();
-    const ensurer = new BestEffortSalePaddleEnsurer({ assign: () => slow }, report, 2500);
-
-    const outcome = ensurer.ensure(INPUT);
-    await vi.advanceTimersByTimeAsync(2499);
-    expect(report.failed).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    await expect(outcome).resolves.toBeUndefined();
-
-    expect(report.failed).toHaveBeenCalledOnce();
-    expect(report.failed.mock.calls[0]?.[0]).toMatchObject({ input: INPUT, reason: "timeout" });
-    finish();
-  });
-
-  it("records an attempt that fails after its deadline once, as the timeout", async () => {
-    let fail: (error: Error) => void = () => {};
-    const slow = new Promise<void>((_, reject) => {
-      fail = reject;
-    });
-    const report = reporter();
-    const ensurer = new BestEffortSalePaddleEnsurer({ assign: () => slow }, report, 100);
-
-    const outcome = ensurer.ensure(INPUT);
-    await vi.advanceTimersByTimeAsync(100);
-    await outcome;
-    fail(new Error("late failure"));
-    await vi.advanceTimersByTimeAsync(0);
-
-    expect(report.failed).toHaveBeenCalledOnce();
-    expect(report.failed.mock.calls[0]?.[0]).toMatchObject({ reason: "timeout" });
+    expect(report.failed).toHaveBeenCalledWith({ input: INPUT, error: boom });
   });
 
   it("does not raise when recording the failure itself fails", async () => {
-    const ensurer = new BestEffortSalePaddleEnsurer(
+    const ensurer = new PostCommitSalePaddleEnsurer(
       { assign: vi.fn().mockRejectedValue(new Error("x")) },
       {
         failed: () => {
           throw new Error("log sink down");
         },
+        dropped: () => {
+          throw new Error("log sink down");
+        },
       },
-      1000,
     );
 
-    await expect(ensurer.ensure(INPUT)).resolves.toBeUndefined();
+    expect(() => ensurer.ensure(INPUT)).not.toThrow();
+    await expect(ensurer.drain()).resolves.toBeUndefined();
+  });
+
+  it("runs at most the cap at once, and drops and counts the rest", async () => {
+    const { assign, releaseAll } = slowAssigner();
+    const report = reporter();
+    const ensurer = new PostCommitSalePaddleEnsurer({ assign }, report, 2);
+
+    ensurer.ensure(INPUT);
+    ensurer.ensure(OTHER);
+    ensurer.ensure(THIRD);
+    await settle();
+
+    expect(assign).toHaveBeenCalledTimes(2);
+    expect(report.dropped).toHaveBeenCalledOnce();
+    expect(report.dropped).toHaveBeenCalledWith(THIRD);
+    releaseAll();
+    await ensurer.drain();
+  });
+
+  it("takes new work again once an attempt finishes", async () => {
+    const { assign, releaseAll } = slowAssigner();
+    const ensurer = new PostCommitSalePaddleEnsurer({ assign }, reporter(), 1);
+
+    ensurer.ensure(INPUT);
+    await settle();
+    releaseAll();
+    await ensurer.drain();
+    ensurer.ensure(OTHER);
+    await settle();
+
+    expect(assign).toHaveBeenCalledTimes(2);
+    releaseAll();
+    await ensurer.drain();
+  });
+
+  it("does not start a second attempt for a bidder already being given a paddle", async () => {
+    const { assign, releaseAll } = slowAssigner();
+    const report = reporter();
+    const ensurer = new PostCommitSalePaddleEnsurer({ assign }, report, 2);
+
+    for (let bid = 0; bid < 20; bid++) ensurer.ensure(INPUT);
+    await settle();
+
+    expect(assign).toHaveBeenCalledOnce();
+    expect(report.dropped).not.toHaveBeenCalled();
+    releaseAll();
+    await ensurer.drain();
+  });
+
+  it("lets a shutdown wait for the attempts in flight", async () => {
+    const { assign, releaseAll } = slowAssigner();
+    const ensurer = new PostCommitSalePaddleEnsurer({ assign }, reporter());
+    ensurer.ensure(INPUT);
+    await settle();
+
+    let drained = false;
+    const draining = ensurer.drain().then(() => {
+      drained = true;
+    });
+    await settle();
+    expect(drained).toBe(false);
+
+    releaseAll();
+    await draining;
+    expect(drained).toBe(true);
   });
 });

@@ -48,12 +48,6 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
     const lotsCheck = await validateLotIds(deps, input.saleId, lotIds);
     if (lotsCheck.isErr()) return err(lotsCheck.error);
 
-    await this.ctx.paddles.ensure({
-      userId: input.userId,
-      buyerLegalEntityId: input.buyerLegalEntityId,
-      saleId: input.saleId,
-    });
-
     const existing = await repo.findActiveForSaleUserEntity({
       saleId: input.saleId,
       userId: input.userId,
@@ -76,6 +70,12 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
         lotIds,
         authorizedMax: moneyToDbString(input.authorizedMax),
         buyerNotes: input.buyerNotes?.trim() || null,
+      });
+      // The request is saved: the bidder's paddle is scheduled, never awaited.
+      this.ctx.paddles.ensure({
+        userId: input.userId,
+        buyerLegalEntityId: input.buyerLegalEntityId,
+        saleId: input.saleId,
       });
       await publishTelephoneBookingEvent(eventsDeps, "telephone_booking.requested", booking);
       notifyBestEffort(eventsDeps, "notifyRequested", (notifier) =>

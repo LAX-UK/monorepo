@@ -30,9 +30,13 @@ export class DrizzleAutomaticSalePaddleWriter implements IAutomaticSalePaddleWri
     return this.db.transaction(async (tx) => {
       // set_config takes bind parameters where SET LOCAL does not; the limits end with the transaction.
       await tx.execute(sql`select
-        set_config('lock_timeout', ${`${Math.max(1, Math.floor(options.lockTimeoutMs))}ms`}, true),
-        set_config('statement_timeout', ${`${Math.max(1, Math.floor(options.statementTimeoutMs))}ms`}, true)`);
-      await this.paddles.lockSale(tx, input.saleId);
+        set_config('lock_timeout', ${millis(options.lockTimeoutMs)}, true),
+        set_config('statement_timeout', ${millis(options.statementTimeoutMs)}, true),
+        set_config('idle_in_transaction_session_timeout', ${millis(options.transactionTimeoutMs)}, true)`);
+      // Never wait for the sale: staff approvals and the desk hold this lock, and a bid's paddle can wait.
+      if (!(await this.paddles.tryLockSale(tx, input.saleId))) {
+        return { outcome: "skipped", reason: "sale_busy" } as const;
+      }
 
       const existing = await this.findRegistration(tx, input);
       if (existing && !this.isAutomaticWithoutPaddle(existing)) {
@@ -122,6 +126,8 @@ export class DrizzleAutomaticSalePaddleWriter implements IAutomaticSalePaddleWri
     return row ?? null;
   }
 }
+
+const millis = (ms: number): string => `${Math.max(1, Math.floor(ms))}ms`;
 
 type RegistrationRow = {
   id: string;

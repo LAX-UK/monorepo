@@ -335,6 +335,74 @@ describe("BidService.placeBid", () => {
     expect(lotRepo.findByIdForUpdate).not.toHaveBeenCalled();
   });
 
+  describe("the bidder's sale paddle", () => {
+    function placingService(paddles: { ensure: ReturnType<typeof vi.fn> }, refused = false) {
+      const lotRepo = baseLotRepo({
+        findByIdForUpdate: vi.fn().mockResolvedValue(lot({ currentPrice: "100.00" })),
+      });
+      const bidRepo = baseBidRepo({
+        create: vi.fn().mockResolvedValue(createBid({ amount: "150.00" })),
+        markWinningBid: vi.fn().mockResolvedValue(undefined),
+      });
+      const events: string[] = [];
+      const notifyBidPlaced = vi.fn(async () => {
+        events.push("notified");
+      });
+      const service = createBidService({
+        repos: createMockFactory(lotRepo, bidRepo),
+        strategyFactory,
+        cache: { set: vi.fn(), get: vi.fn(), del: vi.fn() },
+        notifications: new NotificationService(
+          { notifyBidPlaced },
+          { notifyLotExtended: vi.fn(), notifyLotEnded: vi.fn(), notifyProxyCancelled: vi.fn() },
+        ),
+        lotJobs: null,
+        paddles,
+        ...(refused
+          ? {
+              prePlacement: {
+                validate: vi.fn().mockResolvedValue(err(new BidError("Lot is closed", 400))),
+              },
+            }
+          : {}),
+      });
+      return { service, events };
+    }
+
+    it("is scheduled once the bid is saved, for the bidder, without being awaited", async () => {
+      const events: string[] = [];
+      const paddles = {
+        // A paddle that never finishes: the bid still returns.
+        ensure: vi.fn(() => {
+          events.push("scheduled");
+        }),
+      };
+      const { service, events: bidEvents } = placingService(paddles);
+
+      const result = await service.placeBid(personalBid("bidder-1", "auc-1", 150));
+
+      expect(result.isOk()).toBe(true);
+      expect(paddles.ensure).toHaveBeenCalledWith({
+        userId: "bidder-1",
+        buyerLegalEntityId: expect.any(String),
+        lotId: "auc-1",
+        saleId: null,
+      });
+      expect(events).toEqual(["scheduled"]);
+      expect(bidEvents).toEqual(["notified"]);
+    });
+
+    it("is not scheduled for a bid the checks refuse", async () => {
+      const paddles = { ensure: vi.fn() };
+      const { service } = placingService(paddles, true);
+
+      const result = await service.placeBid(personalBid("bidder-1", "auc-1", 150));
+
+      expect(result.isErr()).toBe(true);
+      expect(paddles.ensure).not.toHaveBeenCalled();
+    });
+  });
+
   it("allows connect_pending buyer entity to place a bid", async () => {
     const active = lot({ currentPrice: "100.00" });
     const created = createBid({ amount: "150.00", buyerLegalEntityId: "le-collector" });
