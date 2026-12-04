@@ -245,6 +245,19 @@ export type {
 export type { IGuestPaddleReader } from "./guest-paddle.reader.js";
 
 export type { IPaddleRepository, PaddleRegistrationRow } from "./paddle.repository.js";
+export {
+  SalePaddleConflictError,
+  SalePaddleExhaustedError,
+  SalePaddleRegistrationNotFoundError,
+  SalePaddleTakenError,
+  type ISalePaddleAllocator,
+  type ISalePaddleLedger,
+  type PaddleReleaseReason,
+  type PaddleRegistrationState,
+  type SalePaddleAllocation,
+  type SalePaddleAllocationInput,
+  type SalePaddleAllocationOutcome,
+} from "./sale-paddle-allocator.js";
 
 export type { IPaddleBidWindowReader } from "./paddle-bid-window.reader.js";
 

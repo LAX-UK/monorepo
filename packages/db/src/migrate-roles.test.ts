@@ -23,6 +23,7 @@ import {
   API_PRIVATE_SALE_ARTWORK_HISTORY_TABLES,
   API_READ_TABLES,
   API_REFUND_REVERSAL_TABLES,
+  API_SALE_PADDLE_TABLES,
   AUTH_ADDRESS_TABLES,
   AUTH_EXPORT_AUDIT_TABLES,
   AUTH_EXPORT_TABLES,
@@ -1051,6 +1052,18 @@ describe("migrate-roles invariants", () => {
     const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
     expect(source).toMatch(
       /API_DELIVERY_REFUND_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);/,
+    );
+  });
+
+  it("lets the Bid API add and release paddle numbers but never delete one; the worker has none", async () => {
+    expect([...API_SALE_PADDLE_TABLES]).toEqual(["sale_paddle"]);
+    expect([...API_DENY_TABLES]).not.toContain("sale_paddle");
+    expect([...WORKER_DENY_TABLES]).toContain("sale_paddle");
+    expect([...WORKER_READ_TABLES]).not.toContain("sale_paddle");
+    expect([...WORKER_FULL_TABLES]).not.toContain("sale_paddle");
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    expect(source).toMatch(
+      /API_SALE_PADDLE_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);/,
     );
   });
 

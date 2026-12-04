@@ -41,6 +41,10 @@ export { DrizzleLotViewerFactsReader } from "./drizzle-lot-viewer-facts.reader.j
 export { DrizzleOrganisationBiddingLimitRepository } from "./drizzle-organisation-bidding-limit.repository.js";
 export { DrizzleGuestPaddleReader } from "./drizzle-guest-paddle.reader.js";
 export { DrizzlePaddleRepository, isPaddleUniqueViolation } from "./drizzle-paddle.repository.js";
+export {
+  DrizzleSalePaddleLedger,
+  createSalePaddleAllocator,
+} from "./drizzle-sale-paddle.ledger.js";
 export { DrizzlePaddleBidWindowReader } from "./drizzle-paddle-bid-window.reader.js";
 export { DrizzleOperatorPlacementReader } from "./drizzle-operator-placement.reader.js";
 export { DrizzleSaleroomDisplaySessionRepository } from "./drizzle-saleroom-display-session.repository.js";
