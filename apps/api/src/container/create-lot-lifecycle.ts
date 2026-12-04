@@ -1,4 +1,4 @@
-import { LotEndedSellerNoticeStager } from "@auction/bidding-runtime";
+import { LotEndedSellerNoticeStager, createAbsenteeReplayBacklog } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import {
   ClerkLotOutcomeService,
@@ -6,6 +6,7 @@ import {
   SaleLifecycleService,
   TimedLotTransitionRunner,
 } from "@auction/lot-lifecycle-app";
+import { captureBackgroundError } from "@auction/observability";
 import {
   DrizzleAbsenteeBidRepository,
   DrizzleLotSellerNoticeRecipientReader,
@@ -98,7 +99,17 @@ export function createLotLifecycle(input: CreateLotLifecycleInput): ContainerLot
     async (lotId: string) => {
       await lotLifecycleHooks.onLotActivated?.(lotId);
     },
-    { maximumBacklog: new DrizzleAbsenteeBidRepository(db) },
+    {
+      maximumBacklog: createAbsenteeReplayBacklog(new DrizzleAbsenteeBidRepository(db)),
+      reportFault: ({ step, lotId, error }) => {
+        console.error(`[lot-lifecycle] ${step} failed`, { lotId, error });
+        captureBackgroundError("lot-lifecycle", error, {
+          tags: { step },
+          extra: { lotId },
+          fingerprint: ["lot-lifecycle", step, lotId ?? "-"],
+        });
+      },
+    },
   );
 
   const lotLifecycleService = new LotLifecycleService(

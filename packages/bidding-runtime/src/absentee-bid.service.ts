@@ -150,10 +150,21 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       const existing = await this.bidRepo.findByInternalPlacementKey(absenteePlacementKey(row.id));
       if (existing) {
         await this.absenteeBidRepo.markExecuted(row.id, existing.id);
+      } else if (await this.canStillBeBid(row.lotId)) {
+        // Claimed, then the process stopped before the bid: back in the queue for the next
+        // replay. The placement key keeps a second attempt from bidding twice.
+        const released = await this.absenteeBidRepo.returnToScheduled(row.id);
+        if (!released) await this.absenteeBidRepo.markLost(row.id, "executing_lease_expired");
       } else {
         await this.absenteeBidRepo.markLost(row.id, "executing_lease_expired");
       }
     }
+  }
+
+  /** A maximum can only still be bid on a lot that is open and has not reached its end. */
+  private async canStillBeBid(lotId: string): Promise<boolean> {
+    const lotRow = await this.lotRepo.findById(lotId);
+    return lotRow?.status === "active" && lotRow.endTime.getTime() > Date.now();
   }
 
   /** A suspended account's maximum is void, not outbid; every other refusal stays a loss. */

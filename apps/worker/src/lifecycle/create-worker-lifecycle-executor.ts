@@ -1,4 +1,4 @@
-import { LotEndedSellerNoticeStager } from "@auction/bidding-runtime";
+import { LotEndedSellerNoticeStager, createAbsenteeReplayBacklog } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import {
   ClerkLotOutcomeService,
@@ -79,12 +79,13 @@ export function createWorkerLifecycleExecutor(
     recorder,
     onLotActivated,
     {
-      maximumBacklog: new DrizzleAbsenteeBidRepository(db),
+      maximumBacklog: createAbsenteeReplayBacklog(new DrizzleAbsenteeBidRepository(db)),
       reportFault: ({ step, lotId, error }) => {
         input.log.error({ err: error, step, lotId }, "lot_lifecycle_step_failed");
         Sentry.captureException(error, {
           tags: { component: "lot-lifecycle", step },
           extra: { lotId },
+          fingerprint: ["lot-lifecycle", step, lotId ?? "-"],
         });
       },
     },

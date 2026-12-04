@@ -2,11 +2,12 @@ import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { ISaleroomSessionLookup } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
 import type { ClerkLotOutcomeService } from "./clerk-lot-outcome.service.js";
-import type {
-  ILotLifecycleNotifications,
-  ILotLifecycleTransitionRecorder,
-  IOpenLotMaximumBacklog,
-  LotLifecycleFaultReporter,
+import {
+  type ILotLifecycleNotifications,
+  type ILotLifecycleTransitionRecorder,
+  type IOpenLotMaximumBacklog,
+  type LotLifecycleFaultReporter,
+  ReplayUnavailableError,
 } from "./ports.js";
 
 /** What a lot-end job leaves for its consumer: `deferUntil` when the lot has not reached its end. */
@@ -24,6 +25,9 @@ export type TimedRunnerOptions = {
   /** Where a failed step is reported; defaults to the console. */
   reportFault?: LotLifecycleFaultReporter;
 };
+
+/** Shared by the replays of one tick: once the replay is unreachable, the rest of the tick skips it. */
+type ReplayCircuit = { open: boolean };
 
 /** Scheduled status transitions (scheduled→active, active→ended), Dutch price decrements, and single-lot job hooks. */
 export class TimedLotTransitionRunner {
@@ -98,17 +102,19 @@ export class TimedLotTransitionRunner {
    */
   async runTransitions(now: Date = new Date()): Promise<void> {
     const lots = this.repos.root.lot;
+    const circuit: ReplayCircuit = { open: false };
     await this.isolated("activate_scan", null, async () => {
       const toActivate = await lots.findScheduledToActivate(now);
-      await this.eachLot("activate", toActivate, (a) => this.activate(a, now));
+      await this.eachLot("activate", toActivate, (a) => this.activate(a, now, circuit));
     });
     await this.isolated("dutch_scan", null, () => this.runDutchDecrements(now));
     await this.isolated("ending_soon", null, () => this.notifications.notifyEndingSoonBuckets(now));
-    await this.isolated("replay_scan", null, () => this.replayUnplacedMaximums());
     await this.isolated("close_scan", null, async () => {
       const toEnd = await lots.findActivePastEnd(now);
       await this.eachLot("close", toEnd, (a) => this.finalizeLotEnding(a, now));
     });
+    // Last, so a slow or unreachable replay can never delay a close.
+    await this.isolated("replay_scan", null, () => this.replayUnplacedMaximums(circuit));
   }
 
   /**
@@ -116,31 +122,38 @@ export class TimedLotTransitionRunner {
    * still holds one nobody bid. This recovers a replay lost to a restart, a failed request or a
    * notice that threw, without any state of its own.
    */
-  private async replayUnplacedMaximums(): Promise<void> {
+  private async replayUnplacedMaximums(circuit: ReplayCircuit): Promise<void> {
     const { maximumBacklog } = this.options;
-    if (!maximumBacklog) return;
-    const lotIds = await maximumBacklog.listActiveLotIdsWithScheduled(MAXIMUM_REPLAY_BATCH);
+    if (!maximumBacklog || circuit.open) return;
+    const lotIds = await maximumBacklog.listLotIdsAwaitingReplay(MAXIMUM_REPLAY_BATCH);
     for (const lotId of lotIds) {
-      await this.isolated("replay_maximums", lotId, () => this.replayMaximums(lotId));
+      if (circuit.open) return;
+      await this.isolated("replay_maximums", lotId, () => this.replayMaximums(lotId, circuit));
     }
   }
 
-  private async replayMaximums(lotId: string): Promise<void> {
-    await this.onLotActivated?.(lotId);
+  private async replayMaximums(lotId: string, circuit: ReplayCircuit): Promise<void> {
+    if (circuit.open) return;
+    try {
+      await this.onLotActivated?.(lotId);
+    } catch (error) {
+      if (error instanceof ReplayUnavailableError) circuit.open = true;
+      throw error;
+    }
   }
 
   /** Idempotent activation for delayed jobs. */
   async processActivateJob(lotId: string, now: Date = new Date()): Promise<void> {
     const a = await this.repos.root.lot.findById(lotId);
     if (!a || a.status !== "scheduled" || a.startTime > now) return;
-    await this.activate(a, now);
+    await this.activate(a, now, { open: false });
   }
 
   /**
    * Makes a scheduled lot active under its row lock, and tells the world only if this call did it:
    * a tick and an activate job racing for the same lot notify once, from whichever won.
    */
-  private async activate(a: Lot, now: Date): Promise<void> {
+  private async activate(a: Lot, now: Date, circuit: ReplayCircuit): Promise<void> {
     const activated = await this.repos.runInTransaction(async ({ lot }, tx) => {
       const row = await lot.findByIdForUpdate(a.id);
       if (!row || row.status !== "scheduled" || row.startTime > now) return false;
@@ -156,7 +169,7 @@ export class TimedLotTransitionRunner {
     if (!activated) return;
     // The lot is open for good. Maximums are placed first and every notice is best effort, so
     // neither can stop the other; a replay that fails here is repeated by a later tick.
-    await this.isolated("replay_maximums", a.id, () => this.replayMaximums(a.id));
+    await this.isolated("replay_maximums", a.id, () => this.replayMaximums(a.id, circuit));
     await this.isolated("notify_lot_opened", a.id, () => this.notifications.notifyLotOpened(a));
     await this.isolated("notify_watchlist_starting", a.id, () =>
       this.notifications.notifyWatchlistStarting(a),

@@ -1,3 +1,4 @@
+import { ReplayUnavailableError } from "@auction/lot-lifecycle-app";
 import type { ILotRepository } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
@@ -79,7 +80,7 @@ describe("TimedLotTransitionRunner pre-sale maximums at opening", () => {
     const { repo } = lotsRepo();
     const waiting = new Set(["a1"]);
     const maximumBacklog = {
-      listActiveLotIdsWithScheduled: vi.fn(async () => [...waiting]),
+      listLotIdsAwaitingReplay: vi.fn(async () => [...waiting]),
     };
     const onLotActivated = vi.fn(async (lotId: string) => {
       waiting.delete(lotId);
@@ -108,7 +109,7 @@ describe("TimedLotTransitionRunner pre-sale maximums at opening", () => {
       repos: createFactory(repo, {}),
       onLotActivated,
       runnerOptions: {
-        maximumBacklog: { listActiveLotIdsWithScheduled: async () => ["bad", "good"] },
+        maximumBacklog: { listLotIdsAwaitingReplay: async () => ["bad", "good"] },
         reportFault,
       },
     });
@@ -260,5 +261,81 @@ describe("TimedLotTransitionRunner with a failing lot", () => {
     expect(reportFault).toHaveBeenCalledWith(
       expect.objectContaining({ step: "dutch_decrement", lotId: "bad" }),
     );
+  });
+});
+
+describe("TimedLotTransitionRunner replay sweep ordering and circuit", () => {
+  const bids = {
+    listForLotSettlement: vi.fn().mockResolvedValue([]),
+    listDistinctBidderIds: vi.fn().mockResolvedValue([]),
+    listDistinctBidderAccounts: vi.fn().mockResolvedValue([]),
+    findEligibleBidsForLotClose: vi.fn().mockResolvedValue([]),
+  };
+
+  it("closes lots before the replay sweep starts", async () => {
+    const ended = baseLot({ id: "a1", endTime: PAST });
+    const { repo, track } = lotsRepo({ findActivePastEnd: vi.fn().mockResolvedValue([ended]) });
+    track(ended);
+    const order: string[] = [];
+    (repo.updateStatus as ReturnType<typeof vi.fn>).mockImplementation(async () => {
+      order.push("close");
+    });
+
+    const { timedRunner } = createTimedRunnerStack({
+      repos: createFactory(repo, bids),
+      onLotActivated: async () => {
+        order.push("replay");
+      },
+      runnerOptions: { maximumBacklog: { listLotIdsAwaitingReplay: async () => ["other"] } },
+    });
+    await timedRunner.runTransitions(NOW);
+
+    expect(order).toEqual(["close", "replay"]);
+  });
+
+  it("stops the sweep after the replay is unreachable, and the closes already ran", async () => {
+    const ended = baseLot({ id: "a1", endTime: PAST });
+    const { repo, track } = lotsRepo({ findActivePastEnd: vi.fn().mockResolvedValue([ended]) });
+    track(ended);
+    const onLotActivated = vi.fn().mockRejectedValue(new ReplayUnavailableError("down"));
+    const reportFault = vi.fn();
+
+    const { timedRunner } = createTimedRunnerStack({
+      repos: createFactory(repo, bids),
+      onLotActivated,
+      runnerOptions: {
+        maximumBacklog: { listLotIdsAwaitingReplay: async () => ["l1", "l2", "l3"] },
+        reportFault,
+      },
+    });
+    await timedRunner.runTransitions(NOW);
+
+    expect(repo.updateStatus).toHaveBeenCalledWith("a1", "ended");
+    expect(onLotActivated).toHaveBeenCalledTimes(1);
+    expect(reportFault).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the replay for the lots opening after an unreachable replay, and still opens them", async () => {
+    const first = scheduledLot("first");
+    const second = scheduledLot("second");
+    const { repo, track } = lotsRepo({
+      findScheduledToActivate: vi.fn().mockResolvedValue([first, second]),
+    });
+    track(first);
+    track(second);
+    const onLotActivated = vi.fn().mockRejectedValue(new ReplayUnavailableError("down"));
+    const lotOpened = { notifyLotOpened: vi.fn().mockResolvedValue(undefined) };
+
+    const { timedRunner } = createTimedRunnerStack({
+      repos: createFactory(repo, {}),
+      lotOpened,
+      onLotActivated,
+      runnerOptions: { reportFault: vi.fn() },
+    });
+    await timedRunner.runTransitions(NOW);
+
+    expect(onLotActivated).toHaveBeenCalledTimes(1);
+    expect(repo.updateStatus).toHaveBeenCalledWith("second", "active");
+    expect(lotOpened.notifyLotOpened).toHaveBeenCalledWith(second);
   });
 });

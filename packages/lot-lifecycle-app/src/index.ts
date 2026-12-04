@@ -7,6 +7,7 @@ export {
   type TimedRunnerOptions,
 } from "./timed-lot-transition-runner.js";
 export type { LotCloseOutcome } from "./lot-lifecycle-types.js";
+export { ReplayUnavailableError } from "./ports.js";
 export type {
   ClerkOutcomeOptions,
   ILifecycleDomainEventSink,
