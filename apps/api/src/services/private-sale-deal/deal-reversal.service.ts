@@ -147,10 +147,18 @@ export class DealReversalService {
       if (!locked) return;
       // The total returned: what was returned before plus this refund. If the provider's report of
       // it landed first, the higher of the two is the same figure and nothing is counted twice.
-      await this.deps.settlement.recordRefund(scope, locked, {
+      const updated = await this.deps.settlement.recordRefund(scope, locked, {
         refundedMinor: Math.max(locked.refundedMinor, paid.refundedMinor + amount),
         refundId: refund.refundId,
       });
+      // A payout queued while the refund was being made still has to be told: the money has gone
+      // back, so finance is asked to look at the seller's payout.
+      if (updated && (await this.deps.payouts.hasPayoutLine(deal.id))) {
+        await this.deps.settlement.raiseRefundAfterPayout(tx, locked, {
+          key: `refund:${locked.id}:${updated.refundedMinor}`,
+          amountMinor: updated.refundedMinor - locked.refundedMinor,
+        });
+      }
     });
     return { ok: true, refundedMinor: amount, remainingMinor: remaining - amount };
   }

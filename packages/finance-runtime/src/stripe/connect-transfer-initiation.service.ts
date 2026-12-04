@@ -65,10 +65,15 @@ export type PayoutTransferTransactions = {
 type TransferStep =
   | { kind: "already_processed" }
   | { kind: "held_for_dispute" }
+  | { kind: "paid_outside_stripe" }
   | { kind: "blocked"; reason: ConnectTransferBlockReason; transferIds: string[] }
   | { kind: "initiated"; transferId: string; adopted: boolean }
   | { kind: "status_cas_miss"; transferId: string; current: Payout | null }
   | { kind: "stripe_failed"; errorCode: string; errorMessage: string };
+
+/** What staff read on the payout when its seller must be paid by hand. */
+export const PAID_OUTSIDE_STRIPE_REASON =
+  "Buyer paid outside Stripe — pay this seller by bank transfer";
 
 type LockedStepRefusal = { ok: false; reason: "payout_already_processed" | "payout_changed" };
 
@@ -263,6 +268,18 @@ export class ConnectTransferInitiationService {
         // nothing is yet taken off this payout for it. The payout stays scheduled, with nothing
         // sent, and goes out on a later run once the case is allocated or ends without a loss.
         if (await repo.hasLineInUnallocatedDispute(payoutId)) return { kind: "held_for_dispute" };
+        // The buyer paid by hand, so no Stripe charge funds this transfer: it would come out of the
+        // platform's own balance. The payout stays as it is, with the reason on it, for staff to
+        // pay the seller by bank transfer and mark it paid.
+        if (await repo.hasLinePaidOutsideStripe(payoutId)) {
+          await repo.updateStatusIfCurrent(payoutId, startStatus, {
+            status: startStatus,
+            stripeTransferId: null,
+            processedAt: null,
+            failureReason: PAID_OUTSIDE_STRIPE_REASON,
+          });
+          return { kind: "paid_outside_stripe" };
+        }
         let createAttempted = false;
         // Set when any create attempt in the retry loop may have reached Stripe. A later attempt
         // that Stripe turns away (a rate limit, say) does not undo that: the first may have sent.
@@ -363,6 +380,10 @@ export class ConnectTransferInitiationService {
     switch (step.kind) {
       case "already_processed":
         return { ok: false, reason: "payout_already_processed" };
+      case "paid_outside_stripe":
+        this.logger.warn({ payoutId }, "payout_transfer_refused_paid_outside_stripe");
+        this.metrics.record("payout_transfer_refused_paid_outside_stripe");
+        return { ok: false, reason: "paid_outside_stripe" };
       case "held_for_dispute":
         this.logger.warn({ payoutId }, "payout_transfer_held_for_dispute");
         this.metrics.record("payout_transfer_held_for_dispute");

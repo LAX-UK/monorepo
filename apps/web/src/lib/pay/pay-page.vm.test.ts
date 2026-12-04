@@ -280,6 +280,20 @@ describe("how the total is paid", () => {
       ],
     });
     expect(vm.action).toBeNull();
+    expect(vm.notices[0]?.title).toBe("Our finance team will contact you with payment details");
+    expect(JSON.stringify(vm.notices)).not.toMatch(/fewer invoices/);
+  });
+
+  it("tells several invoices over the online limit to pick fewer", () => {
+    const plan = planOf([payable(LOT_A, 100_000, 25_000), payable(LOT_B, 100_000, 25_000)]);
+    const vm = build({
+      ...plan,
+      methods: [
+        { method: "card", available: false, reason: "over_online_limit" },
+        { method: "bank_transfer", available: false, reason: "over_online_limit" },
+      ],
+    });
+    expect(vm.action).toBeNull();
     expect(vm.notices[0]?.title).toMatch(/more than one online payment can take/);
   });
 

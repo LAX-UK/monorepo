@@ -74,6 +74,8 @@ export type AdminManualReviewPaymentRow = {
     | null;
   /** Pending SoF case id when manualReviewReason is source_of_funds_required. */
   sourceOfFundsCaseId: string | null;
+  /** The total is above what an online payment takes, so finance records its bank transfer. */
+  overOnlineLimit?: boolean;
   createdAt: string;
 };
 

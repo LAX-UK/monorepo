@@ -39,6 +39,7 @@ import { BLOCKED_CAPTURE_EVENT, toBlockedCapture } from "./blocked-capture.query
 import { DrizzleHeldSellerTermsWorkItemsReader } from "./drizzle-held-seller-terms-work-items.reader.js";
 import { DrizzleReofferWorkItemsReader } from "./drizzle-reoffer-work-items.reader.js";
 import { DrizzleUnappliedMoneyReader } from "./drizzle-unapplied-money.reader.js";
+import { soldLotMissingPaymentCondition } from "./lot/lot-lifecycle-queries.js";
 import { lotWorkItemTitle, sentenceCase } from "./work-item-labels.js";
 
 const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
@@ -121,6 +122,16 @@ function reviewTaskTitle(kind: (typeof REVIEW_TASK_KINDS)[number]): string {
   }
 }
 
+/** What is missing, as far as the lot shows it; the invoice job retries once it is fixed. */
+function soldLotWithoutInvoiceCause(row: {
+  sellerLegalEntityId: string | null;
+  buyerLegalEntityId: string | null;
+}): string {
+  if (!row.sellerLegalEntityId) return "The seller has no account on the lot";
+  if (!row.buyerLegalEntityId) return "The buyer has no account on the lot";
+  return "The invoice could not be raised; check the lot total";
+}
+
 export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
   constructor(private readonly db: Database) {}
 
@@ -197,6 +208,43 @@ export class DrizzleAdminWorkItemsReader implements IAdminWorkItemsReader {
         assignedToUserId: null,
       };
     });
+  }
+
+  async listSoldLotsWithoutInvoice(limit: number): Promise<AdminWorkItemSourceRow[]> {
+    // Derived from the lot itself, so an item is one per lot, never repeated, and leaves the
+    // inbox as soon as the invoice exists. The hour gives the invoice backfill its normal run.
+    const rows = await this.db
+      .select({
+        lotId: lot.id,
+        lotTitle: lot.title,
+        lotNumber: lot.lotNumber,
+        endTime: lot.endTime,
+        sellerLegalEntityId: lot.sellerLegalEntityId,
+        buyerLegalEntityId: lot.buyerLegalEntityId,
+      })
+      .from(lot)
+      .where(
+        and(
+          // The invoice job's own eligibility, so an item is a lot the job still owes an invoice.
+          soldLotMissingPaymentCondition(this.db),
+          lt(lot.endTime, sql`now() - interval '1 hour'`),
+        ),
+      )
+      .orderBy(lot.endTime)
+      .limit(limit);
+
+    return rows.map((row) => ({
+      sourceId: row.lotId,
+      kind: "sold_lot_without_invoice" as const,
+      domain: "finance" as const,
+      title: lotWorkItemTitle("Sold lot has no invoice", row.lotNumber, row.lotTitle),
+      subtitle: soldLotWithoutInvoiceCause(row),
+      href: adminWorkItemHref("sold_lot_without_invoice", { subjectId: row.lotId }),
+      saleId: null,
+      createdAt: row.endTime,
+      sourceUpdatedAt: row.endTime,
+      assignedToUserId: null,
+    }));
   }
 
   async listUnappliedMoney(limit: number): Promise<AdminWorkItemSourceRow[]> {

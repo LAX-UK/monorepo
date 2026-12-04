@@ -28,7 +28,14 @@ const FIRST_STEP_LEAD_DAYS = 3;
 const LAST_STEP_TAIL_DAYS = 5;
 
 export class DrizzlePaymentReminderStore implements IPaymentReminderStore {
-  constructor(private readonly db: Database) {}
+  /**
+   * `onlineLimit` is the largest total one online payment takes, in pounds. An invoice above it
+   * cannot be paid by the buyer however many reminders it gets: finance settles it by hand.
+   */
+  constructor(
+    private readonly db: Database,
+    private readonly onlineLimit?: number,
+  ) {}
 
   async listCandidates(limit: number): Promise<PaymentReminderCandidate[]> {
     const rows = await this.db
@@ -58,6 +65,9 @@ export class DrizzlePaymentReminderStore implements IPaymentReminderStore {
         and(
           inArray(payment.status, ["pending", "cancelled"]),
           eq(lot.status, "ended"),
+          this.onlineLimit === undefined
+            ? undefined
+            : sql`${payment.amount} <= ${String(this.onlineLimit)}::numeric`,
           eq(lot.winnerId, payment.buyerId),
           or(ne(lotFulfilment.status, "cancelled"), sql`${lotFulfilment.status} is null`),
           sql`${payment.createdAt} > now() - make_interval(days => ${MAX_AGE_DAYS})`,

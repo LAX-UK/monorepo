@@ -216,13 +216,26 @@ export function MoneySection({ deal }: { deal: DealRecord }) {
                 value: money_.costsMinor === 0 ? "None" : formatStaffMoney(-money_.costsMinor),
                 numeric: money_.costsMinor !== 0,
               },
+              ...(deal.sellerRefund
+                ? [
+                    {
+                      label: "Part refund to the buyer",
+                      value: formatStaffMoney(-deal.sellerRefund.chargeMinor),
+                      numeric: true,
+                    },
+                  ]
+                : []),
               {
                 label: "Net to the seller",
                 value:
                   money_.netToSellerMinor === null ? (
                     money(null)
                   ) : (
-                    <strong>{formatStaffMoney(money_.netToSellerMinor)}</strong>
+                    <strong>
+                      {formatStaffMoney(
+                        deal.sellerRefund?.netAfterRefundMinor ?? money_.netToSellerMinor,
+                      )}
+                    </strong>
                   ),
                 numeric: money_.netToSellerMinor !== null,
               },

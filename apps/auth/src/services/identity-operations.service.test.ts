@@ -94,6 +94,9 @@ function createRepositories(): IdentityOperationsRepositories {
     verifications: {
       purgeExpired: vi.fn().mockResolvedValue(0),
     },
+    trustedDevices: {
+      revokeAll: vi.fn().mockResolvedValue(0),
+    },
   };
 }
 
@@ -1188,6 +1191,112 @@ describe("resetTwoFactor", () => {
     expect(notifier.twoFactorResetBySupport).not.toHaveBeenCalled();
     expect(repositories.sessions.deleteAllSessions).not.toHaveBeenCalled();
     expect(logout.revokeSubject).not.toHaveBeenCalled();
+  });
+});
+
+describe("trusted browsers", () => {
+  const signInAccount = (providerId: string, hasPassword = false) => ({
+    providerId,
+    hasPassword,
+    createdAt: new Date("2026-10-01T09:00:00Z"),
+  });
+
+  async function withPassword() {
+    const repositories = createRepositories();
+    vi.mocked(repositories.credentials.findCredential).mockResolvedValue({
+      id: "credential",
+      passwordHash: await hashPassword("CurrentPass123!"),
+    });
+    return repositories;
+  }
+
+  const ended = (repositories: IdentityOperationsRepositories) =>
+    expect(repositories.trustedDevices.revokeAll).toHaveBeenCalledWith(transaction, "subject");
+
+  it("ends trust when the password is changed from the sign-in page", async () => {
+    const repositories = await withPassword();
+    await createService(repositories).service.changePassword(
+      "subject",
+      "CurrentPass123!",
+      "ReplacementPass123!",
+      "token",
+    );
+    ended(repositories);
+  });
+
+  it("ends trust when the password is changed from LAX Account", async () => {
+    const repositories = await withPassword();
+    await createService(repositories).service.changeAccountPassword("subject", {
+      currentPassword: "CurrentPass123!",
+      newPassword: "ReplacementPass123!",
+      keepSessionId: "current",
+    });
+    ended(repositories);
+  });
+
+  it("keeps trust when the new password is refused", async () => {
+    const repositories = await withPassword();
+    await expect(
+      createService(repositories).service.changeAccountPassword("subject", {
+        currentPassword: "WrongPass123!",
+        newPassword: "ReplacementPass123!",
+        keepSessionId: "current",
+      }),
+    ).rejects.toMatchObject({ code: "invalid_password" });
+    expect(repositories.trustedDevices.revokeAll).not.toHaveBeenCalled();
+  });
+
+  it("ends trust when every other sign-in is ended", async () => {
+    const repositories = createRepositories();
+    await createService(repositories).service.removeOtherSessions("subject", "keep");
+    ended(repositories);
+  });
+
+  it("ends trust when one sign-in is ended from the devices list", async () => {
+    const repositories = createRepositories();
+    await createService(repositories).service.removeSession("subject", "session");
+    ended(repositories);
+  });
+
+  it("ends trust when every sign-in is ended", async () => {
+    const repositories = createRepositories();
+    await createService(repositories).service.revokeAllSessions("subject");
+    ended(repositories);
+  });
+
+  it("ends trust when support resets two-step verification", async () => {
+    const repositories = createRepositories();
+    await createService(repositories).service.resetTwoFactor("subject");
+    ended(repositories);
+  });
+
+  it("ends trust when a passkey is removed", async () => {
+    const repositories = createRepositories();
+    vi.mocked(repositories.credentials.lockSignInAccounts).mockResolvedValue([
+      signInAccount("credential", true),
+    ]);
+    vi.mocked(repositories.credentials.lockPasskeys).mockResolvedValue(1);
+    await createService(repositories).service.removePasskey("subject", "pk-1", "current");
+    ended(repositories);
+  });
+
+  it("ends trust when a social sign-in is removed", async () => {
+    const repositories = createRepositories();
+    vi.mocked(repositories.credentials.lockSignInAccounts).mockResolvedValue([
+      signInAccount("credential", true),
+      signInAccount("google"),
+    ]);
+    await createService(repositories).service.unlinkSocialSignIn("subject", "google", "current");
+    ended(repositories);
+  });
+
+  it("ends trust in the same transaction as the change, so neither happens alone", async () => {
+    const repositories = createRepositories();
+    vi.mocked(repositories.trustedDevices.revokeAll).mockRejectedValue(new Error("db down"));
+    await expect(
+      createService(repositories).service.removeOtherSessions("subject", "keep"),
+    ).rejects.toThrow("db down");
+    expect(repositories.unitOfWork.transaction).toHaveBeenCalledTimes(1);
   });
 });
 

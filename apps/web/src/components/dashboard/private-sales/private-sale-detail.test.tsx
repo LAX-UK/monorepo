@@ -117,6 +117,7 @@ describe("PrivateSaleDetail", () => {
               sellerCommissionMinor: 720_000,
               costsMinor: 25_000,
               netToSellerMinor: 4_055_000,
+              refund: null,
             },
           },
         )}
@@ -128,6 +129,32 @@ describe("PrivateSaleDetail", () => {
     expect(screen.getByText("Sold to")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
     expect(screen.queryByText(/Fee/)).toBeNull();
+  });
+
+  it("shows a seller what a part refund to the buyer takes, and what they now receive", () => {
+    render(
+      <PrivateSaleDetail
+        detail={detail(
+          {},
+          {
+            audience: "seller",
+            stage: "released",
+            priceState: "agreed",
+            sellerMoney: {
+              priceMinor: 4_800_000,
+              sellerCommissionMinor: 720_000,
+              costsMinor: 25_000,
+              netToSellerMinor: 4_055_000,
+              refund: { chargeMinor: 405_500, netAfterRefundMinor: 3_649_500 },
+            },
+          },
+        )}
+      />,
+    );
+    expect(screen.getByText("Part refund to the buyer")).toBeInTheDocument();
+    expect(screen.getByText("−£4,055.00")).toBeInTheDocument();
+    expect(screen.getByText("£36,495.00")).toBeInTheDocument();
+    expect(screen.queryByText("£40,550.00")).toBeNull();
   });
 
   it("sends a buyer to verify their identity or add proof of funds, in plain words", () => {

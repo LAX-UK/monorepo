@@ -148,6 +148,7 @@ export const adminManualReviewPaymentRowSchema = z
       archiveTimestamp: zNullableStringFromEmpty.parse(row.archiveTimestamp),
       manualReviewReason,
       sourceOfFundsCaseId: zNullableStringFromEmpty.parse(row.sourceOfFundsCaseId),
+      overOnlineLimit: row.overOnlineLimit === true,
       createdAt: String(row.createdAt ?? ""),
     };
   });

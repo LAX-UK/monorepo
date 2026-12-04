@@ -97,6 +97,7 @@ describe.skipIf(!DATABASE_URL)("one sign-in record per browser", () => {
     {
       operations: { removeOtherSessions: vi.fn() },
       logout: logoutCoordinator,
+      trustedDevices: { revokeAll: vi.fn(async () => 0) },
       events: { publish },
       notices: { deliver: vi.fn() },
       email: { enqueue: vi.fn() },

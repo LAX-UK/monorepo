@@ -66,6 +66,29 @@ function setup(
   return { service, payments, events, createRefund, expireCheckout, transition, unapplied, watch };
 }
 
+describe("DealReversalService.refund when a payout is queued meanwhile", () => {
+  it("tells finance when the payout includes the deal by the time the refund is recorded", async () => {
+    // Clear at the first look, queued by the time the payment is held and the refund recorded.
+    const { service, payments, unapplied } = setup({ payoutLooks: [false, true] });
+    expect(
+      await service.refund({ dealId: "deal-1", actorUserId: "u", amountMinor: 100_000 }),
+    ).toMatchObject({ ok: true });
+    expect(payments.rows[0]).toMatchObject({ refundedMinor: 100_000 });
+    expect(unapplied).toHaveBeenCalledTimes(1);
+    expect(unapplied.mock.calls[0]?.[1]).toMatchObject({
+      reason: "private_sale_refund_after_payout",
+      stripeEventId: "refund:pay-1:100000",
+      amountCents: 100_000,
+    });
+  });
+
+  it("raises nothing when the payout does not include the deal", async () => {
+    const { service, unapplied } = setup();
+    await service.refund({ dealId: "deal-1", actorUserId: "u", amountMinor: 100_000 });
+    expect(unapplied).not.toHaveBeenCalled();
+  });
+});
+
 describe("DealReversalService.refund", () => {
   it("returns the whole payment through the refund gateway and records it", async () => {
     const { service, payments, createRefund, events } = setup();

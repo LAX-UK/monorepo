@@ -94,6 +94,14 @@ const ACTIONS: AdminAction[] = [
     expectedRoles: ["administrator", "finance"],
   },
   {
+    name: "record a bank transfer for a held payment",
+    rule: PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
+    method: "POST",
+    path: `/admin/payments/${PAYMENT_ID}/record-bank-transfer`,
+    body: { reference: "FPS 20261204 0042", receivedOn: "2026-12-04" },
+    expectedRoles: ["administrator", "finance"],
+  },
+  {
     name: "refund a manual-review payment",
     rule: PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
     method: "POST",

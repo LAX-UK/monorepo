@@ -111,6 +111,14 @@ export const adminRefundBuyerBodySchema = z.object({
 
 export type AdminRefundBuyerInput = z.infer<typeof adminRefundBuyerBodySchema>;
 
+/** A bank transfer finance has seen arrive: the bank reference and the day the money landed. */
+export const adminRecordBankTransferBodySchema = z.object({
+  reference: z.string().trim().min(3).max(100),
+  receivedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-04"),
+});
+
+export type AdminRecordBankTransferInput = z.infer<typeof adminRecordBankTransferBodySchema>;
+
 /**
  * A staff refund of a combined payment's courier charge on its own: why, and optionally how much
  * (whole pence; the rest of the courier charge when left out).

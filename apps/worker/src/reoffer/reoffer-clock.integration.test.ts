@@ -860,7 +860,6 @@ describe.skipIf(!ownerUrl || !workerUrl)(
 
       describe.each([
         ["missing_seller_legal_entity"],
-        ["payment_amount_exceeds_limit"],
         ["invalid_payment_amount"],
         ["some_future_reason"],
       ])("when ensureForLot answers %s (recoverable)", (reason) => {

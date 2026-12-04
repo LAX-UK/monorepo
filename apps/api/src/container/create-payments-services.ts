@@ -27,6 +27,7 @@ import {
 import type { Env } from "../env.js";
 import { NoOpErrorReporter } from "../infrastructure/no-op-error.reporter.js";
 import { SentryErrorReporter } from "../infrastructure/sentry-error.reporter.js";
+import { createBaseLogger } from "../lib/logger.js";
 import { recordMoneyPathEvent } from "../middleware/metrics.js";
 import { NoOpAccountingProvider } from "../services/accounting/no-op-accounting.provider.js";
 import { XeroAccountingProvider } from "../services/accounting/xero-accounting.provider.js";
@@ -436,6 +437,7 @@ export function createPaymentsServices(
     userRepo,
     invoiceRecipients,
     { record: recordMoneyPathEvent },
+    createBaseLogger(env).child({ component: "lot_invoice" }),
   );
 
   const stalePaymentMaintenance = createStalePaymentExpiry({

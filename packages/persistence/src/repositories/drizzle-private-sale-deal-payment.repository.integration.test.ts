@@ -282,6 +282,80 @@ describe.skipIf(!HAS_DB)("private sale deal payments and payouts (integration)",
       ]);
     });
   });
+  it("offers a part-refunded deal with what was refunded, and writes its refund line beside the sale", async () => {
+    await inRollback(async (db, dealId) => {
+      const payments = new DrizzlePrivateSaleDealPaymentRepository(db);
+      const store = new DrizzlePrivateSaleDealPayoutStore(db);
+      const payouts = new DrizzlePayoutRepository(db);
+      await db
+        .update(privateSaleDeal)
+        .set({
+          priceMinor: 4_800_000,
+          costsMinor: 25_000,
+          agreedAt: t,
+          vatTreatment: "margin_scheme",
+          paymentDueAt: t,
+          stage: "released",
+        })
+        .where(eq(privateSaleDeal.id, dealId));
+      const { payment } = await payments.claim(newPayment(dealId));
+      await payments.markPaid(payment.id, { chargeId: "ch_3", paymentIntentId: null, at: t });
+      await payments.markPartlyRefunded(payment.id, { refundedMinor: 480_000, at: t });
+
+      const [deal] = await store.findUnsettledReleased(sellerEntityId);
+      expect(deal).toMatchObject({ dealId, paymentMinor: 4_800_000, refundedMinor: 480_000 });
+
+      const created = await payouts.create({
+        legalEntityId: sellerEntityId,
+        periodStart: new Date(0),
+        periodEnd: new Date(),
+        grossAmount: "48000.00",
+        platformFee: "7450.00",
+        stripeFee: "0.00",
+        netAmount: "40550.00",
+        currency: "GBP",
+      });
+      await store.insertSaleLine({ payoutId: created.id, dealId, amount: "48000.00" });
+      const refundLine = await store.insertRefundLine({
+        payoutId: created.id,
+        dealId,
+        amount: "-4055.00",
+        buyerRefundMinor: 480_000,
+        note: "Part refund to the buyer before this payout: PS-0001",
+      });
+      expect(refundLine).toMatchObject({ kind: "refund", amount: "-4055.00" });
+      const lines = await payouts.listLines(created.id);
+      expect(lines.map((l) => l.kind).sort()).toEqual(["refund", "sale"]);
+      // The refund line is not a sale line, so it does not stand for the deal's settlement.
+      expect(await store.hasPayoutLine(dealId)).toBe(true);
+    });
+  });
+
+  it("takes a failed refund back: the total goes down and a closed payment is paid again", async () => {
+    await inRollback(async (db, dealId) => {
+      const payments = new DrizzlePrivateSaleDealPaymentRepository(db);
+      const { payment } = await payments.claim(newPayment(dealId));
+      await payments.markPaid(payment.id, { chargeId: "ch_4", paymentIntentId: null, at: t });
+      await payments.markPartlyRefunded(payment.id, { refundedMinor: 480_000, at: t });
+      expect(await payments.markRefundReversed(payment.id, { refundedMinor: 480_000 })).toBeNull();
+      expect(
+        await payments.markRefundReversed(payment.id, { refundedMinor: 100_000 }),
+      ).toMatchObject({ status: "paid", refundedMinor: 100_000 });
+      expect(await payments.markRefundReversed(payment.id, { refundedMinor: 100_000 })).toBeNull();
+      await payments.markRefunded(payment.id, {
+        refundedMinor: 4_800_000,
+        refundId: "re_9",
+        at: t,
+      });
+      expect(await payments.markRefundReversed(payment.id, { refundedMinor: 0 })).toMatchObject({
+        status: "paid",
+        refundedMinor: 0,
+        stripeRefundId: null,
+        refundedAt: null,
+      });
+    });
+  });
+
   it("holds a released deal while a dispute on its card charge waits for allocation", async () => {
     await inRollback(async (db, dealId) => {
       const payments = new DrizzlePrivateSaleDealPaymentRepository(db);

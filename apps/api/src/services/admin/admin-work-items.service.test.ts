@@ -48,6 +48,7 @@ function createReader(overrides: Partial<IAdminWorkItemsReader> = {}): IAdminWor
     listRegisterLotMismatches: vi.fn().mockResolvedValue([]),
     listReofferWork: vi.fn().mockResolvedValue([]),
     listHeldSellerPayouts: vi.fn().mockResolvedValue([]),
+    listSoldLotsWithoutInvoice: vi.fn().mockResolvedValue([]),
     ...overrides,
   };
 }
