@@ -113,7 +113,7 @@ Why `sending`, and only `void` besides: today `scheduled` means both "open" and 
 | Adjustments approved | Every positive adjustment line has been approved by a second person (decision 9). | "Adjustment of £250.00 needs a second person to approve" |
 | Approval (if needed) | At or above the four-eyes threshold, a second person has approved (decision 9). | "Needs a second person to approve" |
 
-A ready payout can be paid with Stripe or by hand. "Destination ready" applies to Stripe only, so a seller without Stripe can still be ready to pay by hand. Lines moved to the next payout (below) are ignored by every check.
+A ready payout can be paid with Stripe or by hand. "Destination ready" applies to Stripe only, so a seller without Stripe can still be ready to pay by hand. Held lines (Move to next payout, below) belong to no payout, so no check sees them.
 
 **How lines join the open payout.** A preparation step (today's `createSettlementCore`) runs hourly and on demand. It adds every eligible sale for a seller to that seller's open payout, creating one only if none exists. A sale is eligible once its buyer's payment has cleared, it has no open dispute, and its seller terms are not held.
 
@@ -129,7 +129,13 @@ A ready payout can be paid with Stripe or by hand. "Destination ready" applies t
 - Refund, dispute and adjustment lines join at once, whatever the hold, so money owed back is never delayed.
 - The step moves no money, so it is safe to run automatically in every mode. The **Settlement run** page becomes **Prepare now** in the payout page's menu ("add today's sales before I pay").
 
-**Move to next payout.** A line action on the payout page, for `payout.process`, with a required reason, audited (`payout.line_deferred`). The line leaves this payout's readiness and totals and joins the seller's next open payout when this one is paid. Typical uses: one disputed lot out of 40, a refund still processing, or a lot whose buyer paid outside Stripe so the card sales can go by Stripe now. New disputes and new buyer refunds on a line move that line automatically, with the reason "Dispute opened on lot 17" or "Buyer refund in progress on lot 17", so one problem lot never holds up the rest. A moved line keeps its pay-by date; if that date is close, the alert in decision 11 still fires.
+**Move to next payout.** A line action on the payout page, for `payout.process`, with a required reason, audited (`payout.line_deferred`). Typical uses: one disputed lot out of 40, a refund still processing, or a lot whose buyer paid outside Stripe so the card sales can go by Stripe now.
+- **Where the line goes.** It leaves this payout at once and is held on the seller's record as "Held for the next payout" (it belongs to no payout while held). The seller has only one open payout, so a held line joins the next one: it rejoins as soon as this payout freezes (moves to `sending` or is recorded as paid), because the preparation step then opens a new payout and adds held lines first.
+- **Move back.** A held line can be moved back into the seller's open payout (`payout.process`, reason, audited `payout.line_returned`), as long as that payout is not frozen.
+- **Automatic moves and returns.** A new dispute or buyer refund on a line moves that line automatically, with the reason "Dispute opened on lot 17" or "Buyer refund in progress on lot 17", so one problem lot never holds up the rest. When the dispute closes without a loss, the line returns to the open payout by itself. When the refund completes, it returns together with its refund line, and a lost dispute returns it together with its dispute line, so they net. Either way, nothing waits on a payout that may never be paid.
+- **Pay-by.** A held line keeps its pay-by date wherever it goes; if that date is close, the alert in decision 11 still fires.
+- **Totals.** A held line is in no payout's totals. Each payout's gross, fees and net are always recomputed from the lines it holds, so the existing check `payout_accounting_integrity` (net = gross − platform fee − Stripe fee) holds on every payout. Held lines are listed on the payout page under "Held for the next payout" and in the seller's balance.
+- **After freeze.** Lines are never moved out of a frozen payout by staff. If the send job finds a new dispute or refund on a line (below), that line is not sent; it is held, and Books gets a supplier credit for its amount on the payout's bill, so the bill and the money agree. The line is billed again with the payout it joins.
 
 **Alternatives.**
 - A. Stored statuses for every readiness state (`ready`, `on_hold`...). Rejected: readiness changes with time and with other records (a dispute opens), so a stored status would go stale and need a sweeper.
@@ -159,7 +165,8 @@ The note is optional on a routine pay of one ready payout. A reason is required 
 - All transfers share the transfer group `payout:{id}` and carry payout ID and line ID in metadata.
 - Each is a `payout_disbursement` row created before the Stripe call (status `pending`) with its own idempotency key `payout:{payoutId}:line:{lineId}:{amountMinor}:{attempt}`.
 - Before creating, the existing "what does Stripe already hold" check runs per line (by transfer group and line metadata), so a lost answer can never send twice.
-- The payout's unique `stripe_transfer_id` column stops being the link; disbursements hold the transfer IDs and the webhook finds the payout through them. Adoption checks one disbursement's amount, not the whole net.
+- While the payout is `sending`, the send job re-checks each line for a dispute or buyer refund opened since the press, immediately before creating that line's transfer. Such a line is not sent and is held for the next payout (decision 1, Move to next payout). The result names it: "1 lot held: dispute opened on lot 27".
+- The payout's unique `stripe_transfer_id` column stops being the link; disbursements hold the transfer IDs and the webhook finds the payout through them. Adoption checks one disbursement's amount, not the whole net. A payout blocked before this change carries one whole-net transfer: its adoption still checks the whole net against the payout, and records one legacy disbursement for it, as the backfill does.
 
 **Partial success.**
 - Lines whose transfer was created stay sent. A refused line stays `failed` with Stripe's reason. The payout goes to `failed` with "£7,524.00 of £8,467.00 sent · 1 transfer refused".
@@ -194,13 +201,15 @@ The note is optional on a routine pay of one ready payout. A reason is required 
 | Paid on | Required date. Not in the future, not before the payout's first line. Defaults to today. |
 | Method | Required: Bank transfer · Cheque · Other. "Other" requires a short description (max 60). |
 | Reference | Required, 3–100 characters: the bank or cheque reference. |
-| Paid from | Required when Books has more than one bank account mapped: the LAX bank account (decision 10). |
+| Paid from | Required: the LAX bank account, chosen from the accounts finance settings allow for paying sellers (decision 10). Until at least one is allowed, the sheet explains why and can't be submitted. |
 | Bank details check | Required tick: "I checked the seller's bank details against their supplier record in Books. Any change was confirmed by calling the seller on a number we already held." |
 | Proof | File: PDF, PNG or JPEG, up to 10 MB. Kept in private storage, scanned for malware (the existing ClamAV service) before it can be opened, and opened only through a short-lived signed link. Whether it is required is a setting (see the section on outside answers); the sheet shows "Required" or "Optional" from it. |
 | Reason | Shown and required only when the seller is set to With Stripe and the payout could be paid with Stripe: "Why pay outside Stripe?" |
 | Note | Optional, max 500, kept with the payout and in the audit log. |
 
-**Approval before paying (at or above the threshold).** At or above the four-eyes threshold, the sheet does not open until a second person has approved paying outside Stripe. The payout page shows **Ask for approval to pay outside Stripe**. The approver sees the amount, seller, method "Outside Stripe", and the lines, and presses **Approve paying £42,500.00 outside Stripe**. After that, anyone with `payout.process` (including the requester) can make the bank payment and record it, and the record needs no further check. The approval expires if the figures change. Approval comes first because a check after the money has left the bank cannot stop it.
+**Approval before paying (at or above the threshold).** At or above the four-eyes threshold, the sheet does not open until a second person has approved paying outside Stripe. The payout page shows **Ask for approval to pay outside Stripe**. The approver sees the amount, seller, method "Outside Stripe", and the lines, and presses **Approve paying £42,500.00 outside Stripe**. After that, anyone with `payout.process` (including the requester) can make the bank payment and record it, and the record needs no further check. Approval comes first because a check after the money has left the bank cannot stop it.
+
+**An approved payout is frozen.** From approval until the payment is recorded or the approval is withdrawn, the payout takes no new lines and no line is moved out of it, so the approved amount is the amount recorded. A dispute or refund that arrives meanwhile is held for the seller's next payout as a netting line. New sales wait for the next payout too. The approval lasts 5 working days; finance is reminded on the 4th. If it lapses before the payment is recorded, the approver can renew it for the same figures in one step, and the payout unfreezes only when the approval is withdrawn or lapses unrenewed. The approval is withdrawn by the requester or the approver, with a reason.
 
 **Guards (the double-pay rule).**
 - Allowed only from `scheduled` (ready, ignoring "Destination ready") or from `failed` where every unsent line has been checked against Stripe in the same request and no live transfer exists for it.
@@ -213,8 +222,9 @@ The note is optional on a routine pay of one ready payout. A reason is required 
 **Correct.** Change date, method, reference, bank account or proof. Allowed for `payout.process` with a reason. The old and new values are kept. Books updates the payment. The seller is told: "We've updated the details of your payment".
 
 **Undo.** Administrator only, never the person who recorded it, with a reason and step-up.
-- The payment is removed and Books voids the bill payment and the bill raised at freeze (decision 10).
-- If the seller has no other open payout, the payout goes back to `scheduled` (open). If they have one, the lines move into it, keeping their pay-by dates, and the emptied payout is closed as `void` with the note "Payment undone", so history keeps it and the one-open-payout index is never broken.
+- Undo removes only the outside-Stripe money movement. Stripe transfers already created on the same payout are never touched, and only lines with no created transfer ever move.
+- **Part-sent payout** (the rest was paid by hand): the payout returns to `failed` with the unsent remainder only, exactly as before the hand payment. Books voids that one bill payment; the bill stays.
+- **Payout paid wholly outside Stripe:** Books voids the bill payment and the bill raised at freeze (decision 10). If the seller has no other open payout, the payout goes back to `scheduled` (open). If they have one, the lines move into it, keeping their pay-by dates, and the emptied payout is closed as `void` with the note "Payment undone", so history keeps it and the one-open-payout index is never broken.
 - If a statement was already issued for the payout, a corrected document is issued (its form is item 5 of the section on outside answers).
 - The seller is told only if they had already been told it was paid: "We recorded a payment to you by mistake and have removed it. Your payout is still being prepared."
 
@@ -373,7 +383,7 @@ Drawn: `list-1440-light.png` and the other list captures.
   - **Sending**
   - **Paid** (filter by method: Stripe, Outside Stripe)
   - **All**
-- **Columns:** Seller · Reference · Sales · Net (right-aligned, tabular) · Status (kit `StatusBadge`, with the readiness reason as secondary text) · Pay by · Paid by (Stripe / Outside Stripe / Stripe · automatic). At 375 each row shows seller, net, status, pay-by and paid-by.
+- **Columns:** Seller · Reference · Sales · Net (right-aligned, tabular) · Status (kit `StatusBadge` through the payout status map: open payouts, "Ready" and "Waiting", are neutral with a hollow ring; "Sending" and "In transit" are info; "Paid" is success; failures are danger; the readiness reason is secondary text) · Pay by · Paid by (Stripe / Outside Stripe / Stripe · automatic). At 375 each row shows seller, net, status, pay-by and paid-by.
 - **Pay by** shows the date, and "in 2 days" or "3 days late" for the near and late cases, in the warning or danger tone.
 - **Row click** opens the payout's own page (`/admin/payouts/{id}`), a real link with filters kept on Back. The Ready to pay and Needs attention views keep J/K and "3 of 6" on the page header (`RecordPager`).
 - **Bulk:** checkbox column only in Ready to pay. Bar: "{n} selected · £{total} · Pay with Stripe". Disabled with the reason if any selected payout is not Stripe-ready. No bulk "paid outside Stripe": each needs its own reference.
@@ -395,7 +405,7 @@ Drawn: `payout-ready-*.png` and one capture per state.
 - **How it will be sent:** "3 transfers, each from its buyer's payment" (and "1 adjustment transfer from the LAX Stripe balance, approved by {name}" when there is one).
 - **History:** "Thu 3 Dec, 09:00 GMT · Lot 27 added · Automatic preparation".
 - **Menu (⋯):** Add adjustment · Prepare now · Skip this automatic run (only when due) · Pay with Stripe instead (sellers set to Outside Stripe) · Open seller · Copy reference.
-- **States drawn:** ready; waiting (reasons listed, a moved line, clearing sales); approval needed; sending (live progress); part-sent (failed, with Retry and "pay the rest outside Stripe"); outcome unknown; paid with Stripe (money movements); paid outside Stripe (the payment, Correct details, Undo in the menu); automatic due (notice with Skip this run); needs attention (bank-returned payout); read-only role. Also drawn: the Automatic list view, and the confirms for turning automatic on and for paying one seller automatically.
+- **States drawn:** ready; waiting (reasons listed, a held line with Move back, clearing sales); approval needed; sending (live progress); part-sent (failed, with Retry and "pay the rest outside Stripe"); outcome unknown; paid with Stripe (money movements); paid outside Stripe (the payment, Correct details, Undo in the menu); automatic due (notice with Skip this run); needs attention (bank-returned payout); read-only role. Also drawn: the Automatic list view, and the confirms for turning automatic on and for paying one seller automatically.
 - **After sending:** "How it will be sent" becomes **Money movements**, one row per transfer or outside-Stripe payment: amount, source, Stripe transfer ID (copyable, links to Stripe), status, time. Failed rows show Stripe's reason in plain words with **Retry unsent**.
 - **Paid outside Stripe:** the money movement shows the method, reference, paid on, paid from, proof (opens through a signed link), recorded by, approved by, and the menu actions **Correct details** and **Undo** (Administrator only).
 - **375:** title, chip and pay-by first; actions stack full width at 44px; checks come next; the lines table becomes a list (lot and net, then a details disclosure).
@@ -407,11 +417,11 @@ Drawn: `settings-*.png`.
 Cards, each with its current value, an Edit action, and an in-page confirm with a reason and step-up on save (every settings change needs step-up):
 - **Holds before a sale can join a payout:** one row per payment method (Card and other Stripe payments; Bank transfer recorded by staff; Private sale paid by bank reference), in days. While a value is not set: "Not set. Payouts can't be prepared until every hold is set."
 - **Settlement period:** 10 business days, from the seller terms, and when it starts: the day the buyer paid, or the day the hold ends. The start is "Not set" until decided, and blocks preparation like the holds. Pay-by alerts fire 2 business days before (setting).
-- **Second approver:** payouts at or above £10,000.00; batches at or above £10,000.00 in total; positive adjustments always. Off allowed for Administrator only.
-- **Proof for payments outside Stripe:** Required at or above the threshold / Always / Optional.
+- **Second approver:** payouts at or above £10,000.00; batches at or above £10,000.00 in total; positive adjustments always.
+- **Proof for payments outside Stripe:** Required at or above the threshold (default) / Always / Optional.
 - **Automatic payouts:** switch, day and time ("Mondays at 10:00, London time"), cap, next run summary, the environment notice when relevant.
 - **Recover money owed after:** 30 days.
-- **Books bank accounts for payments outside Stripe:** list from the Books mapping.
+- **Accounts sellers may be paid from:** the Books bank accounts allowed as "Paid from" for payments outside Stripe. Empty until set (see the section on outside answers).
 - **History:** When · Who · Change · Reason.
 
 ### 8.4 Copy: buttons, dialogs, toasts
@@ -439,10 +449,15 @@ Cards, each with its current value, an Edit action, and an in-page confirm with 
 | Partial failure notice title | £7,524.00 of £8,467.00 sent · 1 transfer refused |
 | Partial failure body | Stripe refused the transfer for lot 27: {reason in plain words}. Retry it, or pay the rest outside Stripe. |
 | Retry button | Retry £943.00 |
+| Pay the rest by hand | Pay £943.00 outside Stripe |
+| Line held at send | 1 lot held: dispute opened on lot 27. It joins the next payout. |
 | Adjustment refused for balance | Stripe refused the £250.00 adjustment: the LAX Stripe balance doesn't have enough available money yet. Retry once it has, or pay the £250.00 outside Stripe. |
 | Outcome unknown notice | We couldn't confirm one transfer with Stripe. We're checking every few minutes; don't pay this another way until it's settled. |
 | Buyer paid outside Stripe | A buyer on this payout paid outside Stripe. Pay this seller by bank transfer, or move that lot to the next payout. |
-| Move to next payout dialog | Move lot 27 to the next payout? · It leaves this payout's total and joins the next one. Its pay-by date stays Wed 16 Dec. · Move lot 27 |
+| Move to next payout dialog | Move lot 27 to the next payout? · It leaves this payout now and is held for the seller's next payout. Its pay-by date stays Wed 16 Dec. · Move lot 27 |
+| Held line row | Held for the next payout · {reason} · Move back |
+| Move back dialog | Move lot 27 back into this payout? · Move lot 27 back |
+| Frozen after approval | Approved to pay outside Stripe. This payout takes no new lines until the payment is recorded or the approval is withdrawn. Approval lasts until {date}. |
 | Mark paid sheet title | Mark £42,500.00 as paid outside Stripe |
 | Mark paid sheet intro | Record a payment you've already made, for example by bank transfer. Stripe won't pay this payout after you save. |
 | Mark paid confirm | Mark £42,500.00 paid |
@@ -450,14 +465,15 @@ Cards, each with its current value, an Edit action, and an in-page confirm with 
 | Field errors | Enter the date you paid · Enter a date that isn't in the future · Choose how you paid · Enter the reference from the bank or cheque · Describe how you paid · Choose the account you paid from · Confirm you checked the bank details · Add proof of payment · Upload a PDF, PNG or JPEG up to 10 MB |
 | Mark paid toast | Payout to Harrow & Lane Classics marked paid by bank transfer |
 | Ask for approval (outside Stripe) | Ask for approval to pay outside Stripe |
+| Ask for approval (Stripe) | Ask for approval to pay £11,780.00 to Northbank Fine Art with Stripe? |
 | Approval request sent | Approval requested. Finance can see it in their inbox. |
 | Approve (outside Stripe) | Approve paying £42,500.00 outside Stripe |
 | Approve and pay (Stripe) | Approve and pay £11,780.00 |
 | Approver is requester | You asked for this payment, so someone else needs to approve it. |
 | Approve adjustment | Approve adjustment of £250.00 |
 | Adjuster is approver | You added this adjustment, so someone else needs to approve it. |
-| Undo dialog title | Undo the payment of £42,500.00 recorded by {name}? |
-| Undo dialog body | The payment is removed and Books voids it. The payout goes back to waiting to be paid, or its lines join the seller's open payout, keeping their pay-by dates. The seller is told if we already said it was paid. |
+| Undo dialog title | Undo the bank transfer of £35,700.00 to Whitcombe Classic Cars, recorded by {name}? |
+| Undo dialog body | The payment is removed and Books voids it. The payout goes back to waiting to be paid, or its lines join the seller's open payout, keeping their pay-by dates. On a part-sent payout only the hand payment is removed; Stripe transfers stay. The seller is told if we already said it was paid. |
 | Undo confirm | Undo payment |
 | Disabled Stripe pay, no account | This seller has no Stripe account. Pay outside Stripe, or ask them to set up payouts. |
 | Disabled pay, nothing owed | Nothing to pay: the seller owes £300.00. It will come off their next sale. |
@@ -478,7 +494,7 @@ Cards, each with its current value, an Edit action, and an in-page confirm with 
 | Prepare now | `payout.process` | Yes | — | — |
 | Add adjustment | `payout.process` | Yes | Yes | A positive adjustment needs a second person's approval |
 | Approve a positive adjustment | `payout.process` | Yes | — | Not the person who added it |
-| Move to next payout | `payout.process` | Yes | Yes | — |
+| Move to next payout, Move back | `payout.process` | Yes | Yes | Not while the payout is frozen |
 | Pay with Stripe, one payout | `payout.process` | Yes | Optional note | Second approver at or above the threshold; reason required when the seller is set to Outside Stripe |
 | Pay with Stripe, batch | `payout.process` | Yes | Yes | Second approver when the batch total is at or above the batch threshold |
 | Approve a payment (Stripe, outside Stripe, batch) | `payout.process` | Yes | — | Not the requester |
@@ -496,14 +512,14 @@ Cards, each with its current value, an Edit action, and an in-page confirm with 
 - Every positive adjustment, whatever its amount, needs approval by someone other than the person who added it before the payout is ready.
 - A batch whose total is at or above the batch threshold needs approval as a whole. Payouts that need their own approval are left out of a batch.
 - Automatic runs send anything that needs approval back to a person.
-- An approval expires if the figures change.
+- An approval expires if the figures change. An outside-Stripe approval freezes the payout and lasts 5 working days (decision 3).
 
 **Rate limits.** The pay, batch pay, mark-paid, approval and undo routes are limited per staff member (10 a minute) and per payout (one money action in flight), on the existing rate-limit middleware. A blocked request gets "Too many payment actions in a short time. Wait a minute and try again."
 
 **Audit** (domain events in the outbox, shown on the payout's History and in the staff audit log, each with actor, reason, before and after):
-- `payout.prepared`, `payout.line_deferred`
+- `payout.prepared`, `payout.line_deferred`, `payout.line_returned`
 - `payout.adjustment_added`, `payout.adjustment_approved`
-- `payout.approval_requested`, `payout.approved`
+- `payout.approval_requested`, `payout.approved`, `payout.approval_withdrawn`, `payout.approval_lapsed`
 - `payout.send_requested`
 - `payout.disbursement_created`, `payout.disbursement_failed`, `payout.disbursement_outcome_unknown`, `payout.disbursement_reversed`
 - `payout.paid` (with method)
@@ -547,16 +563,17 @@ Cards, each with its current value, an Edit action, and an in-page confirm with 
 | Any transfer refused | Finance inbox + ops inbox + staff inbox task |
 | Outcome unknown for over 1 hour | Engineering + finance + ops inbox |
 | A payout in `sending` with nothing sent for over 15 minutes | Engineering + finance + ops inbox |
-| A Stripe transfer pending or unconfirmed for over 2 hours | Engineering + finance |
+| A Stripe transfer pending or unconfirmed for over 2 hours | Engineering + finance + ops inbox |
 | Seller's bank returned a Stripe payout | Finance inbox + ops inbox + staff inbox task |
 | Pay-by date in 2 business days or less (setting), not yet paid | Finance task |
 | Pay-by date passed, not yet paid | Finance inbox + ops inbox + staff inbox task |
 | Approval waiting for over 1 working day | Finance task |
+| Outside-Stripe approval lapses tomorrow and nothing is recorded | Finance task |
 | Seller owes money for over 30 days | Finance task (decision 5) |
 | Reconciliation mismatch | Finance task |
 | Automatic run missed, refused or partly failed | Engineering + finance + ops inbox |
 
-- **Runbooks** updated: `docs/runbooks/settlement-day-ops.md` (dashboard switch, new alerts), `docs/runbooks/dispute-clawback.md` (recovery from the payout page), `docs/runbooks/payout-transfer-blocked.md` (per-line adoption), and a new `docs/runbooks/payout-paid-outside-stripe.md` (approval, call-back check, recording, undo).
+- **Runbooks** updated: `docs/runbooks/settlement-day-ops.md` (dashboard switch, new alerts), `docs/runbooks/dispute-clawback.md` (recovery from the payout page), `docs/runbooks/payout-transfer-blocked.md` (per-line adoption, and the whole-net case for payouts blocked before this change), and a new `docs/runbooks/payout-paid-outside-stripe.md` (approval, call-back check, recording, undo).
 - **Copy fix:** the Settlement run page line "The nightly run settles everyone else" is corrected in the hardening PR.
 
 ## Scenarios by mode
@@ -572,7 +589,9 @@ S = Pay with Stripe, A = Automatic, H = Paid by hand.
 | LAX Stripe balance short for an approved adjustment | Refused with copy, retry | Sent to a person | Yes for the remainder | Decision 2 |
 | Transfer refused or outcome unknown | Retry unsent / reconcile | Run reports it | Yes for the unsent amount after the Stripe check | Decision 2 |
 | Seller's bank returns a Stripe payout | Seller and finance told | Same | n/a | Decision 11 |
-| Refund or dispute before payout | Line moved automatically | Same | Same | Decision 1 |
+| Refund or dispute before payout | Line held automatically; returns when the dispute closes or the refund completes | Same | Same | Decision 1 |
+| Dispute or refund after pressing pay or after an outside-Stripe approval | The send job holds that line and Books gets a credit for it | n/a | The approved payout is frozen; the new line waits for the next payout | Decisions 1, 2, 3 |
+| Undo a hand payment on a part-sent payout | n/a | n/a | Back to `failed` with the unsent remainder; Stripe transfers untouched | Decision 3 |
 | Refund or dispute after payout | Netted on the next payout | Same | Same | Decision 5 |
 | Withdrawn or cancelled after payment | Through the buyer refund | Same | Same | Decision 5 |
 | Commission or seller terms corrected after a line joined | Adjustment line; the joined line never changes | Same (sent to a person) | Same | Decision 12, locked figures |
@@ -592,7 +611,7 @@ S = Pay with Stripe, A = Automatic, H = Paid by hand.
 **Locked figures.** A line's commission, VAT and net are copied from the signed agreement's snapshot when it joins and never change after. A correction to the seller terms after that goes on the open payout as an adjustment line ("Commission corrected on lot 112"), so the paid history and the statement stay true.
 
 **Migration and backfill** (one migration plus a reviewed script with a dry-run report):
-1. Create `payout_disbursement`, the approvals table, the seller payout preference table, `payout_line.pay_by` and the moved-line fields; add `paid_method` (`stripe`, `outside_stripe`, `none`) and the outside-Stripe fields to `payout`; add `sending` to the status check; add the new finance setting keys (automatic off, With Stripe, £10,000.00 thresholds, £5,000.00 cap, 30 days, 10 business days; holds left unset).
+1. Create `payout_disbursement`, the approvals table, the seller payout preference table, `payout_line.pay_by` and the held-line fields; add `paid_method` (`stripe`, `outside_stripe`, `none`) and the outside-Stripe fields to `payout`; add `sending` and `void` to the status check; add the new finance setting keys (automatic off, With Stripe, £10,000.00 thresholds, £5,000.00 cap, 30 days, 10 business days; holds left unset).
 2. Every payout with a Stripe transfer ID gets one `stripe` disbursement for its net (legacy, not line-linked).
 3. Paid payouts with a net of zero and no transfer get `paid_method = none`.
 4. Paid payouts whose recorded transfer ID is not a Stripe transfer ID become `outside_stripe` with method Other and the text as reference, and are listed for finance to confirm.
@@ -603,11 +622,13 @@ S = Pay with Stripe, A = Automatic, H = Paid by hand.
 
 The backfill runs with the settlement and payout jobs switched off (`DISABLE_PAYOUT_SETTLEMENT`) and is rehearsed on a copy of the database first, comparing the dry-run report with the result.
 
-**Rollout.** Every PR goes to main and the test site first. The scheduled run stays off until the new run replaces it. Until the full Pay with Stripe ships, the first-PR "Send now" pays single-sale payouts, and anything else is paid by bank transfer and recorded once the sheet ships.
+**Rollout.** Every PR goes to main and the test site first. The scheduled run stays off until the new run replaces it. Until the full Pay with Stripe ships, the first-PR "Send now" pays single-sale payouts under the four-eyes threshold, and anything else is paid by bank transfer and recorded once the sheet ships.
+
+**Release gate.** From PR 7, a site prepares no payouts while the holds or the settlement start are unset, so no seller there could be paid. PR 7 therefore does not reach the live site until items 1 and 4 of the section on outside answers are answered and their values are set on that site.
 
 **Test plan.**
-- **Domain** (unit): joining rules (per-method hold, dispute, held terms); pay-by on the working calendar across 25 Dec, 28 Dec and 1 Jan; readiness rules; per-line allocation (negative lines, charge caps, half-up pence, zero lines); a no-charge line makes the payout outside-Stripe only; approved adjustments are the only unsourced transfer; state machine transitions; double-pay guard; netting order; partial reversal sums; moved lines keep their pay-by.
-- **Persistence** (integration, CI database): lock order for preparation, refund line, pay and mark paid racing on one payout; idempotent disbursement creation; the one-open-payout index; undo while a newer open payout exists (lines move into it); backfill dry-run on a seeded copy, including bill voids.
+- **Domain** (unit): joining rules (per-method hold, dispute, held terms); pay-by on the working calendar across 25 Dec, 28 Dec and 1 Jan; readiness rules; per-line allocation (negative lines, charge caps, half-up pence, zero lines); a no-charge line makes the payout outside-Stripe only; approved adjustments are the only unsourced transfer; state machine transitions; double-pay guard; netting order; partial reversal sums; held lines keep their pay-by; held lines are in no payout total.
+- **Persistence** (integration, CI database): lock order for preparation, refund line, pay and mark paid racing on one payout; idempotent disbursement creation; the one-open-payout index; undo while a newer open payout exists (lines move into it); undo of a hand payment on a part-sent payout (it returns to `failed` with the unsent remainder, and no line with a created transfer moves); held lines returning on dispute close and refund completion; an approved outside-Stripe payout refusing new and moved lines; backfill dry-run on a seeded copy, including bill voids.
 - **Stripe** (test mode, scripted): source-charge limit check; multi-sale payout; part-refunded first sale; refused line then retry; lost response then reconcile; `balance_insufficient` on the adjustment transfer; partial reversal then second reversal; connected account `payout.failed`.
 - **API:** capability and step-up on every route; second-approver rule (requester ≠ approver); adjuster ≠ approver; batch total threshold; outside-Stripe approval before recording; figures-changed and "already being paid" refusals; mode switch refused while sending; automatic run re-reading switches mid-run; internal endpoint refusal; rate limits; stuck-`sending` sweeper.
 - **UI:** every state in 8.1–8.4 at 1440 and 375, light and dark, axe clean, matched against the drawn screens.
@@ -618,13 +639,13 @@ The backfill runs with the settlement and payout jobs switched off (`DISABLE_PAY
 | PR | Scope | After | Parallel with | IR |
 |---|---|---|---|---|
 | 1 | Staff inbox: the Capture and Refund actions on a payment held for manual review use the same release and refund paths as the payment page | — | 2, 3, 4 | Yes |
-| 2 | "Send now" on the payout page for single-sale payouts paid by card, on the existing single-transfer path (confirm with amount, seller and destination, step-up) | — | 1, 3, 4 | Yes |
+| 2 | "Send now" on the payout page for single-sale payouts paid by card, on the existing single-transfer path (confirm with amount, seller and destination, step-up). Refused at or above the four-eyes threshold (pay those by hand for now) and refused by the existing outside-Stripe guard | — | 1, 3, 4 | Yes |
 | 3 | Hardening: internal endpoint refuses when off; refused run not healthy; settlement page copy | — | 1, 2, 4 | Yes |
 | 4 | Domain: readiness, per-method clearing and pay-by, state machine, per-line allocation, double-pay guard (pure, fully tested) | — | 1, 2, 3 | Yes |
 | 5 | Migration + backfill script: disbursements, statuses, `paid_method` incl. `none`, approvals, preferences, settings, pay-by, `void`, statement storage and access rules | 4 | — | Yes |
-| 6 | Books: bill raised when the payout freezes; voids for combined payouts | 5 | 9 | Yes |
-| 7 | One open payout per seller; netting; hourly preparation; recorded bank transfers join; move to next payout; backfill run (rehearsed on a database copy) and the one-open-payout index | 6 | 9 | Yes |
-| 8 | Per-line Stripe transfers with the outside-Stripe guard, approved adjustment transfer, partial success, retry, outbox send + stuck-sending sweeper, reconcile unknown outcomes; webhook by disbursement; connected account `payout.failed` | 7 + Stripe test-mode check | — | Yes |
+| 6 | Books: a new payout no longer raises a bill when created; the bill is raised on any exit from `scheduled` (Send now, Retry, Mark paid today; `sending` and the outside-Stripe record later), only when the payout has no bill yet. Payouts already scheduled keep their creation bill, and leaving `scheduled` raises nothing more for them | 5 | 9 | Yes |
+| 7 | One open payout per seller; netting; hourly preparation; recorded bank transfers join; held lines, Move to next payout and Move back; backfill run (rehearsed on a database copy; it voids the creation bills of payouts still scheduled at that moment, which PR 6 left in place) and the one-open-payout index | 6 | 9 | Yes |
+| 8 | Send now rerouted through the new send service (it becomes the payout page's Pay with Stripe in PR 11); per-line Stripe transfers with the outside-Stripe guard, approved adjustment transfer, partial success, retry, outbox send + stuck-sending sweeper, reconcile unknown outcomes; webhook by disbursement; connected account `payout.failed` | 7 + Stripe test-mode check | — | Yes |
 | 9 | Partial reversals per reversal ID; recovery by reversal or money received | 5 | 6, 7 | Yes |
 | 10 | API: pay (single, batch job with total threshold), mark paid outside Stripe, approvals (payment, outside Stripe, batch, adjustment), correct, undo, mode-change guards, rate limits; retire free-text mark paid | 8 | — | Yes (security) |
 | 11 | Staff: payouts list views and pay-by column, payout page, pay dialogs, batch bar, move to next payout | 10 | 13, 14 | — |
@@ -638,11 +659,11 @@ The backfill runs with the settlement and payout jobs switched off (`DISABLE_PAY
 | 19 | **Waits:** corrected statement after a change (new version, or credit or debit note) | 14 | — | Yes |
 | 20 | **Waits:** dates shown to sellers (pay-by or expected date) and any seller terms wording | 14, 16 | — | — |
 
-The hold lengths, the settlement start and the proof rule are settings, so no PR waits for them; payouts can only be prepared on a site once the holds and the settlement start are set.
+The hold lengths, the settlement start, the proof rule and the accounts sellers may be paid from are settings, so no PR waits for them. Payouts can only be prepared on a site once the holds and the settlement start are set, and hand payments recorded once a "Paid from" account is allowed.
 
 ## Needs the owner, the lawyer or the accountant
 
-Everything else in this design is decided. These five answers are still needed. Each is a setting or sits in a late PR, so the rest of the build can start now.
+Everything else in this design is decided. These answers are still needed. Each is a setting or sits in a late PR, so the rest of the build can start now.
 
 1. **How long each payment method is held before a sale can join a payout.** Decides: the owner and the lawyer, together with item 4.
    - Options: (a) card N days, bank transfer 0 once received; (b) one hold for every method; (c) no hold, relying on Move to next payout when a dispute arrives.
@@ -650,11 +671,11 @@ Everything else in this design is decided. These five answers are still needed. 
    - Blocked until then: setting the hold values, so payouts can be prepared on a live site. No PR waits.
 2. **Proof for payments outside Stripe.** Decides: the accountant.
    - Options: (a) required at or above the four-eyes threshold, optional below; (b) always required; (c) optional, strongly suggested.
-   - Recommendation: (a).
-   - Blocked until then: the value of the proof setting. No PR waits.
-3. **Writing off money a seller owes.** Decides: the accountant.
-   - Options: who may write off (Administrator only, or Administrator plus a second person), and which Books account it posts to.
-   - Recommendation: Administrator only, never the person who paid the payout; account named by the accountant.
+   - Recommendation: (a). It ships as the default setting, the stricter of the two common choices; the accountant confirms it or changes the setting.
+   - Blocked until then: nothing.
+3. **Which Books account a write-off posts to.** Decides: the accountant.
+   - Already decided: only an Administrator writes off, never the person who paid that payout.
+   - Options: the account the accountant names for seller balances written off.
    - Blocked until then: PR 18. Until it ships, money owed is recovered by reversal or by money received.
 4. **The settlement timing promise to sellers.** Decides: the lawyer and the owner, together with item 1.
    - Options: (a) keep clause 30 as written ("within 10 business days after full cleared buyer payment") and decide which date it runs from: the day the buyer paid or the day that payment method's hold ends; (b) change the period or the wording; (c) also show sellers the pay-by date on their payout page.
@@ -665,6 +686,10 @@ Everything else in this design is decided. These five answers are still needed. 
    - Options: (a) issue a new version of the statement that replaces the old one; (b) keep the original and issue a credit or debit note, if the statement serves as the VAT invoice for commission.
    - Recommendation: (b) if the statement is the VAT invoice for commission, otherwise (a). Every statement is already stored as its own numbered document, so either works.
    - Blocked until then: PR 19.
+6. **Which LAX bank accounts may pay sellers outside Stripe.** Decides: the accountant.
+   - Options: (a) only the LAX operating (current) account; (b) any LAX bank account mapped in Books; (c) a named list that may include a client money account.
+   - Recommendation: (a), unless the accountant names others. Paying sellers from a client money account has accounting and regulatory weight, so it is never assumed.
+   - Blocked until then: recording payments outside Stripe on a site. "Paid from" is a setting with no default, and the sheet can't be submitted until at least one account is allowed. No PR waits.
 
 ## Not covered here
 

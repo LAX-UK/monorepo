@@ -4,7 +4,7 @@ Static, illustrative mockups for `docs/design/seller-payout-modes.md`. They use 
 (`packages/branding/public/lax-system.css`), Outfit and Montserrat from `packages/branding/fonts`, staff density
 for Bid admin and client density for the seller's pages. They are not built from the staff-ui kit; the kit
 components are the source of truth. All names, lots, references and account numbers are made up. "Today" in
-these screens is Fri 4 Dec 2026.
+these screens is Fri 4 Dec 2026. The settings screen is captured in its first-run state, before the values that wait on outside answers are set; every other screen shows a site where they are set.
 
 `index.html` holds every screen. Each capture below is one frame of it, by id. The theme follows the system; set
 `data-theme="light"` or `"dark"` on the html element to force one. There is no horizontal scroll at 375 px, and
@@ -19,7 +19,7 @@ every button, field, checkbox, radio, switch and tab at 375 px is at least 44 px
 | `list` | Payouts list, Ready to pay view, two rows selected, batch bar |
 | `payout-ready` | Payout page, ready to pay |
 | `mark-paid-errors` | Mark paid outside Stripe sheet, error summary and inline errors |
-| `settings` | Payout settings, holds not yet set |
+| `settings` | Payout settings in the first-run state: holds, settlement start and paid-from accounts not yet set |
 | `seller-payout` | The seller's payout page, waiting to be paid, with the draft breakdown |
 
 ## Other screens: 1440 light
