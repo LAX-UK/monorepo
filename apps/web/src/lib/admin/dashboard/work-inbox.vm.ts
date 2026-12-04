@@ -33,7 +33,7 @@ const AREAS_BY_QUEUE: Record<AttentionDomain, AdminWorkItemDomain[]> = {
 /** Each action as a menu item and a button: the verb, and the object where it helps. */
 export const WORK_ACTION_LABELS: Record<AdminWorkItemAction, string> = {
   start_review: "Start review",
-  approve: "Approve",
+  approve: "Review submission",
   reject: "Reject",
   assign_to_me: "Assign to me",
   mark_in_progress: "Claim",
@@ -122,6 +122,16 @@ const ASSIGNABLE_KINDS = new Set<string>([
 
 export function workActionDone(item: AdminWorkItem, action: AdminWorkItemAction): string {
   return `${WORK_ACTION_DONE[action]}: ${item.title}`;
+}
+
+/**
+ * Actions that open the full record instead of running here: approving a submission needs the
+ * consignment terms and the seller's agreement, which only its review screen collects.
+ */
+const RECORD_OPENING_ACTIONS = new Set<AdminWorkItemAction>(["approve"]);
+
+export function workActionOpensRecord(action: AdminWorkItemAction): boolean {
+  return RECORD_OPENING_ACTIONS.has(action);
 }
 
 export function workActionIsDestructive(action: AdminWorkItemAction): boolean {
@@ -246,7 +256,10 @@ export function sharedWorkAction(items: readonly AdminWorkItem[]): AdminWorkItem
   if (!first) return null;
   return (
     first.actions.find(
-      (action) => action !== "refund" && rest.every((item) => item.actions.includes(action)),
+      (action) =>
+        action !== "refund" &&
+        !workActionOpensRecord(action) &&
+        rest.every((item) => item.actions.includes(action)),
     ) ?? null
   );
 }

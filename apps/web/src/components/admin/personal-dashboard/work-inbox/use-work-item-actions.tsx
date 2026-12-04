@@ -1,12 +1,19 @@
 "use client";
 
-import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
+import { declineConditionReportRequest } from "@/components/admin/condition-reports/decline-condition-report-request";
+import { rejectRegistrationRequest } from "@/components/admin/sale-detail/tabs/reject-registration-request";
+import {
+  type StaffConfirmRequest,
+  useStaffConfirm,
+} from "@/components/admin/staff/use-staff-confirm";
+import { rejectSubmissionRequest } from "@/components/admin/submissions/reject-submission-request";
 import { executeWorkItemActionAction } from "@/lib/actions/admin/admin-work-item-actions";
 import {
   WORK_ACTION_LABELS,
   workActionConfirm,
   workActionDone,
   workActionIsDestructive,
+  workActionOpensRecord,
   workItemEntityId,
 } from "@/lib/admin/dashboard/work-inbox.vm";
 import type { AdminWorkItem, AdminWorkItemAction } from "@/lib/data/http/admin-work-items.schema";
@@ -35,9 +42,36 @@ export function runWorkItemAction(
 }
 
 /**
+ * What the inbox asks before a decision that tells a customer: the same confirm, reason field
+ * and limits the full screens use, with the reason sent as the action's notes.
+ */
+function customerDecisionRequest(
+  item: AdminWorkItem,
+  action: AdminWorkItemAction,
+): StaffConfirmRequest | null {
+  const run: StaffConfirmRequest["run"] = ({ reason }) => runWorkItemAction(item, action, reason);
+  const id = workItemEntityId(item);
+  switch (action) {
+    case "reject":
+      return rejectSubmissionRequest({ id, title: item.title }, run);
+    case "decline":
+      return declineConditionReportRequest({ id, lotTitle: item.title }, { run });
+    case "reject_registration":
+      return rejectRegistrationRequest(
+        { saleId: item.saleId ?? "", registrationId: id, bidder: item.title },
+        run,
+      );
+    default:
+      return null;
+  }
+}
+
+/**
  * A work item's actions for its `…` menu and its panel. Actions that move money, tell a customer
  * or cannot be taken back ask first through the kit confirm; a refund also asks for a reason kept
- * in the audit log, and a fresh sign-in when the API wants one. Quick actions run at once.
+ * in the audit log, and a fresh sign-in when the API wants one. Rejecting or declining asks for
+ * the written reason the customer is told. Approving a submission opens its review screen, which
+ * collects what an approval needs. Quick actions run at once.
  */
 export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
   const router = useRouter();
@@ -100,6 +134,21 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
           stepUpAction: "mark the money handled",
           run: ({ reason }) => runWorkItemAction(item, action, reason),
           success: workActionDone(item, action),
+          onSuccess: () => {
+            onDone?.();
+            router.refresh();
+          },
+        });
+        return;
+      }
+      if (workActionOpensRecord(action)) {
+        router.push(item.href);
+        return;
+      }
+      const decision = customerDecisionRequest(item, action);
+      if (decision) {
+        confirm.ask({
+          ...decision,
           onSuccess: () => {
             onDone?.();
             router.refresh();

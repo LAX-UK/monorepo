@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bulkIdListSchema } from "../lot/lifecycle.js";
+import { bulkIdListSchema, withdrawalReasonSchema } from "../lot/lifecycle.js";
 
 export const cancelSaleBodySchema = z.object({
   reason: z.string().max(500).optional(),
@@ -49,7 +49,20 @@ export const updateSaleStatusBodySchema = z.object({
   reason: z.string().max(500).optional(),
 });
 
-export const updateLotStatusBodySchema = z.object({
-  status: z.enum(["draft", "scheduled", "active", "ended", "cancelled"]),
-  reason: z.string().max(500).optional(),
-});
+export const updateLotStatusBodySchema = z
+  .object({
+    status: z.enum(["draft", "scheduled", "active", "ended", "cancelled"]),
+    reason: z.string().max(500).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.status === "cancelled" &&
+      !withdrawalReasonSchema.safeParse(data.reason ?? "").success
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Enter a reason for withdrawing",
+        path: ["reason"],
+      });
+    }
+  });

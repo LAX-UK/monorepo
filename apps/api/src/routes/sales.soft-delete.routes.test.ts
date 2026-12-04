@@ -145,6 +145,7 @@ describe("POST /sales/bulk soft_delete", () => {
     const base = stubCatalogRouteServices();
     const container = {
       userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      admin: { stepUp: stubStepUpGuard(true) },
       saleService: {},
       saleSoftDeleteService: { getDeleteEligibility: vi.fn() },
       saleFollowService: {},
@@ -161,6 +162,7 @@ describe("POST /sales/bulk soft_delete", () => {
         role,
         staffRoles: normalizeStaffRoles([staffRole]),
 
+        identitySessionId: "session-1",
         scopes: ["bid.write"],
       }),
     };

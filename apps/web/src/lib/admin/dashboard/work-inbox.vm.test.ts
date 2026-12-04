@@ -5,6 +5,7 @@ import {
   parseWorkAssignment,
   sharedWorkAction,
   workActionConfirm,
+  workActionOpensRecord,
   workAreaViews,
   workAreasFor,
   workInboxHref,
@@ -84,6 +85,16 @@ describe("work inbox view model", () => {
       null,
     );
     expect(sharedWorkAction([])).toBeNull();
+  });
+
+  it("never offers an action that only opens the record as a bulk action", () => {
+    const both = [
+      item({ actions: ["approve", "reject"] }),
+      item({ actions: ["approve", "reject"] }),
+    ];
+    expect(sharedWorkAction(both)).toBe("reject");
+    expect(workActionOpensRecord("approve")).toBe(true);
+    expect(workActionOpensRecord("reject")).toBe(false);
   });
 
   it("asks first before actions that cannot be taken back", () => {

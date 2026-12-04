@@ -352,12 +352,19 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
   a("destructive_catalogue", "lot.cancel", "POST", "/lots/:id/cancel", "route"),
   a("destructive_catalogue", "sale.delete", "POST", "/sales/:id/delete", "route"),
   a("destructive_catalogue", "sale.cancel", "POST", "/sales/:id/cancel", "route"),
+  // Bulk routes ask when the batch withdraws or deletes (not when it only publishes); the status
+  // route asks when it sets a lot to cancelled.
+  a("destructive_catalogue", "lot.bulk", "POST", "/lots/bulk", "route"),
+  a("destructive_catalogue", "sale.bulk-delete", "POST", "/sales/bulk", "route"),
+  a("destructive_catalogue", "sale.lot-cancel", "POST", "/sales/:id/lots/:lotId/cancel", "route"),
+  a("destructive_catalogue", "sale.lot-status", "POST", "/sales/:id/lots/:lotId/status", "route"),
 ];
 
 /**
  * Left out on purpose, so nobody adds them by reflex:
- * - `POST /sales/:id/lots/:lotId/status`: routine catalogue operation, done many times a day;
- *   a sign-in prompt on each would train staff to click through it.
+ * - Every other move on `POST /sales/:id/lots/:lotId/status` (only `cancelled` asks): routine
+ *   catalogue operations, done many times a day; a sign-in prompt on each would train staff to
+ *   click through it.
  * - The live saleroom hammer (`/admin/saleroom/...`): a prompt mid-sale would stop the auction
  *   and cost the room its bidders. Staff sign in before the sale and the session guards it.
  */

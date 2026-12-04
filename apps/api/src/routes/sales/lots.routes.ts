@@ -1,7 +1,7 @@
 import type { UserRole } from "@auction/types";
 import {
   attachLotToSaleBodySchema,
-  cancelSaleBodySchema,
+  cancelLotBodySchema,
   createNestedLotForSaleSchema,
   saleIdParamSchema,
   saleLotIdParamSchema,
@@ -10,10 +10,11 @@ import {
 } from "@auction/validators";
 import { respondCatalogRouteOutcome } from "../../lib/catalog-route-response.js";
 import { zValidator } from "../../lib/z-validator.js";
+import { stepUpWhenBody } from "../../middleware/require-recent-staff-auth.js";
 import type { SaleHono, SaleLotMembershipRouteDeps } from "./_shared.js";
 
 export function attachSaleLotsRoutes(r: SaleHono, deps: SaleLotMembershipRouteDeps): void {
-  const { container, requireAuth } = deps;
+  const { container, requireAuth, requireStaffStepUp } = deps;
   const http = () => container.catalogRoutes.saleLotMembershipHttp;
 
   r.post(
@@ -92,8 +93,9 @@ export function attachSaleLotsRoutes(r: SaleHono, deps: SaleLotMembershipRouteDe
   r.post(
     "/:id/lots/:lotId/cancel",
     requireAuth,
+    requireStaffStepUp,
     zValidator("param", saleLotIdParamSchema),
-    zValidator("json", cancelSaleBodySchema),
+    zValidator("json", cancelLotBodySchema),
     async (c) => {
       const userId = c.get("userId") as string;
       const role = (c.get("userRole") ?? "client") as UserRole;
@@ -117,6 +119,8 @@ export function attachSaleLotsRoutes(r: SaleHono, deps: SaleLotMembershipRouteDe
   r.post(
     "/:id/lots/:lotId/status",
     requireAuth,
+    // Other status moves are routine; setting a lot to cancelled is a withdrawal.
+    stepUpWhenBody(requireStaffStepUp, ({ status }) => status === "cancelled"),
     zValidator("param", saleLotIdParamSchema),
     zValidator("json", updateLotStatusBodySchema),
     async (c) => {

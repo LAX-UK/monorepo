@@ -10,8 +10,14 @@ const mocks = vi.hoisted(() => ({
   adminTelephone: { bookingAction: vi.fn(), updateNotes: vi.fn() },
   adminLotFulfilment: { release: vi.fn() },
   adminStripeConnect: { sync: vi.fn(), createOnboardingLink: vi.fn() },
-  adminLots: { cancel: vi.fn(), softDelete: vi.fn() },
-  adminSales: { cancel: vi.fn(), softDelete: vi.fn() },
+  adminLots: { cancel: vi.fn(), softDelete: vi.fn(), bulk: vi.fn() },
+  adminSales: {
+    cancel: vi.fn(),
+    softDelete: vi.fn(),
+    bulk: vi.fn(),
+    cancelLot: vi.fn(),
+    setLotStatus: vi.fn(),
+  },
   fetch: vi.fn(),
   reauth: vi.fn(),
 }));
@@ -47,11 +53,16 @@ const { adminCapturePaymentResultAction, adminCapturePaymentAction } = await imp
 );
 const { adminTelephoneBookingResultAction } = await import("./admin-telephone");
 const { adminLotFulfilmentReleaseResultAction } = await import("./admin-lot-fulfilment");
-const { adminCancelLotResultAction, adminSoftDeleteLotResultAction } = await import("./admin-lots");
-const { adminSoftDeleteSaleResultAction } = await import("../admin-sales");
-const { adminCancelSaleResultAction } = await import(
-  "@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations"
+const { adminBulkLotsResultAction, adminCancelLotResultAction, adminSoftDeleteLotResultAction } =
+  await import("./admin-lots");
+const { adminBulkSalesResultAction, adminSoftDeleteSaleResultAction } = await import(
+  "../admin-sales"
 );
+const {
+  adminCancelLotInSaleResultAction,
+  adminCancelSaleResultAction,
+  adminSetLotStatusResultAction,
+} = await import("@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations");
 
 const { adminSyncStripeConnectAction, adminCreateStripeConnectOnboardingLinkAction } = await import(
   "../admin-stripe-connect.actions"
@@ -146,6 +157,44 @@ describe("dangerous staff routes pass the step-up code to the page", () => {
     expectStepUp(await adminCancelLotResultAction(UUID, { reason: "withdrawn by seller" }));
   });
 
+  it("lot bulk withdraw", async () => {
+    mocks.adminLots.bulk.mockResolvedValue(STEP_UP);
+    expectStepUp(await adminBulkLotsResultAction({ ids: [UUID], op: "cancel", reason: "pulled" }));
+  });
+
+  it("lot bulk withdraw without a reason never reaches the API", async () => {
+    const result = await adminBulkLotsResultAction({ ids: [UUID], op: "cancel" });
+    expect(result.ok).toBe(false);
+    expect(mocks.adminLots.bulk).not.toHaveBeenCalled();
+  });
+
+  it("lot withdraw from a sale", async () => {
+    mocks.adminSales.cancelLot.mockResolvedValue(STEP_UP);
+    expectStepUp(await adminCancelLotInSaleResultAction(UUID, UUID, "pulled"));
+  });
+
+  it("lot withdraw from a sale without a reason never reaches the API", async () => {
+    const result = await adminCancelLotInSaleResultAction(UUID, UUID, "  ");
+    expect(result.ok).toBe(false);
+    expect(mocks.adminSales.cancelLot).not.toHaveBeenCalled();
+  });
+
+  it("lot status set to cancelled", async () => {
+    mocks.adminSales.setLotStatus.mockResolvedValue(STEP_UP);
+    expectStepUp(await adminSetLotStatusResultAction(UUID, UUID, "cancelled", "pulled"));
+  });
+
+  it("sale bulk delete", async () => {
+    mocks.adminSales.bulk.mockResolvedValue(STEP_UP);
+    expectStepUp(
+      await adminBulkSalesResultAction({
+        ids: [UUID],
+        op: "soft_delete",
+        confirmationPhrase: "DELETE 1 DRAFT SALES",
+      }),
+    );
+  });
+
   it("lot delete", async () => {
     mocks.adminLots.softDelete.mockResolvedValue(STEP_UP);
     expectStepUp(await adminSoftDeleteLotResultAction(UUID, "DELETE"));
@@ -190,7 +239,11 @@ describe("dangerous staff routes pass the step-up code to the page", () => {
   });
 
   it.each([
-    ["lot cancel", () => mocks.adminLots.cancel, () => adminCancelLotResultAction(UUID, {})],
+    [
+      "lot cancel",
+      () => mocks.adminLots.cancel,
+      () => adminCancelLotResultAction(UUID, { reason: "pulled" }),
+    ],
     ["sale cancel", () => mocks.adminSales.cancel, () => adminCancelSaleResultAction(UUID)],
   ])("%s keeps other refusals without a code", async (_name, mock, run) => {
     mock().mockResolvedValue(OTHER);

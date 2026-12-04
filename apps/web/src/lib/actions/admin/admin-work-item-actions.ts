@@ -1,7 +1,6 @@
 "use server";
 
 import {
-  adminApproveSubmissionResultAction,
   adminAssignSubmissionResultAction,
   adminRejectSubmissionResultAction,
   adminStartSubmissionReviewResultAction,
@@ -45,6 +44,11 @@ function entityId(itemId: string): string {
   return at >= 0 ? itemId.slice(at + 1) : itemId;
 }
 
+/** A failure when a decision that tells a customer has no written reason; null when it has one. */
+function missingReason(notes: string | undefined, message: string): ActionResult<void> | null {
+  return notes?.trim() ? null : actionFailure(message, { reason: [message] }, 400);
+}
+
 async function runWithTelemetry(
   kind: string,
   action: string,
@@ -74,24 +78,14 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
         if (denied) return denied;
         return runWithTelemetry(kind, action, () => adminStartSubmissionReviewResultAction(id));
       }
-      case "approve": {
-        const denied = await denyUnlessAdminCapability(SUBMISSIONS_ACCESS);
-        if (denied) return denied;
-        return runWithTelemetry(kind, action, async () => {
-          const res = await adminApproveSubmissionResultAction(id, {
-            reviewNotes: notes,
-          });
-          if (!res.ok) return res;
-          return actionSuccess();
-        });
-      }
       case "reject": {
         const denied = await denyUnlessAdminCapability(SUBMISSIONS_ACCESS);
         if (denied) return denied;
+        // The seller is emailed this text, so a missing reason is refused, never replaced.
+        const missing = missingReason(notes, "Enter a reason for the seller.");
+        if (missing) return missing;
         return runWithTelemetry(kind, action, () =>
-          adminRejectSubmissionResultAction(id, {
-            rejectionReason: notes ?? "Rejected from dashboard inbox",
-          }),
+          adminRejectSubmissionResultAction(id, { rejectionReason: notes?.trim() ?? "" }),
         );
       }
       case "assign_to_me": {
@@ -159,8 +153,11 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
       case "decline": {
         const denied = await denyUnlessAdminCapability(CONDITION_REPORTS_ACCESS);
         if (denied) return denied;
+        // The buyer is told the reason, so a decline without one is refused.
+        const missing = missingReason(notes, "Enter a reason for declining.");
+        if (missing) return missing;
         return runWithTelemetry(kind, action, async () => {
-          const res = await getWriteContainer().adminConditionReports.decline(id, notes);
+          const res = await getWriteContainer().adminConditionReports.decline(id, notes?.trim());
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
           return actionSuccess();
@@ -184,11 +181,13 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
         const denied = await denyUnlessAdminCapability(SALES_ACCESS);
         if (denied) return denied;
         if (!saleId || !registrationId) return actionFailure("Missing registration context");
+        const missing = missingReason(notes, "Enter a reason for rejecting this registration.");
+        if (missing) return missing;
         return runWithTelemetry(kind, action, async () => {
           const res = await getWriteContainer().adminSaleRegistrations.reject(
             saleId,
             registrationId,
-            notes ?? undefined,
+            notes?.trim(),
           );
           if (!res.ok) return actionFailure(res.message, undefined, res.status);
           revalidatePath("/admin");
