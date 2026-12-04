@@ -106,6 +106,14 @@ const UNKNOWN: PaymentWebhookResult = {
 
 type DealRef = Pick<PrivateSaleDeal, "id" | "reference">;
 
+/** What the provider lists on a deal's charge: what went back, and what failed or was cancelled. */
+export type DealRefundMeasure = {
+  /** The total of the refunds that succeeded. */
+  refundedMinor: number;
+  /** The refunds that failed or were cancelled, which may still be recorded as returned. */
+  reversiblePence: number;
+};
+
 /**
  * Thrown inside the transaction, so it rolls back with the event's claim, when a refund would be
  * taken back from a list of the charge's refunds that was read before the payment's record last

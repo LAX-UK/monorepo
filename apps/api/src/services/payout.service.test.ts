@@ -333,7 +333,7 @@ describe("PayoutService.previewPending released deals", () => {
       ENTITY_ID,
     );
     // A tenth of the payment back is a tenth of the £900 net.
-    expect(preview.deals[0]).toMatchObject({ refundChargePence: 9_000, netPence: 81_000 });
+    expect(preview.deals?.[0]).toMatchObject({ refundChargePence: 9_000, netPence: 81_000 });
     expect(preview.totals).toMatchObject({
       dealsNetPence: 90_000,
       refundChargePence: 9_000,
