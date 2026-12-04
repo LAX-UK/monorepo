@@ -314,7 +314,8 @@ export class DrizzleLotRepository implements ILotRepository {
   ): Promise<{ lotId: string; previousRate: string }[]> {
     if (lotIds.length === 0) return [];
     // FOR UPDATE re-evaluates the WHERE on the latest row version, so a lot that opened for
-    // bidding (or was won) while this waited for its lock is left as it is.
+    // bidding (or was won) while this waited for its lock is left as it is. Locks are taken in
+    // id order so two resets over overlapping lots cannot wait on each other.
     const unopened = and(
       inArray(lot.id, [...lotIds]),
       eq(lot.saleId, saleId),
@@ -326,7 +327,7 @@ export class DrizzleLotRepository implements ILotRepository {
     const result = await this.db.execute(sql`
       WITH target AS (
         SELECT ${lot.id} AS id, ${lot.buyerPremiumRate}::text AS previous_rate
-        FROM ${lot} WHERE ${unopened} FOR UPDATE
+        FROM ${lot} WHERE ${unopened} ORDER BY ${lot.id} FOR UPDATE
       )
       UPDATE ${lot} SET "buyer_premium_rate" = NULL, "updated_at" = now()
       FROM target WHERE ${lot.id} = target.id

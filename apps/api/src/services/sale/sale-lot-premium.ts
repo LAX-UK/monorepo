@@ -93,7 +93,10 @@ export async function useSalePremiumForLots(
   let cleared: { lotId: string; previousRate: string }[];
   if (deps.transactionRunner && deps.repoFactory) {
     cleared = await deps.transactionRunner.runInTransaction(async (tx) => {
-      const rows = await clear(txRepos(deps, tx).lot);
+      const repos = txRepos(deps, tx);
+      // The sale row lock first (sale before lots); the lots are then locked in id order.
+      await repos.sale.findByIdForUpdate(input.saleId);
+      const rows = await clear(repos.lot);
       if (rows.length > 0) await deps.domainEventSink?.withTx(tx).publish(eventFor(rows));
       return rows;
     });

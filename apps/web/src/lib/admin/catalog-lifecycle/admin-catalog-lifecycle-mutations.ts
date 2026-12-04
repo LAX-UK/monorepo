@@ -63,7 +63,10 @@ export async function adminUnpublishSaleResultAction(saleId: string): Promise<Ac
     if (!id) return actionFailure("Missing sale");
     const { adminSales } = getWriteContainer();
     const r = await adminSales.unpublish(id);
-    if (!r.ok) return actionFailure(r.message, undefined, r.status);
+    if (!r.ok) {
+      const meta = readApiActionErrorMeta(r.body);
+      return actionFailure(r.message, undefined, r.status, r.code, meta);
+    }
     revalidateAdminSaleDetail(id);
     revalidatePath("/admin/lots");
     revalidatePath("/");

@@ -382,6 +382,41 @@ describe.skipIf(!HAS_DB)("staff edit guards (integration)", () => {
       expect(row?.deletedAt).not.toBeNull();
     });
 
+    it("lets two resets over the same lots in opposite order both finish", async () => {
+      const ids = [randomUUID(), randomUUID(), randomUUID()];
+      await db.insert(lot).values(
+        ids.map((id) => ({
+          id,
+          saleId,
+          title: "Premium reset lot",
+          images: [],
+          auctionType: "english" as const,
+          startingPrice: "100.00",
+          currentPrice: "100.00",
+          minBidIncrement: "10.00",
+          buyerPremiumRate: "0.15",
+          startTime: new Date(now.getTime() + 24 * hour),
+          endTime: new Date(now.getTime() + 48 * hour),
+          status: "draft" as const,
+          sellerLegalEntityId: sellerId,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      );
+      try {
+        const [forward, backward] = await Promise.all([
+          lots.clearOwnPremiumOfUnopenedLots(saleId, ids),
+          lots.clearOwnPremiumOfUnopenedLots(saleId, [...ids].reverse()),
+        ]);
+
+        // Each lot is reset once, by whichever reset reached it first.
+        const resetBy = [...forward, ...backward].map((r) => r.lotId).sort();
+        expect(resetBy).toEqual([...ids].sort());
+      } finally {
+        await db.delete(lot).where(inArray(lot.id, ids));
+      }
+    });
+
     it("schedules a lot for publish only while it is a draft lot of that sale", async () => {
       const otherLotId = randomUUID();
       await db.insert(lot).values({

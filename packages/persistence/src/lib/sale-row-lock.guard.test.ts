@@ -24,4 +24,8 @@ describe("sale lock order (sale row before lot rows)", () => {
   it("the sale repository's lock is the shared helper", () => {
     expect(source("drizzle-sale.repository.ts")).toContain("lockSaleRow(");
   });
+
+  it("the premium reset locks lots in id order", () => {
+    expect(source("drizzle-lot.repository.ts")).toContain("ORDER BY ${lot.id} FOR UPDATE");
+  });
 });

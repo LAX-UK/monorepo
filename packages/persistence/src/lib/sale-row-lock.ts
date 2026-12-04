@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
  * Lock order for anything that changes a sale together with its lots.
  *
  * 1. The sale row first (several sales in id order), taken with {@link lockSaleRow}.
- * 2. Then lot rows.
+ * 2. Then lot rows; when several are locked in one statement they are taken in id order.
  *
  * Bidding, the lot lifecycle and a plain lot edit lock a lot row only, so they cannot be part of a
  * cycle. The lock is FOR NO KEY UPDATE: it queues writers of the same sale, and does not conflict
@@ -15,7 +15,7 @@ import { and, eq } from "drizzle-orm";
  * already holds its own lock never waits on a sale-lock holder that is waiting for that lot.
  *
  * Paths that follow the rule: attach, detach, add lot, lot-form sale change, lot delete, publish,
- * publish rollback, unpublish, sale end and sale delete. A new path that locks both starts here.
+ * publish rollback, unpublish, sale end, sale delete and the "use sale premium" reset. A new path that locks both starts here.
  */
 export async function lockSaleRow(
   db: Database,
