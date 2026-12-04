@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales list mockups</title>
+<!-- Illustrative only. The staff-ui kit components are the source of truth; tokens are copied from
+     packages/branding/public/lax-system.css and icons from lucide. All sale names are made up.
+     The page is drawn as if it were Sat 12 Dec 2026, 10:00 GMT. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+ --canvas:#f7f7f6;--surface:#fff;--sunken:#f3f3f2;--raised:#fff;--line:#e5e5e3;--line-subtle:#eeeeec;
+ --edge:#8a8d8d;--fg:#181a1a;--muted:#5b5e5e;--ink:#181a1a;--on-ink:#fff;--disabled:#7f8282;
+ --neu-bg:#f0f0ef;--neu-fg:#454848;--info-bg:#edf2fd;--info-fg:#2550b4;
+ --warn-bg:#fdf3dc;--warn-fg:#7d4a00;--warn-dot:#d98e0b;--dang:#b42318;--live-dot:#e83030;
+ --shadow-md:0 2px 4px -1px rgb(16 18 18 / .06),0 8px 24px -4px rgb(16 18 18 / .1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+ --canvas:#111313;--surface:#181a1a;--sunken:#141616;--raised:#202323;--line:#2b2e2e;--line-subtle:#222525;
+ --edge:#6e7272;--fg:#ededeb;--muted:#a4a7a7;--ink:#ededeb;--on-ink:#111313;--disabled:#7a7d7d;
+ --neu-bg:#282b2b;--neu-fg:#c4c7c7;--info-bg:rgb(91 141 239 / .16);--info-fg:#9dbcf7;
+ --warn-bg:rgb(232 166 48 / .16);--warn-fg:#f2c46d;--warn-dot:#e8a630;--dang:#ef6a5e;--live-dot:#ff5a4f;
+ --shadow-md:0 2px 4px -1px rgb(0 0 0 / .3),0 8px 24px -4px rgb(0 0 0 / .4)}}
+:root[data-theme="dark"]{
+ --canvas:#111313;--surface:#181a1a;--sunken:#141616;--raised:#202323;--line:#2b2e2e;--line-subtle:#222525;
+ --edge:#6e7272;--fg:#ededeb;--muted:#a4a7a7;--ink:#ededeb;--on-ink:#111313;--disabled:#7a7d7d;
+ --neu-bg:#282b2b;--neu-fg:#c4c7c7;--info-bg:rgb(91 141 239 / .16);--info-fg:#9dbcf7;
+ --warn-bg:rgb(232 166 48 / .16);--warn-fg:#f2c46d;--warn-dot:#e8a630;--dang:#ef6a5e;--live-dot:#ff5a4f;
+ --shadow-md:0 2px 4px -1px rgb(0 0 0 / .3),0 8px 24px -4px rgb(0 0 0 / .4)}
+*{box-sizing:border-box}
+html{color-scheme:light dark}
+body{margin:0;background:var(--canvas);color:var(--fg);font:13px/20px Outfit,ui-sans-serif,system-ui,sans-serif}
+main{padding:24px 32px 48px;max-width:1280px;margin:0 auto}
+svg{flex-shrink:0}
+h1{font:600 20px/28px Montserrat,ui-sans-serif,system-ui,sans-serif;margin:0}
+h2{font-size:13px;line-height:20px;margin:40px 0 8px;color:var(--muted);font-weight:500}
+.sub{color:var(--muted);margin:2px 0 0}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+.acts{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 13px/20px inherit;font-family:inherit;white-space:nowrap;box-shadow:0 1px 2px rgb(16 18 18 / .05)}
+.btn.p{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.btn svg{width:16px;height:16px}
+.btn .n{color:var(--muted);font-weight:400}
+/* Attention strip (kit AttentionStrip) */
+.attn{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.attn a{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 16px;color:var(--fg);text-decoration:none;border-top:1px solid var(--line-subtle)}
+.attn a:first-child{border-top:0}
+.attn .ic{width:16px;height:16px;color:var(--warn-dot)}
+.attn .txt{flex:1;min-width:0}
+.attn b{font-weight:600;font-variant-numeric:tabular-nums}
+.attn .act{display:inline-flex;align-items:center;gap:4px;font-weight:500;white-space:nowrap}
+.attn .act svg{width:14px;height:14px;color:var(--muted)}
+/* Metric strip (kit MetricStrip) */
+.period{color:var(--muted);font-size:12px;line-height:16px;margin:0 2px 8px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.metrics a{display:block;padding:12px 16px;border-left:1px solid var(--line-subtle);color:inherit;text-decoration:none}
+.metrics a:first-child{border-left:0}
+.metrics .l{color:var(--muted);font-size:12px;line-height:16px}
+.metrics strong{display:block;font-size:20px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.metrics .h{color:var(--muted);font-size:12px;line-height:16px;min-height:16px}
+/* List card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toolbar{border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line-subtle)}
+.tabs a{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 8px;color:var(--muted);text-decoration:none;white-space:nowrap;font-weight:500}
+.tabs a[aria-current]{color:var(--fg);box-shadow:inset 0 -2px var(--ink)}
+.tabs a svg{width:14px;height:14px}
+.cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:9999px;background:var(--neu-bg);color:var(--fg);font-size:11px;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
+.cnt.z{color:var(--muted)}
+.tabs .more{display:none}
+.bar{display:flex;gap:8px;padding:12px}
+.input{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:32px;border:1px solid var(--edge);border-radius:6px;padding:0 10px;color:var(--muted);background:var(--surface)}
+.input svg{width:16px;height:16px}
+.input span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{display:flex;gap:8px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{text-align:left;padding:0 12px;border-top:1px solid var(--line-subtle);vertical-align:middle}
+thead th{border-top:0;height:36px;font-weight:500;color:var(--muted);font-size:12px;line-height:16px}
+tbody td{height:56px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+th .sort{display:inline-flex;align-items:center;gap:4px;color:var(--fg)}
+th .sort svg{width:12px;height:12px}
+.chk{width:16px;height:16px;border:1px solid var(--edge);border-radius:4px;display:inline-block;vertical-align:middle;background:var(--surface)}
+.sale{display:flex;align-items:center;gap:12px;min-width:0}
+.sale>div{min-width:0}
+.sale .t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:block;color:var(--muted);font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .w{color:var(--warn-fg)}
+.thumb{width:32px;height:32px;border-radius:4px;flex-shrink:0;border:1px solid var(--line)}
+.th1{background:linear-gradient(135deg,#c9b79c,#8c6f4e)}.th2{background:linear-gradient(135deg,#9aa6b2,#4b5966)}
+.th3{background:linear-gradient(135deg,#d9c2a0,#a15c3a)}.th4{background:linear-gradient(135deg,#b7c4c9,#33424a)}
+.th5{background:linear-gradient(135deg,#e2d6c4,#7e6a54)}.th6{background:linear-gradient(135deg,#a9a29a,#5e5148)}
+.th7{background:linear-gradient(135deg,#c6cfd8,#5d6f82)}.th8{background:linear-gradient(135deg,#cdb4a0,#6b4a3a)}
+.th9{background:linear-gradient(135deg,#bfbfbf,#6a6a6a)}
+.date{white-space:nowrap;font-variant-numeric:tabular-nums}
+.date small{display:block;color:var(--muted);font-size:12px;line-height:16px}
+.kebab{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:6px;color:var(--muted)}
+.kebab svg{width:16px;height:16px}
+/* Status badge (kit StatusBadge): 20px, radius 4, 12/16 weight 500, cue 14px frame */
+.b{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px 0 6px;border-radius:4px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;vertical-align:middle}
+.b .cue{display:inline-flex;width:14px;height:14px;align-items:center;justify-content:center}
+.b .cue svg{width:14px;height:14px}
+.b .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.b .ring{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor}
+.b .live{width:6px;height:6px;border-radius:50%;background:var(--live-dot);box-shadow:0 0 0 3px color-mix(in srgb,var(--live-dot) 22%,transparent)}
+.b.neu,.b.live-tone{background:var(--neu-bg);color:var(--neu-fg)}
+.b.info{background:var(--info-bg);color:var(--info-fg)}
+.b.warn{background:var(--warn-bg);color:var(--warn-fg)}
+/* Stacked list (kit, below 768px) */
+.stack{display:none;list-style:none;margin:0;padding:0}
+/* Sale page panels */
+.two{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}
+.panel h3{margin:0;font:600 14px/20px Montserrat,ui-sans-serif,system-ui,sans-serif}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:8px 12px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.note{color:var(--muted);margin:0}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap}
+.menu{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:var(--shadow-md)}
+.menu .it{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:4px}
+.menu .it svg{width:14px;height:14px;color:var(--muted)}
+.menu .sep{border-top:1px solid var(--line-subtle);margin:4px -4px}
+.menu .off{color:var(--disabled)}
+.menu .gnote{padding:6px 8px 2px;color:var(--muted);font-size:12px;line-height:16px}
+.menu-wrap{display:grid;gap:8px}
+.cap{color:var(--muted);font-size:12px;line-height:16px;margin:0}
+.legend td{height:auto;padding:10px 12px;white-space:normal}
+.legend td.meta{display:table-cell;font-size:12px}
+.legend .bucket{color:var(--muted)}
+.legend .meta{white-space:normal}
+@media (max-width:767px){
+ main{padding:16px 16px 40px}
+ .head{flex-direction:column;align-items:stretch;gap:12px}
+ .acts{display:grid;grid-template-columns:1fr 1fr}
+ .attn a{flex-wrap:wrap;align-items:flex-start;row-gap:2px;padding:10px 16px}
+ .attn .ic{margin-top:2px}
+ .attn .txt{flex:1 1 calc(100% - 26px)}
+ .attn .act{flex-basis:100%;padding-left:26px}
+ .metrics{grid-template-columns:1fr 1fr}
+ .metrics a:nth-child(3){border-left:0}
+ .metrics a:nth-child(n+3){border-top:1px solid var(--line-subtle)}
+ .tabs .opt{display:none}
+ .tabs .more{display:inline-flex}
+ .bar{flex-direction:column}
+ .input{flex:none}
+ .tools{display:grid;grid-template-columns:1fr 1fr}
+ table.list{display:none}
+ .stack{display:block}
+ .stack li{display:flex;align-items:flex-start;gap:4px;padding:12px 8px 12px 0;border-top:1px solid var(--line-subtle)}
+ .stack li:first-child{border-top:0}
+ .stack .sel{display:flex;justify-content:center;width:44px;flex-shrink:0;padding-top:2px}
+ .stack .body{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+ .stack .top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+ .stack .t{font-weight:500;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .stack .detail{font-size:12px;line-height:16px;color:var(--muted)}
+ .stack .detail.w{color:var(--warn-fg)}
+ .stack .when{font-size:12px;line-height:16px;color:var(--fg);font-variant-numeric:tabular-nums}
+ .stack .kebab{margin-top:-2px}
+ .two{grid-template-columns:1fr}
+ .kv{grid-template-columns:116px 1fr}
+ .row-actions{display:grid;grid-template-columns:1fr}
+ .legend thead,.legend colgroup{display:none}
+ .legend,.legend tbody{display:block}
+ .legend td.meta{display:block}
+ .legend .bucket{font-size:12px;line-height:16px}
+ .legend .bucket::before{content:"Counted in: "}
+ .legend tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 12px;border-top:1px solid var(--line-subtle)}
+ .legend tr:first-child{border-top:0}
+ .legend td{display:block;padding:0;border:0;width:auto!important}
+ .legend td:first-child{grid-column:1}
+ .legend td:nth-child(2){grid-column:2;grid-row:1}
+ .legend td:nth-child(3),.legend td:nth-child(4){grid-column:1 / -1}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+ <symbol id="i-tri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+ <symbol id="i-dots" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+ <symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+ <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></symbol>
+ <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol>
+</svg>
+<main>
+  <div class="head">
+    <div>
+      <h1>Sales</h1>
+      <p class="sub">Auction sales. Plan and publish them, follow them live and close them out.</p>
+    </div>
+    <div class="acts"><button class="btn">Export</button><button class="btn p">New sale</button></div>
+  </div>
+
+  <section class="attn" aria-label="Needs attention">
+    <a href="#"><svg class="ic"><use href="#i-tri"/></svg><span class="txt"><b>1</b> sale has finished bidding on ATG</span><span class="act">Close on ATG<svg><use href="#i-arrow"/></svg></span></a>
+    <a href="#"><svg class="ic"><use href="#i-tri"/></svg><span class="txt"><b>1</b> ATG sale has changed on ATG</span><span class="act">Open ATG sync<svg><use href="#i-arrow"/></svg></span></a>
+    <a href="#"><svg class="ic"><use href="#i-tri"/></svg><span class="txt"><b>1</b> ATG sale has not been checked for over an hour</span><span class="act">Open ATG sync<svg><use href="#i-arrow"/></svg></span></a>
+    <a href="#"><svg class="ic"><use href="#i-tri"/></svg><span class="txt"><b>1</b> draft sale has no lots yet</span><span class="act">Finish setup<svg><use href="#i-arrow"/></svg></span></a>
+  </section>
+
+  <p class="period">Now</p>
+  <div class="metrics" role="group" aria-label="Sales summary">
+    <a href="#"><span class="l">Live</span><strong>5</strong><span class="h">4 on ATG</span></a>
+    <a href="#"><span class="l">Upcoming</span><strong>1</strong><span class="h"></span></a>
+    <a href="#"><span class="l">Drafts</span><strong>3</strong><span class="h">1 needs setup</span></a>
+    <a href="#"><span class="l">Hammer, last 12 months</span><strong>£79,574.00</strong><span class="h">incl. £18,400.00 on ATG</span></a>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <nav class="tabs" aria-label="Views">
+        <a href="#" aria-current="page">All <span class="cnt">16</span></a>
+        <a href="#">Drafts <span class="cnt">3</span></a>
+        <a href="#">Upcoming <span class="cnt">1</span></a>
+        <a href="#" class="opt">Live <span class="cnt">5</span></a>
+        <a href="#" class="opt">Ended <span class="cnt">5</span></a>
+        <a href="#" class="opt">Cancelled <span class="cnt">2</span></a>
+        <a href="#" class="more">More <svg><use href="#i-down"/></svg></a>
+      </nav>
+      <div class="bar">
+        <div class="input"><svg><use href="#i-search"/></svg><span>Search title, department or ATG id</span></div>
+        <div class="tools"><button class="btn"><svg><use href="#i-filter"/></svg>Filter <span class="n">1</span></button><button class="btn"><svg><use href="#i-sliders"/></svg>Display</button></div>
+      </div>
+    </div>
+
+    <table class="list" aria-label="Sales">
+      <colgroup><col style="width:44px"><col><col style="width:148px"><col style="width:72px"><col style="width:196px"><col style="width:196px"><col style="width:56px"></colgroup>
+      <thead><tr><th><span class="chk"></span></th><th>Sale</th><th>Status</th><th class="num">Lots</th><th><span class="sort">Starts<svg><use href="#i-down"/></svg></span></th><th>Ends</th><th><span class="sr-only"></span></th></tr></thead>
+      <tbody>
+        <tr><td><span class="chk"></span></td><td><div class="sale"><span class="thumb th1"></span><div><div class="t">Jewellery, Silver &amp; Objects</div><span class="meta">Jewellery · Onsite</span></div></div></td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></td><td class="num">0</td><td class="date">Tue 12 Jan 2027, 18:00 GMT</td><td class="date">Tue 12 Jan 2027, 21:00 GMT</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+        <tr><td><span class="chk"></span></td><td><div class="sale"><span class="thumb th2"></span><div><div class="t">Watches &amp; Wristwatches</div><span class="meta">Watches · Online</span></div></div></td><td><span class="b info"><span class="cue"><span class="dot"></span></span>Upcoming</span></td><td class="num">48</td><td class="date">Thu 17 Dec, 18:00 GMT</td><td class="date">Thu 24 Dec, 18:00 GMT</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+        <tr><td><span class="chk"></span></td><td><div class="sale"><span class="thumb th3"></span><div><div class="t">Classic Cars</div><span class="meta">Cars · Hybrid · Room paused</span></div></div></td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="num">12</td><td class="date">Sat 12 Dec, 09:00 GMT</td><td class="date">Sat 12 Dec, 17:00 GMT</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+        <tr><td><span class="chk"></span></td><td><div class="sale"><span class="thumb th4"></span><div><div class="t">Modern &amp; Contemporary Prints</div><span class="meta">Fine art · On ATG</span></div></div></td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="num">265</td><td class="date">Sun 29 Nov, 18:00 GMT</td><td class="date">Sun 13 Dec, 19:00 GMT<small>First lot ends</small></td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+        <tr><td><span class="chk"></span></td><td><div class="sale"><span class="thumb th5"></span><div><div class="t">Fine Watches</div><span class="meta">Watches · On ATG · <span class="w">Not published on ATG · last checked Sat 12 Dec, 09:58 GMT</span></span></div></div></td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Changed on ATG</span></td><td class="num">140</td><td class="date">Sun 22 Nov, 18:00 GMT</td><td class="date">Tue 15 Dec, 19:00 GMT<small>First lot ends</small></td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+        <tr><td><span class="chk"></span></td><td><div class="sale"><span class="thumb th6"></span><div><div class="t">Fine Jewellery</div><span class="meta">Jewellery · On ATG · Live when last checked Sat 12 Dec, 08:41 GMT</span></div></div></td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Not confirmed</span></td><td class="num">88</td><td class="date">Sun 15 Nov, 18:00 GMT</td><td class="date">Mon 14 Dec, 19:00 GMT<small>First lot ends</small></td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+        <tr><td><span class="chk"></span></td><td><div class="sale"><span class="thumb th7"></span><div><div class="t">Signed Editions</div><span class="meta">Fine art · On ATG · close it on ATG</span></div></div></td><td><span class="b warn"><span class="cue"><span class="dot"></span></span>Bidding closed</span></td><td class="num">120</td><td class="date">Sun 1 Nov, 18:00 GMT</td><td class="date">Sun 29 Nov, 19:00 GMT<small>First lot ended</small></td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+        <tr><td><span class="chk"></span></td><td><div class="sale"><span class="thumb th8"></span><div><div class="t">Modern British Paintings</div><span class="meta">Fine art · On ATG · 84 of 96 sold · settle by hand</span></div></div></td><td><span class="b neu"><span class="cue"><svg><use href="#i-check"/></svg></span>Ended</span></td><td class="num">96</td><td class="date">Sun 25 Oct, 15:00 GMT</td><td class="date">Mon 9 Nov, 15:00 GMT<small>First lot ended</small></td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+        <tr><td><span class="chk"></span></td><td><div class="sale"><span class="thumb th9"></span><div><div class="t">Motoring Memorabilia</div><span class="meta">Cars · Onsite</span></div></div></td><td><span class="b neu"><span class="cue"><svg><use href="#i-alert"/></svg></span>Cancelled</span></td><td class="num">30</td><td class="date">Mon 7 Sep, 18:00 BST</td><td class="date">Mon 7 Sep, 21:00 BST</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+      </tbody>
+    </table>
+
+    <ul class="stack" aria-label="Sales">
+      <li><span class="sel"><span class="chk"></span></span><span class="thumb th1"></span><div class="body"><div class="top"><span class="t">Jewellery, Silver &amp; Objects</span><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></div><span class="meta">Jewellery · Onsite · No lots yet</span><span class="when">Starts Tue 12 Jan 2027, 18:00 GMT</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><span class="thumb th2"></span><div class="body"><div class="top"><span class="t">Watches &amp; Wristwatches</span><span class="b info"><span class="cue"><span class="dot"></span></span>Upcoming</span></div><span class="meta">Watches · Online · 48 lots</span><span class="when">Starts Thu 17 Dec, 18:00 GMT</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><span class="thumb th3"></span><div class="body"><div class="top"><span class="t">Classic Cars</span><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></div><span class="meta">Cars · Hybrid · 12 lots</span><span class="detail">Room paused</span><span class="when">Ends Sat 12 Dec, 17:00 GMT</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><span class="thumb th4"></span><div class="body"><div class="top"><span class="t">Modern &amp; Contemporary Prints</span><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></div><span class="meta">Fine art · On ATG · 265 lots</span><span class="when">First lot ends Sun 13 Dec, 19:00 GMT</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><span class="thumb th5"></span><div class="body"><div class="top"><span class="t">Fine Watches</span><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Changed on ATG</span></div><span class="meta">Watches · On ATG · 140 lots</span><span class="detail w">Not published on ATG · last checked Sat 12 Dec, 09:58 GMT</span><span class="when">First lot ends Tue 15 Dec, 19:00 GMT</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><span class="thumb th6"></span><div class="body"><div class="top"><span class="t">Fine Jewellery</span><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Not confirmed</span></div><span class="meta">Jewellery · On ATG · 88 lots</span><span class="detail">Live when last checked Sat 12 Dec, 08:41 GMT</span><span class="when">First lot ends Mon 14 Dec, 19:00 GMT</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><span class="thumb th7"></span><div class="body"><div class="top"><span class="t">Signed Editions</span><span class="b warn"><span class="cue"><span class="dot"></span></span>Bidding closed</span></div><span class="meta">Fine art · On ATG · 120 lots</span><span class="detail">Close it on ATG</span><span class="when">First lot ended Sun 29 Nov, 19:00 GMT</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><span class="thumb th8"></span><div class="body"><div class="top"><span class="t">Modern British Paintings</span><span class="b neu"><span class="cue"><svg><use href="#i-check"/></svg></span>Ended</span></div><span class="meta">Fine art · On ATG · 84 of 96 sold</span><span class="detail">Settle by hand</span><span class="when">Ended Mon 9 Nov, 15:00 GMT</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><span class="thumb th9"></span><div class="body"><div class="top"><span class="t">Motoring Memorabilia</span><span class="b neu"><span class="cue"><svg><use href="#i-alert"/></svg></span>Cancelled</span></div><span class="meta">Cars · Onsite · 30 lots</span><span class="when">Planned for Mon 7 Sep, 18:00 BST</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+    </ul>
+  </div>
+
+  <h2>Before (today, for comparison)</h2>
+  <div class="card">
+    <table class="list" aria-label="Sales today">
+      <colgroup><col><col style="width:132px"><col style="width:72px"><col style="width:196px"><col style="width:196px"></colgroup>
+      <thead><tr><th>Sale</th><th>Status</th><th class="num">Lots</th><th>Starts</th><th>Ends</th></tr></thead>
+      <tbody><tr><td style="height:68px"><div class="sale"><span class="thumb th4"></span><div><div class="t">Modern &amp; Contemporary Prints</div><span class="meta">Online · 265 lots</span></div></div></td><td><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span><span class="b info"><span class="cue"><span class="dot"></span></span>ATG</span></div></td><td class="num">265</td><td class="date">Sun 29 Nov, 18:00 GMT</td><td class="date">Sun 13 Dec, 19:00 GMT</td></tr></tbody>
+    </table>
+    <ul class="stack" aria-label="Sales today"><li><span class="sel"><span class="chk"></span></span><span class="thumb th4"></span><div class="body"><div class="top"><span class="t">Modern &amp; Contemporary Prints</span><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></div><div><span class="b info"><span class="cue"><span class="dot"></span></span>ATG</span></div><span class="meta">Online · 265 lots</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li></ul>
+  </div>
+
+  <h2>Sale page: Overview card, and the row menu for an ATG sale</h2>
+  <div class="two">
+    <div style="display:grid;gap:16px">
+      <section class="panel" aria-label="This sale runs on ATG">
+        <h3>This sale runs on ATG</h3>
+        <dl class="kv">
+          <dt>State</dt><dd><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></dd>
+          <dt>Lots on ATG</dt><dd>265</dd>
+          <dt>First lot ends</dt><dd>Sun 13 Dec, 19:00 GMT</dd>
+          <dt>Last checked</dt><dd>Sat 12 Dec, 09:58 GMT</dd>
+        </dl>
+        <p class="note">Bidding happens on LAX Auctions, run by ATG. Changes to details reach ATG within about 2 minutes. Publish, cancel and delete are done on ATG.</p>
+        <div class="row-actions"><button class="btn">Open on LAX Auctions<svg><use href="#i-ext"/></svg></button><button class="btn">Open ATG sync</button><button class="btn">Check ATG now</button></div>
+      </section>
+      <section class="panel" aria-label="This sale runs on ATG, changed on ATG">
+        <h3>This sale runs on ATG</h3>
+        <dl class="kv">
+          <dt>State</dt><dd><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Changed on ATG</span></dd>
+          <dt>What changed</dt><dd>ATG no longer shows this auction as published.</dd>
+          <dt>Last state</dt><dd>Live, 140 lots</dd>
+          <dt>Last checked</dt><dd>Sat 12 Dec, 09:58 GMT</dd>
+        </dl>
+        <div class="row-actions"><button class="btn">Open ATG sync</button><button class="btn">Check ATG now</button><button class="btn">Close on ATG</button></div>
+      </section>
+      <section class="panel" aria-label="This sale runs on ATG, read-only view">
+        <h3>This sale runs on ATG</h3>
+        <p class="cap">Read-only staff: the same facts, no ATG buttons.</p>
+        <dl class="kv">
+          <dt>State</dt><dd><span class="b neu"><span class="cue"><svg><use href="#i-check"/></svg></span>Ended</span></dd>
+          <dt>Sold on ATG</dt><dd>84 of 96 · settle by hand</dd>
+          <dt>Last checked</dt><dd>Mon 16 Nov, 15:02 GMT</dd>
+        </dl>
+        <div class="row-actions"><button class="btn">Open on LAX Auctions<svg><use href="#i-ext"/></svg></button></div>
+      </section>
+    </div>
+    <div class="menu-wrap">
+      <p class="cap">Row menu, staff with <code>auction.manage</code></p>
+      <div class="menu" role="menu" aria-label="Actions for sale Modern &amp; Contemporary Prints">
+        <div class="it">Open lots</div><div class="it">View on lax.bid</div><div class="it">Open on LAX Auctions<svg><use href="#i-ext"/></svg></div><div class="it">Open ATG sync</div><div class="it">Check ATG now</div>
+        <div class="sep"></div><div class="it">Edit sale</div>
+        <div class="sep"></div>
+        <div class="gnote" id="atg-note">Bidding is open on ATG. Close the ATG auction first.</div>
+        <div class="it off" aria-disabled="true" aria-describedby="atg-note">Publish sale</div>
+        <div class="it off" aria-disabled="true" aria-describedby="atg-note">Cancel sale…</div>
+        <div class="it off" aria-disabled="true" aria-describedby="atg-note">Delete sale…</div>
+      </div>
+      <p class="cap">Read-only staff see Open lots, View on lax.bid and Open on LAX Auctions only.</p>
+    </div>
+  </div>
+
+  <h2>Every state</h2>
+  <div class="card">
+    <table class="legend" aria-label="Every state">
+      <colgroup><col style="width:32%"><col style="width:168px"><col><col style="width:168px"></colgroup>
+      <thead><tr><th>Situation</th><th>Badge</th><th>Line under the title</th><th>Counted in</th></tr></thead>
+      <tbody>
+        <tr><td>LAX draft</td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></td><td class="meta">Watches · Online · 42 lots</td><td class="bucket">Drafts</td></tr>
+        <tr><td>LAX scheduled, or ATG before opening</td><td><span class="b info"><span class="cue"><span class="dot"></span></span>Upcoming</span></td><td class="meta">Fine art · On ATG · 265 lots</td><td class="bucket">Upcoming</td></tr>
+        <tr><td>Open for bidding (LAX or ATG)</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="meta">Fine art · On ATG · 265 lots</td><td class="bucket">Live</td></tr>
+        <tr><td>LAX hybrid or onsite, room paused</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="meta">Cars · Hybrid · 12 lots · Room paused</td><td class="bucket">Live</td></tr>
+        <tr><td>ATG, first lot's end passed, lots still open</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Closing</span></td><td class="meta">Fine art · On ATG · 120 of 265 lots ended</td><td class="bucket">Live</td></tr>
+        <tr><td>ATG, every lot ended, not closed</td><td><span class="b warn"><span class="cue"><span class="dot"></span></span>Bidding closed</span></td><td class="meta">Fine art · On ATG · close it on ATG</td><td class="bucket">Live</td></tr>
+        <tr><td>ATG, no lots sent, end time passed</td><td><span class="b warn"><span class="cue"><span class="dot"></span></span>Bidding closed</span></td><td class="meta">Watches · On ATG · no lots sent</td><td class="bucket">Live</td></tr>
+        <tr><td>Ended (LAX, or ATG closed with sales)</td><td><span class="b neu"><span class="cue"><svg><use href="#i-check"/></svg></span>Ended</span></td><td class="meta">Fine art · On ATG · 212 of 265 sold · settle by hand</td><td class="bucket">Ended</td></tr>
+        <tr><td>ATG, not checked for over an hour</td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Not confirmed</span></td><td class="meta">Jewellery · On ATG · Live when last checked Sat 12 Dec, 08:41 GMT</td><td class="bucket">Last known phase</td></tr>
+        <tr><td>ATG, checked 10 to 60 minutes ago</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="meta">Fine art · On ATG · <span class="w">Last checked Sat 12 Dec, 09:37 GMT</span></td><td class="bucket">Live</td></tr>
+        <tr><td>ATG no longer shows the auction as published</td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Changed on ATG</span></td><td class="meta">Watches · On ATG · <span class="w">Not published on ATG · last checked Sat 12 Dec, 09:58 GMT</span></td><td class="bucket">Last known phase</td></tr>
+        <tr><td>ATG no longer has the auction</td><td><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Changed on ATG</span></td><td class="meta">Watches · On ATG · <span class="w">Not found on ATG · last checked Sat 12 Dec, 09:58 GMT</span></td><td class="bucket">Last known phase</td></tr>
+        <tr><td>ATG dates differ from LAX</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="meta">Fine art · On ATG · <span class="w">ATG dates differ · sending LAX's times</span></td><td class="bucket">Live</td></tr>
+        <tr><td>ATG sync is off in this environment</td><td><span class="b live-tone"><span class="cue"><span class="live"></span></span>Live</span></td><td class="meta">Fine art · On ATG · ATG sync is off here</td><td class="bucket">Live</td></tr>
+        <tr><td>Linked, not sent to ATG yet</td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></td><td class="meta">Jewellery · Not sent to ATG yet</td><td class="bucket">Drafts</td></tr>
+        <tr><td>Linked, sending to ATG failed</td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></td><td class="meta">Jewellery · <span style="color:var(--dang)">Sending to ATG failed</span></td><td class="bucket">Drafts</td></tr>
+        <tr><td>Linked, waiting for ATG approval</td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></td><td class="meta">Fine art · Draft on ATG · waiting for ATG approval</td><td class="bucket">Drafts</td></tr>
+        <tr><td>Linked, approved by ATG, not published</td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></td><td class="meta">Fine art · Approved on ATG · not published</td><td class="bucket">Drafts</td></tr>
+        <tr><td>ATG auction ended with nothing sold</td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Draft</span></td><td class="meta">Fine art · ATG auction ended, nothing sold · can be sold on lax.bid</td><td class="bucket">Drafts, not "needs setup"</td></tr>
+        <tr><td>Cancelled</td><td><span class="b neu"><span class="cue"><svg><use href="#i-alert"/></svg></span>Cancelled</span></td><td class="meta">Cars · Onsite · 30 lots</td><td class="bucket">Cancelled</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
