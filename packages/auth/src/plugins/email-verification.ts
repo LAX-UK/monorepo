@@ -20,8 +20,11 @@ export function buildEmailVerificationBlock(options?: {
     | undefined;
   /**
    * Sends an account whose address was never confirmed a link to choose its password. Used for
-   * a resend request: the password it holds may have been chosen by someone else.
+   * a resend request: the password it holds may have been chosen by someone else. Not used when
+   * the person is signed in to the account, whose own password must stay.
    */
+  /** Whether the request carries a sign-in of the account itself, which then needs no setup link. */
+  hasSessionFor?: ((request: Request | undefined, userId: string) => Promise<boolean>) | undefined;
   sendAccountSetupLink?:
     | ((user: { id: string; email: string; name: string }) => Promise<void>)
     | undefined;
@@ -30,6 +33,7 @@ export function buildEmailVerificationBlock(options?: {
   const credentialEmail = options?.credentialEmail;
   const onEmailVerified = options?.onEmailVerified;
   const sendAccountSetupLink = options?.sendAccountSetupLink;
+  const hasSessionFor = options?.hasSessionFor;
   return {
     sendOnSignUp: true,
     sendOnSignIn: false,
@@ -49,7 +53,12 @@ export function buildEmailVerificationBlock(options?: {
     ) => {
       // The public resend endpoint is how a stranger's sign-up gets a second mail to someone's
       // address, so for an unconfirmed account it sends the choose-a-password link instead.
-      if (sendAccountSetupLink && authUser.emailVerified !== true && isResend(request)) {
+      if (
+        sendAccountSetupLink &&
+        authUser.emailVerified !== true &&
+        isResend(request) &&
+        !(await hasSessionFor?.(request, authUser.id))
+      ) {
         await sendAccountSetupLink(authUser);
         return;
       }

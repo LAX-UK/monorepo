@@ -71,7 +71,6 @@ export function buildEmailAndPasswordBlock(options: {
       user: authUser,
     }: { user: { id: string; email: string; name: string; emailVerified?: boolean } }) => {
       let revokedCount = 0;
-      if (authUser.emailVerified !== true) await confirmEmailAfterReset?.(authUser);
       try {
         if (revokeAllSessions) {
           revokedCount = await revokeAllSessions(authUser.id);
@@ -99,6 +98,17 @@ export function buildEmailAndPasswordBlock(options: {
             });
           });
         throw e;
+      }
+      // After the sign-ins are ended, and never failing the reset: the password has changed.
+      if (authUser.emailVerified !== true) {
+        try {
+          await confirmEmailAfterReset?.(authUser);
+        } catch (e) {
+          console.error("[auth] confirming the address after a password reset failed", {
+            userId: authUser.id,
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
       }
       void securityNotices?.notify({
         kind: "password_changed",

@@ -37,6 +37,7 @@ import {
   buildAccountSetupLinkSender,
 } from "./plugins/account-setup-link.js";
 import { buildExistingAccountSignUpNotice } from "./plugins/existing-account-sign-up.js";
+import { buildSetupCutoffPlugin, setupCutoffIdentifier } from "./plugins/setup-cutoff.js";
 import type { AuthPorts } from "./ports/index.js";
 import {
   buildEmailAndPasswordBlock,
@@ -242,7 +243,12 @@ export function createAuth(env: AuthEnv): Auth {
   };
 
   // The library instance is built after the blocks that need its context, so they read it lazily.
-  const instance: { current?: { $context: Promise<AccountSetupContext> } } = {};
+  const instance: {
+    current?: {
+      $context: Promise<AccountSetupContext>;
+      api: { getSession(input: { headers: Headers }): Promise<{ user: { id: string } } | null> };
+    };
+  } = {};
   const context = async () => {
     if (!instance.current) throw new Error("auth is not ready");
     return instance.current.$context;
@@ -252,12 +258,20 @@ export function createAuth(env: AuthEnv): Auth {
     credentialEmail: ports.credentialEmail,
     issuerUrl: issuer,
     expiresInSec: AUTH_TIMINGS.resetPasswordExpiresSec,
+    verificationExpiresInSec: AUTH_TIMINGS.emailVerificationExpiresSec,
   });
   const emailVerification = buildEmailVerificationBlock({
     email: ports.email,
     credentialEmail: ports.credentialEmail,
     onEmailVerified: env.onEmailVerified,
     sendAccountSetupLink,
+    hasSessionFor: async (request, userId) => {
+      if (!request || !instance.current) return false;
+      const session = await instance.current.api
+        .getSession({ headers: request.headers })
+        .catch(() => null);
+      return session?.user.id === userId;
+    },
   });
 
   const auth = betterAuth({
@@ -332,7 +346,9 @@ export function createAuth(env: AuthEnv): Auth {
       revokeAllSessions: env.revokeAllSessions,
       sessionsSettingsUrl,
       confirmEmailAfterReset: async (authUser) => {
-        await (await context()).internalAdapter.updateUser(authUser.id, { emailVerified: true });
+        const { internalAdapter } = await context();
+        await internalAdapter.updateUser(authUser.id, { emailVerified: true });
+        await internalAdapter.deleteVerificationByIdentifier(setupCutoffIdentifier(authUser.id));
         await emailVerification.afterEmailVerification(authUser);
       },
       onExistingUserSignUp: buildExistingAccountSignUpNotice({
@@ -359,6 +375,7 @@ export function createAuth(env: AuthEnv): Auth {
     plugins: [
       ...(env.passkey ? [buildPasskeyPlugin(env.passkey.config, env.passkey.ports)] : []),
       buildSocialSignInPolicyPlugin(hookDeps),
+      buildSetupCutoffPlugin({ issuerUrl: issuer }),
       ...buildJwtAndOidcPlugins({
         jwksStore: ports.jwksStore,
         accountLinkReader: ports.accountLinkReader,
@@ -382,7 +399,7 @@ export function createAuth(env: AuthEnv): Auth {
       },
     },
   });
-  instance.current = auth as unknown as { $context: Promise<AccountSetupContext> };
+  instance.current = auth as unknown as NonNullable<typeof instance.current>;
   return auth as unknown as Auth;
 }
 
