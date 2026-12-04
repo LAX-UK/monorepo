@@ -1,4 +1,8 @@
-import type { IBidAuthority, IBidIdentityEligibilityGate } from "@auction/bidding-runtime";
+import type {
+  IBidAuthority,
+  IBidIdentityEligibilityGate,
+  ISalePaddleEnsurer,
+} from "@auction/bidding-runtime";
 import type { ITelephoneBookingUserPhoneReader } from "@auction/persistence/interfaces";
 import type { ITelephoneBidBookingDetailReader } from "@auction/persistence/interfaces";
 import type { ITelephoneBidBookingRepository } from "@auction/persistence/interfaces";
@@ -36,6 +40,7 @@ export type TelephoneBidBookingServiceDeps = {
   amlHoldStore?: IAmlHoldStore | null;
   domainEventSink?: IDomainEventSink | null;
   notifier?: ITelephoneBookingNotifier | null;
+  paddles?: ISalePaddleEnsurer | null;
 };
 
 /** Container/test wiring: builds sub-services from ports; only construction site for `new TelephoneBid*`. */
@@ -54,6 +59,7 @@ export function buildTelephoneBidBookingService(
     amlHoldStore: deps.amlHoldStore ?? null,
     domainEventSink: deps.domainEventSink ?? null,
     notifier: deps.notifier ?? null,
+    paddles: deps.paddles ?? null,
   });
   return new TelephoneBidBookingService(
     new TelephoneBidBookingBuyerService(ctx),

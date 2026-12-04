@@ -217,3 +217,89 @@ describe("SaleRegistrationBuyerService.requestRegistration", () => {
     });
   });
 });
+
+describe("SaleRegistrationBuyerService and automatic registrations", () => {
+  const baseRow = {
+    id: "reg-auto",
+    saleId,
+    userId,
+    buyerLegalEntityId: leId,
+    requestedAt: new Date(),
+    decidedAt: new Date(),
+    decidedByUserId: null,
+    bidLimit: null,
+    laxNotes: null,
+    rejectionReason: null,
+    paddleNumber: 147,
+    checkedInAt: null,
+  };
+
+  it("does not list the registration made so a bidder has a paddle", async () => {
+    const registrationRepo = {
+      listBySaleAndUser: vi.fn().mockResolvedValue([
+        { ...baseRow, status: "approved", origin: "automatic" },
+        { ...baseRow, id: "reg-asked", status: "pending", origin: "requested" },
+      ]),
+    } as unknown as ISaleRegistrationRepository;
+    const svc = createBuyerService({
+      saleRepo: {} as ISaleRepository,
+      registrationRepo,
+      legalEntityRepository: {} as ILegalEntityRepository,
+    });
+
+    const mine = await svc.listMineForSale({ userId, saleId });
+
+    expect(mine.map((row) => row.id)).toEqual(["reg-asked"]);
+  });
+
+  it("turns an automatic approval into a real request when the bidder must now register", async () => {
+    const reactivated = { ...baseRow, status: "pending", origin: "requested", decidedAt: null };
+    const reactivateToPending = vi.fn().mockResolvedValue(reactivated);
+    const registrationRepo = {
+      findBySaleUserEntity: vi
+        .fn()
+        .mockResolvedValue({ ...baseRow, status: "approved", origin: "automatic" }),
+      reactivateToPending,
+      insert: vi.fn(),
+    } as unknown as ISaleRegistrationRepository;
+    const legalEntityRepository = {
+      findActiveMembership: vi
+        .fn()
+        .mockResolvedValue({ legalEntityId: leId, userId, role: "buyer_agent" }),
+      findById: vi.fn().mockResolvedValue(baseEntity),
+    } as unknown as ILegalEntityRepository;
+    const saleRepo = {
+      findById: vi.fn().mockResolvedValue({ id: saleId, status: "active", deliveryMode: "online" }),
+    } as unknown as ISaleRepository;
+    const svc = createBuyerService({ saleRepo, registrationRepo, legalEntityRepository });
+
+    const result = await svc.requestRegistration({ userId, saleId, buyerLegalEntityId: leId });
+
+    expect(reactivateToPending).toHaveBeenCalledWith("reg-auto", null);
+    expect(result.isOk() && result.value.status).toBe("pending");
+  });
+
+  it("keeps an approval staff gave: asking again changes nothing", async () => {
+    const approved = { ...baseRow, status: "approved", origin: "requested" };
+    const reactivateToPending = vi.fn();
+    const registrationRepo = {
+      findBySaleUserEntity: vi.fn().mockResolvedValue(approved),
+      reactivateToPending,
+    } as unknown as ISaleRegistrationRepository;
+    const legalEntityRepository = {
+      findActiveMembership: vi
+        .fn()
+        .mockResolvedValue({ legalEntityId: leId, userId, role: "buyer_agent" }),
+      findById: vi.fn().mockResolvedValue(baseEntity),
+    } as unknown as ILegalEntityRepository;
+    const saleRepo = {
+      findById: vi.fn().mockResolvedValue({ id: saleId, status: "active", deliveryMode: "online" }),
+    } as unknown as ISaleRepository;
+    const svc = createBuyerService({ saleRepo, registrationRepo, legalEntityRepository });
+
+    const result = await svc.requestRegistration({ userId, saleId, buyerLegalEntityId: leId });
+
+    expect(result.isOk() && result.value).toEqual(approved);
+    expect(reactivateToPending).not.toHaveBeenCalled();
+  });
+});

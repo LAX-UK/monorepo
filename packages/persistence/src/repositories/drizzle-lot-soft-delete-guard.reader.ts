@@ -5,6 +5,7 @@ import type {
   ILotSoftDeleteGuardReader,
   LotSoftDeleteGuardCounts,
 } from "../interfaces/lot-soft-delete-guard.reader.js";
+import { approvedRegistrationByPeople } from "../lib/registered-by-people.js";
 
 function emptyLotGuardCounts(): LotSoftDeleteGuardCounts {
   return { bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 };
@@ -29,7 +30,7 @@ export class DrizzleLotSoftDeleteGuardReader implements ILotSoftDeleteGuardReade
       const [regRow] = await this.db
         .select({ n: sql<number>`count(*)::int` })
         .from(saleRegistration)
-        .where(and(eq(saleRegistration.saleId, saleId), eq(saleRegistration.status, "approved")));
+        .where(and(eq(saleRegistration.saleId, saleId), approvedRegistrationByPeople()));
       approvedRegistrationCount = regRow?.n ?? 0;
     }
 
@@ -79,9 +80,7 @@ export class DrizzleLotSoftDeleteGuardReader implements ILotSoftDeleteGuardReade
       const regRows = await this.db
         .select({ saleId: saleRegistration.saleId, n: sql<number>`count(*)::int` })
         .from(saleRegistration)
-        .where(
-          and(inArray(saleRegistration.saleId, saleIds), eq(saleRegistration.status, "approved")),
-        )
+        .where(and(inArray(saleRegistration.saleId, saleIds), approvedRegistrationByPeople()))
         .groupBy(saleRegistration.saleId);
       for (const row of regRows) {
         regBySale.set(row.saleId, row.n ?? 0);

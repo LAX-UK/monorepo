@@ -265,6 +265,18 @@ export {
   type SalePaddleAllocationOutcome,
 } from "./sale-paddle-allocator.js";
 
+export type {
+  AutomaticPaddleOptions,
+  AutomaticPaddleOutcome,
+  AutomaticPaddleWritten,
+  AutomaticPaddleWrittenHook,
+  IAutomaticSalePaddleWriter,
+  ISalePaddleStandingReader,
+  SalePaddleBuyer,
+  SalePaddleStanding,
+  SalePaddleTarget,
+} from "./sale-paddle-ensure.repository.js";
+
 export type { IPaddleBidWindowReader } from "./paddle-bid-window.reader.js";
 
 export type {

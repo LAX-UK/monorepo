@@ -11,6 +11,7 @@ export class DrizzleSaleRegistrationBidReader implements ISaleRegistrationBidRea
       .select({
         status: saleRegistration.status,
         bidLimit: saleRegistration.bidLimit,
+        origin: saleRegistration.origin,
       })
       .from(saleRegistration)
       .where(
@@ -25,6 +26,7 @@ export class DrizzleSaleRegistrationBidReader implements ISaleRegistrationBidRea
     return {
       status: row.status,
       bidLimit: row.bidLimit != null ? String(row.bidLimit) : null,
+      origin: row.origin,
     };
   }
 }

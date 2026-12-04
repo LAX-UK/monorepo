@@ -7,7 +7,7 @@ import {
   saleRegistration,
 } from "@auction/db/schema";
 import type { LegalEntityMemberRole } from "@auction/types";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
 import type { ISalePaddleAllocator } from "../interfaces/sale-paddle-allocator.js";
 import type {
@@ -75,8 +75,9 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
   }
 
   async reactivateToPending(id: string, bidLimit: string | null) {
-    // Only a rejected or withdrawn registration is reopened. A repeated request that finds it
-    // pending or approved already leaves it as it is and gets the current row back.
+    // Only a rejected or withdrawn registration is reopened, and an approval made automatically for
+    // a bidder who needed none (it decided nothing about them). A repeated request that finds it
+    // pending, or approved by a person, leaves it as it is and gets the current row back.
     const [updated] = await this.db
       .update(saleRegistration)
       .set({
@@ -86,11 +87,18 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         decidedAt: null,
         decidedByUserId: null,
         rejectionReason: null,
+        // An automatic row becomes the bidder's own request, and the arrival it never recorded
+        // is cleared; a desk row stays a desk row.
+        origin: sql`case when ${saleRegistration.origin} = 'automatic' then 'requested' else ${saleRegistration.origin} end`,
+        checkedInAt: sql`case when ${saleRegistration.origin} = 'automatic' then null else ${saleRegistration.checkedInAt} end`,
       })
       .where(
         and(
           eq(saleRegistration.id, id),
-          inArray(saleRegistration.status, ["rejected", "withdrawn"]),
+          or(
+            inArray(saleRegistration.status, ["rejected", "withdrawn"]),
+            and(eq(saleRegistration.status, "approved"), eq(saleRegistration.origin, "automatic")),
+          ),
         ),
       )
       .returning();
@@ -200,6 +208,7 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         checkedInAt: saleRegistration.checkedInAt,
         laxNotes: saleRegistration.laxNotes,
         rejectionReason: saleRegistration.rejectionReason,
+        origin: saleRegistration.origin,
         userEmail: bidIdentityDirectory.email,
         userName: bidIdentityDirectory.name,
         kycStatus: bidUserProfile.kycStatus,
@@ -236,6 +245,7 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         rejectionReason: r.rejectionReason,
         paddleNumber: r.paddleNumber,
         checkedInAt: r.checkedInAt,
+        origin: r.origin,
       } as SaleRegistrationDbRow),
       userEmail: r.userEmail,
       userName: r.userName,

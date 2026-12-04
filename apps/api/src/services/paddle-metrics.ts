@@ -19,10 +19,22 @@ export const paddleAllocationDurationMs = new Histogram({
   buckets: [5, 10, 25, 50, 100, 250, 500, 1000, 2500],
 });
 
+/**
+ * `skipped_busy`: the sale's paddle lock was held, so an automatic paddle waited for a later bid.
+ * `dropped_busy`: the process was already giving paddles to its limit, so the request was dropped.
+ */
+export type PaddleAllocationOutcome =
+  | "assigned"
+  | "kept"
+  | "changed"
+  | "failed"
+  | "skipped_busy"
+  | "dropped_busy";
+
 /** Counts one assignment attempt and how long it took. A change of number counts as assigned. */
 export function recordPaddleAllocation(
   trigger: PaddleAssignmentTrigger,
-  outcome: "assigned" | "kept" | "changed" | "failed",
+  outcome: PaddleAllocationOutcome,
   durationMs: number,
 ): void {
   paddleAssignmentTotal.inc({ trigger, outcome: outcome === "changed" ? "assigned" : outcome });

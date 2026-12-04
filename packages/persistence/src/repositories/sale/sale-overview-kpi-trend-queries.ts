@@ -1,7 +1,7 @@
 import type { Database } from "@auction/db";
 import { lotNotDeleted } from "@auction/db";
 import { bid, lot, saleRegistration } from "@auction/db/schema";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, ne, sql } from "drizzle-orm";
 import type { SaleBidVolumeByDayAndLotRow } from "../../interfaces/sale-overview-kpi-trend.reader.js";
 import { queryCreatedAtDailyCounts } from "../created-at-daily-count.query.js";
 
@@ -64,7 +64,8 @@ export async function countSaleRegistrationsByDay(
     saleRegistration,
     saleRegistration.requestedAt,
     rangeStart,
-    eq(saleRegistration.saleId, saleId),
+    // Registrations are what bidders asked for or the desk made: not the rows made for online bidders.
+    and(eq(saleRegistration.saleId, saleId), ne(saleRegistration.origin, "automatic")),
   );
 }
 
