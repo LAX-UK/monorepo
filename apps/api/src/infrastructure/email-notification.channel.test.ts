@@ -14,6 +14,9 @@ const ADDRESS_BOOK_URL = "https://account.test.lax.bid/account/profile#addresses
 const NOW = new Date("2026-11-11T12:00:00Z");
 
 const INVOICE_DETAILS: PaymentInvoiceDetails = {
+  viewer: "payer",
+  accountName: "Northbank Ltd",
+  payWith: { card: true, bankTransfer: true, checkedFirst: false },
   number: "LAX-BID-000123",
   totalPence: 154_320,
   dueAt: new Date("2026-11-18T23:59:59Z"),
@@ -36,7 +39,7 @@ const INVOICE_DETAILS: PaymentInvoiceDetails = {
 function setup(
   billingEmail: string | null = null,
   savedZone: string | null = null,
-  details: PaymentInvoiceDetails | null = null,
+  details: PaymentInvoiceDetails = INVOICE_DETAILS,
 ) {
   const enqueued: EmailEnqueueInput<TemplateName>[] = [];
   const email: IEmailService = {
@@ -61,7 +64,7 @@ function setup(
     },
     { zonesFor: async () => new Map(savedZone ? [[USER_ID, savedZone]] : []) },
     CHANGE_ZONE_URL,
-    { forPayment: async () => details },
+    { forPayment: async () => ({ kind: "ready" as const, details }) },
     ADDRESS_BOOK_URL,
     () => NOW,
   );
@@ -234,7 +237,7 @@ function invoice(legalEntityId: string | null): NotificationPayload {
 
 describe("EmailNotificationChannel invoices to the billing email", () => {
   it("sends the member their invoice and a copy to the organisation's billing email", async () => {
-    const { channel, enqueued } = setup("accounts@northbank.example", null, INVOICE_DETAILS);
+    const { channel, enqueued } = setup("accounts@northbank.example");
     await channel.send(USER_ID, invoice(ORG_ID));
     expect(enqueued.map((e) => [e.template, e.to])).toEqual([
       ["payment-invoice", "ada@example.com"],

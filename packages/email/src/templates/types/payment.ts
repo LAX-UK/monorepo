@@ -39,31 +39,39 @@ type PaymentTemplateVars = {
   /**
    * "Payment due": the invoice raised for a won lot, as the buyer's stored invoice has it. Every
    * figure is formatted by the sender from the invoice's own lines, never worked out here, so it
-   * equals the invoice PDF.
+   * equals the invoice PDF. One invoice is one lot.
+   *
+   * A `payer` (the member who pays the account's invoices, or its billing inbox) gets the bill-to,
+   * the invoice number and how to pay. An `informed` member, who is only told about the purchase,
+   * gets the lot, its lines and the total, and is told whose finance team pays.
    */
   "payment-invoice": {
     userName?: string | null;
-    /** Our invoice number, when one has been assigned; otherwise the email shows none. */
+    viewer: "payer" | "informed";
+    /** The account billed, by name: the informed wording says whose finance team pays. */
+    accountName?: string | null;
+    /** Payer only: our invoice number, when one has been assigned. */
     invoiceNumber?: string | null;
-    /** One entry per lot on the invoice, each with its charges in the invoice's order. */
-    lots: {
+    lot: {
       /** "Lot 12 · Title" (or just the title when the lot has no number). */
       title: string;
+      /** The invoice's own lines in order; empty when only the total can be shown. */
       lines: { label: string; amount: string }[];
-    }[];
+    };
     /** The invoice total, formatted ("£1,543.20"). */
     total: string;
     /** The purchase page for this invoice, on the product's own host. */
     invoiceUrl: string;
-    billTo: BillToContext;
-    /** Where the buyer adds a billing address; shown only when the bill-to has none. */
-    addBillingAddressUrl: string;
+    /** Payer only. */
+    billTo?: BillToContext;
+    /** Payer only: where the buyer adds a billing address; shown when the bill-to has none. */
+    addBillingAddressUrl?: string;
+    /** Payer only: how the total can be paid online right now. */
+    payWith?: { card: boolean; bankTransfer: boolean; checkedFirst: boolean } | null;
     /** When it is due: the end of the London day, then the recipient's local time if different. */
     due?: EmailMoment | null;
     /** Where the local time comes from; present only when a local time is shown. */
     zoneNote?: ZoneNote | null;
-    /** The due date in words, for an invoice whose due moment is unknown. */
-    dueDate?: string;
   };
   /**
    * "Your invoice": the invoice Books issued for a Bid purchase, with LAX's stored copy of its PDF

@@ -22,9 +22,11 @@ import {
   notificationLotWebPath,
   notificationWebPath,
 } from "../services/notification-payload.js";
-import type {
-  IPaymentInvoiceDetails,
-  PaymentInvoiceDetails,
+import {
+  type IPaymentInvoiceDetails,
+  type PaymentInvoiceDetails,
+  type PaymentInvoiceLookup,
+  PaymentInvoiceUnavailableError,
 } from "./payment-invoice-details.reader.js";
 import { paymentInvoiceVars } from "./payment-invoice-vars.js";
 
@@ -101,7 +103,13 @@ export class EmailNotificationChannel implements INotificationChannel {
       this.now(),
       this.changeZoneUrl,
     );
-    const invoice = template === "payment-invoice" ? await this.invoiceFor(payload) : null;
+    let invoice: PaymentInvoiceDetails | null = null;
+    if (template === "payment-invoice") {
+      const found = await this.invoiceFor(payload, userId);
+      // An invoice this notice may not show (cancelled, or another lot's or account's) is not sent.
+      if (found.kind === "skip") return;
+      invoice = found.details;
+    }
     await this.email.enqueue({
       template,
       to: recipient.email,
@@ -113,7 +121,7 @@ export class EmailNotificationChannel implements INotificationChannel {
       vars: this.varsFor(template, payload, recipient.name, userId, clock, invoice) as never,
     });
     if (template === "payment-invoice" || template === "payment-reminder") {
-      await this.copyInvoiceToBilling(template, payload, recipient.email, invoice);
+      await this.copyInvoiceToBilling(template, payload, recipient.email);
     }
   }
 
@@ -126,12 +134,18 @@ export class EmailNotificationChannel implements INotificationChannel {
     template: "payment-invoice" | "payment-reminder",
     payload: NotificationPayload,
     memberEmail: string,
-    invoice: PaymentInvoiceDetails | null,
   ) {
     if (!payload.legalEntityId) return;
     const details = await this.invoiceDetails.find(payload.legalEntityId);
     const billingEmail = details?.billingEmail;
     if (!billingEmail || billingEmail.toLowerCase() === memberEmail.toLowerCase()) return;
+    // The billing inbox is the finance team's own address, so it gets the payer's full copy.
+    let invoice: PaymentInvoiceDetails | null = null;
+    if (template === "payment-invoice") {
+      const found = await this.invoiceFor(payload, null);
+      if (found.kind === "skip") return;
+      invoice = found.details;
+    }
     const invoiceRef = payload.meta?.paymentId ?? payload.lotId ?? null;
     // Once per invoice for the invoice email, once per step for each reminder.
     const step = template === "payment-reminder" ? payload.meta?.reminderStep : undefined;
@@ -212,9 +226,9 @@ export class EmailNotificationChannel implements INotificationChannel {
           ...receiptBreakdown(payload.meta),
         };
       case "payment-invoice":
+        if (!invoice) throw new Error("payment_invoice_email_without_invoice");
         return paymentInvoiceVars({
           details: invoice,
-          payload,
           userName,
           clock,
           // The purchase page, in the account the invoice belongs to, whether or not the payment
@@ -393,11 +407,25 @@ export class EmailNotificationChannel implements INotificationChannel {
     }
   }
 
-  /** The stored invoice behind a payment-due notice, when the notice names its payment. */
-  private async invoiceFor(payload: NotificationPayload): Promise<PaymentInvoiceDetails | null> {
+  /**
+   * The stored invoice behind a payment-due notice, as the recipient may see it (`null` is the
+   * billing inbox). A notice that names no payment or lot cannot be shown: it throws, so the
+   * outbox retries and finance is told, rather than sending an email with invented figures.
+   */
+  private async invoiceFor(
+    payload: NotificationPayload,
+    recipientUserId: string | null,
+  ): Promise<PaymentInvoiceLookup> {
     const paymentId = payload.meta?.paymentId;
-    if (!paymentId || !payload.lotId) return null;
-    return this.paymentInvoices.forPayment(paymentId, payload.lotId);
+    if (!paymentId || !payload.lotId) {
+      throw new PaymentInvoiceUnavailableError(paymentId ?? "unknown");
+    }
+    return this.paymentInvoices.forPayment({
+      paymentId,
+      lotId: payload.lotId,
+      buyerLegalEntityId: payload.legalEntityId,
+      recipientUserId,
+    });
   }
 
   private officialOnlyClock(): RecipientClock {

@@ -10,17 +10,29 @@ import type { TemplateVarsByName } from "../types.js";
 
 type Vars = TemplateVarsByName["payment-invoice"];
 
-export const subject = (vars: Vars) => {
-  const [first] = vars.lots;
-  if (!first) return "Payment due";
-  return vars.lots.length === 1 ? `Payment due for ${first.title}` : "Payment due for your lots";
-};
+export const subject = (vars: Vars) => `Payment due for ${vars.lot.title}`;
 
-/** How the buyer can pay; the purchase page offers exactly these two. */
-const HOW_TO_PAY = "Pay by card (Visa, Mastercard, Amex) or UK bank transfer.";
+/** The ways to pay, from what the Pay page would offer for this total; empty when unknown. */
+function howToPay(payWith: Vars["payWith"]): string | null {
+  if (!payWith) return null;
+  const checked = payWith.checkedFirst
+    ? " High-value payments are checked by our finance team first."
+    : "";
+  if (payWith.card && payWith.bankTransfer) {
+    return `Pay by card (Visa, Mastercard, Amex) or UK bank transfer.${checked}`;
+  }
+  if (payWith.bankTransfer) return `Pay by UK bank transfer.${checked}`;
+  if (payWith.card) return `Pay by card (Visa, Mastercard, Amex).${checked}`;
+  return null;
+}
 
-function BillTo({ billTo, addBillingAddressUrl }: Pick<Vars, "billTo" | "addBillingAddressUrl">) {
-  const hasAddress = billTo.addressLines.length > 0;
+function BillTo({
+  billTo,
+  addBillingAddressUrl,
+}: {
+  billTo: NonNullable<Vars["billTo"]>;
+  addBillingAddressUrl: Vars["addBillingAddressUrl"];
+}) {
   return (
     <>
       {billTo.billToName ? (
@@ -29,14 +41,14 @@ function BillTo({ billTo, addBillingAddressUrl }: Pick<Vars, "billTo" | "addBill
           <br />
         </>
       ) : null}
-      {billTo.addressLines.map((line, i) => (
-        <span key={`${i}-${line.slice(0, 24)}`}>
+      {billTo.addressLines.map((line, index) => (
+        <span key={`${index}-${line.slice(0, 24)}`}>
           {line}
           <br />
         </span>
       ))}
-      {billTo.vatLine ? <>{billTo.vatLine}</> : null}
-      {hasAddress ? null : (
+      {billTo.vatLine}
+      {billTo.addressLines.length === 0 && addBillingAddressUrl ? (
         <span style={{ color: COLORS.textMuted, fontFamily: FONT_STACK_BODY }}>
           No billing address yet.{" "}
           <Link href={addBillingAddressUrl} style={{ color: COLORS.link }}>
@@ -44,53 +56,67 @@ function BillTo({ billTo, addBillingAddressUrl }: Pick<Vars, "billTo" | "addBill
           </Link>{" "}
           so it appears on your invoice.
         </span>
-      )}
+      ) : null}
     </>
   );
 }
 
 export default function PaymentInvoiceEmail(vars: Vars) {
-  const { userName, invoiceNumber, lots, total, invoiceUrl, billTo, due, dueDate, zoneNote } = vars;
-  const several = lots.length > 1;
+  const { userName, viewer, invoiceNumber, lot, total, invoiceUrl, billTo, due } = vars;
+  const payer = viewer === "payer";
+  const how = payer ? howToPay(vars.payWith) : null;
+  const finance = vars.accountName
+    ? `${vars.accountName}'s finance team`
+    : "Your account's finance team";
   return (
     <Layout
       category="finance"
       eyebrow="Payment due"
       preview={`Payment of ${total} is due${due ? ` by ${due.official}` : ""}.`}
-      title="Payment due"
+      title={invoiceNumber ? "Your invoice is ready" : "Payment is due"}
     >
       <TextBlock>Hi {userName || "there"},</TextBlock>
       <TextBlock>
-        {several ? `Your invoice for ${lots.length} lots is ready.` : "Your invoice is ready."} The
-        total is {total}.
+        {payer
+          ? "Here is what is due for this lot."
+          : `${finance} pays this invoice. You are copied for your information.`}
       </TextBlock>
       <FactCard
         rows={[
-          {
-            label: "Bill to",
-            value: <BillTo billTo={billTo} addBillingAddressUrl={vars.addBillingAddressUrl} />,
-          },
-          ...(billTo.poReference ? [{ label: "PO reference", value: billTo.poReference }] : []),
-          ...(invoiceNumber ? [{ label: "Invoice", value: invoiceNumber, mono: true }] : []),
-          {
-            label: "Due by",
-            value: due ? <MomentValue moment={due} /> : (dueDate ?? null),
-          },
+          ...(payer && billTo
+            ? [
+                {
+                  label: "Bill to",
+                  value: (
+                    <BillTo billTo={billTo} addBillingAddressUrl={vars.addBillingAddressUrl} />
+                  ),
+                },
+                ...(billTo.poReference
+                  ? [{ label: "PO reference", value: billTo.poReference }]
+                  : []),
+              ]
+            : []),
+          ...(payer && invoiceNumber
+            ? [{ label: "Invoice", value: invoiceNumber, mono: true }]
+            : []),
+          { label: "Due by", value: due ? <MomentValue moment={due} /> : null },
         ]}
       />
-      <ZoneNoteLine note={zoneNote} />
-      {lots.map((lot) => (
-        <FactCard
-          key={lot.title}
-          rows={[
-            { label: "Lot", value: lot.title },
-            ...lot.lines.map((line) => ({ label: line.label, value: line.amount })),
-          ]}
-        />
-      ))}
+      <ZoneNoteLine note={vars.zoneNote} />
+      <FactCard
+        rows={[
+          { label: "Lot", value: lot.title },
+          ...lot.lines.map((line, index) => ({
+            // Lines may share a label (two VAT lines), so the key carries the position.
+            id: `${index}-${line.label}`,
+            label: line.label,
+            value: line.amount,
+          })),
+        ]}
+      />
       <FactCard rows={[{ label: "Total to pay", value: total }]} />
-      <TextBlock>{HOW_TO_PAY}</TextBlock>
-      <Button href={invoiceUrl}>View invoice and pay</Button>
+      {how ? <TextBlock>{how}</TextBlock> : null}
+      <Button href={invoiceUrl}>{payer ? "View invoice and pay" : "View purchase"}</Button>
     </Layout>
   );
 }
