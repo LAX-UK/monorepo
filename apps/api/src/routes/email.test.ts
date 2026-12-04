@@ -43,7 +43,10 @@ describe("email unsubscribe routes", () => {
     const res = await app().request(
       `/unsubscribe/preview?t=${encodeURIComponent(typeToken("outbid"))}`,
     );
-    expect((await res.json()).data).toMatchObject({ essential: true, notificationType: "outbid" });
+    expect(((await res.json()) as { data: unknown }).data).toMatchObject({
+      essential: true,
+      notificationType: "outbid",
+    });
   });
 
   it("answers 409 when asked to switch off an essential email", async () => {
