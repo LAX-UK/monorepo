@@ -129,11 +129,13 @@ export class DrizzleSaleRepository implements ISaleRepository {
   }
 
   async findByIdForUpdate(id: string): Promise<Sale | null> {
+    // NO KEY UPDATE serialises writers of the sale without blocking a lot that is only being
+    // pointed at it (that takes KEY SHARE), so a lot edit holding its own lock cannot deadlock.
     const rows = await this.db
       .select()
       .from(sale)
       .where(and(eq(sale.id, id), saleNotDeleted()))
-      .for("update")
+      .for("no key update")
       .limit(1);
     const row = rows[0];
     if (!row) return null;

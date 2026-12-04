@@ -79,7 +79,7 @@ function setup(sale: Sale | null, lots: Lot[]) {
       forTransaction: () => ({ lot: lotRepo, sale: saleRepo }),
     },
   } as unknown as SaleServiceDeps;
-  return { deps, store, recordAttached, lotRepo };
+  return { deps, store, recordAttached, lotRepo, saleRepo };
 }
 
 const attach = (deps: SaleServiceDeps, lotId: string) =>
@@ -96,6 +96,17 @@ describe("attachExistingLotToSale", () => {
 
     expect(result.isOk() && result.value.lotNumber).toBe(5);
     expect(recordAttached).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes the sale lock before the lot lock", async () => {
+    const { deps, saleRepo, lotRepo } = setup(mkSale(), [mkLot("a")]);
+
+    await attach(deps, "a");
+
+    const saleOrder = saleRepo.findByIdForUpdate.mock.invocationCallOrder[0] ?? 0;
+    const lotOrder = lotRepo.findByIdForUpdate.mock.invocationCallOrder[0] ?? 0;
+    expect(saleOrder).toBeGreaterThan(0);
+    expect(saleOrder).toBeLessThan(lotOrder);
   });
 
   it("gives two simultaneous attaches to one sale different numbers", async () => {
