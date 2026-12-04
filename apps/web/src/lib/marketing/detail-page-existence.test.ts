@@ -75,6 +75,22 @@ describe("requireLotPage", () => {
     expect(reads.withdrawn).not.toHaveBeenCalled();
   });
 
+  it("sends a wrong slug to the lot's own address with a permanent redirect", async () => {
+    reads.lot.mockResolvedValue({ id: "lot-1", title: "Silver Flag" });
+    await expect(requireLotPage("lot-1", "old-title")).rejects.toMatchObject({
+      digest: "NEXT_REDIRECT;replace;/lot/silver-flag/lot-1;308;",
+    });
+  });
+
+  it("lets the lot through under its own slug", async () => {
+    reads.lot.mockResolvedValue({ id: "lot-1", title: "Silver Flag" });
+    await expect(requireLotPage("lot-1", "silver-flag")).resolves.toBeUndefined();
+  });
+
+  it("is a 404, not a redirect, for a wrong slug on a lot that does not exist", async () => {
+    await expect(requireLotPage("missing", "anything")).rejects.toMatchObject(NOT_FOUND);
+  });
+
   it("lets a withdrawn lot through, because it keeps its page", async () => {
     reads.withdrawn.mockResolvedValue("exists");
     await expect(requireLotPage("lot-1")).resolves.toBeUndefined();

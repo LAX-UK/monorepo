@@ -1,6 +1,6 @@
 export type { PublicArtistBrowseParams, SitemapArtist } from "@/lib/data/http/artist.schema";
 export {
-  fetchArtistsForSitemap,
+  fetchArtistsPageForSitemap,
   fetchPublicArtistAliases,
   fetchPublicArtistBrowse,
   fetchRegistryArtistById,

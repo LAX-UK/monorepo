@@ -5,12 +5,13 @@ import {
   NATIONALITY_SEGMENTS,
 } from "@/lib/artists/directory-presets";
 import { getServerLotReader } from "@/lib/catalog/catalog.server";
-import { fetchArtistsForSitemap } from "@/lib/data/http/artist.server";
+import { fetchArtistsPageForSitemap } from "@/lib/data/http/artist.server";
 import { fetchPressHubMeta, getServerPressArchiveReader } from "@/lib/data/http/press.server";
-import { fetchSalesForSitemap } from "@/lib/data/http/sales.server";
+import { fetchSalesPageForSitemap } from "@/lib/data/http/sales.server";
 import { isIndexingAllowedAtBuildTime } from "@/lib/seo/is-indexing-allowed";
 import { buildPressHubSitemapEntry } from "@/lib/seo/press/sitemap";
 import { lotSitemapImages, sitemapImageLoc } from "@/lib/seo/sitemap-image";
+import { SITEMAP_PAGE_SIZE, collectSitemapRows } from "@/lib/seo/sitemap-pages";
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { MetadataRoute } from "next";
@@ -44,46 +45,49 @@ const STATIC_PATHS = [
   "/press",
 ] as const;
 
+/** A sitemap file holds at most 50,000 URLs; the lists below share what the directory pages leave. */
+const MAX_LOT_URLS = 40_000;
+const MAX_SALE_URLS = 2_000;
+const MAX_ARTIST_URLS = 5_000;
+
 const LETTER_SEGMENTS = "abcdefghijklmnopqrstuvwxyz".split("").concat(["other"]);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!isIndexingAllowedAtBuildTime()) return [];
 
   const base = getSiteUrl();
-  const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = STATIC_PATHS.filter((path) => path !== "/press").map(
     (path) => ({
       url: `${base}${path}`,
-      lastModified: now,
       changeFrequency: path === "" ? "daily" : "weekly",
       priority: path === "" ? 1 : 0.6,
     }),
   );
 
   const reader = await getServerLotReader();
-  const [active, ended] = await Promise.all([
-    reader.list({ status: "active", limit: 500, offset: 0, sort: "endingAsc" }).catch(() => []),
-    reader.list({ status: "ended", limit: 500, offset: 0, sort: "endedDesc" }).catch(() => []),
-  ]);
-  const seen = new Set<string>();
-  const lots: MetadataRoute.Sitemap = [];
-  for (const a of [...active, ...ended]) {
-    if (seen.has(a.id)) continue;
-    seen.add(a.id);
-    const images = lotSitemapImages(a.images, base);
-    lots.push({
-      url: `${base}${lotPath(a)}`,
-      lastModified: a.endTime,
-      changeFrequency: a.status === "active" ? "hourly" : "monthly",
-      priority: a.status === "active" ? 0.9 : 0.5,
-      ...(images.length > 0 ? { images } : {}),
+  const readLots = (status: "active" | "ended", sort: "endingAsc" | "endedDesc") =>
+    collectSitemapRows({
+      label: `lots-${status}`,
+      readPage: (offset) => reader.list({ status, limit: SITEMAP_PAGE_SIZE, offset, sort }),
+      keyOf: (lot) => lot.id,
+      maxRows: MAX_LOT_URLS / 2,
     });
-  }
-
-  const [saleRows, artistRows, pressFreshness, pressMeta] = await Promise.all([
-    fetchSalesForSitemap(),
-    fetchArtistsForSitemap(),
+  const [active, ended, saleList, artistList, pressFreshness, pressMeta] = await Promise.all([
+    readLots("active", "endingAsc"),
+    readLots("ended", "endedDesc"),
+    collectSitemapRows({
+      label: "sales",
+      readPage: fetchSalesPageForSitemap,
+      keyOf: (sale) => sale.id,
+      maxRows: MAX_SALE_URLS,
+    }),
+    collectSitemapRows({
+      label: "artists",
+      readPage: fetchArtistsPageForSitemap,
+      keyOf: (artist) => artist.id,
+      maxRows: MAX_ARTIST_URLS,
+    }),
     getServerPressArchiveReader()
       .getSitemapFreshness()
       .catch(() => []),
@@ -95,30 +99,40 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       availableYears: [],
     })),
   ]);
+
+  const lots: MetadataRoute.Sitemap = [...active.rows, ...ended.rows].map((lot) => {
+    const images = lotSitemapImages(lot.images, base);
+    return {
+      url: `${base}${lotPath(lot)}`,
+      lastModified: lot.updatedAt,
+      changeFrequency: lot.status === "active" ? "hourly" : "monthly",
+      priority: lot.status === "active" ? 0.9 : 0.5,
+      ...(images.length > 0 ? { images } : {}),
+    };
+  });
+
   const freshnessBySaleId = new Map(pressFreshness.map((row) => [row.saleId, row]));
-  const sales: MetadataRoute.Sitemap = saleRows.map((sale) => {
+  const sales: MetadataRoute.Sitemap = saleList.rows.map((sale) => {
     const fresh = freshnessBySaleId.get(sale.id);
     const preview = sitemapImageLoc(fresh?.previewImageSrc, base);
     return {
       url: `${base}${salePath(sale)}`,
-      lastModified: fresh?.lastModified ?? now,
+      ...(fresh?.lastModified ? { lastModified: fresh.lastModified } : {}),
       changeFrequency: "daily" as const,
       priority: 0.65,
       ...(preview ? { images: [preview] } : {}),
     };
   });
   const pressHub = buildPressHubSitemapEntry(base, pressMeta);
-  const artists: MetadataRoute.Sitemap = artistRows.map((artist) => ({
+  const artists: MetadataRoute.Sitemap = artistList.rows.map((artist) => ({
     url: `${base}${artistPath(artist)}`,
-    lastModified: now,
     changeFrequency: "weekly" as const,
     priority: 0.6,
   }));
 
   // Directory slices: each canonical preset path is its own indexable page,
-  // so we surface them to crawlers. We use `now` as `lastModified` since the
-  // listing reflects whatever artists are currently approved — fine-grained
-  // per-slice timestamps would require aggregate queries we don't run yet.
+  // so we surface them to crawlers. They carry no `lastModified`: a made-up
+  // "now" would tell crawlers everything changed on every fetch.
   // `ARTIST_DIRECTORY_PRESETS` already covers `/artists`, `/artists/featured`,
   // `/artists/living`, `/artists/historical`, and the four kind paths, so we
   // only spread it once and add letter + decade slices on top.
@@ -137,31 +151,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const directorySlices: MetadataRoute.Sitemap = [
     ...ARTIST_DIRECTORY_PRESETS.map((p) => ({
       url: `${base}${p.canonicalPath}`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       priority: p.id === "all" ? 0.7 : 0.6,
     })),
     ...extraKindSlices.map((path) => ({
       url: `${base}${path}`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.55,
     })),
     ...NATIONALITY_SEGMENTS.map((n) => ({
       url: `${base}/artists/nationality/${n.slug}`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.55,
     })),
     ...DECADE_SEGMENTS.map((decade) => ({
       url: `${base}/artists/decade/${decade}`,
-      lastModified: now,
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),
     ...LETTER_SEGMENTS.map((letter) => ({
       url: `${base}/artists/letter/${letter}`,
-      lastModified: now,
       changeFrequency: "monthly" as const,
       priority: 0.4,
     })),
