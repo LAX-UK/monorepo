@@ -112,6 +112,7 @@ export { billedToName } from "./billed-to-name.js";
 export { determineHighestBid } from "./highest-bid-winner.js";
 export {
   majorGbpToPence,
+  exceedsOnlineLimit,
   needsManualReviewGate,
   paymentMethodsFor,
   parsePaymentTierLimits,

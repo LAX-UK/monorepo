@@ -7,11 +7,17 @@ export class AdminManualReviewPaymentQueryService implements IAdminManualReviewP
   constructor(
     private readonly reader: IAdminManualReviewPaymentReader,
     private readonly enrichmentReader: IAdminManualReviewPaymentEnrichmentReader,
+    /** Whether a total in pounds is above what one online payment takes. */
+    private readonly exceedsOnlineLimit: (amount: string) => boolean = () => false,
   ) {}
 
   async listManualReviewPayments(): Promise<AdminManualReviewPaymentRow[]> {
     const rows = await this.reader.listManualReviewPaymentRows();
-    return this.enrichmentReader.enrich(rows);
+    const enriched = await this.enrichmentReader.enrich(rows);
+    return enriched.map((row) => ({
+      ...row,
+      overOnlineLimit: this.exceedsOnlineLimit(row.amount),
+    }));
   }
 
   countManualReviewPayments(): Promise<number> {

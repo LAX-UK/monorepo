@@ -96,6 +96,7 @@ export type InitiateTransferResult =
         | "connect_not_ready"
         | "negative_net_amount"
         | "dispute_awaiting_allocation"
+        | "paid_outside_stripe"
         | "transfer_blocked"
         | "stripe_error";
       stripeErrorCode?: string;

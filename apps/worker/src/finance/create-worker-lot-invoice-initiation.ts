@@ -9,6 +9,7 @@ import {
   PaymentTierPolicy,
   SourceOfFundsGateService,
   createSellerTermsAtRaise,
+  noMoneyPathMetrics,
 } from "@auction/finance-runtime";
 import type { XeroAccountingStack } from "@auction/finance-runtime";
 import {
@@ -29,6 +30,7 @@ import {
   DrizzleTransactionRunner,
   DrizzleUserRepository,
 } from "@auction/persistence/repositories";
+import type pino from "pino";
 import type { WorkerEnv } from "../env.js";
 import type { IWorkerDomainEventSink } from "../interfaces/worker-domain-event-sink.js";
 import {
@@ -62,8 +64,9 @@ export function createWorkerLotInvoiceInitiationService(input: {
   env: WorkerEnv;
   domainEventSink: IWorkerDomainEventSink;
   xeroStack: Pick<XeroAccountingStack, "accountingProvider">;
+  log: pino.Logger;
 }) {
-  const { db, env, domainEventSink, xeroStack } = input;
+  const { db, env, domainEventSink, xeroStack, log } = input;
   const lots = new DrizzleLotRepository(db);
   const sales = new DrizzleSaleRepository(db);
   const payments = new DrizzlePaymentRepository(db);
@@ -115,6 +118,8 @@ export function createWorkerLotInvoiceInitiationService(input: {
     legalEntities,
     new DrizzleUserRepository(db),
     new InvoiceRecipients(new DrizzleLegalEntityNotificationRecipientRepository(db)),
+    noMoneyPathMetrics,
+    log.child({ component: "lot_invoice" }),
   );
 }
 

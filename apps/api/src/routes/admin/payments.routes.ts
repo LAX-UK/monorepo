@@ -1,5 +1,6 @@
 import {
   adminPaymentsListQuerySchema,
+  adminRecordBankTransferBodySchema,
   adminRefundBuyerBodySchema,
   adminRefundGroupDeliveryBodySchema,
 } from "@auction/validators";
@@ -80,6 +81,39 @@ export function attachAdminPaymentsManualReviewRoutes(
         (error) =>
           c.json(
             { error: error.message, ...(error.code ? { code: error.code } : {}) },
+            asHttpStatus(error.status),
+          ),
+      );
+    },
+  );
+
+  // Finance has seen the bank transfer for an invoice above the online limit arrive.
+  finance.post(
+    "/payments/:id/record-bank-transfer",
+    requirePaymentManualReviewWrite,
+    guards.requireStepUp,
+    guards.idempotent("payments.record-bank-transfer"),
+    zValidator("param", adminPaymentIdParamSchema),
+    zValidator("json", adminRecordBankTransferBodySchema),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const result = await container.admin.payments.recordBankTransferReceived(
+        {
+          userId: c.get("userId") as string,
+          role: c.get("userRole") ?? "client",
+          staffRoles: c.get("userStaffRoles"),
+        },
+        id,
+        c.req.valid("json"),
+      );
+      return result.match(
+        () => c.json({ ok: true }),
+        (error) =>
+          c.json(
+            {
+              error: error.message,
+              ...("code" in error && error.code ? { code: error.code } : {}),
+            },
             asHttpStatus(error.status),
           ),
       );

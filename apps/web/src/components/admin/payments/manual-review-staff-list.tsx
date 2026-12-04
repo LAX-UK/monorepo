@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  COMPLIANCE_RECORD_BLOCKED,
   COMPLIANCE_RELEASE_BLOCKED,
   useManualReviewActions,
 } from "@/components/admin/payments/manual-review-actions";
@@ -310,13 +311,23 @@ export function ManualReviewStaffList(props: ManualReviewStaffListProps) {
               <StaffButton variant="danger-secondary" onClick={() => money.refund(openRow)}>
                 Refund {openRow.amount}
               </StaffButton>
-              <StaffButton
-                variant="primary"
-                {...(openRow.compliance ? { disabledReason: COMPLIANCE_RELEASE_BLOCKED } : {})}
-                onClick={() => money.release(openRow)}
-              >
-                Release for checkout
-              </StaffButton>
+              {openRow.overOnlineLimit ? (
+                <StaffButton
+                  variant="primary"
+                  {...(openRow.compliance ? { disabledReason: COMPLIANCE_RECORD_BLOCKED } : {})}
+                  onClick={() => money.recordTransfer(openRow)}
+                >
+                  Record bank transfer
+                </StaffButton>
+              ) : (
+                <StaffButton
+                  variant="primary"
+                  {...(openRow.compliance ? { disabledReason: COMPLIANCE_RELEASE_BLOCKED } : {})}
+                  onClick={() => money.release(openRow)}
+                >
+                  Release for checkout
+                </StaffButton>
+              )}
             </>
           ) : null
         }

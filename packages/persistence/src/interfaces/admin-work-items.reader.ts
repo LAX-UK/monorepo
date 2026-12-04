@@ -5,6 +5,7 @@ export type AdminWorkItemSourceRow = {
     | "payment_manual_review"
     | "payment_capture_blocked"
     | "payment_money_unapplied"
+    | "sold_lot_without_invoice"
     | "payment_overdue"
     | "aml_screening"
     | "sof_case"
@@ -54,6 +55,8 @@ export interface IAdminWorkItemsReader {
   listManualReviewPayments(limit: number): Promise<AdminWorkItemSourceRow[]>;
   /** Money captured on a payment that was already closed, until finance reinstates or refunds it. */
   listBlockedCaptures(limit: number): Promise<AdminWorkItemSourceRow[]>;
+  /** Sold lots still without an invoice because their data needs fixing (see the invoice backfill). */
+  listSoldLotsWithoutInvoice(limit: number): Promise<AdminWorkItemSourceRow[]>;
   /** Money received that could not be applied to an invoice, until it is refunded. */
   listUnappliedMoney(limit: number): Promise<AdminWorkItemSourceRow[]>;
   /**

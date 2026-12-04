@@ -257,6 +257,16 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
     });
   });
 
+  describe("payment reminders above the online limit", () => {
+    it("never remind about an invoice no online payment can take", async () => {
+      // The fixture invoices are £1,200; a limit of £1,000 puts them all above it.
+      const capped = new DrizzlePaymentReminderStore(db, 1_000);
+      const ids = (await capped.listCandidates(500)).map((c) => c.lotId);
+      expect(ids).not.toContain(lots.overdue);
+      expect(ids).not.toContain(lots.notYetOverdue);
+    });
+  });
+
   describe("recording a buyer default", () => {
     it("reads the lot, its invoice and the other bidders", async () => {
       const facts = await reader.readFacts(lots.defaulted);

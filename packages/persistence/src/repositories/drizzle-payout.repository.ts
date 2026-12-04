@@ -643,6 +643,20 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     return (result as unknown as { rows: unknown[] }).rows.length > 0;
   }
 
+  async hasLinePaidOutsideStripe(payoutId: string): Promise<boolean> {
+    const result = await this.db.execute(sql`
+      SELECT 1 AS outside FROM payout_line pl
+      JOIN payment p ON p.id = pl.payment_id
+      WHERE pl.payout_id = ${payoutId}
+        AND pl.kind = 'sale'
+        AND p.status = 'captured'
+        AND p.stripe_charge_id IS NULL
+        AND p.stripe_payment_intent_id IS NULL
+        AND p.payment_group_id IS NULL
+      LIMIT 1`);
+    return (result as unknown as { rows: unknown[] }).rows.length > 0;
+  }
+
   async listScheduledPayoutsAwaitingTransfer(limit = 1000): Promise<Payout[]> {
     const rows = await this.db
       .select()
