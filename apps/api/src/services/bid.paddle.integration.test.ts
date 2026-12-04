@@ -112,13 +112,9 @@ describe.skipIf(!HAS_DB)(
       });
     }
 
-    const ensurer = createSalePaddleEnsurer({
-      db,
-      events,
-      failures,
-      refresh: { historyChanged },
-    });
-    const service = bidServiceWith(ensurer);
+    // Rebuilt for each test: the giver remembers who holds a paddle, and each test starts afresh.
+    let ensurer: ReturnType<typeof createSalePaddleEnsurer>;
+    let service: BidService;
 
     async function cleanup(): Promise<void> {
       const registrations = await db
@@ -140,6 +136,8 @@ describe.skipIf(!HAS_DB)(
 
     beforeEach(async () => {
       historyChanged.mockClear();
+      ensurer = createSalePaddleEnsurer({ db, events, failures, refresh: { historyChanged } });
+      service = bidServiceWith(ensurer);
       await cleanup();
       const t = new Date();
       await seedIdentityUserFixtures(
