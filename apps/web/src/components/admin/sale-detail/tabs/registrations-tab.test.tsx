@@ -184,13 +184,10 @@ describe("useSaleRegistrationActions", () => {
     expect(labels()).toEqual(["Approve", "Open client", "Reject"]);
   });
 
-  it("holds the paddle back until the identity check is complete", () => {
+  it("offers the paddle even when the identity check is not complete", () => {
     render(<Menu row={registration({ status: "approved", kycStatus: "pending" })} saleroom />);
 
-    expect(screen.getByText("Assign paddle")).toHaveAttribute(
-      "data-reason",
-      "Opens once the identity check is complete",
-    );
+    expect(screen.getByText("Assign paddle")).toHaveAttribute("data-reason", "");
   });
 
   it("lets a hybrid sale mark an approved bidder present", () => {

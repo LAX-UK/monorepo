@@ -6,6 +6,9 @@ import type {
   SaleRegistrationRow,
   SaleRegistrationServiceError,
 } from "../interfaces/sale-registration-service.js";
+import { paddleFailure } from "../paddle-allocation-failure.js";
+import { publishPaddleAssigned } from "../paddle-events.js";
+import { recordPaddleAllocation } from "../paddle-metrics.js";
 import type { SaleRegistrationContext } from "./sale-registration-context.js";
 import { toBidLimitString } from "./sale-registration-request.mapper.js";
 
@@ -17,12 +20,13 @@ export class SaleRegistrationAdminService implements ISaleRegistrationAdminServi
 
   /** Records a staff decision so the person is told by email; the decision itself is already saved. */
   private async publish(
+    sink: IDomainEventSink,
     eventType: "sale_registration.decided" | "sale_registration.bid_limit_changed",
     row: { id: string; saleId: string; userId: string; buyerLegalEntityId: string },
     decidedByUserId: string,
     payload: Record<string, unknown>,
   ): Promise<void> {
-    await this.events.publish({
+    await sink.publish({
       aggregateType: "sale_registration",
       aggregateId: row.id,
       eventType,
@@ -66,16 +70,49 @@ export class SaleRegistrationAdminService implements ISaleRegistrationAdminServi
       return err({ message: "Registration not found", status: 404 });
     }
     if (row.status !== "pending") return err(decisionConflict(row.status));
-    const decided = await this.ctx.registrationRepo.setApproved(
-      input.registrationId,
-      input.decidedByUserId,
-    );
-    if (!decided) return err(await this.lostDecision(input.registrationId, input.saleId));
-    await this.publish("sale_registration.decided", decided, input.decidedByUserId, {
-      decision: "approved",
-      bidLimit: decided.bidLimit,
-    });
-    return ok(undefined);
+    const started = Date.now();
+    try {
+      const approved = await this.ctx.registrationRepo.approveWithPaddle(
+        input.registrationId,
+        input.decidedByUserId,
+        // Recorded in the approval's own transaction: the approval, the paddle and both events
+        // are saved together or not at all.
+        async (tx, { registration, paddle }) => {
+          const sink = this.events.withTx(tx);
+          await this.publish(
+            sink,
+            "sale_registration.decided",
+            registration,
+            input.decidedByUserId,
+            {
+              decision: "approved",
+              bidLimit: registration.bidLimit,
+              paddleNumber: paddle.paddleNumber,
+            },
+          );
+          // A bidder who asked again keeps the number they held: nothing was assigned to record.
+          if (paddle.outcome === "kept") return;
+          await publishPaddleAssigned(sink, {
+            saleId: registration.saleId,
+            registrationId: registration.id,
+            userId: registration.userId,
+            buyerLegalEntityId: registration.buyerLegalEntityId,
+            paddleNumber: paddle.paddleNumber,
+            previousPaddleNumber: null,
+            trigger: "approval",
+            actorUserId: input.decidedByUserId,
+          });
+        },
+      );
+      if (!approved) return err(await this.lostDecision(input.registrationId, input.saleId));
+      recordPaddleAllocation("approval", approved.paddle.outcome, Date.now() - started);
+      return ok(undefined);
+    } catch (e) {
+      const failure = paddleFailure(e);
+      if (!failure) throw e;
+      recordPaddleAllocation("approval", "failed", Date.now() - started);
+      return err(failure);
+    }
   }
 
   async reject(input: {
@@ -95,7 +132,7 @@ export class SaleRegistrationAdminService implements ISaleRegistrationAdminServi
       input.reason ?? null,
     );
     if (!decided) return err(await this.lostDecision(input.registrationId, input.saleId));
-    await this.publish("sale_registration.decided", decided, input.decidedByUserId, {
+    await this.publish(this.events, "sale_registration.decided", decided, input.decidedByUserId, {
       decision: "declined",
       reason: input.reason ?? null,
     });
@@ -129,13 +166,11 @@ export class SaleRegistrationAdminService implements ISaleRegistrationAdminServi
     }
     if (changed.previousBidLimit !== bidLimitStr) {
       await this.publish(
+        this.events,
         "sale_registration.bid_limit_changed",
         changed.row,
         input.decidedByUserId,
-        {
-          previousLimit: changed.previousBidLimit,
-          limit: bidLimitStr,
-        },
+        { previousLimit: changed.previousBidLimit, limit: bidLimitStr },
       );
     }
     return ok(undefined);

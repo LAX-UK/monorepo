@@ -43,12 +43,16 @@ export class DrizzleSalePaddleLedger implements ISalePaddleLedger {
     saleId: string,
     paddleNumber: number,
     registrationId: string,
+    countOwnAsHeld = false,
   ): Promise<boolean> {
+    const notOwnLedgerRow = countOwnAsHeld
+      ? sql`true`
+      : sql`registration_id is distinct from ${registrationId}::uuid`;
     const result = await this.tx.execute(sql`
       select not exists (
         select 1 from sale_paddle
          where sale_id = ${saleId} and paddle_number = ${paddleNumber}
-           and registration_id is distinct from ${registrationId}::uuid
+           and ${notOwnLedgerRow}
       ) and not exists (
         select 1 from sale_registration
          where sale_id = ${saleId} and paddle_number = ${paddleNumber}

@@ -62,6 +62,8 @@ type BiddingTemplateVars = {
     reason?: string | null;
     /** Formatted for display ("£5,000.00"); present when an approval carries a limit. */
     bidLimit?: string | null;
+    /** The bidder's paddle for the sale, shown on an approval; left out when none was assigned. */
+    paddleNumber?: number | null;
     /** The sale in Bid. */
     saleUrl: string;
     supportContactEmail: string;

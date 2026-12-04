@@ -92,6 +92,7 @@ export async function fanoutSaleRegistrationDecided(
       decision: approved ? "approved" : "declined",
       reason: approved ? null : payload.reason?.trim() || null,
       bidLimit: approved ? formatMoneyMajor(payload.bidLimit) : null,
+      paddleNumber: approved ? (payload.paddleNumber ?? null) : null,
       saleUrl: new URL(salePath({ id: payload.saleId, title: saleTitle }), webOrigin).toString(),
       supportContactEmail: options.supportContactEmail,
     },

@@ -250,7 +250,6 @@ export function useExpectedGuestActions(saleId: string, deliveryMode: SaleDelive
               registrationId: registration.registrationId,
               bidder: name,
               paddleNumber: registration.paddleNumber,
-              identityVerified: guest.kycApproved,
             }),
         });
       }

@@ -8,17 +8,24 @@ import {
 } from "@auction/db/schema";
 import type { LegalEntityMemberRole } from "@auction/types";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
+import type { ISalePaddleAllocator } from "../interfaces/sale-paddle-allocator.js";
 import type {
   ISaleRegistrationRepository,
   InsertSaleRegistrationInput,
+  RegistrationApprovedHook,
 } from "../interfaces/sale-registration.repository.js";
 import {
   type SaleRegistrationDbRow,
   mapSaleRegistrationRow,
 } from "../lib/sale-registration-request.mapper.js";
+import { createSalePaddleAllocator } from "./drizzle-sale-paddle.ledger.js";
 
 export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepository {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly paddles: ISalePaddleAllocator<DbTransaction> = createSalePaddleAllocator(),
+  ) {}
 
   async listBySaleAndUser(saleId: string, userId: string) {
     const rows = await this.db
@@ -96,18 +103,43 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
     return current ? mapSaleRegistrationRow(current) : null;
   }
 
-  async setApproved(registrationId: string, decidedByUserId: string) {
-    const [updated] = await this.db
-      .update(saleRegistration)
-      .set({
-        status: "approved",
-        decidedAt: new Date(),
-        decidedByUserId,
-        rejectionReason: null,
-      })
-      .where(and(eq(saleRegistration.id, registrationId), eq(saleRegistration.status, "pending")))
-      .returning();
-    return updated ? mapSaleRegistrationRow(updated) : null;
+  async approveWithPaddle(
+    registrationId: string,
+    decidedByUserId: string,
+    onApproved?: RegistrationApprovedHook,
+  ) {
+    return this.db.transaction(async (tx) => {
+      const [target] = await tx
+        .select({ saleId: saleRegistration.saleId })
+        .from(saleRegistration)
+        .where(eq(saleRegistration.id, registrationId))
+        .limit(1);
+      if (!target) return null;
+      // The sale lock comes first, as in every paddle write, so approvals and check-ins never deadlock.
+      await this.paddles.lockSale(tx, target.saleId);
+      const [updated] = await tx
+        .update(saleRegistration)
+        .set({
+          status: "approved",
+          decidedAt: new Date(),
+          decidedByUserId,
+          rejectionReason: null,
+        })
+        .where(and(eq(saleRegistration.id, registrationId), eq(saleRegistration.status, "pending")))
+        .returning();
+      // Someone decided first: nothing is written and no paddle is taken.
+      if (!updated) return null;
+      const paddle = await this.paddles.allocate(tx, {
+        saleId: updated.saleId,
+        registrationId,
+      });
+      const approved = {
+        registration: mapSaleRegistrationRow({ ...updated, paddleNumber: paddle.paddleNumber }),
+        paddle,
+      };
+      if (onApproved) await onApproved(tx, approved);
+      return approved;
+    });
   }
 
   async setRejected(registrationId: string, decidedByUserId: string, reason: string | null) {

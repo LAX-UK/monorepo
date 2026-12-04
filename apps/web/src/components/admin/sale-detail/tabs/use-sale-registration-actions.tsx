@@ -71,11 +71,7 @@ export function useSaleRegistrationActions({ saleId, saleroom, hybrid }: Options
               registrationId: row.id,
               bidder,
               paddleNumber: row.paddleNumber,
-              identityVerified: row.kycStatus === "approved",
             }),
-          ...(row.kycStatus === "approved"
-            ? {}
-            : { disabledReason: "Opens once the identity check is complete" }),
         });
         if (row.checkedInAt == null && row.paddleNumber != null) {
           // Arriving with the paddle they hold: checking in never gives them another.

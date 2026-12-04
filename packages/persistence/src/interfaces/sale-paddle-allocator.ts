@@ -76,8 +76,16 @@ export interface ISalePaddleLedger {
   /** Runs `work` so that a failure undoes only what `work` wrote (a savepoint). */
   attempt<T>(work: (ledger: ISalePaddleLedger) => Promise<T>): Promise<T>;
   readRegistration(registrationId: string): Promise<PaddleRegistrationState | null>;
-  /** True when no other registration holds the number now or has ever held it in this sale. */
-  isAvailable(saleId: string, paddleNumber: number, registrationId: string): Promise<boolean>;
+  /**
+   * True when no other registration holds the number now or has ever held it in this sale.
+   * `countOwnAsHeld` also refuses a number the registration itself held and gave up.
+   */
+  isAvailable(
+    saleId: string,
+    paddleNumber: number,
+    registrationId: string,
+    countOwnAsHeld?: boolean,
+  ): Promise<boolean>;
   /**
    * The lowest number from `minimum` to `maximum` that no other registration holds or has ever
    * held, or null when every number in the range is used. Work grows with the numbers the sale
@@ -112,7 +120,11 @@ export interface ISalePaddleLedger {
 export interface ISalePaddleAllocator<Tx> {
   /** Gives the registration a paddle, or confirms the one it holds. Never touches `checked_in_at`. */
   allocate(tx: Tx, input: SalePaddleAllocationInput): Promise<SalePaddleAllocation>;
-  /** Takes the number off the registration. The ledger keeps it, so it is never given out again. */
+  /**
+   * Takes the number off the registration. The ledger keeps it, so it is never given out again.
+   * No production code calls it; the allocator's tests use it to set up a registration whose
+   * number was released. Remove it in the backfill change if that job does not need it.
+   */
   clear(tx: Tx, registrationId: string): Promise<void>;
   /** Takes the sale lock early, so a caller that locks rows first can keep one lock order. */
   lockSale(tx: Tx, saleId: string): Promise<void>;
