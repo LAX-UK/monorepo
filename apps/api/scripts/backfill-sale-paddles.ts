@@ -35,7 +35,7 @@ if (saleFlag >= 0 && !saleId) {
 
 const db = createDb(url);
 const whoResult = await db.execute(sql`select current_user as role`);
-const role = (whoResult as { rows?: { role: string }[] }).rows?.[0]?.role ?? "unknown";
+const role = (whoResult as unknown as { rows?: { role: string }[] }).rows?.[0]?.role ?? "unknown";
 if (role === "worker_app") {
   console.error("Run this with the Bid API's database role: the worker role has no paddle grants.");
   process.exit(1);

@@ -79,7 +79,7 @@ export class DrizzleSalePaddleBackfillReader implements ISalePaddleBackfillReade
           or (r.status = 'approved' and r.origin = 'automatic' and r.paddle_number is null)
        order by f.first_at, f.user_id, f.entity_id
       offset ${page.offset} limit ${page.limit}`);
-    const rows = (result as { rows?: CommittedRow[] }).rows ?? [];
+    const rows = (result as unknown as { rows?: CommittedRow[] }).rows ?? [];
     return rows.map((row) => ({
       userId: row.user_id,
       buyerLegalEntityId: row.entity_id,
