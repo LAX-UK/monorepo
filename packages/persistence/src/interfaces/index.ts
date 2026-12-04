@@ -247,6 +247,8 @@ export type { IGuestPaddleReader } from "./guest-paddle.reader.js";
 export type { IPaddleRepository, PaddleRegistrationRow } from "./paddle.repository.js";
 export {
   SalePaddleConflictError,
+  SalePaddleExhaustedError,
+  SalePaddleRegistrationNotFoundError,
   SalePaddleTakenError,
   type ISalePaddleAllocator,
   type ISalePaddleLedger,

@@ -1,10 +1,16 @@
 -- Rollback for 0424_sale_paddle_ledger. Roll the release back first: it writes the ledger with
 -- every paddle it assigns. The ledger is the only record of numbers that were given up, and the
--- column is the only record of registrations made automatically, so the rollback stops while
--- either exists: a released number would become free to reuse, and an automatic registration
--- would lose how it came about. Paddles that registrations still hold are copied back into the
--- ledger when 0424 is applied again. Safe when 0424 never ran. Also removes this migration's
--- ledger row so a later deploy reapplies it.
+-- column is the only record of registrations made automatically, so this schema rollback stops by
+-- design once a number has been released or an automatic registration exists: a released number
+-- would become free to reuse, and an automatic registration would lose how it came about.
+--
+-- The production rollback plan is therefore to roll back the image and keep the schema. The
+-- previous release runs fine on the new schema (it neither reads nor writes the ledger or the
+-- origin column), and when the new image returns its allocator reconciles any drift the old
+-- release left between registrations and the ledger. Run this file only on a database that has
+-- never released a number, for instance a test database. Paddles that registrations still hold
+-- are copied back into the ledger when 0424 is applied again. Safe when 0424 never ran. Also
+-- removes this migration's ledger row so a later deploy reapplies it.
 BEGIN;
 
 SET LOCAL lock_timeout = '5s';
@@ -26,6 +32,7 @@ DO $$ BEGIN
 END $$;
 
 DROP TABLE IF EXISTS "sale_paddle";
+ALTER TABLE "sale_registration" DROP CONSTRAINT IF EXISTS "sale_registration_paddle_number_range_check";
 ALTER TABLE "sale_registration" DROP CONSTRAINT IF EXISTS "sale_registration_origin_check";
 ALTER TABLE "sale_registration" DROP COLUMN IF EXISTS "origin";
 

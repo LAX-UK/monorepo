@@ -2,8 +2,16 @@ import { type IBidAuthority, bidAuthorityError } from "@auction/bidding-runtime"
 import { buyerEntityCanBid, organisationBidRefusalMessage } from "@auction/domain";
 import type { ILegalEntityRepository, IPaddleRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository } from "@auction/persistence/interfaces";
-import { SalePaddleTakenError } from "@auction/persistence/interfaces";
-import { PADDLE_NUMBER_MIN } from "@auction/validators";
+import {
+  SalePaddleExhaustedError,
+  SalePaddleRegistrationNotFoundError,
+  SalePaddleTakenError,
+} from "@auction/persistence/interfaces";
+import {
+  PADDLE_NUMBER_MAX,
+  PADDLE_NUMBER_MIN,
+  PADDLE_NUMBER_RANGE_MESSAGE,
+} from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { Counter, Histogram } from "prom-client";
 import { BidError } from "../lib/errors.js";
@@ -109,8 +117,13 @@ export class PaddleService {
     }
 
     const requested = input.paddleNumber ?? null;
-    if (requested != null && (!Number.isInteger(requested) || requested < PADDLE_NUMBER_MIN)) {
-      return this.err(`Paddle number must be at least ${PADDLE_NUMBER_MIN}`, 400, "invalid_paddle");
+    if (
+      requested != null &&
+      (!Number.isInteger(requested) ||
+        requested < PADDLE_NUMBER_MIN ||
+        requested > PADDLE_NUMBER_MAX)
+    ) {
+      return this.err(PADDLE_NUMBER_RANGE_MESSAGE, 400, "invalid_paddle");
     }
 
     try {
@@ -138,6 +151,13 @@ export class PaddleService {
         paddleAssignmentConflictTotal.inc();
         paddleAssignmentTotal.inc({ outcome: "conflict" });
         return this.err("Paddle number is already assigned in this sale", 409, "paddle_taken");
+      }
+      if (e instanceof SalePaddleRegistrationNotFoundError) {
+        return this.err(e.message, 404, e.code);
+      }
+      if (e instanceof SalePaddleExhaustedError) {
+        paddleAssignmentTotal.inc({ outcome: "exhausted" });
+        return this.err(e.message, 409, e.code);
       }
       throw e;
     }

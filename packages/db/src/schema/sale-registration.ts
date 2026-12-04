@@ -66,6 +66,10 @@ export const saleRegistration = pgTable(
     index("sale_registration_user_id_idx").on(table.userId),
     unique("sale_registration_sale_paddle_uid").on(table.saleId, table.paddleNumber),
     check(
+      "sale_registration_paddle_number_range_check",
+      sql`${table.paddleNumber} IS NULL OR ${table.paddleNumber} BETWEEN 1 AND 99999`,
+    ),
+    check(
       "sale_registration_origin_check",
       sql`${table.origin} IN ('requested', 'desk', 'automatic')`,
     ),

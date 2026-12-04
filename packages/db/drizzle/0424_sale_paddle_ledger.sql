@@ -12,9 +12,19 @@
 -- desk (staff checked the bidder in) or automatic (made for a bidder who needs no registration).
 -- Existing rows read "requested". A constant default, so the table is not rewritten.
 --
--- The ledger is seeded from the paddles registrations hold now. Re-running changes nothing.
--- Additive: the running release neither reads nor writes either. api_app reads, adds and updates
--- ledger rows and never deletes them (db:roles); worker_app has no access.
+-- A paddle number is 1 to 99999 (the application accepts 100 to 99999). The range is a CHECK on
+-- sale_registration.paddle_number and on the ledger. Each is added NOT VALID, then validated in
+-- this migration. If a row already holds a number outside the range, that constraint stays NOT
+-- VALID and a notice says so: it still refuses any new or changed row outside the range, the old
+-- row is left as it is, and an update to that row (for instance checking the bidder in again) is
+-- refused until staff give it a number inside the range.
+--
+-- The ledger is seeded from the paddles registrations hold now. Re-running changes nothing. While
+-- the previous release is still running (the migration runs first, and after an image-only
+-- rollback) it changes registration paddles without writing the ledger; the allocator in this
+-- release reconciles the ledger from the registrations under the sale lock before it picks.
+-- Additive: the previous release neither reads nor writes either table. api_app reads, adds and
+-- updates ledger rows and never deletes them (db:roles); worker_app has no access.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "sale_paddle" (
@@ -25,7 +35,6 @@ CREATE TABLE IF NOT EXISTS "sale_paddle" (
   "released_at" timestamp with time zone,
   "released_reason" text,
   CONSTRAINT "sale_paddle_sale_id_paddle_number_pk" PRIMARY KEY ("sale_id", "paddle_number"),
-  CONSTRAINT "sale_paddle_number_check" CHECK ("paddle_number" > 0),
   CONSTRAINT "sale_paddle_released_check"
     CHECK (("released_at" IS NULL) = ("released_reason" IS NULL)),
   CONSTRAINT "sale_paddle_sale_id_sale_id_fk"
@@ -45,10 +54,39 @@ ALTER TABLE "sale_registration" ADD COLUMN IF NOT EXISTS "origin" text DEFAULT '
 ALTER TABLE "sale_registration" DROP CONSTRAINT IF EXISTS "sale_registration_origin_check";
 --> statement-breakpoint
 ALTER TABLE "sale_registration" ADD CONSTRAINT "sale_registration_origin_check"
-  CHECK ("origin" IN ('requested', 'desk', 'automatic'));
+  CHECK ("origin" IN ('requested', 'desk', 'automatic')) NOT VALID;
+--> statement-breakpoint
+ALTER TABLE "sale_registration" VALIDATE CONSTRAINT "sale_registration_origin_check";
 --> statement-breakpoint
 INSERT INTO "sale_paddle" ("sale_id", "paddle_number", "registration_id", "assigned_at")
 SELECT "sale_id", "paddle_number", "id", COALESCE("checked_in_at", "decided_at", "requested_at")
   FROM "sale_registration"
   WHERE "paddle_number" IS NOT NULL
 ON CONFLICT ("sale_id", "paddle_number") DO NOTHING;
+--> statement-breakpoint
+ALTER TABLE "sale_registration" DROP CONSTRAINT IF EXISTS "sale_registration_paddle_number_range_check";
+--> statement-breakpoint
+ALTER TABLE "sale_registration" ADD CONSTRAINT "sale_registration_paddle_number_range_check"
+  CHECK ("paddle_number" IS NULL OR "paddle_number" BETWEEN 1 AND 99999) NOT VALID;
+--> statement-breakpoint
+ALTER TABLE "sale_paddle" DROP CONSTRAINT IF EXISTS "sale_paddle_number_check";
+--> statement-breakpoint
+ALTER TABLE "sale_paddle" ADD CONSTRAINT "sale_paddle_number_check"
+  CHECK ("paddle_number" BETWEEN 1 AND 99999) NOT VALID;
+--> statement-breakpoint
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM "sale_registration"
+     WHERE "paddle_number" IS NOT NULL AND "paddle_number" NOT BETWEEN 1 AND 99999
+  ) THEN
+    ALTER TABLE "sale_registration" VALIDATE CONSTRAINT "sale_registration_paddle_number_range_check";
+  ELSE
+    RAISE NOTICE 'sale_registration holds paddle numbers outside 1-99999; the range check stays NOT VALID';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM "sale_paddle" WHERE "paddle_number" NOT BETWEEN 1 AND 99999) THEN
+    ALTER TABLE "sale_paddle" VALIDATE CONSTRAINT "sale_paddle_number_check";
+  ELSE
+    RAISE NOTICE 'sale_paddle holds paddle numbers outside 1-99999; the range check stays NOT VALID';
+  END IF;
+END $$;

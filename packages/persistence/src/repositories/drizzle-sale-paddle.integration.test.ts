@@ -9,9 +9,12 @@ import {
   saleRegistration,
   user,
 } from "@auction/db/schema";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { SalePaddleTakenError } from "../interfaces/sale-paddle-allocator.js";
+import {
+  SalePaddleExhaustedError,
+  SalePaddleTakenError,
+} from "../interfaces/sale-paddle-allocator.js";
 import { DrizzlePaddleRepository } from "./drizzle-paddle.repository.js";
 import { createSalePaddleAllocator } from "./drizzle-sale-paddle.ledger.js";
 import { DrizzleSaleroomCheckInRepository } from "./drizzle-saleroom-check-in.repository.js";
@@ -241,6 +244,118 @@ describe.skipIf(!HAS_DB)("sale paddle allocator and ledger (integration)", () =>
     ).rejects.toThrow("later step failed");
     expect((await registrationOf(a))?.paddleNumber).toBeNull();
     expect(await ledgerOf(saleId)).toEqual([]);
+  });
+
+  /** What the previous release does: it changes the registration and never writes the ledger. */
+  const oldCodeSets = (registrationId: string, paddleNumber: number | null) =>
+    db
+      .update(saleRegistration)
+      .set({ paddleNumber })
+      .where(eq(saleRegistration.id, registrationId));
+
+  describe("when the previous release has written registrations without the ledger", () => {
+    it("lets staff clear and assign again after the old desk changed the number, with no lockout", async () => {
+      const saleId = await newSale();
+      const a = await approvedRegistration(saleId, await newBidder());
+      const b = await approvedRegistration(saleId, await newBidder());
+      await allocate(saleId, a, 120);
+      await oldCodeSets(a, 135);
+
+      await paddles.clearPaddle(a);
+      expect(await registrationOf(a)).toMatchObject({ paddleNumber: null });
+      const afterClear = await ledgerOf(saleId);
+      expect(afterClear.map((r) => [r.paddleNumber, r.releasedReason])).toEqual([
+        [120, "changed"],
+        [135, "cleared"],
+      ]);
+
+      const again = await paddles.assignPaddle({
+        saleId,
+        registrationId: a,
+        requestedPaddleNumber: null,
+        checkedInAt: now,
+      });
+      expect(again.outcome).toBe("assigned");
+      // Neither number A held is free for anyone else.
+      expect((await allocate(saleId, b)).paddleNumber).toBe(100);
+      await expect(allocate(saleId, b, 135)).rejects.toBeInstanceOf(SalePaddleTakenError);
+      await expect(allocate(saleId, b, 120)).rejects.toBeInstanceOf(SalePaddleTakenError);
+    });
+
+    it("records a number the old code gave, so it is never reused after it is cleared", async () => {
+      const saleId = await newSale();
+      const a = await approvedRegistration(saleId, await newBidder());
+      const b = await approvedRegistration(saleId, await newBidder());
+      await oldCodeSets(a, 140);
+
+      await paddles.assignPaddle({
+        saleId,
+        registrationId: a,
+        requestedPaddleNumber: null,
+        checkedInAt: now,
+      });
+      await paddles.clearPaddle(a);
+
+      await expect(allocate(saleId, b, 140)).rejects.toBeInstanceOf(SalePaddleTakenError);
+      expect((await allocate(saleId, b)).paddleNumber).toBe(100);
+    });
+
+    it("assigns a bidder the old code cleared, and keeps what the old code gave them on check-in", async () => {
+      const saleId = await newSale();
+      const first = await newBidder();
+      const a = await approvedRegistration(saleId, first);
+      await allocate(saleId, a, 120);
+      await oldCodeSets(a, null);
+
+      const reassigned = await allocate(saleId, a);
+      expect(reassigned.paddleNumber).toBe(120);
+
+      const second = await newBidder();
+      const b = await approvedRegistration(saleId, second);
+      await allocate(saleId, b, 150);
+      await oldCodeSets(b, 160);
+      const checkedIn = await checkIns.checkInWithPaddle({
+        saleId,
+        userId: second,
+        buyerLegalEntityId: entityId,
+        decidedByUserId: staff,
+        assignPaddle: true,
+        requestedPaddleNumber: null,
+      });
+      expect(checkedIn.paddleNumber).toBe(160);
+      expect(
+        (await ledgerOf(saleId)).filter((r) => r.registrationId === b && !r.releasedReason),
+      ).toHaveLength(1);
+    });
+  });
+
+  describe("the paddle range", () => {
+    it("takes the lowest free number even when a very large one is held", async () => {
+      const saleId = await newSale();
+      const holder = await approvedRegistration(saleId, await newBidder());
+      await allocate(saleId, holder, 99999);
+      const next = await approvedRegistration(saleId, await newBidder());
+      expect((await allocate(saleId, next)).paddleNumber).toBe(100);
+    });
+
+    it("refuses numbers outside 100 to 99999, and the database refuses them too", async () => {
+      const saleId = await newSale();
+      const a = await approvedRegistration(saleId, await newBidder());
+      await expect(allocate(saleId, a, 100000)).rejects.toBeInstanceOf(RangeError);
+      await expect(allocate(saleId, a, 2147483647)).rejects.toBeInstanceOf(RangeError);
+      await expect(oldCodeSets(a, 100000)).rejects.toThrow();
+      await expect(oldCodeSets(a, 2147483647)).rejects.toThrow();
+    });
+
+    it("says so when every number in the range has been used", async () => {
+      const saleId = await newSale();
+      await db.execute(
+        sql`insert into sale_paddle (sale_id, paddle_number, released_at, released_reason)
+            select ${saleId}::uuid, n, now(), 'cleared' from generate_series(100, 99999) n`,
+      );
+      const a = await approvedRegistration(saleId, await newBidder());
+      await expect(allocate(saleId, a)).rejects.toBeInstanceOf(SalePaddleExhaustedError);
+    }, 60_000);
   });
 
   describe("the two staff paths", () => {

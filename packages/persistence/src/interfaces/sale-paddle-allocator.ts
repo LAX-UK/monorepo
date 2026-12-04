@@ -34,6 +34,24 @@ export class SalePaddleTakenError extends Error {
   }
 }
 
+/** The registration to give a paddle to does not exist, or belongs to another sale. */
+export class SalePaddleRegistrationNotFoundError extends Error {
+  readonly code = "registration_not_found" as const;
+  constructor() {
+    super("Registration not found");
+    this.name = "SalePaddleRegistrationNotFoundError";
+  }
+}
+
+/** Every number in the paddle range has been used in this sale. */
+export class SalePaddleExhaustedError extends Error {
+  readonly code = "paddle_numbers_exhausted" as const;
+  constructor() {
+    super("Every paddle number in the range has been used in this sale");
+    this.name = "SalePaddleExhaustedError";
+  }
+}
+
 /** A write lost a race: the number was taken between the pick and the write. Retried by the allocator. */
 export class SalePaddleConflictError extends Error {
   constructor() {
@@ -54,11 +72,28 @@ export interface ISalePaddleLedger {
   readRegistration(registrationId: string): Promise<PaddleRegistrationState | null>;
   /** True when no other registration holds the number now or has ever held it in this sale. */
   isAvailable(saleId: string, paddleNumber: number, registrationId: string): Promise<boolean>;
-  /** The lowest number at or above `minimum` that no other registration holds or has ever held. */
-  lowestAvailable(saleId: string, minimum: number, registrationId: string): Promise<number>;
+  /**
+   * The lowest number from `minimum` to `maximum` that no other registration holds or has ever
+   * held, or null when every number in the range is used. Work grows with the numbers the sale
+   * holds, not with how large they are.
+   */
+  lowestAvailable(
+    saleId: string,
+    minimum: number,
+    maximum: number,
+    registrationId: string,
+  ): Promise<number | null>;
   /** Records the number as held by the registration, or takes back its own released one. */
   hold(saleId: string, paddleNumber: number, registrationId: string): Promise<void>;
-  release(saleId: string, paddleNumber: number, reason: PaddleReleaseReason): Promise<void>;
+  /** Releases every number the registration still holds in the ledger, whatever it is. */
+  releaseRegistration(registrationId: string, reason: PaddleReleaseReason): Promise<void>;
+  /**
+   * Brings the ledger in line with the registrations of the sale. The previous release changes
+   * registration paddles without writing the ledger, so a registration may hold a number the
+   * ledger lacks, or the ledger may hold one the registration has moved on from. Numbers a
+   * registration holds are recorded as held, and ledger rows it no longer holds are released.
+   */
+  reconcile(saleId: string): Promise<void>;
   setRegistrationPaddle(registrationId: string, paddleNumber: number | null): Promise<void>;
   rememberPreferred(userId: string, paddleNumber: number): Promise<void>;
   /** True for a unique violation or a lost race that a fresh pick can get past. */

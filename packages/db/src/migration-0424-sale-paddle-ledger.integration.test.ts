@@ -80,6 +80,15 @@ async function ledgerEntries(pool: pg.Pool): Promise<number[]> {
   return rows.map((r) => Number(r.created_at));
 }
 
+async function rangeChecksValidated(pool: pg.Pool) {
+  const { rows } = await pool.query<{ name: string; validated: boolean }>(
+    `select conname as name, convalidated as validated from pg_constraint
+      where conname in ('sale_paddle_number_check', 'sale_registration_paddle_number_range_check')
+      order by conname`,
+  );
+  return rows;
+}
+
 /** The SQLSTATE a statement is refused with, so one refusal does not abort the next probe. */
 async function refusedWith(pool: pg.Pool, text: string, values: unknown[]): Promise<string> {
   try {
@@ -208,6 +217,74 @@ describe.skipIf(!migrationUrl)("migration 0424 sale paddle ledger", { timeout: 1
       // Deleting the sale takes its ledger with it.
       await pool.query("delete from sale where id = $1", [sale.saleId]);
       expect(await ledgerRows(pool, sale.saleId)).toEqual([]);
+    });
+  });
+
+  it("validates the paddle range when every number is inside it, and refuses numbers outside it", async () => {
+    await withTemporaryDatabase(async (pool) => {
+      await runMigrationsPerTransactionThrough(pool, THROUGH_0423);
+      const sale = await seedSale(pool, 2);
+      await register(pool, sale, sale.userIds[0] as string, 99999);
+      await runMigrationsPerTransaction(pool);
+
+      expect(await rangeChecksValidated(pool)).toEqual([
+        { name: "sale_paddle_number_check", validated: true },
+        { name: "sale_registration_paddle_number_range_check", validated: true },
+      ]);
+      const regB = await register(pool, sale, sale.userIds[1] as string, null);
+      for (const n of [0, 100000, 2147483647]) {
+        expect(
+          await refusedWith(pool, "update sale_registration set paddle_number = $2 where id = $1", [
+            regB,
+            n,
+          ]),
+        ).toBe("23514");
+        expect(
+          await refusedWith(
+            pool,
+            "insert into sale_paddle (sale_id, paddle_number) values ($1, $2)",
+            [sale.saleId, n],
+          ),
+        ).toBe("23514");
+      }
+    });
+  });
+
+  it("leaves the range check NOT VALID, and still migrates, when a registration already holds a number outside it", async () => {
+    await withTemporaryDatabase(async (pool) => {
+      await runMigrationsPerTransactionThrough(pool, THROUGH_0423);
+      const sale = await seedSale(pool, 3);
+      const [a, b, c] = sale.userIds as [string, string, string];
+      const outside = await register(pool, sale, a, 250000);
+      await register(pool, sale, b, 105);
+
+      await runMigrationsPerTransaction(pool);
+
+      expect(await ledgerEntries(pool)).toEqual([WHEN_0424]);
+      const checks = await rangeChecksValidated(pool);
+      expect(checks.find((c) => c.name === "sale_registration_paddle_number_range_check")).toEqual({
+        name: "sale_registration_paddle_number_range_check",
+        validated: false,
+      });
+      // The number outside the range is kept as it was, and recorded in the ledger as it is.
+      expect((await ledgerRows(pool, sale.saleId)).map((r) => r.paddle_number)).toContain(250000);
+      // Nothing new or changed may be outside the range, including that row until it is fixed.
+      expect(
+        await refusedWith(
+          pool,
+          "update sale_registration set checked_in_at = now() where id = $1",
+          [outside],
+        ),
+      ).toBe("23514");
+      await pool.query("update sale_registration set paddle_number = 110 where id = $1", [outside]);
+      const regC = await register(pool, sale, c, null);
+      expect(
+        await refusedWith(
+          pool,
+          "update sale_registration set paddle_number = 100000 where id = $1",
+          [regC],
+        ),
+      ).toBe("23514");
     });
   });
 

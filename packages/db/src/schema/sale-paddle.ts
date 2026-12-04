@@ -42,7 +42,7 @@ export const salePaddle = pgTable(
     uniqueIndex("sale_paddle_held_registration_uidx")
       .on(table.registrationId)
       .where(sql`${table.registrationId} IS NOT NULL AND ${table.releasedAt} IS NULL`),
-    check("sale_paddle_number_check", sql`${table.paddleNumber} > 0`),
+    check("sale_paddle_number_check", sql`${table.paddleNumber} BETWEEN 1 AND 99999`),
     check(
       "sale_paddle_released_check",
       sql`(${table.releasedAt} IS NULL) = (${table.releasedReason} IS NULL)`,

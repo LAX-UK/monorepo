@@ -40,6 +40,9 @@ describe("migration 0424 sale paddle ledger", () => {
       /FOREIGN KEY \("registration_id"\) REFERENCES "public"\."sale_registration"\("id"\) ON DELETE set null/,
     );
     expect(statements).toMatch(/\("released_at" IS NULL\) = \("released_reason" IS NULL\)/);
+    expect(rollback).toMatch(
+      /DROP CONSTRAINT IF EXISTS "sale_registration_paddle_number_range_check"/,
+    );
   });
 
   it("lets a registration hold at most one unreleased number", () => {
@@ -53,6 +56,25 @@ describe("migration 0424 sale paddle ledger", () => {
       /ADD COLUMN IF NOT EXISTS "origin" text DEFAULT 'requested' NOT NULL/,
     );
     expect(statements).toMatch(/CHECK \("origin" IN \('requested', 'desk', 'automatic'\)\)/);
+  });
+
+  it("limits paddle numbers to 1-99999 on both tables, adds the checks NOT VALID and validates them only when no row is outside", () => {
+    expect(statements).toMatch(
+      /ADD CONSTRAINT "sale_registration_paddle_number_range_check"\s+CHECK \("paddle_number" IS NULL OR "paddle_number" BETWEEN 1 AND 99999\) NOT VALID/,
+    );
+    expect(statements).toMatch(
+      /ADD CONSTRAINT "sale_paddle_number_check"\s+CHECK \("paddle_number" BETWEEN 1 AND 99999\) NOT VALID/,
+    );
+    expect(statements).toMatch(/IF NOT EXISTS \(\s*SELECT 1 FROM "sale_registration"/);
+    expect(statements).toMatch(/VALIDATE CONSTRAINT "sale_registration_paddle_number_range_check"/);
+    expect(statements).toMatch(/VALIDATE CONSTRAINT "sale_paddle_number_check"/);
+    expect(statements).toMatch(/VALIDATE CONSTRAINT "sale_registration_origin_check"/);
+    expect(statements).not.toMatch(/ADD CONSTRAINT "[a-z_]+"\s+CHECK \([^;]*\);/);
+  });
+
+  it("states that a schema rollback refuses by design and the production plan keeps the schema", () => {
+    expect(rollback).toMatch(/roll back the image and keep the schema/);
+    expect(rollback).toMatch(/reconciles any drift/);
   });
 
   it("seeds the ledger from the paddles registrations hold, and again changes nothing", () => {

@@ -4,6 +4,8 @@ import {
   type PaddleRegistrationState,
   type PaddleReleaseReason,
   SalePaddleConflictError,
+  SalePaddleExhaustedError,
+  SalePaddleRegistrationNotFoundError,
   SalePaddleTakenError,
 } from "../interfaces/sale-paddle-allocator.js";
 import { SALE_PADDLE_MAX_ATTEMPTS, SalePaddleAllocator } from "./sale-paddle-allocator.js";
@@ -31,6 +33,12 @@ class FakeSale {
     }
   }
 
+  /** What the previous release does: change a registration's paddle and leave the ledger alone. */
+  oldCodeSets(id: string, paddleNumber: number | null): void {
+    const state = this.registrations.get(id);
+    if (state) this.registrations.set(id, { ...state, paddleNumber });
+  }
+
   open(): ISalePaddleLedger {
     const sale = this;
     const ledger: ISalePaddleLedger = {
@@ -52,10 +60,11 @@ class FakeSale {
           ([id, r]) => id !== registrationId && r.paddleNumber === n,
         );
       },
-      async lowestAvailable(saleId, minimum, registrationId) {
-        for (let n = minimum; ; n++) {
+      async lowestAvailable(saleId, minimum, maximum, registrationId) {
+        for (let n = minimum; n <= maximum; n++) {
           if (await ledger.isAvailable(saleId, n, registrationId)) return n;
         }
+        return null;
       },
       async hold(_saleId, n, registrationId) {
         if (sale.holdConflicts > 0) {
@@ -66,9 +75,33 @@ class FakeSale {
         if (held && held.registrationId !== registrationId) throw new SalePaddleConflictError();
         sale.ledger.set(n, { registrationId, releasedReason: null });
       },
-      async release(_saleId, n, reason) {
-        const held = sale.ledger.get(n);
-        if (held) sale.ledger.set(n, { ...held, releasedReason: reason });
+      async releaseRegistration(registrationId, reason) {
+        for (const [n, row] of sale.ledger) {
+          if (row.registrationId === registrationId && row.releasedReason == null) {
+            sale.ledger.set(n, { ...row, releasedReason: reason });
+          }
+        }
+      },
+      async reconcile(saleId) {
+        sale.calls.push(`reconcile:${saleId}`);
+        for (const [n, row] of sale.ledger) {
+          const registration = row.registrationId && sale.registrations.get(row.registrationId);
+          if (registration && row.releasedReason == null && registration.paddleNumber !== n) {
+            sale.ledger.set(n, {
+              ...row,
+              releasedReason: registration.paddleNumber == null ? "cleared" : "changed",
+            });
+          }
+        }
+        for (const [id, registration] of sale.registrations) {
+          const n = registration.paddleNumber;
+          if (n == null) continue;
+          const row = sale.ledger.get(n);
+          if (!row) sale.ledger.set(n, { registrationId: id, releasedReason: null });
+          else if (row.registrationId === id && row.releasedReason != null) {
+            sale.ledger.set(n, { registrationId: id, releasedReason: null });
+          }
+        }
       },
       async setRegistrationPaddle(id, n) {
         const state = sale.registrations.get(id);
@@ -181,11 +214,89 @@ describe("SalePaddleAllocator.allocate", () => {
     expect(await allocate("a", 206)).toEqual({ paddleNumber: 206, outcome: "assigned" });
   });
 
-  it("refuses a requested number below the minimum or not a whole number", async () => {
+  it("refuses a requested number outside 100 to 99999, or not a whole number", async () => {
     const { sale, allocate } = setup();
     sale.register("a");
     await expect(allocate("a", 99)).rejects.toBeInstanceOf(RangeError);
     await expect(allocate("a", 100.5)).rejects.toBeInstanceOf(RangeError);
+    await expect(allocate("a", 100000)).rejects.toBeInstanceOf(RangeError);
+    await expect(allocate("a", 2147483647)).rejects.toBeInstanceOf(RangeError);
+    expect(await allocate("a", 99999)).toEqual({ paddleNumber: 99999, outcome: "assigned" });
+  });
+
+  it("says so when every number in the range has been used", async () => {
+    const { sale, allocate } = setup();
+    for (let n = 100; n <= 99999; n++)
+      sale.ledger.set(n, { registrationId: null, releasedReason: "cleared" });
+    sale.register("a");
+    await expect(allocate("a")).rejects.toBeInstanceOf(SalePaddleExhaustedError);
+  });
+
+  describe("when the previous release has changed registrations without the ledger", () => {
+    it("records the number a registration holds that the ledger lacks, so it is never given away", async () => {
+      const { sale, allocator, allocate } = setup();
+      sale.register("a", { paddleNumber: 120 });
+      sale.register("b");
+      sale.oldCodeSets("a", 135);
+
+      expect(await allocate("a")).toEqual({ paddleNumber: 135, outcome: "kept" });
+      expect(sale.ledger.get(120)).toEqual({ registrationId: "a", releasedReason: "changed" });
+      expect(sale.ledger.get(135)).toEqual({ registrationId: "a", releasedReason: null });
+
+      await allocator.clear(null, "a");
+      expect(sale.ledger.get(135)).toEqual({ registrationId: "a", releasedReason: "cleared" });
+      expect((await allocate("b")).paddleNumber).toBe(100);
+      await expect(allocate("b", 135)).rejects.toBeInstanceOf(SalePaddleTakenError);
+    });
+
+    it("clears a registration whose current number the ledger never saw", async () => {
+      const { sale, allocator, allocate } = setup();
+      sale.register("a", { paddleNumber: 120 });
+      sale.register("b");
+      sale.oldCodeSets("a", 135);
+
+      await allocator.clear(null, "a");
+
+      expect(sale.registrations.get("a")?.paddleNumber).toBeNull();
+      expect(sale.ledger.get(120)?.releasedReason).toBe("changed");
+      expect(sale.ledger.get(135)?.releasedReason).toBe("cleared");
+      await expect(allocate("b", 135)).rejects.toBeInstanceOf(SalePaddleTakenError);
+    });
+
+    it("assigns after the old code cleared a number, without a lockout", async () => {
+      const { sale, allocate } = setup();
+      sale.register("a", { paddleNumber: 120, preferredPaddleNumber: 135 });
+      sale.oldCodeSets("a", null);
+
+      expect(await allocate("a")).toEqual({ paddleNumber: 135, outcome: "assigned" });
+      expect(sale.ledger.get(120)).toEqual({ registrationId: "a", releasedReason: "cleared" });
+      expect(sale.ledger.get(135)).toEqual({ registrationId: "a", releasedReason: null });
+    });
+
+    it("gives a number back to the registration whose own released row it was", async () => {
+      const { sale, allocate } = setup();
+      sale.register("a");
+      await allocate("a");
+      sale.registrations.set("a", {
+        ...(sale.registrations.get("a") as never),
+        paddleNumber: null,
+      });
+      await allocate("a", 150);
+      sale.oldCodeSets("a", 100);
+
+      expect(await allocate("a")).toEqual({ paddleNumber: 100, outcome: "kept" });
+      expect(sale.ledger.get(100)).toEqual({ registrationId: "a", releasedReason: null });
+      expect(sale.ledger.get(150)?.releasedReason).toBe("changed");
+    });
+
+    it("reconciles under the sale lock before it picks", async () => {
+      const { sale, allocate } = setup();
+      sale.register("a");
+      await allocate("a");
+      expect(sale.calls.indexOf("lock:sale-1")).toBeLessThan(
+        sale.calls.indexOf("reconcile:sale-1"),
+      );
+    });
   });
 
   it("takes the sale lock before it reads anything", async () => {
@@ -219,7 +330,7 @@ describe("SalePaddleAllocator.allocate", () => {
 
   it("lets errors that are not conflicts through", async () => {
     const { allocate } = setup();
-    await expect(allocate("missing")).rejects.toThrow("sale_paddle_registration_not_found");
+    await expect(allocate("missing")).rejects.toBeInstanceOf(SalePaddleRegistrationNotFoundError);
   });
 
   it("refuses a registration of another sale", async () => {
@@ -227,7 +338,7 @@ describe("SalePaddleAllocator.allocate", () => {
     sale.register("a", { saleId: "sale-2" });
     await expect(
       allocator.allocate(null, { saleId: "sale-1", registrationId: "a" }),
-    ).rejects.toThrow("sale_paddle_registration_not_found");
+    ).rejects.toBeInstanceOf(SalePaddleRegistrationNotFoundError);
   });
 });
 

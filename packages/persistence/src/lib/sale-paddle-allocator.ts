@@ -1,9 +1,15 @@
-import { PADDLE_NUMBER_MIN } from "@auction/validators";
+import {
+  PADDLE_NUMBER_MAX,
+  PADDLE_NUMBER_MIN,
+  PADDLE_NUMBER_RANGE_MESSAGE,
+} from "@auction/validators";
 import {
   type ISalePaddleAllocator,
   type ISalePaddleLedger,
   type SalePaddleAllocation,
   type SalePaddleAllocationInput,
+  SalePaddleExhaustedError,
+  SalePaddleRegistrationNotFoundError,
   SalePaddleTakenError,
 } from "../interfaces/sale-paddle-allocator.js";
 
@@ -25,8 +31,13 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
 
   async allocate(tx: Tx, input: SalePaddleAllocationInput): Promise<SalePaddleAllocation> {
     const requested = input.requested ?? null;
-    if (requested != null && (!Number.isInteger(requested) || requested < PADDLE_NUMBER_MIN)) {
-      throw new RangeError(`Paddle number must be a whole number of at least ${PADDLE_NUMBER_MIN}`);
+    if (
+      requested != null &&
+      (!Number.isInteger(requested) ||
+        requested < PADDLE_NUMBER_MIN ||
+        requested > PADDLE_NUMBER_MAX)
+    ) {
+      throw new RangeError(PADDLE_NUMBER_RANGE_MESSAGE);
     }
     const ledger = this.openLedger(tx);
     await ledger.lockSale(input.saleId);
@@ -47,9 +58,10 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
     const registration = await ledger.readRegistration(registrationId);
     if (!registration) return;
     await ledger.lockSale(registration.saleId);
+    await ledger.reconcile(registration.saleId);
     const current = (await ledger.readRegistration(registrationId))?.paddleNumber ?? null;
     if (current == null) return;
-    await ledger.release(registration.saleId, current, "cleared");
+    await ledger.releaseRegistration(registrationId, "cleared");
     await ledger.setRegistrationPaddle(registrationId, null);
   }
 
@@ -58,9 +70,11 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
     input: SalePaddleAllocationInput,
     requested: number | null,
   ): Promise<SalePaddleAllocation> {
+    // The previous release writes registrations without the ledger: catch the ledger up first.
+    await ledger.reconcile(input.saleId);
     const registration = await ledger.readRegistration(input.registrationId);
     if (!registration || registration.saleId !== input.saleId) {
-      throw new Error("sale_paddle_registration_not_found");
+      throw new SalePaddleRegistrationNotFoundError();
     }
     const current = registration.paddleNumber;
 
@@ -74,7 +88,7 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
         ? await this.chooseRequested(ledger, input, requested)
         : await this.choose(ledger, input, registration.preferredPaddleNumber);
 
-    if (current != null) await ledger.release(input.saleId, current, "changed");
+    await ledger.releaseRegistration(input.registrationId, "changed");
     await ledger.hold(input.saleId, paddleNumber, input.registrationId);
     await ledger.setRegistrationPaddle(input.registrationId, paddleNumber);
     await this.remember(ledger, registration, paddleNumber);
@@ -100,11 +114,19 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
     if (
       preferred != null &&
       preferred >= PADDLE_NUMBER_MIN &&
+      preferred <= PADDLE_NUMBER_MAX &&
       (await ledger.isAvailable(input.saleId, preferred, input.registrationId))
     ) {
       return preferred;
     }
-    return ledger.lowestAvailable(input.saleId, PADDLE_NUMBER_MIN, input.registrationId);
+    const lowest = await ledger.lowestAvailable(
+      input.saleId,
+      PADDLE_NUMBER_MIN,
+      PADDLE_NUMBER_MAX,
+      input.registrationId,
+    );
+    if (lowest == null) throw new SalePaddleExhaustedError();
+    return lowest;
   }
 
   private async remember(
