@@ -57,6 +57,8 @@ async function renderedReminder() {
     { find: async () => null },
     { zonesFor: async () => new Map<string, string>() },
     "https://account.test.lax.bid/account/profile#time-zone",
+    { forPayment: async () => null },
+    "https://account.test.lax.bid/account/profile#addresses",
   );
   await channel.send("u-buyer", payloads[0] as NotificationPayload);
   const [message] = enqueued;

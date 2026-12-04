@@ -13,13 +13,15 @@ import type { Env } from "../env.js";
 import { EmailNotificationChannel } from "../infrastructure/email-notification.channel.js";
 import { InAppNotificationChannel } from "../infrastructure/in-app-notification.channel.js";
 import { NoOpPushSender } from "../infrastructure/no-op-push.sender.js";
+import { PaymentInvoiceDetailsReader } from "../infrastructure/payment-invoice-details.reader.js";
 import { PushNotificationChannel } from "../infrastructure/push-notification.channel.js";
 import { RedisNotificationSender } from "../infrastructure/redis-notification.sender.js";
 import { RedisUserNotificationPublisher } from "../infrastructure/redis-user-notification.publisher.js";
 import { WebPushSender } from "../infrastructure/web-push.sender.js";
 import { WhatsappNotificationChannel } from "../infrastructure/whatsapp-notification.channel.js";
-import { createAppLogger } from "../lib/logger.js";
+import { createAppLogger, createBaseLogger } from "../lib/logger.js";
 import type { IPushSender } from "../services/interfaces/push.js";
+import { InvoiceAddressingService } from "../services/invoice-addressing.js";
 import { NotificationOutboxProcessor } from "../services/notification-outbox.processor.js";
 import { NotificationOutboxService } from "../services/notification-outbox.service.js";
 import { NotificationDispatcher } from "../services/notification.dispatcher.js";
@@ -90,6 +92,22 @@ export function createPlatformNotificationServices(
     laxAccountPageUrl(
       resolveLaxAccountOrigin(env.LAX_ACCOUNT_PUBLIC_ORIGIN, env.NODE_ENV),
       "timeZone",
+    ),
+    new PaymentInvoiceDetailsReader(
+      repos.bidInvoiceRepository,
+      repos.lotRepo,
+      new InvoiceAddressingService(
+        repos.paymentRepo,
+        repos.legalEntityRepository,
+        repos.profileRepo,
+        repos.addressRepo,
+        new DrizzleInvoiceDetailsRepository(input.db),
+        createBaseLogger(env).child({ component: "invoice_addressing" }),
+      ),
+    ),
+    laxAccountPageUrl(
+      resolveLaxAccountOrigin(env.LAX_ACCOUNT_PUBLIC_ORIGIN, env.NODE_ENV),
+      "addresses",
     ),
   );
   const channels = env.ENABLE_WHATSAPP_CHANNEL

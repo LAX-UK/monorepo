@@ -36,12 +36,33 @@ type PaymentTemplateVars = {
     /** How it was paid, in words ("Card", "Bank transfer"). */
     paymentMethod?: string | null;
   };
+  /**
+   * "Payment due": the invoice raised for a won lot, as the buyer's stored invoice has it. Every
+   * figure is formatted by the sender from the invoice's own lines, never worked out here, so it
+   * equals the invoice PDF.
+   */
   "payment-invoice": {
     userName?: string | null;
-    invoiceNumber: string;
-    amount: string;
+    /** Our invoice number, when one has been assigned; otherwise the email shows none. */
+    invoiceNumber?: string | null;
+    /** One entry per lot on the invoice, each with its charges in the invoice's order. */
+    lots: {
+      /** "Lot 12 · Title" (or just the title when the lot has no number). */
+      title: string;
+      lines: { label: string; amount: string }[];
+    }[];
+    /** The invoice total, formatted ("£1,543.20"). */
+    total: string;
+    /** The purchase page for this invoice, on the product's own host. */
     invoiceUrl: string;
     billTo: BillToContext;
+    /** Where the buyer adds a billing address; shown only when the bill-to has none. */
+    addBillingAddressUrl: string;
+    /** When it is due: the end of the London day, then the recipient's local time if different. */
+    due?: EmailMoment | null;
+    /** Where the local time comes from; present only when a local time is shown. */
+    zoneNote?: ZoneNote | null;
+    /** The due date in words, for an invoice whose due moment is unknown. */
     dueDate?: string;
   };
   /**
