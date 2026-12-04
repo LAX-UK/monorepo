@@ -11,6 +11,8 @@ import { closeAll } from "./worker-utils.js";
 
 /** BullMQ `repeat.pattern` uses cron-parser; Monday 09:00 UTC. */
 const BULK_PAYOUT_SETTLEMENT_CRON_PATTERN = "0 9 * * 1";
+const BULK_PAYOUT_SETTLEMENT_JOB_NAME = "bulk-payout-settlement";
+const BULK_PAYOUT_SETTLEMENT_JOB_ID = "weekly-bulk-payout-settlement-mon-0900-utc";
 
 function nextBulkPayoutSettlementRunUtc(from = new Date()): Date {
   const hourUtc = 9;
@@ -83,6 +85,7 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
         await withSentryCronMonitor("payout-settlement", sentryMonitorSlugs, async () => {
           await runBulkPayoutSettlementJob({
             financeCron: deps.financeCronDispatch,
+            automaticSettlementEnabled: env.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED,
           });
           await heartbeat("payout-settlement");
         });
@@ -90,24 +93,36 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
       bullConnection,
     );
     payoutSettlementWorker.on("completed", () => void heartbeat("payout-settlement"));
-    void payoutSettlementQueue.add(
-      "bulk-payout-settlement",
-      {},
-      {
-        jobId: "weekly-bulk-payout-settlement-mon-0900-utc",
-        repeat: { pattern: BULK_PAYOUT_SETTLEMENT_CRON_PATTERN, tz: "UTC" },
-        removeOnComplete: 50,
-      },
-    );
-    const nextAt = nextBulkPayoutSettlementRunUtc();
-    log.info(
-      {
-        repeatPattern: BULK_PAYOUT_SETTLEMENT_CRON_PATTERN,
-        tz: "UTC",
-        nextRunAtUtc: nextAt.toISOString(),
-      },
-      `payout-settlement repeat registered; next run at [${nextAt.toISOString()}] (Monday 09:00 UTC)`,
-    );
+    if (env.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED) {
+      void payoutSettlementQueue.add(
+        BULK_PAYOUT_SETTLEMENT_JOB_NAME,
+        {},
+        {
+          jobId: BULK_PAYOUT_SETTLEMENT_JOB_ID,
+          repeat: { pattern: BULK_PAYOUT_SETTLEMENT_CRON_PATTERN, tz: "UTC" },
+          removeOnComplete: 50,
+        },
+      );
+      const nextAt = nextBulkPayoutSettlementRunUtc();
+      log.info(
+        {
+          repeatPattern: BULK_PAYOUT_SETTLEMENT_CRON_PATTERN,
+          tz: "UTC",
+          nextRunAtUtc: nextAt.toISOString(),
+        },
+        `payout-settlement repeat registered; next run at [${nextAt.toISOString()}] (Monday 09:00 UTC)`,
+      );
+    } else {
+      // A repeatable outlives the setting that created it, so it is cleared when the setting is off.
+      void payoutSettlementQueue
+        .removeRepeatable(
+          BULK_PAYOUT_SETTLEMENT_JOB_NAME,
+          { pattern: BULK_PAYOUT_SETTLEMENT_CRON_PATTERN, tz: "UTC" },
+          BULK_PAYOUT_SETTLEMENT_JOB_ID,
+        )
+        .catch((error: unknown) => log.warn({ error }, "payout-settlement repeatable not removed"));
+      log.info("automatic payout settlement is off; payouts are sent from the dashboard");
+    }
   }
 
   const errorHandlers: WorkerErrorHandlerEntry[] = [
