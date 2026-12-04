@@ -11,10 +11,16 @@ SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE "notification_preference" ALTER COLUMN "outbid_email" SET DEFAULT false;
 
-UPDATE "notification_preference" AS p
-  SET "outbid_email" = b."outbid_email", "won_email" = b."won_email"
-  FROM "drizzle"."notification_essential_emails_before_0423" AS b
-  WHERE b."user_id" = p."user_id" AND p."outbid_email" = true AND p."won_email" = true;
+-- Skipped when the kept values are not there (the migration never ran).
+DO $$
+BEGIN
+  IF to_regclass('drizzle.notification_essential_emails_before_0423') IS NOT NULL THEN
+    UPDATE "notification_preference" AS p
+      SET "outbid_email" = b."outbid_email", "won_email" = b."won_email"
+      FROM "drizzle"."notification_essential_emails_before_0423" AS b
+      WHERE b."user_id" = p."user_id" AND p."outbid_email" = true AND p."won_email" = true;
+  END IF;
+END $$;
 
 DROP TABLE IF EXISTS "drizzle"."notification_essential_emails_before_0423";
 

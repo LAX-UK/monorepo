@@ -51,6 +51,9 @@ describe("migration 0423 notification essential emails on", () => {
     expect(rollback).toMatch(/SET DEFAULT false/);
     expect(rollback).toMatch(/p\."outbid_email" = true AND p\."won_email" = true/);
     expect(rollback).toMatch(
+      /IF to_regclass\('drizzle\.notification_essential_emails_before_0423'\)/,
+    );
+    expect(rollback).toMatch(
       /DROP TABLE IF EXISTS "drizzle"\."notification_essential_emails_before_0423"/,
     );
   });
