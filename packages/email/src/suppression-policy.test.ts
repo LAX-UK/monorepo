@@ -24,6 +24,7 @@ const TRANSACTIONAL = [
   "lot-won",
   "reset-password",
   "account-exists",
+  "account-setup",
   "new-device-login",
 ] as const;
 

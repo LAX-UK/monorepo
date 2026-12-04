@@ -15,6 +15,7 @@ export const EMAIL_TEMPLATE_LABELS: Readonly<Record<TemplateName, string>> = {
   welcome: "Welcome",
   "verify-email": "Verify your email",
   "account-exists": "You already have an account",
+  "account-setup": "Finish setting up your account",
   "account-activation": "Activate your account",
   "sign-in-link": "Sign-in link",
   "reset-password": "Reset your password",

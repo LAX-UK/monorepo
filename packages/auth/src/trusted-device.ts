@@ -50,14 +50,25 @@ export async function rotateTrustedDevice(
     expireCookie(ctx, attrs);
     return false;
   }
-  await ctx.context.internalAdapter.deleteVerificationByIdentifier(trustIdentifier);
   const newIdentifier = `${TRUST_DEVICE_IDENTIFIER_PREFIX}${generateRandomString(32)}`;
   const newToken = await hmac.sign(ctx.context.secret, `${userId}!${newIdentifier}`);
+  // The new record is written before the old one is removed, and kept only if the old one was
+  // still there to remove. A revocation that lands at any point in between therefore leaves
+  // nothing trusted behind, whichever record it found.
   await ctx.context.internalAdapter.createVerificationValue({
     value: userId,
     identifier: newIdentifier,
     expiresAt: record.expiresAt,
   });
+  const removed = await ctx.context.adapter.deleteMany({
+    model: "verification",
+    where: [{ field: "identifier", value: trustIdentifier }],
+  });
+  if (removed === 0) {
+    await ctx.context.internalAdapter.deleteVerificationByIdentifier(newIdentifier);
+    expireCookie(ctx, attrs);
+    return false;
+  }
   const renewed = ctx.context.createAuthCookie(TRUST_DEVICE_COOKIE_NAME, { maxAge: remainingSec });
   await ctx.setSignedCookie(
     renewed.name,

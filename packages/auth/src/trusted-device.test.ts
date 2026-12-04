@@ -28,6 +28,16 @@ function fakeContext(rows: Row[], cookie: string | null) {
         name,
         attributes: { maxAge: options.maxAge, httpOnly: true },
       }),
+      adapter: {
+        deleteMany: async (input: { where: { value: string }[] }) => {
+          const before = rows.length;
+          const identifier = input.where[0]?.value;
+          for (let at = rows.length - 1; at >= 0; at -= 1) {
+            if (rows[at]?.identifier === identifier) rows.splice(at, 1);
+          }
+          return before - rows.length;
+        },
+      },
       internalAdapter: {
         findVerificationValue: async (identifier: string) =>
           rows.find((row) => row.identifier === identifier) ?? null,
@@ -126,6 +136,38 @@ describe("rotateTrustedDevice", () => {
     const gone = fakeContext([], await sign(USER, "trust-device-missing"));
     expect(await rotateTrustedDevice(gone.ctx, USER, () => NOW)).toBe(false);
     expect(rows).toHaveLength(1);
+  });
+
+  it("leaves nothing trusted when a revocation lands while the record is being swapped", async () => {
+    const expiresAt = new Date(NOW.getTime() + 10 * DAY);
+    const rows: Row[] = [{ identifier: "trust-device-old", value: USER, expiresAt }];
+    const { ctx, setSignedCookie } = fakeContext(rows, await sign(USER, "trust-device-old"));
+    const create = ctx.context.internalAdapter.createVerificationValue;
+    // All trust is revoked just after the new record is written.
+    ctx.context.internalAdapter.createVerificationValue = async (row: Row) => {
+      await create(row);
+      rows.length = 0;
+    };
+
+    expect(await rotateTrustedDevice(ctx, USER, () => NOW)).toBe(false);
+
+    expect(rows).toEqual([]);
+    expect(setSignedCookie).not.toHaveBeenCalled();
+  });
+
+  it("leaves nothing trusted when the revocation lands before the new record is written", async () => {
+    const expiresAt = new Date(NOW.getTime() + 10 * DAY);
+    const rows: Row[] = [{ identifier: "trust-device-old", value: USER, expiresAt }];
+    const { ctx } = fakeContext(rows, await sign(USER, "trust-device-old"));
+    const create = ctx.context.internalAdapter.createVerificationValue;
+    ctx.context.internalAdapter.createVerificationValue = async (row: Row) => {
+      rows.length = 0;
+      await create(row);
+    };
+
+    expect(await rotateTrustedDevice(ctx, USER, () => NOW)).toBe(false);
+
+    expect(rows).toEqual([]);
   });
 
   it("does nothing without a cookie", async () => {

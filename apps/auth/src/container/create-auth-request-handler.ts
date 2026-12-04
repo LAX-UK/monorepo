@@ -95,6 +95,7 @@ export function createAuthRequestHandler(options: {
       path.endsWith("/oauth2/endsession");
     const twoFactorSensitive =
       path.endsWith("/two-factor/disable") ||
+      path.endsWith("/two-factor/enable") ||
       path.endsWith("/two-factor/verify-totp") ||
       path.endsWith("/two-factor/verify-otp") ||
       path.endsWith("/two-factor/generate-backup-codes");
@@ -192,6 +193,14 @@ export function createAuthRequestHandler(options: {
         // The other browsers are ended once the new record has taken over (below): the products
         // this browser signed in to are told apart from them by the new record's id.
         notice(path.endsWith("/two-factor/disable") ? "two_factor_disabled" : "two_factor_enabled");
+      } else if (path.endsWith("/two-factor/enable")) {
+        // Enabling again on an account that already has two-step replaces its authenticator secret
+        // and backup codes, so browsers trusted under the old ones are asked again. A first-time
+        // enrolment is ended by its verification step instead.
+        if (priorSession?.user?.twoFactorEnabled === true) {
+          await settle({ kind: "revoke_trusted_devices", userId });
+          notice("backup_codes_regenerated");
+        }
       } else if (path.endsWith("/two-factor/generate-backup-codes")) {
         await settle({ kind: "revoke_trusted_devices", userId });
         notice("backup_codes_regenerated");

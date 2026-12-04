@@ -9,7 +9,10 @@ import { identityOperationDb } from "./drizzle-identity-unit-of-work.js";
 
 /**
  * Better Auth keeps one `verification` row per trusted browser: an identifier starting with this
- * prefix and the person's id as its value.
+ * prefix and the person's id as its value. This relies on identifiers being stored as written
+ * (Better Auth's default); `storeIdentifier: "hashed"` would make this delete nothing, so it must
+ * not be turned on without changing this. The capped-renewal test reads the stored rows by the
+ * same prefix, so it shows what Better Auth writes.
  */
 const TRUST_IDENTIFIER_PREFIX = "trust-device-";
 

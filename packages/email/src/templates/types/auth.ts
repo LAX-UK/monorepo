@@ -5,6 +5,7 @@ const names = [
   "welcome",
   "verify-email",
   "account-exists",
+  "account-setup",
   "account-activation",
   "sign-in-link",
   "reset-password",
@@ -84,6 +85,12 @@ type AuthTemplateVarsBase = {
     /** The issuer's page that asks for a password reset. */
     resetPasswordUrl: string;
     userName?: string | null;
+  };
+  /** To an account whose address was never confirmed: a link to choose its password. */
+  "account-setup": {
+    setupUrl: string;
+    userName?: string | null;
+    expirationMinutes: number;
   };
   "account-activation": {
     activationUrl: string;
@@ -248,6 +255,7 @@ export const authTemplates = {
     welcome: "live",
     "verify-email": "live",
     "account-exists": "live",
+    "account-setup": "live",
     "account-activation": "live",
     "sign-in-link": "live",
     "reset-password": "live",

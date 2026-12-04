@@ -32,6 +32,10 @@ import { AUTH_IP_ADDRESS_HEADERS } from "./client-ip-headers.js";
 import { type AuthLifecycleCallbacks, DISABLED_AUTH_ENDPOINT_PATHS } from "./contracts.js";
 import { type PasskeyConfig, type PasskeyPorts, buildPasskeyPlugin } from "./passkey-plugin.js";
 import type { AuthDatabase } from "./phone-number-plugin.js";
+import {
+  type AccountSetupContext,
+  buildAccountSetupLinkSender,
+} from "./plugins/account-setup-link.js";
 import { buildExistingAccountSignUpNotice } from "./plugins/existing-account-sign-up.js";
 import type { AuthPorts } from "./ports/index.js";
 import {
@@ -237,13 +241,26 @@ export function createAuth(env: AuthEnv): Auth {
     onSocialPolicyReadFailed: env.onSocialPolicyReadFailed,
   };
 
+  // The library instance is built after the blocks that need its context, so they read it lazily.
+  const instance: { current?: { $context: Promise<AccountSetupContext> } } = {};
+  const context = async () => {
+    if (!instance.current) throw new Error("auth is not ready");
+    return instance.current.$context;
+  };
+  const sendAccountSetupLink = buildAccountSetupLinkSender({
+    context,
+    credentialEmail: ports.credentialEmail,
+    issuerUrl: issuer,
+    expiresInSec: AUTH_TIMINGS.resetPasswordExpiresSec,
+  });
   const emailVerification = buildEmailVerificationBlock({
     email: ports.email,
     credentialEmail: ports.credentialEmail,
     onEmailVerified: env.onEmailVerified,
+    sendAccountSetupLink,
   });
 
-  return betterAuth({
+  const auth = betterAuth({
     secret: env.secret,
     baseURL: issuer,
     basePath: "/api/auth",
@@ -314,12 +331,14 @@ export function createAuth(env: AuthEnv): Auth {
       requireEmailVerification: env.requireEmailVerification,
       revokeAllSessions: env.revokeAllSessions,
       sessionsSettingsUrl,
+      confirmEmailAfterReset: async (authUser) => {
+        await (await context()).internalAdapter.updateUser(authUser.id, { emailVerified: true });
+        await emailVerification.afterEmailVerification(authUser);
+      },
       onExistingUserSignUp: buildExistingAccountSignUpNotice({
         credentialEmail: ports.credentialEmail,
-        sendVerificationEmail: emailVerification.sendVerificationEmail,
-        secret: env.secret,
+        sendAccountSetupLink,
         issuerUrl: issuer,
-        verificationExpiresInSec: AUTH_TIMINGS.emailVerificationExpiresSec,
         onFailure: (userId, error) =>
           console.error("[auth] existing-account sign-up email failed", {
             userId,
@@ -362,7 +381,9 @@ export function createAuth(env: AuthEnv): Auth {
         ipAddressHeaders: [...AUTH_IP_ADDRESS_HEADERS],
       },
     },
-  }) as unknown as Auth;
+  });
+  instance.current = auth as unknown as { $context: Promise<AccountSetupContext> };
+  return auth as unknown as Auth;
 }
 
 export { AUTH_TIMINGS, DEFAULT_JWT_AUDIENCE } from "./auth-timings.js";

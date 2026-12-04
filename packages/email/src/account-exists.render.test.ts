@@ -27,3 +27,19 @@ describe("account exists email", () => {
     expect(rendered.html.toLowerCase()).not.toContain("unsubscribe");
   });
 });
+
+describe("account setup email", () => {
+  it("offers a link to choose a password, in html and plain text", async () => {
+    const rendered = await renderEmail("account-setup", {
+      userName: "Ada",
+      setupUrl: "https://auth.lax.bid/api/auth/reset-password/abc?callbackURL=x",
+      expirationMinutes: 60,
+    });
+
+    expect(rendered.subject).toBe("Finish setting up your LAX Account");
+    for (const body of [rendered.html, rendered.text]) {
+      expect(body).toContain("https://auth.lax.bid/api/auth/reset-password/abc");
+      expect(body).toContain("replaces any password set earlier");
+    }
+  });
+});

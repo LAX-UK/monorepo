@@ -12,6 +12,18 @@ export function buildEmailAndPasswordBlock(options: {
   requireEmailVerification?: boolean | undefined;
   revokeAllSessions?: RevokeSessions | undefined;
   sessionsSettingsUrl: string;
+  /**
+   * Confirms the address of an account that had never confirmed it. A reset link reaches only the
+   * owner of the inbox, so finishing one proves the address.
+   */
+  confirmEmailAfterReset?:
+    | ((user: {
+        id: string;
+        email: string;
+        name: string;
+        emailVerified?: boolean;
+      }) => Promise<void>)
+    | undefined;
   /** Tells the holder of an existing account that someone signed up with their address. */
   onExistingUserSignUp?:
     | ((
@@ -30,6 +42,7 @@ export function buildEmailAndPasswordBlock(options: {
     revokeAllSessions,
     sessionsSettingsUrl,
     onExistingUserSignUp,
+    confirmEmailAfterReset,
   } = options;
   return {
     enabled: true,
@@ -56,8 +69,9 @@ export function buildEmailAndPasswordBlock(options: {
     },
     onPasswordReset: async ({
       user: authUser,
-    }: { user: { id: string; email: string; name: string } }) => {
+    }: { user: { id: string; email: string; name: string; emailVerified?: boolean } }) => {
       let revokedCount = 0;
+      if (authUser.emailVerified !== true) await confirmEmailAfterReset?.(authUser);
       try {
         if (revokeAllSessions) {
           revokedCount = await revokeAllSessions(authUser.id);

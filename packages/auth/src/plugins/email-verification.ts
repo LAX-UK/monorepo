@@ -2,30 +2,57 @@ import { AUTH_TIMINGS } from "../auth-timings.js";
 import type { CredentialEmailSender, EmailSender } from "../ports/email-sender.js";
 import { sendCredentialEmail } from "./credential-email.js";
 
+function isResend(request: Request | undefined): boolean {
+  try {
+    return (
+      request !== undefined && new URL(request.url).pathname.endsWith("/send-verification-email")
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function buildEmailVerificationBlock(options?: {
   email?: EmailSender | undefined;
   credentialEmail?: CredentialEmailSender | undefined;
   onEmailVerified?:
     | ((authUser: { id: string; email: string; name: string }) => Promise<void>)
     | undefined;
+  /**
+   * Sends an account whose address was never confirmed a link to choose its password. Used for
+   * a resend request: the password it holds may have been chosen by someone else.
+   */
+  sendAccountSetupLink?:
+    | ((user: { id: string; email: string; name: string }) => Promise<void>)
+    | undefined;
 }) {
   const email = options?.email;
   const credentialEmail = options?.credentialEmail;
   const onEmailVerified = options?.onEmailVerified;
+  const sendAccountSetupLink = options?.sendAccountSetupLink;
   return {
     sendOnSignUp: true,
     sendOnSignIn: false,
     autoSignInAfterVerification: true,
     expiresIn: AUTH_TIMINGS.emailVerificationExpiresSec,
-    sendVerificationEmail: async ({
-      user: authUser,
-      url,
-      token,
-    }: {
-      user: { id: string; email: string; name: string };
-      url: string;
-      token: string;
-    }) => {
+    sendVerificationEmail: async (
+      {
+        user: authUser,
+        url,
+        token,
+      }: {
+        user: { id: string; email: string; name: string; emailVerified?: boolean };
+        url: string;
+        token: string;
+      },
+      request?: Request,
+    ) => {
+      // The public resend endpoint is how a stranger's sign-up gets a second mail to someone's
+      // address, so for an unconfirmed account it sends the choose-a-password link instead.
+      if (sendAccountSetupLink && authUser.emailVerified !== true && isResend(request)) {
+        await sendAccountSetupLink(authUser);
+        return;
+      }
       await sendCredentialEmail(credentialEmail, {
         template: "verify-email",
         to: authUser.email,

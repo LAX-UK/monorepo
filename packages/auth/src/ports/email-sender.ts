@@ -5,6 +5,7 @@ export const IDENTITY_EMAIL_TEMPLATE_NAMES = [
   "welcome",
   "verify-email",
   "account-exists",
+  "account-setup",
   "account-activation",
   "sign-in-link",
   "reset-password",

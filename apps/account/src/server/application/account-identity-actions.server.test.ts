@@ -381,9 +381,17 @@ describe("account identity actions", () => {
   it("signs out one device and all the others", async () => {
     identity.revokeSession.mockResolvedValue({ status: "ok", value: 1 });
     identity.revokeOtherSessions.mockResolvedValue({ status: "ok", value: 3 });
-    expect(await signOutDeviceAction("other-sid")).toMatchObject({ status: "ok" });
+    expect(await signOutDeviceAction("other-sid")).toEqual({
+      status: "ok",
+      message:
+        "That device has been signed out. If you use two-step verification, you'll be asked for your code again.",
+    });
     expect(identity.revokeSession).toHaveBeenCalledWith(ACTOR, "other-sid");
-    expect(await signOutOtherDevicesAction()).toMatchObject({ status: "ok" });
+    expect(await signOutOtherDevicesAction()).toEqual({
+      status: "ok",
+      message:
+        "Every other device has been signed out. If you use two-step verification, you'll be asked for your code again.",
+    });
     expect(identity.revokeOtherSessions).toHaveBeenCalledWith(ACTOR);
   });
 

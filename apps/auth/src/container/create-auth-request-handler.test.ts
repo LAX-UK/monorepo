@@ -760,6 +760,25 @@ describe("trusted browsers", () => {
     expect(trustedDevices.revokeAll).toHaveBeenCalledWith(null, "subject-1");
   });
 
+  it("ends trust and says so when the authenticator is replaced on an account that has two-step", async () => {
+    const { handler, trustedDevices, notices } = setup(undefined, { twoFactorEnabled: true });
+
+    await handler(post("/two-factor/enable"));
+
+    expect(trustedDevices.revokeAll).toHaveBeenCalledWith(null, "subject-1");
+    expect(notices.notify).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "backup_codes_regenerated", userId: "subject-1" }),
+    );
+  });
+
+  it("leaves trust alone on a first enrolment, which its verification step ends", async () => {
+    const { handler, trustedDevices } = setup(undefined, { twoFactorEnabled: false });
+
+    await handler(post("/two-factor/enable"));
+
+    expect(trustedDevices.revokeAll).not.toHaveBeenCalled();
+  });
+
   it("keeps trust when the change did not happen", async () => {
     const { handler, trustedDevices } = setup(undefined, {
       twoFactorEnabled: true,
