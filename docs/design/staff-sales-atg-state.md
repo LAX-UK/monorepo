@@ -333,7 +333,7 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
   - an ATG ended sale goes to **Closed**, and never to **Settled**.
 - **Why never Settled.** Settlement is LAX's own test: every sold LAX lot has a captured payment.
   An ATG sale has no LAX winners, so that test would call it "settled" at once, which is false.
-  On the row, an ended ATG sale's meta line says "Settled by hand (ATG)". Part B (B1) gives
+  On the row, an ended ATG sale's meta line says "On ATG · 212 of 265 sold · settled by hand". Part B (B1) gives
   settlement its own filter, which takes "By hand (ATG)" as a value.
 - **Needs setup.** It leaves out every sale linked to ATG, owned or not: its catalogue is set up
   on ATG's side and checked by ATG's approval.
@@ -492,8 +492,7 @@ days, L is more.
    Drafts card exclusion only if the owner says go before 13 Dec.
 2. **ATG hammer in the Hammer card.** **Default:** included once the ATG auction is closed, with
    the hint "incl. £X on ATG".
-3. **Marking an ATG sale settled in LAX.** **Default:** not now. The row shows "Settled by hand
-   (ATG)", and this is revisited with the Zoho Books work.
+3. **Marking an ATG sale settled in LAX.** **Default:** not now. The row says "settled by hand", and this is revisited with the Zoho Books work.
 4. **Freshness thresholds** of 10 minutes (late) and 60 minutes (not confirmed). **Default:** as
    proposed.
 5. **The tab set in B1** (All, Drafts, Upcoming, Live, Ended, Cancelled, with settlement as a
