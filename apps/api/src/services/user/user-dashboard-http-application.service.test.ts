@@ -122,6 +122,51 @@ describe("purchases list only ended lots", () => {
   });
 });
 
+describe("purchases name the buyer's own win and never the consignor", () => {
+  const lot = {
+    id: "lot-1",
+    saleId: "sale-1",
+    status: "ended",
+    images: [],
+    winnerId: "buyer-1",
+    buyerLegalEntityId: ACCOUNT,
+    sellerLegalEntityId: "sentinel-consignor-account",
+    sellerId: "sentinel-consignor-user",
+    deletedByUserId: "sentinel-staff-user",
+  };
+  const build = () =>
+    new UserDashboardHttpApplicationService({
+      lotService: { list: vi.fn(async () => [lot]) },
+      paymentBuyerService: {
+        listMyPaymentsForBuyerApi: vi.fn(async () => ({ data: [] })),
+        listEntityPaymentsForBuyerApi: vi.fn(async () => ({ data: [] })),
+      },
+      saleService: { findByIds: vi.fn(async () => []) },
+      mediaUrlResolver: { resolveManyUnique: vi.fn(async () => new Map()) },
+      mediaAssetEnricher: undefined,
+    } as never);
+
+  const rowOf = (res: { body: unknown }) =>
+    (res.body as { data: { lot: Record<string, unknown> }[] }).data[0]?.lot;
+
+  it("on the personal portfolio", async () => {
+    const row = rowOf(await build().listPortfolio({ userId: "buyer-1" }));
+    expect(row).toMatchObject({ winnerId: "buyer-1" });
+    expect(JSON.stringify(row)).not.toContain("sentinel");
+  });
+
+  it("on an account's purchases", async () => {
+    const row = rowOf(
+      await build().listAccountPurchases({
+        userId: "owner-1",
+        account: { legalEntityId: ACCOUNT, role: "owner" },
+      }),
+    );
+    expect(row).toMatchObject({ buyerLegalEntityId: ACCOUNT });
+    expect(JSON.stringify(row)).not.toContain("sentinel");
+  });
+});
+
 describe("scheduled maximums", () => {
   const row = (userId: string) => ({ maximum: { id: `max-${userId}`, userId }, lot: null });
 

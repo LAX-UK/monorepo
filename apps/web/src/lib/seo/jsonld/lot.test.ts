@@ -42,3 +42,13 @@ describe("lotProductJsonLd for a lot run on ATG", () => {
     expect(offer({ catalogueOnly: true })).toHaveProperty("price", "4500.00");
   });
 });
+
+describe("lotProductJsonLd seller", () => {
+  it("names the auction house as the one making the offer, never a consignor", () => {
+    expect(offer({ catalogueOnly: true }).seller).toEqual({
+      "@type": "Organization",
+      name: "London Auction Xchange LTD",
+    });
+    expect(JSON.stringify(lotProductJsonLd(lot))).not.toContain("Private seller");
+  });
+});

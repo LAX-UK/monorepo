@@ -1,5 +1,5 @@
 import type { ISaleRepository } from "@auction/persistence/interfaces";
-import type { Lot, PublicLotView, Sale, StaffRoles, WithdrawnLotView } from "@auction/types";
+import type { Lot, Sale, StaffRoles, WithdrawnLotView } from "@auction/types";
 import {
   isPublicCatalogLot,
   isPublicCatalogSale,
@@ -15,6 +15,7 @@ import {
   presentSaleImages,
   presentSalesWithLotsImages,
 } from "../../lib/media-presenters.js";
+import type { ReadableAnyLot, ReadableLot } from "../../lib/public-lot-parties.js";
 import { presentLotsForPublic } from "../../lib/public-lot-result.js";
 import {
   withAtgLotResults,
@@ -60,7 +61,7 @@ export async function getSaleDetailForPublicApi(
 ): Promise<{
   data: {
     sale: Sale;
-    lots: (Lot | PublicLotView | WithdrawnLotView)[];
+    lots: (ReadableAnyLot | WithdrawnLotView)[];
     viewer: { isFollowing: boolean };
   };
 } | null> {
@@ -122,7 +123,7 @@ export async function listSalesForPublicApi(
   deps: SaleServiceDeps,
   filter: Parameters<ISaleRepository["list"]>[0],
   viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },
-): Promise<{ data: { sale: Sale; lots: Lot[] }[] }> {
+): Promise<{ data: { sale: Sale; lots: ReadableLot[] }[] }> {
   const canPreview = viewerCanSeeNonPublicCatalog(viewer?.role, viewer?.staffRoles);
   const resolved = resolvePublicSaleListFilter({
     status: filter.status,
@@ -192,7 +193,7 @@ export async function listSaleLotsPageForPublicApi(
   viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },
 ): Promise<{
   data: {
-    items: (Lot | PublicLotView | WithdrawnLotView)[];
+    items: (ReadableAnyLot | WithdrawnLotView)[];
     total: number;
     limit: number;
     offset: number;

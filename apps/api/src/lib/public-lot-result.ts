@@ -2,6 +2,7 @@ import type { IPublicLotResultReader } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
 import {
   ANONYMOUS_LOT_VIEWER,
+  type LotForViewer,
   type LotViewer,
   isViewersLot,
   lotForViewer,
@@ -48,7 +49,7 @@ export async function presentLotsForPublic<T extends Lot>(
   reader: IPublicLotResultReader | null | undefined,
   lots: readonly T[],
   viewer: LotViewer = ANONYMOUS_LOT_VIEWER,
-): Promise<T[]> {
+): Promise<LotForViewer<T>[]> {
   const open = await withPublicLotResults(reader, lots);
   return open.map((lot) => lotForViewer(lot, viewer));
 }
@@ -62,7 +63,7 @@ export async function presentLotsForViewer<T extends Lot>(
   reader: IPublicLotResultReader | null | undefined,
   lots: readonly T[],
   viewer: LotViewer,
-): Promise<T[]> {
+): Promise<LotForViewer<T>[]> {
   const others = lots.filter((lot) => !isViewersLot(lot, viewer));
   const presented = new Map(
     (await presentLotsForPublic(reader, others, viewer)).map((lot) => [lot.id, lot]),

@@ -326,6 +326,9 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
       const ev = p as LotEndedEvent;
       // Everyone learns how the lot ended; only the winner's own frame names the buyer.
       const sold = ev.outcome === "sold" || ev.winnerId != null;
+      // Whether this person led the lot as it closed, read before the patch clears the leader.
+      const cached = queryClient.getQueryData<LotBidHydrateData>(lotBidKeys.hydrate(lotId));
+      const wasLeading = Boolean(currentUserId && cached?.leadingBidderId === currentUserId);
       patchHydrateCache((prev) => ({
         ...prev,
         leadingBidderId: ev.winnerId ?? null,
@@ -339,7 +342,7 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
       }));
       // A lot sold to the person leading it, on a frame that names nobody: the signed-in read
       // says whether it is theirs.
-      if (sold && ev.winnerId == null && leading) void refetch();
+      if (sold && ev.winnerId == null && wasLeading) void refetch();
     },
     onLotExtended: (payload) => {
       const extension = parseLotExtension(payload);

@@ -43,3 +43,58 @@ describe("public lot list of a sold lot", () => {
     expect(data[0]).toMatchObject(PARTIES);
   });
 });
+
+describe("public lot list filtered by who is party to the lots", () => {
+  const SELLER = "seller-account-1";
+  const BUYER = "buyer-account-1";
+  const run = async (filter: Record<string, unknown>, members: string[] = [], staff = false) => {
+    const d = deps();
+    await listLotsForPublicApi(
+      d,
+      { ...filter, limit: 10, offset: 0, resolveImages: false },
+      staff ? "staff" : undefined,
+      staff ? (["cataloguer"] as never) : undefined,
+      new Set(members),
+    );
+    return (d.lotRepo.list as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as Record<
+      string,
+      unknown
+    >;
+  };
+
+  it("ignores a consignor filter from a reader who is not a member of that account", async () => {
+    const used = await run({ sellerLegalEntityId: SELLER });
+    expect(used).not.toHaveProperty("sellerLegalEntityId");
+  });
+
+  it("ignores a consignor filter naming an account the reader is not a member of", async () => {
+    const used = await run({ sellerLegalEntityId: SELLER }, ["another-account"]);
+    expect(used).not.toHaveProperty("sellerLegalEntityId");
+  });
+
+  it("keeps it for a member of the account, so the consignor's own pages work", async () => {
+    const used = await run({ sellerLegalEntityId: SELLER }, [SELLER]);
+    expect(used).toMatchObject({ sellerLegalEntityId: SELLER });
+  });
+
+  it("keeps it for staff", async () => {
+    const used = await run({ sellerLegalEntityId: SELLER }, [], true);
+    expect(used).toMatchObject({ sellerLegalEntityId: SELLER });
+  });
+
+  it("treats the buyer filters the same way", async () => {
+    const used = await run({ winnerId: "someone", buyerLegalEntityId: BUYER });
+    expect(used).not.toHaveProperty("winnerId");
+    expect(used).not.toHaveProperty("buyerLegalEntityId");
+    const own = await run({ winnerId: "someone", buyerLegalEntityId: BUYER }, [BUYER]);
+    expect(own).not.toHaveProperty("winnerId");
+    expect(own).toMatchObject({ buyerLegalEntityId: BUYER });
+    const staff = await run({ winnerId: "someone", buyerLegalEntityId: BUYER }, [], true);
+    expect(staff).toMatchObject({ winnerId: "someone", buyerLegalEntityId: BUYER });
+  });
+
+  it("keeps the other filters", async () => {
+    const used = await run({ sellerLegalEntityId: SELLER, saleId: "s1" });
+    expect(used).toMatchObject({ saleId: "s1" });
+  });
+});

@@ -1,4 +1,4 @@
-import type { Lot } from "@auction/types";
+import type { Lot, PublicLotView } from "@auction/types";
 
 /** Who is reading: a person, and the accounts they act for. Nobody signed in has neither. */
 export type LotViewer = {
@@ -14,7 +14,9 @@ export const ANONYMOUS_LOT_VIEWER: LotViewer = { userId: null, accountIds: new S
  * it): only that party and staff may read them. Everything else describes the lot itself.
  *
  * The record is exhaustive on purpose. A field added to `Lot` does not compile until it is placed
- * here, so no new party id can reach a public read by being forgotten.
+ * here, so no new party id can reach a public read by being forgotten. Fields the row carries that
+ * are not on `Lot` (a sale's time zone, a staff list's extras) are not classified and pass through:
+ * the rule governs the lot's own fields only.
  */
 export const LOT_FIELD_AUDIENCE = {
   id: "open",
@@ -37,6 +39,7 @@ export const LOT_FIELD_AUDIENCE = {
   categoryId: "open",
   auctionType: "open",
   startingPrice: "open",
+  // Open here: the reserve amount is hidden from non-staff by `maskLotForPublicView`, not by party.
   reservePrice: "open",
   buyNowPrice: "open",
   currentPrice: "open",
@@ -106,12 +109,25 @@ const PARTY_FIELD_VISIBLE_TO: Record<LotPartyKey, (lot: Lot, viewer: LotViewer) 
   deletedByUserId: () => false,
 };
 
+/** A lot as a reader is given it: the party fields may be missing, so none can be relied on. */
+export type LotForViewer<T extends Lot> = Omit<T, LotPartyKey> & Partial<Pick<T, LotPartyKey>>;
+
+/** Any lot as a reader may be given it: the shape every read-side helper accepts. */
+export type ReadableLot = LotForViewer<Lot>;
+
+/** The same for a lot's public view (its reserve amount already left out). */
+export type ReadablePublicLotView = Omit<PublicLotView, LotPartyKey> &
+  Partial<Pick<PublicLotView, LotPartyKey>>;
+
+/** A lot or its public view, as a reader may be given it. */
+export type ReadableAnyLot = ReadableLot | ReadablePublicLotView;
+
 /**
  * The lot as `viewer` may read it: the party fields of other people's dealings are left out (the
  * keys are absent, not null). Whether an ended lot sold stays as `hasWinner`, so a page can say
  * "Sold" without saying to whom.
  */
-export function lotForViewer<T extends Lot>(lot: T, viewer: LotViewer): T {
+export function lotForViewer<T extends Lot>(lot: T, viewer: LotViewer): LotForViewer<T> {
   const hidden = LOT_PARTY_KEYS.filter(
     (key) => key in lot && !PARTY_FIELD_VISIBLE_TO[key](lot, viewer),
   );
@@ -121,5 +137,5 @@ export function lotForViewer<T extends Lot>(lot: T, viewer: LotViewer): T {
   if (lot.status === "ended") {
     shown.hasWinner = !lot.resultPending && (lot.winnerId != null || lot.hasWinner === true);
   }
-  return shown as T;
+  return shown as LotForViewer<T>;
 }

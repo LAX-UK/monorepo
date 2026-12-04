@@ -65,6 +65,49 @@ describe("CatalogLotReadHttpApplicationService", () => {
     expect(listLotsForPublicApi).toHaveBeenCalledTimes(2);
   });
 
+  describe("list by consignor", () => {
+    const read = async (viewer: Record<string, unknown>, memberOf: string[]) => {
+      const listLotsForPublicApi = vi.fn().mockResolvedValue({ data: [] });
+      const findActiveMembership = vi.fn(async (_user: string, id: string) =>
+        memberOf.includes(id) ? { id } : null,
+      );
+      const lotReadHttp = createCatalogLotReadHttpFixture({
+        lotService: {
+          listLotsForPublicApi,
+          getById: vi.fn(),
+          countMatching: vi.fn(),
+          archiveEndedSummary: vi.fn(),
+        },
+        legalEntityRepository: { findActiveMembership } as never,
+        cachedCatalogueListService: new CachedCatalogueListService(createMemoryCache(), 60),
+      });
+      await lotReadHttp.listLots({
+        query: { limit: 5, offset: 0, resolveImages: "1", sellerId: "seller-1" },
+        viewer: viewer as never,
+      });
+      return {
+        passed: listLotsForPublicApi.mock.calls[0]?.[4] as Set<string>,
+        findActiveMembership,
+      };
+    };
+
+    it("asks nothing and passes no account for a signed-out reader", async () => {
+      const { passed, findActiveMembership } = await read({}, []);
+      expect(passed.size).toBe(0);
+      expect(findActiveMembership).not.toHaveBeenCalled();
+    });
+
+    it("passes no account for a signed-in reader who is not a member", async () => {
+      const { passed } = await read({ userId: "u1", role: "client" }, []);
+      expect(passed.size).toBe(0);
+    });
+
+    it("passes the account for a member", async () => {
+      const { passed } = await read({ userId: "u1", role: "client" }, ["seller-1"]);
+      expect([...passed]).toEqual(["seller-1"]);
+    });
+  });
+
   describe("lot detail of a withdrawn lot", () => {
     const publicSale = { id: "s1", status: "ended", buyerPremiumTiers: null };
     const lot = (status: string, saleId: string | null = "s1") => ({
@@ -183,7 +226,9 @@ describe("CatalogLotReadHttpApplicationService", () => {
     const open = (pendingIds: string[], memberOf: string[] = []) =>
       createCatalogLotReadHttpFixture({
         legalEntityRepository: {
-          listActiveMembershipsForUser: vi.fn(async () => memberOf.map((id) => ({ id }))),
+          findActiveMembership: vi.fn(async (_userId: string, id: string) =>
+            memberOf.includes(id) ? { id } : null,
+          ),
         } as never,
         lotService: {
           listLotsForPublicApi: vi.fn(),

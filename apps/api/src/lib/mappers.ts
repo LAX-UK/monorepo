@@ -1,14 +1,8 @@
 import type { lot, payment } from "@auction/db/schema";
 import { mapBidRow, mapItemSubmissionRow, mapLotRow, mapSaleRow } from "@auction/persistence/lib";
-import type {
-  Lot,
-  LotSummary,
-  Payment,
-  PaymentStatus,
-  PublicLotView,
-  WithSaleZone,
-} from "@auction/types";
+import type { Lot, LotSummary, Payment, PaymentStatus, WithSaleZone } from "@auction/types";
 import type { InferSelectModel } from "drizzle-orm";
+import type { ReadableAnyLot } from "./public-lot-parties.js";
 
 export { mapBidRow, mapItemSubmissionRow, mapLotRow, mapSaleRow };
 
@@ -23,17 +17,17 @@ function requireBackfilledLegalEntityId(value: string | null, context: string): 
   return value;
 }
 
-function summaryMarketingDetails(lot: Lot | PublicLotView): Lot["marketingDetails"] {
+function summaryMarketingDetails(lot: Pick<Lot, "marketingDetails">): Lot["marketingDetails"] {
   const estimate = lot.marketingDetails?.estimate;
   return estimate ? { estimate } : {};
 }
 
 /** Whether an ended lot sold: from the buyer when the row names one, else from `hasWinner`. */
-function lotSold(lot: Pick<Lot, "winnerId" | "hasWinner">): boolean {
+function lotSold(lot: Partial<Pick<Lot, "winnerId" | "hasWinner">>): boolean {
   return lot.winnerId != null || lot.hasWinner === true;
 }
 
-export function mapLotToSummary(lot: WithSaleZone<Lot | PublicLotView>): LotSummary {
+export function mapLotToSummary(lot: WithSaleZone<ReadableAnyLot>): LotSummary {
   return {
     id: lot.id,
     saleId: lot.saleId,

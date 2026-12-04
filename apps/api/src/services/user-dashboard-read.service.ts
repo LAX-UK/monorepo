@@ -3,10 +3,11 @@ import {
   type IPublicLotResultReader,
   bidInvoiceKey,
 } from "@auction/persistence/interfaces";
-import type { Bid, Lot, PublicLotView, Sale, StaffRoles } from "@auction/types";
+import type { Bid, Lot, Sale, StaffRoles } from "@auction/types";
 import { computeLotCheckoutPricing } from "../lib/lot-checkout-pricing.js";
 import { maskLotForPublicView } from "../lib/lot-public-view.js";
 import { presentLotsImages } from "../lib/media-presenters.js";
+import type { ReadableAnyLot, ReadableLot } from "../lib/public-lot-parties.js";
 import type { LotViewer } from "../lib/public-lot-parties.js";
 import { presentLotsForViewer } from "../lib/public-lot-result.js";
 import {
@@ -24,7 +25,7 @@ import type {
 } from "./watchlist.service.js";
 
 /** A lot as the reader may see it: as stored for staff, the public view for everyone else. */
-export type DashboardLot = Lot | PublicLotView;
+export type DashboardLot = ReadableAnyLot;
 export type UserBidWithLot = { bid: Bid; lot: DashboardLot | null };
 export type UserScheduledMaximumWithLot = { maximum: ScheduledMaximum; lot: DashboardLot | null };
 export type UserWatchlistRow = Omit<WatchlistWithLot, "lot"> & { lot: DashboardLot | null };
@@ -141,13 +142,13 @@ export class UserDashboardReadService {
     }));
   }
 
-  private async enrichLots(lots: Lot[], viewer: Viewer): Promise<DashboardLot[]> {
+  private async enrichLots(lots: ReadableLot[], viewer: Viewer): Promise<DashboardLot[]> {
     if (lots.length === 0) return lots;
     const presented = await presentLotsImages(this.mediaUrlResolver, lots, this.mediaAssetEnricher);
     return this.withCheckoutPricing(presented, viewer);
   }
 
-  private async withCheckoutPricing(lots: Lot[], viewer: Viewer): Promise<DashboardLot[]> {
+  private async withCheckoutPricing(lots: ReadableLot[], viewer: Viewer): Promise<DashboardLot[]> {
     const saleIds = [
       ...new Set(
         lots
@@ -181,7 +182,7 @@ export class UserDashboardReadService {
    * they won, or lots bought by the account they are looking at. Anyone else (a watcher, an
    * outbid bidder) sees the lot's price as it stands, never another buyer's invoice.
    */
-  private async invoicesFor(lots: readonly Lot[], viewer: Viewer) {
+  private async invoicesFor(lots: readonly ReadableLot[], viewer: Viewer) {
     if (!this.invoices) return new Map<string, StoredInvoicePricing>();
     const pairs = lots.flatMap((lot) => {
       const account = lot.buyerLegalEntityId;

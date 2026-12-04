@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseBidUpdateFromRealtimeRaw } from "./lot-bid-update.js";
 import {
+  LOT_ENDED_UNNAMED,
   bidPlacedRedisMessageToBidUpdate,
   encodeBidPlacedPublicRedisMessage,
   encodeBidPlacedSealedRedisMessage,
@@ -103,16 +104,22 @@ describe("lot_ended frame per viewer", () => {
       { userId: "someone-else", canSeeBidders: false },
     ]) {
       const frame = lotEndedFrameForViewer(message, viewer);
-      expect(frame).not.toHaveProperty("winnerId");
-      expect(frame).not.toHaveProperty("bidId");
-      expect(frame).toMatchObject({ outcome: "sold", currentPrice: "900.00" });
+      // Older pages read a sold lot only from a string in each: a word, never an id.
+      expect(frame).toMatchObject({
+        outcome: "sold",
+        currentPrice: "900.00",
+        winnerId: LOT_ENDED_UNNAMED,
+        bidId: LOT_ENDED_UNNAMED,
+      });
+      expect(JSON.stringify(frame)).not.toContain("winner-1");
+      expect(JSON.stringify(frame)).not.toContain("bid-1");
     }
   });
 
   it("does not take a signed-out viewer for the winner of a lot with no winner", () => {
-    const unsold = { ...message, winnerId: null };
-    expect(
-      lotEndedFrameForViewer(unsold, { userId: null, canSeeBidders: false }),
-    ).not.toHaveProperty("winnerId");
+    const unsold = { ...message, winnerId: null, outcome: "no_sale" as const };
+    const frame = lotEndedFrameForViewer(unsold, { userId: null, canSeeBidders: false });
+    expect(frame).not.toHaveProperty("winnerId");
+    expect(frame).not.toHaveProperty("bidId");
   });
 });

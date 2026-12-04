@@ -82,6 +82,9 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
       return { status: 403, body: { error: "Forbidden" } };
     }
 
+    // A list by consignor is the consignor's own page: it is kept for a member of that account.
+    const memberAccountIds = await this.memberAccountsAmong([query.sellerId], viewer);
+
     const buildPayload = async () => {
       const resolveImages = query.resolveImages !== "0";
       const { data } = await this.lotService.listLotsForPublicApi(
@@ -105,6 +108,7 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
         },
         viewer.role ?? undefined,
         viewer.staffRoles ?? undefined,
+        memberAccountIds,
       );
       const canSeeLifecycle = canReadCatalogueAdmin(viewerRole, staff);
       let rows = data;
@@ -241,7 +245,7 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
       ? [tagged]
       : await this.lotService.presentForPublic(
           [tagged as typeof withImages],
-          await this.viewerOf(input.viewer),
+          await this.viewerOf(input.viewer, lot),
         );
     if (!presented) return { status: 404, body: { error: "Not found" } };
     if (!canPreview && !isPublicCatalogueLot(presented, sale)) {
@@ -288,11 +292,35 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
     };
   }
 
-  /** The reader as a party to lots: the person and the accounts they act for; nobody when signed out. */
-  private async viewerOf(viewer: CatalogViewerContext): Promise<LotViewer> {
+  /**
+   * The reader as a party to this lot: the person, and the accounts among those the lot names that
+   * they are an active member of. Nobody when signed out; no read when the lot names no account,
+   * or when the reader is its buyer in person.
+   */
+  private async viewerOf(viewer: CatalogViewerContext, lot: Lot): Promise<LotViewer> {
     if (!viewer.userId) return ANONYMOUS_LOT_VIEWER;
-    const accounts = await this.legalEntityRepository.listActiveMembershipsForUser(viewer.userId);
-    return { userId: viewer.userId, accountIds: new Set(accounts.map((account) => account.id)) };
+    const named = [
+      lot.winnerId === viewer.userId ? undefined : lot.buyerLegalEntityId,
+      lot.sellerLegalEntityId,
+    ];
+    return {
+      userId: viewer.userId,
+      accountIds: await this.memberAccountsAmong(named, viewer),
+    };
+  }
+
+  /** The accounts among `accountIds` that the signed-in reader is an active member of. */
+  private async memberAccountsAmong(
+    accountIds: readonly (string | null | undefined)[],
+    viewer: CatalogViewerContext,
+  ): Promise<ReadonlySet<string>> {
+    const userId = viewer.userId;
+    const wanted = [...new Set(accountIds.filter((id): id is string => Boolean(id)))];
+    if (!userId || wanted.length === 0) return new Set();
+    const memberships = await Promise.all(
+      wanted.map((id) => this.legalEntityRepository.findActiveMembership(userId, id)),
+    );
+    return new Set(wanted.filter((_, index) => memberships[index] != null));
   }
 
   /** The terms sentence for the place the lot waits at, as in force when its sale closes; a failed read leaves the page without it. */

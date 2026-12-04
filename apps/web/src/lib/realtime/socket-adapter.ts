@@ -7,6 +7,7 @@ import type {
   LotEndedNoSaleReason,
   LotEndedTrigger,
 } from "@auction/types";
+import { LOT_ENDED_UNNAMED } from "@auction/validators";
 
 function asBidUpdate(raw: unknown): BidUpdateEvent | null {
   return parseBidUpdateEvent(raw);
@@ -23,6 +24,7 @@ function asLotEnded(raw: unknown): LotEndedEvent | null {
   const sold =
     o.outcome === "sold" ||
     (typeof winnerId === "string" && winnerId.length > 0 && typeof bidId === "string");
+  const named = typeof winnerId === "string" && winnerId !== LOT_ENDED_UNNAMED;
   const noSale = o.noSale === true || o.outcome === "no_sale";
   if (
     (o.type === "lot_ended" || o.type === "auction_ended") &&
@@ -34,8 +36,8 @@ function asLotEnded(raw: unknown): LotEndedEvent | null {
     const event: LotEndedEvent = {
       type: "lot_ended",
       lotId,
-      winnerId: typeof winnerId === "string" ? winnerId : null,
-      bidId: typeof bidId === "string" ? bidId : null,
+      winnerId: named ? winnerId : null,
+      bidId: named && typeof bidId === "string" ? bidId : null,
       currentPrice: o.currentPrice,
       status: o.status,
       outcome:

@@ -1,6 +1,7 @@
 import type { IInvoicedSalePriceReader, InvoicedSalePrice } from "@auction/persistence/interfaces";
-import type { Lot, PublicLotView, Sale } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 import { computeLotCheckoutPricing } from "./lot-checkout-pricing.js";
+import type { ReadableAnyLot } from "./public-lot-parties.js";
 import { checkoutPricingFromInvoicedSale } from "./stored-checkout-pricing.js";
 
 /*
@@ -9,8 +10,8 @@ import { checkoutPricingFromInvoicedSale } from "./stored-checkout-pricing.js";
  * rules. One read per list.
  */
 
-type SoldResultFields = Pick<Lot, "id" | "status" | "winnerId"> &
-  Partial<Pick<Lot, "hasWinner" | "resultPending">>;
+type SoldResultFields = Pick<Lot, "id" | "status"> &
+  Partial<Pick<Lot, "winnerId" | "hasWinner" | "resultPending">>;
 
 /** Whether this view of a lot shows it sold, with the result published. */
 export function showsSoldResult(lot: SoldResultFields): boolean {
@@ -32,7 +33,7 @@ export async function invoicedSalePricesOf(
  * The lots with each sold, invoiced lot's `checkoutPricing` read from its invoice. Other lots are
  * returned as they are.
  */
-export async function withInvoicedSalePrices<T extends Lot | PublicLotView>(
+export async function withInvoicedSalePrices<T extends ReadableAnyLot>(
   reader: IInvoicedSalePriceReader | null | undefined,
   lots: readonly T[],
   saleOf: (lot: T) => Sale | null,

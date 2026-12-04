@@ -108,6 +108,23 @@ describe("createSocketLotRealtime", () => {
       );
     });
 
+    it("reads the word an anonymous frame carries for the buyer as nobody", () => {
+      const onLotEnded = vi.fn();
+      createSocketLotRealtime().subscribeToLot("lot-a", { onLotEnded });
+      fakeRef.current.trigger("lotEnded", {
+        type: "lot_ended",
+        lotId: "lot-a",
+        winnerId: "unnamed",
+        bidId: "unnamed",
+        currentPrice: "900.00",
+        status: "ended",
+        outcome: "sold",
+      });
+      expect(onLotEnded).toHaveBeenCalledWith(
+        expect.objectContaining({ outcome: "sold", winnerId: null, bidId: null }),
+      );
+    });
+
     it("tells the winner their own win", () => {
       const onLotEnded = vi.fn();
       createSocketLotRealtime().subscribeToLot("lot-a", { onLotEnded });

@@ -1,12 +1,13 @@
-import type { Lot, PublicLotView, Sale, WithSaleZone } from "@auction/types";
+import type { Sale, WithSaleZone } from "@auction/types";
 import type { SaleLookupPort } from "../container/container-slices.js";
+import type { ReadableAnyLot } from "./public-lot-parties.js";
 
 type SaleLookup = { saleService: SaleLookupPort };
 
 /** Batch-load the sales the lots belong to, keyed by sale id. */
 export async function loadSalesForLots(
   container: SaleLookup,
-  lots: readonly (Lot | PublicLotView)[],
+  lots: readonly ReadableAnyLot[],
 ): Promise<Map<string, Sale>> {
   const saleIds = [
     ...new Set(
@@ -21,7 +22,7 @@ export async function loadSalesForLots(
 }
 
 /** Every lot payload names the zone its sale quotes times in; a lot without a sale names none. */
-export function withSaleTimeZone<T extends Lot | PublicLotView>(
+export function withSaleTimeZone<T extends ReadableAnyLot>(
   lot: T,
   sale: Pick<Sale, "timeZone"> | null,
 ): WithSaleZone<T> {
@@ -31,8 +32,8 @@ export function withSaleTimeZone<T extends Lot | PublicLotView>(
 /** Batch-load sales and attach each lot's sale `timeZone`, for lists that carry no pricing. */
 export async function lotsWithSaleTimeZone(
   container: SaleLookup,
-  lots: (Lot | PublicLotView)[],
-): Promise<WithSaleZone<Lot | PublicLotView>[]> {
+  lots: ReadableAnyLot[],
+): Promise<WithSaleZone<ReadableAnyLot>[]> {
   if (lots.length === 0) return lots;
   const saleById = await loadSalesForLots(container, lots);
   return lots.map((lot) =>

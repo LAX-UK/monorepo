@@ -163,6 +163,14 @@ export function bidPlacedFrameForViewer(
   };
 }
 
+/**
+ * What an anonymous `lot_ended` frame carries in `winnerId` and `bidId` when the lot sold: a word,
+ * not an id. Browsers loaded before frames stopped naming the winner read a lot as sold only when
+ * both are strings, so without it their open lot pages would not show the sale until reloaded. It
+ * names nobody and is never a user id; current clients read `outcome` and ignore it.
+ */
+export const LOT_ENDED_UNNAMED = "unnamed";
+
 /** The socket a `lot_ended` frame is for: its signed-in user, and whether it is staff who run sales. */
 export type LotEndedFrameViewer = {
   userId?: string | null | undefined;
@@ -181,7 +189,8 @@ export function mayLearnLotWinner(
 /**
  * The `lot_ended` frame one viewer receives. Staff who run sales and the winner get the message as
  * published. Everyone else gets how the lot ended (`outcome`, the price, the reason) but not who
- * won or which bid: a signed-out visitor can join the lot's room, so the frame names nobody.
+ * won or which bid: a signed-out visitor can join the lot's room, so the frame names nobody (see
+ * {@link LOT_ENDED_UNNAMED}).
  */
 export function lotEndedFrameForViewer(
   message: LotRealtimeLotEnded,
@@ -189,7 +198,9 @@ export function lotEndedFrameForViewer(
 ): LotRealtimeLotEnded {
   if (mayLearnLotWinner(message, viewer)) return message;
   const { winnerId: _winnerId, bidId: _bidId, ...anonymous } = message;
-  return anonymous;
+  return message.outcome === "sold" || message.winnerId
+    ? { ...anonymous, winnerId: LOT_ENDED_UNNAMED, bidId: LOT_ENDED_UNNAMED }
+    : anonymous;
 }
 
 export function parseLotRealtimeRedisMessage(raw: unknown): LotRealtimeRedisMessage | null {

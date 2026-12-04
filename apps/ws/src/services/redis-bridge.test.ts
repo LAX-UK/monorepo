@@ -449,6 +449,8 @@ describe("lotEnded frame per viewer", () => {
     expect(room[0]?.payload).toStrictEqual({
       type: "lot_ended",
       lotId: "lot-1",
+      winnerId: "unnamed",
+      bidId: "unnamed",
       currentPrice: "900.00",
       status: "ended",
       outcome: "sold",
@@ -477,6 +479,7 @@ describe("lotEnded frame per viewer", () => {
   it("sends an unsold lot to the whole room alike", () => {
     const frames = run({ ...lotEnded, winnerId: null, bidId: null, outcome: "no_sale" });
     expect(frames.every((e) => !JSON.stringify(e.payload).includes("secret"))).toBe(true);
+    expect(frames.every((e) => !JSON.stringify(e.payload).includes("unnamed"))).toBe(true);
   });
 
   it("drops a message that does not match the contract instead of forwarding it", () => {

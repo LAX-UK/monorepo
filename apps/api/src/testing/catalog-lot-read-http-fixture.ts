@@ -62,7 +62,7 @@ export function createCatalogLotReadHttpFixture(
     (input.stripeConnectService ?? { isConfigured: () => false }) as IStripeConnectService,
     // Unless a test says otherwise, a reader acts for no account.
     {
-      listActiveMembershipsForUser: vi.fn(async () => []),
+      findActiveMembership: vi.fn(async () => null),
       ...input.legalEntityRepository,
     } as ILegalEntityRepository,
     input.mediaUrlResolver ?? defaultMediaUrlResolver,
