@@ -51,7 +51,8 @@ export const WORK_ITEM_KIND_ACCESS: Record<AdminWorkItemSourceKind, CapabilityRe
   payment_manual_review: FINANCE_ACCESS,
   payment_capture_blocked: FINANCE_ACCESS,
   payment_money_unapplied: FINANCE_ACCESS,
-  sold_lot_without_invoice: FINANCE_ACCESS,
+  // The fix (the seller or buyer account on the lot) starts from the lot page, which sales staff open.
+  sold_lot_without_invoice: SALES_ACCESS,
   aml_screening: AML_REVIEW_ACCESS,
   sof_case: AML_REVIEW_ACCESS,
   submission_review: SUBMISSIONS_ACCESS,
