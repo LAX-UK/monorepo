@@ -315,6 +315,12 @@ export const API_REFUND_REVERSAL_TABLES = ["stripe_refund_reversal"] as const;
  */
 export const API_DELIVERY_REFUND_TABLES = ["payment_group_delivery_refund"] as const;
 /**
+ * Every paddle number ever held in a sale (migration 0424). api_app adds rows and updates them to
+ * release a number, but never deletes one: a deleted row would free its number for reuse. The
+ * worker has no access.
+ */
+export const API_SALE_PADDLE_TABLES = ["sale_paddle"] as const;
+/**
  * Inbound enquiry mail held for staff review (migrations 0397 and 0401). The Bid API adds held
  * mail and reads it; staff review only changes its status and who reviewed it and when, so what
  * was received is never rewritten. DELETE is held for one path only: staff-run enquiry erasure
@@ -812,6 +818,8 @@ export const WORKER_DENY_TABLES = [
   ...SHOP_GALLERY_SALE_TABLES,
   /** Staff courier refund requests are the API's alone (migration 0395). */
   ...API_DELIVERY_REFUND_TABLES,
+  /** The paddle ledger is the API's alone (migration 0424). */
+  ...API_SALE_PADDLE_TABLES,
 ] as const;
 export const WORKER_READ_TABLES = [
   /** Identity lifecycle outbox relay reads pending rows before inserting into domain_events. */
@@ -1860,6 +1868,10 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             (API_REFUND_REVERSAL_TABLES as readonly string[]).includes(tableName)
           ) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
+            continue;
+          }
+          if ((API_SALE_PADDLE_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
             continue;
           }
           if ((API_DELIVERY_REFUND_TABLES as readonly string[]).includes(tableName)) {

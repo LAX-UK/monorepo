@@ -42,6 +42,7 @@ describe("buildSettlementPreview", () => {
       commission: "£8,775.97",
       vat: "£1,755.19",
       deals: null,
+      refunds: null,
       net: "£72,228.50",
     });
   });
@@ -113,6 +114,7 @@ describe("buildSettlementPreview", () => {
         price: "£18,000.00",
         commission: "−£2,160.00",
         costs: "−£150.00",
+        refund: null,
         net: "£15,690.00",
       },
     ]);
@@ -123,6 +125,27 @@ describe("buildSettlementPreview", () => {
       confirmBody:
         "A payout is created at once from the 3 ready sales and 1 private sale above and sent to the seller's payout account. Lot 21 stays held. It cannot be undone from here.",
       confirmed: { netPence: 8_791_850, dealIds: [FIXTURE_PREVIEW_DEALS[0]?.dealId] },
+    });
+  });
+
+  it("shows a private sale's part refund on its row and in the summary, and the figures add up", () => {
+    const [deal] = FIXTURE_PREVIEW_DEALS;
+    if (!deal) throw new Error("fixture deal missing");
+    // £1,569.00 net before a £156.90 part refund: the row's net is after it, the summary's private
+    // sales line before it, so private sales less part refunds is what the row pays.
+    const refunded = { ...deal, refundChargePence: 156_900, netPence: 1_412_100 };
+    const model = sales(
+      buildSettlementPreview(
+        fixtureSettlementPreview([], {}, [refunded]),
+        "Northbank Gallery Ltd",
+        statusLabel,
+      ),
+    );
+    expect(model.dealRows[0]).toMatchObject({ refund: "−£1,569.00", net: "£14,121.00" });
+    expect(model.summary).toMatchObject({
+      deals: "£15,690.00",
+      refunds: "−£1,569.00",
+      net: "£14,121.00",
     });
   });
 

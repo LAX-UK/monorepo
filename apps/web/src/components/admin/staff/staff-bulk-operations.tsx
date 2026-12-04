@@ -98,7 +98,11 @@ export function StaffBulkOperations({
                 reason: {
                   label: op.reasonPrompt.fieldLabel,
                   placeholder: op.reasonPrompt.placeholder,
+                  ...(op.reasonPrompt.fieldDescription
+                    ? { description: op.reasonPrompt.fieldDescription }
+                    : {}),
                   ...(op.reasonPrompt.minLength ? { minLength: op.reasonPrompt.minLength } : {}),
+                  ...(op.reasonPrompt.maxLength ? { maxLength: op.reasonPrompt.maxLength } : {}),
                 },
               }
             : {})}

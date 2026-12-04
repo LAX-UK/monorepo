@@ -163,13 +163,17 @@ export async function getServerSaleBidderCount(saleId: string): Promise<number |
   return typeof total === "number" && Number.isFinite(total) ? total : null;
 }
 
-/** For sitemap / ISR without full Hono client shape. */
-export async function fetchSalesForSitemap(): Promise<SitemapSale[]> {
+/**
+ * One page of public sales for the sitemap, from `offset`. The API caps a page at 100 rows. A
+ * failed read throws so the sitemap can report it instead of listing nothing.
+ */
+export async function fetchSalesPageForSitemap(offset: number): Promise<SitemapSale[]> {
   const base = getServerApiBase();
-  const res = await fetch(`${base}/sales?limit=200&offset=0&statuses=scheduled,active,ended`, {
-    next: { revalidate: 300 },
-  });
-  if (!res.ok) return [];
+  const res = await fetch(
+    `${base}/sales?limit=100&offset=${offset}&statuses=scheduled,active,ended`,
+    { next: { revalidate: 300 } },
+  );
+  if (!res.ok) throw new Error(`Failed to list sales for the sitemap: ${res.status}`);
   const body = await readJsonBody(res);
   const { rows } = readNullableListEnvelope(body, sitemapSaleRowSchema, "GET /sales?sitemap");
   return rows;

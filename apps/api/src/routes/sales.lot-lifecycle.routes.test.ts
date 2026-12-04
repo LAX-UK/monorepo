@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 import { passThroughAccountOnboarding } from "../testing/pass-through-account-onboarding.middleware.js";
+import { stubStepUpGuard } from "../testing/staff-mutation-guards.js";
 import { createSaleRoutes } from "./sales.js";
 
 const saleId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -17,6 +18,7 @@ describe("POST /sales/:id/lots/:lotId/status", () => {
     const setLotStatus = vi.fn();
     const container = {
       userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      admin: { stepUp: stubStepUpGuard(true) },
       saleService: {},
       saleSoftDeleteService: { softDelete: vi.fn(), getDeleteEligibility: vi.fn() },
       saleFollowService: {},
@@ -36,6 +38,7 @@ describe("POST /sales/:id/lots/:lotId/status", () => {
         role: "staff",
         staffRoles: ["sales_manager"],
 
+        identitySessionId: "session-1",
         scopes: ["bid.write"],
       }),
     };

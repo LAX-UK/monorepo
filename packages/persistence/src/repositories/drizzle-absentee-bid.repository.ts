@@ -1,7 +1,9 @@
 import type { Database } from "@auction/db";
+import { lotNotDeleted } from "@auction/db";
 import { absenteeBid, lot } from "@auction/db/schema";
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { IAbsenteeBidRepository } from "../interfaces/absentee-bid.repository.js";
+import { isPgUniqueViolation } from "../lib/pg-unique-violation.js";
 
 /**
  * A maximum can still be settled while it waits or is being bid. Once it is executed, lost or
@@ -69,6 +71,39 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       .from(absenteeBid)
       .where(and(eq(absenteeBid.lotId, lotId), eq(absenteeBid.status, "scheduled")))
       .orderBy(desc(absenteeBid.maxAmount), asc(absenteeBid.placedAt));
+  }
+
+  async listActiveLotIdsAwaitingReplay(limit: number, staleExecutingBefore: Date) {
+    const awaiting = or(
+      eq(absenteeBid.status, "scheduled"),
+      and(
+        eq(absenteeBid.status, "executing"),
+        or(isNull(absenteeBid.executingAt), lt(absenteeBid.executingAt, staleExecutingBefore)),
+      ),
+    );
+    const rows = await this.db
+      .select({ lotId: absenteeBid.lotId, waitingSince: sql<Date>`min(${absenteeBid.placedAt})` })
+      .from(absenteeBid)
+      .innerJoin(lot, eq(lot.id, absenteeBid.lotId))
+      .where(and(awaiting, eq(lot.status, "active"), lotNotDeleted()))
+      .groupBy(absenteeBid.lotId)
+      .orderBy(sql`min(${absenteeBid.placedAt})`)
+      .limit(limit);
+    return rows.map((r) => r.lotId);
+  }
+
+  async returnToScheduled(id: string): Promise<boolean> {
+    try {
+      const [released] = await this.db
+        .update(absenteeBid)
+        .set({ status: "scheduled", executingAt: null })
+        .where(and(eq(absenteeBid.id, id), eq(absenteeBid.status, "executing")))
+        .returning({ id: absenteeBid.id });
+      return released != null;
+    } catch (e) {
+      if (isPgUniqueViolation(e)) return false;
+      throw e;
+    }
   }
 
   async listScheduledForBidder(userId: string, limit: number) {

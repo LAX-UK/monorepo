@@ -66,7 +66,7 @@ export function createBuyerDefaultServices(input: {
 
   const recipientZones = new DrizzleRecipientZoneReader(db);
   const paymentReminderService = new PaymentReminderService({
-    store: new DrizzlePaymentReminderStore(db),
+    store: new DrizzlePaymentReminderStore(db, env.STRIPE_ABSOLUTE_MAX),
     compliance: payments.settlementCompliancePolicy,
     outbox: platform.notificationOutboxService,
     factory: platform.notificationFactory,

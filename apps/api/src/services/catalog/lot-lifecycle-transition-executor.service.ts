@@ -34,14 +34,16 @@ export class LotLifecycleTransitionExecutor implements ILotLifecycleTransitionEx
     role: UserRole | string;
     lotId: string;
     staffRoles?: StaffRoles | undefined;
-    cancelReason: "admin_override" | "manual";
+    /** The written reason for the withdrawal, kept on the audit event. */
+    note: string;
   }): Promise<Result<Lot, LotError | AuthzError>> {
     return this.lotService.cancel(
       input.userId,
       input.role,
       input.lotId,
       input.staffRoles,
-      input.cancelReason,
+      "admin_override",
+      input.note,
     );
   }
 }

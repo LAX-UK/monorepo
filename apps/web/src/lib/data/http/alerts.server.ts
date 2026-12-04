@@ -2,8 +2,8 @@ import "server-only";
 
 import { authedServerFetch } from "@/lib/data/http/authed-fetch.server";
 import { getServerApiBase } from "@/lib/data/http/hc-server";
-import { deriveSsrOrigin } from "@/lib/data/http/server-request-headers";
-import { currentVisitorIpHeaders } from "@/lib/http/visitor-ip.server";
+import { publicApiHeaders } from "@/lib/data/http/public-api-headers.server";
+import { type OneClickOutcome, oneClickOutcomeOf } from "@/lib/http/one-click-unsubscribe-route";
 
 /** Where LAX Bid's alerts API lives. */
 const base = () => `${getServerApiBase()}/alerts`;
@@ -29,14 +29,6 @@ export type AccountAlerts = {
   topics: { topic: string; emailOn: boolean }[];
 };
 
-/**
- * The visitor's address, passed on so the API limits sign-ups per visitor and not per web server
- * (every visitor reaches the API from the same place).
- */
-function clientIpHeaders(): Promise<Record<string, string>> {
-  return currentVisitorIpHeaders();
-}
-
 export async function forwardAlertSignup(input: {
   email: string;
   source: string;
@@ -45,8 +37,7 @@ export async function forwardAlertSignup(input: {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      origin: await deriveSsrOrigin(),
-      ...(await clientIpHeaders()),
+      ...(await publicApiHeaders()),
     },
     body: JSON.stringify(input),
     cache: "no-store",
@@ -65,6 +56,7 @@ export async function readAlertLink(
 ): Promise<ConfirmLinkPreview | StopLinkPreview | null> {
   try {
     const res = await fetch(`${base()}/link-preview?kind=${kind}&t=${encodeURIComponent(token)}`, {
+      headers: await publicApiHeaders(),
       cache: "no-store",
     });
     if (res.status === 400) return { state: "invalid" };
@@ -76,18 +68,25 @@ export async function readAlertLink(
   }
 }
 
-/** A mail app's one-click unsubscribe, passed on to the API. True when every topic is stopped. */
-export async function stopAlertsOneClick(token: string): Promise<boolean> {
+/** A mail app's one-click unsubscribe, passed on to the API: every topic for the address stops. */
+export async function stopAlertsOneClick(token: string): Promise<OneClickOutcome> {
   try {
     const res = await fetch(`${base()}/stop`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: await deriveSsrOrigin() },
+      headers: { "content-type": "application/json", ...(await publicApiHeaders()) },
       body: JSON.stringify({ token, scope: "all", via: "one_click" }),
       cache: "no-store",
     });
-    return res.ok;
-  } catch {
-    return false;
+    const outcome = oneClickOutcomeOf(res);
+    if (outcome === "unavailable") {
+      console.warn("[alerts] one-click stop could not be applied", { status: res.status });
+    }
+    return outcome;
+  } catch (err) {
+    console.warn("[alerts] one-click stop could not reach the API", {
+      err: err instanceof Error ? err.message : String(err),
+    });
+    return "unavailable";
   }
 }
 

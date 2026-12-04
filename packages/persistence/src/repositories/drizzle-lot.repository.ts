@@ -12,6 +12,7 @@ import type {
 } from "../interfaces/index.js";
 import { mapLotRow } from "../lib/entity-row-mappers.js";
 import { mergeLotMarketingDetailsPatch } from "../lib/lot-marketing-details-merge.js";
+import { LOT_CHANGED_MESSAGE, LOT_STATUS_CHANGED_CODE, LotError } from "../lib/lot.error.js";
 import {
   countActiveBiddersForSale,
   countLotsCreatedAtByDay,
@@ -280,6 +281,15 @@ export class DrizzleLotRepository implements ILotRepository {
     await this.db.update(lot).set({ status, updatedAt: new Date() }).where(eq(lot.id, id));
   }
 
+  async schedulePublishedLot(id: string, saleId: string): Promise<boolean> {
+    const rows = await this.db
+      .update(lot)
+      .set({ status: "scheduled", updatedAt: new Date() })
+      .where(and(eq(lot.id, id), eq(lot.saleId, saleId), eq(lot.status, "draft"), lotNotDeleted()))
+      .returning({ id: lot.id });
+    return rows.length > 0;
+  }
+
   async voidLotAntiShillingClose(id: string): Promise<void> {
     await this.db.update(bid).set({ isWinning: false }).where(eq(bid.lotId, id));
     await this.db
@@ -304,7 +314,8 @@ export class DrizzleLotRepository implements ILotRepository {
   ): Promise<{ lotId: string; previousRate: string }[]> {
     if (lotIds.length === 0) return [];
     // FOR UPDATE re-evaluates the WHERE on the latest row version, so a lot that opened for
-    // bidding (or was won) while this waited for its lock is left as it is.
+    // bidding (or was won) while this waited for its lock is left as it is. Locks are taken in
+    // id order so two resets over overlapping lots cannot wait on each other.
     const unopened = and(
       inArray(lot.id, [...lotIds]),
       eq(lot.saleId, saleId),
@@ -316,7 +327,7 @@ export class DrizzleLotRepository implements ILotRepository {
     const result = await this.db.execute(sql`
       WITH target AS (
         SELECT ${lot.id} AS id, ${lot.buyerPremiumRate}::text AS previous_rate
-        FROM ${lot} WHERE ${unopened} FOR UPDATE
+        FROM ${lot} WHERE ${unopened} ORDER BY ${lot.id} FOR UPDATE
       )
       UPDATE ${lot} SET "buyer_premium_rate" = NULL, "updated_at" = now()
       FROM target WHERE ${lot.id} = target.id
@@ -326,7 +337,11 @@ export class DrizzleLotRepository implements ILotRepository {
     return rows as { lotId: string; previousRate: string }[];
   }
 
-  async update(id: string, input: Partial<CreateLotInput>): Promise<Lot> {
+  async update(
+    id: string,
+    input: Partial<CreateLotInput>,
+    options?: { onlyIfStatus?: Lot["status"] },
+  ): Promise<Lot> {
     const patch: Partial<typeof lot.$inferInsert> = {
       updatedAt: new Date(),
     };
@@ -395,8 +410,16 @@ export class DrizzleLotRepository implements ILotRepository {
         }
       }
 
-      const [updated] = await tx.update(lot).set(patch).where(eq(lot.id, id)).returning();
-      if (!updated) throw new Error("Lot update failed");
+      const guard = options?.onlyIfStatus
+        ? and(eq(lot.id, id), eq(lot.status, options.onlyIfStatus))
+        : eq(lot.id, id);
+      const [updated] = await tx.update(lot).set(patch).where(guard).returning();
+      if (!updated) {
+        if (options?.onlyIfStatus) {
+          throw new LotError(LOT_CHANGED_MESSAGE, 409, LOT_STATUS_CHANGED_CODE);
+        }
+        throw new Error("Lot update failed");
+      }
       if (categoryIds !== undefined) {
         await tx.delete(lotCategories).where(eq(lotCategories.lotId, id));
         if (categoryIds.length > 0) {
@@ -504,7 +527,7 @@ export class DrizzleLotRepository implements ILotRepository {
     return countActiveBiddersForSale(this.db, saleId);
   }
 
-  async listSoldLotsMissingPayment(limit: number): Promise<string[]> {
-    return listSoldLotIdsMissingPayment(this.db, limit);
+  async listSoldLotsMissingPayment(limit: number, afterLotId?: string): Promise<string[]> {
+    return listSoldLotIdsMissingPayment(this.db, limit, afterLotId);
   }
 }

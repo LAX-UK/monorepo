@@ -11,6 +11,7 @@ import { saleroomCheckInErrorMessage } from "@/lib/saleroom/check-in-error-messa
 import { notify } from "@/lib/ui/notify";
 import { Notice, Section, StaffButton, staffButtonVariants } from "@auction/staff-ui";
 import type { SaleDeliveryMode } from "@auction/types";
+import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -112,11 +113,8 @@ export function SaleroomCheckInPanel({
     setSubmitError(null);
     const paddleTrimmed = paddleNumber.trim();
     if (assignPaddle && paddleTrimmed !== "") {
-      const paddleN = Number.parseInt(paddleTrimmed, 10);
-      if (!Number.isInteger(paddleN) || paddleN < 100) {
-        setSubmitError(
-          saleroomCheckInErrorMessage("invalid_paddle", "Paddle number must be at least 100."),
-        );
+      if (!paddleNumberSchema.safeParse(paddleTrimmed).success || !/^\d+$/.test(paddleTrimmed)) {
+        setSubmitError(PADDLE_NUMBER_RANGE_MESSAGE);
         return;
       }
     }
@@ -141,7 +139,11 @@ export function SaleroomCheckInPanel({
       const result = await checkInBidder(body);
       if (!result.ok || !result.data) {
         if (result.ok === false) {
-          setSubmitError(saleroomCheckInErrorMessage(result.errorCode, result.error));
+          setSubmitError(
+            saleroomCheckInErrorMessage(result.errorCode, result.error, {
+              paddleNumber: body.paddleNumber ?? null,
+            }),
+          );
         } else {
           setSubmitError("Check-in failed");
         }
@@ -153,7 +155,7 @@ export function SaleroomCheckInPanel({
         markedPresentOnly: !assignPaddle,
       });
       if (assignPaddle && result.data.paddleNumber != null) {
-        notify.success(`Paddle ${result.data.paddleNumber} assigned`, {
+        notify.success(`Checked in with paddle ${result.data.paddleNumber}`, {
           description: "Return to the clerk console to place in-room bids.",
         });
       } else {
@@ -197,7 +199,7 @@ export function SaleroomCheckInPanel({
           title={
             success.markedPresentOnly
               ? `${success.name} is marked present`
-              : `Paddle ${success.paddleNumber} assigned to ${success.name}`
+              : `${success.name} checked in with paddle ${success.paddleNumber}`
           }
           actions={
             <>

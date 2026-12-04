@@ -11,9 +11,12 @@ export type BulkReasonPromptConfig = {
   title: string;
   description: string;
   fieldLabel: string;
+  /** What the reason is used for, under the field label: "Sent to each seller as written." */
+  fieldDescription?: string;
   placeholder: string;
   actionLabel: string;
   minLength?: number;
+  maxLength?: number;
 };
 
 export type BulkOperationRunOptions = {

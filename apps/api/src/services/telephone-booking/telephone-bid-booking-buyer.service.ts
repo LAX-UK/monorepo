@@ -71,6 +71,12 @@ export class TelephoneBidBookingBuyerService implements ITelephoneBidBookingBuye
         authorizedMax: moneyToDbString(input.authorizedMax),
         buyerNotes: input.buyerNotes?.trim() || null,
       });
+      // The request is saved: the bidder's paddle is scheduled, never awaited.
+      this.ctx.paddles.ensure({
+        userId: input.userId,
+        buyerLegalEntityId: input.buyerLegalEntityId,
+        saleId: input.saleId,
+      });
       await publishTelephoneBookingEvent(eventsDeps, "telephone_booking.requested", booking);
       notifyBestEffort(eventsDeps, "notifyRequested", (notifier) =>
         notifier.notifyRequested(booking),

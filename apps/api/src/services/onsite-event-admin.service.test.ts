@@ -14,6 +14,7 @@ const TEST_CIPHER_SECRET = "test-secret-with-enough-length-for-scrypt";
 
 function mockSaleRepo(row: Pick<Sale, "id" | "title" | "deliveryMode"> | null): ISaleRepository {
   return {
+    findByIdForUpdate: vi.fn(),
     findById: vi.fn().mockResolvedValue(
       row
         ? ({

@@ -51,6 +51,26 @@ export interface ILotLifecycleNotifications {
   }): Promise<void>;
 }
 
+/** Open lots that still hold pre-sale maximums nobody has bid, so the opening replay can be repeated. */
+export interface IOpenLotMaximumBacklog {
+  listLotIdsAwaitingReplay(limit: number): Promise<string[]>;
+}
+
+/**
+ * The replay could not reach whatever places the maximums (timeout, gateway or connection
+ * failure). Further lots would fail the same way, so the tick stops replaying until the next one.
+ */
+export class ReplayUnavailableError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "ReplayUnavailableError";
+  }
+}
+
+/** A step of the lifecycle tick that failed for one lot (or for a whole step when `lotId` is null). */
+export type LotLifecycleFault = { step: string; lotId: string | null; error: unknown };
+export type LotLifecycleFaultReporter = (fault: LotLifecycleFault) => void;
+
 export type LotLifecycleExecutionPorts = {
   antiShillingGuard?: IAntiShillingGuard | null;
   saleroomSessionLookup?: ISaleroomSessionLookup | null;

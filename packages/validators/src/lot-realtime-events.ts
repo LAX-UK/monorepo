@@ -81,6 +81,16 @@ export const lotRealtimeLotOpenedSchema = z.object({
   endTime: z.string().optional(),
 });
 
+/**
+ * The lot's public bid history reads differently now, without a new bid: a bidder was given their
+ * sale paddle, so rows that read "Bidder" read "Paddle ••NN". It names no bidder and no paddle; a
+ * page that hears it reads the history again.
+ */
+export const lotRealtimeHistoryChangedSchema = z.object({
+  type: z.literal("lot_history_changed"),
+  lotId: z.string(),
+});
+
 export const lotRealtimeProxyCancelledSchema = z.object({
   type: z.literal("proxy_cancelled"),
   lotId: z.string(),
@@ -115,6 +125,7 @@ export const lotRealtimeRedisMessageSchema = z.union([
   lotRealtimeBidPlacedPublicSchema,
   lotRealtimeLotExtendedSchema,
   lotRealtimeLotOpenedSchema,
+  lotRealtimeHistoryChangedSchema,
   lotRealtimeProxyCancelledSchema,
   lotRealtimeLotEndedSchema,
 ]);
@@ -260,6 +271,12 @@ export function encodeLotOpenedRedisMessage(input: {
       ...(input.openedAt ? { openedAt: input.openedAt } : {}),
       ...(input.endTime ? { endTime: input.endTime } : {}),
     }),
+  );
+}
+
+export function encodeLotHistoryChangedRedisMessage(input: { lotId: string }): string {
+  return JSON.stringify(
+    lotRealtimeHistoryChangedSchema.parse({ type: "lot_history_changed", lotId: input.lotId }),
   );
 }
 

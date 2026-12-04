@@ -10,6 +10,8 @@ export type SaleRegistrationServiceError = {
   message: string;
   status: number;
   code?: string;
+  /** Set on a lost decision: the status the registration holds now. */
+  currentStatus?: SaleRegistrationRow["status"];
 };
 
 export interface ISaleRegistrationBuyerService {

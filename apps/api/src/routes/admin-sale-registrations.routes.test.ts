@@ -122,6 +122,43 @@ describe("admin sale registration routes (DIP facade)", () => {
     });
   });
 
+  it("POST approve tells the caller which state the registration is now in when a decision is lost", async () => {
+    const approve = vi.fn().mockResolvedValue(
+      err({
+        message: "Someone else has already decided this registration",
+        status: 409,
+        code: "registration_already_decided",
+        currentStatus: "rejected",
+      }),
+    );
+    const container = createSaleRegistrationsContainer({
+      saleRegistrations: { approve } as never,
+    });
+    const authenticator: IAuthenticator = {
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: staffUserId,
+        identitySessionId: "session-1",
+        role: "staff",
+        staffRoles: ["sales_manager"],
+        scopes: ["bid.write"],
+      }),
+    };
+    const app = new Hono();
+    app.route("/admin", createAdminRoutes(container, authenticator));
+
+    const res = await app.request(
+      `http://test/admin/sales/${SALE_ID}/registrations/${REG_ID}/approve`,
+      { method: "POST" },
+    );
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: "Someone else has already decided this registration",
+      code: "registration_already_decided",
+      currentStatus: "rejected",
+    });
+  });
+
   it("PATCH /sales/:saleId/registrations/:registrationId/bid-limit delegates to facade", async () => {
     const updateBidLimit = vi.fn().mockResolvedValue(ok(undefined));
     const container = createSaleRegistrationsContainer({

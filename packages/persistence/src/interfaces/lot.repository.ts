@@ -50,12 +50,25 @@ export interface ILotWriteRepository {
   /** Moves the close later because of a late bid, and records it as the lot's extended end. */
   extendEndTime(id: string, endTime: Date): Promise<void>;
   updateStatus(id: string, status: Lot["status"]): Promise<void>;
+  /**
+   * Schedules a lot for publish only while it is still a draft lot of this sale; false when it is
+   * not (moved out, deleted, or already changed), and nothing is written.
+   */
+  schedulePublishedLot(id: string, saleId: string): Promise<boolean>;
   /** void lot after anti-shilling eliminated all reserve-eligible winners at close. */
   voidLotAntiShillingClose(id: string): Promise<void>;
   /** flag draft/scheduled lots whose seller entity was archived. */
   markArchivedSellerOnDraftScheduledLots(sellerLegalEntityId: string): Promise<number>;
-  /** Partial update for editable fields (e.g. draft lots). */
-  update(id: string, input: Partial<CreateLotInput>): Promise<Lot>;
+  /**
+   * Partial update for editable fields (e.g. draft lots). With `onlyIfStatus` the write applies
+   * only while the lot still has that status; otherwise it throws a 409 `LotError` with code
+   * `LOT_STATUS_CHANGED_CODE` and changes nothing.
+   */
+  update(
+    id: string,
+    input: Partial<CreateLotInput>,
+    options?: { onlyIfStatus?: Lot["status"] },
+  ): Promise<Lot>;
   /** Merge marketing JSONB for the four managed keys; preserves other marketing keys. */
   updateMarketingDetails(id: string, patch: UpdateLotMarketingDetailsInput): Promise<Lot>;
   setWinner(id: string, winnerId: string, buyerLegalEntityId: string): Promise<void>;
@@ -89,8 +102,11 @@ export interface ILotLifecycleRepository {
   findActiveByEndTimeBetween(endAfter: Date, endBeforeInclusive: Date): Promise<Lot[]>;
   /** Active Dutch lots (for timed price decrements). */
   findActiveDutchLots(): Promise<Lot[]>;
-  /** Ended sold lots with a winner but no payment row (reconciliation sweep). */
-  listSoldLotsMissingPayment(limit: number): Promise<string[]>;
+  /**
+   * Ended sold lots with a winner but no payment row (reconciliation sweep), oldest first. With
+   * `afterLotId`, only the lots that come after that one in the same order.
+   */
+  listSoldLotsMissingPayment(limit: number, afterLotId?: string): Promise<string[]>;
 }
 
 export interface ILotAnalyticsRepository {

@@ -86,7 +86,7 @@ export class CatalogSaleLotMembershipHttpApplicationService
     saleId: string;
     lotId: string;
     staffRoles: StaffRoles | undefined;
-    reason?: string;
+    reason: string;
   }): Promise<CatalogRouteOutcome<PresentedLot>> {
     const lot = await this.lotService.getById(input.lotId);
     if (!lot || lot.saleId !== input.saleId) {
@@ -97,7 +97,7 @@ export class CatalogSaleLotMembershipHttpApplicationService
       role: input.role,
       lotId: input.lotId,
       staffRoles: input.staffRoles,
-      cancelReason: input.reason?.trim() ? "admin_override" : "manual",
+      note: input.reason.trim(),
     });
     if (result.isErr()) return catalogRouteFromResult(result);
     return { kind: "ok", data: await this.present(result.value) };
@@ -131,13 +131,17 @@ export class CatalogSaleLotMembershipHttpApplicationService
     reason?: string;
   }): Promise<CatalogRouteOutcome<PresentedLot>> {
     if (input.status === "cancelled") {
+      const reason = input.reason?.trim();
+      if (!reason) {
+        return { kind: "err", error: new LotError("Enter a reason for withdrawing", 400) };
+      }
       return this.cancelLotOnSale({
         userId: input.userId,
         role: input.role,
         saleId: input.saleId,
         lotId: input.lotId,
         staffRoles: input.staffRoles,
-        ...(input.reason !== undefined ? { reason: input.reason } : {}),
+        reason,
       });
     }
     const result = await this.lotLifecycleTransitionExecutor.applyStaffLotStatus({

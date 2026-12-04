@@ -56,4 +56,8 @@ export type PrivateSalePayoutDeal = {
   priceMinor: number;
   sellerCommissionBps: number;
   costsMinor: number;
+  /** What the buyer paid: the price plus any buyer's fee. */
+  paymentMinor: number;
+  /** What has gone back to the buyer so far, a part refund while the payment stays paid. */
+  refundedMinor: number;
 };

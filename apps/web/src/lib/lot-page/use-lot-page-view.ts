@@ -12,7 +12,7 @@ import type { LotViewerView } from "@/lib/lot-page/lot-viewer";
 import { type RoomContext, buildRoomStrip, isRoomLive } from "@/lib/lot-page/room-strip";
 import { useLotPageNow } from "@/lib/lot-page/use-lot-page-now";
 import { useLotPublicHistory, useLotViewer } from "@/lib/lot-page/use-lot-reads";
-import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
+import { SERVER_CLOSE_OPTIONS, classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
 import { type PublicBidHistory, lotLifecycleCopy, nextBidAmount } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 import { useMemo } from "react";
@@ -79,11 +79,26 @@ export type LotPageLive = {
   viewer: LotViewerView;
 };
 
+/**
+ * Names what the page's reads of the viewer and the history were taken at. Anything that moves the
+ * lot (a price, a state, a bid) moves it, and so does the server saying the history reads
+ * differently without one (a bidder was given their paddle): those reads are taken again.
+ */
+export function lotPageRevision(input: {
+  currentPrice: string;
+  lifecycleKind: string;
+  entryCount: number;
+  historyEpoch: number;
+}): string {
+  return `${input.currentPrice}:${input.lifecycleKind}:${input.entryCount}:${input.historyEpoch}`;
+}
+
 export function useLotPageView(source: LotPageViewSource): LotPageLive {
   const { lot, sale, signedIn } = source;
   const online = useOnlineLotLifecycle();
   const saleroom = useSaleroomLive();
-  const { live, snapshot, currentPrice, entries, latestSnapshotReserveMet } = useLotBidHistory();
+  const { live, snapshot, currentPrice, entries, latestSnapshotReserveMet, historyEpoch } =
+    useLotBidHistory();
   const status = online?.liveLotStatus ?? snapshot.status;
   const winnerId = online?.liveWinnerId ?? snapshot.winnerId;
   const endMs = online?.liveEndTimeMs ?? new Date(snapshot.endTime).getTime();
@@ -114,7 +129,7 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
         nowMs,
         {
           recentlyExtended: Boolean(extendedByMs && extendedByMs > 0) || seededExtended,
-          confirmClose: true,
+          ...SERVER_CLOSE_OPTIONS,
           saleroomSessionPaused: saleroom?.status === "paused",
           saleroomSessionActive: saleroom?.isSessionLive ?? false,
           isOnBlock: onBlock,
@@ -147,7 +162,12 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
   );
 
   // Anything that moves the lot moves the viewer's standing and the history with it.
-  const revision = `${currentPrice}:${lifecycle.kind}:${entries.length}`;
+  const revision = lotPageRevision({
+    currentPrice,
+    lifecycleKind: lifecycle.kind,
+    entryCount: entries.length,
+    historyEpoch,
+  });
   const viewer = useLotViewer({
     lotId: lot.id,
     signedIn,

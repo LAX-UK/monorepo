@@ -61,6 +61,20 @@ describe("securityHeaders", () => {
   });
 });
 
+describe("transport security", () => {
+  it("pins HTTPS in production like the other LAX hosts", () => {
+    const production = securityHeaders({ development: false, imageOrigins: [] });
+    expect(value(production, "Strict-Transport-Security")).toBe(
+      "max-age=63072000; includeSubDomains; preload",
+    );
+  });
+
+  it("leaves it off in development", () => {
+    const dev = securityHeaders({ development: true, imageOrigins: [] });
+    expect(value(dev, "Strict-Transport-Security")).toBeUndefined();
+  });
+});
+
 describe("next.config headers", () => {
   it("gives the payouts page the Stripe policy, listed after the site-wide one", async () => {
     const rules = (await nextConfig.headers?.()) ?? [];

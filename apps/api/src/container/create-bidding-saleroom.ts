@@ -125,7 +125,7 @@ function composeRegistrationAndBidding(
   } = platform;
   const { lotLifecycleHooks } = lotLifecycle;
   const { kycService } = complianceMedia;
-  const { lotJobScheduler, telephoneBidBookingService, bidAuthority } = catalog;
+  const { lotJobScheduler, telephoneBidBookingService, bidAuthority, salePaddleEnsurer } = catalog;
 
   const strictBidEligibilityEnabled = resolveStrictBidEligibilityEnabled(env);
   const identityEligibilityGate = createBidIdentityEligibilityGate(
@@ -166,6 +166,8 @@ function composeRegistrationAndBidding(
   );
   const bidService = createBidPlacer({
     prePlacement: bidPrePlacement,
+    // Scheduled once a bid is saved; the bid's response never waits for it.
+    paddles: salePaddleEnsurer,
     repos: repoFactory,
     strategyFactory,
     cache,
@@ -209,6 +211,8 @@ function composeRegistrationAndBidding(
     new BidderSuspensionGate(new DrizzleUserSuspensionChecker(db)),
     new DrizzleTransactionRunner(db),
     saleModeLookup,
+    undefined,
+    salePaddleEnsurer,
   );
   const adminSaleOperationsSnapshotService = new AdminSaleOperationsSnapshotService(
     repos.adminSaleOperationsSnapshotReader,
@@ -223,6 +227,7 @@ function composeRegistrationAndBidding(
     prePlacement: bidPrePlacement,
     notifications: notificationService,
     limitGuard: bidPlacementLimitGuard,
+    paddles: salePaddleEnsurer,
   });
   lotLifecycleHooks.onLotActivated = (lotId) => absenteeBidService.replayScheduledForLot(lotId);
 

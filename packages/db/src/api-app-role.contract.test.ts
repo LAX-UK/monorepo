@@ -8,6 +8,7 @@ import {
   API_DENY_TABLES,
   API_PRODUCT_PROFILE_TABLES,
   API_READ_TABLES,
+  API_SALE_PADDLE_TABLES,
   API_SHOP_DELIVERY_READ_COLUMNS,
   API_SSF_RECEIVER_TABLES,
   API_STAFF_ACCESS_REQUEST_READ_COLUMNS,
@@ -898,6 +899,18 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
           (SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS as readonly string[]).includes(column),
         );
       }
+    });
+  });
+
+  it("adds, reads and releases paddle numbers but never deletes one", async () => {
+    await withApiClient(async (client) => {
+      const rows = await readTablePrivileges(client, API_SALE_PADDLE_TABLES, [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+      ]);
+      expectTablePrivileges(rows, (row) => row.privilege !== "DELETE");
     });
   });
 

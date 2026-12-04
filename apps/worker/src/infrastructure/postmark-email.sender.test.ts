@@ -63,6 +63,54 @@ describe("PostmarkEmailSender one-click unsubscribe", () => {
   });
 });
 
+describe("PostmarkEmailSender essential mail", () => {
+  const sender = new PostmarkEmailSender({
+    serverToken: "t",
+    from: "bid@lax.example",
+    transactionalStream: "outbound",
+    broadcastStream: "broadcast",
+  });
+
+  it.each(["bid-outbid", "lot-won"] as const)(
+    "sends no unsubscribe headers on the %s email",
+    async (template) => {
+      await sender.send({
+        outboxId: "o1",
+        template,
+        to: "ada@example.com",
+        vars: {
+          lotTitle: "Vase",
+          lotUrl: "https://lax.bid/lots/1",
+          manageUrl: "https://lax.bid/settings#alerts",
+        } as never,
+        stream: "transactional",
+        flaggedAddress: false,
+      });
+      expect(sendEmail.mock.calls.at(-1)?.[0].Headers).toBeUndefined();
+    },
+  );
+
+  it("still sends them on an optional email", async () => {
+    await sender.send({
+      outboxId: "o1",
+      template: "lot-ended-seller",
+      to: "ada@example.com",
+      vars: {
+        lotTitle: "Vase",
+        lotUrl: "https://lax.bid/lots/1",
+        outcome: "sold",
+        unsubscribeUrl: "https://lax.bid/unsubscribe/one-click?t=u",
+      } as never,
+      stream: "transactional",
+      flaggedAddress: false,
+    });
+    expect(sendEmail.mock.calls.at(-1)?.[0].Headers).toEqual([
+      { Name: "List-Unsubscribe", Value: "<https://lax.bid/unsubscribe/one-click?t=u>" },
+      { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" },
+    ]);
+  });
+});
+
 describe("PostmarkEmailSender From by product", () => {
   const sender = new PostmarkEmailSender({
     serverToken: "t",

@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
+import { type PoolErrorReporter, attachPoolErrorHandlers } from "./pg/pool-errors.js";
 import { buildPgPoolConfig } from "./pg/pool.js";
 import * as schema from "./schema/index.js";
 
@@ -8,8 +9,11 @@ const { Pool } = pg;
 
 export type IdentityDb = NodePgDatabase<typeof schema>;
 
-export function createIdentityDb(connectionString: string): IdentityDb {
-  const pool = new Pool(buildPgPoolConfig(connectionString));
+export function createIdentityDb(
+  connectionString: string,
+  onPoolError?: PoolErrorReporter,
+): IdentityDb {
+  const pool = attachPoolErrorHandlers(new Pool(buildPgPoolConfig(connectionString)), onPoolError);
   return drizzle(pool, { schema });
 }
 

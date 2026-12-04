@@ -21,7 +21,7 @@ import {
   awaitsCollection,
   londonDateKey,
 } from "@auction/domain";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type {
   AccountPurchaseFactsRow,
   AccountRecordsScope,
@@ -62,6 +62,8 @@ export class DrizzleAccountRegistrationsReader implements IAccountRegistrationsR
       .where(
         and(
           eq(saleRegistration.buyerLegalEntityId, scope.legalEntityId),
+          // A row made so a bidder who needs no registration has a paddle is not one they made.
+          ne(saleRegistration.origin, "automatic"),
           isNull(sale.deletedAt),
           scope.memberUserId ? eq(saleRegistration.userId, scope.memberUserId) : undefined,
         ),

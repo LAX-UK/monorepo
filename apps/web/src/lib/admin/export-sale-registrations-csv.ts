@@ -1,4 +1,5 @@
 import type { AdminSaleRegistrationRow } from "@/lib/data/http/admin-sale-registrations.types";
+import { REGISTRATION_SOURCE_LABEL } from "@/lib/data/view-models/sale-registrations-tab.vm";
 import { formatCsvDocument } from "@auction/exports";
 
 const COLUMNS = [
@@ -6,6 +7,7 @@ const COLUMNS = [
   { key: "name", header: "Name" },
   { key: "email", header: "Email" },
   { key: "status", header: "Status" },
+  { key: "source", header: "Source" },
   { key: "paddle", header: "Paddle" },
   { key: "bidLimit", header: "Bid limit" },
   { key: "kycStatus", header: "KYC status" },
@@ -19,12 +21,18 @@ function toExportRow(row: AdminSaleRegistrationRow): Record<string, string> {
     name: row.userName ?? "",
     email: row.userEmail ?? "",
     status: row.status,
+    source: REGISTRATION_SOURCE_LABEL[row.origin],
     paddle: row.paddleNumber != null ? String(row.paddleNumber) : "",
     bidLimit: row.bidLimit ?? "",
     kycStatus: row.kycStatus ?? "",
     requestedAt: row.requestedAt,
     checkedInAt: row.checkedInAt ?? "",
   };
+}
+
+/** The registrations as CSV text: every row, each with the source it came from. */
+export function saleRegistrationsCsv(rows: readonly AdminSaleRegistrationRow[]): string {
+  return formatCsvDocument([...COLUMNS], rows.map(toExportRow));
 }
 
 /** Client-side CSV export for the sale registrations table. */
@@ -38,7 +46,7 @@ export function downloadSaleRegistrationsCsv(
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
   const filename = `${slug || "sale"}-registrations.csv`;
-  const csv = formatCsvDocument([...COLUMNS], rows.map(toExportRow));
+  const csv = saleRegistrationsCsv(rows);
 
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);

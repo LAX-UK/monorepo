@@ -244,7 +244,38 @@ export type {
 
 export type { IGuestPaddleReader } from "./guest-paddle.reader.js";
 
-export type { IPaddleRepository, PaddleRegistrationRow } from "./paddle.repository.js";
+export type {
+  CheckInUndoResult,
+  IPaddleRepository,
+  PaddleChangeResult,
+  PaddleRegistrationRow,
+  PaddleWrittenHook,
+} from "./paddle.repository.js";
+export {
+  SalePaddleConflictError,
+  SalePaddleExhaustedError,
+  SalePaddleRegistrationNotFoundError,
+  SalePaddleTakenError,
+  type ISalePaddleAllocator,
+  type ISalePaddleLedger,
+  type PaddleReleaseReason,
+  type PaddleRegistrationState,
+  type SalePaddleAllocation,
+  type SalePaddleAllocationInput,
+  type SalePaddleAllocationOutcome,
+} from "./sale-paddle-allocator.js";
+
+export type {
+  AutomaticPaddleOptions,
+  AutomaticPaddleOutcome,
+  AutomaticPaddleWritten,
+  AutomaticPaddleWrittenHook,
+  IAutomaticSalePaddleWriter,
+  ISalePaddleStandingReader,
+  SalePaddleBuyer,
+  SalePaddleStanding,
+  SalePaddleTarget,
+} from "./sale-paddle-ensure.repository.js";
 
 export type { IPaddleBidWindowReader } from "./paddle-bid-window.reader.js";
 
@@ -282,8 +313,10 @@ export type {
 } from "./sale-registration-check-in.reader.js";
 
 export type {
+  ApprovedWithPaddle,
   ISaleRegistrationRepository,
   InsertSaleRegistrationInput,
+  RegistrationApprovedHook,
   SaleRegistrationAdminRow,
   SaleRegistrationRow,
 } from "./sale-registration.repository.js";

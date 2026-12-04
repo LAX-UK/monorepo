@@ -42,6 +42,7 @@ function buildService(
     outbox?: Partial<INotificationOutboxService>;
     accounting?: Partial<IInvoiceAccountingProvider>;
     domainEvents?: Partial<IDomainEventSink>;
+    log?: { warn: ReturnType<typeof vi.fn> };
   } = {},
 ) {
   const stageDispatch = vi.fn().mockResolvedValue(undefined);
@@ -107,6 +108,8 @@ function buildService(
         .mockResolvedValue({ id: "buyer-1", email: "buyer@example.com", name: "Buyer" }),
     } as unknown as IUserRepository,
     { forInvoice: async ({ winnerUserId }) => [winnerUserId] },
+    undefined,
+    overrides.log,
   );
 
   return {
@@ -199,5 +202,61 @@ describe("LotInvoiceInitiationService.ensureForLot", () => {
       lotId: baseLot.id,
       paymentId: "pay-raced",
     });
+  });
+
+  describe("a total above the online payment limit", () => {
+    const overLimitLot = { ...baseLot, currentPrice: "1000000.00" } as Lot;
+
+    it("is still invoiced and held for finance through the review event", async () => {
+      const create = vi.fn().mockResolvedValue({
+        id: "pay-big",
+        lotId: baseLot.id,
+        amount: "1250000.00",
+        createdAt: new Date("2026-06-26T12:00:00.000Z"),
+      } as PaymentRecord);
+      const { service, stageDispatch, publish } = buildService({
+        lots: { findById: vi.fn().mockResolvedValue(overLimitLot) },
+        payments: { create },
+      });
+
+      const result = await service.ensureForLot(baseLot.id);
+
+      expect(result).toEqual({ created: true, paymentId: "pay-big", lotId: baseLot.id });
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "requires_manual_review" }),
+      );
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "payment.requires_manual_review",
+          payload: expect.objectContaining({ paymentId: "pay-big", reason: "high_value" }),
+        }),
+      );
+      // No card checkout is opened for it, so no "pay now" notice goes out.
+      expect(stageDispatch).not.toHaveBeenCalled();
+    });
+  });
+
+  it("reports an invoice a person must fix, once a day per lot", async () => {
+    const log = { warn: vi.fn() };
+    const { service } = buildService({
+      lots: {
+        findById: vi.fn().mockResolvedValue({ ...baseLot, sellerLegalEntityId: null }),
+      },
+      log,
+    });
+
+    const result = await service.ensureForLot(baseLot.id);
+    await service.ensureForLot(baseLot.id);
+
+    expect(result).toEqual({
+      created: false,
+      reason: "missing_seller_legal_entity",
+      lotId: baseLot.id,
+    });
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.warn).toHaveBeenCalledWith(
+      { lotId: baseLot.id, reason: "missing_seller_legal_entity" },
+      "invoice_not_raised",
+    );
   });
 });

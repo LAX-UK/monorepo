@@ -324,9 +324,12 @@ describe("renderEmail", () => {
   it("renders payment-invoice with bill-to block", async () => {
     const rendered = await renderEmail("payment-invoice", {
       userName: "Ada",
+      viewer: "payer",
       invoiceNumber: "INV-100",
-      amount: "GBP 500",
-      invoiceUrl: "https://lax.bid/invoices/100",
+      lot: { title: "Lot 3 · Study", lines: [{ label: "Hammer price", amount: "£500.00" }] },
+      total: "£500.00",
+      invoiceUrl: "https://lax.bid/purchases/100",
+      addBillingAddressUrl: "https://account.lax.bid/account/profile#addresses",
       billTo: {
         kind: "organisation",
         billToName: "Acme Ltd",
@@ -336,7 +339,7 @@ describe("renderEmail", () => {
         addressIncomplete: false,
       },
     });
-    expect(rendered.subject).toBe("Payment invoice");
+    expect(rendered.subject).toBe("Payment due for Lot 3 · Study");
     expect(rendered.html).toContain("Bill to");
     expect(rendered.html).toContain("Acme Ltd");
     expect(rendered.html).toContain("VAT: GB123");
@@ -407,12 +410,27 @@ describe("renderEmail", () => {
       lotTitle: "Untitled",
       lotUrl: "https://lax.bid/lot/lot",
       currentBid: "GBP 100",
-      unsubscribeUrl: "https://lax.bid/unsubscribe?t=token",
+      manageUrl: "https://lax.bid/settings#alerts",
     });
 
     expect(rendered.subject).toBe("You've been outbid");
-    expect(rendered.html).toContain("Unsubscribe from this notification type");
+    expect(rendered.html).toContain("Manage email preferences");
+    expect(rendered.html).toContain("https://lax.bid/settings#alerts");
+    expect(rendered.html).not.toMatch(/unsubscribe/i);
     expect(rendered.text).toContain("GBP 100");
+  });
+
+  it("renders the won email with a manage link and no unsubscribe", async () => {
+    const rendered = await renderEmail("lot-won", {
+      userName: "Ada",
+      lotTitle: "Untitled",
+      lotUrl: "https://lax.bid/lot/lot",
+      paymentUrl: "https://lax.bid/purchases/checkout/lot",
+      manageUrl: "https://lax.bid/settings#alerts",
+    });
+
+    expect(rendered.html).toContain("Manage email preferences");
+    expect(rendered.html).not.toMatch(/unsubscribe/i);
   });
 
   it("renders admin impersonation notice with dynamic subject", async () => {
@@ -459,7 +477,6 @@ describe("renderEmail", () => {
     const bid = await renderEmail("bid-outbid", {
       lotTitle: "Lot 1",
       lotUrl: "https://lax.bid/lot/1",
-      unsubscribeUrl: "https://lax.bid/unsubscribe",
     });
     expect(bid.text).toContain("© ");
     expect(bid.text).toContain("London Auction Xchange LTD. All rights reserved.");
@@ -596,7 +613,6 @@ describe("renderEmail", () => {
         lotTitle: "Untitled",
         lotUrl: "https://lax.bid/lot",
         currentBid: "GBP 1",
-        unsubscribeUrl: "https://lax.bid/unsub",
       })
     ).html;
     expect(auctionHtml).toContain("#d4af37");

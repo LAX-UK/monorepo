@@ -247,6 +247,10 @@ const channelRouters: ChannelRouter[] = [
         case "lot_ended":
           emitLotEnded(io, room, message);
           return;
+        case "lot_history_changed":
+          // Names only the lot: an open page reads the history again, so everyone may hear it.
+          io.to(room).emit("lotEvent", message);
+          return;
         default:
           // `lot_opened` is delivered above as `lot.opened`; no other client listens for it.
           return;

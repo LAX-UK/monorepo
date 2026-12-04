@@ -29,7 +29,9 @@ function clockOf(model: LotCardLineModel, now: number | null): Clock | null {
   if (now === null) return null;
   if (model.time !== "opens" && model.time !== "closes") return null;
   const ms = untilMs(model.time === "opens" ? model.startsAt : model.endsAt, now);
-  if (ms === null || ms <= 0) return null;
+  if (ms === null) return null;
+  // The planned close has passed and the server has not closed the lot: say so, not nothing.
+  if (ms <= 0) return model.time === "closes" ? { words: "Closing", compact: "Closing" } : null;
   const { words, compact, date } = timerText(ms, now);
   if (date) {
     const text = model.time === "opens" ? `Opens ${date}` : `Ends ${date}`;

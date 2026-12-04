@@ -20,8 +20,8 @@ function buildLiveBiddingApp(partial: {
     type: "ok",
     body: { data: { id: "bid-tel-1", amount: "500.00" } },
   });
-  const assignPaddle = vi.fn().mockResolvedValue(ok({ paddleNumber: 142 }));
-  const clearPaddle = vi.fn().mockResolvedValue(ok(undefined));
+  const changePaddle = vi.fn().mockResolvedValue(ok({ paddleNumber: 142 }));
+  const undoCheckIn = vi.fn().mockResolvedValue(ok(undefined));
   const listSaleRoster = vi.fn().mockResolvedValue([
     {
       paddleNumber: 142,
@@ -43,8 +43,8 @@ function buildLiveBiddingApp(partial: {
       liveBidding: {
         placeClerkPaddleBid,
         placeTelephoneBid,
-        assignPaddle,
-        clearPaddle,
+        changePaddle,
+        undoCheckIn,
         listSaleRoster,
         ...partial.liveBidding,
       },
@@ -88,8 +88,8 @@ function buildLiveBiddingApp(partial: {
     app,
     placeClerkPaddleBid,
     placeTelephoneBid,
-    assignPaddle,
-    clearPaddle,
+    changePaddle,
+    undoCheckIn,
     listSaleRoster,
   };
 }
@@ -145,12 +145,12 @@ describe("admin live bidding routes (DIP facade)", () => {
   });
 
   it("POST paddle assign maps rate_limited from facade to 429", async () => {
-    const assignPaddle = vi
+    const changePaddle = vi
       .fn()
       .mockResolvedValue(
         err({ message: "Too many paddle assignments", status: 429, code: "rate_limited" }),
       );
-    const { app } = buildLiveBiddingApp({ liveBidding: { assignPaddle } as never });
+    const { app } = buildLiveBiddingApp({ liveBidding: { changePaddle } as never });
     const res = await app.request(
       `http://test/admin/sales/${SALE_ID}/registrations/${REG_ID}/paddle`,
       {

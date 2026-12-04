@@ -124,7 +124,7 @@ export function SaleroomCheckInForm({
         </Field>
         <Field
           label="Paddle number"
-          description="Leave blank to give the next free paddle."
+          description="Leave blank to keep the paddle they hold, or give the next free one."
           optional
           disabled={pending}
         >

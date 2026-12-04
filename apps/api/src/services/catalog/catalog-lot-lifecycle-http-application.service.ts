@@ -93,14 +93,14 @@ export class CatalogLotLifecycleHttpApplicationService
     role: UserRole;
     lotId: string;
     staffRoles: StaffRoles | undefined;
-    cancelReason: "admin_override" | "manual";
+    note: string;
   }): Promise<CatalogRouteOutcome<PresentedLot>> {
     const result = await this.lotLifecycleTransitionExecutor.cancelLot({
       userId: input.userId,
       role: input.role,
       lotId: input.lotId,
       staffRoles: input.staffRoles,
-      cancelReason: input.cancelReason,
+      note: input.note,
     });
     if (result.isErr()) return catalogRouteFromResult(result);
     return { kind: "ok", data: await this.present(result.value) };

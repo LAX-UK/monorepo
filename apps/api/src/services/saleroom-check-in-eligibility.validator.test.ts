@@ -174,4 +174,42 @@ describe("SaleroomCheckInEligibilityValidator", () => {
     const result = await validator.validate({ saleId, userId, buyerLegalEntityId: entityId });
     expect(result.isOk()).toBe(true);
   });
+
+  it.each([99, 100000, 150.5])(
+    "answers a paddle number of %s with a validation error that names the range",
+    async (paddleNumber) => {
+      const validator = new SaleroomCheckInEligibilityValidator(
+        mockReader(),
+        mockLegalEntityRepo(),
+        owner,
+      );
+      const result = await validator.validate({
+        saleId,
+        userId,
+        buyerLegalEntityId: entityId,
+        paddleNumber,
+      });
+      expect(
+        result.isErr() && [result.error.status, result.error.code, result.error.message],
+      ).toEqual([400, "invalid_paddle", "Paddle number must be a whole number from 100 to 99999"]);
+    },
+  );
+
+  it.each([100, 99999])(
+    "accepts the paddle number %s at the edge of the range",
+    async (paddleNumber) => {
+      const validator = new SaleroomCheckInEligibilityValidator(
+        mockReader(),
+        mockLegalEntityRepo(),
+        owner,
+      );
+      const result = await validator.validate({
+        saleId,
+        userId,
+        buyerLegalEntityId: entityId,
+        paddleNumber,
+      });
+      expect(result.isOk()).toBe(true);
+    },
+  );
 });

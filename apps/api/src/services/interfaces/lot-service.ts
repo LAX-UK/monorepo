@@ -94,6 +94,7 @@ export interface ILotLifecycleService {
     lotId: string,
     userStaffRoles?: StaffRoles | undefined,
     cancelReason?: LotCancelledPayload["reason"],
+    note?: string,
   ): Promise<Result<Lot, LotError | AuthzError>>;
 
   bulkPublishOrCancel(

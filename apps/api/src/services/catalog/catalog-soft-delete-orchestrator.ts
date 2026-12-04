@@ -45,7 +45,12 @@ export class CatalogSoftDeleteOrchestrator {
 
     const deletedAt = new Date();
     try {
-      await sideEffects.softDeleteLot({ lotId: lot.id, actorUserId, deletedAt });
+      await sideEffects.softDeleteLot({
+        lotId: lot.id,
+        actorUserId,
+        deletedAt,
+        expectedStatus: lot.status,
+      });
     } catch (error) {
       if (error instanceof LotError) return err(error);
       throw error;

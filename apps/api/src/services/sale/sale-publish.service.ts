@@ -24,6 +24,11 @@ import {
 import { SALE_CANCELLABLE } from "./sale-status-policy.js";
 import type { SaleServiceDeps } from "./sale-types.js";
 
+const UNPUBLISH_NOT_SCHEDULED_MESSAGE =
+  "Only scheduled sales can be reverted to draft (no active or ended sales)";
+export const UNPUBLISH_LOT_OPENED_MESSAGE =
+  "A lot has already opened — this sale can no longer be unpublished";
+
 export class SalePublishService implements ISalePublishService {
   constructor(private readonly deps: SaleServiceDeps) {}
 
@@ -44,7 +49,8 @@ export class SalePublishService implements ISalePublishService {
     if (withVenue.isErr()) return err(withVenue.error);
 
     const { lots } = withVenue.value;
-    await scheduleSaleLotsForPublish(this.deps, saleId, userId, withVenue.value);
+    const scheduled = await scheduleSaleLotsForPublish(this.deps, saleId, userId, withVenue.value);
+    if (scheduled.isErr()) return err(scheduled.error);
 
     const scheduledLotIds: string[] = [];
     for (const l of lots) {
@@ -91,47 +97,18 @@ export class SalePublishService implements ISalePublishService {
     const sale = await this.deps.saleRepo.findById(saleId);
     if (!sale) return err(new LotError("Sale not found", 404));
     if (sale.status !== "scheduled") {
-      return err(
-        new LotError("Only scheduled sales can be reverted to draft (no active or ended sales)"),
-      );
+      return err(new LotError(UNPUBLISH_NOT_SCHEDULED_MESSAGE, 409));
     }
-    const lots = await this.deps.lotRepo.findBySaleId(saleId);
-    const hasStartedLot = lots.some((l) => l.status !== "scheduled" && l.status !== "draft");
-    if (hasStartedLot) {
-      return err(
-        new LotError(
-          "Cannot revert to draft: at least one lot is active, ended, or cancelled. Cancel the sale instead.",
-        ),
-      );
+    let unpublished: Lot[];
+    try {
+      unpublished = await this.revertSaleToDraft(userId, saleId);
+    } catch (error) {
+      if (error instanceof LotError) return err(error);
+      throw error;
     }
-    for (const l of lots) {
+    // Jobs are cancelled once the change has committed; a job that still fires finds a draft lot.
+    for (const l of unpublished) {
       await this.deps.jobScheduler?.cancelLotJobs(l.id);
-    }
-    if (this.deps.transactionRunner && this.deps.lotLifecycleRecording) {
-      await this.deps.transactionRunner.runInTransaction(async (tx) => {
-        const lotRepo = txRepos(this.deps, tx).lot;
-        const saleRepo = txRepos(this.deps, tx).sale;
-        for (const l of lots) {
-          await lotRepo.updateStatus(l.id, "draft");
-          const row = await lotRepo.findById(l.id);
-          if (!row) throw new LotError("Lot not found", 404);
-          await this.deps.lotLifecycleRecording?.recordUnpublished(
-            tx,
-            row,
-            "sale_unpublish",
-            userId,
-          );
-        }
-        await saleRepo.updateStatus(saleId, "draft");
-      });
-    } else {
-      for (const l of lots) {
-        await this.deps.lotRepo.updateStatus(l.id, "draft");
-        await recordLotLifecycle(this.deps, async (tx) => {
-          await this.deps.lotLifecycleRecording?.recordUnpublished(tx, l, "sale_unpublish", userId);
-        });
-      }
-      await this.deps.saleRepo.updateStatus(saleId, "draft");
     }
     const updated = await this.deps.saleRepo.findById(saleId);
     if (!updated) return err(new LotError("Sale not found", 404));
@@ -140,6 +117,69 @@ export class SalePublishService implements ISalePublishService {
       to_status: "draft",
     });
     return ok(updated);
+  }
+
+  /**
+   * Puts the sale and its scheduled lots back to draft in one transaction. The sale row is locked
+   * first and then each lot; if any lot has opened or closed meanwhile the whole change is refused
+   * and nothing is written.
+   */
+  private async revertSaleToDraft(userId: string, saleId: string): Promise<Lot[]> {
+    const { transactionRunner, lotLifecycleRecording, repoFactory } = this.deps;
+    if (!transactionRunner || !lotLifecycleRecording || !repoFactory) {
+      return this.revertSaleToDraftWithoutTransaction(userId, saleId);
+    }
+    return transactionRunner.runInTransaction(async (tx) => {
+      const repos = txRepos(this.deps, tx);
+      const sale = await repos.sale.findByIdForUpdate(saleId);
+      if (!sale) throw new LotError("Sale not found", 404);
+      if (sale.status !== "scheduled") throw new LotError(UNPUBLISH_NOT_SCHEDULED_MESSAGE, 409);
+      const lots: Lot[] = [];
+      for (const l of await repos.lot.findBySaleId(saleId)) {
+        const locked = await repos.lot.findByIdForUpdate(l.id);
+        if (!locked) continue;
+        if (locked.status !== "scheduled" && locked.status !== "draft") {
+          throw new LotError(UNPUBLISH_LOT_OPENED_MESSAGE, 409, "lot_already_opened");
+        }
+        lots.push(locked);
+      }
+      const scheduled = lots.filter((l) => l.status === "scheduled");
+      for (const l of scheduled) {
+        await repos.lot.updateStatus(l.id, "draft");
+        await lotLifecycleRecording.recordUnpublished(
+          tx,
+          { ...l, status: "draft" },
+          "sale_unpublish",
+          userId,
+        );
+      }
+      await repos.sale.updateStatus(saleId, "draft");
+      return scheduled;
+    });
+  }
+
+  private async revertSaleToDraftWithoutTransaction(
+    userId: string,
+    saleId: string,
+  ): Promise<Lot[]> {
+    const lots = await this.deps.lotRepo.findBySaleId(saleId);
+    if (lots.some((l) => l.status !== "scheduled" && l.status !== "draft")) {
+      throw new LotError(UNPUBLISH_LOT_OPENED_MESSAGE, 409, "lot_already_opened");
+    }
+    const scheduled = lots.filter((l) => l.status === "scheduled");
+    for (const l of scheduled) {
+      await this.deps.lotRepo.updateStatus(l.id, "draft");
+      await recordLotLifecycle(this.deps, async (tx) => {
+        await this.deps.lotLifecycleRecording?.recordUnpublished(
+          tx,
+          { ...l, status: "draft" },
+          "sale_unpublish",
+          userId,
+        );
+      });
+    }
+    await this.deps.saleRepo.updateStatus(saleId, "draft");
+    return scheduled;
   }
 
   async cancel(

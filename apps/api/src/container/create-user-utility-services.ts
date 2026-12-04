@@ -131,7 +131,9 @@ export function createUserUtilityServices(
   const postmarkWebhookService = new PostmarkWebhookService(
     emailWebhookIngestRepository,
     emailSuppressionRepository,
-    (token) => emailUnsubscribeService.applyToken(token),
+    async (token) => {
+      await emailUnsubscribeService.applyToken(token);
+    },
   );
   const newsletterSignupService = new NewsletterSignupService(
     newsletterSignupRepository,

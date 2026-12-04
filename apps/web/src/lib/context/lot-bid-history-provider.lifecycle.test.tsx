@@ -29,6 +29,7 @@ const realtime = vi.hoisted(() => ({
     onLotExtended?: (payload: unknown) => void;
     onLotOpened?: (payload: unknown) => void;
     onLotEnded?: (payload: unknown) => void;
+    onLotEvent?: (payload: unknown) => void;
   },
 }));
 
@@ -39,6 +40,7 @@ vi.mock("@/hooks/use-lot-realtime", () => ({
       onLotExtended?: (payload: unknown) => void;
       onLotOpened?: (payload: unknown) => void;
       onLotEnded?: (payload: unknown) => void;
+      onLotEvent?: (payload: unknown) => void;
     },
   ) => {
     realtime.callbacks = callbacks;
@@ -542,5 +544,28 @@ describe("LotBidHistoryProvider takes the lot's state only from the live read (C
     });
     expect(result.current.lifecycle?.liveLotStatus).toBe("active");
     expect(result.current.bids.refreshFromServer).toBe(before);
+  });
+});
+
+describe("LotBidHistoryProvider hears that the lot's history changed", () => {
+  beforeEach(() => {
+    realtime.callbacks = null;
+    mockFetchLotBidSnapshot.mockReset();
+    mockFetchLotBidHistory.mockReset();
+  });
+
+  it("moves its history epoch for this lot's frame, and for no other", async () => {
+    const { result } = renderLive();
+    await waitFor(() => expect(realtime.callbacks).not.toBeNull());
+    expect(result.current.bids.historyEpoch).toBe(0);
+
+    act(() => realtime.callbacks?.onLotEvent?.({ type: "lot_history_changed", lotId: "lot-2" }));
+    act(() => realtime.callbacks?.onLotEvent?.({ type: "something_else", lotId: "lot-1" }));
+    expect(result.current.bids.historyEpoch).toBe(0);
+
+    act(() => realtime.callbacks?.onLotEvent?.({ type: "lot_history_changed", lotId: "lot-1" }));
+    expect(result.current.bids.historyEpoch).toBe(1);
+    act(() => realtime.callbacks?.onLotEvent?.({ type: "lot_history_changed", lotId: "lot-1" }));
+    expect(result.current.bids.historyEpoch).toBe(2);
   });
 });

@@ -12,6 +12,27 @@ export function buildEmailAndPasswordBlock(options: {
   requireEmailVerification?: boolean | undefined;
   revokeAllSessions?: RevokeSessions | undefined;
   sessionsSettingsUrl: string;
+  /**
+   * Confirms the address of an account that had never confirmed it. A reset link reaches only the
+   * owner of the inbox, so finishing one proves the address.
+   */
+  confirmEmailAfterReset?:
+    | ((user: {
+        id: string;
+        email: string;
+        name: string;
+        emailVerified?: boolean;
+      }) => Promise<void>)
+    | undefined;
+  /** Tells the holder of an existing account that someone signed up with their address. */
+  onExistingUserSignUp?:
+    | ((
+        data: {
+          user: { id: string; email: string; name: string; emailVerified: boolean };
+        },
+        request?: Request,
+      ) => Promise<void>)
+    | undefined;
 }) {
   const {
     email,
@@ -20,9 +41,12 @@ export function buildEmailAndPasswordBlock(options: {
     requireEmailVerification,
     revokeAllSessions,
     sessionsSettingsUrl,
+    onExistingUserSignUp,
+    confirmEmailAfterReset,
   } = options;
   return {
     enabled: true,
+    ...(onExistingUserSignUp ? { onExistingUserSignUp } : {}),
     requireEmailVerification: requireEmailVerification ?? true,
     resetPasswordTokenExpiresIn: AUTH_TIMINGS.resetPasswordExpiresSec,
     sendResetPassword: async ({
@@ -45,7 +69,7 @@ export function buildEmailAndPasswordBlock(options: {
     },
     onPasswordReset: async ({
       user: authUser,
-    }: { user: { id: string; email: string; name: string } }) => {
+    }: { user: { id: string; email: string; name: string; emailVerified?: boolean } }) => {
       let revokedCount = 0;
       try {
         if (revokeAllSessions) {
@@ -74,6 +98,17 @@ export function buildEmailAndPasswordBlock(options: {
             });
           });
         throw e;
+      }
+      // After the sign-ins are ended, and never failing the reset: the password has changed.
+      if (authUser.emailVerified !== true) {
+        try {
+          await confirmEmailAfterReset?.(authUser);
+        } catch (e) {
+          console.error("[auth] confirming the address after a password reset failed", {
+            userId: authUser.id,
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
       }
       void securityNotices?.notify({
         kind: "password_changed",

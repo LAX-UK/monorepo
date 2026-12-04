@@ -1,4 +1,3 @@
-import { BidHistoryInAccordion } from "@/components/sections/artwork/redesign/bid-history-in-accordion";
 import { LotDetailsInline } from "@/components/sections/artwork/redesign/lot-details-inline";
 import { getMinNextBidAmount } from "@/lib/bid/lot-min-bid";
 import type { PublicUser } from "@/lib/data/contracts";
@@ -18,9 +17,7 @@ import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
 import type { Lot, PublicLotView, Sale } from "@auction/types";
 import Link from "next/link";
 
-/** Marketing accordion plus “Lot details” and “Bid history” (rich nodes).
- * Use from the artwork page (RSC); `BidHistoryInAccordion` is a client child.
- */
+/** Marketing accordion plus the “Lot details” rich node. Use from the artwork page (RSC). */
 export function buildArtworkPageAccordionBlocks(args: {
   lot: Lot | PublicLotView;
   artist: PublicUser | null;
@@ -115,12 +112,6 @@ export function buildArtworkPageAccordionBlocks(args: {
           variant="accordion"
         />
       ),
-    },
-    {
-      id: "bid-history",
-      title: "Bid history",
-      hidden: false,
-      contentNode: <BidHistoryInAccordion lotId={lot.id} />,
     },
   ];
 }

@@ -46,6 +46,8 @@ export type SaleLifecycleWriteRouteDeps = SaleRouteMiddleware & {
 };
 
 export type SaleLotMembershipRouteDeps = SaleRouteMiddleware & {
+  /** Withdrawing a lot needs a recent sign-in for staff; other roles pass through. */
+  requireStaffStepUp: MiddlewareHandler;
   container: ContainerSaleLotMembershipRoutesSlice;
 };
 

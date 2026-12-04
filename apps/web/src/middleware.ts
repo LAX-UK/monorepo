@@ -36,7 +36,21 @@ function isStaleSessionLanding(url: URL): boolean {
   return isLoginRecoveryLanding(url);
 }
 
+/**
+ * Unsubscribe links already in inboxes point at the page itself, and a mail app's one-click button
+ * POSTs to them. Those POSTs go to the handler that unsubscribes; a GET still opens the page.
+ */
+function legacyOneClickRewrite(request: NextRequest): URL | null {
+  if (request.method !== "POST" || request.nextUrl.pathname !== "/unsubscribe") return null;
+  const target = request.nextUrl.clone();
+  target.pathname = "/unsubscribe/one-click";
+  return target;
+}
+
 export async function middleware(request: NextRequest) {
+  const oneClick = legacyOneClickRewrite(request);
+  if (oneClick) return NextResponse.rewrite(oneClick);
+
   // The old past-auctions archive is the Lots view of Results: a permanent move.
   const archiveTarget = legacyArchiveRedirect(request.nextUrl);
   if (archiveTarget) {

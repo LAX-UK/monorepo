@@ -1,5 +1,6 @@
-import type { IBidAuthority } from "@auction/bidding-runtime";
+import type { IBidAuthority, ISalePaddleEnsurer } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
+import { Sentry } from "@auction/observability";
 import {
   DrizzlePaddleBidWindowReader,
   DrizzleSaleRegistrationCheckInReader,
@@ -7,6 +8,8 @@ import {
 } from "@auction/persistence/repositories";
 import { type Env, resolveStrictBidEligibilityEnabled } from "../env.js";
 import { IdentityTelephoneBookingUserPhoneReader } from "../infrastructure/identity-telephone-booking-user-phone.reader.js";
+import { RedisLotHistoryRefresh } from "../infrastructure/redis-lot-history-refresh.js";
+import { createBaseLogger } from "../lib/logger.js";
 import type { IIdentitySecurityClient } from "../services/interfaces/identity-issuer-client.js";
 import type { TelephoneBidBookingServicePort } from "../services/interfaces/telephone-bid-booking-service.js";
 import { PaddleService } from "../services/paddle.service.js";
@@ -19,11 +22,14 @@ import type { ContainerComplianceMedia } from "./create-compliance-media.js";
 import type { ContainerInfra } from "./create-infra.js";
 import type { ContainerPlatformServices } from "./create-platform-services.js";
 import type { ContainerRepositories } from "./create-repositories.js";
+import { createSalePaddleEnsurer } from "./create-sale-paddle-ensurer.js";
 
 export type ContainerSaleRegistrationServices = {
   /** Who may bid for a legal entity; every bidding channel shares this one instance. */
   bidAuthority: IBidAuthority;
   telephoneBidBookingService: TelephoneBidBookingServicePort;
+  /** Gives a bidder who needs no registration their sale paddle; never fails or delays its caller. */
+  salePaddleEnsurer: ISalePaddleEnsurer & { drain(): Promise<void> };
   paddleService: PaddleService;
   saleroomCheckInService: SaleroomCheckInService;
 };
@@ -64,6 +70,16 @@ export function createSaleRegistrationServices(
     env.OPS_SUPPORT_EMAIL,
   );
   const bidAuthority = createBidAuthority(db);
+  const salePaddleEnsurer = createSalePaddleEnsurer({
+    db,
+    events: domainEventSink,
+    channels: repos.atgLinkReader,
+    refresh: new RedisLotHistoryRefresh(infra.redis),
+    failures: {
+      log: createBaseLogger(env),
+      captureMessage: (message, context) => Sentry.captureMessage(message, context),
+    },
+  });
   const telephoneBidBookingService = buildTelephoneBidBookingService({
     repo: telephoneBidBookingRepo,
     detailReader: new DrizzleTelephoneBidBookingDetailReader(db),
@@ -80,6 +96,7 @@ export function createSaleRegistrationServices(
     amlHoldStore,
     domainEventSink,
     notifier: telephoneBookingNotifier,
+    paddles: salePaddleEnsurer,
   });
 
   const paddleBidWindowReader = new DrizzlePaddleBidWindowReader(db);
@@ -87,8 +104,7 @@ export function createSaleRegistrationServices(
     paddleRepo,
     lotRepo,
     cache,
-    bidAuthority,
-    legalEntityRepository,
+    domainEventSink,
     (saleId, userId) => paddleBidWindowReader.hasRecentSelfServiceBid(saleId, userId),
   );
 
@@ -107,6 +123,7 @@ export function createSaleRegistrationServices(
   return {
     bidAuthority,
     telephoneBidBookingService,
+    salePaddleEnsurer,
     paddleService,
     saleroomCheckInService,
   };

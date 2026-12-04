@@ -75,6 +75,12 @@ describe("MyBuyerAgentAuthorisationsService", () => {
     expect(row?.sale?.registered).toBe(true);
   });
 
+  it("does not count the registration made for a bidder who needed none", async () => {
+    const registration = { status: "approved", origin: "automatic" } as SaleRegistrationRow;
+    const [row] = await service([record({})], registration).list(agent);
+    expect(row?.sale?.registered).toBe(false);
+  });
+
   it("leaves out other members' authorisations, revoked, expired and future ones", async () => {
     const rows = await service(
       [

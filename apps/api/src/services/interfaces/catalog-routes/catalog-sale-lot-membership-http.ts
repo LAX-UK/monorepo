@@ -35,7 +35,8 @@ export interface ICatalogSaleLotMembershipHttpApplicationService {
     saleId: string;
     lotId: string;
     staffRoles: StaffRoles | undefined;
-    reason?: string;
+    /** The written reason for the withdrawal, kept on the audit event. */
+    reason: string;
   }): Promise<CatalogRouteOutcome<PresentedLot>>;
 
   /** Puts unsold lots back on the sale's premium (clears their own rate); audited. */

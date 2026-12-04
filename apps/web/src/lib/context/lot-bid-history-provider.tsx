@@ -1,8 +1,8 @@
 "use client";
 
-import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
 import { useLotBidHydrateQuery } from "@/hooks/lot-bid/use-lot-bid-hydrate-query";
 import { useLotRealtime } from "@/hooks/use-lot-realtime";
+import type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
 import type { LotBidSnapshot } from "@/lib/bid/fetch-lot-bid-snapshot.client";
 import {
   type OwnBidInput,
@@ -41,6 +41,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 
 type LotBidHistoryContextValue = {
@@ -56,6 +57,11 @@ type LotBidHistoryContextValue = {
   leadingBidderId: string | null;
   /** Latest server-synced reserveMet from snapshot (undefined until first hydrate completes). */
   latestSnapshotReserveMet: boolean | undefined;
+  /**
+   * Goes up each time the server says the lot's public history reads differently without a new bid
+   * (a bidder was given their paddle). Reads keyed by it are taken again.
+   */
+  historyEpoch: number;
   applyOwnBid: (bid: OwnBidInput) => void;
   setEndedWinner: (winnerId: string | null, currentPrice: string) => void;
   refreshFromServer: (opts?: { silent?: boolean }) => Promise<{
@@ -72,9 +78,19 @@ type ProviderProps = {
   children: ReactNode;
 };
 
+/** The frame that says the lot's public history reads differently now, though no bid arrived. */
+export function isLotHistoryChanged(payload: unknown, lotId: string): boolean {
+  if (!payload || typeof payload !== "object") return false;
+  const frame = payload as { type?: unknown; lotId?: unknown };
+  return frame.type === "lot_history_changed" && frame.lotId === lotId;
+}
+
 function hydrateDataToContext(
   data: LotBidHydrateData,
-): Omit<LotBidHistoryContextValue, "applyOwnBid" | "setEndedWinner" | "refreshFromServer"> {
+): Omit<
+  LotBidHistoryContextValue,
+  "applyOwnBid" | "setEndedWinner" | "refreshFromServer" | "historyEpoch"
+> {
   return {
     live: isLiveLotBidHydrate(data),
     snapshot: data.snapshot,
@@ -98,6 +114,7 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
   const ownBidEchoGuardRef = onlineLifecycle?.ownBidEchoGuardRef ?? localOwnBidRef;
 
   const initialHydrate = useMemo(() => pendingLotBidHydrate(), []);
+  const [historyEpoch, setHistoryEpoch] = useState(0);
 
   const { refetch } = useLotBidHydrateQuery(lotId, {
     initialData: initialHydrate,
@@ -390,6 +407,9 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
         snapshot: { ...prev.snapshot, status: "active", endTime: new Date(endMs) },
       }));
     },
+    onLotEvent: (payload) => {
+      if (isLotHistoryChanged(payload, lotId)) setHistoryEpoch((epoch) => epoch + 1);
+    },
     onReconnect: () => {
       void refreshFromServer();
     },
@@ -398,11 +418,12 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
   const value = useMemo(
     (): LotBidHistoryContextValue => ({
       ...hydrateDataToContext(hydrateData),
+      historyEpoch,
       applyOwnBid,
       setEndedWinner,
       refreshFromServer,
     }),
-    [hydrateData, applyOwnBid, setEndedWinner, refreshFromServer],
+    [hydrateData, historyEpoch, applyOwnBid, setEndedWinner, refreshFromServer],
   );
 
   return <LotBidHistoryContext.Provider value={value}>{children}</LotBidHistoryContext.Provider>;

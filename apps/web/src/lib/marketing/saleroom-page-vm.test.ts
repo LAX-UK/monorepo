@@ -155,6 +155,7 @@ describe("buildSaleroomPageVM", () => {
         id: "le-h",
         title: "Bidding for Harrington Advisors is paused",
         line: "We can tell you why and when it resumes.",
+        contact: expect.objectContaining({ label: "Contact us", kind: "contact" }),
       },
     ]);
   });

@@ -215,6 +215,7 @@ export class IdentityOperationsService {
         passwordHash,
         now: changedAt,
       });
+      await this.repositories.trustedDevices.revokeAll(transaction, subjectId);
       const updated = await this.repositories.sessions.stampPasswordAuth(transaction, {
         subjectId,
         sessionToken,
@@ -280,6 +281,7 @@ export class IdentityOperationsService {
         },
         { transaction },
       );
+      await this.repositories.trustedDevices.revokeAll(transaction, subjectId);
       revokedSessionIds = await this.repositories.sessions.deleteOtherSessions(
         transaction,
         subjectId,
@@ -332,6 +334,7 @@ export class IdentityOperationsService {
         { type: "user.sign_in_method_removed", userId: subjectId, method: provider },
         { transaction },
       );
+      await this.repositories.trustedDevices.revokeAll(transaction, subjectId);
       revokedSessionIds = await this.repositories.sessions.deleteOtherSessions(
         transaction,
         subjectId,
@@ -382,6 +385,7 @@ export class IdentityOperationsService {
         { type: "user.sign_in_method_removed", userId: subjectId, method: "passkey" },
         { transaction },
       );
+      await this.repositories.trustedDevices.revokeAll(transaction, subjectId);
       revokedSessionIds = await this.repositories.sessions.deleteOtherSessions(
         transaction,
         subjectId,
@@ -414,6 +418,7 @@ export class IdentityOperationsService {
         this.now(),
       );
       if (!ok) throw new IdentityOperationError("subject_not_found");
+      await this.repositories.trustedDevices.revokeAll(transaction, subjectId);
       const deleted = await this.repositories.sessions.deleteAllSessions(transaction, subjectId);
       if (deleted > 0) {
         await this.identityEventPublisher.publish(
@@ -436,6 +441,7 @@ export class IdentityOperationsService {
     if (!(await this.repositories.sessions.ownsSession(subjectId, sessionId))) return false;
     let deleted = false;
     await this.repositories.unitOfWork.transaction(async (transaction) => {
+      await this.repositories.trustedDevices.revokeAll(transaction, subjectId);
       deleted = await this.repositories.sessions.deleteSession(transaction, subjectId, sessionId);
       if (deleted) {
         await this.identityEventPublisher.publish(
@@ -461,6 +467,7 @@ export class IdentityOperationsService {
   async removeOtherSessions(subjectId: string, keepSessionId: string): Promise<string[]> {
     let removed: string[] = [];
     await this.repositories.unitOfWork.transaction(async (transaction) => {
+      await this.repositories.trustedDevices.revokeAll(transaction, subjectId);
       removed = await this.repositories.sessions.deleteOtherSessions(
         transaction,
         subjectId,
@@ -479,6 +486,7 @@ export class IdentityOperationsService {
   async revokeAllSessions(subjectId: string, exceptSessionToken?: string): Promise<number> {
     let deletedCount = 0;
     await this.repositories.unitOfWork.transaction(async (transaction) => {
+      await this.repositories.trustedDevices.revokeAll(transaction, subjectId);
       deletedCount = await this.repositories.sessions.deleteAllSessions(
         transaction,
         subjectId,

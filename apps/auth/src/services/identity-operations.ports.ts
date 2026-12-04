@@ -269,6 +269,16 @@ export interface IIdentityVerificationPurger {
   purgeExpired(now: Date, batchSize: number): Promise<number>;
 }
 
+/**
+ * The browsers a person marked "Trust this device" for two-step verification. Changing how someone
+ * proves who they are (password, two-step, sign-in methods) or ending their sign-ins ends this
+ * trust too, so a browser that was lost or shared is asked for the code again.
+ */
+export interface ITrustedDeviceRepository {
+  /** Ends the trust of every browser the person trusted; returns how many were ended. */
+  revokeAll(transaction: IdentityOperationTransaction | null, userId: string): Promise<number>;
+}
+
 export type IdentityOperationsRepositories = {
   unitOfWork: IIdentityUnitOfWork;
   subjects: IIdentitySubjectRepository;
@@ -276,4 +286,5 @@ export type IdentityOperationsRepositories = {
   sessions: IIdentitySessionRepository;
   emailChanges: IIdentityEmailChangeRepository;
   verifications: IIdentityVerificationPurger;
+  trustedDevices: ITrustedDeviceRepository;
 };

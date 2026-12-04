@@ -31,6 +31,11 @@ export type RegisterToBidActionInput = {
   buyerEntities: readonly { memberRole: LegalEntityMemberRole }[];
   orgModuleEnabled?: boolean;
   /**
+   * Organisations whose state closes registration. With no other buyer profile the person is
+   * told why elsewhere on the page, so they are not sent to set up another profile.
+   */
+  registrationPaused?: readonly unknown[] | undefined;
+  /**
    * The sale's mode, which decides who registers: on a sale with web bidding only buyer agents
    * do; an in-room sale registers every bidder, private collectors included. Left out, the web
    * rule applies.
@@ -80,6 +85,7 @@ export function registerToBidAction(
   }
   if (input.buyerEntities.length === 0) {
     if (input.orgModuleEnabled === false) return null;
+    if ((input.registrationPaused?.length ?? 0) > 0) return null;
     return {
       label: "Set up a buyer profile",
       href: "/onboarding/organisation",

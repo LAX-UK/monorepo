@@ -1,6 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { redactDomainEventPayload } from "./domain-event-pii.js";
 
+describe("a lot withdrawal note", () => {
+  it("is free text on a contains_pii event, hidden from the audit log unless personal data may be read", async () => {
+    const { DOMAIN_EVENT_REGISTRY, parseDomainEventPayload } = await import(
+      "./domain-event-catalog/index.js"
+    );
+    expect(DOMAIN_EVENT_REGISTRY["lot.cancelled"].piiClassification).toBe("contains_pii");
+    const payload = { reason: "admin_override", note: "Seller phoned from 07700 900123" };
+    expect(parseDomainEventPayload("lot.cancelled", 1, payload).ok).toBe(true);
+    expect(
+      parseDomainEventPayload("lot.cancelled", 1, { ...payload, note: "x".repeat(501) }).ok,
+    ).toBe(false);
+    const hidden = redactDomainEventPayload("lot.cancelled", payload) as { note: string };
+    expect(hidden.note).toBe("[REDACTED]");
+    const shown = redactDomainEventPayload("lot.cancelled", payload, { includePii: true }) as {
+      note: string;
+    };
+    expect(shown.note).toBe(payload.note);
+  });
+});
+
 describe("redactDomainEventPayload", () => {
   it("minimises unknown event types by default (strings redacted, ids kept)", () => {
     const out = redactDomainEventPayload("bid.placed", {

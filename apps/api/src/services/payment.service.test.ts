@@ -1361,7 +1361,7 @@ describe("PaymentService", () => {
     expect(payments.listByBuyerId).toHaveBeenCalledWith("buyer-1");
   });
 
-  it("returns 400 when amount exceeds absolute online limit", async () => {
+  it("still invoices an amount above the absolute online limit, held for finance", async () => {
     const blockedLot: Lot = {
       ...lot,
       currentPrice: "800000.00",
@@ -1370,27 +1370,36 @@ describe("PaymentService", () => {
     const payments: IPaymentWriteRepository = {
       findOpenByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
-      create: vi.fn(),
+      create: vi.fn().mockResolvedValue({
+        ...payment,
+        id: "pay-over",
+        amount: "1000000.00",
+        status: "requires_manual_review",
+      }),
     } as unknown as IPaymentWriteRepository;
+    const accounting = mockAccounting({ isConfigured: vi.fn().mockReturnValue(true) });
+    const stripeCheckout = mockStripeCheckout();
     const service = new PaymentService(
       { findById: vi.fn().mockResolvedValue(blockedLot) } as unknown as ILotRepository,
       payments,
       null,
       new NotificationFactory(),
       { findById: vi.fn() } as unknown as IUserRepository,
-      mockAccounting(),
+      accounting,
       defaultTierPolicy,
+      {
+        findById: vi.fn().mockResolvedValue({ status: "active" }),
+      } as unknown as ILegalEntityRepository,
+      {} as never,
+      mockDomainEventSink(vi.fn()) as never,
+      null,
       undefined,
       undefined,
       undefined,
       undefined,
+      sellerTermsForTests(),
       undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
+      stripeCheckout,
       undefined,
       undefined,
       undefined,
@@ -1412,8 +1421,14 @@ describe("PaymentService", () => {
       blockedLot.id,
       CHECKOUT_ADDRESS_ID,
     );
-    expect(result.isErr()).toBe(true);
-    expect(payments.create).not.toHaveBeenCalled();
+    expect(result.isOk()).toBe(true);
+    expect(payments.create).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "requires_manual_review" }),
+    );
+    if (result.isOk()) {
+      expect(result.value.checkoutUrl).toBeNull();
+      expect(result.value.manualReviewReason).toBe("high_value");
+    }
   });
 
   it("creates high-value manual review without Xero or Stripe calls", async () => {

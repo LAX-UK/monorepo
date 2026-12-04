@@ -648,11 +648,19 @@ function payActionFor(
 ): { action: PayAction | null; methods: PayMethodsVm | null; notice: PayNotice | null } {
   const methods = payMethodsVm(plan);
   if (!methods) {
-    // The total is more than one online payment takes: say so, offer no way to pay it.
+    // The total is more than one online payment takes: say so, offer no way to pay it. A single
+    // invoice cannot be made smaller by picking fewer, so it is told finance will be in touch.
+    const single = plan.payable.length <= 1;
     return {
       action: null,
       methods: null,
-      notice: { tone: "warning", title: PAY_COPY.overOnlineLimit },
+      notice: single
+        ? {
+            tone: "warning",
+            title: PAY_COPY.overOnlineLimitSingle.title,
+            detail: PAY_COPY.overOnlineLimitSingle.detail,
+          }
+        : { tone: "warning", title: PAY_COPY.overOnlineLimit },
     };
   }
   const organisation = plan.account.kind === "organisation" ? plan.account.name : null;

@@ -15,6 +15,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { ILotCancelledLifecycleRecorder } from "../interfaces/lot-cancelled-lifecycle-recorder.js";
 import type { ISaleSoftDeleteSideEffects } from "../interfaces/sale-soft-delete.js";
 import { LotError } from "../lib/lot.error.js";
+import { lockSaleRow } from "../lib/sale-row-lock.js";
 
 const WITHDRAWABLE_REGISTRATION_STATUSES = ["pending", "approved"] as const;
 const VOIDABLE_ABSENTEE_STATUSES = ["scheduled", "executing"] as const;
@@ -36,6 +37,10 @@ export class DrizzleSaleSoftDeleteSideEffects implements ISaleSoftDeleteSideEffe
     const { saleId, actorUserId, deletedAt, lotIds } = input;
 
     await this.db.transaction(async (tx) => {
+      // The sale row lock is the first statement: sale before lots, as publish and attach do.
+      if (!(await lockSaleRow(tx as unknown as Database, saleId))) {
+        throw new LotError("Sale not found", 404);
+      }
       if (lotIds.length > 0) {
         const lotsBefore = await tx
           .select()

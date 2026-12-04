@@ -24,6 +24,7 @@ import type { IBidAuthority } from "./bid/bid-authority.service.js";
 import type { IBidderSuspensionGate } from "./bid/bidder-suspension.gate.js";
 import { type IBiddingLimitGate, PerLotBiddingLimitGate } from "./bid/bidding-limit.gate.js";
 import type { IBidIdentityEligibilityGate } from "./bid/identity-bid-eligibility.gate.js";
+import { type ISalePaddleEnsurer, NO_SALE_PADDLE_ENSURER } from "./bid/sale-paddle-ensurer.js";
 import type { SaleRegistrationBidGate } from "./bid/sale-registration-bid.gate.js";
 import { isPgUniqueViolation } from "./pg-unique-violation.js";
 import type {
@@ -80,7 +81,25 @@ export class AbsenteeBidService implements IAbsenteeBidService {
      */
     private readonly saleModeLookup: ISaleModeLookup | null = null,
     private readonly now: () => Date = () => new Date(),
+    /**
+     * Schedules the bidder's sale paddle once the booking is saved. Left out where the paddle must
+     * already exist (the worker replays bookings made earlier through the API).
+     */
+    private readonly paddles: ISalePaddleEnsurer = NO_SALE_PADDLE_ENSURER,
   ) {}
+
+  /** Once a booking is saved the bidder is committed: their paddle is scheduled, never awaited. */
+  private schedulePaddle(
+    input: { userId: string; lotId: string; buyerLegalEntityId: string },
+    saleId: string | null,
+  ): void {
+    this.paddles.ensure({
+      userId: input.userId,
+      buyerLegalEntityId: input.buyerLegalEntityId,
+      lotId: input.lotId,
+      saleId,
+    });
+  }
 
   /** In-room-only sales have no web bidding: a maximum is parked before the start, never placed live. */
   private async inRoomSale(lotId: string): Promise<boolean> {
@@ -150,10 +169,21 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       const existing = await this.bidRepo.findByInternalPlacementKey(absenteePlacementKey(row.id));
       if (existing) {
         await this.absenteeBidRepo.markExecuted(row.id, existing.id);
+      } else if (await this.canStillBeBid(row.lotId)) {
+        // Claimed, then the process stopped before the bid: back in the queue for the next
+        // replay. The placement key keeps a second attempt from bidding twice.
+        const released = await this.absenteeBidRepo.returnToScheduled(row.id);
+        if (!released) await this.absenteeBidRepo.markLost(row.id, "executing_lease_expired");
       } else {
         await this.absenteeBidRepo.markLost(row.id, "executing_lease_expired");
       }
     }
+  }
+
+  /** A maximum can only still be bid on a lot that is open and has not reached its end. */
+  private async canStillBeBid(lotId: string): Promise<boolean> {
+    const lotRow = await this.lotRepo.findById(lotId);
+    return lotRow?.status === "active" && lotRow.endTime.getTime() > Date.now();
   }
 
   /** A suspended account's maximum is void, not outbid; every other refusal stays a loss. */
@@ -295,6 +325,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
           code: "absentee_insert_failed",
         });
       }
+      this.schedulePaddle(input, saleId);
       // The lot may have opened between the read and the insert; opening replay may already have
       // run, so a row parked on an open lot is bid now. Replay claims each row once.
       const after = await this.lotRepo.findById(input.lotId);
@@ -311,7 +342,10 @@ export class AbsenteeBidService implements IAbsenteeBidService {
             this.absenteeBidRepo.replaceScheduledAmount(booking, conn),
           );
           if (replaced.isErr()) return err(replaced.error);
-          if (replaced.value !== LOT_OPENED && replaced.value) return ok({ id: replaced.value.id });
+          if (replaced.value !== LOT_OPENED && replaced.value) {
+            this.schedulePaddle(input, saleId);
+            return ok({ id: replaced.value.id });
+          }
         }
         return err({
           message: "An absentee bid is already scheduled for this lot",

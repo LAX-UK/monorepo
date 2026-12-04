@@ -5,6 +5,7 @@ import type {
   ISaleSoftDeleteGuardReader,
   SaleSoftDeleteGuardCounts,
 } from "../interfaces/sale-soft-delete-guard.reader.js";
+import { approvedRegistrationByPeople } from "../lib/registered-by-people.js";
 
 function emptySaleGuardCounts(): SaleSoftDeleteGuardCounts {
   return { bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 };
@@ -29,7 +30,7 @@ export class DrizzleSaleSoftDeleteGuardReader implements ISaleSoftDeleteGuardRea
     const [regRow] = await this.db
       .select({ n: sql<number>`count(*)::int` })
       .from(saleRegistration)
-      .where(and(eq(saleRegistration.saleId, saleId), eq(saleRegistration.status, "approved")));
+      .where(and(eq(saleRegistration.saleId, saleId), approvedRegistrationByPeople()));
 
     return {
       bidCount: bidRow?.n ?? 0,
@@ -63,7 +64,7 @@ export class DrizzleSaleSoftDeleteGuardReader implements ISaleSoftDeleteGuardRea
     const regRows = await this.db
       .select({ saleId: saleRegistration.saleId, n: sql<number>`count(*)::int` })
       .from(saleRegistration)
-      .where(and(inArray(saleRegistration.saleId, unique), eq(saleRegistration.status, "approved")))
+      .where(and(inArray(saleRegistration.saleId, unique), approvedRegistrationByPeople()))
       .groupBy(saleRegistration.saleId);
 
     for (const row of bidRows) {

@@ -140,7 +140,10 @@ export function previewTotals(
     netPence: 0,
   };
   for (const deal of deals) {
-    totals.dealsNetPence += deal.netPence;
+    // The deals' own figure is before part refunds, which are charged in `refundChargePence` with
+    // the lots', so hammer, commission, VAT, deals and refunds add up to the net.
+    totals.dealsNetPence += deal.netPence + deal.refundChargePence;
+    totals.refundChargePence += deal.refundChargePence;
     totals.netPence += deal.netPence;
   }
   for (const sale of sales) {

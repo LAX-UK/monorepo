@@ -9,7 +9,7 @@ Buyers pay on the **LAX Stripe Connect platform account** via hosted **Stripe Ch
 | Card | ≤ £10,000 | Stripe card Checkout |
 | Bank transfer | > £10,000 and < £500,000 | Stripe `gb_bank_transfer` |
 | Manual review | ≥ £500,000 or archived seller | No URL until finance **Release for checkout** |
-| Blocked | > £999,999.99 | `400 payment_amount_exceeds_limit` |
+| Above the online limit | > £999,999.99 | Invoice raised held for finance; no checkout URL (card, bank transfer and Pay several all refuse it). Finance cannot release it; they use "Record bank transfer" on the manual-review screen when the money has arrived, which marks it paid. Record it only once the full total has cleared; a short payment stays held. The seller payout for such a lot (no Stripe charge) is handled by hand: see "Paying the seller of a hand-paid lot" |
 
 Env: `STRIPE_CARD_CHECKOUT_MAX`, `STRIPE_MANUAL_REVIEW_MIN`, `STRIPE_ABSOLUTE_MAX` (major GBP units).
 
@@ -114,6 +114,12 @@ UPDATE payment_checkout_session
 ```
 
 Rolling forward again needs nothing: rows with the parameters fingerprint only are read as "money unknown", and a card session among them is closed and replaced (the safe side). This is not part of `0384_rollback.sql`: migration 0384 only adds a unique index on `domain_events` and does not touch `payment_checkout_session`, and the column change is in the code, not the schema.
+
+## Paying the seller of a hand-paid lot
+
+A lot whose buyer paid outside Stripe (an invoice above the online limit settled by "Record bank transfer", or any invoice marked paid by hand with no Stripe charge) cannot be paid to the seller by a Stripe Connect transfer: it would come out of the platform's own balance. The payout transfer step refuses it with `paid_outside_stripe`, sends nothing to Stripe, and leaves the payout as it was (scheduled), with the reason "Buyer paid outside Stripe — pay this seller by bank transfer" on the payout. Pay the seller by bank transfer, then mark the payout paid with the bank reference. The bulk settlement run reports it as a skipped transfer each time it runs until then. The same holds for a private-sale deal that finance recorded as paid by bank transfer ("Record bank transfer" on the deal): its payment has a bank reference and no Stripe charge or payment intent, so a payout with its sale line is refused the same way, including a payout that also holds Stripe-paid lots. Deals paid through the Stripe checkout are unaffected.
+
+To complete such a payout with today's screen: pay the seller by bank transfer, then open the payout and use "Mark paid", entering the bank reference in the transfer field. The dialog's wording still mentions Stripe; a dedicated "Paid by bank transfer" action is planned in the payout design. Group ("Pay several") payments and card or bank-transfer payments through Stripe are unaffected. A recorded bank transfer is currently posted in accounting against the Stripe clearing account code; the Books work must post it to the real bank account.
 
 ## Related
 

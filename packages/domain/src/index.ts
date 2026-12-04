@@ -108,9 +108,11 @@ export {
   type BidParty,
   type LeadingRefusal,
 } from "./bid-leadership.js";
+export { billedToName } from "./billed-to-name.js";
 export { determineHighestBid } from "./highest-bid-winner.js";
 export {
   majorGbpToPence,
+  exceedsOnlineLimit,
   needsManualReviewGate,
   paymentMethodsFor,
   parsePaymentTierLimits,

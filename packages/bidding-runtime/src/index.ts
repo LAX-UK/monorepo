@@ -36,6 +36,7 @@ export {
   ABSENTEE_EXECUTING_LEASE_MS,
   absenteePlacementKey,
 } from "./absentee-bid.service.js";
+export { createAbsenteeReplayBacklog } from "./absentee-replay-backlog.js";
 export { BidError } from "./bid-error.js";
 export {
   bidderRefForBid,
@@ -72,6 +73,18 @@ export {
   BidPrePlacementValidator,
   type IBidPrePlacementCheck,
 } from "./bid/bid-pre-placement.validator.js";
+export {
+  NO_SALE_PADDLE_ENSURER,
+  PostCommitSalePaddleEnsurer,
+  SALE_PADDLE_MAX_CONCURRENT,
+  type EnsureSalePaddleFailure,
+  type EnsureSalePaddleInput,
+  type ISalePaddleAssigner,
+  type ISalePaddleEnsurer,
+  type ISalePaddleFailureReporter,
+  type SalePaddleHeld,
+  HeldPaddleCache,
+} from "./bid/sale-paddle-ensurer.js";
 export {
   BidPlacementLimitGuard,
   type BidPlacementLimitInput,

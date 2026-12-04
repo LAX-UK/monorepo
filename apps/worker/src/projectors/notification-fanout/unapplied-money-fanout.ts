@@ -53,6 +53,10 @@ const SITUATION: Record<UnappliedMoneyReason, string> = {
     "Zoho Books shows a payment against one of LAX's invoices that LAX did not send: someone recorded it in Books by hand (a gallery sale, a cheque). Nothing in LAX was marked paid. Check the money arrived, then record the payment in LAX, or correct Books if it was recorded by mistake.",
   private_sale_refund_after_payout:
     "Money went back to a private sale buyer after the seller's payout included the deal. The seller's payout may need adjusting.",
+  private_sale_refund_failed:
+    "A refund to a private sale buyer failed or was cancelled, so the buyer has not had that money back and LAX still holds it. Refund the buyer again or contact them.",
+  private_sale_refund_reversed_after_payout:
+    "A refund to a private sale buyer failed and was taken back after the seller's payout included the deal. The seller's payout may need adjusting.",
   group_invoice_refunded_with_delivery: GROUP_INVOICE_REFUNDED_WITH_DELIVERY_TEXT,
 };
 

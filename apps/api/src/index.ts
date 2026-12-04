@@ -158,7 +158,10 @@ function shutdown(signal: NodeJS.Signals) {
           container.closeBullQueues(),
           closeBullBoardQueues(),
           container.redis.quit(),
-          closeDb(container.db),
+          // Paddles being given finish before the database closes.
+          container.salePaddleEnsurer
+            .drain()
+            .then(() => closeDb(container.db)),
         ]),
       )
       .finally(() => {

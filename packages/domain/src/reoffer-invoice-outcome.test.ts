@@ -25,7 +25,6 @@ describe("invoiceSweepOutcome", () => {
     expect([...RECOVERABLE_INVOICE_REASONS].sort()).toEqual([
       "invalid_payment_amount",
       "missing_seller_legal_entity",
-      "payment_amount_exceeds_limit",
       "unchanged",
     ]);
     const terminal = new Set<string>(TERMINAL_INVOICE_REASONS);

@@ -40,14 +40,16 @@ export function guestReadiness(guest: AdminExpectedGuestRow): StatusPresentation
   return { label: "Ready", tone: "success" };
 }
 
-/** Where the guest stands at this sale: not arrived, present, or holding a paddle. */
+/** Where the guest stands at this sale: whether they have arrived first, then the paddle they hold. */
 export function guestSaleStatus(guest: AdminExpectedGuestRow): StatusPresentation {
   const registration = guest.saleRegistration;
-  if (registration?.paddleNumber != null) {
-    return { label: `Paddle ${registration.paddleNumber}`, tone: "success" };
-  }
-  if (registration?.checkedInAt) return { label: "Present", tone: "success" };
-  return { label: "Not arrived", tone: "neutral" };
+  const arrived = registration?.checkedInAt != null;
+  const arrival = arrived ? "Present" : "Not arrived";
+  const label =
+    registration?.paddleNumber != null
+      ? `${arrival} \u00b7 paddle ${registration.paddleNumber}`
+      : arrival;
+  return { label, tone: arrived ? "success" : "neutral" };
 }
 
 /** The entity a guest is checked in under unless staff choose another: their own, else the first. */

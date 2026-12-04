@@ -1,6 +1,6 @@
 import { NO_STAFF_ROLES, type UserRole } from "@auction/types";
 import {
-  adminPaddleAssignBodySchema,
+  adminPaddleChangeBodySchema,
   adminPaddlePlaceBidBodySchema,
   adminPaddleRegistrationParamsSchema,
   adminSalePaddleRosterParamsSchema,
@@ -188,12 +188,12 @@ export function attachAdminSaleroomRoutes(
     "/sales/:saleId/registrations/:registrationId/paddle",
     requireSaleroomOperate,
     zValidator("param", adminPaddleRegistrationParamsSchema),
-    zValidator("json", adminPaddleAssignBodySchema),
+    zValidator("json", adminPaddleChangeBodySchema),
     async (c) => {
       const { saleId, registrationId } = c.req.valid("param");
       const body = c.req.valid("json");
       const clerkUserId = c.get("userId") as string;
-      const result = await container.admin.liveBidding.assignPaddle({
+      const result = await container.admin.liveBidding.changePaddle({
         saleId,
         registrationId,
         clerkUserId,
@@ -208,13 +208,13 @@ export function attachAdminSaleroomRoutes(
   );
 
   platform.delete(
-    "/sales/:saleId/registrations/:registrationId/paddle",
+    "/sales/:saleId/registrations/:registrationId/check-in",
     requireSaleroomOperate,
     zValidator("param", adminPaddleRegistrationParamsSchema),
     async (c) => {
       const { saleId, registrationId } = c.req.valid("param");
       const clerkUserId = c.get("userId") as string;
-      const result = await container.admin.liveBidding.clearPaddle({
+      const result = await container.admin.liveBidding.undoCheckIn({
         saleId,
         registrationId,
         clerkUserId,

@@ -527,3 +527,27 @@ describe("saleroomEvent frame", () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe("lot_history_changed frame", () => {
+  const viewers: FakeSocket[] = [
+    { id: "s-anon", data: {} },
+    { id: "s-user", data: { userId: "user-c" } },
+  ];
+
+  it("reaches the whole lot room as a plain lotEvent with only its type and lot", () => {
+    const { io, sent } = createRoomIo(viewers);
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+    sub.emit(
+      "pmessage",
+      LOT_EVENTS_PATTERN,
+      "lot:lot-1:events",
+      JSON.stringify({ type: "lot_history_changed", lotId: "lot-1", extra: "secret" }),
+    );
+    const frames = sent.filter((e) => e.event === "lotEvent");
+    expect(frames).toHaveLength(1);
+    expect(frames[0]?.to).toBe("lot:lot-1");
+    expect(frames[0]?.except).toBeUndefined();
+    expect(frames[0]?.payload).toStrictEqual({ type: "lot_history_changed", lotId: "lot-1" });
+  });
+});

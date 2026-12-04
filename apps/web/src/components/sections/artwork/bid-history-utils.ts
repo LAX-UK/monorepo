@@ -1,4 +1,4 @@
-import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
+import type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
 
 /** Prepend a bid row and dedupe by id (newest first). */
 export function prependBidHistoryEntry(
