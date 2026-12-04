@@ -3,6 +3,8 @@ import { Section } from "@react-email/components";
 import type { ReactNode } from "react";
 
 export type FactCardRow = {
+  /** Distinguishes rows that share a label; defaults to the label. */
+  id?: string;
   label: string;
   value: ReactNode;
   /** Use monospace for IDs / references */
@@ -32,7 +34,7 @@ export function FactCard({ rows }: FactCardProps) {
       >
         <tbody>
           {visible.map((row) => (
-            <tr key={row.label}>
+            <tr key={row.id ?? row.label}>
               <td
                 style={{
                   borderBottom: `1px solid ${COLORS.borderSoft}`,

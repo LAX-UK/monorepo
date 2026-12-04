@@ -1,3 +1,4 @@
+import { billedToName } from "@auction/domain";
 import { type BidInvoiceDocument, InvoiceTotalMismatchError } from "@auction/exports/documents";
 import type {
   IBidInvoiceReader,
@@ -106,7 +107,7 @@ export class PurchaseInvoicePdfService implements IPurchaseInvoicePdfService {
         number: invoice.number,
         raisedAt: invoice.raisedAt,
         dueAt: invoice.dueAt,
-        billedTo: account.legalName?.trim() || account.displayName,
+        billedTo: billedToName(account),
         lot: {
           title: entry.row.lotTitle,
           lotNumber: entry.row.lotNumber,
