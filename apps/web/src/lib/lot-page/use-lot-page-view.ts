@@ -12,7 +12,7 @@ import type { LotViewerView } from "@/lib/lot-page/lot-viewer";
 import { type RoomContext, buildRoomStrip, isRoomLive } from "@/lib/lot-page/room-strip";
 import { useLotPageNow } from "@/lib/lot-page/use-lot-page-now";
 import { useLotPublicHistory, useLotViewer } from "@/lib/lot-page/use-lot-reads";
-import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
+import { SERVER_CLOSE_OPTIONS, classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
 import { type PublicBidHistory, lotLifecycleCopy, nextBidAmount } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 import { useMemo } from "react";
@@ -114,7 +114,7 @@ export function useLotPageView(source: LotPageViewSource): LotPageLive {
         nowMs,
         {
           recentlyExtended: Boolean(extendedByMs && extendedByMs > 0) || seededExtended,
-          confirmClose: true,
+          ...SERVER_CLOSE_OPTIONS,
           saleroomSessionPaused: saleroom?.status === "paused",
           saleroomSessionActive: saleroom?.isSessionLive ?? false,
           isOnBlock: onBlock,

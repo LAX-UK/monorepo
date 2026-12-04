@@ -128,6 +128,21 @@ export class DrizzleSaleRepository implements ISaleRepository {
     return mapSaleRow(row, categories.get(row.id) ?? []);
   }
 
+  async findByIdForUpdate(id: string): Promise<Sale | null> {
+    // NO KEY UPDATE serialises writers of the sale without blocking a lot that is only being
+    // pointed at it (that takes KEY SHARE), so a lot edit holding its own lock cannot deadlock.
+    const rows = await this.db
+      .select()
+      .from(sale)
+      .where(and(eq(sale.id, id), saleNotDeleted()))
+      .for("no key update")
+      .limit(1);
+    const row = rows[0];
+    if (!row) return null;
+    const categories = await this.categoryIdsBySaleIds([row.id]);
+    return mapSaleRow(row, categories.get(row.id) ?? []);
+  }
+
   async findByIds(ids: string[]): Promise<Sale[]> {
     if (ids.length === 0) return [];
     const rows = await this.db

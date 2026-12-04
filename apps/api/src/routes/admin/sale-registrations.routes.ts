@@ -9,7 +9,16 @@ import { asHttpStatus } from "../../lib/http-status.js";
 import { zValidator } from "../../lib/z-validator.js";
 import { requireSalesAccess } from "../../middleware/require-capability.js";
 import type { AdminCatalogSupportRoutesContainer } from "../../services/interfaces/admin-routes/admin-route-container-slices.js";
+import type { SaleRegistrationServiceError } from "../../services/interfaces/sale-registration-service.js";
 import type { AdminHono } from "./_shared.js";
+
+function registrationErrorBody(e: SaleRegistrationServiceError) {
+  return {
+    error: e.message,
+    ...(e.code ? { code: e.code } : {}),
+    ...(e.currentStatus ? { currentStatus: e.currentStatus } : {}),
+  };
+}
 
 export function attachAdminSaleRegistrationsRoutes(
   platform: AdminHono,
@@ -45,8 +54,7 @@ export function attachAdminSaleRegistrationsRoutes(
       });
       return result.match(
         () => c.json({ ok: true }),
-        (e) =>
-          c.json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, asHttpStatus(e.status)),
+        (e) => c.json(registrationErrorBody(e), asHttpStatus(e.status)),
       );
     },
   );
@@ -68,8 +76,7 @@ export function attachAdminSaleRegistrationsRoutes(
       });
       return result.match(
         () => c.json({ ok: true }),
-        (e) =>
-          c.json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, asHttpStatus(e.status)),
+        (e) => c.json(registrationErrorBody(e), asHttpStatus(e.status)),
       );
     },
   );
@@ -91,8 +98,7 @@ export function attachAdminSaleRegistrationsRoutes(
       });
       return result.match(
         () => c.json({ ok: true }),
-        (e) =>
-          c.json({ error: e.message, ...(e.code ? { code: e.code } : {}) }, asHttpStatus(e.status)),
+        (e) => c.json(registrationErrorBody(e), asHttpStatus(e.status)),
       );
     },
   );

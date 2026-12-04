@@ -1,5 +1,9 @@
 import type { LotTimerState } from "@/lib/lot/classify-lot-timer-state";
-import { type LotLifecycleKind, classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
+import {
+  type LotLifecycleKind,
+  SERVER_CLOSE_OPTIONS,
+  classifyLotLifecycle,
+} from "@/lib/lot/lot-lifecycle";
 import type { StatusPresentation } from "@/lib/presenters/status-presentation";
 import { resolveLotStatusPresentation } from "@/lib/presenters/status-presentation";
 import type { Lot, LotStatus, Sale } from "@auction/types";
@@ -73,6 +77,9 @@ function statusPresentationForLifecycle(
       return resolveLotStatusPresentation("cancelled");
     case "withdrawn":
       return resolveLotStatusPresentation("voided");
+    case "closing":
+      // The same word and tone as the lot page and the state pill give it.
+      return { label: "Closing", variant: "warning" };
     case "preLaunch":
       return { label: "Soon", variant: "neutral" };
     default:
@@ -110,6 +117,7 @@ export function resolveCatalogLotOverlay(
     input.sale,
     input.nowMs,
     {
+      ...SERVER_CLOSE_OPTIONS,
       ...(input.recentlyExtended !== undefined ? { recentlyExtended: input.recentlyExtended } : {}),
       ...(input.saleroomSessionActive !== undefined
         ? { saleroomSessionActive: input.saleroomSessionActive }

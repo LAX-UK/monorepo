@@ -3,7 +3,7 @@ import { lotFactsLine } from "@/lib/lot-page/lot-details";
 import { formatLotMoney } from "@/lib/lot-page/lot-money";
 import type { LotInfoRow } from "@/lib/lot-page/lot-time-rows";
 import { NO_LOT_VIEWER } from "@/lib/lot-page/lot-viewer";
-import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
+import { SERVER_CLOSE_OPTIONS, classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
 import { PLATFORM_DEFAULT_CURRENCY } from "@/lib/money/currency";
 import { type LotLifecycleKind, lotLifecycleCopy, lotPriceHasBids } from "@auction/domain";
 import type { LotQuickLookPriceFacts, LotQuickLookVM } from "./types";
@@ -40,7 +40,7 @@ export function quickLookLifecycle(vm: LotQuickLookVM, now: Date): LotLifecycleK
     now.getTime(),
     // The device clock never declares a result: a lot past its end that the server has not closed
     // is "Closing…", as on the lot page.
-    { confirmClose: true },
+    SERVER_CLOSE_OPTIONS,
   );
   return inRoomLifecycle(vm, kind);
 }

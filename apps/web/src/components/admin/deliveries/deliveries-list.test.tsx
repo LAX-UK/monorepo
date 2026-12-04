@@ -9,6 +9,7 @@ import {
   TO_DISPATCH,
   WAITING_DELIVERIES,
   deliveriesPageFixture,
+  deliveryFixture,
 } from "@/lib/admin/deliveries/deliveries.fixture";
 import { parseDeliveriesSearch } from "@/lib/admin/deliveries/deliveries.vm";
 import { queuePanel } from "@/test/queue-panel";
@@ -80,6 +81,18 @@ describe("DeliveriesList", () => {
     expect(within(row).getByText("Waiting for a price")).toBeInTheDocument();
     expect(within(row).getByText("None")).toBeInTheDocument();
     expect(within(row).getByText("Asked 2 days ago")).toBeInTheDocument();
+  });
+
+  it("shows the buyer alone when the winning bidder holds no paddle in the sale", () => {
+    const fixture = deliveryFixture();
+    renderList({
+      page: deliveriesPageFixture({
+        items: [{ ...fixture, buyer: { ...fixture.buyer, paddleNumber: null } }],
+      }),
+    });
+    const row = within(screen.getByRole("grid", { name: "Deliveries" })).getAllByRole("row")[1];
+    expect(within(row as HTMLElement).getByText("Example Trading Ltd")).toBeInTheDocument();
+    expect(within(row as HTMLElement).queryByText(/Paddle/)).not.toBeInTheDocument();
   });
 
   it("offers the six views, each with its count, on the view in the URL", () => {

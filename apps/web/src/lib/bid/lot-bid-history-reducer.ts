@@ -1,5 +1,5 @@
-import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
 import { prependBidHistoryEntry } from "@/components/sections/artwork/bid-history-utils";
+import type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
 import { LOT_BID_HISTORY_CAP } from "@/lib/bid/lot-bid-history-constants";
 import type { BidUpdateEvent } from "@auction/types";
 

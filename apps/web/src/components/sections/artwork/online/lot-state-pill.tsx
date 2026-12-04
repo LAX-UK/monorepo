@@ -6,6 +6,7 @@ import { useOnlineLotLifecycle } from "@/lib/context/online-lot-lifecycle";
 import { useSaleroomLive } from "@/lib/context/saleroom-live-provider";
 import {
   type LotLifecycle,
+  SERVER_CLOSE_OPTIONS,
   classifyLotLifecycle,
   lifecycleBadge,
   saleroomOnBlockBadge,
@@ -101,6 +102,7 @@ export function LotStatePill({
   const lifecycle = useMemo(
     () =>
       classifyLotLifecycle(lot, sale, now ?? 0, {
+        ...SERVER_CLOSE_OPTIONS,
         recentlyExtended,
         saleroomSessionPaused: saleroomLive?.status === "paused",
         saleroomSessionActive: saleroomLive?.isSessionLive ?? false,

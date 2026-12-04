@@ -1,8 +1,8 @@
 "use client";
 
-import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
 import { useLotBidHydrateQuery } from "@/hooks/lot-bid/use-lot-bid-hydrate-query";
 import { useLotRealtime } from "@/hooks/use-lot-realtime";
+import type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
 import type { LotBidSnapshot } from "@/lib/bid/fetch-lot-bid-snapshot.client";
 import {
   type OwnBidInput,

@@ -1,4 +1,4 @@
-import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
+import type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
 import { mapBidToHistoryEntry } from "@/lib/bid/map-bid-to-history-entry";
 import { parseBidRow } from "@/lib/data/http/bid-row";
 import { browserApiBase, browserFetch, getBrowserHcLive } from "@/lib/data/http/hc-browser";
