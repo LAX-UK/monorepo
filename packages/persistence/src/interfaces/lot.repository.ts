@@ -50,6 +50,11 @@ export interface ILotWriteRepository {
   /** Moves the close later because of a late bid, and records it as the lot's extended end. */
   extendEndTime(id: string, endTime: Date): Promise<void>;
   updateStatus(id: string, status: Lot["status"]): Promise<void>;
+  /**
+   * Schedules a lot for publish only while it is still a draft lot of this sale; false when it is
+   * not (moved out, deleted, or already changed), and nothing is written.
+   */
+  schedulePublishedLot(id: string, saleId: string): Promise<boolean>;
   /** void lot after anti-shilling eliminated all reserve-eligible winners at close. */
   voidLotAntiShillingClose(id: string): Promise<void>;
   /** flag draft/scheduled lots whose seller entity was archived. */

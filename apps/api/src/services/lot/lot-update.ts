@@ -181,6 +181,9 @@ async function saveValidatedEdit(
       if (saleChanged) await lockSalesInIdOrder(repos.sale, [before.saleId, patch.saleId]);
       const locked = await repos.lot.findByIdForUpdate(before.id);
       if (!locked || locked.status !== before.status) throw lotChangedUnderEditError();
+      // The sale locks above came from a read taken before them; if the lot moved meanwhile they
+      // are the wrong locks, so the edit is refused rather than applied under them.
+      if (saleChanged && locked.saleId !== before.saleId) throw lotChangedUnderEditError();
       const finalPatch = saleChanged
         ? await replanSaleChangeUnderLock(deps, repos, locked, input)
         : patch;

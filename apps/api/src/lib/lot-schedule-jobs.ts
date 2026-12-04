@@ -96,6 +96,8 @@ export async function rollbackSalePublishOnScheduleFailure(
     await input.transactionRunner.runInTransaction(async (tx) => {
       const saleRepo = repoFactory.forTransaction(tx).sale;
       const lotRepo = repoFactory.forTransaction(tx).lot;
+      // The sale row lock is the first statement: sale before lots, as publish and attach do.
+      await saleRepo.findByIdForUpdate(input.saleId);
       for (const l of input.lots) {
         await lotRepo.updateStatus(l.id, "draft");
         const row = await lotRepo.findById(l.id);

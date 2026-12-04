@@ -6,6 +6,7 @@ import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm
 import type { ISaleRepository, ListSalesFilter } from "../interfaces/index.js";
 import { mapSaleRow } from "../lib/entity-row-mappers.js";
 import { containsPattern } from "../lib/like-pattern.js";
+import { lockSaleRow } from "../lib/sale-row-lock.js";
 import { atgOwnedDraftSaleForStatusesSql } from "./atg-public-catalog.sql.js";
 import { queryCreatedAtDailyCounts } from "./created-at-daily-count.query.js";
 import { queryAvgLotsPerSale } from "./sale/sale-analytics-queries.js";
@@ -129,15 +130,7 @@ export class DrizzleSaleRepository implements ISaleRepository {
   }
 
   async findByIdForUpdate(id: string): Promise<Sale | null> {
-    // NO KEY UPDATE serialises writers of the sale without blocking a lot that is only being
-    // pointed at it (that takes KEY SHARE), so a lot edit holding its own lock cannot deadlock.
-    const rows = await this.db
-      .select()
-      .from(sale)
-      .where(and(eq(sale.id, id), saleNotDeleted()))
-      .for("no key update")
-      .limit(1);
-    const row = rows[0];
+    const row = await lockSaleRow(this.db, id);
     if (!row) return null;
     const categories = await this.categoryIdsBySaleIds([row.id]);
     return mapSaleRow(row, categories.get(row.id) ?? []);

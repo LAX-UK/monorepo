@@ -281,6 +281,15 @@ export class DrizzleLotRepository implements ILotRepository {
     await this.db.update(lot).set({ status, updatedAt: new Date() }).where(eq(lot.id, id));
   }
 
+  async schedulePublishedLot(id: string, saleId: string): Promise<boolean> {
+    const rows = await this.db
+      .update(lot)
+      .set({ status: "scheduled", updatedAt: new Date() })
+      .where(and(eq(lot.id, id), eq(lot.saleId, saleId), eq(lot.status, "draft"), lotNotDeleted()))
+      .returning({ id: lot.id });
+    return rows.length > 0;
+  }
+
   async voidLotAntiShillingClose(id: string): Promise<void> {
     await this.db.update(bid).set({ isWinning: false }).where(eq(bid.lotId, id));
     await this.db

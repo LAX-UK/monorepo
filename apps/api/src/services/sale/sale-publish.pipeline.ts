@@ -173,7 +173,9 @@ export async function scheduleSaleLotsForPublish(
         }
         await saleRepo.updateStatus(saleId, "scheduled");
         for (const l of lots) {
-          await lotRepo.updateStatus(l.id, "scheduled");
+          // Only a draft lot that still belongs to this sale is scheduled; anything else means the
+          // sale's lots changed under the publish.
+          if (!(await lotRepo.schedulePublishedLot(l.id, saleId))) throw saleLotsChangedError();
           const row = await lotRepo.findById(l.id);
           if (!row) throw new LotError("Lot not found", 404);
           await deps.lotLifecycleRecording?.recordPublished(tx, row, userId);
@@ -236,12 +238,16 @@ async function publishedLotsStillMatch(
   const unchanged =
     current.length === checked.length &&
     current.every((l) => checkedIds.has(l.id) && l.status === "draft");
-  if (!unchanged) {
-    throw new LotError(
-      "The sale's lots changed while it was being published. Check the lots and publish again.",
-      409,
-      "sale_lots_changed",
-    );
-  }
+  if (!unchanged) throw saleLotsChangedError();
   return current;
+}
+
+export const SALE_LOTS_CHANGED_CODE = "sale_lots_changed";
+
+function saleLotsChangedError(): LotError {
+  return new LotError(
+    "The sale's lots changed while it was being published. Check the lots and publish again.",
+    409,
+    SALE_LOTS_CHANGED_CODE,
+  );
 }
