@@ -4,6 +4,7 @@ import { createDb } from "@auction/db";
 import {
   absenteeBid,
   bid,
+  bidIdentityDirectory,
   domainEvent,
   legalEntity,
   legalEntityMember,
@@ -40,6 +41,14 @@ describe.skipIf(!HAS_DB)("sale paddle backfill (integration)", () => {
   async function newUser(label: string, role: "admin" | "buyer_agent" = "admin"): Promise<string> {
     const id = `pbf-${label}-${run}`;
     await seedIdentityUserFixtures(db, [{ id, name: id, email: `${id}@integration.test` }]);
+    // The bidder's profile, which remembers their paddle number, is made from the identity directory.
+    await db.insert(bidIdentityDirectory).values({
+      subjectId: id,
+      email: `${id}@integration.test`,
+      name: id,
+      emailVerified: true,
+      identityCreatedAt: now,
+    });
     await db
       .insert(legalEntityMember)
       .values({ legalEntityId: entityId, userId: id, role, acceptedAt: now });
@@ -148,6 +157,7 @@ describe.skipIf(!HAS_DB)("sale paddle backfill (integration)", () => {
     }
     await db.delete(legalEntityMember).where(eq(legalEntityMember.legalEntityId, entityId));
     await db.delete(legalEntity).where(eq(legalEntity.id, entityId));
+    await db.delete(bidIdentityDirectory).where(inArray(bidIdentityDirectory.subjectId, userIds));
     await deleteIdentityUserFixtures(db, userIds);
   });
 
