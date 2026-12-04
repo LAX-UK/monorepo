@@ -12,8 +12,13 @@ beforeEach(() => forwardAlertSignup.mockReset());
 const INTERNAL = "http://0.0.0.0:3000";
 
 function submit(email: string) {
-  const body = new URLSearchParams({ email, source: "web_home_cover" });
-  return POST(new Request(`${INTERNAL}/api/alerts/notify`, { method: "POST", body }));
+  return POST(
+    new Request(`${INTERNAL}/api/alerts/notify`, {
+      method: "POST",
+      body: `email=${encodeURIComponent(email)}&source=web_home_cover`,
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    }),
+  );
 }
 
 describe("/api/alerts/notify", () => {
