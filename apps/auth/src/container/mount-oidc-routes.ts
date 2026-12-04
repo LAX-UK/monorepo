@@ -317,6 +317,7 @@ export function mountOidcRoutes(app: Hono, options: OidcRouteMountOptions): void
         regenerate: async (subjectId) =>
           (await options.auth.api.regenerateBackupCodes({ body: { userId: subjectId } }))
             .backupCodes,
+        durable: options.durableSecurityEffects,
         notices: options.securityNotices,
       }),
       // Each regeneration ends the old codes, so it is capped well below the other changes.

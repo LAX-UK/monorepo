@@ -12,6 +12,15 @@ export function buildEmailAndPasswordBlock(options: {
   requireEmailVerification?: boolean | undefined;
   revokeAllSessions?: RevokeSessions | undefined;
   sessionsSettingsUrl: string;
+  /** Tells the holder of an existing account that someone signed up with their address. */
+  onExistingUserSignUp?:
+    | ((
+        data: {
+          user: { id: string; email: string; name: string; emailVerified: boolean };
+        },
+        request?: Request,
+      ) => Promise<void>)
+    | undefined;
 }) {
   const {
     email,
@@ -20,9 +29,11 @@ export function buildEmailAndPasswordBlock(options: {
     requireEmailVerification,
     revokeAllSessions,
     sessionsSettingsUrl,
+    onExistingUserSignUp,
   } = options;
   return {
     enabled: true,
+    ...(onExistingUserSignUp ? { onExistingUserSignUp } : {}),
     requireEmailVerification: requireEmailVerification ?? true,
     resetPasswordTokenExpiresIn: AUTH_TIMINGS.resetPasswordExpiresSec,
     sendResetPassword: async ({

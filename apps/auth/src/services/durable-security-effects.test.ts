@@ -21,23 +21,49 @@ function setup(outbox = new InMemorySecurityEffectOutbox()) {
     revokeSubjectExceptIdentitySession: vi.fn(async () => 1),
   };
   const operations = { removeOtherSessions: vi.fn(async () => ["other"]) };
+  const trustedDevices = { revokeAll: vi.fn(async () => 2) };
   const events = { publish: vi.fn(async () => undefined) };
   const notices = { deliver: vi.fn(async () => undefined) };
   const log = { warn: vi.fn(), error: vi.fn() };
   const build = () =>
     new DurableSecurityEffects(
       outbox,
-      { operations, logout, events, notices } as never,
+      { operations, logout, trustedDevices, events, notices } as never,
       log,
       () => clock.now,
     );
   const advance = (ms: number) => {
     clock.now = new Date(clock.now.getTime() + ms);
   };
-  return { effects: build(), build, outbox, logout, operations, events, notices, log, advance };
+  return {
+    effects: build(),
+    build,
+    outbox,
+    logout,
+    operations,
+    trustedDevices,
+    events,
+    notices,
+    log,
+    advance,
+  };
 }
 
 describe("DurableSecurityEffects", () => {
+  it("ends the trust of every trusted browser, and retries it from the outbox when that fails", async () => {
+    const { effects, outbox, trustedDevices, advance } = setup();
+    const job: SecurityEffectJob = { kind: "revoke_trusted_devices", userId: "subject-1" };
+    trustedDevices.revokeAll.mockRejectedValueOnce(new Error("db down"));
+
+    await effects.settle("/change-password", job);
+    expect(outbox.rows).toMatchObject([{ job, status: "pending" }]);
+
+    advance(DURABLE_RETRY_DELAYS_MS[0]);
+    await effects.drain();
+    expect(trustedDevices.revokeAll).toHaveBeenLastCalledWith(null, "subject-1");
+    expect(outbox.rows).toHaveLength(0);
+  });
+
   it("runs the effect immediately and writes nothing when it succeeds", async () => {
     const { effects, outbox, logout } = setup();
 

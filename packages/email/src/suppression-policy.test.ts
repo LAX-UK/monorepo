@@ -23,6 +23,7 @@ const TRANSACTIONAL = [
   "payout-transfer-failed-notice",
   "lot-won",
   "reset-password",
+  "account-exists",
   "new-device-login",
 ] as const;
 

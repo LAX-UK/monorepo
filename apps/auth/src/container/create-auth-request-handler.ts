@@ -180,12 +180,20 @@ export function createAuthRequestHandler(options: {
           notice("password_changed");
         }
         effects.push(settle({ kind: "revoke_subject_tokens", userId }));
+        // A browser kept trusted for two-step verification must not outlive a password change or a
+        // sign-out of other browsers: which browser a trust record belongs to is not recorded, so
+        // all of them are asked for the code again.
+        if (!path.endsWith("/reset-password")) {
+          effects.push(settle({ kind: "revoke_trusted_devices", userId }));
+        }
         await Promise.all(effects);
       } else if (rotates) {
+        await settle({ kind: "revoke_trusted_devices", userId });
         // The other browsers are ended once the new record has taken over (below): the products
         // this browser signed in to are told apart from them by the new record's id.
         notice(path.endsWith("/two-factor/disable") ? "two_factor_disabled" : "two_factor_enabled");
       } else if (path.endsWith("/two-factor/generate-backup-codes")) {
+        await settle({ kind: "revoke_trusted_devices", userId });
         notice("backup_codes_regenerated");
       }
     }
