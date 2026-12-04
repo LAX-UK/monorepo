@@ -74,7 +74,7 @@ describe("PersonEmailDeliveryService", () => {
     const view = await svc.get("u1", SUPPORT);
     expect(view?.sends).toMatchObject([
       { label: "Invoice", essential: true, status: "not_sent_blocked", product: "bid" },
-      { label: "Outbid", essential: false, status: "delivered", product: "bid" },
+      { label: "Outbid", essential: true, status: "delivered", product: "bid" },
     ]);
     expect(JSON.stringify(view)).not.toContain("secret");
     expect(JSON.stringify(view)).not.toContain("payment-invoice");

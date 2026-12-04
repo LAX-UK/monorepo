@@ -65,6 +65,9 @@ describe("EmailNotificationChannel outbid and won", () => {
     );
     expect(enqueued[0]?.template).toBe("bid-outbid");
     expect(enqueued[0]?.vars).toMatchObject({ currentBid: "£1,000.00" });
+    // Essential: no unsubscribe link (so no List-Unsubscribe header), a link to preferences.
+    expect(enqueued[0]?.vars).not.toHaveProperty("unsubscribeUrl");
+    expect(enqueued[0]?.vars).toMatchObject({ manageUrl: "https://test.lax.bid/settings#alerts" });
     expect(JSON.stringify(enqueued[0]?.vars)).not.toContain("higher bid");
   });
 
@@ -97,6 +100,44 @@ describe("EmailNotificationChannel outbid and won", () => {
       paymentUrl: `https://test.lax.bid/purchases/checkout/${LOT_ID}`,
     });
     expect(JSON.stringify(enqueued[0]?.vars)).not.toContain("portfolio");
+    expect(enqueued[0]?.vars).not.toHaveProperty("unsubscribeUrl");
+    expect(enqueued[0]?.vars).toMatchObject({ manageUrl: "https://test.lax.bid/settings#alerts" });
+  });
+
+  it("still links an unsubscribe on an optional email", async () => {
+    const { channel, enqueued } = setup();
+    await channel.send(
+      USER_ID,
+      payload({
+        type: "lot_ended_seller",
+        meta: { lotTitle: "Blue Vase", outcome: "sold", hammerPrice: "1000.00" },
+      }),
+    );
+    expect(enqueued[0]?.vars).toHaveProperty("unsubscribeUrl");
+  });
+
+  it("falls back to the outbox row's key so a retry cannot send the email twice", async () => {
+    const { channel, enqueued } = setup();
+    await channel.send(
+      USER_ID,
+      payload({
+        type: "outbid",
+        meta: { lotTitle: "Blue Vase", outboxIdempotencyKey: "outbid:lot-1:bid-1:user-prev" },
+      }),
+    );
+    expect(enqueued[0]?.idempotencyKey).toBe("outbid:lot-1:bid-1:user-prev");
+  });
+
+  it("prefers the email's own key when the notice sets one", async () => {
+    const { channel, enqueued } = setup();
+    await channel.send(
+      USER_ID,
+      payload({
+        type: "outbid",
+        meta: { lotTitle: "Blue Vase", outboxIdempotencyKey: "a", emailIdempotencyKey: "b" },
+      }),
+    );
+    expect(enqueued[0]?.idempotencyKey).toBe("b");
   });
 });
 

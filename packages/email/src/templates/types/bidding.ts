@@ -1,6 +1,6 @@
 import type { SaleCancelledAudience } from "@auction/branding";
 import type { EmailMoment, ZoneNote } from "./moment.js";
-import type { OptOutableLotVars, TemplateDomainSlice } from "./shared.js";
+import type { EssentialLotVars, OptOutableLotVars, TemplateDomainSlice } from "./shared.js";
 
 const names = [
   "bid-outbid",
@@ -19,11 +19,11 @@ const names = [
 type BiddingTemplateName = (typeof names)[number];
 
 type BiddingTemplateVars = {
-  "bid-outbid": OptOutableLotVars & {
+  "bid-outbid": EssentialLotVars & {
     /** Formatted for display ("£1,250.00"); left out when the amount is unknown. */
     currentBid?: string | null;
   };
-  "lot-won": OptOutableLotVars & {
+  "lot-won": EssentialLotVars & {
     /** Formatted for display; left out when the amount is unknown. */
     winningBid?: string | null;
     /** Checkout for this lot. */

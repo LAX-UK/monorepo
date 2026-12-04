@@ -9,8 +9,12 @@ const lot = (id: string, images: string[], status: "active" | "ended" = "active"
   title: `Lot ${id}`,
   status,
   endTime: new Date("2026-12-01T10:00:00Z"),
+  updatedAt: new Date("2026-11-20T09:00:00Z"),
   images,
 });
+
+const captureException = vi.fn();
+vi.mock("@sentry/nextjs", () => ({ captureException, captureMessage: vi.fn() }));
 
 const list = vi.fn();
 const fetchSales = vi.fn();
@@ -18,11 +22,13 @@ const getSitemapFreshness = vi.fn();
 
 vi.mock("@/lib/seo/is-indexing-allowed", () => ({ isIndexingAllowedAtBuildTime: () => true }));
 vi.mock("@/lib/site-url", () => ({ getSiteUrl: () => BASE }));
-vi.mock("@/lib/catalog/catalog.server", () => ({
-  getServerLotReader: async () => ({ list }),
+vi.mock("@/lib/data/http/public-catalogue.server", () => ({
+  getPublicLotList: (params: unknown) => list(params),
 }));
-vi.mock("@/lib/data/http/artist.server", () => ({ fetchArtistsForSitemap: async () => [] }));
-vi.mock("@/lib/data/http/sales.server", () => ({ fetchSalesForSitemap: () => fetchSales() }));
+vi.mock("@/lib/data/http/artist.server", () => ({ fetchArtistsPageForSitemap: async () => [] }));
+vi.mock("@/lib/data/http/sales.server", () => ({
+  fetchSalesPageForSitemap: (offset: number) => fetchSales(offset),
+}));
 vi.mock("@/lib/data/http/press.server", () => ({
   fetchPressHubMeta: async () => ({
     total: 0,
@@ -38,6 +44,7 @@ describe("sitemap lot images", () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_MEDIA_BASE_URL = "https://media.example.test";
     list.mockReset();
+    captureException.mockReset();
     fetchSales.mockResolvedValue([]);
     getSitemapFreshness.mockResolvedValue([]);
   });
@@ -51,7 +58,9 @@ describe("sitemap lot images", () => {
             lot("c", ["https://cdn.example.test/c.jpg"]),
             lot("d", []),
           ]
-        : [lot("e", ["uploads/lots/e.jpg"], "ended")],
+        : status === "ended"
+          ? [lot("e", ["uploads/lots/e.jpg"], "ended")]
+          : [],
     );
 
     const { default: sitemap } = await import("./sitemap");
@@ -101,22 +110,99 @@ describe("sitemap lot images", () => {
     expect(xml).toContain(`<image:loc>${BASE}/images/x.jpg</image:loc>`);
   });
 
-  it("keeps the existing limits and published filters", async () => {
+  it("asks for public lots only, in pages the API accepts", async () => {
     list.mockResolvedValue([]);
     const { default: sitemap } = await import("./sitemap");
     await sitemap();
 
     expect(list).toHaveBeenCalledWith({
       status: "active",
-      limit: 500,
+      limit: 100,
       offset: 0,
       sort: "endingAsc",
     });
     expect(list).toHaveBeenCalledWith({
       status: "ended",
-      limit: 500,
+      limit: 100,
       offset: 0,
       sort: "endedDesc",
     });
+    expect(list).toHaveBeenCalledWith({
+      status: "scheduled",
+      limit: 100,
+      offset: 0,
+      sort: "endingAsc",
+    });
+    expect(Math.max(...list.mock.calls.map(([params]) => params.limit))).toBeLessThanOrEqual(100);
+  });
+
+  it("walks every page of lots and sales, and dates each lot by its last change", async () => {
+    const full = Array.from({ length: 100 }, (_, n) => lot(`a${n}`, []));
+    list.mockImplementation(async ({ status, offset }: { status: string; offset: number }) => {
+      if (status !== "active") return [];
+      return offset === 0 ? full : [lot("a-last", [])];
+    });
+    const fullSales = Array.from({ length: 100 }, (_, n) => ({ id: `s${n}`, title: `Sale ${n}` }));
+    fetchSales.mockImplementation(async (offset: number) =>
+      offset === 0 ? fullSales : [{ id: "s-last", title: "Last sale" }],
+    );
+
+    const { default: sitemap } = await import("./sitemap");
+    const entries = await sitemap();
+
+    expect(entries.filter((e) => e.url.includes("/lot/"))).toHaveLength(101);
+    expect(entries.filter((e) => e.url.includes("/sales/"))).toHaveLength(101);
+    const entry = entries.find((e) => e.url.includes("a-last") || e.url.endsWith("/a-last"));
+    expect(entry?.lastModified).toEqual(new Date("2026-11-20T09:00:00Z"));
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed read and still serves the rows fetched before it", async () => {
+    const full = Array.from({ length: 100 }, (_, n) => lot(`a${n}`, []));
+    list.mockImplementation(async ({ status, offset }: { status: string; offset: number }) => {
+      if (status !== "active") return [];
+      if (offset === 0) return full;
+      throw new Error("Failed to load lots: 503");
+    });
+
+    const { default: sitemap } = await import("./sitemap");
+    const entries = await sitemap();
+
+    expect(entries.filter((e) => e.url.includes("/lot/"))).toHaveLength(100);
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls[0]?.[1]).toMatchObject({
+      tags: { area: "sitemap", list: "lots-active" },
+    });
+  });
+
+  it("lists only what the public read returns, never the session's wider list", async () => {
+    list.mockImplementation(async ({ status }: { status: string }) =>
+      status === "active" ? [lot("shown", [])] : [],
+    );
+    const { default: sitemap } = await import("./sitemap");
+    const urls = (await sitemap()).map((e) => e.url);
+
+    expect(urls.filter((u) => u.includes("/lot/"))).toHaveLength(1);
+    for (const [params] of list.mock.calls) {
+      expect(["scheduled", "active", "ended"]).toContain(params.status);
+    }
+  });
+
+  it("lists a lot once when it comes back in both the scheduled and the active list", async () => {
+    list.mockImplementation(async ({ status }: { status: string }) =>
+      status === "scheduled" || status === "active" ? [lot("atg-1", [])] : [],
+    );
+    const { default: sitemap } = await import("./sitemap");
+    const entries = await sitemap();
+
+    expect(entries.filter((e) => e.url.includes("atg-1"))).toHaveLength(1);
+  });
+
+  it("leaves lastmod off entries that have no real date", async () => {
+    list.mockResolvedValue([]);
+    const { default: sitemap } = await import("./sitemap");
+    const home = (await sitemap()).find((e) => e.url === BASE);
+    expect(home).toBeDefined();
+    expect(home?.lastModified).toBeUndefined();
   });
 });
