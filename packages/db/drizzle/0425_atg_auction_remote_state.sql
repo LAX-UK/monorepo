@@ -4,11 +4,16 @@
 -- poll fills published auctions within one tick. Re-running changes nothing.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
-ALTER TABLE "atg_auction_link"
-  ADD COLUMN IF NOT EXISTS "remote_checked_at" timestamp with time zone,
-  ADD COLUMN IF NOT EXISTS "remote_published" boolean,
-  ADD COLUMN IF NOT EXISTS "remote_approved" boolean,
-  ADD COLUMN IF NOT EXISTS "remote_status_code" integer,
-  ADD COLUMN IF NOT EXISTS "remote_missing_at" timestamp with time zone,
-  ADD COLUMN IF NOT EXISTS "remote_starts_at" timestamp with time zone,
-  ADD COLUMN IF NOT EXISTS "remote_ends_at" timestamp with time zone;
+ALTER TABLE "atg_auction_link" ADD COLUMN IF NOT EXISTS "remote_checked_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "atg_auction_link" ADD COLUMN IF NOT EXISTS "remote_published" boolean;
+--> statement-breakpoint
+ALTER TABLE "atg_auction_link" ADD COLUMN IF NOT EXISTS "remote_approved" boolean;
+--> statement-breakpoint
+ALTER TABLE "atg_auction_link" ADD COLUMN IF NOT EXISTS "remote_status_code" integer;
+--> statement-breakpoint
+ALTER TABLE "atg_auction_link" ADD COLUMN IF NOT EXISTS "remote_missing_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "atg_auction_link" ADD COLUMN IF NOT EXISTS "remote_starts_at" timestamp with time zone;
+--> statement-breakpoint
+ALTER TABLE "atg_auction_link" ADD COLUMN IF NOT EXISTS "remote_ends_at" timestamp with time zone;

@@ -19,6 +19,7 @@ const COLUMN_ADDING_MIGRATIONS = [
   "0234_atg_sale_settings",
   "0234a_atg_white_label_sale_link",
   "0420_atg_saleroom_link",
+  "0425_atg_auction_remote_state",
 ];
 const laterMigrations = COLUMN_ADDING_MIGRATIONS.map((tag) =>
   readFileSync(join(__dirname, `../drizzle/${tag}.sql`), "utf8"),
