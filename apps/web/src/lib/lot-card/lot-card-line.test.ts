@@ -73,4 +73,36 @@ describe("lotCardLineModel", () => {
       lotCardLineModel(lot({ status: "ended", endTime: "2026-11-01T10:00:00Z" }), NOW),
     ).toMatchObject({ label: "Not sold", value: null });
   });
+
+  describe("a lot the server still has open", () => {
+    const hybrid = { status: "active", deliveryMode: "hybrid" } as const;
+    const overrun = lot({
+      endTime: "2026-11-02T10:00:00Z",
+      currentPrice: "1750.00",
+      startingPrice: "1750.00",
+    });
+
+    it("is never 'Not sold' when a hybrid sale runs past the lot's planned time", () => {
+      const model = lotCardLineModel(overrun, NOW, { sale: hybrid });
+      expect(model.label).not.toBe("Not sold");
+      expect(model).toMatchObject({ label: "Starting bid", value: "£1,750", time: "closes" });
+    });
+
+    it("says the same on a device clock that is hours fast or slow", () => {
+      const fast = new Date(NOW.getTime() + 6 * 3_600_000);
+      const slow = new Date(NOW.getTime() - 6 * 3_600_000);
+      for (const clock of [fast, slow]) {
+        const model = lotCardLineModel(overrun, clock, { sale: hybrid });
+        expect(model).toMatchObject({ label: "Starting bid", value: "£1,750" });
+      }
+      // The lot with time left on a fast clock is open too, not a result.
+      const open = lotCardLineModel(lot(), new Date("2026-11-09T00:00:00Z"), { sale: hybrid });
+      expect(open.label).toBe("Current bid");
+    });
+
+    it("is not 'Not sold' on an online sale either", () => {
+      const online = { status: "active", deliveryMode: "online" } as const;
+      expect(lotCardLineModel(overrun, NOW, { sale: online }).label).not.toBe("Not sold");
+    });
+  });
 });
