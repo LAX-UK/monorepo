@@ -5,10 +5,17 @@ import { revalidateAdminSaleDetail } from "@/lib/actions/revalidate-admin-sale-d
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
 import { stepUpErrorCode } from "@/lib/auth/step-up/step-up-error-code";
 import { getWriteContainer } from "@/lib/data/write-container.server";
-import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/form-result";
+import {
+  type ActionResult,
+  actionFailure,
+  actionSuccess,
+  firstZodErrorMessage,
+  zodErrorToFieldErrors,
+} from "@/lib/forms/form-result";
 import { LOTS_ACCESS, SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
 import type { LotStatus } from "@auction/types";
+import { cancelLotBodySchema } from "@auction/validators";
 import { revalidatePath } from "next/cache";
 
 /** How many people a sale alert would reach; null when it cannot be read (the box then has no count). */
@@ -107,7 +114,7 @@ export async function adminMarkSaleEndedResultAction(
 export async function adminCancelLotInSaleResultAction(
   saleId: string,
   lotId: string,
-  reason?: string,
+  reason: string,
 ): Promise<ActionResult<void>> {
   return instrumentServerAction("adminCancelLotInSaleResultAction", async () => {
     const denied = await denyUnlessAdminCapability(SALES_ACCESS);
@@ -115,9 +122,13 @@ export async function adminCancelLotInSaleResultAction(
     const sid = saleId.trim();
     const lid = lotId.trim();
     if (!sid || !lid) return actionFailure("Missing sale or lot");
+    const parsed = cancelLotBodySchema.safeParse({ reason });
+    if (!parsed.success) {
+      return actionFailure(firstZodErrorMessage(parsed.error), zodErrorToFieldErrors(parsed.error));
+    }
     const { adminSales } = getWriteContainer();
-    const r = await adminSales.cancelLot(sid, lid, reason ? { reason } : {});
-    if (!r.ok) return actionFailure(r.message, undefined, r.status);
+    const r = await adminSales.cancelLot(sid, lid, parsed.data);
+    if (!r.ok) return actionFailure(r.message, undefined, r.status, stepUpErrorCode(r));
     revalidateAdminSaleDetail(sid);
     revalidatePath("/admin/lots");
     revalidatePath("/lot", "layout");
@@ -140,7 +151,7 @@ export async function adminSetLotStatusResultAction(
     if (!sid || !lid) return actionFailure("Missing sale or lot");
     const { adminSales } = getWriteContainer();
     const r = await adminSales.setLotStatus(sid, lid, status, reason);
-    if (!r.ok) return actionFailure(r.message, undefined, r.status);
+    if (!r.ok) return actionFailure(r.message, undefined, r.status, stepUpErrorCode(r));
     revalidateAdminSaleDetail(sid);
     revalidatePath("/admin/lots");
     revalidatePath("/lot", "layout");

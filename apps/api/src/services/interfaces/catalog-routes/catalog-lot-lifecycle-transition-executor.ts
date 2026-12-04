@@ -18,6 +18,7 @@ export interface ILotLifecycleTransitionExecutor {
     role: UserRole | string;
     lotId: string;
     staffRoles?: StaffRoles | undefined;
-    cancelReason: "admin_override" | "manual";
+    /** The written reason for the withdrawal, kept on the audit event. */
+    note: string;
   }): Promise<Result<Lot, LotError | AuthzError>>;
 }

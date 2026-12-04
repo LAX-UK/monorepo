@@ -43,7 +43,8 @@ export interface ICatalogLotLifecycleHttpApplicationService {
     role: UserRole;
     lotId: string;
     staffRoles: StaffRoles | undefined;
-    cancelReason: "admin_override" | "manual";
+    /** The written reason for the withdrawal, kept on the audit event. */
+    note: string;
   }): Promise<CatalogRouteOutcome<PresentedLot>>;
 
   softDelete(input: {

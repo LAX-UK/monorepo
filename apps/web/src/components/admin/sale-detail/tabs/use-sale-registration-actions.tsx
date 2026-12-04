@@ -1,6 +1,7 @@
 "use client";
 
 import { AssignPaddleDialog } from "@/components/admin/assign-paddle-dialog";
+import { rejectRegistrationRequest } from "@/components/admin/sale-detail/tabs/reject-registration-request";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminDecideSaleRegistrationResultAction } from "@/lib/actions/admin";
 import { checkInBidder } from "@/lib/admin/saleroom/check-in.client";
@@ -102,26 +103,7 @@ export function useSaleRegistrationActions({ saleId, saleroom, hybrid }: Options
           label: "Reject",
           tone: "danger",
           onSelect: () =>
-            ask({
-              title: `Reject ${bidder}'s registration?`,
-              description:
-                "They will not be able to bid in this sale unless they register again. The reason is kept with the registration.",
-              confirmLabel: "Reject registration",
-              tone: "danger",
-              reason: {
-                label: "Reason",
-                description: "Why this registration is not accepted.",
-                maxLength: 500,
-              },
-              run: ({ reason }) =>
-                adminDecideSaleRegistrationResultAction({
-                  saleId,
-                  registrationId: row.id,
-                  decision: "reject",
-                  reason,
-                }),
-              success: `${bidder}'s registration rejected`,
-            }),
+            ask(rejectRegistrationRequest({ saleId, registrationId: row.id, bidder })),
         });
       }
       return actions;

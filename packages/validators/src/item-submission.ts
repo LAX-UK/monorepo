@@ -235,8 +235,19 @@ export const acceptConsignmentAgreementBodySchema = z.object({
 
 export type AcceptConsignmentAgreementBody = z.infer<typeof acceptConsignmentAgreementBodySchema>;
 
+/** The shortest rejection reason accepted; the seller is emailed it. */
+export const SUBMISSION_REJECTION_REASON_MIN = 10;
+
 export const rejectSubmissionBodySchema = z.object({
-  rejectionReason: z.string().trim().min(1, "Rejection reason is required").max(2000),
+  rejectionReason: z
+    .string()
+    .trim()
+    .min(1, "Rejection reason is required")
+    .min(
+      SUBMISSION_REJECTION_REASON_MIN,
+      `Enter a reason of at least ${SUBMISSION_REJECTION_REASON_MIN} characters`,
+    )
+    .max(2000),
   reviewNotes: z.string().max(5000).optional(),
 });
 

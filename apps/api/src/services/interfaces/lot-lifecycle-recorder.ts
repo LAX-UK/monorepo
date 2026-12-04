@@ -44,6 +44,8 @@ export interface ILotLifecycleRecorder {
     lotRow: Pick<Lot, "id" | "status" | "saleId" | "sellerLegalEntityId">,
     reason: LotCancelledPayload["reason"],
     actorUserId?: string | null,
+    /** The written reason staff gave; kept on the audit event only. */
+    note?: string,
   ): Promise<void>;
 
   recordActivated(
