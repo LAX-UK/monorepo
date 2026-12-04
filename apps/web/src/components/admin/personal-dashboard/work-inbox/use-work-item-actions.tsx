@@ -10,6 +10,7 @@ import { rejectSubmissionRequest } from "@/components/admin/submissions/reject-s
 import { executeWorkItemActionAction } from "@/lib/actions/admin/admin-work-item-actions";
 import {
   WORK_ACTION_LABELS,
+  heldPaymentFacts,
   workActionConfirm,
   workActionDone,
   workActionIsDestructive,
@@ -87,12 +88,22 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
         // One key per dialog: a second press repeats the request, a reopened dialog starts anew.
         const key = held ? crypto.randomUUID() : undefined;
         confirm.ask({
-          title: `Refund the payment for ${item.title}?`,
+          title: `Refund the payment for ${held ? workItemSubject(item) : item.title}?`,
           description: held
             ? MANUAL_REVIEW_REFUND.description
             : "The buyer gets the full amount back on their original payment method. A refund cannot be undone.",
           ...(item.subtitle
-            ? { body: <KeyValueList items={[{ label: "Payment", value: item.subtitle }]} /> }
+            ? {
+                body: (
+                  <KeyValueList
+                    items={
+                      held
+                        ? heldPaymentFacts(item.subtitle)
+                        : [{ label: "Payment", value: item.subtitle }]
+                    }
+                  />
+                ),
+              }
             : {}),
           confirmLabel: "Refund payment",
           cancelLabel: "Keep payment",
@@ -164,7 +175,7 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
             ? {
                 stepUpAction: "release the payment for checkout",
                 ...(item.subtitle
-                  ? { body: <KeyValueList items={[{ label: "Payment", value: item.subtitle }]} /> }
+                  ? { body: <KeyValueList items={heldPaymentFacts(item.subtitle)} /> }
                   : {}),
               }
             : {}),

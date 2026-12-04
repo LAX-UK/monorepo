@@ -173,7 +173,8 @@ describe("work inbox on a payment held for manual review", () => {
 
     expect(screen.getByText("Release Lot 12: Blue interior for checkout?")).toBeInTheDocument();
     expect(screen.getByText(/No money is taken until Stripe confirms/)).toBeInTheDocument();
-    expect(screen.getByText("buyer@example.com · £12,000.00")).toBeInTheDocument();
+    expect(screen.getByText("buyer@example.com")).toBeInTheDocument();
+    expect(screen.getByText("£12,000.00")).toBeInTheDocument();
 
     fireEvent.click(
       screen.getAllByRole("button", { name: "Release for checkout" }).at(-1) as HTMLElement,
@@ -190,9 +191,11 @@ describe("work inbox on a payment held for manual review", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Refund payment" }));
 
+    expect(screen.getByText("Refund the payment for Lot 12: Blue interior?")).toBeInTheDocument();
     expect(screen.getByText(/the lot does not settle/)).toBeInTheDocument();
     expect(screen.getByLabelText("Reason for the refund")).toBeInTheDocument();
-    expect(screen.getByText("buyer@example.com · £12,000.00")).toBeInTheDocument();
+    expect(screen.getByText("buyer@example.com")).toBeInTheDocument();
+    expect(screen.getByText("£12,000.00")).toBeInTheDocument();
   });
 });
 

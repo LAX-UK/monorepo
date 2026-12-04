@@ -168,6 +168,21 @@ export function workActionConfirm(
   return ask ? { ...ask, confirmLabel: label } : null;
 }
 
+/**
+ * The facts a held-payment confirm shows: the buyer and the amount, from a subtitle that reads
+ * "buyer · £1,000.00". A subtitle in any other shape is shown whole, as "Payment".
+ */
+export function heldPaymentFacts(
+  subtitle: string,
+): { label: string; value: string; numeric?: boolean }[] {
+  const at = subtitle.lastIndexOf(" · ");
+  if (at < 0) return [{ label: "Payment", value: subtitle }];
+  return [
+    { label: "Buyer", value: subtitle.slice(0, at) },
+    { label: "Amount", value: subtitle.slice(at + 3), numeric: true },
+  ];
+}
+
 /** Urgent and high work is marked; everything else carries no badge, so the marks stand out. */
 export function workPriority(severity: AdminWorkItemSeverity): StatusPresentation | null {
   if (severity === "critical") return { label: "Urgent", tone: "danger" };

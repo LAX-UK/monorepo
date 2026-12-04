@@ -132,3 +132,14 @@ describe("workItemGuidance", () => {
     );
   });
 });
+
+describe("heldPaymentFacts", () => {
+  it("splits the buyer from the amount, and shows an unfamiliar subtitle whole", async () => {
+    const { heldPaymentFacts } = await import("./work-inbox.vm");
+    expect(heldPaymentFacts("buyer@example.com · £1,200.00")).toEqual([
+      { label: "Buyer", value: "buyer@example.com" },
+      { label: "Amount", value: "£1,200.00", numeric: true },
+    ]);
+    expect(heldPaymentFacts("£1,200.00")).toEqual([{ label: "Payment", value: "£1,200.00" }]);
+  });
+});
