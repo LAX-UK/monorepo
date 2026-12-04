@@ -1,4 +1,4 @@
-import { londonDateOf, londonMidnight } from "@auction/domain";
+import { londonDateOf, londonMidnight, saleNeedsSetup } from "@auction/domain";
 import type {
   ICollectionBookingReader,
   IFailedJobReviewReader,
@@ -6,7 +6,6 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { ISaleroomLiveSessionCounter } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
-import type { Sale } from "@auction/types";
 import type { AmlService } from "../aml/aml.service.js";
 import type { IConditionReportAdminService } from "../interfaces/condition-report.js";
 import type { ILotFulfilmentService } from "../interfaces/lot-fulfilment-service.js";
@@ -31,14 +30,6 @@ export type CreateAdminNavCountsDepsInput = {
   failedJobs: Pick<IFailedJobReviewReader, "countNeedsReview">;
   now: () => Date;
 };
-
-function saleNeedsSetup(saleRow: Sale, lotCount: number): boolean {
-  if (saleRow.status !== "draft") return false;
-  if (lotCount === 0) return true;
-  if (!saleRow.startTime || !saleRow.endTime) return true;
-  if (saleRow.deliveryMode === "onsite" && !saleRow.locationName && !saleRow.venueId) return true;
-  return false;
-}
 
 export function createAdminNavCountsDeps(input: CreateAdminNavCountsDepsInput): AdminNavCountsDeps {
   const actionableFulfilment = new Set([
@@ -99,7 +90,13 @@ export function createAdminNavCountsDeps(input: CreateAdminNavCountsDepsInput): 
         limit: 100,
         offset: 0,
       });
-      return rows.filter((row) => saleNeedsSetup(row.sale, row.lots.length)).length;
+      return rows.filter((row) =>
+        saleNeedsSetup({
+          ...row.sale,
+          hasVenue: Boolean(row.sale.locationName || row.sale.venueId),
+          lotCount: row.lots.length,
+        }),
+      ).length;
     },
     getDraftLotsMissingPhotos: () =>
       input.repoFactory.root.lot.countMatching({ status: "draft", needsPhotos: true }),

@@ -1,19 +1,9 @@
 import { buildListHref } from "@/lib/admin/admin-list-params";
 import { adminSaleListPath } from "@/lib/admin/catalog-routes";
-import { venueOneLiner } from "@/lib/admin/sales/sale-detail-helpers";
-import type { Sale } from "@auction/types";
 
 export type SaleLensId = "all" | "upcoming" | "live" | "closed" | "settled" | "setup";
 
 const BASE = adminSaleListPath();
-
-export function saleNeedsSetup(sale: Sale, lotCount: number): boolean {
-  if (sale.status !== "draft") return false;
-  if (lotCount === 0) return true;
-  if (!sale.startTime || !sale.endTime) return true;
-  if (sale.deliveryMode === "onsite" && !venueOneLiner(sale)) return true;
-  return false;
-}
 
 export function saleLensHref(
   lens: SaleLensId,

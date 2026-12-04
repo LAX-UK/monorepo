@@ -7,7 +7,7 @@ import {
   atgLotBadgeLabel,
 } from "@/lib/catalog/atg-public-copy";
 import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
-import type { LotBadgeCopy } from "@auction/domain";
+import { type LotBadgeCopy, atgSalePhaseOf } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
 
@@ -44,12 +44,8 @@ export function isAtgReadOnlyCatalogSale(sale: AtgSaleFields | null | undefined)
 }
 
 /**
- * Where an ATG-run sale stands for a visitor. Null for LAX and free sales. The single place that
- * decides the phase; every public surface reads it.
- *
- * Once staff close the auction it is `ended`. Before that, ATG's own report decides: every lot
- * ended is `finished` (results to follow); past the sale's end time with lots still open is
- * `closing`; before the start is `before`; otherwise `live`.
+ * Where an ATG-run sale stands for a visitor. Null for LAX and free sales: the public gate, then
+ * the shared phase rule (`atgSalePhaseOf` in `@auction/domain`), which staff screens read too.
  */
 export function atgSalePhase(
   sale: AtgPhaseFields | null | undefined,
@@ -58,10 +54,15 @@ export function atgSalePhase(
   if (!sale) return null;
   const state = atgCatalogState(sale);
   if (!state) return null;
-  if (state === "ended") return "ended";
-  if (liveStatus(sale.startTime, now) === "scheduled") return "before";
-  if (sale.atgBiddingClosed === true) return "finished";
-  return new Date(sale.endTime).getTime() <= now.getTime() ? "closing" : "live";
+  return atgSalePhaseOf(
+    {
+      startTime: sale.startTime,
+      endTime: sale.endTime,
+      ended: state === "ended",
+      biddingClosed: sale.atgBiddingClosed,
+    },
+    now,
+  );
 }
 
 /**
