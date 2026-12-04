@@ -8,8 +8,8 @@ import {
   type PaddleReleaseReason,
   SalePaddleConflictError,
 } from "../interfaces/sale-paddle-allocator.js";
+import { isPaddleUniqueViolation } from "../lib/paddle-unique-violation.js";
 import { SalePaddleAllocator } from "../lib/sale-paddle-allocator.js";
-import { isPaddleUniqueViolation } from "./drizzle-paddle.repository.js";
 
 /** The ledger on one Drizzle transaction. Every statement runs in the caller's transaction. */
 export class DrizzleSalePaddleLedger implements ISalePaddleLedger {
