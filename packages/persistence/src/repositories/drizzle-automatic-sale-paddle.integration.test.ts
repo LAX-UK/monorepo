@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
 import {
+  bidIdentityDirectory,
   domainEvent,
   legalEntity,
   legalEntityMember,
@@ -56,6 +57,13 @@ describe.skipIf(!HAS_DB)("automatic sale paddles (integration)", () => {
       emailVerified: true,
       createdAt: now,
       updatedAt: now,
+    });
+    await db.insert(bidIdentityDirectory).values({
+      subjectId: id,
+      email: `${id}@integration.test`,
+      name: id,
+      emailVerified: true,
+      identityCreatedAt: now,
     });
     await db
       .insert(legalEntityMember)

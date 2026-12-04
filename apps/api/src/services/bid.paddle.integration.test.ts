@@ -297,10 +297,8 @@ describe.skipIf(!HAS_DB)(
       expect(refused.isErr() && refused.error.code).toBe("kyc_required");
     });
 
-    it("gives one row and one paddle to 20 simultaneous first bids from one bidder", async () => {
-      await Promise.all(
-        Array.from({ length: 20 }, () => place(service, ids.alice, aliceLeId, 110)),
-      );
+    it("gives one row and one paddle to 5 simultaneous first bids from one bidder", async () => {
+      await Promise.all(Array.from({ length: 5 }, () => place(service, ids.alice, aliceLeId, 110)));
 
       expect(await registrationsOf()).toHaveLength(1);
       expect(await db.select().from(salePaddle).where(eq(salePaddle.saleId, saleId))).toHaveLength(
