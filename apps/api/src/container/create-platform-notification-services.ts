@@ -1,11 +1,13 @@
 import { webPublicCacheInvalidatorFromEnv } from "@auction/background-runtime";
 import { PublicPageCacheNotificationSender } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
+import { parsePaymentTierLimits } from "@auction/domain";
 import {
   laxAccountPageUrl,
   resolveLaxAccountOrigin,
 } from "@auction/lax-ecosystem/lax-account-origin";
 import {
+  DrizzleBidMembershipReader,
   DrizzleInvoiceDetailsRepository,
   DrizzleRecipientZoneReader,
 } from "@auction/persistence/repositories";
@@ -13,13 +15,16 @@ import type { Env } from "../env.js";
 import { EmailNotificationChannel } from "../infrastructure/email-notification.channel.js";
 import { InAppNotificationChannel } from "../infrastructure/in-app-notification.channel.js";
 import { NoOpPushSender } from "../infrastructure/no-op-push.sender.js";
+import { PaymentInvoiceDetailsReader } from "../infrastructure/payment-invoice-details.reader.js";
 import { PushNotificationChannel } from "../infrastructure/push-notification.channel.js";
 import { RedisNotificationSender } from "../infrastructure/redis-notification.sender.js";
 import { RedisUserNotificationPublisher } from "../infrastructure/redis-user-notification.publisher.js";
 import { WebPushSender } from "../infrastructure/web-push.sender.js";
 import { WhatsappNotificationChannel } from "../infrastructure/whatsapp-notification.channel.js";
-import { createAppLogger } from "../lib/logger.js";
+import { createAppLogger, createBaseLogger } from "../lib/logger.js";
+import { recordMoneyPathEvent } from "../middleware/metrics.js";
 import type { IPushSender } from "../services/interfaces/push.js";
+import type { InvoiceAddressingService } from "../services/invoice-addressing.js";
 import { NotificationOutboxProcessor } from "../services/notification-outbox.processor.js";
 import { NotificationOutboxService } from "../services/notification-outbox.service.js";
 import { NotificationDispatcher } from "../services/notification.dispatcher.js";
@@ -43,6 +48,8 @@ export type CreatePlatformNotificationServicesInput = {
   infra: ContainerInfra;
   repos: ContainerRepositories;
   core: ContainerPlatformCore;
+  /** The shared bill-to resolver; the payment-due email reads the same name and address. */
+  invoiceAddressingService: InvoiceAddressingService;
 };
 
 export function createPlatformNotificationServices(
@@ -90,6 +97,20 @@ export function createPlatformNotificationServices(
     laxAccountPageUrl(
       resolveLaxAccountOrigin(env.LAX_ACCOUNT_PUBLIC_ORIGIN, env.NODE_ENV),
       "timeZone",
+    ),
+    new PaymentInvoiceDetailsReader({
+      invoices: repos.bidInvoiceRepository,
+      lots: repos.lotRepo,
+      accounts: repos.legalEntityRepository,
+      memberships: new DrizzleBidMembershipReader(input.db),
+      limits: parsePaymentTierLimits(env),
+      addressing: input.invoiceAddressingService,
+      metrics: { record: recordMoneyPathEvent },
+      log: createBaseLogger(env).child({ component: "payment_invoice_email" }),
+    }),
+    laxAccountPageUrl(
+      resolveLaxAccountOrigin(env.LAX_ACCOUNT_PUBLIC_ORIGIN, env.NODE_ENV),
+      "addresses",
     ),
   );
   const channels = env.ENABLE_WHATSAPP_CHANNEL

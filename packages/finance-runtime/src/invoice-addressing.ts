@@ -1,10 +1,7 @@
+import { billedToName } from "@auction/domain";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
-import type {
-  IAddressRepository,
-  IInvoiceDetailsReader,
-  IProfileReader,
-} from "@auction/persistence/interfaces";
+import type { IAddressRepository, IInvoiceDetailsReader } from "@auction/persistence/interfaces";
 import type { BillToContext } from "@auction/types";
 import type { Logger } from "pino";
 
@@ -55,7 +52,6 @@ export class InvoiceAddressingService {
   constructor(
     private readonly payments: IPaymentWriteRepository,
     private readonly legalEntities: ILegalEntityRepository,
-    private readonly profiles: IProfileReader,
     private readonly addresses: IAddressRepository,
     /** The organisation's own invoice address and PO reference, when its finance team set them. */
     private readonly invoiceDetails: IInvoiceDetailsReader,
@@ -119,7 +115,7 @@ export class InvoiceAddressingService {
     }
 
     if (entity.kind === "organisation") {
-      const name = entity.legalName?.trim() || entity.displayName.trim() || "—";
+      const name = billedToName(entity);
       const [details, registered] = await Promise.all([
         this.invoiceDetails.find(entity.id),
         this.legalEntities.findPreferredBillToLegalEntityAddress(entity.id),
@@ -162,7 +158,7 @@ export class InvoiceAddressingService {
       return {
         billTo: {
           kind: "individual",
-          billToName: entity.displayName.trim() || "—",
+          billToName: billedToName(entity),
           addressLines: [],
           vatLine: null,
           addressIncomplete: true,
@@ -172,8 +168,6 @@ export class InvoiceAddressingService {
       };
     }
 
-    const profile = await this.profiles.getProfile(userId);
-    const billToName = profile?.name?.trim() || entity.displayName.trim() || "—";
     const rows = await this.addresses.listByUser(userId);
     const addr = pickDefaultUserAddress(rows);
     let addressLines: string[] = [];
@@ -189,7 +183,7 @@ export class InvoiceAddressingService {
     return {
       billTo: {
         kind: "individual",
-        billToName,
+        billToName: billedToName(entity),
         addressLines,
         vatLine: null,
         addressIncomplete,
