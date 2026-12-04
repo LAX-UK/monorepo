@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import { bidIdentityDirectory, notificationPreference } from "@auction/db/schema";
+import { withLockedPreferencesOn } from "@auction/domain";
 import type { NotificationPreference } from "@auction/types";
 import type { InferSelectModel } from "drizzle-orm";
 import { eq } from "drizzle-orm";
@@ -18,8 +19,9 @@ import {
 
 type Row = InferSelectModel<typeof notificationPreference>;
 
+/** Alerts that protect a bid or a payment read as on, whatever an old row holds. */
 function mapRow(row: Row): NotificationPreference {
-  return {
+  return withLockedPreferencesOn({
     userId: row.userId,
     outbidInApp: row.outbidInApp,
     wonInApp: row.wonInApp,
@@ -55,7 +57,7 @@ function mapRow(row: Row): NotificationPreference {
     quietEnd: row.quietEnd ?? null,
     quietTimeZone: row.quietTimeZone,
     updatedAt: row.updatedAt,
-  };
+  });
 }
 
 export class DrizzleNotificationPreferenceRepository

@@ -305,8 +305,8 @@ function QuietHours({
   const changed = start !== savedStart || end !== savedEnd;
   const isSet = Boolean(savedStart && savedEnd);
   const hint = isSet
-    ? `App alerts on your devices wait from ${savedStart} until ${savedEnd}. Emails still arrive.`
-    : "Not set. Choose times to hold app alerts on your devices overnight. Emails still arrive.";
+    ? `From ${savedStart} until ${savedEnd}, app alerts on your devices are silenced, except outbid, won and payment alerts. Emails still arrive.`
+    : "Not set. Choose times to silence app alerts on your devices overnight, except outbid, won and payment alerts. Emails still arrive.";
   return (
     <div>
       <p className="text-lax-14 font-semibold text-lax-fg">Quiet hours</p>

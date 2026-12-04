@@ -71,10 +71,19 @@ export function notificationSilencedByMute(
 }
 
 /**
- * Security alerts that go out during a person's quiet hours too. Quiet hours drop email and push
- * rather than delay them, and a payout bank change someone did not make has to be seen at once.
+ * Notices whose push or WhatsApp alert goes out during a person's quiet hours too: a payout bank
+ * change someone did not make, and the alerts that protect a bid or a payment (being outbid, a
+ * won lot, an invoice, its reminders and a default notice). Quiet hours skip every other push
+ * rather than delay it. Email is never held back by quiet hours, so it is not decided here.
  */
-export const NOTIFICATION_IGNORES_QUIET_HOURS_TYPES = ["payout_bank_changed"] as const;
+export const NOTIFICATION_IGNORES_QUIET_HOURS_TYPES = [
+  "payout_bank_changed",
+  "outbid",
+  "lot_won",
+  "payment_due",
+  "payment_reminder",
+  "buyer_default_notice",
+] as const;
 
 const IGNORES_QUIET_HOURS = new Set<string>(NOTIFICATION_IGNORES_QUIET_HOURS_TYPES);
 

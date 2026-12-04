@@ -1,6 +1,10 @@
 import { type Context, Hono } from "hono";
 import type { ContainerEmailRoutesSlice } from "../container.js";
 import { verifyUnsubscribeToken } from "../lib/email-unsubscribe-token.js";
+import {
+  EssentialEmailError,
+  unsubscribeTokenIsEssential,
+} from "../services/email-unsubscribe.service.js";
 
 export function createEmailRoutes(container: ContainerEmailRoutesSlice) {
   const r = new Hono();
@@ -10,6 +14,11 @@ export function createEmailRoutes(container: ContainerEmailRoutesSlice) {
     if (!token) return c.text("Missing unsubscribe token", 400);
     try {
       const payload = verifyUnsubscribeToken(token, container.env.EMAIL_UNSUBSCRIBE_SECRET);
+      if (unsubscribeTokenIsEssential(payload)) {
+        return c.html(
+          "<p>This is an essential service email about your bids and payments, so it cannot be switched off from the email. Sign in to manage your other notification preferences.</p>",
+        );
+      }
       if (payload.scope === "type") {
         return c.html(
           `<p>You are unsubscribing from ${escapeHtml(payload.notificationType)} notifications.</p><form method="post"><input type="hidden" name="t" value="${escapeHtml(token)}"><button type="submit">Confirm unsubscribe</button></form>`,
@@ -36,6 +45,7 @@ export function createEmailRoutes(container: ContainerEmailRoutesSlice) {
           scope: payload.scope,
           notificationType: payload.scope === "type" ? payload.notificationType : null,
           email: user.email,
+          essential: unsubscribeTokenIsEssential(payload),
         },
       });
     } catch {
@@ -49,7 +59,10 @@ export function createEmailRoutes(container: ContainerEmailRoutesSlice) {
     try {
       await container.emailUnsubscribeService.applyToken(token);
       return c.json({ ok: true });
-    } catch {
+    } catch (err) {
+      if (err instanceof EssentialEmailError) {
+        return c.json({ ok: false, error: err.message, essential: true }, 409);
+      }
       return c.json({ ok: false, error: "Invalid unsubscribe token" }, 400);
     }
   });

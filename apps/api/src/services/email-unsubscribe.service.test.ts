@@ -1,0 +1,64 @@
+import type { NotificationPreference } from "@auction/types";
+import { describe, expect, it, vi } from "vitest";
+import type { Env } from "../env.js";
+import { createUnsubscribeToken } from "../lib/email-unsubscribe-token.js";
+import {
+  EmailUnsubscribeService,
+  EssentialEmailError,
+  unsubscribeTokenIsEssential,
+} from "./email-unsubscribe.service.js";
+
+const secret = "test-unsubscribe-secret-0123456789";
+
+function build() {
+  const upsert = vi.fn(async () => ({}) as NotificationPreference);
+  const suppress = vi.fn(async () => undefined);
+  const service = new EmailUnsubscribeService(
+    { upsert: suppress } as never,
+    { EMAIL_UNSUBSCRIBE_SECRET: secret } as Env,
+    { findById: async () => ({ id: "u1", email: "ada@example.com" }) } as never,
+    { upsert } as never,
+  );
+  return { service, upsert, suppress };
+}
+
+const typeToken = (notificationType: "outbid" | "lot_won" | "lot_ended_seller") =>
+  createUnsubscribeToken({ scope: "type", userId: "u1", notificationType }, secret);
+
+describe("email unsubscribe", () => {
+  it.each(["outbid", "lot_won"] as const)(
+    "does not switch off the essential %s email",
+    async (type) => {
+      const { service, upsert, suppress } = build();
+      await expect(service.applyToken(typeToken(type))).rejects.toBeInstanceOf(EssentialEmailError);
+      expect(upsert).not.toHaveBeenCalled();
+      expect(suppress).not.toHaveBeenCalled();
+    },
+  );
+
+  it("still switches off an optional type", async () => {
+    const { service, upsert } = build();
+    await service.applyToken(typeToken("lot_ended_seller"));
+    expect(upsert).toHaveBeenCalledWith("u1", { lotEndedSellerEmail: false });
+  });
+
+  it("still suppresses optional email on a global token", async () => {
+    const { service, suppress } = build();
+    await service.applyToken(createUnsubscribeToken({ scope: "global", userId: "u1" }, secret));
+    expect(suppress).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells essential tokens apart", () => {
+    expect(
+      unsubscribeTokenIsEssential({ scope: "type", userId: "u1", notificationType: "outbid" }),
+    ).toBe(true);
+    expect(unsubscribeTokenIsEssential({ scope: "global", userId: "u1" })).toBe(false);
+    expect(
+      unsubscribeTokenIsEssential({
+        scope: "type",
+        userId: "u1",
+        notificationType: "watchlist_reminder",
+      }),
+    ).toBe(false);
+  });
+});
