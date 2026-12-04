@@ -9,7 +9,7 @@ Buyers pay on the **LAX Stripe Connect platform account** via hosted **Stripe Ch
 | Card | ≤ £10,000 | Stripe card Checkout |
 | Bank transfer | > £10,000 and < £500,000 | Stripe `gb_bank_transfer` |
 | Manual review | ≥ £500,000 or archived seller | No URL until finance **Release for checkout** |
-| Above the online limit | > £999,999.99 | Invoice raised held for finance; no checkout URL (card, bank transfer and Pay several all refuse it). Finance releases the invoice and marks it paid when the transfer arrives |
+| Above the online limit | > £999,999.99 | Invoice raised held for finance; no checkout URL (card, bank transfer and Pay several all refuse it). Finance cannot release it; they use "Record bank transfer" on the manual-review screen when the money has arrived, which marks it paid. The seller payout for such a lot (no Stripe charge) is handled by hand |
 
 Env: `STRIPE_CARD_CHECKOUT_MAX`, `STRIPE_MANUAL_REVIEW_MIN`, `STRIPE_ABSOLUTE_MAX` (major GBP units).
 
