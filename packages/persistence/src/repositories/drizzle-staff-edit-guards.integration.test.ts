@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { type Database, createDb } from "@auction/db";
-import { legalEntity, lot, sale, saleRegistration, user } from "@auction/db/schema";
+import {
+  bidIdentityDirectory,
+  legalEntity,
+  lot,
+  sale,
+  saleRegistration,
+  user,
+} from "@auction/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LOT_STATUS_CHANGED_CODE, LotError } from "../lib/lot.error.js";
@@ -37,6 +44,14 @@ describe.skipIf(!HAS_DB)("staff edit guards (integration)", () => {
         updatedAt: now,
       });
     }
+    // Approving gives the bidder a paddle, which remembers it on their profile: they need an identity.
+    await db.insert(bidIdentityDirectory).values({
+      subjectId: bidderId,
+      email: `${bidderId}@integration.test`,
+      name: bidderId,
+      emailVerified: true,
+      identityCreatedAt: now,
+    });
     for (const [id, kind, subkind] of [
       [sellerId, "individual", "private_collector"],
       [buyerId, "individual", "private_collector"],
