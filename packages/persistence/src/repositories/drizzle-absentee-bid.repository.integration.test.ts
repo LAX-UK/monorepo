@@ -198,6 +198,55 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
     expect(after.map((r) => [r.id, r.maxAmount])).toEqual(before.map((r) => [r.id, r.maxAmount]));
   });
 
+  describe("maximums awaiting replay on open lots", () => {
+    const fiveMinutesAgo = new Date(now.getTime() - 5 * 60_000);
+    const cutoff = new Date(now.getTime() - 15 * 60_000);
+
+    afterAll(async () => {
+      await db
+        .update(lot)
+        .set({ status: "scheduled", deletedAt: null })
+        .where(eq(lot.id, lots.other));
+    });
+
+    it("lists each open lot that holds a waiting maximum once, and no lot that has not opened", async () => {
+      await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.loose));
+      const ids = await repo.listActiveLotIdsAwaitingReplay(1000, cutoff);
+      expect(ids.filter((id) => id === lots.loose)).toHaveLength(1);
+      expect(ids).not.toContain(lots.inSale);
+      expect(ids).not.toContain(lots.other);
+      expect(await repo.listActiveLotIdsAwaitingReplay(0, cutoff)).toEqual([]);
+    });
+
+    it("lists a lot whose only maximum is stuck executing past the cutoff, not a recent one", async () => {
+      await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.other));
+      await db.delete(absenteeBid).where(eq(absenteeBid.lotId, lots.other));
+      const [stuck] = await db
+        .insert(absenteeBid)
+        .values({
+          lotId: lots.other,
+          userId: ownerId,
+          buyerLegalEntityId: otherOrgId,
+          maxAmount: "400.00",
+          status: "executing",
+          executingAt: fiveMinutesAgo,
+        })
+        .returning({ id: absenteeBid.id });
+
+      expect(await repo.listActiveLotIdsAwaitingReplay(1000, cutoff)).not.toContain(lots.other);
+      expect(await repo.listActiveLotIdsAwaitingReplay(1000, now)).toContain(lots.other);
+
+      expect(await repo.returnToScheduled(stuck?.id ?? "")).toBe(true);
+      expect(await repo.returnToScheduled(stuck?.id ?? "")).toBe(false);
+      expect(await repo.listActiveLotIdsAwaitingReplay(1000, cutoff)).toContain(lots.other);
+    });
+
+    it("leaves out a lot that was deleted", async () => {
+      await db.update(lot).set({ deletedAt: now }).where(eq(lot.id, lots.other));
+      expect(await repo.listActiveLotIdsAwaitingReplay(1000, now)).not.toContain(lots.other);
+    });
+  });
+
   describe("settling a maximum", () => {
     const statusOf = async (id: string) =>
       (await db.select().from(absenteeBid).where(eq(absenteeBid.id, id)))[0]?.status;

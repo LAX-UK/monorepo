@@ -36,6 +36,7 @@ export {
   ABSENTEE_EXECUTING_LEASE_MS,
   absenteePlacementKey,
 } from "./absentee-bid.service.js";
+export { createAbsenteeReplayBacklog } from "./absentee-replay-backlog.js";
 export { BidError } from "./bid-error.js";
 export {
   bidderRefForBid,

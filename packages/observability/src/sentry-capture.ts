@@ -3,6 +3,8 @@ import * as Sentry from "@sentry/node";
 export type BackgroundErrorContext = {
   extra?: Record<string, unknown>;
   tags?: Record<string, string>;
+  /** Groups repeats of the same failure into one issue instead of one per event. */
+  fingerprint?: string[];
 };
 
 /** Report infrastructure failures (redis, queues, lifecycle loops) to Sentry. */
@@ -13,14 +15,20 @@ export function captureBackgroundError(
 ): void {
   const tags = { component, ...context?.tags };
   const extra = context?.extra;
+  const fingerprint = context?.fingerprint;
   if (error instanceof Error) {
-    Sentry.captureException(error, { tags, ...(extra ? { extra } : {}) });
+    Sentry.captureException(error, {
+      tags,
+      ...(extra ? { extra } : {}),
+      ...(fingerprint ? { fingerprint } : {}),
+    });
     return;
   }
   Sentry.captureMessage(String(error), {
     level: "error",
     tags,
     ...(extra ? { extra } : {}),
+    ...(fingerprint ? { fingerprint } : {}),
   });
 }
 
