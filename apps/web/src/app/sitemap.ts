@@ -4,9 +4,9 @@ import {
   KIND_SEGMENTS,
   NATIONALITY_SEGMENTS,
 } from "@/lib/artists/directory-presets";
-import { getServerLotReader } from "@/lib/catalog/catalog.server";
 import { fetchArtistsPageForSitemap } from "@/lib/data/http/artist.server";
 import { fetchPressHubMeta, getServerPressArchiveReader } from "@/lib/data/http/press.server";
+import { getPublicLotList } from "@/lib/data/http/public-catalogue.server";
 import { fetchSalesPageForSitemap } from "@/lib/data/http/sales.server";
 import { isIndexingAllowedAtBuildTime } from "@/lib/seo/is-indexing-allowed";
 import { buildPressHubSitemapEntry } from "@/lib/seo/press/sitemap";
@@ -65,51 +65,60 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   );
 
-  const reader = await getServerLotReader();
-  const readLots = (status: "active" | "ended", sort: "endingAsc" | "endedDesc") =>
+  // The public, session-free read: the sitemap is the same for everyone, and the API leaves out
+  // drafts, withdrawn and voided lots and lots of a sale the public cannot see.
+  const readLots = (
+    status: "scheduled" | "active" | "ended",
+    sort: "endingAsc" | "endedDesc",
+    maxRows: number,
+  ) =>
     collectSitemapRows({
       label: `lots-${status}`,
-      readPage: (offset) => reader.list({ status, limit: SITEMAP_PAGE_SIZE, offset, sort }),
+      readPage: (offset) => getPublicLotList({ status, limit: SITEMAP_PAGE_SIZE, offset, sort }),
       keyOf: (lot) => lot.id,
-      maxRows: MAX_LOT_URLS / 2,
+      maxRows,
     });
-  const [active, ended, saleList, artistList, pressFreshness, pressMeta] = await Promise.all([
-    readLots("active", "endingAsc"),
-    readLots("ended", "endedDesc"),
-    collectSitemapRows({
-      label: "sales",
-      readPage: fetchSalesPageForSitemap,
-      keyOf: (sale) => sale.id,
-      maxRows: MAX_SALE_URLS,
-    }),
-    collectSitemapRows({
-      label: "artists",
-      readPage: fetchArtistsPageForSitemap,
-      keyOf: (artist) => artist.id,
-      maxRows: MAX_ARTIST_URLS,
-    }),
-    getServerPressArchiveReader()
-      .getSitemapFreshness()
-      .catch(() => []),
-    fetchPressHubMeta().catch(() => ({
-      total: 0,
-      archiveTotal: 0,
-      outletCount: 0,
-      lastUpdated: null,
-      availableYears: [],
-    })),
-  ]);
+  const [scheduled, active, ended, saleList, artistList, pressFreshness, pressMeta] =
+    await Promise.all([
+      readLots("scheduled", "endingAsc", MAX_LOT_URLS / 4),
+      readLots("active", "endingAsc", MAX_LOT_URLS / 4),
+      readLots("ended", "endedDesc", MAX_LOT_URLS / 2),
+      collectSitemapRows({
+        label: "sales",
+        readPage: fetchSalesPageForSitemap,
+        keyOf: (sale) => sale.id,
+        maxRows: MAX_SALE_URLS,
+      }),
+      collectSitemapRows({
+        label: "artists",
+        readPage: fetchArtistsPageForSitemap,
+        keyOf: (artist) => artist.id,
+        maxRows: MAX_ARTIST_URLS,
+      }),
+      getServerPressArchiveReader()
+        .getSitemapFreshness()
+        .catch(() => []),
+      fetchPressHubMeta().catch(() => ({
+        total: 0,
+        archiveTotal: 0,
+        outletCount: 0,
+        lastUpdated: null,
+        availableYears: [],
+      })),
+    ]);
 
-  const lots: MetadataRoute.Sitemap = [...active.rows, ...ended.rows].map((lot) => {
-    const images = lotSitemapImages(lot.images, base);
-    return {
-      url: `${base}${lotPath(lot)}`,
-      lastModified: lot.updatedAt,
-      changeFrequency: lot.status === "active" ? "hourly" : "monthly",
-      priority: lot.status === "active" ? 0.9 : 0.5,
-      ...(images.length > 0 ? { images } : {}),
-    };
-  });
+  const lots: MetadataRoute.Sitemap = [...scheduled.rows, ...active.rows, ...ended.rows].map(
+    (lot) => {
+      const images = lotSitemapImages(lot.images, base);
+      return {
+        url: `${base}${lotPath(lot)}`,
+        lastModified: lot.updatedAt,
+        changeFrequency: lot.status === "ended" ? "monthly" : "hourly",
+        priority: lot.status === "ended" ? 0.5 : 0.9,
+        ...(images.length > 0 ? { images } : {}),
+      };
+    },
+  );
 
   const freshnessBySaleId = new Map(pressFreshness.map((row) => [row.saleId, row]));
   const sales: MetadataRoute.Sitemap = saleList.rows.map((sale) => {

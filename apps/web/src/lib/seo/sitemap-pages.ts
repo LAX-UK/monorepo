@@ -25,23 +25,24 @@ export async function collectSitemapRows<T>(input: {
   readPage: SitemapPageReader<T>;
   keyOf: (row: T) => string;
   maxRows: number;
-  pageSize?: number;
 }): Promise<CollectedRows<T>> {
-  const pageSize = input.pageSize ?? SITEMAP_PAGE_SIZE;
   const rows: T[] = [];
   const seen = new Set<string>();
   let offset = 0;
   try {
     while (rows.length < input.maxRows) {
       const page = await input.readPage(offset);
+      const before = rows.length;
       for (const row of page) {
         const key = input.keyOf(row);
         if (seen.has(key)) continue;
         seen.add(key);
         rows.push(row);
       }
-      if (page.length < pageSize) return { rows, failed: false, truncated: false };
-      offset += pageSize;
+      // A page can come back shorter than asked when the reader drops rows it cannot use, so
+      // only an empty page (or one that repeats rows already seen) ends the list.
+      if (rows.length === before) return { rows, failed: false, truncated: false };
+      offset += SITEMAP_PAGE_SIZE;
     }
   } catch (error) {
     Sentry.captureException(error, {

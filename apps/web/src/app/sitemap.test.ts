@@ -22,8 +22,8 @@ const getSitemapFreshness = vi.fn();
 
 vi.mock("@/lib/seo/is-indexing-allowed", () => ({ isIndexingAllowedAtBuildTime: () => true }));
 vi.mock("@/lib/site-url", () => ({ getSiteUrl: () => BASE }));
-vi.mock("@/lib/catalog/catalog.server", () => ({
-  getServerLotReader: async () => ({ list }),
+vi.mock("@/lib/data/http/public-catalogue.server", () => ({
+  getPublicLotList: (params: unknown) => list(params),
 }));
 vi.mock("@/lib/data/http/artist.server", () => ({ fetchArtistsPageForSitemap: async () => [] }));
 vi.mock("@/lib/data/http/sales.server", () => ({
@@ -58,7 +58,9 @@ describe("sitemap lot images", () => {
             lot("c", ["https://cdn.example.test/c.jpg"]),
             lot("d", []),
           ]
-        : [lot("e", ["uploads/lots/e.jpg"], "ended")],
+        : status === "ended"
+          ? [lot("e", ["uploads/lots/e.jpg"], "ended")]
+          : [],
     );
 
     const { default: sitemap } = await import("./sitemap");
@@ -125,6 +127,12 @@ describe("sitemap lot images", () => {
       offset: 0,
       sort: "endedDesc",
     });
+    expect(list).toHaveBeenCalledWith({
+      status: "scheduled",
+      limit: 100,
+      offset: 0,
+      sort: "endingAsc",
+    });
     expect(Math.max(...list.mock.calls.map(([params]) => params.limit))).toBeLessThanOrEqual(100);
   });
 
@@ -165,6 +173,19 @@ describe("sitemap lot images", () => {
     expect(captureException.mock.calls[0]?.[1]).toMatchObject({
       tags: { area: "sitemap", list: "lots-active" },
     });
+  });
+
+  it("lists only what the public read returns, never the session's wider list", async () => {
+    list.mockImplementation(async ({ status }: { status: string }) =>
+      status === "active" ? [lot("shown", [])] : [],
+    );
+    const { default: sitemap } = await import("./sitemap");
+    const urls = (await sitemap()).map((e) => e.url);
+
+    expect(urls.filter((u) => u.includes("/lot/"))).toHaveLength(1);
+    for (const [params] of list.mock.calls) {
+      expect(["scheduled", "active", "ended"]).toContain(params.status);
+    }
   });
 
   it("leaves lastmod off entries that have no real date", async () => {

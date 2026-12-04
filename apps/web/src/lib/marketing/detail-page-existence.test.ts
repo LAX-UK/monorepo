@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 const reads = vi.hoisted(() => ({
   lot: vi.fn(),
   withdrawn: vi.fn(),
+  withdrawnLot: vi.fn(),
   sale: vi.fn(),
   artist: vi.fn(),
   staffLot: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock("@/lib/marketing/staff-catalogue-preview.server", () => ({
 }));
 vi.mock("@/lib/lot-page/load-withdrawn-lot.server", () => ({
   withdrawnLotPageExists: reads.withdrawn,
+  getServerWithdrawnLot: reads.withdrawnLot,
 }));
 vi.mock("@/lib/data/http/artist.server", () => ({ registryArtistPageExists: reads.artist }));
 
@@ -37,6 +39,7 @@ const outage = new Error("Failed to load: 503");
 beforeEach(() => {
   reads.lot.mockReset().mockResolvedValue(null);
   reads.withdrawn.mockReset().mockResolvedValue("missing");
+  reads.withdrawnLot.mockReset().mockResolvedValue(null);
   reads.sale.mockReset().mockResolvedValue(null);
   reads.artist.mockReset().mockResolvedValue("missing");
   reads.staffLot.mockReset().mockResolvedValue(null);
@@ -77,6 +80,23 @@ describe("requireLotPage", () => {
 
   it("sends a wrong slug to the lot's own address with a permanent redirect", async () => {
     reads.lot.mockResolvedValue({ id: "lot-1", title: "Silver Flag" });
+    await expect(requireLotPage("lot-1", "old-title")).rejects.toMatchObject({
+      digest: "NEXT_REDIRECT;replace;/lot/silver-flag/lot-1;308;",
+    });
+  });
+
+  it("keeps the marketing parameters on the redirect", async () => {
+    reads.lot.mockResolvedValue({ id: "lot-1", title: "Silver Flag" });
+    await expect(
+      requireLotPage("lot-1", "old-title", { utm_source: "press" }),
+    ).rejects.toMatchObject({
+      digest: "NEXT_REDIRECT;replace;/lot/silver-flag/lot-1?utm_source=press;308;",
+    });
+  });
+
+  it("sends a wrong slug on a withdrawn lot to its own address too", async () => {
+    reads.withdrawn.mockResolvedValue("exists");
+    reads.withdrawnLot.mockResolvedValue({ id: "lot-1", title: "Silver Flag" });
     await expect(requireLotPage("lot-1", "old-title")).rejects.toMatchObject({
       digest: "NEXT_REDIRECT;replace;/lot/silver-flag/lot-1;308;",
     });
