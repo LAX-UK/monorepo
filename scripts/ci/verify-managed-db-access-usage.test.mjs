@@ -12,9 +12,13 @@ const SCRIPT = resolve(
   "verify-managed-db-access-usage.mjs",
 );
 const USES = "./.github/actions/managed-db-access";
-const workflow = (withBlock, on = { workflow_dispatch: null }) => ({
+const jobSettings = { environment: "test", "timeout-minutes": 90 };
+const workflow = (withBlock, on = { workflow_dispatch: null }, job = {}) => ({
   path: "w.yml",
-  doc: { on, jobs: { j: { steps: [{ uses: USES, with: withBlock }] } } },
+  doc: {
+    on,
+    jobs: { j: { ...jobSettings, ...job, steps: [{ uses: USES, with: withBlock }] } },
+  },
 });
 const secrets = { "cluster-id": "${{ secrets.DB_CLUSTER }}", token: "${{ secrets.DB_TOKEN }}" };
 
@@ -49,26 +53,66 @@ test("rejects a token that is not a secret or is missing", () => {
   assert.equal(findViolations([workflow({ "cluster-id": secrets["cluster-id"] })]).length, 1);
 });
 
-test("rejects use from a pull_request_target workflow in any trigger form", () => {
-  for (const on of [
-    { pull_request_target: {} },
-    ["push", "pull_request_target"],
+test("rejects use from a workflow with any trigger form outside the allow-list", () => {
+  for (const name of [
     "pull_request_target",
+    "workflow_run",
+    "pull_request",
+    "issue_comment",
+    "pull_request_review",
+    "pull_request_review_comment",
+    "issues",
+    "release",
   ]) {
-    const violations = findViolations([workflow(secrets, on)]);
-    assert.equal(violations.length, 1);
-    assert.match(violations[0], /pull_request_target/);
-  }
-});
-
-test("rejects use from a workflow_run or pull_request workflow", () => {
-  for (const name of ["workflow_run", "pull_request"]) {
     for (const on of [{ [name]: {} }, ["push", name], name]) {
       const violations = findViolations([workflow(secrets, on)]);
-      assert.equal(violations.length, 1);
+      assert.equal(violations.length, 1, name);
       assert.match(violations[0], new RegExp(name));
     }
   }
+});
+
+test("accepts every allowed trigger, alone or together", () => {
+  const allowed = ["schedule", "workflow_dispatch", "workflow_call", "push"];
+  for (const name of allowed) {
+    assert.deepEqual(findViolations([workflow(secrets, { [name]: null })]), [], name);
+  }
+  assert.deepEqual(findViolations([workflow(secrets, allowed)]), []);
+});
+
+describe("job settings", () => {
+  it("requires an environment", () => {
+    for (const environment of [undefined, "", null]) {
+      const violations = findViolations([workflow(secrets, undefined, { environment })]);
+      assert.equal(violations.length, 1);
+      assert.match(violations[0], /environment/);
+    }
+  });
+
+  it("requires a timeout of at most 150 minutes", () => {
+    for (const timeout of [undefined, 151, 360, "90", null]) {
+      const violations = findViolations([
+        workflow(secrets, undefined, { "timeout-minutes": timeout }),
+      ]);
+      assert.equal(violations.length, 1, String(timeout));
+      assert.match(violations[0], /timeout-minutes/);
+    }
+    assert.deepEqual(
+      findViolations([workflow(secrets, undefined, { "timeout-minutes": 150 })]),
+      [],
+    );
+  });
+
+  it("checks only the jobs that use the action", () => {
+    const doc = {
+      on: "push",
+      jobs: {
+        other: { steps: [{ run: "true" }] },
+        j: { ...jobSettings, steps: [{ uses: USES, with: secrets }] },
+      },
+    };
+    assert.deepEqual(findViolations([{ path: "w.yml", doc }]), []);
+  });
 });
 
 describe("reusable workflows", () => {
@@ -76,7 +120,7 @@ describe("reusable workflows", () => {
     path: ".github/workflows/callee.yml",
     doc: {
       on: { workflow_call: {} },
-      jobs: { j: { steps: [{ uses: USES, with: secrets }] } },
+      jobs: { j: { ...jobSettings, steps: [{ uses: USES, with: secrets }] } },
     },
   };
   const caller = (
@@ -88,16 +132,22 @@ describe("reusable workflows", () => {
     doc: { on, jobs: { call: { uses } } },
   });
 
-  it("accepts trusted callers and a workflow with no caller", () => {
+  it("accepts callers with allowed triggers and a workflow with no caller", () => {
     assert.deepEqual(findViolations([callee]), []);
     assert.deepEqual(
-      findViolations([callee, caller({ workflow_dispatch: null, schedule: [] })]),
+      findViolations([callee, caller({ workflow_dispatch: null, schedule: [], push: null })]),
       [],
     );
   });
 
-  it("rejects a caller triggered by an untrusted event", () => {
-    for (const name of ["pull_request_target", "workflow_run", "pull_request"]) {
+  it("rejects a caller triggered by an event outside the allow-list", () => {
+    for (const name of [
+      "pull_request_target",
+      "workflow_run",
+      "pull_request",
+      "issue_comment",
+      "pull_request_review",
+    ]) {
       const violations = findViolations([callee, caller({ [name]: {} })]);
       assert.equal(violations.length, 1, name);
       assert.match(violations[0], /c\.yml/);

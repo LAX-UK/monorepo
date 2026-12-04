@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { FLOOR_EXTRA_MS, closeAccess, floorMs, openAccess, withFloor } from "./access.mjs";
 import { discoverAddress } from "./address.mjs";
 import { ApiError, createFirewallClient, isRetryable } from "./firewall-client.mjs";
+import { booleanInput, exportEnv } from "./github.mjs";
+import { BOOTSTRAP_ENV_NAME, bootstrapEnvValue, prepareAccess } from "./prepare.mjs";
 import { isIPv4, planAdd, planRemoval, sameAddress } from "./rules.mjs";
 
 const ADDR = "203.0.113.7";
@@ -88,6 +93,7 @@ describe("openAccess: every path has the same shape", () => {
     ["empty list (skip)", [], 0],
     ["already present", [APP, { type: "ip_addr", value: ADDR }], 0],
     ["add", [APP], 1],
+    ["missing cluster (no-op)", null, 0],
   ];
   for (const [name, initial, puts] of cases) {
     it(`${name}: waits, re-reads, and writes ${puts} time(s)`, async () => {
@@ -191,8 +197,8 @@ describe("every path makes the same number of requests", () => {
   };
   const own = { uuid: "u-mine", type: "ip_addr", value: ADDR };
 
-  it("open: writing, skipping, present and refused all make three requests", async () => {
-    for (const initial of [[APP], [], [APP, { type: "ip_addr", value: ADDR }], [OTHER]]) {
+  it("open: writing, skipping, present, missing cluster and refused all make three requests", async () => {
+    for (const initial of [[APP], [], [APP, { type: "ip_addr", value: ADDR }], [OTHER], null]) {
       assert.equal(total(await open(initial)), 3, JSON.stringify(initial));
     }
   });
@@ -431,6 +437,106 @@ describe("discoverAddress", () => {
     for (const init of seen) {
       assert.equal(init.redirect, "error");
       assert.ok(init.signal instanceof AbortSignal);
+    }
+  });
+});
+
+describe("openAccess: missing cluster", () => {
+  it("succeeds without writing, with the same single wait as an empty rule set", async () => {
+    const api = fakeApi(null);
+    const t = timing();
+    await openAccess({ client: api.client, clusterId: "c", address: ADDR, ...t });
+    assert.deepEqual(api.calls.puts, []);
+    assert.equal(api.calls.gets, 3);
+    assert.deepEqual(t.sleeps, [1000]);
+  });
+});
+
+describe("terraform bootstrap address", () => {
+  const paths = [
+    ["skip", []],
+    ["present", [APP, { type: "ip_addr", value: ADDR }]],
+    ["add", [APP]],
+    ["missing cluster", null],
+  ];
+  const run = async (initial, exportBootstrap) => {
+    const api = fakeApi(initial);
+    const events = [];
+    await prepareAccess({
+      client: api.client,
+      clusterId: "c",
+      attempts: 3,
+      settleMs: 1000,
+      exportBootstrap,
+      discover: async () => ADDR,
+      github: {
+        mask: (value) => events.push(["mask", value]),
+        saveState: (name, value) => events.push(["state", name, value]),
+        exportEnv: (name, value) => events.push(["env", name, value]),
+      },
+      open: (args) => openAccess({ ...args, ...timing() }),
+    });
+    return events;
+  };
+
+  it("builds the Terraform list form", () => {
+    assert.equal(BOOTSTRAP_ENV_NAME, "TF_VAR_bootstrap_trusted_ips");
+    assert.equal(bootstrapEnvValue(ADDR), `["${ADDR}"]`);
+  });
+
+  for (const [name, initial] of paths) {
+    it(`${name}: exports once, after masking, when enabled`, async () => {
+      const events = await run(initial, true);
+      assert.deepEqual(events, [
+        ["mask", ADDR],
+        ["state", "address", ADDR],
+        ["env", "TF_VAR_bootstrap_trusted_ips", `["${ADDR}"]`],
+      ]);
+    });
+    it(`${name}: exports nothing when not enabled`, async () => {
+      const events = await run(initial, false);
+      assert.deepEqual(
+        events.filter(([kind]) => kind === "env"),
+        [],
+      );
+    });
+  }
+
+  it("writes one NAME=value line to the job environment file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "env-"));
+    const file = join(dir, "env");
+    const before = process.env.GITHUB_ENV;
+    try {
+      writeFileSync(file, "");
+      process.env.GITHUB_ENV = file;
+      exportEnv(BOOTSTRAP_ENV_NAME, bootstrapEnvValue(ADDR));
+      assert.equal(readFileSync(file, "utf8"), `TF_VAR_bootstrap_trusted_ips=["${ADDR}"]\n`);
+      assert.throws(() => exportEnv("X", "a\nB=c"));
+    } finally {
+      if (before === undefined) Reflect.deleteProperty(process.env, "GITHUB_ENV");
+      else process.env.GITHUB_ENV = before;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reads the input as a strict boolean", () => {
+    const key = "INPUT_EXPORT-TERRAFORM-BOOTSTRAP";
+    try {
+      for (const [raw, expected] of [
+        [undefined, false],
+        ["", false],
+        ["false", false],
+        ["true", true],
+        ["True", true],
+      ]) {
+        if (raw === undefined) Reflect.deleteProperty(process.env, key);
+        else process.env[key] = raw;
+        assert.equal(booleanInput("export-terraform-bootstrap", false), expected, String(raw));
+      }
+      process.env[key] = "yes";
+      assert.throws(() => booleanInput("export-terraform-bootstrap", false));
+    } finally {
+      Reflect.deleteProperty(process.env, key);
     }
   });
 });

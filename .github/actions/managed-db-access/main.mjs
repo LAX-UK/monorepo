@@ -1,7 +1,7 @@
-import { floorMs, openAccess, withFloor } from "./access.mjs";
-import { discoverAddress } from "./address.mjs";
+import { floorMs, withFloor } from "./access.mjs";
 import { createFirewallClient } from "./firewall-client.mjs";
-import { fail, info, input, mask, numberInput, saveState } from "./github.mjs";
+import { booleanInput, fail, info, input, mask, numberInput } from "./github.mjs";
+import { prepareAccess } from "./prepare.mjs";
 
 async function main() {
   // Mask before anything else can print it.
@@ -11,16 +11,17 @@ async function main() {
   if (!clusterId || !token) throw new Error("invalid input");
   const attempts = numberInput("max-attempts", 3, { min: 1, max: 10 });
   const settleMs = numberInput("settle-seconds", 3, { min: 0, max: 60 }) * 1000;
+  const exportBootstrap = booleanInput("export-terraform-bootstrap", false);
 
   await withFloor(
-    async () => {
-      const address = await discoverAddress();
-      mask(address);
-      // The only saved state, in one form on every path, saved before any write.
-      saveState("address", address);
-      const client = createFirewallClient({ token });
-      await openAccess({ client, clusterId, address, attempts, settleMs });
-    },
+    () =>
+      prepareAccess({
+        client: createFirewallClient({ token }),
+        clusterId,
+        attempts,
+        settleMs,
+        exportBootstrap,
+      }),
     { floor: floorMs(settleMs) },
   );
   info("Database access for this run is ready.");

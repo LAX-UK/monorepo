@@ -379,6 +379,7 @@ jobs:
         with:
           cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
           token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
+          export-terraform-bootstrap: "true"
       - uses: ./.github/actions/terraform-apply
         with:
           working-directory: .infra-config/terraform/ephemeral/test

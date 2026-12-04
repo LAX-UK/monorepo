@@ -4,9 +4,12 @@
  * - `cluster-id` and `token` must be passed straight from the secrets context, so the
  *   runner masks them in the step header. Anything else (vars, literals, step outputs,
  *   inputs, env) would print the value in the public log.
- * - No workflow that uses the action may be triggered by `pull_request_target`,
- *   `workflow_run` or `pull_request`. For a reusable workflow (`workflow_call`) that uses the
- *   action, the same holds for every workflow that calls it, directly or through other callers.
+ * - A workflow that uses the action may only be triggered by `schedule`, `workflow_dispatch`,
+ *   `workflow_call` or `push`; every other event is refused. For a reusable workflow
+ *   (`workflow_call`) that uses the action, the same holds for every workflow that calls it,
+ *   directly or through other callers.
+ * - Every job that uses the action declares an `environment` and a `timeout-minutes` of at
+ *   most 150.
  * - `uses:` paths are normalised before they are compared, and both `action.yml` and
  *   `action.yaml` are scanned.
  */
@@ -19,7 +22,8 @@ const ACTION_PATH = ".github/actions/managed-db-access";
 const SECRET_ONLY = /^\$\{\{\s*secrets\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}$/;
 const SECRET_INPUTS = ["cluster-id", "token"];
 
-const UNTRUSTED_TRIGGERS = ["pull_request_target", "workflow_run", "pull_request"];
+const ALLOWED_TRIGGERS = ["schedule", "workflow_dispatch", "workflow_call", "push"];
+const MAX_TIMEOUT_MINUTES = 150;
 
 /** A `uses:` value as a normalised repository path: no `./`, `..`, `@ref`, or trailing slash. */
 function normalizeUses(uses) {
@@ -49,26 +53,42 @@ function stepsOf(doc) {
   return [...jobSteps, ...compositeSteps];
 }
 
-const untrustedTriggers = (doc) =>
-  triggers(doc).filter((name) => UNTRUSTED_TRIGGERS.includes(name));
+const disallowedTriggers = (doc) =>
+  triggers(doc).filter((name) => !ALLOWED_TRIGGERS.includes(name));
 
 const callsWorkflow = (doc, workflowPath) =>
   Object.values(doc?.jobs ?? {}).some((job) => pointsAt(job?.uses, workflowPath));
 
 /** Callers of a reusable workflow, directly or through other reusable workflows. */
-function untrustedCallerViolations(docs, workflowPath, seen = new Set([workflowPath])) {
+function disallowedCallerViolations(docs, workflowPath, seen = new Set([workflowPath])) {
   const violations = [];
   for (const caller of docs) {
     const callerPath = normalizeUses(caller.path);
     if (seen.has(callerPath) || !callsWorkflow(caller.doc, workflowPath)) continue;
     seen.add(callerPath);
-    for (const name of untrustedTriggers(caller.doc)) {
+    for (const name of disallowedTriggers(caller.doc)) {
       violations.push(
         `${caller.path}: calls a workflow that uses the action and is triggered by ${name}`,
       );
     }
     if (triggers(caller.doc).includes("workflow_call")) {
-      violations.push(...untrustedCallerViolations(docs, callerPath, seen));
+      violations.push(...disallowedCallerViolations(docs, callerPath, seen));
+    }
+  }
+  return violations;
+}
+
+/** Problems with the jobs of a workflow that use the action. Composite actions have no jobs. */
+function jobViolations(docPath, doc) {
+  const violations = [];
+  for (const [name, job] of Object.entries(doc?.jobs ?? {})) {
+    if (!(job?.steps ?? []).some(usesAction)) continue;
+    if (!job.environment) violations.push(`${docPath}: job ${name} must declare an environment`);
+    const timeout = job["timeout-minutes"];
+    if (!Number.isFinite(timeout) || timeout > MAX_TIMEOUT_MINUTES) {
+      violations.push(
+        `${docPath}: job ${name} must set timeout-minutes to at most ${MAX_TIMEOUT_MINUTES}`,
+      );
     }
   }
   return violations;
@@ -80,12 +100,13 @@ export function findViolations(docs) {
   for (const { path: docPath, doc } of docs) {
     const adopting = stepsOf(doc).filter(usesAction);
     if (adopting.length === 0) continue;
-    for (const name of untrustedTriggers(doc)) {
+    for (const name of disallowedTriggers(doc)) {
       violations.push(`${docPath}: uses the action from a ${name} workflow`);
     }
     if (triggers(doc).includes("workflow_call")) {
-      violations.push(...untrustedCallerViolations(docs, normalizeUses(docPath)));
+      violations.push(...disallowedCallerViolations(docs, normalizeUses(docPath)));
     }
+    violations.push(...jobViolations(docPath, doc));
     for (const step of adopting) {
       for (const name of SECRET_INPUTS) {
         const value = step.with?.[name];
