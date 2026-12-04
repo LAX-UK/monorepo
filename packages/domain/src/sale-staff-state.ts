@@ -40,14 +40,12 @@ export type StaffSaleAtgStep =
  * none of it. The remote facts (`atgRemote*`) are what the poll last read of the auction itself;
  * null means "not read yet" and never raises a warning.
  */
-export type SaleStaffStateFacts = {
+type SaleStaffStateBase = {
   status: SaleStatus;
   startTime: DateInput;
   endTime: DateInput;
   /** The sale's saleroom session is paused. Only LAX sales have one. */
   roomPaused?: boolean | undefined;
-  sellingPlatform?: AtgOwnershipState | undefined;
-  atgRemoteStatus?: AtgRemoteStatus | null | undefined;
   atgLinked?: boolean | undefined;
   atgApprovedAt?: DateInput | null | undefined;
   atgClosedAt?: DateInput | null | undefined;
@@ -66,6 +64,20 @@ export type SaleStaffStateFacts = {
   atgRemoteMissingAt?: DateInput | null | undefined;
 };
 
+/** A sale ATG owns: its auction is published, or closed with lots sold. Nothing else is owned. */
+export type AtgOwnedStaffStateFacts = SaleStaffStateBase & {
+  sellingPlatform: "atg";
+  atgRemoteStatus: "published" | "closed";
+};
+
+/** Any other sale. `atgRemoteStatus` says where a linked draft stands on ATG. */
+export type OtherStaffStateFacts = SaleStaffStateBase & {
+  sellingPlatform?: Exclude<AtgOwnershipState, "atg"> | undefined;
+  atgRemoteStatus?: AtgRemoteStatus | null | undefined;
+};
+
+export type SaleStaffStateFacts = AtgOwnedStaffStateFacts | OtherStaffStateFacts;
+
 export type StaffSaleState = {
   runsOn: "lax" | "atg";
   phase: StaffSalePhase;
@@ -75,7 +87,7 @@ export type StaffSaleState = {
   /** Set for sales ATG owns, when the age of the last check can be judged. */
   freshness?: StaffSaleFreshness;
   atgStep?: StaffSaleAtgStep;
-  /** An ATG-owned sale that has no lots on ATG and has not ended. */
+  /** An ATG-owned sale with no lots on ATG, while upcoming or live. Later, "ready to close" covers it. */
   noLotsOnAtg?: boolean;
 };
 
@@ -122,7 +134,7 @@ export function saleStaffState(facts: SaleStaffStateFacts, now: Date): StaffSale
   };
 }
 
-function atgOwnedState(facts: SaleStaffStateFacts, now: Date): StaffSaleState {
+function atgOwnedState(facts: AtgOwnedStaffStateFacts, now: Date): StaffSaleState {
   const phase = atgOwnedPhase(facts, now);
   const freshness = atgFreshness(facts, now);
   const overlay = atgOverlay(facts, freshness);
@@ -132,7 +144,9 @@ function atgOwnedState(facts: SaleStaffStateFacts, now: Date): StaffSaleState {
     bucket: BUCKET_OF_PHASE[phase],
     ...(overlay ? { overlay } : {}),
     ...(freshness ? { freshness } : {}),
-    ...(facts.atgLotCount === 0 && phase !== "ended" ? { noLotsOnAtg: true } : {}),
+    ...(facts.atgLotCount === 0 && (phase === "upcoming" || phase === "live")
+      ? { noLotsOnAtg: true }
+      : {}),
   };
 }
 
@@ -140,12 +154,12 @@ function atgOwnedState(facts: SaleStaffStateFacts, now: Date): StaffSaleState {
  * The public phase, except for a sale with no lots on ATG: no lot can end, so the shared phase
  * would stay `closing` for ever. Past its end time such a sale reads `bidding_closed`.
  */
-function atgOwnedPhase(facts: SaleStaffStateFacts, now: Date): StaffSalePhase {
+function atgOwnedPhase(facts: AtgOwnedStaffStateFacts, now: Date): StaffSalePhase {
   const phase = atgSalePhaseOf(
     {
       startTime: facts.startTime,
       endTime: facts.endTime,
-      ended: facts.atgRemoteStatus !== "published",
+      ended: facts.atgRemoteStatus === "closed",
       biddingClosed: facts.atgBiddingClosed,
     },
     now,

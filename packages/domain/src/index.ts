@@ -1620,6 +1620,8 @@ export {
   ATG_STALE_AFTER_MS,
   saleNeedsSetup,
   saleStaffState,
+  type AtgOwnedStaffStateFacts,
+  type OtherStaffStateFacts,
   type SaleSetupFacts,
   type SaleStaffStateFacts,
   type StaffSaleAtgStep,

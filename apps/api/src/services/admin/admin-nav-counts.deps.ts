@@ -92,7 +92,10 @@ export function createAdminNavCountsDeps(input: CreateAdminNavCountsDepsInput): 
       });
       return rows.filter((row) =>
         saleNeedsSetup({
-          ...row.sale,
+          status: row.sale.status,
+          startTime: row.sale.startTime,
+          endTime: row.sale.endTime,
+          deliveryMode: row.sale.deliveryMode,
           hasVenue: Boolean(row.sale.locationName || row.sale.venueId),
           lotCount: row.lots.length,
         }),

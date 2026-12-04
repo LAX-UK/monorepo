@@ -4,6 +4,8 @@ import {
   ATG_FRESH_MAX_AGE_MS,
   ATG_POLL_AFTER_CLOSE_MS,
   ATG_STALE_AFTER_MS,
+  type AtgOwnedStaffStateFacts,
+  type OtherStaffStateFacts,
   type SaleSetupFacts,
   type SaleStaffStateFacts,
   saleNeedsSetup,
@@ -16,7 +18,7 @@ const ago = (ms: number) => new Date(NOW.getTime() - ms);
 const ahead = (ms: number) => new Date(NOW.getTime() + ms);
 
 /** An ATG-owned, published sale, open for bidding, checked a minute ago. */
-function owned(over: Partial<SaleStaffStateFacts> = {}): SaleStaffStateFacts {
+function owned(over: Partial<AtgOwnedStaffStateFacts> = {}): AtgOwnedStaffStateFacts {
   return {
     status: "draft",
     startTime: ago(60 * MIN),
@@ -35,7 +37,7 @@ function owned(over: Partial<SaleStaffStateFacts> = {}): SaleStaffStateFacts {
   };
 }
 
-function lax(over: Partial<SaleStaffStateFacts> = {}): SaleStaffStateFacts {
+function lax(over: Partial<OtherStaffStateFacts> = {}): OtherStaffStateFacts {
   return {
     status: "draft",
     startTime: ahead(24 * 60 * MIN),
@@ -200,13 +202,25 @@ describe("saleStaffState: sales ATG owns", () => {
     expect(state).toMatchObject({ runsOn: "atg", phase: "ended", bucket: "ended" });
   });
 
+  it.each([undefined, null, "pending", "created", "approved"] as const)(
+    "never reads an ATG-owned sale as ended for a remote status of %s",
+    (atgRemoteStatus) => {
+      // Not reachable through the types: guards a read model that omits the fact.
+      const facts = { ...owned(), atgRemoteStatus } as unknown as SaleStaffStateFacts;
+      const state = saleStaffState(facts, NOW);
+      expect(state.phase).toBe("live");
+      expect(state.bucket).toBe("live");
+    },
+  );
+
   describe("no lots sent", () => {
     it("reads bidding closed past the end time, never closing for ever", () => {
       const state = saleStaffState(owned({ atgLotCount: 0, endTime: ago(MIN) }), NOW);
-      expect(state).toMatchObject({ phase: "bidding_closed", bucket: "live", noLotsOnAtg: true });
+      expect(state).toMatchObject({ phase: "bidding_closed", bucket: "live" });
+      expect(state.noLotsOnAtg).toBeUndefined();
     });
 
-    it("reads closing at the end time boundary", () => {
+    it("reads bidding closed at the end time boundary", () => {
       expect(saleStaffState(owned({ atgLotCount: 0, endTime: NOW }), NOW).phase).toBe(
         "bidding_closed",
       );
@@ -221,6 +235,12 @@ describe("saleStaffState: sales ATG owns", () => {
         phase: "live",
         noLotsOnAtg: true,
       });
+    });
+
+    it("is not raised once the end time has passed: ready to close covers it", () => {
+      expect(
+        saleStaffState(owned({ atgLotCount: 0, endTime: ago(MIN) }), NOW).noLotsOnAtg,
+      ).toBeUndefined();
     });
 
     it("is not raised when the lot count is unknown or the sale has lots", () => {
