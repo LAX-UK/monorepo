@@ -1,7 +1,6 @@
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
 import type { IAddressRepository } from "@auction/persistence/interfaces";
-import type { IProfileReader } from "@auction/persistence/interfaces";
 import type { LegalEntity } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import type { AppLogger } from "../lib/logger.js";
@@ -75,12 +74,10 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
         addressType: "billing",
       }),
     } as unknown as ILegalEntityRepository;
-    const profiles = { getProfile: vi.fn() } as unknown as IProfileReader;
     const addresses = { listByUser: vi.fn() } as unknown as IAddressRepository;
     const svc = new InvoiceAddressingService(
       payments,
       legalEntities,
-      profiles,
       addresses,
       noInvoiceDetails,
       silentLogger(),
@@ -117,7 +114,6 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
     const svc = new InvoiceAddressingService(
       payments,
       legalEntities,
-      {} as IProfileReader,
       { listByUser: vi.fn() } as unknown as IAddressRepository,
       {
         find: async () => ({
@@ -165,7 +161,6 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
     const svc = new InvoiceAddressingService(
       payments,
       legalEntities,
-      {} as IProfileReader,
       { listByUser: vi.fn() } as unknown as IAddressRepository,
       noInvoiceDetails,
       silentLogger(),
@@ -200,7 +195,6 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
     const svc = new InvoiceAddressingService(
       payments,
       legalEntities,
-      {} as IProfileReader,
       { listByUser: vi.fn() } as unknown as IAddressRepository,
       noInvoiceDetails,
       log,
@@ -224,9 +218,6 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       findById: vi.fn().mockResolvedValue(indEntity()),
       findPreferredBillToLegalEntityAddress: vi.fn(),
     } as unknown as ILegalEntityRepository;
-    const profiles = {
-      getProfile: vi.fn().mockResolvedValue({ name: "Jane Doe" }),
-    } as unknown as IProfileReader;
     const addresses = {
       listByUser: vi.fn().mockResolvedValue([
         {
@@ -248,14 +239,13 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
     const svc = new InvoiceAddressingService(
       payments,
       legalEntities,
-      profiles,
       addresses,
       noInvoiceDetails,
       silentLogger(),
     );
     const { billTo, warnings } = await svc.resolveForPayment("pay1");
     expect(billTo.kind).toBe("individual");
-    expect(billTo.billToName).toBe("Jane Doe");
+    expect(billTo.billToName).toBe("Jane");
     expect(billTo.addressIncomplete).toBe(false);
     expect(billTo.addressLines[0]).toBe("10 Baker St");
     expect(warnings).toHaveLength(0);
@@ -274,9 +264,6 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       findById: vi.fn().mockResolvedValue(indEntity()),
       findPreferredBillToLegalEntityAddress: vi.fn(),
     } as unknown as ILegalEntityRepository;
-    const profiles = {
-      getProfile: vi.fn().mockResolvedValue({ name: "Jane" }),
-    } as unknown as IProfileReader;
     const addresses = {
       listByUser: vi.fn().mockResolvedValue([]),
     } as unknown as IAddressRepository;
@@ -284,7 +271,6 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
     const svc = new InvoiceAddressingService(
       payments,
       legalEntities,
-      profiles,
       addresses,
       noInvoiceDetails,
       log,
@@ -307,9 +293,6 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
       findById: vi.fn().mockResolvedValue(indEntity()),
       findPreferredBillToLegalEntityAddress: vi.fn(),
     } as unknown as ILegalEntityRepository;
-    const profiles = {
-      getProfile: vi.fn().mockResolvedValue({ name: "Pat" }),
-    } as unknown as IProfileReader;
     const addresses = {
       listByUser: vi.fn().mockResolvedValue([
         {
@@ -331,7 +314,6 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
     const svc = new InvoiceAddressingService(
       payments,
       legalEntities,
-      profiles,
       addresses,
       noInvoiceDetails,
       silentLogger(),
@@ -363,7 +345,6 @@ describe("InvoiceAddressingService.resolveForPayment", () => {
     const svc = new InvoiceAddressingService(
       payments,
       legalEntities,
-      {} as IProfileReader,
       { listByUser: vi.fn() } as unknown as IAddressRepository,
       noInvoiceDetails,
       silentLogger(),

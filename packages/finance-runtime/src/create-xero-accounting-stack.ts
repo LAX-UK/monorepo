@@ -9,7 +9,6 @@ import type {
   IPaymentRefundReconcileRepository,
   IPaymentWriteRepository,
   IPayoutRepository,
-  IProfileReader,
   IXeroConnectionRepository,
   IXeroWebhookEventRepository,
 } from "@auction/persistence/interfaces";
@@ -38,7 +37,6 @@ export type CreateXeroAccountingStackInput = {
   refundReconcileRepo: IPaymentRefundReconcileRepository;
   webhookEvents: IXeroWebhookEventRepository;
   legalEntities: ILegalEntityRepository | null;
-  profileReader: IProfileReader | null;
   addressRepo: IAddressRepository | null;
   /** Organisations' invoice addresses and PO references. */
   invoiceDetails: IInvoiceDetailsReader | null;
@@ -60,11 +58,10 @@ export function createXeroAccountingStack(
   const xeroEnabled = xeroOAuthConfigured(input.env);
 
   const invoiceAddressing =
-    input.legalEntities && input.profileReader && input.addressRepo && input.invoiceDetails
+    input.legalEntities && input.addressRepo && input.invoiceDetails
       ? new InvoiceAddressingService(
           input.payments,
           input.legalEntities,
-          input.profileReader,
           input.addressRepo,
           input.invoiceDetails,
           input.log,

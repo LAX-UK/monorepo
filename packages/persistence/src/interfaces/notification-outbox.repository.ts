@@ -20,7 +20,6 @@ export type NotificationPayload = {
     paymentId?: string;
     amount?: string;
     invoiceUrl?: string | null;
-    invoiceNumber?: string;
     /** Payment due date for invoice emails (human-readable, e.g. "7 July 2026"). */
     dueDate?: string;
     /** The moment the payment is due (ISO), so the email can show it on the reader's own clock. */
