@@ -221,9 +221,13 @@ describe.skipIf(!HAS_DB)("open lot results on signed-in and sale list reads (int
 
   const ended = {
     currentPrice: "100.00",
-    winnerId: null,
-    buyerLegalEntityId: null,
     resultPending: true,
+  };
+  // The lot reads as ended and names no buyer: the keys are absent, not null.
+  const expectEnded = (shown: unknown) => {
+    expect(shown).toMatchObject(ended);
+    expect(shown).not.toHaveProperty("winnerId");
+    expect(shown).not.toHaveProperty("buyerLegalEntityId");
   };
 
   it("GET /sales previews both lots as ended, with no buyer and no price", async () => {
@@ -244,7 +248,7 @@ describe.skipIf(!HAS_DB)("open lot results on signed-in and sale list reads (int
     const rows = await dashboard.listWatchlistForUser(users.watcher);
     const byId = new Map(rows.map((row) => [row.lotId, row.lot]));
     for (const lotId of Object.values(lots)) {
-      expect(byId.get(lotId)).toMatchObject(ended);
+      expectEnded(byId.get(lotId));
       expect(byId.get(lotId)?.checkoutPricing).toBeUndefined();
     }
   });
@@ -260,13 +264,13 @@ describe.skipIf(!HAS_DB)("open lot results on signed-in and sale list reads (int
     expect(byId.get(lots.reawardedUnpaid)?.resultPending).toBeUndefined();
     expect(byId.get(lots.reawardedUnpaid)?.checkoutPricing?.hammerMajor).toBe("900.00");
     // Before it is re-awarded to them, the lot is not theirs and reads as ended.
-    expect(byId.get(lots.beforeReaward)).toMatchObject(ended);
+    expectEnded(byId.get(lots.beforeReaward));
   });
 
   it("GET /users/me/bids shows a losing bidder both lots as ended", async () => {
     const rows = await dashboard.listBidsForUser(users.loser);
     expect(rows).toHaveLength(2);
-    for (const row of rows) expect(row.lot).toMatchObject(ended);
+    for (const row of rows) expectEnded(row.lot);
   });
 
   it("GET /users/me/bids shows the new buyer their own lot at the offer price", async () => {
@@ -276,6 +280,6 @@ describe.skipIf(!HAS_DB)("open lot results on signed-in and sale list reads (int
       currentPrice: "900.00",
       winnerId: users.next,
     });
-    expect(byId.get(lots.beforeReaward)).toMatchObject(ended);
+    expectEnded(byId.get(lots.beforeReaward));
   });
 });
