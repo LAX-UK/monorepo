@@ -17,7 +17,7 @@ export {
   type LotDocumentPublicRow,
 } from "@/lib/data/http/lots.server";
 export {
-  fetchSalesForSitemap,
+  fetchSalesPageForSitemap,
   getServerSaleBidderCount,
   getServerSaleLotsPage,
   getServerSaleShell,
