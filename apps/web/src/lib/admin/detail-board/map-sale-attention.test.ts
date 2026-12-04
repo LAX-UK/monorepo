@@ -85,4 +85,29 @@ describe("mapSaleAttentionToRows", () => {
       severity: "medium",
     });
   });
+
+  it("words approved bidders without a paddle as a data check", () => {
+    const item = (count: number): SaleAttentionResult => ({
+      items: [
+        {
+          id: "awaiting-paddle",
+          kind: "awaiting_paddle",
+          category: "Bidders",
+          severity: "medium",
+          count,
+          target: { tab: "registrations" },
+        },
+      ],
+      totalCount: 1,
+      truncated: false,
+    });
+
+    expect(mapSaleAttentionToRows(saleId, item(1))[0]).toMatchObject({
+      title: "1 approved bidder has no paddle",
+      actionLabel: "Review registrations",
+    });
+    expect(mapSaleAttentionToRows(saleId, item(3))[0]?.title).toBe(
+      "3 approved bidders have no paddle",
+    );
+  });
 });

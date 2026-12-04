@@ -13,11 +13,11 @@ export const paddleNumberSchema = z.coerce
   .min(PADDLE_NUMBER_MIN, PADDLE_NUMBER_RANGE_MESSAGE)
   .max(PADDLE_NUMBER_MAX, PADDLE_NUMBER_RANGE_MESSAGE);
 
-export const adminPaddleAssignBodySchema = z.object({
+export const adminPaddleChangeBodySchema = z.object({
   paddleNumber: paddleNumberSchema.optional(),
 });
 
-export type AdminPaddleAssignBody = z.infer<typeof adminPaddleAssignBodySchema>;
+export type AdminPaddleChangeBody = z.infer<typeof adminPaddleChangeBodySchema>;
 
 export const adminPaddleRegistrationParamsSchema = z.object({
   saleId: z.string().uuid(),

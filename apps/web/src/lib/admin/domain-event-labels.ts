@@ -260,6 +260,8 @@ const LABELS: Record<string, string> = {
   "sale.lot_premiums_reset": "Lots put back on the sale's buyer's premium",
   "sale_registration.decided": "Sale registration decided",
   "sale_registration.bid_limit_changed": "Sale registration bidding limit changed",
+  "sale_registration.paddle_assigned": "Sale paddle assigned or changed",
+  "sale_registration.check_in_undone": "Check-in undone",
   "sale.soft_deleted": "Sale deleted",
 
   "saleroom.display.paired": "Saleroom display paired",

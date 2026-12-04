@@ -1,9 +1,12 @@
 "use client";
 
-import { adminAssignPaddleResultAction } from "@/lib/actions/admin";
+import { adminChangePaddleResultAction } from "@/lib/actions/admin";
 import type { AdminSaleRegistrationRow } from "@/lib/data/http/admin-sale-registrations.types";
 import { registrationBidderLabel } from "@/lib/data/view-models/sale-registrations-tab.vm";
-import { saleroomCheckInErrorMessage } from "@/lib/saleroom/check-in-error-messages";
+import {
+  paddleTakenMessage,
+  saleroomCheckInErrorMessage,
+} from "@/lib/saleroom/check-in-error-messages";
 import { notify } from "@/lib/ui/notify";
 import {
   Field,
@@ -13,6 +16,7 @@ import {
   StaffDialog,
   TextInput,
 } from "@auction/staff-ui";
+import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
@@ -26,21 +30,24 @@ type Props = {
 type Mode = "auto" | "manual";
 
 const MODES = [
-  { value: "auto", label: "Next available" },
+  { value: "auto", label: "Next free number" },
   { value: "manual", label: "Choose a number" },
 ] as const;
 
-const MISSING_NUMBER = "Enter a paddle number of 100 or more.";
-
+/** The number staff typed, or null when it is not a whole number in the paddle range. */
 function parsePaddle(text: string): number | null {
-  const parsed = Number.parseInt(text.trim(), 10);
-  return Number.isInteger(parsed) && parsed >= 100 && String(parsed) === text.trim()
-    ? parsed
-    : null;
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = paddleNumberSchema.safeParse(trimmed);
+  return parsed.success ? parsed.data : null;
 }
 
-/** Gives an approved bidder an in-room paddle, the next free one or a number chosen at the desk. */
-export function AssignPaddleDialog({ saleId, row, open, onOpenChange }: Props) {
+/**
+ * Gives an approved bidder a different paddle, the next free one or a number chosen at the desk.
+ * It never changes whether they have arrived. A bidder with no paddle yet is given one. The number
+ * given up is not used again in the sale.
+ */
+export function ChangePaddleDialog({ saleId, row, open, onOpenChange }: Props) {
   const router = useRouter();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<Mode>("auto");
@@ -51,6 +58,9 @@ export function AssignPaddleDialog({ saleId, row, open, onOpenChange }: Props) {
   const [busy, startTransition] = useTransition();
 
   const kycApproved = row.kycStatus === "approved";
+  const bidder = registrationBidderLabel(row);
+  const holdsPaddle = row.paddleNumber != null;
+  const title = holdsPaddle ? "Change paddle" : "Assign paddle";
 
   const close = () => {
     onOpenChange(false);
@@ -62,7 +72,7 @@ export function AssignPaddleDialog({ saleId, row, open, onOpenChange }: Props) {
   };
 
   const validate = (nextMode: Mode, text: string) =>
-    nextMode === "manual" && parsePaddle(text) == null ? MISSING_NUMBER : null;
+    nextMode === "manual" && parsePaddle(text) == null ? PADDLE_NUMBER_RANGE_MESSAGE : null;
 
   const submit = () => {
     const found = validate(mode, paddleNumber);
@@ -72,22 +82,23 @@ export function AssignPaddleDialog({ saleId, row, open, onOpenChange }: Props) {
     setFailure(null);
     const chosen = mode === "manual" ? parsePaddle(paddleNumber) : null;
     startTransition(async () => {
-      const result = await adminAssignPaddleResultAction({
+      const result = await adminChangePaddleResultAction({
         saleId,
         registrationId: row.id,
         ...(chosen != null ? { paddleNumber: chosen } : {}),
       });
       if (!result.ok || result.data == null) {
-        setFailure(
-          result.ok
-            ? "Unexpected response from the server."
-            : saleroomCheckInErrorMessage(result.errorCode, result.error),
-        );
+        if (result.ok) {
+          setFailure("Unexpected response from the server.");
+        } else if (result.errorCode === "paddle_taken" && chosen != null) {
+          // One field in the form: the refusal belongs under it, not in a banner.
+          setError(paddleTakenMessage(chosen));
+        } else {
+          setFailure(saleroomCheckInErrorMessage(result.errorCode, result.error));
+        }
         return;
       }
-      notify.success(`Paddle ${result.data.paddleNumber} assigned`, {
-        description: registrationBidderLabel(row),
-      });
+      notify.success(`Paddle ${result.data.paddleNumber} assigned`, { description: bidder });
       close();
       router.refresh();
     });
@@ -99,8 +110,12 @@ export function AssignPaddleDialog({ saleId, row, open, onOpenChange }: Props) {
       onOpenChange={(next) => {
         if (!next && !busy) close();
       }}
-      title="Assign a paddle"
-      description={`Give ${registrationBidderLabel(row)} an in-room paddle.`}
+      title={title}
+      description={
+        holdsPaddle
+          ? `Paddle ${row.paddleNumber} will not be used again in this sale.`
+          : `Give ${bidder} a paddle for this sale.`
+      }
       initialFocusRef={cancelRef}
       footer={
         <>
@@ -113,7 +128,7 @@ export function AssignPaddleDialog({ saleId, row, open, onOpenChange }: Props) {
             {...(kycApproved ? {} : { disabledReason: "Identity check must be complete first" })}
             onClick={submit}
           >
-            Assign paddle
+            {title}
           </StaffButton>
         </>
       }
@@ -133,7 +148,7 @@ export function AssignPaddleDialog({ saleId, row, open, onOpenChange }: Props) {
         ) : null}
         {kycApproved ? null : (
           <Notice tone="warning" title="Identity check not complete">
-            A paddle can be assigned once the bidder has passed their identity check.
+            A paddle can be changed once the bidder has passed their identity check.
           </Notice>
         )}
         <SegmentedControl<Mode>
@@ -141,18 +156,20 @@ export function AssignPaddleDialog({ saleId, row, open, onOpenChange }: Props) {
           value={mode}
           onValueChange={(next) => {
             setMode(next);
+            setFailure(null);
             if (attempted) setError(validate(next, paddleNumber));
+            else setError(null);
           }}
           options={MODES}
         />
         {mode === "auto" ? (
           <p className="text-staff-sm text-staff-muted">
-            The next free paddle number, from 100 upwards, is assigned automatically.
+            The lowest number never used in this sale, from 100 upwards, is given automatically.
           </p>
         ) : (
           <Field
             label="Paddle number"
-            description="A number of 100 or more that no one else holds."
+            description="A whole number from 100 to 99999 that no one else has held in this sale."
             error={error}
             disabled={busy}
           >

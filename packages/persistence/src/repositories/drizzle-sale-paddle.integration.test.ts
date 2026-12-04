@@ -98,6 +98,18 @@ describe.skipIf(!HAS_DB)("sale paddle allocator and ledger (integration)", () =>
   const allocate = (saleId: string, registrationId: string, requested?: number) =>
     db.transaction((tx) => allocator.allocate(tx, { saleId, registrationId, requested }));
 
+  const clearPaddle = (registrationId: string) =>
+    db.transaction((tx) => allocator.clear(tx, registrationId));
+
+  /** The row versions of the sale ledger: created and locked-by transaction ids change when a row is written or row-locked. */
+  const ledgerVersions = (saleId: string) =>
+    db
+      .execute(
+        sql`select paddle_number, xmin::text as created, xmax::text as locked from sale_paddle
+             where sale_id = ${saleId} order by paddle_number`,
+      )
+      .then((result) => (result as unknown as { rows: unknown[] }).rows);
+
   const ledgerOf = (saleId: string) =>
     db
       .select()
@@ -261,7 +273,7 @@ describe.skipIf(!HAS_DB)("sale paddle allocator and ledger (integration)", () =>
       await allocate(saleId, a, 120);
       await oldCodeSets(a, 135);
 
-      await paddles.clearPaddle(a);
+      await clearPaddle(a);
       expect(await registrationOf(a)).toMatchObject({ paddleNumber: null });
       const afterClear = await ledgerOf(saleId);
       expect(afterClear.map((r) => [r.paddleNumber, r.releasedReason])).toEqual([
@@ -269,11 +281,10 @@ describe.skipIf(!HAS_DB)("sale paddle allocator and ledger (integration)", () =>
         [135, "cleared"],
       ]);
 
-      const again = await paddles.assignPaddle({
+      const again = await paddles.changePaddle({
         saleId,
         registrationId: a,
         requestedPaddleNumber: null,
-        checkedInAt: now,
       });
       expect(again.outcome).toBe("assigned");
       // Neither number A held is free for anyone else.
@@ -288,13 +299,8 @@ describe.skipIf(!HAS_DB)("sale paddle allocator and ledger (integration)", () =>
       const b = await approvedRegistration(saleId, await newBidder());
       await oldCodeSets(a, 140);
 
-      await paddles.assignPaddle({
-        saleId,
-        registrationId: a,
-        requestedPaddleNumber: null,
-        checkedInAt: now,
-      });
-      await paddles.clearPaddle(a);
+      await allocate(saleId, a);
+      await clearPaddle(a);
 
       await expect(allocate(saleId, b, 140)).rejects.toBeInstanceOf(SalePaddleTakenError);
       expect((await allocate(saleId, b)).paddleNumber).toBe(100);
@@ -359,22 +365,160 @@ describe.skipIf(!HAS_DB)("sale paddle allocator and ledger (integration)", () =>
   });
 
   describe("the two staff paths", () => {
-    it("assigns through the repository, marks the bidder present, and clears both on clear", async () => {
+    it("gives a number through the repository without marking the bidder present", async () => {
       const saleId = await newSale();
       const a = await approvedRegistration(saleId, await newBidder());
 
-      const given = await paddles.assignPaddle({
+      const given = await paddles.changePaddle({
         saleId,
         registrationId: a,
         requestedPaddleNumber: null,
-        checkedInAt: now,
       });
-      expect(given).toEqual({ paddleNumber: 100, outcome: "assigned" });
+      expect(given).toEqual({ paddleNumber: 100, outcome: "assigned", previousPaddleNumber: null });
+      expect(await registrationOf(a)).toMatchObject({ paddleNumber: 100, checkedInAt: null });
+    });
+
+    it("changes the number of a checked-in bidder, keeps them checked in, and never gives the old number out again", async () => {
+      const saleId = await newSale();
+      const a = await approvedRegistration(saleId, await newBidder());
+      const b = await approvedRegistration(saleId, await newBidder());
+      await db.update(saleRegistration).set({ checkedInAt: now }).where(eq(saleRegistration.id, a));
+      await allocate(saleId, a, 150);
+
+      const next = await paddles.changePaddle({
+        saleId,
+        registrationId: a,
+        requestedPaddleNumber: null,
+      });
+      expect(next).toEqual({ paddleNumber: 100, outcome: "changed", previousPaddleNumber: 150 });
       expect(await registrationOf(a)).toMatchObject({ paddleNumber: 100, checkedInAt: now });
 
-      await paddles.clearPaddle(a);
-      expect(await registrationOf(a)).toMatchObject({ paddleNumber: null, checkedInAt: null });
-      expect((await ledgerOf(saleId))[0]).toMatchObject({ releasedReason: "cleared" });
+      const typed = await paddles.changePaddle({
+        saleId,
+        registrationId: a,
+        requestedPaddleNumber: 210,
+      });
+      expect(typed).toEqual({ paddleNumber: 210, outcome: "changed", previousPaddleNumber: 100 });
+
+      // Neither number A gave up goes to anyone else, or back to A on a "next free" change.
+      await expect(allocate(saleId, b, 150)).rejects.toBeInstanceOf(SalePaddleTakenError);
+      await expect(allocate(saleId, b, 100)).rejects.toBeInstanceOf(SalePaddleTakenError);
+      const again = await paddles.changePaddle({
+        saleId,
+        registrationId: a,
+        requestedPaddleNumber: null,
+      });
+      expect(again.paddleNumber).toBe(101);
+      expect(again.previousPaddleNumber).toBe(210);
+      expect((await ledgerOf(saleId)).map((r) => [r.paddleNumber, r.releasedReason])).toEqual([
+        [100, "changed"],
+        [101, null],
+        [150, "changed"],
+        [210, "changed"],
+      ]);
+    });
+
+    it("leaves the number and the check-in alone when the change's record fails", async () => {
+      const saleId = await newSale();
+      const a = await approvedRegistration(saleId, await newBidder());
+      await db.update(saleRegistration).set({ checkedInAt: now }).where(eq(saleRegistration.id, a));
+      await allocate(saleId, a, 150);
+
+      await expect(
+        paddles.changePaddle(
+          { saleId, registrationId: a, requestedPaddleNumber: null },
+          async () => {
+            throw new Error("outbox unavailable");
+          },
+        ),
+      ).rejects.toThrow("outbox unavailable");
+      expect(await registrationOf(a)).toMatchObject({ paddleNumber: 150, checkedInAt: now });
+      expect((await ledgerOf(saleId)).map((r) => [r.paddleNumber, r.releasedReason])).toEqual([
+        [150, null],
+      ]);
+    });
+
+    it("undoes a check-in and keeps the paddle, in the ledger and on the registration", async () => {
+      const saleId = await newSale();
+      const a = await approvedRegistration(saleId, await newBidder());
+      await db.update(saleRegistration).set({ checkedInAt: now }).where(eq(saleRegistration.id, a));
+      await allocate(saleId, a, 150);
+
+      const written: unknown[] = [];
+      const undone = await paddles.undoCheckIn(
+        { saleId, registrationId: a },
+        async (_tx, result) => {
+          written.push(result);
+        },
+      );
+      expect(undone).toMatchObject({ registrationId: a, saleId, paddleNumber: 150 });
+      expect(written).toHaveLength(1);
+      expect(await registrationOf(a)).toMatchObject({ paddleNumber: 150, checkedInAt: null });
+      expect((await ledgerOf(saleId)).map((r) => [r.paddleNumber, r.releasedReason])).toEqual([
+        [150, null],
+      ]);
+    });
+
+    it("does nothing, and records nothing, when the bidder was not checked in", async () => {
+      const saleId = await newSale();
+      const a = await approvedRegistration(saleId, await newBidder());
+      await allocate(saleId, a, 150);
+
+      const written: unknown[] = [];
+      const undone = await paddles.undoCheckIn(
+        { saleId, registrationId: a },
+        async (_tx, result) => {
+          written.push(result);
+        },
+      );
+      expect(undone).toBeNull();
+      expect(written).toEqual([]);
+    });
+
+    it("undoes a check-in only inside its own sale", async () => {
+      const saleId = await newSale();
+      const otherSale = await newSale();
+      const a = await approvedRegistration(saleId, await newBidder());
+      await db.update(saleRegistration).set({ checkedInAt: now }).where(eq(saleRegistration.id, a));
+
+      expect(await paddles.undoCheckIn({ saleId: otherSale, registrationId: a })).toBeNull();
+      expect((await registrationOf(a))?.checkedInAt).not.toBeNull();
+    });
+
+    it("lists only the checked-in bidders on the roster, in paddle order", async () => {
+      const saleId = await newSale();
+      const arrived = await approvedRegistration(saleId, await newBidder());
+      const early = await approvedRegistration(saleId, await newBidder());
+      const notArrived = await approvedRegistration(saleId, await newBidder());
+      await allocate(saleId, arrived, 160);
+      await allocate(saleId, early, 130);
+      await allocate(saleId, notArrived, 140);
+      for (const id of [arrived, early]) {
+        await db
+          .update(saleRegistration)
+          .set({ checkedInAt: now })
+          .where(eq(saleRegistration.id, id));
+      }
+
+      const roster = await paddles.listRosterForSale(saleId);
+      expect(roster.map((row) => row.paddleNumber)).toEqual([130, 160]);
+      expect(await paddles.findBySaleAndPaddle(saleId, 140)).toMatchObject({
+        checkedInAt: null,
+      });
+      expect(await paddles.findBySaleAndPaddle(saleId, 160)).toMatchObject({ checkedInAt: now });
+    });
+
+    it("writes no ledger rows when nothing has drifted", async () => {
+      const saleId = await newSale();
+      const a = await approvedRegistration(saleId, await newBidder());
+      const b = await approvedRegistration(saleId, await newBidder());
+      await allocate(saleId, a, 150);
+      const before = await ledgerVersions(saleId);
+
+      await allocate(saleId, b);
+      const after = await ledgerVersions(saleId);
+      expect(after).toEqual(expect.arrayContaining(before));
+      expect(after).toHaveLength(before.length + 1);
     });
 
     it("refuses a number held by someone else with the taken error, changing nothing", async () => {
@@ -384,11 +528,10 @@ describe.skipIf(!HAS_DB)("sale paddle allocator and ledger (integration)", () =>
       const b = await approvedRegistration(saleId, await newBidder());
 
       await expect(
-        paddles.assignPaddle({
+        paddles.changePaddle({
           saleId,
           registrationId: b,
           requestedPaddleNumber: 300,
-          checkedInAt: now,
         }),
       ).rejects.toBeInstanceOf(SalePaddleTakenError);
       expect(await registrationOf(b)).toMatchObject({ paddleNumber: null, checkedInAt: null });
@@ -471,11 +614,10 @@ describe.skipIf(!HAS_DB)("sale paddle allocator and ledger (integration)", () =>
 
       const outcomes = await Promise.all([
         ...registrations.map((registrationId) =>
-          paddles.assignPaddle({
+          paddles.changePaddle({
             saleId,
             registrationId,
             requestedPaddleNumber: null,
-            checkedInAt: now,
           }),
         ),
         ...walkIns.map((userId) =>

@@ -485,6 +485,8 @@ describe("SaleroomCheckInService", () => {
             checkedInAt: new Date(),
             previousStatus,
             bidLimit: "500.00",
+            previousPaddleNumber: 205,
+            limitSetAtDesk: null,
           }),
           {},
           events,
@@ -518,6 +520,8 @@ describe("SaleroomCheckInService", () => {
           checkedInAt: new Date(),
           previousStatus: "approved",
           bidLimit: "500.00",
+          previousPaddleNumber: 205,
+          limitSetAtDesk: null,
         }),
         {},
         events,
@@ -537,6 +541,8 @@ describe("SaleroomCheckInService", () => {
           checkedInAt: new Date(),
           previousStatus: null,
           bidLimit: "500.00",
+          previousPaddleNumber: 205,
+          limitSetAtDesk: null,
         }),
         {},
         events,
@@ -566,6 +572,8 @@ describe("SaleroomCheckInService", () => {
             checkedInAt: new Date(),
             previousStatus,
             bidLimit,
+            previousPaddleNumber: 205,
+            limitSetAtDesk: null,
           }),
           {},
           events,
@@ -591,6 +599,8 @@ describe("SaleroomCheckInService", () => {
         checkedInAt: new Date(),
         previousStatus: null,
         bidLimit: null,
+        previousPaddleNumber: 205,
+        limitSetAtDesk: null,
       } as const;
       const svc = buildService(
         hybridSale,
@@ -628,6 +638,96 @@ describe("SaleroomCheckInService", () => {
         code: "registration_not_check_in_eligible",
       });
       expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it("records the paddle the check-in gave, with the staff actor and the check-in trigger", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        writingRepo({
+          registrationId,
+          paddleNumber: 205,
+          checkedInAt: new Date(),
+          previousStatus: "approved",
+          bidLimit: null,
+          previousPaddleNumber: null,
+          limitSetAtDesk: null,
+        }),
+        {},
+        events,
+      );
+      expect((await svc.checkInBidder(input)).isOk()).toBe(true);
+      expect(events.publish).toHaveBeenCalledTimes(1);
+      expect(events.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "sale_registration.paddle_assigned",
+          aggregateId: registrationId,
+          actorUserId: staffId,
+          payload: {
+            saleId,
+            registrationId,
+            userId,
+            buyerLegalEntityId: entityId,
+            paddleNumber: 205,
+            previousPaddleNumber: null,
+            trigger: "check_in",
+          },
+        }),
+      );
+    });
+
+    it("records no paddle event when the bidder is checked in with the paddle they already hold", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        writingRepo({
+          registrationId,
+          paddleNumber: 205,
+          checkedInAt: new Date(),
+          previousStatus: "approved",
+          bidLimit: null,
+          previousPaddleNumber: 205,
+          limitSetAtDesk: null,
+        }),
+        {},
+        events,
+      );
+      expect((await svc.checkInBidder(input)).isOk()).toBe(true);
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it("records the limit the desk set on an automatic registration, with the limit it replaced", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        writingRepo({
+          registrationId,
+          paddleNumber: 205,
+          checkedInAt: new Date(),
+          previousStatus: "approved",
+          bidLimit: "750.00",
+          previousPaddleNumber: 205,
+          limitSetAtDesk: { previousLimit: null, limit: "750.00" },
+        }),
+        {},
+        events,
+      );
+      expect((await svc.checkInBidder({ ...input, bidLimit: 750 })).isOk()).toBe(true);
+      expect(events.publish).toHaveBeenCalledTimes(1);
+      expect(events.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "sale_registration.bid_limit_changed",
+          actorUserId: staffId,
+          payload: expect.objectContaining({
+            previousLimit: null,
+            limit: "750.00",
+            source: "saleroom_check_in",
+          }),
+        }),
+      );
     });
 
     it("refuses a different bid limit on an existing registration with 409", async () => {

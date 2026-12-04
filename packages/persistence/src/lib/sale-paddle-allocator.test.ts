@@ -60,8 +60,9 @@ class FakeSale {
           ([id, r]) => id !== registrationId && r.paddleNumber === n,
         );
       },
-      async lowestAvailable(saleId, minimum, maximum, registrationId) {
+      async lowestAvailable(saleId, minimum, maximum, registrationId, countOwnAsHeld = false) {
         for (let n = minimum; n <= maximum; n++) {
+          if (countOwnAsHeld && sale.ledger.get(n)?.registrationId === registrationId) continue;
           if (await ledger.isAvailable(saleId, n, registrationId)) return n;
         }
         return null;
@@ -357,5 +358,45 @@ describe("SalePaddleAllocator.lockSale", () => {
     const { sale, allocator } = setup();
     await allocator.lockSale(null, "sale-9");
     expect(sale.calls).toEqual(["lock:sale-9"]);
+  });
+});
+
+describe("SalePaddleAllocator.allocate with replaceCurrent", () => {
+  const replace = (allocator: SalePaddleAllocator<null>, registrationId: string) =>
+    allocator.allocate(null, { saleId: "sale-1", registrationId, replaceCurrent: true });
+
+  it("gives a registration that holds a number a different one", async () => {
+    const { sale, allocator } = setup();
+    sale.register("a", { paddleNumber: 100 });
+    const result = await replace(allocator, "a");
+    expect(result).toEqual({ paddleNumber: 101, outcome: "changed" });
+    expect(sale.ledger.get(100)).toEqual({ registrationId: "a", releasedReason: "changed" });
+    expect(sale.registrations.get("a")?.paddleNumber).toBe(101);
+  });
+
+  it("never goes back to a number the registration gave up earlier", async () => {
+    const { sale, allocator } = setup();
+    sale.register("a", { paddleNumber: 100 });
+    await replace(allocator, "a");
+    const second = await replace(allocator, "a");
+    expect(second.paddleNumber).toBe(102);
+  });
+
+  it("gives a registration without a number its first one as usual", async () => {
+    const { sale, allocator } = setup();
+    sale.register("a");
+    expect(await replace(allocator, "a")).toEqual({ paddleNumber: 100, outcome: "assigned" });
+  });
+
+  it("keeps the current number when staff type that same number", async () => {
+    const { sale, allocator } = setup();
+    sale.register("a", { paddleNumber: 150 });
+    const result = await allocator.allocate(null, {
+      saleId: "sale-1",
+      registrationId: "a",
+      requested: 150,
+      replaceCurrent: true,
+    });
+    expect(result).toEqual({ paddleNumber: 150, outcome: "kept" });
   });
 });

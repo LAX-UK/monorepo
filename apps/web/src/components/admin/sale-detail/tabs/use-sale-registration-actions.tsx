@@ -1,6 +1,6 @@
 "use client";
 
-import { AssignPaddleDialog } from "@/components/admin/assign-paddle-dialog";
+import { ChangePaddleDialog } from "@/components/admin/change-paddle-dialog";
 import { rejectRegistrationRequest } from "@/components/admin/sale-detail/tabs/reject-registration-request";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminDecideSaleRegistrationResultAction } from "@/lib/actions/admin";
@@ -21,7 +21,7 @@ type Options = {
 
 /**
  * What staff can do with one registration, the same from a row's `…` menu: approve, reject with a
- * reason, assign a paddle, mark present. Each asks first; a failure stays in the dialog.
+ * reason, change a paddle, mark present. Each asks first; a failure stays in the dialog.
  */
 export function useSaleRegistrationActions({ saleId, saleroom, hybrid }: Options) {
   const confirm = useStaffConfirm();
@@ -58,16 +58,16 @@ export function useSaleRegistrationActions({ saleId, saleroom, hybrid }: Options
         });
       }
       if (saleroom && row.status === "approved") {
-        if (row.paddleNumber == null) {
-          actions.unshift({
-            id: "paddle",
-            label: "Assign paddle",
-            onSelect: () => setPaddleRow(row),
-            ...(row.kycStatus === "approved"
-              ? {}
-              : { disabledReason: "Opens once the identity check is complete" }),
-          });
-        }
+        // An approved bidder always has a paddle to change; one approved before paddles were given
+        // at approval gets their first here. Neither marks them as arrived.
+        actions.unshift({
+          id: "paddle",
+          label: row.paddleNumber == null ? "Assign paddle" : "Change paddle",
+          onSelect: () => setPaddleRow(row),
+          ...(row.kycStatus === "approved"
+            ? {}
+            : { disabledReason: "Opens once the identity check is complete" }),
+        });
         if (hybrid && row.checkedInAt == null) {
           actions.unshift({
             id: "present",
@@ -115,7 +115,7 @@ export function useSaleRegistrationActions({ saleId, saleroom, hybrid }: Options
     <>
       {confirm.dialog}
       {paddleRow ? (
-        <AssignPaddleDialog
+        <ChangePaddleDialog
           key={paddleRow.id}
           saleId={saleId}
           row={paddleRow}

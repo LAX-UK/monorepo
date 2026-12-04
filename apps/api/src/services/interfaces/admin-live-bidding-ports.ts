@@ -2,6 +2,7 @@ import type { Result } from "neverthrow";
 import type { BidError } from "../../lib/errors.js";
 import type {
   PaddleBidResolution,
+  PaddleChangeOutcome,
   PaddleRosterEntry,
   PaddleServiceError,
 } from "../paddle.service.js";
@@ -21,26 +22,26 @@ export interface IPaddleSaleroomBidPolicy {
   }): Promise<Result<PaddleBidResolution, BidError>>;
 }
 
-export type AdminPaddleAssignInput = {
+export type AdminPaddleChangeInput = {
   saleId: string;
   registrationId: string;
   paddleNumber?: number;
   clerkUserId: string;
 };
 
-export type AdminPaddleClearInput = {
+export type AdminPaddleUndoCheckInInput = {
   saleId: string;
   registrationId: string;
   clerkUserId: string;
 };
 
-/** Clerk paddle assignment, roster, and eligibility (narrow PaddleService surface). */
+/** Staff paddle changes, undoing a check-in, the roster and clerk bid eligibility (narrow PaddleService surface). */
 export interface IAdminPaddleClerkOperations {
   assertPaddleAllowsBid: IPaddleSaleroomBidPolicy["assertPaddleAllowsBid"];
-  assignPaddle(
-    input: AdminPaddleAssignInput,
-  ): Promise<Result<{ paddleNumber: number }, PaddleServiceError>>;
-  clearPaddle(input: AdminPaddleClearInput): Promise<Result<void, PaddleServiceError>>;
+  changePaddle(
+    input: AdminPaddleChangeInput,
+  ): Promise<Result<PaddleChangeOutcome, PaddleServiceError>>;
+  undoCheckIn(input: AdminPaddleUndoCheckInInput): Promise<Result<void, PaddleServiceError>>;
   listSaleRoster(saleId: string): Promise<PaddleRosterEntry[]>;
 }
 

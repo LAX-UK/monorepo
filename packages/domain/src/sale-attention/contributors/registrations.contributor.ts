@@ -10,7 +10,8 @@ export const registrationsContributor: SaleAttentionContributor = {
     const items = [];
     const regs = signals.registrations ?? [];
     const pending = regs.filter((r) => r.status === "pending");
-    const awaitingPaddle = regs.filter((r) => r.status === "approved" && r.paddleNumber == null);
+    // Every approved bidder holds a paddle, so this is a data-health check: it should be zero.
+    const withoutPaddle = regs.filter((r) => r.status === "approved" && r.paddleNumber == null);
     const kycBlocked = regs.filter(
       (r) => r.status === "approved" && r.kycStatus != null && r.kycStatus !== "approved",
     );
@@ -35,13 +36,13 @@ export const registrationsContributor: SaleAttentionContributor = {
       });
     }
 
-    if (awaitingPaddle.length > 0) {
+    if (withoutPaddle.length > 0) {
       items.push({
         id: "awaiting-paddle",
         kind: "awaiting_paddle" as const,
         category: "Bidders" as const,
-        severity: "high" as const,
-        count: awaitingPaddle.length,
+        severity: "medium" as const,
+        count: withoutPaddle.length,
         target: { tab: "registrations" as const },
       });
     }

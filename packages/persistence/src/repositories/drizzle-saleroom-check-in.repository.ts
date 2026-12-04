@@ -153,6 +153,7 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
             status: saleRegistration.status,
             paddleNumber: saleRegistration.paddleNumber,
             bidLimit: saleRegistration.bidLimit,
+            origin: saleRegistration.origin,
           })
           .from(saleRegistration)
           .where(
@@ -165,12 +166,17 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
           .limit(1)
           .for("update");
 
+        // A registration made for a bidder who never asked for one has no limit to protect: the
+        // desk sets it on arrival. Every other existing registration keeps the limit it has.
+        const setsLimitAtDesk =
+          existing?.origin === "automatic" && existing.bidLimit == null && input.bidLimit != null;
         if (existing) {
           if (!isCheckInEligible(existing.status)) {
             throw new RegistrationNotCheckInEligibleError(existing.status);
           }
           if (
             input.bidLimit !== undefined &&
+            !setsLimitAtDesk &&
             !sameBidLimit(input.bidLimit ?? null, existing.bidLimit)
           ) {
             throw new CheckInBidLimitLockedError();
@@ -212,6 +218,7 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
               decidedAt: sql`case when ${saleRegistration.status} = 'pending' then excluded.decided_at else ${saleRegistration.decidedAt} end`,
               decidedByUserId: sql`case when ${saleRegistration.status} = 'pending' then excluded.decided_by_user_id else ${saleRegistration.decidedByUserId} end`,
               checkedInAt: now,
+              ...(setsLimitAtDesk ? { bidLimit: input.bidLimit ?? null } : {}),
             },
           })
           .returning({ id: saleRegistration.id, bidLimit: saleRegistration.bidLimit });
@@ -244,6 +251,11 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
               ? existing.status
               : null,
           bidLimit: row.bidLimit,
+          previousPaddleNumber: existing?.paddleNumber ?? null,
+          limitSetAtDesk:
+            setsLimitAtDesk && row.bidLimit != null
+              ? { previousLimit: existing?.bidLimit ?? null, limit: row.bidLimit }
+              : null,
         };
         // Recorded in this transaction: if it fails, the registration is not approved either.
         if (onWritten) await onWritten(tx, result);

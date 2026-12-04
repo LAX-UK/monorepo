@@ -31,8 +31,9 @@ export type CheckInWithPaddleInput = {
   decidedByUserId: string;
   /** When false, mark present without assigning a paddle (hybrid website-first). */
   assignPaddle: boolean;
-  /** Sets the limit of a registration created by this check-in. An existing registration keeps
-   * its limit; a different value is refused with {@link CheckInBidLimitLockedError}. */
+  /** Sets the limit of a registration created by this check-in, or of an automatic registration
+   * that has none. Any other existing registration keeps its limit; a different value is refused
+   * with {@link CheckInBidLimitLockedError}. */
   bidLimit?: string | null;
   /** Omit to preserve existing notes on re-check-in. */
   laxNotes?: string | null;
@@ -48,6 +49,13 @@ export type CheckInWithPaddleResult = {
   previousStatus: "pending" | "approved" | null;
   /** The limit now on the registration. */
   bidLimit: string | null;
+  /** The paddle the registration held before this check-in; null when it held none. */
+  previousPaddleNumber: number | null;
+  /**
+   * Set when this check-in put a limit on a registration the bidder never asked for (an automatic
+   * one with no limit): the limit that was there, and the one the desk set. Null otherwise.
+   */
+  limitSetAtDesk: { previousLimit: string | null; limit: string } | null;
 };
 
 /** A previous decision a desk check-in must never undo: only a pending or approved registration can be checked in. */

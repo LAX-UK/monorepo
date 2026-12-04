@@ -143,6 +143,24 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "limit",
     "source",
   ]),
+  /** A bidder's paddle in one sale was given or changed. Ids and the number only; no name or contact. */
+  "sale_registration.paddle_assigned": new Set([
+    "saleId",
+    "registrationId",
+    "userId",
+    "buyerLegalEntityId",
+    "paddleNumber",
+    "previousPaddleNumber",
+    "trigger",
+  ]),
+  /** The desk marked a checked-in bidder as not arrived; the paddle number stays with them. */
+  "sale_registration.check_in_undone": new Set([
+    "saleId",
+    "registrationId",
+    "userId",
+    "buyerLegalEntityId",
+    "paddleNumber",
+  ]),
   /** Staff declined a seller's withdrawal request; the reason is shown to the seller. */
   "lot.withdrawal_declined": new Set(["sellerLegalEntityId", "reason"]),
   /** Pending payment cancelled by buyer or expired by cron. */

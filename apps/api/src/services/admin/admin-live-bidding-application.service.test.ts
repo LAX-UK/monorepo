@@ -34,8 +34,8 @@ function buildService(overrides: Partial<AdminLiveBiddingApplicationServiceDeps>
           registrationId: "reg-1",
         }),
       ),
-      assignPaddle: vi.fn(),
-      clearPaddle: vi.fn(),
+      changePaddle: vi.fn(),
+      undoCheckIn: vi.fn(),
       listSaleRoster: vi.fn(),
     },
     telephoneBookings: { assertBookingAllowsTelephoneBid: vi.fn() },
@@ -157,8 +157,8 @@ describe("AdminLiveBiddingApplicationService", () => {
         assertPaddleAllowsBid: vi
           .fn()
           .mockResolvedValue(err(new BidError("Paddle not found", 404, "paddle_not_found"))),
-        assignPaddle: vi.fn(),
-        clearPaddle: vi.fn(),
+        changePaddle: vi.fn(),
+        undoCheckIn: vi.fn(),
         listSaleRoster: vi.fn(),
       },
     });

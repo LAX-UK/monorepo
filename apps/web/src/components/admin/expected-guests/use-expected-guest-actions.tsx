@@ -1,7 +1,7 @@
 "use client";
 
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
-import { adminAssignPaddleResultAction, adminClearPaddleResultAction } from "@/lib/actions/admin";
+import { adminChangePaddleResultAction, adminUndoCheckInResultAction } from "@/lib/actions/admin";
 import { checkInBidder } from "@/lib/admin/saleroom/check-in.client";
 import type { AdminExpectedGuestRow } from "@/lib/data/http/admin-expected-guests.server";
 import { saleroomCheckInErrorMessage } from "@/lib/saleroom/check-in-error-messages";
@@ -16,6 +16,7 @@ import {
   TextInput,
 } from "@auction/staff-ui";
 import type { SaleDeliveryMode } from "@auction/types";
+import { PADDLE_NUMBER_RANGE_MESSAGE, paddleNumberSchema } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
 import {
@@ -26,22 +27,19 @@ import {
 } from "./guest-helpers";
 
 type CheckIn = { kind: "check-in"; guest: AdminExpectedGuestRow; assignPaddle: boolean };
-type Reassign = { kind: "reassign"; guest: AdminExpectedGuestRow; registrationId: string };
-type Step = CheckIn | Reassign;
+type Change = { kind: "change"; guest: AdminExpectedGuestRow; registrationId: string };
+type Step = CheckIn | Change;
 
 function parseOptionalPaddle(text: string): { ok: true; value: number | null } | { ok: false } {
   const trimmed = text.trim();
   if (trimmed === "") return { ok: true, value: null };
-  const parsed = Number.parseInt(trimmed, 10);
-  if (!Number.isInteger(parsed) || parsed < 100 || String(parsed) !== trimmed) {
-    return { ok: false };
-  }
-  return { ok: true, value: parsed };
+  const parsed = /^\d+$/.test(trimmed) ? paddleNumberSchema.safeParse(trimmed) : null;
+  return parsed?.success ? { ok: true, value: parsed.data } : { ok: false };
 }
 
-const PADDLE_ERROR = "Enter a paddle number of 100 or more, or leave it blank.";
+const PADDLE_ERROR = `${PADDLE_NUMBER_RANGE_MESSAGE}, or leave it blank.`;
 
-/** Checks a guest in, or moves their paddle: the buying entity when there is a choice, then confirm. */
+/** Checks a guest in, or changes their paddle: the buying entity when there is a choice, then confirm. */
 function GuestStepDialog({
   saleId,
   step,
@@ -64,8 +62,7 @@ function GuestStepDialog({
 
   const guest = step?.guest;
   const name = guest ? guestDisplayName(guest) : "";
-  const choosesPaddle =
-    step?.kind === "reassign" || (step?.kind === "check-in" && step.assignPaddle);
+  const choosesPaddle = step?.kind === "change" || (step?.kind === "check-in" && step.assignPaddle);
   const entities = step?.kind === "check-in" ? (guest?.eligibleEntities ?? []) : [];
 
   const validate = (text: string) => (parseOptionalPaddle(text).ok ? null : PADDLE_ERROR);
@@ -94,17 +91,19 @@ function GuestStepDialog({
           setFailure(
             result.ok
               ? "Check-in failed."
-              : saleroomCheckInErrorMessage(result.errorCode, result.error),
+              : saleroomCheckInErrorMessage(result.errorCode, result.error, {
+                  paddleNumber: chosen,
+                }),
           );
           return;
         }
         if (step.assignPaddle && result.data.paddleNumber != null) {
-          notify.success(`Paddle ${result.data.paddleNumber} assigned`, { description: name });
+          notify.success(`${name} checked in with paddle ${result.data.paddleNumber}`);
         } else {
           notify.success("Marked present", { description: name });
         }
       } else {
-        const result = await adminAssignPaddleResultAction({
+        const result = await adminChangePaddleResultAction({
           saleId,
           registrationId: step.registrationId,
           ...(chosen != null ? { paddleNumber: chosen } : {}),
@@ -112,8 +111,10 @@ function GuestStepDialog({
         if (!result.ok || !result.data) {
           setFailure(
             result.ok
-              ? "Paddle assignment failed."
-              : saleroomCheckInErrorMessage(result.errorCode, result.error),
+              ? "Paddle change failed."
+              : saleroomCheckInErrorMessage(result.errorCode, result.error, {
+                  paddleNumber: chosen,
+                }),
           );
           return;
         }
@@ -126,10 +127,10 @@ function GuestStepDialog({
 
   const title = !step
     ? ""
-    : step.kind === "reassign"
-      ? `Reassign ${name}'s paddle`
+    : step.kind === "change"
+      ? `Change ${name}'s paddle`
       : step.assignPaddle
-        ? `Assign a paddle to ${name}`
+        ? `Check ${name} in with a paddle`
         : `Mark ${name} present`;
 
   return (
@@ -142,7 +143,9 @@ function GuestStepDialog({
       description={
         step?.kind === "check-in" && !step.assignPaddle
           ? "They are recorded as attending. A paddle can be given later."
-          : "Leave the number blank to give the next free paddle."
+          : step?.kind === "change"
+            ? "Their current paddle will not be used again in this sale. Leave the number blank to give the next free one."
+            : "Leave the number blank to keep the paddle they hold, or give the next free one."
       }
       initialFocusRef={cancelRef}
       footer={
@@ -151,7 +154,11 @@ function GuestStepDialog({
             Cancel
           </StaffButton>
           <StaffButton variant="primary" loading={busy} onClick={submit}>
-            {step?.kind === "check-in" && !step.assignPaddle ? "Mark present" : "Assign paddle"}
+            {step?.kind === "check-in" && !step.assignPaddle
+              ? "Mark present"
+              : step?.kind === "change"
+                ? "Change paddle"
+                : "Check in"}
           </StaffButton>
         </>
       }
@@ -208,7 +215,8 @@ function GuestStepDialog({
 
 /**
  * What staff can do with an expected guest at the door, from the row's `…` menu: mark present,
- * give or move a paddle, clear it, or open the profile when something blocks check-in.
+ * give a paddle with check-in, change it, undo the check-in, or open the profile when
+ * something blocks check-in.
  */
 export function useExpectedGuestActions(saleId: string, deliveryMode: SaleDeliveryMode) {
   const confirm = useStaffConfirm();
@@ -250,29 +258,34 @@ export function useExpectedGuestActions(saleId: string, deliveryMode: SaleDelive
       }
       if (hasPaddle && registration) {
         actions.push({
-          id: "reassign",
-          label: "Reassign paddle",
+          id: "change",
+          label: "Change paddle",
           onSelect: () =>
-            setStep({ kind: "reassign", guest, registrationId: registration.registrationId }),
+            setStep({ kind: "change", guest, registrationId: registration.registrationId }),
         });
+      }
+      if (present && registration) {
         actions.push({
-          id: "clear",
-          label: "Clear paddle",
-          tone: "danger",
+          id: "undo-check-in",
+          label: "Undo check-in",
           onSelect: () =>
             ask({
-              title: `Clear ${name}'s paddle?`,
-              description: `Paddle ${registration.paddleNumber} is released and can be given to someone else.`,
-              confirmLabel: "Clear paddle",
-              tone: "danger",
+              title: `Undo check-in for ${name}?`,
+              description:
+                registration.paddleNumber != null
+                  ? `They keep paddle ${registration.paddleNumber}.`
+                  : "They are shown as not arrived.",
+              confirmLabel: "Undo check-in",
               run: async () => {
-                const result = await adminClearPaddleResultAction({
+                const result = await adminUndoCheckInResultAction({
                   saleId,
                   registrationId: registration.registrationId,
                 });
-                return result.ok ? { ok: true } : { ok: false, error: result.error };
+                return result.ok
+                  ? { ok: true }
+                  : { ok: false, error: result.error, errorCode: result.errorCode };
               },
-              success: "Paddle cleared",
+              success: `Check-in undone for ${name}`,
             }),
         });
       }
