@@ -1,3 +1,4 @@
+import { LOT_ENDED_UNNAMED } from "@auction/types";
 import { z } from "zod";
 import type { ParsedBidUpdateFromRealtime } from "./lot-bid-update.js";
 import { bidOwnerUserId, isViewersBid } from "./public-bid.js";
@@ -162,14 +163,6 @@ export function bidPlacedFrameForViewer(
     ...(outbidUserId && viewer.userId === outbidUserId ? { outbidUserId } : {}),
   };
 }
-
-/**
- * What an anonymous `lot_ended` frame carries in `winnerId` and `bidId` when the lot sold: a word,
- * not an id. Browsers loaded before frames stopped naming the winner read a lot as sold only when
- * both are strings, so without it their open lot pages would not show the sale until reloaded. It
- * names nobody and is never a user id; current clients read `outcome` and ignore it.
- */
-export const LOT_ENDED_UNNAMED = "unnamed";
 
 /** The socket a `lot_ended` frame is for: its signed-in user, and whether it is staff who run sales. */
 export type LotEndedFrameViewer = {

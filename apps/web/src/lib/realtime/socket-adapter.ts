@@ -1,13 +1,13 @@
 import type { LotRealtimeCallbacks, LotRealtimePort } from "@/lib/realtime/contracts";
 import { parseBidUpdateEvent } from "@/lib/realtime/parse-bid-update";
 import { getSocket } from "@/lib/socket";
-import type {
-  BidUpdateEvent,
-  LotEndedEvent,
-  LotEndedNoSaleReason,
-  LotEndedTrigger,
+import {
+  type BidUpdateEvent,
+  LOT_ENDED_UNNAMED,
+  type LotEndedEvent,
+  type LotEndedNoSaleReason,
+  type LotEndedTrigger,
 } from "@auction/types";
-import { LOT_ENDED_UNNAMED } from "@auction/validators";
 
 function asBidUpdate(raw: unknown): BidUpdateEvent | null {
   return parseBidUpdateEvent(raw);

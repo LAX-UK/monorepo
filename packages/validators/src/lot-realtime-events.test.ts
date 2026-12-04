@@ -1,7 +1,7 @@
+import { LOT_ENDED_UNNAMED } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import { parseBidUpdateFromRealtimeRaw } from "./lot-bid-update.js";
 import {
-  LOT_ENDED_UNNAMED,
   bidPlacedRedisMessageToBidUpdate,
   encodeBidPlacedPublicRedisMessage,
   encodeBidPlacedSealedRedisMessage,

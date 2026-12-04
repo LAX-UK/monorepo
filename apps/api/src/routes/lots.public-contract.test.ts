@@ -103,6 +103,7 @@ describe("lots public contract", () => {
       expect.objectContaining({ limit: 10 }),
       undefined,
       undefined,
+      expect.any(Set),
     );
   });
 
@@ -200,6 +201,7 @@ describe("lots public contract", () => {
       expect.objectContaining({ status: "ended" }),
       undefined,
       undefined,
+      expect.any(Set),
     );
   });
 });

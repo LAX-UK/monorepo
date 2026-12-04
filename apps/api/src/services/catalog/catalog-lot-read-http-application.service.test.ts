@@ -86,7 +86,7 @@ describe("CatalogLotReadHttpApplicationService", () => {
         viewer: viewer as never,
       });
       return {
-        passed: listLotsForPublicApi.mock.calls[0]?.[4] as Set<string>,
+        passed: listLotsForPublicApi.mock.calls[0]?.[3] as Set<string>,
         findActiveMembership,
       };
     };
