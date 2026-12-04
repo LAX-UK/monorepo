@@ -7,7 +7,7 @@ import {
   saleRegistration,
 } from "@auction/db/schema";
 import type { LegalEntityMemberRole } from "@auction/types";
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
 import type { ISalePaddleAllocator } from "../interfaces/sale-paddle-allocator.js";
 import type {
@@ -87,8 +87,10 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         decidedAt: null,
         decidedByUserId: null,
         rejectionReason: null,
-        // Asking again makes it the bidder's own request, whatever made the row before.
-        origin: "requested",
+        // An automatic row becomes the bidder's own request, and the arrival it never recorded
+        // is cleared; a desk row stays a desk row.
+        origin: sql`case when ${saleRegistration.origin} = 'automatic' then 'requested' else ${saleRegistration.origin} end`,
+        checkedInAt: sql`case when ${saleRegistration.origin} = 'automatic' then null else ${saleRegistration.checkedInAt} end`,
       })
       .where(
         and(

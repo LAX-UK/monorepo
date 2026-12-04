@@ -31,8 +31,7 @@ export class DrizzleAutomaticSalePaddleWriter implements IAutomaticSalePaddleWri
       // set_config takes bind parameters where SET LOCAL does not; the limits end with the transaction.
       await tx.execute(sql`select
         set_config('lock_timeout', ${millis(options.lockTimeoutMs)}, true),
-        set_config('statement_timeout', ${millis(options.statementTimeoutMs)}, true),
-        set_config('idle_in_transaction_session_timeout', ${millis(options.transactionTimeoutMs)}, true)`);
+        set_config('statement_timeout', ${millis(options.statementTimeoutMs)}, true)`);
       // Never wait for the sale: staff approvals and the desk hold this lock, and a bid's paddle can wait.
       if (!(await this.paddles.tryLockSale(tx, input.saleId))) {
         return { outcome: "skipped", reason: "sale_busy" } as const;

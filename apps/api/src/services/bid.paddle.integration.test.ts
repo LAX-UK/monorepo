@@ -428,8 +428,8 @@ describe.skipIf(!HAS_DB)(
       const slow = new PostCommitSalePaddleEnsurer(
         {
           assign: () =>
-            new Promise<void>((resolve) => {
-              release = resolve;
+            new Promise<undefined>((resolve) => {
+              release = () => resolve(undefined);
             }),
         },
         { failed: vi.fn(), dropped: vi.fn() },

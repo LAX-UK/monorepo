@@ -19,9 +19,12 @@ export interface ISalePaddleEnsurer {
   ensure(input: EnsureSalePaddleInput): void;
 }
 
+/** What an attempt learned: the bidder holds a paddle in this sale, so no later bid needs to ask. */
+export type SalePaddleHeld = { saleId: string };
+
 /** The work that may fail, wait or take long. Run by {@link PostCommitSalePaddleEnsurer}. */
 export interface ISalePaddleAssigner {
-  assign(input: EnsureSalePaddleInput): Promise<void>;
+  assign(input: EnsureSalePaddleInput): Promise<SalePaddleHeld | undefined>;
 }
 
 export type EnsureSalePaddleFailure = {
@@ -43,6 +46,46 @@ export const NO_SALE_PADDLE_ENSURER: ISalePaddleEnsurer = { ensure: () => {} };
 const keyOf = (input: EnsureSalePaddleInput): string =>
   `${input.userId}:${input.buyerLegalEntityId}:${input.saleId ?? `lot:${input.lotId ?? ""}`}`;
 
+const saleKey = (input: EnsureSalePaddleInput, saleId: string): string =>
+  `${input.userId}:${input.buyerLegalEntityId}:${saleId}`;
+
+/** How long a bidder is remembered as holding a paddle. A paddle never moves to someone else, so long is safe. */
+export const HELD_PADDLE_TTL_MS = 10 * 60_000;
+export const HELD_PADDLE_CACHE_SIZE = 2_000;
+
+/**
+ * The bidders this process knows hold a paddle, so their later bids cost no read and no slot.
+ * Bounded in size and age; forgetting one only means one more read.
+ */
+export class HeldPaddleCache {
+  private readonly until = new Map<string, number>();
+
+  constructor(
+    private readonly ttlMs: number = HELD_PADDLE_TTL_MS,
+    private readonly maxEntries: number = HELD_PADDLE_CACHE_SIZE,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  has(key: string): boolean {
+    const expiry = this.until.get(key);
+    if (expiry === undefined) return false;
+    if (expiry > this.now()) return true;
+    this.until.delete(key);
+    return false;
+  }
+
+  add(key: string): void {
+    this.until.delete(key);
+    this.until.set(key, this.now() + this.ttlMs);
+    // Oldest first: a Map iterates in insertion order.
+    while (this.until.size > this.maxEntries) {
+      const oldest = this.until.keys().next().value;
+      if (oldest === undefined) break;
+      this.until.delete(oldest);
+    }
+  }
+}
+
 /**
  * Runs the assigner after the caller has moved on, a few at a time. A bidder already being given a
  * paddle is not given a second attempt; past the cap a request is dropped and counted. Nothing the
@@ -55,12 +98,13 @@ export class PostCommitSalePaddleEnsurer implements ISalePaddleEnsurer {
     private readonly assigner: ISalePaddleAssigner,
     private readonly reporter: ISalePaddleFailureReporter,
     private readonly maxConcurrent: number = SALE_PADDLE_MAX_CONCURRENT,
+    private readonly held: HeldPaddleCache = new HeldPaddleCache(),
   ) {}
 
   ensure(input: EnsureSalePaddleInput): void {
     try {
       const key = keyOf(input);
-      if (this.inFlight.has(key)) return;
+      if (this.held.has(key) || this.inFlight.has(key)) return;
       if (this.inFlight.size >= this.maxConcurrent) {
         this.report(() => this.reporter.dropped(input));
         return;
@@ -81,7 +125,12 @@ export class PostCommitSalePaddleEnsurer implements ISalePaddleEnsurer {
     try {
       // Let the caller finish its turn first: the assigner's synchronous part is not the bid's.
       await Promise.resolve();
-      await this.assigner.assign(input);
+      const held = await this.assigner.assign(input);
+      if (held) {
+        // Under the key the next bid will ask with, and under the sale, however the bid names it.
+        this.held.add(keyOf(input));
+        this.held.add(saleKey(input, held.saleId));
+      }
     } catch (error) {
       this.report(() => this.reporter.failed({ input, error }));
     }

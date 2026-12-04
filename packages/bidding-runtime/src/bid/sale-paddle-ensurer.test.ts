@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   type EnsureSalePaddleInput,
+  HeldPaddleCache,
   type ISalePaddleFailureReporter,
   PostCommitSalePaddleEnsurer,
 } from "./sale-paddle-ensurer.js";
@@ -29,6 +30,45 @@ function slowAssigner() {
 }
 
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+describe("a bidder known to hold a paddle", () => {
+  it("costs no attempt and no slot on later bids, by sale or by lot", async () => {
+    const assign = vi.fn().mockResolvedValue({ saleId: "sale-1" });
+    const ensurer = new PostCommitSalePaddleEnsurer({ assign }, reporter());
+
+    ensurer.ensure(INPUT);
+    await ensurer.drain();
+    ensurer.ensure(INPUT);
+    ensurer.ensure({ ...INPUT, lotId: "lot-2", saleId: "sale-1" });
+    await ensurer.drain();
+
+    expect(assign).toHaveBeenCalledOnce();
+  });
+
+  it("is asked again when the attempt did not find a paddle held", async () => {
+    const assign = vi.fn().mockResolvedValue(undefined);
+    const ensurer = new PostCommitSalePaddleEnsurer({ assign }, reporter());
+
+    ensurer.ensure(INPUT);
+    await ensurer.drain();
+    ensurer.ensure(INPUT);
+    await ensurer.drain();
+
+    expect(assign).toHaveBeenCalledTimes(2);
+  });
+
+  it("is forgotten after the time limit and past the size limit", () => {
+    let now = 0;
+    const cache = new HeldPaddleCache(1_000, 2, () => now);
+    cache.add("a");
+    cache.add("b");
+    cache.add("c");
+    expect([cache.has("a"), cache.has("b"), cache.has("c")]).toEqual([false, true, true]);
+
+    now = 1_001;
+    expect([cache.has("b"), cache.has("c")]).toEqual([false, false]);
+  });
+});
 
 describe("PostCommitSalePaddleEnsurer", () => {
   it("returns at once, however long the assignment takes", () => {

@@ -82,6 +82,8 @@ export {
   type ISalePaddleAssigner,
   type ISalePaddleEnsurer,
   type ISalePaddleFailureReporter,
+  type SalePaddleHeld,
+  HeldPaddleCache,
 } from "./bid/sale-paddle-ensurer.js";
 export {
   BidPlacementLimitGuard,

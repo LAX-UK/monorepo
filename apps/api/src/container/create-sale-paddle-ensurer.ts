@@ -34,7 +34,7 @@ export function createSalePaddleEnsurer(deps: {
   refresh?: ILotHistoryRefresh | null;
   maxConcurrent?: number;
   /** Overrides the database limits of an attempt. */
-  limits?: { lockTimeoutMs: number; statementTimeoutMs: number; transactionTimeoutMs: number };
+  limits?: { lockTimeoutMs: number; statementTimeoutMs: number };
 }): ISalePaddleEnsurer & { drain(): Promise<void> } {
   return new PostCommitSalePaddleEnsurer(
     new SalePaddleService(

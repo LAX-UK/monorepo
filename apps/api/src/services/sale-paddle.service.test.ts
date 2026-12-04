@@ -62,7 +62,7 @@ function setup(
     { find },
     { ensure },
     sink,
-    { lockTimeoutMs: 123, statementTimeoutMs: 456, transactionTimeoutMs: 789 },
+    { lockTimeoutMs: 123, statementTimeoutMs: 456 },
     (extras.channels as never) ?? null,
     (extras.refresh as never) ?? null,
   );
@@ -75,10 +75,10 @@ describe("SalePaddleService.ensureSalePaddle", () => {
 
     const result = await service.ensureSalePaddle(BIDDER);
 
-    expect(result).toEqual({ status: "assigned", paddleNumber: 147 });
+    expect(result).toMatchObject({ status: "assigned", paddleNumber: 147 });
     expect(ensure).toHaveBeenCalledWith(
       { saleId: "sale-1", userId: "u1", buyerLegalEntityId: "le1" },
-      { lockTimeoutMs: 123, statementTimeoutMs: 456, transactionTimeoutMs: 789 },
+      { lockTimeoutMs: 123, statementTimeoutMs: 456 },
       expect.any(Function),
     );
     expect(sink.withTx).toHaveBeenCalledOnce();
@@ -115,7 +115,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
   describe("never where registration is required", () => {
     it("leaves a buyer agent alone in a sale with web bidding", async () => {
       const { service, ensure } = setup(standing({ memberRole: "buyer_agent" }));
-      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+      expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
         status: "skipped",
         reason: "registration_required",
       });
@@ -126,7 +126,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
       "makes nothing in a %s sale, where every bidder registers",
       async (deliveryMode) => {
         const { service, ensure } = setup(standing({ deliveryMode }));
-        expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+        expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
           status: "skipped",
           reason: "no_web_bidding",
         });
@@ -144,7 +144,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
   describe("only for an open sale and an active member", () => {
     it.each(["draft", "ended", "cancelled"])("skips a %s sale", async (saleStatus) => {
       const { service, ensure } = setup(standing({ saleStatus }));
-      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+      expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
         status: "skipped",
         reason: "sale_not_open",
       });
@@ -153,7 +153,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
 
     it("skips someone who is not an active member of the buying entity", async () => {
       const { service, ensure } = setup(standing({ memberRole: null }));
-      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+      expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
         status: "skipped",
         reason: "not_a_member",
       });
@@ -162,11 +162,13 @@ describe("SalePaddleService.ensureSalePaddle", () => {
 
     it("skips an unknown sale or lot, and a call that names neither", async () => {
       const { service, ensure } = setup(null);
-      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+      expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
         status: "skipped",
         reason: "sale_not_found",
       });
-      expect(await service.ensureSalePaddle({ userId: "u1", buyerLegalEntityId: "le1" })).toEqual({
+      expect(
+        await service.ensureSalePaddle({ userId: "u1", buyerLegalEntityId: "le1" }),
+      ).toMatchObject({
         status: "skipped",
         reason: "sale_not_found",
       });
@@ -179,7 +181,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
       const { service, find, ensure } = setup(
         standing({ registration: { status: "approved", origin: "automatic", paddleNumber: 147 } }),
       );
-      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+      expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
         status: "skipped",
         reason: "already_assigned",
       });
@@ -201,7 +203,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
         const { service, ensure } = setup(
           standing({ registration: { status, origin: "requested", paddleNumber: null } }),
         );
-        expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+        expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
           status: "skipped",
           reason: "registration_decided",
         });
@@ -224,7 +226,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
     it("skips, counting it, when the sale's paddle lock is busy: the next bid gives the paddle", async () => {
       const { service, published } = setup(standing(), { outcome: "skipped", reason: "sale_busy" });
 
-      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+      expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
         status: "skipped",
         reason: "sale_busy",
       });
@@ -239,7 +241,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
       };
       const { service, ensure } = setup(standing(), undefined, { channels });
 
-      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+      expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
         status: "skipped",
         reason: "atg_sale",
       });
@@ -295,7 +297,7 @@ describe("SalePaddleService.ensureSalePaddle", () => {
       const refresh = { historyChanged: vi.fn().mockRejectedValue(new Error("redis down")) };
       const { service } = setup(standing(), undefined, { refresh });
 
-      expect(await service.ensureSalePaddle(BIDDER)).toEqual({
+      expect(await service.ensureSalePaddle(BIDDER)).toMatchObject({
         status: "assigned",
         paddleNumber: 147,
       });

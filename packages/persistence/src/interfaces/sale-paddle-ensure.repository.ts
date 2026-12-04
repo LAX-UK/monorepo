@@ -50,12 +50,6 @@ export type AutomaticPaddleOptions = {
   lockTimeoutMs: number;
   /** The longest any statement may run, in milliseconds. */
   statementTimeoutMs: number;
-  /**
-   * How long the transaction may sit idle between statements before the database ends it, in
-   * milliseconds. With the statement limit this bounds an attempt whose caller is gone, so it can
-   * hold neither the sale's lock nor a connection for long.
-   */
-  transactionTimeoutMs: number;
 };
 
 /** Reads what the automatic paddle decision needs. One indexed read; no transaction. */

@@ -1,6 +1,6 @@
 import { createEnvelopeCrypto, parseAuthDekKey } from "@auction/identity-contracts";
 import pg from "pg";
-import { buildPgPoolConfig } from "../ssl.js";
+import { attachPoolErrorHandlers, buildPgPoolConfig } from "../ssl.js";
 import {
   applyAuthAtRestBackfill,
   formatAuthAtRestInventory,
@@ -58,7 +58,7 @@ export function parseAuthAtRestArgv(
 export async function runAuthAtRestCommand(
   options: AuthAtRestCommandOptions,
 ): Promise<{ mode: AuthAtRestCommandMode; output: string }> {
-  const pool = new pg.Pool(buildPgPoolConfig(options.databaseUrl));
+  const pool = attachPoolErrorHandlers(new pg.Pool(buildPgPoolConfig(options.databaseUrl)));
   const client = await pool.connect();
   try {
     if (options.mode === "inventory") {

@@ -37,7 +37,6 @@ describe.skipIf(!HAS_DB)("automatic sale paddles (integration)", () => {
   const patient = {
     lockTimeoutMs: 10_000,
     statementTimeoutMs: 20_000,
-    transactionTimeoutMs: 30_000,
   };
 
   async function newSale(over: Partial<typeof sale.$inferInsert> = {}): Promise<string> {
@@ -305,7 +304,7 @@ describe.skipIf(!HAS_DB)("automatic sale paddles (integration)", () => {
     const started = Date.now();
     const busy = await writer.ensure(
       { saleId, userId, buyerLegalEntityId: entityId },
-      { lockTimeoutMs: 150, statementTimeoutMs: 1_000, transactionTimeoutMs: 2_000 },
+      { lockTimeoutMs: 150, statementTimeoutMs: 1_000 },
     );
     const waited = Date.now() - started;
 
@@ -379,6 +378,51 @@ describe.skipIf(!HAS_DB)("automatic sale paddles (integration)", () => {
       expect(listed.map((r) => [r.saleId, r.status, r.paddleNumber])).toEqual([
         [saleId, "pending", 100],
       ]);
+    });
+  });
+
+  describe("reopening a registration", () => {
+    const registrations = new DrizzleSaleRegistrationRepository(db);
+
+    it("keeps a desk row a desk row, with the arrival it recorded", async () => {
+      const saleId = await newSale();
+      const userId = await newBidder();
+      const arrived = new Date();
+      const [row] = await db
+        .insert(saleRegistration)
+        .values({
+          saleId,
+          userId,
+          buyerLegalEntityId: entityId,
+          status: "withdrawn",
+          origin: "desk",
+          paddleNumber: 150,
+          checkedInAt: arrived,
+        })
+        .returning({ id: saleRegistration.id });
+
+      await registrations.reactivateToPending(row?.id ?? "", null);
+
+      const [after] = await registrationsOf(saleId);
+      expect(after).toMatchObject({ status: "pending", origin: "desk", paddleNumber: 150 });
+      expect(after?.checkedInAt).not.toBeNull();
+    });
+
+    it("clears the arrival an automatic row never recorded, and makes it a request", async () => {
+      const saleId = await newSale();
+      const userId = await newBidder();
+      await ensure(saleId, userId);
+      await db
+        .update(saleRegistration)
+        .set({ checkedInAt: new Date() })
+        .where(eq(saleRegistration.saleId, saleId));
+      const [row] = await registrationsOf(saleId);
+
+      await registrations.reactivateToPending(row?.id ?? "", null);
+
+      const [after] = await registrationsOf(saleId);
+      expect(after).toMatchObject({ status: "pending", origin: "requested", paddleNumber: 100 });
+      expect(after?.checkedInAt).toBeNull();
     });
   });
 

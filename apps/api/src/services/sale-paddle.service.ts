@@ -2,6 +2,7 @@ import type {
   EnsureSalePaddleInput,
   ISalePaddleAssigner,
   ISalePaddleFailureReporter,
+  SalePaddleHeld,
 } from "@auction/bidding-runtime";
 import type {
   IAutomaticSalePaddleWriter,
@@ -19,8 +20,6 @@ import { paddleAssignmentTotal, recordPaddleAllocation } from "./paddle-metrics.
 export const AUTOMATIC_PADDLE_LOCK_TIMEOUT_MS = 300;
 /** The longest any statement of the automatic assignment may run. */
 export const AUTOMATIC_PADDLE_STATEMENT_TIMEOUT_MS = 1_500;
-/** An attempt whose caller is gone is ended by the database after sitting idle this long. */
-export const AUTOMATIC_PADDLE_TRANSACTION_TIMEOUT_MS = 3_000;
 
 /** Tells open lot pages the lot's bid history changed: a paddle now labels bids it did not before. */
 export interface ILotHistoryRefresh {
@@ -28,9 +27,11 @@ export interface ILotHistoryRefresh {
 }
 
 export type EnsureSalePaddleResult =
-  | { status: "assigned"; paddleNumber: number }
+  | { status: "assigned"; paddleNumber: number; saleId: string }
   | {
       status: "skipped";
+      /** The sale, when the read found it. */
+      saleId?: string;
       reason:
         | "sale_not_found"
         | "sale_not_open"
@@ -61,7 +62,6 @@ const OPEN_SALE_STATUSES: ReadonlySet<string> = new Set(["scheduled", "active"])
 const DEFAULT_LIMITS = {
   lockTimeoutMs: AUTOMATIC_PADDLE_LOCK_TIMEOUT_MS,
   statementTimeoutMs: AUTOMATIC_PADDLE_STATEMENT_TIMEOUT_MS,
-  transactionTimeoutMs: AUTOMATIC_PADDLE_TRANSACTION_TIMEOUT_MS,
 };
 
 /**
@@ -86,8 +86,12 @@ export class SalePaddleService implements ISalePaddleAssigner {
     private readonly refresh: ILotHistoryRefresh | null = null,
   ) {}
 
-  async assign(input: EnsureSalePaddleInput): Promise<void> {
-    await this.ensureSalePaddle(input);
+  async assign(input: EnsureSalePaddleInput): Promise<SalePaddleHeld | undefined> {
+    const result = await this.ensureSalePaddle(input);
+    const holds =
+      result.status === "assigned" ||
+      (result.status === "skipped" && result.reason === "already_assigned");
+    return holds && result.saleId ? { saleId: result.saleId } : undefined;
   }
 
   async ensureSalePaddle(input: EnsureSalePaddleInput): Promise<EnsureSalePaddleResult> {
@@ -103,8 +107,10 @@ export class SalePaddleService implements ISalePaddleAssigner {
     const standing = await this.standing.find(target, buyer);
     if (!standing) return { status: "skipped", reason: "sale_not_found" };
     const skipped = this.skipReason(standing);
-    if (skipped) return { status: "skipped", reason: skipped };
-    if (await this.runsOnAtg(standing.saleId)) return { status: "skipped", reason: "atg_sale" };
+    if (skipped) return { status: "skipped", reason: skipped, saleId: standing.saleId };
+    if (await this.runsOnAtg(standing.saleId)) {
+      return { status: "skipped", reason: "atg_sale", saleId: standing.saleId };
+    }
 
     const started = Date.now();
     try {
@@ -130,11 +136,11 @@ export class SalePaddleService implements ISalePaddleAssigner {
           written.reason === "sale_busy" ? "skipped_busy" : "kept",
           elapsed,
         );
-        return { status: "skipped", reason: written.reason };
+        return { status: "skipped", reason: written.reason, saleId: standing.saleId };
       }
       recordPaddleAllocation("automatic", "assigned", elapsed);
       await this.announce(input.lotId);
-      return { status: "assigned", paddleNumber: written.paddleNumber };
+      return { status: "assigned", paddleNumber: written.paddleNumber, saleId: standing.saleId };
     } catch (cause) {
       throw new SalePaddleEnsureError(standing.saleId, { cause });
     }
