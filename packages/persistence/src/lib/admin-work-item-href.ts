@@ -59,6 +59,8 @@ export function adminWorkItemHref(
       return requireId(kind, subjectId, adminRoutes.purchaseProblems.record);
     case "payment_capture_blocked":
       return requireId(kind, ids.paymentId ?? null, adminRoutes.payments.panel);
+    case "sold_lot_without_invoice":
+      return requireId(kind, subjectId, adminRoutes.lot);
     case "payment_money_unapplied":
       // Money with no single invoice (a group, or a Stripe balance) opens the payments list.
       return ids.paymentId

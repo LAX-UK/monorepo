@@ -97,6 +97,12 @@ export const PAY_COPY = {
   tryAgainTotal: (total: string) => `Try again · ${total}`,
   overOnlineLimit:
     "The total is more than one online payment can take. Pick fewer invoices to pay now.",
+  /** One invoice already above what an online payment takes: finance settles it with the buyer. */
+  overOnlineLimitSingle: {
+    title: "Our finance team will contact you with payment details",
+    detail:
+      "This invoice is more than can be paid online. We'll email you the bank details and a reference, and mark it paid once the transfer arrives. You don't need to do anything yet.",
+  },
   openPurchases: "Open purchases",
   startFailed: "We couldn't open the secure payment page. Nothing was charged.",
   planChanged: (total: string) => `The total has changed to ${total}. Check it and pay again.`,

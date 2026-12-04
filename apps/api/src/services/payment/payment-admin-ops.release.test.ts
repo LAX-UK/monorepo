@@ -32,6 +32,7 @@ function depsFor(
     domainEventSink: { withTx: () => ({ publish: vi.fn() }), publish: vi.fn() },
     invoiceDueDates: { extendAfterHold },
     paymentEligibility: { captureBlock },
+    paymentTierPolicy: { exceedsOnlineLimit: () => false },
   } as unknown as PaymentServiceDeps;
   return {
     deps,

@@ -58,6 +58,10 @@ import {
   syncPaymentFromXeroAsAdmin,
 } from "./payment/payment-admin-ops.js";
 import {
+  type RecordBankTransferInput,
+  recordBankTransferReceived,
+} from "./payment/payment-bank-transfer-ops.js";
+import {
   refundBlockedCapture,
   reinstateBlockedCapture,
 } from "./payment/payment-blocked-capture-ops.js";
@@ -317,6 +321,14 @@ export class PaymentService
       paymentId,
       userStaffRoles,
     );
+  }
+
+  recordBankTransferReceived(
+    actor: { userId: string; role: string; staffRoles?: StaffRoles | undefined },
+    paymentId: string,
+    input: RecordBankTransferInput,
+  ): Promise<Result<void, AuthzError | PaymentProviderError>> {
+    return recordBankTransferReceived(this.deps, actor, paymentId, input);
   }
 
   reinstateBlockedCapture(

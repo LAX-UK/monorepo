@@ -11,6 +11,7 @@ import type {
   RefundDeliveryInput,
   RefundDeliveryOutcome,
 } from "../../payment-group/payment-group-delivery-refund.service.js";
+import type { RecordBankTransferInput } from "../../payment/payment-bank-transfer-ops.js";
 import type { IAccountingQueueService } from "../accounting-queue.js";
 import type { AdminKpiPeriodDays, AdminKpiTrendBundle } from "../admin-kpi-trend.js";
 import type { IStripeConnectService } from "../stripe-connect.js";
@@ -37,6 +38,11 @@ export interface IAdminPaymentsApplicationService {
     paymentId: string,
     userStaffRoles?: StaffRoles | undefined,
   ): Promise<Result<void, AuthzError>>;
+  recordBankTransferReceived(
+    actor: { userId: string; role: string; staffRoles?: StaffRoles | undefined },
+    paymentId: string,
+    input: RecordBankTransferInput,
+  ): Promise<Result<void, AuthzError | PaymentProviderError>>;
   reinstateBlockedCapture(
     adminUserId: string,
     userRole: string,

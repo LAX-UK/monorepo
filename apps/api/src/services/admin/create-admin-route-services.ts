@@ -228,13 +228,17 @@ export type CreateAdminRouteServicesInput = {
     | "SSR_TRUSTED_ORIGINS"
     | "LOG_LEVEL"
     | "NODE_ENV"
-  >;
+  > &
+    Partial<Pick<Env, "STRIPE_ABSOLUTE_MAX">>;
 };
 
 export function createAdminRouteServices(
   input: CreateAdminRouteServicesInput,
 ): AdminRouteServicesCore {
   const operations = createAdminOperationsServices({
+    ...(input.env.STRIPE_ABSOLUTE_MAX !== undefined
+      ? { onlineLimitMajor: input.env.STRIPE_ABSOLUTE_MAX }
+      : {}),
     impersonationAuditService: input.impersonationAuditService,
     userSuspensionChecker: input.userSuspensionChecker,
     adminMetricsService: input.adminMetricsService,

@@ -91,6 +91,14 @@ sum(increase(auction_api_money_path_events_total{event="invoice_pdf_refund_excee
 sum(increase(auction_api_money_path_events_total{event=~"invoice_pdf_refund_currency|invoice_pdf_refund_missing"}[1h])) > 0
 ```
 
+```promql
+sum(increase(auction_api_money_path_events_total{event=~"invoice_not_raised_.*"}[1h])) > 0
+```
+
+`invoice_not_raised_missing_seller_legal_entity`, `invoice_not_raised_missing_buyer_legal_entity`, `invoice_not_raised_invalid_payment_amount`: a sold lot has no invoice because its data needs fixing, so the buyer has no invoice, due date or reminder. The count rises on every try of the invoice job (every 5 minutes), so alert on it being above zero over an hour, not on its size. Each lot is also listed once in the finance Work inbox as "Sold lot has no invoice" (after an hour), and the API or worker log carries one `invoice_not_raised` line a day per lot and reason, with the lot id. Fix the lot (seller or buyer account, or the total); the job raises the invoice on its next run and the inbox item leaves.
+
+`ensure_lot_invoices_backlog_truncated`: a run of the invoice job stopped after 10 pages of 50 with sold lots possibly still waiting. The next run starts again from the oldest, so a short backlog clears; if this keeps firing, many lots cannot be invoiced: open the Work inbox items above.
+
 `invoice_pdf_refund_currency`: a refund is recorded for the payment in a currency other than GBP. The PDF is refused (the member sees "we can't show this invoice just now") rather than add pence of another currency to pounds. The log line carries the `currencies`; check the refund in Stripe and the payment's rows in `payment_refund`.
 
 `invoice_pdf_refund_missing`: the payment is marked refunded but `payment_refund` holds nothing for it. It was refunded before refunds were recorded and the payout ledger had no refund line to copy (no seller to claw back from), or a refund the previous release processed has not been copied yet (see the backfill below). The PDF shows it as refunded with no amount.
@@ -237,7 +245,7 @@ sum(increase(auction_auth_social_policy_read_failures_total[10m])) > 0
 The worker's re-offer sweep (every 15 minutes) raises the invoice of an accepted re-offer whose award went through but whose invoice did not. It never lists a buyer account that already has a payment on the lot, cancelled ones included (a buyer who relinquished the win, a stale checkout), unless the cancelled payment's invoice was voided by a default. When `ensureForLot` still does not raise the invoice, the sweep logs `reoffer_invoice_not_raised` and sends a Sentry warning (tag `reason`, tag `retry`), and only then marks the offer in `lot_reoffer.close_reason`:
 
 - `retry: false`, marker `invoice_not_raised:<reason>`: an invoice already exists or the award has gone (`payment_already_exists`, `already_refunded`, `lot_moved`, `no_winner`, `lot_not_found`, `lot_not_ended`, `missing_buyer_legal_entity`). The offer is never listed again. Nothing to do unless the reason is unexpected.
-- `retry: true`, marker `invoice_not_raised:retry:<reason>`: the invoice is owed but blocked (`missing_seller_legal_entity`, `payment_amount_exceeds_limit`, `invalid_payment_amount`, or a reason the sweep does not know). The sweep tries again 24 hours after the mark and warns once per try. Fix the cause (seller account, payment limit, lot amount); the invoice is raised on the next try.
+- `retry: true`, marker `invoice_not_raised:retry:<reason>`: the invoice is owed but blocked (`missing_seller_legal_entity`, `invalid_payment_amount`, or a reason the sweep does not know). The sweep tries again 24 hours after the mark and warns once per try. Fix the cause (seller account, lot amount); the invoice is raised on the next try.
 
 To try again straight away after a fix, or to re-arm an offer marked for good by mistake:
 

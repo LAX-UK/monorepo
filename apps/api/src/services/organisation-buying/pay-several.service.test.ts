@@ -1,5 +1,9 @@
 import type { PaymentEligibility, PaymentTierLimits } from "@auction/domain";
-import { AmlSettlementCompliancePolicy, SourceOfFundsGateService } from "@auction/finance-runtime";
+import {
+  AmlSettlementCompliancePolicy,
+  type EnsureLotInvoiceResult,
+  SourceOfFundsGateService,
+} from "@auction/finance-runtime";
 import type {
   AccountPurchaseFactsRow,
   BidInvoiceRecord,
@@ -149,7 +153,7 @@ function service(over: World = {}) {
   store();
 
   // Raising a lot's invoice, as the lot-end path does: once, whoever asks first.
-  const ensureForLot = vi.fn(async (lotId: string) => {
+  const ensureForLot = vi.fn(async (lotId: string): Promise<EnsureLotInvoiceResult> => {
     if (over.raiseFails) throw new Error("database unavailable");
     const row = rows.find((r) => r.lotId === lotId);
     if (!row) return { created: false, reason: "lot_not_found", lotId };

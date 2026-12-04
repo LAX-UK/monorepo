@@ -109,6 +109,7 @@ describe.skipIf(!HAS_DB)("scheduled payouts wait for unallocated disputes (integ
         amount: "100.00",
         platformFee: "5.00",
         status: "captured",
+        stripeChargeId: `ch_hold_${run}`,
       })
       .returning({ id: payment.id });
     paymentId = paid?.id as string;
