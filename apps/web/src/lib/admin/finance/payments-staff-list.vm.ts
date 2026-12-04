@@ -127,7 +127,7 @@ export type ManualReviewStaffRow = {
   /** What a refund returns: the amount less anything already refunded. */
   refundAmount: string;
   /** Above what an online payment takes: finance records the bank transfer, never releases it. */
-  overOnlineLimit: boolean;
+  overOnlineLimit?: boolean;
   source: AdminManualReviewPaymentRow;
 };
 

@@ -1,4 +1,5 @@
-import { PaymentTierPolicy, parsePaymentTierLimits } from "@auction/finance-runtime";
+import { parsePaymentTierLimits } from "@auction/domain";
+import { PaymentTierPolicy } from "@auction/finance-runtime";
 import type { PaymentRecord } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { releaseManualReviewForCapture } from "./payment-admin-ops.js";
