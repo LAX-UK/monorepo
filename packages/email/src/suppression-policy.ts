@@ -4,12 +4,11 @@ import type { TemplateName } from "./types.js";
 /**
  * Mail the recipient can opt out of: product notifications that carry an unsubscribe link.
  * Everything not listed here is transactional (invoices, receipts, refunds, payouts, KYC and
- * compliance, security notices, account mail, lot-won payment prompts) and is never silenced by
- * an unsubscribe. A new template is therefore transactional until someone decides otherwise,
+ * compliance, security notices, account mail, and the outbid and lot-won emails, which protect a
+ * bid or a payment and stay on) and is never silenced by an unsubscribe. A new template is therefore transactional until someone decides otherwise,
  * so a forgotten entry can never hide financial or legal mail.
  */
 export const OPTIONAL_EMAIL_TEMPLATES = [
-  "bid-outbid",
   "lot-ended-seller",
   "submission-approved",
   "submission-converted",

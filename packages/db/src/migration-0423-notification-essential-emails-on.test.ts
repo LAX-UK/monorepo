@@ -27,9 +27,12 @@ describe("migration 0423 notification essential emails on", () => {
     );
   });
 
-  it("waits briefly for locks and changes the default without rewriting the table", () => {
+  it("waits briefly for locks and changes the default last, without rewriting the table", () => {
     expect(migration).toMatch(/^SET LOCAL lock_timeout = '5s';$/m);
     expect(statements).toMatch(/ALTER COLUMN "outbid_email" SET DEFAULT true/);
+    expect(statements.indexOf("SET DEFAULT true")).toBeGreaterThan(
+      statements.indexOf('UPDATE "notification_preference"'),
+    );
     expect(statements).not.toMatch(/\bDROP\b|\bTRUNCATE\b|ADD COLUMN|SET NOT NULL/);
   });
 
@@ -42,9 +45,16 @@ describe("migration 0423 notification essential emails on", () => {
     expect(update).toBeGreaterThan(keep);
     expect(statements).toMatch(/WHERE "outbid_email" = false OR "won_email" = false/);
     expect(statements).toMatch(/ON CONFLICT \("user_id"\) DO NOTHING/);
+    expect(statements).toMatch(/FROM "drizzle"\."notification_essential_emails_before_0423" AS b/);
+    expect(statements).toMatch(/WHERE b\."user_id" = p\."user_id"/);
     expect(statements.slice(update)).not.toMatch(
       /watchlist|lost_email|ending_soon|payment_email|submission/,
     );
+  });
+
+  it("says the saved table holds user ids and is dropped by a later migration", () => {
+    expect(migration).toMatch(/holds user ids/);
+    expect(migration).toMatch(/follow-up migration drops it/);
   });
 
   it("rolls back the default and the kept values, only for rows not changed since", () => {

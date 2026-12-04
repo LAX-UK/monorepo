@@ -15,8 +15,9 @@ export function createEmailRoutes(container: ContainerEmailRoutesSlice) {
     try {
       const payload = verifyUnsubscribeToken(token, container.env.EMAIL_UNSUBSCRIBE_SECRET);
       if (unsubscribeTokenIsEssential(payload)) {
+        const settingsUrl = `${container.env.WEB_ORIGIN.replace(/\/$/, "")}/settings#alerts`;
         return c.html(
-          "<p>This is an essential service email about your bids and payments, so it cannot be switched off from the email. Sign in to manage your other notification preferences.</p>",
+          `<h1>This email stays on</h1><p>The "${escapeHtml(essentialEmailName(payload.notificationType))}" email is an essential service message: it keeps you from missing a bid or a payment, so it stays on. You can change your other email preferences in Settings.</p><p><a href="${escapeHtml(settingsUrl)}">Manage preferences</a></p>`,
         );
       }
       if (payload.scope === "type") {
@@ -81,6 +82,11 @@ async function tokenFromRequest(c: Context): Promise<string | null> {
   const body = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
   const formToken = body.t ?? body.token;
   return typeof formToken === "string" ? formToken : null;
+}
+
+/** The essential email's name as Settings shows it. */
+function essentialEmailName(type: string): string {
+  return type === "lot_won" ? "You won a lot" : "Outbid";
 }
 
 function escapeHtml(value: string): string {

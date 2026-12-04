@@ -2,6 +2,7 @@ import { AuthLayout } from "@/components/auth/auth-layout";
 import { UnsubscribeForm } from "@/components/auth/unsubscribe-form";
 import { getUnsubscribePreview } from "@/lib/data/http/email-unsubscribe.server";
 import { maskEmail } from "@/lib/format/mask-email";
+import { ALERT_ROW_COPY } from "@/lib/notifications/alert-matrix-copy";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Notice } from "@auction/ui/lax/notice";
@@ -25,8 +26,12 @@ export default async function UnsubscribePage({
   return (
     <div>
       <AuthLayout
-        title="Confirm unsubscribe"
-        description="Choose whether to update this email preference."
+        title={preview?.essential ? "This email stays on" : "Confirm unsubscribe"}
+        description={
+          preview?.essential
+            ? "Some emails are essential service messages."
+            : "Choose whether to update this email preference."
+        }
       >
         {!token || !preview ? (
           <div className="flex flex-col gap-6">
@@ -40,8 +45,8 @@ export default async function UnsubscribePage({
           </div>
         ) : preview.essential ? (
           <div className="flex flex-col gap-6">
-            <Notice tone="info" title="This email cannot be switched off">
-              {`${capitalise(labelForNotification(preview.notificationType))} emails are essential service messages: they keep you from missing a bid or a payment, so they stay on. You can change your other email preferences in your settings.`}
+            <Notice tone="info" title="Why it stays on">
+              {`The "${essentialEmailName(preview.notificationType)}" email is an essential service message: it keeps you from missing a bid or a payment, so it stays on. You can change your other email preferences in Settings.`}
             </Notice>
             <ButtonLink Link={Link} variant="primary" href="/settings#alerts" prefetch>
               Manage preferences
@@ -62,16 +67,13 @@ export default async function UnsubscribePage({
   );
 }
 
-function capitalise(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** The essential email's name as Settings shows it. */
+function essentialEmailName(type: string | null): string {
+  return type === "lot_won" ? ALERT_ROW_COPY.won.label : ALERT_ROW_COPY.outbid.label;
 }
 
 function labelForNotification(type: string | null): string {
   switch (type) {
-    case "outbid":
-      return "outbid";
-    case "lot_won":
-      return "auction won";
     case "lot_ended_seller":
       return "seller lot ended";
     default:

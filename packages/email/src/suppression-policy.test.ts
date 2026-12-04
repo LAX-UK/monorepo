@@ -78,8 +78,15 @@ describe("suppression policy", () => {
     });
 
     it("is narrower than a global unsubscribe and leaves other product notices alone", () => {
-      expect(suppressionBlocksTemplate("unsubscribed_marketing", "bid-outbid")).toBe(false);
-      expect(suppressionBlocksTemplate("unsubscribe", "bid-outbid")).toBe(true);
+      expect(suppressionBlocksTemplate("unsubscribed_marketing", "lot-ended-seller")).toBe(false);
+      expect(suppressionBlocksTemplate("unsubscribe", "lot-ended-seller")).toBe(true);
+    });
+
+    it("never stops the outbid and won emails, which protect a bid or a payment", () => {
+      expect(suppressionBlocksTemplate("unsubscribe", "bid-outbid")).toBe(false);
+      expect(suppressionBlocksTemplate("unsubscribe", "lot-won")).toBe(false);
+      expect(suppressionBlocksTemplate("unsubscribe", "lot-ended-seller")).toBe(true);
+      expect(suppressionBlocksTemplate("unsubscribe", "alert-digest")).toBe(true);
     });
 
     it("treats an unknown template as not blocked", () => {
