@@ -20,22 +20,19 @@ import { notFound } from "next/navigation";
  *
  * A lot asked for under another slug, withdrawn ones included, is sent to its own address here
  * too: a redirect made inside the page, below the loading shell, is a streamed 200 with a meta
- * refresh, not a 308. `searchParams` are the request's, which a layout cannot read itself.
+ * refresh, not a 308. This route's render is session-free and reads no request headers, so a
+ * layout cannot see the query string: the redirect carries no marketing parameters.
  */
-export async function requireLotPage(
-  lotId: string,
-  slug?: string,
-  searchParams: Record<string, string | string[] | undefined> = {},
-): Promise<void> {
+export async function requireLotPage(lotId: string, slug?: string): Promise<void> {
   // Throws on a failed read; null means 404 or withdrawn.
   const lot = await getPublicLotById(lotId);
   if (lot) {
-    if (slug !== undefined) ensureCanonicalLotSlug(slug, lot, searchParams);
+    if (slug !== undefined) ensureCanonicalLotSlug(slug, lot);
     return;
   }
   if ((await withdrawnLotPageExists(lotId)) === "exists") {
     const withdrawn = await getServerWithdrawnLot(lotId);
-    if (withdrawn && slug !== undefined) ensureCanonicalLotSlug(slug, withdrawn, searchParams);
+    if (withdrawn && slug !== undefined) ensureCanonicalLotSlug(slug, withdrawn);
     return;
   }
   if (await staffPreviewLot(lotId)) return;

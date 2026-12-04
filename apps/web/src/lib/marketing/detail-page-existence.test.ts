@@ -85,15 +85,6 @@ describe("requireLotPage", () => {
     });
   });
 
-  it("keeps the marketing parameters on the redirect", async () => {
-    reads.lot.mockResolvedValue({ id: "lot-1", title: "Silver Flag" });
-    await expect(
-      requireLotPage("lot-1", "old-title", { utm_source: "press" }),
-    ).rejects.toMatchObject({
-      digest: "NEXT_REDIRECT;replace;/lot/silver-flag/lot-1?utm_source=press;308;",
-    });
-  });
-
   it("sends a wrong slug on a withdrawn lot to its own address too", async () => {
     reads.withdrawn.mockResolvedValue("exists");
     reads.withdrawnLot.mockResolvedValue({ id: "lot-1", title: "Silver Flag" });

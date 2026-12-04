@@ -21,17 +21,11 @@ import { type NextRequest, NextResponse } from "next/server";
 
 /**
  * Pass pathname + search to server components that redirect to sign-in and back: onboarding
- * auth/rollback redirects, and admin pages, which return staff to the page they were on. Lot
- * pages get them too: their layout redirects a wrong slug and keeps the marketing parameters.
+ * auth/rollback redirects, and admin pages, which return staff to the page they were on.
  */
 function applyRequestPathHeaders(request: NextRequest, reqHeaders: Headers): void {
   const { pathname, search } = request.nextUrl;
-  if (
-    pathname.startsWith("/onboarding/") ||
-    pathname.startsWith("/lot/") ||
-    isAdminPath(pathname) ||
-    isClientAreaPath(pathname)
-  ) {
+  if (pathname.startsWith("/onboarding/") || isAdminPath(pathname) || isClientAreaPath(pathname)) {
     reqHeaders.set("x-pathname", pathname);
     reqHeaders.set("x-search", search);
   }

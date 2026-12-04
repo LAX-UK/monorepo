@@ -1,6 +1,4 @@
 import { requireLotPage } from "@/lib/marketing/lot-page-existence";
-import { searchParamsFromHeader } from "@/lib/marketing/request-search-params";
-import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 /**
@@ -15,7 +13,6 @@ export default async function LotLayout({
   params: Promise<{ slug: string; id: string }>;
 }) {
   const { slug, id } = await params;
-  const search = (await headers()).get("x-search");
-  await requireLotPage(id, slug, searchParamsFromHeader(search));
+  await requireLotPage(id, slug);
   return children;
 }
