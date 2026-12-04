@@ -19,13 +19,8 @@ import { useAnnounce } from "@/components/lot-page/lot-announcer";
 import { useLotPageViewContext } from "@/components/lot-page/lot-page-view-context";
 import { LotPhoneBar } from "@/components/lot-page/lot-phone-bar";
 import type { BiddingAccount } from "@/lib/bid/bidding-account";
-import { defaultBidPolicies } from "@/lib/bid/policies";
-import { notLivePolicy } from "@/lib/bid/policies/not-live.policy";
-import type {
-  BidPolicy,
-  KycBidGateContext,
-  SaleRegistrationBidGateContext,
-} from "@/lib/bid/policies/types";
+import { policiesForLotAction } from "@/lib/bid/policies/policies-for-action";
+import type { KycBidGateContext, SaleRegistrationBidGateContext } from "@/lib/bid/policies/types";
 import { useLiveConnection } from "@/lib/connection/use-live-connection";
 import { useLotBidHistory } from "@/lib/context/lot-bid-history-provider";
 import { useLotPorts } from "@/lib/context/lot-ports";
@@ -41,7 +36,6 @@ import {
   type BidEntry,
   type BidMode,
   type BuyersPremiumTerms,
-  type ResolvedLotAction,
   bidModesFor,
   bidPlacedAnnouncement,
   buildBidEntry,
@@ -76,18 +70,6 @@ export type LotBidEntryProps = {
   gate: LotBidEntryGate;
   buyersPremium: BuyersPremiumTerms | null;
 };
-
-/** The actions where the bid policies (account, identity, the lot's own state) still decide. */
-const POLICY_GATED: ReadonlySet<ResolvedLotAction> = new Set([
-  "bid",
-  "bid_and_watch_saleroom",
-  "set_maximum",
-]);
-
-/** A maximum can be left before a lot opens, so "not open yet" doesn't block that action. */
-const POLICIES_FOR_MAXIMUM: readonly BidPolicy[] = defaultBidPolicies.filter(
-  (policy) => policy !== notLivePolicy,
-);
 
 function hrefsOf(gate: LotBidEntryGate): BidEntryHrefs {
   return {
@@ -177,6 +159,8 @@ function LotBidEntryLive({ auction: lot, artistName, gate, buyersPremium }: LotB
     [view.lifecycle, lot.auctionType],
   );
 
+  const gating = policiesForLotAction(view.action);
+
   const entry = buildBidEntry({
     action: view.action,
     lifecycle: view.lifecycle,
@@ -245,7 +229,7 @@ function LotBidEntryLive({ auction: lot, artistName, gate, buyersPremium }: LotB
         isOwnLot={gate.isOwnLot}
         actingLegalEntityId={gate.actingLegalEntityId}
         biddingAccount={gate.biddingAccount}
-        {...(nextBid ? { minNextBid: Number.parseFloat(nextBid) } : {})}
+        {...(nextBid && gating?.bidSizeMatters ? { minNextBid: Number.parseFloat(nextBid) } : {})}
         kycBidGate={gate.kycBidGate}
         saleRegistrationBidGate={gate.saleRegistrationBidGate}
         strictBidEligibilityEnabled={gate.strictBidEligibilityEnabled}
@@ -256,10 +240,10 @@ function LotBidEntryLive({ auction: lot, artistName, gate, buyersPremium }: LotB
         orgModuleEnabled={gate.orgModuleEnabled}
         unsupportedAuctionMode={gate.unsupportedAuctionMode}
         connectionBlocked={biddingLive && !biddingAllowed}
-        policies={view.action === "set_maximum" ? POLICIES_FOR_MAXIMUM : defaultBidPolicies}
+        policies={gating?.policies ?? []}
       >
         {({ decision }) =>
-          POLICY_GATED.has(view.action) && decision.kind === "block" ? (
+          gating && decision.kind === "block" ? (
             <LotBidBlocker presentation={decision.presentation} />
           ) : (
             <>

@@ -1,4 +1,5 @@
 import { requireLotPage } from "@/lib/marketing/lot-page-existence";
+import { requireRecordId } from "@/lib/routing/record-id";
 import type { ReactNode } from "react";
 
 /**
@@ -13,6 +14,7 @@ export default async function LotLayout({
   params: Promise<{ slug: string; id: string }>;
 }) {
   const { slug, id } = await params;
+  requireRecordId(id);
   await requireLotPage(id, slug);
   return children;
 }

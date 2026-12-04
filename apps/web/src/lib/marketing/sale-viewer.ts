@@ -3,7 +3,10 @@ import { resolveKycSurfaceFeedback } from "@/lib/bid/resolve-kyc-bid-gate";
 import type { SessionUser } from "@/lib/data/contracts";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import type { SaleRegistrationMineRow } from "@/lib/data/http/sales.types";
-import { organisationBidReasonCopy } from "@/lib/presenters/organisation-state/organisation-state-copy";
+import {
+  type OrganisationStateLink,
+  organisationBidReasonCopy,
+} from "@/lib/presenters/organisation-state/organisation-state-copy";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import type { TelephoneBookingSnapshot } from "@/lib/telephone/telephone-booking-types";
 import { roleBidsThroughAuthorisation } from "@auction/domain";
@@ -25,7 +28,13 @@ export type SaleroomBuyerEntity = {
 };
 
 /** An organisation whose state closes registration, with the words for why. */
-export type SaleroomRegistrationPaused = { id: string; title: string; line: string };
+export type SaleroomRegistrationPaused = {
+  id: string;
+  title: string;
+  line: string;
+  /** The way to ask LAX when only LAX can reopen bidding. */
+  contact: OrganisationStateLink | null;
+};
 
 export type SaleroomMyRegistration = Pick<
   SaleRegistrationMineRow,
@@ -98,7 +107,7 @@ export function buildSaleViewerVM(input: SaleViewerInput): SaleViewerVM {
     .filter((m) => roleBidsThroughAuthorisation(m.role))
     .map((m) => {
       const copy = organisationBidReasonCopy(m.reason, { organisationName: m.displayName });
-      return { id: m.id, title: copy.title, line: copy.line };
+      return { id: m.id, title: copy.title, line: copy.line, contact: copy.contact };
     });
 
   const kycApproved = session?.kycStatus === "approved";

@@ -10,6 +10,7 @@ import {
   registerToBidNeedsAgentFormBand,
 } from "@/components/sections/saleroom/saleroom-register-to-bid";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
+import type { SaleroomRegistrationPaused } from "@/lib/marketing/sale-viewer";
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import { saleLifecycleActions } from "@/lib/sale/sale-lifecycle-actions";
 import { SALE_HERO_ACTIONS_ID } from "@/lib/sale/sale-phone-bar-visibility";
@@ -46,7 +47,7 @@ type Props = {
     orgModuleEnabled?: boolean;
     saleCurrency?: string;
     /** Organisations whose state closes registration, said before the person tries. */
-    registrationPaused?: readonly { id: string; title: string; line: string }[];
+    registrationPaused?: readonly SaleroomRegistrationPaused[];
   };
   hasApprovedRegistration?: boolean;
   /** `/me` has not answered: the primary action is only the signed-out guess, so it is held back. */
@@ -152,6 +153,7 @@ export function SaleroomHeroActionRow({
     kycFeedback: registerToBid?.kycFeedback ?? null,
     buyerEntities: registerToBid?.buyerEntities ?? [],
     orgModuleEnabled: registerToBid?.orgModuleEnabled !== false,
+    registrationPaused: registerToBid?.registrationPaused,
   });
   const roomPaddle = inRoomPaddle(deliveryMode, registerToBid?.myRegistrations);
 
@@ -195,6 +197,18 @@ export function SaleroomHeroActionRow({
             <RegisterHelperText key={paused.id} className="max-w-xl text-on-surface-variant">
               <span data-testid="registration-paused">
                 {paused.title}. {paused.line}
+                {paused.contact ? (
+                  <>
+                    {" "}
+                    <a
+                      href={paused.contact.href}
+                      className="font-medium text-inherit underline underline-offset-2"
+                    >
+                      {paused.contact.label}
+                    </a>
+                    .
+                  </>
+                ) : null}
               </span>
             </RegisterHelperText>
           ))

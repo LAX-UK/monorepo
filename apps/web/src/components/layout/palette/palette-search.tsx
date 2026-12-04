@@ -6,7 +6,7 @@ type PaletteVariant = "marketing" | "dashboard" | "admin";
 
 const PLACEHOLDERS: Record<PaletteVariant, string> = {
   admin: "Search pages, lots, payments, clients…",
-  marketing: "Search lots, artists, sales…",
+  marketing: "Search lots…",
   dashboard: "Search your account…",
 };
 
