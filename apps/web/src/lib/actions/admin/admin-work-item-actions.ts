@@ -61,6 +61,10 @@ function missingReason(
     : actionFailure(message, { reason: [message] }, 400);
 }
 
+function keyOption(idempotencyKey: string | undefined): { idempotencyKey?: string } {
+  return idempotencyKey ? { idempotencyKey } : {};
+}
+
 function unsupported(kind: string, action: string): ActionResult<void> {
   return actionFailure(`Unsupported action ${action} for kind ${kind}`);
 }
@@ -125,7 +129,7 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
         // fresh sign-in and audit event apply.
         if (kind !== "payment_manual_review") return unsupported(kind, action);
         return runWithTelemetry(kind, action, () =>
-          releaseManualReviewPaymentResultAction(id, { idempotencyKey }),
+          releaseManualReviewPaymentResultAction(id, keyOption(idempotencyKey)),
         );
       }
       case "mark_handled": {
@@ -150,7 +154,10 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
         }
         if (kind === "payment_manual_review") {
           return runWithTelemetry(kind, action, () =>
-            refundManualReviewPaymentResultAction(id, { reason: notes ?? "", idempotencyKey }),
+            refundManualReviewPaymentResultAction(id, {
+              reason: notes ?? "",
+              ...keyOption(idempotencyKey),
+            }),
           );
         }
         return unsupported(kind, action);
