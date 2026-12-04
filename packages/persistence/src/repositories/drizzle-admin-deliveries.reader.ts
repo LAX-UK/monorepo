@@ -145,11 +145,16 @@ function orderKeySql(q: QuoteColumns, invoice: InvoicePayment): SQL<Date> {
   return sql<Date>`coalesce(${statusSinceSql(q, invoice)}, ${q.decidedAt}, ${q.quotedAt}, ${q.requestedAt})`;
 }
 
-/** The buyer's paddle in the lot's sale, when they have one. */
+/**
+ * The winning bidder's paddle in the lot's sale: the registration of the lot's winner for the
+ * buying entity, so a colleague's number is never shown. Null when the winner holds none (a sale
+ * from before paddles were assigned automatically).
+ */
 function paddleSql(q: LatestQuotes): SQL<number | null> {
   return sql<number | null>`(
-    SELECT min(${saleRegistration.paddleNumber}) FROM ${saleRegistration}
+    SELECT ${saleRegistration.paddleNumber} FROM ${saleRegistration}
     WHERE ${saleRegistration.saleId} = ${lot.saleId}
+      AND ${saleRegistration.userId} = ${lot.winnerId}
       AND ${saleRegistration.buyerLegalEntityId} = ${q.buyerLegalEntityId}
   )`;
 }

@@ -1,4 +1,4 @@
-import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
+import type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
 import { fetchLotBidHistory } from "@/lib/bid/fetch-lot-bid-history.client";
 import { type LotBidSnapshot, fetchLotBidSnapshot } from "@/lib/bid/fetch-lot-bid-snapshot.client";
 import { queryOptions } from "@tanstack/react-query";
