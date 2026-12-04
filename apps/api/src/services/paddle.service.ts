@@ -1,6 +1,4 @@
-import { type IBidAuthority, bidAuthorityError } from "@auction/bidding-runtime";
-import { buyerEntityCanBid, organisationBidRefusalMessage } from "@auction/domain";
-import type { ILegalEntityRepository, IPaddleRepository } from "@auction/persistence/interfaces";
+import type { IPaddleRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository } from "@auction/persistence/interfaces";
 import {
   SalePaddleExhaustedError,
@@ -18,19 +16,9 @@ import { BidError } from "../lib/errors.js";
 import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { ICacheProvider } from "./interfaces/cache.js";
 import { publishCheckInUndone, publishPaddleAssigned } from "./paddle-events.js";
+import { paddleAssignmentConflictTotal, recordPaddleAllocation } from "./paddle-metrics.js";
 
 const ROSTER_CACHE_TTL_SEC = 5;
-
-export const paddleAssignmentTotal = new Counter({
-  name: "paddle_assignment_total",
-  help: "Paddle assignment attempts",
-  labelNames: ["outcome"] as const,
-});
-
-export const paddleAssignmentConflictTotal = new Counter({
-  name: "paddle_assignment_conflict_total",
-  help: "Paddle number conflicts (409)",
-});
 
 export const paddleBidPlacedTotal = new Counter({
   name: "paddle_bid_placed_total",
@@ -75,8 +63,6 @@ export class PaddleService {
     private readonly repo: IPaddleRepository,
     private readonly lotRepo: ILotRepository,
     private readonly cache: ICacheProvider | null,
-    private readonly bidAuthority: IBidAuthority,
-    private readonly legalEntityRepository: ILegalEntityRepository,
     private readonly events: IDomainEventSink,
     private readonly hasActiveSelfServiceSession?: (
       saleId: string,
@@ -104,32 +90,8 @@ export class PaddleService {
     if (reg.status !== "approved") {
       return this.err("Only approved registrations can receive a paddle", 400, "not_approved");
     }
-    if (reg.kycStatus !== "approved") {
-      return this.err(
-        "Complete identity verification before paddle assignment",
-        402,
-        "kyc_required",
-      );
-    }
-    const entity = await this.legalEntityRepository.findById(reg.buyerLegalEntityId);
-    if (!entity) return this.err("Legal entity not found", 404);
-    if (!buyerEntityCanBid(entity.status)) {
-      return this.err(
-        organisationBidRefusalMessage(entity.status) ?? "Legal entity is not authorised to bid",
-        403,
-        "entity_not_authorised",
-      );
-    }
-    const authority = await this.bidAuthority.resolve({
-      userId: reg.userId,
-      legalEntityId: reg.buyerLegalEntityId,
-      saleId: input.saleId,
-    });
-    if (!authority.allowed) {
-      const { message, status, code } = bidAuthorityError(authority.reason);
-      return this.err(message, status, code);
-    }
-
+    // A number is an identifier, not a permission: identity and authority are checked when the
+    // bidder asks to bid, checks in and bids, so none of them is asked again here.
     const requested = input.paddleNumber ?? null;
     if (
       requested != null &&
@@ -140,6 +102,7 @@ export class PaddleService {
       return this.err(PADDLE_NUMBER_RANGE_MESSAGE, 400, "invalid_paddle");
     }
 
+    const started = Date.now();
     try {
       const change = await this.repo.changePaddle(
         { saleId: input.saleId, registrationId: reg.id, requestedPaddleNumber: requested },
@@ -159,7 +122,7 @@ export class PaddleService {
         },
       );
       await this.invalidateRosterCache(input.saleId);
-      paddleAssignmentTotal.inc({ outcome: "ok" });
+      recordPaddleAllocation("staff_change", change.outcome, Date.now() - started);
       console.info(
         JSON.stringify({
           action: "paddle_changed",
@@ -178,14 +141,14 @@ export class PaddleService {
     } catch (e) {
       if (e instanceof SalePaddleTakenError) {
         paddleAssignmentConflictTotal.inc();
-        paddleAssignmentTotal.inc({ outcome: "conflict" });
+        recordPaddleAllocation("staff_change", "failed", Date.now() - started);
         return this.err("Paddle number is already assigned in this sale", 409, "paddle_taken");
       }
       if (e instanceof SalePaddleRegistrationNotFoundError) {
         return this.err(e.message, 404, e.code);
       }
       if (e instanceof SalePaddleExhaustedError) {
-        paddleAssignmentTotal.inc({ outcome: "exhausted" });
+        recordPaddleAllocation("staff_change", "failed", Date.now() - started);
         return this.err(e.message, 409, e.code);
       }
       throw e;

@@ -20,39 +20,82 @@ function row(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function setup(found: ReturnType<typeof row> | null) {
+/**
+ * A registration held in memory. `approveWithPaddle` behaves like the repository's transaction:
+ * the status moves only while pending, and what the hook publishes through the transaction's
+ * sink is kept only when the whole approval succeeds.
+ */
+function setup(found: ReturnType<typeof row> | null, options: { allocationError?: Error } = {}) {
+  let current = found;
+  let nextPaddle = 100;
+  const staged: unknown[] = [];
+  const committed: Array<{ eventType: string; payload: Record<string, unknown> }> = [];
   const registrationRepo = {
-    findByIdAndSale: vi.fn(async () => found),
-    setApproved: vi.fn(async () => undefined),
+    findByIdAndSale: vi.fn(async () => current),
+    approveWithPaddle: vi.fn(
+      async (
+        _id: string,
+        _by: string,
+        hook?: (tx: unknown, approved: unknown) => Promise<void>,
+      ) => {
+        if (!current || current.status !== "pending") return null;
+        if (options.allocationError) throw options.allocationError;
+        const paddle = { paddleNumber: nextPaddle++, outcome: "assigned" as const };
+        const approved = {
+          registration: { ...current, status: "approved", paddleNumber: paddle.paddleNumber },
+          paddle,
+        };
+        staged.length = 0;
+        // The row lock: a second approval sees the new status at once and loses.
+        const before = current;
+        current = approved.registration;
+        try {
+          await hook?.({}, approved);
+        } catch (error) {
+          current = before;
+          throw error;
+        }
+        committed.push(...(staged as typeof committed));
+        return approved;
+      },
+    ),
     setRejected: vi.fn(async () => undefined),
     updateBidLimit: vi.fn(async () => undefined),
   };
   const events = {
     publish: vi.fn(async () => undefined),
-    withTx: vi.fn(),
-  } satisfies IDomainEventSink;
+    withTx: vi.fn(() => ({
+      publish: vi.fn(async (event: unknown) => {
+        staged.push(event);
+      }),
+      withTx: vi.fn(),
+    })),
+  } as unknown as IDomainEventSink & { publish: ReturnType<typeof vi.fn> };
   const ctx = createSaleRegistrationContext({
     registrationRepo: registrationRepo as unknown as ISaleRegistrationRepository,
     saleRepo: {} as never,
     legalEntityRepository: {} as never,
   });
-  return { service: new SaleRegistrationAdminService(ctx, events), registrationRepo, events };
+  return {
+    service: new SaleRegistrationAdminService(ctx, events),
+    registrationRepo,
+    events,
+    committed,
+  };
 }
 
 describe("SaleRegistrationAdminService decisions", () => {
-  it("publishes an approval with the bidding limit it carries", async () => {
-    const { service, events } = setup(row({ bidLimit: "5000.00" }));
-    const result = await service.approve({
-      saleId: SALE,
-      registrationId: "reg-1",
-      decidedByUserId: STAFF,
-    });
+  const approveInput = { saleId: SALE, registrationId: "reg-1", decidedByUserId: STAFF };
+
+  it("publishes an approval with the bidding limit and the paddle it carries, in the approval's transaction", async () => {
+    const { service, events, committed } = setup(row({ bidLimit: "5000.00" }));
+    const result = await service.approve(approveInput);
     expect(result.isOk()).toBe(true);
-    expect(events.publish).toHaveBeenCalledWith(
+    const decided = committed.find((e) => e.eventType === "sale_registration.decided");
+    expect(decided).toEqual(
       expect.objectContaining({
         aggregateType: "sale_registration",
         aggregateId: "reg-1",
-        eventType: "sale_registration.decided",
         actorUserId: STAFF,
         payload: {
           saleId: SALE,
@@ -60,9 +103,86 @@ describe("SaleRegistrationAdminService decisions", () => {
           buyerLegalEntityId: ENTITY,
           decision: "approved",
           bidLimit: "5000.00",
+          paddleNumber: 100,
         },
       }),
     );
+    // Nothing is published outside the transaction.
+    expect(events.publish).not.toHaveBeenCalled();
+  });
+
+  it("records the paddle given at approval, with the staff actor and no previous number", async () => {
+    const { service, committed } = setup(row());
+    await service.approve(approveInput);
+    const assigned = committed.find((e) => e.eventType === "sale_registration.paddle_assigned");
+    expect(assigned).toEqual(
+      expect.objectContaining({
+        actorUserId: STAFF,
+        payload: expect.objectContaining({
+          registrationId: "reg-1",
+          paddleNumber: 100,
+          previousPaddleNumber: null,
+          trigger: "approval",
+        }),
+      }),
+    );
+  });
+
+  it("approves twice at once with one paddle and one decision", async () => {
+    const { service, committed } = setup(row());
+    const [a, b] = await Promise.all([
+      service.approve(approveInput),
+      service.approve(approveInput),
+    ]);
+    expect([a.isOk(), b.isOk()].filter(Boolean)).toHaveLength(1);
+    const loser = a.isErr() ? a : b;
+    expect(loser.isErr() && loser.error).toEqual(
+      expect.objectContaining({ status: 409, code: "registration_already_decided" }),
+    );
+    expect(committed.filter((e) => e.eventType === "sale_registration.decided")).toHaveLength(1);
+    expect(
+      committed.filter((e) => e.eventType === "sale_registration.paddle_assigned"),
+    ).toHaveLength(1);
+  });
+
+  it("answers 409 and leaves the request pending when no paddle can be taken", async () => {
+    const { SalePaddleTakenError } = await import("@auction/persistence/interfaces");
+    const { service, committed, registrationRepo } = setup(row(), {
+      allocationError: new SalePaddleTakenError(),
+    });
+    const result = await service.approve(approveInput);
+    expect(result.isErr() && result.error).toEqual(
+      expect.objectContaining({ status: 409, code: "paddle_taken" }),
+    );
+    expect(committed).toEqual([]);
+    expect((await registrationRepo.findByIdAndSale())?.status).toBe("pending");
+  });
+
+  it("says when every number in the sale is used", async () => {
+    const { SalePaddleExhaustedError } = await import("@auction/persistence/interfaces");
+    const { service } = setup(row(), { allocationError: new SalePaddleExhaustedError() });
+    const result = await service.approve(approveInput);
+    expect(result.isErr() && result.error).toEqual(
+      expect.objectContaining({ status: 409, code: "paddle_numbers_exhausted" }),
+    );
+  });
+
+  it("lets an unexpected failure through instead of calling it a paddle problem", async () => {
+    const { service } = setup(row(), { allocationError: new Error("connection lost") });
+    await expect(service.approve(approveInput)).rejects.toThrow("connection lost");
+  });
+
+  it("saves neither the approval nor its events when recording them fails", async () => {
+    const { service, committed, registrationRepo, events } = setup(row());
+    events.withTx = vi.fn(() => ({
+      publish: vi.fn(async () => {
+        throw new Error("event store down");
+      }),
+      withTx: vi.fn(),
+    })) as never;
+    await expect(service.approve(approveInput)).rejects.toThrow("event store down");
+    expect(committed).toEqual([]);
+    expect((await registrationRepo.findByIdAndSale())?.status).toBe("pending");
   });
 
   it("publishes a decline with the reason staff gave", async () => {
@@ -92,7 +212,7 @@ describe("SaleRegistrationAdminService decisions", () => {
       decidedByUserId: STAFF,
     });
     expect(result.isErr()).toBe(true);
-    expect(registrationRepo.setApproved).not.toHaveBeenCalled();
+    expect(registrationRepo.approveWithPaddle).not.toHaveBeenCalled();
     expect(events.publish).not.toHaveBeenCalled();
   });
 });

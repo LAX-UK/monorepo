@@ -17,6 +17,7 @@ import {
 } from "../interfaces/sale-paddle-allocator.js";
 import { DrizzlePaddleRepository } from "./drizzle-paddle.repository.js";
 import { createSalePaddleAllocator } from "./drizzle-sale-paddle.ledger.js";
+import { DrizzleSaleRegistrationRepository } from "./drizzle-sale-registration.repository.js";
 import { DrizzleSaleroomCheckInRepository } from "./drizzle-saleroom-check-in.repository.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
@@ -635,5 +636,93 @@ describe.skipIf(!HAS_DB)("sale paddle allocator and ledger (integration)", () =>
       const numbers = outcomes.map((o) => o.paddleNumber).sort((a, b) => (a ?? 0) - (b ?? 0));
       expect(numbers).toEqual(Array.from({ length: 16 }, (_, i) => 100 + i));
     }, 60_000);
+  });
+
+  describe("approving a registration", () => {
+    const registrations = new DrizzleSaleRegistrationRepository(db, allocator);
+
+    async function pendingRegistration(saleId: string, userId: string): Promise<string> {
+      const [row] = await db
+        .insert(saleRegistration)
+        .values({ saleId, userId, buyerLegalEntityId: entityId, status: "pending" })
+        .returning({ id: saleRegistration.id });
+      return row?.id as string;
+    }
+
+    it("approves and gives a paddle together, without marking the bidder as arrived", async () => {
+      const saleId = await newSale();
+      const a = await pendingRegistration(saleId, await newBidder(147));
+      const seen: unknown[] = [];
+
+      const approved = await registrations.approveWithPaddle(a, staff, async (_tx, result) => {
+        seen.push(result.paddle);
+      });
+
+      expect(approved?.paddle).toEqual({ paddleNumber: 147, outcome: "assigned" });
+      expect(approved?.registration).toMatchObject({ status: "approved", paddleNumber: 147 });
+      expect(seen).toEqual([{ paddleNumber: 147, outcome: "assigned" }]);
+      expect(await registrationOf(a)).toMatchObject({
+        status: "approved",
+        paddleNumber: 147,
+        checkedInAt: null,
+        decidedByUserId: staff,
+      });
+      expect((await ledgerOf(saleId)).map((r) => r.paddleNumber)).toEqual([147]);
+    });
+
+    it("saves neither the approval nor the paddle when the hook fails", async () => {
+      const saleId = await newSale();
+      const a = await pendingRegistration(saleId, await newBidder());
+
+      await expect(
+        registrations.approveWithPaddle(a, staff, async () => {
+          throw new Error("could not record");
+        }),
+      ).rejects.toThrow("could not record");
+
+      expect(await registrationOf(a)).toMatchObject({ status: "pending", paddleNumber: null });
+      expect(await ledgerOf(saleId)).toEqual([]);
+    });
+
+    it("takes no paddle and calls nothing when the registration is no longer pending", async () => {
+      const saleId = await newSale();
+      const a = await pendingRegistration(saleId, await newBidder());
+      await registrations.approveWithPaddle(a, staff);
+      let called = false;
+
+      const second = await registrations.approveWithPaddle(a, staff, async () => {
+        called = true;
+      });
+
+      expect(second).toBeNull();
+      expect(called).toBe(false);
+      expect(await ledgerOf(saleId)).toHaveLength(1);
+    });
+
+    it("gives concurrent approvals in one sale distinct numbers", async () => {
+      const saleId = await newSale();
+      const ids = await Promise.all(
+        Array.from({ length: 8 }, async () => pendingRegistration(saleId, await newBidder())),
+      );
+      const results = await Promise.all(
+        ids.map((id) => registrations.approveWithPaddle(id, staff)),
+      );
+      const numbers = results
+        .map((r) => r?.paddle.paddleNumber)
+        .sort((x, y) => (x ?? 0) - (y ?? 0));
+      expect(numbers).toEqual(Array.from({ length: 8 }, (_, i) => 100 + i));
+    }, 60_000);
+
+    it("keeps the number a re-requesting bidder held before", async () => {
+      const saleId = await newSale();
+      const a = await pendingRegistration(saleId, await newBidder());
+      await db
+        .update(saleRegistration)
+        .set({ paddleNumber: 120 })
+        .where(eq(saleRegistration.id, a));
+
+      const approved = await registrations.approveWithPaddle(a, staff);
+      expect(approved?.paddle).toEqual({ paddleNumber: 120, outcome: "kept" });
+    });
   });
 });

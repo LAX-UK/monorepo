@@ -43,6 +43,8 @@ export type SaleRegistrationDecidedPayload = {
   userId: string;
   decision: "approved" | "declined";
   bidLimit?: string | null;
+  /** Older events and desk check-ins carry none. */
+  paddleNumber?: number | null;
   reason?: string | null;
 };
 

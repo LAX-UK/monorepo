@@ -1,6 +1,5 @@
 import { ok } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
-import { fakeBidAuthority } from "../../testing/fake-bid-authority.js";
 import { PaddleService } from "../paddle.service.js";
 import { AdminLiveBiddingApplicationService } from "./admin-live-bidding-application.service.js";
 import { StaffBidLimitRefusalRecorder } from "./staff-bid-limit-refusal.recorder.js";
@@ -30,8 +29,6 @@ function build(checkedInAt: Date | null) {
     } as never,
     { findById: vi.fn().mockResolvedValue({ id: LOT_ID, saleId: SALE_ID }) } as never,
     null,
-    fakeBidAuthority("owner"),
-    { findById: vi.fn() } as never,
     { publish: vi.fn(), withTx: vi.fn() } as never,
   );
   const events = { publish: vi.fn(async () => undefined), withTx: vi.fn() };

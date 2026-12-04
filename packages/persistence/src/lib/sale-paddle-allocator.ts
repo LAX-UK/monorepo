@@ -85,8 +85,11 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
     }
 
     let paddleNumber: number;
-    if (requested != null) paddleNumber = await this.chooseRequested(ledger, input, requested);
-    else if (replacing) paddleNumber = await this.chooseNew(ledger, input);
+    if (requested != null) {
+      // A staff change never goes back to a number the registration gave up: staff are told it is not used again.
+      const isChange = input.replaceCurrent === true;
+      paddleNumber = await this.chooseRequested(ledger, input, requested, isChange);
+    } else if (replacing) paddleNumber = await this.chooseNew(ledger, input);
     else paddleNumber = await this.choose(ledger, input, registration.preferredPaddleNumber);
 
     await ledger.releaseRegistration(input.registrationId, "changed");
@@ -100,8 +103,9 @@ export class SalePaddleAllocator<Tx> implements ISalePaddleAllocator<Tx> {
     ledger: ISalePaddleLedger,
     input: SalePaddleAllocationInput,
     requested: number,
+    isChange: boolean,
   ): Promise<number> {
-    if (!(await ledger.isAvailable(input.saleId, requested, input.registrationId))) {
+    if (!(await ledger.isAvailable(input.saleId, requested, input.registrationId, isChange))) {
       throw new SalePaddleTakenError();
     }
     return requested;

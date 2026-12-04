@@ -32,7 +32,15 @@ export default function SaleRegistrationDecisionNoticeEmail(
             Your request to bid in <strong>{vars.saleTitle}</strong> was approved. You can place
             bids as soon as lots are open.
           </TextBlock>
-          <FactCard rows={[{ label: "Bidding limit", value: vars.bidLimit }]} />
+          <FactCard
+            rows={[
+              {
+                label: "Paddle",
+                value: vars.paddleNumber == null ? null : String(vars.paddleNumber),
+              },
+              { label: "Bidding limit", value: vars.bidLimit },
+            ]}
+          />
           <Button href={vars.saleUrl}>View the sale</Button>
         </>
       ) : (

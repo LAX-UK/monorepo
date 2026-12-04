@@ -19,7 +19,6 @@ function target(overrides: Partial<PaddleChangeTarget> = {}): PaddleChangeTarget
     registrationId: "reg-1",
     bidder: "Ada Lovelace",
     paddleNumber: 147,
-    identityVerified: true,
     ...overrides,
   };
 }
@@ -142,11 +141,11 @@ describe("ChangePaddleDialog", () => {
     expect(screen.getByRole("button", { name: "Assign paddle" })).toBeInTheDocument();
   });
 
-  it("holds the change back, with the reason, until the identity check is complete", () => {
-    open(target({ identityVerified: false }));
+  it("asks for no identity check: the change is always available and says numbers are not reused", () => {
+    open(target());
 
-    expect(screen.getByText("Identity check not complete")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Change paddle" })).toHaveAttribute(
+    expect(screen.queryByText("Identity check not complete")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change paddle" })).not.toHaveAttribute(
       "aria-disabled",
       "true",
     );

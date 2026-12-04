@@ -301,8 +301,10 @@ export type {
 } from "./sale-registration-check-in.reader.js";
 
 export type {
+  ApprovedWithPaddle,
   ISaleRegistrationRepository,
   InsertSaleRegistrationInput,
+  RegistrationApprovedHook,
   SaleRegistrationAdminRow,
   SaleRegistrationRow,
 } from "./sale-registration.repository.js";

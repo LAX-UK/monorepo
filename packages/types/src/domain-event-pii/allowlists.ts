@@ -131,6 +131,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "buyerLegalEntityId",
     "decision",
     "bidLimit",
+    "paddleNumber",
     "reason",
     "source",
   ]),
