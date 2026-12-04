@@ -102,11 +102,12 @@ export class LotLifecycleRecording implements ILotLifecycleRecorder {
     lotRow: Pick<Lot, "id" | "status" | "saleId" | "sellerLegalEntityId">,
     reason: LotCancelledPayload["reason"],
     actorUserId?: string | null,
+    note?: string,
   ): Promise<void> {
     await this.recordStatusEvent(tx, {
       lot: { ...lotRow, status: "cancelled" },
       eventType: "lot.cancelled",
-      payload: { reason },
+      payload: { reason, ...(note ? { note } : {}) } satisfies LotCancelledPayload,
       actorUserId: actorUserId ?? null,
       snapshotPatch: {
         lastSaleOutcome: "cancelled",

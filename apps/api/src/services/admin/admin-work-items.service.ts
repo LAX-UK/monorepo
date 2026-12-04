@@ -115,7 +115,7 @@ function stampActions(
     case "submission_review":
       if (can(SUBMISSIONS_ACCESS)) {
         if (row.meta?.submissionStatus === "submitted") actions.push("start_review");
-        actions.push("approve", "reject", "assign_to_me");
+        actions.push("reject", "assign_to_me");
       }
       break;
     case "payment_manual_review":

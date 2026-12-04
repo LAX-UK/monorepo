@@ -1,0 +1,153 @@
+// @vitest-environment jsdom
+import type { AdminWorkItem } from "@/lib/data/http/admin-work-items.schema";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const push = vi.fn();
+const refresh = vi.fn();
+const execute = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+vi.mock("@/lib/actions/admin/admin-work-item-actions", () => ({
+  executeWorkItemActionAction: (...args: unknown[]) => execute(...args),
+}));
+vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
+  redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
+}));
+vi.mock("@/lib/actions/admin-submissions", () => ({
+  adminRejectSubmissionResultAction: vi.fn(),
+}));
+vi.mock("@/lib/actions/admin", () => ({
+  adminDeclineConditionReportResultAction: vi.fn(),
+  adminDecideSaleRegistrationResultAction: vi.fn(),
+}));
+
+const { useWorkItemActions } = await import("./use-work-item-actions");
+
+const base: AdminWorkItem = {
+  id: "submission:sub-1",
+  kind: "submission_review",
+  domain: "catalogue",
+  title: "Blue interior",
+  subtitle: null,
+  hint: null,
+  href: "/admin/submissions/sub-1",
+  saleId: null,
+  createdAt: "2026-11-05T09:00:00.000Z",
+  sourceUpdatedAt: "2026-11-05T09:00:00.000Z",
+  dueAt: null,
+  severity: "medium",
+  assignedToUserId: null,
+  actions: ["start_review", "reject", "assign_to_me"],
+};
+
+function Harness({ item }: { item: AdminWorkItem }) {
+  const actions = useWorkItemActions();
+  return (
+    <>
+      {actions.actionsFor(item).map((action) => (
+        <button key={action.id} type="button" onClick={() => action.onSelect?.()}>
+          {action.label}
+        </button>
+      ))}
+      {actions.dialog}
+    </>
+  );
+}
+
+describe("work inbox decisions that tell a customer", () => {
+  beforeEach(() => {
+    for (const fn of [push, refresh, execute]) fn.mockReset();
+  });
+
+  it("rejecting a submission asks for a reason and sends exactly what was written", async () => {
+    execute.mockResolvedValue({ ok: true });
+    render(<Harness item={base} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    expect(execute).not.toHaveBeenCalled();
+
+    // The same dialog and minimum length the submissions screen uses.
+    fireEvent.click(screen.getByRole("button", { name: "Reject submission" }));
+    expect(screen.getByText("Enter a reason of at least 10 characters.")).toBeInTheDocument();
+    expect(execute).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Reason for the seller"), {
+      target: { value: "The photographs are too small to assess" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Reject submission" }));
+    await waitFor(() =>
+      expect(execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "reject",
+          notes: "The photographs are too small to assess",
+        }),
+      ),
+    );
+    expect(JSON.stringify(execute.mock.calls)).not.toContain("Rejected from dashboard inbox");
+  });
+
+  it("declining a condition report asks for a reason before the buyer is told", async () => {
+    execute.mockResolvedValue({ ok: true });
+    const report: AdminWorkItem = {
+      ...base,
+      id: "condition_report:req_1",
+      kind: "condition_report",
+      title: "Condition report — Lot 12: Blue interior",
+      subtitle: "Pending",
+      actions: ["decline"],
+    };
+    render(<Harness item={report} />);
+    fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+    expect(screen.getByText("Decline the request for Lot 12: Blue interior?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Decline request" }));
+    expect(execute).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Reason for declining"), {
+      target: { value: "The lot has been withdrawn" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Decline request" }));
+    await waitFor(() =>
+      expect(execute).toHaveBeenCalledWith(
+        expect.objectContaining({ action: "decline", notes: "The lot has been withdrawn" }),
+      ),
+    );
+  });
+
+  it("rejecting a registration asks for a reason", async () => {
+    execute.mockResolvedValue({ ok: true });
+    const registration: AdminWorkItem = {
+      ...base,
+      id: "sale_registration:reg_1",
+      kind: "sale_registration",
+      saleId: "sale_1",
+      title: "Registration pending — Spring Sale",
+      subtitle: "A. Bidder",
+      actions: ["approve_registration", "reject_registration"],
+    };
+    render(<Harness item={registration} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reject registration" }));
+    expect(screen.getByText("Reject A. Bidder's registration?")).toBeInTheDocument();
+    // The menu item and the dialog's confirm share a name; the dialog's comes last.
+    const confirmButton = () =>
+      screen.getAllByRole("button", { name: "Reject registration" }).at(-1);
+    fireEvent.click(confirmButton() as HTMLElement);
+    expect(execute).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Reason"), {
+      target: { value: "Identity could not be confirmed" },
+    });
+    fireEvent.click(confirmButton() as HTMLElement);
+    await waitFor(() =>
+      expect(execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "reject_registration",
+          saleId: "sale_1",
+          registrationId: "reg_1",
+          notes: "Identity could not be confirmed",
+        }),
+      ),
+    );
+  });
+});

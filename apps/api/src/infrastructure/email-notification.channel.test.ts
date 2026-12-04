@@ -3,15 +3,44 @@ import type { IUserRepository } from "@auction/persistence/interfaces";
 import { describe, expect, it } from "vitest";
 import type { NotificationPayload } from "../services/interfaces/notification-channel.js";
 import { EmailNotificationChannel } from "./email-notification.channel.js";
+import type { PaymentInvoiceDetails } from "./payment-invoice-details.reader.js";
 
 const USER_ID = "2f1c1a1e-7a0e-4c53-9d0b-6f1a2b3c4d5e";
 const LOT_ID = "9b7d0a52-1f43-4b7a-8a55-0c2f6e1d3a90";
 const BASE_URL = "https://test.lax.bid/";
 
 const CHANGE_ZONE_URL = "https://account.test.lax.bid/account/profile#time-zone";
+const ADDRESS_BOOK_URL = "https://account.test.lax.bid/account/profile#addresses";
 const NOW = new Date("2026-11-11T12:00:00Z");
 
-function setup(billingEmail: string | null = null, savedZone: string | null = null) {
+const INVOICE_DETAILS: PaymentInvoiceDetails = {
+  viewer: "payer",
+  accountName: "Northbank Ltd",
+  payWith: { card: true, bankTransfer: true, checkedFirst: false },
+  number: "LAX-BID-000123",
+  totalPence: 154_320,
+  dueAt: new Date("2026-11-18T23:59:59Z"),
+  lines: [
+    { kind: "hammer", label: "Hammer price", ratePercent: null, amountPence: 120_000 },
+    { kind: "buyers_premium", label: "Buyer's premium", ratePercent: "25", amountPence: 30_000 },
+    { kind: "vat_on_hammer", label: "VAT", ratePercent: "20", amountPence: 4_320 },
+  ],
+  lot: { title: "Blue Vase", lotNumber: 12 },
+  billTo: {
+    kind: "organisation",
+    billToName: "Northbank Ltd",
+    addressLines: ["1 High St", "London EC1A 1AA", "United Kingdom"],
+    vatLine: "VAT: GB123456789",
+    addressIncomplete: false,
+    poReference: null,
+  },
+};
+
+function setup(
+  billingEmail: string | null = null,
+  savedZone: string | null = null,
+  details: PaymentInvoiceDetails = INVOICE_DETAILS,
+) {
   const enqueued: EmailEnqueueInput<TemplateName>[] = [];
   const email: IEmailService = {
     async enqueue(input) {
@@ -35,6 +64,8 @@ function setup(billingEmail: string | null = null, savedZone: string | null = nu
     },
     { zonesFor: async () => new Map(savedZone ? [[USER_ID, savedZone]] : []) },
     CHANGE_ZONE_URL,
+    { forPayment: async () => ({ kind: "ready" as const, details }) },
+    ADDRESS_BOOK_URL,
     () => NOW,
   );
   return { channel, enqueued };
@@ -256,7 +287,7 @@ function invoice(legalEntityId: string | null): NotificationPayload {
     title: "Payment due",
     message: "GBP 1,250.00",
     lotId: LOT_ID,
-    meta: { paymentId: "pay-1", amount: "GBP 1,250.00", invoiceNumber: "INV-0001" },
+    meta: { paymentId: "pay-1", amount: "GBP 1,250.00" },
   };
 }
 
@@ -271,7 +302,7 @@ describe("EmailNotificationChannel invoices to the billing email", () => {
     expect(enqueued[1]).toMatchObject({
       recipientResolution: "snapshot",
       idempotencyKey: `payment-invoice-billing:${ORG_ID}:pay-1`,
-      vars: { invoiceNumber: "INV-0001" },
+      vars: { invoiceNumber: "LAX-BID-000123" },
     });
     expect(enqueued[1]?.userId).toBeUndefined();
   });

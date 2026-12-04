@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const refund = vi.hoisted(() => vi.fn());
 const markHandled = vi.hoisted(() => vi.fn());
+const rejectSubmission = vi.hoisted(() => vi.fn());
+const declineReport = vi.hoisted(() => vi.fn());
+const rejectRegistration = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -15,9 +18,15 @@ vi.mock("@/lib/admin/dashboard/dashboard-telemetry", () => ({
   recordDashboardTelemetry: vi.fn(),
 }));
 vi.mock("@/lib/data/write-container.server", () => ({
-  getWriteContainer: () => ({ adminPayments: { refund } }),
+  getWriteContainer: () => ({
+    adminPayments: { refund },
+    adminConditionReports: { decline: declineReport },
+    adminSaleRegistrations: { reject: rejectRegistration },
+  }),
 }));
-vi.mock("@/lib/actions/admin-submissions", () => ({}));
+vi.mock("@/lib/actions/admin-submissions", () => ({
+  adminRejectSubmissionResultAction: rejectSubmission,
+}));
 vi.mock("@/lib/actions/admin/admin-blocked-capture", () => ({
   markUnappliedMoneyHandledResultAction: markHandled,
   refundBlockedCaptureResultAction: vi.fn(),
@@ -79,5 +88,104 @@ describe("work inbox: mark unapplied money handled", () => {
     });
     expect(result.ok).toBe(true);
     expect(markHandled).toHaveBeenCalledWith("invoice_already_paid:pi_123", { reason: REASON });
+  });
+});
+
+const CANNED = "Rejected from dashboard inbox";
+
+describe("work inbox decisions that tell a customer", () => {
+  beforeEach(() => {
+    rejectSubmission.mockReset();
+    declineReport.mockReset();
+    rejectRegistration.mockReset();
+  });
+
+  it("refuses to reject a submission without a reason, so no canned text reaches the seller", async () => {
+    const result = await executeWorkItemActionAction({
+      itemId: "submission:sub-1",
+      kind: "submission_review",
+      action: "reject",
+    });
+    expect(result.ok).toBe(false);
+    expect(rejectSubmission).not.toHaveBeenCalled();
+  });
+
+  it("refuses a rejection reason shorter than the full screen accepts", async () => {
+    const result = await executeWorkItemActionAction({
+      itemId: "submission:sub-1",
+      kind: "submission_review",
+      action: "reject",
+      notes: "Too short",
+    });
+    expect(result.ok).toBe(false);
+    expect(rejectSubmission).not.toHaveBeenCalled();
+  });
+
+  it("refuses a blank reason too", async () => {
+    const result = await executeWorkItemActionAction({
+      itemId: "submission:sub-1",
+      kind: "submission_review",
+      action: "reject",
+      notes: "   ",
+    });
+    expect(result.ok).toBe(false);
+    expect(rejectSubmission).not.toHaveBeenCalled();
+  });
+
+  it("rejects a submission with the written reason, and only that", async () => {
+    rejectSubmission.mockResolvedValue({ ok: true });
+    const reason = "The photographs are too small to assess";
+    const result = await executeWorkItemActionAction({
+      itemId: "submission:sub-1",
+      kind: "submission_review",
+      action: "reject",
+      notes: reason,
+    });
+    expect(result.ok).toBe(true);
+    expect(rejectSubmission).toHaveBeenCalledWith("sub-1", { rejectionReason: reason });
+    expect(JSON.stringify(rejectSubmission.mock.calls)).not.toContain(CANNED);
+  });
+
+  it("refuses to decline a condition report without a reason", async () => {
+    const result = await executeWorkItemActionAction({
+      itemId: "condition_report:req-1",
+      kind: "condition_report",
+      action: "decline",
+    });
+    expect(result.ok).toBe(false);
+    expect(declineReport).not.toHaveBeenCalled();
+  });
+
+  it("declines a condition report with the written reason", async () => {
+    declineReport.mockResolvedValue({ ok: true, data: undefined });
+    const result = await executeWorkItemActionAction({
+      itemId: "condition_report:req-1",
+      kind: "condition_report",
+      action: "decline",
+      notes: "The lot has been withdrawn",
+    });
+    expect(result.ok).toBe(true);
+    expect(declineReport).toHaveBeenCalledWith("req-1", "The lot has been withdrawn");
+  });
+
+  it("refuses to reject a registration without a reason", async () => {
+    const result = await executeWorkItemActionAction({
+      itemId: "sale_registration:reg-1",
+      kind: "sale_registration",
+      action: "reject_registration",
+      saleId: "sale-1",
+      registrationId: "reg-1",
+    });
+    expect(result.ok).toBe(false);
+    expect(rejectRegistration).not.toHaveBeenCalled();
+  });
+
+  it("does not approve a submission from the inbox: that needs its review screen", async () => {
+    const result = await executeWorkItemActionAction({
+      itemId: "submission:sub-1",
+      kind: "submission_review",
+      action: "approve",
+    });
+    expect(result.ok).toBe(false);
   });
 });

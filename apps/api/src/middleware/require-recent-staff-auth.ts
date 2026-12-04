@@ -80,3 +80,21 @@ export function createStaffOnlyStepUp(getGuard: () => IStaffStepUpGuard): Middle
     return recent(c, next);
   });
 }
+
+/**
+ * Step-up for a shared route that is dangerous only for some requests (a bulk route whose `op`
+ * can publish or withdraw, a status route that can set `cancelled`). `needsStepUp` reads the JSON
+ * body; the guard behind it is the same one the always-on routes use. Mount it before the body
+ * validator: a body that is not a JSON object is passed on, and the validator refuses it.
+ */
+export function stepUpWhenBody(
+  stepUp: MiddlewareHandler,
+  needsStepUp: (body: Record<string, unknown>) => boolean,
+): MiddlewareHandler {
+  return markStepUpGuard<MiddlewareHandler>(async (c, next) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const isObject = typeof body === "object" && body !== null && !Array.isArray(body);
+    if (isObject && needsStepUp(body as Record<string, unknown>)) return stepUp(c, next);
+    return next();
+  });
+}

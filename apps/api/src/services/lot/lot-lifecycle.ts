@@ -109,6 +109,7 @@ export async function cancelLot(
   lotId: string,
   userStaffRoles?: StaffRoles | undefined,
   cancelReason: LotCancelledPayload["reason"] = "manual",
+  note?: string,
 ): Promise<Result<Lot, LotError | AuthzError>> {
   const a = await deps.lotRepo.findById(lotId);
   if (!a) return err(new LotError("Lot not found", 404));
@@ -129,7 +130,7 @@ export async function cancelLot(
       await lotRepo.updateStatus(lotId, "cancelled");
       const row = await lotRepo.findById(lotId);
       if (!row) throw new LotError("Lot not found", 404);
-      await deps.lotLifecycleRecording?.recordCancelled(tx, row, cancelReason, _userId);
+      await deps.lotLifecycleRecording?.recordCancelled(tx, row, cancelReason, _userId, note);
       return row;
     });
   } else {
@@ -138,7 +139,7 @@ export async function cancelLot(
     if (!row) return err(new LotError("Lot not found", 404));
     updated = row;
     await recordLifecycle(deps, async (tx) => {
-      await deps.lotLifecycleRecording?.recordCancelled(tx, updated, cancelReason, _userId);
+      await deps.lotLifecycleRecording?.recordCancelled(tx, updated, cancelReason, _userId, note);
     });
   }
   await deps.jobScheduler?.cancelLotJobs(lotId);
@@ -210,8 +211,8 @@ export async function bulkPublishOrCancel(
     );
   }
   const errors: Array<{ lotId: string; message: string; code?: string }> = [];
-  const cancelReason =
-    op === "cancel" && reason?.trim() ? ("admin_override" as const) : ("manual" as const);
+  const note = reason?.trim() || undefined;
+  const cancelReason = note ? ("admin_override" as const) : ("manual" as const);
   for (const id of ids) {
     if (op === "publish") {
       const res = await publishLot(deps, userId, userRole, id, userStaffRoles);
@@ -224,7 +225,7 @@ export async function bulkPublishOrCancel(
         });
       }
     } else {
-      const res = await cancelLot(deps, userId, userRole, id, userStaffRoles, cancelReason);
+      const res = await cancelLot(deps, userId, userRole, id, userStaffRoles, cancelReason, note);
       if (res.isErr()) {
         const error = res.error;
         errors.push({

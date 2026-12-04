@@ -536,7 +536,7 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   "lot.cancelled": {
     schema: LotEventSchemas["lot.cancelled"],
     consumers: ["artwork_offer_lock", "lot_lifecycle_snapshot", "zoho_artwork_listing"],
-    piiClassification: "none",
+    piiClassification: "contains_pii",
   },
   "lot.created": {
     schema: LotEventSchemas["lot.created"],

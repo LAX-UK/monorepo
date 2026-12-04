@@ -2,10 +2,10 @@
 
 import { useActionFailureNotice } from "@/components/admin/staff/use-action-failure-notice";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
+import { rejectSubmissionRequest } from "@/components/admin/submissions/reject-submission-request";
 import {
   adminAcceptSubmissionResultAction,
   adminAssignSubmissionResultAction,
-  adminRejectSubmissionResultAction,
   adminStartSubmissionReviewResultAction,
 } from "@/lib/actions/admin-submissions";
 import { notify } from "@/lib/ui/notify";
@@ -24,9 +24,6 @@ export type SubmissionActionTarget = {
   assignedToMe: boolean;
   decisionHref: string;
 };
-
-/** The shortest rejection reason accepted; it is sent to the seller. */
-export const SUBMISSION_REJECT_REASON_MIN = 10;
 
 /**
  * A submission's review actions, the same from a row's `…` menu and the record panel: start the
@@ -80,22 +77,7 @@ export function useSubmissionActions({ currentUserId }: { currentUserId: string 
   );
 
   const reject = useCallback(
-    (submission: SubmissionActionTarget) =>
-      ask({
-        title: `Reject ${submission.title}?`,
-        description: "The seller is emailed your reason. A rejected submission cannot be reopened.",
-        confirmLabel: "Reject submission",
-        tone: "danger",
-        reason: {
-          label: "Reason for the seller",
-          description: "Sent to the seller as written.",
-          minLength: SUBMISSION_REJECT_REASON_MIN,
-          maxLength: 2000,
-        },
-        run: ({ reason }) =>
-          adminRejectSubmissionResultAction(submission.id, { rejectionReason: reason }),
-        success: `${submission.title} rejected. The seller has been told.`,
-      }),
+    (submission: SubmissionActionTarget) => ask(rejectSubmissionRequest(submission)),
     [ask],
   );
 

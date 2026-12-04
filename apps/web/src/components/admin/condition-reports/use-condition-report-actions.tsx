@@ -1,10 +1,8 @@
 "use client";
 
+import { declineConditionReportRequest } from "@/components/admin/condition-reports/decline-condition-report-request";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
-import {
-  adminDeclineConditionReportResultAction,
-  adminMarkConditionReportInProgressResultAction,
-} from "@/lib/actions/admin";
+import { adminMarkConditionReportInProgressResultAction } from "@/lib/actions/admin";
 import type { ConditionReportStatusCode } from "@/lib/admin/condition-reports/condition-reports-staff-list.vm";
 import type { OverflowAction } from "@auction/staff-ui";
 import { useCallback } from "react";
@@ -48,22 +46,11 @@ export function useConditionReportActions({
 
   const decline = useCallback(
     (request: ConditionReportActionTarget) =>
-      ask({
-        title: `Decline the request for ${request.lotTitle}?`,
-        description:
-          "No condition report will be published for this lot, and the request closes. This cannot be undone.",
-        confirmLabel: "Decline request",
-        cancelLabel: "Keep request",
-        tone: "danger",
-        reason: {
-          label: "Reason for declining",
-          description: "Kept with the request.",
-          maxLength: 2000,
-        },
-        run: ({ reason }) => adminDeclineConditionReportResultAction(request.id, reason),
-        success: "Request declined",
-        ...(afterDecline ? { onSuccess: afterDecline } : {}),
-      }),
+      ask(
+        declineConditionReportRequest(request, {
+          ...(afterDecline ? { onSuccess: afterDecline } : {}),
+        }),
+      ),
     [ask, afterDecline],
   );
 

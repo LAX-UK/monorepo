@@ -16,9 +16,16 @@ export function getLotBulkOperations(canManageAuction: boolean): BulkOperation[]
         id: "cancel",
         label: "Withdraw",
         destructive: true,
-        confirm:
-          "Live bidding stops and the lots come off the site. They stay in the lists as withdrawn. This cannot be undone.",
-        run: (ids) => adminBulkLotsResultAction({ ids, op: "cancel" }),
+        reasonPrompt: {
+          title: "Withdraw the selected lots?",
+          description:
+            "Live bidding stops and the lots come off the site. Bidders and watchers are told. They stay in the lists as withdrawn. This cannot be undone.",
+          fieldLabel: "Reason for withdrawing",
+          placeholder: "Kept in the audit log",
+          actionLabel: "Withdraw lots",
+        },
+        run: (ids, opts) =>
+          adminBulkLotsResultAction({ ids, op: "cancel", reason: opts?.reason ?? "" }),
       },
       {
         id: "delete-drafts",
