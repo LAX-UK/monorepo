@@ -18,6 +18,37 @@ describe("sale registration decision email", () => {
     }
   });
 
+  it("shows the paddle above the bidding limit, in the web and text versions", async () => {
+    const rendered = await renderEmail("sale-registration-decision-notice", {
+      userName: "Sam",
+      saleTitle: "Autumn Sale",
+      decision: "approved",
+      bidLimit: "£5,000.00",
+      paddleNumber: 147,
+      saleUrl: "https://lax.bid/sales/autumn-sale/1",
+      supportContactEmail: "help@lax.bid",
+    });
+    for (const body of [rendered.html, rendered.text]) {
+      expect(body).toContain("Paddle");
+      expect(body).toContain("147");
+      expect(body.indexOf("Paddle")).toBeLessThan(body.indexOf("Bidding limit"));
+    }
+  });
+
+  it("leaves the paddle row out when none was assigned", async () => {
+    const rendered = await renderEmail("sale-registration-decision-notice", {
+      userName: "Sam",
+      saleTitle: "Autumn Sale",
+      decision: "approved",
+      bidLimit: "£5,000.00",
+      paddleNumber: null,
+      saleUrl: "https://lax.bid/sales/autumn-sale/1",
+      supportContactEmail: "help@lax.bid",
+    });
+    expect(rendered.html).not.toContain("Paddle");
+    expect(rendered.text).not.toContain("Paddle");
+  });
+
   it("renders a decline with the staff reason and no link to bid", async () => {
     const rendered = await renderEmail("sale-registration-decision-notice", {
       userName: "Sam",

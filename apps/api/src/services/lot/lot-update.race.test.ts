@@ -212,4 +212,41 @@ describe("moving a draft lot to another sale", () => {
       { onlyIfStatus: "draft" },
     );
   });
+  it("refuses the move when the lot was already in another sale before the locks were taken", async () => {
+    const txSaleRepo = {
+      findByIdForUpdate: vi.fn(async (id: string) => draftSale(id)),
+      findById: vi.fn(async (id: string) => draftSale(id)),
+    };
+    const txLotRepo = {
+      // Someone moved the lot to a third sale after this edit read it.
+      findByIdForUpdate: vi.fn(async () => ({
+        ...draftLot,
+        saleId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      })),
+      findBySaleId: vi.fn(async () => []),
+      update: vi.fn(),
+    };
+    const svc = new LotService({
+      lotRepo: {
+        findById: vi.fn(async () => draftLot),
+        findBySaleId: vi.fn(async () => []),
+      } as unknown as ILotRepository,
+      saleRepo: { findById: vi.fn(async (id: string) => draftSale(id)) } as never,
+      bids: {} as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      transactionRunner: {
+        runInTransaction: <T>(fn: (tx: Database) => Promise<T>) => fn({} as Database),
+      } as unknown as ITransactionRunner,
+      repoFactory: {
+        forTransaction: () => ({ lot: txLotRepo, bid: {}, sale: txSaleRepo }),
+      } as unknown as IRepositoryFactory,
+    });
+
+    const result = await edit(svc, { saleId: NEW_SALE });
+
+    expect(result.isErr() && result.error.status).toBe(409);
+    expect(txLotRepo.update).not.toHaveBeenCalled();
+  });
 });

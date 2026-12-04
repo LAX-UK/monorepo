@@ -128,6 +128,17 @@ describe("SaleRegistrationsTab", () => {
       expect(screen.getAllByText("Requested").length).toBeGreaterThan(0);
     });
 
+    it("finds an online bidder by name from the default view", () => {
+      render(<SaleRegistrationsTab {...baseProps} sale={sale()} rows={[requested, online]} />);
+
+      fireEvent.change(screen.getByRole("searchbox", { name: "Search registrations" }), {
+        target: { value: "Grace" },
+      });
+      fireEvent.submit(screen.getByRole("form", { name: "Search registrations" }));
+
+      expect(screen.getAllByText("Grace Hopper").length).toBeGreaterThan(0);
+    });
+
     it("lists them under the Online bidders filter, with their paddle and source", () => {
       render(<SaleRegistrationsTab {...baseProps} sale={sale()} rows={[requested, online]} />);
 
@@ -253,13 +264,10 @@ describe("useSaleRegistrationActions", () => {
     expect(labels()).toEqual(["Approve", "Open client", "Reject"]);
   });
 
-  it("holds the paddle back until the identity check is complete", () => {
+  it("offers the paddle even when the identity check is not complete", () => {
     render(<Menu row={registration({ status: "approved", kycStatus: "pending" })} saleroom />);
 
-    expect(screen.getByText("Assign paddle")).toHaveAttribute(
-      "data-reason",
-      "Opens once the identity check is complete",
-    );
+    expect(screen.getByText("Assign paddle")).toHaveAttribute("data-reason", "");
   });
 
   it("lets a hybrid sale mark an approved bidder present", () => {

@@ -14,6 +14,7 @@ import type { OverflowAction } from "@auction/staff-ui";
 import { formatStaffNumber } from "@auction/staff-ui";
 import type { SaleStatus } from "@auction/types";
 import { saleDeleteConfirmationPhrase } from "@auction/validators";
+import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 
 /** What the sale actions need to know about a sale, from a list row or the sale page. */
@@ -31,6 +32,10 @@ export type SaleActionTarget = {
   publishBlockedReason?: string | null;
 };
 
+/** Codes the API gives when a sale's lots changed under a publish, or a lot opened before an unpublish. */
+const SALE_LOTS_CHANGED_CODE = "sale_lots_changed";
+const LOT_ALREADY_OPENED_CODE = "lot_already_opened";
+
 const ATG_REASON = "This sale is selling on ATG, so it is managed there";
 
 /**
@@ -44,6 +49,7 @@ export function useSaleActions(
   options: { afterDelete?: () => void; onConnectRequired?: (message: string) => void } = {},
 ) {
   const confirm = useStaffConfirm();
+  const router = useRouter();
   const { ask } = confirm;
   const { afterDelete, onConnectRequired } = options;
 
@@ -76,13 +82,15 @@ export function useSaleActions(
         },
         success: `${sale.title} published`,
         onFailure: (failure) => {
+          // The lots changed under the publish: show the current list behind the message.
+          if (failure.errorCode === SALE_LOTS_CHANGED_CODE) router.refresh();
           if (failure.errorCode !== "connect_required" || !onConnectRequired) return false;
           onConnectRequired(failure.error);
           return true;
         },
       });
     },
-    [ask, onConnectRequired],
+    [ask, onConnectRequired, router],
   );
 
   const unpublish = useCallback(
@@ -94,8 +102,13 @@ export function useSaleActions(
         confirmLabel: "Revert to draft",
         run: () => adminUnpublishSaleResultAction(sale.id),
         success: `${sale.title} is a draft again`,
+        onFailure: (failure) => {
+          // A lot opened first: the sale page behind the message must show it as live.
+          if (failure.errorCode === LOT_ALREADY_OPENED_CODE) router.refresh();
+          return false;
+        },
       }),
-    [ask],
+    [ask, router],
   );
 
   const markEnded = useCallback(

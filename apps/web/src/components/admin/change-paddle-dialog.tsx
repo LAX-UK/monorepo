@@ -25,7 +25,6 @@ export type PaddleChangeTarget = {
   bidder: string;
   /** The paddle they hold now; null when they have none yet. */
   paddleNumber: number | null;
-  identityVerified: boolean;
 };
 
 type Props = {
@@ -65,7 +64,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
   const [attempted, setAttempted] = useState(false);
   const [busy, startTransition] = useTransition();
 
-  const { bidder, identityVerified } = target;
+  const { bidder } = target;
   const holdsPaddle = target.paddleNumber != null;
   const title = holdsPaddle ? "Change paddle" : "Assign paddle";
 
@@ -129,14 +128,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
           <StaffButton ref={cancelRef} variant="secondary" disabled={busy} onClick={close}>
             Cancel
           </StaffButton>
-          <StaffButton
-            variant="primary"
-            loading={busy}
-            {...(identityVerified
-              ? {}
-              : { disabledReason: "Identity check must be complete first" })}
-            onClick={submit}
-          >
+          <StaffButton variant="primary" loading={busy} onClick={submit}>
             {title}
           </StaffButton>
         </>
@@ -155,11 +147,6 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
             {failure}
           </Notice>
         ) : null}
-        {identityVerified ? null : (
-          <Notice tone="warning" title="Identity check not complete">
-            A paddle can be changed once the bidder has passed their identity check.
-          </Notice>
-        )}
         <SegmentedControl<Mode>
           label="How to choose the paddle"
           value={mode}
@@ -178,7 +165,7 @@ export function ChangePaddleDialog({ saleId, target, open, onOpenChange }: Props
         ) : (
           <Field
             label="Paddle number"
-            description="A whole number from 100 to 99999 that no one else has held in this sale."
+            description="A whole number from 100 to 99999 that has not been used in this sale."
             error={error}
             disabled={busy}
           >

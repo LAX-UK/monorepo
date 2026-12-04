@@ -502,6 +502,7 @@ describe("SaleroomCheckInService", () => {
             payload: expect.objectContaining({
               decision: "approved",
               bidLimit: "500.00",
+              paddleNumber: 205,
               source: "saleroom_check_in",
             }),
           }),

@@ -1,11 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { type Database, createDb } from "@auction/db";
-import { legalEntity, lot, sale, saleRegistration, user } from "@auction/db/schema";
+import {
+  bidIdentityDirectory,
+  legalEntity,
+  lot,
+  sale,
+  saleRegistration,
+  user,
+} from "@auction/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LOT_STATUS_CHANGED_CODE, LotError } from "../lib/lot.error.js";
+import { DrizzleLotSoftDeleteSideEffects } from "./drizzle-lot-soft-delete.side-effects.js";
 import { DrizzleLotRepository } from "./drizzle-lot.repository.js";
 import { DrizzleSaleRegistrationRepository } from "./drizzle-sale-registration.repository.js";
+import { DrizzleSaleSoftDeleteSideEffects } from "./drizzle-sale-soft-delete.side-effects.js";
 import { DrizzleSaleRepository } from "./drizzle-sale.repository.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
@@ -37,6 +46,14 @@ describe.skipIf(!HAS_DB)("staff edit guards (integration)", () => {
         updatedAt: now,
       });
     }
+    // Approving gives the bidder a paddle, which remembers it on their profile: they need an identity.
+    await db.insert(bidIdentityDirectory).values({
+      subjectId: bidderId,
+      email: `${bidderId}@integration.test`,
+      name: bidderId,
+      emailVerified: true,
+      identityCreatedAt: now,
+    });
     for (const [id, kind, subkind] of [
       [sellerId, "individual", "private_collector"],
       [buyerId, "individual", "private_collector"],
@@ -124,7 +141,7 @@ describe.skipIf(!HAS_DB)("staff edit guards (integration)", () => {
       const id = reg?.id as string;
 
       const [approved, rejected] = await Promise.all([
-        registrations.setApproved(id, staffId),
+        registrations.approveWithPaddle(id, staffId),
         registrations.setRejected(id, staffId, "Not eligible"),
       ]);
 
@@ -141,7 +158,7 @@ describe.skipIf(!HAS_DB)("staff edit guards (integration)", () => {
         .returning({ id: saleRegistration.id });
       const id = reg?.id as string;
 
-      expect(await registrations.setApproved(id, staffId)).toBeNull();
+      expect(await registrations.approveWithPaddle(id, staffId)).toBeNull();
       expect(await registrations.setRejected(id, staffId, null)).toBeNull();
       expect(await registrations.updateBidLimit(id, "500.00", staffId)).toBeNull();
       const [row] = await db.select().from(saleRegistration).where(eq(saleRegistration.id, id));
@@ -280,6 +297,168 @@ describe.skipIf(!HAS_DB)("staff edit guards (integration)", () => {
       const [row] = await db.select().from(lot).where(eq(lot.id, lotId));
       expect(row?.status).toBe("active");
       expect(row?.title).toBe("Edited");
+    });
+  });
+  describe("sale before lot for delete and publish", () => {
+    const deleteSaleId = randomUUID();
+    const deleteLotId = randomUUID();
+
+    beforeAll(async () => {
+      await db.insert(sale).values({
+        id: deleteSaleId,
+        title: `Delete order ${tag.slice(0, 4)}`,
+        status: "draft",
+        startTime: new Date(now.getTime() + 24 * hour),
+        endTime: new Date(now.getTime() + 48 * hour),
+        createdByLegalEntityId: sellerId,
+      });
+      await db.insert(lot).values({
+        id: deleteLotId,
+        saleId: deleteSaleId,
+        title: "Delete order lot",
+        images: [],
+        auctionType: "english",
+        startingPrice: "100.00",
+        currentPrice: "100.00",
+        minBidIncrement: "10.00",
+        startTime: new Date(now.getTime() + 24 * hour),
+        endTime: new Date(now.getTime() + 48 * hour),
+        status: "draft",
+        sellerLegalEntityId: sellerId,
+        createdAt: now,
+        updatedAt: now,
+      });
+    });
+
+    afterAll(async () => {
+      await db.delete(lot).where(eq(lot.id, deleteLotId));
+      await db.delete(sale).where(eq(sale.id, deleteSaleId));
+    });
+
+    const holdSaleLock = async () => {
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let locked: () => void = () => undefined;
+      const hasLock = new Promise<void>((resolve) => {
+        locked = resolve;
+      });
+      const holder = db.transaction(async (tx) => {
+        await new DrizzleSaleRepository(tx as unknown as Database).findByIdForUpdate(deleteSaleId);
+        locked();
+        await held;
+      });
+      await hasLock;
+      return { release, holder };
+    };
+
+    const settlesWithin = async (promise: Promise<unknown>, ms: number) =>
+      Promise.race([
+        promise.then(
+          () => true,
+          () => true,
+        ),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms)),
+      ]);
+
+    it("makes a lot delete wait for whoever holds the lot's sale", async () => {
+      const { release, holder } = await holdSaleLock();
+      const deleting = new DrizzleLotSoftDeleteSideEffects(db).softDeleteLot({
+        lotId: deleteLotId,
+        actorUserId: staffId,
+        deletedAt: new Date(),
+        expectedStatus: "scheduled",
+      });
+
+      expect(await settlesWithin(deleting, 300)).toBe(false);
+      release();
+      await holder;
+      // The lot was draft, not the scheduled status the delete was validated against.
+      await expect(deleting).rejects.toMatchObject({ status: 409, code: LOT_STATUS_CHANGED_CODE });
+      const [row] = await db.select().from(lot).where(eq(lot.id, deleteLotId));
+      expect(row?.deletedAt).toBeNull();
+    });
+
+    it("makes a sale delete wait for whoever holds the sale", async () => {
+      const { release, holder } = await holdSaleLock();
+      const deleting = new DrizzleSaleSoftDeleteSideEffects(db).softDeleteCascade({
+        saleId: deleteSaleId,
+        actorUserId: staffId,
+        deletedAt: new Date(),
+        lotIds: [deleteLotId],
+      });
+
+      expect(await settlesWithin(deleting, 300)).toBe(false);
+      release();
+      await holder;
+      await deleting;
+      const [row] = await db.select().from(sale).where(eq(sale.id, deleteSaleId));
+      expect(row?.deletedAt).not.toBeNull();
+    });
+
+    it("lets two resets over the same lots in opposite order both finish", async () => {
+      const ids = [randomUUID(), randomUUID(), randomUUID()];
+      await db.insert(lot).values(
+        ids.map((id) => ({
+          id,
+          saleId,
+          title: "Premium reset lot",
+          images: [],
+          auctionType: "english" as const,
+          startingPrice: "100.00",
+          currentPrice: "100.00",
+          minBidIncrement: "10.00",
+          buyerPremiumRate: "0.15",
+          startTime: new Date(now.getTime() + 24 * hour),
+          endTime: new Date(now.getTime() + 48 * hour),
+          status: "draft" as const,
+          sellerLegalEntityId: sellerId,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      );
+      try {
+        const [forward, backward] = await Promise.all([
+          lots.clearOwnPremiumOfUnopenedLots(saleId, ids),
+          lots.clearOwnPremiumOfUnopenedLots(saleId, [...ids].reverse()),
+        ]);
+
+        // Each lot is reset once, by whichever reset reached it first.
+        const resetBy = [...forward, ...backward].map((r) => r.lotId).sort();
+        expect(resetBy).toEqual([...ids].sort());
+      } finally {
+        await db.delete(lot).where(inArray(lot.id, ids));
+      }
+    });
+
+    it("schedules a lot for publish only while it is a draft lot of that sale", async () => {
+      const otherLotId = randomUUID();
+      await db.insert(lot).values({
+        id: otherLotId,
+        title: "Publish guard lot",
+        images: [],
+        auctionType: "english",
+        startingPrice: "100.00",
+        currentPrice: "100.00",
+        minBidIncrement: "10.00",
+        startTime: new Date(now.getTime() + 24 * hour),
+        endTime: new Date(now.getTime() + 48 * hour),
+        status: "draft",
+        sellerLegalEntityId: sellerId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      try {
+        // Not in this sale (it belongs to no sale yet): nothing is written.
+        expect(await lots.schedulePublishedLot(otherLotId, saleId)).toBe(false);
+        await db.update(lot).set({ saleId }).where(eq(lot.id, otherLotId));
+        expect(await lots.schedulePublishedLot(otherLotId, saleId)).toBe(true);
+        // Already scheduled: a second publish does not touch it.
+        expect(await lots.schedulePublishedLot(otherLotId, saleId)).toBe(false);
+      } finally {
+        await db.delete(lot).where(eq(lot.id, otherLotId));
+      }
     });
   });
 });

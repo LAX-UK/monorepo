@@ -8,6 +8,7 @@ import {
 } from "@auction/persistence/repositories";
 import { type Env, resolveStrictBidEligibilityEnabled } from "../env.js";
 import { IdentityTelephoneBookingUserPhoneReader } from "../infrastructure/identity-telephone-booking-user-phone.reader.js";
+import { RedisLotHistoryRefresh } from "../infrastructure/redis-lot-history-refresh.js";
 import { createBaseLogger } from "../lib/logger.js";
 import type { IIdentitySecurityClient } from "../services/interfaces/identity-issuer-client.js";
 import type { TelephoneBidBookingServicePort } from "../services/interfaces/telephone-bid-booking-service.js";
@@ -28,7 +29,7 @@ export type ContainerSaleRegistrationServices = {
   bidAuthority: IBidAuthority;
   telephoneBidBookingService: TelephoneBidBookingServicePort;
   /** Gives a bidder who needs no registration their sale paddle; never fails or delays its caller. */
-  salePaddleEnsurer: ISalePaddleEnsurer;
+  salePaddleEnsurer: ISalePaddleEnsurer & { drain(): Promise<void> };
   paddleService: PaddleService;
   saleroomCheckInService: SaleroomCheckInService;
 };
@@ -72,6 +73,8 @@ export function createSaleRegistrationServices(
   const salePaddleEnsurer = createSalePaddleEnsurer({
     db,
     events: domainEventSink,
+    channels: repos.atgLinkReader,
+    refresh: new RedisLotHistoryRefresh(infra.redis),
     failures: {
       log: createBaseLogger(env),
       captureMessage: (message, context) => Sentry.captureMessage(message, context),
@@ -101,8 +104,6 @@ export function createSaleRegistrationServices(
     paddleRepo,
     lotRepo,
     cache,
-    bidAuthority,
-    legalEntityRepository,
     domainEventSink,
     (saleId, userId) => paddleBidWindowReader.hasRecentSelfServiceBid(saleId, userId),
   );

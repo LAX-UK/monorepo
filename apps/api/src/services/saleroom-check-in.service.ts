@@ -88,6 +88,7 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
           ...ids,
           decision: "approved",
           bidLimit: result.bidLimit,
+          paddleNumber: result.paddleNumber,
           source: "saleroom_check_in",
         },
       });

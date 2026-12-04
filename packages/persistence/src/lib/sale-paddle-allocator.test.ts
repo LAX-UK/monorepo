@@ -53,9 +53,9 @@ class FakeSale {
         const state = sale.registrations.get(id);
         return state ? { ...state } : null;
       },
-      async isAvailable(_saleId, n, registrationId) {
+      async isAvailable(_saleId, n, registrationId, countOwnAsHeld = false) {
         const held = sale.ledger.get(n);
-        if (held && held.registrationId !== registrationId) return false;
+        if (held && (countOwnAsHeld || held.registrationId !== registrationId)) return false;
         return ![...sale.registrations].some(
           ([id, r]) => id !== registrationId && r.paddleNumber === n,
         );
@@ -380,6 +380,21 @@ describe("SalePaddleAllocator.allocate with replaceCurrent", () => {
     await replace(allocator, "a");
     const second = await replace(allocator, "a");
     expect(second.paddleNumber).toBe(102);
+  });
+
+  it("refuses a staff-typed change back to a number the registration gave up", async () => {
+    const { sale, allocator } = setup();
+    sale.register("a", { paddleNumber: 100 });
+    await replace(allocator, "a");
+    await expect(
+      allocator.allocate(null, {
+        saleId: "sale-1",
+        registrationId: "a",
+        requested: 100,
+        replaceCurrent: true,
+      }),
+    ).rejects.toBeInstanceOf(SalePaddleTakenError);
+    expect(sale.registrations.get("a")?.paddleNumber).toBe(101);
   });
 
   it("gives a registration without a number its first one as usual", async () => {
