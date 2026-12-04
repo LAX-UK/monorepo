@@ -6,7 +6,10 @@ import {
   SaleLifecycleService,
   TimedLotTransitionRunner,
 } from "@auction/lot-lifecycle-app";
-import { DrizzleLotSellerNoticeRecipientReader } from "@auction/persistence/repositories";
+import {
+  DrizzleAbsenteeBidRepository,
+  DrizzleLotSellerNoticeRecipientReader,
+} from "@auction/persistence/repositories";
 import { RedisNotificationSender } from "../infrastructure/redis-notification.sender.js";
 import {
   toLifecycleDomainEventSink,
@@ -95,6 +98,7 @@ export function createLotLifecycle(input: CreateLotLifecycleInput): ContainerLot
     async (lotId: string) => {
       await lotLifecycleHooks.onLotActivated?.(lotId);
     },
+    { maximumBacklog: new DrizzleAbsenteeBidRepository(db) },
   );
 
   const lotLifecycleService = new LotLifecycleService(

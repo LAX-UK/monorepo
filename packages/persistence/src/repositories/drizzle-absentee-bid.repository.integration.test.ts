@@ -198,6 +198,15 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
     expect(after.map((r) => [r.id, r.maxAmount])).toEqual(before.map((r) => [r.id, r.maxAmount]));
   });
 
+  it("lists each open lot that still holds a waiting maximum once, and no lot that has not opened", async () => {
+    await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.loose));
+    const ids = await repo.listActiveLotIdsWithScheduled(1000);
+    expect(ids.filter((id) => id === lots.loose)).toHaveLength(1);
+    expect(ids).not.toContain(lots.inSale);
+    expect(ids).not.toContain(lots.other);
+    expect(await repo.listActiveLotIdsWithScheduled(0)).toEqual([]);
+  });
+
   describe("settling a maximum", () => {
     const statusOf = async (id: string) =>
       (await db.select().from(absenteeBid).where(eq(absenteeBid.id, id)))[0]?.status;

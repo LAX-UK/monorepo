@@ -2,10 +2,28 @@ import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { ISaleroomSessionLookup } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
 import type { ClerkLotOutcomeService } from "./clerk-lot-outcome.service.js";
-import type { ILotLifecycleNotifications, ILotLifecycleTransitionRecorder } from "./ports.js";
+import type {
+  ILotLifecycleNotifications,
+  ILotLifecycleTransitionRecorder,
+  IOpenLotMaximumBacklog,
+  LotLifecycleFaultReporter,
+} from "./ports.js";
 
 /** What a lot-end job leaves for its consumer: `deferUntil` when the lot has not reached its end. */
 export type EndJobOutcome = { deferUntil?: Date };
+
+/** How many open lots one tick re-offers their unplaced maximums to. */
+const MAXIMUM_REPLAY_BATCH = 25;
+
+const reportToConsole: LotLifecycleFaultReporter = ({ step, lotId, error }) =>
+  console.error(`[TimedLotTransitionRunner] ${step} failed`, { lotId, error });
+
+export type TimedRunnerOptions = {
+  /** Where open lots with unplaced maximums are found, so a replay that did not finish is repeated. */
+  maximumBacklog?: IOpenLotMaximumBacklog | null;
+  /** Where a failed step is reported; defaults to the console. */
+  reportFault?: LotLifecycleFaultReporter;
+};
 
 /** Scheduled status transitions (scheduled→active, active→ended), Dutch price decrements, and single-lot job hooks. */
 export class TimedLotTransitionRunner {
@@ -17,7 +35,23 @@ export class TimedLotTransitionRunner {
     private readonly lotLifecycleRecording: ILotLifecycleTransitionRecorder | null = null,
     /** Optional hook after a lot transitions to `active` (e.g. absentee replay). */
     private readonly onLotActivated: ((lotId: string) => Promise<void>) | null = null,
+    private readonly options: TimedRunnerOptions = {},
   ) {}
+
+  /** Runs one step; a failure is reported and never stops the steps or lots behind it. */
+  private async isolated(step: string, lotId: string | null, work: () => Promise<void>) {
+    try {
+      await work();
+    } catch (error) {
+      (this.options.reportFault ?? reportToConsole)({ step, lotId, error });
+    }
+  }
+
+  private async eachLot(step: string, lots: readonly Lot[], work: (a: Lot) => Promise<void>) {
+    for (const a of lots) {
+      await this.isolated(step, a.id, () => work(a));
+    }
+  }
 
   private async shouldSkipTimedCloseForLot(lotId: string): Promise<boolean> {
     if (!this.saleroomSessionLookup) return false;
@@ -27,48 +61,72 @@ export class TimedLotTransitionRunner {
   async runDutchDecrements(now: Date = new Date()): Promise<void> {
     const lots = this.repos.root.lot;
     const dutch = await lots.findActiveDutchLots();
-    for (const a of dutch) {
-      const intervalMs = a.dutchDecrementIntervalMs;
-      const lastMs = a.dutchLastDecrementAt?.getTime() ?? a.startTime.getTime();
-      if (now.getTime() - lastMs < intervalMs) continue;
+    await this.eachLot("dutch_decrement", dutch, (a) => this.decrementDutchLot(a, now));
+  }
 
-      const decDefault = Math.max(0.01, Number(a.startingPrice) * 0.01);
-      const dec =
-        a.dutchDecrementAmount !== null && a.dutchDecrementAmount !== ""
-          ? Number(a.dutchDecrementAmount)
-          : decDefault;
-      const safeDec = Number.isFinite(dec) && dec > 0 ? dec : decDefault;
+  private async decrementDutchLot(a: Lot, now: Date): Promise<void> {
+    const intervalMs = a.dutchDecrementIntervalMs;
+    const lastMs = a.dutchLastDecrementAt?.getTime() ?? a.startTime.getTime();
+    if (now.getTime() - lastMs < intervalMs) return;
 
-      const floor =
-        a.reservePrice !== null && a.reservePrice !== "" ? Number(a.reservePrice) : 0.01;
-      const safeFloor = Number.isFinite(floor) && floor > 0 ? floor : 0.01;
+    const decDefault = Math.max(0.01, Number(a.startingPrice) * 0.01);
+    const dec =
+      a.dutchDecrementAmount !== null && a.dutchDecrementAmount !== ""
+        ? Number(a.dutchDecrementAmount)
+        : decDefault;
+    const safeDec = Number.isFinite(dec) && dec > 0 ? dec : decDefault;
 
-      const cur = Number(a.currentPrice);
-      if (!Number.isFinite(cur)) continue;
-      const next = Math.max(safeFloor, cur - safeDec);
-      if (next >= cur - 1e-9) continue;
+    const floor = a.reservePrice !== null && a.reservePrice !== "" ? Number(a.reservePrice) : 0.01;
+    const safeFloor = Number.isFinite(floor) && floor > 0 ? floor : 0.01;
 
-      const expected = a.currentPrice;
-      const nextStr = next.toFixed(2);
-      await lots.updateDutchCurrentPriceIfMatch(a.id, expected, nextStr, now);
+    const cur = Number(a.currentPrice);
+    if (!Number.isFinite(cur)) return;
+    const next = Math.max(safeFloor, cur - safeDec);
+    if (next >= cur - 1e-9) return;
+
+    await this.repos.root.lot.updateDutchCurrentPriceIfMatch(
+      a.id,
+      a.currentPrice,
+      next.toFixed(2),
+      now,
+    );
+  }
+
+  /**
+   * Every step runs even when an earlier one failed, and one lot's failure never skips the lots
+   * behind it: closes are the backstop for lost end jobs, so they always get their turn.
+   */
+  async runTransitions(now: Date = new Date()): Promise<void> {
+    const lots = this.repos.root.lot;
+    await this.isolated("activate_scan", null, async () => {
+      const toActivate = await lots.findScheduledToActivate(now);
+      await this.eachLot("activate", toActivate, (a) => this.activate(a, now));
+    });
+    await this.isolated("dutch_scan", null, () => this.runDutchDecrements(now));
+    await this.isolated("ending_soon", null, () => this.notifications.notifyEndingSoonBuckets(now));
+    await this.isolated("replay_scan", null, () => this.replayUnplacedMaximums());
+    await this.isolated("close_scan", null, async () => {
+      const toEnd = await lots.findActivePastEnd(now);
+      await this.eachLot("close", toEnd, (a) => this.finalizeLotEnding(a, now));
+    });
+  }
+
+  /**
+   * Opening replay is idempotent per maximum, so it is offered again to every open lot that
+   * still holds one nobody bid. This recovers a replay lost to a restart, a failed request or a
+   * notice that threw, without any state of its own.
+   */
+  private async replayUnplacedMaximums(): Promise<void> {
+    const { maximumBacklog } = this.options;
+    if (!maximumBacklog) return;
+    const lotIds = await maximumBacklog.listActiveLotIdsWithScheduled(MAXIMUM_REPLAY_BATCH);
+    for (const lotId of lotIds) {
+      await this.isolated("replay_maximums", lotId, () => this.replayMaximums(lotId));
     }
   }
 
-  async runTransitions(now: Date = new Date()): Promise<void> {
-    const lots = this.repos.root.lot;
-    const toActivate = await lots.findScheduledToActivate(now);
-    for (const a of toActivate) {
-      await this.activate(a, now);
-    }
-
-    await this.runDutchDecrements(now);
-
-    await this.notifications.notifyEndingSoonBuckets(now);
-
-    const toEnd = await lots.findActivePastEnd(now);
-    for (const a of toEnd) {
-      await this.finalizeLotEnding(a, now);
-    }
+  private async replayMaximums(lotId: string): Promise<void> {
+    await this.onLotActivated?.(lotId);
   }
 
   /** Idempotent activation for delayed jobs. */
@@ -96,9 +154,13 @@ export class TimedLotTransitionRunner {
       return true;
     });
     if (!activated) return;
-    await this.notifications.notifyLotOpened(a);
-    await this.notifications.notifyWatchlistStarting(a);
-    await this.onLotActivated?.(a.id);
+    // The lot is open for good. Maximums are placed first and every notice is best effort, so
+    // neither can stop the other; a replay that fails here is repeated by a later tick.
+    await this.isolated("replay_maximums", a.id, () => this.replayMaximums(a.id));
+    await this.isolated("notify_lot_opened", a.id, () => this.notifications.notifyLotOpened(a));
+    await this.isolated("notify_watchlist_starting", a.id, () =>
+      this.notifications.notifyWatchlistStarting(a),
+    );
   }
 
   /**

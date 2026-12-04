@@ -26,6 +26,11 @@ export interface IAbsenteeBidRepository {
   /** Executing rows whose lease expired (for durable-key reconciliation). */
   listStaleExecuting(cutoff: Date): Promise<AbsenteeBidRow[]>;
   listScheduledForLot(lotId: string): Promise<AbsenteeBidRow[]>;
+  /**
+   * Open lots that still hold a maximum nobody has bid: the opening replay did not finish for
+   * them. Oldest waiting maximum first, at most `limit` lots.
+   */
+  listActiveLotIdsWithScheduled(limit: number): Promise<string[]>;
   /** A person's own scheduled maximums across accounts, newest first. */
   listScheduledForBidder(userId: string, limit: number): Promise<AbsenteeBidRow[]>;
   /** An account's scheduled maximums; `userId` narrows to one member's, `saleId` to one sale. */

@@ -7,7 +7,9 @@ import {
   TimedLotTransitionRunner,
 } from "@auction/lot-lifecycle-app";
 import type { ILifecycleDomainEventSink } from "@auction/lot-lifecycle-app";
+import { Sentry } from "@auction/observability";
 import {
+  DrizzleAbsenteeBidRepository,
   DrizzleAntiShillingRepository,
   DrizzleLotLifecycleSnapshotRepository,
   DrizzleLotSellerNoticeRecipientReader,
@@ -76,6 +78,16 @@ export function createWorkerLifecycleExecutor(
     saleroomSessionLookup,
     recorder,
     onLotActivated,
+    {
+      maximumBacklog: new DrizzleAbsenteeBidRepository(db),
+      reportFault: ({ step, lotId, error }) => {
+        input.log.error({ err: error, step, lotId }, "lot_lifecycle_step_failed");
+        Sentry.captureException(error, {
+          tags: { component: "lot-lifecycle", step },
+          extra: { lotId },
+        });
+      },
+    },
   );
   return {
     lotLifecycleService: new LotLifecycleService(clerk, timed),

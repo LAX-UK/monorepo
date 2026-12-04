@@ -71,6 +71,18 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       .orderBy(desc(absenteeBid.maxAmount), asc(absenteeBid.placedAt));
   }
 
+  async listActiveLotIdsWithScheduled(limit: number) {
+    const rows = await this.db
+      .select({ lotId: absenteeBid.lotId, waitingSince: sql<Date>`min(${absenteeBid.placedAt})` })
+      .from(absenteeBid)
+      .innerJoin(lot, eq(lot.id, absenteeBid.lotId))
+      .where(and(eq(absenteeBid.status, "scheduled"), eq(lot.status, "active")))
+      .groupBy(absenteeBid.lotId)
+      .orderBy(sql`min(${absenteeBid.placedAt})`)
+      .limit(limit);
+    return rows.map((r) => r.lotId);
+  }
+
   async listScheduledForBidder(userId: string, limit: number) {
     return this.db
       .select()

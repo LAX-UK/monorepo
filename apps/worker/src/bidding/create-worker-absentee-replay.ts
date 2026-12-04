@@ -1,6 +1,12 @@
 import type pino from "pino";
 import type { WorkerEnv } from "../env.js";
-import { postInternalCronJob } from "../jobs/post-internal-cron-job.js";
+import { type GatewayRetry, postInternalCronJob } from "../jobs/post-internal-cron-job.js";
+
+/**
+ * Replay is safe to repeat (each maximum is claimed once) and runs inside the lifecycle tick, so
+ * the wait stays short; whatever still fails is picked up again by the next tick.
+ */
+const REPLAY_GATEWAY_RETRY: GatewayRetry = { retries: 2, delayMs: 3_000 };
 
 export type WorkerAbsenteeReplayPort = {
   replayScheduledForLot: (lotId: string) => Promise<void>;
@@ -23,6 +29,7 @@ export function createApiRollbackAbsenteeReplayPort(input: {
         path: "replay-absentee-for-lot",
         body: { lotId },
         log: input.log,
+        gatewayRetry: REPLAY_GATEWAY_RETRY,
       });
     },
   };
