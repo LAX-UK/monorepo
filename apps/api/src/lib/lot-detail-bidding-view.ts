@@ -4,7 +4,7 @@ import {
   nextBidAmount,
   validBidAmounts,
 } from "@auction/domain";
-import type { Lot, PublicLotView, Sale } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 
 /**
  * What a lot page needs to bid and to read a result without recomputing server rules:
@@ -34,7 +34,9 @@ export type LotDetailBiddingView = {
 
 const BIDDABLE: ReadonlySet<Lot["status"]> = new Set(["scheduled", "active"]);
 
-function lotSold(lot: Pick<Lot, "status" | "winnerId" | "hasWinner" | "atgSold">): boolean {
+function lotSold(
+  lot: Pick<Lot, "status"> & Partial<Pick<Lot, "winnerId" | "hasWinner" | "atgSold">>,
+): boolean {
   return (
     lot.status === "ended" &&
     (lot.winnerId != null || lot.hasWinner === true || lot.atgSold === true)
@@ -43,7 +45,10 @@ function lotSold(lot: Pick<Lot, "status" | "winnerId" | "hasWinner" | "atgSold">
 
 /** Pure: the lot is already masked for the viewer (a sealed lot's real price is never read here). */
 export function buildLotDetailBiddingView(input: {
-  lot: Lot | PublicLotView;
+  lot: Parameters<typeof nextBidAmount>[0] &
+    Parameters<typeof validBidAmounts>[0] &
+    Pick<Lot, "status" | "extendedUntil" | "buyerPremiumRate" | "currentPrice"> &
+    Partial<Pick<Lot, "winnerId" | "hasWinner" | "atgSold">>;
   sale: Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers"> | null;
   checkoutTotal: string;
   now: Date;

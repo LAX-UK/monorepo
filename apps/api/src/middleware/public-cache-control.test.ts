@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import {
   PUBLIC_ITEM_READ_CACHE_CONTROL,
+  SIGNED_IN_ITEM_READ_CACHE_CONTROL,
   createPublicCacheControlMiddleware,
 } from "./public-cache-control.js";
 
@@ -48,8 +49,16 @@ describe("public cache headers", () => {
     },
   );
 
-  it("sets nothing for a signed-in caller or an error", async () => {
-    expect(await cacheControl(`/lots/${LOT}`, "user-1")).toBeNull();
+  it("keeps a signed-in read of one lot or sale out of every shared cache", async () => {
+    expect(await cacheControl(`/lots/${LOT}`, "user-1")).toBe(SIGNED_IN_ITEM_READ_CACHE_CONTROL);
+    expect(await cacheControl(`/sales/${SALE}/lots`, "user-1")).toBe(
+      SIGNED_IN_ITEM_READ_CACHE_CONTROL,
+    );
+  });
+
+  it("sets nothing for a signed-in list, or for an error", async () => {
+    expect(await cacheControl("/lots", "user-1")).toBeNull();
     expect(await cacheControl(`/lots/${LOT}/missing`)).toBeNull();
+    expect(await cacheControl(`/lots/${LOT}/missing`, "user-1")).toBeNull();
   });
 });

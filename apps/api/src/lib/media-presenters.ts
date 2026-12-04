@@ -11,6 +11,7 @@ import type {
 import type { IMediaAssetEnricher } from "../services/interfaces/media-asset-enricher.js";
 import type { IMediaUrlResolver } from "../services/interfaces/media-url-resolver.js";
 import type { MediaAssetRecord } from "../services/media-asset-enricher.js";
+import type { ReadableLot } from "./public-lot-parties.js";
 import { collectCoverSlotKeys } from "./sale-cover-assets.js";
 
 function collectUniqueKeys(keys: readonly string[]): string[] {
@@ -22,7 +23,7 @@ function collectUniqueKeys(keys: readonly string[]): string[] {
   return [...out];
 }
 
-function collectLotImageKeys(lots: readonly Lot[]): string[] {
+function collectLotImageKeys(lots: readonly Pick<Lot, "images">[]): string[] {
   return collectUniqueKeys(lots.flatMap((row) => row.images));
 }
 
@@ -128,11 +129,11 @@ function applyResolvedKeys(keys: readonly string[], resolved: Map<string, string
   return keys.map((key) => resolved.get(key.trim()) ?? key);
 }
 
-export async function presentLotImages(
+export async function presentLotImages<T extends ReadableLot>(
   resolver: IMediaUrlResolver | undefined,
-  row: Lot,
+  row: T,
   enricher?: IMediaAssetEnricher,
-): Promise<Lot> {
+): Promise<T> {
   const keys = row.images;
   if (!resolver) {
     const imageAssets = await enrichImageAssets(enricher, keys, keys);
@@ -144,11 +145,11 @@ export async function presentLotImages(
   return imageAssets ? { ...row, images, imageAssets } : { ...row, images };
 }
 
-export async function presentLotsImages(
+export async function presentLotsImages<T extends ReadableLot>(
   resolver: IMediaUrlResolver | undefined,
-  rows: Lot[],
+  rows: T[],
   enricher?: IMediaAssetEnricher,
-): Promise<Lot[]> {
+): Promise<T[]> {
   if (rows.length === 0) return [];
   const allKeys = collectLotImageKeys(rows);
   const [resolvedMap, assetLookup] = await Promise.all([
@@ -295,11 +296,11 @@ export async function presentLotAdminImages(
   };
 }
 
-export async function presentSalesWithLotsImages(
+export async function presentSalesWithLotsImages<L extends ReadableLot>(
   resolver: IMediaUrlResolver | undefined,
-  rows: { sale: Sale; lots: Lot[] }[],
+  rows: { sale: Sale; lots: L[] }[],
   enricher?: IMediaAssetEnricher,
-): Promise<{ sale: Sale; lots: Lot[] }[]> {
+): Promise<{ sale: Sale; lots: L[] }[]> {
   if (!resolver && !enricher) return rows;
   if (rows.length === 0) return [];
 

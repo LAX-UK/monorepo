@@ -188,20 +188,17 @@ describe("UserDashboardReadService lots that are not the reader's", () => {
     for (const row of rows.slice(0, 2)) {
       expect(row.lot).toMatchObject({
         currentPrice: "100.00",
-        winnerId: null,
-        buyerLegalEntityId: null,
         hasWinner: false,
         resultPending: true,
       });
+      expect(row.lot).not.toHaveProperty("winnerId");
+      expect(row.lot).not.toHaveProperty("buyerLegalEntityId");
       expect(row.lot?.checkoutPricing).toBeUndefined();
     }
     // A final result keeps its price, but never says who bought it.
-    expect(rows[2]?.lot).toMatchObject({
-      currentPrice: "500.00",
-      winnerId: null,
-      buyerLegalEntityId: null,
-      hasWinner: true,
-    });
+    expect(rows[2]?.lot).toMatchObject({ currentPrice: "500.00", hasWinner: true });
+    expect(rows[2]?.lot).not.toHaveProperty("winnerId");
+    expect(rows[2]?.lot).not.toHaveProperty("buyerLegalEntityId");
     expect(rows[2]?.lot?.resultPending).toBeUndefined();
   });
 
@@ -226,12 +223,9 @@ describe("UserDashboardReadService lots that are not the reader's", () => {
     }).listBidsForUser("loser");
     expect(reader.pendingAmong).toHaveBeenCalledWith(["lot-pending", "lot-defaulted"]);
     for (const row of rows) {
-      expect(row.lot).toMatchObject({
-        currentPrice: "100.00",
-        winnerId: null,
-        buyerLegalEntityId: null,
-        resultPending: true,
-      });
+      expect(row.lot).toMatchObject({ currentPrice: "100.00", resultPending: true });
+      expect(row.lot).not.toHaveProperty("winnerId");
+      expect(row.lot).not.toHaveProperty("buyerLegalEntityId");
     }
   });
 
@@ -253,10 +247,8 @@ describe("UserDashboardReadService lots that are not the reader's", () => {
       bids: [bidOn(reawarded, "next-account"), bidOn(sold, "next-account")],
     }).listBidsForBuyerAccount("next-account", null);
     expect(rows[0]?.lot).toMatchObject({ currentPrice: "900.00", winnerId: "next-bidder" });
-    expect(rows[1]?.lot).toMatchObject({
-      winnerId: null,
-      buyerLegalEntityId: null,
-      hasWinner: true,
-    });
+    expect(rows[1]?.lot).toMatchObject({ hasWinner: true });
+    expect(rows[1]?.lot).not.toHaveProperty("winnerId");
+    expect(rows[1]?.lot).not.toHaveProperty("buyerLegalEntityId");
   });
 });

@@ -5,13 +5,14 @@ import {
 } from "@auction/bidding-runtime";
 import { type PublicBidHistory, toPublicBidHistory } from "@auction/domain";
 import type { ListLotsFilter } from "@auction/persistence/interfaces";
-import type { Lot, PublicLotView, StaffRoles, UserRole } from "@auction/types";
+import type { Lot, StaffRoles, UserRole } from "@auction/types";
 import { roleHasCapability } from "@auction/types";
 import { resolvePublicLotListFilter, viewerCanSeeNonPublicCatalog } from "@auction/validators";
 import { bidderDisplayNames } from "../../lib/bidder-display-names.js";
 import { maskLotForPublicView } from "../../lib/lot-public-view.js";
 import { presentLotsImages } from "../../lib/media-presenters.js";
-import { withPublicLotResults } from "../../lib/public-lot-result.js";
+import type { ReadableAnyLot } from "../../lib/public-lot-parties.js";
+import { presentLotsForPublic } from "../../lib/public-lot-result.js";
 import { withInRoomOnlyLots } from "../sale-room-mode.js";
 import { withAtgLotStates } from "../sale-selling-platform.js";
 import { clampLotBidsLimitQuery } from "./lot-read.js";
@@ -26,17 +27,17 @@ export async function listLotsForPublicApi(
   filter: ListLotsFilter,
   viewerRole: string | undefined,
   viewerStaffRoles?: StaffRoles | undefined,
-): Promise<{ data: (Lot | PublicLotView)[] }> {
+  /** The accounts the reader is an active member of, among those the filter names. */
+  memberAccountIds: ReadonlySet<string> = new Set(),
+): Promise<{ data: ReadableAnyLot[] }> {
   const viewerCanSeeNonPublic = viewerCanSeeNonPublicCatalog(viewerRole, viewerStaffRoles);
   const resolved = resolvePublicLotListFilter({
     status: filter.status,
     statuses: filter.statuses,
     viewerCanSeeNonPublic,
   });
-  // Listing a buyer's lots by their id would tell anyone what that person bought: staff only.
-  const { winnerId, ...unscoped } = filter;
   const queryFilter: ListLotsFilter = {
-    ...(viewerCanSeeNonPublic ? filter : unscoped),
+    ...(viewerCanSeeNonPublic ? filter : withoutPartyFilters(filter, memberAccountIds)),
     ...(resolved.statuses !== undefined
       ? { statuses: resolved.statuses, status: undefined }
       : resolved.status !== undefined
@@ -59,8 +60,8 @@ export async function listLotsForPublicApi(
     await withAtgLotStates(
       // Staff read the same ATG tags as everyone: LAX holds no price for these lots.
       deps.saleChannelReader,
-      // Staff see the real buyer and price; everyone else sees an open result as "ended".
-      viewerCanSeeNonPublic ? listed : await withPublicLotResults(deps.publicLotResults, listed),
+      // Staff see the real buyer and price; everyone else sees an open result as "ended", and no buyer or seller.
+      viewerCanSeeNonPublic ? listed : await presentLotsForPublic(deps.publicLotResults, listed),
     ),
   );
 
@@ -70,6 +71,28 @@ export async function listLotsForPublicApi(
     : rows;
   return {
     data: presented.map((lotRow) => maskLotForPublicView(lotRow, viewerRole, viewerStaffRoles)),
+  };
+}
+
+/**
+ * A filter by who bought a lot, or who consigned it, would tell anyone what that person bought or
+ * consigned. A non-staff reader's filter on a person is dropped, and one on an account is kept
+ * only for a member of that account (the consignor's own pages list their lots this way). A filter
+ * that is dropped is ignored, not refused, so the answer is the same whether or not the id exists.
+ */
+function withoutPartyFilters(
+  filter: ListLotsFilter,
+  memberAccountIds: ReadonlySet<string>,
+): ListLotsFilter {
+  const { winnerId: _winnerId, sellerLegalEntityId, buyerLegalEntityId, ...rest } = filter;
+  const own = (account: string | undefined) =>
+    account !== undefined && memberAccountIds.has(account) ? account : undefined;
+  const seller = own(sellerLegalEntityId);
+  const buyer = own(buyerLegalEntityId);
+  return {
+    ...rest,
+    ...(seller ? { sellerLegalEntityId: seller } : {}),
+    ...(buyer ? { buyerLegalEntityId: buyer } : {}),
   };
 }
 

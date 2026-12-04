@@ -72,7 +72,6 @@ const baseLot: Lot = {
 const shell: LotPageShellData = {
   auction: baseLot,
   session: null,
-  seller: null,
   catalogArtist: null,
   relatedRaw: [],
   watchlist: [],

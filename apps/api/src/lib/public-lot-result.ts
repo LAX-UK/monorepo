@@ -1,5 +1,12 @@
 import type { IPublicLotResultReader } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
+import {
+  ANONYMOUS_LOT_VIEWER,
+  type LotForViewer,
+  type LotViewer,
+  isViewersLot,
+  lotForViewer,
+} from "./public-lot-parties.js";
 
 /**
  * A lot whose result is still open as the public reads it: ended, with no buyer and no price. The
@@ -18,10 +25,9 @@ export function asResultPending<T extends Lot>(lot: T): T {
 
 /**
  * The ended lots among `lots` whose result is not final, presented as ended with no result. Other
- * lots, and every lot when the reader is not wired, are returned as they are. Staff reads do not
- * call this: they see the real buyer and price.
+ * lots, and every lot when the reader is not wired, are returned as they are.
  */
-export async function withPublicLotResults<T extends Lot>(
+async function withPublicLotResults<T extends Lot>(
   reader: IPublicLotResultReader | null | undefined,
   lots: readonly T[],
 ): Promise<T[]> {
@@ -33,45 +39,34 @@ export async function withPublicLotResults<T extends Lot>(
   return lots.map((lot) => (pending.has(lot.id) ? asResultPending(lot) : lot));
 }
 
-/** Who is reading: a person, and the buyer accounts they act for. */
-export type LotViewer = {
-  userId: string | null;
-  accountIds: ReadonlySet<string>;
-};
-
-/** Whether the viewer is this lot's buyer, in person or through an account they act for. */
-export function isViewersLot(lot: Lot, viewer: LotViewer): boolean {
-  if (viewer.userId !== null && lot.winnerId === viewer.userId) return true;
-  const account = lot.buyerLegalEntityId;
-  return account != null && viewer.accountIds.has(account);
-}
-
 /**
- * The lot without its buyer's ids: whether it sold stays (`hasWinner`), who bought it does not.
- * Used on every lot a signed-in reader sees that is not theirs.
+ * Lots as a non-staff reader gets them, and the one place that decides it: an open result is shown
+ * as ended with no price, and no buyer or seller id leaves unless the reader is that party. Every
+ * public, bidder and dashboard read of a lot goes through here; staff reads do not, since they see
+ * the real buyer and price.
  */
-export function withoutBuyerIds<T extends Lot>(lot: T): T {
-  return {
-    ...lot,
-    winnerId: null,
-    buyerLegalEntityId: null,
-    ...(lot.status === "ended" ? { hasWinner: lot.winnerId != null } : {}),
-  };
+export async function presentLotsForPublic<T extends Lot>(
+  reader: IPublicLotResultReader | null | undefined,
+  lots: readonly T[],
+  viewer: LotViewer = ANONYMOUS_LOT_VIEWER,
+): Promise<LotForViewer<T>[]> {
+  const open = await withPublicLotResults(reader, lots);
+  return open.map((lot) => lotForViewer(lot, viewer));
 }
 
 /**
- * Lots as a signed-in reader sees them: their own lots as they are, so a buyer sees their price;
- * every other lot with an open result shown as ended, and with no buyer ids.
+ * Lots as a signed-in reader sees them on their dashboard: their own lots with their buyer and
+ * price, so a buyer sees what they paid; every other lot with an open result shown as ended. No
+ * lot carries a party id that is not the reader's.
  */
 export async function presentLotsForViewer<T extends Lot>(
   reader: IPublicLotResultReader | null | undefined,
   lots: readonly T[],
   viewer: LotViewer,
-): Promise<T[]> {
+): Promise<LotForViewer<T>[]> {
   const others = lots.filter((lot) => !isViewersLot(lot, viewer));
-  if (others.length === 0) return [...lots];
   const presented = new Map(
-    (await withPublicLotResults(reader, others)).map((lot) => [lot.id, withoutBuyerIds(lot)]),
+    (await presentLotsForPublic(reader, others, viewer)).map((lot) => [lot.id, lot]),
   );
-  return lots.map((lot) => presented.get(lot.id) ?? lot);
+  return lots.map((lot) => presented.get(lot.id) ?? lotForViewer(lot, viewer));
 }

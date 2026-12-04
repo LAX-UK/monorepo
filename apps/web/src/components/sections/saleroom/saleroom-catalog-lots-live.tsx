@@ -126,7 +126,6 @@ export function SaleroomCatalogLotsLive({
               ...(patch
                 ? {
                     status: patch.status,
-                    winnerId: patch.winnerId,
                     hasWinner: patch.hasWinner,
                     isLive: false,
                   }

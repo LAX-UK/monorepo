@@ -4,12 +4,10 @@ import { fetchRegistryArtistById } from "@/lib/data/http/artist-profile-public";
 import {
   getPublicLotById,
   getPublicLotDocuments,
-  getPublicLotList,
   getPublicLotWatchCount,
   getPublicSaleWithLots,
 } from "@/lib/data/http/public-catalogue.server";
 import { getServerSaleroomStatus } from "@/lib/data/http/saleroom-status.server";
-import { getServerPublicUserReader } from "@/lib/data/http/users-public.reader";
 import { saleHasRoomFeed } from "@/lib/lot-page/lot-page-route";
 import type { LotPageSecondaryData, LotPageShellData } from "@/lib/marketing/lot-page-data.service";
 
@@ -33,38 +31,28 @@ export async function loadPublicLotShell(
   lotId: string,
   readLot: (id: string) => Promise<LotPageShellData["auction"] | null> = getPublicLotById,
 ): Promise<LotPageShellData | null> {
-  const [auction, publicReader] = await Promise.all([readLot(lotId), getServerPublicUserReader()]);
+  const auction = await readLot(lotId);
   if (!auction) return null;
 
-  const sellerLookupId = auction.sellerId ?? auction.sellerLegalEntityId ?? "";
   // No bids are read here: the page carries no live bid state (CO-7); the browser reads it live.
-  const [seller, catalogArtist, relatedRaw, saleBundle, lotDocuments, watcherCount] =
-    await Promise.all([
-      sellerLookupId
-        ? publicReader.getById(sellerLookupId).catch(() => null)
-        : Promise.resolve(null),
-      auction.artistId
-        ? fetchRegistryArtistById(auction.artistId).catch(() => null)
-        : Promise.resolve(null),
-      getPublicLotList({
-        ...(sellerLookupId ? { sellerId: sellerLookupId } : {}),
-        limit: 12,
-        status: "active",
-        sort: "endingAsc",
-      }).catch(() => []),
-      auction.saleId
-        ? getPublicSaleWithLots(auction.saleId).catch(() => null)
-        : Promise.resolve(null),
-      getPublicLotDocuments(lotId).catch(() => []),
-      getPublicLotWatchCount(lotId).catch(() => 0),
-    ]);
+  // A public lot names no seller, so there is no seller to look up and no seller's other work to
+  // list; only a seller reading their own lot has those (the signed-in read of the page).
+  const [catalogArtist, saleBundle, lotDocuments, watcherCount] = await Promise.all([
+    auction.artistId
+      ? fetchRegistryArtistById(auction.artistId).catch(() => null)
+      : Promise.resolve(null),
+    auction.saleId
+      ? getPublicSaleWithLots(auction.saleId).catch(() => null)
+      : Promise.resolve(null),
+    getPublicLotDocuments(lotId).catch(() => []),
+    getPublicLotWatchCount(lotId).catch(() => 0),
+  ]);
 
   return {
     auction,
     session: null,
-    seller,
     catalogArtist,
-    relatedRaw,
+    relatedRaw: [],
     watchlist: [],
     saleBundle,
     kycSummary: null,

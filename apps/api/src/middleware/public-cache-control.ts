@@ -23,9 +23,16 @@ export function isPublicItemReadPath(path: string): boolean {
 }
 
 /**
- * Sets cache headers when the request has no authenticated user context: CDN-friendly ones for the
- * catalogue lists, and none a CDN may answer from for a single lot or sale (see
- * `isPublicItemReadPath`), so a purge of the web app's cache is never undone by a CDN copy.
+ * A single lot or sale read by a signed-in person: it can name that person's own purchase or
+ * consignment, so no shared cache may keep it.
+ */
+export const SIGNED_IN_ITEM_READ_CACHE_CONTROL = "private, no-store";
+
+/**
+ * Sets cache headers: CDN-friendly ones for the catalogue lists, and none a CDN may answer from
+ * for a single lot or sale (see `isPublicItemReadPath`), so a purge of the web app's cache is
+ * never undone by a CDN copy. A signed-in read of a single lot or sale is private and not stored;
+ * other signed-in reads are left as they are.
  */
 export function createPublicCacheControlMiddleware(options: PublicCacheControlOptions) {
   const listValue = `public, s-maxage=${options.sMaxAge}, stale-while-revalidate=${options.staleWhileRevalidate}`;
@@ -33,8 +40,13 @@ export function createPublicCacheControlMiddleware(options: PublicCacheControlOp
     Variables: { userId?: string };
   }>(async (c, next) => {
     await next();
-    if (c.get("userId")) return;
     if (c.res.status >= 400) return;
+    if (c.get("userId")) {
+      if (isPublicItemReadPath(c.req.path)) {
+        c.header("Cache-Control", SIGNED_IN_ITEM_READ_CACHE_CONTROL);
+      }
+      return;
+    }
     c.header(
       "Cache-Control",
       isPublicItemReadPath(c.req.path) ? PUBLIC_ITEM_READ_CACHE_CONTROL : listValue,

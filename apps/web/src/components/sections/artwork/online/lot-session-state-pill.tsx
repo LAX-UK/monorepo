@@ -5,7 +5,8 @@ import { useOnlineLotLifecycle } from "@/lib/context/online-lot-lifecycle";
 import type { Lot, Sale } from "@auction/types";
 import { useMemo } from "react";
 
-type LotPick = Pick<Lot, "status" | "startTime" | "endTime" | "winnerId" | "currentPrice" | "id">;
+type LotPick = Pick<Lot, "status" | "startTime" | "endTime" | "winnerId" | "currentPrice" | "id"> &
+  Partial<Pick<Lot, "hasWinner" | "resultPending">>;
 type SalePick =
   | (Pick<Sale, "status" | "deliveryMode"> & Partial<Pick<Sale, "allowOnlineBidsBeforeGoLive">>)
   | null;
@@ -29,7 +30,10 @@ export function LotSessionStatePill({ lot, sale, initialNowMs }: Props) {
         ...effective,
         status: onlineLifecycle.liveLotStatus,
         ...(onlineLifecycle.liveLotStatus === "ended"
-          ? { winnerId: onlineLifecycle.liveWinnerId ?? null }
+          ? {
+              winnerId: onlineLifecycle.liveWinnerId ?? null,
+              hasWinner: onlineLifecycle.liveHasWinner ?? false,
+            }
           : {}),
       };
     }
@@ -39,6 +43,7 @@ export function LotSessionStatePill({ lot, sale, initialNowMs }: Props) {
     onlineLifecycle?.liveEndTimeMs,
     onlineLifecycle?.liveLotStatus,
     onlineLifecycle?.liveWinnerId,
+    onlineLifecycle?.liveHasWinner,
   ]);
 
   return (

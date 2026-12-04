@@ -38,6 +38,14 @@ export type LotEndedOutcome = "sold" | "no_sale";
 
 export type LotEndedTrigger = "timed" | "clerk_hammer" | "clerk_no_sale" | "early_close";
 
+/**
+ * What an anonymous `lot_ended` frame carries in `winnerId` and `bidId` when the lot sold: a word,
+ * not an id. Browsers loaded before frames stopped naming the winner read a lot as sold only when
+ * both are strings, so without it their open lot pages would not show the sale until reloaded. It
+ * names nobody and is never a user id; current clients read `outcome` and ignore it.
+ */
+export const LOT_ENDED_UNNAMED = "unnamed";
+
 export type LotEndedEvent = {
   type: "lot_ended";
   lotId: string;
@@ -70,7 +78,7 @@ export type SaleroomRealtimePayload = {
   nextLotId?: string | null;
   /** Present on hammer/no_sale — lets catalog cards flip to Sold/Unsold without refetch. */
   lotStatus?: "ended" | "voided";
-  winnerId?: string | null;
+  /** How the hammer fell. The room is told how a lot ended, never who won it. */
   lotOutcome?: "sold" | "no_sale";
   /**
    * Present on hammer/no_sale. True when resolving `lotId` took it off the block; false when the

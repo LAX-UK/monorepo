@@ -17,6 +17,7 @@ import type { LotAttachedToSalePayload } from "../domain/lot-events.js";
 import type { AuthzError, LotError } from "../lib/errors.js";
 import type { presentSaleAdminImages } from "../lib/media-presenters.js";
 import type { PlatformCatalogLegalEntityIdProvider } from "../lib/platform-catalog-legal-entity.js";
+import type { ReadableLot } from "../lib/public-lot-parties.js";
 import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { IImageCleanup } from "./interfaces/image-cleanup.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
@@ -135,7 +136,7 @@ export class SaleService implements ISaleService {
   async listSalesForPublicApi(
     filter: Parameters<ISaleRepository["list"]>[0],
     viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },
-  ): Promise<{ data: { sale: Sale; lots: Lot[] }[] }> {
+  ): Promise<{ data: { sale: Sale; lots: ReadableLot[] }[] }> {
     return listSalesForPublicApi(this.deps, filter, viewer);
   }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { withPublicLotResults } from "../../lib/public-lot-result.js";
+import type { LotViewer } from "../../lib/public-lot-parties.js";
+import { presentLotsForPublic } from "../../lib/public-lot-result.js";
 import { createCatalogLotReadHttpFixture } from "../../testing/catalog-lot-read-http-fixture.js";
 import { CachedCatalogueListService } from "../cached-catalogue-list.service.js";
 import type { ICacheProvider } from "../interfaces/cache.js";
@@ -62,6 +63,49 @@ describe("CatalogLotReadHttpApplicationService", () => {
     });
 
     expect(listLotsForPublicApi).toHaveBeenCalledTimes(2);
+  });
+
+  describe("list by consignor", () => {
+    const read = async (viewer: Record<string, unknown>, memberOf: string[]) => {
+      const listLotsForPublicApi = vi.fn().mockResolvedValue({ data: [] });
+      const findActiveMembership = vi.fn(async (_user: string, id: string) =>
+        memberOf.includes(id) ? { id } : null,
+      );
+      const lotReadHttp = createCatalogLotReadHttpFixture({
+        lotService: {
+          listLotsForPublicApi,
+          getById: vi.fn(),
+          countMatching: vi.fn(),
+          archiveEndedSummary: vi.fn(),
+        },
+        legalEntityRepository: { findActiveMembership } as never,
+        cachedCatalogueListService: new CachedCatalogueListService(createMemoryCache(), 60),
+      });
+      await lotReadHttp.listLots({
+        query: { limit: 5, offset: 0, resolveImages: "1", sellerId: "seller-1" },
+        viewer: viewer as never,
+      });
+      return {
+        passed: listLotsForPublicApi.mock.calls[0]?.[3] as Set<string>,
+        findActiveMembership,
+      };
+    };
+
+    it("asks nothing and passes no account for a signed-out reader", async () => {
+      const { passed, findActiveMembership } = await read({}, []);
+      expect(passed.size).toBe(0);
+      expect(findActiveMembership).not.toHaveBeenCalled();
+    });
+
+    it("passes no account for a signed-in reader who is not a member", async () => {
+      const { passed } = await read({ userId: "u1", role: "client" }, []);
+      expect(passed.size).toBe(0);
+    });
+
+    it("passes the account for a member", async () => {
+      const { passed } = await read({ userId: "u1", role: "client" }, ["seller-1"]);
+      expect([...passed]).toEqual(["seller-1"]);
+    });
   });
 
   describe("lot detail of a withdrawn lot", () => {
@@ -174,22 +218,29 @@ describe("CatalogLotReadHttpApplicationService", () => {
       minBidIncrement: "10.00",
       winnerId: "next-bidder-user",
       buyerLegalEntityId: "next-bidder-entity",
+      sellerLegalEntityId: "consignor-entity",
       startTime: new Date("2026-10-01T10:00:00Z"),
       endTime: new Date("2026-10-31T10:00:00Z"),
       marketingDetails: {},
     };
-    const open = (pendingIds: string[]) =>
+    const open = (pendingIds: string[], memberOf: string[] = []) =>
       createCatalogLotReadHttpFixture({
+        legalEntityRepository: {
+          findActiveMembership: vi.fn(async (_userId: string, id: string) =>
+            memberOf.includes(id) ? { id } : null,
+          ),
+        } as never,
         lotService: {
           listLotsForPublicApi: vi.fn(),
           getById: vi.fn().mockResolvedValue(defaulted),
-          presentForPublic: (lots: readonly { id: string }[]) =>
-            withPublicLotResults(
+          presentForPublic: (lots: readonly { id: string }[], viewer?: LotViewer) =>
+            presentLotsForPublic(
               {
                 pendingAmong: async (ids: readonly string[]) =>
                   new Set(ids.filter((id) => pendingIds.includes(id))),
               },
               lots as never,
+              viewer,
             ),
         } as never,
         saleService: { getByIdForPublicCatalog: vi.fn().mockResolvedValue(publicSale) } as never,
@@ -204,10 +255,10 @@ describe("CatalogLotReadHttpApplicationService", () => {
       expect(data).toMatchObject({
         status: "ended",
         resultPending: true,
-        winnerId: null,
         hammerPrice: null,
         soldForWithPremium: null,
       });
+      expect(data).not.toHaveProperty("winnerId");
       const json = JSON.stringify(data);
       for (const secret of ["88000", "next-bidder", "reoffer", "default"]) {
         expect(json).not.toContain(secret);
@@ -217,8 +268,58 @@ describe("CatalogLotReadHttpApplicationService", () => {
     it("shows a lot whose result is final as sold", async () => {
       const res = await open([]).getLotDetail({ lotId: "lot-1", viewer: {} });
       const data = (res.body as { data: Record<string, unknown> }).data;
-      expect(data).toMatchObject({ winnerId: "next-bidder-user", hammerPrice: "88000.00" });
+      expect(data).toMatchObject({ hasWinner: true, hammerPrice: "88000.00" });
       expect(data).not.toHaveProperty("resultPending");
+      expect(data).not.toHaveProperty("winnerId");
+    });
+
+    describe("who is named on the lot", () => {
+      const read = async (
+        viewer: { userId?: string; role?: string; staffRoles?: string[] },
+        memberOf: string[] = [],
+      ) => {
+        const res = await open([], memberOf).getLotDetail({
+          lotId: "lot-1",
+          viewer: viewer as never,
+        });
+        return (res.body as { data: Record<string, unknown> }).data;
+      };
+      const PARTY_VALUES = ["next-bidder-user", "next-bidder-entity", "consignor-entity"];
+
+      it("names neither the buyer nor the seller to a signed-out reader", async () => {
+        const data = await read({});
+        for (const key of ["winnerId", "buyerLegalEntityId", "sellerLegalEntityId"]) {
+          expect(data).not.toHaveProperty(key);
+        }
+        expect(data.hasWinner).toBe(true);
+        const json = JSON.stringify(data);
+        for (const value of PARTY_VALUES) expect(json).not.toContain(value);
+      });
+
+      it("names neither to a different signed-in buyer", async () => {
+        const data = await read({ userId: "other-buyer", role: "client" }, ["other-entity"]);
+        const json = JSON.stringify(data);
+        for (const value of PARTY_VALUES) expect(json).not.toContain(value);
+        expect(data.hasWinner).toBe(true);
+      });
+
+      it("shows the winner their own win", async () => {
+        const data = await read({ userId: "next-bidder-user", role: "client" });
+        expect(data).toMatchObject({ winnerId: "next-bidder-user", hasWinner: true });
+        expect(JSON.stringify(data)).not.toContain("consignor-entity");
+      });
+
+      it("shows a buyer who acts for the winning account their own win", async () => {
+        const data = await read({ userId: "colleague", role: "client" }, ["next-bidder-entity"]);
+        expect(data).toMatchObject({ buyerLegalEntityId: "next-bidder-entity" });
+        expect(JSON.stringify(data)).not.toContain("consignor-entity");
+      });
+
+      it("shows a member of the consigning account their own consignment", async () => {
+        const data = await read({ userId: "member", role: "client" }, ["consignor-entity"]);
+        expect(data).toMatchObject({ sellerLegalEntityId: "consignor-entity" });
+        expect(JSON.stringify(data)).not.toContain("next-bidder");
+      });
     });
 
     it("gives staff the real buyer and price", async () => {
