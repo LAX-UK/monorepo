@@ -1,64 +1,99 @@
+import { isRetryable } from "./firewall-client.mjs";
 import { addressRules, planAdd, planRemoval, toWriteRule } from "./rules.mjs";
 
-const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function settle({ settleMs, sleep, random }) {
-  return sleep(settleMs + Math.floor(random() * 1000));
+// Margin over the settle wait so slow API calls do not push a step past the floor.
+export const FLOOR_EXTRA_MS = 4000;
+
+export const floorMs = (settleMs) => settleMs + FLOOR_EXTRA_MS;
+
+/**
+ * Run a step and finish no earlier than `floor` ms after it started, on every
+ * path (success or failure), so step duration does not depend on what was done.
+ */
+export async function withFloor(task, { floor, now = Date.now, sleep = realSleep }) {
+  const startedAt = now();
+  try {
+    return await task();
+  } finally {
+    const remaining = floor - (now() - startedAt);
+    if (remaining > 0) await sleep(remaining);
+  }
 }
 
 /**
- * read -> write -> wait -> re-read -> retry on a lost update.
- * Returns the UUIDs of this run's rules (empty when nothing was written).
+ * One shape for every path: read, optionally write, wait, re-read, confirm.
+ * `plan(rules)` returns { next, confirm(verified), fail }. Transient API
+ * failures (429, 5xx, network) retry inside the attempt budget.
  */
-export async function openAccess({
+async function converge({ client, clusterId, plan, attempts, settleMs, sleep, random }) {
+  const pause = () => sleep(settleMs + Math.floor(random() * 1000));
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const step = plan(await client.getRules(clusterId));
+      if (step.next) await client.putRules(clusterId, step.next.map(toWriteRule));
+      await pause();
+      const verified = await client.getRules(clusterId);
+      if (step.fail) throw new Error("unavailable");
+      if (step.confirm(verified)) return;
+    } catch (error) {
+      if (!isRetryable(error) || attempt === attempts) throw error;
+      await pause();
+    }
+  }
+  throw new Error("unavailable");
+}
+
+const done = { next: null, confirm: () => true };
+const refused = { next: null, fail: true };
+
+/** Add this run's address rule when appropriate; verify; retry on a lost update. */
+export function openAccess({
   client,
   clusterId,
   address,
   attempts = 3,
   settleMs = 3000,
-  sleep = defaultSleep,
+  sleep = realSleep,
   random = Math.random,
 }) {
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const rules = await client.getRules(clusterId);
-    if (rules === null) throw new Error("unavailable");
-    const plan = planAdd(rules, address);
-    if (plan.action === "skip") return [];
-    if (plan.action === "refuse") throw new Error("unavailable");
-    if (plan.action === "present") return [];
-    await client.putRules(clusterId, plan.next.map(toWriteRule));
-    await settle({ settleMs, sleep, random });
-    const verified = await client.getRules(clusterId);
-    const mine = verified ? addressRules(verified, address) : [];
-    if (mine.length > 0) return mine.map((rule) => rule.uuid).filter(Boolean);
-  }
-  throw new Error("unavailable");
+  const plan = (rules) => {
+    if (rules === null) return refused;
+    const decision = planAdd(rules, address);
+    if (decision.action === "refuse") return refused;
+    if (decision.action !== "write") return done;
+    return {
+      next: decision.next,
+      confirm: (verified) => verified !== null && addressRules(verified, address).length > 0,
+    };
+  };
+  return converge({ client, clusterId, plan, attempts, settleMs, sleep, random });
 }
 
 /**
- * Remove only this run's rules, with the same read-write-verify loop.
- * A missing cluster or nothing to remove is success. Never writes an empty list.
+ * Remove the address rules for this run, read fresh. A missing cluster or
+ * nothing to remove is success. Never writes an empty list.
  */
-export async function closeAccess({
+export function closeAccess({
   client,
   clusterId,
-  uuids,
   addresses,
   attempts = 3,
   settleMs = 3000,
-  sleep = defaultSleep,
+  sleep = realSleep,
   random = Math.random,
 }) {
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const rules = await client.getRules(clusterId);
-    if (rules === null) return;
-    const plan = planRemoval(rules, { uuids, addresses });
-    if (plan.action === "none") return;
-    if (plan.action === "refuse") throw new Error("incomplete");
-    await client.putRules(clusterId, plan.next.map(toWriteRule));
-    await settle({ settleMs, sleep, random });
-    const verified = await client.getRules(clusterId);
-    if (verified === null || planRemoval(verified, { uuids, addresses }).action === "none") return;
-  }
-  throw new Error("incomplete");
+  const plan = (rules) => {
+    if (rules === null) return done;
+    const decision = planRemoval(rules, { addresses });
+    if (decision.action === "refuse") return refused;
+    if (decision.action !== "write") return done;
+    return {
+      next: decision.next,
+      confirm: (verified) =>
+        verified === null || planRemoval(verified, { addresses }).action === "none",
+    };
+  };
+  return converge({ client, clusterId, plan, attempts, settleMs, sleep, random });
 }
