@@ -50,7 +50,10 @@ async function converge({ client, clusterId, plan, attempts, settleMs, sleep, ra
 const done = { next: null, confirm: () => true };
 const refused = { next: null, fail: true };
 
-/** Add this run's address rule when appropriate; verify; retry on a lost update. */
+/**
+ * Add this run's address rule when appropriate; verify; retry on a lost update. A missing
+ * cluster, like an empty rule set, has nothing to open and is a no-op success.
+ */
 export function openAccess({
   client,
   clusterId,
@@ -61,13 +64,13 @@ export function openAccess({
   random = Math.random,
 }) {
   const plan = (rules) => {
-    if (rules === null) return refused;
+    if (rules === null) return done;
     const decision = planAdd(rules, address);
     if (decision.action === "refuse") return refused;
     if (decision.action !== "write") return done;
     return {
       next: decision.next,
-      confirm: (verified) => verified !== null && addressRules(verified, address).length > 0,
+      confirm: (verified) => verified === null || addressRules(verified, address).length > 0,
     };
   };
   return converge({ client, clusterId, plan, attempts, settleMs, sleep, random });

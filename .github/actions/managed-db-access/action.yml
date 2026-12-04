@@ -2,8 +2,10 @@ name: Managed database access
 description: >-
   Grants this job's address temporary access to a managed database cluster and removes it when the
   job ends. Each of the main and post steps takes at least settle-seconds + 4 s. Worst case per step
-  is about 10 s for address discovery plus max-attempts x (30 s of requests + settle-seconds + 1 s);
-  with the defaults that is under 2 minutes.
+  is 10 s for address discovery plus max-attempts x (30 s of requests + 2 x (settle-seconds + 1 s)):
+  each attempt makes three requests of up to 10 s and, when one fails and is retried, waits twice.
+  With the defaults that is at most 124 s, about 2 minutes. A cluster that does not exist is
+  treated like one with nothing to open: the step succeeds.
 inputs:
   cluster-id:
     description: >-
@@ -22,6 +24,13 @@ inputs:
     description: Base wait before re-reading after a write, plus up to one second of jitter (0-60).
     required: false
     default: "3"
+  export-terraform-bootstrap:
+    description: >-
+      When "true", the main step also writes TF_VAR_bootstrap_trusted_ips=["<address>"] (this
+      job's address, already masked) to the job environment for later Terraform steps, on every
+      path. Nothing else is printed. Default "false".
+    required: false
+    default: "false"
 runs:
   using: node24
   main: main.mjs

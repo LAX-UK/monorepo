@@ -255,7 +255,7 @@ jobs:
           spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
           spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
       - name: Request temporary database access (Postgres)
-        if: vars.MANAGED_DB_ACCESS == 'true'
+        if: vars.MANAGED_DB_ACCESS == 'true' && needs.resolve-context.outputs.seed_catalogue == 'true'
         uses: ./.github/actions/managed-db-access
         with:
           cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
