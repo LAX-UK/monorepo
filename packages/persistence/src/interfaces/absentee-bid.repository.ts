@@ -26,6 +26,17 @@ export interface IAbsenteeBidRepository {
   /** Executing rows whose lease expired (for durable-key reconciliation). */
   listStaleExecuting(cutoff: Date): Promise<AbsenteeBidRow[]>;
   listScheduledForLot(lotId: string): Promise<AbsenteeBidRow[]>;
+  /**
+   * Open lots (not deleted) that still hold a maximum nobody has bid, waiting or stuck executing
+   * since before `staleExecutingBefore`: the opening replay did not finish for them. Oldest first,
+   * at most `limit` lots.
+   */
+  listActiveLotIdsAwaitingReplay(limit: number, staleExecutingBefore: Date): Promise<string[]>;
+  /**
+   * Puts a maximum that was claimed but never bid back to `scheduled`. `false` when it is no
+   * longer executing, or a newer scheduled maximum of the same account already holds the place.
+   */
+  returnToScheduled(id: string): Promise<boolean>;
   /** A person's own scheduled maximums across accounts, newest first. */
   listScheduledForBidder(userId: string, limit: number): Promise<AbsenteeBidRow[]>;
   /** An account's scheduled maximums; `userId` narrows to one member's, `saleId` to one sale. */
