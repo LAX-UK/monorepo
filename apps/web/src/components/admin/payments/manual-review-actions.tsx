@@ -8,6 +8,7 @@ import {
 import type { ManualReviewStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
+import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import {
   ConfirmActionDialog,
   DateInput,
@@ -73,7 +74,7 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
 
   const [receivedOn, setReceivedOn] = useState<string | null>(null);
   // The London day, which is the day the bank statement shows.
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+  const today = dayKey(new Date(), LONDON_TIME_ZONE);
 
   const open = useCallback((kind: "release" | "refund" | "record", row: ManualReviewStaffRow) => {
     setFailure(null);
