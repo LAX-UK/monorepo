@@ -1,5 +1,7 @@
 # Settlement day ops (Monday 09:00 UTC)
 
+The Monday run happens by itself only when the worker has `PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED=true`. It is off by default: payouts are sent from the admin dashboard, and a Monday run that was queued while it is off logs `bulk_payout_settlement_refused` and sends nothing. With it off, the Sentry cron monitor for `payout-settlement` expects no check-ins, so pause it there.
+
 Bulk seller settlement runs on a **single owner** per environment. Confirm flags before reading logs:
 
 | Mode | Config fingerprint | Execution path |
