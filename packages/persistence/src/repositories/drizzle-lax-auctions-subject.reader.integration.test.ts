@@ -14,7 +14,7 @@ describe.skipIf(!HAS_DB)("lax auctions subject reader (integration)", () => {
   const created: string[] = [];
   const now = new Date();
 
-  async function seed(profile: { role?: string; mergedIntoSubjectId?: string | null }) {
+  async function seed(profile: Partial<typeof bidUserProfile.$inferInsert>) {
     const id = `lax-auctions-subject-${randomUUID()}`;
     created.push(id);
     await db.insert(user).values({
@@ -49,6 +49,8 @@ describe.skipIf(!HAS_DB)("lax auctions subject reader (integration)", () => {
   });
 
   it("refuses a staff profile", async () => {
-    expect(await reader.isRecordable(await seed({ role: "admin" }))).toBe(false);
+    expect(await reader.isRecordable(await seed({ role: "staff", staffRole: "specialist" }))).toBe(
+      false,
+    );
   });
 });
