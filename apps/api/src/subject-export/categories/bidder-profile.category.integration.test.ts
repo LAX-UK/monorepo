@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
 import { bidUserProfile, laxAuctionsUse } from "@auction/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BidderProfileCategory } from "./bidder-profile.category.js";
 
@@ -12,6 +12,7 @@ describe.skipIf(!HAS_DB)("Download my data: bidder profile LAX Auctions (integra
   const run = randomUUID().slice(0, 8);
   const used = `bp-used-${run}`;
   const unused = `bp-unused-${run}`;
+  const noProfile = `bp-noprofile-${run}`;
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
   const db = createDb(process.env.DATABASE_URL!);
   const category = new BidderProfileCategory({
@@ -33,34 +34,46 @@ describe.skipIf(!HAS_DB)("Download my data: bidder profile LAX Auctions (integra
       { userId: used, createdAt: now, updatedAt: now },
       { userId: unused, createdAt: now, updatedAt: now },
     ]);
-    await db.insert(laxAuctionsUse).values({
-      subjectId: used,
-      joinedAt: joined,
-      firstSignedInAt: first,
-      lastSignedInAt: last,
-    });
+    await db.insert(laxAuctionsUse).values([
+      { subjectId: used, joinedAt: joined, firstSignedInAt: first, lastSignedInAt: last },
+      { subjectId: noProfile, joinedAt: joined },
+    ]);
   });
 
   afterAll(async () => {
-    await db.delete(laxAuctionsUse).where(eq(laxAuctionsUse.subjectId, used));
+    await db.delete(laxAuctionsUse).where(inArray(laxAuctionsUse.subjectId, [used, noProfile]));
     await db.execute(sql`delete from "user" where id in (${used}, ${unused})`);
   });
 
   const read = async (subject: string) => (await category.readPage(subject, null)).records[0];
 
   it("includes the three fields when there is a record", async () => {
-    expect((await read(used))?.laxAuctions).toEqual({
-      joinedAt: joined.toISOString(),
-      firstSignedInAt: first.toISOString(),
-      lastSignedInAt: last.toISOString(),
+    expect(await read(used)).toMatchObject({
+      laxAuctionsJoinedAt: joined.toISOString(),
+      laxAuctionsFirstSignedInAt: first.toISOString(),
+      laxAuctionsLastSignedInAt: last.toISOString(),
     });
   });
 
   it("shows them empty when there is no record", async () => {
-    expect((await read(unused))?.laxAuctions).toEqual({
-      joinedAt: null,
-      firstSignedInAt: null,
-      lastSignedInAt: null,
+    expect(await read(unused)).toMatchObject({
+      laxAuctionsJoinedAt: null,
+      laxAuctionsFirstSignedInAt: null,
+      laxAuctionsLastSignedInAt: null,
     });
+  });
+
+  it("still exports the record when Bid has no profile for the person yet", async () => {
+    expect(await read(noProfile)).toEqual({
+      id: noProfile,
+      origin: "provided",
+      laxAuctionsJoinedAt: joined.toISOString(),
+      laxAuctionsFirstSignedInAt: null,
+      laxAuctionsLastSignedInAt: null,
+    });
+  });
+
+  it("exports nothing for a person with neither a profile nor a record", async () => {
+    expect(await read(`bp-nobody-${run}`)).toBeUndefined();
   });
 });

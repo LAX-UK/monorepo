@@ -50,6 +50,15 @@ export type BidderProfileInput = {
   }[];
 };
 
+/** The three LAX Auctions facts, flat, each null when there is no record. */
+export function laxAuctionsFields(use: LaxAuctionsUse | null) {
+  return {
+    laxAuctionsJoinedAt: iso(use?.joinedAt ?? null),
+    laxAuctionsFirstSignedInAt: iso(use?.firstSignedInAt ?? null),
+    laxAuctionsLastSignedInAt: iso(use?.lastSignedInAt ?? null),
+  };
+}
+
 /**
  * Staff-only and compliance columns of the profile (role, suspension and its reason, AML hold,
  * identity disablement) are never selected, so they cannot reach the file.
@@ -78,11 +87,7 @@ export function mapBidderProfile(input: BidderProfileInput, webOrigin: string) {
       interestsCompletedAt: iso(profile.categoryInterestsOnboardingCompletedAt),
       preferredPaddleNumber: profile.preferredPaddleNumber,
     },
-    laxAuctions: {
-      joinedAt: iso(input.laxAuctions?.joinedAt ?? null),
-      firstSignedInAt: iso(input.laxAuctions?.firstSignedInAt ?? null),
-      lastSignedInAt: iso(input.laxAuctions?.lastSignedInAt ?? null),
-    },
+    ...laxAuctionsFields(input.laxAuctions),
     agentAuthorisations: input.authorisations.map((auth) => ({
       id: auth.id,
       organisation: auth.organisation,
@@ -106,9 +111,31 @@ export class BidderProfileCategory extends SourcedExportCategory {
     this.sources = [
       inMemorySource(async (subjectId) => {
         const input = await this.load(subjectId);
-        return input ? [{ key: subjectId, record: mapBidderProfile(input, deps.webOrigin) }] : [];
+        if (input) return [{ key: subjectId, record: mapBidderProfile(input, deps.webOrigin) }];
+        // The record has no foreign key and can exist before Bid has made the profile.
+        const use = await this.loadLaxAuctions(subjectId);
+        if (!use) return [];
+        return [
+          {
+            key: subjectId,
+            record: { id: subjectId, origin: "provided" as const, ...laxAuctionsFields(use) },
+          },
+        ];
       }),
     ];
+  }
+
+  private async loadLaxAuctions(subjectId: string): Promise<LaxAuctionsUse | null> {
+    const [row] = await this.deps.db
+      .select({
+        joinedAt: laxAuctionsUse.joinedAt,
+        firstSignedInAt: laxAuctionsUse.firstSignedInAt,
+        lastSignedInAt: laxAuctionsUse.lastSignedInAt,
+      })
+      .from(laxAuctionsUse)
+      .where(eq(laxAuctionsUse.subjectId, subjectId))
+      .limit(1);
+    return row ?? null;
   }
 
   private async load(subjectId: string): Promise<BidderProfileInput | null> {
@@ -157,15 +184,7 @@ export class BidderProfileCategory extends SourcedExportCategory {
       .where(eq(userCategoryInterest.userId, subjectId))
       .orderBy(asc(userCategoryInterest.sortOrder));
 
-    const [laxAuctions] = await db
-      .select({
-        joinedAt: laxAuctionsUse.joinedAt,
-        firstSignedInAt: laxAuctionsUse.firstSignedInAt,
-        lastSignedInAt: laxAuctionsUse.lastSignedInAt,
-      })
-      .from(laxAuctionsUse)
-      .where(eq(laxAuctionsUse.subjectId, subjectId))
-      .limit(1);
+    const laxAuctions = await this.loadLaxAuctions(subjectId);
 
     const authorisations = await db
       .select({
@@ -200,7 +219,7 @@ export class BidderProfileCategory extends SourcedExportCategory {
           : [{ paddleNumber: row.paddleNumber, sale: { id: row.saleId, title: row.saleTitle } }],
       ),
       interests: interests.map((row) => row.name),
-      laxAuctions: laxAuctions ?? null,
+      laxAuctions,
       authorisations: authorisations.map((row) => ({
         id: row.id,
         organisation: row.organisation,

@@ -348,8 +348,16 @@ const BID_CATEGORIES = [
       f("onboardingAnswers", "What you told us when you set up bidding."),
       f("agentAuthorisations", "Buyer-agent authorisations you gave or hold, with their dates."),
       f(
-        "laxAuctions",
-        "When your account was created during a LAX Auctions sign-in, and the first and latest time you signed in to LAX Auctions with your LAX account; each is null when we have no record.",
+        "laxAuctionsJoinedAt",
+        "When your account was created during a LAX Auctions sign-in, or null when we have no record.",
+      ),
+      f(
+        "laxAuctionsFirstSignedInAt",
+        "The first time you signed in to LAX Auctions with your LAX account, or null.",
+      ),
+      f(
+        "laxAuctionsLastSignedInAt",
+        "The latest time you signed in to LAX Auctions with your LAX account, or null.",
       ),
     ],
   ),

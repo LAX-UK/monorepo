@@ -37,18 +37,19 @@ describe("mapBidderProfile LAX Auctions line", () => {
       }),
       "https://bid.example",
     );
-    expect(record.laxAuctions).toEqual({
-      joinedAt: "2027-01-11T09:00:00.000Z",
-      firstSignedInAt: "2027-01-11T09:00:00.000Z",
-      lastSignedInAt: "2027-02-01T00:00:00.000Z",
+    expect(record).toMatchObject({
+      laxAuctionsJoinedAt: "2027-01-11T09:00:00.000Z",
+      laxAuctionsFirstSignedInAt: "2027-01-11T09:00:00.000Z",
+      laxAuctionsLastSignedInAt: "2027-02-01T00:00:00.000Z",
     });
+    expect(record).not.toHaveProperty("laxAuctions");
   });
 
   it("is empty, not missing, when there is no record", () => {
-    expect(mapBidderProfile(input(null), "https://bid.example").laxAuctions).toEqual({
-      joinedAt: null,
-      firstSignedInAt: null,
-      lastSignedInAt: null,
+    expect(mapBidderProfile(input(null), "https://bid.example")).toMatchObject({
+      laxAuctionsJoinedAt: null,
+      laxAuctionsFirstSignedInAt: null,
+      laxAuctionsLastSignedInAt: null,
     });
   });
 });
