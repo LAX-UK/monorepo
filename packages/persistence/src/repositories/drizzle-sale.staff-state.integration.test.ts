@@ -1,6 +1,5 @@
 import { type Database, createDb } from "@auction/db";
 import { atgAuctionLink, atgLotLink, legalEntity, lot, sale, user } from "@auction/db/schema";
-import { addMoneyStrings } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 import { DrizzleAtgHammerReader } from "./drizzle-atg-hammer.reader.js";
 import { DrizzleLotRepository } from "./drizzle-lot.repository.js";
@@ -8,7 +7,9 @@ import { DrizzleSaleRepository } from "./drizzle-sale.repository.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 
-const NOW = new Date("2026-12-13T18:00:00Z");
+// Far in the future, so the 12-month hammer window holds only this test's own rows: other test
+// files share the database and commit their rows while this one runs.
+const NOW = new Date("2090-12-13T18:00:00Z");
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const at = (offsetMs: number) => new Date(NOW.getTime() + offsetMs);
@@ -45,10 +46,6 @@ describe.skipIf(!HAS_DB)("staff state filters and ATG hammer (integration)", () 
         const sales = new DrizzleSaleRepository(conn);
         const lots = new DrizzleLotRepository(conn);
         const atgHammer = new DrizzleAtgHammerReader(conn);
-        const laxHammerBefore = (
-          await lots.sumEndedHammer({ endedSince: SINCE, excludeTestSales: true })
-        ).total;
-        const atgHammerBefore = await atgHammer.sumClosedHammer(SINCE);
 
         await tx.insert(user).values({
           id: SELLER,
@@ -223,13 +220,10 @@ describe.skipIf(!HAS_DB)("staff state filters and ATG hammer (integration)", () 
         expect(await counted({ ...bucket("draft"), needsSetup: true })).toBe(1);
 
         // Hammer of the last 12 months: test sales left out, ATG measured by its close.
-        const laxHammerAfter = (
-          await lots.sumEndedHammer({ endedSince: SINCE, excludeTestSales: true })
-        ).total;
-        expect(addMoneyStrings(laxHammerAfter, `-${laxHammerBefore}`)).toBe("1000.00");
-        expect(addMoneyStrings(await atgHammer.sumClosedHammer(SINCE), `-${atgHammerBefore}`)).toBe(
-          "2500.50",
-        );
+        const laxHammer = (await lots.sumEndedHammer({ endedSince: SINCE, excludeTestSales: true }))
+          .total;
+        expect(laxHammer).toBe("1000.00");
+        expect(await atgHammer.sumClosedHammer(SINCE)).toBe("2500.50");
         throw rollback;
       });
     } catch (err) {

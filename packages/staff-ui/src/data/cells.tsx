@@ -24,12 +24,6 @@ import { useStaffLayer } from "../lib/staff-layer.js";
 export const staffCellLinkClass =
   "staff-focus inline-block max-w-full truncate rounded-staff-xs align-middle leading-6 underline-offset-2 decoration-staff-line-strong hover:underline";
 
-/**
- * Text under a stacked row's title lines up with the title, past the thumbnail (32px) and its gap
- * (12px). Put it on the line, note and date lines of a row whose title cell has a thumbnail.
- */
-export const STAFF_THUMBNAIL_TEXT_INDENT = "pl-11";
-
 /** One muted em dash for a value that is not there, read as "None" by screen readers. */
 export function EmptyValue() {
   return (

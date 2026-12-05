@@ -20,13 +20,13 @@ import {
 import { SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import {
   type AttentionStripItem,
+  CellThumbnail,
   type DataColumn,
   DataViews,
   FilterSheet,
   ListPage,
   type MetricCellItem,
   PrimaryCell,
-  STAFF_THUMBNAIL_TEXT_INDENT,
   StaffButton,
   type DataView as StaffDataView,
   StaffDate,
@@ -56,24 +56,24 @@ export type SalesStaffListProps = {
   filtered: boolean;
 };
 
-/** Stacked rows line their text up with the title, past the thumbnail. */
-const STACKED_TEXT = ["block whitespace-normal text-staff-muted", STAFF_THUMBNAIL_TEXT_INDENT].join(
-  " ",
-);
+const COVER_LABEL = "No cover image yet";
+
+/** Phone lines under the title: wrapped text, in the muted colour. */
+const STACKED_TEXT = "block whitespace-normal text-staff-muted";
 
 /**
- * The sale's first cell. In a table row the line under the title carries the notes too; stacked,
- * the title wraps beside the badge and the line and notes get their own rows below it.
+ * The sale's first cell. In a table row the line under the title carries the notes too. Stacked,
+ * the cover sits in a column of its own and the title wraps beside it; the line and notes are
+ * rows below the title.
  */
 function saleCell(row: SalesStaffRow, href: string) {
   return (
     <PrimaryCell
       href={href}
       Link={Link}
-      wrap
-      thumbnail={{ src: row.coverImageUrl, missingLabel: "No cover image yet" }}
+      thumbnail={{ src: row.coverImageUrl, missingLabel: COVER_LABEL }}
       secondary={
-        <span className="max-md:hidden">
+        <>
           <SaleSegments segments={row.line.facts} />
           {row.line.notes.length > 0 ? (
             <>
@@ -81,7 +81,7 @@ function saleCell(row: SalesStaffRow, href: string) {
               <SaleSegments segments={row.line.notes} />
             </>
           ) : null}
-        </span>
+        </>
       }
     >
       {row.title}
@@ -132,6 +132,14 @@ export function SalesStaffList(props: SalesStaffListProps) {
         mobile: "title",
         truncate: false,
         cell: (row) => saleCell(row, recordHref(row)),
+        stacked: {
+          lead: (row) => <CellThumbnail src={row.coverImageUrl} label={COVER_LABEL} />,
+          cell: (row) => (
+            <PrimaryCell href={recordHref(row)} Link={Link} wrap>
+              {row.title}
+            </PrimaryCell>
+          ),
+        },
       },
       {
         id: "facts",

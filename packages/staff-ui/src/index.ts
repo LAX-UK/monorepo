@@ -301,7 +301,6 @@ export {
   StackedCell,
   StaffDate,
   StaffMoney,
-  STAFF_THUMBNAIL_TEXT_INDENT,
   staffCellLinkClass,
 } from "./data/cells.js";
 
