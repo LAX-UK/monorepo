@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createDb } from "@auction/db";
+import { closeDb, createDb } from "@auction/db";
 import { laxAuctionsUse } from "@auction/db/schema";
 import { inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -21,7 +21,8 @@ describe.skipIf(!ownerUrl || !workerUrl)("erasing LAX Auctions use (integration)
   // biome-ignore lint/style/noNonNullAssertion: gated above
   const owner = createDb(ownerUrl!);
   // biome-ignore lint/style/noNonNullAssertion: gated above
-  const worker = createDb(workerUrl!) as unknown as WorkerDb;
+  const workerConnection = createDb(workerUrl!);
+  const worker = workerConnection as unknown as WorkerDb;
   const rule = BID_ANONYMISATION_RULES.find((r) => r.table === "lax_auctions_use");
   const at = new Date("2027-01-11T09:00:00Z");
 
@@ -29,6 +30,8 @@ describe.skipIf(!ownerUrl || !workerUrl)("erasing LAX Auctions use (integration)
     await owner
       .delete(laxAuctionsUse)
       .where(inArray(laxAuctionsUse.subjectId, [subject, alias, other]));
+    await closeDb(owner);
+    await closeDb(workerConnection);
   });
 
   it("is a delete rule that holds no fields", () => {
