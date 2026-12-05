@@ -75,6 +75,7 @@ export {
 export type { StatusPresentation } from "@auction/ui/lax";
 export { STAFF_STATUS_TONES, staffStatusTone } from "./lib/staff-status-tones.js";
 export type { StaffStatusFamily, StaffStatusOf } from "./lib/staff-status-tones.js";
+export { StaffStatusBadge } from "./display/staff-status-badge.js";
 export { COPY_CONFIRMATION_MS, CopyButton, CopyableId } from "./display/copy-button.js";
 export { StatusDetailsButton } from "./display/status-details.js";
 export type { StatusDetailsButtonProps } from "./display/status-details.js";

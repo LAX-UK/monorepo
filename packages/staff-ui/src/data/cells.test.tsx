@@ -43,6 +43,16 @@ describe("PrimaryCell", () => {
     expect(wrapped).toHaveClass("whitespace-normal", "break-words");
   });
 
+  it("keeps a wrapped title to two lines and a one-line tap target", () => {
+    render(
+      <PrimaryCell wrap href="/sales/1">
+        A long sale title that wraps beside its badge
+      </PrimaryCell>,
+    );
+    const title = screen.getByText(/A long sale title/);
+    expect(title).toHaveClass("line-clamp-2", "min-h-6", "leading-[18px]");
+  });
+
   it("wraps the second line too when the cell wraps, and cuts it otherwise", () => {
     render(
       <>

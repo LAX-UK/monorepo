@@ -119,6 +119,27 @@ const hideBelowClass = {
   xl: "hidden xl:table-cell",
 };
 
+/**
+ * A stacked row's text: the title with its badge, then the detail and meta lines. A row with a
+ * picture puts it in a left column of its own, like the checkbox, so the text sits beside it.
+ */
+function StackedBody({
+  lead,
+  children,
+}: {
+  lead: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const text = <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>;
+  if (isEmptyCellValue(lead)) return text;
+  return (
+    <div className="flex min-w-0 flex-1 gap-3">
+      <span className="shrink-0 self-start">{lead}</span>
+      {text}
+    </div>
+  );
+}
+
 function ariaSort(column: { id: string }, sort: SortState | null) {
   if (!sort || sort.columnId !== column.id) return "none" as const;
   return sort.direction === "asc" ? ("ascending" as const) : ("descending" as const);
@@ -1016,10 +1037,18 @@ export function DataTable<T>({
                                 <span aria-hidden className="w-11 shrink-0" />
                               )
                             ) : null}
-                            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <StackedBody lead={titleColumn?.stacked?.lead?.(row)}>
                               <div className="flex min-w-0 items-start justify-between gap-3">
-                                <div className="min-w-0 truncate text-staff-sm font-medium text-staff-fg">
-                                  {titleColumn ? titleColumn.cell(row) : null}
+                                <div
+                                  className={cn(
+                                    "min-w-0 flex-1 text-staff-sm font-medium text-staff-fg",
+                                    // A title that wraps (truncate: false) is not cut by the slot.
+                                    titleColumn?.truncate !== false && "truncate",
+                                  )}
+                                >
+                                  {titleColumn
+                                    ? (titleColumn.stacked?.cell ?? titleColumn.cell)(row)
+                                    : null}
                                 </div>
                                 {badgeColumns.length > 0 ? (
                                   <div className="flex shrink-0 items-center gap-1.5">
@@ -1067,7 +1096,7 @@ export function DataTable<T>({
                                   })}
                                 </div>
                               ) : null}
-                            </div>
+                            </StackedBody>
                             {actionColumns.map((column) => (
                               <div key={column.id} className="-my-0.5 shrink-0 self-start">
                                 {column.cell(row)}

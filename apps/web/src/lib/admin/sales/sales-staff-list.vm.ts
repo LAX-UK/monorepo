@@ -3,7 +3,15 @@ import { adminSaleEditHref, adminSaleHref } from "@/lib/admin/catalog-route-help
 import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
-import { staffStatus } from "@/lib/admin/staff-kit-status";
+export { lotCountLabel } from "@/lib/admin/sales/sale-state-line";
+import { staffSaleStateOf } from "@/lib/admin/sales/sale-staff-state-of";
+import {
+  type SaleStateLine,
+  type SaleWhen,
+  saleStateLine,
+  saleWhen,
+} from "@/lib/admin/sales/sale-state-line";
+import { staffSaleStateStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminSalesListSummary } from "@/lib/data/http/admin-sales-summary.server";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import { salePath } from "@/lib/seo/url";
@@ -15,73 +23,89 @@ import {
   type StatusPresentation,
   formatStaffMoney,
 } from "@auction/staff-ui";
-import { type AtgSaleSellingSummary, type SaleStatus, isSaleOnAtg } from "@auction/types";
+import type { SaleStatus } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
 
 export const SALES_LIST_PATH = "/admin/sales";
 
 export type SalesListSearch = Record<string, string | string[] | undefined>;
 
+const count = new Intl.NumberFormat("en-GB");
+
 /** One sale as the staff list shows it; plain data, so it crosses to the client as is. */
 export type SalesStaffRow = {
   id: string;
   title: string;
   coverImageUrl: string | null;
+  /** The status LAX stores; the badge shows `status`, which follows the state staff see. */
   statusCode: SaleStatus;
   status: StatusPresentation;
   /** "Online", "Onsite" or "Hybrid". */
   delivery: string;
   saleroom: boolean;
   lotCount: number;
-  /** "Onsite · 12 lots". */
-  context: string;
+  /** The line under the title: department, where it runs and its lots, then the state notes. */
+  line: SaleStateLine;
   startsAt: string;
   endsAt: string | null;
   addedAt: string;
+  /** Which moment the row names, and what it is called. */
+  when: SaleWhen;
   href: string;
   editHref: string | null;
   publicHref: string;
   canDelete: boolean;
-  /** Linked to or selling on ATG: the row carries the compact ATG marker. */
-  onAtg?: boolean;
   /** Test sale: the row carries a "Test" badge. */
   isTest?: boolean;
   /** ATG owns the sale, so publish, cancel and delete are disabled here as on the server. */
   sellingOnAtg?: boolean;
 };
 
-const count = new Intl.NumberFormat("en-GB");
+export type SalesStaffRowContext = {
+  now: Date;
+  /** The department a sale's category names, when known. */
+  departmentOf?: (categoryId: string) => string | undefined;
+};
 
-/** "1 lot", "12 lots", "No lots yet". */
-export function lotCountLabel(lots: number): string {
-  if (lots === 0) return "No lots yet";
-  return `${count.format(lots)} ${lots === 1 ? "lot" : "lots"}`;
-}
-
-/** `atgSelling`: where each draft sale sells, from one batched lookup for the page. */
 export function toSalesStaffRows(
   rows: readonly AdminSaleBoardRow[],
-  atgSelling: ReadonlyMap<string, AtgSaleSellingSummary> = new Map(),
+  context: SalesStaffRowContext,
 ): SalesStaffRow[] {
+  const { now } = context;
   return rows.map((row) => {
     const delivery = deliveryModeShortLabel(row.deliveryMode);
-    const selling = atgSelling.get(row.saleId);
+    const { facts, state } = staffSaleStateOf(row.staff, row, now);
+    const department = row.categoryId ? context.departmentOf?.(row.categoryId) : undefined;
     return {
       ...(row.isTest ? { isTest: true } : {}),
-      ...(isSaleOnAtg(selling) ? { onAtg: true } : {}),
-      ...(selling?.sellingPlatform === "atg" ? { sellingOnAtg: true } : {}),
+      ...(facts.sellingPlatform === "atg" ? { sellingOnAtg: true } : {}),
       id: row.saleId,
       title: row.title,
       coverImageUrl: row.coverImageUrl,
       statusCode: row.status,
-      status: staffStatus("sale", row.status),
+      status: staffSaleStateStatus(state),
       delivery,
       saleroom: isSaleroomDeliveryMode(row.deliveryMode),
       lotCount: row.lotCount,
-      context: `${delivery} · ${lotCountLabel(row.lotCount)}`,
+      line: saleStateLine({
+        state,
+        facts,
+        now,
+        delivery,
+        lotCount: row.lotCount,
+        department,
+        distribution: row.atgDistribution,
+      }),
       startsAt: row.startTimeIso,
       endsAt: row.endTimeIso,
       addedAt: row.createdAtIso,
+      when: saleWhen({
+        state,
+        atgAuctionType: row.staff?.atgAuctionType ?? null,
+        startsAt: row.startTimeIso,
+        endsAt: row.endTimeIso,
+        now,
+      }),
       href: adminSaleHref(row.saleId),
       editHref:
         row.status === "draft" || row.status === "scheduled" ? adminSaleEditHref(row.saleId) : null,

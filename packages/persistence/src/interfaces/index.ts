@@ -108,6 +108,7 @@ export type {
 } from "./integration-dead-letter.reader.js";
 
 export type { ISaleroomLiveSessionCounter } from "./saleroom-live-session-counter.js";
+export type { ISaleroomPausedReader } from "./saleroom-paused-reader.js";
 
 export type {
   IUserEmailVerifiedPublisher,

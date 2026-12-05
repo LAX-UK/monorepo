@@ -41,7 +41,7 @@ export function saleDetailNotice(input: {
     return {
       id: "atg",
       tone: "info",
-      title: "This sale sells on ATG",
+      title: "This sale runs on ATG",
       body: "It is published, cancelled and deleted on ATG, not here. Its lots and details still sync from this page.",
       action: null,
     };

@@ -33,6 +33,13 @@ type OwnershipRow = ResolveSaleSellingPlatformInput & {
   atgWhiteLabelUrl: string | null;
   atgSaleroomUrl: string | null;
   atgHasSyncError: boolean;
+  atgAuctionType: AtgAuctionType;
+  atgPublishedAt: string | null;
+  atgClosedAt: string | null;
+  atgLastPolledAt: string | null;
+  atgRemoteCheckedAt: string | null;
+  atgRemotePublished: boolean | null;
+  atgRemoteMissingAt: string | null;
 };
 
 export class DrizzleAtgLinkReader implements IAtgLinkReader {
@@ -133,6 +140,14 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgWhiteLabelUrl: row.atgWhiteLabelUrl,
         atgSaleroomUrl: row.atgSaleroomUrl,
         atgHasSyncError: row.atgHasSyncError,
+        atgApprovedAt: row.atgApprovedAt,
+        atgAuctionType: row.atgAuctionType,
+        atgPublishedAt: row.atgPublishedAt,
+        atgClosedAt: row.atgClosedAt,
+        atgLastPolledAt: row.atgLastPolledAt,
+        atgRemoteCheckedAt: row.atgRemoteCheckedAt,
+        atgRemotePublished: row.atgRemotePublished,
+        atgRemoteMissingAt: row.atgRemoteMissingAt,
       });
     }
     return out;
@@ -196,6 +211,13 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         whiteLabelUrl: atgAuctionLink.whiteLabelUrl,
         saleroomUrl: atgAuctionLink.saleroomUrl,
         lastError: atgAuctionLink.lastError,
+        auctionType: atgAuctionLink.auctionType,
+        publishedAt: atgAuctionLink.publishedAt,
+        closedAt: atgAuctionLink.closedAt,
+        lastPolledAt: atgAuctionLink.lastPolledAt,
+        remoteCheckedAt: atgAuctionLink.remoteCheckedAt,
+        remotePublished: atgAuctionLink.remotePublished,
+        remoteMissingAt: atgAuctionLink.remoteMissingAt,
       })
       .from(sale)
       .leftJoin(atgAuctionLink, eq(atgAuctionLink.saleId, sale.id))
@@ -230,6 +252,14 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
           (row.distribution as AtgDistribution | null) ?? DEFAULT_ATG_SALE_SETTINGS.distribution,
         atgSaleroomUrl: row.saleroomUrl ?? null,
         atgHasSyncError: Boolean(row.lastError),
+        atgAuctionType:
+          (row.auctionType as AtgAuctionType | null) ?? DEFAULT_ATG_SALE_SETTINGS.auctionType,
+        atgPublishedAt: iso(row.publishedAt ?? null),
+        atgClosedAt: iso(row.closedAt ?? null),
+        atgLastPolledAt: iso(row.lastPolledAt ?? null),
+        atgRemoteCheckedAt: iso(row.remoteCheckedAt ?? null),
+        atgRemotePublished: row.remotePublished ?? null,
+        atgRemoteMissingAt: iso(row.remoteMissingAt ?? null),
       });
     }
     return out;

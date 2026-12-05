@@ -1,4 +1,9 @@
-import type { AtgOwnershipState, AtgRemoteStatus, SaleStatus } from "@auction/types";
+import type {
+  AtgAuctionType,
+  AtgOwnershipState,
+  AtgRemoteStatus,
+  SaleStatus,
+} from "@auction/types";
 import { type AtgSalePhase, atgSalePhaseOf } from "./atg-sale-phase.js";
 
 /** Up to this age since the last ATG check, the state is fresh. */
@@ -80,6 +85,15 @@ export type OtherStaffStateFacts = SaleStaffStateBase & {
 };
 
 export type SaleStaffStateFacts = AtgOwnedStaffStateFacts | OtherStaffStateFacts;
+
+/**
+ * What a staff read of a sale carries for its state: the facts the rule reads, and how the auction
+ * runs on ATG, which only the Ends wording needs (null where the sale has no ATG link).
+ */
+export type SaleStaffRead = {
+  state: SaleStaffStateFacts;
+  atgAuctionType: AtgAuctionType | null;
+};
 
 export type StaffSaleState = {
   runsOn: "lax" | "atg";
