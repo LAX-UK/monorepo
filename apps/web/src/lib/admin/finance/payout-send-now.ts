@@ -75,5 +75,11 @@ export function sendNowFailureNotice(
       final: true,
     };
   }
-  return { tone: "danger", title: "The payout was not sent", body: message, final: false };
+  if (code === "payout_state_changed") {
+    return { tone: "warning", title: "The payout changed", body: message, final: true };
+  }
+  // Stripe took the payout out of "scheduled" (declined it, or already holds a transfer for it),
+  // so pressing again from this dialog would only be refused; the panel shows it as it is now.
+  const movedOn = code === "stripe_error" || code === "transfer_blocked";
+  return { tone: "danger", title: "The payout was not sent", body: message, final: movedOn };
 }

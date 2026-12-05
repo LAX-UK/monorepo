@@ -85,13 +85,35 @@ describe("sendNowFailureNotice", () => {
     });
   });
 
-  it("repeats the API's words for any other refusal, and lets the person try again", () => {
-    expect(sendNowFailureNotice("stripe_error", "Stripe declined the transfer.")).toEqual({
+  it("repeats the API's words for a refusal that sent nothing, and lets the person try again", () => {
+    expect(
+      sendNowFailureNotice("stripe_not_configured", "Stripe isn't connected on this site."),
+    ).toEqual({
       tone: "danger",
       title: "The payout was not sent",
-      body: "Stripe declined the transfer.",
+      body: "Stripe isn't connected on this site.",
       final: false,
     });
     expect(sendNowFailureNotice(undefined, "Something").final).toBe(false);
+  });
+
+  it.each(["stripe_error", "transfer_blocked"])(
+    "shows the payout as it is now after %s, since pressing again would only be refused",
+    (code) => {
+      expect(sendNowFailureNotice(code, "Words.")).toMatchObject({
+        title: "The payout was not sent",
+        body: "Words.",
+        final: true,
+      });
+    },
+  );
+
+  it("says a payout that was sent or changed meanwhile has changed", () => {
+    expect(sendNowFailureNotice("payout_state_changed", "Refresh and check it.")).toEqual({
+      tone: "warning",
+      title: "The payout changed",
+      body: "Refresh and check it.",
+      final: true,
+    });
   });
 });

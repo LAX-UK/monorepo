@@ -284,7 +284,7 @@ describe("the Send now confirm dialog", () => {
     sendAction.mockResolvedValue({
       ok: false,
       error: "Stripe declined the transfer. The reason is shown on the payout.",
-      errorCode: "stripe_error",
+      errorCode: "stripe_not_configured",
     });
     await openDialog();
     const first = await screen.findByRole("dialog", { name: /with Stripe\?/ });
@@ -304,7 +304,27 @@ describe("the Send now confirm dialog", () => {
     expect(keys[0]).not.toBe(keys[1]);
   });
 
-  it("keeps the dialog open with the refusal when Stripe declines, so the person can try again", async () => {
+  it("keeps the dialog open with the refusal when nothing was sent, so the person can try again", async () => {
+    sendAction.mockResolvedValue({
+      ok: false,
+      error: "Stripe isn't connected on this site, so nothing was sent.",
+      errorCode: "stripe_not_configured",
+    });
+    await openDialog();
+    const dialog = await screen.findByRole("dialog", { name: /with Stripe\?/ });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Pay £480.00" }));
+
+    expect(await within(dialog).findByText("The payout was not sent")).toBeVisible();
+    expect(
+      within(dialog).getByText("Stripe isn't connected on this site, so nothing was sent."),
+    ).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Pay £480.00" })).toBeEnabled();
+    expect(refresh).not.toHaveBeenCalled();
+    expect(notifySuccess).not.toHaveBeenCalled();
+  });
+
+  it("shows the payout as Stripe left it, and cannot be pressed again, when Stripe declines", async () => {
     sendAction.mockResolvedValue({
       ok: false,
       error: "Stripe declined the transfer. The reason is shown on the payout.",
@@ -316,11 +336,8 @@ describe("the Send now confirm dialog", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Pay £480.00" }));
 
     expect(await within(dialog).findByText("The payout was not sent")).toBeVisible();
-    expect(
-      within(dialog).getByText("Stripe declined the transfer. The reason is shown on the payout."),
-    ).toBeVisible();
-    expect(within(dialog).getByRole("button", { name: "Pay £480.00" })).toBeEnabled();
-    expect(notifySuccess).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("button", { name: "Pay £480.00" })).toBeDisabled();
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("tells a person who was second who is paying it, and does not let them press again", async () => {
