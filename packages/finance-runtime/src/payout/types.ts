@@ -111,6 +111,11 @@ export type InitiateTransferOptions = {
    * failed until the new transfer is accepted, so the settlement cron never competes with it.
    */
   retryFailed?: boolean;
+  /**
+   * The net the caller showed a person before they confirmed. The transfer is refused with
+   * `payout_changed` when the payout's net is anything else, so the amount sent is the one agreed.
+   */
+  expectedNetAmount?: string;
 };
 
 /** Whether a Stripe transfer staff name can stand as a payout's transfer. */

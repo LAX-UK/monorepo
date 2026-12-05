@@ -43,6 +43,12 @@ const retryTransferBodySchema = z.object({
   reason: payoutActionReasonSchema,
 });
 
+/** Send now is bound to the net the person confirmed; the note is optional. */
+const sendNowBodySchema = z.object({
+  expectedNetAmount: z.string().regex(/^\d+(\.\d{1,2})?$/),
+  note: z.string().trim().max(500).optional(),
+});
+
 function handleError(err: unknown) {
   if (err instanceof PayoutNotFoundError) return { status: 404 as const, code: err.code };
   if (err instanceof PayoutPermissionError) return { status: 403 as const, code: err.code };
@@ -294,6 +300,54 @@ export function createAdminPayoutRoutes(
             },
             409,
           );
+        }
+        return c.json({ data: outcome.payout });
+      } catch (err) {
+        const mapped = handleError(err);
+        if (mapped) return c.json({ error: mapped.code }, mapped.status);
+        throw err;
+      }
+    },
+  );
+
+  /** GET /admin/payouts/:payoutId/send-now — whether Send now is open, and where the money goes. */
+  r.get(
+    "/:payoutId/send-now",
+    requireAuth,
+    adminRead,
+    zValidator("param", payoutIdParam),
+    async (c) => {
+      const { payoutId } = c.req.valid("param");
+      try {
+        return c.json({ data: await container.admin.payouts.sendNowPreview(payoutId) });
+      } catch (err) {
+        const mapped = handleError(err);
+        if (mapped) return c.json({ error: mapped.code }, mapped.status);
+        throw err;
+      }
+    },
+  );
+
+  /** POST /admin/payouts/:payoutId/send-now — send a one-sale payout through its Stripe transfer. */
+  r.post(
+    "/:payoutId/send-now",
+    requireAuth,
+    adminMutate,
+    requireStepUp,
+    idempotent("payouts.send-now"),
+    zValidator("param", payoutIdParam),
+    zValidator("json", sendNowBodySchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const { payoutId } = c.req.valid("param");
+      const body = c.req.valid("json");
+      try {
+        const outcome = await container.admin.payouts.sendNow(userId, payoutId, {
+          expectedNetAmount: body.expectedNetAmount,
+          note: body.note,
+        });
+        if (!outcome.ok) {
+          return c.json({ error: outcome.reason, message: outcome.message }, 409);
         }
         return c.json({ data: outcome.payout });
       } catch (err) {

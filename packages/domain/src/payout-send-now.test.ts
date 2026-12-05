@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import {
+  PAID_OUTSIDE_STRIPE_REASON,
+  PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR,
+  type SendNowFacts,
+  evaluateSendNow,
+} from "./payout-send-now.js";
+import { TRANSFER_OUTCOME_UNKNOWN_PREFIX } from "./payout-transfer-attempt.js";
+
+function facts(overrides: Partial<SendNowFacts> = {}): SendNowFacts {
+  return {
+    payout: { status: "scheduled", failureReason: null, netAmount: "480.00" },
+    lines: [{ kind: "sale", amount: "480.00" }],
+    paidOutsideStripe: false,
+    destination: { hasAccount: true, ready: true },
+    ...overrides,
+  };
+}
+
+function refusalOf(input: SendNowFacts) {
+  const decision = evaluateSendNow(input);
+  return decision.ok ? null : decision.refusal;
+}
+
+describe("evaluateSendNow", () => {
+  it("allows one card sale below the threshold to a ready seller", () => {
+    expect(evaluateSendNow(facts())).toEqual({ ok: true });
+  });
+
+  it("allows a refund line alongside the one sale", () => {
+    const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "360.00" },
+      lines: [
+        { kind: "sale", amount: "480.00" },
+        { kind: "refund", amount: "-120.00" },
+      ],
+    });
+    expect(evaluateSendNow(input)).toEqual({ ok: true });
+  });
+
+  it.each([
+    "in_transit",
+    "paid",
+    "failed",
+    "reversed",
+    "clawback_pending",
+    "transfer_blocked",
+  ] as const)("refuses a payout that is %s", (status) => {
+    const input = facts({ payout: { status, failureReason: null, netAmount: "480.00" } });
+    expect(refusalOf(input)?.code).toBe("not_scheduled");
+  });
+
+  it("refuses a payout whose last transfer Stripe has not confirmed", () => {
+    const input = facts({
+      payout: {
+        status: "scheduled",
+        failureReason: `${TRANSFER_OUTCOME_UNKNOWN_PREFIX} api_error - timeout`,
+        netAmount: "480.00",
+      },
+    });
+    expect(refusalOf(input)?.code).toBe("outcome_unconfirmed");
+  });
+
+  it("refuses a payout with more than one sale and says how many", () => {
+    const input = facts({
+      lines: [
+        { kind: "sale", amount: "300.00" },
+        { kind: "sale", amount: "180.00" },
+      ],
+    });
+    expect(refusalOf(input)).toEqual({
+      code: "several_sales",
+      message:
+        "Send now pays one sale at a time. This payout has 2 sales. Pay it by bank transfer and mark it paid.",
+    });
+  });
+
+  it("refuses a payout with no sale", () => {
+    expect(refusalOf(facts({ lines: [{ kind: "adjustment", amount: "-5.00" }] }))?.code).toBe(
+      "no_sale",
+    );
+  });
+
+  it("allows a net one penny below the threshold and refuses the threshold itself", () => {
+    expect(PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR).toBe(1_000_000);
+    expect(
+      evaluateSendNow(
+        facts({ payout: { status: "scheduled", failureReason: null, netAmount: "9999.99" } }),
+      ),
+    ).toEqual({ ok: true });
+    expect(
+      refusalOf(
+        facts({ payout: { status: "scheduled", failureReason: null, netAmount: "10000.00" } }),
+      ),
+    ).toEqual({
+      code: "needs_second_person",
+      message:
+        "Payouts at or above £10,000.00 need a second person. Pay it by bank transfer and mark it paid.",
+    });
+  });
+
+  it("refuses a payout above the threshold", () => {
+    const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "42500.00" },
+    });
+    expect(refusalOf(input)?.code).toBe("needs_second_person");
+  });
+
+  it("refuses a sale the buyer paid outside Stripe with the existing reason", () => {
+    expect(refusalOf(facts({ paidOutsideStripe: true }))).toEqual({
+      code: "paid_outside_stripe",
+      message: PAID_OUTSIDE_STRIPE_REASON,
+    });
+  });
+
+  it("refuses a positive adjustment, which needs a second person", () => {
+    const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "730.00" },
+      lines: [
+        { kind: "sale", amount: "480.00" },
+        { kind: "adjustment", amount: "250.00" },
+      ],
+    });
+    expect(refusalOf(input)).toEqual({
+      code: "adjustment_needs_approval",
+      message:
+        "Adjustment of £250.00 needs a second person to approve. Pay it by bank transfer and mark it paid.",
+    });
+  });
+
+  it("allows a negative adjustment", () => {
+    const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "455.00" },
+      lines: [
+        { kind: "sale", amount: "480.00" },
+        { kind: "adjustment", amount: "-25.00" },
+      ],
+    });
+    expect(evaluateSendNow(input)).toEqual({ ok: true });
+  });
+
+  it.each(["0.00", "-20.00"])("refuses a net of %s", (netAmount) => {
+    const input = facts({ payout: { status: "scheduled", failureReason: null, netAmount } });
+    expect(refusalOf(input)?.code).toBe("nothing_to_pay");
+  });
+
+  it("refuses a seller with no Stripe account", () => {
+    const input = facts({ destination: { hasAccount: false, ready: false } });
+    expect(refusalOf(input)?.code).toBe("no_stripe_account");
+  });
+
+  it("refuses a seller whose Stripe set-up is not finished", () => {
+    const input = facts({ destination: { hasAccount: true, ready: false } });
+    expect(refusalOf(input)?.code).toBe("stripe_setup_incomplete");
+  });
+
+  it("names the several-sales rule before the threshold when both apply", () => {
+    const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "20000.00" },
+      lines: [
+        { kind: "sale", amount: "10000.00" },
+        { kind: "sale", amount: "10000.00" },
+      ],
+    });
+    expect(refusalOf(input)?.code).toBe("several_sales");
+  });
+});

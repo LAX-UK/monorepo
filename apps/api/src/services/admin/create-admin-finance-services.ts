@@ -1,4 +1,8 @@
-import type { IPayoutRepository, IUserRepository } from "@auction/persistence/interfaces";
+import type {
+  ILegalEntityRepository,
+  IPayoutRepository,
+  IUserRepository,
+} from "@auction/persistence/interfaces";
 import type {
   IPaymentExternalRefRepository,
   IXeroConnectionRepository,
@@ -10,6 +14,7 @@ import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { IAccountingQueueService } from "../interfaces/accounting-queue.js";
 import type { AdminFinanceRouteServices } from "../interfaces/admin-routes/admin-finance-routes.js";
 import type { IPayoutStatementApplicationService } from "../interfaces/finance-routes/finance-payout-statement.js";
+import type { IIdempotencyStore } from "../interfaces/idempotency-store.js";
 import type { IPaymentAdminService } from "../interfaces/payment-service.js";
 import type { IPayoutAdminService, IPayoutSettlementService } from "../interfaces/payout.js";
 import type { IStripeConnectService } from "../interfaces/stripe-connect.js";
@@ -21,6 +26,7 @@ import { AdminFailedPayoutRetryService } from "./admin-failed-payout-retry.servi
 import type { AdminPaymentListQueryService } from "./admin-payment-list-query.service.js";
 import { AdminPaymentsApplicationService } from "./admin-payments-application.service.js";
 import { AdminPayoutApplicationService } from "./admin-payout-application.service.js";
+import { AdminPayoutSendNowService } from "./admin-payout-send-now.service.js";
 import { AdminStripeConnectApplicationService } from "./admin-stripe-connect-application.service.js";
 import { AdminXeroApplicationService } from "./admin-xero-application.service.js";
 
@@ -37,7 +43,12 @@ export type CreateAdminFinanceServicesInput = {
   paymentExternalRefRepository: IPaymentExternalRefRepository;
   userRepository: IUserRepository;
   payoutService: IPayoutAdminService;
-  payoutRepository: Pick<IPayoutRepository, "findById" | "findByStripeTransferId">;
+  payoutRepository: Pick<
+    IPayoutRepository,
+    "findById" | "findByStripeTransferId" | "listLines" | "hasLinePaidOutsideStripe"
+  >;
+  legalEntityRepository: Pick<ILegalEntityRepository, "findById">;
+  idempotencyStore: IIdempotencyStore;
   domainEventSink: IDomainEventSink;
   payoutSettlementService: IPayoutSettlementService;
   payoutStatementApplication: IPayoutStatementApplicationService;
@@ -80,6 +91,14 @@ export function createAdminFinanceServices(
         input.payoutService,
         input.payoutRepository,
         input.stripeConnectService,
+      ),
+      new AdminPayoutSendNowService(
+        input.payoutRepository,
+        input.legalEntityRepository,
+        input.stripeConnectService,
+        input.domainEventSink,
+        input.idempotencyStore,
+        input.userRepository,
       ),
     ),
     stripeConnect: new AdminStripeConnectApplicationService(

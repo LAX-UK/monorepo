@@ -18,6 +18,7 @@ function setup() {
     {} as any,
     { retry: vi.fn() },
     { resolve: vi.fn() },
+    { preview: vi.fn(), send: vi.fn() },
     () => NOW,
   );
   return { service, settlements };

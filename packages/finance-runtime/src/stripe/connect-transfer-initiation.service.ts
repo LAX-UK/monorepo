@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import {
+  PAID_OUTSIDE_STRIPE_REASON,
   lastTransferOutcomeUnknown,
   transferFailureReason,
   transferOutcomeUnknownAfter,
@@ -72,8 +73,7 @@ type TransferStep =
   | { kind: "stripe_failed"; errorCode: string; errorMessage: string };
 
 /** What staff read on the payout when its seller must be paid by hand. */
-export const PAID_OUTSIDE_STRIPE_REASON =
-  "Buyer paid outside Stripe — pay this seller by bank transfer";
+export { PAID_OUTSIDE_STRIPE_REASON };
 
 type LockedStepRefusal = { ok: false; reason: "payout_already_processed" | "payout_changed" };
 
@@ -156,7 +156,18 @@ export class ConnectTransferInitiationService {
       return { ok: false, reason: "payout_already_processed" };
     }
 
-    const expected = { status: startStatus, netAmount: payout.netAmount };
+    // A caller that showed a person the amount pins it: a payout whose net moved since then is
+    // refused before anything is read from Stripe, and again under the lock.
+    if (
+      opts?.expectedNetAmount !== undefined &&
+      amountMinorOf(payout.netAmount) !== amountMinorOf(opts.expectedNetAmount)
+    ) {
+      return { ok: false, reason: "payout_changed" };
+    }
+    const expected = {
+      status: startStatus,
+      netAmount: opts?.expectedNetAmount ?? payout.netAmount,
+    };
     const amountCents = amountMinorOf(payout.netAmount);
     if (amountCents < 0) {
       const moved1 = await this.withLockedPayout(payoutId, expected, (repo) =>
