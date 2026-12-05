@@ -86,7 +86,12 @@ export function createAdminNavCountsDeps(input: CreateAdminNavCountsDepsInput): 
     getInvitationsPending: () => authority.getInvitationsPendingCount(),
     getDraftSalesNeedingSetup: () => input.sales.countMatching({ needsSetup: true }),
     getDraftLotsMissingPhotos: () =>
-      input.repoFactory.root.lot.countMatching({ status: "draft", needsPhotos: true }),
+      // Read as staff see it: a lot sent to ATG has its photos on ATG, not a LAX task.
+      input.repoFactory.root.lot.countMatching({
+        status: "draft",
+        needsPhotos: true,
+        staffNow: input.now(),
+      }),
     getAmlScreeningsPending: () => input.amlService.countPendingReviews(),
     getSourceOfFundsPending: () => input.sourceOfFundsService.countPending(),
     getTelephoneBookingsPending: () => input.telephoneBidBookingService.countGlobalPending(),

@@ -39,6 +39,7 @@ export function parseAdminSaleReadinessRow(raw: unknown): AdminSaleReadinessRow 
     href,
     status: String(o.status ?? ""),
     deliveryMode: String(o.deliveryMode ?? ""),
+    runsOn: o.runsOn === "atg" ? "atg" : "lax",
     startTime: parseString(o.startTime),
     daysToStart: typeof o.daysToStart === "number" ? o.daysToStart : null,
     lotsTotal: typeof o.lotsTotal === "number" ? o.lotsTotal : 0,

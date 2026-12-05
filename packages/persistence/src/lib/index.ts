@@ -181,3 +181,10 @@ export {
   NOTIFICATION_OUTBOX_RETRY_MAX_MS,
   notificationOutboxRetryDelayMs,
 } from "./notification-outbox-claim.js";
+export { isAtgBiddingClosed, loadDraftOwnerships } from "./atg-draft-ownership.js";
+export {
+  SaleStaffStateFactsService,
+  buildSaleStaffStateFacts,
+  type ISaleStaffStateFactsService,
+} from "./sale-staff-state-facts.js";
+export { LotStaffReadService, type ILotStaffReadService } from "./lot-staff-read.js";

@@ -1,4 +1,5 @@
 import type { ISaleChannelReader } from "@auction/persistence/interfaces";
+import { isAtgBiddingClosed, loadDraftOwnerships } from "@auction/persistence/lib";
 import type { AtgLotPublicResult, AtgSaleOwnershipSnapshot, Lot, Sale } from "@auction/types";
 import type { ReadableLot } from "../lib/public-lot-parties.js";
 
@@ -31,23 +32,6 @@ export async function withSellingPlatforms<T extends Sale>(
   sales: T[],
 ): Promise<T[]> {
   return applySellingPlatforms(await loadDraftOwnerships(reader, sales), sales);
-}
-
-/** One batched read of where each draft sale sells; other statuses are never looked up. */
-export async function loadDraftOwnerships(
-  reader: Pick<ISaleChannelReader, "getSaleOwnerships"> | null | undefined,
-  sales: ReadonlyArray<Pick<Sale, "id" | "status">>,
-): Promise<Map<string, AtgSaleOwnershipSnapshot>> {
-  const draftIds = sales.filter((s) => s.status === "draft").map((s) => s.id);
-  if (!reader || draftIds.length === 0) return new Map();
-  return reader.getSaleOwnerships(draftIds);
-}
-
-/** ATG has reported every lot it was sent as ended (false when no lot was sent). */
-export function isAtgBiddingClosed(
-  owned: Pick<AtgSaleOwnershipSnapshot, "atgLotCount" | "atgEndedLotCount">,
-): boolean {
-  return owned.atgLotCount > 0 && owned.atgEndedLotCount >= owned.atgLotCount;
 }
 
 /** The pure half of {@link withSellingPlatforms}: tags sales from ownership already read. */
@@ -165,3 +149,5 @@ export function withAtgLotResults<T extends ReadableLot>(
 ): Promise<T[]> {
   return withAtgLotsOfSales(reader, [sale], lots);
 }
+
+export { isAtgBiddingClosed, loadDraftOwnerships };

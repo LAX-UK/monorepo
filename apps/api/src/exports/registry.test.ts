@@ -35,6 +35,10 @@ function baseDeps(overrides: Partial<IExportProviderDeps> = {}): IExportProvider
     legalEntityRepo: {
       findActiveMembership: vi.fn().mockResolvedValue(null),
     } as unknown as IExportProviderDeps["legalEntityRepo"],
+    staffState: {
+      forSales: vi.fn().mockResolvedValue(new Map()),
+      forLots: vi.fn().mockResolvedValue(new Map()),
+    },
     ...overrides,
   };
 }

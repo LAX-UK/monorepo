@@ -59,7 +59,7 @@ export function createComplianceUploadExportMedia(
     uploadObjectReader,
   } = repos;
 
-  const exportProviderDeps = createExportProviderDeps(db, repos);
+  const exportProviderDeps = createExportProviderDeps(db, repos, infra.atgSyncQueue != null);
   const exportProviders = createExportProviders(exportProviderDeps);
   const exportJobRepo = new DrizzleExportJobRepository(db);
   const exportService = new ExportService(

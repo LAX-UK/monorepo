@@ -157,6 +157,8 @@ describe("sale readiness links", () => {
           saleId: "sale-1",
           title: "Sale",
           status: "scheduled",
+          staffBucket: "upcoming",
+          atgOwned: false,
           deliveryMode: "online",
           startTime: new Date("2026-06-01T00:00:00.000Z"),
           lotsTotal: 3,

@@ -17,6 +17,25 @@ export type ExportProvider<TFilters extends Record<string, unknown> = Record<str
   filterSummary(filters: TFilters): string;
 };
 
+/**
+ * Like {@link batchedRows}, for rows that need one read for the whole page (the state staff see):
+ * a page is turned into rows in one call, so the extra read runs once per page, not once per row.
+ */
+export async function* batchedPageRows<T>(
+  fetchPage: (offset: number, limit: number) => Promise<T[]>,
+  mapPage: (page: T[]) => Promise<ExportRow[]>,
+  pageSize = 1000,
+): AsyncGenerator<ExportRow> {
+  let offset = 0;
+  while (true) {
+    const page = await fetchPage(offset, pageSize);
+    if (page.length === 0) break;
+    for (const row of await mapPage(page)) yield row;
+    if (page.length < pageSize) break;
+    offset += pageSize;
+  }
+}
+
 export async function* batchedRows<T>(
   fetchPage: (offset: number, limit: number) => Promise<T[]>,
   mapRow: (row: T) => ExportRow,
