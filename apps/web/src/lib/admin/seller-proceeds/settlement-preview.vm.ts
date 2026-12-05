@@ -258,10 +258,10 @@ export function buildSettlementPreview(
     run:
       payable > 0
         ? {
-            label: `Run settlement for ${amount}`,
+            label: `Prepare payout for ${amount}`,
             amount,
-            confirmTitle: `Pay ${amount} to ${sellerName} now?`,
-            confirmBody: `A payout is created at once from the ${paidFrom(ready, dealRows.length)} above and sent to the seller's payout account.${stayHeld(held)} It cannot be undone from here.`,
+            confirmTitle: `Prepare a ${amount} payout for ${sellerName}?`,
+            confirmBody: `A scheduled payout is created from the ${paidFrom(ready, dealRows.length)} above. No money is sent yet: send it from the payout with Send now, or use Mark paid with the payment reference once the seller has been paid.${stayHeld(held)} It cannot be undone from here.`,
             confirmed: {
               netPence: totals.netPence,
               paymentIds: pending.sales.flatMap((sale) =>
@@ -278,8 +278,12 @@ export function buildSettlementPreview(
 export const SETTLEMENT_COPY = {
   nothingToSettle: "No captured payments are waiting to settle for this entity.",
   openPayoutTitle: "This entity already has an open payout",
-  allHeldTitle: "Nothing can be paid yet",
+  allHeldTitle: "Nothing can be prepared yet",
   vatMissingTitle: "Payouts are held",
+  /** What a run does, and what sends the money. Shown on the page above the seller picker. */
+  runPreparesTitle: "A run prepares a payout; it does not send money",
+  runPreparesBody:
+    "Running a settlement adds the ready sales to a scheduled payout. Money leaves only when someone uses Send now on that payout, or records the seller as paid with Mark paid and the payment reference. Automatic payouts, when switched on, are the only exception.",
   vatMissing:
     "Payouts are held until an Administrator sets whether the company charges VAT on commission, in Finance › Settings.",
   vatCompany: BID_COMPANY_NAME,
@@ -287,5 +291,5 @@ export const SETTLEMENT_COPY = {
   reasonHint: "Kept with the payout and in the audit log.",
   figuresChangedTitle: "Figures changed — review again",
   figuresChanged:
-    "What this seller would be paid changed since you opened the preview, so nothing was paid. The preview has been refreshed; check it and confirm again.",
+    "What this seller would be paid changed since you opened the preview, so no payout was created. The preview has been refreshed; check it and confirm again.",
 } as const;

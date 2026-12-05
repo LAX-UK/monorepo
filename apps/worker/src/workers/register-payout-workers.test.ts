@@ -1,5 +1,9 @@
 import { PAYOUT_SETTLEMENT_QUEUE_NAME } from "@auction/queues";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  AutomaticPayoutRunPartlyFailedError,
+  AutomaticPayoutRunRefusedError,
+} from "../jobs/automatic-payout-run.js";
 
 type Processor = () => Promise<void>;
 type FakeQueue = {
@@ -13,6 +17,7 @@ const captured = vi.hoisted(() => ({
   removeRepeatableImpl: null as null | (() => Promise<boolean>),
 }));
 vi.mock("bullmq", () => ({
+  UnrecoverableError: class extends Error {},
   Queue: class {
     add = vi.fn(async () => ({}));
     removeRepeatable = vi.fn(async () => (captured.removeRepeatableImpl ?? (async () => true))());
@@ -29,13 +34,18 @@ vi.mock("bullmq", () => ({
     close = vi.fn(async () => {});
   },
 }));
-const runJob = vi.hoisted(() => vi.fn(async () => {}));
+const runJob = vi.hoisted(() => vi.fn(async (): Promise<unknown> => "completed"));
+const recordRun = vi.hoisted(() => vi.fn());
+vi.mock("../lib/payout-automatic-run-metrics.js", () => ({
+  recordAutomaticPayoutRun: recordRun,
+}));
 vi.mock("../jobs/bulk-payout-settlement.js", () => ({ runBulkPayoutSettlementJob: runJob }));
 
 import { registerPayoutWorkers } from "./register-payout-workers.js";
 
 function register(automatic: boolean, cronSecret: string | null = "x".repeat(32)) {
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+  const heartbeat = vi.fn(async () => {});
   const deps = {
     env: {
       CRON_INTERNAL_SECRET: cronSecret ?? undefined,
@@ -45,12 +55,12 @@ function register(automatic: boolean, cronSecret: string | null = "x".repeat(32)
     bullConnection: { connection: {} },
     queueOpts: () => ({}),
     sentryMonitorSlugs: {},
-    heartbeat: vi.fn(async () => {}),
+    heartbeat,
     financeCronDispatch: { id: "dispatch" },
   } as never;
   registerPayoutWorkers(deps);
   const queue = captured.queues.find((q) => q.name === PAYOUT_SETTLEMENT_QUEUE_NAME);
-  return { queue, log };
+  return { queue, log, heartbeat };
 }
 
 describe("registerPayoutWorkers weekly settlement", () => {
@@ -58,6 +68,8 @@ describe("registerPayoutWorkers weekly settlement", () => {
     captured.queues.length = 0;
     captured.removeRepeatableImpl = null;
     runJob.mockClear();
+    runJob.mockResolvedValue("completed");
+    recordRun.mockClear();
   });
 
   it("registers the Monday repeat when automatic settlement is on", () => {
@@ -105,6 +117,49 @@ describe("registerPayoutWorkers weekly settlement", () => {
     expect(runJob).toHaveBeenCalledWith(
       expect.objectContaining({ automaticSettlementEnabled: false }),
     );
+  });
+
+  it("counts a completed run and records its heartbeat", async () => {
+    const { heartbeat } = register(true);
+    await captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.();
+    expect(recordRun).toHaveBeenCalledWith("completed");
+    expect(heartbeat).toHaveBeenCalledWith("payout-settlement");
+  });
+
+  it("counts a deferred run as healthy", async () => {
+    runJob.mockResolvedValue("deferred");
+    const { heartbeat } = register(true);
+    await captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.();
+    expect(recordRun).toHaveBeenCalledWith("deferred");
+    expect(heartbeat).toHaveBeenCalledWith("payout-settlement");
+  });
+
+  it("counts a refused run, fails the job and writes no heartbeat", async () => {
+    runJob.mockRejectedValue(new AutomaticPayoutRunRefusedError());
+    const { heartbeat } = register(false);
+    await expect(captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.()).rejects.toThrow(
+      "automatic_payouts_off",
+    );
+    expect(recordRun).toHaveBeenCalledWith("refused");
+    expect(heartbeat).not.toHaveBeenCalledWith("payout-settlement");
+  });
+
+  it("counts a partly failed run as not healthy", async () => {
+    runJob.mockRejectedValue(new AutomaticPayoutRunPartlyFailedError(2));
+    const { heartbeat } = register(true);
+    await expect(captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.()).rejects.toThrow();
+    expect(recordRun).toHaveBeenCalledWith("partly_failed");
+    expect(heartbeat).not.toHaveBeenCalledWith("payout-settlement");
+  });
+
+  it("counts any other failure as failed and rethrows it", async () => {
+    runJob.mockRejectedValue(new Error("redis down"));
+    const { heartbeat } = register(true);
+    await expect(captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.()).rejects.toThrow(
+      "redis down",
+    );
+    expect(recordRun).toHaveBeenCalledWith("failed");
+    expect(heartbeat).not.toHaveBeenCalledWith("payout-settlement");
   });
 
   it("schedules nothing without the cron secret", () => {

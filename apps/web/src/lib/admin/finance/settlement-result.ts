@@ -3,7 +3,10 @@
  * text, so a crafted link cannot put its own words on a staff page. Every message is fixed here.
  */
 export const SETTLEMENT_RESULTS = {
-  started: { tone: "success", message: "Settlement run started successfully." },
+  started: {
+    tone: "success",
+    message: "Payout prepared. It is scheduled: send it from the payout, or mark it paid.",
+  },
   missing_seller: { tone: "error", message: "Select a seller before running settlement." },
   reason_required: {
     tone: "error",

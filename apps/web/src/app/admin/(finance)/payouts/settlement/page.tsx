@@ -9,6 +9,7 @@ import {
 } from "@/lib/admin/finance/load-settlement-page";
 import { SETTLEMENT_RESULT_PARAM } from "@/lib/admin/finance/settlement-result";
 import { loadFinanceNotice } from "@/lib/admin/seller-proceeds/load-finance-notice";
+import { SETTLEMENT_COPY } from "@/lib/admin/seller-proceeds/settlement-preview.vm";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { SELLER_AGREEMENT_RECORD_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
@@ -18,7 +19,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForPrivate(
   "Settlement run",
-  "Pay one seller now from their captured payments.",
+  "Prepare one seller's payout from their captured payments.",
 );
 
 export default async function PayoutSettlementPage({
@@ -34,6 +35,11 @@ export default async function PayoutSettlementPage({
   const canRecordAgreement =
     user !== null &&
     userHasAccessTo(user.role as UserRole, user.staffRoles, SELLER_AGREEMENT_RECORD_ACCESS);
+  const runNotice = (
+    <Notice tone="info" title={SETTLEMENT_COPY.runPreparesTitle}>
+      {SETTLEMENT_COPY.runPreparesBody}
+    </Notice>
+  );
   const ruleNotice = notice ? (
     <FinanceRuleNotice content={notice.content} dismissCookie={notice.dismissCookie} />
   ) : null;
@@ -50,21 +56,18 @@ export default async function PayoutSettlementPage({
         />
       }
       title="Settlement run"
-      description="Pay one seller now from their captured payments. The nightly run settles everyone else."
-      {...(error || ruleNotice
-        ? {
-            notice: (
-              <div className="flex flex-col gap-3">
-                {ruleNotice}
-                {error ? (
-                  <Notice tone="danger" alert title="The settlement did not run">
-                    {error}
-                  </Notice>
-                ) : null}
-              </div>
-            ),
-          }
-        : {})}
+      description="Prepare one seller's payout from their captured payments. Nothing is sent to the seller from this page."
+      notice={
+        <div className="flex flex-col gap-3">
+          {runNotice}
+          {ruleNotice}
+          {error ? (
+            <Notice tone="danger" alert title="The settlement did not run">
+              {error}
+            </Notice>
+          ) : null}
+        </div>
+      }
     >
       <UrlSuccessToast message={success} param={SETTLEMENT_RESULT_PARAM} />
       <PayoutSettlementWorkspace

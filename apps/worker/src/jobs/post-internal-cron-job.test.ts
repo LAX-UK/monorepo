@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TransientCronError, postInternalCronJob } from "./post-internal-cron-job.js";
+import {
+  InternalCronRefusedError,
+  TransientCronError,
+  postInternalCronJob,
+} from "./post-internal-cron-job.js";
 
 describe("postInternalCronJob", () => {
   beforeEach(() => {
@@ -34,6 +38,31 @@ describe("postInternalCronJob", () => {
     expect(log.warn).toHaveBeenCalledWith(
       expect.objectContaining({ reason: "settlement_already_running" }),
       "internal_cron_deferred_lock_contention",
+    );
+  });
+
+  it("throws a refusal, even with treat409AsSuccess, when the API says automatic payouts are off", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 409,
+        text: async () => JSON.stringify({ error: "automatic_payouts_off" }),
+      }),
+    );
+    const log = { warn: vi.fn(), error: vi.fn() };
+    await expect(
+      postInternalCronJob({
+        apiBaseUrl: "http://api.test",
+        cronSecret: "secret",
+        path: "bulk-payout-settlement",
+        log: log as never,
+        treat409AsSuccess: true,
+      }),
+    ).rejects.toBeInstanceOf(InternalCronRefusedError);
+    expect(log.error).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "automatic_payouts_off" }),
+      "internal_cron_refused",
     );
   });
 

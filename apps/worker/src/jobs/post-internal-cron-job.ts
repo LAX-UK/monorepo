@@ -1,3 +1,4 @@
+import { AUTOMATIC_PAYOUTS_OFF } from "@auction/finance-runtime";
 import type pino from "pino";
 
 const DEFAULT_INTERNAL_CRON_TIMEOUT_MS = 120_000;
@@ -20,6 +21,29 @@ export class TransientCronError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "TransientCronError";
+  }
+}
+
+/** The API answered 409 with a refusal code: the job was declined on purpose, not held up by a lock. */
+export class InternalCronRefusedError extends Error {
+  constructor(
+    readonly path: string,
+    readonly reason: string,
+  ) {
+    super(`${path.replace(/\//g, "_")}_refused:${reason}`);
+    this.name = "InternalCronRefusedError";
+  }
+}
+
+const REFUSAL_CODES: ReadonlySet<string> = new Set([AUTOMATIC_PAYOUTS_OFF]);
+
+function refusalReason(responseText: string): string | null {
+  try {
+    const body = JSON.parse(responseText) as { error?: unknown } | null;
+    const code = body?.error;
+    return typeof code === "string" && REFUSAL_CODES.has(code) ? code : null;
+  } catch {
+    return null;
   }
 }
 
@@ -122,6 +146,13 @@ export async function postInternalCronJob(opts: {
     opts.log.warn({ url }, `${opts.path} skipped (API reports cron_not_configured)`);
     return { ok: true, outcome: "skipped", reason: "cron_not_configured" };
   }
+  // A 409 can be a held lock or a refusal; the refusal is never treated as success.
+  const conflictText = res.status === 409 ? await res.text() : null;
+  const refusal = conflictText === null ? null : refusalReason(conflictText);
+  if (refusal) {
+    opts.log.error({ url, path: opts.path, reason: refusal }, "internal_cron_refused");
+    throw new InternalCronRefusedError(opts.path, refusal);
+  }
   if (opts.treat409AsSuccess && res.status === 409) {
     const reason =
       opts.path === "bulk-payout-settlement"
@@ -134,7 +165,7 @@ export async function postInternalCronJob(opts: {
     return { ok: true, outcome: "deferred", reason };
   }
   if (!res.ok) {
-    const text = await res.text();
+    const text = conflictText ?? (await res.text());
     opts.log.error({ status: res.status, body: text, url }, `${opts.path} request failed`);
     throw new Error(`${opts.path.replace(/\//g, "_")}_failed:${res.status}`);
   }

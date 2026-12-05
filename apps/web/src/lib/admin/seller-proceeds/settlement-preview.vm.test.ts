@@ -4,7 +4,7 @@ import {
   FIXTURE_PREVIEW_SALES,
   fixtureSettlementPreview,
 } from "./seller-proceeds.fixture";
-import { buildSettlementPreview } from "./settlement-preview.vm";
+import { SETTLEMENT_COPY, buildSettlementPreview } from "./settlement-preview.vm";
 
 const statusLabel = (status: string) => (status === "scheduled" ? "Scheduled" : status);
 
@@ -61,11 +61,11 @@ describe("buildSettlementPreview", () => {
       buildSettlementPreview(fixtureSettlementPreview(), "Northbank Gallery Ltd", statusLabel),
     );
     expect(model.run).toEqual({
-      label: "Run settlement for £72,228.50",
+      label: "Prepare payout for £72,228.50",
       amount: "£72,228.50",
-      confirmTitle: "Pay £72,228.50 to Northbank Gallery Ltd now?",
+      confirmTitle: "Prepare a £72,228.50 payout for Northbank Gallery Ltd?",
       confirmBody:
-        "A payout is created at once from the 3 ready sales above and sent to the seller's payout account. Lot 21 stays held. It cannot be undone from here.",
+        "A scheduled payout is created from the 3 ready sales above. No money is sent yet: send it from the payout with Send now, or use Mark paid with the payment reference once the seller has been paid. Lot 21 stays held. It cannot be undone from here.",
       confirmed: {
         netPence: 7_222_850,
         paymentIds: FIXTURE_PREVIEW_SALES.flatMap((sale) =>
@@ -121,9 +121,9 @@ describe("buildSettlementPreview", () => {
     expect(model.summary.deals).toBe("£15,690.00");
     expect(model.summary.net).toBe("£87,918.50");
     expect(model.run).toMatchObject({
-      confirmTitle: "Pay £87,918.50 to Northbank Gallery Ltd now?",
+      confirmTitle: "Prepare a £87,918.50 payout for Northbank Gallery Ltd?",
       confirmBody:
-        "A payout is created at once from the 3 ready sales and 1 private sale above and sent to the seller's payout account. Lot 21 stays held. It cannot be undone from here.",
+        "A scheduled payout is created from the 3 ready sales and 1 private sale above. No money is sent yet: send it from the payout with Send now, or use Mark paid with the payment reference once the seller has been paid. Lot 21 stays held. It cannot be undone from here.",
       confirmed: { netPence: 8_791_850, dealIds: [FIXTURE_PREVIEW_DEALS[0]?.dealId] },
     });
   });
@@ -228,5 +228,26 @@ describe("buildSettlementPreview", () => {
     expect(model.premiumLine).toContain(
       "Lot 21 and Lot 22 stay held and join a later payout once their agreements are recorded.",
     );
+  });
+});
+
+describe("settlement run copy", () => {
+  it("says a run prepares a payout and where the money is sent from", () => {
+    expect(SETTLEMENT_COPY.runPreparesTitle).toBe(
+      "A run prepares a payout; it does not send money",
+    );
+    expect(SETTLEMENT_COPY.runPreparesBody).toContain("Send now");
+    expect(SETTLEMENT_COPY.runPreparesBody).toContain("Mark paid and the payment reference");
+  });
+
+  it("never tells staff the run sends the money", () => {
+    const model = buildSettlementPreview(
+      fixtureSettlementPreview(),
+      "Northbank Gallery Ltd",
+      (s) => s,
+    );
+    if (model.kind !== "sales" || !model.run) throw new Error("expected a runnable preview");
+    expect(model.run.confirmBody).toContain("No money is sent yet");
+    expect(model.run.confirmBody).not.toContain("sent to the seller");
   });
 });

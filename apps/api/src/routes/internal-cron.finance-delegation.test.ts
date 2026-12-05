@@ -84,6 +84,7 @@ function appForEnv(envPartial: Partial<Env>) {
     PAYMENT_PENDING_EXPIRE_DAYS: 14,
     PAYMENT_AUTHORIZED_EXPIRE_DAYS: 30,
     DISABLE_PAYOUT_SETTLEMENT: false,
+    PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED: true,
     ...envPartial,
   } as Env;
   return new Hono().route("/internal/jobs", createInternalCronRoutes(minimalContainer(), env));

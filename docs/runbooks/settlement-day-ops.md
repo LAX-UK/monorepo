@@ -1,6 +1,14 @@
 # Settlement day ops (Monday 09:00 UTC)
 
-The Monday run happens by itself only when the worker has `PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED=true`. It is off by default: payouts are sent from the admin dashboard, and a Monday run that was queued while it is off logs `bulk_payout_settlement_refused` and sends nothing. With it off, the Sentry cron monitor for `payout-settlement` expects no check-ins, so pause it there.
+The Monday run happens by itself only when `PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED=true` on **both** the worker and the API (set the same value on each). It is off by default: payouts are sent from the admin dashboard.
+
+When it is off:
+
+- No weekly job is registered, so no run is expected. **Pause the Sentry cron monitor `payout-settlement`** while it is off, and resume it when automatic payouts are switched on.
+- The API endpoint `POST /internal/jobs/bulk-payout-settlement` answers `409 {"error":"automatic_payouts_off"}` before taking the lock or touching Stripe, so a call by hand is refused too.
+- A run that still starts (left in the queue, or the endpoint called by the worker) is refused: it logs `bulk_payout_settlement_refused` at error level, sends an **error** check-in to the monitor, does not write the `payout-settlement` heartbeat and adds one to `payout_automatic_run_total{outcome="refused"}`. It is not retried.
+- A run in which a transfer failed (worker-owned mode) ends the same way with `outcome="partly_failed"`; any other failure counts as `outcome="failed"`. Only `completed` and `deferred` (another run held the lock) are healthy.
+- If the worker has it on and the API does not, a run in API-rollback mode is refused by the API and shows as `refused`: set both.
 
 Bulk seller settlement runs on a **single owner** per environment. Confirm flags before reading logs:
 

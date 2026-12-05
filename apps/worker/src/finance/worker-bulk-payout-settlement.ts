@@ -1,6 +1,7 @@
-import type {
-  BulkSettlementWithTransfersResult,
-  FinanceRuntimeEnv,
+import {
+  type BulkSettlementWithTransfersResult,
+  type FinanceRuntimeEnv,
+  decideAutomaticPayoutRun,
 } from "@auction/finance-runtime";
 import type { Redis } from "ioredis";
 import type pino from "pino";
@@ -21,7 +22,13 @@ export async function runWorkerBulkPayoutSettlement(input: {
   redis: Redis;
   log: pino.Logger;
   settlement: WorkerPayoutSettlementContext;
+  /** Whether the environment allows the scheduled run; false refuses it before anything runs. */
+  automaticEnabled: boolean;
 }): Promise<WorkerBulkPayoutSettlementResult> {
+  const decision = decideAutomaticPayoutRun({ automaticEnabled: input.automaticEnabled });
+  if (!decision.allowed) {
+    throw new Error(decision.reason);
+  }
   if (input.env.DISABLE_PAYOUT_SETTLEMENT) {
     throw new Error("payout_settlement_disabled");
   }
