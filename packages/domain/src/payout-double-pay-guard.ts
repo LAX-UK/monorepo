@@ -1,5 +1,6 @@
 import { poundsLabel } from "./payout-amounts.js";
 import type { PayoutDisbursement, PayoutLifecycleStatus } from "./payout-state-machine.js";
+import { lastTransferOutcomeUnknown } from "./payout-transfer-attempt.js";
 
 /**
  * The rules that stop one payout, or one line, being paid twice.
@@ -57,8 +58,16 @@ export function linesToSend(
   return lineIds.filter((lineId) => !lineHasLiveTransfer(lineId, disbursements));
 }
 
-function hasUnknownOutcome(disbursements: ReadonlyArray<PayoutDisbursement>): boolean {
-  return disbursements.some((item) => item.status === "outcome_unknown");
+/** A transfer whose outcome Stripe has not confirmed: a disbursement, or the payout's own marker. */
+function hasUnknownOutcome(facts: PayGuardFacts): boolean {
+  return (
+    lastTransferOutcomeUnknown(facts) ||
+    facts.disbursements.some((item) => item.status === "outcome_unknown")
+  );
+}
+
+function hasPendingTransfer(disbursements: ReadonlyArray<PayoutDisbursement>): boolean {
+  return disbursements.some((item) => item.method === "stripe" && item.status === "pending");
 }
 
 function outsideStripeRecorded(disbursements: ReadonlyArray<PayoutDisbursement>): boolean {
@@ -70,6 +79,7 @@ const refuse = (code: GuardRefusalCode, message: string) =>
 
 export type PayGuardFacts = {
   status: PayoutLifecycleStatus;
+  failureReason: string | null;
   disbursements: ReadonlyArray<PayoutDisbursement>;
 };
 
@@ -87,10 +97,11 @@ function sharedRefusal(facts: PayGuardFacts): GuardDecision | null {
       "Already recorded as paid. Check the payout before doing anything else.",
     );
   }
-  if (hasUnknownOutcome(facts.disbursements)) {
+  if (hasUnknownOutcome(facts)) {
     return refuse("outcome_unknown", TRANSFER_IN_FLIGHT_MESSAGE);
   }
   if (
+    hasPendingTransfer(facts.disbursements) ||
     facts.status === "sending" ||
     facts.status === "in_transit" ||
     facts.status === "transfer_blocked"
@@ -105,8 +116,8 @@ function sharedRefusal(facts: PayGuardFacts): GuardDecision | null {
 
 /**
  * Whether Stripe may be asked to pay the payout. Refused once any payment outside Stripe is
- * recorded, while a transfer is in flight or its outcome unknown, and from any status but open or
- * failed. A failed payout needs something left to send.
+ * recorded, while a transfer is pending, in flight or its outcome unknown (on a disbursement or on
+ * the payout), and from any status but open or failed. A failed payout needs something left to send.
  */
 export function evaluateStripePay(
   facts: PayGuardFacts & { unsentLineIds: ReadonlyArray<string> },

@@ -13,6 +13,10 @@ import {
   type PayoutDisbursement,
   type PayoutLifecycleStatus,
 } from "./payout-state-machine.js";
+import {
+  TRANSFER_OUTCOME_UNKNOWN_PREFIX,
+  TRANSFER_REFUSED_PREFIX,
+} from "./payout-transfer-attempt.js";
 
 const transfer = (
   lineId: string | null,
@@ -64,9 +68,25 @@ describe("lineHasLiveTransfer and linesToSend", () => {
   });
 });
 
+describe("a pending transfer", () => {
+  it("refuses Stripe pay on an open or failed payout", () => {
+    for (const status of ["scheduled", "failed"] as const) {
+      expect(
+        evaluateStripePay({
+          status,
+          failureReason: null,
+          disbursements: [transfer("a", "pending")],
+          unsentLineIds: ["a", "b"],
+        }),
+      ).toMatchObject({ ok: false, refusal: { code: "transfer_in_flight" } });
+    }
+  });
+});
+
 describe("evaluateStripePay", () => {
   const facts = (status: PayoutLifecycleStatus, disbursements: PayoutDisbursement[] = []) => ({
     status,
+    failureReason: null,
     disbursements,
     unsentLineIds: ["a", "b"],
   });
@@ -133,6 +153,7 @@ describe("evaluateRecordOutsideStripe", () => {
     overrides: { netMinor?: number; unsentLinesCheckedWithStripe?: boolean } = {},
   ) => ({
     status,
+    failureReason: null,
     disbursements,
     netMinor: 8_467_00,
     unsentLinesCheckedWithStripe: false,
@@ -210,14 +231,38 @@ describe("evaluateRecordOutsideStripe", () => {
   });
 
   it("never lets both ways pay one payout: after either, the other is refused", () => {
-    const afterStripe = [transfer("a", "pending")];
-    expect(evaluateRecordOutsideStripe(facts("scheduled", afterStripe)).ok).toBe(true);
-    // The send path moves the payout to sending in the same transaction, which the guard refuses.
-    expect(evaluateRecordOutsideStripe(facts("sending", afterStripe)).ok).toBe(false);
+    // A pending Stripe transfer refuses a payment by hand even on a payout still marked open.
+    for (const status of ["scheduled", "failed", "sending"] as const) {
+      expect(
+        evaluateRecordOutsideStripe(
+          facts(status, [transfer("a", "pending")], { unsentLinesCheckedWithStripe: true }),
+        ).ok,
+      ).toBe(false);
+    }
     expect(
-      evaluateStripePay({ status: "scheduled", disbursements: [byHand()], unsentLineIds: ["a"] })
-        .ok,
+      evaluateStripePay({
+        status: "scheduled",
+        failureReason: null,
+        disbursements: [byHand()],
+        unsentLineIds: ["a"],
+      }).ok,
     ).toBe(false);
+  });
+
+  it("refuses on the payout's own unknown-outcome marker, with no disbursement row", () => {
+    const failureReason = `${TRANSFER_OUTCOME_UNKNOWN_PREFIX} api_error - boom`;
+    expect(evaluateRecordOutsideStripe({ ...facts("scheduled"), failureReason })).toMatchObject({
+      ok: false,
+      refusal: { code: "outcome_unknown" },
+    });
+    expect(
+      evaluateStripePay({ ...facts("scheduled"), failureReason, unsentLineIds: ["a"] }),
+    ).toMatchObject({ ok: false, refusal: { code: "outcome_unknown" } });
+  });
+
+  it("is not stopped by a refused transfer's own marker", () => {
+    const failureReason = `${TRANSFER_REFUSED_PREFIX} card_declined - no`;
+    expect(evaluateRecordOutsideStripe({ ...facts("scheduled"), failureReason }).ok).toBe(true);
   });
 });
 

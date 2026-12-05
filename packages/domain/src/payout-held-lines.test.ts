@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { netMatchesGrossLessFees } from "./payout-allocation.js";
+import { minorOfAmount } from "./payout-amounts.js";
 import {
   automaticHoldReason,
   evaluateMoveBack,
@@ -8,8 +10,10 @@ import {
   isLineLocationValid,
   lineLocation,
   payoutTotalLines,
+  rejoinsWhenPayoutFreezes,
 } from "./payout-held-lines.js";
 import type { FreezeFacts, PayoutDisbursement } from "./payout-state-machine.js";
+import { payoutTotals } from "./selling-records.js";
 
 const open: FreezeFacts = {
   status: "scheduled",
@@ -35,6 +39,34 @@ describe("line location", () => {
   ])("%j is %s", (line, kind, valid) => {
     expect(lineLocation(line)).toBe(kind);
     expect(isLineLocationValid(line)).toBe(valid);
+  });
+
+  it("keeps net = gross - fees on a payout whose held lines are left out", () => {
+    const sale = (amount: string, fee: string) => ({
+      kind: "sale",
+      amount,
+      payment: { amount, platformFee: fee },
+    });
+    const lines = [
+      { ...sale("1000.00", "150.00"), ...onPayout },
+      { ...sale("400.00", "60.00"), ...onPayout },
+      { ...sale("700.00", "105.00"), ...held },
+    ];
+    const totals = payoutTotals(payoutTotalLines(lines), "12.50");
+    expect(totals).toEqual({
+      gross: "1400.00",
+      platformFee: "210.00",
+      stripeFee: "12.50",
+      net: "1177.50",
+    });
+    expect(
+      netMatchesGrossLessFees({
+        grossMinor: minorOfAmount(totals.gross),
+        platformFeeMinor: minorOfAmount(totals.platformFee),
+        stripeFeeMinor: minorOfAmount(totals.stripeFee),
+        netMinor: minorOfAmount(totals.net),
+      }),
+    ).toBe(true);
   });
 
   it("holds no line in a payout's totals", () => {
@@ -84,6 +116,19 @@ describe("evaluateMoveToNextPayout", () => {
   it("moves a line whose transfer was refused", () => {
     const refused: PayoutDisbursement = { ...created("a"), status: "failed" };
     expect(evaluateMoveToNextPayout(facts({ disbursements: [refused] }))).toEqual({ ok: true });
+  });
+
+  it("needs a reason, and a line that is on this payout", () => {
+    for (const reason of ["", "   "]) {
+      expect(evaluateMoveToNextPayout(facts({ reason }))).toMatchObject({
+        ok: false,
+        refusal: { code: "reason_required" },
+      });
+    }
+    expect(evaluateMoveToNextPayout(facts({ lineOnThisPayout: false }))).toMatchObject({
+      ok: false,
+      refusal: { code: "not_on_payout" },
+    });
   });
 
   it("is not blocked by another line's transfer", () => {
@@ -181,9 +226,21 @@ describe("holdAtSend", () => {
   });
 });
 
+describe("rejoinsWhenPayoutFreezes", () => {
+  it.each([
+    [held, false, false, true],
+    [held, true, false, false],
+    [held, false, true, false],
+    [onPayout, false, false, false],
+  ])("%j dispute %s refund %s -> %s", (line, disputeOpen, refundOpen, expected) => {
+    expect(rejoinsWhenPayoutFreezes({ line, disputeOpen, refundOpen })).toBe(expected);
+  });
+});
+
 describe("heldLineReturn", () => {
   const facts = (overrides: Partial<Parameters<typeof heldLineReturn>[0]> = {}) => ({
     line: held,
+    cause: "dispute" as const,
     disputeOpen: false,
     disputeLost: false,
     refundOpen: false,
@@ -214,6 +271,28 @@ describe("heldLineReturn", () => {
     expect(heldLineReturn(facts({ disputeLost: true, companionLineReady: true }))).toEqual({
       returns: true,
       withCompanion: true,
+    });
+  });
+
+  it("returns a refund hold only with its refund line", () => {
+    expect(heldLineReturn(facts({ cause: "refund" }))).toEqual({
+      returns: false,
+      reason: "awaiting_companion",
+    });
+    expect(heldLineReturn(facts({ cause: "refund", companionLineReady: true }))).toEqual({
+      returns: true,
+      withCompanion: true,
+    });
+    expect(heldLineReturn(facts({ cause: "refund", refundOpen: true }))).toEqual({
+      returns: false,
+      reason: "refund_open",
+    });
+  });
+
+  it("never returns a hold staff chose, whatever has closed", () => {
+    expect(heldLineReturn(facts({ cause: "staff", companionLineReady: true }))).toEqual({
+      returns: false,
+      reason: "staff_hold",
     });
   });
 

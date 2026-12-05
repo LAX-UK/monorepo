@@ -13,7 +13,9 @@ import { type FreezeFacts, type PayoutDisbursement, isFrozen } from "./payout-st
  * - `evaluateMoveBack(facts)`: whether staff may move a held line back into the open payout.
  * - `automaticHoldReason(facts)`: the reason a new dispute or buyer refund holds a line.
  * - `heldLineReturn(facts)`: whether a held line rejoins by itself (dispute closed without loss,
- *   refund completed, lost dispute together with its dispute line).
+ *   refund completed, lost dispute together with its dispute line); a hold staff chose does not.
+ * - `rejoinsWhenPayoutFreezes(facts)`: held lines join the seller's next payout once the open one
+ *   freezes, unless a dispute or refund is still open.
  * - `holdAtSend(facts)`: a line found disputed or refunded when its transfer is about to be
  *   created is held, never sent.
  *
@@ -42,6 +44,8 @@ export type MoveRefusalCode =
   | "payout_frozen"
   | "transfer_created"
   | "not_held"
+  | "not_on_payout"
+  | "reason_required"
   | "no_open_payout"
   | "dispute_open"
   | "refund_open";
@@ -67,6 +71,12 @@ export type MoveToNextFacts = {
  * exists for it. A line with a created transfer never moves.
  */
 export function evaluateMoveToNextPayout(facts: MoveToNextFacts): MoveDecision {
+  if (!facts.lineOnThisPayout) {
+    return refuse("not_on_payout", "This lot is not on this payout.");
+  }
+  if (facts.reason.trim() === "") {
+    return refuse("reason_required", "Say why this lot is moving to the next payout.");
+  }
   if (isFrozen(facts.payout)) {
     return refuse("payout_frozen", "This payout is being paid, so its lines can't move.");
   }
@@ -118,8 +128,12 @@ export function automaticHoldReason(facts: HoldTriggerFacts): string | null {
   return null;
 }
 
+/** Why a line is held: a dispute or buyer refund (the system), or a person's choice. */
+export type HoldCause = "dispute" | "refund" | "staff";
+
 export type HeldReturnFacts = {
   line: LineLocation;
+  cause: HoldCause;
   disputeOpen: boolean;
   disputeLost: boolean;
   refundOpen: boolean;
@@ -128,24 +142,43 @@ export type HeldReturnFacts = {
 };
 
 export type HeldReturn =
-  | { returns: false; reason: "still_held" | "dispute_open" | "refund_open" | "awaiting_companion" }
+  | {
+      returns: false;
+      reason: "still_held" | "staff_hold" | "dispute_open" | "refund_open" | "awaiting_companion";
+    }
   | { returns: true; withCompanion: boolean };
 
 /**
- * When a held line rejoins the open payout by itself: once its dispute closes without a loss, once
- * its refund completes (with its refund line), or when a lost dispute joins together with its
- * dispute line, so they net.
+ * When a held line rejoins the open payout by itself:
+ * - a dispute hold, once the dispute closes without a loss; a lost dispute joins together with its
+ *   dispute line, so they net;
+ * - a refund hold, once the refund completes, together with its refund line;
+ * - a hold staff chose never returns by itself: staff move it back, or it rejoins when the open
+ *   payout freezes (`rejoinsWhenPayoutFreezes`).
  */
 export function heldLineReturn(facts: HeldReturnFacts): HeldReturn {
   if (lineLocation(facts.line) !== "held") return { returns: false, reason: "still_held" };
+  if (facts.cause === "staff") return { returns: false, reason: "staff_hold" };
   if (facts.disputeOpen) return { returns: false, reason: "dispute_open" };
   if (facts.refundOpen) return { returns: false, reason: "refund_open" };
-  if (facts.disputeLost) {
+  if (facts.cause === "refund" || facts.disputeLost) {
     return facts.companionLineReady
       ? { returns: true, withCompanion: true }
       : { returns: false, reason: "awaiting_companion" };
   }
   return { returns: true, withCompanion: false };
+}
+
+/**
+ * Whether a held line is added to the seller's new payout as soon as the previous one freezes:
+ * every held line whose dispute and buyer refund are closed, a staff hold included.
+ */
+export function rejoinsWhenPayoutFreezes(facts: {
+  line: LineLocation;
+  disputeOpen: boolean;
+  refundOpen: boolean;
+}): boolean {
+  return lineLocation(facts.line) === "held" && !facts.disputeOpen && !facts.refundOpen;
 }
 
 export type HoldAtSendFacts = HoldTriggerFacts & { lineId: string };

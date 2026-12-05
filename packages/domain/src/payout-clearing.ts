@@ -1,4 +1,10 @@
-import { LONDON_WORKING_CALENDAR, type WorkingCalendar, isWorkingDay } from "./working-hours.js";
+import {
+  LONDON_WORKING_CALENDAR,
+  type WorkingCalendar,
+  isWorkingDay,
+  localDateKey,
+  localDateOf,
+} from "./working-hours.js";
 
 /**
  * When a sale may join a seller's open payout, and by when the seller must be paid.
@@ -7,7 +13,8 @@ import { LONDON_WORKING_CALENDAR, type WorkingCalendar, isWorkingDay } from "./w
  * - `payoutPreparationBlockers(settings)`: the settings still unset; while any is, nothing is
  *   prepared and no sale joins a payout.
  * - `clearingFor({ method, paidOn }, settings)`: the sale's cleared date and pay-by date, or
- *   `not_preparable` with what is unset.
+ *   `not_preparable` with what is unset. `clearingForInstant({ method, paidAt }, settings)` does
+ *   the same for a captured payment, taking its London date first (`londonDateOfInstant`).
  * - `evaluateJoin(facts, today)`: whether a sale joins the open payout today, with every reason it
  *   does not (still clearing, dispute open, held by seller terms, settings unset).
  * - `lineJoinsAtOnce(kind)`: refund, dispute and adjustment lines join whatever the hold.
@@ -148,6 +155,31 @@ export function clearingFor(
     clearedOn,
     payBy: addBusinessDays(start, period, calendar),
   };
+}
+
+/**
+ * The London calendar date of an instant, as "YYYY-MM-DD": the day a captured payment counts from.
+ * A payment at 23:30 UTC in summer is already the next day in London, and at 23:30 UTC in winter
+ * it is not, so every payment instant goes through here before it is counted.
+ */
+export function londonDateOfInstant(
+  instant: Date,
+  calendar: WorkingCalendar = LONDON_WORKING_CALENDAR,
+): string {
+  return localDateKey(localDateOf(instant, calendar.timeZone));
+}
+
+/** `clearingFor` for a payment known by its instant (a Stripe capture), not by a date. */
+export function clearingForInstant(
+  input: { method: PayoutPaymentMethod; paidAt: Date },
+  settings: PayoutClearingSettings,
+  calendar: WorkingCalendar = LONDON_WORKING_CALENDAR,
+): Clearing {
+  return clearingFor(
+    { method: input.method, paidOn: londonDateOfInstant(input.paidAt, calendar) },
+    settings,
+    calendar,
+  );
 }
 
 export type JoinFacts = {

@@ -10,7 +10,7 @@ import {
 const sale = (
   lineId: string,
   netMinor: number,
-  chargeRemainingMinor: number | null = null,
+  chargeRemainingMinor: number | null = Number.MAX_SAFE_INTEGER,
 ): AllocationSale => ({
   lineId,
   netMinor,
@@ -231,8 +231,23 @@ describe("allocatePayoutNet", () => {
       expect(result.transfers[0]?.amountMinor).toBe(900_00);
     });
 
-    it("treats a sale with no known charge limit as unrestricted", () => {
-      expect(allocatePayoutNet({ sales: [sale("a", 5, null)], otherLines: [] }).ok).toBe(true);
+    it("refuses a sale with no Stripe charge, even for a zero transfer", () => {
+      for (const net of [5, 0]) {
+        expect(
+          allocatePayoutNet({
+            sales: [sale("ok", 10_00), sale("a", net, null)],
+            otherLines: [],
+          }),
+        ).toEqual({
+          ok: false,
+          refusal: {
+            code: "no_source_payment",
+            message:
+              "A buyer on this payout paid outside Stripe. Pay this seller by bank transfer, or move that lot to the next payout.",
+            lineId: "a",
+          },
+        });
+      }
     });
 
     it("names an unlabelled sale plainly", () => {
@@ -266,7 +281,7 @@ describe("allocatePayoutNet invariants", () => {
         return sale(
           `s${index}`,
           netMinor,
-          next() < 0.3 ? netMinor + Math.floor(next() * 1_000) : null,
+          next() < 0.3 ? netMinor + Math.floor(next() * 1_000) : Number.MAX_SAFE_INTEGER,
         );
       });
       const otherCount = Math.floor(next() * 4);
@@ -288,9 +303,9 @@ describe("allocatePayoutNet invariants", () => {
         expect(transfer.send).toBe(transfer.amountMinor > 0);
         const source = sales.find((s) => s.lineId === transfer.lineId);
         expect(transfer.amountMinor).toBeLessThanOrEqual(source?.netMinor ?? 0);
-        if (source?.chargeRemainingMinor != null) {
-          expect(transfer.amountMinor).toBeLessThanOrEqual(source.chargeRemainingMinor);
-        }
+        expect(transfer.amountMinor).toBeLessThanOrEqual(
+          source?.chargeRemainingMinor ?? Number.NEGATIVE_INFINITY,
+        );
       }
       expect(result.extraTransferMinor).toBeGreaterThanOrEqual(0);
     }

@@ -12,6 +12,9 @@ import { poundsLabel } from "./payout-amounts.js";
  * - `netMatchesGrossLessFees(figures)`: the payout invariant, net = gross - platform fee - Stripe
  *   fee.
  *
+ * A sale with no Stripe charge (`chargeRemainingMinor` null) is refused: Stripe never pays a
+ * sale whose buyer paid outside Stripe.
+ *
  * Invariant (property-tested): when `ok`, the sum of every transfer equals `netMinor`, no transfer
  * is below zero, and none is more than its sale's charge can still fund.
  */
@@ -19,7 +22,10 @@ export type AllocationSale = {
   lineId: string;
   /** What the seller receives for this sale, in pence (zero or more). */
   netMinor: number;
-  /** What the sale's charge can still fund (charge less earlier transfers and refunds); null if unknown. */
+  /**
+   * What the sale's charge can still fund (charge less earlier transfers and refunds); `null` when
+   * the sale has no Stripe charge (the buyer paid outside Stripe), which Stripe can never pay.
+   */
   chargeRemainingMinor: number | null;
   lotLabel?: string | null;
 };
@@ -44,7 +50,11 @@ export type SaleTransfer = {
   send: boolean;
 };
 
-export type AllocationRefusalCode = "unapproved_extra" | "charge_too_small" | "nothing_to_pay";
+export type AllocationRefusalCode =
+  | "unapproved_extra"
+  | "no_source_payment"
+  | "charge_too_small"
+  | "nothing_to_pay";
 
 export type AllocationRefusal = {
   code: AllocationRefusalCode;
@@ -120,6 +130,18 @@ export function allocatePayoutNet(input: AllocationInput): Allocation {
         code: "unapproved_extra",
         message: `A payment of ${poundsLabel(unapproved.amountMinor)} needs a second person to approve`,
         lineId: unapproved.lineId,
+      },
+    };
+  }
+  const unsourced = input.sales.find((sale) => sale.chargeRemainingMinor === null);
+  if (unsourced) {
+    return {
+      ok: false,
+      refusal: {
+        code: "no_source_payment",
+        message:
+          "A buyer on this payout paid outside Stripe. Pay this seller by bank transfer, or move that lot to the next payout.",
+        lineId: unsourced.lineId,
       },
     };
   }

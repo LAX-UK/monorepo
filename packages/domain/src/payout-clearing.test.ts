@@ -5,9 +5,11 @@ import {
   addBusinessDays,
   addCalendarDays,
   clearingFor,
+  clearingForInstant,
   earliestPayBy,
   evaluateJoin,
   lineJoinsAtOnce,
+  londonDateOfInstant,
   payByStanding,
   payoutPreparationBlockers,
 } from "./payout-clearing.js";
@@ -316,5 +318,45 @@ describe("payByStanding", () => {
     // Thursday 24 Dec: two working days on is Wed 30 Dec (25 and 28 are holidays).
     expect(payByStanding("2026-12-30", "2026-12-24")).toMatchObject({ standing: "near" });
     expect(payByStanding("2026-12-31", "2026-12-24")).toMatchObject({ standing: "ok" });
+  });
+});
+
+describe("londonDateOfInstant (clock changes)", () => {
+  it.each([
+    // Winter (GMT): the UTC date is the London date.
+    ["2026-12-01T23:30:00Z", "2026-12-01"],
+    ["2026-12-01T00:00:00Z", "2026-12-01"],
+    // Summer (BST): 23:30 UTC is already the next day in London.
+    ["2026-07-01T23:30:00Z", "2026-07-02"],
+    ["2026-07-01T22:59:00Z", "2026-07-01"],
+    // Spring change, Sun 28 Mar 2027 at 01:00 UTC.
+    ["2027-03-27T23:30:00Z", "2027-03-27"],
+    ["2027-03-28T00:30:00Z", "2027-03-28"],
+    ["2027-03-28T01:30:00Z", "2027-03-28"],
+    ["2027-03-28T23:30:00Z", "2027-03-29"],
+    // Autumn change, Sun 25 Oct 2026 at 01:00 UTC.
+    ["2026-10-24T23:30:00Z", "2026-10-25"],
+    ["2026-10-25T00:30:00Z", "2026-10-25"],
+    ["2026-10-25T23:30:00Z", "2026-10-25"],
+    ["2026-10-26T00:30:00Z", "2026-10-26"],
+  ])("%s is %s in London", (instant, expected) => {
+    expect(londonDateOfInstant(new Date(instant))).toBe(expected);
+  });
+
+  it("counts a late summer capture from the next London day", () => {
+    const result = clearingForInstant(
+      { method: "stripe", paidAt: new Date("2026-07-01T23:30:00Z") },
+      settings(),
+    );
+    expect(result).toMatchObject({ status: "ok", paidOn: "2026-07-02", clearedOn: "2026-07-09" });
+  });
+
+  it("is not preparable from an instant while settings are unset", () => {
+    expect(
+      clearingForInstant(
+        { method: "stripe", paidAt: new Date("2026-07-01T23:30:00Z") },
+        settings({ settlementStart: null }),
+      ).status,
+    ).toBe("not_preparable");
   });
 });

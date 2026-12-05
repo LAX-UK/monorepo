@@ -1,5 +1,5 @@
 import type { PayoutStatus } from "@auction/types";
-import { payoutTakesLines } from "./payout-transfer-attempt.js";
+import { lastTransferOutcomeUnknown } from "./payout-transfer-attempt.js";
 
 /**
  * The payout lifecycle: which status may follow which, what freezes a payout, and what a payout's
@@ -33,31 +33,40 @@ export const PAYOUT_LIFECYCLE_STATUSES: readonly PayoutLifecycleStatus[] = [
 /**
  * What may follow each status:
  * - `scheduled`: sent through Stripe (`sending`, or straight to `in_transit` or `failed` on the
- *   single-transfer path), recorded as paid (outside Stripe, or a zero net), blocked by Stripe,
- *   or closed empty.
+ *   existing single-transfer path), recorded as paid (outside Stripe, or a zero net), blocked by
+ *   Stripe, sent to `clawback_pending` by the existing path when its net is negative (retired for
+ *   new payouts later), or closed empty.
  * - `sending`: the transfers settle into `in_transit`, `failed` or `transfer_blocked`; it never
  *   jumps to `paid`, because Stripe confirms transfers only after they exist.
  * - `in_transit`: Stripe confirms every transfer (`paid`), refuses one (`failed`) or the money
  *   comes back (`reversed`).
  * - `paid`: reversed in full, or an outside-Stripe payment undone: back to `scheduled`, to
  *   `failed` (a part-sent payout keeps its Stripe transfers) or closed `void` (its lines moved).
- * - `failed`: retried (`sending`, `in_transit`), released for retry (`scheduled`), paid by hand
- *   for the rest (`paid`), blocked or reversed.
- * - `transfer_blocked`: adopted (`in_transit`, `paid`), released (`scheduled`) or reversed.
- * - `clawback_pending` (history only): recovered (`paid`) or reversed.
+ * - `failed`: retried (`sending`, `in_transit`), paid by hand for the rest (`paid`), blocked, or
+ *   `clawback_pending` when a retry finds a negative net.
+ * - `transfer_blocked`: adopted (`in_transit`) or released for retry (`failed`).
+ * - `clawback_pending` (kept for history): recovered (`paid`).
  * - `reversed` and `void`: final.
  */
 export const PAYOUT_TRANSITIONS: Readonly<
   Record<PayoutLifecycleStatus, readonly PayoutLifecycleStatus[]>
 > = {
-  scheduled: ["sending", "in_transit", "paid", "failed", "transfer_blocked", "void"],
+  scheduled: [
+    "sending",
+    "in_transit",
+    "paid",
+    "failed",
+    "transfer_blocked",
+    "clawback_pending",
+    "void",
+  ],
   sending: ["in_transit", "failed", "transfer_blocked"],
   in_transit: ["paid", "failed", "reversed"],
   paid: ["reversed", "scheduled", "failed", "void"],
-  failed: ["sending", "in_transit", "scheduled", "paid", "transfer_blocked", "reversed"],
-  transfer_blocked: ["in_transit", "paid", "scheduled", "reversed"],
+  failed: ["sending", "in_transit", "paid", "transfer_blocked", "clawback_pending"],
+  transfer_blocked: ["in_transit", "failed"],
   reversed: [],
-  clawback_pending: ["paid", "reversed"],
+  clawback_pending: ["paid"],
   void: [],
 };
 
@@ -95,18 +104,22 @@ export type FreezeFacts = {
   outsideStripeApproved: boolean;
 };
 
-/** A payout takes new lines only while open, with no unknown transfer outcome and no approval. */
-export function payoutAcceptsLines(payout: FreezeFacts): boolean {
+/**
+ * A frozen payout takes no new line and loses none: the approved or sent amount is the amount
+ * paid. Frozen means not open, an approval to pay outside Stripe in force, or a transfer whose
+ * outcome Stripe has not confirmed.
+ */
+export function isFrozen(payout: FreezeFacts): boolean {
   return (
-    !payout.outsideStripeApproved &&
-    payout.status === "scheduled" &&
-    payoutTakesLines({ status: "scheduled", failureReason: payout.failureReason })
+    payout.status !== "scheduled" ||
+    payout.outsideStripeApproved ||
+    lastTransferOutcomeUnknown(payout)
   );
 }
 
-/** A frozen payout also loses no line: the approved or sent amount is the amount paid. */
-export function isFrozen(payout: FreezeFacts): boolean {
-  return payout.status !== "scheduled" || payout.outsideStripeApproved;
+/** A payout takes new lines only while it is not frozen. */
+export function payoutAcceptsLines(payout: FreezeFacts): boolean {
+  return !isFrozen(payout);
 }
 
 export type DisbursementMethod = "stripe" | "outside_stripe";

@@ -21,6 +21,7 @@ const ALLOWED: ReadonlyArray<[PayoutLifecycleStatus, PayoutLifecycleStatus]> = [
   ["scheduled", "paid"],
   ["scheduled", "failed"],
   ["scheduled", "transfer_blocked"],
+  ["scheduled", "clawback_pending"],
   ["scheduled", "void"],
   ["sending", "in_transit"],
   ["sending", "failed"],
@@ -34,16 +35,12 @@ const ALLOWED: ReadonlyArray<[PayoutLifecycleStatus, PayoutLifecycleStatus]> = [
   ["paid", "void"],
   ["failed", "sending"],
   ["failed", "in_transit"],
-  ["failed", "scheduled"],
   ["failed", "paid"],
   ["failed", "transfer_blocked"],
-  ["failed", "reversed"],
+  ["failed", "clawback_pending"],
   ["transfer_blocked", "in_transit"],
-  ["transfer_blocked", "paid"],
-  ["transfer_blocked", "scheduled"],
-  ["transfer_blocked", "reversed"],
+  ["transfer_blocked", "failed"],
   ["clawback_pending", "paid"],
-  ["clawback_pending", "reversed"],
 ];
 
 describe("payout transitions", () => {
@@ -133,10 +130,11 @@ describe("freezing", () => {
     },
   );
 
-  it("an unknown transfer outcome stops new lines but a refused one does not", () => {
-    expect(
-      payoutAcceptsLines({ ...open, failureReason: `${TRANSFER_OUTCOME_UNKNOWN_PREFIX} x - y` }),
-    ).toBe(false);
+  it("an unknown transfer outcome freezes the payout but a refused one does not", () => {
+    const unknown = { ...open, failureReason: `${TRANSFER_OUTCOME_UNKNOWN_PREFIX} x - y` };
+    expect(payoutAcceptsLines(unknown)).toBe(false);
+    expect(isFrozen(unknown)).toBe(true);
+    expect(isFrozen({ ...open, failureReason: `${TRANSFER_REFUSED_PREFIX} x - y` })).toBe(false);
     expect(payoutAcceptsLines({ ...open, failureReason: `${TRANSFER_REFUSED_PREFIX} x - y` })).toBe(
       true,
     );
