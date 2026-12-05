@@ -96,10 +96,19 @@ function rowToPayout(row: PayoutRow): Payout {
   };
 }
 
+/**
+ * A line read through a payout is on that payout. A line held for the seller's next payout has no
+ * payout, and no query here returns one.
+ */
+function payoutIdOfLine(row: PayoutLineRow): string {
+  if (row.payoutId === null) throw new Error(`payout line ${row.id} is held, not on a payout`);
+  return row.payoutId;
+}
+
 function rowToLine(row: PayoutLineRow): PayoutLine {
   return {
     id: row.id,
-    payoutId: row.payoutId,
+    payoutId: payoutIdOfLine(row),
     paymentId: row.paymentId ?? null,
     privateSaleDealId: row.privateSaleDealId ?? null,
     sellerTermsId: row.sellerTermsId ?? null,
