@@ -3,6 +3,7 @@ import {
   HeldSalesList,
   OldRuleList,
 } from "@/components/admin/seller-proceeds/payouts-special-views";
+import { loadPayoutSendNow } from "@/lib/admin/finance/load-payout-send-now";
 import { loadAdminPayoutsListPage } from "@/lib/admin/finance/load-payouts-list-page";
 import {
   type PayoutsListSearch,
@@ -69,6 +70,7 @@ export default async function AdminPayoutsPage({
       pagination={page.pagination}
       loadError={page.loadError}
       loadSales={loadPayoutSales}
+      loadSendNow={loadPayoutSendNow}
     />
   );
 }

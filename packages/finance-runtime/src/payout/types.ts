@@ -98,6 +98,8 @@ export type InitiateTransferResult =
         | "dispute_awaiting_allocation"
         | "paid_outside_stripe"
         | "transfer_blocked"
+        | "source_charge_unavailable"
+        | "source_lookup_failed"
         | "stripe_error";
       stripeErrorCode?: string;
       stripeErrorMessage?: string;
@@ -111,6 +113,17 @@ export type InitiateTransferOptions = {
    * failed until the new transfer is accepted, so the settlement cron never competes with it.
    */
   retryFailed?: boolean;
+  /**
+   * The net the caller showed a person before they confirmed. The transfer is refused with
+   * `payout_changed` when the payout's net is anything else, so the amount sent is the one agreed.
+   */
+  expectedNetAmount?: string;
+  /**
+   * The transfer must be funded by the buyer's payment (a source charge). When none can be found
+   * for the payout, it is refused with `source_charge_unavailable` instead of being sent from the
+   * platform's own balance.
+   */
+  requireSourceCharge?: boolean;
 };
 
 /** Whether a Stripe transfer staff name can stand as a payout's transfer. */

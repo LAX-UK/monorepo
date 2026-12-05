@@ -2,8 +2,10 @@
 
 import { usePayoutMoneyActions } from "@/components/admin/payouts/payout-money-actions";
 import { PayoutQuickView } from "@/components/admin/payouts/payout-quick-view";
+import { usePayoutSendNow } from "@/components/admin/payouts/payout-send-now";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import { ExportButton } from "@/components/exports/export-button";
+import type { SendNowPreview } from "@/lib/admin/finance/payout-send-now";
 import {
   PAYOUTS_DEFAULT_SORT,
   type PayoutsListSearch,
@@ -56,6 +58,8 @@ export type PayoutsStaffListProps = {
   loadSales?: (payoutId: string) => Promise<PayoutSalesDto | null>;
   /** For the review route: open with this payout's sale lines. */
   initialSales?: PayoutSalesDto;
+  /** Reads whether a scheduled payout can be sent now; without it the panel has no Send now. */
+  loadSendNow?: (payoutId: string) => Promise<SendNowPreview | null>;
 };
 
 /**
@@ -81,6 +85,7 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
     hrefFor: panelHref,
   });
   const money = usePayoutMoneyActions(capabilities);
+  const sendNow = usePayoutSendNow();
   const q = typeof search.q === "string" ? search.q : "";
   const filtered = Boolean(search.status || search.legalEntityId || q);
 
@@ -295,8 +300,10 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
         moneyActions={openRow ? money.actionsFor(openRow) : []}
         {...(props.loadSales ? { loadSales: props.loadSales } : {})}
         {...(props.initialSales ? { initialSales: props.initialSales } : {})}
+        {...(props.loadSendNow ? { loadSendNow: props.loadSendNow, onSendNow: sendNow.open } : {})}
       />
       {money.dialogs}
+      {sendNow.dialog}
     </>
   );
 }

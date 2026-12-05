@@ -11,6 +11,7 @@ import type { AdminListPayoutsFilter, ConfirmedSettlement } from "../interfaces/
 import type { AdminBlockedPayoutResolutionService } from "./admin-blocked-payout-resolution.service.js";
 import type { AdminFailedPayoutRetryService } from "./admin-failed-payout-retry.service.js";
 import type { AdminPayoutListPage } from "./admin-payout-list-query.service.js";
+import type { AdminPayoutSendNowService, SendNowRequest } from "./admin-payout-send-now.service.js";
 
 export class AdminPayoutApplicationService implements IAdminPayoutApplicationService {
   constructor(
@@ -19,6 +20,7 @@ export class AdminPayoutApplicationService implements IAdminPayoutApplicationSer
     private readonly payoutStatement: IPayoutStatementApplicationService,
     private readonly failedRetries: Pick<AdminFailedPayoutRetryService, "retry">,
     private readonly blockedResolutions: Pick<AdminBlockedPayoutResolutionService, "resolve">,
+    private readonly sendNows: Pick<AdminPayoutSendNowService, "preview" | "send">,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -68,6 +70,14 @@ export class AdminPayoutApplicationService implements IAdminPayoutApplicationSer
 
   retryFailedTransfer(actorUserId: string, payoutId: string, reason: string) {
     return this.failedRetries.retry(actorUserId, payoutId, reason);
+  }
+
+  sendNowPreview(payoutId: string) {
+    return this.sendNows.preview(payoutId);
+  }
+
+  sendNow(actorUserId: string, payoutId: string, request: SendNowRequest) {
+    return this.sendNows.send(actorUserId, payoutId, request);
   }
 
   resolveBlockedPayout(actorUserId: string, payoutId: string, body: ResolveBlockedPayoutInput) {

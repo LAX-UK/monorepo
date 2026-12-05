@@ -64,6 +64,7 @@ import type { IConditionReportService } from "../interfaces/condition-report.js"
 import type { IDisplayOverlayService } from "../interfaces/display-overlay-service.js";
 import type { IDisplayPairingService } from "../interfaces/display-pairing-service.js";
 import type { IPayoutStatementApplicationService } from "../interfaces/finance-routes/finance-payout-statement.js";
+import type { IIdempotencyStore } from "../interfaces/idempotency-store.js";
 import type { IItemSubmissionAdminApi } from "../interfaces/item-submission-apis.js";
 import type { ILotFulfilmentService } from "../interfaces/lot-fulfilment-service.js";
 import type { ILotService } from "../interfaces/lot-service.js";
@@ -199,6 +200,8 @@ export type CreateAdminRouteServicesInput = {
   paddleService: PaddleService;
   telephoneBidBookingService: TelephoneBidBookingServicePort;
   redis: Redis;
+  /** Names who is sending a payout, so a second person pressing is told who got there first. */
+  payoutSendNowClaims: IIdempotencyStore;
   findLotById: (lotId: string) => Promise<{ id: string; saleId: string } | null>;
   adminDomainEventReader: IAdminDomainEventReader;
   adminFinanceIssueSnapshotReader: IAdminFinanceIssueSnapshotReader;
@@ -215,7 +218,10 @@ export type CreateAdminRouteServicesInput = {
   accountingQueue: IAccountingQueueService;
   bidRepo: IBidRepository;
   payoutService: IPayoutAdminService;
-  payoutRepository: Pick<IPayoutRepository, "findById" | "findByStripeTransferId">;
+  payoutRepository: Pick<
+    IPayoutRepository,
+    "findById" | "findByStripeTransferId" | "listLines" | "hasLinePaidOutsideStripe"
+  >;
   payoutSettlementService: IPayoutSettlementService;
   payoutStatementApplication: IPayoutStatementApplicationService;
   env: Pick<
@@ -314,6 +320,8 @@ export function createAdminRouteServices(
     userRepository: input.userRepository,
     payoutService: input.payoutService,
     payoutRepository: input.payoutRepository,
+    legalEntityRepository: input.legalEntityRepository,
+    idempotencyStore: input.payoutSendNowClaims,
     domainEventSink: input.domainEventSink,
     payoutSettlementService: input.payoutSettlementService,
     payoutStatementApplication: input.payoutStatementApplication,

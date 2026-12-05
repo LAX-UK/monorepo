@@ -131,7 +131,7 @@ describe("usePayoutMoneyActions", () => {
     expect(
       screen.getByRole("heading", { name: "Mark £4,500.00 as paid to Gallery One?" }),
     ).toBeInTheDocument();
-    const transfer = screen.getByLabelText("Stripe transfer ID");
+    const transfer = screen.getByLabelText("Payment reference");
     expect(transfer).toHaveValue("tr_gallery_one");
 
     fireEvent.change(transfer, { target: { value: "tr_bank_run" } });
@@ -163,7 +163,7 @@ describe("usePayoutMoneyActions", () => {
       screen.getAllByRole("button", { name: "Mark £4,500.00 paid" }).at(-1) as HTMLElement,
     );
     expect(markPaidAction).not.toHaveBeenCalled();
-    expect(screen.getByText("Enter the Stripe transfer ID.")).toBeInTheDocument();
+    expect(screen.getByText("Enter the payment reference.")).toBeInTheDocument();
   });
 
   it("asks for a signed amount and a reason, and names the amount on the button", async () => {
