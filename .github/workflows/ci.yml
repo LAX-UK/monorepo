@@ -165,10 +165,13 @@ jobs:
         run: pnpm --filter @auction/domain... build
 
       - name: CI script unit tests
-        run: node --test scripts/ci/verify-terraform-prod-var-parity.test.mjs scripts/ci/verify-staging-migrate-contract.test.mjs scripts/ci/verify-auth-terraform-env.test.mjs scripts/ci/assert-app-platform-spec.test.mjs scripts/ci/pipeline-stats.test.mjs scripts/ci/deploy-component-paths.test.mjs scripts/ci/resolve-affected-deploy-components.test.mjs scripts/ci/build-expected-releases.test.mjs scripts/ci/patch-app-platform-image-tags.test.mjs scripts/ci/report-deploy-failure.test.mjs scripts/ci/resolve-live-app-image-tags.test.mjs scripts/ci/digitalocean-app-rollback-api.test.mjs scripts/ci/staging-deploy-smoke.test.mjs scripts/ci/verify-identity-boundary.test.mjs scripts/ci/verify-terraform-plan-safe.test.mjs scripts/ci/oidc-authorize-response.test.mjs scripts/ci/provision-identity-acceptance-users.test.mjs scripts/ci/staff-totp-at-rest-bootstrap.test.mjs scripts/ci/http-diagnostics.test.mjs scripts/ci/e2e-session-state.test.mjs scripts/ci/e2e-sign-out.test.mjs scripts/ci/require-node-version.test.mjs scripts/ci/verify-reusable-workflow-permissions.test.mjs scripts/ci/verify-build-memory.test.mjs scripts/ci/verify-prod-client-ip-topology.test.mjs scripts/ci/home-lighthouse/*.test.mjs
+        run: node --test scripts/ci/verify-terraform-prod-var-parity.test.mjs scripts/ci/verify-staging-migrate-contract.test.mjs scripts/ci/verify-auth-terraform-env.test.mjs scripts/ci/assert-app-platform-spec.test.mjs scripts/ci/pipeline-stats.test.mjs scripts/ci/deploy-component-paths.test.mjs scripts/ci/resolve-affected-deploy-components.test.mjs scripts/ci/build-expected-releases.test.mjs scripts/ci/patch-app-platform-image-tags.test.mjs scripts/ci/resolve-prod-image-tag-map.test.mjs scripts/ci/report-deploy-failure.test.mjs scripts/ci/resolve-live-app-image-tags.test.mjs scripts/ci/digitalocean-app-rollback-api.test.mjs scripts/ci/staging-deploy-smoke.test.mjs scripts/ci/verify-identity-boundary.test.mjs scripts/ci/verify-terraform-plan-safe.test.mjs scripts/ci/oidc-authorize-response.test.mjs scripts/ci/provision-identity-acceptance-users.test.mjs scripts/ci/staff-totp-at-rest-bootstrap.test.mjs scripts/ci/http-diagnostics.test.mjs scripts/ci/e2e-session-state.test.mjs scripts/ci/e2e-sign-out.test.mjs scripts/ci/require-node-version.test.mjs scripts/ci/verify-reusable-workflow-permissions.test.mjs scripts/ci/verify-build-memory.test.mjs scripts/ci/verify-prod-client-ip-topology.test.mjs scripts/ci/home-lighthouse/*.test.mjs .github/actions/managed-db-access/access.test.mjs scripts/ci/verify-managed-db-access-usage.test.mjs
 
       - name: Reusable workflow permission contracts
         run: node scripts/ci/verify-reusable-workflow-permissions.mjs
+
+      - name: Managed database access usage contract
+        run: node scripts/ci/verify-managed-db-access-usage.mjs
 
       - name: Orphan CI scripts report
         run: pnpm ci:orphan-scripts-report
@@ -358,7 +361,8 @@ jobs:
     # The kit's motion suites (packages/ui/src/lax/motion-resolved.test.ts for overlays,
     # hover-press-resolved.test.ts for card hover, button press, the hang shadow layer and Shop's
     # print lift, skeleton-resolved.test.ts for the loading skeleton and image-fade-resolved.test.ts
-    # for the lazy-image load fade and first-screen images) read what Chromium
+    # for the lazy-image load fade and first-screen images, field-row-resolved.test.tsx for fields
+    # in a row and focus-ring-resolved.test.tsx for the keyboard-only focus ring) read what Chromium
     # resolves from the real stylesheets. It runs here, on a runner Playwright's Chromium
     # supports (ubuntu-latest is 26.04, which it does not; the browser gates pin 24.04 too), and
     # only when @auction/ui or one of the stylesheets the suite loads has changed. In the `test`
@@ -422,7 +426,7 @@ jobs:
         if: steps.affected.outputs.run == 'true'
         env:
           LAX_REQUIRE_CHROMIUM: "1"
-        run: pnpm --filter @auction/ui exec vitest run src/lax/motion-resolved.test.ts src/lax/hover-press-resolved.test.ts src/lax/skeleton-resolved.test.ts src/lax/image-fade-resolved.test.ts --maxWorkers=2
+        run: pnpm --filter @auction/ui exec vitest run src/lax/motion-resolved.test.ts src/lax/hover-press-resolved.test.ts src/lax/skeleton-resolved.test.ts src/lax/image-fade-resolved.test.ts src/lax/field-row-resolved.test.tsx src/lax/focus-ring-resolved.test.tsx --maxWorkers=2
 
   identity-boundary:
     name: identity boundary conformance

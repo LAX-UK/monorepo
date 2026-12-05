@@ -2,7 +2,7 @@ import "server-only";
 
 import { isSessionLookupTransientError } from "@/lib/auth/session-lookup-error";
 import { getServerDataContainer } from "@/lib/data/container.server";
-import type { PublicUser, SessionUser } from "@/lib/data/contracts";
+import type { SessionUser } from "@/lib/data/contracts";
 import { fetchRegistryArtistById } from "@/lib/data/http/artist.server";
 import { getServerBidAuthority } from "@/lib/data/http/buyer-agent-authorisations.server";
 import { getServerConditionReportForLot } from "@/lib/data/http/condition-report.server";
@@ -17,7 +17,6 @@ import { getServerSaleroomStatus } from "@/lib/data/http/saleroom-status.server"
 import { getServerSaleMyRegistrations, getServerSaleWithLots } from "@/lib/data/http/sales.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerTelephoneBookingForSale } from "@/lib/data/http/telephone-booking.server";
-import { getServerPublicUserReader } from "@/lib/data/http/users-public.server";
 import { isKycStatusUnavailableError } from "@/lib/kyc/kyc-status-unavailable-error";
 import { requireActingContext } from "@/lib/legal-entity/acting-context.server";
 import { resolveOrgModuleEnabledFromRequest } from "@/lib/legal-entity/org-module-host.server";
@@ -34,7 +33,6 @@ const EMPTY_ACTING_CTX = {
 export type LotPageShellData = {
   auction: NonNullable<Awaited<ReturnType<typeof getServerLotById>>>;
   session: SessionUser | null;
-  seller: PublicUser | null;
   catalogArtist: Awaited<ReturnType<typeof fetchRegistryArtistById>> | null;
   relatedRaw: Lot[];
   watchlist: Awaited<
@@ -66,10 +64,9 @@ export type LotPageSecondaryData = {
 export class LotPageDataService {
   async loadShell(lotId: string): Promise<LotPageShellData | null> {
     const reader = await getServerLotReader();
-    const [auction, session, publicReader] = await Promise.all([
+    const [auction, session] = await Promise.all([
       getServerLotById(lotId),
       loadPublicPageSession(),
-      getServerPublicUserReader(),
     ]);
     if (!auction) return null;
 
@@ -85,7 +82,6 @@ export class LotPageDataService {
 
     const sellerLookupId = auction.sellerId ?? auction.sellerLegalEntityId ?? "";
     const [
-      seller,
       catalogArtist,
       relatedRaw,
       watchlist,
@@ -94,20 +90,21 @@ export class LotPageDataService {
       lotDocuments,
       watcherCount,
     ] = await Promise.all([
-      sellerLookupId
-        ? publicReader.getById(sellerLookupId).catch(() => null)
-        : Promise.resolve(null),
       auction.artistId
         ? fetchRegistryArtistById(auction.artistId).catch(() => null)
         : Promise.resolve(null),
-      reader
-        .list({
-          ...(sellerLookupId ? { sellerId: sellerLookupId } : {}),
-          limit: 12,
-          status: "active",
-          sort: "endingAsc",
-        })
-        .catch(() => []),
+      // A public lot names no seller, so there is no seller's other work to list: only a seller
+      // (or a member of the seller's account) reading their own lot has one.
+      sellerLookupId
+        ? reader
+            .list({
+              sellerId: sellerLookupId,
+              limit: 12,
+              status: "active",
+              sort: "endingAsc",
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
       watchlistPromise,
       auction.saleId
         ? getServerSaleWithLots(auction.saleId).catch(() => null)
@@ -120,7 +117,6 @@ export class LotPageDataService {
     return {
       auction,
       session,
-      seller,
       catalogArtist,
       relatedRaw,
       watchlist,

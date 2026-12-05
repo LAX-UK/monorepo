@@ -73,6 +73,24 @@ describe("fanoutSaleRegistrationDecided", () => {
     ]);
   });
 
+  it("passes the paddle number on to an approval email, and none when the event carries none", async () => {
+    const { sent, deps } = harness();
+    await fanoutSaleRegistrationDecided({
+      ...deps,
+      eventId: 10,
+      webOrigin: "https://lax.bid",
+      payload: { saleId: SALE_ID, userId: "sam", decision: "approved", paddleNumber: 147 },
+    });
+    await fanoutSaleRegistrationDecided({
+      ...deps,
+      eventId: 11,
+      webOrigin: "https://lax.bid",
+      payload: { saleId: SALE_ID, userId: "sam", decision: "approved" },
+    });
+    expect(sent[0]?.vars).toEqual(expect.objectContaining({ paddleNumber: 147 }));
+    expect(sent[1]?.vars).toEqual(expect.objectContaining({ paddleNumber: null }));
+  });
+
   it("passes the staff reason on a decline and drops any limit", async () => {
     const { sent, deps } = harness();
     await fanoutSaleRegistrationDecided({

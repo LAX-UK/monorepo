@@ -42,6 +42,11 @@ export type LotViewerView = {
   purchase: LotViewerPurchase | null;
   /** A buyer agent's room under their limits for this lot; `null` when no limit applies. */
   agentLimitLeft: string | null;
+  /**
+   * The acting account's own paddle for the lot's sale, however it was given; `null` until it holds
+   * one and for a lot with no sale. Never anyone else's number.
+   */
+  salePaddle: number | null;
   /** Present only for a lot in an in-room-only or hybrid sale; online lots omit it. */
   inRoom?: LotViewerInRoom;
 };

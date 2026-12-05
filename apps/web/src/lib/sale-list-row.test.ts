@@ -3,22 +3,22 @@ import {
   formatSaleLotsLabel,
   parseResultsSummary,
   parseSaleListRowApiPayload,
-  resolveSaleLotCount,
+  readSaleLotCount,
 } from "@/lib/sale-list-row";
 import { describe, expect, it } from "vitest";
 
-describe("resolveSaleLotCount", () => {
-  it("returns numeric lotCount when finite and non-negative", () => {
-    expect(resolveSaleLotCount(15, 4)).toBe(15);
-    expect(resolveSaleLotCount("8", 4)).toBe(8);
-    expect(resolveSaleLotCount(0, 4)).toBe(0);
+describe("readSaleLotCount", () => {
+  it("returns a whole, non-negative count", () => {
+    expect(readSaleLotCount(265)).toBe(265);
+    expect(readSaleLotCount("8")).toBe(8);
+    expect(readSaleLotCount(0)).toBe(0);
   });
 
-  it("falls back to preview length for invalid values", () => {
-    expect(resolveSaleLotCount(undefined, 4)).toBe(4);
-    expect(resolveSaleLotCount(null, 3)).toBe(3);
-    expect(resolveSaleLotCount("bad", 2)).toBe(2);
-    expect(resolveSaleLotCount(-1, 5)).toBe(5);
+  it("throws for a missing or invalid count instead of guessing", () => {
+    expect(() => readSaleLotCount(undefined)).toThrow();
+    expect(() => readSaleLotCount(null)).toThrow();
+    expect(() => readSaleLotCount("bad")).toThrow();
+    expect(() => readSaleLotCount(-1)).toThrow();
   });
 });
 
@@ -52,23 +52,24 @@ describe("parseSaleListRowApiPayload", () => {
     expect(row.lotCount).toBe(12);
   });
 
-  it("falls back to lots.length when lotCount missing", () => {
-    const row = parseSaleListRowApiPayload({
-      sale: {
-        id: "s2",
-        title: "T",
-        status: "scheduled",
-        deliveryMode: "online",
-        startTime: "2026-04-09T10:00:00Z",
-        endTime: "2026-04-16T18:00:00Z",
-        coverImages: [],
-        buyerPremiumRate: "0",
-        createdAt: "2026-04-09T10:00:00Z",
-        updatedAt: "2026-04-09T10:00:00Z",
-      },
-      lots: [{ id: "a", lotNumber: 1, title: "A", status: "scheduled" }],
-    });
-    expect(row.lotCount).toBe(1);
+  it("throws when lotCount is missing rather than using the preview length", () => {
+    expect(() =>
+      parseSaleListRowApiPayload({
+        sale: {
+          id: "s2",
+          title: "T",
+          status: "scheduled",
+          deliveryMode: "online",
+          startTime: "2026-04-09T10:00:00Z",
+          endTime: "2026-04-16T18:00:00Z",
+          coverImages: [],
+          buyerPremiumRate: "0",
+          createdAt: "2026-04-09T10:00:00Z",
+          updatedAt: "2026-04-09T10:00:00Z",
+        },
+        lots: [{ id: "a", lotNumber: 1, title: "A", status: "scheduled" }],
+      }),
+    ).toThrow();
   });
 });
 
@@ -152,6 +153,7 @@ describe("public sale rows of ATG-run sales", () => {
       ...extra,
     },
     lots: [],
+    lotCount: 0,
   });
 
   it("reads a hybrid or onsite ATG-run sale as online, and a LAX sale as it is", () => {

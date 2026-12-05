@@ -3,6 +3,7 @@
 import { CircleAlert } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
+import { FieldRowContext, useInFieldRow } from "./field-row.js";
 
 const ReadOnlyContext = React.createContext(false);
 
@@ -92,6 +93,7 @@ export function Field({
   children,
 }: FieldProps) {
   const readOnly = useReadOnlyView();
+  const inRow = useInFieldRow();
   const autoId = React.useId();
   const controlId = id ?? `field-${autoId}`;
   const descriptionId = description ? `${controlId}-description` : undefined;
@@ -111,12 +113,28 @@ export function Field({
     [controlId, labelId, describedBy, error, optional, disabled, readOnly],
   );
 
+  const slot = (name: string) => (inRow ? { "data-lax-slot": name } : {});
+  // A field inside this one (a picker's own, a portalled panel) is not placed on the row's grid.
+  const controls = (
+    <FieldRowContext.Provider value={false}>
+      <FieldContext.Provider value={value}>{children}</FieldContext.Provider>
+    </FieldRowContext.Provider>
+  );
+
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <div className={cn("flex flex-col gap-0.5", labelHidden && "sr-only")}>
+    <div
+      {...(inRow ? { "data-lax-row-field": "" } : {})}
+      className={cn(inRow ? "min-w-0" : "flex min-w-0 flex-col gap-1.5", className)}
+    >
+      <div
+        {...slot("header")}
+        {...(inRow && labelHidden ? { "data-label-hidden": "" } : {})}
+        className={cn(!inRow && "flex flex-col gap-0.5", labelHidden && "sr-only")}
+      >
         <label
           id={labelId}
           htmlFor={controlId}
+          {...slot("label")}
           className={cn(
             "flex items-baseline gap-2 text-lax-ui font-medium text-lax-fg",
             disabled && "text-lax-disabled-fg",
@@ -128,14 +146,20 @@ export function Field({
           ) : null}
         </label>
         {description ? (
-          <p id={descriptionId} className="text-lax-12 text-lax-muted">
+          <p id={descriptionId} {...slot("description")} className="text-lax-12 text-lax-muted">
             {description}
           </p>
         ) : null}
       </div>
-      <FieldContext.Provider value={value}>{children}</FieldContext.Provider>
+      {inRow ? (
+        <div {...slot("control")} className="flex min-w-0 flex-col gap-1.5">
+          {controls}
+        </div>
+      ) : (
+        controls
+      )}
       {error ? (
-        <FieldError id={errorId} announce={announce}>
+        <FieldError id={errorId} announce={announce} inRow={inRow}>
           {error}
         </FieldError>
       ) : null}
@@ -151,16 +175,20 @@ export function Field({
 export function FieldError({
   id,
   announce = false,
+  inRow = false,
   children,
 }: {
   id?: string | undefined;
   announce?: boolean | undefined;
+  /** Set by `Field` inside a `FieldRow`: the message sits on the row's error grid row. */
+  inRow?: boolean | undefined;
   children: React.ReactNode;
 }) {
   return (
     <p
       {...(id ? { id } : {})}
       {...(announce ? { role: "alert" } : {})}
+      {...(inRow ? { "data-lax-slot": "error" } : {})}
       className="flex items-start gap-1.5 text-lax-12 font-medium text-lax-danger in-data-[lax-density=client]:text-lax-13 in-data-[lax-density=client]:leading-5"
     >
       <CircleAlert

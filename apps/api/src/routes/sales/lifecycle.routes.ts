@@ -19,16 +19,22 @@ export function attachSaleLifecycleRoutes(r: SaleHono, deps: SaleLifecycleWriteR
   const { container, requireAuth, requireStaffStepUp } = deps;
   const http = () => container.catalogRoutes.saleLifecycleHttp;
 
-  r.post("/bulk", requireAuth, zValidator("json", bulkSalesBodySchema), async (c) => {
-    const userId = c.get("userId") as string;
-    const role = (c.get("userRole") ?? "client") as UserRole;
-    const staffRoles = c.get("userStaffRoles");
-    const { ids, confirmationPhrase } = c.req.valid("json");
-    return respondCatalogRouteOutcome(
-      c,
-      await http().bulkSoftDelete({ userId, role, ids, confirmationPhrase, staffRoles }),
-    );
-  });
+  r.post(
+    "/bulk",
+    requireAuth,
+    requireStaffStepUp,
+    zValidator("json", bulkSalesBodySchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const role = (c.get("userRole") ?? "client") as UserRole;
+      const staffRoles = c.get("userStaffRoles");
+      const { ids, confirmationPhrase } = c.req.valid("json");
+      return respondCatalogRouteOutcome(
+        c,
+        await http().bulkSoftDelete({ userId, role, ids, confirmationPhrase, staffRoles }),
+      );
+    },
+  );
 
   r.post("/", requireAuth, zValidator("json", createSaleSchema), async (c) => {
     const role = (c.get("userRole") ?? "client") as UserRole;

@@ -48,6 +48,7 @@ export function WithdrawnLotPage({ data, now }: { data: WithdrawnLotPageData; no
                     bidEntry: null,
                     inRoomEntry: null,
                     otherWays: null,
+                    salePaddle: null,
                     lotId: lot.id,
                     artist: null,
                     signedIn: false,

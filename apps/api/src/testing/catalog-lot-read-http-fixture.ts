@@ -60,7 +60,11 @@ export function createCatalogLotReadHttpFixture(
     }) as LotLifecycleQueryService,
     input.cachedCatalogueListService,
     (input.stripeConnectService ?? { isConfigured: () => false }) as IStripeConnectService,
-    (input.legalEntityRepository ?? {}) as ILegalEntityRepository,
+    // Unless a test says otherwise, a reader acts for no account.
+    {
+      findActiveMembership: vi.fn(async () => null),
+      ...input.legalEntityRepository,
+    } as ILegalEntityRepository,
     input.mediaUrlResolver ?? defaultMediaUrlResolver,
     (input.mediaAssetEnricher ?? {
       lookupByKeys: vi.fn(async () => new Map()),

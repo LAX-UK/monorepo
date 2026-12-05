@@ -56,6 +56,12 @@ export class AdminPaymentsApplicationService implements IAdminPaymentsApplicatio
     );
   }
 
+  recordBankTransferReceived(
+    ...args: Parameters<IPaymentAdminService["recordBankTransferReceived"]>
+  ): ReturnType<IPaymentAdminService["recordBankTransferReceived"]> {
+    return this.payments.recordBankTransferReceived(...args);
+  }
+
   reinstateBlockedCapture(
     adminUserId: string,
     userRole: string,

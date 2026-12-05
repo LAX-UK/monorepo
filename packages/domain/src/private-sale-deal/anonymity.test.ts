@@ -48,6 +48,7 @@ describe("what each side may see", () => {
       sellerCommissionMinor: 720_000,
       costsMinor: 35_000,
       netToSellerMinor: 4_045_000,
+      refund: null,
     });
     expect(seller?.buyerMoney).toBeNull();
     expect(buyer?.buyerMoney).toEqual({
@@ -58,6 +59,17 @@ describe("what each side may see", () => {
     expect(buyer?.sellerMoney).toBeNull();
     expect(JSON.stringify(buyer)).not.toContain("720000");
     expect(JSON.stringify(seller)).not.toContain("240000");
+  });
+
+  it("shows the seller what a part refund to the buyer takes, and never the buyer", () => {
+    const payment = { status: "paid" as const, amountMinor: 5_040_000, refundedMinor: 504_000 };
+    const seller = projectDealForParty(agreed(), "seller", payment);
+    // A tenth of the payment back is a tenth of the £40,450 the seller receives.
+    expect(seller?.sellerMoney?.refund).toEqual({
+      chargeMinor: 404_500,
+      netAfterRefundMinor: 3_640_500,
+    });
+    expect(projectDealForParty(agreed(), "buyer", payment)?.sellerMoney).toBeNull();
   });
 
   it("keeps the price under discussion until it is agreed", () => {

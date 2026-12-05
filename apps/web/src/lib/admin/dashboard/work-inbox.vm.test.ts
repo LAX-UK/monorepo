@@ -10,6 +10,7 @@ import {
   workInboxHref,
   workInboxSummary,
   workItemEntityId,
+  workItemSubject,
   workOwner,
   workPriority,
 } from "./work-inbox.vm";
@@ -27,7 +28,7 @@ const item = (overrides: Partial<AdminWorkItem> = {}): AdminWorkItem => ({
   dueAt: null,
   severity: "medium",
   assignedToUserId: null,
-  actions: ["approve", "reject"],
+  actions: ["start_review", "reject"],
   ...overrides,
 });
 
@@ -87,8 +88,17 @@ describe("work inbox view model", () => {
   });
 
   it("asks first before actions that cannot be taken back", () => {
-    expect(workActionConfirm(item(), "reject")?.title).toBe("Reject Blue interior?");
-    expect(workActionConfirm(item(), "approve")).toBeNull();
+    expect(workActionConfirm(item(), "capture")?.title).toBe(
+      "Capture the payment for Blue interior?",
+    );
+    // Decisions that tell a customer ask for a written reason in their own dialog instead.
+    expect(workActionConfirm(item(), "reject")).toBeNull();
+    expect(workActionConfirm(item(), "reject_registration")).toBeNull();
+
+    expect(workItemSubject(item({ title: "Condition report — Lot 12: Blue interior" }))).toBe(
+      "Lot 12: Blue interior",
+    );
+    expect(workItemSubject(item())).toBe("Blue interior");
   });
 
   it("finds the record behind an item and sums the list", () => {

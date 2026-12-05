@@ -1,4 +1,4 @@
-import type { Lot, PublicLotView, Sale } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 import { minorToMajor, resolveBuyerPremium } from "./buyer-premium.js";
 import { majorToPence } from "./major-to-pence.js";
 
@@ -9,7 +9,7 @@ export type LotCheckoutPricing = NonNullable<Lot["checkoutPricing"]>;
  * applies and where it came from, so every surface can say it in the same words.
  */
 export function computeLotCheckoutPricing(
-  lot: Lot | PublicLotView,
+  lot: Pick<Lot, "buyerPremiumRate" | "currentPrice">,
   sale: Sale | null,
 ): LotCheckoutPricing {
   const { policy, schedule, source } = resolveBuyerPremium({

@@ -245,6 +245,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "private_sale_deal.payment_paid",
   "private_sale_deal.payment_cancelled",
   "private_sale_deal.payment_refunded",
+  "private_sale_deal.payment_refund_reversed",
   "private_sale_deal.payout_queued",
   "private_sale_deal.artwork_record_not_updated",
   "private_sale_deal.settlement_follow_up_raised",
@@ -271,6 +272,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "marketing_enquiry.received",
   "marketing_enquiry.status_changed",
   "payment.bank_transfer_partially_funded",
+  "payment.bank_transfer_recorded",
   "payment.cancelled",
   "payment.capture_blocked_terminal_status",
   "payment.captured",
@@ -319,6 +321,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "sale.unpublished",
   "sale_registration.decided",
   "sale_registration.bid_limit_changed",
+  "sale_registration.paddle_assigned",
+  "sale_registration.check_in_undone",
   "shop.artwork.created",
   "shop.artwork.interest_registered",
   "shop.artwork.updated",
@@ -483,6 +487,10 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     consumers: ["notification_fanout"],
     piiClassification: "none",
   },
+  /** Audit trail only: a bidder's paddle was given or changed. Nobody is notified. */
+  "sale_registration.paddle_assigned": { piiClassification: "none" },
+  /** Audit trail only: the desk marked a checked-in bidder as not arrived. The paddle stays. */
+  "sale_registration.check_in_undone": { piiClassification: "none" },
   /**
    * A payment cancelled (by the buyer, by expiry, or by a buyer default). The books read only a
    * buyer default's (`reason: "buyer_default"`): the invoice it voids is cancelled or credited.
@@ -536,7 +544,7 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   "lot.cancelled": {
     schema: LotEventSchemas["lot.cancelled"],
     consumers: ["artwork_offer_lock", "lot_lifecycle_snapshot", "zoho_artwork_listing"],
-    piiClassification: "none",
+    piiClassification: "contains_pii",
   },
   "lot.created": {
     schema: LotEventSchemas["lot.created"],
@@ -1105,6 +1113,12 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     piiClassification: "none",
   },
   "private_sale_deal.payment_refunded": {
+    producers: ["apps/api"],
+    consumers: [],
+    idempotencyPolicy: "none",
+    piiClassification: "none",
+  },
+  "private_sale_deal.payment_refund_reversed": {
     producers: ["apps/api"],
     consumers: [],
     idempotencyPolicy: "none",

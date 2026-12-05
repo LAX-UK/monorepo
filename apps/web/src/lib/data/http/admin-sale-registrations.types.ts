@@ -2,7 +2,9 @@ import type { Lot, Sale } from "@auction/types";
 
 export type AdminSaleListRow = {
   sale: Sale;
+  /** Preview lots only (the list caps them); `lotCount` is the sale's real number of lots. */
   lots: Lot[];
+  lotCount: number;
   deleteEligibility?: SaleDeleteEligibility | null;
 };
 
@@ -24,6 +26,9 @@ export type AdminSaleDetailRow = AdminSaleListRow & {
   };
 };
 
+/** How a registration came to exist: the bidder asked, the desk checked them in, or it was made for them. */
+export type AdminSaleRegistrationOrigin = "requested" | "desk" | "automatic";
+
 export type AdminSaleRegistrationRow = {
   id: string;
   saleId: string;
@@ -39,6 +44,7 @@ export type AdminSaleRegistrationRow = {
   kycStatus: string | null;
   laxNotes: string | null;
   rejectionReason: string | null;
+  origin: AdminSaleRegistrationOrigin;
   userEmail: string | null;
   userName: string | null;
   buyerLegalEntityDisplayName: string | null;

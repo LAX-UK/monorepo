@@ -36,6 +36,27 @@ describe("worker ALERT_LINK_SECRET in production", () => {
   });
 });
 
+describe("worker PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED", () => {
+  const enabled = (value?: unknown) => {
+    const parsed = envSchema.safeParse({
+      DATABASE_URL: "postgres://localhost/test",
+      ...(value === undefined ? {} : { PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED: value }),
+    });
+    return parsed.success && parsed.data.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED;
+  };
+
+  it("is off unless set to true", () => {
+    expect(enabled()).toBe(false);
+    expect(enabled("")).toBe(false);
+    expect(enabled("false")).toBe(false);
+    expect(enabled("yes")).toBe(false);
+  });
+
+  it("turns on with true", () => {
+    expect(enabled("true")).toBe(true);
+  });
+});
+
 describe("worker ALERT_RETENTION_PURGE_ENABLED", () => {
   const parse = (extra: Record<string, unknown>) => {
     const result = envSchema.safeParse({ DATABASE_URL: "postgres://localhost/test", ...extra });

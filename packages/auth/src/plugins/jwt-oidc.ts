@@ -25,6 +25,7 @@ import type {
   SmsSender,
 } from "../ports/index.js";
 import { buildTwoFactorEnforcementPlugin } from "../two-factor-enforcement.js";
+import { withCappedTrustRenewal } from "./capped-trust-renewal.js";
 import { sendCredentialEmail } from "./credential-email.js";
 import { buildRegenerateBackupCodesPlugin } from "./regenerate-backup-codes.js";
 
@@ -99,7 +100,9 @@ export function buildJwtAndOidcPlugins(options: {
     // Listed before the OIDC provider on purpose: after-hooks run in plugin order, and the two-step
     // plugin must clear the new session first. Otherwise the provider's hook has already issued an
     // authorisation code for a person who has not yet given the second factor.
-    twoFactor({ issuer: options.totpIssuer ?? "LAX", allowPasswordless: true }),
+    withCappedTrustRenewal(
+      twoFactor({ issuer: options.totpIssuer ?? "LAX", allowPasswordless: true }),
+    ),
     oidcProvider({
       __skipDeprecationWarning: true,
       accessTokenExpiresIn: ACCESS_TOKEN_TTL_SECONDS,

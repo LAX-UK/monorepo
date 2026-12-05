@@ -1,4 +1,8 @@
-import { AbsenteeBidService, NO_LOT_ENDED_SELLER_NOTICE } from "@auction/bidding-runtime";
+import {
+  AbsenteeBidService,
+  NO_LOT_ENDED_SELLER_NOTICE,
+  createAbsenteeReplayBacklog,
+} from "@auction/bidding-runtime";
 import { createDb } from "@auction/db";
 import { absenteeBid, bid, legalEntity, legalEntityMember, lot } from "@auction/db/schema";
 import {
@@ -423,6 +427,87 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
 
     const states = await repos.root.bid.listBidderCeilingStates(lotId);
     expect(states.find((s) => s.bidderId === users.a)?.ceilingSetAt).toEqual(booked);
+  });
+
+  describe("the sweep that places maximums a lot's opening left behind", () => {
+    const absentees = new DrizzleAbsenteeBidRepository(db);
+
+    /** What a lifecycle tick does: find open lots that await replay and replay each. */
+    async function sweep(): Promise<void> {
+      const replay = new AbsenteeBidService(
+        absentees,
+        service,
+        repos.root.lot,
+        {} as never,
+        repos.root.bid,
+        null,
+        {} as never,
+      );
+      const lotIds = await createAbsenteeReplayBacklog(absentees).listLotIdsAwaitingReplay(1000);
+      if (lotIds.includes(lotId)) await replay.replayScheduledForLot(lotId);
+    }
+
+    async function absenteeRow() {
+      const [row] = await db.select().from(absenteeBid).where(eq(absenteeBid.lotId, lotId));
+      return row;
+    }
+
+    it("places a scheduled maximum that is waiting on an open lot", async () => {
+      await seed(null);
+      await db.insert(absenteeBid).values({
+        lotId,
+        userId: users.a,
+        buyerLegalEntityId: entities.a,
+        maxAmount: "300.00",
+      });
+
+      await sweep();
+
+      expect((await absenteeRow())?.status).toBe("executed");
+      expect((await standing()).leader).toBe(users.a);
+      const placed = await db.select().from(bid).where(eq(bid.lotId, lotId));
+      await sweep();
+      expect(await db.select().from(bid).where(eq(bid.lotId, lotId))).toHaveLength(placed.length);
+    });
+
+    it("settles a maximum on a lot past its end as lost, without bidding", async () => {
+      await seed(null);
+      await db
+        .update(lot)
+        .set({ endTime: new Date(Date.now() - 60_000) })
+        .where(eq(lot.id, lotId));
+      await db.insert(absenteeBid).values({
+        lotId,
+        userId: users.a,
+        buyerLegalEntityId: entities.a,
+        maxAmount: "300.00",
+      });
+
+      await sweep();
+
+      expect(await absenteeRow()).toMatchObject({
+        status: "lost",
+        cancellationReason: "lot_closed",
+      });
+      expect(await db.select().from(bid).where(eq(bid.lotId, lotId))).toHaveLength(0);
+    });
+
+    it("returns a maximum stuck executing with no bid to scheduled, then places it", async () => {
+      await seed(null);
+      await db.insert(absenteeBid).values({
+        lotId,
+        userId: users.a,
+        buyerLegalEntityId: entities.a,
+        maxAmount: "300.00",
+        status: "executing",
+        executingAt: new Date(Date.now() - 20 * 60_000),
+      });
+
+      await sweep();
+
+      expect((await absenteeRow())?.status).toBe("executed");
+      expect((await standing()).leader).toBe(users.a);
+    });
   });
 
   it("scheduled absentee bids with equal maximums are listed earliest booking first (P2-3)", async () => {

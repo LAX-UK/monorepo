@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 import { FakeChargeRefunds } from "../../test/fake-charge-refunds.js";
+import type { DealPaymentSettlementService } from "../private-sale-deal/deal-payment-settlement.service.js";
 import type { PaymentWebhookHandlers } from "./create-payment-webhook-handlers.js";
 import {
   dealChargeRefunded,
@@ -8,6 +9,7 @@ import {
   withDealPaymentHandlers,
 } from "./deal-payment-webhook-handlers.js";
 
+type RefundedInput = Parameters<DealPaymentSettlementService["refunded"]>[0];
 const RESULT = { processed: true, action: "skipped" as const };
 const event = { id: "evt_1" } as Stripe.Event;
 const intent = (metadata: Record<string, string>, extra: object = {}) =>
@@ -36,10 +38,12 @@ function setup() {
     settle: vi.fn(async () => RESULT),
     markProcessing: vi.fn(async () => RESULT),
     cancel: vi.fn(async (_input: { reason: string }) => RESULT),
-    refunded: vi.fn(async () => RESULT),
+    refunded: vi.fn(async (_input: RefundedInput) => RESULT),
   };
   const payments = {
-    findByChargeId: vi.fn(async (id: string) => (id === "ch_deal" ? ({} as never) : null)),
+    findByChargeId: vi.fn(async (id: string) =>
+      id === "ch_deal" ? ({ refundedMinor: 0 } as never) : null,
+    ),
   };
   return {
     handlers,
@@ -132,6 +136,39 @@ describe("deal payment webhook routing", () => {
       chargeId: "ch_deal",
       refundedMinor: 4_800_000,
       refundId: "re_1",
+      reversibleMinor: 0,
+      recordedMinorWhenListed: 0,
     });
+  });
+
+  it("reports what failed or was cancelled, and the record the list was read against", async () => {
+    const { settlement, payments } = setup();
+    const deps = { settlement, payments };
+    const deal = { id: "ch_deal" } as Stripe.Charge;
+    const refunds = new FakeChargeRefunds();
+    refunds.add({ id: "re_1", chargeId: "ch_deal", amountPence: 100_000, status: "succeeded" });
+    refunds.add({ id: "re_2", chargeId: "ch_deal", amountPence: 50_000, status: "failed" });
+    await dealChargeRefunded(deps, event, deal, refunds);
+    expect(settlement.refunded.mock.calls[0]?.[0]).toMatchObject({
+      refundedMinor: 100_000,
+      reversibleMinor: 50_000,
+      recordedMinorWhenListed: 0,
+    });
+  });
+
+  it("lists the charge again when the record moved under the list, and gives up after a few tries", async () => {
+    const { settlement, payments } = setup();
+    const deps = { settlement, payments };
+    const deal = { id: "ch_deal" } as Stripe.Charge;
+    const refunds = new FakeChargeRefunds();
+    refunds.add({ id: "re_1", chargeId: "ch_deal", amountPence: 100_000, status: "failed" });
+    const stale = { processed: false, action: "skipped" as const, reason: "stale_refund_measure" };
+    settlement.refunded.mockResolvedValueOnce(stale);
+    expect(await dealChargeRefunded(deps, event, deal, refunds)).toEqual(RESULT);
+    expect(settlement.refunded).toHaveBeenCalledTimes(2);
+    settlement.refunded.mockResolvedValue(stale);
+    await expect(dealChargeRefunded(deps, event, deal, refunds)).rejects.toThrow(
+      "could not be measured",
+    );
   });
 });

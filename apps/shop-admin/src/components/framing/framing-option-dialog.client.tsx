@@ -27,6 +27,7 @@ import {
   ChoiceRow,
   EnumSelect,
   Field,
+  FieldRow,
   FormErrorSummary,
   MoneyInput,
   Notice,
@@ -155,7 +156,7 @@ export function FramingOptionDialog({
             onChange={(event) => change({ name: event.target.value })}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow>
           <Field label="Frame" id={id("frame")}>
             <EnumSelect
               value={values.frame}
@@ -188,12 +189,12 @@ export function FramingOptionDialog({
               onValueChange={(hanging) => change({ hanging })}
             />
           </Field>
-        </div>
+        </FieldRow>
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-2 text-staff-sm font-medium text-staff-fg">
             Lead time in working days
           </legend>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <FieldRow>
             <Field label="Shortest" id={id("lead-min")} error={errors.leadTimeMinDays}>
               <TextInput
                 inputMode="numeric"
@@ -210,7 +211,7 @@ export function FramingOptionDialog({
                 onChange={(event) => change({ leadTimeMaxDays: event.target.value })}
               />
             </Field>
-          </div>
+          </FieldRow>
         </fieldset>
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-2 text-staff-sm font-medium text-staff-fg">

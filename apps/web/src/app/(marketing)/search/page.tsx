@@ -80,7 +80,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     (typeof sp.ending === "string" && sp.ending.trim().length > 0);
   return metadataForListing({
     title: "Search lots",
-    description: `Search curated fine art lots by title \u2014 browse live inventory from ${SITE_SEO_NAME}.`,
+    description: `Search curated fine art lots by title \u2014 browse lots open for bidding from ${SITE_SEO_NAME}.`,
     path: "/search",
     noIndex: hasFilteredState,
   });
@@ -197,7 +197,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
     }
   } catch (error) {
     console.error("[search] inventory load failed", error);
-    loadError = "We couldn’t load inventory right now. Please try again shortly.";
+    loadError = "We couldn’t load lots right now. Please try again shortly.";
   }
   const filtered = auctions;
   const offerPastResults = shouldOfferPastResults({
@@ -333,7 +333,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
             title="Search lots"
             titleSize="section"
             className="pb-6 pt-0 md:pb-8"
-            description="Browse live inventory by title, medium, and category. Watch lots to follow them in Watching."
+            description="Browse lots open for bidding by title, medium, and category. Watch lots to follow them in Watching."
             meta={
               !loadError ? (
                 <p className="font-label text-xs font-medium text-on-surface-variant">
@@ -386,7 +386,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                 illustration="askew"
                 variant="error"
                 headingLevel="h2"
-                title="Could not load inventory"
+                title="Could not load lots"
                 description={loadError}
                 actions={
                   <>

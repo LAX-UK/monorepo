@@ -16,20 +16,14 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { IWatchlistRepository } from "@auction/persistence/interfaces";
-import type {
-  CreateLotInput,
-  Lot,
-  PublicLotView,
-  Sale,
-  StaffRoles,
-  UserRole,
-} from "@auction/types";
+import type { CreateLotInput, Lot, Sale, StaffRoles, UserRole } from "@auction/types";
 import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
 import { type Result, err } from "neverthrow";
 import type { LotCancelledPayload } from "../domain/lot-events.js";
 import type { BidderIdentityReader } from "../lib/bidder-display-names.js";
 import { type AuthzError, LotError } from "../lib/errors.js";
-import { withPublicLotResults } from "../lib/public-lot-result.js";
+import type { LotForViewer, LotViewer, ReadableAnyLot } from "../lib/public-lot-parties.js";
+import { presentLotsForPublic } from "../lib/public-lot-result.js";
 import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { IImageCleanup } from "./interfaces/image-cleanup.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
@@ -168,8 +162,9 @@ export class LotService implements ILotService {
     lotId: string,
     userStaffRoles?: StaffRoles | undefined,
     cancelReason: LotCancelledPayload["reason"] = "manual",
+    note?: string,
   ): Promise<Result<Lot, LotError | AuthzError>> {
-    return cancelLot(this.deps, _userId, userRole, lotId, userStaffRoles, cancelReason);
+    return cancelLot(this.deps, _userId, userRole, lotId, userStaffRoles, cancelReason, note);
   }
 
   update(
@@ -202,12 +197,16 @@ export class LotService implements ILotService {
     filter: ListLotsFilter,
     viewerRole: string | undefined,
     viewerStaffRoles?: StaffRoles | undefined,
-  ): Promise<{ data: (Lot | PublicLotView)[] }> {
-    return listLotsForPublicApi(this.deps, filter, viewerRole, viewerStaffRoles);
+    memberAccountIds?: ReadonlySet<string>,
+  ): Promise<{ data: ReadableAnyLot[] }> {
+    return listLotsForPublicApi(this.deps, filter, viewerRole, viewerStaffRoles, memberAccountIds);
   }
 
-  presentForPublic<T extends Lot>(lots: readonly T[]): Promise<T[]> {
-    return withPublicLotResults(this.deps.publicLotResults, lots);
+  presentForPublic<T extends Lot>(
+    lots: readonly T[],
+    viewer?: LotViewer,
+  ): Promise<LotForViewer<T>[]> {
+    return presentLotsForPublic(this.deps.publicLotResults, lots, viewer);
   }
 
   withAtgState<T extends Lot>(

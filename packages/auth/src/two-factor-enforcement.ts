@@ -1,22 +1,19 @@
-import { createHMAC } from "@better-auth/utils/hmac";
 import type { BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware, getOAuthState } from "better-auth/api";
-import { deleteSessionCookie, expireCookie } from "better-auth/cookies";
+import { deleteSessionCookie } from "better-auth/cookies";
 import { generateRandomString } from "better-auth/crypto";
 import type { AuthAfterHook } from "./auth-after-hook.js";
 import { appendOidcAuthorizeParams } from "./hosted-auth/flow-context.js";
 import { isSafeMagicLinkNextPath } from "./magic-link-callback.js";
+import { rotateTrustedDevice } from "./trusted-device.js";
 
 type AuthUser = { id: string; email: string; name: string; twoFactorEnabled?: boolean | null };
 
 /** Mirrors Better Auth's two-factor plugin internals so the pending challenge we
  * create here is consumable by its `/two-factor/verify-totp` / backup-code endpoints. */
 const TWO_FACTOR_COOKIE_NAME = "two_factor";
-const TRUST_DEVICE_COOKIE_NAME = "trust_device";
 /** Better Auth `twoFactorCookieMaxAge` default. */
 const PENDING_CHALLENGE_MAX_AGE_SEC = 600;
-/** Better Auth `trustDeviceMaxAge` default (30 days). */
-const TRUST_DEVICE_MAX_AGE_SEC = 30 * 24 * 60 * 60;
 
 /**
  * Paths where a new session must NOT be challenged for app TOTP:
@@ -154,50 +151,6 @@ async function createPendingTwoFactorChallenge(ctx: AuthHookContext, userId: str
   await ctx.setSignedCookie(cookie.name, identifier, ctx.context.secret, cookie.attributes);
 }
 
-/** Mirrors the two-factor plugin's trust-device check: HMAC-verify the cookie, confirm
- * the verification record, and rotate the identifier on success. */
-async function isTrustedDeviceForUser(ctx: AuthHookContext, userId: string): Promise<boolean> {
-  const attrs = ctx.context.createAuthCookie(TRUST_DEVICE_COOKIE_NAME, {
-    maxAge: TRUST_DEVICE_MAX_AGE_SEC,
-  });
-  const cookieValue = await ctx.getSignedCookie(attrs.name, ctx.context.secret);
-  if (!cookieValue) return false;
-  const [token, trustIdentifier] = cookieValue.split("!");
-  if (!token || !trustIdentifier) {
-    expireCookie(ctx, attrs);
-    return false;
-  }
-  const expected = await createHMAC("SHA-256", "base64urlnopad").sign(
-    ctx.context.secret,
-    `${userId}!${trustIdentifier}`,
-  );
-  if (token !== expected) {
-    expireCookie(ctx, attrs);
-    return false;
-  }
-  const record = await ctx.context.internalAdapter.findVerificationValue(trustIdentifier);
-  if (!record || record.value !== userId || record.expiresAt <= new Date()) {
-    expireCookie(ctx, attrs);
-    return false;
-  }
-  // Rotate the trust identifier, matching the credential sign-in hook.
-  await ctx.context.internalAdapter.deleteVerificationByIdentifier(trustIdentifier);
-  const newIdentifier = `trust-device-${generateRandomString(32)}`;
-  const newToken = await createHMAC("SHA-256", "base64urlnopad").sign(
-    ctx.context.secret,
-    `${userId}!${newIdentifier}`,
-  );
-  await ctx.context.internalAdapter.createVerificationValue({
-    value: userId,
-    identifier: newIdentifier,
-    expiresAt: new Date(Date.now() + TRUST_DEVICE_MAX_AGE_SEC * 1000),
-  });
-  await ctx.setSignedCookie(attrs.name, `${newToken}!${newIdentifier}`, ctx.context.secret, {
-    ...attrs.attributes,
-  });
-  return true;
-}
-
 /**
  * Where the person was heading. A magic link or email verification carries it in the query; a
  * Google or Apple callback keeps it in the provider round trip's state.
@@ -234,8 +187,7 @@ export function buildTwoFactorEnforcementAfterHook(options: {
         user,
         sessionToken: data.session?.token,
         challengeUrl: buildTwoFactorChallengeUrl(authOrigin, callbackURL),
-        isTrustedDevice: () =>
-          user ? isTrustedDeviceForUser(ctx, user.id) : Promise.resolve(false),
+        isTrustedDevice: () => (user ? rotateTrustedDevice(ctx, user.id) : Promise.resolve(false)),
         deleteSession: (token) => ctx.context.internalAdapter.deleteSession(token),
         deleteCookie: () => deleteSessionCookie(ctx, true),
         createPendingChallenge: () =>

@@ -84,7 +84,10 @@ export class MyBuyerAgentAuthorisationsService implements IMyBuyerAgentAuthorisa
         id: sale.id,
         title: sale.title,
         startTime: sale.startTime.toISOString(),
-        registered: registration !== null && LIVE_REGISTRATION.has(registration.status),
+        registered:
+          registration !== null &&
+          registration.origin !== "automatic" &&
+          LIVE_REGISTRATION.has(registration.status),
       },
     };
   }

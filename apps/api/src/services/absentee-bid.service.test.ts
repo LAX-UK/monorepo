@@ -72,6 +72,7 @@ describe("AbsenteeBidService maximum before opening", () => {
   function scheduling(opts: {
     lot?: Partial<Lot>;
     registration?: { status: string; bidLimit?: string | null } | null;
+    paddles?: { ensure: ReturnType<typeof vi.fn> };
   }) {
     const insertScheduled = vi.fn().mockResolvedValue({ id: "ab-1" });
     const reader = {
@@ -89,6 +90,11 @@ describe("AbsenteeBidService maximum before opening", () => {
       fakeBidAuthority("owner"),
       undefined,
       new SaleRegistrationBidGate(reader),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      opts.paddles,
     );
     const schedule = (memberRole: "owner" | "buyer_agent", maxAmount = 500) =>
       svc.schedule({
@@ -128,6 +134,33 @@ describe("AbsenteeBidService maximum before opening", () => {
     });
     const result = await schedule("buyer_agent", 500);
     expect(result.isErr() && result.error.code).toBe("bid_limit_exceeded");
+    expect(insertScheduled).not.toHaveBeenCalled();
+  });
+
+  it("gives the bidder their sale paddle when the booking passes its checks", async () => {
+    const paddles = { ensure: vi.fn().mockResolvedValue(undefined) };
+    const { schedule } = scheduling({ registration: null, paddles });
+
+    expect((await schedule("owner")).isOk()).toBe(true);
+
+    expect(paddles.ensure).toHaveBeenCalledWith({
+      userId: "u1",
+      buyerLegalEntityId: "le-1",
+      lotId: "lot-1",
+      saleId: "sale-1",
+    });
+  });
+
+  it("gives no paddle for a booking a gate refuses", async () => {
+    const paddles = { ensure: vi.fn().mockResolvedValue(undefined) };
+    const { schedule, insertScheduled } = scheduling({
+      registration: { status: "approved", bidLimit: "300.00" },
+      paddles,
+    });
+
+    expect((await schedule("buyer_agent", 500)).isErr()).toBe(true);
+
+    expect(paddles.ensure).not.toHaveBeenCalled();
     expect(insertScheduled).not.toHaveBeenCalled();
   });
 

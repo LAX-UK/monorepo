@@ -19,6 +19,7 @@ function facts(over: Partial<LotViewerRawFacts> = {}): LotViewerRawFacts {
     startingPrice: "4200.00",
     minBidIncrement: "250.00",
     registration: null,
+    registrationOrigin: null,
     paddleNumber: null,
     identityVerified: false,
     absenteeMax: null,
@@ -84,6 +85,33 @@ describe("LotViewerStateService.forLot", () => {
       myHighestBid: "7000.00",
       myMaxBid: "9000.00",
       purchase: null,
+    });
+  });
+
+  describe("a registration made for a bidder who needed none", () => {
+    const automatic = facts({
+      registration: "approved",
+      registrationOrigin: "automatic",
+      paddleNumber: 147,
+    });
+
+    it("still reads as approved for a collector, who needs no registration", async () => {
+      const { svc } = service([automatic]);
+      expect((await svc.forLot({ actor: owner, lotId: "lot-1" }))?.registration).toBe("approved");
+    });
+
+    it("is no approval once the person must register: the page offers Register", async () => {
+      const { svc } = service([automatic]);
+      const view = await svc.forLot({ actor: agent, lotId: "lot-1" });
+      expect(view?.registration).toBe("none");
+      expect(view?.registrationRequired).toBe(true);
+    });
+
+    it("leaves an approval staff gave an agent alone", async () => {
+      const { svc } = service([
+        facts({ registration: "approved", registrationOrigin: "requested", paddleNumber: 150 }),
+      ]);
+      expect((await svc.forLot({ actor: agent, lotId: "lot-1" }))?.registration).toBe("approved");
     });
   });
 
@@ -223,6 +251,18 @@ describe("LotViewerStateService.forLot in an in-room sale", () => {
       telephoneBookingId: "book-1",
       paddle: 47,
     });
+  });
+
+  it("returns the acting account's paddle for the sale on any kind of sale", async () => {
+    const { svc } = service([facts({ registration: "approved", paddleNumber: 147 })]);
+    expect((await svc.forLot({ actor: owner, lotId: "lot-1" }))?.salePaddle).toBe(147);
+  });
+
+  it("returns no sale paddle before approval or when the account holds none", async () => {
+    const pending = service([facts({ registration: "pending", paddleNumber: 147 })]);
+    expect((await pending.svc.forLot({ actor: owner, lotId: "lot-1" }))?.salePaddle).toBeNull();
+    const none = service([facts()]);
+    expect((await none.svc.forLot({ actor: owner, lotId: "lot-1" }))?.salePaddle).toBeNull();
   });
 
   it("gives no paddle until the registration is approved", async () => {

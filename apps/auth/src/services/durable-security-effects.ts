@@ -5,6 +5,7 @@ import type {
   SecurityNoticeDelivery,
 } from "@auction/auth";
 import type { BackchannelLogoutRevoker } from "./backchannel-logout-revocation.service.js";
+import type { ITrustedDeviceRepository } from "./identity-operations.ports.js";
 import type { IdentityOperationsService } from "./identity-operations.service.js";
 import { redactedEmailFailure } from "./redacted-email-failure.js";
 import {
@@ -25,6 +26,8 @@ export type SecurityEffectJob =
   | { kind: "revoke_tokens_except_session"; userId: string; keepSessionId: string }
   | { kind: "revoke_identity_sessions"; userId: string; sessionIds: readonly string[] }
   | { kind: "revoke_subject_tokens"; userId: string }
+  /** Ends the "trust this device" skip of the two-step code on every browser the person trusted. */
+  | { kind: "revoke_trusted_devices"; userId: string }
   | { kind: "publish_session_revoked"; userId: string; sessionId?: string }
   | { kind: "publish_credential_changed"; userId: string }
   /** The reminder a week before the erasure; the address is read when it is sent. */
@@ -74,6 +77,7 @@ export type SecurityEffectPorts = {
     BackchannelLogoutRevoker,
     "revokeIdentitySessions" | "revokeSubject" | "revokeSubjectExceptIdentitySession"
   >;
+  trustedDevices: Pick<ITrustedDeviceRepository, "revokeAll">;
   events: IdentityEventPublisher;
   notices: SecurityNoticeDelivery;
   email: Pick<EmailSender, "enqueue">;
@@ -122,6 +126,8 @@ export function runSecurityEffect(
       return ports.logout.revokeIdentitySessions(job.sessionIds).then(() => undefined);
     case "revoke_subject_tokens":
       return ports.logout.revokeSubject(job.userId).then(() => undefined);
+    case "revoke_trusted_devices":
+      return ports.trustedDevices.revokeAll(null, job.userId).then(() => undefined);
     case "publish_session_revoked":
       return ports.events.publish({
         type: "user.session_revoked",

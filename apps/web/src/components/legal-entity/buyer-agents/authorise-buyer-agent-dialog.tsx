@@ -22,6 +22,7 @@ import { Button } from "@auction/ui/lax/button";
 import { Dialog } from "@auction/ui/lax/dialog";
 import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
 import { Field, useField } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextInput } from "@auction/ui/lax/input";
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { Notice } from "@auction/ui/lax/notice";
@@ -269,7 +270,7 @@ export function AuthoriseBuyerAgentDialog({
             onChange={(event) => update({ totalLimit: event.target.value })}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <FieldRow>
           <Field
             label="Starts"
             optional
@@ -306,7 +307,7 @@ export function AuthoriseBuyerAgentDialog({
               <ClearDate label="Ends" onClear={() => update({ endDay: "" })} />
             ) : null}
           </Field>
-        </div>
+        </FieldRow>
       </form>
     </Dialog>
   );

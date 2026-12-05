@@ -1,5 +1,5 @@
 import { mapUserBidsHistoryVM } from "@/components/sections/artwork/artwork-view-models";
-import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
+import type { BidHistoryEntry } from "@/lib/bid/bid-history-entry";
 import { describe, expect, it } from "vitest";
 
 const uid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";

@@ -12,30 +12,44 @@ import { respondCatalogRouteOutcome } from "../../lib/catalog-route-response.js"
 import { serviceErrorJsonBody } from "../../lib/forbidden-response.js";
 import { asHttpStatus } from "../../lib/http-status.js";
 import { zValidator } from "../../lib/z-validator.js";
+import { stepUpWhenBody } from "../../middleware/require-recent-staff-auth.js";
 import type { LotHono, LotRouteDeps } from "./_shared.js";
 
 export function attachLotLifecycleRoutes(r: LotHono, deps: LotRouteDeps): void {
   const { container, requireAuth, requireStaffStepUp } = deps;
   const http = () => container.catalogRoutes.lotLifecycleHttp;
 
-  r.post("/bulk", requireAuth, zValidator("json", bulkLotsBodySchema), async (c) => {
-    const userId = c.get("userId") as string;
-    const role = (c.get("userRole") ?? "client") as UserRole;
-    const body = c.req.valid("json");
-    const { ids, op, reason } = body;
-    const bulkInput = {
-      userId,
-      role,
-      ids,
-      op,
-      staffRoles: c.get("userStaffRoles"),
-      ...(reason !== undefined ? { reason } : {}),
-      ...("confirmationPhrase" in body && body.confirmationPhrase !== undefined
-        ? { confirmationPhrase: body.confirmationPhrase }
-        : {}),
-    };
-    return respondCatalogRouteOutcome(c, await http().bulkLots(bulkInput));
-  });
+  // Publishing is routine; withdrawing and deleting lots ask for a recent sign-in like the
+  // single-lot routes do.
+  const stepUpForBulkOp = stepUpWhenBody(
+    requireStaffStepUp,
+    ({ op }) => op === "cancel" || op === "soft_delete",
+  );
+
+  r.post(
+    "/bulk",
+    requireAuth,
+    stepUpForBulkOp,
+    zValidator("json", bulkLotsBodySchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const role = (c.get("userRole") ?? "client") as UserRole;
+      const body = c.req.valid("json");
+      const { ids, op, reason } = body;
+      const bulkInput = {
+        userId,
+        role,
+        ids,
+        op,
+        staffRoles: c.get("userStaffRoles"),
+        ...(reason !== undefined ? { reason } : {}),
+        ...("confirmationPhrase" in body && body.confirmationPhrase !== undefined
+          ? { confirmationPhrase: body.confirmationPhrase }
+          : {}),
+      };
+      return respondCatalogRouteOutcome(c, await http().bulkLots(bulkInput));
+    },
+  );
 
   r.post("/:id/publish", requireAuth, zValidator("param", lotIdParamSchema), async (c) => {
     const userId = c.get("userId") as string;
@@ -75,7 +89,7 @@ export function attachLotLifecycleRoutes(r: LotHono, deps: LotRouteDeps): void {
           role,
           lotId: id,
           staffRoles: c.get("userStaffRoles"),
-          cancelReason: body.reason?.trim() ? "admin_override" : "manual",
+          note: body.reason,
         }),
       );
     },

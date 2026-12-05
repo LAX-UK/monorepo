@@ -10,9 +10,10 @@ export type {
 } from "@/lib/data/http/sales.types";
 export type { SaleListRow } from "@/lib/sale-list-row";
 export {
-  fetchSalesForSitemap,
+  fetchSalesPageForSitemap,
   getServerSaleBidderCount,
   getServerSaleLotsPage,
+  getServerSaleMyPaddle,
   getServerSaleMyRegistrations,
   getServerSaleShell,
   getServerSalesList,

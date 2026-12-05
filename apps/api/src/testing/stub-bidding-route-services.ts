@@ -15,6 +15,7 @@ export function stubBiddingRouteServices(
     saleRegistrationHttp: {
       requestRegistration: vi.fn(),
       listMineForSale: vi.fn(),
+      getMyPaddle: vi.fn(),
     },
     telephoneBookingHttp: {
       requestBooking: vi.fn(),

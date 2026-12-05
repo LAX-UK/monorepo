@@ -65,6 +65,10 @@ export function parseAdminSaleOperationsSnapshot(raw: unknown): AdminSaleOperati
         regs && typeof regs === "object"
           ? Number((regs as Record<string, unknown>).approved ?? 0)
           : 0,
+      onlineBidders:
+        regs && typeof regs === "object"
+          ? Number((regs as Record<string, unknown>).onlineBidders ?? 0)
+          : 0,
       rejected:
         regs && typeof regs === "object"
           ? Number((regs as Record<string, unknown>).rejected ?? 0)

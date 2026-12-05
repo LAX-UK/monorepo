@@ -1,3 +1,4 @@
+import { notificationPreferenceLocked } from "@auction/domain";
 import { emailHash } from "@auction/email";
 import type { IEmailSuppressionRepository } from "@auction/persistence/interfaces";
 import type { NotificationPreferenceInput } from "@auction/persistence/interfaces";
@@ -5,7 +6,33 @@ import type { INotificationPreferenceRepository } from "@auction/persistence/int
 import type { IUserRepository } from "@auction/persistence/interfaces";
 import { emailPreferenceKey } from "@auction/persistence/lib";
 import type { Env } from "../env.js";
-import { verifyUnsubscribeToken } from "../lib/email-unsubscribe-token.js";
+import {
+  type UnsubscribeTokenPayload,
+  verifyUnsubscribeToken,
+} from "../lib/email-unsubscribe-token.js";
+
+/** The link does not verify, or names someone or something that is gone. */
+export class InvalidUnsubscribeLinkError extends Error {
+  constructor() {
+    super("Invalid unsubscribe token");
+    this.name = "InvalidUnsubscribeLinkError";
+  }
+}
+
+/** The link belongs to an essential service message, which cannot be switched off from an email. */
+export class EssentialEmailError extends Error {
+  constructor() {
+    super("This is an essential service email and cannot be switched off");
+    this.name = "EssentialEmailError";
+  }
+}
+
+/** Whether a token would switch off an essential email: the outbid and win emails stay on. */
+export function unsubscribeTokenIsEssential(payload: UnsubscribeTokenPayload): boolean {
+  if (payload.scope !== "type") return false;
+  const key = emailPreferenceKey(payload.notificationType);
+  return key !== null && notificationPreferenceLocked(key);
+}
 
 export class EmailUnsubscribeService {
   constructor(
@@ -15,20 +42,29 @@ export class EmailUnsubscribeService {
     private readonly notificationPreferences: INotificationPreferenceRepository,
   ) {}
 
-  async applyToken(token: string): Promise<void> {
-    const payload = verifyUnsubscribeToken(token, this.env.EMAIL_UNSUBSCRIBE_SECRET);
+  /** Applies the token's switch-off, idempotently, and returns what it covered. */
+  async applyToken(token: string): Promise<UnsubscribeTokenPayload> {
+    let payload: UnsubscribeTokenPayload;
+    try {
+      payload = verifyUnsubscribeToken(token, this.env.EMAIL_UNSUBSCRIBE_SECRET);
+    } catch {
+      throw new InvalidUnsubscribeLinkError();
+    }
     const user = await this.users.findById(payload.userId);
-    if (!user) throw new Error("User not found");
+    if (!user) throw new InvalidUnsubscribeLinkError();
+
+    if (unsubscribeTokenIsEssential(payload)) throw new EssentialEmailError();
 
     if (payload.scope === "global") {
       await this.emailSuppressions.upsert(emailHash(user.email), "unsubscribe");
-      return;
+      return payload;
     }
 
     const key = emailPreferenceKey(payload.notificationType);
-    if (!key) throw new Error("Unsupported notification type");
+    if (!key) throw new InvalidUnsubscribeLinkError();
     await this.notificationPreferences.upsert(payload.userId, {
       [key]: false,
     } as Partial<NotificationPreferenceInput>);
+    return payload;
   }
 }

@@ -6,6 +6,7 @@ import { bidLimitFieldHelp } from "@/lib/saleroom/bid-limit-field-copy";
 import {
   EnumSelect,
   Field,
+  FieldRow,
   Notice,
   StaffButton,
   StaffMoney,
@@ -99,7 +100,7 @@ export function SaleroomCheckInForm({
         />
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FieldRow>
         <Field
           label="Maximum hammer"
           description={bidLimitFieldHelp(saleCurrency)}
@@ -124,7 +125,7 @@ export function SaleroomCheckInForm({
         </Field>
         <Field
           label="Paddle number"
-          description="Leave blank to give the next free paddle."
+          description="Leave blank to keep the paddle they hold, or give the next free one."
           optional
           disabled={pending}
         >
@@ -136,7 +137,7 @@ export function SaleroomCheckInForm({
             className="tabular-nums"
           />
         </Field>
-      </div>
+      </FieldRow>
 
       {submitError ? (
         <Notice tone="danger" alert title="Check-in did not go through">

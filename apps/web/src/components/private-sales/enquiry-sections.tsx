@@ -9,6 +9,7 @@ import {
 } from "@/lib/private-sales/enquiry-values";
 import { Checkbox } from "@auction/ui/lax/checkbox";
 import { Field } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextArea, TextInput } from "@auction/ui/lax/input";
 import { NativeSelect } from "@auction/ui/lax/native-select";
 import { useId } from "react";
@@ -44,10 +45,6 @@ export const FIELD_IDS = {
 
 const DEPARTMENTS = [{ value: "", label: "Choose a department" }, ...departmentOptions()];
 const BUDGETS = [{ value: "", label: "Choose a budget" }, ...budgetOptions];
-
-function Row({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">{children}</div>;
-}
 
 function SelectField({
   form,
@@ -115,7 +112,7 @@ export function SellFields({ form }: { form: Form }) {
       >
         <TextInput maxLength={300} autoComplete="off" {...form.register("title")} />
       </Field>
-      <Row>
+      <FieldRow gap={5}>
         <Field
           label="Medium and size"
           id={FIELD_IDS.sell.mediumSize}
@@ -141,7 +138,7 @@ export function SellFields({ form }: { form: Form }) {
             {...form.register("location")}
           />
         </Field>
-      </Row>
+      </FieldRow>
       <Field
         label="Price in mind"
         id={FIELD_IDS.sell.price}
@@ -196,7 +193,7 @@ export function BuyFields({ form }: { form: Form }) {
       >
         <TextArea rows={4} maxLength={2000} {...form.register("lookingFor")} />
       </Field>
-      <Row>
+      <FieldRow gap={5}>
         <SelectField
           form={form}
           name="budgetBand"
@@ -211,7 +208,7 @@ export function BuyFields({ form }: { form: Form }) {
           id={FIELD_IDS.buy.timing}
           options={timingOptions}
         />
-      </Row>
+      </FieldRow>
       <Field
         label="Anything else we should know"
         id={FIELD_IDS.buy.notes}
@@ -229,7 +226,7 @@ export function GuestContactFields({ form }: { form: Form }) {
   const errors = form.formState.errors;
   return (
     <>
-      <Row>
+      <FieldRow gap={5}>
         <Field label="Your name" id={FIELD_IDS.sell.name} error={errors.name?.message}>
           <TextInput maxLength={120} autoComplete="name" {...form.register("name")} />
         </Field>
@@ -241,7 +238,7 @@ export function GuestContactFields({ form }: { form: Form }) {
             {...form.register("email")}
           />
         </Field>
-      </Row>
+      </FieldRow>
     </>
   );
 }

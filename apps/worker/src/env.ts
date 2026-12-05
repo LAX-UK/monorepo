@@ -524,6 +524,14 @@ export const envSchema = z
     DISABLE_PAYOUT_SETTLEMENT: z
       .preprocess((val) => val === "true" || val === true, z.boolean())
       .default(false),
+    /**
+     * Run the weekly bulk payout settlement by itself (Monday 09:00 UTC). Off by default: payouts
+     * are sent only when staff choose to from the dashboard. Turning it off also removes a weekly
+     * run registered earlier.
+     */
+    PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED: z
+      .preprocess((val) => val === "true" || val === true, z.boolean())
+      .default(false),
     PAYMENT_PENDING_EXPIRE_DAYS: z.coerce.number().int().min(1).max(365).default(14),
     PAYMENT_AUTHORIZED_EXPIRE_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     WEBHOOK_EVENTS_PROCESS: z

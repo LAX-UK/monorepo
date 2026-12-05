@@ -10,6 +10,7 @@ import type { LotReadPort, SaleLookupPort } from "../../container/container-slic
 import { maskLotForPublicView } from "../../lib/lot-public-view.js";
 import { lotsWithCheckoutPricing } from "../../lib/lots-with-checkout-pricing.js";
 import { presentLotsImages } from "../../lib/media-presenters.js";
+import { type LotViewer, lotForViewer } from "../../lib/public-lot-parties.js";
 import { accountPurchaseLots, personalPurchaseLots } from "../amounts-owed/purchase-lot-queries.js";
 import type { IAmountsOwedService } from "../interfaces/amounts-owed.js";
 import type { IConditionReportService } from "../interfaces/condition-report.js";
@@ -93,7 +94,12 @@ export class UserDashboardHttpApplicationService implements IUserDashboardHttpAp
     ]);
     return {
       status: 200,
-      body: { data: await this.toPurchaseRows(lots, payments, input.viewer) },
+      body: {
+        data: await this.toPurchaseRows(lots, payments, input.viewer, {
+          userId,
+          accountIds: new Set(),
+        }),
+      },
     };
   }
 
@@ -161,7 +167,12 @@ export class UserDashboardHttpApplicationService implements IUserDashboardHttpAp
     ]);
     return {
       status: 200,
-      body: { data: await this.toPurchaseRows(lots, payments, input.viewer) },
+      body: {
+        data: await this.toPurchaseRows(lots, payments, input.viewer, {
+          userId: input.userId,
+          accountIds: new Set([accountId]),
+        }),
+      },
     };
   }
 
@@ -178,11 +189,13 @@ export class UserDashboardHttpApplicationService implements IUserDashboardHttpAp
     lots: Lot[],
     payments: Awaited<ReturnType<IPaymentBuyerService["listMyPaymentsForBuyerApi"]>>["data"],
     viewer: DashboardViewerAccess | undefined,
+    reader: LotViewer,
   ) {
     const byLot = decisivePaymentByLot(payments);
+    // These are the reader's own purchases: their buyer ids stay, the consignor's never do.
     const presentedLots = await presentLotsImages(
       this.deps.mediaUrlResolver,
-      lots,
+      lots.map((lot) => lotForViewer(lot, reader)),
       this.deps.mediaAssetEnricher,
     );
     const pricedLots = await lotsWithCheckoutPricing(

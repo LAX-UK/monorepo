@@ -2906,6 +2906,20 @@
       "when": 1814702400000,
       "tag": "0422_payment_refund_reconcile_drop_old_key",
       "breakpoints": true
+    },
+    {
+      "idx": 415,
+      "version": "7",
+      "when": 1814788800000,
+      "tag": "0423_notification_essential_emails_on",
+      "breakpoints": true
+    },
+    {
+      "idx": 416,
+      "version": "7",
+      "when": 1814875200000,
+      "tag": "0424_sale_paddle_ledger",
+      "breakpoints": true
     }
   ]
 }

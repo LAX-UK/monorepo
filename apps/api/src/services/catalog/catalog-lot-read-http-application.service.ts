@@ -24,6 +24,7 @@ import { lotsWithSaleTimeZone, withSaleTimeZone } from "../../lib/lot-sale-time-
 import { lotsWithCheckoutPricing } from "../../lib/lots-with-checkout-pricing.js";
 import { mapLotToStaffListRow, mapLotToSummary } from "../../lib/mappers.js";
 import { presentLotImages } from "../../lib/media-presenters.js";
+import { ANONYMOUS_LOT_VIEWER, type LotViewer } from "../../lib/public-lot-parties.js";
 import {
   type StorageTermsInForce,
   listPlaceStorageTerms,
@@ -81,6 +82,9 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
       return { status: 403, body: { error: "Forbidden" } };
     }
 
+    // A list by consignor is the consignor's own page: it is kept for a member of that account.
+    const memberAccountIds = await this.memberAccountsAmong([query.sellerId], viewer);
+
     const buildPayload = async () => {
       const resolveImages = query.resolveImages !== "0";
       const { data } = await this.lotService.listLotsForPublicApi(
@@ -104,6 +108,7 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
         },
         viewer.role ?? undefined,
         viewer.staffRoles ?? undefined,
+        memberAccountIds,
       );
       const canSeeLifecycle = canReadCatalogueAdmin(viewerRole, staff);
       let rows = data;
@@ -234,10 +239,14 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
     // A lot of a sale run on ATG carries its ATG state, so the page never has to guess it from the
     // sale: LAX holds no bids or price for it.
     const [tagged] = await this.lotService.withAtgState([withImages], sale);
-    // Staff see the real buyer and price; everyone else sees an open result as "ended".
+    // Staff see the real buyer and price; everyone else sees an open result as "ended", and the
+    // buyer and seller only when they are the reader's own.
     const [presented] = canPreview
       ? [tagged]
-      : await this.lotService.presentForPublic([tagged as typeof withImages]);
+      : await this.lotService.presentForPublic(
+          [tagged as typeof withImages],
+          await this.viewerOf(input.viewer, lot),
+        );
     if (!presented) return { status: 404, body: { error: "Not found" } };
     if (!canPreview && !isPublicCatalogueLot(presented, sale)) {
       return { status: 404, body: { error: "Not found" } };
@@ -281,6 +290,37 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
         },
       },
     };
+  }
+
+  /**
+   * The reader as a party to this lot: the person, and the accounts among those the lot names that
+   * they are an active member of. Nobody when signed out; no read when the lot names no account,
+   * or when the reader is its buyer in person.
+   */
+  private async viewerOf(viewer: CatalogViewerContext, lot: Lot): Promise<LotViewer> {
+    if (!viewer.userId) return ANONYMOUS_LOT_VIEWER;
+    const named = [
+      lot.winnerId === viewer.userId ? undefined : lot.buyerLegalEntityId,
+      lot.sellerLegalEntityId,
+    ];
+    return {
+      userId: viewer.userId,
+      accountIds: await this.memberAccountsAmong(named, viewer),
+    };
+  }
+
+  /** The accounts among `accountIds` that the signed-in reader is an active member of. */
+  private async memberAccountsAmong(
+    accountIds: readonly (string | null | undefined)[],
+    viewer: CatalogViewerContext,
+  ): Promise<ReadonlySet<string>> {
+    const userId = viewer.userId;
+    const wanted = [...new Set(accountIds.filter((id): id is string => Boolean(id)))];
+    if (!userId || wanted.length === 0) return new Set();
+    const memberships = await Promise.all(
+      wanted.map((id) => this.legalEntityRepository.findActiveMembership(userId, id)),
+    );
+    return new Set(wanted.filter((_, index) => memberships[index] != null));
   }
 
   /** The terms sentence for the place the lot waits at, as in force when its sale closes; a failed read leaves the page without it. */

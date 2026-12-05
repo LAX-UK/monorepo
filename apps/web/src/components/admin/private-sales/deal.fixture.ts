@@ -54,6 +54,7 @@ export function dealRecord(overrides: Partial<DealRecord> = {}): DealRecord {
       costsMinor: 25_000,
       netToSellerMinor: 4_055_000,
     },
+    sellerRefund: null,
     artwork: {
       id: "reg-1",
       title: "Evening Tide",

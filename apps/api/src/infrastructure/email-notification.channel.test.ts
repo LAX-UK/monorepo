@@ -3,15 +3,44 @@ import type { IUserRepository } from "@auction/persistence/interfaces";
 import { describe, expect, it } from "vitest";
 import type { NotificationPayload } from "../services/interfaces/notification-channel.js";
 import { EmailNotificationChannel } from "./email-notification.channel.js";
+import type { PaymentInvoiceDetails } from "./payment-invoice-details.reader.js";
 
 const USER_ID = "2f1c1a1e-7a0e-4c53-9d0b-6f1a2b3c4d5e";
 const LOT_ID = "9b7d0a52-1f43-4b7a-8a55-0c2f6e1d3a90";
 const BASE_URL = "https://test.lax.bid/";
 
 const CHANGE_ZONE_URL = "https://account.test.lax.bid/account/profile#time-zone";
+const ADDRESS_BOOK_URL = "https://account.test.lax.bid/account/profile#addresses";
 const NOW = new Date("2026-11-11T12:00:00Z");
 
-function setup(billingEmail: string | null = null, savedZone: string | null = null) {
+const INVOICE_DETAILS: PaymentInvoiceDetails = {
+  viewer: "payer",
+  accountName: "Northbank Ltd",
+  payWith: { card: true, bankTransfer: true, checkedFirst: false },
+  number: "LAX-BID-000123",
+  totalPence: 154_320,
+  dueAt: new Date("2026-11-18T23:59:59Z"),
+  lines: [
+    { kind: "hammer", label: "Hammer price", ratePercent: null, amountPence: 120_000 },
+    { kind: "buyers_premium", label: "Buyer's premium", ratePercent: "25", amountPence: 30_000 },
+    { kind: "vat_on_hammer", label: "VAT", ratePercent: "20", amountPence: 4_320 },
+  ],
+  lot: { title: "Blue Vase", lotNumber: 12 },
+  billTo: {
+    kind: "organisation",
+    billToName: "Northbank Ltd",
+    addressLines: ["1 High St", "London EC1A 1AA", "United Kingdom"],
+    vatLine: "VAT: GB123456789",
+    addressIncomplete: false,
+    poReference: null,
+  },
+};
+
+function setup(
+  billingEmail: string | null = null,
+  savedZone: string | null = null,
+  details: PaymentInvoiceDetails = INVOICE_DETAILS,
+) {
   const enqueued: EmailEnqueueInput<TemplateName>[] = [];
   const email: IEmailService = {
     async enqueue(input) {
@@ -35,6 +64,8 @@ function setup(billingEmail: string | null = null, savedZone: string | null = nu
     },
     { zonesFor: async () => new Map(savedZone ? [[USER_ID, savedZone]] : []) },
     CHANGE_ZONE_URL,
+    { forPayment: async () => ({ kind: "ready" as const, details }) },
+    ADDRESS_BOOK_URL,
     () => NOW,
   );
   return { channel, enqueued };
@@ -65,6 +96,9 @@ describe("EmailNotificationChannel outbid and won", () => {
     );
     expect(enqueued[0]?.template).toBe("bid-outbid");
     expect(enqueued[0]?.vars).toMatchObject({ currentBid: "£1,000.00" });
+    // Essential: no unsubscribe link (so no List-Unsubscribe header), a link to preferences.
+    expect(enqueued[0]?.vars).not.toHaveProperty("unsubscribeUrl");
+    expect(enqueued[0]?.vars).toMatchObject({ manageUrl: "https://test.lax.bid/settings#alerts" });
     expect(JSON.stringify(enqueued[0]?.vars)).not.toContain("higher bid");
   });
 
@@ -97,6 +131,59 @@ describe("EmailNotificationChannel outbid and won", () => {
       paymentUrl: `https://test.lax.bid/purchases/checkout/${LOT_ID}`,
     });
     expect(JSON.stringify(enqueued[0]?.vars)).not.toContain("portfolio");
+    expect(enqueued[0]?.vars).not.toHaveProperty("unsubscribeUrl");
+    expect(enqueued[0]?.vars).toMatchObject({ manageUrl: "https://test.lax.bid/settings#alerts" });
+  });
+
+  it("still links an unsubscribe on an optional email", async () => {
+    const { channel, enqueued } = setup();
+    await channel.send(
+      USER_ID,
+      payload({
+        type: "lot_ended_seller",
+        meta: { lotTitle: "Blue Vase", outcome: "sold", hammerPrice: "1000.00" },
+      }),
+    );
+    expect(enqueued[0]?.vars).toHaveProperty("unsubscribeUrl");
+  });
+
+  it("points the unsubscribe link, which becomes the List-Unsubscribe header, at the one-click address", async () => {
+    const { channel, enqueued } = setup();
+    await channel.send(
+      USER_ID,
+      payload({
+        type: "lot_ended_seller",
+        meta: { lotTitle: "Blue Vase", outcome: "sold", hammerPrice: "1000.00" },
+      }),
+    );
+    const url = new URL((enqueued[0]?.vars as { unsubscribeUrl: string }).unsubscribeUrl);
+    expect(url.origin).toBe("https://test.lax.bid");
+    expect(url.pathname).toBe("/unsubscribe/one-click");
+    expect(url.searchParams.get("t")).toBeTruthy();
+  });
+
+  it("falls back to the outbox row's key so a retry cannot send the email twice", async () => {
+    const { channel, enqueued } = setup();
+    await channel.send(
+      USER_ID,
+      payload({
+        type: "outbid",
+        meta: { lotTitle: "Blue Vase", outboxIdempotencyKey: "outbid:lot-1:bid-1:user-prev" },
+      }),
+    );
+    expect(enqueued[0]?.idempotencyKey).toBe("outbid:lot-1:bid-1:user-prev");
+  });
+
+  it("prefers the email's own key when the notice sets one", async () => {
+    const { channel, enqueued } = setup();
+    await channel.send(
+      USER_ID,
+      payload({
+        type: "outbid",
+        meta: { lotTitle: "Blue Vase", outboxIdempotencyKey: "a", emailIdempotencyKey: "b" },
+      }),
+    );
+    expect(enqueued[0]?.idempotencyKey).toBe("b");
   });
 });
 
@@ -200,7 +287,7 @@ function invoice(legalEntityId: string | null): NotificationPayload {
     title: "Payment due",
     message: "GBP 1,250.00",
     lotId: LOT_ID,
-    meta: { paymentId: "pay-1", amount: "GBP 1,250.00", invoiceNumber: "INV-0001" },
+    meta: { paymentId: "pay-1", amount: "GBP 1,250.00" },
   };
 }
 
@@ -215,7 +302,7 @@ describe("EmailNotificationChannel invoices to the billing email", () => {
     expect(enqueued[1]).toMatchObject({
       recipientResolution: "snapshot",
       idempotencyKey: `payment-invoice-billing:${ORG_ID}:pay-1`,
-      vars: { invoiceNumber: "INV-0001" },
+      vars: { invoiceNumber: "LAX-BID-000123" },
     });
     expect(enqueued[1]?.userId).toBeUndefined();
   });

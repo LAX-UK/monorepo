@@ -1,6 +1,7 @@
 import type { LotStatus } from "@auction/types";
 import type {
   bulkSalesBodySchema,
+  cancelLotBodySchema,
   cancelSaleBodySchema,
   createNestedLotForSaleSchema,
   createSaleSchema,
@@ -20,6 +21,7 @@ export type UseSalePremiumResult = {
 export type CreateNestedLotForSaleInput = z.infer<typeof createNestedLotForSaleSchema>;
 export type UpdateSaleInput = z.infer<typeof updateSaleSchema>;
 export type CancelSaleBody = z.infer<typeof cancelSaleBodySchema>;
+export type CancelLotInSaleBody = z.infer<typeof cancelLotBodySchema>;
 export type MarkSaleEndedBody = z.infer<typeof markSaleEndedBodySchema>;
 export type UpdateLotStatusBody = z.infer<typeof updateLotStatusBodySchema>;
 export type BulkSalesBody = z.infer<typeof bulkSalesBodySchema>;
@@ -57,7 +59,7 @@ export interface IAdminSaleService {
   cancelLot(
     saleId: string,
     lotId: string,
-    body: CancelSaleBody,
+    body: CancelLotInSaleBody,
   ): Promise<ServiceResult<Record<string, unknown>>>;
   setLotStatus(
     saleId: string,

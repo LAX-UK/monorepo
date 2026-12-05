@@ -63,7 +63,6 @@ export type LotPageViewModel = {
   catalogBackHref: string;
   catalogBackLabel: string;
   lotNavVM: ReturnType<typeof mapLotToHeroVM>;
-  sellerName: string;
   shareUrl: string;
   marketingBlocks: ReturnType<typeof buildArtworkPageAccordionBlocks>;
   rail: ReturnType<typeof mapSiblingsToRailVM>;
@@ -124,7 +123,6 @@ export function buildLotPageViewModel(input: {
   const {
     auction,
     session,
-    seller,
     catalogArtist,
     relatedRaw,
     watchlist,
@@ -172,7 +170,6 @@ export function buildLotPageViewModel(input: {
     saleLots,
     catalogLinkParams,
   );
-  const sellerName = seller?.name ?? "Private seller";
   const shareUrl = `${getSiteUrl()}${lotPath(auction)}`;
   const marketingBlocks = marketingBlocksFor({
     lot: auction,
@@ -227,7 +224,6 @@ export function buildLotPageViewModel(input: {
         ? { atgOffer: atgLot.phase ? atgSchemaOffer(atgLot.phase, atgLot.result) : null }
         : {}),
       ...(artistForAccordion?.name ? { artistName: artistForAccordion.name } : {}),
-      ...(sellerName ? { sellerName } : {}),
     }),
     crumbs,
   );
@@ -401,7 +397,6 @@ export function buildLotPageViewModel(input: {
     catalogBackHref,
     catalogBackLabel,
     lotNavVM,
-    sellerName,
     shareUrl,
     marketingBlocks,
     rail,

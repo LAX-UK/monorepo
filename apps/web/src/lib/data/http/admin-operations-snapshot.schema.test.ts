@@ -5,7 +5,7 @@ describe("parseAdminSaleOperationsSnapshot", () => {
   it("parses minimal sale envelope", () => {
     const parsed = parseAdminSaleOperationsSnapshot({
       sale: { id: "sale-1", title: "Evening sale", status: "active", deliveryMode: "hybrid" },
-      registrations: { pending: 1, approved: 2, rejected: 0 },
+      registrations: { pending: 1, approved: 2, onlineBidders: 0, rejected: 0 },
       telephoneBookings: { requested: 0, confirmed: 1, inProgress: 0, completed: 0 },
       pendingActions: { registrations: [], telephone: [] },
     });

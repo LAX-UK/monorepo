@@ -52,6 +52,13 @@ function inRoomRunning(isOnBlock: boolean | undefined): LotLifecycle {
 }
 
 /**
+ * What every card and badge passes when it shows a lot from a read: only the server says how a
+ * lot ended, so a lot still open on the server whose planned close has passed (a room running
+ * over its times) reads "closing", never as a result the device clock made up.
+ */
+export const SERVER_CLOSE_OPTIONS = { confirmClose: true } as const;
+
+/**
  * Single source of truth for lot UX state (badges, banners, bid gating copy).
  * Online lots: pass parent sale when known so draft-sale catalogue shows as preLaunch.
  */
@@ -158,8 +165,8 @@ export function classifyLotLifecycle(
     if (inRoomOnly && (lot.status === "active" || lot.status === "scheduled")) {
       return inRoomRunning(opts?.isOnBlock);
     }
-    if (lot.winnerId) {
-      return { kind: "endedSold", msLeft: null, winnerId: lot.winnerId };
+    if (lotWasSold(lot)) {
+      return { kind: "endedSold", msLeft: null, winnerId: lot.winnerId ?? null };
     }
     return { kind: "endedNoSale", msLeft: null };
   }

@@ -91,7 +91,7 @@ export function ExpectedGuestsPanel({
       {
         id: "sale",
         header: "At this sale",
-        width: "144px",
+        width: "208px",
         mobile: "badge",
         truncate: false,
         cell: (guest) => {
@@ -123,7 +123,7 @@ export function ExpectedGuestsPanel({
               {eventTitle}
             </NextLink>
             : {items.length} expected, {stats.galaCheckedIn} at the gala, {stats.salePresent}{" "}
-            present, {stats.paddled} with a paddle.
+            checked in, {stats.paddled} with a paddle.
           </>
         }
         label="Expected guests"

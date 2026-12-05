@@ -18,6 +18,7 @@ import { Button } from "@auction/ui/lax/button";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { ErrorSummary } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextInput } from "@auction/ui/lax/input";
 import { Notice } from "@auction/ui/lax/notice";
 import { accountOnboardingClientFormSchema } from "@auction/validators";
@@ -100,14 +101,14 @@ export function AccountOnboardingForm({
       noValidate
     >
       <ErrorSummary errors={summary} focusKey={submitCount} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FieldRow>
         <Field label="First name" id={FIELD_IDS.firstName} error={fieldErrors.firstName}>
           <TextInput autoComplete="given-name" maxLength={100} {...form.register("firstName")} />
         </Field>
         <Field label="Last name" id={FIELD_IDS.lastName} error={fieldErrors.lastName}>
           <TextInput autoComplete="family-name" maxLength={100} {...form.register("lastName")} />
         </Field>
-      </div>
+      </FieldRow>
       <Controller
         control={form.control}
         name="persona"

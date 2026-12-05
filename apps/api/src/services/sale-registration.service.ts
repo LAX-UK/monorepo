@@ -39,6 +39,10 @@ export class SaleRegistrationService implements ISaleRegistrationService {
     return this.buyer.listMineForSale(...args);
   }
 
+  findMyPaddle(...args: Parameters<SaleRegistrationBuyerService["findMyPaddle"]>) {
+    return this.buyer.findMyPaddle(...args);
+  }
+
   requestRegistration(...args: Parameters<SaleRegistrationBuyerService["requestRegistration"]>) {
     return this.buyer.requestRegistration(...args);
   }

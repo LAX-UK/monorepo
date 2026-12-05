@@ -3,6 +3,7 @@ import type { IdentityDatabase } from "@auction/identity-db";
 import { DrizzleIdentitySubjectRepository } from "../infrastructure/drizzle-identity-subject-repository.js";
 import { DrizzleKnownDeviceStore } from "../infrastructure/drizzle-known-device.store.js";
 import { DrizzleSecurityEffectOutboxRepository } from "../infrastructure/drizzle-security-effect-outbox.repository.js";
+import { DrizzleTrustedDeviceRepository } from "../infrastructure/drizzle-trusted-device.repository.js";
 import { DurableCredentialEmail } from "../services/durable-credential-email.js";
 import {
   DurableSecurityEffects,
@@ -32,12 +33,12 @@ export function createSecurityNoticeService(options: {
 
 export function createDurableSecurityEffects(options: {
   db: IdentityDatabase;
-  ports: SecurityEffectPorts;
+  ports: Omit<SecurityEffectPorts, "trustedDevices">;
   log: SecurityEffectLogger;
 }): DurableSecurityEffects {
   return new DurableSecurityEffects(
     new DrizzleSecurityEffectOutboxRepository(options.db),
-    options.ports,
+    { ...options.ports, trustedDevices: new DrizzleTrustedDeviceRepository(options.db) },
     options.log,
   );
 }

@@ -8,6 +8,7 @@ import { Button } from "@auction/ui/lax/button";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
+import { FieldRow } from "@auction/ui/lax/field-row";
 import { TextInput } from "@auction/ui/lax/input";
 import { Notice } from "@auction/ui/lax/notice";
 import { type AuctionsSignInDetailsInput, auctionsSignInDetailsSchema } from "@auction/validators";
@@ -120,14 +121,14 @@ export function AuctionsSignInDetailsForm({ continueUrl, signInAgainHref, defaul
       noValidate
     >
       <ErrorSummary errors={summary} focusKey={submitCount} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FieldRow>
         <Field label="First name" id={FIELD_IDS.firstName} error={fieldErrors.firstName}>
           <TextInput size="lg" autoComplete="given-name" {...form.register("firstName")} />
         </Field>
         <Field label="Last name" id={FIELD_IDS.lastName} error={fieldErrors.lastName}>
           <TextInput size="lg" autoComplete="family-name" {...form.register("lastName")} />
         </Field>
-      </div>
+      </FieldRow>
       <Controller
         control={form.control}
         name="phone"

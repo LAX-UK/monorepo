@@ -22,7 +22,14 @@ import {
 } from "@/lib/admin/sale-cover/cover-view";
 import { suggestCoverSide } from "@auction/domain";
 import { COVER_ZOOM_MAX, COVER_ZOOM_MIN } from "@auction/domain";
-import { Field, Notice, SegmentedControl, StaffButton, TextArea } from "@auction/staff-ui";
+import {
+  Field,
+  FieldRow,
+  Notice,
+  SegmentedControl,
+  StaffButton,
+  TextArea,
+} from "@auction/staff-ui";
 import type { CoverTextSide, CoverTextTone, SaleCoverSlotName } from "@auction/types";
 import { useState } from "react";
 import { NoValue, readOnlyTextClass } from "./read-only-value";
@@ -263,7 +270,7 @@ export function CoverSlotPanel({
           </div>
 
           {textOnPicture ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <FieldRow>
               <Field label="Text tone" optional>
                 <ToneControl
                   draft={draft}
@@ -275,7 +282,7 @@ export function CoverSlotPanel({
               <Field label="Text side" optional>
                 <SideControl draft={draft} disabled={!canEdit} onPatch={onPatch} />
               </Field>
-            </div>
+            </FieldRow>
           ) : null}
         </>
       ) : null}

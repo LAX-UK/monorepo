@@ -1,8 +1,15 @@
 import { z } from "zod";
 import { staffBidIdempotencyKeySchema } from "../paddle.js";
 
+/** Why a lot is withdrawn: required whenever staff withdraw a lot, whichever route they use. */
+export const withdrawalReasonSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter a reason for withdrawing")
+  .max(500);
+
 export const cancelLotBodySchema = z.object({
-  reason: z.string().max(500).optional(),
+  reason: withdrawalReasonSchema,
 });
 
 /** Exact phrase staff must type to confirm lot soft-delete (case-sensitive). */
@@ -30,10 +37,17 @@ export const bulkLotsBodySchema = z
   .object({
     ids: bulkIdListSchema,
     op: z.enum(["publish", "cancel", "soft_delete"]),
-    reason: z.string().max(500).optional(),
+    reason: z.string().trim().max(500).optional(),
     confirmationPhrase: z.string().min(1).max(500).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.op === "cancel" && !withdrawalReasonSchema.safeParse(data.reason ?? "").success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Enter a reason for withdrawing",
+        path: ["reason"],
+      });
+    }
     if (data.op === "soft_delete" && !data.confirmationPhrase?.trim()) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

@@ -97,8 +97,9 @@ export class NotificationDispatcher {
     if (kind === "in_app") {
       return this.preferences.isChannelEnabled(userId, type, "in_app");
     }
-    // Quiet hours hold back every notice except security alerts that cannot wait.
-    if (quiet && !notificationIgnoresQuietHours(type)) return false;
+    // Quiet hours never hold back email. They skip push and WhatsApp alerts, except the ones that
+    // protect a bid or a payment or cannot wait.
+    if (quiet && kind !== "email" && !notificationIgnoresQuietHours(type)) return false;
     return this.preferences.isChannelEnabled(userId, type, kind as NotificationChannelKind);
   }
 }

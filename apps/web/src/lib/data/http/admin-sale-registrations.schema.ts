@@ -35,6 +35,9 @@ export const saleDeleteEligibilitySchema = z
     };
   });
 
+/** The API always sends the count on the list; a missing or invalid one is an error, not 0. */
+const lotCountSchema = z.coerce.number().int().nonnegative();
+
 const adminSaleListRowSchema = z
   .preprocess(toObjectRecord, z.record(z.unknown()))
   .transform((row): AdminSaleListRow => {
@@ -42,6 +45,7 @@ const adminSaleListRowSchema = z
     return {
       sale: saleSchema.parse(row.sale),
       lots: Array.isArray(row.lots) ? row.lots.map((lot) => lotSchema.parse(lot)) : [],
+      lotCount: lotCountSchema.parse(row.lotCount),
       ...(deleteEligibility != null ? { deleteEligibility } : {}),
     };
   });
@@ -62,13 +66,16 @@ const adminSaleDetailRowSchema = z
       : undefined;
     const sale = saleSchema.parse(saleRaw);
     const deleteEligibility = saleDeleteEligibilitySchema.parse(row.deleteEligibility);
+    const lots = Array.isArray(row.lots) ? row.lots.map((lot) => lotSchema.parse(lot)) : [];
     return {
       sale: {
         ...sale,
         ...(coverImagePresentedUrls !== undefined ? { coverImagePresentedUrls } : {}),
         ...(dayImagePresentedUrls !== undefined ? { dayImagePresentedUrls } : {}),
       },
-      lots: Array.isArray(row.lots) ? row.lots.map((lot) => lotSchema.parse(lot)) : [],
+      lots,
+      // The detail response carries every lot, so its count is the length.
+      lotCount: lots.length,
       ...(deleteEligibility ? { deleteEligibility } : {}),
     };
   });
@@ -102,6 +109,7 @@ export const adminSaleRegistrationRowSchema = z
       kycStatus: row.kycStatus == null ? null : String(row.kycStatus),
       laxNotes: row.laxNotes == null ? null : String(row.laxNotes),
       rejectionReason: row.rejectionReason == null ? null : String(row.rejectionReason),
+      origin: row.origin === "desk" || row.origin === "automatic" ? row.origin : "requested",
       userEmail: row.userEmail == null ? null : String(row.userEmail),
       userName: row.userName == null ? null : String(row.userName),
       buyerLegalEntityDisplayName:

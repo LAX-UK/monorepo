@@ -20,6 +20,7 @@
 @import "./live-dot.css";
 @import "./hover-press.css";
 @import "./image-fade.css";
+@import "./field-row.css";
 
 @theme {
   --font-lax: var(--font-outfit), var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;

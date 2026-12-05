@@ -23,5 +23,6 @@ export function mapSaleRegistrationRow(r: SaleRegistrationDbRow): SaleRegistrati
     rejectionReason: r.rejectionReason,
     paddleNumber: r.paddleNumber,
     checkedInAt: r.checkedInAt,
+    origin: r.origin,
   };
 }

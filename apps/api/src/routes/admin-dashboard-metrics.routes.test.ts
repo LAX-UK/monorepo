@@ -589,6 +589,7 @@ describe("admin dashboard metrics routes", () => {
       listRegisterLotMismatches: empty,
       listReofferWork: empty,
       listHeldSellerPayouts: vi.fn().mockResolvedValue([]),
+      listSoldLotsWithoutInvoice: vi.fn().mockResolvedValue([]),
     };
     const workItems = new AdminWorkItemsService(reader);
     const container = createDashboardMetricsContainer({}, {}, {}, {}, workItems);

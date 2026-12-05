@@ -175,8 +175,8 @@ export const adminLotFulfilmentCollectedResultAction = _adminLotFulfilmentCollec
 import { adminRefundGroupDeliveryResultAction as _adminRefundGroupDeliveryResultAction } from "./admin/admin-group-delivery-refund";
 export const adminRefundGroupDeliveryResultAction = _adminRefundGroupDeliveryResultAction;
 
-import { adminAssignPaddleResultAction as _adminAssignPaddleResultAction } from "./admin/admin-paddle";
-export const adminAssignPaddleResultAction = _adminAssignPaddleResultAction;
+import { adminChangePaddleResultAction as _adminChangePaddleResultAction } from "./admin/admin-paddle";
+export const adminChangePaddleResultAction = _adminChangePaddleResultAction;
 
-import { adminClearPaddleResultAction as _adminClearPaddleResultAction } from "./admin/admin-paddle";
-export const adminClearPaddleResultAction = _adminClearPaddleResultAction;
+import { adminUndoCheckInResultAction as _adminUndoCheckInResultAction } from "./admin/admin-paddle";
+export const adminUndoCheckInResultAction = _adminUndoCheckInResultAction;

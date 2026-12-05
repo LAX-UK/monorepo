@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PADDLE_NUMBER_MIN } from "../paddle.js";
+import { paddleNumberSchema } from "../paddle.js";
 
 /** Buyer requests approval to bid on a sale using a chosen buyer legal entity. */
 export const registerForSaleBodySchema = z.object({
@@ -43,7 +43,7 @@ export const adminSaleroomCheckInBodySchema = z.object({
   /** When false, mark present without assigning a paddle (hybrid website-first). Default true. */
   assignPaddle: z.boolean().default(true),
   bidLimit: z.coerce.number().finite().positive().max(1e12).optional(),
-  paddleNumber: z.coerce.number().int().min(PADDLE_NUMBER_MIN).optional(),
+  paddleNumber: paddleNumberSchema.optional(),
   laxNotes: z.string().max(2000).optional(),
 });
 

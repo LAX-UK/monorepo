@@ -7,18 +7,25 @@ import {
   saleRegistration,
 } from "@auction/db/schema";
 import type { LegalEntityMemberRole } from "@auction/types";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
+import type { ISalePaddleAllocator } from "../interfaces/sale-paddle-allocator.js";
 import type {
   ISaleRegistrationRepository,
   InsertSaleRegistrationInput,
+  RegistrationApprovedHook,
 } from "../interfaces/sale-registration.repository.js";
 import {
   type SaleRegistrationDbRow,
   mapSaleRegistrationRow,
 } from "../lib/sale-registration-request.mapper.js";
+import { createSalePaddleAllocator } from "./drizzle-sale-paddle.ledger.js";
 
 export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepository {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly paddles: ISalePaddleAllocator<DbTransaction> = createSalePaddleAllocator(),
+  ) {}
 
   async listBySaleAndUser(saleId: string, userId: string) {
     const rows = await this.db
@@ -68,6 +75,9 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
   }
 
   async reactivateToPending(id: string, bidLimit: string | null) {
+    // Only a rejected or withdrawn registration is reopened, and an approval made automatically for
+    // a bidder who needed none (it decided nothing about them). A repeated request that finds it
+    // pending, or approved by a person, leaves it as it is and gets the current row back.
     const [updated] = await this.db
       .update(saleRegistration)
       .set({
@@ -77,26 +87,71 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         decidedAt: null,
         decidedByUserId: null,
         rejectionReason: null,
+        // An automatic row becomes the bidder's own request, and the arrival it never recorded
+        // is cleared; a desk row stays a desk row.
+        origin: sql`case when ${saleRegistration.origin} = 'automatic' then 'requested' else ${saleRegistration.origin} end`,
+        checkedInAt: sql`case when ${saleRegistration.origin} = 'automatic' then null else ${saleRegistration.checkedInAt} end`,
       })
-      .where(eq(saleRegistration.id, id))
+      .where(
+        and(
+          eq(saleRegistration.id, id),
+          or(
+            inArray(saleRegistration.status, ["rejected", "withdrawn"]),
+            and(eq(saleRegistration.status, "approved"), eq(saleRegistration.origin, "automatic")),
+          ),
+        ),
+      )
       .returning();
-    return updated ? mapSaleRegistrationRow(updated) : null;
+    if (updated) return mapSaleRegistrationRow(updated);
+    const [current] = await this.db
+      .select()
+      .from(saleRegistration)
+      .where(eq(saleRegistration.id, id))
+      .limit(1);
+    return current ? mapSaleRegistrationRow(current) : null;
   }
 
-  async setApproved(registrationId: string, decidedByUserId: string) {
-    await this.db
-      .update(saleRegistration)
-      .set({
-        status: "approved",
-        decidedAt: new Date(),
-        decidedByUserId,
-        rejectionReason: null,
-      })
-      .where(eq(saleRegistration.id, registrationId));
+  async approveWithPaddle(
+    registrationId: string,
+    decidedByUserId: string,
+    onApproved?: RegistrationApprovedHook,
+  ) {
+    return this.db.transaction(async (tx) => {
+      const [target] = await tx
+        .select({ saleId: saleRegistration.saleId })
+        .from(saleRegistration)
+        .where(eq(saleRegistration.id, registrationId))
+        .limit(1);
+      if (!target) return null;
+      // The sale lock comes first, as in every paddle write, so approvals and check-ins never deadlock.
+      await this.paddles.lockSale(tx, target.saleId);
+      const [updated] = await tx
+        .update(saleRegistration)
+        .set({
+          status: "approved",
+          decidedAt: new Date(),
+          decidedByUserId,
+          rejectionReason: null,
+        })
+        .where(and(eq(saleRegistration.id, registrationId), eq(saleRegistration.status, "pending")))
+        .returning();
+      // Someone decided first: nothing is written and no paddle is taken.
+      if (!updated) return null;
+      const paddle = await this.paddles.allocate(tx, {
+        saleId: updated.saleId,
+        registrationId,
+      });
+      const approved = {
+        registration: mapSaleRegistrationRow({ ...updated, paddleNumber: paddle.paddleNumber }),
+        paddle,
+      };
+      if (onApproved) await onApproved(tx, approved);
+      return approved;
+    });
   }
 
   async setRejected(registrationId: string, decidedByUserId: string, reason: string | null) {
-    await this.db
+    const [updated] = await this.db
       .update(saleRegistration)
       .set({
         status: "rejected",
@@ -104,18 +159,30 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         decidedByUserId,
         rejectionReason: reason,
       })
-      .where(eq(saleRegistration.id, registrationId));
+      .where(and(eq(saleRegistration.id, registrationId), eq(saleRegistration.status, "pending")))
+      .returning();
+    return updated ? mapSaleRegistrationRow(updated) : null;
   }
 
   async updateBidLimit(registrationId: string, bidLimit: string | null, decidedByUserId: string) {
-    await this.db
-      .update(saleRegistration)
-      .set({
-        bidLimit,
-        decidedAt: new Date(),
-        decidedByUserId,
-      })
-      .where(eq(saleRegistration.id, registrationId));
+    // The row is locked while it is read, so the limit it held is the one this change replaces.
+    return this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ status: saleRegistration.status, bidLimit: saleRegistration.bidLimit })
+        .from(saleRegistration)
+        .where(eq(saleRegistration.id, registrationId))
+        .for("update")
+        .limit(1);
+      if (!current || current.status !== "approved") return null;
+      const [updated] = await tx
+        .update(saleRegistration)
+        .set({ bidLimit, decidedAt: new Date(), decidedByUserId })
+        .where(eq(saleRegistration.id, registrationId))
+        .returning();
+      return updated
+        ? { row: mapSaleRegistrationRow(updated), previousBidLimit: current.bidLimit }
+        : null;
+    });
   }
 
   async listForAdmin(input: {
@@ -141,6 +208,7 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         checkedInAt: saleRegistration.checkedInAt,
         laxNotes: saleRegistration.laxNotes,
         rejectionReason: saleRegistration.rejectionReason,
+        origin: saleRegistration.origin,
         userEmail: bidIdentityDirectory.email,
         userName: bidIdentityDirectory.name,
         kycStatus: bidUserProfile.kycStatus,
@@ -177,6 +245,7 @@ export class DrizzleSaleRegistrationRepository implements ISaleRegistrationRepos
         rejectionReason: r.rejectionReason,
         paddleNumber: r.paddleNumber,
         checkedInAt: r.checkedInAt,
+        origin: r.origin,
       } as SaleRegistrationDbRow),
       userEmail: r.userEmail,
       userName: r.userName,

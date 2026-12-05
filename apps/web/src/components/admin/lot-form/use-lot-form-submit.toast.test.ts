@@ -1,3 +1,4 @@
+import { adminUpdateLotResultAction } from "@/lib/actions/admin";
 import type { AdminLotFormValues } from "@/lib/forms/schemas/admin-lot-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { submitLotForm } from "./use-lot-form-submit";
@@ -46,5 +47,23 @@ describe("lot save toast (STF-66)", () => {
   it("falls back to “Lot saved” when the title is blank, never a bare “Saved”", async () => {
     await submitLotForm({ title: "   " } as AdminLotFormValues, args());
     expect(success).toHaveBeenCalledWith("Lot saved");
+  });
+});
+
+describe("lot save refused because the lot went live", () => {
+  it("shows the reason on the form and keeps the draft and the page as they are", async () => {
+    const message = "This lot is live — only images can be changed. Reload to see the current lot.";
+    vi.mocked(adminUpdateLotResultAction).mockResolvedValueOnce({
+      ok: false,
+      error: message,
+      status: 409,
+    } as never);
+    const input = args();
+
+    await submitLotForm({ title: "Blue study" } as AdminLotFormValues, input);
+
+    expect(input.form.setError).toHaveBeenCalledWith("root", { type: "server", message });
+    expect(input.clearDraft).not.toHaveBeenCalled();
+    expect(input.router.push).not.toHaveBeenCalled();
   });
 });

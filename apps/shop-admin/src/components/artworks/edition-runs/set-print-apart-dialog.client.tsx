@@ -29,6 +29,7 @@ import {
   ChoiceRow,
   EnumSelect,
   Field,
+  FieldRow,
   FormErrorSummary,
   MoneyInput,
   Notice,
@@ -240,7 +241,7 @@ export function SetPrintApartDialog({
             />
             {values.remarque ? (
               <Nested>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <FieldRow gap={3}>
                   <Field
                     label="Drawn in"
                     error={errors.remarqueMedium}
@@ -263,7 +264,7 @@ export function SetPrintApartDialog({
                       onValueChange={(remarquePlace) => update({ remarquePlace })}
                     />
                   </Field>
-                </div>
+                </FieldRow>
               </Nested>
             ) : null}
             <ChoiceRow
@@ -306,7 +307,7 @@ export function SetPrintApartDialog({
                 </Field>
                 {signatureNeedsMedium(values.signatureKind) ||
                 signatureNeedsPlace(values.signatureKind) ? (
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <FieldRow gap={3}>
                     {signatureNeedsMedium(values.signatureKind) ? (
                       <Field
                         label="Signed in"
@@ -331,7 +332,7 @@ export function SetPrintApartDialog({
                         onValueChange={(signaturePlace) => update({ signaturePlace })}
                       />
                     </Field>
-                  </div>
+                  </FieldRow>
                 ) : null}
               </Nested>
             ) : null}

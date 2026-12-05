@@ -6,6 +6,7 @@ import { LotIdentity } from "@/components/lot-page/lot-identity";
 import { LotMedia } from "@/components/lot-page/lot-media/lot-media";
 import { LotPageViewProvider } from "@/components/lot-page/lot-page-view-context";
 import { LotPriceBlock } from "@/components/lot-page/lot-price-block";
+import { LotSalePaddle } from "@/components/lot-page/lot-sale-paddle";
 import { LotSecondaryActions } from "@/components/lot-page/lot-secondary-actions";
 import { LotTimeEffects } from "@/components/lot-page/lot-time-effects.lazy";
 import type { LotTemplateData } from "@/lib/lot-page/lot-template-props";
@@ -63,6 +64,7 @@ export function LotTemplate({
     bidEntry,
     inRoomEntry: inRoomEntry ?? null,
     otherWays: otherWays ?? null,
+    salePaddle: <LotSalePaddle />,
     lotId: lot.id,
     artist: artist ? { id: artist.id, name: artist.name } : null,
     signedIn: source.signedIn,

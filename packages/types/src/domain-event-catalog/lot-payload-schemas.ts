@@ -48,6 +48,12 @@ export const lotCancelledPayloadSchema = z.object({
     "withdrawal",
     "admin_override",
   ]),
+  /**
+   * The written reason staff gave when they withdrew the lot. Free text, so the event is
+   * classified as containing personal data: the audit log shows it only to staff who may read
+   * personal data, and no projector forwards it.
+   */
+  note: z.string().max(500).optional(),
 });
 
 export const lotEndedTriggerSchema = z.enum([

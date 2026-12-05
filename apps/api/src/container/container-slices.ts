@@ -285,7 +285,7 @@ export type ContainerLotCatalogSlice = ContainerLotCatalogServices;
 
 export type ContainerSaleRegistrationSlice = Pick<
   ContainerSaleRegistrationServices,
-  "telephoneBidBookingService" | "paddleService" | "saleroomCheckInService"
+  "telephoneBidBookingService" | "paddleService" | "saleroomCheckInService" | "salePaddleEnsurer"
 >;
 
 export type ContainerLotSaleSlice = ContainerLotCatalogSlice & ContainerSaleRegistrationSlice;

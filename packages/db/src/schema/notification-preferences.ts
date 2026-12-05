@@ -29,7 +29,7 @@ export const notificationPreference = pgTable(
     outbidPush: boolean("outbid_push").notNull().default(true),
     wonPush: boolean("won_push").notNull().default(true),
     endingSoonPush: boolean("ending_soon_push").notNull().default(false),
-    outbidEmail: boolean("outbid_email").notNull().default(false),
+    outbidEmail: boolean("outbid_email").notNull().default(true),
     wonEmail: boolean("won_email").notNull().default(true),
     lostEmail: boolean("lost_email").notNull().default(true),
     endingSoonEmail: boolean("ending_soon_email").notNull().default(true),

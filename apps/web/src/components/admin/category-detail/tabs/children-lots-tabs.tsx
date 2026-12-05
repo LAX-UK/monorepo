@@ -231,11 +231,11 @@ const SALE_COLUMNS: DataColumn<AdminSaleListRow>[] = [
     sortable: true,
     sortValue: ({ sale }) => sale.title.toLowerCase(),
     mobile: "title",
-    cell: ({ sale, lots }) => (
+    cell: ({ sale, lotCount }) => (
       <PrimaryCell
         href={`/admin/sales/${sale.id}`}
         Link={NextLink}
-        secondary={`${lots.length} ${lots.length === 1 ? "lot" : "lots"}`}
+        secondary={`${lotCount} ${lotCount === 1 ? "lot" : "lots"}`}
       >
         {sale.title}
       </PrimaryCell>

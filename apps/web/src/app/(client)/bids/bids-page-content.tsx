@@ -7,6 +7,7 @@ import { KycVerificationBanner } from "@/components/dashboard/kyc-verification-b
 import { parseBidsListQuery } from "@/lib/bid/bids-list";
 import { loadBidsPage } from "@/lib/bid/load-bids-page.server";
 import { getServerDataContainer } from "@/lib/data/container.server";
+import { getServerSaleMyPaddle } from "@/lib/data/http/sales.server";
 import { shouldOfferIdentityOnboarding } from "@/lib/kyc/identity-onboarding";
 import { isIdentityOnboardingEnabled } from "@/lib/kyc/identity-onboarding-rollout.server";
 import { roleNeedsPersonalIdentity } from "@auction/domain";
@@ -46,6 +47,12 @@ export async function BidsPageContent({
   ]);
   const user = userResult.status === "fulfilled" ? userResult.value : null;
   const page = await loadBidsPage(user);
+  // The account's paddle shows only while the list is of one sale, so one read answers it.
+  const paddleForSale = query.sale && query.view !== "sales" ? query.sale : null;
+  const paddle = paddleForSale
+    ? await getServerSaleMyPaddle(paddleForSale).catch(() => null)
+    : null;
+  const salePaddle = paddleForSale && paddle !== null ? { saleId: paddleForSale, paddle } : null;
 
   // Identity checks matter here, where bids are placed and tracked, so the notice sits on this
   // page instead of in an alert on every page. The bid panel and checkout raise their own.
@@ -98,6 +105,7 @@ export async function BidsPageContent({
           offersSales={offersSales}
           bidBlockedReason={page.bidBlockedReason}
           userId={page.userId}
+          salePaddle={salePaddle}
         />
       </div>
       {children}

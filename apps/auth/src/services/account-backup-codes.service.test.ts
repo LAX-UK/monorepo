@@ -28,8 +28,12 @@ function setup(sessions: IdentitySession[], codes: string[] | null = ["abcde-123
   const operations = { listSessions: vi.fn().mockResolvedValue(sessions) };
   const regenerate = vi.fn().mockResolvedValue(codes);
   const notices = { notify: vi.fn(async () => undefined) };
-  const service = new AccountBackupCodesService({ operations, regenerate, notices }, () => NOW);
-  return { service, regenerate, notices };
+  const durable = { settle: vi.fn(async () => undefined) };
+  const service = new AccountBackupCodesService(
+    { operations, regenerate, durable, notices },
+    () => NOW,
+  );
+  return { service, regenerate, durable, notices };
 }
 
 const fresh = session({ id: "current" });
@@ -51,6 +55,21 @@ describe("AccountBackupCodesService.regenerate", () => {
       at: NOW,
       userAgent: "Mozilla/5.0 (Macintosh) Chrome/130.0",
     });
+  });
+
+  it("ends the trust of every trusted browser once the new codes exist", async () => {
+    const { service, durable } = setup([fresh]);
+    await service.regenerate(SUBJECT, "current");
+    expect(durable.settle).toHaveBeenCalledWith("account-backup-codes", {
+      kind: "revoke_trusted_devices",
+      userId: SUBJECT,
+    });
+  });
+
+  it("leaves trust alone when nothing was regenerated", async () => {
+    const { service, durable } = setup([fresh], null);
+    await service.regenerate(SUBJECT, "current");
+    expect(durable.settle).not.toHaveBeenCalled();
   });
 
   it("never puts the codes in the notice", async () => {

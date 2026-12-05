@@ -8,10 +8,10 @@ vi.mock("@/components/layout/command-palette-events", () => ({
 }));
 
 describe("HeaderSearchTrigger", () => {
-  it("is a search field from 1280px with the placeholder 'Search lots, artists and sales'", () => {
+  it("is a search field from 1280px with the placeholder 'Search lots'", () => {
     render(<HeaderSearchTrigger layout="pill" fullBarFrom="xl" />);
     const field = screen.getByRole("button", { name: "Search" });
-    expect(field).toHaveTextContent("Search lots, artists and sales");
+    expect(field).toHaveTextContent("Search lots");
     expect(field.className).toContain("hidden xl:flex");
   });
 

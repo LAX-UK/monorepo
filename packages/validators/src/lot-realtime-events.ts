@@ -1,3 +1,4 @@
+import { LOT_ENDED_UNNAMED } from "@auction/types";
 import { z } from "zod";
 import type { ParsedBidUpdateFromRealtime } from "./lot-bid-update.js";
 import { bidOwnerUserId, isViewersBid } from "./public-bid.js";
@@ -80,6 +81,16 @@ export const lotRealtimeLotOpenedSchema = z.object({
   endTime: z.string().optional(),
 });
 
+/**
+ * The lot's public bid history reads differently now, without a new bid: a bidder was given their
+ * sale paddle, so rows that read "Bidder" read "Paddle ••NN". It names no bidder and no paddle; a
+ * page that hears it reads the history again.
+ */
+export const lotRealtimeHistoryChangedSchema = z.object({
+  type: z.literal("lot_history_changed"),
+  lotId: z.string(),
+});
+
 export const lotRealtimeProxyCancelledSchema = z.object({
   type: z.literal("proxy_cancelled"),
   lotId: z.string(),
@@ -87,28 +98,34 @@ export const lotRealtimeProxyCancelledSchema = z.object({
   reason: z.string().optional(),
 });
 
-export const lotRealtimeLotEndedSchema = z
-  .object({
-    type: z.literal("lot_ended"),
-    lotId: z.string(),
-    winnerId: z.string().nullable().optional(),
-    bidId: z.string().nullable().optional(),
-    currentPrice: moneyString,
-    status: z.string(),
-    noSale: z.boolean().optional(),
-    outcome: z.enum(["sold", "no_sale"]).optional(),
-    noSaleReason: z.enum(["reserve_not_met", "no_bids", "clerk_passed", "voided"]).optional(),
-    reserveMet: z.boolean().optional(),
-    hadBids: z.boolean().optional(),
-    trigger: z.enum(["timed", "clerk_hammer", "clerk_no_sale", "early_close"]).optional(),
-  })
-  .passthrough();
+/**
+ * The lot ended. On Redis (publisher to gateway) the message names the winner and the winning bid,
+ * so the gateway can tell the winner. What a socket receives is {@link lotEndedFrameForViewer}.
+ * Anything not listed is stripped, so a field a publisher adds never reaches a browser.
+ */
+export const lotRealtimeLotEndedSchema = z.object({
+  type: z.literal("lot_ended"),
+  lotId: z.string(),
+  winnerId: z.string().nullable().optional(),
+  bidId: z.string().nullable().optional(),
+  currentPrice: moneyString,
+  status: z.string(),
+  noSale: z.boolean().optional(),
+  outcome: z.enum(["sold", "no_sale"]).optional(),
+  noSaleReason: z.enum(["reserve_not_met", "no_bids", "clerk_passed", "voided"]).optional(),
+  reserveMet: z.boolean().optional(),
+  hadBids: z.boolean().optional(),
+  trigger: z.enum(["timed", "clerk_hammer", "clerk_no_sale", "early_close"]).optional(),
+});
+
+export type LotRealtimeLotEnded = z.infer<typeof lotRealtimeLotEndedSchema>;
 
 export const lotRealtimeRedisMessageSchema = z.union([
   lotRealtimeBidPlacedSealedSchema,
   lotRealtimeBidPlacedPublicSchema,
   lotRealtimeLotExtendedSchema,
   lotRealtimeLotOpenedSchema,
+  lotRealtimeHistoryChangedSchema,
   lotRealtimeProxyCancelledSchema,
   lotRealtimeLotEndedSchema,
 ]);
@@ -156,6 +173,38 @@ export function bidPlacedFrameForViewer(
     },
     ...(outbidUserId && viewer.userId === outbidUserId ? { outbidUserId } : {}),
   };
+}
+
+/** The socket a `lot_ended` frame is for: its signed-in user, and whether it is staff who run sales. */
+export type LotEndedFrameViewer = {
+  userId?: string | null | undefined;
+  canSeeBidders: boolean;
+};
+
+/** Whether `viewer` is this lot's winner, or staff who may see who won; anyone else may not. */
+export function mayLearnLotWinner(
+  message: Pick<LotRealtimeLotEnded, "winnerId">,
+  viewer: LotEndedFrameViewer,
+): boolean {
+  if (viewer.canSeeBidders) return true;
+  return Boolean(viewer.userId && message.winnerId && viewer.userId === message.winnerId);
+}
+
+/**
+ * The `lot_ended` frame one viewer receives. Staff who run sales and the winner get the message as
+ * published. Everyone else gets how the lot ended (`outcome`, the price, the reason) but not who
+ * won or which bid: a signed-out visitor can join the lot's room, so the frame names nobody (see
+ * {@link LOT_ENDED_UNNAMED}).
+ */
+export function lotEndedFrameForViewer(
+  message: LotRealtimeLotEnded,
+  viewer: LotEndedFrameViewer,
+): LotRealtimeLotEnded {
+  if (mayLearnLotWinner(message, viewer)) return message;
+  const { winnerId: _winnerId, bidId: _bidId, ...anonymous } = message;
+  return message.outcome === "sold" || message.winnerId
+    ? { ...anonymous, winnerId: LOT_ENDED_UNNAMED, bidId: LOT_ENDED_UNNAMED }
+    : anonymous;
 }
 
 export function parseLotRealtimeRedisMessage(raw: unknown): LotRealtimeRedisMessage | null {
@@ -222,6 +271,12 @@ export function encodeLotOpenedRedisMessage(input: {
       ...(input.openedAt ? { openedAt: input.openedAt } : {}),
       ...(input.endTime ? { endTime: input.endTime } : {}),
     }),
+  );
+}
+
+export function encodeLotHistoryChangedRedisMessage(input: { lotId: string }): string {
+  return JSON.stringify(
+    lotRealtimeHistoryChangedSchema.parse({ type: "lot_history_changed", lotId: input.lotId }),
   );
 }
 

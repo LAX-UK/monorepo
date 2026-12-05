@@ -163,6 +163,7 @@ describe.skipIf(!DATABASE_URL)("deletion purge against the database", () => {
       {
         operations: {} as never,
         logout: {} as never,
+        trustedDevices: {} as never,
         events: {} as never,
         notices: { deliver },
         email: {} as never,

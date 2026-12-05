@@ -15,7 +15,7 @@
  * sealed one, as it can only come from a newer write by a previous release.
  */
 import pg from "pg";
-import { buildPgPoolConfig } from "../ssl.js";
+import { attachPoolErrorHandlers, buildPgPoolConfig } from "../ssl.js";
 import {
   XeroTokenSealer,
   backfillXeroTokenSealing,
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   if (mode !== "inventory" && !key?.trim()) {
     throw new Error("XERO_TOKEN_DEK_KEY is required for --apply and --verify");
   }
-  const pool = new pg.Pool(buildPgPoolConfig(databaseUrl));
+  const pool = attachPoolErrorHandlers(new pg.Pool(buildPgPoolConfig(databaseUrl)));
   try {
     if (mode === "inventory") {
       console.log(JSON.stringify({ plaintextConnections: await countPlaintextXeroTokens(pool) }));

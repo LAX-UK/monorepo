@@ -202,6 +202,7 @@ describe("SaleroomHeroActionRow, in-room sale", () => {
         {...props}
         isAuthenticated
         hasApprovedRegistration
+        salePaddle={47}
         registerToBid={registerToBid({
           myRegistrations: [{ buyerLegalEntityId: "le-1", status: "approved", paddleNumber: 47 }],
         })}
@@ -214,5 +215,55 @@ describe("SaleroomHeroActionRow, in-room sale", () => {
     );
     expect(screen.getByText("You're registered")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Register to bid" })).not.toBeInTheDocument();
+  });
+});
+
+describe("SaleroomHeroActionRow, the paddle for this sale", () => {
+  const props = {
+    hero,
+    saleId: "sale-1",
+    saleHref: "/sales/test/sale-1",
+    initialFollowing: false,
+    isAuthenticated: true,
+    hasApprovedRegistration: true,
+  } as const;
+
+  it.each(["online", "hybrid"] as const)(
+    "names the paddle on a %s sale, with the number set apart",
+    (deliveryMode) => {
+      render(<SaleroomHeroActionRow {...props} deliveryMode={deliveryMode} salePaddle={147} />);
+      const number = screen.getByText("147");
+      expect(number.tagName).toBe("STRONG");
+      expect(number.parentElement?.textContent).toBe("Your paddle for this sale: 147");
+    },
+  );
+
+  it("says the paddle once for a buyer agent whose registration also carries it", () => {
+    render(
+      <SaleroomHeroActionRow
+        {...props}
+        deliveryMode="online"
+        salePaddle={47}
+        registerToBid={{
+          show: true,
+          buyerEntities: [{ id: "le-1", displayName: "Northbank", memberRole: "buyer_agent" }],
+          myRegistrations: [{ buyerLegalEntityId: "le-1", status: "approved", paddleNumber: 47 }],
+          kycApproved: true,
+          orgModuleEnabled: true,
+          saleCurrency: "GBP",
+        }}
+      />,
+    );
+    expect(screen.getAllByText(/Your paddle for this sale/)).toHaveLength(1);
+  });
+
+  it("says nothing about a paddle until the person holds one", () => {
+    render(<SaleroomHeroActionRow {...props} deliveryMode="online" salePaddle={null} />);
+    expect(screen.queryByText(/paddle/i)).not.toBeInTheDocument();
+  });
+
+  it("says nothing about a paddle when none was read", () => {
+    render(<SaleroomHeroActionRow {...props} deliveryMode="online" />);
+    expect(screen.queryByText(/paddle/i)).not.toBeInTheDocument();
   });
 });

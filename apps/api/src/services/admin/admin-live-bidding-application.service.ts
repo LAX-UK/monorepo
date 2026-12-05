@@ -7,8 +7,8 @@ import { asHttpStatus } from "../../lib/http-status.js";
 import { checkPaddleAssignRateLimit } from "../../lib/paddle-assign-rate-limit.js";
 import type {
   AdminLiveBiddingBidPlacement,
-  AdminPaddleAssignInput,
-  AdminPaddleClearInput,
+  AdminPaddleChangeInput,
+  AdminPaddleUndoCheckInInput,
   IAdminBidPlacedCounter,
   IAdminPaddleClerkOperations,
   IClerkPaddleBidSummaryPublisher,
@@ -21,7 +21,7 @@ import type {
   IAdminLiveBiddingApplicationService,
 } from "../interfaces/admin-routes.js";
 import type { ITelephoneBidBookingBidPolicy } from "../interfaces/telephone-bid-booking-service.js";
-import type { PaddleServiceError } from "../paddle.service.js";
+import type { PaddleChangeOutcome, PaddleServiceError } from "../paddle.service.js";
 import { clerkBidErrorBody } from "./clerk-bid-error-body.js";
 import type {
   IStaffBidLimitRefusalRecorder,
@@ -236,9 +236,9 @@ export class AdminLiveBiddingApplicationService implements IAdminLiveBiddingAppl
     return out;
   }
 
-  async assignPaddle(
-    input: AdminPaddleAssignInput,
-  ): Promise<Result<{ paddleNumber: number }, PaddleServiceError | RateLimitError>> {
+  async changePaddle(
+    input: AdminPaddleChangeInput,
+  ): Promise<Result<PaddleChangeOutcome, PaddleServiceError | RateLimitError>> {
     const allowed = await checkPaddleAssignRateLimit(this.deps.redis, input.clerkUserId);
     if (!allowed) {
       return err({
@@ -247,11 +247,11 @@ export class AdminLiveBiddingApplicationService implements IAdminLiveBiddingAppl
         code: "rate_limited",
       });
     }
-    return this.deps.paddleClerk.assignPaddle(input);
+    return this.deps.paddleClerk.changePaddle(input);
   }
 
-  clearPaddle(input: AdminPaddleClearInput) {
-    return this.deps.paddleClerk.clearPaddle(input);
+  undoCheckIn(input: AdminPaddleUndoCheckInInput) {
+    return this.deps.paddleClerk.undoCheckIn(input);
   }
 
   listSaleRoster(saleId: string) {

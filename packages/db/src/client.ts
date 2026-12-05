@@ -2,19 +2,23 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import * as schema from "./schema/index.js";
-import { buildPgPoolConfig } from "./ssl.js";
+import { type PoolErrorReporter, attachPoolErrorHandlers, buildPgPoolConfig } from "./ssl.js";
 
 const { Pool } = pg;
 
 export type Database = NodePgDatabase<typeof schema>;
 
-export function createDb(connectionString: string): Database {
+/**
+ * The shared database handle. A connection error is reported (to `onPoolError`, by default one
+ * line on stderr) and the broken connection replaced: it can no longer stop the process.
+ */
+export function createDb(connectionString: string, onPoolError?: PoolErrorReporter): Database {
   const pool = new Pool(buildPgPoolConfig(connectionString));
-  return createDbFromPool(pool);
+  return createDbFromPool(pool, onPoolError);
 }
 
-export function createDbFromPool(pool: pg.Pool): Database {
-  return drizzle(pool, { schema });
+export function createDbFromPool(pool: pg.Pool, onPoolError?: PoolErrorReporter): Database {
+  return drizzle(attachPoolErrorHandlers(pool, onPoolError), { schema });
 }
 
 /** Drain the underlying pg pool. Call during graceful shutdown. */

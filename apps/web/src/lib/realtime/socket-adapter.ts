@@ -1,11 +1,12 @@
 import type { LotRealtimeCallbacks, LotRealtimePort } from "@/lib/realtime/contracts";
 import { parseBidUpdateEvent } from "@/lib/realtime/parse-bid-update";
 import { getSocket } from "@/lib/socket";
-import type {
-  BidUpdateEvent,
-  LotEndedEvent,
-  LotEndedNoSaleReason,
-  LotEndedTrigger,
+import {
+  type BidUpdateEvent,
+  LOT_ENDED_UNNAMED,
+  type LotEndedEvent,
+  type LotEndedNoSaleReason,
+  type LotEndedTrigger,
 } from "@auction/types";
 
 function asBidUpdate(raw: unknown): BidUpdateEvent | null {
@@ -19,21 +20,24 @@ function asLotEnded(raw: unknown): LotEndedEvent | null {
     typeof o.lotId === "string" ? o.lotId : typeof o.auctionId === "string" ? o.auctionId : null;
   const winnerId = o.winnerId;
   const bidId = o.bidId;
-  const hasWinner =
-    typeof winnerId === "string" && winnerId.length > 0 && typeof bidId === "string";
+  // The room is told how the lot ended, not who won: only the winner's own frame names them.
+  const sold =
+    o.outcome === "sold" ||
+    (typeof winnerId === "string" && winnerId.length > 0 && typeof bidId === "string");
+  const named = typeof winnerId === "string" && winnerId !== LOT_ENDED_UNNAMED;
   const noSale = o.noSale === true || o.outcome === "no_sale";
   if (
     (o.type === "lot_ended" || o.type === "auction_ended") &&
     lotId &&
     typeof o.currentPrice === "string" &&
     typeof o.status === "string" &&
-    (hasWinner || noSale)
+    (sold || noSale)
   ) {
     const event: LotEndedEvent = {
       type: "lot_ended",
       lotId,
-      winnerId: typeof winnerId === "string" ? winnerId : null,
-      bidId: typeof bidId === "string" ? bidId : null,
+      winnerId: named ? winnerId : null,
+      bidId: named && typeof bidId === "string" ? bidId : null,
       currentPrice: o.currentPrice,
       status: o.status,
       outcome:

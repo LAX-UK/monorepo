@@ -6,7 +6,7 @@ import type {
   ISaleChannelReader,
   ISaleRepository,
 } from "@auction/persistence/interfaces";
-import type { Lot, LotSummary, Sale, StaffRoles } from "@auction/types";
+import type { LotSummary, Sale, StaffRoles } from "@auction/types";
 import {
   isPublicCatalogLot,
   isPublicCatalogSale,
@@ -17,7 +17,8 @@ import { withInvoicedSalePrices } from "../lib/invoiced-sale-prices.js";
 import { maskLotForPublicView } from "../lib/lot-public-view.js";
 import { mapLotToSummary } from "../lib/mappers.js";
 import { presentSalesWithLotsImages } from "../lib/media-presenters.js";
-import { withPublicLotResults } from "../lib/public-lot-result.js";
+import type { ReadableLot } from "../lib/public-lot-parties.js";
+import { presentLotsForPublic } from "../lib/public-lot-result.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type { ISaleResultsSummaryService } from "./sale-results-summary.service.js";
@@ -98,12 +99,12 @@ export class SaleListReadService implements ISaleListReadService {
         this.invoicedSalePrices,
         canPreview
           ? foundPreviewLots
-          : await withPublicLotResults(this.publicLotResults, foundPreviewLots),
+          : await presentLotsForPublic(this.publicLotResults, foundPreviewLots),
         (lot) => (lot.saleId ? (saleById.get(lot.saleId) ?? null) : null),
       ),
     );
 
-    const previewsBySale = new Map<string, Lot[]>();
+    const previewsBySale = new Map<string, ReadableLot[]>();
     for (const lot of previewLots) {
       if (!lot.saleId) continue;
       const arr = previewsBySale.get(lot.saleId) ?? [];
@@ -129,7 +130,9 @@ export class SaleListReadService implements ISaleListReadService {
       const visibleLots = canPreview ? lots : lots.filter((lot) => isPublicCatalogLot(lot, sale));
       return {
         sale,
-        lotCount: lotCounts.get(sale.id) ?? visibleLots.length,
+        // A sale with no lots has no entry in the grouped count. The preview is capped and is
+        // never a count.
+        lotCount: lotCounts.get(sale.id) ?? 0,
         // Same mask as lot detail and the dashboard: an open sealed lot shows its starting price
         // to everyone without staff pricing access; staff keep the real price.
         previewLots: visibleLots.map((lot) =>

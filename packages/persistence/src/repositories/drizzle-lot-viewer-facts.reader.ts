@@ -108,6 +108,7 @@ export class DrizzleLotViewerFactsReader implements ILotViewerFactsReader {
               [] as {
                 saleId: string;
                 status: LotViewerRawFacts["registration"];
+                origin: LotViewerRawFacts["registrationOrigin"];
                 paddleNumber: number | null;
               }[],
             )
@@ -115,6 +116,7 @@ export class DrizzleLotViewerFactsReader implements ILotViewerFactsReader {
               .select({
                 saleId: saleRegistration.saleId,
                 status: saleRegistration.status,
+                origin: saleRegistration.origin,
                 paddleNumber: saleRegistration.paddleNumber,
               })
               .from(saleRegistration)
@@ -234,6 +236,7 @@ export class DrizzleLotViewerFactsReader implements ILotViewerFactsReader {
         startingPrice: row.startingPrice,
         minBidIncrement: row.minBidIncrement,
         registration: registrationOf?.status ?? null,
+        registrationOrigin: registrationOf?.origin ?? null,
         paddleNumber: registrationOf?.paddleNumber ?? null,
         identityVerified,
         absenteeMax: money(ownAbsenteeByLot.get(row.id)),

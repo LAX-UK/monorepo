@@ -143,6 +143,7 @@ describe("buildSaleroomPageVM", () => {
         { id: "le-c", displayName: "Crowley Fine Art", role: "viewer", status: "under_review" },
       ],
       mySaleRegs: [],
+      salePaddle: null,
       kycSummary: null,
       kycUnavailable: false,
       orgModuleEnabled: true,
@@ -155,6 +156,7 @@ describe("buildSaleroomPageVM", () => {
         id: "le-h",
         title: "Bidding for Harrington Advisors is paused",
         line: "We can tell you why and when it resumes.",
+        contact: expect.objectContaining({ label: "Contact us", kind: "contact" }),
       },
     ]);
   });

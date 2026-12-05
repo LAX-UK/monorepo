@@ -20,6 +20,8 @@ export type LotActionContext = {
   inRoomEntry: ReactNode;
   /** Under the bid area of a hybrid lot: the telephone line; `null` for every other lot. */
   otherWays: ReactNode;
+  /** Under the bid area: the bidder's own paddle for the sale, once they hold one. */
+  salePaddle: ReactNode;
   lotId: string;
   artist: { id: string; name: string } | null;
   signedIn: boolean;
@@ -41,6 +43,7 @@ const SURFACES: Readonly<Record<LotActionSurface, SurfaceRenderer>> = {
     <>
       {ctx.bidEntry}
       {ctx.otherWays}
+      {ctx.salePaddle}
     </>
   ),
   in_room_entry: (ctx) => ctx.inRoomEntry,

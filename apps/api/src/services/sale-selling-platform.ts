@@ -1,5 +1,6 @@
 import type { ISaleChannelReader } from "@auction/persistence/interfaces";
 import type { AtgLotPublicResult, AtgSaleOwnershipSnapshot, Lot, Sale } from "@auction/types";
+import type { ReadableLot } from "../lib/public-lot-parties.js";
 
 /**
  * The flat buyer's premium a public page may print as ATG's charge, or undefined. ATG takes one
@@ -97,7 +98,7 @@ function atgLotFields(
  * cards can show the ATG state instead of the LAX draft status and price. Other lots, and lots of
  * other sales, pass through. Callers that hold the sales use this directly.
  */
-export async function withAtgLotsOfSales<T extends Lot>(
+export async function withAtgLotsOfSales<T extends ReadableLot>(
   reader: Pick<ISaleChannelReader, "getLotResults"> | null | undefined,
   sales: ReadonlyArray<Pick<Sale, "id" | "atgAuctionState">>,
   lots: T[],
@@ -114,7 +115,7 @@ export async function withAtgLotsOfSales<T extends Lot>(
 }
 
 /** Public lot lists: finds which sales of the draft lots are ATG-run, then tags them. */
-export async function withAtgLotStates<T extends Lot>(
+export async function withAtgLotStates<T extends ReadableLot>(
   reader: Pick<ISaleChannelReader, "getSaleOwnerships" | "getLotResults"> | null | undefined,
   lots: T[],
 ): Promise<T[]> {
@@ -134,7 +135,7 @@ export async function withAtgLotStates<T extends Lot>(
 }
 
 /** Tags the lots of one ATG-run sale; other sales pass through. */
-export function withAtgLotResults<T extends Lot>(
+export function withAtgLotResults<T extends ReadableLot>(
   reader: Pick<ISaleChannelReader, "getLotResults"> | null | undefined,
   sale: Pick<Sale, "id" | "atgAuctionState">,
   lots: T[],

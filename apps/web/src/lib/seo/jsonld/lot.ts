@@ -2,13 +2,15 @@ import { coerceToIsoString } from "@/lib/data/http/parse";
 import { lotChargeCurrency } from "@/lib/money/currency";
 import { lotPath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
+import { LEGAL_ENTITIES } from "@auction/branding";
 import type { Lot, PublicLotView } from "@auction/types";
+
+const AUCTION_HOUSE_NAME = LEGAL_ENTITIES["london-auction-xchange"].name;
 
 export function lotProductJsonLd(
   auction: Lot | PublicLotView,
   opts: {
     artistName?: string;
-    sellerName?: string;
     /**
      * The public lot page (CO-7): its HTML is built from cached reads and carries no live bid
      * state, so the offer quotes the opening price and says nothing about availability or the
@@ -55,7 +57,8 @@ export function lotProductJsonLd(
       price: catalogueOnly || atg ? auction.startingPrice : auction.currentPrice,
       ...(availability ? { availability } : {}),
       ...(priceValidUntil ? { priceValidUntil } : {}),
-      ...(opts.sellerName ? { seller: { "@type": "Organization", name: opts.sellerName } } : {}),
+      // The auction house makes the offer: a lot's consignor is never named.
+      seller: { "@type": "Organization", name: AUCTION_HOUSE_NAME },
     },
   };
 }

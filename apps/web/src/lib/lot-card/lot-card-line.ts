@@ -2,7 +2,7 @@ import { atgLotLine } from "@/lib/catalog/atg-lot-line";
 import type { AtgLotFacts } from "@/lib/catalog/atg-lot-result";
 import { formatWholeMoney, lotChargeCurrency } from "@/lib/format-currency";
 import { soldPriceWithPremium } from "@/lib/hang/hang-label";
-import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
+import { SERVER_CLOSE_OPTIONS, classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
 import {
   type BuyerPremiumSaleTerms,
   type CardPriceLine,
@@ -111,7 +111,7 @@ export function lotCardLineModel(
   const atg = atgLotLine(lot, now);
   if (atg) return { ...atg, time: "none", startsAt: null, endsAt: null, external: true };
   const sale = opts.sale ?? (lot.inRoomOnly ? IN_ROOM_ONLY_SALE : null);
-  const lifecycle = classifyLotLifecycle(lot, sale, now.getTime()).kind;
+  const lifecycle = classifyLotLifecycle(lot, sale, now.getTime(), SERVER_CLOSE_OPTIONS).kind;
   const currency = lotChargeCurrency(lot);
   const line = cardPriceLine({
     lifecycle,

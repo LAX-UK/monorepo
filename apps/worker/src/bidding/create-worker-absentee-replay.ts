@@ -1,6 +1,27 @@
+import { ReplayUnavailableError } from "@auction/lot-lifecycle-app";
 import type pino from "pino";
 import type { WorkerEnv } from "../env.js";
-import { postInternalCronJob } from "../jobs/post-internal-cron-job.js";
+import { TransientCronError, postInternalCronJob } from "../jobs/post-internal-cron-job.js";
+
+/**
+ * The replay runs inside the lifecycle tick, so one request may not hold it for long and is not
+ * repeated here: the next tick offers the lot to the replay again.
+ */
+const REPLAY_REQUEST_TIMEOUT_MS = 10_000;
+
+const isTimeout = (error: unknown) => error instanceof Error && error.message.endsWith(":timeout");
+
+/** Timeouts, gateway errors and refused connections mean the API cannot take replays right now. */
+async function postReplay(opts: Parameters<typeof postInternalCronJob>[0]): Promise<void> {
+  try {
+    await postInternalCronJob(opts);
+  } catch (error) {
+    if (error instanceof TransientCronError || isTimeout(error)) {
+      throw new ReplayUnavailableError("absentee replay unavailable", { cause: error });
+    }
+    throw error;
+  }
+}
 
 export type WorkerAbsenteeReplayPort = {
   replayScheduledForLot: (lotId: string) => Promise<void>;
@@ -17,12 +38,14 @@ export function createApiRollbackAbsenteeReplayPort(input: {
   }
   return {
     replayScheduledForLot: async (lotId) => {
-      await postInternalCronJob({
+      await postReplay({
         apiBaseUrl: input.apiBaseUrl,
         cronSecret: input.cronSecret,
         path: "replay-absentee-for-lot",
         body: { lotId },
         log: input.log,
+        timeoutMs: REPLAY_REQUEST_TIMEOUT_MS,
+        transientAsWarning: true,
       });
     },
   };

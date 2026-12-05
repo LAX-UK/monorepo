@@ -135,8 +135,10 @@ function createService(input: {
   identityEligibilityGate?: IBidIdentityEligibilityGate;
   bidAuthority?: IBidAuthority;
   domainEventSink?: { publish: ReturnType<typeof vi.fn>; withTx: ReturnType<typeof vi.fn> };
+  paddles?: { ensure: ReturnType<typeof vi.fn> };
 }) {
   return buildTelephoneBidBookingService({
+    paddles: input.paddles ?? null,
     repo: input.repo ?? mockRepo(),
     detailReader: mockDetailReader(),
     saleRepo: mockSaleRepo(input.sale),
@@ -263,6 +265,50 @@ describe("TelephoneBidBookingService", () => {
     });
     expect(result.isOk()).toBe(true);
     expect(repo.insert).toHaveBeenCalledOnce();
+  });
+
+  describe("the bidder's sale paddle", () => {
+    const request = {
+      userId: "user-1",
+      saleId: "sale-1",
+      buyerLegalEntityId: "le-1",
+      lotIds: ["lot-1"],
+    };
+
+    it("is given when the request passes its checks", async () => {
+      const paddles = { ensure: vi.fn().mockResolvedValue(undefined) };
+      const service = createService({
+        repo,
+        paddles,
+        sale: { deliveryMode: "hybrid", status: "scheduled" },
+      });
+
+      const result = await service.requestBooking(request);
+
+      expect(result.isOk()).toBe(true);
+      expect(paddles.ensure).toHaveBeenCalledWith({
+        userId: "user-1",
+        buyerLegalEntityId: "le-1",
+        saleId: "sale-1",
+      });
+    });
+
+    it("is not given to a request the checks refuse", async () => {
+      const paddles = { ensure: vi.fn().mockResolvedValue(undefined) };
+      const service = createService({
+        repo,
+        paddles,
+        sale: { deliveryMode: "hybrid", status: "scheduled" },
+        identityEligibilityGate: rejectingIdentityGate(
+          new BidError("blocked", 402, "kyc_required"),
+        ),
+      });
+
+      const result = await service.requestBooking(request);
+
+      expect(result.isErr()).toBe(true);
+      expect(paddles.ensure).not.toHaveBeenCalled();
+    });
   });
 
   it.each([

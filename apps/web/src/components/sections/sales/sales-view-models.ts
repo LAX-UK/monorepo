@@ -2,6 +2,7 @@ import type { SaleCardCommon } from "@/components/sections/sales/card/types";
 import { atgDisplaySale, atgSalePill } from "@/lib/catalog/atg-catalog-display";
 import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
 import { formatMoney } from "@/lib/format-currency";
+import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { type SaleListRow, formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { saleVenueLabel } from "@/lib/sale-location-label";
 import { getSaleTypePresentation } from "@/lib/sale-type-presentation";
@@ -58,7 +59,7 @@ function mapDeliveryToAuctionTypeLabel(mode: Sale["deliveryMode"]): string {
 function endedHammerTotal(lots: Lot[]): string | undefined {
   if (lots.length === 0) return undefined;
   const total = lots.reduce((acc, l) => {
-    if (l.status !== "ended" || !l.winnerId) return acc;
+    if (l.status !== "ended" || !lotWasSold(l)) return acc;
     const n = Number.parseFloat(l.currentPrice);
     return acc + (Number.isNaN(n) ? 0 : n);
   }, 0);

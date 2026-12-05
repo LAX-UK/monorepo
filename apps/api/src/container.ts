@@ -91,6 +91,7 @@ import { RedisOAuthAttributionStore } from "./infrastructure/redis-oauth-attribu
 import { StaffAdministratorDirectory } from "./infrastructure/staff-administrators.js";
 import { StaffRoleChangeNotifier } from "./infrastructure/staff-role-change.notifier.js";
 import { createZohoBooksNoticeAlerts } from "./infrastructure/zoho-books-notice-alerts.js";
+import { createDbPoolErrorReporter } from "./lib/db-pool-error.js";
 import { createBaseLogger } from "./lib/logger.js";
 import { createAppLogger } from "./lib/logger.js";
 import { AdminSavedViewService } from "./services/admin/admin-saved-view.service.js";
@@ -131,7 +132,10 @@ import { SubjectExportFileSigner } from "./subject-export/subject-export-file-si
 export type { Container, ContainerComposedSlices };
 
 export function createContainer(env: Env): Container {
-  const db = createDb(env.DATABASE_URL_API ?? env.DATABASE_URL);
+  const db = createDb(
+    env.DATABASE_URL_API ?? env.DATABASE_URL,
+    createDbPoolErrorReporter(createBaseLogger(env)),
+  );
   const infra = createInfra(env, db);
   const oauthAttributionStore = new RedisOAuthAttributionStore(infra.redis);
   const identityIssuer = new HttpIdentityIssuerClient({
@@ -969,6 +973,7 @@ export function createContainer(env: Env): Container {
     organisationSecurity,
     queueAdmin: userMisc.queueAdmin,
     closeBullQueues: userMisc.closeBullQueues,
+    salePaddleEnsurer: catalog.salePaddleEnsurer,
   };
 }
 

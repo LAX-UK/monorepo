@@ -4,7 +4,22 @@ import type { Lot, WithdrawnLotView } from "@auction/types";
  * The public projection of a withdrawn (cancelled) lot. Built by choosing fields, not by removing
  * them, so a field added to the lot later stays private until it is chosen to be shown.
  */
-export function toWithdrawnLotView(lot: Lot): WithdrawnLotView {
+export function toWithdrawnLotView(
+  lot: Pick<
+    Lot,
+    | "id"
+    | "saleId"
+    | "lotNumber"
+    | "title"
+    | "description"
+    | "medium"
+    | "dimensions"
+    | "images"
+    | "categoryId"
+    | "auctionType"
+  > &
+    Partial<Pick<Lot, "imageAssets" | "artistId" | "categoryIds">>,
+): WithdrawnLotView {
   return {
     id: lot.id,
     saleId: lot.saleId,

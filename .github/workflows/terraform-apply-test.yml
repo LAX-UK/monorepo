@@ -84,6 +84,7 @@ jobs:
       contents: read
       actions: write
     environment: test
+    timeout-minutes: 150
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
       TF_VAR_digitalocean_token: ${{ secrets.DIGITALOCEAN_TOKEN }}
@@ -279,6 +280,13 @@ jobs:
       - name: Build DB maintenance scripts for deploy preflight
         if: inputs.layer == 'ephemeral'
         run: pnpm --filter @auction/db... build
+      - name: Request temporary database access (Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true' && inputs.layer == 'ephemeral'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
+          export-terraform-bootstrap: "true"
       - name: Require auth-at-rest and identity directory ready before mutate
         if: inputs.layer == 'ephemeral'
         env:

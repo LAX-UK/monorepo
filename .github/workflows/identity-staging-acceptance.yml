@@ -91,6 +91,7 @@ jobs:
     needs: resolve-context
     runs-on: ubuntu-latest
     environment: test
+    timeout-minutes: 120
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
       AUTH_BASE_URL: https://test-auth.lax.bid
@@ -153,6 +154,12 @@ jobs:
           working-directory: .infra-config/terraform/ephemeral/test
           spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
           spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      - name: Request temporary database access (Postgres)
+        if: vars.MANAGED_DB_ACCESS == 'true'
+        uses: ./.github/actions/managed-db-access
+        with:
+          cluster-id: ${{ secrets.DIGITALOCEAN_TEST_POSTGRES_CLUSTER_ID }}
+          token: ${{ secrets.DIGITALOCEAN_DB_ACCESS_TOKEN }}
       - name: Load masked staging contracts from Terraform state
         run: |
           set -euo pipefail

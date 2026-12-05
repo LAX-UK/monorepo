@@ -14,6 +14,7 @@ function saleCoverImageUrl(sale: Sale): string | null {
 export type AdminSaleBoardInput = {
   sale: Sale;
   lots: Lot[];
+  lotCount: number;
   deleteEligibility?: SaleDeleteEligibility | null;
 };
 
@@ -41,7 +42,7 @@ export function toAdminSaleBoardRow(row: AdminSaleBoardInput): AdminSaleBoardRow
     saleId: row.sale.id,
     title: row.sale.title,
     status: row.sale.status,
-    lotCount: row.lots.length,
+    lotCount: row.lotCount,
     coverImageUrl: saleCoverImageUrl(row.sale),
     deliveryMode: row.sale.deliveryMode,
     typeLabel: deliveryModeShortLabel(row.sale.deliveryMode),

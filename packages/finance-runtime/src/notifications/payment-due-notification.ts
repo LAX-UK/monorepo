@@ -30,7 +30,6 @@ export function paymentDueNotification(
       paymentId: input.paymentId,
       amount: input.amount,
       invoiceUrl: input.checkoutUrl,
-      invoiceNumber: `PAY-${input.paymentId.slice(0, 8).toUpperCase()}`,
       lotTitle: lot.title,
       ...(input.dueDate ? { dueDate: input.dueDate } : {}),
     },

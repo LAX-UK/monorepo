@@ -42,6 +42,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BULK_REASON_PROMPTS } from "./bulk-reason-prompts";
 import { runWorkItemAction, useWorkItemActions } from "./use-work-item-actions";
 
 /** Area tabs filter the loaded items in place, so they keep the scroll position. */
@@ -176,18 +177,20 @@ export function WorkInbox({
   const bulkOperations = (chosen: AdminWorkItem[]): BulkOperation[] => {
     const action = sharedWorkAction(chosen);
     if (!action) return [];
-    const ask = chosen[0] ? workActionConfirm(chosen[0], action) : null;
+    const reasonPrompt = BULK_REASON_PROMPTS[action];
+    const ask = !reasonPrompt && chosen[0] ? workActionConfirm(chosen[0], action) : null;
     return [
       {
         id: action,
         label: WORK_ACTION_LABELS[action],
         destructive: workActionIsDestructive(action),
+        ...(reasonPrompt ? { reasonPrompt } : {}),
         ...(ask ? { confirm: ask.description } : {}),
-        run: async (ids) => {
+        run: async (ids, options) => {
           const failures: string[] = [];
           for (const item of chosen) {
             if (!ids.includes(item.id)) continue;
-            const result = await runWorkItemAction(item, action);
+            const result = await runWorkItemAction(item, action, options?.reason);
             if (!result.ok) failures.push(item.id);
           }
           return { ok: true as const, data: toSequentialBulkResult(ids, failures) };

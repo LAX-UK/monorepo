@@ -131,6 +131,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "buyerLegalEntityId",
     "decision",
     "bidLimit",
+    "paddleNumber",
     "reason",
     "source",
   ]),
@@ -142,6 +143,24 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "previousLimit",
     "limit",
     "source",
+  ]),
+  /** A bidder's paddle in one sale was given or changed. Ids and the number only; no name or contact. */
+  "sale_registration.paddle_assigned": new Set([
+    "saleId",
+    "registrationId",
+    "userId",
+    "buyerLegalEntityId",
+    "paddleNumber",
+    "previousPaddleNumber",
+    "trigger",
+  ]),
+  /** The desk marked a checked-in bidder as not arrived; the paddle number stays with them. */
+  "sale_registration.check_in_undone": new Set([
+    "saleId",
+    "registrationId",
+    "userId",
+    "buyerLegalEntityId",
+    "paddleNumber",
   ]),
   /** Staff declined a seller's withdrawal request; the reason is shown to the seller. */
   "lot.withdrawal_declined": new Set(["sellerLegalEntityId", "reason"]),
@@ -190,6 +209,14 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "lotId",
     "sellerLegalEntityId",
     "action",
+  ]),
+  /** Finance recorded a bank transfer for an invoice above the online limit. */
+  "payment.bank_transfer_recorded": new Set([
+    "paymentId",
+    "lotId",
+    "amountCents",
+    "reference",
+    "receivedOn",
   ]),
   /** UK bank transfer received but underpaid — buyer must send remainder. */
   "payment.bank_transfer_partially_funded": new Set([
@@ -626,6 +653,14 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "reference",
     "paymentId",
     "amountMinor",
+    "refundedMinor",
+  ]),
+  "private_sale_deal.payment_refund_reversed": new Set([
+    "dealId",
+    "reference",
+    "paymentId",
+    "amountMinor",
+    "reversedMinor",
     "refundedMinor",
   ]),
   "private_sale_deal.payment_refunded": new Set([

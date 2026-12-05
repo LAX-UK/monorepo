@@ -173,17 +173,15 @@ describe("lot invoice initiation: one implementation for the API and the worker"
     expect(ensureAwaitingPayment).toHaveBeenCalledWith(LOT_ID, "pay-new", null);
   });
 
-  it("kept from the API copy: the notice carries the invoice number and lot title", async () => {
+  it("kept from the API copy: the notice names the payment and lot title, and invents no invoice number", async () => {
     const { service, stageDispatch } = build();
     await service.ensureForLot(LOT_ID);
-    expect(stageDispatch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        idempotencyKey: "payment_due:pay-new",
-        payload: expect.objectContaining({
-          meta: expect.objectContaining({ invoiceNumber: "PAY-PAY-NEW", lotTitle: "Blue Vase" }),
-        }),
-      }),
-    );
+    const [staged] = stageDispatch.mock.calls[0] ?? [];
+    expect(staged).toMatchObject({
+      idempotencyKey: "payment_due:pay-new",
+      payload: { meta: { paymentId: "pay-new", lotTitle: "Blue Vase" } },
+    });
+    expect(staged.payload.meta).not.toHaveProperty("invoiceNumber");
   });
 
   it("raising for a payment that goes on to a checkout leaves the accounting write to it", async () => {

@@ -1,5 +1,5 @@
 import type { ISaleRepository } from "@auction/persistence/interfaces";
-import type { Lot, PublicLotView, Sale, StaffRoles, WithdrawnLotView } from "@auction/types";
+import type { Lot, Sale, StaffRoles, WithdrawnLotView } from "@auction/types";
 import type {
   CreateNestedLotForSaleInput,
   CreateSaleInput as ValidatorCreateSale,
@@ -8,6 +8,7 @@ import type { Result } from "neverthrow";
 import type { LotAttachedToSalePayload } from "../../domain/lot-events.js";
 import type { AuthzError, LotError } from "../../lib/errors.js";
 import type { presentSaleAdminImages } from "../../lib/media-presenters.js";
+import type { ReadableAnyLot, ReadableLot } from "../../lib/public-lot-parties.js";
 import type { UseSalePremiumOutcome } from "../sale/sale-lot-premium.js";
 import type { UpdateSaleBody } from "../sale/sale-update-draft.js";
 import type { SalePublishOptions } from "./sale-publish.js";
@@ -16,7 +17,7 @@ import type { SalePublishOptions } from "./sale-publish.js";
  * A catalogue row for a sale read: the lot as stored for staff; for everyone else its public view
  * (no reserve amount) or, when withdrawn, the lot reduced to its identity.
  */
-export type PublicCatalogueLot = Lot | PublicLotView | WithdrawnLotView;
+export type PublicCatalogueLot = ReadableAnyLot | WithdrawnLotView;
 
 export interface ISaleReadService {
   getById(id: string): Promise<Sale | null>;
@@ -43,7 +44,7 @@ export interface ISaleReadService {
   listSalesForPublicApi(
     filter: Parameters<ISaleRepository["list"]>[0],
     viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },
-  ): Promise<{ data: { sale: Sale; lots: Lot[] }[] }>;
+  ): Promise<{ data: { sale: Sale; lots: ReadableLot[] }[] }>;
 
   listSaleLotsPageForPublicApi(
     saleId: string,

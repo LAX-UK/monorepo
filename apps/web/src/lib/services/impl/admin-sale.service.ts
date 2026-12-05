@@ -3,6 +3,7 @@ import type { IAuthedApiClient } from "../http/authed-api-client";
 import { type ServiceResult, serviceSuccess } from "../http/service-result";
 import type {
   BulkSalesBody,
+  CancelLotInSaleBody,
   CancelSaleBody,
   CreateNestedLotForSaleInput,
   CreateSaleInput,
@@ -163,21 +164,21 @@ export class AdminSaleService implements IAdminSaleService {
     return this.api.json<Record<string, unknown>>(`/sales/${encodeURIComponent(id)}/mark-ended`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body ?? {}),
+      body: JSON.stringify(body),
     });
   }
 
   async cancelLot(
     saleId: string,
     lotId: string,
-    body: CancelSaleBody,
+    body: CancelLotInSaleBody,
   ): Promise<ServiceResult<Record<string, unknown>>> {
     return this.api.json<Record<string, unknown>>(
       `/sales/${encodeURIComponent(saleId)}/lots/${encodeURIComponent(lotId)}/cancel`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body ?? {}),
+        body: JSON.stringify(body),
       },
     );
   }

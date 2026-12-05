@@ -3,6 +3,7 @@ import type { PaymentStatus, StaffRoles } from "@auction/types";
 import type { Result } from "neverthrow";
 import type { AuthzError, LotError, PaymentProviderError } from "../../lib/errors.js";
 import type { MyPaymentRowDTO } from "../payment-me-presenter.js";
+import type { RecordBankTransferInput } from "../payment/payment-bank-transfer-ops.js";
 import type { EntityWonLotDTO } from "../payment/payment-buyer-ops.js";
 import type { CreatePendingPaymentResult } from "../payment/payment-service-types.js";
 
@@ -69,6 +70,13 @@ export interface IPaymentAdminService {
     userStaffRoles?: StaffRoles | undefined,
     /** The staff member's written reason, kept on the audit event. */
     staffReason?: string,
+  ): Promise<Result<void, AuthzError | PaymentProviderError>>;
+
+  /** Marks a held invoice above the online limit paid, from the bank transfer finance saw arrive. */
+  recordBankTransferReceived(
+    actor: { userId: string; role: string; staffRoles?: StaffRoles | undefined },
+    paymentId: string,
+    input: RecordBankTransferInput,
   ): Promise<Result<void, AuthzError | PaymentProviderError>>;
 
   /** Puts a closed payment back to paid when Stripe took the money after it was closed. */

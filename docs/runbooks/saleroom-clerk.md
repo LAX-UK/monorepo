@@ -31,20 +31,24 @@ Staff do **not** create accounts or complete KYC at the desk in v1.
 3. Select the client, confirm KYC and email verified (fix in **Admin → Clients** if not).
 4. Choose buying entity (defaults to personal profile).
 5. Optionally set a **bid limit** (applies to web and paddle bids on this sale).
-6. Optionally set paddle # (≥100) or leave blank to auto-assign.
+6. Optionally set paddle # (100 to 99999). Leave it blank to keep the paddle the bidder already holds, or to give the next free one.
 7. Click **Check in and assign paddle**.
 
 Check-in is atomic: the approved registration and paddle assignment commit together. If the paddle
 clashes (**409 paddle_taken**), nothing is saved — pick another number and retry. Re-check-in updates
-limits/notes and keeps the existing paddle unless you type a new one. Rate limit matches paddle assign.
+limits/notes and keeps the existing paddle unless you type a new one. Rate limit matches paddle changes.
 
-## Assign a paddle (approved registration)
+## Change a paddle (approved registration)
 
-For buyer-agent approvals or reassign after check-in:
+Changing a paddle never checks the bidder in or out. The number given up is not used again in this sale.
 
-1. Find the approved registration row.
-2. Enter a paddle number (≥100) or leave blank to auto-assign.
-3. Click **Assign**. Duplicate paddle returns **409 paddle_taken**.
+1. Find the approved registration row and choose **Change paddle** (**Assign paddle** for a bidder who has none yet).
+2. Choose **Next free number**, or **Choose a number** (100 to 99999).
+3. Confirm. A number already used in this sale returns **409 paddle_taken**.
+
+## Undo a check-in
+
+On **Expected guests**, **Undo check-in** marks a checked-in guest as not arrived. They keep their paddle, and **Check in** brings them back with it. Only checked-in bidders appear on the clerk roster, so an undone check-in removes the bidder from it.
 
 ## Place a paddle bid (clerk console)
 
@@ -98,7 +102,9 @@ Use the telephone line selector when a confirmed/in-progress booking exists for 
 | `entity_not_authorised` | Entity not bid-eligible (still in early onboarding/review, rejected, or archived). `connect_pending` is bid-eligible — payout setup is not required to bid. | Complete KYC/onboarding to reach `connect_pending`+ |
 | `not_eligible_for_check_in` | Wrong role/entity kind | Use personal owner or org buyer agent |
 | `paddle_not_found` | No approved registration with that paddle | Re-check paddle # or check in at desk |
-| `paddle_taken` | Paddle # already assigned | Pick another number |
+| `paddle_not_checked_in` | The paddle belongs to a registered bidder who has not been checked in | Check them in at the desk, then place the bid |
+| `paddle_taken` | Paddle # already used in this sale, now or earlier | Pick another number |
+| `paddle_numbers_exhausted` | Every paddle number in the range has been used in this sale | Escalate to engineering |
 | `bid_limit_exceeded` | Over registration/booking cap | Get limit raised or lower bid |
 | `paddle_not_registered` | Registration not approved | Approve registration first |
 | `rate_limited` | Too many assign/check-in attempts | Wait and retry |

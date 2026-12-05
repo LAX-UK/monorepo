@@ -1,11 +1,22 @@
 import type { Database } from "@auction/db";
 import { bidIdentityDirectory, bidUserProfile, saleRegistration } from "@auction/db/schema";
-import { and, eq, isNotNull, max } from "drizzle-orm";
-import { writeBidUserProfile } from "../bid-user-profile-sync.js";
-import type { IPaddleRepository, PaddleRegistrationRow } from "../interfaces/paddle.repository.js";
+import { and, eq, isNotNull } from "drizzle-orm";
+import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
+import type {
+  CheckInUndoResult,
+  IPaddleRepository,
+  PaddleChangeResult,
+  PaddleRegistrationRow,
+  PaddleWrittenHook,
+} from "../interfaces/paddle.repository.js";
+import type { ISalePaddleAllocator } from "../interfaces/sale-paddle-allocator.js";
+import { createSalePaddleAllocator } from "./drizzle-sale-paddle.ledger.js";
 
 export class DrizzlePaddleRepository implements IPaddleRepository {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly paddles: ISalePaddleAllocator<DbTransaction> = createSalePaddleAllocator(),
+  ) {}
 
   async findBySaleAndPaddle(
     saleId: string,
@@ -19,6 +30,7 @@ export class DrizzlePaddleRepository implements IPaddleRepository {
         buyerLegalEntityId: saleRegistration.buyerLegalEntityId,
         paddleNumber: saleRegistration.paddleNumber,
         bidLimit: saleRegistration.bidLimit,
+        checkedInAt: saleRegistration.checkedInAt,
         userName: bidIdentityDirectory.name,
         userEmail: bidIdentityDirectory.email,
         kycStatus: bidUserProfile.kycStatus,
@@ -42,6 +54,7 @@ export class DrizzlePaddleRepository implements IPaddleRepository {
       buyerLegalEntityId: row.buyerLegalEntityId,
       paddleNumber: row.paddleNumber,
       bidLimit: row.bidLimit,
+      checkedInAt: row.checkedInAt,
       userName: row.userName,
       userEmail: row.userEmail,
       kycStatus: row.kycStatus,
@@ -78,6 +91,7 @@ export class DrizzlePaddleRepository implements IPaddleRepository {
         buyerLegalEntityId: saleRegistration.buyerLegalEntityId,
         paddleNumber: saleRegistration.paddleNumber,
         bidLimit: saleRegistration.bidLimit,
+        checkedInAt: saleRegistration.checkedInAt,
         userName: bidIdentityDirectory.name,
         userEmail: bidIdentityDirectory.email,
         kycStatus: bidUserProfile.kycStatus,
@@ -90,6 +104,7 @@ export class DrizzlePaddleRepository implements IPaddleRepository {
           eq(saleRegistration.saleId, saleId),
           eq(saleRegistration.status, "approved"),
           isNotNull(saleRegistration.paddleNumber),
+          isNotNull(saleRegistration.checkedInAt),
         ),
       )
       .orderBy(saleRegistration.paddleNumber);
@@ -102,64 +117,64 @@ export class DrizzlePaddleRepository implements IPaddleRepository {
         buyerLegalEntityId: r.buyerLegalEntityId,
         paddleNumber: r.paddleNumber as number,
         bidLimit: r.bidLimit,
+        checkedInAt: r.checkedInAt,
         userName: r.userName,
         userEmail: r.userEmail,
         kycStatus: r.kycStatus,
       }));
   }
 
-  async nextPaddleNumber(saleId: string): Promise<number> {
-    const [row] = await this.db
-      .select({ maxNum: max(saleRegistration.paddleNumber) })
-      .from(saleRegistration)
-      .where(and(eq(saleRegistration.saleId, saleId), isNotNull(saleRegistration.paddleNumber)));
-    const current = row?.maxNum ?? null;
-    if (current == null) return 100;
-    return Math.max(current + 1, 100);
+  async changePaddle(
+    input: { saleId: string; registrationId: string; requestedPaddleNumber: number | null },
+    onWritten?: PaddleWrittenHook<PaddleChangeResult>,
+  ): Promise<PaddleChangeResult> {
+    return this.db.transaction(async (tx) => {
+      // The number held now is read under the sale lock, so it is the one the change gives up.
+      await this.paddles.lockSale(tx, input.saleId);
+      const [held] = await tx
+        .select({ paddleNumber: saleRegistration.paddleNumber })
+        .from(saleRegistration)
+        .where(eq(saleRegistration.id, input.registrationId))
+        .limit(1);
+      const allocation = await this.paddles.allocate(tx, {
+        saleId: input.saleId,
+        registrationId: input.registrationId,
+        requested: input.requestedPaddleNumber,
+        replaceCurrent: true,
+      });
+      const result = { ...allocation, previousPaddleNumber: held?.paddleNumber ?? null };
+      if (onWritten) await onWritten(tx, result);
+      return result;
+    });
   }
 
-  async isPaddleFree(saleId: string, paddleNumber: number): Promise<boolean> {
-    const [row] = await this.db
-      .select({ id: saleRegistration.id })
-      .from(saleRegistration)
-      .where(
-        and(eq(saleRegistration.saleId, saleId), eq(saleRegistration.paddleNumber, paddleNumber)),
-      )
-      .limit(1);
-    return !row;
-  }
-
-  async assignPaddle(input: {
-    registrationId: string;
-    paddleNumber: number;
-    checkedInAt: Date;
-  }): Promise<void> {
-    await this.db
-      .update(saleRegistration)
-      .set({
-        paddleNumber: input.paddleNumber,
-        checkedInAt: input.checkedInAt,
-      })
-      .where(eq(saleRegistration.id, input.registrationId));
-  }
-
-  async clearPaddle(registrationId: string): Promise<void> {
-    await this.db
-      .update(saleRegistration)
-      .set({ paddleNumber: null, checkedInAt: null })
-      .where(eq(saleRegistration.id, registrationId));
-  }
-
-  async updatePreferredPaddle(userId: string, paddleNumber: number): Promise<void> {
-    await writeBidUserProfile(this.db, userId, { preferredPaddleNumber: paddleNumber });
+  async undoCheckIn(
+    input: { saleId: string; registrationId: string },
+    onWritten?: PaddleWrittenHook<CheckInUndoResult>,
+  ): Promise<CheckInUndoResult | null> {
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(saleRegistration)
+        .set({ checkedInAt: null })
+        .where(
+          and(
+            eq(saleRegistration.id, input.registrationId),
+            eq(saleRegistration.saleId, input.saleId),
+            isNotNull(saleRegistration.checkedInAt),
+          ),
+        )
+        .returning({
+          registrationId: saleRegistration.id,
+          saleId: saleRegistration.saleId,
+          userId: saleRegistration.userId,
+          buyerLegalEntityId: saleRegistration.buyerLegalEntityId,
+          paddleNumber: saleRegistration.paddleNumber,
+        });
+      if (!row) return null;
+      if (onWritten) await onWritten(tx, row);
+      return row;
+    });
   }
 }
 
-/** Detect Postgres unique violation on sale paddle assignment. */
-export function isPaddleUniqueViolation(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const code = "code" in error ? String((error as { code?: string }).code) : "";
-  if (code !== "23505") return false;
-  const msg = "message" in error ? String((error as { message?: string }).message) : "";
-  return msg.includes("sale_registration_sale_paddle") || msg.includes("paddle");
-}
+export { isPaddleUniqueViolation } from "../lib/paddle-unique-violation.js";

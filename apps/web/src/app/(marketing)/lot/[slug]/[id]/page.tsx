@@ -20,6 +20,7 @@ import { LotPager } from "@/components/marketing/lot-pager";
 import { MarketingDetailShell } from "@/components/marketing/marketing-detail-shell";
 import { MarketingDetailWayfinding } from "@/components/marketing/marketing-detail-wayfinding";
 import { RecentlyViewedTracker } from "@/components/marketing/recently-viewed-tracker";
+import { NOT_FOUND_COPY } from "@/components/not-found/not-found-copy";
 import { OnlineVideoStreamPanel } from "@/components/sections/artwork/online/online-video-stream-panel";
 import { SaleroomLiveLotBanner } from "@/components/sections/saleroom/saleroom-live-lot-banner";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
@@ -42,11 +43,8 @@ import { LotPageViewerProvider } from "@/lib/lot-page/lot-page-viewer-context";
 import { toLotTemplateData } from "@/lib/lot-page/lot-template-props";
 import { loadPublicLotTemplateReads } from "@/lib/lot-page/public-lot-page-reads.server";
 import { SALE_STREAM_ANCHOR, saleStreamHref } from "@/lib/lot-page/room-strip";
-import {
-  ensureCanonicalLotSlug,
-  loadLotDetailMetadata,
-  loadLotDetailPage,
-} from "@/lib/marketing/load-lot-detail-page";
+import { loadLotDetailMetadata, loadLotDetailPage } from "@/lib/marketing/load-lot-detail-page";
+import { isRecordId } from "@/lib/routing/record-id";
 import { metadataForLot, metadataForNotFound } from "@/lib/seo/metadata-factory";
 import { lotPath, salePath } from "@/lib/seo/url";
 import { DEFAULT_LOT_MEDIA_TREATMENT, lotMediaTreatment } from "@auction/domain";
@@ -58,9 +56,9 @@ type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
-  const { id, slug } = await params;
-  const sp = await searchParams;
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  if (!isRecordId(id)) return metadataForNotFound(NOT_FOUND_COPY.lot.documentTitle);
   const auction = await loadLotDetailMetadata(id);
   if (!auction) {
     const withdrawn = await getServerWithdrawnLot(id);
@@ -68,7 +66,6 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       ? metadataForNotFound(`${withdrawn.title} (withdrawn)`)
       : metadataForNotFound("Lot not found");
   }
-  ensureCanonicalLotSlug(slug, auction, sp);
   return metadataForLot(auction);
 }
 
@@ -81,6 +78,8 @@ function catalogueLifecycleLot(lot: Lot | PublicLotView) {
     endTime: lot.endTime,
     winnerId: lot.winnerId,
     currentPrice: lot.currentPrice,
+    ...(lot.hasWinner !== undefined ? { hasWinner: lot.hasWinner } : {}),
+    ...(lot.resultPending ? { resultPending: true } : {}),
   };
 }
 

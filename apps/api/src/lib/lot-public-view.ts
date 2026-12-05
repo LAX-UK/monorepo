@@ -1,12 +1,13 @@
 import { deriveReserveStatus, hasConfiguredReserve, toWithdrawnLotView } from "@auction/domain";
 import {
   type Lot,
-  type PublicLotView,
   type StaffRoles,
   type WithdrawnLotView,
   normalizeUserRoleOrClient,
   roleHasCapability,
 } from "@auction/types";
+import type { ReadableAnyLot, ReadablePublicLotView } from "./public-lot-parties.js";
+import type { ReadableLot } from "./public-lot-parties.js";
 
 function viewerCanSeeStaffLotPricing(
   role: string | undefined,
@@ -19,11 +20,11 @@ function viewerCanSeeStaffLotPricing(
   );
 }
 
-function applySealedBidMask(lot: Lot): Lot {
+function applySealedBidMask<T extends ReadableLot>(lot: T): T {
   return { ...lot, currentPrice: lot.startingPrice };
 }
 
-function toPublicLotView(lot: Lot, reservePriceRef?: string): PublicLotView {
+function toPublicLotView(lot: ReadableLot, reservePriceRef?: string): ReadablePublicLotView {
   const { reservePrice, ...rest } = lot;
   // reservePriceRef lets callers supply the real current price when lot.currentPrice has been
   // masked (e.g. sealed auction displays startingPrice but reserveMet must reflect real bids).
@@ -39,10 +40,10 @@ function toPublicLotView(lot: Lot, reservePriceRef?: string): PublicLotView {
 
 /** Hide sealed high bids and reserve amounts from non-staff viewers. */
 export function maskLotForPublicView(
-  lot: Lot,
+  lot: ReadableLot,
   role: string | undefined,
   staffRoles?: StaffRoles | undefined,
-): Lot | PublicLotView {
+): ReadableAnyLot {
   const canManage = viewerCanSeeStaffLotPricing(role, staffRoles);
   // Preserve the real current price before any sealed-bid masking so reserveMet stays accurate.
   const realCurrentPrice = lot.currentPrice;
@@ -63,7 +64,7 @@ export function maskLotForPublicView(
  * A catalogue row for a non-staff reader: a withdrawn lot is reduced to its identity (no price,
  * history or actions); every other lot is returned as it is.
  */
-export function presentCatalogueRowForPublic<T extends Lot>(lot: T): T | WithdrawnLotView {
+export function presentCatalogueRowForPublic<T extends ReadableLot>(lot: T): T | WithdrawnLotView {
   return lot.status === "cancelled" ? toWithdrawnLotView(lot) : lot;
 }
 
@@ -74,10 +75,10 @@ export function presentCatalogueRowForPublic<T extends Lot>(lot: T): T | Withdra
  * price. Staff with `auction.manage` / `catalogue.write` get the lot as stored.
  */
 export function presentCatalogueRowForViewer(
-  lot: Lot,
+  lot: ReadableLot,
   role: string | undefined,
   staffRoles?: StaffRoles | undefined,
-): Lot | PublicLotView | WithdrawnLotView {
+): ReadableAnyLot | WithdrawnLotView {
   if (lot.status === "cancelled") return toWithdrawnLotView(lot);
   return maskLotForPublicView(lot, role, staffRoles);
 }
@@ -95,7 +96,7 @@ export function publicSortPrice(
 }
 
 /** Always returns a public view (for web SSR when viewer is not staff). */
-export function toPublicLotViewFromLot(lot: Lot): PublicLotView {
+export function toPublicLotViewFromLot(lot: ReadableLot): ReadablePublicLotView {
   const realCurrentPrice = lot.currentPrice;
   const sealedMasked =
     lot.auctionType === "sealed" && lot.status === "active" ? applySealedBidMask(lot) : lot;

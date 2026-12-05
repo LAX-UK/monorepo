@@ -137,11 +137,21 @@ describe("sendEmailUseCase suppression", () => {
   });
 
   it("does not send optional notifications to someone who unsubscribed", async () => {
-    const { send, markSuppressed, done } = run("bid-outbid", "unsubscribe");
+    const { send, markSuppressed, done } = run("lot-ended-seller", "unsubscribe");
     await done;
     expect(send).not.toHaveBeenCalled();
     expect(markSuppressed).toHaveBeenCalledWith("outbox-1", "suppressed_after_enqueue");
   });
+
+  it.each(["bid-outbid", "lot-won"])(
+    "still sends the %s email to someone who unsubscribed",
+    async (template) => {
+      const { send, markSuppressed, done } = run(template, "unsubscribe");
+      await done;
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(markSuppressed).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(["hard_bounce", "complaint"] as const)(
     "does not send an invoice to an address with a %s",

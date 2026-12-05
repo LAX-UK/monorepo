@@ -37,6 +37,8 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
     withdrawn: `checkin-withdrawn-${randomUUID()}`,
     newRolledBack: `checkin-new-rolledback-${randomUUID()}`,
     pendingRolledBack: `checkin-pending-rolledback-${randomUUID()}`,
+    automatic: `checkin-automatic-${randomUUID()}`,
+    automaticLimited: `checkin-automatic-limited-${randomUUID()}`,
   };
   /** Approved the registration that the desk later checks in again. */
   const manager = `checkin-manager-${randomUUID()}`;
@@ -133,6 +135,23 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
         buyerLegalEntityId: entityId,
         status: "withdrawn",
       },
+      {
+        saleId,
+        userId: bidders.automatic,
+        buyerLegalEntityId: entityId,
+        status: "approved",
+        origin: "automatic",
+        paddleNumber: 410,
+      },
+      {
+        saleId,
+        userId: bidders.automaticLimited,
+        buyerLegalEntityId: entityId,
+        status: "approved",
+        origin: "automatic",
+        bidLimit: "300.00",
+        paddleNumber: 411,
+      },
     ]);
   });
 
@@ -178,6 +197,36 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
       CheckInBidLimitLockedError,
     );
     expect(await registration(bidders.approved)).toMatchObject({ bidLimit: "1000.00" });
+  });
+
+  it("takes the limit the desk sets on an automatic registration that has none, and reports it", async () => {
+    const result = await checkIn(bidders.automatic, { bidLimit: "800.00" });
+    expect(result).toMatchObject({
+      previousStatus: "approved",
+      previousPaddleNumber: 410,
+      paddleNumber: 410,
+      bidLimit: "800.00",
+      limitSetAtDesk: { previousLimit: null, limit: "800.00" },
+    });
+    expect(await registration(bidders.automatic)).toMatchObject({
+      bidLimit: "800.00",
+      origin: "automatic",
+      paddleNumber: 410,
+    });
+    expect((await registration(bidders.automatic))?.checkedInAt).not.toBeNull();
+  });
+
+  it("keeps today's rule for an automatic registration that already has a limit", async () => {
+    await expect(checkIn(bidders.automaticLimited, { bidLimit: "900.00" })).rejects.toBeInstanceOf(
+      CheckInBidLimitLockedError,
+    );
+    expect(await registration(bidders.automaticLimited)).toMatchObject({ bidLimit: "300.00" });
+  });
+
+  it("reports no desk limit when nothing was set on the registration", async () => {
+    const result = await checkIn(bidders.approved);
+    expect(result.limitSetAtDesk).toBeNull();
+    expect(result.previousPaddleNumber).toBe(301);
   });
 
   it("checks an approved registration in again when the limit is unchanged or not sent", async () => {

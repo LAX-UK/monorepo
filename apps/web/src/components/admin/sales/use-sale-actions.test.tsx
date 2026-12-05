@@ -140,6 +140,26 @@ describe("useSaleActions", () => {
       );
     });
 
+    it("shows the reason and refreshes the lot list when the sale's lots changed during publish", async () => {
+      previewAction.mockResolvedValue({ ok: true, data: { subscribers: 3 } });
+      const message =
+        "The sale's lots changed while it was being published. Check the lots and publish again.";
+      publishAction.mockResolvedValue({
+        ok: false,
+        error: message,
+        errorCode: "sale_lots_changed",
+        status: 409,
+      });
+      render(<Harness target={draft} />);
+      fireEvent.click(screen.getByRole("button", { name: "Publish sale" }));
+      await screen.findByRole("checkbox", { name: /Announce/ });
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Publish sale" }).at(-1) as HTMLElement,
+      );
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(refresh).toHaveBeenCalled();
+    });
+
     it("still offers the box when the count cannot be read", async () => {
       previewAction.mockResolvedValue({ ok: false, error: "down" });
       render(<Harness target={draft} />);

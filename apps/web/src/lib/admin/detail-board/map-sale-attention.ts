@@ -30,8 +30,8 @@ const KIND_COPY: Record<SaleAttentionKind, AttentionCopy> = {
     actionLabel: "Review registrations",
   },
   awaiting_paddle: {
-    title: (count) => `${count} approved ${word(count, "bidder", "bidders")} awaiting paddle`,
-    actionLabel: "Assign paddles",
+    title: (count) => `${count} approved ${word(count, "bidder has", "bidders have")} no paddle`,
+    actionLabel: "Review registrations",
   },
   kyc_blocked: {
     title: (count) => `${count} ${word(count, "registration", "registrations")} blocked by KYC`,

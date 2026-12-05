@@ -13,6 +13,7 @@ import type { DeliveryRegionField } from "@auction/shop-domain";
 import {
   ChoiceRow,
   Field,
+  FieldRow,
   FormErrorSummary,
   MoneyInput,
   Notice,
@@ -102,7 +103,7 @@ export function RegionDialog({
             <legend className="mb-1 text-staff-sm font-medium text-staff-fg">
               {kind === "standard" ? "Standard delivery" : "Specialist delivery"}
             </legend>
-            <div className="grid grid-cols-2 gap-3">
+            <FieldRow from="base" gap={3}>
               {DAY_FIELDS.filter(([field]) => field.startsWith(kind)).map(([field, key]) => (
                 <Field
                   key={field}
@@ -119,7 +120,7 @@ export function RegionDialog({
                   />
                 </Field>
               ))}
-            </div>
+            </FieldRow>
           </fieldset>
         ))}
         <fieldset className="flex flex-col gap-2">

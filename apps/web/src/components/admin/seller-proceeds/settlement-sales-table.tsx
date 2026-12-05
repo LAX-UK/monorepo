@@ -148,6 +148,7 @@ export function SettlementSalesTable({
  * price, less the commission and the agreed costs.
  */
 export function SettlementDealsTable({ rows }: { rows: readonly SettlementDealRow[] }) {
+  const hasRefund = rows.some((row) => row.refund !== null);
   return (
     <div className="overflow-x-auto rounded-staff-lg border border-staff-line">
       <table className="w-full min-w-[560px] border-collapse text-staff-sm">
@@ -166,6 +167,11 @@ export function SettlementDealsTable({ rows }: { rows: readonly SettlementDealRo
             <th scope="col" className={cn(HEAD, "text-right")}>
               Costs
             </th>
+            {hasRefund ? (
+              <th scope="col" className={cn(HEAD, "text-right")}>
+                Part refund
+              </th>
+            ) : null}
             <th scope="col" className={cn(HEAD, "text-right")}>
               Net to seller
             </th>
@@ -180,6 +186,7 @@ export function SettlementDealsTable({ rows }: { rows: readonly SettlementDealRo
               <td className={cn(CELL, NUM)}>{row.price}</td>
               <td className={cn(CELL, NUM)}>{row.commission}</td>
               <td className={cn(CELL, NUM)}>{row.costs}</td>
+              {hasRefund ? <td className={cn(CELL, NUM)}>{row.refund ?? "—"}</td> : null}
               <td className={cn(CELL, NUM, "font-medium")}>{row.net}</td>
             </tr>
           ))}

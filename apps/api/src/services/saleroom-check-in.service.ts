@@ -6,6 +6,7 @@ import {
   CheckInBidLimitLockedError,
   PaddleTakenError,
   RegistrationNotCheckInEligibleError,
+  SalePaddleExhaustedError,
 } from "@auction/persistence/interfaces";
 import type { DomainEventConnection } from "@auction/persistence/lib";
 import { type Result, err, ok } from "neverthrow";
@@ -16,6 +17,7 @@ import type {
   SaleroomCheckInServiceError,
   SaleroomCheckInSuccess,
 } from "./interfaces/saleroom-check-in-service.js";
+import { publishPaddleAssigned } from "./paddle-events.js";
 import type { PaddleService } from "./paddle.service.js";
 import type { SaleroomCheckInEligibilityValidator } from "./saleroom-check-in-eligibility.validator.js";
 
@@ -86,20 +88,36 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
           ...ids,
           decision: "approved",
           bidLimit: result.bidLimit,
+          paddleNumber: result.paddleNumber,
           source: "saleroom_check_in",
         },
       });
     }
-    if (result.previousStatus === null && result.bidLimit != null) {
+    const limitSet =
+      result.limitSetAtDesk ??
+      (result.previousStatus === null && result.bidLimit != null
+        ? { previousLimit: null, limit: result.bidLimit }
+        : null);
+    if (limitSet) {
       await events.publish({
         ...base,
         eventType: "sale_registration.bid_limit_changed",
         payload: {
           ...ids,
-          previousLimit: null,
-          limit: result.bidLimit,
+          previousLimit: limitSet.previousLimit,
+          limit: limitSet.limit,
           source: "saleroom_check_in",
         },
+      });
+    }
+    if (result.paddleNumber != null && result.paddleNumber !== result.previousPaddleNumber) {
+      await publishPaddleAssigned(events, {
+        ...ids,
+        registrationId: result.registrationId,
+        paddleNumber: result.paddleNumber,
+        previousPaddleNumber: result.previousPaddleNumber,
+        trigger: "check_in",
+        actorUserId: input.decidedByUserId,
       });
     }
   }
@@ -165,6 +183,10 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
           409,
           e.code,
         );
+      }
+      if (e instanceof SalePaddleExhaustedError) {
+        saleroomCheckInTotal.inc({ outcome: "paddles_exhausted" });
+        return this.serviceErr(e.message, 409, e.code);
       }
       if (e instanceof CheckInBidLimitLockedError) {
         saleroomCheckInTotal.inc({ outcome: "bid_limit_locked" });
