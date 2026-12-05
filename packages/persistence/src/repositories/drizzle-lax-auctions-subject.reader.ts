@@ -10,7 +10,13 @@ export class DrizzleLaxAuctionsSubjectReader implements ILaxAuctionsSubjectReade
     const [row] = await this.db
       .select({ userId: bidUserProfile.userId })
       .from(bidUserProfile)
-      .where(and(eq(bidUserProfile.userId, subjectId), isNull(bidUserProfile.mergedIntoSubjectId)))
+      .where(
+        and(
+          eq(bidUserProfile.userId, subjectId),
+          eq(bidUserProfile.role, "client"),
+          isNull(bidUserProfile.mergedIntoSubjectId),
+        ),
+      )
       .limit(1);
     return row !== undefined;
   }
