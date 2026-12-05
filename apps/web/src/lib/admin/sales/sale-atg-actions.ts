@@ -11,6 +11,8 @@ export type SaleAtgActionFacts = {
   refusal: string;
   /** Bidding has finished, or ATG changed the auction: the sale is ready to be closed on ATG. */
   closable: boolean;
+  /** Lots ATG has not yet reported ended; the close confirm warns about them. */
+  openLots: number;
   /** The sync runs in this environment, so a fresh check of ATG can be asked for. */
   checkable: boolean;
   /** The sale's page on LAX Auctions, once staff have entered its link. */
@@ -31,6 +33,7 @@ export function saleAtgActionFacts(
   if (kind === null) return null;
   return {
     refusal: saleOnAtgRefusal(kind),
+    openLots: Math.max(0, (facts.atgLotCount ?? 0) - (facts.atgEndedLotCount ?? 0)),
     closable: state.phase === "bidding_closed" || state.overlay === "changed_on_atg",
     checkable: facts.atgSyncEnabled,
     publicUrl: publicUrl || null,

@@ -93,6 +93,8 @@ export function StaffBulkOperations({
 
   const start = (operation: BulkOperation) => {
     const request = { operation, reach: reachOf(operation) };
+    // The button is disabled for this, but a disabled kit button still takes a click.
+    if (request.reach.run.length === 0) return;
     if (operation.typedConfirm || operation.reasonPrompt || operation.confirm) {
       setPending(request);
     } else {

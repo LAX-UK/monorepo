@@ -181,6 +181,10 @@ describe("StaffBulkOperations", () => {
       });
       const button = screen.getByRole("button", { name: "Publish" });
       expect(button).toHaveAttribute("aria-disabled", "true");
+      // A disabled kit button still takes a click: it must open no confirm and run nothing.
+      fireEvent.click(button);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(run).not.toHaveBeenCalled();
     });
   });
 });

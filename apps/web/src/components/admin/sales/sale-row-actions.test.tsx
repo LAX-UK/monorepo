@@ -61,6 +61,7 @@ function row(patch: Partial<SalesStaffRow> = {}): SalesStaffRow {
     canDelete: true,
     atg: {
       refusal: LIVE_NOTE,
+      openLots: 4,
       closable: false,
       checkable: true,
       publicUrl: "https://auctions.example/modern-prints",
@@ -159,6 +160,7 @@ describe("a row's menu for a sale ATG owns", () => {
     const closable = row({
       atg: {
         refusal: "Bidding has finished on ATG. Close the ATG auction first.",
+        openLots: 3,
         closable: true,
         checkable: true,
         publicUrl: null,
@@ -213,11 +215,19 @@ describe("a row's menu for a sale ATG owns", () => {
   it("closes through the existing close action, after a confirm", async () => {
     atgAction.mockResolvedValue({ ok: true, data: { jobId: "job-2" } });
     const closable = row({
-      atg: { refusal: LIVE_NOTE, closable: true, checkable: true, publicUrl: null },
+      atg: {
+        refusal: LIVE_NOTE,
+        openLots: 3,
+        closable: true,
+        checkable: true,
+        publicUrl: null,
+      },
     });
     render(<Menu sale={closable} roles={["sales_manager"]} canManageSales />);
     fireEvent.click(screen.getByRole("button", { name: "Close on ATG" }));
     expect(atgAction).not.toHaveBeenCalled();
+    // The confirm says how many lots are still open, as the ATG tab's does.
+    expect(await screen.findByText(/3 lots are still open on ATG/)).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Close auction" }));
     await waitFor(() => expect(atgAction).toHaveBeenCalledWith("sale_1", "close"));
   });

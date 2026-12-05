@@ -141,10 +141,7 @@ export function SaleDetailShell({
         });
   const deleteBlockers =
     sale.status === "draft" || sale.status === "scheduled"
-      ? [
-          ...(sellingOnAtg ? ["This sale is selling on ATG. Close it on ATG first."] : []),
-          ...(bundle.deleteEligibility?.blockers ?? []),
-        ]
+      ? [...(atg ? [atg.refusal] : []), ...(bundle.deleteEligibility?.blockers ?? [])]
       : [];
   const setupHref =
     sale.status === "draft"
@@ -228,7 +225,8 @@ export function SaleDetailShell({
       onSelect: togglePin,
     },
     ...atgMenu,
-    ...lifecycle.filter((action) => action.id !== "publish" || atg),
+    // A sale ATG owns has no Publish, Cancel or Delete here: the notice says why.
+    ...(atg ? [] : lifecycle.filter((action) => action.id !== "publish")),
   ];
 
   const notice = saleDetailNotice({

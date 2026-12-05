@@ -166,6 +166,7 @@ describe("SaleDetailShell selling badge", () => {
     const LIVE = "Bidding is open on ATG. Close the ATG auction first.";
     const owned: SaleAtgActionFacts = {
       refusal: LIVE,
+      openLots: 4,
       closable: false,
       checkable: true,
       publicUrl: "https://auctions.example/autumn",

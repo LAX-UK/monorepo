@@ -2,7 +2,7 @@
 
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminAtgSaleActionResultAction } from "@/lib/actions/admin-atg";
-import { ATG_CLOSE_CONFIRM_BODY } from "@/lib/admin/atg/close-confirm";
+import { ATG_CLOSE_CONFIRM_BODY, withOpenLots } from "@/lib/admin/atg/close-confirm";
 import { adminSaleDetailTabHref } from "@/lib/admin/catalog-route-helpers";
 import type { SaleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
 import { notify } from "@/lib/ui/notify";
@@ -44,7 +44,7 @@ export function useSaleAtgActions() {
     (sale: SaleAtgTarget) =>
       ask({
         title: `Close ${sale.title} on ATG?`,
-        description: ATG_CLOSE_CONFIRM_BODY,
+        description: withOpenLots(ATG_CLOSE_CONFIRM_BODY, sale.atg.openLots),
         confirmLabel: "Close auction",
         tone: "danger",
         stepUpAction: "close this auction on ATG",

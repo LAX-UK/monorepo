@@ -1,10 +1,10 @@
 /**
- * Every server-side refusal for a sale ATG owns, in one place, so a refactor cannot remove a guard
- * unnoticed. The Sales list hides or disables these actions, but the server refuses them whatever
- * the page shows: each state a sale can be in answers with the one sentence staff read in the
- * menus, and the guards are the ones the lifecycle services call (publish and bulk publish, cancel
- * and bulk cancel, delete and bulk delete, time zone, lots). The services' own tests cover that
- * each calls its guard (sale.service.test, sale-soft-delete.service.test, sale-time-zone.test).
+ * The server-side guards for a sale ATG owns, tested at the guard: each state a sale can be in
+ * answers with the one sentence staff read in the menus, for publish, cancel and delete, the time
+ * zone, a single lot and a lot's move. These are the guards the lifecycle services call; that each
+ * service calls its guard is covered by the services' own tests (sale.service.test for publish,
+ * cancel and detach, sale-soft-delete.service.test for single and bulk delete, sale-time-zone.test
+ * for the zone), so this file proves the answer and those prove the wiring.
  */
 import type { ISaleChannelReader } from "@auction/persistence/interfaces";
 import {
@@ -79,9 +79,9 @@ function reader(
 }
 
 const lifecycleGuards = [
-  ["publish (single and bulk)", assertCanPublishOnLax],
-  ["cancel (single and bulk)", assertCanCancelSaleOnAtg],
-  ["delete (single and bulk)", assertCanSoftDeleteSaleOnAtg],
+  ["publish", assertCanPublishOnLax],
+  ["cancel", assertCanCancelSaleOnAtg],
+  ["delete", assertCanSoftDeleteSaleOnAtg],
 ] as const;
 
 describe("a sale ATG owns refuses the lifecycle actions in every state", () => {

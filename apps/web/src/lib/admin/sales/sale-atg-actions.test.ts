@@ -40,6 +40,7 @@ describe("saleAtgActionFacts", () => {
   it("gives a live sale the live sentence, a check and the public link, and no close", () => {
     expect(factsOf(owned())).toEqual({
       refusal: "Bidding is open on ATG. Close the ATG auction first.",
+      openLots: 265,
       closable: false,
       checkable: true,
       publicUrl: LINK,
@@ -52,6 +53,7 @@ describe("saleAtgActionFacts", () => {
     );
     expect(finished).toMatchObject({
       refusal: "Bidding has finished on ATG. Close the ATG auction first.",
+      openLots: 0,
       closable: true,
     });
   });
