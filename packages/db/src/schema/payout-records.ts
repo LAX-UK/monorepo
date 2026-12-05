@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -13,7 +14,6 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
 import { legalEntity } from "./legal-entities.js";
 import { payout, payoutLine } from "./payouts.js";
@@ -233,22 +233,28 @@ export const payoutStatement = pgTable(
   "payout_statement",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    payoutId: uuid("payout_id")
-      .notNull()
-      .references(() => payout.id, { onDelete: "restrict" }),
-    /** The seller the statement belongs to: who may open it. */
+    payoutId: uuid("payout_id").notNull(),
+    /** The seller the statement belongs to (always the payout's own): who may open it. */
     legalEntityId: uuid("legal_entity_id")
       .notNull()
       .references(() => legalEntity.id, { onDelete: "restrict" }),
     statementNumber: text("statement_number").notNull(),
     storageKey: text("storage_key").notNull(),
-    relatesToStatementId: uuid("relates_to_statement_id").references(
-      (): AnyPgColumn => payoutStatement.id,
-      { onDelete: "restrict" },
-    ),
+    relatesToStatementId: uuid("relates_to_statement_id"),
     issuedAt: timestamp("issued_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    foreignKey({
+      name: "payout_statement_payout_seller_fk",
+      columns: [table.payoutId, table.legalEntityId],
+      foreignColumns: [payout.id, payout.legalEntityId],
+    }).onDelete("restrict"),
+    unique("payout_statement_id_payout_uq").on(table.id, table.payoutId),
+    foreignKey({
+      name: "payout_statement_relates_to_same_payout_fk",
+      columns: [table.relatesToStatementId, table.payoutId],
+      foreignColumns: [table.id, table.payoutId],
+    }).onDelete("restrict"),
     unique("payout_statement_number_uq").on(table.statementNumber),
     index("payout_statement_payout_idx").on(table.payoutId),
     index("payout_statement_entity_idx").on(table.legalEntityId, table.issuedAt),

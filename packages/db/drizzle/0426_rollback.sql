@@ -43,10 +43,22 @@ DO $$ BEGIN
       RAISE EXCEPTION 'issued statements are recorded and would be lost; keep 0426';
     END IF;
   END IF;
+  -- The defaults added here are removed with their keys; a setting staff changed, or a hold,
+  -- start or account that was set, is not.
+  IF EXISTS (
+    SELECT 1 FROM "bid_finance_setting"
+     WHERE "key" <> 'commission_vat_treatment'
+       AND ("updated_by" IS NOT NULL
+            OR "key" LIKE 'payout\_hold\_days\_%'
+            OR "key" IN ('payout_settlement_start', 'payout_paid_from_accounts'))
+  ) THEN
+    RAISE EXCEPTION 'payout settings were set by staff and would be lost; keep 0426';
+  END IF;
 END $$;
 
 DROP TABLE IF EXISTS "payout_statement";
 DROP FUNCTION IF EXISTS "payout_statement_immutable"();
+DROP INDEX IF EXISTS "payout_id_legal_entity_uidx";
 DROP TABLE IF EXISTS "payout_approval";
 DROP TABLE IF EXISTS "payout_seller_preference";
 DROP TABLE IF EXISTS "payout_disbursement";

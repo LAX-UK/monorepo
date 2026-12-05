@@ -1901,10 +1901,12 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
           }
           if ((API_PAYOUT_RECORD_TABLES as readonly string[]).includes(tableName)) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
+            await revokeIfExists(client, "api_app", tableName, "DELETE, TRUNCATE");
             continue;
           }
           if ((API_PAYOUT_STATEMENT_TABLES as readonly string[]).includes(tableName)) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
+            await revokeIfExists(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE");
             continue;
           }
           if ((API_ENQUIRY_INBOUND_QUARANTINE_TABLES as readonly string[]).includes(tableName)) {

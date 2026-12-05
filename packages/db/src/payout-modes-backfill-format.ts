@@ -15,6 +15,9 @@ export function formatPayoutModesReport(report: PayoutModesReport): string[] {
       );
     }
     if (p.setsPaidMethod) does.push(`set paid_method ${p.setsPaidMethod}`);
+    if (p.markedPaidByHand) {
+      does.push("marked paid by hand with a typed transfer ID: finance to confirm it was Stripe");
+    }
     out.push(
       `payout ${p.payoutId} (${p.status}, net ${pounds(p.netMinor)}, transfer ${p.stripeTransferId ?? "none"}): ${
         p.bucket === "unclassified" ? "UNCLASSIFIED, left as it is" : does.join("; ")

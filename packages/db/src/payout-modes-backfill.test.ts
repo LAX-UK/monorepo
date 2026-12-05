@@ -15,6 +15,7 @@ const report: PayoutModesReport = {
       bucket: "stripe_transfer",
       addsDisbursement: true,
       setsPaidMethod: "stripe",
+      markedPaidByHand: true,
     },
     {
       payoutId: "p2",
@@ -25,6 +26,7 @@ const report: PayoutModesReport = {
       bucket: "unclassified",
       addsDisbursement: false,
       setsPaidMethod: null,
+      markedPaidByHand: false,
     },
   ],
   counts: {
@@ -78,6 +80,7 @@ describe("payout modes backfill report", () => {
     const lines = formatPayoutModesReport(report);
     expect(lines[0]).toContain("payout p1 (paid, net £100.00, transfer tr_1)");
     expect(lines[0]).toContain("add legacy Stripe money movement; set paid_method stripe");
+    expect(lines[0]).toContain("marked paid by hand with a typed transfer ID");
     expect(lines[1]).toContain("UNCLASSIFIED, left as it is");
     expect(lines.join("\n")).toContain("1 payout(s) no rule covers");
     expect(lines.join("\n")).toContain(

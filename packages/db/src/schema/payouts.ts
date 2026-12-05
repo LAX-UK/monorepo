@@ -89,6 +89,8 @@ export const payout = pgTable(
       sql`${table.netAmount} = ${table.grossAmount} - ${table.platformFee} - ${table.stripeFee}`,
     ),
     check("payout_currency_gbp", sql`${table.currency} = 'GBP'`),
+    // Lets a statement name the payout and its seller together, so the two cannot disagree.
+    uniqueIndex("payout_id_legal_entity_uidx").on(table.id, table.legalEntityId),
     check(
       "payout_seller_terms_totals_ck",
       sql`(${table.hammerAmount} IS NULL AND ${table.commissionAmount} IS NULL AND ${table.commissionVatAmount} IS NULL) OR (${table.hammerAmount} IS NOT NULL AND ${table.commissionAmount} IS NOT NULL AND ${table.commissionVatAmount} IS NOT NULL AND ${table.hammerAmount} >= 0 AND ${table.commissionAmount} >= 0 AND ${table.commissionVatAmount} >= 0)`,

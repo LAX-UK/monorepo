@@ -43,6 +43,11 @@ export type ClassifiedPayout = {
   addsDisbursement: boolean;
   /** The `paid_method` this run would set. */
   setsPaidMethod: "stripe" | "outside_stripe" | "none" | null;
+  /**
+   * Staff marked it paid by typing the transfer ID, which is checked by its shape only. It is
+   * written as a Stripe payment like any other; finance is asked to confirm it went through Stripe.
+   */
+  markedPaidByHand: boolean;
 };
 
 export type CombinePlan = {
@@ -85,7 +90,9 @@ export type PayoutModesApplyResult = {
 
 /**
  * One row per payout, with the rule that covers it. Payout rules, in order:
- *  - a Stripe transfer ID (`tr_` and letters or digits) with a net of zero or more: stripe_transfer;
+ *  - a Stripe transfer ID (`tr_` and letters or digits) on a payout that is in transit, paid or
+ *    reversed, with a net of zero or more: stripe_transfer. The same ID on an open, failed or
+ *    blocked payout is not written: a transfer there is not confirmed, so it is listed;
  *  - paid, net zero, no transfer or the zero-amount marker: zero_net;
  *  - paid with a transfer ID that is neither a Stripe one nor the marker: outside_text;
  *  - any other payout that is paid without a method, or has a transfer ID: unclassified.
@@ -96,8 +103,14 @@ const CLASSIFIED_PAYOUTS = `
            p.created_at, round(p.net_amount * 100)::bigint AS net_minor,
            EXISTS (SELECT 1 FROM payout_disbursement d WHERE d.payout_id = p.id AND d.legacy)
              AS has_legacy,
+           EXISTS (
+             SELECT 1 FROM domain_events e
+              WHERE e.aggregate_type = 'payout' AND e.aggregate_id = p.id::text
+                AND e.event_type = 'payout.paid' AND e.payload->>'via' = 'mark_paid'
+           ) AS marked_paid_by_hand,
            CASE
              WHEN p.stripe_transfer_id ~ '^tr_[A-Za-z0-9]+$' AND p.net_amount >= 0
+               AND p.status IN ('in_transit', 'paid', 'reversed')
                THEN 'stripe_transfer'
              WHEN p.status = 'paid' AND p.net_amount = 0
                AND (p.stripe_transfer_id IS NULL OR p.stripe_transfer_id = 'zero_amount_skipped')
@@ -135,13 +148,14 @@ type ClassifiedRow = {
   bucket: PayoutModesBucket | null;
   adds_disbursement: boolean;
   sets_paid_method: "stripe" | "outside_stripe" | "none" | null;
+  marked_paid_by_hand: boolean;
 };
 
 export async function classifyPayouts(client: BackfillConnection): Promise<ClassifiedPayout[]> {
   const { rows } = await client.query(
     `WITH ${CLASSIFIED_PAYOUTS}
      SELECT id, legal_entity_id, status, net_minor, stripe_transfer_id, bucket,
-            adds_disbursement, sets_paid_method
+            adds_disbursement, sets_paid_method, marked_paid_by_hand
        FROM actions
       WHERE bucket = 'unclassified' OR adds_disbursement OR sets_paid_method IS NOT NULL
       ORDER BY created_at, id`,
@@ -155,6 +169,7 @@ export async function classifyPayouts(client: BackfillConnection): Promise<Class
     bucket: row.bucket ?? "unclassified",
     addsDisbursement: row.adds_disbursement,
     setsPaidMethod: row.sets_paid_method,
+    markedPaidByHand: row.marked_paid_by_hand,
   }));
 }
 
@@ -168,7 +183,12 @@ type CombineRow = {
   line_minor: string | null;
 };
 
-/** Open payouts with no transfer attempt, per seller, for sellers with more than one. */
+/**
+ * Open payouts with no transfer attempt, per seller, for sellers with more than one. An attempt
+ * leaves a transfer ID, a money movement, or a failure reason that starts `stripe_transfer_` (a
+ * refused one, or one whose outcome Stripe has not confirmed). A reason of another kind, such as
+ * the note that a buyer paid outside Stripe, is not an attempt.
+ */
 async function combinePlans(client: BackfillConnection): Promise<CombinePlan[]> {
   const { rows } = await client.query(
     `WITH open AS (
@@ -178,7 +198,7 @@ async function combinePlans(client: BackfillConnection): Promise<CombinePlan[]> 
          FROM payout p
         WHERE p.status = 'scheduled'
           AND p.stripe_transfer_id IS NULL
-          AND p.failure_reason IS NULL
+          AND (p.failure_reason IS NULL OR NOT starts_with(p.failure_reason, 'stripe_transfer_'))
           AND NOT EXISTS (SELECT 1 FROM payout_disbursement d WHERE d.payout_id = p.id)
      )
      SELECT o.legal_entity_id, o.id AS payout_id, o.net_minor, (o.position = 1) AS keep,

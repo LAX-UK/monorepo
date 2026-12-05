@@ -608,6 +608,24 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
           relates_to_statement_id: original,
         }),
       ).toBe("none");
+      // The seller on a statement is the payout's own seller, and a statement relates only to a
+      // statement of the same payout. A wrong row could never be corrected, so it is refused.
+      const other = await seedPayout(pool, world, { status: "paid", transferId: "tr_s2" });
+      expect(
+        await insert({
+          statement_number: "ST-6",
+          payout_id: other,
+          legal_entity_id: world.buyerId,
+        }),
+      ).toBe("23503");
+      expect(
+        await insert({
+          statement_number: "ST-7",
+          payout_id: other,
+          relates_to_statement_id: original,
+        }),
+      ).toBe("23503");
+      expect(await insert({ statement_number: "ST-8", payout_id: other })).toBe("none");
       for (const text of [
         "update payout_statement set storage_key = 'statements/other.pdf'",
         "delete from payout_statement",
@@ -640,6 +658,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       const byHand = await seedPayout(pool, world, { status: "paid", transferId: "BACS 12 Nov" });
       const noTransfer = await seedPayout(pool, world, { status: "paid", net: "250.00" });
       const odd = await seedPayout(pool, world, { status: "failed", transferId: "not-a-transfer" });
+      const failedWithId = await seedPayout(pool, world, { status: "failed", transferId: "tr_a9" });
       const clawback = await seedPayout(pool, world, { status: "clawback_pending", net: "-30.00" });
       const withStatement = await seedPayout(pool, world, {
         status: "paid",
@@ -647,6 +666,11 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         statementUrl: "https://files.example.test/statements/a.pdf",
       });
       await runMigrationsPerTransaction(pool);
+      await pool.query(
+        `insert into domain_events (aggregate_type, aggregate_id, event_type, payload, producer)
+         values ('payout', $1, 'payout.paid', '{"via": "mark_paid"}'::jsonb, 'test')`,
+        [stripePaid],
+      );
 
       const report = await reportPayoutModesBackfill(pool);
       const byId = new Map(report.payouts.map((p) => [p.payoutId, p]));
@@ -673,6 +697,13 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       });
       expect(byId.get(noTransfer)).toMatchObject({ bucket: "unclassified", setsPaidMethod: null });
       expect(byId.get(odd)).toMatchObject({ bucket: "unclassified" });
+      // A transfer ID on a payout that is not in transit, paid or reversed is listed, not written.
+      expect(byId.get(failedWithId)).toMatchObject({
+        bucket: "unclassified",
+        addsDisbursement: false,
+      });
+      expect(byId.get(stripePaid)?.markedPaidByHand).toBe(true);
+      expect(byId.get(withStatement)?.markedPaidByHand).toBe(false);
       expect(byId.has(clawback)).toBe(false);
       expect(report.clawbackPending).toEqual([{ payoutId: clawback, netMinor: -3000 }]);
       expect(report.statements.payoutsWithStoredAddress).toBe(1);
@@ -682,7 +713,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         paidMethodStripe: 2,
         paidMethodOutsideStripe: 1,
         paidMethodNone: 2,
-        unclassified: 2,
+        unclassified: 3,
       });
       // A dry run writes nothing.
       expect((await pool.query("select 1 from payout_disbursement")).rows).toEqual([]);
@@ -728,7 +759,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         legacy: true,
       });
       // The rows no rule covers are left exactly as they were.
-      for (const id of [noTransfer, odd]) {
+      for (const id of [noTransfer, odd, failedWithId]) {
         expect(
           (await pool.query("select 1 from payout_disbursement where payout_id = $1", [id])).rows,
         ).toEqual([]);
@@ -742,7 +773,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         paidMethodStripe: 0,
         paidMethodOutsideStripe: 0,
         paidMethodNone: 0,
-        unclassified: 2,
+        unclassified: 3,
       });
       expect(await applyBackfill(pool)).toEqual({
         legacyStripeDisbursementsAdded: 0,
@@ -764,10 +795,22 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         createdAt: "2026-11-08T10:00:00Z",
         net: "40.00",
       });
+      // A refused transfer attempt, and one whose outcome is unknown, are attempts and stay out.
       const attempted = await seedPayout(pool, world, {
         createdAt: "2026-11-09T10:00:00Z",
         net: "7.00",
-        failureReason: "refused",
+        failureReason: "stripe_transfer_failed: card_declined - refused",
+      });
+      await seedPayout(pool, world, {
+        createdAt: "2026-11-09T11:00:00Z",
+        net: "8.00",
+        failureReason: "stripe_transfer_outcome_unknown: api_error - dropped",
+      });
+      // A note that a buyer paid outside Stripe is not an attempt: the payout combines.
+      const guarded = await seedPayout(pool, world, {
+        createdAt: "2026-11-10T10:00:00Z",
+        net: "5.00",
+        failureReason: "Buyer paid outside Stripe - pay this seller by bank transfer",
       });
       await seedAdjustment(pool, world, oldest, "100.00");
       const moved = await seedAdjustment(pool, world, newer, "40.00");
@@ -792,13 +835,14 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
           legalEntityId: world.sellerId,
           keepPayoutId: oldest,
           keptNetMinor: 10000,
-          newNetMinor: 14000,
+          newNetMinor: 14500,
           closing: [
             {
               payoutId: newer,
               netMinor: 4000,
               lines: [{ lineId: moved, kind: "adjustment", amountMinor: 4000 }],
             },
+            { payoutId: guarded, netMinor: 500, lines: [] },
           ],
         },
       ]);
@@ -887,6 +931,19 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       ]);
       await expect(pool.query(rollback)).rejects.toThrow(/preferences/);
       await pool.query("delete from payout_seller_preference");
+
+      // A setting staff changed, or a hold, start or account that was set, is not thrown away.
+      await pool.query(
+        "update bid_finance_setting set updated_by = $1 where key = 'payout_automatic_enabled'",
+        [world.staffA],
+      );
+      await expect(pool.query(rollback)).rejects.toThrow(/settings were set by staff/);
+      await pool.query("update bid_finance_setting set updated_by = null");
+      await pool.query(
+        "insert into bid_finance_setting (key, value) values ('payout_hold_days_stripe', '3')",
+      );
+      await expect(pool.query(rollback)).rejects.toThrow(/settings were set by staff/);
+      await pool.query("delete from bid_finance_setting where key = 'payout_hold_days_stripe'");
 
       await pool.query(
         `insert into payout_disbursement (payout_id, method, status, amount_minor) values ($1, 'stripe', 'pending', 5)`,

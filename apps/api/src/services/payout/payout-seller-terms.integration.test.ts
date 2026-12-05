@@ -1394,7 +1394,7 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
         .select({ payoutId: payoutLine.payoutId })
         .from(payoutLine)
         .where(and(eq(payoutLine.paymentId, sale.paymentId), eq(payoutLine.kind, "sale")));
-      if (!saleLine) throw new Error("the sale has no payout line");
+      if (!saleLine?.payoutId) throw new Error("the sale has no payout line");
       return { ...sale, payoutId: saleLine.payoutId };
     }
 

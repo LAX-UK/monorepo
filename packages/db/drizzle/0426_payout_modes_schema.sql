@@ -275,6 +275,8 @@ CREATE TABLE IF NOT EXISTS "payout_seller_preference" (
     CHECK (NOT "automatic" OR "pay_method" = 'stripe')
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "payout_id_legal_entity_uidx" ON "payout" ("id", "legal_entity_id");
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "payout_statement" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "payout_id" uuid NOT NULL,
@@ -283,12 +285,16 @@ CREATE TABLE IF NOT EXISTS "payout_statement" (
   "storage_key" text NOT NULL,
   "relates_to_statement_id" uuid,
   "issued_at" timestamp with time zone DEFAULT now() NOT NULL,
-  CONSTRAINT "payout_statement_payout_id_payout_id_fk"
-    FOREIGN KEY ("payout_id") REFERENCES "public"."payout"("id") ON DELETE restrict,
+  -- The seller on a statement is always the payout's own seller, and a statement relates only to
+  -- another statement of the same payout. A wrong row could never be corrected (nothing is
+  -- changed or removed), so the database refuses it.
+  CONSTRAINT "payout_statement_payout_seller_fk"
+    FOREIGN KEY ("payout_id", "legal_entity_id") REFERENCES "public"."payout"("id", "legal_entity_id") ON DELETE restrict,
   CONSTRAINT "payout_statement_legal_entity_id_legal_entity_id_fk"
     FOREIGN KEY ("legal_entity_id") REFERENCES "public"."legal_entity"("id") ON DELETE restrict,
-  CONSTRAINT "payout_statement_relates_to_statement_id_fk"
-    FOREIGN KEY ("relates_to_statement_id") REFERENCES "public"."payout_statement"("id") ON DELETE restrict,
+  CONSTRAINT "payout_statement_id_payout_uq" UNIQUE ("id", "payout_id"),
+  CONSTRAINT "payout_statement_relates_to_same_payout_fk"
+    FOREIGN KEY ("relates_to_statement_id", "payout_id") REFERENCES "public"."payout_statement"("id", "payout_id") ON DELETE restrict,
   CONSTRAINT "payout_statement_number_uq" UNIQUE ("statement_number"),
   CONSTRAINT "payout_statement_number_check" CHECK (char_length(btrim("statement_number")) > 0),
   CONSTRAINT "payout_statement_storage_key_check" CHECK (
