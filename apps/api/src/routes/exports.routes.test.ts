@@ -215,4 +215,57 @@ describe("export routes", () => {
     expect(res.status).toBe(202);
     expect(isRecent).not.toHaveBeenCalled();
   });
+
+  it("POST /preview asks staff for a recent sign-in and previews nothing", async () => {
+    const previewExport = vi.fn();
+    const container = buildContainer({ previewExport } as never, false);
+    const authenticator: IAuthenticator = {
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: userId,
+        role: "staff",
+        staffRoles: ["sales_manager"],
+        identitySessionId: "session-1",
+        scopes: ["bid.write"],
+      }),
+    };
+    const app = new Hono();
+    app.route("/exports", createExportRoutes(container, authenticator));
+
+    const res = await app.request("http://test/exports/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entityType: "lots", filters: {} }),
+    });
+
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { code: string }).code).toBe("step_up_required");
+    expect(previewExport).not.toHaveBeenCalled();
+  });
+
+  it("GET /:id/download passes the requester's current roles to the download check", async () => {
+    const getDownload = vi
+      .fn()
+      .mockResolvedValue({ kind: "redirect", url: "https://files.test/x" });
+    const container = buildContainer({ getDownload } as never);
+    const authenticator: IAuthenticator = {
+      getSessionUser: vi.fn().mockResolvedValue({
+        id: userId,
+        role: "staff",
+        staffRoles: ["cataloguer"],
+        identitySessionId: "session-1",
+        scopes: ["bid.read"],
+      }),
+    };
+    const app = new Hono();
+    app.route("/exports", createExportRoutes(container, authenticator));
+    const exportId = "3f0b5b8e-6a4e-4a37-9d57-0f6f7a2f3c11";
+
+    const res = await app.request(`http://test/exports/${exportId}/download`);
+
+    expect(res.status).toBe(302);
+    expect(getDownload).toHaveBeenCalledWith({
+      viewer: { userId, role: "staff", staffRoles: ["cataloguer"] },
+      exportId,
+    });
+  });
 });

@@ -29,7 +29,10 @@ export interface IExportHttpApplicationService {
 
   getExport(userId: string, exportId: string): Promise<ComplianceHttpJson>;
 
-  getDownload(userId: string, exportId: string): Promise<ComplianceExportDownloadResult>;
+  getDownload(input: {
+    viewer: ComplianceViewerContext;
+    exportId: string;
+  }): Promise<ComplianceExportDownloadResult>;
 
   cancelExport(userId: string, exportId: string): Promise<ComplianceHttpJson>;
 }

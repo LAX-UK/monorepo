@@ -7,7 +7,7 @@ import {
 } from "@auction/domain";
 import type { ILotRepository, ListLotsFilter } from "@auction/persistence";
 import type { Lot } from "@auction/types";
-import { requireCatalogueStaff } from "./auth.js";
+import { requireExportAccess } from "./auth.js";
 import { summarizeFilters } from "./export-shared.js";
 import type { IExportStaffStateReader } from "./ports/staff-state.js";
 import type { ExportProvider } from "./types.js";
@@ -72,7 +72,7 @@ export function createLotsProvider(
   return {
     entityType: "lots",
     authorize(ctx) {
-      requireCatalogueStaff(ctx);
+      requireExportAccess(ctx, "lots");
     },
     columns: () => [
       { key: "id", header: "id" },

@@ -109,13 +109,28 @@ export class ExportHttpApplicationService implements IExportHttpApplicationServi
     return { status: 200, body: { job } };
   }
 
-  async getDownload(userId: string, exportId: string): Promise<ComplianceExportDownloadResult> {
-    if (!userId) return { kind: "json", status: 401, body: { error: "Unauthorized" } };
-    const dl = await this.exportService.getDownloadUrl(userId, exportId);
-    if (!dl) {
-      return { kind: "json", status: 404, body: { error: "Download not available" } };
+  async getDownload(input: {
+    viewer: ComplianceViewerContext;
+    exportId: string;
+  }): Promise<ComplianceExportDownloadResult> {
+    const denied = viewerAuth({ viewer: input.viewer, requireRole: true });
+    if (denied) return { kind: "json", ...denied };
+    try {
+      const dl = await this.exportService.getDownloadUrl({
+        userId: input.viewer.userId,
+        userRole: input.viewer.role as string,
+        userStaffRoles: input.viewer.staffRoles,
+        exportId: input.exportId,
+      });
+      if (!dl) {
+        return { kind: "json", status: 404, body: { error: "Download not available" } };
+      }
+      return { kind: "redirect", url: dl.url };
+    } catch (e) {
+      const mapped = mapExportAuthzError(e);
+      if (mapped) return { kind: "json", status: mapped.status, body: mapped.body };
+      throw e;
     }
-    return { kind: "redirect", url: dl.url };
   }
 
   async cancelExport(userId: string, exportId: string): Promise<ComplianceHttpJson> {

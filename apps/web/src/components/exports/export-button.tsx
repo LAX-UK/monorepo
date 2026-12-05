@@ -1,7 +1,8 @@
 "use client";
 
+import { useViewerCapabilities } from "@/lib/auth/capabilities";
 import { previewExport } from "@/lib/exports/export-api";
-import type { ExportEntityType } from "@auction/exports";
+import { type ExportEntityType, exportAccessRequirement } from "@auction/exports";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,6 +42,7 @@ export function ExportButton({
   disabledReason,
   forceAsync,
 }: Props) {
+  const { can } = useViewerCapabilities();
   const { startExport } = useExportJobs();
   const [loading, setLoading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -117,6 +119,9 @@ export function ExportButton({
   const runsInBackground =
     forceAsync === true ||
     (estimatedRows != null && syncMaxRows != null && estimatedRows > syncMaxRows);
+
+  // Same rule the export itself checks, so the button never leads to a refusal.
+  if (!can(exportAccessRequirement(entityType, filters))) return null;
 
   return (
     <>

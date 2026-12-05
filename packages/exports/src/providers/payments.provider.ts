@@ -1,4 +1,4 @@
-import { requireFinanceRead } from "./auth.js";
+import { requireExportAccess } from "./auth.js";
 import { summarizeFilters } from "./export-shared.js";
 import type {
   IPaymentWriteRepository,
@@ -63,7 +63,7 @@ export function createPaymentsProvider(
   return {
     entityType: "payments",
     authorize(ctx) {
-      requireFinanceRead(ctx);
+      requireExportAccess(ctx, "payments");
     },
     columns: () => [
       { key: "id", header: "id" },

@@ -7,7 +7,7 @@ import {
 } from "@auction/domain";
 import type { ISaleRepository, ListSalesFilter } from "@auction/persistence";
 import type { Sale } from "@auction/types";
-import { requireCatalogueStaff } from "./auth.js";
+import { requireExportAccess } from "./auth.js";
 import { summarizeFilters } from "./export-shared.js";
 import type { IExportStaffStateReader } from "./ports/staff-state.js";
 import type { ExportProvider } from "./types.js";
@@ -60,7 +60,7 @@ export function createSalesProvider(
   return {
     entityType: "sales",
     authorize(ctx) {
-      requireCatalogueStaff(ctx);
+      requireExportAccess(ctx, "sales");
     },
     columns: () => [
       { key: "id", header: "id" },

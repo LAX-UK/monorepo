@@ -3,7 +3,8 @@ import { exportFilename } from "@auction/exports";
 import type { IObjectStorage } from "../interfaces/object-storage.js";
 import { exportObjectKey } from "./export-types.js";
 
-const EXPORT_DOWNLOAD_TTL_SEC = 86400;
+/** A fresh link is issued for every download request, so it only needs to outlive the redirect. */
+const EXPORT_DOWNLOAD_TTL_SEC = 300;
 
 export interface IExportFileStorage {
   objectKey(exportId: string, format: ExportFormat): string;
