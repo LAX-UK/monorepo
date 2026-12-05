@@ -197,6 +197,11 @@ export {
   outcomeFromTransfer,
 } from "./payout/payout-bulk-transfer.js";
 export {
+  AUTOMATIC_PAYOUTS_OFF,
+  type AutomaticPayoutRunDecision,
+  decideAutomaticPayoutRun,
+} from "./payout/automatic-payout-run-policy.js";
+export {
   type GiveBackFailedRefundInput,
   PayoutAdjustmentService,
   type PayoutRepoForTx,

@@ -9,6 +9,7 @@ import { bindZohoScopeMetrics } from "./integrations/zoho/zoho-scope-health.js";
 import { bindDeliveryMetrics } from "./lib/delivery-metrics.js";
 import { bindMoneyPathMetrics } from "./lib/money-path-metrics.js";
 import { bindNotificationOutboxWakeMetrics } from "./lib/notification-outbox-wake-metrics.js";
+import { bindPayoutAutomaticRunMetrics } from "./lib/payout-automatic-run-metrics.js";
 import { bindReofferSweepMetrics } from "./lib/reoffer-sweep-metrics.js";
 
 export type HealthServerHandle = {
@@ -23,6 +24,7 @@ export function createMetricsRegistry(container: WorkerContainer): Registry {
   metrics.registerMetric(container.marketingEventsCapiBatchSize);
   bindDeliveryMetrics(metrics);
   bindMoneyPathMetrics(metrics);
+  bindPayoutAutomaticRunMetrics(metrics);
   bindReofferSweepMetrics(metrics);
   bindNotificationOutboxWakeMetrics(metrics);
   bindZohoScopeMetrics(metrics);

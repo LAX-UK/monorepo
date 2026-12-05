@@ -55,10 +55,10 @@ const statusLabel = (status: string) =>
   presentPayoutStatus(status as Parameters<typeof presentPayoutStatus>[0]).label;
 
 /**
- * Pay one seller now instead of waiting for the nightly run: choose the legal entity, read every
+ * Prepare one seller's payout now: choose the legal entity, read every
  * waiting sale with what the seller receives for it, then run it. Held sales stay in the list in
- * red with their reason and do not stop the rest. Totals are the ready rows added up. Running asks
- * first, naming the seller, the amount and what stays held; the API asks for a fresh sign-in
+ * red with their reason and do not stop the rest. Totals are the ready rows added up. Running does not send
+ * money; it asks first, naming the seller, the amount and what stays held; the API asks for a fresh sign-in
  * when it wants one.
  */
 export function PayoutSettlementWorkspace({
@@ -133,7 +133,7 @@ export function PayoutSettlementWorkspace({
 
   return (
     <div className="flex flex-col gap-6">
-      <Section title="Seller" description="The legal entity to pay now.">
+      <Section title="Seller" description="The legal entity to prepare a payout for.">
         <Field label="Legal entity" id="settlement-legal-entity">
           <EntityPicker
             id="settlement-legal-entity"
@@ -150,7 +150,7 @@ export function PayoutSettlementWorkspace({
 
       {entity ? (
         <Section
-          title="What would be paid"
+          title="What the payout would include"
           description="Every captured sale waiting to settle for this entity, with what the seller receives."
         >
           <div className="flex flex-col gap-4">
@@ -281,7 +281,7 @@ export function PayoutSettlementWorkspace({
         }}
         title={run?.confirmTitle ?? ""}
         description={run?.confirmBody ?? ""}
-        confirmLabel={`Pay ${run?.amount ?? ""}`}
+        confirmLabel="Prepare payout"
         cancelLabel="Not now"
         loading={running}
         reason={{

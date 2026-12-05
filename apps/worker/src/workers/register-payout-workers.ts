@@ -1,10 +1,12 @@
 import { PAYOUT_SETTLEMENT_QUEUE_NAME, PAYOUT_STATEMENTS_QUEUE_NAME } from "@auction/queues";
 import { Queue, Worker } from "bullmq";
+import { outcomeOfRunError } from "../jobs/automatic-payout-run.js";
 import { runBulkPayoutSettlementJob } from "../jobs/bulk-payout-settlement.js";
 import {
   type GeneratePayoutStatementJobData,
   generatePayoutStatementJob,
 } from "../jobs/generate-payout-statement.js";
+import { recordAutomaticPayoutRun } from "../lib/payout-automatic-run-metrics.js";
 import { withSentryCronMonitor } from "../lib/sentry-cron.js";
 import type { DlqHandlerEntry, WorkerBootstrapDeps, WorkerErrorHandlerEntry } from "./types.js";
 import { closeAll } from "./worker-utils.js";
@@ -82,11 +84,19 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
     payoutSettlementWorker = new Worker(
       PAYOUT_SETTLEMENT_QUEUE_NAME,
       async () => {
+        // A run that is refused or fails throws out of the monitor, so Sentry gets an error
+        // check-in and the heartbeat is not written: it is never reported healthy.
         await withSentryCronMonitor("payout-settlement", sentryMonitorSlugs, async () => {
-          await runBulkPayoutSettlementJob({
-            financeCron: deps.financeCronDispatch,
-            automaticSettlementEnabled: env.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED,
-          });
+          try {
+            const outcome = await runBulkPayoutSettlementJob({
+              financeCron: deps.financeCronDispatch,
+              automaticSettlementEnabled: env.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED,
+            });
+            recordAutomaticPayoutRun(outcome);
+          } catch (error) {
+            recordAutomaticPayoutRun(outcomeOfRunError(error));
+            throw error;
+          }
           await heartbeat("payout-settlement");
         });
       },

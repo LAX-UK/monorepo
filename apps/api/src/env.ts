@@ -509,6 +509,13 @@ const envSchema = z
     DISABLE_PAYOUT_SETTLEMENT: z
       .preprocess((v) => v === "true" || v === true, z.boolean())
       .default(false),
+    /**
+     * Allow the scheduled bulk payout run. Off by default: the internal run endpoint refuses with
+     * `automatic_payouts_off` and sends nothing. Set it to the same value as the worker's.
+     */
+    PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED: z
+      .preprocess((v) => v === "true" || v === true, z.boolean())
+      .default(false),
     /** When true, admin lot/sale inventory APIs reject new non-English `auction_type` values (DB enum unchanged). */
     ENGLISH_ONLY_AUCTIONS: z
       .preprocess((v) => v === "true" || v === true, z.boolean())
