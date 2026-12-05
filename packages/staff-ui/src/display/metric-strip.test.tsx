@@ -6,6 +6,21 @@ import { MetricStrip } from "./metric-strip.js";
 import { StatGrid } from "./stat-grid.js";
 
 describe("MetricStrip", () => {
+  it("shows a hint under a value, and nothing where a metric has none", () => {
+    render(
+      <MetricStrip
+        label="Sales summary"
+        period="Now"
+        items={[
+          { id: "live", label: "Live", value: "5", hint: "4 on ATG" },
+          { id: "upcoming", label: "Upcoming", value: "1" },
+        ]}
+      />,
+    );
+    expect(screen.getByText("4 on ATG")).toBeInTheDocument();
+    expect(screen.getAllByText(/on ATG/)).toHaveLength(1);
+  });
+
   it("shows at most four metrics in one surface, with the period stated", () => {
     render(
       <MetricStrip

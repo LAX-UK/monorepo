@@ -1,8 +1,13 @@
-import { type LinkComponent, type Metric, MetricCell, MetricCellSkeleton } from "@auction/ui/lax";
+import {
+  type LinkComponent,
+  MetricCell,
+  type MetricCellItem,
+  MetricCellSkeleton,
+} from "@auction/ui/lax";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
 
-export type { Metric, MetricComparison, MetricTone } from "@auction/ui/lax";
+export type { Metric, MetricCellItem, MetricComparison, MetricTone } from "@auction/ui/lax";
 
 /** The most metrics a strip shows; more than this is a report, not a summary. */
 export const METRIC_STRIP_MAX = 4;
@@ -26,7 +31,8 @@ export function metricCellDividers(index: number) {
 /**
  * A list's summary: up to four numbers in one bordered row. Each cell has a label (with an
  * optional icon), the value in tabular figures and, when the data exists, the change as a chip
- * and the recent trend as a small line, coloured by the metric's tone. The period the numbers
+ * and the recent trend as a small line, coloured by the metric's tone. A hint under the value
+ * carries a short qualifier ("4 on ATG"). The period the numbers
  * cover is stated in a caption above the row.
  */
 export function MetricStrip({
@@ -39,7 +45,7 @@ export function MetricStrip({
   Link,
   className,
 }: {
-  items: readonly Metric[];
+  items: readonly MetricCellItem[];
   /** Accessible name: "Payments summary". */
   label: string;
   /** What the numbers cover: "Last 30 days", "Matching the current filters". */

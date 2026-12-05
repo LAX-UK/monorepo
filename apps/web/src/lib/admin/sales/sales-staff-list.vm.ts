@@ -7,9 +7,10 @@ import { staffStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminSalesListSummary } from "@/lib/data/http/admin-sales-summary.server";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import { salePath } from "@/lib/seo/url";
+import { parseMoneyToMinorUnits } from "@auction/domain";
 import {
   type AttentionStripItem,
-  type Metric,
+  type MetricCellItem,
   type DataView as StaffDataView,
   type StatusPresentation,
   formatStaffMoney,
@@ -141,18 +142,77 @@ export function salesAttention(
   ];
 }
 
-/** Headline numbers across every sale, from the sales summary. */
-export function salesMetrics(summary: AdminSalesListSummary): Metric[] {
-  const hammer = Number.parseFloat(summary.totalHammerValue);
+/** Money from the API's decimal string to the pence the kit formats; unreadable reads as zero. */
+function poundsToPence(amount: string): number {
+  try {
+    return Number(parseMoneyToMinorUnits(amount));
+  } catch {
+    return 0;
+  }
+}
+
+/** A hint only when there is something to say, so a cell with nothing to qualify stays quiet. */
+function withHint(item: MetricCellItem, hint: string | null): MetricCellItem {
+  return hint ? { ...item, hint } : item;
+}
+
+/** "4 on ATG"; none at zero. */
+function onAtgHint(atgCount: number): string | null {
+  return atgCount > 0 ? `${count.format(atgCount)} on ATG` : null;
+}
+
+/** "1 needs setup", "2 need setup"; none at zero. */
+function needsSetupHint(drafts: number): string | null {
+  if (drafts === 0) return null;
+  return `${count.format(drafts)} ${drafts === 1 ? "needs" : "need"} setup`;
+}
+
+/**
+ * What the sales are now, from the sales summary: the sales that are live, upcoming and in draft
+ * (a sale that runs on ATG is counted by what ATG reports), and the hammer of the last 12 months.
+ * Each count links to the tab that lists the same sales.
+ */
+export function salesMetrics(
+  search: SalesListSearch,
+  summary: AdminSalesListSummary,
+): MetricCellItem[] {
+  const atgHammer = poundsToPence(summary.atgHammerValue);
   return [
-    { id: "live", label: "Live", value: count.format(summary.activeCount) },
-    { id: "upcoming", label: "Upcoming", value: count.format(summary.upcomingCount) },
-    { id: "draft", label: "Drafts", value: count.format(summary.draftCount) },
-    {
-      id: "hammer",
-      label: "Hammer total",
-      value: formatStaffMoney(Math.round((Number.isFinite(hammer) ? hammer : 0) * 100)),
-    },
+    withHint(
+      {
+        id: "live",
+        label: "Live",
+        value: count.format(summary.activeCount),
+        href: salesListHref(search, { lens: "live", lifecycle: "live", status: null }),
+      },
+      onAtgHint(summary.atgActiveCount),
+    ),
+    withHint(
+      {
+        id: "upcoming",
+        label: "Upcoming",
+        value: count.format(summary.upcomingCount),
+        href: salesListHref(search, { lens: "upcoming", lifecycle: "upcoming", status: null }),
+      },
+      onAtgHint(summary.atgUpcomingCount),
+    ),
+    withHint(
+      {
+        id: "draft",
+        label: "Drafts",
+        value: count.format(summary.draftCount),
+        href: salesListHref(search, { lens: null, lifecycle: null, status: "draft" }),
+      },
+      needsSetupHint(summary.draftNeedsSetupCount),
+    ),
+    withHint(
+      {
+        id: "hammer",
+        label: "Hammer, last 12 months",
+        value: formatStaffMoney(poundsToPence(summary.totalHammerValue)),
+      },
+      atgHammer > 0 ? `incl. ${formatStaffMoney(atgHammer)} on ATG` : null,
+    ),
   ];
 }
 

@@ -4,6 +4,7 @@ import { bid, lot } from "@auction/db/schema";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import type { ArchiveEndedAggregateFilter } from "../../interfaces/index.js";
 import { lotResultPendingSql } from "../../lib/lot-result-pending.sql.js";
+import { saleIsNotTestSql } from "../atg-public-catalog.sql.js";
 import { queryCreatedAtDailyCounts } from "../created-at-daily-count.query.js";
 import { type ListWhereInput, endYearBoundsUtc, listWhere } from "./lot-list-filters.js";
 
@@ -22,6 +23,10 @@ export async function sumEndedLotHammer(
     const { start, end } = endYearBoundsUtc(filter.endYear);
     conditions.push(gte(lot.endTime, start));
     conditions.push(lt(lot.endTime, end));
+  }
+  if (filter.endedSince) conditions.push(gte(lot.endTime, filter.endedSince));
+  if (filter.excludeTestSales) {
+    conditions.push(sql`(${lot.saleId} is null or ${saleIsNotTestSql(lot.saleId)})`);
   }
   const whereClause = and(...conditions);
   const [row] = await db

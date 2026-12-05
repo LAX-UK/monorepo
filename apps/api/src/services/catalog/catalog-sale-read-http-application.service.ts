@@ -54,6 +54,7 @@ export class CatalogSaleReadHttpApplicationService
       deliveryMode: query.deliveryMode,
       settlementStatus: query.settlementStatus,
       needsSetup: query.needsSetup === "1",
+      staffState: query.staffState ? { bucket: query.staffState, now: new Date() } : undefined,
       limit: query.limit,
       offset: query.offset,
       sort: query.sort,

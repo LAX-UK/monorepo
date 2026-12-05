@@ -12,22 +12,36 @@ export type AdminSalesLensCounts = {
 };
 
 export type AdminSalesListSummary = {
+  /** Live sales, test sales and private-test ATG auctions left out. */
   activeCount: number;
+  /** Of `activeCount`, the sales that run on ATG. */
+  atgActiveCount: number;
   upcomingCount: number;
+  atgUpcomingCount: number;
+  /** Drafts, never a sale ATG owns. */
   draftCount: number;
+  /** Of `draftCount`, the drafts that still need setting up. */
+  draftNeedsSetupCount: number;
   completedCount: number;
   avgLotsPerSale: number;
+  /** Hammer of the last 12 months, LAX and ATG together, as a decimal string. */
   totalHammerValue: string;
+  /** Of `totalHammerValue`, the hammer of ATG auctions closed in the period. */
+  atgHammerValue: string;
   lensCounts: AdminSalesLensCounts;
 };
 
 export const EMPTY_ADMIN_SALES_LIST_SUMMARY: AdminSalesListSummary = {
   activeCount: 0,
+  atgActiveCount: 0,
   upcomingCount: 0,
+  atgUpcomingCount: 0,
   draftCount: 0,
+  draftNeedsSetupCount: 0,
   completedCount: 0,
   avgLotsPerSale: 0,
   totalHammerValue: "0",
+  atgHammerValue: "0",
   lensCounts: {
     all: 0,
     upcoming: 0,

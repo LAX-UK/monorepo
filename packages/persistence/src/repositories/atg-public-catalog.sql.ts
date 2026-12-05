@@ -15,35 +15,61 @@ export function saleIsNotTestSql(saleIdRef: SaleIdRef): SQL {
   )`;
 }
 
-/** Sale whose ATG auction is published (bidding open on the White Label). */
-export function saleIsLiveOnAtgSql(saleIdRef: SaleIdRef): SQL {
-  return sql`(${saleIsNotTestSql(saleIdRef)} and exists (
+type AtgAuctionRemoteStatus = "published" | "closed";
+
+/**
+ * A sale whose ATG auction is in `remoteStatus`: it was created on ATG, and a closed one has at
+ * least one lot sold. `publicOnly` adds what the public catalogue requires on top: not a test
+ * sale, and listed on the public marketplace. Staff do not need either, so a private-test or test
+ * ATG auction still reads as owned to them.
+ */
+function atgAuctionStateSql(
+  saleIdRef: SaleIdRef,
+  remoteStatus: AtgAuctionRemoteStatus,
+  publicOnly: boolean,
+): SQL {
+  const closedWithSales =
+    remoteStatus === "closed"
+      ? sql`and exists (
+        select 1 from ${atgLotLink} ll
+        where ll.sale_id = al.sale_id and ${atgLotSoldSql(sql`ll.sold`, sql`ll.status`)}
+      )`
+      : sql``;
+  const marketplace = publicOnly ? sql`and al.distribution = 'public_marketplace'` : sql``;
+  const linked = sql`exists (
     select 1 from ${atgAuctionLink} al
     where al.sale_id = ${saleIdRef}
       and al.atg_auction_id is not null
-      and al.remote_status = 'published'
-      and al.distribution = 'public_marketplace'
-  ))`;
+      and al.remote_status = ${sql.raw(`'${remoteStatus}'`)}
+      ${marketplace}
+      ${closedWithSales}
+  )`;
+  return publicOnly ? sql`(${saleIsNotTestSql(saleIdRef)} and ${linked})` : linked;
+}
+
+/** Sale whose ATG auction is published (bidding open on the White Label). */
+export function saleIsLiveOnAtgSql(saleIdRef: SaleIdRef): SQL {
+  return atgAuctionStateSql(saleIdRef, "published", true);
 }
 
 /** Sale whose ATG auction closed with at least one lot sold. */
 export function saleEndedOnAtgWithSalesSql(saleIdRef: SaleIdRef): SQL {
-  return sql`(${saleIsNotTestSql(saleIdRef)} and exists (
-    select 1 from ${atgAuctionLink} al
-    where al.sale_id = ${saleIdRef}
-      and al.atg_auction_id is not null
-      and al.remote_status = 'closed'
-      and al.distribution = 'public_marketplace'
-      and exists (
-        select 1 from ${atgLotLink} ll
-        where ll.sale_id = al.sale_id and ${atgLotSoldSql(sql`ll.sold`, sql`ll.status`)}
-      )
-  ))`;
+  return atgAuctionStateSql(saleIdRef, "closed", true);
 }
 
 /** Draft LAX sale owned by ATG (see `resolveSaleSellingPlatform`) — read-only on lax.bid. */
 export function saleIsAtgOwnedSql(saleIdRef: SaleIdRef): SQL {
   return sql`(${saleIsLiveOnAtgSql(saleIdRef)} or ${saleEndedOnAtgWithSalesSql(saleIdRef)})`;
+}
+
+/** Published on ATG, for staff: no public-only conditions. */
+export function saleIsPublishedOnAtgForStaffSql(saleIdRef: SaleIdRef): SQL {
+  return atgAuctionStateSql(saleIdRef, "published", false);
+}
+
+/** Closed on ATG with lots sold, for staff: no public-only conditions. */
+export function saleIsClosedOnAtgForStaffSql(saleIdRef: SaleIdRef): SQL {
+  return atgAuctionStateSql(saleIdRef, "closed", false);
 }
 
 /**

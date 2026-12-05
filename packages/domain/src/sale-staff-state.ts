@@ -20,8 +20,11 @@ export type StaffSalePhase =
   | "ended"
   | "cancelled";
 
+/** The groups a sale counts in for tabs and cards, in the order staff read them. */
+export const STAFF_SALE_BUCKETS = ["draft", "upcoming", "live", "ended", "cancelled"] as const;
+
 /** The group a sale counts in for tabs and cards. Follows the phase only. */
-export type StaffSaleBucket = "draft" | "upcoming" | "live" | "ended" | "cancelled";
+export type StaffSaleBucket = (typeof STAFF_SALE_BUCKETS)[number];
 
 export type StaffSaleOverlay = "not_confirmed" | "changed_on_atg";
 
@@ -116,6 +119,11 @@ const PHASE_OF_ATG_PHASE: Record<AtgSalePhase, StaffSalePhase> = {
   finished: "bidding_closed",
   ended: "ended",
 };
+
+/** The bucket of a sale LAX itself runs, from its stored status. */
+export function staffSaleBucketOfStatus(status: SaleStatus): StaffSaleBucket {
+  return BUCKET_OF_PHASE[PHASE_OF_LAX_STATUS[status]];
+}
 
 /**
  * The one rule for the state staff see. For a sale ATG owns the state comes from what LAX last
