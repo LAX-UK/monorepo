@@ -77,6 +77,9 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
   const inbox = props.workInbox;
   const showPulse = show("saleroom-live");
   const showSales = show("onsite-radar");
+  // The work inbox lists the ATG items as rows; the card says them only where the inbox is not
+  // shown (hidden from Customise, or it could not load), so no screen says them twice.
+  const inboxHoldsAtgItems = show("my-queue") && inbox.status !== "unavailable";
 
   return (
     <div className="flex flex-col gap-6">
@@ -114,7 +117,7 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
         <AttentionList title="Data requests" items={props.dataRequestQueues} Link={NextLink} />
       ) : null}
 
-      {props.atgQueues && props.atgQueues.length > 0 ? (
+      {props.atgQueues && props.atgQueues.length > 0 && !inboxHoldsAtgItems ? (
         <AttentionList title="Sales on ATG" items={props.atgQueues} Link={NextLink} />
       ) : null}
 

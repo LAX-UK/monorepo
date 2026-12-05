@@ -10,6 +10,7 @@ import type { AtgAttentionKind } from "@auction/domain";
 import type { AttentionItem } from "@auction/staff-ui";
 
 const SALES_PATH = "/admin/sales";
+const ATG_ATTENTION_WORK_KIND = "atg_sale_attention" as const;
 
 const listHref = (kind: AtgAttentionKind) => `${SALES_PATH}?atg_attention=${kind}`;
 
@@ -32,6 +33,11 @@ export function atgAttentionDashboardQueues(read: AtgAttentionRead | null): Atte
   }));
 }
 
+/** A work inbox row the page builds from the ATG attention counts, not one the API holds. */
+export function isAtgAttentionItem(item: Pick<AdminWorkItem, "kind">): boolean {
+  return item.kind === ATG_ATTENTION_WORK_KIND;
+}
+
 /**
  * The same items as rows of the work inbox, which is where the rest of a person's work waits.
  * They have no actions of their own: the row leads to the ATG tab or the list.
@@ -41,7 +47,7 @@ export function atgAttentionWorkItems(read: AtgAttentionRead | null, now: Date):
   const at = now.toISOString();
   return waitingAtgAttention(read.attention).map(({ kind, count, saleIds }) => ({
     id: `atg-attention-${kind}`,
-    kind: "atg_sale_attention" as const,
+    kind: ATG_ATTENTION_WORK_KIND,
     domain: "saleroom" as const,
     title: `${count} ${atgAttentionLabel(kind, count)}`,
     subtitle: ATG_ATTENTION_COPY[kind].action,

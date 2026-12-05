@@ -543,6 +543,11 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
   the sale a start time later than the ATG close (`sale.start_time > atg_auction_link.closed_at`).
   That is the stored fact that shows staff are preparing it for lax.bid; other writes to the sale
   row, such as cover processing, do not count.
+- **Dashboard and inbox, once.** On the dashboard the four items are rows of the work inbox, the
+  place a person's work already waits. The separate "Sales on ATG" card shows them only where the
+  inbox does not: when it is hidden from Customise or could not load. Rows the page builds from
+  the counts have no due date (the Due cell shows a dash) and no `…` menu, since the row is the
+  link.
 - **Where the attention counts come from.** Attention items concern only linked sales, a small
   set. The API reads the ownership snapshot of sales whose ATG auction is published, or closed in
   the last 7 days, and applies the domain rule to each, freshness included. This is the one count
