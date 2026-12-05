@@ -9,7 +9,15 @@ export class RateLimitedAtgPollThrottle implements AtgPollThrottle {
   constructor(private readonly store: IRateLimitStore) {}
 
   async tryAcquire(saleId: string): Promise<boolean> {
-    const result = await this.store.increment(`rl:atg-poll:${saleId}`, 1, ATG_POLL_COOLDOWN_SEC);
+    const result = await this.store.increment(this.key(saleId), 1, ATG_POLL_COOLDOWN_SEC);
     return result.allowed;
+  }
+
+  async release(saleId: string): Promise<void> {
+    await this.store.reset?.(this.key(saleId));
+  }
+
+  private key(saleId: string): string {
+    return `rl:atg-poll:${saleId}`;
   }
 }

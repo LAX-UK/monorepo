@@ -25,6 +25,8 @@ const ownership = (patch: Partial<AtgSaleOwnershipSnapshot> = {}): AtgSaleOwners
   atgSoldLotCount: 0,
   sellingPlatform: "atg",
   atgDistribution: "public_marketplace",
+  saleStartTime: "2026-12-01T10:00:00.000Z",
+  saleEndTime: "2026-12-20T10:00:00.000Z",
   atgLotCount: 265,
   atgEndedLotCount: 120,
   atgApprovedAt: "2026-11-20T09:00:00.000Z",

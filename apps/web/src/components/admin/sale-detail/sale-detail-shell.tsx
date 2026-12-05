@@ -225,8 +225,9 @@ export function SaleDetailShell({
       onSelect: togglePin,
     },
     ...atgMenu,
-    // A sale ATG owns has no Publish, Cancel or Delete here: the notice says why.
-    ...(atg ? [] : lifecycle.filter((action) => action.id !== "publish")),
+    // A sale ATG owns keeps Publish, Cancel and Delete disabled under one note (shown only to
+    // staff who manage ATG); its Publish is never the primary button.
+    ...lifecycle.filter((action) => action.id !== "publish" || atg),
   ];
 
   const notice = saleDetailNotice({

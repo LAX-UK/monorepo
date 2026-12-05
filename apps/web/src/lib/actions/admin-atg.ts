@@ -4,7 +4,6 @@ import { humanizeAtgAdminError } from "@/lib/atg/admin-atg-errors";
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/form-result";
-import { SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
 import {
   ATG_ADMIN_ACCESS,
@@ -75,7 +74,7 @@ export async function adminAtgSaleSettingsAction(
   confirmPublic: boolean,
 ): Promise<ActionResult<{ settings: AtgSaleSettings; pushJobId: string | null }>> {
   return instrumentServerAction("adminAtgSaleSettingsAction", async () => {
-    const denied = await denyUnlessAdminCapability(SALES_ACCESS);
+    const denied = await denyUnlessAdminCapability(ATG_ADMIN_ACCESS);
     if (denied) return denied;
 
     const parsed = saleSettingsSchema.safeParse({ saleId, ...settings, confirmPublic });
@@ -114,7 +113,7 @@ export async function adminAtgSaleLinkAction(
   whiteLabelUrl: string | null,
 ): Promise<ActionResult<{ whiteLabelUrl: string | null }>> {
   return instrumentServerAction("adminAtgSaleLinkAction", async () => {
-    const denied = await denyUnlessAdminCapability(SALES_ACCESS);
+    const denied = await denyUnlessAdminCapability(ATG_ADMIN_ACCESS);
     if (denied) return denied;
 
     const parsed = saleLinkSchema.safeParse({ saleId, whiteLabelUrl });
@@ -159,7 +158,7 @@ export async function adminAtgSaleroomLinkAction(
   url: string,
 ): Promise<ActionResult<{ saleroomUrl: string | null }>> {
   return instrumentServerAction("adminAtgSaleroomLinkAction", async () => {
-    const denied = await denyUnlessAdminCapability(SALES_ACCESS);
+    const denied = await denyUnlessAdminCapability(ATG_ADMIN_ACCESS);
     if (denied) return denied;
 
     const parsed = saleroomLinkSchema.safeParse({ saleId, url });
@@ -197,7 +196,7 @@ export async function adminAtgJobStateAction(
   jobId: string,
 ): Promise<ActionResult<{ state: AtgSyncJobState }>> {
   return instrumentServerAction("adminAtgJobStateAction", async () => {
-    const denied = await denyUnlessAdminCapability(SALES_ACCESS);
+    const denied = await denyUnlessAdminCapability(ATG_ADMIN_ACCESS);
     if (denied) return denied;
 
     const parsed = jobIdSchema.safeParse(jobId);

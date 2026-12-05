@@ -113,7 +113,9 @@ export function getSaleBulkOperations(
         id: "publish",
         label: "Publish",
         reach: saleReach("publish", targets),
-        confirm: "Publish all selected draft sales?",
+        confirm: "Publish the selected draft sales?",
+        reachConfirm: (run, skipped) =>
+          `Publish the ${run} draft ${run === 1 ? "sale" : "sales"}? ${skipped} ${skipped === 1 ? "is" : "are"} skipped:`,
         run: (ids) => runSequential(ids, (id) => adminPublishSaleResultAction(id), "Publish"),
       },
       {

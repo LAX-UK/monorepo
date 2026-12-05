@@ -12,24 +12,21 @@ import { buildSaleStaffStateFacts } from "./sale-staff-state-facts.service.js";
 
 /**
  * The refusal sentence for the state staff see: the same rule and the same words as the sale's
- * menus. A snapshot without the sale's times falls back to the ATG auction's own status.
+ * menus.
  */
 function refusalKindOf(ownership: AtgSaleOwnershipSnapshot, now: Date): SaleOnAtgRefusalKind {
-  if (ownership.saleStartTime) {
-    const startTime = new Date(ownership.saleStartTime);
-    const facts = buildSaleStaffStateFacts(
-      {
-        status: ownership.saleStatus,
-        startTime,
-        endTime: ownership.saleEndTime ? new Date(ownership.saleEndTime) : startTime,
-      },
-      ownership,
-      { roomPaused: false, atgSyncEnabled: true },
-    );
-    const kind = saleOnAtgRefusalKindOf(saleStaffState(facts, now), facts);
-    if (kind) return kind;
-  }
-  return ownership.atgRemoteStatus === "closed" ? "ended" : "live";
+  const startTime = new Date(ownership.saleStartTime);
+  const facts = buildSaleStaffStateFacts(
+    {
+      status: ownership.saleStatus,
+      startTime,
+      endTime: ownership.saleEndTime ? new Date(ownership.saleEndTime) : startTime,
+    },
+    ownership,
+    { roomPaused: false, atgSyncEnabled: true },
+  );
+  // A sale ATG owns always has a kind; "live" is only the type's last resort.
+  return saleOnAtgRefusalKindOf(saleStaffState(facts, now), facts) ?? "live";
 }
 
 function saleOnAtgError(ownership: AtgSaleOwnershipSnapshot): LotError {

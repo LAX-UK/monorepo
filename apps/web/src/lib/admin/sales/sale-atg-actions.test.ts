@@ -21,7 +21,7 @@ const owned = (patch: Partial<SaleStaffStateFacts> = {}): SaleStaffStateFacts =>
   }) as SaleStaffStateFacts;
 
 function factsOf(facts: SaleStaffStateFacts, link: string | null = LINK) {
-  return saleAtgActionFacts(saleStaffState(facts, NOW), facts, link);
+  return saleAtgActionFacts(saleStaffState(facts, NOW), facts, link, NOW);
 }
 
 describe("saleAtgActionFacts", () => {
@@ -87,5 +87,12 @@ describe("saleAtgActionFacts", () => {
       publicUrl: null,
     });
     expect(factsOf(owned(), "")).toMatchObject({ publicUrl: null });
+  });
+
+  it("offers a check only while the sync still polls the auction", () => {
+    const closed = (closedAt: string) =>
+      factsOf(owned({ atgRemoteStatus: "closed", atgSoldLotCount: 3, atgClosedAt: closedAt }));
+    expect(closed("2026-12-10T10:00:00.000Z")?.checkable).toBe(true);
+    expect(closed("2026-11-01T10:00:00.000Z")?.checkable).toBe(false);
   });
 });

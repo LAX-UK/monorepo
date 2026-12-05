@@ -5,7 +5,7 @@ import type { BulkOperation, BulkOperationRunOptions, BulkReach } from "@/lib/ad
 import { handleBulkActionResult } from "@/lib/admin/catalog-bulk-result-handler";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
-import { ConfirmActionDialog, StaffButton } from "@auction/staff-ui";
+import { ConfirmActionDialog, StaffButton, StaffTooltip } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -115,7 +115,7 @@ export function StaffBulkOperations({
         const covered = reachOf(operation);
         const partial = covered.skipped.length > 0;
         const nothing = covered.run.length === 0;
-        return (
+        const button = (
           <StaffButton
             key={operation.id}
             size="sm"
@@ -130,6 +130,13 @@ export function StaffBulkOperations({
               : operation.label}
           </StaffButton>
         );
+        return partial && !nothing ? (
+          <StaffTooltip key={operation.id} label={nothingToDo(covered.skipped)} multiline>
+            {button}
+          </StaffTooltip>
+        ) : (
+          button
+        );
       })}
       {op && pending ? (
         <ConfirmActionDialog
@@ -139,7 +146,12 @@ export function StaffBulkOperations({
           }}
           title={op.typedConfirm?.title ?? op.reasonPrompt?.title ?? `${op.label} ${label}?`}
           description={
-            op.typedConfirm?.description ?? op.reasonPrompt?.description ?? op.confirm ?? ""
+            op.typedConfirm?.description ??
+            op.reasonPrompt?.description ??
+            (reach && reach.skipped.length > 0 && op.reachConfirm
+              ? op.reachConfirm(reach.run.length, reach.skipped.length)
+              : op.confirm) ??
+            ""
           }
           confirmLabel={op.typedConfirm?.actionLabel ?? op.reasonPrompt?.actionLabel ?? op.label}
           tone={op.destructive ? "danger" : "default"}

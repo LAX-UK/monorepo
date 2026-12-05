@@ -43,7 +43,7 @@ export function saleDetailNotice(input: {
       id: "atg",
       tone: "info",
       title: "This sale runs on ATG",
-      body: `${input.atgRefusal} Its lots and details still sync from this page.`,
+      body: "It is published, cancelled and deleted on ATG, not here. Its lots and details still sync from this page.",
       action: null,
     };
   }

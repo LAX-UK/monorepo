@@ -1,3 +1,4 @@
+import { ATG_POLL_AFTER_CLOSE_MS } from "@auction/domain";
 import type {
   IAtgLinkReader,
   IAtgSaleLinkWriter,
@@ -56,13 +57,28 @@ const POLL_THROTTLED: AtgAdminError = {
   message: "ATG was checked a moment ago. Try again in half a minute.",
 };
 
+const NOT_POLLED = {
+  code: "atg_closed" as const,
+  message: "ATG is no longer checked for this auction.",
+};
+
+function isAtgPolledAuction(view: AtgSaleSyncView, now: Date): boolean {
+  if (view.remoteStatus === "published") return true;
+  if (view.remoteStatus !== "closed" || !view.closedAt) return false;
+  return now.getTime() - new Date(view.closedAt).getTime() <= ATG_POLL_AFTER_CLOSE_MS;
+}
+
 function saleActionConflict(
   view: AtgSaleSyncView,
   action: AtgSaleAction,
+  now: Date,
 ): Pick<AtgAdminError, "code" | "message"> | null {
   if (action === "poll") {
-    // ATG keeps being polled for a while after a close, so a closed auction can be checked too.
-    return view.linked ? null : { code: "not_linked", message: "Sale has not been pushed to ATG" };
+    if (!view.linked) {
+      return { code: "not_linked", message: "Sale has not been pushed to ATG" };
+    }
+    // Only what the tick polls: published, or closed within the polling window.
+    return isAtgPolledAuction(view, now) ? null : NOT_POLLED;
   }
   if (view.remoteStatus === "closed") {
     return { code: "atg_closed", message: "The ATG auction is closed and can no longer change" };
@@ -153,6 +169,8 @@ export type AtgSettingsAuditLog = { info(obj: Record<string, unknown>, msg: stri
 /** Allows one check of ATG for a sale per cooldown; false while the last one is still recent. */
 export interface AtgPollThrottle {
   tryAcquire(saleId: string): Promise<boolean>;
+  /** Gives the allowance back when the check could not be queued. */
+  release(saleId: string): Promise<void>;
 }
 
 export class AtgAdminService implements IAtgAdminService {
@@ -198,7 +216,7 @@ export class AtgAdminService implements IAtgAdminService {
         error: { status: 404, code: "sale_not_found", message: "Sale not found" },
       };
     }
-    const conflict = saleActionConflict(view, action);
+    const conflict = saleActionConflict(view, action, this.now());
     if (conflict) return { ok: false, error: { status: 409, ...conflict } };
     if (action === "poll" && this.pollThrottle && !(await this.pollThrottle.tryAcquire(saleId))) {
       return { ok: false, error: POLL_THROTTLED };
@@ -207,6 +225,7 @@ export class AtgAdminService implements IAtgAdminService {
       name: SALE_ACTION_JOB[action],
       data: { saleId },
     });
+    if (!queued.ok && action === "poll") await this.pollThrottle?.release(saleId);
     if (queued.ok) {
       this.audit.info(
         { action: `atg_sale_${action}_requested`, saleId, actorUserId, jobId: queued.jobId },

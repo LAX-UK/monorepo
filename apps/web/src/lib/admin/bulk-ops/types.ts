@@ -45,6 +45,7 @@ export type BulkOperation = {
    * Names the rows the operation leaves out before it runs: the button reads "Publish 2 of 3" and
    * the confirm lists what is skipped. Without it the operation runs on everything selected.
    */
+  reachConfirm?: (run: number, skipped: number) => string;
   reach?: (selectedIds: readonly string[]) => BulkReach;
   run: (ids: string[], options?: BulkOperationRunOptions) => Promise<ActionResult<unknown>>;
 };

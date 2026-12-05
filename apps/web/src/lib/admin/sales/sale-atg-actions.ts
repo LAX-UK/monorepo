@@ -1,4 +1,5 @@
 import {
+  ATG_POLL_AFTER_CLOSE_MS,
   type SaleStaffStateFacts,
   type StaffSaleState,
   saleOnAtgRefusalKindOf,
@@ -19,6 +20,13 @@ export type SaleAtgActionFacts = {
   publicUrl: string | null;
 };
 
+/** The sync only polls published auctions and those closed within the polling window. */
+function isPolled(facts: SaleStaffStateFacts, now: Date): boolean {
+  if (facts.atgRemoteStatus === "published") return true;
+  if (facts.atgRemoteStatus !== "closed" || !facts.atgClosedAt) return false;
+  return now.getTime() - new Date(facts.atgClosedAt).getTime() <= ATG_POLL_AFTER_CLOSE_MS;
+}
+
 /**
  * Which ATG actions a sale offers, from the state staff see. Only a sale ATG owns has any; the
  * rest of the menu is the same for every sale. Who may take them is decided separately, by the
@@ -28,6 +36,7 @@ export function saleAtgActionFacts(
   state: StaffSaleState,
   facts: SaleStaffStateFacts,
   publicUrl: string | null | undefined,
+  now: Date,
 ): SaleAtgActionFacts | null {
   const kind = saleOnAtgRefusalKindOf(state, facts);
   if (kind === null) return null;
@@ -35,7 +44,7 @@ export function saleAtgActionFacts(
     refusal: saleOnAtgRefusal(kind),
     openLots: Math.max(0, (facts.atgLotCount ?? 0) - (facts.atgEndedLotCount ?? 0)),
     closable: state.phase === "bidding_closed" || state.overlay === "changed_on_atg",
-    checkable: facts.atgSyncEnabled,
+    checkable: facts.atgSyncEnabled && isPolled(facts, now),
     publicUrl: publicUrl || null,
   };
 }

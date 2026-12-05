@@ -244,8 +244,8 @@ export type AtgSaleOwnershipSnapshot = {
   atgRemotePublished?: boolean | null;
   atgRemoteMissingAt?: string | null;
   /** The sale's own times as ISO instants, so the state staff see can be read from this alone. */
-  saleStartTime?: string;
-  saleEndTime?: string | null;
+  saleStartTime: string;
+  saleEndTime: string | null;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */

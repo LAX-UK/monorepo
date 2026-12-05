@@ -30,11 +30,11 @@ describe("sale detail notice", () => {
     expect(notice?.action?.href).toBe("/admin/legal-entities/le_9");
   });
 
-  it("says an ATG sale is managed on ATG, with the sentence for its state", () => {
+  it("says an ATG sale is managed on ATG", () => {
     const atgRefusal = "Bidding is open on ATG. Close the ATG auction first.";
     const notice = saleDetailNotice({ ...base, atgRefusal });
     expect(notice).toMatchObject({ id: "atg", title: "This sale runs on ATG" });
-    expect(notice?.body).toContain(atgRefusal);
+    expect(notice?.body).toContain("published, cancelled and deleted on ATG, not here");
     expect(saleDetailNotice({ ...base, status: "ended", atgRefusal })).toBeNull();
   });
 

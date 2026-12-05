@@ -34,7 +34,9 @@ export function saleRowActions({
     href: adminSaleDetailTabHref(row.id, "lots"),
   };
   const edit: OverflowAction[] =
-    canManageSales && row.editHref ? [{ id: "edit", label: "Edit sale", href: row.editHref }] : [];
+    canManageSales && row.editHref
+      ? [{ id: "edit", label: "Edit sale", href: row.editHref, separatorBefore: Boolean(row.atg) }]
+      : [];
   if (row.atg) {
     return [
       lots,

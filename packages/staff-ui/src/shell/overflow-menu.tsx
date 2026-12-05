@@ -36,6 +36,10 @@ export type OverflowAction = {
    * described by it, so the reason is read once on screen and with every item for a screen reader.
    */
   disabledNote?: string;
+  /** Draws the icon after the label (an external link). */
+  iconEnd?: boolean;
+  /** Starts a new group: a separator is drawn before it, unless it is first. */
+  separatorBefore?: boolean;
 };
 
 /** The actions that share one disabled note, in the order they were given. */
@@ -76,8 +80,9 @@ export function OverflowMenu({
     const Icon = action.icon;
     const content = (
       <>
-        {Icon ? <Icon aria-hidden /> : null}
+        {Icon && !action.iconEnd ? <Icon aria-hidden /> : null}
         {action.label}
+        {Icon && action.iconEnd ? <Icon aria-hidden /> : null}
       </>
     );
     if (action.href && Link) {
@@ -126,7 +131,12 @@ export function OverflowMenu({
         </StaffButton>
       </StaffMenuTrigger>
       <StaffMenuContent>
-        {regular.map((action) => render(action))}
+        {regular.map((action, index) => (
+          <React.Fragment key={action.id}>
+            {action.separatorBefore && index > 0 ? <StaffMenuSeparator /> : null}
+            {render(action)}
+          </React.Fragment>
+        ))}
         {regular.length > 0 && danger.length > 0 ? <StaffMenuSeparator /> : null}
         {danger.map((action) => (
           <React.Fragment key={action.id}>{render(action)}</React.Fragment>

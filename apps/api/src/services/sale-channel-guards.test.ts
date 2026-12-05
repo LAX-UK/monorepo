@@ -34,6 +34,8 @@ function ownership(
       atgSoldLotCount,
     }),
     atgDistribution: "public_marketplace",
+    saleStartTime: "2026-12-01T10:00:00.000Z",
+    saleEndTime: "2026-12-20T10:00:00.000Z",
   };
 }
 

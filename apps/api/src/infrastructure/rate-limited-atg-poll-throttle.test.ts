@@ -14,4 +14,14 @@ describe("RateLimitedAtgPollThrottle", () => {
     expect(await throttle.tryAcquire("sale-1")).toBe(false);
     expect(increment).toHaveBeenCalledWith("rl:atg-poll:sale-1", 1, 30);
   });
+
+  it("gives the allowance back through the store", async () => {
+    const reset = vi.fn().mockResolvedValue(undefined);
+    const throttle = new RateLimitedAtgPollThrottle({
+      increment: vi.fn(),
+      reset,
+    } as IRateLimitStore);
+    await throttle.release("sale-1");
+    expect(reset).toHaveBeenCalledWith("rl:atg-poll:sale-1");
+  });
 });

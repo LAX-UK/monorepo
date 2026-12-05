@@ -1,4 +1,5 @@
 import type { BulkOperation } from "@/lib/admin/bulk-ops/types";
+import { StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StaffBulkOperations } from "./staff-bulk-operations";
@@ -109,12 +110,14 @@ describe("StaffBulkOperations", () => {
     };
     const threeSelected = (operation: BulkOperation) =>
       render(
-        <StaffBulkOperations
-          operations={[operation]}
-          selectedIds={["s1", "s2", "s3"]}
-          onClear={vi.fn()}
-          noun={noun}
-        />,
+        <StaffTooltipProvider>
+          <StaffBulkOperations
+            operations={[operation]}
+            selectedIds={["s1", "s2", "s3"]}
+            onClear={vi.fn()}
+            noun={noun}
+          />
+        </StaffTooltipProvider>,
       );
 
     it("says how many it reaches on the button, and names what it skips in the confirm", () => {
@@ -122,11 +125,13 @@ describe("StaffBulkOperations", () => {
         id: "publish",
         label: "Publish",
         confirm: "Publish all?",
+        reachConfirm: (n, k) => `Publish the ${n} draft sales? ${k} is skipped:`,
         reach: () => reach,
         run,
       });
       fireEvent.click(screen.getByRole("button", { name: "Publish 2 of 3" }));
       expect(screen.getByRole("heading", { name: "Publish 2 sales?" })).toBeInTheDocument();
+      expect(screen.getByText("Publish the 2 draft sales? 1 is skipped:")).toBeInTheDocument();
       expect(screen.getByText("Skipped (1)")).toBeInTheDocument();
       expect(screen.getByText("Modern & Contemporary Prints runs on ATG")).toBeInTheDocument();
     });

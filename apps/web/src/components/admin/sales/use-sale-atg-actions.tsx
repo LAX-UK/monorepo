@@ -70,6 +70,7 @@ export function useSaleAtgActions() {
           id: "atg-public",
           label: "Open on LAX Auctions",
           icon: ExternalLink,
+          ...(sale.icons ? {} : { iconEnd: true }),
           onSelect: () => window.open(url, "_blank", "noopener,noreferrer"),
         });
       }

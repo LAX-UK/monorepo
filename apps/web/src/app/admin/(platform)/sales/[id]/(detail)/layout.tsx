@@ -108,7 +108,12 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
     endTimeIso: bundle.sale.endTime ? toRequiredIsoString(bundle.sale.endTime) : null,
   };
   const staffState = staffSaleStateOf(bundle.staff, stored, now);
-  const atg = saleAtgActionFacts(staffState.state, staffState.facts, bundle.sale.atgWhiteLabelUrl);
+  const atg = saleAtgActionFacts(
+    staffState.state,
+    staffState.facts,
+    bundle.sale.atgWhiteLabelUrl,
+    now,
+  );
 
   const linkedEvent =
     isSaleroom && liveish ? await getAdminExpectedGuests(id).catch(() => null) : null;

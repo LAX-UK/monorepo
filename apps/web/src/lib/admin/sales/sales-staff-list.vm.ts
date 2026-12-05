@@ -77,7 +77,7 @@ export function toSalesStaffRows(
     const delivery = deliveryModeShortLabel(row.deliveryMode);
     const { facts, state } = staffSaleStateOf(row.staff, row, now);
     const department = row.categoryId ? context.departmentOf?.(row.categoryId) : undefined;
-    const atg = saleAtgActionFacts(state, facts, row.atgWhiteLabelUrl);
+    const atg = saleAtgActionFacts(state, facts, row.atgWhiteLabelUrl, now);
     return {
       ...(row.isTest ? { isTest: true } : {}),
       ...(atg ? { atg } : {}),

@@ -179,11 +179,13 @@ describe("SaleDetailShell selling badge", () => {
         owned,
       );
 
-    it("has no Publish button, and the notice gives the sentence for its state", () => {
+    it("has no Publish button, and the notice says it is managed on ATG", () => {
       renderOwned();
       expect(screen.queryByRole("button", { name: /publish sale/i })).toBeNull();
       expect(screen.getByText("This sale runs on ATG")).toBeInTheDocument();
-      expect(screen.getByText(new RegExp(LIVE))).toBeInTheDocument();
+      expect(
+        screen.getByText(/published, cancelled and deleted on ATG, not here/),
+      ).toBeInTheDocument();
     });
 
     it("says Edit details, never Edit draft or Continue setup", () => {

@@ -131,10 +131,24 @@ describe("AtgAdminService", () => {
       }),
       "atg_admin_mutation",
     );
-    const closed = view({ linked: true, atgAuctionId: "a", remoteStatus: "closed" });
+    const recent = view({
+      linked: true,
+      atgAuctionId: "a",
+      remoteStatus: "closed",
+      closedAt: "2026-10-12T09:00:00.000Z",
+    });
     expect(
-      await setup({ sale: closed }).service.enqueueSaleAction(SALE_ID, "poll", ACTOR),
+      await setup({ sale: recent }).service.enqueueSaleAction(SALE_ID, "poll", ACTOR),
     ).toMatchObject({ ok: true });
+    const old = view({
+      linked: true,
+      atgAuctionId: "a",
+      remoteStatus: "closed",
+      closedAt: "2026-09-01T09:00:00.000Z",
+    });
+    expect(
+      await setup({ sale: old }).service.enqueueSaleAction(SALE_ID, "poll", ACTOR),
+    ).toMatchObject({ ok: false, error: { status: 409, code: "atg_closed" } });
   });
 
   it("will not check a sale that was never sent to ATG", async () => {
@@ -147,7 +161,10 @@ describe("AtgAdminService", () => {
   });
 
   it("refuses a second check inside the cooldown without queueing or auditing it", async () => {
-    const throttle: AtgPollThrottle = { tryAcquire: vi.fn().mockResolvedValue(false) };
+    const throttle: AtgPollThrottle = {
+      tryAcquire: vi.fn().mockResolvedValue(false),
+      release: vi.fn(),
+    };
     const linked = view({ linked: true, atgAuctionId: "a", remoteStatus: "published" });
     const { service, queue, audit } = setup({ sale: linked, throttle });
 
@@ -159,8 +176,20 @@ describe("AtgAdminService", () => {
     expect(audit.info).not.toHaveBeenCalled();
   });
 
+  it("gives the cooldown back when the check could not be queued", async () => {
+    const release = vi.fn().mockResolvedValue(undefined);
+    const throttle: AtgPollThrottle = { tryAcquire: vi.fn().mockResolvedValue(true), release };
+    const linked = view({ linked: true, atgAuctionId: "a", remoteStatus: "published" });
+    const { service } = setup({ sale: linked, throttle, queueDown: true });
+    expect(await service.enqueueSaleAction(SALE_ID, "poll", ACTOR)).toMatchObject({ ok: false });
+    expect(release).toHaveBeenCalledWith(SALE_ID);
+  });
+
   it("never throttles the other sync actions", async () => {
-    const throttle: AtgPollThrottle = { tryAcquire: vi.fn().mockResolvedValue(false) };
+    const throttle: AtgPollThrottle = {
+      tryAcquire: vi.fn().mockResolvedValue(false),
+      release: vi.fn(),
+    };
     const { service } = setup({ throttle });
     expect(await service.enqueueSaleAction(SALE_ID, "push", ACTOR)).toMatchObject({ ok: true });
     expect(throttle.tryAcquire).not.toHaveBeenCalled();
