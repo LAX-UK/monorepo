@@ -1,12 +1,10 @@
 import {
   AUDIT_DOMAIN_EVENTS_ACCESS,
   type CapabilityRequirement,
-  LOTS_READ_ACCESS,
-  SALE_CATALOG_READ_ACCESS,
-  SUBMISSIONS_READ_ACCESS,
   type StaffRoles,
-  USERS_DIRECTORY_ACCESS,
   type UserRole,
+  canAccessPlatformAdminRoutes,
+  canOpenAdminLink,
   userHasAccessTo,
 } from "@auction/types";
 import type { ExportEntityType } from "./types.js";
@@ -17,19 +15,20 @@ export const SCOPED_DOMAIN_EVENTS_ACCESS: CapabilityRequirement = {
 };
 
 /**
- * The access rule of the list each export reads. An export is allowed exactly when this rule
- * holds, so the button, the create and preview calls, the worker and the download share it.
- * Payouts are listed here for staff; a client reads their own organisation's payouts through
- * membership instead.
+ * The staff page whose list each export reads. An export is allowed exactly when the viewer
+ * can open that page, so the route group and the capability of the list both apply. The
+ * activity feed has no page entry: its list sits behind the platform shell and
+ * AUDIT_DOMAIN_EVENTS_ACCESS, which `canExport` checks directly.
  */
-export const EXPORT_STAFF_ACCESS: Readonly<Record<ExportEntityType, CapabilityRequirement>> = {
-  lots: LOTS_READ_ACCESS,
-  sales: SALE_CATALOG_READ_ACCESS,
-  submissions: SUBMISSIONS_READ_ACCESS,
-  clients: USERS_DIRECTORY_ACCESS,
-  payments: "finance.read",
-  payouts: "payout.read",
-  "domain-events": AUDIT_DOMAIN_EVENTS_ACCESS,
+export const EXPORT_LIST_PAGE: Readonly<
+  Record<Exclude<ExportEntityType, "domain-events">, string>
+> = {
+  lots: "/admin/lots",
+  sales: "/admin/sales",
+  submissions: "/admin/submissions",
+  clients: "/admin/clients",
+  payments: "/admin/payments",
+  payouts: "/admin/payouts",
 };
 
 export type FeedScope = Readonly<Record<string, unknown>>;
@@ -38,21 +37,21 @@ function hasText(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-/** The rule for one export request; a feed scoped to one record uses the catalogue rule. */
-export function exportAccessRequirement(
-  entityType: ExportEntityType,
-  filters: FeedScope = {},
-): CapabilityRequirement {
-  const scoped = hasText(filters.aggregateType) && hasText(filters.aggregateId);
-  if (entityType === "domain-events" && scoped) return SCOPED_DOMAIN_EVENTS_ACCESS;
-  return EXPORT_STAFF_ACCESS[entityType];
-}
-
+/** Whether this viewer may run the export: the list's own access rule, nothing wider. */
 export function canExport(
   role: UserRole,
   staffRoles: StaffRoles | undefined,
   entityType: ExportEntityType,
-  filters?: FeedScope,
+  filters: FeedScope = {},
 ): boolean {
-  return userHasAccessTo(role, staffRoles, exportAccessRequirement(entityType, filters));
+  if (entityType !== "domain-events") {
+    return canOpenAdminLink(role, staffRoles, EXPORT_LIST_PAGE[entityType]);
+  }
+  if (hasText(filters.aggregateType) && hasText(filters.aggregateId)) {
+    return userHasAccessTo(role, staffRoles, SCOPED_DOMAIN_EVENTS_ACCESS);
+  }
+  return (
+    canAccessPlatformAdminRoutes(role, staffRoles) &&
+    userHasAccessTo(role, staffRoles, AUDIT_DOMAIN_EVENTS_ACCESS)
+  );
 }

@@ -1,11 +1,8 @@
 import {
   AUDIT_DOMAIN_EVENTS_ACCESS,
-  type CapabilityRequirement,
-  LOTS_READ_ACCESS,
   NO_STAFF_ROLES,
-  SALE_CATALOG_READ_ACCESS,
-  SUBMISSIONS_READ_ACCESS,
-  USERS_DIRECTORY_ACCESS,
+  canAccessPlatformAdminRoutes,
+  canOpenAdminLink,
   userHasAccessTo,
   userStaffRoles,
 } from "@auction/types";
@@ -14,16 +11,28 @@ import { EXPORT_ENTITY_TYPES, type ExportEntityType } from "../types.js";
 import { createExportProviders } from "./create-export-providers.js";
 import type { ExportAuthContext } from "./types.js";
 
-/** The rule of the list each export reads, written out independently of the export code. */
-const LIST_RULE: Record<ExportEntityType, CapabilityRequirement> = {
-  lots: LOTS_READ_ACCESS,
-  sales: SALE_CATALOG_READ_ACCESS,
-  submissions: SUBMISSIONS_READ_ACCESS,
-  clients: USERS_DIRECTORY_ACCESS,
-  payments: "finance.read",
-  payouts: "payout.read",
-  "domain-events": AUDIT_DOMAIN_EVENTS_ACCESS,
-};
+const LIST_PAGE = {
+  lots: "/admin/lots",
+  sales: "/admin/sales",
+  submissions: "/admin/submissions",
+  clients: "/admin/clients",
+  payments: "/admin/payments",
+  payouts: "/admin/payouts",
+} as const;
+
+/**
+ * Whether the viewer can read the list an export reads, from the page policy the lists use.
+ * The activity feed is mounted on the platform router behind AUDIT_DOMAIN_EVENTS_ACCESS.
+ */
+function listReadable(ctx: ExportAuthContext, entityType: ExportEntityType): boolean {
+  if (entityType === "domain-events") {
+    return (
+      canAccessPlatformAdminRoutes("staff", ctx.userStaffRoles) &&
+      userHasAccessTo("staff", ctx.userStaffRoles, AUDIT_DOMAIN_EVENTS_ACCESS)
+    );
+  }
+  return canOpenAdminLink("staff", ctx.userStaffRoles, LIST_PAGE[entityType]);
+}
 
 // The providers only authorise in this test; their data sources are never reached.
 const providers = createExportProviders({} as never);
@@ -58,8 +67,7 @@ describe("export access matches the list it exports", () => {
   for (const { name, ctx } of holders) {
     for (const entityType of EXPORT_ENTITY_TYPES) {
       it(`${name}: ${entityType} export is allowed exactly when its list is readable`, async () => {
-        const listReadable = userHasAccessTo("staff", ctx.userStaffRoles, LIST_RULE[entityType]);
-        expect(await isAllowed(ctx, entityType)).toBe(listReadable);
+        expect(await isAllowed(ctx, entityType)).toBe(listReadable(ctx, entityType));
       });
     }
   }

@@ -152,12 +152,12 @@ describe("createExportProviders", () => {
     ).not.toThrow();
   });
 
-  it("requires the audit feed access rule for an unscoped domain events export", () => {
+  it("requires the platform shell and the audit feed rule for an unscoped domain events export", () => {
     const deps = baseDeps();
     const providers = createExportProviders(deps);
     const domainEvents = providers.get("domain-events");
     expect(() =>
-      domainEvents?.authorize({ userId: "u1", userRole: "staff", userStaffRoles: [] }, {}),
+      domainEvents?.authorize({ userId: "u1", userRole: "staff", userStaffRoles: ["finance"] }, {}),
     ).toThrow(AuthzError);
   });
 

@@ -1,10 +1,5 @@
-import {
-  type UserRole,
-  normalizeUserRoleOrClient,
-  roleHasCapability,
-  userHasAccessTo,
-} from "@auction/types";
-import { type FeedScope, exportAccessRequirement } from "../export-access.js";
+import { type UserRole, normalizeUserRoleOrClient, roleHasCapability } from "@auction/types";
+import { type FeedScope, canExport } from "../export-access.js";
 import type { ExportEntityType } from "../types.js";
 import { AuthzError } from "./authz-error.js";
 import type { ExportAuthContext } from "./types.js";
@@ -19,15 +14,14 @@ export function requireExportAccess(
   entityType: ExportEntityType,
   filters?: FeedScope,
 ): void {
-  const requirement = exportAccessRequirement(entityType, filters);
-  if (!userHasAccessTo(roleOf(ctx), ctx.userStaffRoles, requirement)) {
+  if (!canExport(roleOf(ctx), ctx.userStaffRoles, entityType, filters)) {
     throw new AuthzError(`Export of ${entityType} is not available for this account`, 403);
   }
 }
 
-/** Staff who may read payouts across entities: `payout.read`. */
+/** Staff who may read payouts across entities: whoever can open the payouts list. */
 export function canReadAllPayouts(ctx: ExportAuthContext): boolean {
-  return roleHasCapability(roleOf(ctx), "payout.read", ctx.userStaffRoles);
+  return canExport(roleOf(ctx), ctx.userStaffRoles, "payouts");
 }
 
 export function requirePayoutRead(ctx: ExportAuthContext): void {

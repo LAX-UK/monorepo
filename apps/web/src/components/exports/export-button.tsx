@@ -1,8 +1,8 @@
 "use client";
 
 import { useViewerCapabilities } from "@/lib/auth/capabilities";
-import { previewExport } from "@/lib/exports/export-api";
-import { type ExportEntityType, exportAccessRequirement } from "@auction/exports";
+import { ExportApiError, previewExport } from "@/lib/exports/export-api";
+import { type ExportEntityType, canExport } from "@auction/exports";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,18 +42,20 @@ export function ExportButton({
   disabledReason,
   forceAsync,
 }: Props) {
-  const { can } = useViewerCapabilities();
+  const { role, staffRoles } = useViewerCapabilities();
   const { startExport } = useExportJobs();
   const [loading, setLoading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [estimatedRows, setEstimatedRows] = useState<number | undefined>();
   const [syncMaxRows, setSyncMaxRows] = useState<number | undefined>();
+  const [estimateNeedsSignIn, setEstimateNeedsSignIn] = useState(false);
 
   useEffect(() => {
     if (!confirmOpen) {
       setEstimatedRows(undefined);
       setSyncMaxRows(undefined);
+      setEstimateNeedsSignIn(false);
       return;
     }
 
@@ -65,10 +67,11 @@ export function ExportButton({
         setEstimatedRows(data.estimatedRows);
         setSyncMaxRows(data.syncMaxRows);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (cancelled) return;
         setEstimatedRows(undefined);
         setSyncMaxRows(undefined);
+        setEstimateNeedsSignIn(err instanceof ExportApiError && err.code === "step_up_required");
       })
       .finally(() => {
         if (!cancelled) setPreviewLoading(false);
@@ -121,7 +124,7 @@ export function ExportButton({
     (estimatedRows != null && syncMaxRows != null && estimatedRows > syncMaxRows);
 
   // Same rule the export itself checks, so the button never leads to a refusal.
-  if (!can(exportAccessRequirement(entityType, filters))) return null;
+  if (!canExport(role, staffRoles, entityType, filters)) return null;
 
   return (
     <>
@@ -166,6 +169,7 @@ export function ExportButton({
             ? { forceAsync: true }
             : {})}
         previewLoading={previewLoading}
+        estimateNeedsSignIn={estimateNeedsSignIn}
         onConfirm={() => void onExportCsv()}
         loading={loading}
       />
