@@ -133,6 +133,39 @@ export type ManualReviewStaffRow = {
 
 const COMPLIANCE_REASONS = new Set(["aml_hold", "source_of_funds_required"]);
 
+/** The facts about a held payment that both the payments page and the work inbox act on. */
+export type HeldPaymentSource = {
+  winnerEmail: string | null;
+  amount: string;
+  refundableAmount: string;
+  moneyHeld: boolean;
+  manualReviewReason: string | null;
+  overOnlineLimit?: boolean;
+};
+
+export type HeldPaymentView = {
+  winner: string;
+  amount: string;
+  reason: string;
+  compliance: boolean;
+  refundable: boolean;
+  refundAmount: string;
+  overOnlineLimit: boolean;
+};
+
+/** One reading of a held payment, so the page and the inbox offer and word the same things. */
+export function describeHeldPayment(source: HeldPaymentSource): HeldPaymentView {
+  return {
+    winner: source.winnerEmail?.trim() || "Buyer",
+    amount: formatPaymentAmount(source.amount),
+    reason: manualReviewReasonLabel(source.manualReviewReason),
+    compliance: COMPLIANCE_REASONS.has(source.manualReviewReason ?? ""),
+    refundable: source.moneyHeld && Number(source.refundableAmount) > 0,
+    refundAmount: formatPaymentAmount(source.refundableAmount),
+    overOnlineLimit: source.overOnlineLimit === true,
+  };
+}
+
 export function toManualReviewStaffRows(
   rows: readonly AdminManualReviewPaymentRow[],
 ): ManualReviewStaffRow[] {
@@ -142,14 +175,8 @@ export function toManualReviewStaffRows(
     lotTitle: row.lotTitle,
     lotNumber: row.lotNumber,
     winnerId: row.winnerUserId,
-    winner: row.winnerEmail?.trim() || "Buyer",
     seller: row.sellerDisplayName,
-    amount: formatPaymentAmount(row.amount),
-    reason: manualReviewReasonLabel(row.manualReviewReason),
-    compliance: COMPLIANCE_REASONS.has(row.manualReviewReason ?? ""),
-    refundable: row.moneyHeld && Number(row.refundableAmount) > 0,
-    refundAmount: formatPaymentAmount(row.refundableAmount),
-    overOnlineLimit: row.overOnlineLimit === true,
+    ...describeHeldPayment(row),
     source: row,
   }));
 }

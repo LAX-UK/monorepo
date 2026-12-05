@@ -1,5 +1,16 @@
 import type { AttentionDomain } from "@/lib/admin/admin-home-types";
-import { MANUAL_REVIEW_RELEASE } from "@/lib/admin/finance/manual-review-copy";
+import {
+  COMPLIANCE_RECORD_BLOCKED,
+  COMPLIANCE_RELEASE_BLOCKED,
+  MANUAL_REVIEW_REFUND,
+  MANUAL_REVIEW_RELEASE,
+  NOTHING_TO_REFUND,
+  OVER_ONLINE_LIMIT_RELEASE_BLOCKED,
+} from "@/lib/admin/finance/manual-review-copy";
+import {
+  type HeldPaymentView,
+  describeHeldPayment,
+} from "@/lib/admin/finance/payments-staff-list.vm";
 import type {
   AdminWorkItem,
   AdminWorkItemAction,
@@ -99,7 +110,6 @@ const WORK_ACTION_DONE: Record<AdminWorkItemAction, string> = {
  * dialogs the full screens share.
  */
 const CONFIRMED_ACTIONS = new Set<AdminWorkItemAction>([
-  "capture",
   "refund",
   "reinstate_payment",
   "release_fulfilment",
@@ -146,10 +156,6 @@ export function workActionConfirm(
   if (!CONFIRMED_ACTIONS.has(action) || action === "refund") return null;
   const label = WORK_ACTION_LABELS[action];
   const asks: Partial<Record<AdminWorkItemAction, { title: string; description: string }>> = {
-    capture: {
-      title: `Release ${workItemSubject(item)} for checkout?`,
-      description: MANUAL_REVIEW_RELEASE.description,
-    },
     reinstate_payment: {
       title: `Reinstate the payment for ${item.title}?`,
       description:
@@ -168,19 +174,54 @@ export function workActionConfirm(
   return ask ? { ...ask, confirmLabel: label } : null;
 }
 
+/** How the payments page reads a held payment item; null when the API sent no payment facts. */
+export function heldPaymentView(item: Pick<AdminWorkItem, "heldPayment">): HeldPaymentView | null {
+  const held = item.heldPayment;
+  return held ? describeHeldPayment({ ...held, winnerEmail: held.winner }) : null;
+}
+
 /**
- * The facts a held-payment confirm shows: the buyer and the amount, from a subtitle that reads
- * "buyer · £1,000.00". A subtitle in any other shape is shown whole, as "Payment".
+ * What the inbox offers for release and refund on a held payment, the way the payments page
+ * does: the same labels, and the same reasons when an action is not available. Null for any other
+ * item or action.
  */
-export function heldPaymentFacts(
-  subtitle: string,
-): { label: string; value: string; numeric?: boolean }[] {
-  const at = subtitle.lastIndexOf(" · ");
-  if (at < 0) return [{ label: "Payment", value: subtitle }];
-  return [
-    { label: "Buyer", value: subtitle.slice(0, at) },
-    { label: "Amount", value: subtitle.slice(at + 3), numeric: true },
-  ];
+export function heldPaymentActionState(
+  item: Pick<AdminWorkItem, "kind" | "heldPayment">,
+  action: AdminWorkItemAction,
+): { label: string; disabledReason?: string } | null {
+  if (item.kind !== "payment_manual_review") return null;
+  const view = heldPaymentView(item);
+  if (action === "capture") {
+    const blocked = view?.overOnlineLimit
+      ? OVER_ONLINE_LIMIT_RELEASE_BLOCKED
+      : view?.compliance
+        ? COMPLIANCE_RELEASE_BLOCKED
+        : null;
+    return {
+      label: MANUAL_REVIEW_RELEASE.confirmLabel,
+      ...(blocked ? { disabledReason: blocked } : {}),
+    };
+  }
+  if (action === "refund") {
+    return {
+      label: view ? MANUAL_REVIEW_REFUND.confirmLabel(view.refundAmount) : "Refund payment",
+      ...(view && !view.refundable ? { disabledReason: NOTHING_TO_REFUND } : {}),
+    };
+  }
+  return null;
+}
+
+/** The link to finance's bank transfer recording, for a held payment above the online limit. */
+export function heldPaymentRecordTransfer(
+  item: Pick<AdminWorkItem, "kind" | "heldPayment" | "href">,
+): { href: string; disabledReason?: string } | null {
+  if (item.kind !== "payment_manual_review") return null;
+  const view = heldPaymentView(item);
+  if (!view?.overOnlineLimit) return null;
+  return {
+    href: item.href,
+    ...(view.compliance ? { disabledReason: COMPLIANCE_RECORD_BLOCKED } : {}),
+  };
 }
 
 /** Urgent and high work is marked; everything else carries no badge, so the marks stand out. */
@@ -255,15 +296,17 @@ export function workAreaViews(input: {
 }
 
 /**
- * The one action every chosen item offers, for the bulk bar. Refunds are never bulk: each needs
- * its own reason and confirm.
+ * The one action every chosen item offers, for the bulk bar. Releasing or refunding a held payment
+ * is never bulk: each shows its own amount, buyer and, for a refund, reason.
  */
+const NEVER_BULK = new Set<AdminWorkItemAction>(["capture", "refund"]);
+
 export function sharedWorkAction(items: readonly AdminWorkItem[]): AdminWorkItemAction | null {
   const [first, ...rest] = items;
   if (!first) return null;
   return (
     first.actions.find(
-      (action) => action !== "refund" && rest.every((item) => item.actions.includes(action)),
+      (action) => !NEVER_BULK.has(action) && rest.every((item) => item.actions.includes(action)),
     ) ?? null
   );
 }

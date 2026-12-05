@@ -123,10 +123,8 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
         return runWithTelemetry(kind, action, () => adminAssignSubmissionResultAction(id, user.id));
       }
       case "capture": {
-        const denied = await denyUnlessAdminCapability(PAYMENT_WRITE_ACCESS);
-        if (denied) return denied;
-        // A held payment is released through the payment page's own path, so the same checks,
-        // fresh sign-in and audit event apply.
+        // A held payment is released through the payment page's own action, which checks the
+        // permission itself, so the same checks, fresh sign-in and audit event apply.
         if (kind !== "payment_manual_review") return unsupported(kind, action);
         return runWithTelemetry(kind, action, () =>
           releaseManualReviewPaymentResultAction(id, keyOption(idempotencyKey)),
@@ -142,14 +140,18 @@ export async function executeWorkItemActionAction(input: unknown): Promise<Actio
       case "reinstate_payment": {
         const denied = await denyUnlessAdminCapability(PAYMENT_WRITE_ACCESS);
         if (denied) return denied;
-        return runWithTelemetry(kind, action, () => reinstateBlockedCaptureResultAction(id));
+        return runWithTelemetry(kind, action, () =>
+          reinstateBlockedCaptureResultAction(id, keyOption(idempotencyKey)),
+        );
       }
       case "refund": {
-        const denied = await denyUnlessAdminCapability(PAYMENT_WRITE_ACCESS);
-        if (denied) return denied;
+        // Each kind's own action checks the permission, as its page does.
         if (kind === "payment_capture_blocked") {
           return runWithTelemetry(kind, action, () =>
-            refundBlockedCaptureResultAction(id, { reason: notes ?? "" }),
+            refundBlockedCaptureResultAction(id, {
+              reason: notes ?? "",
+              ...keyOption(idempotencyKey),
+            }),
           );
         }
         if (kind === "payment_manual_review") {

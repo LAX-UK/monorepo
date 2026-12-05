@@ -2,11 +2,12 @@ import type {
   AdminWorkItemActionDto,
   AdminWorkItemDomainDto,
   AdminWorkItemDto,
+  AdminWorkItemHeldPaymentDto,
   AdminWorkItemKindDto,
   AdminWorkItemSeverityDto,
   AdminWorkItemsResponseDto,
 } from "@auction/validators";
-import { adminWorkItemActionSchema } from "@auction/validators";
+import { adminWorkItemActionSchema, adminWorkItemHeldPaymentSchema } from "@auction/validators";
 
 export type AdminWorkItem = AdminWorkItemDto;
 export type AdminWorkItemKind = AdminWorkItemKindDto;
@@ -25,6 +26,11 @@ function parseActions(raw: unknown): AdminWorkItemAction[] {
     const parsed = adminWorkItemActionSchema.safeParse(value);
     return parsed.success ? [parsed.data] : [];
   });
+}
+
+function parseHeldPayment(raw: unknown): AdminWorkItemHeldPaymentDto | null {
+  const parsed = adminWorkItemHeldPaymentSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
 }
 
 export function parseAdminWorkItem(raw: unknown): AdminWorkItem | null {
@@ -55,6 +61,7 @@ export function parseAdminWorkItem(raw: unknown): AdminWorkItem | null {
     saleId: parseString(o.saleId),
     dueAt: parseString(o.dueAt),
     assignedToUserId: parseString(o.assignedToUserId),
+    heldPayment: parseHeldPayment(o.heldPayment),
     actions: parseActions(o.actions),
   };
 }

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const release = vi.hoisted(() => vi.fn());
 const refundHeld = vi.hoisted(() => vi.fn());
+const refundBlocked = vi.hoisted(() => vi.fn());
 const markHandled = vi.hoisted(() => vi.fn());
 const rejectSubmission = vi.hoisted(() => vi.fn());
 const declineReport = vi.hoisted(() => vi.fn());
@@ -33,7 +34,7 @@ vi.mock("@/lib/actions/admin/admin-manual-review", () => ({
 }));
 vi.mock("@/lib/actions/admin/admin-blocked-capture", () => ({
   markUnappliedMoneyHandledResultAction: markHandled,
-  refundBlockedCaptureResultAction: vi.fn(),
+  refundBlockedCaptureResultAction: refundBlocked,
   reinstateBlockedCaptureResultAction: vi.fn(),
 }));
 vi.mock("@/lib/auth/guards.server", () => ({ requireAuthenticatedUser: vi.fn() }));
@@ -113,6 +114,26 @@ describe("work inbox: payments held for manual review", () => {
     ).toBe(false);
     expect(release).not.toHaveBeenCalled();
     expect(refundHeld).not.toHaveBeenCalled();
+  });
+});
+
+describe("work inbox: refund of a blocked capture", () => {
+  it("sends the dialog's idempotency key with the reason", async () => {
+    refundBlocked.mockResolvedValue({ ok: true, data: undefined });
+
+    const result = await executeWorkItemActionAction({
+      itemId: "payment_capture_blocked:pay-9",
+      kind: "payment_capture_blocked",
+      action: "refund",
+      notes: REASON,
+      idempotencyKey: "dialog-key-9",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(refundBlocked).toHaveBeenCalledWith("pay-9", {
+      reason: REASON,
+      idempotencyKey: "dialog-key-9",
+    });
   });
 });
 

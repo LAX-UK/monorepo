@@ -1,4 +1,5 @@
 import type {
+  AdminManualReviewPaymentRow,
   AdminWorkItemSourceKind,
   AdminWorkItemSourceRow,
   IAdminWorkItemsReader,
@@ -25,6 +26,7 @@ import type { CapabilityRequirement, StaffRoles, UserRole } from "@auction/types
 import type {
   AdminWorkItemActionDto,
   AdminWorkItemDto,
+  AdminWorkItemHeldPaymentDto,
   AdminWorkItemsQuery,
 } from "@auction/validators";
 import {
@@ -210,10 +212,28 @@ const EMPTY_DOMAIN_COUNTS: Record<AdminWorkItemDto["domain"], number> = {
   clients: 0,
 };
 
+/** The held payments with the facts the page shows, from the one query the page uses. */
+export type HeldPaymentDetails = {
+  listManualReviewPayments(): Promise<AdminManualReviewPaymentRow[]>;
+};
+
+function heldPaymentOf(row: AdminManualReviewPaymentRow): AdminWorkItemHeldPaymentDto {
+  return {
+    lotTitle: row.lotTitle,
+    winner: row.winnerEmail?.trim() || "Buyer",
+    amount: row.amount,
+    refundableAmount: row.refundableAmount,
+    moneyHeld: row.moneyHeld,
+    manualReviewReason: row.manualReviewReason,
+    overOnlineLimit: row.overOnlineLimit === true,
+  };
+}
+
 export class AdminWorkItemsService {
   constructor(
     private readonly reader: IAdminWorkItemsReader,
     private readonly now: () => Date = () => new Date(),
+    private readonly heldPayments?: HeldPaymentDetails,
   ) {}
 
   async listWorkItems(input: {
@@ -348,6 +368,8 @@ export class AdminWorkItemsService {
       },
     );
 
+    const heldById = await this.heldPaymentsFor(rawRows);
+
     const enriched = rawRows.map((row) => {
       const sla = applyWorkItemSla(row);
       const id = compositeId(row);
@@ -367,6 +389,9 @@ export class AdminWorkItemsService {
         isOverdue: sla.isOverdue,
         urgencyLabel: sla.urgencyLabel,
         assignedToUserId: row.assignedToUserId,
+        ...(row.kind === "payment_manual_review"
+          ? { heldPayment: heldById.get(row.sourceId) ?? null }
+          : {}),
         actions: stampActions(row, actorRole, actorStaffRoles),
       };
     });
@@ -432,5 +457,19 @@ export class AdminWorkItemsService {
         byDomain,
       },
     };
+  }
+
+  /** Held-payment facts by payment id; empty when no row needs them or no source is wired. */
+  private async heldPaymentsFor(
+    rows: readonly AdminWorkItemSourceRow[],
+  ): Promise<Map<string, AdminWorkItemHeldPaymentDto>> {
+    const held = new Map<string, AdminWorkItemHeldPaymentDto>();
+    if (!this.heldPayments || !rows.some((row) => row.kind === "payment_manual_review")) {
+      return held;
+    }
+    for (const row of await this.heldPayments.listManualReviewPayments()) {
+      held.set(row.paymentId, heldPaymentOf(row));
+    }
+    return held;
   }
 }

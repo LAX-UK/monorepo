@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import {
+  NOTHING_TO_REFUND,
+  OVER_ONLINE_LIMIT_RELEASE_BLOCKED,
+} from "@/lib/admin/finance/manual-review-copy";
 import type { AdminWorkItem } from "@/lib/data/http/admin-work-items.schema";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,7 +52,13 @@ function Harness({ item }: { item: AdminWorkItem }) {
   return (
     <>
       {actions.actionsFor(item).map((action) => (
-        <button key={action.id} type="button" onClick={() => action.onSelect?.()}>
+        <button
+          key={action.id}
+          type="button"
+          disabled={Boolean(action.disabledReason)}
+          title={action.disabledReason}
+          onClick={() => action.onSelect?.()}
+        >
           {action.label}
         </button>
       ))}
@@ -152,29 +162,44 @@ describe("work inbox decisions that tell a customer", () => {
   });
 });
 
+const heldItem = (
+  over: Partial<NonNullable<AdminWorkItem["heldPayment"]>> = {},
+): AdminWorkItem => ({
+  ...base,
+  id: "payment_manual_review:pay_1",
+  kind: "payment_manual_review",
+  domain: "finance",
+  title: "Payment manual review — Lot 12: Blue interior",
+  subtitle: "buyer@example.com · £12,000.00",
+  actions: ["capture", "refund"],
+  heldPayment: {
+    lotTitle: "Blue interior",
+    winner: "buyer@example.com",
+    amount: "12000.00",
+    refundableAmount: "7500.00",
+    moneyHeld: true,
+    manualReviewReason: "high_value",
+    overOnlineLimit: false,
+    ...over,
+  },
+});
+
 describe("work inbox on a payment held for manual review", () => {
   beforeEach(() => execute.mockReset());
 
-  const held: AdminWorkItem = {
-    ...base,
-    id: "payment_manual_review:pay_1",
-    kind: "payment_manual_review",
-    domain: "finance",
-    title: "Payment manual review — Lot 12: Blue interior",
-    subtitle: "buyer@example.com · £12,000.00",
-    actions: ["capture", "refund"],
-  };
-
-  it("confirms a release with the payments page's words, the buyer and the amount", async () => {
+  it("confirms a release with the payments page's title, words and facts", async () => {
     execute.mockResolvedValue({ ok: true, data: undefined });
-    render(<Harness item={held} />);
+    render(<Harness item={heldItem()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Release for checkout" }));
 
-    expect(screen.getByText("Release Lot 12: Blue interior for checkout?")).toBeInTheDocument();
-    expect(screen.getByText(/No money is taken until Stripe confirms/)).toBeInTheDocument();
+    expect(screen.getByText("Release £12,000.00 for checkout?")).toBeInTheDocument();
+    expect(screen.getByText(/the payment is taken now/)).toBeInTheDocument();
+    for (const fact of ["Lot", "Winner", "Amount", "Left to refund", "Hold"]) {
+      expect(screen.getByText(fact)).toBeInTheDocument();
+    }
     expect(screen.getByText("buyer@example.com")).toBeInTheDocument();
-    expect(screen.getByText("£12,000.00")).toBeInTheDocument();
+    expect(screen.getByText("Blue interior")).toBeInTheDocument();
 
     fireEvent.click(
       screen.getAllByRole("button", { name: "Release for checkout" }).at(-1) as HTMLElement,
@@ -186,31 +211,53 @@ describe("work inbox on a payment held for manual review", () => {
     );
   });
 
-  it("confirms a refund with the payments page's words and asks for the reason", () => {
-    render(<Harness item={held} />);
+  it("confirms a refund with the amount left to refund, the winner and a reason field", () => {
+    render(<Harness item={heldItem()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Refund payment" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refund £7,500.00" }));
 
-    expect(screen.getByText("Refund the payment for Lot 12: Blue interior?")).toBeInTheDocument();
+    expect(screen.getByText("Refund £7,500.00 to buyer@example.com?")).toBeInTheDocument();
     expect(screen.getByText(/the lot does not settle/)).toBeInTheDocument();
     expect(screen.getByLabelText("Reason for the refund")).toBeInTheDocument();
-    expect(screen.getByText("buyer@example.com")).toBeInTheDocument();
-    expect(screen.getByText("£12,000.00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refund £7,500.00" })).toBeInTheDocument();
+  });
+
+  it("disables release with the page's reason and links a transfer above the online limit", () => {
+    render(<Harness item={heldItem({ overOnlineLimit: true })} />);
+
+    const release = screen.getByRole("button", { name: "Release for checkout" });
+    expect(release).toBeDisabled();
+    expect(release).toHaveAttribute("title", OVER_ONLINE_LIMIT_RELEASE_BLOCKED);
+    expect(screen.getByRole("button", { name: "Record bank transfer" })).toBeInTheDocument();
+  });
+
+  it("disables refund when nothing was taken", () => {
+    render(<Harness item={heldItem({ moneyHeld: false, refundableAmount: "0.00" })} />);
+
+    expect(screen.getByRole("button", { name: "Refund £0.00" })).toHaveAttribute(
+      "title",
+      NOTHING_TO_REFUND,
+    );
+  });
+
+  it("keeps the failure in the dialog when the payment has already left review", async () => {
+    execute.mockResolvedValue({ ok: false, error: "Payment is not in manual review" });
+    render(<Harness item={heldItem()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Release for checkout" }));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Release for checkout" }).at(-1) as HTMLElement,
+    );
+
+    expect(await screen.findByText("Payment is not in manual review")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });
 
-describe("work inbox idempotency keys on a held payment", () => {
+describe("work inbox idempotency keys", () => {
   beforeEach(() => execute.mockReset());
 
-  const held: AdminWorkItem = {
-    ...base,
-    id: "payment_manual_review:pay_1",
-    kind: "payment_manual_review",
-    domain: "finance",
-    title: "Payment manual review — Lot 12: Blue interior",
-    subtitle: "buyer@example.com · £12,000.00",
-    actions: ["capture", "refund"],
-  };
   const confirmButton = () =>
     screen.getAllByRole("button", { name: "Release for checkout" }).at(-1) as HTMLElement;
   const keysSent = () =>
@@ -218,7 +265,7 @@ describe("work inbox idempotency keys on a held payment", () => {
 
   it("repeats one key within a dialog and makes a new one when it is reopened", async () => {
     execute.mockResolvedValue({ ok: false, error: "Try again" });
-    render(<Harness item={held} />);
+    render(<Harness item={heldItem()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Release for checkout" }));
     fireEvent.click(confirmButton());
@@ -240,5 +287,32 @@ describe("work inbox idempotency keys on a held payment", () => {
     fireEvent.click(confirmButton());
     await waitFor(() => expect(execute).toHaveBeenCalledTimes(3));
     expect(keysSent()[2]).not.toBe(first);
+  });
+
+  it("sends a key with a refund of a blocked capture as well", async () => {
+    execute.mockResolvedValue({ ok: false, error: "Try again" });
+    render(
+      <Harness
+        item={{
+          ...base,
+          id: "payment_capture_blocked:pay_2",
+          kind: "payment_capture_blocked",
+          title: "Blocked capture",
+          subtitle: "buyer@example.com · £300.00",
+          actions: ["reinstate_payment", "refund"],
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Refund payment" }));
+    fireEvent.change(screen.getByLabelText("Reason for the refund"), {
+      target: { value: "Buyer paid twice, refunding the duplicate." },
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Refund payment" }).at(-1) as HTMLElement,
+    );
+
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(1));
+    expect(keysSent()[0]).toBeTruthy();
   });
 });
