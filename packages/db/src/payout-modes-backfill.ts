@@ -93,8 +93,9 @@ export type BooksBillToVoid = {
   /** The payout's figures have moved since the bill was made, so the bill is wrong today. */
   figuresMoved: boolean;
   /**
-   * Whether the books' own rule lets it be cancelled: it was never sent. A bill that was sent
-   * (issued, being sent, unknown or under review with something owed) is left, with its payout.
+   * Whether it is cancelled: the books' own rule lets it be (it was never sent) and so it does for
+   * every other bill of the same payout. A payout with one bill already sent (issued, being sent,
+   * unknown or under review with something owed) keeps all of them, and is left as it is.
    */
   voidable: boolean;
   /**
@@ -391,8 +392,13 @@ async function booksBillPlans(
   }
   const voided: BooksBillToVoid[] = [];
   const left: BooksBillToVoid[] = [];
-  for (const row of await openPayoutBills(client)) {
+  const rows = await openPayoutBills(client);
+  // A payout has one bill per target. It is billed again only when every one of them can be
+  // cancelled: with one already sent, the payout keeps all of them and is left as it is.
+  const hasSentBill = new Set(rows.filter((row) => !row.voidable).map((row) => row.payout_id));
+  for (const row of rows) {
     const into = closedInto.get(row.payout_id) ?? null;
+    const cancellable = !hasSentBill.has(row.payout_id);
     const bill: BooksBillToVoid = {
       documentId: row.document_id,
       payoutId: row.payout_id,
@@ -401,14 +407,14 @@ async function booksBillPlans(
       billMinor: Number(row.bill_pence),
       payoutNetMinor: Number(row.net_minor),
       figuresMoved: Number(row.bill_pence) !== Number(row.net_minor),
-      voidable: row.voidable,
+      voidable: cancellable,
       rebilledAs:
-        row.voidable && into === null
+        cancellable && into === null
           ? `LAX-BID-BILL-${row.payout_id.toLowerCase()}-${row.bill_version + 1}`
           : null,
       closedInto: into,
     };
-    (row.voidable ? voided : left).push(bill);
+    (cancellable ? voided : left).push(bill);
   }
   return { voided, left };
 }

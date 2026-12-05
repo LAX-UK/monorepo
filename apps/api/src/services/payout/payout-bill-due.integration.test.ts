@@ -8,7 +8,7 @@ import {
 } from "@auction/persistence/repositories";
 import { and, eq, inArray } from "drizzle-orm";
 import StripeSdk from "stripe";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
@@ -51,6 +51,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
   const buyerId = randomUUID();
   const sellerId = randomUUID();
   const lotIds: string[] = [];
+  const extraSellers: string[] = [];
   const payoutIds: string[] = [];
   const store: FakeTransfer[] = [];
   let createFails = false;
@@ -103,7 +104,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
   );
 
   /** A sold lot and its captured payment: a sale line belongs to exactly one payout. */
-  async function newSale(): Promise<string> {
+  async function newSale(seller = sellerId): Promise<string> {
     const now = new Date();
     const lotId = randomUUID();
     lotIds.push(lotId);
@@ -118,7 +119,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
       startTime: new Date(now.getTime() - 3 * 86_400_000),
       endTime: new Date(now.getTime() - 86_400_000),
       status: "ended",
-      sellerLegalEntityId: sellerId,
+      sellerLegalEntityId: seller,
       winnerId: userId,
       buyerLegalEntityId: buyerId,
     });
@@ -128,7 +129,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
         lotId,
         buyerId: userId,
         buyerLegalEntityId: buyerId,
-        sellerLegalEntityId: sellerId,
+        sellerLegalEntityId: seller,
         amount: "100.00",
         platformFee: "5.00",
         status: "captured",
@@ -138,11 +139,30 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
     return paid?.id as string;
   }
 
-  async function newPayout(net = "95.00", status: "scheduled" | "failed" = "scheduled") {
+  /** A seller of its own: a seller has one open payout, so a test with two open ones needs two. */
+  async function otherSeller(): Promise<string> {
+    const id = randomUUID();
+    extraSellers.push(id);
+    await db.insert(legalEntity).values({
+      id,
+      displayName: "Bill Due other",
+      kind: "individual",
+      subkind: "private_collector",
+      createdByUserId: userId,
+      status: "approved",
+    });
+    return id;
+  }
+
+  async function newPayout(
+    net = "95.00",
+    status: "scheduled" | "failed" = "scheduled",
+    seller = sellerId,
+  ) {
     const gross = Number(net) < 0 ? "0.00" : (Number(net) + 5).toFixed(2);
     const platformFee = Number(net) < 0 ? (-Number(net)).toFixed(2) : "5.00";
     const made = await repo.create({
-      legalEntityId: sellerId,
+      legalEntityId: seller,
       periodStart: new Date(0),
       periodEnd: new Date(),
       grossAmount: gross,
@@ -156,7 +176,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
       Number(net) > 0
         ? {
             payoutId: made.id,
-            paymentId: await newSale(),
+            paymentId: await newSale(seller),
             amount: net,
             kind: "sale" as const,
           }
@@ -204,13 +224,28 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
     );
   });
 
+  // A seller has one open payout: what a test leaves open is closed before the next one starts.
+  afterEach(async () => {
+    await db
+      .update(payout)
+      .set({ status: "void" })
+      .where(
+        and(
+          inArray(payout.legalEntityId, [sellerId, ...extraSellers]),
+          eq(payout.status, "scheduled"),
+        ),
+      );
+  });
+
   afterAll(async () => {
     await db.delete(domainEvent).where(inArray(domainEvent.aggregateId, payoutIds));
     await db.delete(payoutLine).where(inArray(payoutLine.payoutId, payoutIds));
     await db.delete(payout).where(inArray(payout.id, payoutIds));
     await db.delete(payment).where(inArray(payment.lotId, lotIds));
     await db.delete(lot).where(inArray(lot.id, lotIds));
-    await db.delete(legalEntity).where(inArray(legalEntity.id, [buyerId, sellerId]));
+    await db
+      .delete(legalEntity)
+      .where(inArray(legalEntity.id, [buyerId, sellerId, ...extraSellers]));
     await deleteIdentityUserFixtures(db, [userId]);
   });
 
@@ -285,7 +320,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
 
   it("adopting or releasing a blocked payout tells the books nothing more", async () => {
     const adopted = await newPayout("21.00");
-    const released = await newPayout("22.00");
+    const released = await newPayout("22.00", "scheduled", await otherSeller());
     for (const [id, amount] of [
       [adopted, 2_100],
       [released, 2_200],
@@ -325,7 +360,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
     } finally {
       createFails = false;
     }
-    const notReady = await newPayout("16.00");
+    const notReady = await newPayout("16.00", "scheduled", await otherSeller());
     connectReady = false;
     try {
       await transfers.initiateTransfer(notReady);
@@ -341,7 +376,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
 
   it("stays silent for a payout that owes nothing or less than nothing", async () => {
     const zero = await newPayout("0.00");
-    const negative = await newPayout("-10.00");
+    const negative = await newPayout("-10.00", "scheduled", await otherSeller());
 
     await transfers.initiateTransfer(zero);
     await transfers.initiateTransfer(negative);

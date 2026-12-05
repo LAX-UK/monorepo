@@ -26,7 +26,12 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { PayoutLine, PrivateSalePayoutDeal } from "@auction/types";
 import { type PayoutSettlementDeps, listSettlementEntityIds } from "./payout-helpers.js";
-import { lookupOpenPayout, openPayout, recomputePayoutTotals } from "./payout-open.js";
+import {
+  addOrAggregateLine,
+  lookupOpenPayout,
+  openPayout,
+  recomputePayoutTotals,
+} from "./payout-open.js";
 import type { ISettlementSellerTerms } from "./settlement-seller-terms.js";
 import type {
   BulkPayoutSettlementResult,
@@ -296,6 +301,36 @@ export async function createSettlementCore(
       : [];
   });
   if (ready.length === 0 && joiningDeals.length === 0) {
+    // Lines held for the seller (refunds and disputes that arrived while their payout was being
+    // paid) join the payout that opens next, even when no sale is ready to open it with.
+    if (
+      !input.confirmed &&
+      input.open.state === "none" &&
+      (await r.hasHeldLines(input.legalEntityId))
+    ) {
+      const opened = await openPayout(r, {
+        legalEntityId: input.legalEntityId,
+        periodStart: input.periodStart,
+        periodEnd: input.periodEnd,
+        totals: {
+          grossAmount: "0.00",
+          platformFee: "0.00",
+          stripeFee: "0.00",
+          netAmount: "0.00",
+          sellerTermsTotals: null,
+        },
+      });
+      const refreshed = await recomputePayoutTotals(r, opened.payout.id);
+      return {
+        ok: true,
+        created: true,
+        queuedDeals: [],
+        heldSales,
+        ...(waiting.length > 0 ? { waiting } : {}),
+        settledSales: [],
+        payout: { ...refreshed, lines: [] },
+      };
+    }
     // Something was confirmed and nothing is left to add it with: it was paid, or it went back.
     return {
       ok: false,
@@ -393,16 +428,16 @@ export async function createSettlementCore(
       terms: sale.terms,
     });
     if (refund) {
-      const refundLine = await r.insertLine({
-        payoutId: target.id,
+      // The payout may already hold a refund line for this payment (one given back, or written by
+      // an earlier release): it holds one per payment and kind, so the charge is added to it.
+      const refundLine = await addOrAggregateLine(r, target.id, {
         paymentId: sale.paymentId,
-        amount: refund.facts.amount,
         kind: "refund",
-        createdByUserId: null,
+        amount: refund.facts.amount,
         note: refund.note,
         buyerRefundPence: refund.buyerRefundPence,
       });
-      inserted.push({ line: refundLine, facts: refund.facts });
+      if (refundLine) inserted.push({ line: refundLine, facts: refund.facts });
     }
   }
   const queuedDeals: QueuedDealPayout[] = [];

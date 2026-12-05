@@ -120,6 +120,11 @@ export const payout = pgTable(
       "payout_paid_method_check",
       sql`${table.paidMethod} IS NULL OR (${table.paidMethod} IN ('stripe', 'outside_stripe', 'none') AND ${table.status} IN ('paid', 'reversed'))`,
     ),
+    // A seller has one open payout. Created by migration 0429 where no seller has two, otherwise by
+    // the backfill once it has combined them.
+    uniqueIndex("payout_one_open_per_seller_uidx")
+      .on(table.legalEntityId)
+      .where(sql`${table.status} = 'scheduled'`),
     check("payout_bill_version_check", sql`${table.billVersion} >= 1`),
     check(
       "payout_frozen_at_check",

@@ -43,6 +43,8 @@ function makeFixture() {
     // The payment rows are held under the entity lock below, so the fake need not hold them.
     lockPendingPayments: async () => ["pay-1", "pay-2"].filter((id) => !settledPaymentIds.has(id)),
     lockOpenPayoutSlot: async () => undefined,
+    listLegalEntityIdsWithHeldLines: async () => [],
+    hasHeldLines: async () => false,
     findOpenPayoutPosition: async () => ({ state: "none" }),
     sumSellerTermsOfPayout: async () => null,
     joinHeldLinesToPayout: async () => 0,

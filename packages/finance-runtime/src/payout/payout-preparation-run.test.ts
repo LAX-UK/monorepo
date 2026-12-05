@@ -100,6 +100,46 @@ describe("the hourly preparation step", () => {
     });
   });
 
+  it("adds nothing for a seller left with several open payouts, until they are combined", async () => {
+    const create = vi.fn();
+    const insert = vi.fn();
+    const open = (id: string) => payoutRow({ id, legalEntityId: "s1" });
+    const { deps } = setup({
+      create,
+      insertLine: insert,
+      tryInsertSaleLine: insert,
+      listLegalEntityIdsWithUnlinkedCapturedPayments: async () => ["s1"],
+      findOpenPayoutPosition: async () => ({
+        state: "needs_combining",
+        payouts: [open("a"), open("b")],
+      }),
+    });
+    const summary = await runPayoutPreparation(deps, { now: NOW });
+    expect(summary).toMatchObject({ sellers: 1, skipped: 1, opened: 0, extended: 0, failed: 0 });
+    expect(create).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("opens a payout for a seller whose only waiting money is a line held for them", async () => {
+    const create = vi.fn(async (input: { legalEntityId: string }) =>
+      payoutRow({ legalEntityId: input.legalEntityId }),
+    );
+    const join = vi.fn(async () => 1);
+    const { deps } = setup({
+      create,
+      joinHeldLinesToPayout: join,
+      listLegalEntityIdsWithUnlinkedCapturedPayments: async () => [],
+      listLegalEntityIdsWithHeldLines: async () => ["s1"],
+      findUnlinkedCapturedPayments: async () => [],
+      hasHeldLines: async () => true,
+      findById: async () => payoutRow(),
+      listLines: async () => [],
+    });
+    const summary = await runPayoutPreparation(deps, { now: NOW });
+    expect(summary).toMatchObject({ sellers: 1, opened: 1 });
+    expect(join).toHaveBeenCalledWith("s1", expect.any(String));
+  });
+
   it("is a pass with the always-cleared settings that moves no money", async () => {
     const { deps } = setup({}, undefined);
     expect(await alwaysClearedSettings().read()).toMatchObject({ settlementStart: "payment_date" });

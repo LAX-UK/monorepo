@@ -154,34 +154,30 @@ describe.skipIf(!HAS_DB)("DrizzlePayoutRepository payout lock order (integration
     expect(lowerHeldWhileWaiting).toBe(true);
   });
 
-  it("holds one seller's payouts in payout id order", async () => {
-    const [seller] = await twoSellers();
-    const ids = [await seedPayout(seller), await seedPayout(seller)].sort();
-    const [first, second] = ids as [string, string];
-    const other = holdPayout(second);
-    await other.isHeld;
+  it("holds a seller's open payout, and no other seller's", async () => {
+    const [seller, other] = await twoSellers();
+    const mine = await seedPayout(seller);
+    const theirs = await seedPayout(other);
 
-    const locker = createDb(url);
-    const locking = locker.transaction(async (tx) => {
+    const held: Record<string, boolean> = {};
+    await createDb(url).transaction(async (tx) => {
       await new DrizzlePayoutRepository(tx as unknown as Database).lockOpenPayoutsForEntities([
         seller,
       ]);
+      for (const id of [mine, theirs]) held[id] = await payoutIsHeld(id);
     });
-    await someoneWaitsForAPayout();
-    const firstHeldWhileWaiting = await payoutIsHeld(first);
-    other.release();
-    await other.done;
-    await locking;
 
-    expect(firstHeldWhileWaiting).toBe(true);
+    // A seller has one open payout, so there is one row to take and an order within a seller to keep.
+    expect(held).toEqual({ [mine]: true, [theirs]: false });
   });
 
   it("holds only payouts that can take lines", async () => {
-    const [seller] = await twoSellers();
+    const [seller, other] = await twoSellers();
     const open = await seedPayout(seller);
     const inTransit = await seedPayout(seller, "in_transit");
+    // Another seller's payout whose last transfer attempt has an unknown outcome takes no line.
     const unknown = await seedPayout(
-      seller,
+      other,
       "scheduled",
       `${TRANSFER_OUTCOME_UNKNOWN_PREFIX} unknown - socket hang up`,
     );
@@ -190,6 +186,7 @@ describe.skipIf(!HAS_DB)("DrizzlePayoutRepository payout lock order (integration
     await createDb(url).transaction(async (tx) => {
       await new DrizzlePayoutRepository(tx as unknown as Database).lockOpenPayoutsForEntities([
         seller,
+        other,
       ]);
       for (const id of [open, inTransit, unknown]) held[id] = await payoutIsHeld(id);
     });

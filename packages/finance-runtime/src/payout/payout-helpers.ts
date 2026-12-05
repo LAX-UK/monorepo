@@ -63,9 +63,10 @@ export const DEFAULT_CURRENCY = "GBP";
 
 /** The sellers with something to pay out: captured lot payments and released, paid deals. */
 export async function listSettlementEntityIds(deps: PayoutSettlementDeps): Promise<string[]> {
-  const [lots, deals] = await Promise.all([
+  const [lots, deals, held] = await Promise.all([
     deps.repo.listLegalEntityIdsWithUnlinkedCapturedPayments(),
     deps.dealPayouts?.listSellerLegalEntityIdsWithUnsettledReleased() ?? [],
+    deps.repo.listLegalEntityIdsWithHeldLines(),
   ]);
-  return [...new Set([...lots, ...deals])];
+  return [...new Set([...lots, ...deals, ...held])];
 }

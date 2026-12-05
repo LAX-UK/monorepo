@@ -718,8 +718,13 @@ describe.skipIf(!HAS_DB)(
       });
       expect(await statusOf()).toBe("captured");
 
-      // Nothing refunded now: the payout run pays the sale in full, with no refund line.
-      expect(await payOut()).toEqual({ net: 65.6, lines: [SALE_LINE] });
+      // Nothing refunded now: the sale is paid in full, with no charge for a refund. The £100 given
+      // back for the failed refund is on the seller's open payout, so the sale joins it and the
+      // payout nets both.
+      expect(await payOut()).toEqual({
+        net: 165.6,
+        lines: [{ kind: "refund", amount: 100, buyerRefundPence: -10_000 }, SALE_LINE],
+      });
       expect((await refundRecords.sumRefundedPence(paymentId)).pence).toBe(0);
 
       // A real refund after payout is counted, once, and charges the seller's £65.60 share.
@@ -882,10 +887,12 @@ describe.skipIf(!HAS_DB)(
       expect(reversed[0]?.payload).toMatchObject({ amountCents: 2_500 });
 
       // The payout run charges the seller's share of the £10 still standing (£6.56), and nothing
-      // for the failed £25.
+      // for the failed £25. The £25 given back for it is on the seller's open payout already, so
+      // the charge is added to that refund line (a payout holds one per payment) and the payout
+      // nets to the sale less the £6.56 plus the £25.
       expect(await payOut()).toEqual({
-        net: 59.04,
-        lines: [{ kind: "refund", amount: -6.56, buyerRefundPence: 1_000 }, SALE_LINE],
+        net: 84.04,
+        lines: [{ kind: "refund", amount: 18.44, buyerRefundPence: -1_500 }, SALE_LINE],
       });
       expect(await sellerCharged()).toBeCloseTo(-6.56, 2);
       expect((await refundRecords.sumRefundedPence(paymentId)).pence).toBe(1_000);

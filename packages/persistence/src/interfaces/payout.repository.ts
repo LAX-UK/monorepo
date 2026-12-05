@@ -180,6 +180,14 @@ export interface IPayoutReadRepository {
    */
   findOpenPayoutPosition(legalEntityId: string): Promise<OpenPayoutPositionRow>;
   /**
+   * The sellers with a line held for their next payout. A seller whose last payout was being paid
+   * when a refund or dispute line arrived has nothing else waiting, so a run still has to visit
+   * them to open the payout those lines join.
+   */
+  listLegalEntityIdsWithHeldLines(): Promise<string[]>;
+  /** Whether a line is held for this seller's next payout. */
+  hasHeldLines(legalEntityId: string): Promise<boolean>;
+  /**
    * The hammer, commission and VAT on commission of the lot sales on the payout, added up from
    * their seller-terms snapshots; null when no sale line has a snapshot.
    */

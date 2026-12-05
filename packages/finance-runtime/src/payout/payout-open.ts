@@ -1,6 +1,7 @@
-import { payoutTotals } from "@auction/domain";
+import { parseMoneyToMinorUnits, payoutTotals } from "@auction/domain";
 import type { IPayoutRepository } from "@auction/persistence/interfaces";
-import type { Payout, PayoutSellerTermsTotals } from "@auction/types";
+import type { Payout, PayoutLine, PayoutLineKind, PayoutSellerTermsTotals } from "@auction/types";
+import { sumDecimal } from "../decimal-money.js";
 
 const DEFAULT_CURRENCY = "GBP";
 
@@ -64,6 +65,59 @@ export async function openPayout(
   });
   const heldJoined = await r.joinHeldLinesToPayout(input.legalEntityId, created.id);
   return { payout: created, heldJoined };
+}
+
+/** The buyer refund a refund line answers for; a line from before that was recorded, its amount. */
+export function buyerRefundAnsweredBy(line: {
+  amount: string;
+  buyerRefundPence?: number | null;
+}): number {
+  return line.buyerRefundPence ?? Number(-parseMoneyToMinorUnits(line.amount));
+}
+
+/** Kinds of line a payout holds one of per payment: a second charge is added to the first. */
+export const AGGREGATED_LINE_KINDS: readonly PayoutLineKind[] = ["refund", "dispute"];
+
+/**
+ * Puts a refund, dispute or similar line on a payout that takes lines: added to the payment's line
+ * of the same kind there (a payout holds one line per payment and kind), or as a line of its own.
+ * The caller works the payout's figures again.
+ */
+export async function addOrAggregateLine(
+  r: IPayoutRepository,
+  payoutId: string,
+  line: {
+    paymentId: string;
+    kind: PayoutLineKind;
+    amount: string;
+    note: string | null;
+    sourceEventId?: string | null;
+    buyerRefundPence: number | null;
+  },
+): Promise<PayoutLine | null> {
+  if (AGGREGATED_LINE_KINDS.includes(line.kind)) {
+    const existing = await r.findLineForPaymentAndKind(payoutId, line.paymentId, line.kind);
+    if (existing) {
+      return await r.updateLineAmount(
+        existing.id,
+        sumDecimal([existing.amount, line.amount]),
+        line.sourceEventId ?? null,
+        line.buyerRefundPence === null
+          ? undefined
+          : buyerRefundAnsweredBy(existing) + line.buyerRefundPence,
+      );
+    }
+  }
+  return await r.insertLine({
+    payoutId,
+    paymentId: line.paymentId,
+    amount: line.amount,
+    kind: line.kind,
+    createdByUserId: null,
+    note: line.note,
+    sourceEventId: line.sourceEventId ?? null,
+    buyerRefundPence: line.buyerRefundPence,
+  });
 }
 
 /**

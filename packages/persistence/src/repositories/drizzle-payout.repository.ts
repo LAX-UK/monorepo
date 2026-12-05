@@ -990,6 +990,23 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     }
   }
 
+  async listLegalEntityIdsWithHeldLines(): Promise<string[]> {
+    const rows = await this.db
+      .selectDistinct({ legalEntityId: payoutLine.heldLegalEntityId })
+      .from(payoutLine)
+      .where(and(isNull(payoutLine.payoutId), isNotNull(payoutLine.heldLegalEntityId)));
+    return rows.flatMap((row) => (row.legalEntityId ? [row.legalEntityId] : []));
+  }
+
+  async hasHeldLines(legalEntityId: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: payoutLine.id })
+      .from(payoutLine)
+      .where(and(isNull(payoutLine.payoutId), eq(payoutLine.heldLegalEntityId, legalEntityId)))
+      .limit(1);
+    return rows.length > 0;
+  }
+
   async sumSellerTermsOfPayout(payoutId: string): Promise<PayoutSellerTermsTotals | null> {
     const result = await this.db.execute<{
       lines: string;

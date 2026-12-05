@@ -148,13 +148,21 @@ const apply = async (pool: pg.Pool) => {
 };
 
 const INDEX = "payout_one_open_per_seller_uidx";
+/**
+ * The database as it is before the backfill has run: migration 0429 builds the index only where no
+ * seller has two open payouts, and these tests start from sellers that do.
+ */
+const beforeBackfill = async (pool: pg.Pool) => {
+  await runMigrationsPerTransaction(pool);
+  await pool.query(`drop index if exists ${INDEX}`);
+};
 const hasIndex = async (pool: pg.Pool) =>
   (await pool.query("select 1 from pg_indexes where indexname = $1", [INDEX])).rows.length > 0;
 
 describe.skipIf(!migrationUrl)("the open-payout backfill", { timeout: 240_000 }, () => {
   it("lists exactly what it then does, leaves what cannot be done, and finds nothing left", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransaction(pool);
+      await beforeBackfill(pool);
       // Seller 1: two open payouts that combine, both with a bill nobody sent, and a refund line
       // for the same payment on both (the one-line-per-payment rule means they are added together).
       const one = await seller(pool);
@@ -333,9 +341,55 @@ describe.skipIf(!migrationUrl)("the open-payout backfill", { timeout: 240_000 },
     });
   });
 
+  it("cancels a payout's bills only when every one of them can be, and otherwise keeps them all", async () => {
+    await withTemporaryDatabase(async (pool) => {
+      await beforeBackfill(pool);
+      const who = await seller(pool);
+      const mixed = await openPayout(pool, who, { net: "50.00" });
+      const reference = `LAX-BID-BILL-${mixed}`;
+      const insert = (state: string, mode: string, extra: string) =>
+        pool.query(
+          `insert into accounting_document (product, legal_entity, kind, lax_reference, source_event_ref,
+                  payload, net_pence, vat_pence, gross_pence, state, target_provider, target_mode ${extra.split("|")[0]})
+           values ('bid', 'london_auction_xchange', 'bill', $1, $2, '{}'::jsonb, 5000, 0, 5000, $3,
+                   'books', $4 ${extra.split("|")[1]}) returning id`,
+          [reference, `domain_event:${randomUUID()}`, state, mode],
+        );
+      // The same payout's bill for two books: one never sent, one already sent.
+      const unsent = ((await insert("pending", "dry_run", "|")).rows[0] as { id: string }).id;
+      const sentRow = (
+        await insert(
+          "issued",
+          "live",
+          ", provider, provider_id, provider_number, attempts|, 'books', 'zb-2', 'B-2', 1",
+        )
+      ).rows[0] as { id: string };
+
+      const dry = await report(pool);
+      expect(dry.combine.booksBills).toEqual([]);
+      expect(dry.leftWithSentBill.map((b) => b.documentId).sort()).toEqual(
+        [unsent, sentRow.id].sort(),
+      );
+      const done = await apply(pool);
+      expect(done.voided).toEqual([]);
+      const states = await pool.query<{ state: string }>(
+        "select state from accounting_document where id = any($1) order by state",
+        [[unsent, sentRow.id]],
+      );
+      expect(states.rows.map((r) => r.state)).toEqual(["issued", "pending"]);
+      expect(
+        (
+          await pool.query("select bill_version, bill_at_creation from payout where id = $1", [
+            mixed,
+          ])
+        ).rows[0],
+      ).toEqual({ bill_version: 1, bill_at_creation: true });
+    });
+  });
+
   it("builds the one-open-payout index once no seller has two, and then refuses a second", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransaction(pool);
+      await beforeBackfill(pool);
       const who = await seller(pool);
       await openPayout(pool, who, { net: "10.00" });
       await openPayout(pool, who, { net: "20.00" });
@@ -358,7 +412,7 @@ describe.skipIf(!migrationUrl)("the open-payout backfill", { timeout: 240_000 },
 
   it("leaves a seller's open payouts alone when one was attempted, and says the index waits", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransaction(pool);
+      await beforeBackfill(pool);
       const who = await seller(pool);
       await openPayout(pool, who, { failureReason: "stripe_transfer_failed: declined" });
       await openPayout(pool, who, { net: "30.00" });
@@ -372,7 +426,7 @@ describe.skipIf(!migrationUrl)("the open-payout backfill", { timeout: 240_000 },
 
   it("billed again, a payout's second bill has its own reference so the cancelled one stays taken", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransaction(pool);
+      await beforeBackfill(pool);
       const who = await seller(pool);
       const payoutId = await openPayout(pool, who);
       await bill(pool, payoutId, "pending");

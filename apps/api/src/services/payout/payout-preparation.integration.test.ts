@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createDb } from "@auction/db";
+import { type Database, createDb } from "@auction/db";
 import {
   consignmentAgreement,
   domainEvent,
@@ -31,6 +31,9 @@ import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
+import { DomainEventSink } from "../domain-event-sink.js";
+import { DomainEventPublisher } from "../domain-event.publisher.js";
+import { apiDomainEventSinkPort } from "./finance-payout-bridge.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 
@@ -241,20 +244,27 @@ describe.skipIf(!HAS_DB)("preparing a seller's open payout (integration)", () =>
   });
 
   it("reads the clearing settings as stored: an unset hold is unset, never a default", async () => {
-    const reader = new DrizzlePayoutClearingSettingsReader(db);
-    const before = await reader.read();
-    // Held and start settings have no row until they are set; the period has its default.
-    expect(before.holdDays.stripe).toBeNull();
-    expect(before.settlementStart).toBeNull();
-    expect(before.settlementPeriodBusinessDays).toBe(10);
-    await db.execute(sql`
-      insert into bid_finance_setting (key, value) values ('payout_hold_days_stripe', '9')
-      on conflict (key) do update set value = excluded.value`);
-    try {
-      expect((await reader.read()).holdDays.stripe).toBe(9);
-    } finally {
-      await db.execute(sql`delete from bid_finance_setting where key = 'payout_hold_days_stripe'`);
-    }
+    class Rollback extends Error {}
+    // Read inside a transaction that is rolled back, so the shared settings rows are never changed.
+    await expect(
+      db.transaction(async (tx) => {
+        const reader = new DrizzlePayoutClearingSettingsReader(tx as unknown as Database);
+        await tx.execute(sql`delete from bid_finance_setting
+          where key in ('payout_hold_days_stripe', 'payout_settlement_start')`);
+        const before = await reader.read();
+        // Holds and the start have no row until they are set; the period has its default.
+        expect(before.holdDays.stripe).toBeNull();
+        expect(before.settlementStart).toBeNull();
+        expect(before.settlementPeriodBusinessDays).toBe(10);
+        await tx.execute(sql`
+          insert into bid_finance_setting (key, value) values
+            ('payout_hold_days_stripe', '9'), ('payout_settlement_start', 'cleared_date')`);
+        const after = await reader.read();
+        expect(after.holdDays.stripe).toBe(9);
+        expect(after.settlementStart).toBe("cleared_date");
+        throw new Rollback();
+      }),
+    ).rejects.toBeInstanceOf(Rollback);
   });
 
   it("prepares nothing, opens nothing and reads nothing while a hold or the start is unset", async () => {
@@ -373,6 +383,44 @@ describe.skipIf(!HAS_DB)("preparing a seller's open payout (integration)", () =>
     }
   });
 
+  it("writes its events through the real publisher: a new payout is announced and every run is on its history", async () => {
+    const seller = await newSeller();
+    await sale({ seller, paidAt: "2026-11-01T10:00:00Z" });
+    const events = new DomainEventSink(
+      new DomainEventPublisher({ publishValidateMode: "enforce" }),
+      db,
+    );
+    const real: PayoutSettlementDeps = { ...deps, domainEventSink: apiDomainEventSinkPort(events) };
+    const first = await createSettlement(real, null, {
+      legalEntityId: seller,
+      periodEnd: new Date("2026-12-01T10:00:00Z"),
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    await sale({ seller, paidAt: "2026-11-02T10:00:00Z" });
+    const second = await createSettlement(real, null, {
+      legalEntityId: seller,
+      periodEnd: new Date("2026-12-02T10:00:00Z"),
+    });
+    expect(second.ok).toBe(true);
+    const stored = await db
+      .select({ type: domainEvent.eventType, payload: domainEvent.payload })
+      .from(domainEvent)
+      .where(eq(domainEvent.aggregateId, first.payout.id))
+      .orderBy(asc(domainEvent.id));
+    expect(stored.map((e) => e.type)).toEqual([
+      "payout.settlement_created",
+      "payout.prepared",
+      "payout.prepared",
+    ]);
+    expect(stored.map((e) => (e.payload as { created?: boolean }).created)).toEqual([
+      undefined,
+      true,
+      false,
+    ]);
+    await db.delete(domainEvent).where(eq(domainEvent.aggregateId, first.payout.id));
+  });
+
   it("two runs at once make one payout with each sale once", async () => {
     for (let round = 0; round < 3; round += 1) {
       const seller = await newSeller();
@@ -477,26 +525,78 @@ describe.skipIf(!HAS_DB)("preparing a seller's open payout (integration)", () =>
     ).toBe(0);
   });
 
-  it("adds nothing for a seller left with several open payouts, until they are combined", async () => {
+  it("a dispute line held while the payout was being paid and the same payment's reinstated line after it left make one line", async () => {
     const seller = await newSeller();
     await sale({ seller, paidAt: "2026-11-01T10:00:00Z" });
-    for (const net of ["10.00", "20.00"]) {
-      await repo.create({
+    const first = await prepare(seller, "2026-12-01T10:00:00Z");
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const [onPayout] = await linesOf(first.payout.id);
+    const paymentId = onPayout?.paymentId as string;
+    await db
+      .update(payout)
+      .set({ failureReason: "stripe_transfer_outcome_unknown: api_error - dropped" })
+      .where(eq(payout.id, first.payout.id));
+    const post = (amount: string) =>
+      adjustments.addPaymentLineToOpenPayoutOrCreateClawbackFull({
         legalEntityId: seller,
-        periodStart: new Date("2026-11-01T00:00:00Z"),
-        periodEnd: new Date("2026-11-02T00:00:00Z"),
-        grossAmount: net,
-        platformFee: "0.00",
-        stripeFee: "0.00",
-        netAmount: net,
-        currency: "GBP",
+        paymentId,
+        amount,
+        kind: "dispute",
+        sourceEventId: `evt_${randomUUID()}`,
+        note: "Dispute fixture",
       });
-    }
-    expect(await prepare(seller, "2026-12-01T10:00:00Z")).toMatchObject({
-      ok: false,
-      reason: "needs_combining",
+    // Funds withdrawn while the payout is being paid: held.
+    await post("-25.00");
+    // The payout is settled and leaves open; the funds are reinstated before anything opens one.
+    await db
+      .update(payout)
+      .set({ status: "in_transit", failureReason: null })
+      .where(eq(payout.id, first.payout.id));
+    await post("25.00");
+    const open = await scheduled(seller);
+    expect(open).toHaveLength(1);
+    const lines = (await linesOf(open[0]?.id as string)).filter((l) => l.kind === "dispute");
+    // One line for the payment: the withdrawal and the reinstatement net to nothing.
+    expect(lines).toHaveLength(1);
+    expect(Number(lines[0]?.amount)).toBe(0);
+    expect(
+      (await db.select().from(payoutLine).where(eq(payoutLine.heldLegalEntityId, seller))).length,
+    ).toBe(0);
+  });
+
+  it("opens a payout for a seller whose only waiting money is a line held while the last one was being paid", async () => {
+    const seller = await newSeller();
+    await sale({ seller, paidAt: "2026-11-01T10:00:00Z" });
+    const first = await prepare(seller, "2026-12-01T10:00:00Z");
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const [onPayout] = await linesOf(first.payout.id);
+    await db
+      .update(payout)
+      .set({ failureReason: "stripe_transfer_outcome_unknown: api_error - dropped" })
+      .where(eq(payout.id, first.payout.id));
+    await adjustments.addPaymentLineToOpenPayoutOrCreateClawbackFull({
+      legalEntityId: seller,
+      paymentId: onPayout?.paymentId as string,
+      amount: "-30.00",
+      kind: "dispute",
+      sourceEventId: `evt_${randomUUID()}`,
+      note: "Dispute fixture",
     });
-    expect(await scheduled(seller)).toHaveLength(2);
+    await db
+      .update(payout)
+      .set({ status: "in_transit", failureReason: null })
+      .where(eq(payout.id, first.payout.id));
+    // No sale is waiting; the held line alone brings the seller into the next hourly pass.
+    expect(await repo.listLegalEntityIdsWithHeldLines()).toContain(seller);
+    const opened = await prepare(seller, "2026-12-02T10:00:00Z");
+    expect(opened.ok).toBe(true);
+    if (!opened.ok) return;
+    expect(opened.created).toBe(true);
+    expect(opened.payout).toMatchObject({ grossAmount: "-30.00", netAmount: "-30.00" });
+    expect((await linesOf(opened.payout.id)).map((l) => l.kind)).toEqual(["dispute"]);
+    expect(await repo.hasHeldLines(seller)).toBe(false);
   });
 
   describe("against a transfer that starts at the same time", () => {

@@ -836,6 +836,8 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
   it("reports how open payouts would combine and which Books bills would be voided, writing nothing", async () => {
     await withTemporaryDatabase(async (pool) => {
       await runMigrationsPerTransaction(pool);
+      // The database before the backfill: sellers with several open payouts, so no index yet.
+      await pool.query("drop index if exists payout_one_open_per_seller_uidx");
       const world = await seedWorld(pool);
       const oldest = await seedPayout(pool, world, {
         createdAt: "2026-11-01T10:00:00Z",
