@@ -20,6 +20,12 @@ import {
   API_ENQUIRY_INBOUND_QUARANTINE_TABLES,
   API_PAYMENT_REFUND_TABLES,
   API_PAYMENT_TRANSFER_REFERENCE_TABLES,
+  API_PAYOUT_APPROVAL_UPDATE_COLUMNS,
+  API_PAYOUT_COLUMN_UPDATE_TABLES,
+  API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
+  API_PAYOUT_FREE_UPDATE_TABLES,
+  API_PAYOUT_RECORD_TABLES,
+  API_PAYOUT_STATEMENT_TABLES,
   API_PRIVATE_SALE_ARTWORK_HISTORY_TABLES,
   API_READ_TABLES,
   API_REFUND_REVERSAL_TABLES,
@@ -1064,6 +1070,41 @@ describe("migrate-roles invariants", () => {
     const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
     expect(source).toMatch(
       /API_SALE_PADDLE_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);/,
+    );
+  });
+
+  it("lets the Bid API add and update payout money records, only add statements, and never delete either; the worker only reads them", async () => {
+    const names = [...API_PAYOUT_RECORD_TABLES, ...API_PAYOUT_STATEMENT_TABLES];
+    expect(names).toEqual([
+      "payout_disbursement",
+      "payout_approval",
+      "payout_seller_preference",
+      "payout_statement",
+    ]);
+    for (const name of names) {
+      expect([...API_DENY_TABLES]).not.toContain(name);
+      expect([...WORKER_DENY_TABLES]).not.toContain(name);
+      expect([...WORKER_FULL_TABLES]).not.toContain(name);
+      expect([...WORKER_READ_TABLES]).toContain(name);
+    }
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    expect([...API_PAYOUT_FREE_UPDATE_TABLES]).toEqual(["payout_seller_preference"]);
+    expect(API_PAYOUT_COLUMN_UPDATE_TABLES.map(([table]) => table)).toEqual([
+      "payout_disbursement",
+      "payout_approval",
+    ]);
+    // What was paid, to whom and for how much, and who asked, are never rewritten.
+    for (const never of ["payout_id", "line_id", "method", "amount_minor", "recorded_by_user_id"]) {
+      expect([...API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).not.toContain(never);
+    }
+    for (const never of ["payout_id", "method", "approved_net_minor", "requested_by_user_id"]) {
+      expect([...API_PAYOUT_APPROVAL_UPDATE_COLUMNS]).not.toContain(never);
+    }
+    expect(source).toMatch(
+      /API_PAYOUT_RECORD_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{[\s\S]*?free \? "INSERT, SELECT, UPDATE" : "INSERT, SELECT"/,
+    );
+    expect(source).toMatch(
+      /API_PAYOUT_STATEMENT_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);/,
     );
   });
 

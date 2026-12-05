@@ -376,7 +376,7 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
     if (!row) return null;
     return {
       id: row.id,
-      payoutId: row.payoutId,
+      payoutId: input.payoutId,
       paymentId: null,
       privateSaleDealId: row.privateSaleDealId,
       amount: String(row.amount),
@@ -410,7 +410,7 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
     if (!row) throw new Error("private sale deal refund line was not created");
     return {
       id: row.id,
-      payoutId: row.payoutId,
+      payoutId: input.payoutId,
       paymentId: null,
       privateSaleDealId: null,
       amount: String(row.amount),

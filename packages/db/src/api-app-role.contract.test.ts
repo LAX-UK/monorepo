@@ -6,6 +6,10 @@ import {
   API_ACCOUNTING_REQUEUE_COLUMNS,
   API_ACCOUNTING_SETTING_TABLES,
   API_DENY_TABLES,
+  API_PAYOUT_COLUMN_UPDATE_TABLES,
+  API_PAYOUT_FREE_UPDATE_TABLES,
+  API_PAYOUT_RECORD_TABLES,
+  API_PAYOUT_STATEMENT_TABLES,
   API_PRODUCT_PROFILE_TABLES,
   API_READ_TABLES,
   API_SALE_PADDLE_TABLES,
@@ -919,6 +923,35 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
           (SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS as readonly string[]).includes(column),
         );
       }
+    });
+  });
+
+  it("adds, reads and updates payout money records but never deletes one, and only adds and reads statements", async () => {
+    await withApiClient(async (client) => {
+      const privileges = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"];
+      const records = await readTablePrivileges(client, API_PAYOUT_RECORD_TABLES, privileges);
+      // Only a seller's preference is updated freely; the other records only in their own columns.
+      expectTablePrivileges(records, (row) =>
+        row.privilege === "UPDATE"
+          ? (API_PAYOUT_FREE_UPDATE_TABLES as readonly string[]).includes(row.table_name)
+          : ["SELECT", "INSERT"].includes(row.privilege),
+      );
+      for (const [table, allowed] of API_PAYOUT_COLUMN_UPDATE_TABLES) {
+        const columns = await client.query<{ column_name: string; allowed: boolean }>(
+          `select column_name,
+                  has_column_privilege(current_user, 'public.' || $1, column_name, 'UPDATE') as allowed
+             from information_schema.columns
+            where table_schema = 'public' and table_name = $1`,
+          [table],
+        );
+        for (const column of columns.rows) {
+          expect(column.allowed, `${table}.${column.column_name}`).toBe(
+            (allowed as readonly string[]).includes(column.column_name),
+          );
+        }
+      }
+      const statements = await readTablePrivileges(client, API_PAYOUT_STATEMENT_TABLES, privileges);
+      expectTablePrivileges(statements, (row) => ["SELECT", "INSERT"].includes(row.privilege));
     });
   });
 

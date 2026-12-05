@@ -2927,6 +2927,13 @@
       "when": 1814961600000,
       "tag": "0425_atg_auction_remote_state",
       "breakpoints": true
+    },
+    {
+      "idx": 418,
+      "version": "7",
+      "when": 1815048000000,
+      "tag": "0426_payout_modes_schema",
+      "breakpoints": true
     }
   ]
 }

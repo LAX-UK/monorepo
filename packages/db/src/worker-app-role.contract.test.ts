@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import { readUserReadCutoverFromEnv } from "./applied-user-read-cutover.js";
 import { createDb } from "./client.js";
 import {
+  API_PAYOUT_RECORD_TABLES,
+  API_PAYOUT_STATEMENT_TABLES,
   FINANCE_SETTING_READ_TABLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
   SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS,
@@ -164,6 +166,17 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
       for (const column of ["zoho_product_id", "register_id", "place", "override_reason"]) {
         expect(allowed, column).not.toContain(column);
       }
+    });
+  });
+
+  it("reads payout money records and statements and never writes them", async () => {
+    await withWorkerClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        [...API_PAYOUT_RECORD_TABLES, ...API_PAYOUT_STATEMENT_TABLES],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expectTablePrivileges(rows, (row) => row.privilege === "SELECT");
     });
   });
 

@@ -43,7 +43,8 @@ describe("migration 0324 payout transfer blocked", () => {
         /'([a-z_]+)'/g,
       ),
     ].map((m) => m[1]);
-    expect([...schemaList].sort()).toEqual([...payoutStatuses].sort());
+    // The stored statuses the app knows, and the two a later migration adds (sending, void).
+    expect([...schemaList].sort()).toEqual([...payoutStatuses, "sending", "void"].sort());
   });
 
   it("rolls back by moving blocked rows to failed, with the reason prefixed, before narrowing", () => {
