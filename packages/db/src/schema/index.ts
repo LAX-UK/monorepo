@@ -23,6 +23,7 @@ export * from "./onsite-event-check-in-log.js";
 export * from "./bids.js";
 export * from "./sale-registration.js";
 export * from "./sale-paddle.js";
+export * from "./lax-auctions-use.js";
 export * from "./buyer-agent-authorisation.js";
 export * from "./legal-entity-bidding-limit.js";
 export * from "./legal-entity-invoice-details.js";

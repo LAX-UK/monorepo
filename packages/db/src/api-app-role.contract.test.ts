@@ -18,6 +18,7 @@ import {
   API_STAFF_ACCESS_REQUEST_READ_COLUMNS,
   API_UNLINKED_ORIGINALS_READ_COLUMNS,
   FINANCE_SETTING_READ_TABLES,
+  LAX_AUCTIONS_USE_TABLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
   SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS,
 } from "./migrate-roles.js";
@@ -952,6 +953,19 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
       }
       const statements = await readTablePrivileges(client, API_PAYOUT_STATEMENT_TABLES, privileges);
       expectTablePrivileges(statements, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+    });
+  });
+
+  it("records and reads LAX Auctions use, and never deletes or truncates it", async () => {
+    await withApiClient(async (client) => {
+      const rows = await readTablePrivileges(client, LAX_AUCTIONS_USE_TABLES, [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+      ]);
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT", "UPDATE"].includes(row.privilege));
     });
   });
 

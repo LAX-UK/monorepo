@@ -39,6 +39,7 @@ import {
   AUTH_POLICY_TABLES,
   AUTH_READ_TABLES,
   FINANCE_SETTING_READ_TABLES,
+  LAX_AUCTIONS_USE_TABLES,
   LIFT_ZOHO_CAMPAIGNS_OPT_OUT_ROLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
   SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS,
@@ -1058,6 +1059,18 @@ describe("migrate-roles invariants", () => {
     const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
     expect(source).toMatch(
       /API_DELIVERY_REFUND_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);/,
+    );
+  });
+
+  it("lets the Bid API record LAX Auctions use but never delete it, and the worker write and erase it", async () => {
+    expect([...LAX_AUCTIONS_USE_TABLES]).toEqual(["lax_auctions_use"]);
+    expect([...WORKER_ANONYMISATION_DELETE_TABLES]).toContain("lax_auctions_use");
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    expect(source).toMatch(
+      /LAX_AUCTIONS_USE_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);/,
+    );
+    expect(source).toMatch(
+      /for \(const tableName of LAX_AUCTIONS_USE_TABLES\) \{\s+await grantIfExists\(client, "worker_app", tableName, "INSERT, SELECT, UPDATE"\);/,
     );
   });
 

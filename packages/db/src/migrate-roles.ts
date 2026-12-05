@@ -321,6 +321,12 @@ export const API_DELIVERY_REFUND_TABLES = ["payment_group_delivery_refund"] as c
  */
 export const API_SALE_PADDLE_TABLES = ["sale_paddle"] as const;
 /**
+ * Who has used LAX Auctions (migration 0427). api_app records a sign-in (insert, then update the
+ * latest time) and never deletes; worker_app also writes it (the joined projector and merges) and
+ * deletes the row when the account is erased. No other role has access.
+ */
+export const LAX_AUCTIONS_USE_TABLES = ["lax_auctions_use"] as const;
+/**
  * The money records of seller payouts (migration 0426): each money movement, each second-person
  * approval and each seller's way of being paid. api_app adds and reads them and never deletes
  * one (they are the finance record of what was paid and approved). It updates a seller's
@@ -1339,6 +1345,8 @@ export const WORKER_ANONYMISATION_DELETE_TABLES = [
   "notification_preference",
   "notification_account_mute",
   "user_ui_preference",
+  /** Who has used LAX Auctions: the row only describes the person (migration 0427). */
+  ...LAX_AUCTIONS_USE_TABLES,
   /** Email-only alert sign-ups: erased by account and by address (cascades to topics, matches, digests). */
   "bid_alert_subscriber",
   "visitor_sale_alert_subscriber",
@@ -1937,6 +1945,10 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
             continue;
           }
+          if ((LAX_AUCTIONS_USE_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
+            continue;
+          }
           if ((API_SALE_PADDLE_TABLES as readonly string[]).includes(tableName)) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
             continue;
@@ -2415,6 +2427,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         );
         for (const tableName of WORKER_ANONYMISATION_DELETE_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "SELECT, DELETE");
+        }
+        for (const tableName of LAX_AUCTIONS_USE_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
         }
         for (const [tableName, columns] of WORKER_SHOP_ENQUIRY_READ_COLUMNS) {
           await grantColumnSelectIfExists(client, "worker_app", tableName, columns);

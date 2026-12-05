@@ -77,6 +77,14 @@ export const envSchema = z
     ZOHO_CAMPAIGNS_LIST_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     /** ATG (GAP API) White Label sync. Off by default; see docs/integrations/atg.md. */
     ATG_SYNC_ENABLED: z.preprocess(parseOptionalBooleanFlag, z.boolean().default(false)),
+    /**
+     * The day LAX Auctions recording starts (an ISO date-time), the same value in the API and the
+     * worker. Empty means not started: sign-ins and joined events are not recorded.
+     */
+    LAX_AUCTIONS_RECORDING_FROM: z.preprocess(
+      emptyToUndefined,
+      z.string().datetime({ offset: true }).optional(),
+    ),
     ATG_API_BASE_URL: z.preprocess(
       emptyToUndefined,
       z.string().url().default("https://api.globalauctionplatform.com"),

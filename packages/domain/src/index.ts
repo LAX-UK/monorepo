@@ -1786,3 +1786,12 @@ export {
   STAFF_SALE_RUNS_ON_LABEL,
   staffSaleStateLabel,
 } from "./staff-state-words.js";
+export {
+  type LaxAuctionsAccountUse,
+  type LaxAuctionsUse,
+  NO_LAX_AUCTIONS_USE,
+  isEmptyLaxAuctionsUse,
+  mergeLaxAuctionsUse,
+  recordLaxAuctionsJoined,
+  recordLaxAuctionsSignIn,
+} from "./lax-auctions-use.js";

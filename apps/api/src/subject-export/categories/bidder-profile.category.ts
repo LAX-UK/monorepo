@@ -3,11 +3,13 @@ import {
   bidUserProfile,
   buyerAgentAuthorisation,
   category,
+  laxAuctionsUse,
   legalEntity,
   sale,
   saleRegistration,
   userCategoryInterest,
 } from "@auction/db/schema";
+import type { LaxAuctionsUse } from "@auction/domain";
 import {
   type ExportSource,
   SourcedExportCategory,
@@ -35,6 +37,7 @@ export type BidderProfileInput = {
   };
   paddles: { paddleNumber: number; sale: { id: string; title: string } }[];
   interests: string[];
+  laxAuctions: LaxAuctionsUse | null;
   authorisations: {
     id: string;
     organisation: string;
@@ -74,6 +77,11 @@ export function mapBidderProfile(input: BidderProfileInput, webOrigin: string) {
       termsVersion: profile.termsVersion,
       interestsCompletedAt: iso(profile.categoryInterestsOnboardingCompletedAt),
       preferredPaddleNumber: profile.preferredPaddleNumber,
+    },
+    laxAuctions: {
+      joinedAt: iso(input.laxAuctions?.joinedAt ?? null),
+      firstSignedInAt: iso(input.laxAuctions?.firstSignedInAt ?? null),
+      lastSignedInAt: iso(input.laxAuctions?.lastSignedInAt ?? null),
     },
     agentAuthorisations: input.authorisations.map((auth) => ({
       id: auth.id,
@@ -149,6 +157,16 @@ export class BidderProfileCategory extends SourcedExportCategory {
       .where(eq(userCategoryInterest.userId, subjectId))
       .orderBy(asc(userCategoryInterest.sortOrder));
 
+    const [laxAuctions] = await db
+      .select({
+        joinedAt: laxAuctionsUse.joinedAt,
+        firstSignedInAt: laxAuctionsUse.firstSignedInAt,
+        lastSignedInAt: laxAuctionsUse.lastSignedInAt,
+      })
+      .from(laxAuctionsUse)
+      .where(eq(laxAuctionsUse.subjectId, subjectId))
+      .limit(1);
+
     const authorisations = await db
       .select({
         id: buyerAgentAuthorisation.id,
@@ -182,6 +200,7 @@ export class BidderProfileCategory extends SourcedExportCategory {
           : [{ paddleNumber: row.paddleNumber, sale: { id: row.saleId, title: row.saleTitle } }],
       ),
       interests: interests.map((row) => row.name),
+      laxAuctions: laxAuctions ?? null,
       authorisations: authorisations.map((row) => ({
         id: row.id,
         organisation: row.organisation,
