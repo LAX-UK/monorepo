@@ -1623,6 +1623,7 @@ export {
   type AtgOwnedStaffStateFacts,
   type OtherStaffStateFacts,
   type SaleSetupFacts,
+  type SaleStaffRead,
   type SaleStaffStateFacts,
   type StaffSaleAtgStep,
   type StaffSaleBucket,

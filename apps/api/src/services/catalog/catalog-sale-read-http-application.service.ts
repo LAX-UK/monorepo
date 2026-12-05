@@ -68,11 +68,12 @@ export class CatalogSaleReadHttpApplicationService
         staffRoles: staff,
       });
       return {
-        data: rows.map(({ sale, lotCount, previewLots, resultsSummary }) => ({
+        data: rows.map(({ sale, lotCount, previewLots, resultsSummary, staff }) => ({
           sale,
           lots: previewLots,
           lotCount,
           resultsSummary,
+          ...(staff ? { staff } : {}),
         })),
       };
     };

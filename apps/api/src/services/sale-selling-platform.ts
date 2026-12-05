@@ -30,9 +30,32 @@ export async function withSellingPlatforms<T extends Sale>(
   reader: Pick<ISaleChannelReader, "getSaleOwnerships"> | null | undefined,
   sales: T[],
 ): Promise<T[]> {
+  return applySellingPlatforms(await loadDraftOwnerships(reader, sales), sales);
+}
+
+/** One batched read of where each draft sale sells; other statuses are never looked up. */
+export async function loadDraftOwnerships(
+  reader: Pick<ISaleChannelReader, "getSaleOwnerships"> | null | undefined,
+  sales: ReadonlyArray<Pick<Sale, "id" | "status">>,
+): Promise<Map<string, AtgSaleOwnershipSnapshot>> {
   const draftIds = sales.filter((s) => s.status === "draft").map((s) => s.id);
-  if (!reader || draftIds.length === 0) return sales;
-  const ownership = await reader.getSaleOwnerships(draftIds);
+  if (!reader || draftIds.length === 0) return new Map();
+  return reader.getSaleOwnerships(draftIds);
+}
+
+/** ATG has reported every lot it was sent as ended (false when no lot was sent). */
+export function isAtgBiddingClosed(
+  owned: Pick<AtgSaleOwnershipSnapshot, "atgLotCount" | "atgEndedLotCount">,
+): boolean {
+  return owned.atgLotCount > 0 && owned.atgEndedLotCount >= owned.atgLotCount;
+}
+
+/** The pure half of {@link withSellingPlatforms}: tags sales from ownership already read. */
+export function applySellingPlatforms<T extends Sale>(
+  ownership: ReadonlyMap<string, AtgSaleOwnershipSnapshot>,
+  sales: T[],
+): T[] {
+  if (ownership.size === 0) return sales;
   return sales.map((s) => {
     const owned = ownership.get(s.id);
     if (!owned) return s;
@@ -44,7 +67,7 @@ export async function withSellingPlatforms<T extends Sale>(
       sellingPlatform: "atg",
       atgAuctionState: ended ? "ended" : "live",
       atgDistribution: owned.atgDistribution,
-      atgBiddingClosed: owned.atgLotCount > 0 && owned.atgEndedLotCount >= owned.atgLotCount,
+      atgBiddingClosed: isAtgBiddingClosed(owned),
       atgLotCount: owned.atgLotCount,
       ...(owned.atgWhiteLabelUrl ? { atgWhiteLabelUrl: owned.atgWhiteLabelUrl } : {}),
       ...(owned.atgSaleroomUrl ? { atgSaleroomUrl: owned.atgSaleroomUrl } : {}),

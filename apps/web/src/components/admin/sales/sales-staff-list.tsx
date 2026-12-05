@@ -1,6 +1,6 @@
 "use client";
 
-import { AtgListMarker } from "@/components/admin/atg/selling-platform-badge";
+import { SaleSegments } from "@/components/admin/sales/sale-state-line";
 import { type SaleActionTarget, useSaleActions } from "@/components/admin/sales/use-sale-actions";
 import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operations";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
@@ -54,6 +54,38 @@ export type SalesStaffListProps = {
   filtered: boolean;
 };
 
+/** Stacked rows line their text up with the title, past the thumbnail and its gap. */
+const STACKED_TEXT = "block whitespace-normal pl-11 text-staff-muted";
+
+/**
+ * The sale's first cell. In a table row the line under the title carries the notes too. Stacked,
+ * only the title is here and wraps: the line and the notes get their own full-width rows below.
+ */
+function saleCell(row: SalesStaffRow, href: string, stacked: boolean) {
+  const line = stacked ? undefined : (
+    <>
+      <SaleSegments segments={row.line.facts} />
+      {row.line.notes.length > 0 ? (
+        <>
+          <span aria-hidden>{" · "}</span>
+          <SaleSegments segments={row.line.notes} />
+        </>
+      ) : null}
+    </>
+  );
+  return (
+    <PrimaryCell
+      href={href}
+      Link={Link}
+      wrap={stacked}
+      thumbnail={{ src: row.coverImageUrl, missingLabel: "No cover image yet" }}
+      secondary={line}
+    >
+      {row.title}
+    </PrimaryCell>
+  );
+}
+
 export function saleActionTarget(row: SalesStaffRow): SaleActionTarget {
   return {
     id: row.id,
@@ -94,31 +126,57 @@ export function SalesStaffList(props: SalesStaffListProps) {
       {
         id: "sale",
         header: "Sale",
+        mobile: "hidden",
+        cell: (row) => saleCell(row, recordHref(row), false),
+      },
+      {
+        // The stacked row: the title and its line wrap instead of being cut, the notes sit below.
+        id: "sale-stacked",
+        header: "Sale",
+        phoneOnly: true,
         mobile: "title",
+        truncate: false,
+        cell: (row) => saleCell(row, recordHref(row), true),
+      },
+      {
+        id: "facts",
+        header: "Facts",
+        phoneOnly: true,
+        mobile: "detail",
         cell: (row) => (
-          <PrimaryCell
-            href={recordHref(row)}
-            Link={Link}
-            thumbnail={{ src: row.coverImageUrl, missingLabel: "No cover image yet" }}
-            secondary={row.context}
-          >
-            {row.title}
-          </PrimaryCell>
+          <span className={STACKED_TEXT}>
+            <SaleSegments segments={row.line.facts} />
+          </span>
         ),
+      },
+      {
+        id: "note",
+        header: "State",
+        phoneOnly: true,
+        mobile: "detail",
+        cell: (row) =>
+          row.line.notes.length > 0 ? (
+            <span className={STACKED_TEXT}>
+              <SaleSegments segments={row.line.notes} />
+            </span>
+          ) : null,
       },
       {
         id: "status",
         header: "Status",
-        width: "132px",
+        width: "148px",
         mobile: "badge",
         truncate: false,
         cell: (row) => (
           <span className="inline-flex flex-wrap items-center gap-1.5">
-            <StatusBadge tone={row.status.tone} live={row.status.live ?? false}>
+            <StatusBadge
+              tone={row.status.tone}
+              live={row.status.live ?? false}
+              {...(row.status.shape ? { shape: row.status.shape } : {})}
+            >
               {row.status.label}
             </StatusBadge>
             {row.isTest ? <StatusBadge tone="neutral">Test</StatusBadge> : null}
-            {row.onAtg ? <AtgListMarker label="Linked to ATG" /> : null}
           </span>
         ),
       },
@@ -137,7 +195,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
         width: "176px",
         sortable: true,
         defaultSortDirection: "asc",
-        mobile: "meta",
+        mobile: "hidden",
         truncate: false,
         cell: (row) => <StaffDate value={row.startsAt} withTime />,
       },
@@ -148,7 +206,26 @@ export function SalesStaffList(props: SalesStaffListProps) {
         hideBelow: "md",
         mobile: "hidden",
         truncate: false,
-        cell: (row) => <StaffDate value={row.endsAt} withTime />,
+        cell: (row) => (
+          <span className="flex flex-col">
+            <StaffDate value={row.endsAt} withTime />
+            {row.when.endsNote ? (
+              <span className="text-staff-xs text-staff-muted">{row.when.endsNote}</span>
+            ) : null}
+          </span>
+        ),
+      },
+      {
+        id: "when",
+        header: "When",
+        phoneOnly: true,
+        mobile: "meta",
+        truncate: false,
+        cell: (row) => (
+          <span className={STACKED_TEXT}>
+            {row.when.phoneLabel} <StaffDate value={row.when.phoneAt} withTime />
+          </span>
+        ),
       },
       {
         id: "added",

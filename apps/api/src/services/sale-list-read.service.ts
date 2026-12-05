@@ -1,4 +1,4 @@
-import type { SaleResultsSummary } from "@auction/domain";
+import type { SaleResultsSummary, SaleStaffRead } from "@auction/domain";
 import type {
   IInvoicedSalePriceReader,
   ILotRepository,
@@ -22,9 +22,16 @@ import { presentLotsForPublic } from "../lib/public-lot-result.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type { ISaleResultsSummaryService } from "./sale-results-summary.service.js";
-import { withAtgLotsOfSales, withSellingPlatforms } from "./sale-selling-platform.js";
+import {
+  applySellingPlatforms,
+  loadDraftOwnerships,
+  withAtgLotsOfSales,
+} from "./sale-selling-platform.js";
+import type { ISaleStaffStateFactsService } from "./sale-staff-state-facts.service.js";
 
 const PREVIEW_LOTS_PER_SALE = 4;
+
+const spreadStaff = (staff: SaleStaffRead | undefined) => (staff ? { staff } : {});
 
 export type SaleListItem = {
   sale: Sale;
@@ -32,6 +39,8 @@ export type SaleListItem = {
   previewLots: LotSummary[];
   /** Results once the sale has ended (or is finalising); `null` before that. */
   resultsSummary: SaleResultsSummary | null;
+  /** What the staff state rule reads of the sale. Staff reads only; never on a public read. */
+  staff?: SaleStaffRead;
 };
 
 export interface ISaleListReadService {
@@ -56,6 +65,8 @@ export class SaleListReadService implements ISaleListReadService {
     private readonly publicLotResults: IPublicLotResultReader | null = null,
     /** Sold lots show what their invoice charged. */
     private readonly invoicedSalePrices: IInvoicedSalePriceReader | null = null,
+    /** Builds the staff state facts for a staff read. */
+    private readonly staffStateFacts: ISaleStaffStateFactsService | null = null,
   ) {}
 
   async listForPublicApi(
@@ -78,11 +89,15 @@ export class SaleListReadService implements ISaleListReadService {
       ...(canPreview ? {} : { includeAtgOwnedDrafts: true, excludeTestSales: true }),
     };
 
-    const sales = await withSellingPlatforms(
-      this.saleChannelReader,
-      await this.saleRepo.list(queryFilter),
-    );
+    const listed = await this.saleRepo.list(queryFilter);
+    // One ownership read serves the platform tags and, for staff, the state facts.
+    const ownerships = await loadDraftOwnerships(this.saleChannelReader, listed);
+    const sales = applySellingPlatforms(ownerships, listed);
     if (sales.length === 0) return { data: [] };
+    const staffReads =
+      canPreview && this.staffStateFacts
+        ? await this.staffStateFacts.forSales(sales, ownerships)
+        : null;
 
     const saleIds = sales.map((s) => s.id);
     const visibilityOpts = canPreview ? undefined : { publicOnly: true as const };
@@ -139,6 +154,7 @@ export class SaleListReadService implements ISaleListReadService {
           mapLotToSummary(maskLotForPublicView(lot, viewer?.role, viewer?.staffRoles)),
         ),
         resultsSummary: summaries.get(sale.id) ?? null,
+        ...spreadStaff(staffReads?.get(sale.id)),
       };
     });
 

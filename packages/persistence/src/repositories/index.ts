@@ -197,6 +197,7 @@ export { DrizzleBidHomeSettings } from "./drizzle-bid-home-settings.js";
 export { DrizzleQrCodeScanPersister } from "./drizzle-qr-code-scan.persister.js";
 export { DrizzleSaleroomOnBlockReader } from "./drizzle-saleroom-on-block.reader.js";
 export { DrizzleSaleroomLiveSessionCounter } from "./drizzle-saleroom-live-session-counter.js";
+export { DrizzleSaleroomPausedReader } from "./drizzle-saleroom-paused.reader.js";
 export { DrizzleFailedJobRepository } from "./drizzle-failed-job.repository.js";
 export { DrizzleFailedJobReviewRepository } from "./drizzle-failed-job-review.repository.js";
 export { DrizzleIntegrationDeadLetterRepository } from "./drizzle-integration-dead-letter.repository.js";

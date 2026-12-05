@@ -2,6 +2,7 @@ import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
 import type { SaleDeleteEligibility } from "@/lib/data/http/admin.server";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import { formatDateTime } from "@/lib/ui/format";
+import type { SaleStaffRead } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 import { toDisplayDate, toRequiredIsoString } from "@auction/validators";
 
@@ -16,6 +17,7 @@ export type AdminSaleBoardInput = {
   lots: Lot[];
   lotCount: number;
   deleteEligibility?: SaleDeleteEligibility | null;
+  staff?: SaleStaffRead;
 };
 
 /** Count lots whose calendar end day falls in the next `days` days from local midnight (normalized 0–1). */
@@ -54,5 +56,10 @@ export function toAdminSaleBoardRow(row: AdminSaleBoardInput): AdminSaleBoardRow
     canDelete: row.deleteEligibility?.canDelete === true,
     ...(row.sale.isTest ? { isTest: true } : {}),
     createdAtIso: toRequiredIsoString(row.sale.createdAt),
+    ...((row.sale.categoryIds?.[0] ?? row.sale.categoryId)
+      ? { categoryId: (row.sale.categoryIds?.[0] ?? row.sale.categoryId) as string }
+      : {}),
+    ...(row.staff ? { staff: row.staff } : {}),
+    ...(row.sale.atgDistribution ? { atgDistribution: row.sale.atgDistribution } : {}),
   };
 }

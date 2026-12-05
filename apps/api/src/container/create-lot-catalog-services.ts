@@ -62,6 +62,7 @@ import {
   SaleResultsSummaryService,
 } from "../services/sale-results-summary.service.js";
 import { SaleSoftDeleteService } from "../services/sale-soft-delete.service.js";
+import { SaleStaffStateFactsService } from "../services/sale-staff-state-facts.service.js";
 import { SaleStatusTransitionService } from "../services/sale-status-transition.service.js";
 import { SaleService } from "../services/sale.service.js";
 import { SalePublishService } from "../services/sale/sale-publish.service.js";
@@ -306,6 +307,7 @@ export function createLotCatalogServices(
     saleResultsSummaryService,
     repos.publicLotResultReader,
     repos.invoicedSalePriceReader,
+    new SaleStaffStateFactsService(repos.saleroomPausedReader, infra.atgSyncQueue != null),
   );
   const pressArchiveReadService = new PressArchiveReadService(
     new SalePressArchiveRepository(saleRepo),

@@ -229,6 +229,17 @@ export type AtgSaleOwnershipSnapshot = {
   atgSaleroomUrl?: string | null;
   /** The last sync or fee check left an error, so ATG may not hold LAX's current fees. */
   atgHasSyncError?: boolean;
+  /** Steps and checks of the link, as ISO instants; null until they happen. Staff reads only. */
+  atgApprovedAt?: string | null;
+  atgPublishedAt?: string | null;
+  atgClosedAt?: string | null;
+  atgLastPolledAt?: string | null;
+  /** How the auction is run on ATG (timed or live). */
+  atgAuctionType?: AtgAuctionType;
+  /** What the last read of the auction itself found; null until the first read. */
+  atgRemoteCheckedAt?: string | null;
+  atgRemotePublished?: boolean | null;
+  atgRemoteMissingAt?: string | null;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */

@@ -69,6 +69,15 @@ describe.skipIf(!HAS_DB)("DrizzleAtgLinkReader counts and lot results (integrati
             atgAuctionId: `atg-${saleId}`,
             remoteStatus: "published",
             distribution: "public_marketplace",
+            ...(saleId === ids.publishedSale
+              ? {
+                  auctionType: "Live",
+                  publishedAt: t,
+                  lastPolledAt: t,
+                  remoteCheckedAt: t,
+                  remotePublished: false,
+                }
+              : {}),
           })),
         );
         await tx.insert(lot).values(
@@ -104,6 +113,22 @@ describe.skipIf(!HAS_DB)("DrizzleAtgLinkReader counts and lot results (integrati
           atgLotCount: 7,
           atgEndedLotCount: 3,
           atgSoldLotCount: 2,
+        });
+        // What the poll stored of the auction itself reaches the staff read; unread stays null.
+        expect(ownership.get(ids.publishedSale)).toMatchObject({
+          atgAuctionType: "Live",
+          atgPublishedAt: t.toISOString(),
+          atgLastPolledAt: t.toISOString(),
+          atgRemoteCheckedAt: t.toISOString(),
+          atgRemotePublished: false,
+          atgRemoteMissingAt: null,
+          atgClosedAt: null,
+        });
+        expect(ownership.get(ids.emptySale)).toMatchObject({
+          atgAuctionType: "Timed",
+          atgLastPolledAt: null,
+          atgRemoteCheckedAt: null,
+          atgRemotePublished: null,
         });
         expect(ownership.get(ids.emptySale)).toMatchObject({
           atgLotCount: 0,

@@ -8,10 +8,12 @@ import {
 } from "@/lib/admin/build-sales-list-page-model";
 import { buildSalesActiveFilterChips } from "@/lib/admin/catalog-active-filter-chips";
 import { resolveSalesListPaginationTotal } from "@/lib/admin/resolve-catalog-list-pagination-total";
+import { departmentNamesById } from "@/lib/admin/sales/department-names";
 import {
   EMPTY_ADMIN_SALES_LIST_SUMMARY,
   getAdminSalesListSummary,
 } from "@/lib/data/http/admin-sales-summary.server";
+import { getServerCategoryReader } from "@/lib/data/http/categories.server";
 import { toAdminSaleBoardRow } from "@/lib/data/view-models/admin-sales.vm";
 
 type SaleListRow = Awaited<ReturnType<typeof salesListController.fetch>>["rows"][number];
@@ -29,7 +31,7 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
     activeFilterCount,
   } = model;
 
-  const [salesSummary, salesResult] = await Promise.all([
+  const [salesSummary, salesResult, departments] = await Promise.all([
     getAdminSalesListSummary().catch(() => EMPTY_ADMIN_SALES_LIST_SUMMARY),
     salesListController.fetch(query).then(
       (result) => ({ err: null as string | null, ...result }),
@@ -39,6 +41,10 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
         hasNextPage: false,
       }),
     ),
+    // A department name is a nicety: without the tree the line simply leaves it out.
+    getServerCategoryReader()
+      .then((reader) => reader.tree())
+      .then(departmentNamesById, () => new Map<string, string>()),
   ]);
 
   const boardRows = salesResult.rows.map(toAdminSaleBoardRow);
@@ -73,6 +79,7 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
   return {
     model,
     salesSummary,
+    departments,
     err: salesResult.err,
     boardRows,
     lensesItems: applySalesLensBadges(lenses, salesSummary.lensCounts),

@@ -1,5 +1,6 @@
 import type { SaleListSortKey } from "@/lib/admin/sales-list-sort";
-import type { SaleDeliveryMode, SaleStatus } from "@auction/types";
+import type { SaleStaffRead } from "@auction/domain";
+import type { AtgDistribution, SaleDeliveryMode, SaleStatus } from "@auction/types";
 
 export type AdminSaleBoardRow = {
   saleId: string;
@@ -20,6 +21,12 @@ export type AdminSaleBoardRow = {
   /** Test sale: hidden from the public and never announced. */
   isTest?: boolean;
   createdAtIso: string;
+  /** The sale's category, whose name is its department. */
+  categoryId?: string;
+  /** What the staff state rule reads; absent when the API sent none. */
+  staff?: SaleStaffRead;
+  /** Where ATG lists the auction; a private test says so on the row. */
+  atgDistribution?: AtgDistribution;
 };
 
 export type SaleColumnSortConfig = {
