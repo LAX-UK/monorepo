@@ -45,6 +45,11 @@ export const listLotsQuerySchema = z.object({
   endingWithinHours: z.coerce.number().int().min(1).max(168).optional(),
   /** When `1`, only lots with zero images (staff attention lens). */
   needsPhotos: z.enum(["1"]).optional(),
+  /**
+   * Staff only (ignored for everyone else): read the status filter as staff see it, so a lot that
+   * sells on ATG counts by what ATG reports of its sale and not by its stored draft status.
+   */
+  staffStatus: z.enum(["1"]).optional(),
   /** When `0`, skip CDN URL resolution (staff lists that do not render thumbnails). */
   resolveImages: z.enum(["0", "1"]).optional(),
   sort: listSort,

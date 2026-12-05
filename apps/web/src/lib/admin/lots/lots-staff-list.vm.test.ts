@@ -1,7 +1,8 @@
 import type { AdminLotTableRow } from "@/lib/admin/catalog/lot-table-row";
 import { lotLensHref } from "@/lib/admin/catalog/lots-lenses";
 import { EMPTY_ADMIN_LOTS_LIST_SUMMARY } from "@/lib/data/http/admin-lots-summary.server";
-import { type AtgLotSellingSummary, toAtgSaleSellingSummary } from "@auction/types";
+import type { LotStaffRead } from "@auction/domain";
+import { ATG_RUNS_ON_HINT, type AtgLotOutcome } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import {
   LOTS_DEFAULT_SORT,
@@ -49,29 +50,78 @@ describe("lots staff list view model", () => {
     expect(lot?.withdrawalRequestedAt).toBe("2026-10-21T10:00:00.000Z");
   });
 
-  it("marks lots listed on ATG, but not lots whose sale sells on lax.bid", () => {
-    const sale = (saleStatus: "draft" | "scheduled", atgLinked: boolean) =>
-      toAtgSaleSellingSummary({
-        saleStatus,
-        atgRemoteStatus: atgLinked ? "published" : null,
-        atgLinked,
-        atgSoldLotCount: 0,
-        atgApprovedAt: null,
-      });
-    const lotOnAtg = { remoteStatus: "1", lastError: null, sold: null, numberOfBids: 0 };
-    const rows = ["lot_atg", "lot_lax", "lot_unpushed"].map((id) => ({ ...row, id }));
-    const [onAtg, lax, unpushed] = toLotsStaffRows(
-      rows,
-      {},
-      new Map<string, AtgLotSellingSummary>([
-        ["lot_atg", { saleId: "sale_1", sale: sale("draft", true), lot: lotOnAtg }],
-        ["lot_lax", { saleId: "sale_1", sale: sale("scheduled", false), lot: lotOnAtg }],
-        ["lot_unpushed", { saleId: "sale_1", sale: sale("draft", true), lot: null }],
-      ]),
-    );
-    expect(onAtg?.onAtg).toBe(true);
-    expect(lax?.onAtg).toBeUndefined();
-    expect(unpushed?.onAtg).toBeUndefined();
+  describe("a lot that sells on ATG", () => {
+    const NOW = new Date("2026-12-13T18:00:00Z");
+    const hour = (offset: number) => new Date(NOW.getTime() + offset * 3_600_000).toISOString();
+    const atgLot = (
+      outcome: AtgLotOutcome,
+      sale: Partial<LotStaffRead["sale"]> = {},
+    ): AdminLotTableRow => ({
+      ...row,
+      status: "draft",
+      hasWinner: false,
+      staff: {
+        outcome,
+        sale: {
+          status: "draft",
+          startTime: hour(-24),
+          endTime: hour(24),
+          sellingPlatform: "atg",
+          atgRemoteStatus: "published",
+          atgLinked: true,
+          atgLotCount: 4,
+          atgEndedLotCount: 0,
+          atgSoldLotCount: 0,
+          atgSyncEnabled: true,
+          atgLastPolledAt: hour(0),
+          ...sale,
+        } as LotStaffRead["sale"],
+      },
+    });
+    const read = (lot: AdminLotTableRow) => toLotsStaffRows([lot], {}, NOW)[0];
+
+    it.each([
+      ["upcoming", atgLot("open", { startTime: hour(24) }), "Upcoming"],
+      ["live", atgLot("open"), "Live"],
+      ["ended on ATG while the auction is open", atgLot("sold"), "Closed"],
+      [
+        "sold in a closed auction",
+        atgLot("sold", { atgRemoteStatus: "closed", atgClosedAt: hour(-1) }),
+        "Sold",
+      ],
+      [
+        "not sold in a closed auction",
+        atgLot("not_sold", { atgRemoteStatus: "closed", atgClosedAt: hour(-1) }),
+        "Not sold",
+      ],
+    ])("reads a %s lot as %s, never as Draft", (_name, lot, label) => {
+      expect(read(lot)?.status.label).toBe(label);
+    });
+
+    it("says where it sells on the line under the title, with its explanation", () => {
+      const lot = read(atgLot("open"));
+      expect(lot?.onAtg).toBe(true);
+      expect(lot?.line.map((segment) => segment.text)).toEqual([
+        "Lot 12",
+        "Ada Lovelace",
+        "On ATG",
+      ]);
+      expect(lot?.line.at(-1)?.hint).toBe(ATG_RUNS_ON_HINT);
+    });
+
+    it("reads a lot with no ATG facts as LAX stores it", () => {
+      const { staff: _staff, ...plain } = atgLot("open");
+      const lot = read({ ...plain, status: "draft" });
+      expect(lot?.status.label).toBe("Draft");
+      expect(lot?.onAtg).toBeUndefined();
+      expect(lot?.line.map((segment) => segment.text)).toEqual(["Lot 12", "Ada Lovelace"]);
+    });
+
+    it("gives a lot of a sale ATG does not own no ATG state", () => {
+      const lot = read(atgLot("open", { sellingPlatform: "lax", atgRemoteStatus: "approved" }));
+      expect(lot?.status.label).toBe("Draft");
+      expect(lot?.onAtg).toBeUndefined();
+    });
   });
 
   it("links the waiting work to the views that hold it, in plain words", () => {

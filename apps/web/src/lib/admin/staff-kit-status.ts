@@ -3,7 +3,12 @@ import { lotOutcome } from "@/lib/lot/lot-outcome";
 import type { StatusBadgeVariant } from "@/lib/presenters/status-presentation";
 import { resolveStatusPresentation } from "@/lib/presenters/status-presentation";
 import type { LotStatusContext, StatusDomain } from "@/lib/presenters/status/core";
-import type { StaffSaleOverlay, StaffSalePhase, StaffSaleState } from "@auction/domain";
+import type {
+  StaffLotPhase,
+  StaffSaleOverlay,
+  StaffSalePhase,
+  StaffSaleState,
+} from "@auction/domain";
 import { type StatusPresentation, humanizeStatus } from "@auction/staff-ui";
 import { type AtgSellingBadge, atgLotStateLabel } from "@auction/types";
 
@@ -32,6 +37,24 @@ const SALE_PHASE_STATUS: Record<StaffSalePhase, StatusPresentation> = {
   ended: { label: "Ended", tone: "neutral", shape: "check" },
   cancelled: { label: "Cancelled", tone: "neutral", shape: "alert" },
 };
+
+/**
+ * A lot that sells on ATG, as staff read it: the state of its sale and what ATG reported of the
+ * lot. Closed is a lot ATG has ended before the auction is closed, so it has no result yet; Sold
+ * and Not sold come once the auction is closed.
+ */
+const LOT_PHASE_STATUS: Record<StaffLotPhase, StatusPresentation> = {
+  upcoming: { label: "Upcoming", tone: "info", shape: "dot" },
+  live: { label: "Live", tone: "live", live: true },
+  closed: { label: "Closed", tone: "neutral", shape: "check" },
+  sold: { label: "Sold", tone: "success" },
+  not_sold: { label: "Not sold", tone: "neutral" },
+};
+
+/** The badge for a lot on ATG. */
+export function staffLotPhaseStatus(phase: StaffLotPhase): StatusPresentation {
+  return LOT_PHASE_STATUS[phase];
+}
 
 type CatalogueDomain =
   | "lot"

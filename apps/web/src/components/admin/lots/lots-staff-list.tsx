@@ -1,7 +1,7 @@
 "use client";
 
-import { AtgListMarker } from "@/components/admin/atg/selling-platform-badge";
 import { type LotActionTarget, useLotActions } from "@/components/admin/lots/use-lot-actions";
+import { SaleSegments } from "@/components/admin/sales/sale-state-line";
 import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operations";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import { ExportButton } from "@/components/exports/export-button";
@@ -31,7 +31,7 @@ import {
   StaffButton,
   type DataView as StaffDataView,
   StaffDate,
-  StatusBadge,
+  StaffStatusBadge,
   TableSearch,
   recordHrefInList,
   staffButtonVariants,
@@ -133,7 +133,7 @@ export function LotsStaffList(props: LotsStaffListProps) {
             href={recordHref(row)}
             Link={Link}
             thumbnail={{ src: row.thumbnailUrl, missingLabel: "No photos yet" }}
-            secondary={row.context}
+            secondary={row.line.length > 0 ? <SaleSegments segments={row.line} /> : null}
           >
             {row.title}
           </PrimaryCell>
@@ -145,14 +145,7 @@ export function LotsStaffList(props: LotsStaffListProps) {
         width: "132px",
         mobile: "badge",
         truncate: false,
-        cell: (row) => (
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            <StatusBadge tone={row.status.tone} live={row.status.live ?? false}>
-              {row.status.label}
-            </StatusBadge>
-            {row.onAtg ? <AtgListMarker label="On ATG" /> : null}
-          </span>
-        ),
+        cell: (row) => <StaffStatusBadge status={row.status} />,
       },
       {
         id: "sale",

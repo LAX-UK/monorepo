@@ -7,6 +7,7 @@ import type {
   LotDeleteEligibility,
   LotWithdrawalRequestTask,
 } from "@/lib/data/http/admin-lots.types";
+import { parseLotStaffRead } from "@/lib/data/http/lot-staff-read.schema";
 import { lotSchema } from "@/lib/data/http/lot.schema";
 import { isIndexableObject, toObjectRecord } from "@/lib/data/http/object-guards";
 import { zCoerceDate, zNullableStringFromEmpty } from "@/lib/data/http/schema-coerce";
@@ -46,8 +47,10 @@ export const adminLotListRowSchema = z
     const deleteEligibility = lotDeleteEligibilitySchema.parse(row.deleteEligibility);
     const connectRequired =
       row.connectRequired === true ? true : row.connectRequired === false ? false : undefined;
+    const staff = parseLotStaffRead(row.staff, row.id);
     return {
       ...lot,
+      ...(staff ? { staff } : {}),
       ...(lifecycleSummary ? { lifecycleSummary } : {}),
       ...(deleteEligibility != null ? { deleteEligibility } : {}),
       ...(connectRequired !== undefined ? { connectRequired } : {}),

@@ -39,4 +39,29 @@ describe("AdminLotsListSummaryService", () => {
       attention: 3,
     });
   });
+
+  it("counts statuses as staff see them, at the time of the read", async () => {
+    const lotRepo = {
+      countMatching: vi.fn().mockResolvedValue(0),
+      sumEndedHammer: vi.fn().mockResolvedValue({ total: "0.00", count: 0 }),
+    };
+    const reviewTaskReader = { countPendingAdminReviewTasks: vi.fn().mockResolvedValue(0) };
+    const now = new Date("2026-12-13T18:00:00Z");
+
+    await new AdminLotsListSummaryService(
+      lotRepo as never,
+      reviewTaskReader as never,
+      () => now,
+    ).getSummary();
+
+    const statusCalls = lotRepo.countMatching.mock.calls
+      .map(([filter]) => filter)
+      .filter(
+        (filter) =>
+          ["active", "draft", "ended"].includes(filter.status) &&
+          filter.endingWithinHours === undefined,
+      );
+    expect(statusCalls.length).toBeGreaterThan(0);
+    for (const filter of statusCalls) expect(filter.staffNow).toEqual(now);
+  });
 });
