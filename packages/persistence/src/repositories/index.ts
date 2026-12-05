@@ -39,6 +39,7 @@ export { DrizzleBuyerAgentAuthorisationRepository } from "./drizzle-buyer-agent-
 export { DrizzleBiddingExposureReader } from "./drizzle-bidding-exposure.reader.js";
 export { DrizzleLotViewerFactsReader } from "./drizzle-lot-viewer-facts.reader.js";
 export { DrizzleOrganisationBiddingLimitRepository } from "./drizzle-organisation-bidding-limit.repository.js";
+export { DrizzleLaxAuctionsUseRepository } from "./drizzle-lax-auctions-use.repository.js";
 export { DrizzleGuestPaddleReader } from "./drizzle-guest-paddle.reader.js";
 export { DrizzlePaddleRepository, isPaddleUniqueViolation } from "./drizzle-paddle.repository.js";
 export {

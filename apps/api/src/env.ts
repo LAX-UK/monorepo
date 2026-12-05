@@ -169,6 +169,14 @@ const envSchema = z
     /** ATG White Label sync: the API only enqueues `atg-sync` jobs; the worker calls ATG. */
     ATG_SYNC_ENABLED: z.preprocess(parseOptionalBooleanFlag, z.boolean().default(false)),
     /**
+     * The day LAX Auctions recording starts (an ISO date-time), the same value in the API and the
+     * worker. Empty means not started: sign-ins and joined events are not recorded.
+     */
+    LAX_AUCTIONS_RECORDING_FROM: z.preprocess(
+      emptyToUndefined,
+      z.string().datetime({ offset: true }).optional(),
+    ),
+    /**
      * Charge an accepted courier quote in the same payment as the invoice it belongs to. Stays off
      * until operations confirm a quote may be charged before the lot is released and the
      * accountant confirms how VAT applies to delivery; until then delivery is paid separately.

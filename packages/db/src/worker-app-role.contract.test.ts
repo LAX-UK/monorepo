@@ -8,6 +8,7 @@ import {
   API_PAYOUT_RECORD_TABLES,
   API_PAYOUT_STATEMENT_TABLES,
   FINANCE_SETTING_READ_TABLES,
+  LAX_AUCTIONS_USE_TABLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
   SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS,
   WORKER_ACCOUNTING_APPEND_ONLY_TABLES,
@@ -128,6 +129,26 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
         insert: [...WORKER_ZOHO_BOOKS_INSERT_COLUMNS],
         update: [...WORKER_ZOHO_BOOKS_UPDATE_COLUMNS],
       });
+    });
+  });
+
+  it("inserts, reads, updates and deletes LAX Auctions use, but never truncates it", async () => {
+    await withWorkerClient(async (client) => {
+      for (const table of LAX_AUCTIONS_USE_TABLES) {
+        for (const [privilege, allowed] of [
+          ["SELECT", true],
+          ["INSERT", true],
+          ["UPDATE", true],
+          ["DELETE", true],
+          ["TRUNCATE", false],
+        ] as const) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table} ${privilege}`).toBe(allowed);
+        }
+      }
     });
   });
 

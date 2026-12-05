@@ -2934,6 +2934,13 @@
       "when": 1815048000000,
       "tag": "0426_payout_modes_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 419,
+      "version": "7",
+      "when": 1815134400000,
+      "tag": "0427_lax_auctions_use",
+      "breakpoints": true
     }
   ]
 }

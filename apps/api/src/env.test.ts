@@ -450,3 +450,23 @@ describe("envSchema client address diagnostic", () => {
     );
   });
 });
+
+describe("LAX_AUCTIONS_RECORDING_FROM", () => {
+  const parse = (value?: string) =>
+    envSchema.safeParse(
+      productionEnvBase(value === undefined ? {} : { LAX_AUCTIONS_RECORDING_FROM: value }),
+    );
+
+  it("is unset by default or when empty, which means recording has not started", () => {
+    const parsed = parse();
+    expect(parsed.success && parsed.data.LAX_AUCTIONS_RECORDING_FROM).toBeUndefined();
+    const empty = parse("");
+    expect(empty.success && empty.data.LAX_AUCTIONS_RECORDING_FROM).toBeUndefined();
+  });
+
+  it("accepts an ISO date-time and refuses anything else", () => {
+    const ok = parse("2027-01-11T00:00:00Z");
+    expect(ok.success && ok.data.LAX_AUCTIONS_RECORDING_FROM).toBe("2027-01-11T00:00:00Z");
+    expect(parse("next Monday").success).toBe(false);
+  });
+});
