@@ -140,7 +140,12 @@ describe.skipIf(!HAS_DB)("lotStaffStatusSql parity (integration)", () => {
             endTime: c.end,
           });
 
-        for (const [s, c] of SALES.entries()) {
+        // The live ATG sale goes first: a moved lot's link names it.
+        const seedOrder = [LIVE_ATG_SALE, ...SALES.keys()].filter(
+          (s, i, all) => all.indexOf(s) === i,
+        );
+        for (const s of seedOrder) {
+          const c = SALES[s] as SaleCase;
           const saleId = saleIdOf(s);
           await tx.insert(sale).values({
             id: saleId,
