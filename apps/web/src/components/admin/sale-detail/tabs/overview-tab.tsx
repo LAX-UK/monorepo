@@ -200,7 +200,8 @@ export function SaleOverviewTab({
           )}
         </Section>
       )}
-      <SalePremiumSection saleId={saleId} overview={premium} />
+      {/* The premium of a sale on ATG is set on ATG, so LAX's own figure would mislead. */}
+      {runsOnAtg ? null : <SalePremiumSection saleId={saleId} overview={premium} />}
     </DetailColumns>
   );
 }
