@@ -326,31 +326,38 @@ describe("the Send now confirm dialog", () => {
     expect(sendAction.mock.calls[0]?.[1]).toMatchObject({ note: "" });
   });
 
-  it("uses a fresh idempotency key each time the dialog opens", async () => {
+  it("repeats one key within a dialog, and uses a fresh one each time it is opened", async () => {
     sendAction.mockResolvedValue({
       ok: false,
-      error: "Stripe declined the transfer. The reason is shown on the payout.",
+      error: "Stripe isn't connected on this site, so nothing was sent.",
       errorCode: "stripe_not_configured",
     });
-    await openDialog();
-    const first = await screen.findByRole("dialog", { name: /with Stripe\?/ });
-    fireEvent.click(within(first).getByRole("button", { name: "Pay £480.00" }));
-    await within(first).findByText("The payout was not sent");
-    fireEvent.click(within(first).getByRole("button", { name: "Cancel" }));
-    await waitFor(
-      () => expect(screen.queryByRole("dialog", { name: /with Stripe\?/ })).toBeNull(),
-      { timeout: 10_000 },
-    );
+    render(<Harness load={vi.fn().mockResolvedValue(OPEN)} />);
+    await screen.findByRole("button", { name: "Send now" });
+    await waitFor(() => expect(sendButton()).not.toHaveAttribute("aria-disabled"));
+    // Held now: the panel is hidden behind the dialog, so it is not found by role afterwards.
+    const send = sendButton();
+    fireEvent.click(send);
+    const dialog = await screen.findByRole("dialog", { name: /with Stripe\?/ });
+    const pay = () => within(dialog).getByRole("button", { name: "Pay £480.00" });
+    const refused = () => within(dialog).queryByText("The payout was not sent");
+    const keyOf = (call: number) =>
+      (sendAction.mock.calls[call]?.[1] as { idempotencyKey: string }).idempotencyKey;
 
-    fireEvent.click(sendButton());
-    const second = await screen.findByRole("dialog", { name: /with Stripe\?/ });
-    fireEvent.click(within(second).getByRole("button", { name: "Pay £480.00" }));
-
+    fireEvent.click(pay());
+    await within(dialog).findByText("The payout was not sent");
+    // Pressing again in the same dialog is the same request.
+    fireEvent.click(pay());
     await waitFor(() => expect(sendAction).toHaveBeenCalledTimes(2));
-    const keys = sendAction.mock.calls.map(
-      (call) => (call[1] as { idempotencyKey: string }).idempotencyKey,
-    );
-    expect(keys[0]).not.toBe(keys[1]);
+    expect(keyOf(1)).toBe(keyOf(0));
+
+    // Opening it again starts a new request: the old refusal is gone and the key is new.
+    await within(dialog).findByText("The payout was not sent");
+    fireEvent.click(send);
+    await waitFor(() => expect(refused()).toBeNull());
+    fireEvent.click(pay());
+    await waitFor(() => expect(sendAction).toHaveBeenCalledTimes(3));
+    expect(keyOf(2)).not.toBe(keyOf(0));
   });
 
   it("keeps the dialog open with the refusal when nothing was sent, so the person can try again", async () => {
