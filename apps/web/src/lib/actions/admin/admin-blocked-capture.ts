@@ -1,7 +1,7 @@
 "use server";
 
 import { normalizeFinanceApiError } from "@/lib/admin/finance/finance-action-errors";
-import { IDEMPOTENCY_KEY_HEADER } from "@/lib/admin/finance/idempotency-key";
+import { IDEMPOTENCY_KEY_HEADER, idempotencyHeader } from "@/lib/admin/finance/idempotency-key";
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
 import { isStaffStepUpResponse } from "@/lib/auth/step-up/staff-step-up.server";
 import { stepUpRequiredFailure } from "@/lib/auth/step-up/step-up-failure";
@@ -28,6 +28,7 @@ async function toResult(res: Response, fallback: string): Promise<ActionResult<v
 /** Records a payment Stripe took after it was closed as paid, so the buyer's purchase goes ahead. */
 export async function reinstateBlockedCaptureResultAction(
   paymentId: string,
+  input: { idempotencyKey?: string } = {},
 ): Promise<ActionResult<void>> {
   return instrumentServerAction("reinstateBlockedCaptureResultAction", async () => {
     const denied = await denyUnlessAdminCapability(PAYMENT_MANUAL_REVIEW_WRITE_ACCESS);
@@ -36,7 +37,7 @@ export async function reinstateBlockedCaptureResultAction(
     if (!id) return actionFailure("Missing payment");
     const res = await authedServerFetch(
       `/admin/payments/${encodeURIComponent(id)}/reinstate-blocked-capture`,
-      { method: "POST", headers: { [IDEMPOTENCY_KEY_HEADER]: crypto.randomUUID() } },
+      { method: "POST", headers: idempotencyHeader(input.idempotencyKey) },
     );
     return toResult(res, "The payment could not be reinstated.");
   });
@@ -45,7 +46,7 @@ export async function reinstateBlockedCaptureResultAction(
 /** Returns money Stripe took after the payment was closed, with the reason kept in the audit log. */
 export async function refundBlockedCaptureResultAction(
   paymentId: string,
-  input: { reason: string },
+  input: { reason: string; idempotencyKey?: string },
 ): Promise<ActionResult<void>> {
   return instrumentServerAction("refundBlockedCaptureResultAction", async () => {
     const denied = await denyUnlessAdminCapability(PAYMENT_MANUAL_REVIEW_WRITE_ACCESS);
@@ -61,10 +62,7 @@ export async function refundBlockedCaptureResultAction(
       `/admin/payments/${encodeURIComponent(id)}/refund-blocked-capture`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          [IDEMPOTENCY_KEY_HEADER]: crypto.randomUUID(),
-        },
+        headers: { "Content-Type": "application/json", ...idempotencyHeader(input.idempotencyKey) },
         body: JSON.stringify(parsed.data),
       },
     );
