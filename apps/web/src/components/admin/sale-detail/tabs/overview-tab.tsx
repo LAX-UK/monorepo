@@ -1,6 +1,7 @@
 "use client";
 
 import { AuditTimeline } from "@/components/admin/audit/audit-timeline";
+import { SaleAtgCard } from "@/components/admin/sale-detail/sale-atg-card";
 import { useSaleDetailReadiness } from "@/components/admin/sale-detail/sale-detail-readiness-context";
 import { SalePremiumSection } from "@/components/admin/sale-detail/sale-premium-section";
 import type { AdminKpiPeriodDays } from "@/lib/admin/admin-kpi-period";
@@ -9,6 +10,7 @@ import type { ConnectRequiredByLotId } from "@/lib/admin/connect-readiness";
 import { toIssueItems } from "@/lib/admin/detail-board/to-issue-items";
 import type { DetailStatRow } from "@/lib/admin/detail-board/types";
 import { useSaleAttentionDismiss } from "@/lib/admin/detail-board/use-sale-attention-dismiss";
+import type { SaleAtgCardModel } from "@/lib/admin/sales/sale-atg-card.vm";
 import { buildSalePremiumOverview } from "@/lib/admin/sales/sale-premium-overview";
 import type { AdminSaleAttention } from "@/lib/data/http/admin-sale-attention.server";
 import type { AdminSaleDetailMetrics } from "@/lib/data/http/admin-sale-detail-metrics.server";
@@ -71,6 +73,10 @@ type Props = {
   attention?: AdminSaleAttention | null;
   kpiTrends?: AdminSaleOverviewKpiTrends | null;
   kpiPeriodDays?: AdminKpiPeriodDays;
+  /** How the sale stands on ATG, when it has anything to do with ATG. */
+  atgCard?: SaleAtgCardModel | null;
+  /** The viewer may act on ATG (auction.manage); others read the card without its buttons. */
+  canManageAtg?: boolean;
 };
 
 /**
@@ -88,6 +94,8 @@ export function SaleOverviewTab({
   attention = null,
   kpiTrends = null,
   kpiPeriodDays = 30,
+  atgCard = null,
+  canManageAtg = false,
 }: Props) {
   const { dismissAll, filterRows } = useSaleAttentionDismiss(saleId);
   const readinessContext = useSaleDetailReadiness();
@@ -154,6 +162,14 @@ export function SaleOverviewTab({
 
   return (
     <DetailColumns rail={rail} railLabel="Sale activity">
+      {atgCard ? (
+        <SaleAtgCard
+          saleId={saleId}
+          saleTitle={sale.title}
+          model={atgCard}
+          canManageAtg={canManageAtg}
+        />
+      ) : null}
       <StatGrid
         label="Sale numbers"
         {...(numbers.some((item) => item.trend)

@@ -104,5 +104,5 @@ export function useSaleAtgActions() {
     [check, close],
   );
 
-  return { actionsFor, dialogs: confirm.dialog };
+  return { actionsFor, check, close, dialogs: confirm.dialog };
 }

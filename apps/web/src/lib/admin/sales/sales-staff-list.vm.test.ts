@@ -144,6 +144,52 @@ describe("sales staff list view model", () => {
     expect(setup?.href).toBe("/admin/sales?lens=setup&status=draft");
   });
 
+  describe("the ATG attention items", () => {
+    const none = { count: 0, saleId: null };
+    const atg = {
+      ready_to_close: { count: 1, saleId: "s1" },
+      changed_on_atg: { count: 2, saleId: null },
+      not_confirmed: { count: 1, saleId: "s2" },
+      no_lots_sent: none,
+    };
+    const summary = { ...EMPTY_ADMIN_SALES_LIST_SUMMARY, draftNeedsSetupCount: 1 };
+
+    it("leaves them out for staff who may not act on ATG", () => {
+      expect(salesAttention({}, summary, null).map((item) => item.id)).toEqual(["setup"]);
+      expect(salesAttention({}, summary).map((item) => item.id)).toEqual(["setup"]);
+    });
+
+    it("names each in the design's words, singular and plural, with the action to take", () => {
+      const items = salesAttention({}, summary, atg).filter((item) => item.count > 0);
+      expect(items.map((item) => [item.count, item.label, item.actionLabel])).toEqual([
+        [1, "sale has finished bidding on ATG", "Close on ATG"],
+        [2, "ATG sales have changed on ATG", "Open ATG sync"],
+        [1, "ATG sale has not been checked for over an hour", "Open ATG sync"],
+        [1, "draft sale needs setting up", "Finish setup"],
+      ]);
+    });
+
+    it("links one sale to its ATG tab and several to the list", () => {
+      const byId = Object.fromEntries(salesAttention({}, summary, atg).map((i) => [i.id, i.href]));
+      expect(byId["atg-ready_to_close"]).toBe("/admin/sales/s1/atg");
+      expect(byId["atg-not_confirmed"]).toBe("/admin/sales/s2/atg");
+      expect(byId["atg-changed_on_atg"]).toBe("/admin/sales");
+    });
+
+    it("sends several sales that finished bidding to the Live view", () => {
+      const many = { ...atg, ready_to_close: { count: 3, saleId: null } };
+      const href = salesAttention({}, summary, many).find(
+        (i) => i.id === "atg-ready_to_close",
+      )?.href;
+      expect(href).toBe("/admin/sales?lens=live&lifecycle=live");
+    });
+
+    it("raises nothing for a count of none", () => {
+      const items = salesAttention({}, summary, atg);
+      expect(items.find((item) => item.id === "atg-no_lots_sent")?.count).toBe(0);
+    });
+  });
+
   it("states the same needs-setup number as the Drafts card, test sales left out", () => {
     // The tab counts one test draft the cards leave out.
     const summary = {

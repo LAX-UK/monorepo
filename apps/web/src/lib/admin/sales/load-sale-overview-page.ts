@@ -10,6 +10,7 @@ import {
   loadAdminSalePendingRegistrationCount,
   loadAdminSaleRegistrationCount,
 } from "@/lib/admin/load-sale-detail";
+import { type SaleAtgCardModel, buildSaleAtgCard } from "@/lib/admin/sales/sale-atg-card.vm";
 import {
   type AdminSaleAttention,
   getAdminSaleAttention,
@@ -28,6 +29,7 @@ import {
   getAdminDomainEventsForAggregate,
 } from "@/lib/data/http/admin.server";
 import type { Lot, Sale } from "@auction/types";
+import { toRequiredIsoString } from "@auction/validators";
 
 export type SaleOverviewPageModel = {
   saleId: string;
@@ -41,6 +43,8 @@ export type SaleOverviewPageModel = {
   attention: AdminSaleAttention | null;
   kpiTrends: AdminSaleOverviewKpiTrends | null;
   kpiPeriodDays: AdminKpiPeriodDays;
+  /** How the sale stands on ATG; null for a sale that has nothing to do with ATG. */
+  atgCard: SaleAtgCardModel | null;
 };
 
 /** Data/composition boundary for `/admin/sales/[id]` overview tab. */
@@ -74,6 +78,18 @@ export async function loadAdminSaleOverviewPage(
     getAdminSaleOverviewKpiTrends(saleId, kpiPeriodDays),
   ]);
 
+  const atgCard = buildSaleAtgCard({
+    saleId,
+    staff: bundle.staff,
+    stored: {
+      status: sale.status,
+      startTimeIso: toRequiredIsoString(sale.startTime),
+      endTimeIso: sale.endTime ? toRequiredIsoString(sale.endTime) : null,
+    },
+    publicUrl: sale.atgWhiteLabelUrl,
+    now: new Date(),
+  });
+
   return {
     saleId,
     sale,
@@ -86,5 +102,6 @@ export async function loadAdminSaleOverviewPage(
     attention,
     kpiTrends,
     kpiPeriodDays,
+    atgCard,
   };
 }

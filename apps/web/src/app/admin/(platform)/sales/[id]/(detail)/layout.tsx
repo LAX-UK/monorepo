@@ -69,6 +69,20 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       }),
     ),
   ]);
+  const now = new Date();
+  const stored = {
+    status: bundle.sale.status,
+    startTimeIso: toRequiredIsoString(bundle.sale.startTime),
+    endTimeIso: bundle.sale.endTime ? toRequiredIsoString(bundle.sale.endTime) : null,
+  };
+  const staffState = staffSaleStateOf(bundle.staff, stored, now);
+  const atg = saleAtgActionFacts(
+    staffState.state,
+    staffState.facts,
+    bundle.sale.atgWhiteLabelUrl,
+    now,
+  );
+
   const sellersWithoutPayouts =
     bundle.sale.status === "draft"
       ? await loadSaleSellersWithoutPayouts(bundle.lots, connectRequiredByLotId)
@@ -78,14 +92,17 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
     liveish && pendingRegistrationCount != null && pendingRegistrationCount > 0
       ? pendingRegistrationCount
       : null;
-  const draftSetupReadiness = computeSaleDetailReadiness({
-    saleId: id,
-    sale: bundle.sale,
-    lots: bundle.lots,
-    pendingRegistrationCount: pendingRegs,
-    connectRequiredByLotId,
-    sellersWithoutPayouts,
-  });
+  // A sale ATG owns is set up on ATG's side: it has no setup checklist to finish here.
+  const draftSetupReadiness = atg
+    ? null
+    : computeSaleDetailReadiness({
+        saleId: id,
+        sale: bundle.sale,
+        lots: bundle.lots,
+        pendingRegistrationCount: pendingRegs,
+        connectRequiredByLotId,
+        sellersWithoutPayouts,
+      });
 
   const deleteBlockers =
     bundle.sale.status === "draft" || bundle.sale.status === "scheduled"
@@ -99,20 +116,6 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       pendingRegistrationCount: pendingRegs,
       attention,
     }),
-  );
-
-  const now = new Date();
-  const stored = {
-    status: bundle.sale.status,
-    startTimeIso: toRequiredIsoString(bundle.sale.startTime),
-    endTimeIso: bundle.sale.endTime ? toRequiredIsoString(bundle.sale.endTime) : null,
-  };
-  const staffState = staffSaleStateOf(bundle.staff, stored, now);
-  const atg = saleAtgActionFacts(
-    staffState.state,
-    staffState.facts,
-    bundle.sale.atgWhiteLabelUrl,
-    now,
   );
 
   const linkedEvent =

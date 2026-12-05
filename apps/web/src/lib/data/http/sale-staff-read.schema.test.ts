@@ -25,6 +25,23 @@ const owned = {
 };
 
 describe("parseSaleStaffRead", () => {
+  it("keeps the dates ATG holds, and reads missing ones as not read", () => {
+    const held = parseSaleStaffRead({
+      state: {
+        ...owned,
+        atgRemoteStartsAt: "2026-12-01T10:00:00.000Z",
+        atgRemoteEndsAt: "2026-12-13T19:00:00.000Z",
+      },
+      atgAuctionType: "Timed",
+    });
+    expect(held?.state).toMatchObject({
+      atgRemoteStartsAt: "2026-12-01T10:00:00.000Z",
+      atgRemoteEndsAt: "2026-12-13T19:00:00.000Z",
+    });
+    const none = parseSaleStaffRead({ state: owned, atgAuctionType: "Timed" });
+    expect(none?.state).not.toHaveProperty("atgRemoteStartsAt");
+  });
+
   it("reads the facts of a sale ATG owns, keeping unread values null", () => {
     const read = parseSaleStaffRead({ state: owned, atgAuctionType: "Timed" });
     expect(read?.atgAuctionType).toBe("Timed");
