@@ -1,5 +1,10 @@
 import { staffSalePhaseLabel } from "@/lib/admin/staff-kit-status";
-import type { SaleStaffStateFacts, StaffSalePhase, StaffSaleState } from "@auction/domain";
+import {
+  type SaleStaffStateFacts,
+  type StaffSalePhase,
+  type StaffSaleState,
+  saleStaffState,
+} from "@auction/domain";
 import { formatStaffDateTime } from "@auction/staff-ui";
 import type { AtgAuctionType, AtgDistribution } from "@auction/types";
 
@@ -81,8 +86,12 @@ function atgNotes(input: SaleStateLineInput): SaleSegment[] {
       ),
     );
   } else if (state.overlay === "not_confirmed") {
-    const checked = atMoment(lastCheckedAt(facts), now);
-    const phase = staffSalePhaseLabel(state.phase);
+    const checkedAt = lastCheckedAt(facts);
+    const checked = atMoment(checkedAt, now);
+    // The word is the phase at the moment of that check, not today's.
+    const phase = staffSalePhaseLabel(
+      checkedAt ? saleStaffState(facts, checkedAt).phase : state.phase,
+    );
     notes.push(
       note(checked ? `${phase} when last checked ${checked}` : `${phase} when last checked`),
     );
@@ -130,7 +139,7 @@ export function saleStateLine(input: SaleStateLineInput): SaleStateLine {
   const lots: SaleSegment = { ...fact(lotCountLabel(input.lotCount)), hideAtLg: true };
   if (state.atgStep) {
     const step = ATG_STEP_LINE[state.atgStep];
-    return { facts: [...lead, step.lead, lots], notes: step.note ? [step.note] : [] };
+    return { facts: [...lead, step.lead], notes: step.note ? [step.note] : [] };
   }
   const notes = state.phase === "live" && facts.roomPaused ? [note("Room paused")] : [];
   return { facts: [...lead, fact(delivery), lots], notes };
@@ -166,10 +175,11 @@ export function saleWhen(input: {
     return { phoneLabel: "Planned for", phoneAt: input.startsAt, endsNote: null };
   }
   const timedAtg = runsOn === "atg" && input.atgAuctionType === "Timed";
-  if (timedAtg && phase !== "ended") {
+  if (timedAtg) {
     const passed = new Date(endsAt).getTime() <= input.now.getTime();
     const label = passed ? "First lot ended" : "First lot ends";
-    return { phoneLabel: label, phoneAt: endsAt, endsNote: label };
+    // The Ends cell keeps naming the first lot; only an ended sale's phone line says "Ended".
+    return { phoneLabel: phase === "ended" ? "Ended" : label, phoneAt: endsAt, endsNote: label };
   }
   if (STARTS_PHASES.has(phase)) {
     return { phoneLabel: "Starts", phoneAt: input.startsAt, endsNote: null };

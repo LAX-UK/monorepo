@@ -172,6 +172,16 @@ describe("sale state line", () => {
     expect(line.notes[0]?.text).toMatch(/^Closing when last checked /);
   });
 
+  it("names the phase the sale was in when last checked, not today's", () => {
+    // Checked at 08:30 while open; the first lot's end (09:30) has passed since.
+    const { badge, line, state } = lineOf(
+      owned({ endTime: "2026-12-12T09:30:00.000Z", atgLastPolledAt: minutesAgo(90) }),
+    );
+    expect(badge).toBe("Not confirmed");
+    expect(state.phase).toBe("closing");
+    expect(line.notes[0]?.text).toBe("Live when last checked Sat 12 Dec, 08:30 GMT");
+  });
+
   it("describes a draft linked to ATG by where it stands there", () => {
     const linked = (patch: Record<string, unknown>) =>
       lineOf({
@@ -189,7 +199,8 @@ describe("sale state line", () => {
     const failed = linked({ atgRemoteStatus: "pending", atgHasSyncError: true });
     expect(failed.line.facts.find((s) => s.text === "Sending to ATG failed")?.tone).toBe("danger");
     const waiting = linked({ atgRemoteStatus: "created" });
-    expect(text(waiting.line.facts)).toContain("Draft on ATG");
+    // The line reads "Fine art · Draft on ATG · waiting for ATG approval": no lot count between.
+    expect(text(waiting.line.facts)).toEqual(["Fine art", "Draft on ATG"]);
     expect(text(waiting.line.notes)).toEqual(["waiting for ATG approval"]);
     const approved = linked({ atgRemoteStatus: "created", atgApprovedAt: minutesAgo(10) });
     expect(text(approved.line.facts)).toContain("Approved on ATG");
@@ -263,7 +274,7 @@ describe("sale when", () => {
     ).toMatchObject({ phoneLabel: "First lot ended" });
   });
 
-  it("says Ended, with no note, once a timed ATG sale has ended", () => {
+  it("says Ended on the phone once a timed ATG sale has ended, and keeps naming the first lot in the Ends cell", () => {
     expect(
       saleWhen({
         ...base,
@@ -271,7 +282,11 @@ describe("sale when", () => {
         state: { phase: "ended", runsOn: "atg" },
         endsAt: "2026-12-12T08:00:00.000Z",
       }),
-    ).toEqual({ phoneLabel: "Ended", phoneAt: "2026-12-12T08:00:00.000Z", endsNote: null });
+    ).toEqual({
+      phoneLabel: "Ended",
+      phoneAt: "2026-12-12T08:00:00.000Z",
+      endsNote: "First lot ended",
+    });
   });
 
   it("follows a live ATG auction like a LAX sale, without First lot", () => {

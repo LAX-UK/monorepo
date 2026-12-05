@@ -23,16 +23,20 @@ export function buildSaleStaffStateFacts(
   ownership: AtgSaleOwnershipSnapshot | undefined,
   context: FactsContext,
 ): SaleStaffStateFacts {
+  const startTime = toRequiredIsoString(sale.startTime);
   const base = {
     status: sale.status,
-    startTime: toRequiredIsoString(sale.startTime),
-    endTime: toRequiredIsoString(sale.endTime),
+    startTime,
+    // A sale with no end time yet ends when it starts, so the facts always read.
+    endTime: toRequiredIsoString(sale.endTime, startTime),
     roomPaused: context.roomPaused,
     atgSyncEnabled: context.atgSyncEnabled,
   };
   if (!ownership) return base;
   const atgFacts = {
-    atgLinked: ownership.atgLinked,
+    // Linked means a link row exists (a pending one counts), as the counts and "needs setup" read
+    // it; the ownership rule's own `atgLinked` needs an ATG auction id, which a pending row lacks.
+    atgLinked: ownership.atgRemoteStatus !== null,
     atgApprovedAt: ownership.atgApprovedAt ?? null,
     atgClosedAt: ownership.atgClosedAt ?? null,
     atgPublishedAt: ownership.atgPublishedAt ?? null,

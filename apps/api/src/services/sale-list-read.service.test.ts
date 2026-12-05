@@ -527,6 +527,18 @@ describe("SaleListReadService staff state", () => {
     expect(data[1]?.staff).toBeUndefined();
   });
 
+  it("gives read-only staff the state facts as well", async () => {
+    const { svc, forSales } = stateService();
+
+    const { data } = await svc.listForPublicApi(
+      { limit: 20, offset: 0 },
+      { role: "staff", staffRoles: ["read_only"] },
+    );
+
+    expect(forSales).toHaveBeenCalledTimes(1);
+    expect(data[0]?.staff).toBeDefined();
+  });
+
   it("never gives a visitor the state facts", async () => {
     const { svc, forSales } = stateService();
 

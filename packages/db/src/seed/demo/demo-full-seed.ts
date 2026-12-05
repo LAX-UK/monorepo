@@ -13,6 +13,7 @@ import { DEPARTMENTS as DOMAIN_DEPARTMENTS } from "@auction/domain";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "../../schema/index.js";
 import { assertDemoSeedDatabase } from "../shared/demo-seed-target.js";
+import { ensureAtgFixture } from "./demo-atg-fixture.js";
 import { type FullActors, buildFullCatalogue } from "./demo-full-catalogue.js";
 import { COVER_IMAGES, DEPARTMENTS, WORKS } from "./demo-full-works.js";
 import { demoImageUrl, departmentHeroSource } from "./demo-images.js";
@@ -124,6 +125,7 @@ export async function runDemoFull(
 
   await writeNotifications(db, now, people.ids, catalogue.lots);
   await writeEnquiries(db, now, people.ids);
+  await ensureAtgFixture(db, now, refreshed.laxStockId);
   const queues = await seedStaffQueues({
     db,
     now,

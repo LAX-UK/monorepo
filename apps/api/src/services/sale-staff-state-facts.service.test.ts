@@ -108,6 +108,31 @@ describe("buildSaleStaffStateFacts", () => {
     expect(saleStaffState(facts, NOW)).toMatchObject({ runsOn: "lax", atgStep: "send_failed" });
   });
 
+  it("counts a draft with a pending link row as linked, though no ATG auction exists yet", () => {
+    const facts = buildSaleStaffStateFacts(
+      sale(),
+      ownership({
+        sellingPlatform: "free",
+        atgRemoteStatus: "pending",
+        atgLinked: false,
+        atgApprovedAt: null,
+      }),
+      context,
+    );
+    expect(facts.atgLinked).toBe(true);
+    expect(saleStaffState(facts, NOW)).toMatchObject({ atgStep: "not_sent" });
+  });
+
+  it("does not count a sale with no link row as linked", () => {
+    const facts = buildSaleStaffStateFacts(
+      sale(),
+      ownership({ sellingPlatform: "free", atgRemoteStatus: null, atgLinked: false }),
+      context,
+    );
+    expect(facts.atgLinked).toBe(false);
+    expect(saleStaffState(facts, NOW).atgStep).toBeUndefined();
+  });
+
   it("gives a sale with no ATG row only its own facts", () => {
     const facts = buildSaleStaffStateFacts(sale({ status: "scheduled" }), undefined, context);
     expect(facts).toEqual({
@@ -117,6 +142,15 @@ describe("buildSaleStaffStateFacts", () => {
       roomPaused: false,
       atgSyncEnabled: true,
     });
+  });
+
+  it("reads a sale with no end time as ending when it starts, never as empty facts", () => {
+    const facts = buildSaleStaffStateFacts(
+      sale({ status: "scheduled", endTime: undefined as never }),
+      undefined,
+      context,
+    );
+    expect(facts.endTime).toBe("2026-11-22T18:00:00.000Z");
   });
 
   it("passes on that ATG sync is off", () => {

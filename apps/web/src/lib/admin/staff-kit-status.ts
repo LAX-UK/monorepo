@@ -17,6 +17,22 @@ export function toStaffStatus(variant: StatusBadgeVariant, label: string): Statu
   return { label, tone: variant };
 }
 
+/**
+ * A sale's state as staff read it on a list: one badge, from the one rule. Ring is not started,
+ * dot is in progress, the live dot is happening now, check is done and alert needs a look or is
+ * stopped (neutral, since a cancelled sale is stopped, not failed). Closing is still live: the
+ * first lot's end has passed but lots are open.
+ */
+const SALE_PHASE_STATUS: Record<StaffSalePhase, StatusPresentation> = {
+  draft: { label: "Draft", tone: "neutral", shape: "ring" },
+  upcoming: { label: "Upcoming", tone: "info", shape: "dot" },
+  live: { label: "Live", tone: "live", live: true },
+  closing: { label: "Closing", tone: "live", live: true },
+  bidding_closed: { label: "Bidding closed", tone: "warning", shape: "dot" },
+  ended: { label: "Ended", tone: "neutral", shape: "check" },
+  cancelled: { label: "Cancelled", tone: "neutral", shape: "alert" },
+};
+
 type CatalogueDomain =
   | "lot"
   | "sale"
@@ -35,12 +51,12 @@ type CatalogueDomain =
 const CATALOGUE_STATUS: Record<CatalogueDomain, Record<string, StatusPresentation>> = {
   lot: LOT_STATUS,
   sale: {
-    draft: { label: "Draft", tone: "neutral", shape: "ring" },
+    // The same badges as the phases below, so a sale never reads differently in two places.
+    draft: SALE_PHASE_STATUS.draft,
     scheduled: { label: "Scheduled", tone: "info" },
-    active: { label: "Live", tone: "live", live: true },
-    ended: { label: "Ended", tone: "neutral", shape: "check" },
-    // Stopped, not failed: neutral, with the alert cue so it never looks like a draft.
-    cancelled: { label: "Cancelled", tone: "neutral", shape: "alert" },
+    active: SALE_PHASE_STATUS.live,
+    ended: SALE_PHASE_STATUS.ended,
+    cancelled: SALE_PHASE_STATUS.cancelled,
   },
   submission: {
     draft: { label: "Draft", tone: "neutral" },
@@ -73,21 +89,6 @@ const CATALOGUE_STATUS: Record<CatalogueDomain, Record<string, StatusPresentatio
     closed: { label: "RSVPs closed", tone: "neutral" },
     cancelled: { label: "Cancelled", tone: "danger" },
   },
-};
-
-/**
- * A sale's state as staff read it on a list: one badge, from the one rule. Ring is not started,
- * dot is in progress, the live dot is happening now, check is done and alert needs a look or is
- * stopped. Closing is still live: the first lot's end has passed but lots are open.
- */
-const SALE_PHASE_STATUS: Record<StaffSalePhase, StatusPresentation> = {
-  draft: { label: "Draft", tone: "neutral", shape: "ring" },
-  upcoming: { label: "Upcoming", tone: "info", shape: "dot" },
-  live: { label: "Live", tone: "live", live: true },
-  closing: { label: "Closing", tone: "live", live: true },
-  bidding_closed: { label: "Bidding closed", tone: "warning", shape: "dot" },
-  ended: { label: "Ended", tone: "neutral", shape: "check" },
-  cancelled: { label: "Cancelled", tone: "neutral", shape: "alert" },
 };
 
 /** An overlay says the phase may no longer be true, so it takes the badge's place. */

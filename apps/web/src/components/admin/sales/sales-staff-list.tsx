@@ -156,7 +156,8 @@ export function SalesStaffList(props: SalesStaffListProps) {
         mobile: "detail",
         cell: (row) =>
           row.line.notes.length > 0 ? (
-            <span className={STACKED_TEXT}>
+            // A note that starts its own line starts with a capital ("Close it on ATG").
+            <span className={`${STACKED_TEXT} first-letter:uppercase`}>
               <SaleSegments segments={row.line.notes} />
             </span>
           ) : null,
