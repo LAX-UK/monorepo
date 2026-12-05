@@ -240,6 +240,51 @@ th.new,td.new{background:color-mix(in srgb,var(--info-bg) 45%,transparent)}
  .statesgrid{grid-template-columns:1fr}
  .tipbox{position:static;margin-top:6px;width:auto}
 }
+/* Added for the second pass */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cellsub{display:block;color:var(--muted);font-size:12px;line-height:16px;white-space:nowrap}
+.kchip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:9999px;border:1px solid var(--line);background:var(--surface);font-size:12px;line-height:16px;color:var(--fg)}
+.kchip[aria-pressed="true"]{border-color:var(--ink);background:color-mix(in srgb,var(--fg) 7%,transparent);font-weight:600}
+.sect{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.sect>header{padding:14px 16px 10px;border-bottom:1px solid var(--line-subtle)}
+.sect>header p{margin:2px 0 0;color:var(--muted);font-size:12px;line-height:16px}
+.sect .sb{padding:12px 16px}
+.sect .kv{grid-template-columns:120px 1fr}
+.empty{padding:20px 16px;text-align:center}
+.empty strong{display:block;font-weight:600;font-size:13px}
+.empty span{color:var(--muted);font-size:12px;line-height:16px}
+.strip{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+.strip .pl{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:20px;padding:0 2px}
+.strip .pl p{margin:0;color:var(--muted);font-size:12px;line-height:16px}
+.strip .pl a{display:inline-flex;align-items:center;gap:4px;color:var(--fg);font-weight:500;font-size:12px;text-decoration:none;white-space:nowrap}
+.strip .pl a svg{width:14px;height:14px;color:var(--muted)}
+.strip .menu-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:12px;font-weight:500}
+.strip .menu-btn svg{width:12px;height:12px}
+.cells{display:grid;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cells.c2{grid-template-columns:repeat(2,1fr)}
+.cells.c3{grid-template-columns:repeat(3,1fr)}
+.cells>*{display:block;padding:12px 16px;border-left:1px solid var(--line-subtle);color:inherit;text-decoration:none}
+.cells>*:first-child{border-left:0}
+.cells .l{color:var(--muted);font-size:12px;line-height:16px}
+.cells strong{display:block;font-size:20px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.cells a strong{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px}
+.cells .h{color:var(--muted);font-size:12px;line-height:16px}
+.cells .zero strong{color:var(--muted)}
+.inbox .row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:8px 16px;border-top:1px solid var(--line-subtle)}
+.inbox .row:first-of-type{border-top:0}
+.sechd{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px}
+.sechd h2{margin:0;font:600 14px/20px Montserrat,ui-sans-serif,system-ui,sans-serif}
+@media (max-width:767px){
+ .kchip{height:44px;padding:0 14px;font-size:14px}
+ .cells.c3{grid-template-columns:repeat(2,1fr)}
+ .cells.c3>*:nth-child(3){grid-column:1 / -1;border-left:0;border-top:1px solid var(--line-subtle)}
+ .strip .pl{flex-wrap:wrap}
+ .strip .pl a,.strip .menu-btn{min-height:44px}
+ .cells a{min-height:44px}
+ .sect .kv{grid-template-columns:112px 1fr}
+ .head .acts.two{grid-template-columns:1fr 1fr}
+}
+.panel-new{box-shadow:0 0 0 2px color-mix(in srgb,var(--info-fg) 35%,transparent)}
 </style>
 </head>
 <body>
@@ -260,7 +305,7 @@ th.new,td.new{background:color-mix(in srgb,var(--info-bg) 45%,transparent)}
 
 <!-- ============================== CLIENTS LIST ============================== -->
 <section class="frame" id="clients" aria-label="Clients list">
-  <p class="flabel">Bid admin › Clients · filtered to people who signed in to LAX Auctions</p>
+  <p class="flabel">Bid admin › Clients · filtered to any LAX Auctions sign-in, sorted by first sign-in</p>
   <div class="head">
     <div>
       <h1>Clients</h1>
@@ -279,46 +324,46 @@ th.new,td.new{background:color-mix(in srgb,var(--info-bg) 45%,transparent)}
       <div class="input"><svg><use href="#i-search"/></svg><span>Search by name or email</span></div>
       <div class="tools"><button class="btn"><svg><use href="#i-filter"/></svg>Filter <span class="n">1</span></button><button class="btn"><svg><use href="#i-sliders"/></svg>Display</button></div>
     </div>
-    <div class="chips"><span class="chip">LAX Auctions: signed in <svg><use href="#i-x"/></svg></span><a class="clear" href="#">Clear filters</a></div>
+    <div class="chips"><span class="chip">LAX Auctions: any sign-in <svg><use href="#i-x"/></svg></span><a class="clear" href="#">Clear filters</a></div>
     <table class="list" aria-label="Clients">
-      <colgroup><col style="width:44px"><col><col style="width:132px"><col style="width:124px"><col style="width:116px"><col style="width:190px"><col style="width:116px"><col style="width:48px"></colgroup>
+      <colgroup><col style="width:44px"><col><col style="width:128px"><col style="width:124px"><col style="width:112px"><col style="width:184px"><col style="width:132px"><col style="width:48px"></colgroup>
       <thead><tr>
         <th><span class="chk"></span></th><th>Client</th><th>Account</th><th>Identity</th><th>Signed up as</th>
-        <th class="new"><span class="sort">LAX Auctions<svg><use href="#i-down"/></svg></span></th>
+        <th class="new"><span class="sort">First LAX Auctions sign-in<svg><use href="#i-down"/></svg></span></th>
         <th>Joined</th><th></th></tr></thead>
       <tbody>
         <tr><td><span class="chk"></span></td><td><div class="person"><span class="av">AO</span><div style="min-width:0"><span class="t">Amara Okafor</span><span class="small">amara.okafor@example.com</span></div></div></td>
           <td><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Not verified</span></td><td>Individual</td>
-          <td class="new"><span class="lax"><span class="k">Joined via ·</span> Thu 25 Feb</span></td><td class="date">Thu 25 Feb</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+          <td class="new"><span class="date">Thu 25 Feb</span><span class="cellsub">Joined via LAX Auctions</span></td><td class="date">Thu 25 Feb</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
         <tr><td><span class="chk"></span></td><td><div class="person"><span class="av">TL</span><div style="min-width:0"><span class="t">Tobias Lindqvist</span><span class="small">t.lindqvist@example.com</span></div></div></td>
           <td><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></td><td><span class="b ok"><span class="cue"><svg><use href="#i-check"/></svg></span>Verified</span></td><td>Individual</td>
-          <td class="new"><span class="lax"><span class="k">First used ·</span> Wed 24 Feb</span></td><td class="date">Sat 3 Oct 2026</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+          <td class="new"><span class="date">Wed 24 Feb</span></td><td class="date">Sat 3 Oct 2026</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
         <tr><td><span class="chk"></span></td><td><div class="person"><span class="av">HM</span><div style="min-width:0"><span class="t">Hana Mori</span><span class="small">hana.mori@example.com</span></div></div></td>
           <td><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></td><td><span class="b ok"><span class="cue"><svg><use href="#i-check"/></svg></span>Verified</span></td><td>Organisation</td>
-          <td class="new"><span class="lax"><span class="k">First used ·</span> Tue 23 Feb</span></td><td class="date">Tue 19 Jan</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+          <td class="new"><span class="date">Tue 23 Feb</span></td><td class="date">Tue 19 Jan</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
         <tr><td><span class="chk"></span></td><td><div class="person"><span class="av">FA</span><div style="min-width:0"><span class="t">Felix Arden</span><span class="small">felix.arden@example.com</span></div></div></td>
           <td><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></td><td><span class="b neu"><span class="cue"><span class="ring"></span></span>Not verified</span></td><td>Individual</td>
-          <td class="new"><span class="lax"><span class="k">Joined via ·</span> Mon 22 Feb</span></td><td class="date">Mon 22 Feb</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+          <td class="new"><span class="date">Mon 22 Feb</span><span class="cellsub">Joined via LAX Auctions</span></td><td class="date">Mon 22 Feb</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
         <tr><td><span class="chk"></span></td><td><div class="person"><span class="av">PR</span><div style="min-width:0"><span class="t">Priya Raman</span><span class="small">priya.raman@example.com</span></div></div></td>
           <td><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></td><td><span class="b info"><span class="cue"><span class="dot"></span></span>Submitted</span></td><td>Individual</td>
-          <td class="new"><span class="lax"><span class="k">First used ·</span> Wed 17 Feb</span></td><td class="date">Wed 17 Jun 2026</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+          <td class="new"><span class="date">Wed 17 Feb</span></td><td class="date">Wed 17 Jun 2026</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
         <tr><td><span class="chk"></span></td><td><div class="person"><span class="av">JW</span><div style="min-width:0"><span class="t">Jonah Weller</span><span class="small">jonah.weller@example.com</span></div></div></td>
           <td><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></td><td><span class="b ok"><span class="cue"><svg><use href="#i-check"/></svg></span>Verified</span></td><td>Individual</td>
-          <td class="new"><span class="lax"><span class="k">Joined via ·</span> Fri 12 Feb</span></td><td class="date">Fri 12 Feb</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+          <td class="new"><span class="date">Fri 12 Feb</span><span class="cellsub">Joined via LAX Auctions</span></td><td class="date">Fri 12 Feb</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
         <tr><td><span class="chk"></span></td><td><div class="person"><span class="av">CB</span><div style="min-width:0"><span class="t">Clara Beaumont</span><span class="small">clara.beaumont@example.com</span></div></div></td>
           <td><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></td><td><span class="b ok"><span class="cue"><svg><use href="#i-check"/></svg></span>Verified</span></td><td>Organisation</td>
-          <td class="new"><span class="lax"><span class="k">First used ·</span> Thu 28 Jan</span></td><td class="date">Mon 9 Mar 2026</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+          <td class="new"><span class="date">Thu 28 Jan</span></td><td class="date">Mon 9 Mar 2026</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
         <tr><td><span class="chk"></span></td><td><div class="person"><span class="av">MR</span><div style="min-width:0"><span class="t">Mateo Ruiz</span><span class="small">mateo.ruiz@example.com</span></div></div></td>
           <td><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></td><td><span class="b ok"><span class="cue"><svg><use href="#i-check"/></svg></span>Verified</span></td><td>Individual</td>
-          <td class="new"><span class="lax"><span class="k">Joined via ·</span> Thu 14 Jan</span></td><td class="date">Thu 14 Jan</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
+          <td class="new"><span class="date">Thu 14 Jan</span><span class="cellsub">Joined via LAX Auctions</span></td><td class="date">Thu 14 Jan</td><td><span class="kebab"><svg><use href="#i-dots"/></svg></span></td></tr>
       </tbody>
     </table>
     <ul class="stack" aria-label="Clients">
-      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Amara Okafor</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">amara.okafor@example.com</span><span class="detail new">Joined via LAX Auctions · Thu 25 Feb</span><span class="detail">Not verified · Joined Thu 25 Feb</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
-      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Tobias Lindqvist</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">t.lindqvist@example.com</span><span class="detail new">First used LAX Auctions · Wed 24 Feb</span><span class="detail">Verified · Joined Sat 3 Oct 2026</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
-      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Hana Mori</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">hana.mori@example.com</span><span class="detail new">First used LAX Auctions · Tue 23 Feb</span><span class="detail">Verified · Joined Tue 19 Jan</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
-      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Felix Arden</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">felix.arden@example.com</span><span class="detail new">Joined via LAX Auctions · Mon 22 Feb</span><span class="detail">Not verified · Joined Mon 22 Feb</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
-      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Priya Raman</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">priya.raman@example.com</span><span class="detail new">First used LAX Auctions · Wed 17 Feb</span><span class="detail">Submitted · Joined Wed 17 Jun 2026</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Amara Okafor</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">amara.okafor@example.com</span><span class="detail new">First LAX Auctions sign-in Thu 25 Feb</span><span class="detail">Not verified · Joined Thu 25 Feb via LAX Auctions</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Tobias Lindqvist</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">t.lindqvist@example.com</span><span class="detail new">First LAX Auctions sign-in Wed 24 Feb</span><span class="detail">Verified · Joined Sat 3 Oct 2026</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Hana Mori</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">hana.mori@example.com</span><span class="detail new">First LAX Auctions sign-in Tue 23 Feb</span><span class="detail">Verified · Joined Tue 19 Jan</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Felix Arden</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">felix.arden@example.com</span><span class="detail new">First LAX Auctions sign-in Mon 22 Feb</span><span class="detail">Not verified · Joined Mon 22 Feb via LAX Auctions</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
+      <li><span class="sel"><span class="chk"></span></span><div class="body"><div class="top"><span class="t">Priya Raman</span><span class="b ok"><span class="cue"><span class="dot"></span></span>Active</span></div><span class="detail">priya.raman@example.com</span><span class="detail new">First LAX Auctions sign-in Wed 17 Feb</span><span class="detail">Submitted · Joined Wed 17 Jun 2026</span></div><span class="kebab"><svg><use href="#i-dots"/></svg></span></li>
     </ul>
     <div class="pager"><span>1–8 of 214 clients</span><div class="acts"><button class="btn" disabled>Previous</button><button class="btn">Next</button></div></div>
   </div>
@@ -326,7 +371,7 @@ th.new,td.new{background:color-mix(in srgb,var(--info-bg) 45%,transparent)}
 
 <!-- ============================== FILTER SHEET ============================== -->
 <section class="frame" id="filter" aria-label="Filter clients">
-  <p class="flabel">Filter sheet · new "LAX Auctions" section and "First signed in" range (the existing sections are shown folded to keep the frame short)</p>
+  <p class="flabel">Filter sheet · new "LAX Auctions" section and "First LAX Auctions sign-in" range (existing sections folded to keep the frame short)</p>
   <div class="sheetwrap">
     <div class="behind" aria-hidden="true"><h1>Clients</h1><p class="sub">Collector and seller accounts.</p></div>
     <div class="sheet" role="dialog" aria-label="Filter clients">
@@ -339,16 +384,16 @@ th.new,td.new{background:color-mix(in srgb,var(--info-bg) 45%,transparent)}
           <legend>LAX Auctions</legend>
           <label class="opt"><span class="radio"></span>Any</label>
           <label class="opt"><span class="radio"></span>Joined via LAX Auctions</label>
-          <label class="opt"><span class="radio"></span>Existing accounts that started using it</label>
-          <label class="opt"><span class="radio on"></span>Signed in to LAX Auctions</label>
-          <label class="opt"><span class="radio"></span>No sign-in recorded</label>
-          <p class="hint">Recorded from Mon&nbsp;11&nbsp;Jan. Sign-ins before then aren't known.</p>
+          <label class="opt"><span class="radio"></span>Existing accounts, first sign-in</label>
+          <label class="opt"><span class="radio on"></span>Any LAX Auctions sign-in</label>
+          <label class="opt"><span class="radio"></span>No sign-in yet</label>
+          <p class="hint">Recorded from Mon&nbsp;11&nbsp;Jan.</p>
         </fieldset>
         <fieldset><div class="collapsed"><span>Joined</span><span>Any time</span></div></fieldset>
         <fieldset>
-          <legend>First signed in to LAX Auctions</legend>
-          <div class="presets"><span>This week</span><span>This month</span><span>Last 30 days</span><span class="on">Any time</span></div>
-          <div class="range"><div class="field">From<span class="in muted">e.g. 22 Feb 2027</span></div><div class="field">To<span class="in muted">e.g. 28 Feb 2027</span></div></div>
+          <legend>First LAX Auctions sign-in</legend>
+          <div class="presets" style="gap:6px"><span class="kchip">Today</span><span class="kchip">Last 7 days</span><span class="kchip">Last 30 days</span><span class="kchip" aria-pressed="true">This week</span><span class="kchip">This month</span></div>
+          <div class="range"><div class="field">From (optional)<span class="in">22 Feb 2027</span></div><div class="field">To (optional)<span class="in">26 Feb 2027</span></div></div>
         </fieldset>
       </div>
       <footer><button class="btn">Clear all</button><button class="btn p">Apply filters</button></footer>
@@ -375,59 +420,51 @@ th.new,td.new{background:color-mix(in srgb,var(--info-bg) 45%,transparent)}
   <div class="cols">
     <div style="display:grid;gap:16px">
       <div class="stats" aria-label="Client summary"><div><span class="l">Lots won</span><strong>2</strong></div><div><span class="l">Bids placed</span><strong>31</strong></div><div><span class="l">Paid</span><strong>£4,180.00</strong></div><div><span class="l">Outstanding</span><strong>£0.00</strong></div></div>
-      <section class="panel"><h3>Profile</h3>
-        <dl class="kv"><dt>First name</dt><dd>Mateo</dd><dt>Last name</dt><dd>Ruiz</dd><dt>Mobile</dt><dd>+44 7700 900418</dd><dt>Signed up as</dt><dd>Individual</dd><dt>Two-step</dt><dd>On</dd></dl>
+      <section class="sect"><header><h3>Profile</h3></header><div class="sb">
+        <dl class="kv"><dt>First name</dt><dd>Mateo</dd><dt>Last name</dt><dd>Ruiz</dd><dt>Mobile</dt><dd>+44 7700 900418</dd><dt>Signed up as</dt><dd>Individual</dd></dl></div>
       </section>
-      <section class="panel"><h3>Email delivery</h3><p class="note">No bounces or complaints.</p></section>
+      <section class="sect"><header><h3>Sign-in methods</h3></header><div class="sb">
+        <dl class="kv"><dt>Password</dt><dd>Set</dd><dt>Passkeys</dt><dd>1</dd><dt>Two-step</dt><dd>On</dd></dl></div>
+      </section>
     </div>
     <aside class="rail" aria-label="Account context">
       <span class="railhd">Account context</span>
-      <section class="panel"><h3>Accounts</h3>
-        <div class="acct"><span>Mateo Ruiz <span class="small">Personal account</span></span><span class="b ok"><span class="cue"><svg><use href="#i-check"/></svg></span>Approved</span></div>
+      <section class="sect"><header><h3>Organisations</h3><p>Organisations this client belongs to, with their role. Impersonate one to see LAX as that organisation does.</p></header>
+        <div class="empty"><strong>No organisations</strong><span>This client does not belong to one, so there is nothing to impersonate.</span></div>
       </section>
-      <section class="panel new" aria-label="LAX Auctions">
-        <h3>LAX Auctions<span class="newtag">Proposed</span></h3>
-        <dl class="kv">
-          <dt>Joined via</dt><dd>Thu 14 Jan, 04:49 GMT</dd>
-          <dt>First signed in</dt><dd>Thu 14 Jan, 04:53 GMT</dd>
-          <dt>Last signed in</dt><dd>Wed 24 Feb, 19:12 GMT</dd>
-        </dl>
-        <p class="note">Sign-ins through LAX Account. Recorded from Mon&nbsp;11&nbsp;Jan.</p>
+      <section class="sect panel-new" aria-label="LAX Auctions"><header><h3>LAX Auctions<span class="newtag">Proposed</span></h3><p>Sign-ins through LAX Account, recorded from Mon&nbsp;11&nbsp;Jan.</p></header>
+        <div class="sb"><dl class="kv"><dt>First signed in</dt><dd>Thu 14 Jan, 04:53 GMT</dd><dt>Last signed in</dt><dd>Wed 24 Feb, 19:12 GMT</dd></dl></div>
       </section>
     </aside>
   </div>
 </section>
 
-<!-- ============================== DASHBOARD ============================== -->
-<section class="frame" id="dashboard" aria-label="Dashboard">
+<!-- ============================== OVERVIEW ============================== -->
+<section class="frame" id="dashboard" aria-label="Overview">
   <p class="flabel">Bid admin › Overview · Client services</p>
-  <div class="head"><div><h1>Good day, Nadia</h1><p class="sub">The work waiting on you, your role's numbers and recent activity.</p></div><div class="acts"><button class="btn p">Open fulfilment</button></div></div>
-  <div class="period"><span>Last 30 days</span><span class="seg"><span>7d</span><span class="on">30d</span><span>90d</span></span></div>
-  <div class="metrics">
-    <a href="#"><span class="l">Live lots</span><strong>265</strong><span class="h">12 ending &lt; 1h</span></a>
-    <a href="#"><span class="l">New lots</span><strong>318</strong><span class="h">vs 240 prior</span></a>
-    <a href="#"><span class="l">Submissions</span><strong>46</strong><span class="h">vs 39 prior</span></a>
-  </div>
-  <div class="dgrid">
-    <section class="card queue" aria-label="My queue">
-      <div class="wh" style="display:flex;justify-content:space-between;padding:14px 16px 8px"><h3>My queue</h3><span class="small">4 items</span></div>
-      <div class="row"><div><span>Reply to a buyer about collection</span><span class="small">Lot 112 · Fine art</span></div><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Due today</span></div>
-      <div class="row"><div><span>Identity check submitted</span><span class="small">Priya Raman</span></div><span class="b info"><span class="cue"><span class="dot"></span></span>New</span></div>
-      <div class="row"><div><span>Private sale enquiry</span><span class="small">Watches · Rolex Submariner</span></div><span class="b neu"><span class="cue"><span class="ring"></span></span>Open</span></div>
-      <div class="row"><div><span>Telephone bid booking to confirm</span><span class="small">Classic cars · Lot 7</span></div><span class="b neu"><span class="cue"><span class="ring"></span></span>Open</span></div>
-    </section>
-    <section class="wcard" aria-label="LAX Auctions" id="lax-card">
-      <div class="wh"><h3>LAX Auctions</h3><a href="#">Open in Clients<svg><use href="#i-arrow"/></svg></a></div>
-      <table>
-        <thead><tr><th><span class="sr" style="position:absolute;left:-9999px">Count</span></th><th class="num">This week</th><th class="num">This month</th></tr></thead>
-        <tbody>
-          <tr><td>Joined via LAX Auctions</td><td class="num"><a href="#">6</a></td><td class="num"><a href="#">23</a></td></tr>
-          <tr><td>Existing accounts, <span style="white-space:nowrap">first sign&#8209;in</span></td><td class="num"><a href="#">9</a></td><td class="num"><a href="#">31</a></td></tr>
-        </tbody>
-      </table>
-      <p class="foot">Weeks start Monday, London time. Recorded from Mon&nbsp;11&nbsp;Jan.</p>
-    </section>
-  </div>
+  <div class="head"><div><h1>Good day, Nadia</h1><p class="sub">The work waiting on you, then the numbers and what changed.</p></div><div class="acts two"><button class="btn">Customise</button><button class="btn p">Open fulfilment</button></div></div>
+  <div class="sechd"><h2>Your work</h2><span class="small">4 items</span></div>
+  <section class="card inbox" aria-label="Your work" style="margin-bottom:24px">
+    <div class="row"><div><span>Reply to a buyer about collection</span><span class="small">Lot 112 · Fine art</span></div><span class="b warn"><span class="cue"><svg><use href="#i-alert"/></svg></span>Due today</span></div>
+    <div class="row"><div><span>Identity check submitted</span><span class="small">Priya Raman</span></div><span class="b info"><span class="cue"><span class="dot"></span></span>New</span></div>
+    <div class="row"><div><span>Private sale enquiry</span><span class="small">Watches · Rolex Submariner</span></div><span class="b neu"><span class="cue"><span class="ring"></span></span>Open</span></div>
+    <div class="row"><div><span>Telephone bid booking to confirm</span><span class="small">Classic cars · Lot 7</span></div><span class="b neu"><span class="cue"><span class="ring"></span></span>Open</span></div>
+  </section>
+  <section class="strip" aria-label="Your numbers">
+    <div class="pl"><p>Last 30 days</p><span class="menu-btn">30 days<svg><use href="#i-down"/></svg></span></div>
+    <div class="cells c3">
+      <a href="#"><span class="l">Live lots</span><strong>265</strong><span class="h">12 ending &lt; 1h</span></a>
+      <a href="#"><span class="l">New lots</span><strong>318</strong><span class="h">vs 240 prior</span></a>
+      <a href="#"><span class="l">Submissions</span><strong>46</strong><span class="h">vs 39 prior</span></a>
+    </div>
+  </section>
+  <section class="strip" aria-label="LAX Auctions" id="lax-strip">
+    <div class="pl"><p>LAX Auctions this week, from Mon 22 Feb. Recorded from Mon&nbsp;11&nbsp;Jan.</p><a href="#">Open in Clients<svg><use href="#i-arrow"/></svg></a></div>
+    <div class="cells c2">
+      <a href="#"><span class="l">Joined via LAX Auctions</span><strong>6</strong><span class="h">23 this month</span></a>
+      <a href="#"><span class="l">Existing accounts, first sign-in</span><strong>9</strong><span class="h">31 this month</span></a>
+    </div>
+  </section>
 </section>
 
 <!-- ============================== STATES ============================== -->
@@ -435,83 +472,54 @@ th.new,td.new{background:color-mix(in srgb,var(--info-bg) 45%,transparent)}
   <p class="flabel">Every state</p>
   <div class="statesgrid">
     <div>
-      <p class="cap">List column "LAX Auctions", one row per state</p>
+      <p class="cap">Column "First LAX Auctions sign-in", one row per state</p>
       <div class="card">
         <table class="legend">
           <colgroup><col style="width:200px"><col></colgroup>
           <thead><tr><th>Cell</th><th>When</th></tr></thead>
           <tbody>
-            <tr><td><span class="lax"><span class="k">Joined via ·</span> Thu 25 Feb</span></td><td>Account created during a LAX Auctions sign-in, and signed in there.</td></tr>
-            <tr><td><span class="lax"><span class="k">Joined via ·</span> Thu 25 Feb</span><span class="small">Sign-in not finished</span></td><td>Created there, but no LAX Auctions token yet (email not confirmed, details missing, or left).</td></tr>
-            <tr><td><span class="lax"><span class="k">First used ·</span> Wed 24 Feb</span></td><td>Existing account, first LAX Auctions sign-in.</td></tr>
-            <tr><td><span class="muted">—</span><span class="tipbox" style="position:static;display:block;width:auto;margin-top:6px">Not recorded. Recorded from Mon&nbsp;11&nbsp;Jan.</span></td><td>No record. Before recording started, or never signed in there. Shown with its tooltip.</td></tr>
+            <tr><td><span class="date">Thu 25 Feb</span><span class="cellsub">Joined via LAX Auctions</span></td><td>Account created during a LAX Auctions sign-in, then signed in there. The joined date is in the Joined column.</td></tr>
+            <tr><td><span>Not yet</span><span class="cellsub">Joined via LAX Auctions</span></td><td>Created there, but no LAX Auctions token yet (email not confirmed, details missing, or left). Sorts last.</td></tr>
+            <tr><td><span class="date">Wed 24 Feb</span></td><td>Existing account, first LAX Auctions sign-in.</td></tr>
+            <tr><td><span class="muted" aria-hidden="true">—</span><span class="sr">Not recorded</span></td><td>Nothing recorded. Screen readers hear "Not recorded".</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="cap" style="margin-top:16px">Hover on a date: the full London time</p>
-      <div class="card" style="padding:12px 16px 56px"><span class="tip lax"><span class="k">First used ·</span> Wed 24 Feb<span class="tipbox" style="width:auto;white-space:nowrap">Wed 24 Feb, 19:12 GMT</span></span></div>
+      <p class="cap" style="margin-top:16px">Phone rows: joined but not finished, existing account, nothing recorded</p>
+      <div class="card"><ul class="stack" style="display:block">
+        <li style="display:flex;gap:4px;padding:12px 8px 12px 0;border-top:0"><span class="sel" style="display:flex;justify-content:center;width:44px"><span class="chk"></span></span><div class="body" style="display:flex;flex-direction:column;gap:4px;flex:1"><span style="font-weight:500">Selin Kaya</span><span class="small">Not verified · Joined Thu 25 Feb via LAX Auctions</span><span class="small">No LAX Auctions sign-in yet</span></div></li>
+        <li style="display:flex;gap:4px;padding:12px 8px 12px 0;border-top:1px solid var(--line-subtle)"><span class="sel" style="display:flex;justify-content:center;width:44px"><span class="chk"></span></span><div class="body" style="display:flex;flex-direction:column;gap:4px;flex:1"><span style="font-weight:500">Tobias Lindqvist</span><span class="small" style="color:var(--fg)">First LAX Auctions sign-in Wed 24 Feb</span><span class="small">Verified · Joined Sat 3 Oct 2026</span></div></li>
+        <li style="display:flex;gap:4px;padding:12px 8px 12px 0;border-top:1px solid var(--line-subtle)"><span class="sel" style="display:flex;justify-content:center;width:44px"><span class="chk"></span></span><div class="body" style="display:flex;flex-direction:column;gap:4px;flex:1"><span style="font-weight:500">Owen Hartley</span><span class="small">Verified · Joined Mon 4 May 2026</span></div></li>
+      </ul></div>
     </div>
     <div style="display:grid;gap:16px">
-      <div><p class="cap">Client page card · existing account that started using it</p>
-        <section class="panel" aria-label="LAX Auctions"><h3>LAX Auctions</h3>
-          <dl class="kv"><dt>First signed in</dt><dd>Wed 24 Feb, 19:12 GMT</dd><dt>Last signed in</dt><dd>Fri 26 Feb, 08:40 GMT</dd></dl>
-          <p class="note">Sign-ins through LAX Account. Recorded from Mon&nbsp;11&nbsp;Jan.</p></section></div>
-      <div><p class="cap">Client page card · joined there, sign-in not finished</p>
-        <section class="panel" aria-label="LAX Auctions"><h3>LAX Auctions</h3>
-          <dl class="kv"><dt>Joined via</dt><dd>Thu 25 Feb, 21:06 GMT</dd><dt>First signed in</dt><dd>Not yet<span class="small" style="white-space:normal">They haven't finished signing in to LAX Auctions.</span></dd></dl>
-          <p class="note">Sign-ins through LAX Account. Recorded from Mon&nbsp;11&nbsp;Jan.</p></section></div>
-      <div><p class="cap">Client page card · nothing recorded</p>
-        <section class="panel" aria-label="LAX Auctions"><h3>LAX Auctions</h3>
-          <p style="margin:0">No LAX Auctions sign-in recorded.</p>
-          <p class="note">Sign-ins through LAX Account. Recorded from Mon&nbsp;11&nbsp;Jan.</p></section></div>
+      <div><p class="cap">Client page · existing account that signed in (header Joined unchanged)</p>
+        <section class="sect" aria-label="LAX Auctions"><header><h3>LAX Auctions</h3><p>Sign-ins through LAX Account, recorded from Mon&nbsp;11&nbsp;Jan.</p></header>
+          <div class="sb"><dl class="kv"><dt>First signed in</dt><dd>Wed 24 Feb, 19:12 GMT</dd><dt>Last signed in</dt><dd>Fri 26 Feb, 08:40 GMT</dd></dl></div></section></div>
+      <div><p class="cap">Client page · joined there, sign-in not finished (header reads "· via LAX Auctions")</p>
+        <section class="sect" aria-label="LAX Auctions"><header><h3>LAX Auctions</h3><p>Sign-ins through LAX Account, recorded from Mon&nbsp;11&nbsp;Jan.</p></header>
+          <div class="sb"><dl class="kv"><dt>First signed in</dt><dd>Not yet<span class="small" style="white-space:normal">They haven't finished signing in to LAX Auctions.</span></dd></dl></div></section></div>
+      <div><p class="cap">Client page · nothing recorded</p>
+        <section class="sect" aria-label="LAX Auctions"><header><h3>LAX Auctions</h3><p>Sign-ins through LAX Account, recorded from Mon&nbsp;11&nbsp;Jan.</p></header>
+          <div class="empty"><strong>No LAX Auctions sign-in</strong><span>No sign-in since recording started.</span></div></section></div>
     </div>
-    <div><p class="cap">Dashboard card · loading</p>
-      <section class="wcard" aria-label="LAX Auctions, loading" aria-busy="true">
-        <div class="wh"><h3>LAX Auctions</h3><a href="#">Open in Clients<svg><use href="#i-arrow"/></svg></a></div>
-        <table><thead><tr><th></th><th class="num">This week</th><th class="num">This month</th></tr></thead>
-        <tbody><tr><td>Joined via LAX Auctions</td><td class="num"><span class="sk" style="width:24px"></span></td><td class="num"><span class="sk" style="width:28px"></span></td></tr>
-        <tr><td>Existing accounts, <span style="white-space:nowrap">first sign&#8209;in</span></td><td class="num"><span class="sk" style="width:24px"></span></td><td class="num"><span class="sk" style="width:28px"></span></td></tr></tbody></table>
-        <p class="foot">Weeks start Monday, London time. Recorded from Mon&nbsp;11&nbsp;Jan.</p></section></div>
-    <div><p class="cap">Dashboard card · couldn't load</p>
-      <section class="wcard" aria-label="LAX Auctions, error">
-        <div class="wh"><h3>LAX Auctions</h3><a href="#">Try again</a></div>
-        <table><thead><tr><th></th><th class="num">This week</th><th class="num">This month</th></tr></thead>
-        <tbody><tr><td>Joined via LAX Auctions</td><td class="num muted">—</td><td class="num muted">—</td></tr>
-        <tr><td>Existing accounts, <span style="white-space:nowrap">first sign&#8209;in</span></td><td class="num muted">—</td><td class="num muted">—</td></tr></tbody></table>
-        <p class="foot" style="color:var(--fg)">Couldn't load these counts. The rest of the page is up to date.</p></section></div>
-    <div><p class="cap">Dashboard card · quiet week (zero is muted)</p>
-      <section class="wcard" aria-label="LAX Auctions, zero">
-        <div class="wh"><h3>LAX Auctions</h3><a href="#">Open in Clients<svg><use href="#i-arrow"/></svg></a></div>
-        <table><thead><tr><th></th><th class="num">This week</th><th class="num">This month</th></tr></thead>
-        <tbody><tr><td>Joined via LAX Auctions</td><td class="num"><a class="z" href="#">0</a></td><td class="num"><a href="#">4</a></td></tr>
-        <tr><td>Existing accounts, <span style="white-space:nowrap">first sign&#8209;in</span></td><td class="num"><a class="z" href="#">0</a></td><td class="num"><a href="#">2</a></td></tr></tbody></table>
-        <p class="foot">Weeks start Monday, London time. Recorded from Mon&nbsp;11&nbsp;Jan.</p></section></div>
-    <div><p class="cap">Dashboard card · before recording starts</p>
-      <section class="wcard" aria-label="LAX Auctions, not started">
-        <div class="wh"><h3>LAX Auctions</h3></div>
-        <p style="margin:0;padding:8px 16px 16px">Nothing recorded yet. Sign-ins are recorded from Mon&nbsp;11&nbsp;Jan.</p></section></div>
-  </div>
-</section>
-
-<!-- ============================== ATG CARD PLACEHOLDER ============================== -->
-<section class="frame" id="atg" aria-label="Registrations placeholder">
-  <p class="flabel">Sale page › ATG card · placeholder only, waits on ATG</p>
-  <div style="max-width:560px">
-    <section class="panel" aria-label="This sale runs on ATG">
-      <h3>This sale runs on ATG</h3>
-      <dl class="kv">
-        <dt>State</dt><dd><span class="b neu"><span class="cue"><span class="dot"></span></span>Live</span></dd>
-        <dt>Lots on ATG</dt><dd>265</dd>
-        <dt>First lot ends</dt><dd>Sun 7 Mar, 19:00 GMT</dd>
-        <dt>Last checked</dt><dd>Fri 26 Feb, 09:58 GMT</dd>
-      </dl>
-      <div class="ph" role="note">
-        <span class="tag">Not built · only if ATG can provide it</span>
-        <dl class="kv" style="grid-template-columns:184px 1fr"><dt>Registered on LAX Auctions</dt><dd>48 <span class="muted">(as of Fri 26 Feb, 09:58 GMT)</span></dd></dl>
-        <span class="note">A count only, no names. Appears once ATG confirms its API returns registrations per auction without personal data.</span>
-      </div>
-      <p class="note">Bidding happens on LAX Auctions, run by ATG. Publish, cancel and delete are done on ATG.</p>
-    </section>
+    <div><p class="cap">Overview strip · loading</p>
+      <section class="strip" aria-label="LAX Auctions, loading" aria-busy="true">
+        <div class="pl"><p>LAX Auctions this week, from Mon 22 Feb. Recorded from Mon&nbsp;11&nbsp;Jan.</p><a href="#">Open in Clients<svg><use href="#i-arrow"/></svg></a></div>
+        <div class="cells c2"><div><span class="sk" style="width:120px"></span><strong><span class="sk" style="width:32px;height:20px"></span></strong><span class="sk" style="width:72px"></span></div><div><span class="sk" style="width:140px"></span><strong><span class="sk" style="width:32px;height:20px"></span></strong><span class="sk" style="width:72px"></span></div></div>
+      </section></div>
+    <div><p class="cap">Overview strip · couldn't load</p>
+      <section class="strip" aria-label="LAX Auctions, error">
+        <div class="pl"><p>LAX Auctions this week, from Mon 22 Feb. Recorded from Mon&nbsp;11&nbsp;Jan.</p><a href="#">Open in Clients<svg><use href="#i-arrow"/></svg></a></div>
+        <div class="cells c2"><div><span class="l">Joined via LAX Auctions</span><strong class="muted">—</strong><span class="h">Couldn't load</span></div><div><span class="l">Existing accounts, first sign-in</span><strong class="muted">—</strong><span class="h">Couldn't load</span></div></div>
+      </section></div>
+    <div><p class="cap">Overview strip · quiet week (zero has no link)</p>
+      <section class="strip" aria-label="LAX Auctions, zero">
+        <div class="pl"><p>LAX Auctions this week, from Mon 22 Feb. Recorded from Mon&nbsp;11&nbsp;Jan.</p><a href="#">Open in Clients<svg><use href="#i-arrow"/></svg></a></div>
+        <div class="cells c2"><div class="zero"><span class="l">Joined via LAX Auctions</span><strong>0</strong><span class="h">4 this month</span></div><a href="#"><span class="l">Existing accounts, first sign-in</span><strong>2</strong><span class="h">5 this month</span></a></div>
+      </section></div>
+    <div><p class="cap">Before the start date is set</p>
+      <div class="card" style="padding:12px 16px"><p style="margin:0">Nothing LAX Auctions is shown: no filter section, no column, no client page section, no overview strip.</p></div></div>
   </div>
 </section>
 </body>
