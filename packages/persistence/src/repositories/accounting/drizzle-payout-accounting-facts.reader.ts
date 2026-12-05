@@ -8,6 +8,7 @@ import {
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import type { Database } from "@auction/db";
 import {
+  domainEvent,
   legalEntity,
   payout,
   payoutLine,
@@ -16,9 +17,13 @@ import {
   shopPayoutLedger,
 } from "@auction/db/schema";
 import { SHOP_CONNECT_TRANSFER_ACTOR } from "@auction/types";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, notExists, notInArray, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import type { FactsRead, IPayoutAccountingFactsReader } from "../../interfaces/accounting.js";
+import type {
+  FactsRead,
+  IPayoutAccountingFactsReader,
+  PayoutBillGap,
+} from "../../interfaces/accounting.js";
 
 const skip = (reason: string) => ({ status: "skip", reason }) as const;
 const ready = <T>(facts: T) => ({ status: "ready", facts }) as const;
@@ -55,6 +60,39 @@ function commissionVatAgrees(line: {
  */
 export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFactsReader {
   constructor(private readonly db: Database) {}
+
+  async payoutsWithoutBillDue(since: Date, limit: number): Promise<readonly PayoutBillGap[]> {
+    const announced = this.db
+      .select({ one: sql`1` })
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.aggregateType, "payout"),
+          eq(domainEvent.aggregateId, sql`${payout.id}::text`),
+          eq(domainEvent.eventType, "payout.bill_due"),
+        ),
+      );
+    return this.db
+      .select({
+        payoutId: payout.id,
+        legalEntityId: payout.legalEntityId,
+        netAmount: payout.netAmount,
+        currency: payout.currency,
+        status: payout.status,
+      })
+      .from(payout)
+      .where(
+        and(
+          notInArray(payout.status, ["scheduled", "void"]),
+          gt(payout.netAmount, "0"),
+          eq(payout.currency, "GBP"),
+          gte(payout.createdAt, since),
+          notExists(announced),
+        ),
+      )
+      .orderBy(asc(payout.createdAt), asc(payout.id))
+      .limit(limit);
+  }
 
   async bidPayout(payoutId: string): Promise<FactsRead<BidPayoutFacts>> {
     return this.readBidPayout(payoutId, false);

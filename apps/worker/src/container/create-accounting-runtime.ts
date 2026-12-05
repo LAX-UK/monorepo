@@ -21,6 +21,7 @@ import { createAccountingAlertSink } from "../finance/accounting/accounting-aler
 import { ACCOUNTING_CRON_MONITORS } from "../finance/accounting/accounting-alerts.js";
 import { AccountingCreditNoteRefund } from "../finance/accounting/accounting-credit-note-refund.service.js";
 import { AccountingInvoiceCopy } from "../finance/accounting/accounting-invoice-copy.service.js";
+import { AccountingPayoutBillReconcile } from "../finance/accounting/accounting-payout-bill-reconcile.service.js";
 import { AccountingProjection } from "../finance/accounting/accounting-projection.service.js";
 import { AccountingRemainder } from "../finance/accounting/accounting-remainder.service.js";
 import type { AccountingRuntime } from "../finance/accounting/accounting-runtime.js";
@@ -70,6 +71,7 @@ export function createAccountingRuntime(deps: {
   const alerts = createAccountingAlertSink(deps.log);
   deps.log.info({ modes: Object.keys(adapters.byMode) }, "accounting_runtime_built");
   const shopFacts = new DrizzleShopAccountingFactsReader(deps.db);
+  const payoutFacts = new DrizzlePayoutAccountingFactsReader(deps.db);
   try {
     shopStorefrontBase(deps.env.SHOP_STOREFRONT_URL);
   } catch (error) {
@@ -115,10 +117,16 @@ export function createAccountingRuntime(deps: {
       now: () => new Date(),
       log: deps.log,
     }),
+    payoutBills: new AccountingPayoutBillReconcile({
+      payouts: payoutFacts,
+      events: deps.domainEventSink,
+      now: () => new Date(),
+      log: deps.log,
+    }),
     projection: new AccountingProjection({
       facts: new DrizzleBidAccountingFactsReader(deps.db),
       shopFacts,
-      payoutFacts: new DrizzlePayoutAccountingFactsReader(deps.db),
+      payoutFacts,
       settings: repos.settingReader,
       registry: repos.registry,
       books: {

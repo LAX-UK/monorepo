@@ -82,8 +82,11 @@ export interface BooksView {
    * the credit notes after it, so none registered from facts read before the reversal is missed.
    */
   awaitCreditRegistrations(invoiceReference: string): Promise<void>;
-  /** Does the books hold a live (not cancelled) document under this reference? */
-  holdsDocument(reference: string): Promise<boolean>;
+  /**
+   * Where a document stands under this reference: `live` (queued, sent or issued), `cancelled`
+   * (its reference stays taken, so it can neither be replaced nor replayed), or `absent`.
+   */
+  documentStanding(reference: string): Promise<"live" | "cancelled" | "absent">;
 }
 
 /** Where each product's facts are read from (the stored rows; events carry ids only). */
@@ -160,8 +163,25 @@ export class AccountingPayoutFiguresChangedError extends Error {
   readonly retryable = false;
   readonly code = "payout_figures_changed";
   constructor(payoutId: string) {
-    super(`accounting_payout_figures_changed:${payoutId}`);
+    super(
+      `accounting_payout_figures_changed:${payoutId} This payout's net changed after it stopped taking lines, so its bill was not raised. Ask finance to check the payout.`,
+    );
     this.name = "AccountingPayoutFiguresChangedError";
+  }
+}
+
+/**
+ * A payout's bill was cancelled in the books, and its reference stays taken: a new bill cannot be
+ * raised under it and a payment must not be attached to it. Not retried: a person decides.
+ */
+export class AccountingPayoutBillCancelledError extends Error {
+  readonly retryable = false;
+  readonly code = "payout_bill_cancelled";
+  constructor(payoutId: string) {
+    super(
+      `accounting_payout_bill_cancelled:${payoutId} This payout's bill was cancelled in the books, so it cannot be billed or paid there again. Ask finance to check the payout.`,
+    );
+    this.name = "AccountingPayoutBillCancelledError";
   }
 }
 
@@ -301,9 +321,10 @@ export function payoutEventRoutes(bookings: {
         if (!payload.success) throw new AccountingEventPayloadError(event.eventType);
         const bill = laxReference("bid", "bill", bidPayoutSourceId(event.aggregateId));
         if (!bill.ok) throw new AccountingEventPayloadError(event.eventType);
-        if (await facts.books.holdsDocument(bill.value)) {
-          return { status: "skip", reason: "payout_bill_already_raised" };
-        }
+        const standing = await facts.books.documentStanding(bill.value);
+        if (standing === "cancelled")
+          throw new AccountingPayoutBillCancelledError(event.aggregateId);
+        if (standing === "live") return { status: "skip", reason: "payout_bill_already_raised" };
         const read = await facts.payouts.bidPayoutOnceFinal(event.aggregateId);
         if (read.status === "ready" && !sameNet(payload.data.netAmount, read.facts.netPence)) {
           throw new AccountingPayoutFiguresChangedError(event.aggregateId);
@@ -320,6 +341,13 @@ export function payoutEventRoutes(bookings: {
       "bid_payout_paid",
       async (facts, event) => {
         if (!facts.payouts) return { status: "skip", reason: "payout_facts_not_wired" };
+        if (!facts.books) throw new AccountingBooksViewMissingError(event.eventType);
+        const bill = laxReference("bid", "bill", bidPayoutSourceId(event.aggregateId));
+        if (!bill.ok) throw new AccountingEventPayloadError(event.eventType);
+        // A payment is never attached to a bill that was cancelled.
+        if ((await facts.books.documentStanding(bill.value)) === "cancelled") {
+          throw new AccountingPayoutBillCancelledError(event.aggregateId);
+        }
         const read = await facts.payouts.bidPayout(event.aggregateId);
         if (read.status === "ready" && read.facts.paid === null) {
           return { status: "skip", reason: "payout_not_paid" };

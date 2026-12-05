@@ -53,7 +53,9 @@ function ctxWith(options: {
         cancelled: 0,
       })),
   );
+  const payoutBills = { tick: vi.fn(async () => ({ announced: 0 })) };
   const accounting = {
+    payoutBills,
     projection: {
       activity: vi
         .fn()
@@ -145,6 +147,14 @@ describe("accounting projector", () => {
     });
     expect(project).toHaveBeenCalledWith(EVENT);
     expect(ctx.deliveryRepo?.markSucceeded).toHaveBeenCalled();
+    // Payouts that left open unannounced are announced while Books is aimed at.
+    expect(accounting.payoutBills.tick).toHaveBeenCalledTimes(1);
+  });
+
+  it("announces no payouts while Books is not aimed at", async () => {
+    const { ctx, accounting } = ctxWith({ active: false });
+    await processAccountingProjector(ctx);
+    expect(accounting.payoutBills.tick).not.toHaveBeenCalled();
   });
 
   it("marks a skipped event skipped, with its reason", async () => {
@@ -193,6 +203,7 @@ function eventLogWorld() {
   const projected: number[] = [];
   const newest = () => Math.max(0, ...events.map((e) => e.id));
   const accounting = {
+    payoutBills: { tick: async () => ({ announced: 0 }) },
     projection: {
       activity: async () => (active ? "active" : "inactive"),
       eventTypes: () => ["invoice.raised"],

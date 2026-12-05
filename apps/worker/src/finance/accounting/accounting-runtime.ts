@@ -1,6 +1,7 @@
 import type { IProjectorCursorStart } from "../../repositories/drizzle-projector-cursor-start.js";
 import type { AccountingCreditNoteRefund } from "./accounting-credit-note-refund.service.js";
 import type { AccountingInvoiceCopy } from "./accounting-invoice-copy.service.js";
+import type { AccountingPayoutBillReconcile } from "./accounting-payout-bill-reconcile.service.js";
 import type { AccountingProjection } from "./accounting-projection.service.js";
 import type { AccountingRemainder } from "./accounting-remainder.service.js";
 import type { AccountingSender } from "./accounting-sender.service.js";
@@ -12,6 +13,8 @@ import type { StripeReconciliation } from "./stripe-reconciliation.service.js";
 /** What the accounting projector and sender run with; absent when Books is not configured. */
 export interface AccountingRuntime {
   readonly projection: AccountingProjection;
+  /** Announces payouts that left `scheduled` without a `payout.bill_due` event, so each is billed. */
+  readonly payoutBills: AccountingPayoutBillReconcile;
   readonly sender: AccountingSender;
   /** Keeps LAX's copy of each issued invoice's PDF and emails it to the buyer once (not in dry run). */
   readonly invoiceCopy: AccountingInvoiceCopy;

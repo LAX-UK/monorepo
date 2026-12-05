@@ -32,6 +32,8 @@ export async function processAccountingProjector(ctx: ProjectorRunContext): Prom
 
   if (activity === "active") {
     await accounting.cursorStart.startAtLatestEvent(ACCOUNTING_PROJECTOR);
+    // Before the deliveries are queued, so what it announces is projected in this same tick.
+    await accounting.payoutBills.tick();
     await queueConsumerDeliveries(ctx, ACCOUNTING_PROJECTOR, accounting.projection.eventTypes());
   } else {
     // Nothing new is queued, and deliveries queued before Books was switched off are settled now

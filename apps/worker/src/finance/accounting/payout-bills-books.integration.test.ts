@@ -11,7 +11,7 @@ import {
   testOrgConfigs,
 } from "@auction/accounting-zoho-books/testing";
 import { type Database, closeDb, createDb } from "@auction/db";
-import { accountingDocument } from "@auction/db/schema";
+import { accountingDocument, domainEvent } from "@auction/db/schema";
 import {
   DrizzlePayoutAccountingFactsReader,
   DrizzleStripeReconciliationStore,
@@ -22,6 +22,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { holdAccountingTablesLock } from "../../testing/accounting-tables-lock.js";
 import type { SenderPorts } from "./accounting-dispatch.js";
 import { ACCOUNTING_EVENT_ROUTES, payoutEventRoutes } from "./accounting-event-routes.js";
+import { AccountingPayoutBillReconcile } from "./accounting-payout-bill-reconcile.service.js";
 import { AccountingProjection } from "./accounting-projection.service.js";
 import { AccountingSender } from "./accounting-sender.service.js";
 
@@ -558,6 +559,100 @@ describe.skipIf(!HAS_DB)(
           projection(true).project(await billDue(seed, { net: NET + 1 })),
         ).rejects.toThrow(/accounting_payout_figures_changed/);
         expect(await bills(seed)).toEqual([]);
+      });
+
+      it("refuses, for a person, a bill that was cancelled: no new bill, no payment attached to it", async () => {
+        await aim("bid", "dry_run");
+        const seed = await seedBidPayout(owner);
+        await legacyCreationBill(seed);
+        await owner.execute(sql`update accounting_document set state = 'cancelled'
+          where lax_reference = ${`LAX-BID-BILL-${seed.payoutId}`}`);
+
+        await expect(projection(true).project(await billDue(seed))).rejects.toMatchObject({
+          code: "payout_bill_cancelled",
+          retryable: false,
+        });
+        await markBidPaid(owner, seed.payoutId);
+        await expect(
+          projection(true).project(event("payout.paid", seed.payoutId)),
+        ).rejects.toMatchObject({ code: "payout_bill_cancelled", retryable: false });
+        const docs = await docsOf(bidRefs(seed));
+        expect(docs.map((d) => [d.kind, d.state])).toEqual([
+          ["contact", "pending"],
+          ["bill", "cancelled"],
+        ]);
+      });
+
+      it("a bill event and a paid event racing give one bill, with the one payment attached to it", async () => {
+        await aim("bid", "dry_run");
+        for (let round = 0; round < 3; round += 1) {
+          const seed = await seedBidPayout(owner);
+          const due = await billDue(seed);
+          await markBidPaid(owner, seed.payoutId);
+          const paid = event("payout.paid", seed.payoutId);
+          await Promise.all([projection(true).project(due), projection(true).project(paid)]);
+          const docs = await docsOf(bidRefs(seed));
+          expect(docs.map((d) => d.kind)).toEqual(["contact", "bill", "bill_payment"]);
+          expect(docs[2]?.payload).toMatchObject({
+            billReference: `LAX-BID-BILL-${seed.payoutId}`,
+          });
+        }
+      });
+
+      it("makes up a missing announcement: a payout that left open unannounced is billed once", async () => {
+        await aim("bid", "dry_run");
+        const seed = await seedBidPayout(owner);
+        const open = await seedBidPayout(owner);
+        const old = await seedBidPayout(owner);
+        await owner.execute(sql`update payout set status = 'failed' where id = ${seed.payoutId}`);
+        await owner.execute(sql`update payout set status = 'in_transit', created_at = now() - interval '400 days'
+          where id = ${old.payoutId}`);
+        const since = new Date(Date.now() - 60 * 86_400_000);
+        const announce = async () => {
+          const published: string[] = [];
+          const reconcile = new AccountingPayoutBillReconcile({
+            payouts: payoutFacts,
+            events: {
+              publish: async (input) => {
+                published.push(input.aggregateId);
+                await owner.insert(domainEvent).values({
+                  aggregateType: input.aggregateType,
+                  aggregateId: input.aggregateId,
+                  eventType: input.eventType,
+                  payload: input.payload,
+                  producer: "apps/worker",
+                  schemaVersion: 1,
+                });
+              },
+            },
+            now: () => new Date(since.getTime() + 60 * 86_400_000),
+            log: { info: () => {} },
+            batch: 1_000,
+          });
+          await reconcile.tick();
+          return published;
+        };
+
+        const first = await announce();
+        // The unannounced, recent, past-open payout only: not the open one, not the old one.
+        expect(first).toContain(seed.payoutId);
+        expect(first).not.toContain(open.payoutId);
+        expect(first).not.toContain(old.payoutId);
+        // Once announced it is never listed again.
+        expect(await announce()).not.toContain(seed.payoutId);
+        const [stored] = await owner
+          .select()
+          .from(domainEvent)
+          .where(
+            and(
+              eq(domainEvent.aggregateId, seed.payoutId),
+              eq(domainEvent.eventType, "payout.bill_due"),
+            ),
+          );
+        // The books raise its bill from that event, once, however often it is delivered.
+        const due = event("payout.bill_due", seed.payoutId, stored?.payload);
+        await Promise.all([projection(true).project(due), projection(true).project(due)]);
+        expect(await bills(seed)).toEqual([["bill", NET]]);
       });
 
       it("raises the bill with its payment when the payout is paid straight from open", async () => {

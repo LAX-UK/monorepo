@@ -5,6 +5,7 @@ import {
   AccountingBooksViewMissingError,
   AccountingEventPayloadError,
   type AccountingFactsReaders,
+  AccountingPayoutBillCancelledError,
   AccountingPayoutFiguresChangedError,
   type BooksView,
 } from "./accounting-event-routes.js";
@@ -50,21 +51,23 @@ const payload = {
   status: "in_transit",
 };
 
-function readers(options: { held?: boolean; read?: "ready" | "not_final" } = {}) {
-  const holdsDocument = vi.fn(async () => options.held ?? false);
+function readers(
+  options: { standing?: "live" | "cancelled" | "absent"; read?: "ready" | "not_final" } = {},
+) {
+  const documentStanding = vi.fn(async () => options.standing ?? "absent");
   const bidPayoutOnceFinal = vi.fn(async () =>
     options.read === "not_final"
       ? ({ status: "skip", reason: "payout_not_final" } as const)
       : ({ status: "ready", facts } as const),
   );
-  const books = { holdsDocument } as unknown as BooksView;
+  const books = { documentStanding } as unknown as BooksView;
   const value: AccountingFactsReaders = {
     bid: {} as never,
     shop: {} as never,
     payouts: { bidPayoutOnceFinal } as never,
     books,
   };
-  return { value, holdsDocument, bidPayoutOnceFinal };
+  return { value, documentStanding, bidPayoutOnceFinal };
 }
 
 describe("payout.bill_due route", () => {
@@ -77,13 +80,31 @@ describe("payout.bill_due route", () => {
   });
 
   it("looks the bill up by the payout's own reference and reads nothing when it is held", async () => {
-    const { value, holdsDocument, bidPayoutOnceFinal } = readers({ held: true });
+    const { value, documentStanding, bidPayoutOnceFinal } = readers({ standing: "live" });
     await expect(route.project(value, event(payload))).resolves.toEqual({
       status: "skip",
       reason: "payout_bill_already_raised",
     });
-    expect(holdsDocument).toHaveBeenCalledWith(`LAX-BID-BILL-${PAYOUT_ID}`);
+    expect(documentStanding).toHaveBeenCalledWith(`LAX-BID-BILL-${PAYOUT_ID}`);
     expect(bidPayoutOnceFinal).not.toHaveBeenCalled();
+  });
+
+  it("refuses, for a person, a bill that was cancelled in the books, and reads nothing", async () => {
+    const { value, bidPayoutOnceFinal } = readers({ standing: "cancelled" });
+    await expect(route.project(value, event(payload))).rejects.toBeInstanceOf(
+      AccountingPayoutBillCancelledError,
+    );
+    expect(bidPayoutOnceFinal).not.toHaveBeenCalled();
+  });
+
+  it("does not attach a payout's payment to a cancelled bill", async () => {
+    const { value } = readers({ standing: "cancelled" });
+    const paid = ACCOUNTING_EVENT_ROUTES["payout.paid"];
+    if (!paid) throw new Error("payout.paid is not routed");
+    await expect(paid.project(value, event({}))).rejects.toMatchObject({
+      code: "payout_bill_cancelled",
+      retryable: false,
+    });
   });
 
   it("skips a payout whose figures are not final", async () => {

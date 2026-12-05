@@ -464,7 +464,23 @@ export interface IShopAccountingFactsReader {
  * payout with its lot sales from their seller-terms snapshots, and a Shop artist payout from its
  * ledger row. Money in whole pence, dates as London calendar days, ids lower case.
  */
+/** A payout that has stopped taking lines but never had its bill announced to the books. */
+export interface PayoutBillGap {
+  readonly payoutId: string;
+  readonly legalEntityId: string;
+  /** The payout row's net, as stored (`"1040.48"`). */
+  readonly netAmount: string;
+  readonly currency: string;
+  readonly status: string;
+}
+
 export interface IPayoutAccountingFactsReader {
+  /**
+   * Payouts created since `since` that are past `scheduled` (and not `void`), owe something, and
+   * have no `payout.bill_due` event yet, oldest first, at most `limit`. They are the ones whose
+   * announcement was never written (an exit by a release that did not announce, or a lost event).
+   */
+  payoutsWithoutBillDue(since: Date, limit: number): Promise<readonly PayoutBillGap[]>;
   /**
    * A Bid seller payout. `paid` is set only while the payout is `paid` (with the day it was paid,
    * and whether a Stripe transfer paid it). Skips `payout_not_found`, and `payout_nothing_owed`
