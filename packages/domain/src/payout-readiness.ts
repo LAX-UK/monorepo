@@ -1,5 +1,6 @@
 import { poundsLabel, requiresSecondPerson } from "./payout-amounts.js";
 import { type StripeDestination, stripeDestinationProblem } from "./payout-destination.js";
+import { APPROVED_OUTSIDE_STRIPE_MESSAGE } from "./payout-messages.js";
 import { PAID_OUTSIDE_STRIPE_REASON } from "./payout-send-now.js";
 import { lastTransferOutcomeUnknown } from "./payout-transfer-attempt.js";
 
@@ -24,8 +25,8 @@ export type ReadinessLine = {
   lotLabel: string | null;
   /** The payment has a dispute open or waiting for allocation. */
   disputeOpen: boolean;
-  /** A buyer refund is pending on the payment. */
-  refundInFlight: boolean;
+  /** The buyer refund pending on the payment, in pence; `null` when none. */
+  refundInFlightMinor: number | null;
   /** Why the seller terms hold this sale (unsigned agreement, VAT treatment not set). */
   termsHeldReason: string | null;
   /** The buyer paid this sale outside Stripe (no charge, no intent). */
@@ -41,8 +42,11 @@ export type ReadinessFacts = {
   netMinor: number;
   lines: ReadonlyArray<ReadinessLine>;
   destination: StripeDestination;
-  /** A second person approved paying this payout, when it needs one. */
-  paymentApproved: boolean;
+  /**
+   * The ways of paying a second person has approved, while the approval is in force. An approval
+   * to pay outside Stripe never satisfies the check for paying with Stripe, and the reverse.
+   */
+  approvedModes: ReadonlyArray<PayoutPayMode>;
 };
 
 export type ReadinessSettings = { fourEyesThresholdMinor: number };
@@ -55,6 +59,7 @@ export type ReadinessReasonCode =
   | "no_stripe_account"
   | "stripe_setup_incomplete"
   | "paid_outside_stripe"
+  | "approved_outside_stripe"
   | "refund_in_flight"
   | "adjustment_not_approved"
   | "approval_needed";
@@ -95,10 +100,10 @@ function lineReasons(lines: ReadinessLine[], mode: PayoutPayMode): ReadinessReas
     reasons.push({ code: "paid_outside_stripe", message: PAID_OUTSIDE_STRIPE_REASON });
   }
   for (const line of lines) {
-    if (line.refundInFlight) {
+    if (line.refundInFlightMinor !== null) {
       reasons.push({
         code: "refund_in_flight",
-        message: `A buyer refund on ${lotOf(line)} is still processing`,
+        message: `Refund of ${poundsLabel(line.refundInFlightMinor)} to the buyer of ${lotOf(line)} is still processing`,
         lineId: line.id,
       });
     }
@@ -147,11 +152,14 @@ export function payoutReadiness(
     const problem = stripeDestinationProblem(facts.destination);
     if (problem) reasons.push({ code: problem.code, message: problem.message });
     reasons.push(...first("paid_outside_stripe"));
+    if (facts.approvedModes.includes("outside_stripe")) {
+      reasons.push({ code: "approved_outside_stripe", message: APPROVED_OUTSIDE_STRIPE_MESSAGE });
+    }
   }
   reasons.push(...first("refund_in_flight"), ...first("adjustment_not_approved"));
   if (
     requiresSecondPerson(facts.netMinor, settings.fourEyesThresholdMinor) &&
-    !facts.paymentApproved
+    !facts.approvedModes.includes(mode)
   ) {
     reasons.push({ code: "approval_needed", message: "Needs a second person to approve" });
   }

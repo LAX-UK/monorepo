@@ -141,6 +141,7 @@ describe("evaluateMoveToNextPayout", () => {
 describe("evaluateMoveBack", () => {
   const facts = (overrides: Partial<Parameters<typeof evaluateMoveBack>[0]> = {}) => ({
     line: held,
+    reason: "Dispute settled",
     openPayout: open,
     disputeOpen: false,
     refundOpen: false,
@@ -163,6 +164,15 @@ describe("evaluateMoveBack", () => {
       ok: false,
       refusal: { code: "refund_open", message: "Returns by itself when the refund completes" },
     });
+  });
+
+  it("needs a reason", () => {
+    for (const reason of ["", "  "]) {
+      expect(evaluateMoveBack(facts({ reason }))).toMatchObject({
+        ok: false,
+        refusal: { code: "reason_required" },
+      });
+    }
   });
 
   it("refuses a line that is not held", () => {

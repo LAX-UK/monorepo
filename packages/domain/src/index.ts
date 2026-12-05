@@ -1706,7 +1706,6 @@ export {
 } from "./payout-state-machine.js";
 export {
   allocatePayoutNet,
-  mulDivHalfUp,
   netMatchesGrossLessFees,
   type Allocation,
   type AllocationInput,

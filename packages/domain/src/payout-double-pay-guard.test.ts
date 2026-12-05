@@ -68,6 +68,48 @@ describe("lineHasLiveTransfer and linesToSend", () => {
   });
 });
 
+describe("an approval to pay outside Stripe", () => {
+  const base = {
+    failureReason: null,
+    disbursements: [] as PayoutDisbursement[],
+    unsentLineIds: ["a"],
+    outsideStripeApproved: true,
+  };
+
+  it("refuses Stripe pay while it is in force, on an open or failed payout", () => {
+    for (const status of ["scheduled", "failed"] as const) {
+      expect(evaluateStripePay({ ...base, status })).toEqual({
+        ok: false,
+        refusal: {
+          code: "approved_outside_stripe",
+          message:
+            "Approved to pay outside Stripe. Withdraw the approval before paying with Stripe.",
+        },
+      });
+    }
+  });
+
+  it("allows Stripe pay again once withdrawn", () => {
+    expect(
+      evaluateStripePay({ ...base, status: "scheduled", outsideStripeApproved: false }),
+    ).toEqual({
+      ok: true,
+    });
+  });
+
+  it("does not stop recording the payment by hand", () => {
+    expect(
+      evaluateRecordOutsideStripe({
+        status: "scheduled",
+        failureReason: null,
+        disbursements: [],
+        netMinor: 42_500_00,
+        unsentLinesCheckedWithStripe: false,
+      }),
+    ).toEqual({ ok: true, amountMinor: 42_500_00 });
+  });
+});
+
 describe("a pending transfer", () => {
   it("refuses Stripe pay on an open or failed payout", () => {
     for (const status of ["scheduled", "failed"] as const) {
@@ -77,6 +119,7 @@ describe("a pending transfer", () => {
           failureReason: null,
           disbursements: [transfer("a", "pending")],
           unsentLineIds: ["a", "b"],
+          outsideStripeApproved: false,
         }),
       ).toMatchObject({ ok: false, refusal: { code: "transfer_in_flight" } });
     }
@@ -89,6 +132,7 @@ describe("evaluateStripePay", () => {
     failureReason: null,
     disbursements,
     unsentLineIds: ["a", "b"],
+    outsideStripeApproved: false,
   });
 
   it("allows an open payout with nothing recorded", () => {
@@ -245,6 +289,7 @@ describe("evaluateRecordOutsideStripe", () => {
         failureReason: null,
         disbursements: [byHand()],
         unsentLineIds: ["a"],
+        outsideStripeApproved: false,
       }).ok,
     ).toBe(false);
   });
@@ -256,7 +301,12 @@ describe("evaluateRecordOutsideStripe", () => {
       refusal: { code: "outcome_unknown" },
     });
     expect(
-      evaluateStripePay({ ...facts("scheduled"), failureReason, unsentLineIds: ["a"] }),
+      evaluateStripePay({
+        ...facts("scheduled"),
+        failureReason,
+        unsentLineIds: ["a"],
+        outsideStripeApproved: false,
+      }),
     ).toMatchObject({ ok: false, refusal: { code: "outcome_unknown" } });
   });
 
@@ -296,6 +346,23 @@ describe("undoOutsideStripe", () => {
       expect(
         undoOutsideStripe({
           disbursements: [transfer("a", "created"), transfer("b", "created"), byHand(943_00)],
+          lineIds: lines,
+          sellerHasOpenPayout,
+        }),
+      ).toEqual({
+        ok: true,
+        removedDisbursementIds: ["hand"],
+        statusAfter: "failed",
+        linesToMove: [],
+      });
+    }
+  });
+
+  it("returns a payout whose every transfer was refused to failed, never reopening it", () => {
+    for (const sellerHasOpenPayout of [true, false]) {
+      expect(
+        undoOutsideStripe({
+          disbursements: [transfer("a", "failed"), transfer("b", "failed"), byHand()],
           lineIds: lines,
           sellerHasOpenPayout,
         }),

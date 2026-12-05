@@ -26,6 +26,8 @@ const ALLOWED: ReadonlyArray<[PayoutLifecycleStatus, PayoutLifecycleStatus]> = [
   ["sending", "in_transit"],
   ["sending", "failed"],
   ["sending", "transfer_blocked"],
+  ["sending", "void"],
+  ["sending", "scheduled"],
   ["in_transit", "paid"],
   ["in_transit", "failed"],
   ["in_transit", "reversed"],
@@ -95,9 +97,9 @@ describe("payout transitions", () => {
   });
 
   it("names a refused move in plain words", () => {
-    expect(payoutTransitionRefusal("sending", "scheduled")).toEqual({
+    expect(payoutTransitionRefusal("sending", "paid")).toEqual({
       code: "not_allowed",
-      message: "A payout that is sending cannot become scheduled.",
+      message: "A payout that is sending cannot become paid.",
     });
   });
 
@@ -169,6 +171,45 @@ describe("statusFromDisbursements", () => {
     ["every one refused", [stripe("failed", "a"), stripe("failed", "b")], "failed"],
   ])("%s -> %s", (_name, disbursements, expected) => {
     expect(statusFromDisbursements(disbursements)).toBe(expected);
+  });
+
+  describe("nothing left to send", () => {
+    it("closes a payout with no transfer void when the seller has an open payout", () => {
+      expect(
+        statusFromDisbursements([], { nothingLeftToSend: true, sellerHasOpenPayout: true }),
+      ).toBe("void");
+    });
+
+    it("reopens it when the seller has none", () => {
+      expect(
+        statusFromDisbursements([], { nothingLeftToSend: true, sellerHasOpenPayout: false }),
+      ).toBe("scheduled");
+      expect(statusFromDisbursements([], { nothingLeftToSend: true })).toBe("scheduled");
+    });
+
+    it("stays sending while something can still be sent", () => {
+      expect(statusFromDisbursements([], { sellerHasOpenPayout: true })).toBe("sending");
+    });
+
+    it("never closes or reopens a payout that has any Stripe transfer", () => {
+      for (const status of ["pending", "created", "failed", "outcome_unknown"] as const) {
+        const result = statusFromDisbursements([stripe(status)], {
+          nothingLeftToSend: true,
+          sellerHasOpenPayout: true,
+        });
+        expect(["void", "scheduled"]).not.toContain(result);
+      }
+    });
+
+    it("ends sending with a status a sending payout may take", () => {
+      for (const sellerHasOpenPayout of [true, false]) {
+        const result = statusFromDisbursements([], {
+          nothingLeftToSend: true,
+          sellerHasOpenPayout,
+        });
+        expect(canPayoutTransition("sending", result)).toBe(true);
+      }
+    });
   });
 
   it("ignores payments by hand", () => {

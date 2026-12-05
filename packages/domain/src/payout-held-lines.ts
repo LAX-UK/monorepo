@@ -88,6 +88,8 @@ export function evaluateMoveToNextPayout(facts: MoveToNextFacts): MoveDecision {
 
 export type MoveBackFacts = {
   line: LineLocation;
+  /** Why staff are moving it back; required and audited. */
+  reason: string;
   /** The seller's open payout, or null when they have none yet. */
   openPayout: FreezeFacts | null;
   disputeOpen: boolean;
@@ -98,6 +100,9 @@ export type MoveBackFacts = {
 export function evaluateMoveBack(facts: MoveBackFacts): MoveDecision {
   if (lineLocation(facts.line) !== "held") {
     return refuse("not_held", "This lot is not held for the next payout.");
+  }
+  if (facts.reason.trim() === "") {
+    return refuse("reason_required", "Say why this lot is moving back into this payout.");
   }
   if (facts.disputeOpen) {
     return refuse("dispute_open", "Returns by itself when the dispute closes");

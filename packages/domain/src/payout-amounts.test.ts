@@ -45,6 +45,15 @@ describe("stripeDestinationProblem", () => {
     expect(stripeDestinationProblem({ hasAccount: true, ready: true })).toBeNull();
   });
 
+  it("counts what is still due when the count is known", () => {
+    expect(
+      stripeDestinationProblem({ hasAccount: true, ready: false, thingsDue: 2 })?.message,
+    ).toBe("Seller's Stripe set-up isn't finished: 2 things due");
+    expect(
+      stripeDestinationProblem({ hasAccount: true, ready: false, thingsDue: 1 })?.message,
+    ).toBe("Seller's Stripe set-up isn't finished: 1 thing due");
+  });
+
   it("names a missing account and an unfinished set-up", () => {
     expect(stripeDestinationProblem({ hasAccount: false, ready: false })?.code).toBe(
       "no_stripe_account",

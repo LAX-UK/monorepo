@@ -9,6 +9,7 @@ import {
   paymentNeedsApproval,
 } from "./payout-approvals.js";
 import { PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR } from "./payout-send-now.js";
+import { londonWorkingCalendar } from "./working-hours.js";
 
 describe("thresholds", () => {
   it("defaults to the figure Send now already uses", () => {
@@ -87,8 +88,18 @@ describe("outside-Stripe approval window", () => {
     ["2026-12-22", "2026-12-30", "2026-12-31"],
     // Over the new year: Mon 28 Dec is a holiday; Wed 30 Dec: 31, 4 Jan, 5, 6 = 4th; 7 Jan = 5th.
     ["2026-12-30", "2027-01-06", "2027-01-07"],
-  ])("approved %s: remind %s, lapses %s", (approvedOn, remindOn, lapsesOn) => {
-    expect(outsideStripeApprovalWindow(approvedOn)).toEqual({ remindOn, lapsesOn });
+  ])("approved %s: remind %s, lapses %s", (approvedOn, remindOn, validUntil) => {
+    expect(outsideStripeApprovalWindow(approvedOn)).toEqual({ remindOn, validUntil });
+  });
+
+  it("follows the calendar it is given, so a one-off holiday moves the window", () => {
+    const calendar = londonWorkingCalendar(["2026-12-02"]);
+    expect(outsideStripeApprovalWindow("2026-11-30", calendar)).toEqual({
+      remindOn: "2026-12-07",
+      validUntil: "2026-12-08",
+    });
+    expect(outsideStripeApprovalStanding("2026-11-30", "2026-12-08", calendar)).toBe("remind");
+    expect(outsideStripeApprovalStanding("2026-11-30", "2026-12-09", calendar)).toBe("lapsed");
   });
 
   it("is current, then due for a reminder, then lapsed", () => {

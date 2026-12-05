@@ -1,6 +1,7 @@
 import { requiresSecondPerson } from "./payout-amounts.js";
 import { addBusinessDays } from "./payout-clearing.js";
 import { PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR } from "./payout-send-now.js";
+import { LONDON_WORKING_CALENDAR, type WorkingCalendar } from "./working-hours.js";
 
 /**
  * Second-person approval for payouts. Public API:
@@ -10,7 +11,8 @@ import { PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR } from "./payout-send-now.js";
  *   by the person who added it.
  * - `approvalStillValid(approved, current)`: an approval holds only for the figures it was given
  *   for; any change in net or lines voids it.
- * - `outsideStripeApprovalWindow(approvedOn)`: 5 working days, a reminder on the 4th.
+ * - `outsideStripeApprovalWindow(approvedOn, calendar?)`: reminder on the 4th working day, valid until
+ *   the 5th (`approvedOn` is the London date of the approval).
  * - `outsideStripeApprovalStanding(approvedOn, today)`: current, due for a reminder, or lapsed.
  *   A lapse flags the approval; it never unfreezes the payout.
  */
@@ -64,21 +66,36 @@ export function approvalStillValid(approved: ApprovedFigures, current: ApprovedF
   return approved.lineIds.every((id) => now.has(id));
 }
 
-export type ApprovalWindow = { remindOn: string; lapsesOn: string };
+export type ApprovalWindow = {
+  /** The 4th working day after the approval: finance is reminded. */
+  remindOn: string;
+  /** The 5th working day: the last day the approval is valid. It is flagged lapsed from the next. */
+  validUntil: string;
+};
 
-/** From the day approved: reminded on the 4th working day, lapsed on the 5th. */
-export function outsideStripeApprovalWindow(approvedOn: string): ApprovalWindow {
+/**
+ * From the day approved (the London date of the approval): reminded on the 4th working day, valid
+ * until the 5th. Working days follow the calendar given, London's by default.
+ */
+export function outsideStripeApprovalWindow(
+  approvedOn: string,
+  calendar: WorkingCalendar = LONDON_WORKING_CALENDAR,
+): ApprovalWindow {
   return {
-    remindOn: addBusinessDays(approvedOn, OUTSIDE_STRIPE_APPROVAL_REMINDER_WORKING_DAY),
-    lapsesOn: addBusinessDays(approvedOn, OUTSIDE_STRIPE_APPROVAL_WORKING_DAYS),
+    remindOn: addBusinessDays(approvedOn, OUTSIDE_STRIPE_APPROVAL_REMINDER_WORKING_DAY, calendar),
+    validUntil: addBusinessDays(approvedOn, OUTSIDE_STRIPE_APPROVAL_WORKING_DAYS, calendar),
   };
 }
 
 export type ApprovalStanding = "current" | "remind" | "lapsed";
 
-export function outsideStripeApprovalStanding(approvedOn: string, today: string): ApprovalStanding {
-  const window = outsideStripeApprovalWindow(approvedOn);
-  if (today > window.lapsesOn) return "lapsed";
+export function outsideStripeApprovalStanding(
+  approvedOn: string,
+  today: string,
+  calendar: WorkingCalendar = LONDON_WORKING_CALENDAR,
+): ApprovalStanding {
+  const window = outsideStripeApprovalWindow(approvedOn, calendar);
+  if (today > window.validUntil) return "lapsed";
   if (today >= window.remindOn) return "remind";
   return "current";
 }

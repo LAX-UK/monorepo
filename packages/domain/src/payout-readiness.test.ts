@@ -17,7 +17,7 @@ function line(overrides: Partial<ReadinessLine> = {}): ReadinessLine {
     amountMinor: 50_000,
     lotLabel: "lot 17",
     disputeOpen: false,
-    refundInFlight: false,
+    refundInFlightMinor: null,
     termsHeldReason: null,
     paidOutsideStripe: false,
     approved: false,
@@ -32,7 +32,7 @@ function facts(overrides: Partial<ReadinessFacts> = {}): ReadinessFacts {
     netMinor: 50_000,
     lines: [line()],
     destination: { hasAccount: true, ready: true },
-    paymentApproved: false,
+    approvedModes: [],
     ...overrides,
   };
 }
@@ -78,7 +78,7 @@ describe("payoutReadiness", () => {
       { lines: [line({ paidOutsideStripe: true })] },
       "paid_outside_stripe",
     ],
-    ["refund in flight", { lines: [line({ refundInFlight: true })] }, "refund_in_flight"],
+    ["refund in flight", { lines: [line({ refundInFlightMinor: 12_000 })] }, "refund_in_flight"],
     [
       "unapproved positive adjustment",
       { lines: [line(), line({ id: "adj", kind: "adjustment", amountMinor: 25_000 })] },
@@ -102,7 +102,7 @@ describe("payoutReadiness", () => {
         lines: [
           line({ disputeOpen: true }),
           line({ id: "l2", lotLabel: "lot 3", termsHeldReason: "seller agreement not signed" }),
-          line({ id: "l3", lotLabel: "lot 9", refundInFlight: true }),
+          line({ id: "l3", lotLabel: "lot 9", refundInFlightMinor: 12_000 }),
           line({ id: "l4", kind: "adjustment", amountMinor: 25_000 }),
         ],
         destination: { hasAccount: true, ready: false },
@@ -116,7 +116,7 @@ describe("payoutReadiness", () => {
       "Lot 3 is held: seller agreement not signed",
       "Nothing to pay: the seller owes £300.00",
       "The seller's Stripe set-up isn't finished, so they can't receive a transfer yet.",
-      "A buyer refund on lot 9 is still processing",
+      "Refund of £120.00 to the buyer of lot 9 is still processing",
       "Adjustment of £250.00 needs a second person to approve",
     ]);
   });
@@ -124,7 +124,10 @@ describe("payoutReadiness", () => {
   it("keeps the order of the checks whatever the order of the lines", () => {
     const result = payoutReadiness(
       facts({
-        lines: [line({ id: "a", refundInFlight: true }), line({ id: "b", disputeOpen: true })],
+        lines: [
+          line({ id: "a", refundInFlightMinor: 12_000 }),
+          line({ id: "b", disputeOpen: true }),
+        ],
       }),
       settings,
     );
@@ -166,7 +169,7 @@ describe("payoutReadiness", () => {
       const many = facts({
         netMinor: 2_000_000,
         lines: [
-          line({ disputeOpen: true, termsHeldReason: "held", refundInFlight: true }),
+          line({ disputeOpen: true, termsHeldReason: "held", refundInFlightMinor: 12_000 }),
           line({ id: "adj", kind: "adjustment", amountMinor: 100 }),
         ],
       });
@@ -190,7 +193,37 @@ describe("payoutReadiness", () => {
     });
 
     it("is satisfied once approved", () => {
-      expect(codes(facts({ netMinor: 5_000_000, paymentApproved: true }))).toEqual([]);
+      expect(codes(facts({ netMinor: 5_000_000, approvedModes: ["stripe"] }))).toEqual([]);
+    });
+
+    it("an approval to pay outside Stripe never makes a Stripe payment ready, and the reverse", () => {
+      const big = { netMinor: 5_000_000 };
+      expect(codes(facts({ ...big, approvedModes: ["outside_stripe"] }), "stripe")).toEqual([
+        "approved_outside_stripe",
+        "approval_needed",
+      ]);
+      expect(codes(facts({ ...big, approvedModes: ["stripe"] }), "outside_stripe")).toEqual([
+        "approval_needed",
+      ]);
+      expect(codes(facts({ ...big, approvedModes: ["outside_stripe"] }), "outside_stripe")).toEqual(
+        [],
+      );
+    });
+
+    it("blocks paying with Stripe while an outside-Stripe approval is in force, whatever the net", () => {
+      const result = payoutReadiness(
+        facts({ approvedModes: ["outside_stripe"] }),
+        settings,
+        "stripe",
+      );
+      if (result.ready) throw new Error("expected waiting");
+      expect(result.reasons).toEqual([
+        {
+          code: "approved_outside_stripe",
+          message:
+            "Approved to pay outside Stripe. Withdraw the approval before paying with Stripe.",
+        },
+      ]);
     });
 
     it("follows the setting, not a fixed figure", () => {

@@ -1,4 +1,5 @@
 import { poundsLabel } from "./payout-amounts.js";
+import { APPROVED_OUTSIDE_STRIPE_MESSAGE } from "./payout-messages.js";
 import type { PayoutDisbursement, PayoutLifecycleStatus } from "./payout-state-machine.js";
 import { lastTransferOutcomeUnknown } from "./payout-transfer-attempt.js";
 
@@ -23,6 +24,7 @@ export type GuardRefusalCode =
   | "transfer_in_flight"
   | "outcome_unknown"
   | "already_paid_outside_stripe"
+  | "approved_outside_stripe"
   | "unsent_lines_unchecked"
   | "live_transfer_exists"
   | "nothing_unsent";
@@ -116,14 +118,21 @@ function sharedRefusal(facts: PayGuardFacts): GuardDecision | null {
 
 /**
  * Whether Stripe may be asked to pay the payout. Refused once any payment outside Stripe is
- * recorded, while a transfer is pending, in flight or its outcome unknown (on a disbursement or on
- * the payout), and from any status but open or failed. A failed payout needs something left to send.
+ * recorded or approved, while a transfer is pending, in flight or its outcome unknown (on a
+ * disbursement or on the payout), and from any status but open or failed. A failed payout needs something left to send.
  */
 export function evaluateStripePay(
-  facts: PayGuardFacts & { unsentLineIds: ReadonlyArray<string> },
+  facts: PayGuardFacts & {
+    unsentLineIds: ReadonlyArray<string>;
+    /** An approval to pay outside Stripe is in force: the bank payment may already have left. */
+    outsideStripeApproved: boolean;
+  },
 ): GuardDecision {
   const refusal = sharedRefusal(facts);
   if (refusal) return refusal;
+  if (facts.outsideStripeApproved) {
+    return refuse("approved_outside_stripe", APPROVED_OUTSIDE_STRIPE_MESSAGE);
+  }
   if (
     facts.status === "failed" &&
     linesToSend(facts.unsentLineIds, facts.disbursements).length === 0
@@ -194,9 +203,11 @@ export type UndoOutsideStripeResult =
 /**
  * Undoing a payment recorded outside Stripe removes only that disbursement. Stripe transfers
  * already created stay, and only a line with no live transfer ever moves:
- * - a part-sent payout goes back to `failed` with the unsent remainder, its lines in place;
- * - a payout paid wholly outside Stripe goes back to `scheduled`, or, when the seller has another
- *   open payout, its lines move there and it is closed `void`.
+ * - a payout that ever had a Stripe transfer (created, pending, unknown or refused) goes back to
+ *   `failed` with the unsent remainder, its lines in place: it froze for Stripe, and a refused
+ *   transfer still counts;
+ * - a payout that never had one, paid wholly outside Stripe, goes back to `scheduled`, or, when
+ *   the seller has another open payout, its lines move there and it is closed `void`.
  */
 export function undoOutsideStripe(facts: UndoOutsideStripeFacts): UndoOutsideStripeResult {
   const outside = facts.disbursements.filter((item) => item.method === "outside_stripe");
@@ -207,7 +218,7 @@ export function undoOutsideStripe(facts: UndoOutsideStripeFacts): UndoOutsideStr
     };
   }
   const removedDisbursementIds = outside.map((item) => item.id);
-  if (stripeLive(facts.disbursements).length > 0) {
+  if (facts.disbursements.some((item) => item.method === "stripe")) {
     return { ok: true, removedDisbursementIds, statusAfter: "failed", linesToMove: [] };
   }
   if (!facts.sellerHasOpenPayout) {
