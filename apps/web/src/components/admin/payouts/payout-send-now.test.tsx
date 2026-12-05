@@ -326,12 +326,21 @@ describe("the Send now confirm dialog", () => {
     expect(sendAction.mock.calls[0]?.[1]).toMatchObject({ note: "" });
   });
 
-  it("repeats one key within a dialog, and uses a fresh one each time it is opened", async () => {
-    sendAction.mockResolvedValue({
+  it("makes one request per press, repeats one key within a dialog, and uses a fresh one each time it is opened", async () => {
+    const refusal = {
       ok: false,
       error: "Stripe isn't connected on this site, so nothing was sent.",
       errorCode: "stripe_not_configured",
-    });
+    };
+    // The test decides when the first request finishes.
+    let finishFirst: (value: unknown) => void = () => undefined;
+    sendAction.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishFirst = resolve;
+      }),
+    );
+    sendAction.mockResolvedValue(refusal);
+
     render(<Harness load={vi.fn().mockResolvedValue(OPEN)} />);
     await screen.findByRole("button", { name: "Send now" });
     await waitFor(() => expect(sendButton()).not.toHaveAttribute("aria-disabled"));
@@ -340,21 +349,31 @@ describe("the Send now confirm dialog", () => {
     fireEvent.click(send);
     const dialog = await screen.findByRole("dialog", { name: /with Stripe\?/ });
     const pay = () => within(dialog).getByRole("button", { name: "Pay £480.00" });
-    const refused = () => within(dialog).queryByText("The payout was not sent");
+    const settled = async () => {
+      await within(dialog).findByText("The payout was not sent");
+      await waitFor(() => expect(pay()).not.toHaveAttribute("aria-busy"));
+    };
     const keyOf = (call: number) =>
       (sendAction.mock.calls[call]?.[1] as { idempotencyKey: string }).idempotencyKey;
 
+    // A press while the first request is still running is ignored: one request, not two.
     fireEvent.click(pay());
-    await within(dialog).findByText("The payout was not sent");
-    // Pressing again in the same dialog is the same request.
+    await waitFor(() => expect(sendAction).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(pay()).toHaveAttribute("aria-busy", "true"));
+    fireEvent.click(pay());
+    expect(sendAction).toHaveBeenCalledTimes(1);
+
+    // Once it has finished and the button is ready again, pressing is the same request.
+    finishFirst(refusal);
+    await settled();
     fireEvent.click(pay());
     await waitFor(() => expect(sendAction).toHaveBeenCalledTimes(2));
     expect(keyOf(1)).toBe(keyOf(0));
+    await settled();
 
     // Opening it again starts a new request: the old refusal is gone and the key is new.
-    await within(dialog).findByText("The payout was not sent");
     fireEvent.click(send);
-    await waitFor(() => expect(refused()).toBeNull());
+    await waitFor(() => expect(within(dialog).queryByText("The payout was not sent")).toBeNull());
     fireEvent.click(pay());
     await waitFor(() => expect(sendAction).toHaveBeenCalledTimes(3));
     expect(keyOf(2)).not.toBe(keyOf(0));
