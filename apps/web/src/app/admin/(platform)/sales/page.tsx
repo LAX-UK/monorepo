@@ -13,7 +13,7 @@ import {
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { SALES_ACCESS, SALE_CATALOG_READ_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { type UserRole, userHasAccessTo } from "@auction/types";
+import { ATG_ADMIN_ACCESS, type UserRole, userHasAccessTo } from "@auction/types";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -31,11 +31,12 @@ export default async function AdminSalesPage({
 }) {
   const user = await requireAdminCapability(SALE_CATALOG_READ_ACCESS, "/admin/sales");
   const canManageSales = userHasAccessTo(user.role as UserRole, user.staffRoles, SALES_ACCESS);
+  const canManageAtg = userHasAccessTo(user.role as UserRole, user.staffRoles, ATG_ADMIN_ACCESS);
   const sp = await searchParams;
   // The sale panel is gone: an old shared `?sale=` link opens the sale's page.
   const panelRedirect = salePanelRedirect(sp);
   if (panelRedirect) redirect(panelRedirect);
-  const page = await loadAdminSalesListPage(sp);
+  const page = await loadAdminSalesListPage(sp, { canManageAtg });
   const { model, salesSummary, err, boardRows, lensesItems, listPaginationTotal } = page;
   const { query } = model;
   const hasNextPage = page.boardPagination?.nextHref != null;
@@ -49,7 +50,7 @@ export default async function AdminSalesPage({
       search={sp}
       views={salesViews(lensesItems)}
       activeLens={model.activeLensId}
-      attention={salesAttention(sp, salesSummary)}
+      attention={salesAttention(sp, salesSummary, page.atgAttention)}
       metrics={salesMetrics(sp, salesSummary)}
       filterChips={salesFilterChips(page.activeFilterChips)}
       pageSize={query.limit}

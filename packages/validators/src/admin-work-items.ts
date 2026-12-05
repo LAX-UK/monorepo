@@ -28,6 +28,7 @@ export const adminWorkItemKindSchema = z.enum([
   "reoffer_decision",
   "reoffer_accepted",
   "seller_payout_held",
+  "atg_sale_attention",
 ]);
 
 export const adminWorkItemDomainSchema = z.enum([

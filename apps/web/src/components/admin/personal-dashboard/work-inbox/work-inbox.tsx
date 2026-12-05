@@ -4,6 +4,7 @@ import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operati
 import { useStaffQueue } from "@/components/admin/staff/use-staff-queue";
 import type { BulkOperation } from "@/lib/admin/bulk-ops/types";
 import { toSequentialBulkResult } from "@/lib/admin/catalog-bulk-result-handler";
+import { isAtgAttentionItem } from "@/lib/admin/dashboard/atg-attention-queues";
 import {
   WORK_ACTION_LABELS,
   WORK_AREA_LABELS,
@@ -146,11 +147,17 @@ export function WorkInbox({
         sortable: true,
         defaultSortDirection: "asc",
         sortValue: (item) => item.dueAt ?? item.createdAt,
-        cell: (item) => <StaffDate value={item.dueAt ?? item.createdAt} withTime />,
+        // A row the page builds itself (sales on ATG that wait on staff) has no due date and was not
+        // created at any moment: it shows a dash, not the time the page loaded.
+        cell: (item) =>
+          isAtgAttentionItem(item) ? null : (
+            <StaffDate value={item.dueAt ?? item.createdAt} withTime />
+          ),
       },
       rowActionsColumn<AdminWorkItem>({
         label: (item) => `Actions for ${item.title}`,
-        actions: (item) => actions.actionsFor(item),
+        // Those rows have no actions of their own and the row is already the link, so no `…`.
+        actions: (item) => (isAtgAttentionItem(item) ? [] : actions.actionsFor(item)),
         Link,
       }),
     ],

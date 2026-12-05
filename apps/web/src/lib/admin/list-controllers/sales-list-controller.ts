@@ -1,8 +1,14 @@
 import { firstString, parseListSearchParams } from "@/lib/admin/admin-list-params";
 import type { IAdminListController } from "@/lib/admin/i-admin-list-controller";
+import { parseAtgAttentionKind } from "@/lib/admin/sales/atg-attention";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
 import { getAdminSalesList } from "@/lib/data/http/admin.server";
-import { type StaffSaleBucket, staffSaleBucketOfStatus } from "@auction/domain";
+import { getAtgAttention } from "@/lib/data/http/atg.server";
+import {
+  type AtgAttentionKind,
+  type StaffSaleBucket,
+  staffSaleBucketOfStatus,
+} from "@auction/domain";
 import { parseStaffPageSize } from "@auction/staff-ui";
 import type { SaleDeliveryMode, SaleStatus } from "@auction/types";
 import type { SaleLifecycleSlug, SalesListQuery } from "./sales-list-query";
@@ -17,6 +23,14 @@ const saleLifecycleStatuses: Partial<Record<SaleLifecycleSlug, SaleStatus>> = {
   closed: "ended",
   settled: "ended",
 };
+
+/** The most sales one list page can ask for by id. */
+const MAX_ATTENTION_IDS = 100;
+
+async function atgAttentionSaleIds(kind: AtgAttentionKind): Promise<string[]> {
+  const read = await getAtgAttention();
+  return read.status === "ok" ? read.attention[kind].saleIds.slice(0, MAX_ATTENTION_IDS) : [];
+}
 
 export const salesListController: IAdminListController<AdminSaleListRow, SalesListQuery> = {
   id: "sales",
@@ -49,10 +63,17 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
       status: needsSetup ? "draft" : status,
       delivery,
       needsSetup: needsSetup || undefined,
+      atgAttention: parseAtgAttentionKind(firstString(sp.atg_attention)),
       limit: parseStaffPageSize(firstString(sp.limit)),
     };
   },
   async fetch(q) {
+    // The sales an attention item names. The attention read is for staff who manage ATG and the
+    // API refuses anyone else, so for them (or when it cannot be read) the list is empty.
+    const atgIds = q.atgAttention ? await atgAttentionSaleIds(q.atgAttention) : undefined;
+    if (atgIds && atgIds.length === 0) {
+      return { rows: [], offset: q.offset, limit: q.limit, hasNextPage: false };
+    }
     const life = q.lifecycle;
     const settlementStatus =
       life === "closed"
@@ -70,6 +91,7 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
       settlementStatus?: "settled" | "unsettled";
       sort?: "createdDesc" | "startAsc";
       needsSetup?: boolean;
+      ids?: readonly string[];
     } = {
       limit: q.limit,
       offset: q.offset,
@@ -83,6 +105,7 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
     if (settlementStatus) p.settlementStatus = settlementStatus;
     if (q.sort) p.sort = q.sort as "createdDesc" | "startAsc";
     if (q.needsSetup) p.needsSetup = true;
+    if (atgIds) p.ids = atgIds;
     const fetchLimit = q.limit + 1;
     const rows = await getAdminSalesList({ ...p, limit: fetchLimit });
     const hasNextPage = rows.length > q.limit;

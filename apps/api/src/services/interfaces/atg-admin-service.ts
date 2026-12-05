@@ -1,3 +1,4 @@
+import type { AtgAttention } from "@auction/domain";
 import type {
   AtgIntegrationStatus,
   AtgLotSellingSummary,
@@ -57,6 +58,8 @@ export interface IAtgAdminService {
   getSale(saleId: string): Promise<AtgSaleSyncView | null>;
   /** Where each sale sells, keyed by sale id. Works while ATG sync is off. */
   getSaleSellingSummaries(saleIds: string[]): Promise<Record<string, AtgSaleSellingSummary>>;
+  /** The sales that run on ATG and wait on staff, counted by what they wait for. */
+  getAttention(): Promise<AtgAttention>;
   /** Where each lot sells, keyed by lot id. Works while ATG sync is off. */
   getLotSellingSummaries(lotIds: string[]): Promise<Record<string, AtgLotSellingSummary>>;
   /** Queues a sync action, or a fresh check of ATG (`poll`), for one sale; recorded against the actor. */

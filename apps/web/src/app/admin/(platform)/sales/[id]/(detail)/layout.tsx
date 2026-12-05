@@ -14,8 +14,12 @@ import {
   loadAdminSaleRegistrationCount,
 } from "@/lib/admin/load-sale-detail";
 import { loadSalesListIds } from "@/lib/admin/sales/load-sales-list-page";
-import { saleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
-import { saleHeaderStatus, staffSaleStateOf } from "@/lib/admin/sales/sale-staff-state-of";
+import { saleAtgActionFacts, saleSetupIsOnAtg } from "@/lib/admin/sales/sale-atg-actions";
+import {
+  saleHeaderStatus,
+  staffStateOfSale,
+  storedSaleOf,
+} from "@/lib/admin/sales/sale-staff-state-of";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { getAdminExpectedGuests } from "@/lib/data/http/admin-expected-guests.server";
 import { getAdminSaleAttention } from "@/lib/data/http/admin-sale-attention.server";
@@ -26,7 +30,7 @@ import { buildSaleOverviewAttentionRows } from "@/lib/data/view-models/sale-over
 import { SALES_ACCESS, SALE_CATALOG_READ_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { loadListRecordPager } from "@auction/staff-ui";
 import { type UserRole, userHasAccessTo } from "@auction/types";
-import { isSaleroomDeliveryMode, toRequiredIsoString } from "@auction/validators";
+import { isSaleroomDeliveryMode } from "@auction/validators";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -69,6 +73,15 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       }),
     ),
   ]);
+  const now = new Date();
+  const staffState = staffStateOfSale(bundle, now);
+  const atg = saleAtgActionFacts(
+    staffState.state,
+    staffState.facts,
+    bundle.sale.atgWhiteLabelUrl,
+    now,
+  );
+
   const sellersWithoutPayouts =
     bundle.sale.status === "draft"
       ? await loadSaleSellersWithoutPayouts(bundle.lots, connectRequiredByLotId)
@@ -78,14 +91,17 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
     liveish && pendingRegistrationCount != null && pendingRegistrationCount > 0
       ? pendingRegistrationCount
       : null;
-  const draftSetupReadiness = computeSaleDetailReadiness({
-    saleId: id,
-    sale: bundle.sale,
-    lots: bundle.lots,
-    pendingRegistrationCount: pendingRegs,
-    connectRequiredByLotId,
-    sellersWithoutPayouts,
-  });
+  // A sale ATG owns or still holds is set up on ATG's side: no setup checklist to finish here.
+  const draftSetupReadiness = saleSetupIsOnAtg(staffState.state)
+    ? null
+    : computeSaleDetailReadiness({
+        saleId: id,
+        sale: bundle.sale,
+        lots: bundle.lots,
+        pendingRegistrationCount: pendingRegs,
+        connectRequiredByLotId,
+        sellersWithoutPayouts,
+      });
 
   const deleteBlockers =
     bundle.sale.status === "draft" || bundle.sale.status === "scheduled"
@@ -99,20 +115,6 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       pendingRegistrationCount: pendingRegs,
       attention,
     }),
-  );
-
-  const now = new Date();
-  const stored = {
-    status: bundle.sale.status,
-    startTimeIso: toRequiredIsoString(bundle.sale.startTime),
-    endTimeIso: bundle.sale.endTime ? toRequiredIsoString(bundle.sale.endTime) : null,
-  };
-  const staffState = staffSaleStateOf(bundle.staff, stored, now);
-  const atg = saleAtgActionFacts(
-    staffState.state,
-    staffState.facts,
-    bundle.sale.atgWhiteLabelUrl,
-    now,
   );
 
   const linkedEvent =
@@ -132,7 +134,7 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       overviewAttentionCount={overviewAttentionCount}
       selling={selling}
       atg={atg}
-      stateStatus={saleHeaderStatus(bundle.staff, stored, now)}
+      stateStatus={saleHeaderStatus(bundle.staff, storedSaleOf(bundle.sale), now)}
       pager={pager}
       linkedEventSlug={linkedEvent?.eventSlug ?? null}
       linkedEventTitle={linkedEvent?.eventTitle ?? null}

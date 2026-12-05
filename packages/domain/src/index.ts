@@ -1625,6 +1625,15 @@ export {
   type AtgSalePhase,
   type AtgSalePhaseFacts,
 } from "./atg-sale-phase.js";
+export {
+  ATG_ATTENTION_KINDS,
+  ATG_DATES_TOLERANCE_MS,
+  atgAttentionKindsOf,
+  atgDatesDiffer,
+  tallyAtgAttention,
+  type AtgAttention,
+  type AtgAttentionKind,
+} from "./sale-atg-attention.js";
 export { saleOnAtgRefusalKindOf } from "./sale-on-atg-refusal-kind.js";
 export {
   ATG_FRESH_MAX_AGE_MS,
@@ -1646,6 +1655,121 @@ export {
   type StaffSalePhase,
   type StaffSaleState,
 } from "./sale-staff-state.js";
+export {
+  minorOfAmount,
+  positiveLineMinor,
+  poundsLabel,
+  requiresSecondPerson,
+} from "./payout-amounts.js";
+export {
+  stripeDestinationProblem,
+  type StripeDestination,
+  type StripeDestinationProblem,
+} from "./payout-destination.js";
+export {
+  PAYOUT_PAYMENT_METHODS,
+  addBusinessDays,
+  addCalendarDays,
+  clearingFor,
+  clearingForInstant,
+  earliestPayBy,
+  evaluateJoin,
+  lineJoinsAtOnce,
+  londonDateOfInstant,
+  payByStanding,
+  payoutPreparationBlockers,
+  type Clearing,
+  type ClearingInput,
+  type JoinBlocker,
+  type JoinDecision,
+  type JoinFacts,
+  type PayByStanding,
+  type PayoutClearingSettings,
+  type PayoutPaymentMethod,
+  type PreparationBlocker,
+  type SettlementStart,
+} from "./payout-clearing.js";
+export {
+  payoutReadiness,
+  type PayoutPayMode,
+  type Readiness,
+  type ReadinessFacts,
+  type ReadinessLine,
+  type ReadinessReason,
+  type ReadinessReasonCode,
+  type ReadinessSettings,
+} from "./payout-readiness.js";
+export {
+  PAYOUT_LIFECYCLE_STATUSES,
+  PAYOUT_TRANSITIONS,
+  canPayoutTransition,
+  isFrozen,
+  payoutAcceptsLines,
+  statusFromDisbursements,
+  payoutTransitionRefusal,
+  type DisbursementMethod,
+  type DisbursementStatus,
+  type FreezeFacts,
+  type PayoutDisbursement,
+  type PayoutLifecycleStatus,
+  type PayoutTransitionRefusal,
+} from "./payout-state-machine.js";
+export {
+  allocatePayoutNet,
+  netMatchesGrossLessFees,
+  type Allocation,
+  type AllocationInput,
+  type AllocationOtherLine,
+  type AllocationRefusal,
+  type AllocationSale,
+  type PayoutFigures,
+  type SaleTransfer,
+} from "./payout-allocation.js";
+export {
+  TRANSFER_IN_FLIGHT_MESSAGE,
+  evaluateRecordOutsideStripe,
+  evaluateStripePay,
+  lineHasLiveTransfer,
+  linesToSend,
+  undoOutsideStripe,
+  type GuardDecision,
+  type GuardRefusal,
+  type GuardRefusalCode,
+  type PayGuardFacts,
+  type RecordOutsideStripeDecision,
+  type RecordOutsideStripeFacts,
+  type UndoOutsideStripeFacts,
+  type UndoOutsideStripeResult,
+} from "./payout-double-pay-guard.js";
+export {
+  automaticHoldReason,
+  evaluateMoveBack,
+  evaluateMoveToNextPayout,
+  heldLineReturn,
+  holdAtSend,
+  isLineLocationValid,
+  lineLocation,
+  payoutTotalLines,
+  rejoinsWhenPayoutFreezes,
+  type HeldReturn,
+  type HoldCause,
+  type LineLocation,
+  type MoveDecision,
+  type MoveRefusal,
+} from "./payout-held-lines.js";
+export {
+  DEFAULT_FOUR_EYES_THRESHOLD_MINOR,
+  OUTSIDE_STRIPE_APPROVAL_WORKING_DAYS,
+  approvalStillValid,
+  batchNeedsApproval,
+  evaluateApprover,
+  outsideStripeApprovalStanding,
+  outsideStripeApprovalWindow,
+  paymentNeedsApproval,
+  type ApprovalStanding,
+  type ApprovalWindow,
+  type ApprovedFigures,
+} from "./payout-approvals.js";
 export {
   atgLotStaffState,
   staffLotStateOf,

@@ -9,6 +9,10 @@ import {
   resolvePrimaryActionForProfile,
 } from "@/lib/admin/dashboard-profile-registry";
 import type { DashboardWidgetState } from "@/lib/admin/dashboard-widgets.vm";
+import {
+  atgAttentionDashboardQueues,
+  atgAttentionWorkItems,
+} from "@/lib/admin/dashboard/atg-attention-queues";
 import type { DashboardDataSources } from "@/lib/admin/dashboard/dashboard-data-sources";
 import { dashboardHttpDataSources } from "@/lib/admin/dashboard/dashboard-http-data-sources";
 import { createDashboardLoadContext } from "@/lib/admin/dashboard/dashboard-load-context";
@@ -31,6 +35,7 @@ import type { AdminHomeKpiTrends } from "@/lib/data/http/admin-kpi-trends.server
 import type { AdminTodayMetricsPayload } from "@/lib/data/http/admin.server";
 import type { AttentionItem } from "@auction/staff-ui";
 import {
+  ATG_ADMIN_ACCESS,
   CONSIGNMENT_INBOX_READ_ACCESS,
   CONSIGNMENT_INBOX_REPLY_ACCESS,
   DATA_REQUESTS_MANAGE_ACCESS,
@@ -64,6 +69,8 @@ export type AdminDashboardPageModel = {
   dataRequestQueues: AttentionItem[];
   /** Failed jobs waiting for review, for people who may read them. */
   failedJobsQueues: AttentionItem[];
+  /** Sales that run on ATG and wait on staff, for people who manage ATG. */
+  atgQueues: AttentionItem[];
   saleReadiness: ReturnType<typeof buildSaleReadinessSlice>;
   liveOperations: ReturnType<typeof buildLiveOperationsSlice>;
   roleKpis: ReturnType<typeof buildRoleKpisSlice>;
@@ -84,9 +91,15 @@ export async function loadAdminDashboardPage(
   const profile = ctx.profile;
 
   const metricsSlice = await loadDashboardMetricsSlice(ctx);
+  // Only staff who manage ATG ask for its attention items; the API refuses everyone else.
+  const atgAttention =
+    ctx.can(ATG_ADMIN_ACCESS) && sources.getAtgAttention ? await sources.getAtgAttention() : null;
+  const assignment = input.workAssignment ?? "all";
   const workInbox = await loadWorkInboxSlice(ctx, {
     actorUserId: input.actorUserId,
-    assignment: input.workAssignment ?? "all",
+    assignment,
+    // They belong to nobody in particular, so "mine" leaves them out.
+    extraItems: assignment === "mine" ? [] : atgAttentionWorkItems(atgAttention, new Date()),
   });
 
   const [live, recent, inboxSummary, dataRequestSummary] = await Promise.all([
@@ -166,6 +179,7 @@ export async function loadAdminDashboardPage(
     inboxQueues,
     dataRequestQueues,
     failedJobsQueues,
+    atgQueues: atgAttentionDashboardQueues(atgAttention),
     saleReadiness: saleReadiness.slice,
     liveOperations: live.slice,
     roleKpis: roleKpis.slice,

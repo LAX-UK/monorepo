@@ -41,6 +41,14 @@ function lineOf(facts: SaleStaffStateFacts, extra: { lotCount?: number } = {}) {
 const text = (segments: ReadonlyArray<{ text: string }>) => segments.map((s) => s.text);
 
 describe("sale state line", () => {
+  it("adds a warning when ATG holds different dates, and not when they match or are unread", () => {
+    const differ = lineOf(owned({ atgRemoteEndsAt: "2026-12-13T20:00:00.000Z" })).line.notes;
+    expect(differ).toContainEqual({ text: "ATG dates differ", tone: "warning" });
+    const same = lineOf(owned({ atgRemoteEndsAt: "2026-12-13T19:00:00.000Z" })).line.notes;
+    expect(text(same)).not.toContain("ATG dates differ");
+    expect(text(lineOf(owned()).line.notes)).not.toContain("ATG dates differ");
+  });
+
   it("says where a live ATG sale runs and how many lots it has", () => {
     const { badge, line } = lineOf(owned());
     expect(badge).toBe("Live");

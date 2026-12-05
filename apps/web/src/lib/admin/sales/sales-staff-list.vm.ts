@@ -4,6 +4,14 @@ import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
 export { lotCountLabel } from "@/lib/admin/sales/sale-state-line";
+import {
+  ATG_ATTENTION_COPY,
+  ATG_ATTENTION_PARAM,
+  type AtgAttentionRead,
+  atgAttentionHref,
+  atgAttentionLabel,
+  waitingAtgAttention,
+} from "@/lib/admin/sales/atg-attention";
 import { type SaleAtgActionFacts, saleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
 import { staffSaleStateOf } from "@/lib/admin/sales/sale-staff-state-of";
 import {
@@ -16,7 +24,7 @@ import { staffSaleStateStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminSalesListSummary } from "@/lib/data/http/admin-sales-summary.server";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import { salePath } from "@/lib/seo/url";
-import { parseMoneyToMinorUnits } from "@auction/domain";
+import { type AtgAttentionKind, parseMoneyToMinorUnits } from "@auction/domain";
 import {
   type AttentionStripItem,
   type MetricCellItem,
@@ -150,14 +158,54 @@ export const SALE_DELIVERY_FILTERS = [
   { value: "onsite", label: "Onsite" },
 ] as const;
 
+/**
+ * The ATG attention items, only for staff who may act on them (`read` is null for everyone else).
+ * One sale links to its ATG tab; several link to the list of exactly those sales. When the counts
+ * could not be read, one quiet line says so rather than showing nothing.
+ */
+function atgAttentionItems(
+  search: SalesListSearch,
+  read: AtgAttentionRead | null,
+): AttentionStripItem[] {
+  if (!read) return [];
+  if (read.status === "unavailable") {
+    return [
+      {
+        id: "atg-unavailable",
+        count: 0,
+        label: "Couldn't load ATG items",
+        href: "",
+        unavailable: true,
+      },
+    ];
+  }
+  const listHref = (kind: AtgAttentionKind) =>
+    salesListHref(search, {
+      [ATG_ATTENTION_PARAM]: kind,
+      lens: null,
+      lifecycle: null,
+      status: null,
+    });
+  return waitingAtgAttention(read.attention).map(({ kind, count, saleIds }) => ({
+    id: `atg-${kind}`,
+    count,
+    label: atgAttentionLabel(kind, count),
+    href: atgAttentionHref(kind, saleIds, listHref),
+    actionLabel: ATG_ATTENTION_COPY[kind].action,
+    tone: "warning" as const,
+  }));
+}
+
 /** Work waiting on the sales desk, each linking to the view that holds it. */
 export function salesAttention(
   search: SalesListSearch,
   summary: AdminSalesListSummary,
+  atg: AtgAttentionRead | null = null,
 ): AttentionStripItem[] {
   // The same number as the Drafts card's hint: test sales left out.
   const setup = summary.draftNeedsSetupCount;
   return [
+    ...atgAttentionItems(search, atg),
     {
       id: "setup",
       count: setup,

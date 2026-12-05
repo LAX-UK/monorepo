@@ -1,6 +1,6 @@
 import { type SaleStaffStateFacts, saleStaffState } from "@auction/domain";
 import { describe, expect, it } from "vitest";
-import { saleAtgActionFacts } from "./sale-atg-actions";
+import { saleAtgActionFacts, saleSetupIsOnAtg } from "./sale-atg-actions";
 
 const NOW = new Date("2026-12-12T10:00:00.000Z");
 const LINK = "https://auctions.example/sale/modern-prints";
@@ -94,5 +94,50 @@ describe("saleAtgActionFacts", () => {
       factsOf(owned({ atgRemoteStatus: "closed", atgSoldLotCount: 3, atgClosedAt: closedAt }));
     expect(closed("2026-12-10T10:00:00.000Z")?.checkable).toBe(true);
     expect(closed("2026-11-01T10:00:00.000Z")?.checkable).toBe(false);
+  });
+});
+
+describe("saleSetupIsOnAtg", () => {
+  const stateOf = (facts: SaleStaffStateFacts) => saleStaffState(facts, NOW);
+  const linked = (remote: string, patch: Partial<SaleStaffStateFacts> = {}) =>
+    stateOf({
+      status: "draft",
+      startTime: "2026-12-01T10:00:00.000Z",
+      endTime: "2026-12-13T19:00:00.000Z",
+      atgSyncEnabled: true,
+      atgLinked: true,
+      atgRemoteStatus: remote,
+      ...patch,
+    } as SaleStaffStateFacts);
+
+  it("is on ATG for a sale ATG owns", () => {
+    expect(saleSetupIsOnAtg(stateOf(owned()))).toBe(true);
+  });
+
+  it("is on ATG for a draft on its way: not sent, waiting for approval, approved", () => {
+    expect(saleSetupIsOnAtg(linked("pending"))).toBe(true);
+    expect(saleSetupIsOnAtg(linked("created"))).toBe(true);
+    expect(saleSetupIsOnAtg(linked("created", { atgApprovedAt: "2026-12-02T10:00:00.000Z" }))).toBe(
+      true,
+    );
+  });
+
+  it("is not on ATG once the auction ended unsold: it is a draft to finish for lax.bid", () => {
+    expect(saleSetupIsOnAtg(linked("closed", { atgClosedAt: "2026-12-05T10:00:00.000Z" }))).toBe(
+      false,
+    );
+  });
+
+  it("is not on ATG for a sale that never touched it", () => {
+    expect(
+      saleSetupIsOnAtg(
+        stateOf({
+          status: "draft",
+          startTime: "2026-12-01T10:00:00.000Z",
+          endTime: "2026-12-13T19:00:00.000Z",
+          atgSyncEnabled: true,
+        }),
+      ),
+    ).toBe(false);
   });
 });

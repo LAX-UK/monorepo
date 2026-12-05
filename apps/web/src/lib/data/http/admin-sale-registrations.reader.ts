@@ -31,6 +31,8 @@ export async function getAdminSalesList(
     needsSetup?: boolean;
     /** The bucket of the staff state rule: ATG sales are counted by what ATG reports. */
     staffState?: StaffSaleBucket;
+    /** Exactly these sales (at most 100). */
+    ids?: readonly string[];
   } = {},
 ): Promise<AdminSaleListRow[]> {
   const qs = new URLSearchParams();
@@ -45,6 +47,7 @@ export async function getAdminSalesList(
   if (params.sort) qs.set("sort", params.sort);
   if (params.needsSetup) qs.set("needsSetup", "1");
   if (params.staffState) qs.set("staffState", params.staffState);
+  if (params.ids) qs.set("ids", params.ids.join(","));
   const res = await authedServerFetch(`/sales?${qs.toString()}`);
   if (!res.ok) throw new Error(`Failed to load sales: ${res.status}`);
   const body = await readJsonBody(res);

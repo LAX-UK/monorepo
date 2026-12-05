@@ -128,4 +128,49 @@ describe("PersonalDashboard", () => {
     renderDashboard({ metrics: [] });
     expect(screen.queryByRole("region", { name: "Your numbers" })).toBeNull();
   });
+
+  describe("the Sales on ATG card", () => {
+    const atgQueues = [
+      {
+        id: "atg-ready_to_close",
+        label: "sale has finished bidding on ATG",
+        count: 1,
+        href: "/admin/sales/s1/atg",
+        tone: "warning" as const,
+      },
+    ];
+
+    it("is left out while the work inbox is shown, which lists the same items as rows", () => {
+      renderDashboard({ atgQueues });
+      expect(screen.queryByRole("region", { name: "Sales on ATG" })).toBeNull();
+    });
+
+    it("shows where the inbox is hidden from Customise", () => {
+      renderDashboard({
+        atgQueues,
+        widgets: DEFAULT_DASHBOARD_WIDGETS.map((w) =>
+          w.id === "my-queue" ? { ...w, hidden: true } : w,
+        ),
+      });
+      const card = screen.getByRole("region", { name: "Sales on ATG" });
+      expect(within(card).getByText("sale has finished bidding on ATG")).toBeTruthy();
+    });
+
+    it("shows where the inbox could not load, so the items are not lost", () => {
+      renderDashboard({
+        atgQueues,
+        workInbox: {
+          status: "unavailable",
+          message: "Could not load your work inbox.",
+          retryable: true,
+        },
+      });
+      expect(screen.getByRole("region", { name: "Sales on ATG" })).toBeTruthy();
+    });
+
+    it("is not drawn at all when nothing waits", () => {
+      renderDashboard({ atgQueues: [] });
+      expect(screen.queryByRole("region", { name: "Sales on ATG" })).toBeNull();
+    });
+  });
 });

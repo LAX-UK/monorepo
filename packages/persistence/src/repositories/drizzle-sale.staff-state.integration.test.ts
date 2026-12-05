@@ -200,6 +200,12 @@ describe.skipIf(!HAS_DB)("staff state filters and ATG hammer (integration)", () 
         );
         expect(await listed({ ...bucket("ended"), settlementStatus: "settled" })).toEqual([]);
 
+        // Exactly the sales named; an empty list names none.
+        expect(await listed({ saleIds: [ids.atgLive, ids.laxDraft] })).toEqual(
+          sorted(ids.atgLive, ids.laxDraft),
+        );
+        expect(await listed({ saleIds: [] })).toEqual([]);
+
         // The cards leave out test sales and private-test auctions; "on ATG" counts the rest.
         expect(await counted({ ...bucket("live"), ...cards })).toBe(2);
         expect(await counted({ ...bucket("live"), ...cards, atgOwned: true })).toBe(1);

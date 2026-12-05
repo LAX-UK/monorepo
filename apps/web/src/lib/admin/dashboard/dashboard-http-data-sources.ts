@@ -13,6 +13,7 @@ import {
   getAdminMetricsLive,
   getAdminMetricsToday,
 } from "@/lib/data/http/admin.server";
+import { getAtgAttention } from "@/lib/data/http/atg.server";
 import { fetchConsignmentInboxSummary } from "@/lib/data/http/consignment-inbox.server";
 
 /** Production HTTP wiring for staff dashboard slice loaders. */
@@ -32,4 +33,5 @@ export const dashboardHttpDataSources: DashboardDataSources = {
     return summary.ok ? summary.data : null;
   },
   getDataRequestSummary: () => getAdminDataRequestSummary().catch(() => null),
+  getAtgAttention,
 };

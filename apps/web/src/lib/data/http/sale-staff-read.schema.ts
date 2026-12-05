@@ -65,6 +65,8 @@ function parseFacts(raw: Record<string, unknown>): SaleStaffStateFacts | null {
     ...present("atgRemoteCheckedAt", instant(raw.atgRemoteCheckedAt)),
     ...present("atgRemotePublished", readFlag(raw.atgRemotePublished)),
     ...present("atgRemoteMissingAt", instant(raw.atgRemoteMissingAt)),
+    ...present("atgRemoteStartsAt", instant(raw.atgRemoteStartsAt)),
+    ...present("atgRemoteEndsAt", instant(raw.atgRemoteEndsAt)),
   };
   const remote = raw.atgRemoteStatus === null ? null : oneOf(REMOTE_STATUSES, raw.atgRemoteStatus);
   if (raw.sellingPlatform === "atg") {
