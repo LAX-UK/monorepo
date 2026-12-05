@@ -6,6 +6,8 @@ import {
   API_ACCOUNTING_REQUEUE_COLUMNS,
   API_ACCOUNTING_SETTING_TABLES,
   API_DENY_TABLES,
+  API_PAYOUT_RECORD_TABLES,
+  API_PAYOUT_STATEMENT_TABLES,
   API_PRODUCT_PROFILE_TABLES,
   API_READ_TABLES,
   API_SALE_PADDLE_TABLES,
@@ -919,6 +921,18 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
           (SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS as readonly string[]).includes(column),
         );
       }
+    });
+  });
+
+  it("adds, reads and updates payout money records but never deletes one, and only adds and reads statements", async () => {
+    await withApiClient(async (client) => {
+      const privileges = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"];
+      const records = await readTablePrivileges(client, API_PAYOUT_RECORD_TABLES, privileges);
+      expectTablePrivileges(records, (row) =>
+        ["SELECT", "INSERT", "UPDATE"].includes(row.privilege),
+      );
+      const statements = await readTablePrivileges(client, API_PAYOUT_STATEMENT_TABLES, privileges);
+      expectTablePrivileges(statements, (row) => ["SELECT", "INSERT"].includes(row.privilege));
     });
   });
 

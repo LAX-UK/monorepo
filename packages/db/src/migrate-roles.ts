@@ -321,6 +321,24 @@ export const API_DELIVERY_REFUND_TABLES = ["payment_group_delivery_refund"] as c
  */
 export const API_SALE_PADDLE_TABLES = ["sale_paddle"] as const;
 /**
+ * The money records of seller payouts (migration 0426): each money movement, each second-person
+ * approval and each seller's way of being paid. api_app adds, reads and updates them and never
+ * deletes one (they are the finance record of what was paid and approved). worker_app reads them
+ * and gains write access in the change that adds its writer. No other role has access.
+ */
+export const API_PAYOUT_RECORD_TABLES = [
+  "payout_disbursement",
+  "payout_approval",
+  "payout_seller_preference",
+] as const;
+/**
+ * Issued payout statements (migration 0426): each is its own numbered document that is never
+ * changed or removed (a trigger refuses both, for every role). api_app adds and reads them, and
+ * serves them only to the seller they belong to and to staff; worker_app reads them. No other
+ * role has access.
+ */
+export const API_PAYOUT_STATEMENT_TABLES = ["payout_statement"] as const;
+/**
  * Inbound enquiry mail held for staff review (migrations 0397 and 0401). The Bid API adds held
  * mail and reads it; staff review only changes its status and who reviewed it and when, so what
  * was received is never rewritten. DELETE is held for one path only: staff-run enquiry erasure
@@ -883,6 +901,9 @@ export const WORKER_READ_TABLES = [
   "delivery_quote",
   "dispute_case",
   "dispute_case_candidate",
+  /** Payout money records and statements: read only until the worker's own writer is added. */
+  ...API_PAYOUT_RECORD_TABLES,
+  ...API_PAYOUT_STATEMENT_TABLES,
   /**
    * The Zoho LAX_Location mirror reads each original's current stock location (0404). Read only:
    * LAX Admin (shop_app) keeps the list and records the moves.
@@ -1876,6 +1897,14 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
           }
           if ((API_DELIVERY_REFUND_TABLES as readonly string[]).includes(tableName)) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
+            continue;
+          }
+          if ((API_PAYOUT_RECORD_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
+            continue;
+          }
+          if ((API_PAYOUT_STATEMENT_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
             continue;
           }
           if ((API_ENQUIRY_INBOUND_QUARANTINE_TABLES as readonly string[]).includes(tableName)) {

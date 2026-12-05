@@ -20,6 +20,8 @@ import {
   API_ENQUIRY_INBOUND_QUARANTINE_TABLES,
   API_PAYMENT_REFUND_TABLES,
   API_PAYMENT_TRANSFER_REFERENCE_TABLES,
+  API_PAYOUT_RECORD_TABLES,
+  API_PAYOUT_STATEMENT_TABLES,
   API_PRIVATE_SALE_ARTWORK_HISTORY_TABLES,
   API_READ_TABLES,
   API_REFUND_REVERSAL_TABLES,
@@ -1064,6 +1066,29 @@ describe("migrate-roles invariants", () => {
     const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
     expect(source).toMatch(
       /API_SALE_PADDLE_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);/,
+    );
+  });
+
+  it("lets the Bid API add and update payout money records, only add statements, and never delete either; the worker only reads them", async () => {
+    const names = [...API_PAYOUT_RECORD_TABLES, ...API_PAYOUT_STATEMENT_TABLES];
+    expect(names).toEqual([
+      "payout_disbursement",
+      "payout_approval",
+      "payout_seller_preference",
+      "payout_statement",
+    ]);
+    for (const name of names) {
+      expect([...API_DENY_TABLES]).not.toContain(name);
+      expect([...WORKER_DENY_TABLES]).not.toContain(name);
+      expect([...WORKER_FULL_TABLES]).not.toContain(name);
+      expect([...WORKER_READ_TABLES]).toContain(name);
+    }
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    expect(source).toMatch(
+      /API_PAYOUT_RECORD_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);/,
+    );
+    expect(source).toMatch(
+      /API_PAYOUT_STATEMENT_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);/,
     );
   });
 
