@@ -146,12 +146,25 @@ export async function adminSendPayoutNowResultAction(
       }),
     });
     if (res.status === 409) {
-      const body = (await res.json().catch(() => ({}))) as { error?: unknown; message?: unknown };
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: unknown;
+        code?: unknown;
+        message?: unknown;
+      };
+      // The send route answers `{ error: reason, message }`; the idempotency guard answers
+      // `{ error: text, code }`, for a repeat while the first press is still being processed.
+      const code =
+        typeof body.code === "string"
+          ? body.code
+          : typeof body.error === "string"
+            ? body.error
+            : undefined;
       const message =
         typeof body.message === "string" && body.message
           ? body.message
-          : "The payout could not be sent. Nothing was sent.";
-      const code = typeof body.error === "string" ? body.error : undefined;
+          : code === "idempotency_in_progress"
+            ? "This payment is already being processed. Check the payout before doing anything else."
+            : "The payout could not be sent. Check the payout before trying again.";
       return actionFailure(message, undefined, 409, code);
     }
     const result = await payoutCallResult(res, "The payout could not be sent.");

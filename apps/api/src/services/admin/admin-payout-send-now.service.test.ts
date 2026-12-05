@@ -17,7 +17,7 @@ const scheduled = {
   processedAt: null,
 };
 
-const oneSale = [{ kind: "sale", amount: "480.00" }];
+const oneSale = [{ kind: "sale", amount: "480.00", paymentId: "pay-1" }];
 
 const readyEntity = {
   stripeConnectAccountId: "acct_1Nabc4821",
@@ -29,7 +29,7 @@ const readyEntity = {
 
 type Options = {
   payout?: Record<string, unknown> | null;
-  lines?: Array<{ kind: string; amount: string }>;
+  lines?: Array<{ kind: string; amount: string; paymentId: string | null }>;
   paidOutsideStripe?: boolean;
   entity?: Record<string, unknown> | null;
   transfer?: unknown;
@@ -40,8 +40,10 @@ function setup(options: Options = {}) {
   const payout = "payout" in options ? options.payout : scheduled;
   const findById = vi.fn().mockResolvedValue(payout);
   const initiateTransfer = vi.fn().mockImplementation(async () => {
-    findById.mockResolvedValue({ ...scheduled, status: "in_transit" });
-    return options.transfer ?? { ok: true, stripeTransferId: "tr_1" };
+    const result = (options.transfer ?? { ok: true, stripeTransferId: "tr_1" }) as { ok: boolean };
+    // Only a transfer that went out moves the payout on.
+    if (result.ok) findById.mockResolvedValue({ ...scheduled, status: "in_transit" });
+    return result;
   });
   const publish = vi.fn().mockResolvedValue(undefined);
   const store = options.store ?? new InMemoryIdempotencyStore();
@@ -93,8 +95,8 @@ describe("AdminPayoutSendNowService.preview", () => {
   it("says why it is closed", async () => {
     const { service } = setup({
       lines: [
-        { kind: "sale", amount: "300.00" },
-        { kind: "sale", amount: "180.00" },
+        { kind: "sale", amount: "300.00", paymentId: "pay-1" },
+        { kind: "sale", amount: "180.00", paymentId: "pay-1" },
       ],
     });
 
@@ -136,7 +138,10 @@ describe("AdminPayoutSendNowService.send", () => {
       }),
     );
     expect(initiateTransfer).toHaveBeenCalledOnce();
-    expect(initiateTransfer).toHaveBeenCalledWith(PAYOUT_ID, { expectedNetAmount: "480.00" });
+    expect(initiateTransfer).toHaveBeenCalledWith(PAYOUT_ID, {
+      expectedNetAmount: "480.00",
+      requireSourceCharge: true,
+    });
   });
 
   it("is not found for an unknown payout, and sends nothing", async () => {
@@ -158,8 +163,8 @@ describe("AdminPayoutSendNowService.send", () => {
       "a payout with several sales",
       {
         lines: [
-          { kind: "sale", amount: "300.00" },
-          { kind: "sale", amount: "180.00" },
+          { kind: "sale", amount: "300.00", paymentId: "pay-1" },
+          { kind: "sale", amount: "180.00", paymentId: "pay-1" },
         ],
       },
       "several_sales",
@@ -168,16 +173,21 @@ describe("AdminPayoutSendNowService.send", () => {
       "a net at the approval threshold",
       {
         payout: { ...scheduled, netAmount: "10000.00" },
-        lines: [{ kind: "sale", amount: "10000.00" }],
+        lines: [{ kind: "sale", amount: "10000.00", paymentId: "pay-1" }],
       },
       "needs_second_person",
     ],
     ["a sale the buyer paid outside Stripe", { paidOutsideStripe: true }, "paid_outside_stripe"],
     [
+      "a sale with no buyer payment behind it",
+      { lines: [{ kind: "sale", amount: "480.00", paymentId: null }] },
+      "no_source_payment",
+    ],
+    [
       "a positive adjustment",
       {
         payout: { ...scheduled, netAmount: "730.00" },
-        lines: [...oneSale, { kind: "adjustment", amount: "250.00" }],
+        lines: [...oneSale, { kind: "adjustment", amount: "250.00", paymentId: null }],
       },
       "adjustment_needs_approval",
     ],
@@ -205,7 +215,7 @@ describe("AdminPayoutSendNowService.send", () => {
   it("allows 9,999.99 and refuses 10,000.00", async () => {
     const below = setup({
       payout: { ...scheduled, netAmount: "9999.99" },
-      lines: [{ kind: "sale", amount: "9999.99" }],
+      lines: [{ kind: "sale", amount: "9999.99", paymentId: "pay-1" }],
     });
     expect(
       await below.service.send(ACTOR, PAYOUT_ID, { expectedNetAmount: "9999.99" }),
@@ -215,7 +225,7 @@ describe("AdminPayoutSendNowService.send", () => {
 
     const at = setup({
       payout: { ...scheduled, netAmount: "10000.00" },
-      lines: [{ kind: "sale", amount: "10000.00" }],
+      lines: [{ kind: "sale", amount: "10000.00", paymentId: "pay-1" }],
     });
     expect(
       await at.service.send(ACTOR, PAYOUT_ID, { expectedNetAmount: "10000.00" }),
@@ -287,6 +297,7 @@ describe("AdminPayoutSendNowService.send", () => {
     ["transfer_blocked", "transfer_blocked"],
     ["stripe_error", "stripe_error"],
     ["stripe_not_configured", "stripe_not_configured"],
+    ["source_charge_unavailable", "no_source_payment"],
   ])("answers a transfer refused as %s with its own message", async (reason, expected) => {
     const result = setup({ transfer: { ok: false, reason } });
 
@@ -305,5 +316,73 @@ describe("AdminPayoutSendNowService.send", () => {
     await expect(retry.service.send(OTHER, PAYOUT_ID, request)).resolves.toMatchObject({
       ok: true,
     });
+  });
+});
+
+describe("AdminPayoutSendNowService.send when money may have moved", () => {
+  it("never says nothing was sent when a transfer was created but the payout could not be marked", async () => {
+    const result = setup({
+      transfer: {
+        ok: false,
+        reason: "internal_misconfiguration",
+        stripeErrorCode: "payout_transfer_status_cas_miss",
+        stripeErrorMessage: "Transfer tr_1 created but payout status is scheduled",
+      },
+    });
+
+    const outcome = await result.service.send(ACTOR, PAYOUT_ID, request);
+
+    expect(outcome).toEqual({
+      ok: false,
+      reason: "transfer_created_unrecorded",
+      message:
+        "A transfer was created, but the payout could not be updated. Don't pay this another way; check it in Stripe.",
+    });
+    expect(outcome.ok ? "" : outcome.message).not.toMatch(/nothing was sent/i);
+  });
+
+  it("says Stripe could not confirm the transfer when the payout records an unknown outcome", async () => {
+    const result = setup({ transfer: { ok: false, reason: "stripe_error" } });
+    result.findById.mockResolvedValueOnce(scheduled).mockResolvedValue({
+      ...scheduled,
+      status: "failed",
+      failureReason: "stripe_transfer_outcome_unknown: api_error - timeout",
+    });
+
+    const outcome = await result.service.send(ACTOR, PAYOUT_ID, request);
+
+    expect(outcome).toEqual({
+      ok: false,
+      reason: "outcome_unknown",
+      message:
+        "We couldn't confirm the transfer with Stripe. Check it in Stripe, and don't pay this another way until it's settled.",
+    });
+  });
+
+  it("says Stripe declined only when the payout records a refusal", async () => {
+    const result = setup({ transfer: { ok: false, reason: "stripe_error" } });
+    result.findById.mockResolvedValueOnce(scheduled).mockResolvedValue({
+      ...scheduled,
+      status: "failed",
+      failureReason: "stripe_transfer_failed: account_closed - Account closed",
+    });
+
+    const outcome = await result.service.send(ACTOR, PAYOUT_ID, request);
+
+    expect(outcome).toMatchObject({
+      ok: false,
+      reason: "stripe_error",
+      message: "Stripe declined the transfer. The reason is shown on the payout.",
+    });
+  });
+
+  it("answers an unknown refusal without claiming nothing was sent", async () => {
+    const result = setup({ transfer: { ok: false, reason: "something_new" } });
+
+    const outcome = await result.service.send(ACTOR, PAYOUT_ID, request);
+
+    expect(outcome.ok ? "" : outcome.message).toBe(
+      "The transfer could not be sent. Check the payout before trying again.",
+    );
   });
 });

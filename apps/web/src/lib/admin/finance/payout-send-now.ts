@@ -46,6 +46,24 @@ export function sendNowClosedReason(state: SendNowState | null): string | null {
   return state?.status === "unavailable" ? SEND_NOW_UNREACHABLE : null;
 }
 
+/** Refusals made before any transfer was attempted: nothing was sent. */
+const NOTHING_SENT: ReadonlySet<string> = new Set([
+  "stripe_not_configured",
+  "no_stripe_account",
+  "stripe_setup_incomplete",
+  "paid_outside_stripe",
+  "no_source_payment",
+  "dispute_awaiting_allocation",
+  "several_sales",
+  "needs_second_person",
+  "adjustment_needs_approval",
+  "nothing_to_pay",
+  "no_sale",
+  "outcome_unconfirmed",
+]);
+
+const CHECK_THE_PAYOUT = "Check the payout before doing anything else";
+
 export type SendNowFailureNotice = {
   tone: "danger" | "warning";
   title: string;
@@ -75,11 +93,19 @@ export function sendNowFailureNotice(
       final: true,
     };
   }
-  if (code === "payout_state_changed") {
+  if (code === "payout_state_changed" || code === "not_scheduled") {
     return { tone: "warning", title: "The payout changed", body: message, final: true };
+  }
+  // The API refused before anything was sent: the person can fix what it names and press again.
+  if (code !== undefined && NOTHING_SENT.has(code)) {
+    return { tone: "danger", title: "The payout was not sent", body: message, final: false };
   }
   // Stripe took the payout out of "scheduled" (declined it, or already holds a transfer for it),
   // so pressing again from this dialog would only be refused; the panel shows it as it is now.
-  const movedOn = code === "stripe_error" || code === "transfer_blocked";
-  return { tone: "danger", title: "The payout was not sent", body: message, final: movedOn };
+  if (code === "stripe_error" || code === "transfer_blocked") {
+    return { tone: "danger", title: "The payout was not sent", body: message, final: true };
+  }
+  // Anything else, including a reason this screen does not know: money may have moved, so the
+  // dialog never says it did not, and it cannot be pressed again.
+  return { tone: "danger", title: CHECK_THE_PAYOUT, body: message, final: true };
 }

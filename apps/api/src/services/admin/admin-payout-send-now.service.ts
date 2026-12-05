@@ -1,11 +1,13 @@
 import { connectRequirementsAttentionCount } from "@auction/connect";
 import {
   PAID_OUTSIDE_STRIPE_REASON,
+  PAY_BY_HAND_ADVICE,
   type SendNowDecision,
   type SendNowFacts,
   type SendNowRefusal,
   type SendNowRefusalCode,
   evaluateSendNow,
+  lastTransferOutcomeUnknown,
   moneyEq,
 } from "@auction/domain";
 import type {
@@ -43,7 +45,9 @@ export type SendNowRefusalReason =
   | "transfer_blocked"
   | "stripe_error"
   | "stripe_not_configured"
-  | "internal_misconfiguration";
+  | "internal_misconfiguration"
+  | "outcome_unknown"
+  | "transfer_created_unrecorded";
 
 export type SendNowOutcome =
   | { ok: true; payout: Payout }
@@ -73,7 +77,11 @@ const TRANSFER_REFUSALS: Record<string, { reason: SendNowRefusalReason; message:
   },
   internal_misconfiguration: {
     reason: "internal_misconfiguration",
-    message: "Something went wrong before the transfer could start. Nothing was sent.",
+    message: "Something went wrong. Check the payout before trying again.",
+  },
+  source_charge_unavailable: {
+    reason: "no_source_payment",
+    message: `Stripe couldn't tie this transfer to the buyer's payment, so nothing was sent. ${PAY_BY_HAND_ADVICE}`,
   },
   payout_already_processed: { reason: "payout_state_changed", message: STATE_CHANGED },
   payout_changed: { reason: "figures_changed", message: FIGURES_CHANGED },
@@ -105,7 +113,21 @@ const TRANSFER_REFUSALS: Record<string, { reason: SendNowRefusalReason; message:
 
 const UNKNOWN_TRANSFER_REFUSAL = {
   reason: "internal_misconfiguration" as const,
-  message: "The transfer could not be sent. Nothing was sent.",
+  message: "The transfer could not be sent. Check the payout before trying again.",
+};
+
+/** The transfer was created, but the payout could not be marked: money has moved. */
+const CREATED_UNRECORDED = {
+  reason: "transfer_created_unrecorded" as const,
+  message:
+    "A transfer was created, but the payout could not be updated. Don't pay this another way; check it in Stripe.",
+};
+
+/** Stripe did not say whether the transfer exists. */
+const OUTCOME_UNKNOWN = {
+  reason: "outcome_unknown" as const,
+  message:
+    "We couldn't confirm the transfer with Stripe. Check it in Stripe, and don't pay this another way until it's settled.",
 };
 
 /** "Already being paid by Sam Reid."; the name is the one the claim recorded, when it has one. */
@@ -247,9 +269,10 @@ export class AdminPayoutSendNowService {
 
       const result = await this.transfers.initiateTransfer(payout.id, {
         expectedNetAmount: request.expectedNetAmount,
+        requireSourceCharge: true,
       });
       if (!result.ok) {
-        return { ok: false, ...(TRANSFER_REFUSALS[result.reason] ?? UNKNOWN_TRANSFER_REFUSAL) };
+        return { ok: false, ...(await this.refusalFor(result, payout.id)) };
       }
       const updated = await this.payouts.findById(payout.id);
       if (!updated) throw new PayoutNotFoundError();
@@ -259,6 +282,26 @@ export class AdminPayoutSendNowService {
       // After a send the claim stays until it expires, so a press just after it is told who sent.
       if (!sent) await this.claims.delete(key);
     }
+  }
+
+  /**
+   * What staff read when the transfer step refuses. Two refusals may follow money moving, so they
+   * never say "nothing was sent": a transfer created but not recorded, and a Stripe error whose
+   * outcome the payout records as unknown.
+   */
+  private async refusalFor(
+    result: Extract<
+      Awaited<ReturnType<IConnectTransferInitiator["initiateTransfer"]>>,
+      { ok: false }
+    >,
+    payoutId: string,
+  ): Promise<{ reason: SendNowRefusalReason; message: string }> {
+    if (result.stripeErrorCode === "payout_transfer_status_cas_miss") return CREATED_UNRECORDED;
+    if (result.reason === "stripe_error") {
+      const current = await this.payouts.findById(payoutId);
+      if (current && lastTransferOutcomeUnknown(current)) return OUTCOME_UNKNOWN;
+    }
+    return TRANSFER_REFUSALS[result.reason] ?? UNKNOWN_TRANSFER_REFUSAL;
   }
 
   private async nameOf(userId: string): Promise<string> {

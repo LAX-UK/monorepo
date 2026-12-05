@@ -21,6 +21,7 @@ export type SendNowRefusalCode =
   | "no_sale"
   | "needs_second_person"
   | "paid_outside_stripe"
+  | "no_source_payment"
   | "adjustment_needs_approval"
   | "nothing_to_pay"
   | "no_stripe_account"
@@ -28,7 +29,7 @@ export type SendNowRefusalCode =
 
 export type SendNowFacts = {
   payout: Pick<Payout, "status" | "failureReason" | "netAmount">;
-  lines: ReadonlyArray<Pick<PayoutLine, "kind" | "amount">>;
+  lines: ReadonlyArray<Pick<PayoutLine, "kind" | "amount" | "paymentId">>;
   /** A sale on the payout was paid by the buyer outside Stripe. */
   paidOutsideStripe: boolean;
   /** The seller's Stripe account: whether one exists and can receive transfers now. */
@@ -54,7 +55,7 @@ export const PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_LABEL = pounds(
   PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR,
 );
 
-const BY_HAND = "Pay it by bank transfer and mark it paid.";
+export const PAY_BY_HAND_ADVICE = "Pay it by bank transfer and mark it paid.";
 
 function refuse(code: SendNowRefusalCode, message: string): SendNowDecision {
   return { ok: false, refusal: { code, message } };
@@ -96,23 +97,31 @@ export function evaluateSendNow(facts: SendNowFacts): SendNowDecision {
   if (sales > 1) {
     return refuse(
       "several_sales",
-      `Send now pays one sale at a time. This payout has ${sales} sales. ${BY_HAND}`,
+      `Send now pays one sale at a time. This payout has ${sales} sales. ${PAY_BY_HAND_ADVICE}`,
     );
   }
   if (netMinor(payout) >= PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR) {
     return refuse(
       "needs_second_person",
-      `Payouts at or above ${PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_LABEL} need a second person. ${BY_HAND}`,
+      `Payouts at or above ${PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_LABEL} need a second person. ${PAY_BY_HAND_ADVICE}`,
     );
   }
   if (facts.paidOutsideStripe) {
     return refuse("paid_outside_stripe", PAID_OUTSIDE_STRIPE_REASON);
   }
+  // The transfer is funded by the sale's own buyer payment: a sale that has none (a private-sale
+  // deal) cannot be paid from one.
+  if (lines.some((line) => line.kind === "sale" && !line.paymentId)) {
+    return refuse(
+      "no_source_payment",
+      `This sale isn't tied to a buyer's card payment, so Stripe can't pay it from one. ${PAY_BY_HAND_ADVICE}`,
+    );
+  }
   const adjustment = positiveAdjustmentMinor(lines);
   if (adjustment > 0) {
     return refuse(
       "adjustment_needs_approval",
-      `Adjustment of ${pounds(adjustment)} needs a second person to approve. ${BY_HAND}`,
+      `Adjustment of ${pounds(adjustment)} needs a second person to approve. ${PAY_BY_HAND_ADVICE}`,
     );
   }
   if (netMinor(payout) <= 0) {

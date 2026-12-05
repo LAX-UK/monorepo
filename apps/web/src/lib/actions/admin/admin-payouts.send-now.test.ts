@@ -87,14 +87,33 @@ describe("adminSendPayoutNowResultAction", () => {
     });
   });
 
-  it("says nothing was sent when a refusal carries no message", async () => {
+  it("does not claim nothing was sent when a refusal carries no message", async () => {
     authedServerFetch.mockResolvedValue(json(409, {}));
 
     const result = await adminSendPayoutNowResultAction("p1", { expectedNetAmount: "480.00" });
 
     expect(result).toMatchObject({
       ok: false,
-      error: "The payout could not be sent. Nothing was sent.",
+      error: "The payout could not be sent. Check the payout before trying again.",
+    });
+    expect(result.ok ? "" : result.error).not.toMatch(/nothing was sent/i);
+  });
+
+  it("tells a repeat that arrived while the first press is still running to check the payout", async () => {
+    authedServerFetch.mockResolvedValue(
+      json(409, {
+        error: "This request is already being processed",
+        code: "idempotency_in_progress",
+      }),
+    );
+
+    const result = await adminSendPayoutNowResultAction("p1", { expectedNetAmount: "480.00" });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error:
+        "This payment is already being processed. Check the payout before doing anything else.",
+      errorCode: "idempotency_in_progress",
     });
   });
 

@@ -94,7 +94,6 @@ describe("sendNowFailureNotice", () => {
       body: "Stripe isn't connected on this site.",
       final: false,
     });
-    expect(sendNowFailureNotice(undefined, "Something").final).toBe(false);
   });
 
   it.each(["stripe_error", "transfer_blocked"])(
@@ -104,6 +103,38 @@ describe("sendNowFailureNotice", () => {
         title: "The payout was not sent",
         body: "Words.",
         final: true,
+      });
+    },
+  );
+
+  it.each([
+    "outcome_unknown",
+    "transfer_created_unrecorded",
+    "idempotency_in_progress",
+    "internal_misconfiguration",
+    "something_new",
+  ])("never says nothing was sent after %s, and cannot be pressed again", (code) => {
+    expect(sendNowFailureNotice(code, "Words.")).toEqual({
+      tone: "danger",
+      title: "Check the payout before doing anything else",
+      body: "Words.",
+      final: true,
+    });
+  });
+
+  it("treats a refusal with no reason as one that may have sent", () => {
+    expect(sendNowFailureNotice(undefined, "Words.")).toMatchObject({
+      title: "Check the payout before doing anything else",
+      final: true,
+    });
+  });
+
+  it.each(["several_sales", "needs_second_person", "paid_outside_stripe", "no_source_payment"])(
+    "says nothing was sent for %s, which is refused before any transfer",
+    (code) => {
+      expect(sendNowFailureNotice(code, "Words.")).toMatchObject({
+        title: "The payout was not sent",
+        final: false,
       });
     },
   );

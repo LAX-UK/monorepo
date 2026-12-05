@@ -262,6 +262,11 @@ export class ConnectTransferInitiationService {
     }
 
     const sourceChargeId = await this.resolveSourceTransaction(stripe, payoutId, payout.currency);
+    // A caller that promised the buyer's payment funds this transfer refuses to send one that
+    // would come out of the platform's own balance instead.
+    if (opts?.requireSourceCharge && !sourceChargeId) {
+      return { ok: false, reason: "source_charge_unavailable" };
+    }
     const destinationAccountId = entity.stripeConnectAccountId;
     if (!destinationAccountId) {
       return { ok: false, reason: "no_connect_account" };

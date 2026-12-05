@@ -10,7 +10,7 @@ import { TRANSFER_OUTCOME_UNKNOWN_PREFIX } from "./payout-transfer-attempt.js";
 function facts(overrides: Partial<SendNowFacts> = {}): SendNowFacts {
   return {
     payout: { status: "scheduled", failureReason: null, netAmount: "480.00" },
-    lines: [{ kind: "sale", amount: "480.00" }],
+    lines: [{ kind: "sale", amount: "480.00", paymentId: "pay-1" }],
     paidOutsideStripe: false,
     destination: { hasAccount: true, ready: true },
     ...overrides,
@@ -31,8 +31,8 @@ describe("evaluateSendNow", () => {
     const input = facts({
       payout: { status: "scheduled", failureReason: null, netAmount: "360.00" },
       lines: [
-        { kind: "sale", amount: "480.00" },
-        { kind: "refund", amount: "-120.00" },
+        { kind: "sale", amount: "480.00", paymentId: "pay-1" },
+        { kind: "refund", amount: "-120.00", paymentId: null },
       ],
     });
     expect(evaluateSendNow(input)).toEqual({ ok: true });
@@ -64,8 +64,8 @@ describe("evaluateSendNow", () => {
   it("refuses a payout with more than one sale and says how many", () => {
     const input = facts({
       lines: [
-        { kind: "sale", amount: "300.00" },
-        { kind: "sale", amount: "180.00" },
+        { kind: "sale", amount: "300.00", paymentId: "pay-1" },
+        { kind: "sale", amount: "180.00", paymentId: "pay-1" },
       ],
     });
     expect(refusalOf(input)).toEqual({
@@ -76,9 +76,9 @@ describe("evaluateSendNow", () => {
   });
 
   it("refuses a payout with no sale", () => {
-    expect(refusalOf(facts({ lines: [{ kind: "adjustment", amount: "-5.00" }] }))?.code).toBe(
-      "no_sale",
-    );
+    expect(
+      refusalOf(facts({ lines: [{ kind: "adjustment", amount: "-5.00", paymentId: null }] }))?.code,
+    ).toBe("no_sale");
   });
 
   it("allows a net one penny below the threshold and refuses the threshold itself", () => {
@@ -113,12 +113,21 @@ describe("evaluateSendNow", () => {
     });
   });
 
+  it("refuses a sale with no buyer payment behind it, such as a private-sale deal", () => {
+    const input = facts({ lines: [{ kind: "sale", amount: "480.00", paymentId: null }] });
+    expect(refusalOf(input)).toEqual({
+      code: "no_source_payment",
+      message:
+        "This sale isn't tied to a buyer's card payment, so Stripe can't pay it from one. Pay it by bank transfer and mark it paid.",
+    });
+  });
+
   it("refuses a positive adjustment, which needs a second person", () => {
     const input = facts({
       payout: { status: "scheduled", failureReason: null, netAmount: "730.00" },
       lines: [
-        { kind: "sale", amount: "480.00" },
-        { kind: "adjustment", amount: "250.00" },
+        { kind: "sale", amount: "480.00", paymentId: "pay-1" },
+        { kind: "adjustment", amount: "250.00", paymentId: null },
       ],
     });
     expect(refusalOf(input)).toEqual({
@@ -132,8 +141,8 @@ describe("evaluateSendNow", () => {
     const input = facts({
       payout: { status: "scheduled", failureReason: null, netAmount: "455.00" },
       lines: [
-        { kind: "sale", amount: "480.00" },
-        { kind: "adjustment", amount: "-25.00" },
+        { kind: "sale", amount: "480.00", paymentId: "pay-1" },
+        { kind: "adjustment", amount: "-25.00", paymentId: null },
       ],
     });
     expect(evaluateSendNow(input)).toEqual({ ok: true });
@@ -158,8 +167,8 @@ describe("evaluateSendNow", () => {
     const input = facts({
       payout: { status: "scheduled", failureReason: null, netAmount: "20000.00" },
       lines: [
-        { kind: "sale", amount: "10000.00" },
-        { kind: "sale", amount: "10000.00" },
+        { kind: "sale", amount: "10000.00", paymentId: "pay-1" },
+        { kind: "sale", amount: "10000.00", paymentId: "pay-1" },
       ],
     });
     expect(refusalOf(input)?.code).toBe("several_sales");

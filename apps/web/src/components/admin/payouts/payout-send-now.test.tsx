@@ -340,6 +340,26 @@ describe("the Send now confirm dialog", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it("never says nothing was sent when Stripe could not confirm the transfer", async () => {
+    sendAction.mockResolvedValue({
+      ok: false,
+      error:
+        "We couldn't confirm the transfer with Stripe. Check it in Stripe, and don't pay this another way until it's settled.",
+      errorCode: "outcome_unknown",
+    });
+    await openDialog();
+    const dialog = await screen.findByRole("dialog", { name: /with Stripe\?/ });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Pay £480.00" }));
+
+    expect(
+      await within(dialog).findByText("Check the payout before doing anything else"),
+    ).toBeVisible();
+    expect(within(dialog).queryByText("The payout was not sent")).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Pay £480.00" })).toBeDisabled();
+    expect(refresh).toHaveBeenCalled();
+  });
+
   it("tells a person who was second who is paying it, and does not let them press again", async () => {
     sendAction.mockResolvedValue({
       ok: false,
