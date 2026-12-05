@@ -8,6 +8,7 @@ import {
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import type { Database } from "@auction/db";
 import {
+  accountingSourceSetting,
   domainEvent,
   legalEntity,
   payout,
@@ -17,7 +18,7 @@ import {
   shopPayoutLedger,
 } from "@auction/db/schema";
 import { SHOP_CONNECT_TRANSFER_ACTOR } from "@auction/types";
-import { and, asc, eq, gt, gte, notExists, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, notExists, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type {
   FactsRead,
@@ -30,6 +31,9 @@ const ready = <T>(facts: T) => ({ status: "ready", facts }) as const;
 const londonDay = (instant: Date) => dayKey(instant, LONDON_TIME_ZONE);
 /** numeric(18,2) pounds to whole pence in the database: exact, no floating point. */
 const pence = (column: AnyPgColumn) => sql<string>`(${column} * 100)::bigint`;
+
+/** Where a payout that stopped taking lines but was never announced can be found. */
+const BILL_DUE_GAP_STATUSES = ["sending", "in_transit", "failed", "transfer_blocked"] as const;
 
 /** Payout statuses whose figures are not final: still taking lines, or closed with nothing sent. */
 const NOT_FINAL_STATUSES: ReadonlySet<string> = new Set(["scheduled", "void"]);
@@ -62,6 +66,12 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
   constructor(private readonly db: Database) {}
 
   async payoutsWithoutBillDue(since: Date, limit: number): Promise<readonly PayoutBillGap[]> {
+    // The books only ever project what happens after the switch last moved (see
+    // `drizzle-projector-cursor-start`: turning Books on starts from now). The switch row's own
+    // change time is that moment, stored and per product, so a payout from before it is left to a
+    // deliberate backfill, whatever its status. A later edit of the switch moves it later, which
+    // can only leave a payout out, never bill an old one. No row: the window alone applies.
+    const switchedAt = sql<Date>`(select ${accountingSourceSetting.updatedAt} from ${accountingSourceSetting} where ${accountingSourceSetting.product} = 'bid')`;
     const announced = this.db
       .select({ one: sql`1` })
       .from(domainEvent)
@@ -83,10 +93,12 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
       .from(payout)
       .where(
         and(
-          notInArray(payout.status, ["scheduled", "void"]),
+          // Only a payout whose money is moving or stuck: never one already paid (its paid event
+          // bills it with its payment) or reversed (the money came back), and never open or void.
+          inArray(payout.status, BILL_DUE_GAP_STATUSES),
           gt(payout.netAmount, "0"),
           eq(payout.currency, "GBP"),
-          gte(payout.createdAt, since),
+          gte(payout.createdAt, sql`greatest(${since}::timestamptz, ${switchedAt})`),
           notExists(announced),
         ),
       )

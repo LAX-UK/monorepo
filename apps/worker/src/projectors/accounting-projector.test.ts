@@ -151,6 +151,18 @@ describe("accounting projector", () => {
     expect(accounting.payoutBills.tick).toHaveBeenCalledTimes(1);
   });
 
+  it("goes on projecting when the payout announcing step fails", async () => {
+    const { ctx, accounting, project } = ctxWith({ active: true });
+    vi.mocked(accounting.payoutBills.tick).mockRejectedValueOnce(new Error("db_down"));
+    await processAccountingProjector(ctx);
+    expect(ctx.log.error).toHaveBeenCalledWith(
+      { err: "db_down" },
+      "accounting_payout_bill_reconcile_failed",
+    );
+    expect(project).toHaveBeenCalledWith(EVENT);
+    expect(ctx.deliveryRepo?.markSucceeded).toHaveBeenCalled();
+  });
+
   it("announces no payouts while Books is not aimed at", async () => {
     const { ctx, accounting } = ctxWith({ active: false });
     await processAccountingProjector(ctx);

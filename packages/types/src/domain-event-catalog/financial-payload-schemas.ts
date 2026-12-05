@@ -114,7 +114,7 @@ export const payoutBillDuePayloadSchemaV1 = z.object({
   netAmount: z.string(),
   currency: z.string(),
   /** The payout's status when it stopped taking lines (or when a missed event was made up). */
-  status: z.enum(["sending", "in_transit", "paid", "failed", "transfer_blocked", "reversed"]),
+  status: z.enum(["sending", "in_transit", "failed", "transfer_blocked"]),
 });
 
 const pence = z.number().int().nonnegative();

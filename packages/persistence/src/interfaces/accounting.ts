@@ -476,8 +476,9 @@ export interface PayoutBillGap {
 
 export interface IPayoutAccountingFactsReader {
   /**
-   * Payouts created since `since` that are past `scheduled` (and not `void`), owe something, and
-   * have no `payout.bill_due` event yet, oldest first, at most `limit`. They are the ones whose
+   * Payouts created since `since` and since the accounting switch for Bid last changed (whichever
+   * is later), that are sending, in transit, failed or blocked (never open, void, paid or
+   * reversed), owe something, and have no `payout.bill_due` event yet, oldest first, at most `limit`. They are the ones whose
    * announcement was never written (an exit by a release that did not announce, or a lost event).
    */
   payoutsWithoutBillDue(since: Date, limit: number): Promise<readonly PayoutBillGap[]>;

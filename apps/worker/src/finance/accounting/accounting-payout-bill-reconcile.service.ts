@@ -4,7 +4,12 @@ import type { IWorkerDomainEventSink } from "../../interfaces/worker-domain-even
 /** How far back a payout is looked at: older ones belong to a deliberate backfill, not to this. */
 const LOOK_BACK_MS = 60 * 24 * 60 * 60_000;
 const DEFAULT_BATCH = 50;
-/** One look a minute is plenty for a safety net, and keeps the query off every projector tick. */
+/**
+ * One look a minute is plenty for a safety net, and keeps the query off every projector tick. The
+ * limit is per replica (each worker process keeps its own clock): two replicas may both list the
+ * same payout and both write its event, which is harmless, since the books raise one bill however
+ * many events arrive.
+ */
 const DEFAULT_EVERY_MS = 60_000;
 
 export interface AccountingPayoutBillReconcileDeps {

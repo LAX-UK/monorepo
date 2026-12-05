@@ -599,15 +599,28 @@ describe.skipIf(!HAS_DB)(
         }
       });
 
-      it("makes up a missing announcement: a payout that left open unannounced is billed once", async () => {
+      it("makes up a missing announcement only for what happened after the switch, once", async () => {
         await aim("bid", "dry_run");
-        const seed = await seedBidPayout(owner);
-        const open = await seedBidPayout(owner);
-        const old = await seedBidPayout(owner);
-        await owner.execute(sql`update payout set status = 'failed' where id = ${seed.payoutId}`);
-        await owner.execute(sql`update payout set status = 'in_transit', created_at = now() - interval '400 days'
-          where id = ${old.payoutId}`);
-        const since = new Date(Date.now() - 60 * 86_400_000);
+        // The switch last moved ten days ago: the books project what happens from then on.
+        await owner.execute(sql`update accounting_source_setting
+          set updated_at = now() - interval '10 days' where product = 'bid'`);
+        const seeded = async (status: string, daysAgo: number) => {
+          const seed = await seedBidPayout(owner);
+          await owner.execute(sql`update payout
+            set status = ${status}, created_at = now() - make_interval(days => ${daysAgo})
+            where id = ${seed.payoutId}`);
+          return seed;
+        };
+        const failedAfter = await seeded("failed", 5);
+        const inTransitAfter = await seeded("in_transit", 4);
+        const blockedAfter = await seeded("transfer_blocked", 3);
+        const inTransitBefore = await seeded("in_transit", 20);
+        const failedBefore = await seeded("failed", 30);
+        const paidBefore = await seeded("paid", 20);
+        const paidAfter = await seeded("paid", 5);
+        const reversedBefore = await seeded("reversed", 20);
+        const reversedAfter = await seeded("reversed", 5);
+        const openAfter = await seeded("scheduled", 5);
         const announce = async () => {
           const published: string[] = [];
           const reconcile = new AccountingPayoutBillReconcile({
@@ -625,7 +638,7 @@ describe.skipIf(!HAS_DB)(
                 });
               },
             },
-            now: () => new Date(since.getTime() + 60 * 86_400_000),
+            now: () => new Date(),
             log: { info: () => {} },
             batch: 1_000,
           });
@@ -634,25 +647,42 @@ describe.skipIf(!HAS_DB)(
         };
 
         const first = await announce();
-        // The unannounced, recent, past-open payout only: not the open one, not the old one.
-        expect(first).toContain(seed.payoutId);
-        expect(first).not.toContain(open.payoutId);
-        expect(first).not.toContain(old.payoutId);
-        // Once announced it is never listed again.
-        expect(await announce()).not.toContain(seed.payoutId);
+        for (const announced of [failedAfter, inTransitAfter, blockedAfter]) {
+          expect(first).toContain(announced.payoutId);
+        }
+        // Nothing from before the switch, nothing already paid or reversed, nothing still open.
+        for (const left of [
+          inTransitBefore,
+          failedBefore,
+          paidBefore,
+          paidAfter,
+          reversedBefore,
+          reversedAfter,
+          openAfter,
+        ]) {
+          expect(first).not.toContain(left.payoutId);
+        }
+        // Once announced a payout is never listed again.
+        const second = await announce();
+        for (const announced of [failedAfter, inTransitAfter, blockedAfter]) {
+          expect(second).not.toContain(announced.payoutId);
+        }
         const [stored] = await owner
           .select()
           .from(domainEvent)
           .where(
             and(
-              eq(domainEvent.aggregateId, seed.payoutId),
+              eq(domainEvent.aggregateId, failedAfter.payoutId),
               eq(domainEvent.eventType, "payout.bill_due"),
             ),
           );
         // The books raise its bill from that event, once, however often it is delivered.
-        const due = event("payout.bill_due", seed.payoutId, stored?.payload);
+        const due = event("payout.bill_due", failedAfter.payoutId, stored?.payload);
         await Promise.all([projection(true).project(due), projection(true).project(due)]);
-        expect(await bills(seed)).toEqual([["bill", NET]]);
+        expect(await bills(failedAfter)).toEqual([["bill", NET]]);
+        for (const none of [paidBefore, reversedBefore, inTransitBefore]) {
+          expect(await bills(none)).toEqual([]);
+        }
       });
 
       it("raises the bill with its payment when the payout is paid straight from open", async () => {

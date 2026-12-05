@@ -2,6 +2,7 @@ import { assertDomainEventConsumerContract } from "@auction/types";
 import {
   recordDeliveryOldestPendingAgeSeconds,
   recordDeliveryOutcome,
+  recordPayoutBillReconcileFailure,
 } from "../lib/delivery-metrics.js";
 import { claimAndRunDomainEventDeliveriesWithBudget } from "./lib/domain-event-delivery-runner.js";
 import type { Projector, ProjectorRunContext } from "./lib/projector.types.js";
@@ -32,8 +33,17 @@ export async function processAccountingProjector(ctx: ProjectorRunContext): Prom
 
   if (activity === "active") {
     await accounting.cursorStart.startAtLatestEvent(ACCOUNTING_PROJECTOR);
-    // Before the deliveries are queued, so what it announces is projected in this same tick.
-    await accounting.payoutBills.tick();
+    // Before the deliveries are queued, so what it announces is projected in this same tick. A
+    // safety net must never stop the books: its failure is logged and counted, and projection goes on.
+    try {
+      await accounting.payoutBills.tick();
+    } catch (error) {
+      recordPayoutBillReconcileFailure();
+      ctx.log.error(
+        { err: error instanceof Error ? error.message : String(error) },
+        "accounting_payout_bill_reconcile_failed",
+      );
+    }
     await queueConsumerDeliveries(ctx, ACCOUNTING_PROJECTOR, accounting.projection.eventTypes());
   } else {
     // Nothing new is queued, and deliveries queued before Books was switched off are settled now
