@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 
 const planPath = process.argv[2];
 if (!planPath) {
@@ -9,7 +10,7 @@ if (!planPath) {
 const result = spawnSync("terraform", ["show", "-json", planPath], {
   encoding: "utf8",
   maxBuffer: 256 * 1024 * 1024,
-  stdio: ["ignore", "pipe", "inherit"],
+  stdio: ["ignore", "pipe", "pipe"],
 });
 if (result.status !== 0 || !result.stdout) {
   throw new Error("terraform show -json failed");
@@ -32,8 +33,14 @@ for (const change of changes) {
 }
 
 if (blocked.length > 0) {
+  // The repository is public: the log carries counts only. Exact addresses go to a private
+  // report file when TF_PLAN_SAFETY_REPORT names one.
+  const reportPath = process.env.TF_PLAN_SAFETY_REPORT;
+  if (reportPath) {
+    writeFileSync(reportPath, `${blocked.map((line) => `- ${line}`).join("\n")}\n`);
+  }
   throw new Error(
-    `Terraform plan contains blocked deletions or replacements:\n${blocked.map((line) => `- ${line}`).join("\n")}`,
+    `Terraform plan contains ${blocked.length} blocked deletion or replacement change(s); details are withheld from the public log.`,
   );
 }
 

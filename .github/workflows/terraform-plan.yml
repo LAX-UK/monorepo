@@ -152,6 +152,7 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.9.8
+          terraform_wrapper: false
       - name: Terraform quality gates
         run: |
           terraform fmt -check -recursive .infra-config/terraform
@@ -198,6 +199,7 @@ jobs:
         with:
           working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}
           plan-name: terraform-${{ matrix.layer }}-${{ matrix.env }}
+          state-key: ${{ matrix.layer }}-${{ matrix.env }}
       - uses: infracost/actions/setup@v3
         if: env.INFRACOST_API_KEY != ''
       - name: Record plan summary
