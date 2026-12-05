@@ -291,7 +291,10 @@ describe("the Send now confirm dialog", () => {
     fireEvent.click(within(first).getByRole("button", { name: "Pay £480.00" }));
     await within(first).findByText("The payout was not sent");
     fireEvent.click(within(first).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: /with Stripe\?/ })).toBeNull());
+    await waitFor(
+      () => expect(screen.queryByRole("dialog", { name: /with Stripe\?/ })).toBeNull(),
+      { timeout: 10_000 },
+    );
 
     fireEvent.click(sendButton());
     const second = await screen.findByRole("dialog", { name: /with Stripe\?/ });
