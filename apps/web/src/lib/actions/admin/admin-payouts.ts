@@ -49,7 +49,7 @@ export async function adminMarkPayoutPaidResultAction(
     const stripeTransferId = input.stripeTransferId.trim();
     const reason = input.reason.trim();
     if (!id) return actionFailure("Missing payout");
-    if (!stripeTransferId) return actionFailure("Enter the Stripe transfer ID.");
+    if (!stripeTransferId) return actionFailure("Enter the payment reference.");
     if (reason.length < NOTE_MIN) {
       return actionFailure(`Enter a reason of at least ${NOTE_MIN} characters.`);
     }

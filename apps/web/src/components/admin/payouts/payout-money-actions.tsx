@@ -194,7 +194,7 @@ export function usePayoutMoneyActions({
         title={
           pending ? `Mark ${pending.payout.net} as paid to ${pending.payout.seller}?` : "Mark paid"
         }
-        description="Records this payout as paid against the Stripe transfer below. Check the transfer ID first. This cannot be undone."
+        description="Records this payout as paid against the payment reference below. Check the reference first. This cannot be undone."
         confirmLabel={pending ? `Mark ${pending.payout.net} paid` : "Mark paid"}
         loading={busy}
         reason={{
@@ -206,7 +206,7 @@ export function usePayoutMoneyActions({
           if (pending?.kind !== "mark-paid") return;
           const { payout, idempotencyKey } = pending;
           if (!transferId.trim()) {
-            setFailure("Enter the Stripe transfer ID.");
+            setFailure("Enter the payment reference.");
             return;
           }
           run(
@@ -225,10 +225,13 @@ export function usePayoutMoneyActions({
           <>
             {failureNotice("update")}
             <PayoutFacts payout={pending.payout} />
-            <Field label="Stripe transfer ID">
+            <Field
+              label="Payment reference"
+              description="The Stripe transfer ID, or the bank transfer reference if you paid by bank."
+            >
               <TextInput
                 value={transferId}
-                placeholder="tr_…"
+                placeholder="tr_… or bank reference"
                 autoComplete="off"
                 spellCheck={false}
                 onChange={(event) => setTransferId(event.target.value)}
