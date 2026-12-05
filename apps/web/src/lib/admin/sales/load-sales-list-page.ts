@@ -13,13 +13,18 @@ import {
   EMPTY_ADMIN_SALES_LIST_SUMMARY,
   getAdminSalesListSummary,
 } from "@/lib/data/http/admin-sales-summary.server";
+import { getAtgAttention } from "@/lib/data/http/atg.server";
 import { getServerCategoryReader } from "@/lib/data/http/categories.server";
 import { toAdminSaleBoardRow } from "@/lib/data/view-models/admin-sales.vm";
 
 type SaleListRow = Awaited<ReturnType<typeof salesListController.fetch>>["rows"][number];
 
 /** Testable data/composition boundary for the sales list route. */
-export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
+export async function loadAdminSalesListPage(
+  sp: SalesListSearchParams,
+  /** The viewer may act on ATG sales; others never ask for, nor see, its attention items. */
+  options: { canManageAtg?: boolean } = {},
+) {
   const model = buildSalesListPageModel(sp);
   const {
     query,
@@ -31,7 +36,7 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
     activeFilterCount,
   } = model;
 
-  const [salesSummary, salesResult, departments] = await Promise.all([
+  const [salesSummary, salesResult, departments, atgAttention] = await Promise.all([
     getAdminSalesListSummary().catch(() => EMPTY_ADMIN_SALES_LIST_SUMMARY),
     salesListController.fetch(query).then(
       (result) => ({ err: null as string | null, ...result }),
@@ -45,6 +50,7 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
     getServerCategoryReader()
       .then((reader) => reader.tree())
       .then(departmentNamesById, () => new Map<string, string>()),
+    options.canManageAtg ? getAtgAttention() : Promise.resolve(null),
   ]);
 
   const boardRows = salesResult.rows.map(toAdminSaleBoardRow);
@@ -79,6 +85,7 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
   return {
     model,
     salesSummary,
+    atgAttention,
     departments,
     err: salesResult.err,
     boardRows,

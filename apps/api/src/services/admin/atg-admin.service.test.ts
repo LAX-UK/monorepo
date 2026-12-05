@@ -5,7 +5,11 @@ import type {
   IAtgSaleroomLinkWriter,
 } from "@auction/persistence/interfaces";
 import type { AtgSyncQueueProducer } from "@auction/queues";
-import { ATG_LIVE_UNAVAILABLE_MESSAGE, type AtgSaleSyncView } from "@auction/types";
+import {
+  ATG_LIVE_UNAVAILABLE_MESSAGE,
+  type AtgSaleOwnershipSnapshot,
+  type AtgSaleSyncView,
+} from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { AtgAdminService, type AtgPollThrottle } from "./atg-admin.service.js";
 
@@ -53,6 +57,7 @@ function setup(opts: {
     findAtgLotId: vi.fn().mockResolvedValue(opts.atgLotId ?? null),
     getSaleOwnership: vi.fn(),
     getSaleOwnerships: vi.fn(),
+    getPolledSaleOwnerships: vi.fn().mockResolvedValue(new Map()),
     getLotAtgState: vi.fn(),
     getLotResults: vi.fn().mockResolvedValue(new Map()),
     getSaleSellingSummaries: vi.fn(),
@@ -615,5 +620,56 @@ describe("AtgAdminService", () => {
       });
       expect(saleroomWriter.saveSaleroomUrl).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("getAttention", () => {
+  const ownership = (over: Partial<AtgSaleOwnershipSnapshot> = {}): AtgSaleOwnershipSnapshot => ({
+    saleStatus: "draft",
+    atgRemoteStatus: "published",
+    atgLinked: true,
+    atgSoldLotCount: 0,
+    sellingPlatform: "atg",
+    atgDistribution: "public_marketplace",
+    atgLotCount: 10,
+    atgEndedLotCount: 0,
+    atgWhiteLabelUrl: null,
+    atgSaleroomUrl: null,
+    atgPublishedAt: "2026-10-13T09:00:00.000Z",
+    atgLastPolledAt: "2026-10-14T08:59:00.000Z",
+    saleStartTime: "2026-10-13T09:00:00.000Z",
+    saleEndTime: "2026-10-15T09:00:00.000Z",
+    ...over,
+  });
+
+  it("counts the polled sales by what they wait for, from the one staff rule", async () => {
+    const { service, reader } = setup({});
+    vi.mocked(reader.getPolledSaleOwnerships).mockResolvedValue(
+      new Map([
+        ["a", ownership({ saleEndTime: "2026-10-14T08:00:00.000Z", atgEndedLotCount: 10 })],
+        ["b", ownership({ atgRemotePublished: false })],
+        ["c", ownership({ atgLastPolledAt: "2026-10-14T07:00:00.000Z" })],
+        ["d", ownership({ atgLotCount: 0 })],
+        ["e", ownership()],
+      ]),
+    );
+
+    const attention = await service.getAttention();
+
+    expect(attention.ready_to_close).toEqual({ count: 1, saleId: "a" });
+    expect(attention.changed_on_atg).toEqual({ count: 1, saleId: "b" });
+    expect(attention.not_confirmed).toEqual({ count: 1, saleId: "c" });
+    expect(attention.no_lots_sent).toEqual({ count: 1, saleId: "d" });
+    expect(reader.getPolledSaleOwnerships).toHaveBeenCalledWith(
+      new Date("2026-10-07T09:00:00.000Z"),
+    );
+  });
+
+  it("does not judge freshness where ATG sync is off", async () => {
+    const { service, reader } = setup({ enabled: false });
+    vi.mocked(reader.getPolledSaleOwnerships).mockResolvedValue(
+      new Map([["c", ownership({ atgLastPolledAt: "2026-10-14T07:00:00.000Z" })]]),
+    );
+    expect((await service.getAttention()).not_confirmed.count).toBe(0);
   });
 });

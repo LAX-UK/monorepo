@@ -1625,6 +1625,15 @@ export {
   type AtgSalePhase,
   type AtgSalePhaseFacts,
 } from "./atg-sale-phase.js";
+export {
+  ATG_ATTENTION_KINDS,
+  ATG_DATES_TOLERANCE_MS,
+  atgAttentionKindsOf,
+  atgDatesDiffer,
+  tallyAtgAttention,
+  type AtgAttention,
+  type AtgAttentionKind,
+} from "./sale-atg-attention.js";
 export { saleOnAtgRefusalKindOf } from "./sale-on-atg-refusal-kind.js";
 export {
   ATG_FRESH_MAX_AGE_MS,

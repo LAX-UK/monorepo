@@ -58,6 +58,23 @@ describe("admin ATG routes", () => {
     expect(await second.json()).toEqual({ error: "wait", code: "poll_throttled" });
   });
 
+  it("serves the attention counts to sales managers and refuses everyone else", async () => {
+    const attention = { ready_to_close: { count: 1, saleId: SALE_ID } };
+    const getAttention = vi.fn().mockResolvedValue(attention);
+
+    const allowed = await buildApp(["sales_manager"], { getAttention }).request(
+      "http://test/admin/integrations/atg/attention",
+    );
+    expect(allowed.status).toBe(200);
+    expect(await allowed.json()).toEqual({ data: attention });
+
+    const refused = await buildApp(["finance"], { getAttention }).request(
+      "http://test/admin/integrations/atg/attention",
+    );
+    expect(refused.status).toBe(403);
+    expect(getAttention).toHaveBeenCalledTimes(1);
+  });
+
   it("forbids staff without auction.manage", async () => {
     const enqueueSaleAction = vi.fn();
     const status = vi.fn();

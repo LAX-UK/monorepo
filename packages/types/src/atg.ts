@@ -243,6 +243,9 @@ export type AtgSaleOwnershipSnapshot = {
   atgRemoteCheckedAt?: string | null;
   atgRemotePublished?: boolean | null;
   atgRemoteMissingAt?: string | null;
+  /** The start and end ATG holds for the auction, as the poll last read them. */
+  atgRemoteStartsAt?: string | null;
+  atgRemoteEndsAt?: string | null;
   /** The sale's own times as ISO instants, so the state staff see can be read from this alone. */
   saleStartTime: string;
   saleEndTime: string | null;

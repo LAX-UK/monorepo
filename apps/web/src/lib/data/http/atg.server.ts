@@ -1,4 +1,5 @@
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
+import type { AtgAttention } from "@auction/domain";
 import type {
   AtgIntegrationStatus,
   AtgLotSellingSummary,
@@ -38,6 +39,19 @@ export async function getAtgLotSyncView(
   const view = await getAtgSaleSyncView(saleId).catch(() => null);
   const lot = view?.lots.find((row) => row.lotId === lotId);
   return lot?.atgLotId ? lot : null;
+}
+
+/**
+ * The sales that run on ATG and wait on staff, counted by what they wait for. Null when the
+ * viewer lacks ATG access or the read fails, so the Sales list simply shows no ATG items.
+ */
+export async function getAtgAttention(): Promise<AtgAttention | null> {
+  const res = await authedServerFetch(`${ATG_BASE}/attention`, {
+    skipActingLegalEntityHeader: true,
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  const body = (await res.json().catch(() => null)) as { data?: AtgAttention } | null;
+  return body?.data ?? null;
 }
 
 async function getSellingSummaries<T>(

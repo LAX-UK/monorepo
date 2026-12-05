@@ -1,5 +1,9 @@
 import { buildListHref } from "@/lib/admin/admin-list-params";
-import { adminSaleEditHref, adminSaleHref } from "@/lib/admin/catalog-route-helpers";
+import {
+  adminSaleDetailTabHref,
+  adminSaleEditHref,
+  adminSaleHref,
+} from "@/lib/admin/catalog-route-helpers";
 import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
@@ -16,7 +20,12 @@ import { staffSaleStateStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminSalesListSummary } from "@/lib/data/http/admin-sales-summary.server";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import { salePath } from "@/lib/seo/url";
-import { parseMoneyToMinorUnits } from "@auction/domain";
+import {
+  ATG_ATTENTION_KINDS,
+  type AtgAttention,
+  type AtgAttentionKind,
+  parseMoneyToMinorUnits,
+} from "@auction/domain";
 import {
   type AttentionStripItem,
   type MetricCellItem,
@@ -150,14 +159,73 @@ export const SALE_DELIVERY_FILTERS = [
   { value: "onsite", label: "Onsite" },
 ] as const;
 
+/** What each ATG attention item says, for one sale and for several, and where its action leads. */
+const ATG_ATTENTION_COPY: Record<
+  AtgAttentionKind,
+  { one: string; many: string; action: string; lens: string | null }
+> = {
+  ready_to_close: {
+    one: "sale has finished bidding on ATG",
+    many: "sales have finished bidding on ATG",
+    action: "Close on ATG",
+    lens: "live",
+  },
+  changed_on_atg: {
+    one: "ATG sale has changed on ATG",
+    many: "ATG sales have changed on ATG",
+    action: "Open ATG sync",
+    lens: null,
+  },
+  not_confirmed: {
+    one: "ATG sale has not been checked for over an hour",
+    many: "ATG sales have not been checked for over an hour",
+    action: "Open ATG sync",
+    lens: null,
+  },
+  no_lots_sent: {
+    one: "ATG sale has no lots",
+    many: "ATG sales have no lots",
+    action: "Open ATG sync",
+    lens: null,
+  },
+};
+
+/**
+ * The ATG attention items, only for staff who may act on them (`atg` is null for everyone else).
+ * One sale links to its ATG tab; several link to the list that holds them.
+ */
+function atgAttentionItems(
+  search: SalesListSearch,
+  atg: AtgAttention | null,
+): AttentionStripItem[] {
+  if (!atg) return [];
+  return ATG_ATTENTION_KINDS.map((kind) => {
+    const { count, saleId } = atg[kind];
+    const copy = ATG_ATTENTION_COPY[kind];
+    return {
+      id: `atg-${kind}`,
+      count,
+      label: count === 1 ? copy.one : copy.many,
+      href:
+        count === 1 && saleId
+          ? adminSaleDetailTabHref(saleId, "atg")
+          : salesListHref(search, { lens: copy.lens, lifecycle: copy.lens, status: null }),
+      actionLabel: copy.action,
+      tone: "warning" as const,
+    };
+  });
+}
+
 /** Work waiting on the sales desk, each linking to the view that holds it. */
 export function salesAttention(
   search: SalesListSearch,
   summary: AdminSalesListSummary,
+  atg: AtgAttention | null = null,
 ): AttentionStripItem[] {
   // The same number as the Drafts card's hint: test sales left out.
   const setup = summary.draftNeedsSetupCount;
   return [
+    ...atgAttentionItems(search, atg),
     {
       id: "setup",
       count: setup,

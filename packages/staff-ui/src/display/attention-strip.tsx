@@ -28,6 +28,8 @@ const tone = {
  * The work waiting on a list, above it: one compact line per issue, "10 payments need manual
  * review · Review", each linking to the filtered view. Work cannot be dismissed, only done, so
  * there is no Dismiss; an issue with a zero count drops out and an empty strip renders nothing.
+ * Below `sm` the action drops to its own line under the sentence, so a long sentence never wraps
+ * around it.
  */
 export function AttentionStrip({
   items,
@@ -58,16 +60,20 @@ export function AttentionStrip({
             <li key={item.id}>
               <Link
                 href={item.href}
-                className="staff-focus-inset group flex min-h-10 items-center gap-2.5 px-4 py-2 transition-colors hover:staff-overlay-hover"
+                className="staff-focus-inset group grid min-h-10 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-1 px-4 py-2 transition-colors hover:staff-overlay-hover sm:flex sm:items-center"
               >
-                <Icon aria-hidden className={cn("size-4 shrink-0", iconClass)} strokeWidth={1.75} />
+                <Icon
+                  aria-hidden
+                  className={cn("mt-0.5 size-4 shrink-0 sm:mt-0", iconClass)}
+                  strokeWidth={1.75}
+                />
                 <span className="min-w-0 flex-1 text-staff-fg">
                   <span className="font-semibold tabular-nums">
                     {item.count > 999 ? "999+" : COUNT.format(item.count)}
                   </span>{" "}
                   {item.label}
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 font-medium text-staff-fg">
+                <span className="col-start-2 inline-flex shrink-0 items-center gap-1 font-medium text-staff-fg sm:col-auto">
                   {action}
                   <ArrowRight aria-hidden className="size-3.5 text-staff-muted" />
                 </span>

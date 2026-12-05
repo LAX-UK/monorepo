@@ -70,6 +70,9 @@ type SaleStaffStateBase = {
   atgRemoteCheckedAt?: DateInput | null | undefined;
   atgRemotePublished?: boolean | null | undefined;
   atgRemoteMissingAt?: DateInput | null | undefined;
+  /** The start and end ATG holds for the auction, as the poll last read them; display only. */
+  atgRemoteStartsAt?: DateInput | null | undefined;
+  atgRemoteEndsAt?: DateInput | null | undefined;
 };
 
 /** A sale ATG owns: its auction is published, or closed with lots sold. Nothing else is owned. */
