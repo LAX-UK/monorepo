@@ -1,5 +1,5 @@
 import type { IItemSubmissionRepository, ListSubmissionsFilter } from "@auction/persistence";
-import { requireCatalogueStaff } from "./auth.js";
+import { requireExportAccess } from "./auth.js";
 import { summarizeFilters } from "./export-shared.js";
 import type { ExportProvider } from "./types.js";
 import { batchedRows } from "./types.js";
@@ -10,7 +10,7 @@ export function createSubmissionsProvider(
   return {
     entityType: "submissions",
     authorize(ctx) {
-      requireCatalogueStaff(ctx);
+      requireExportAccess(ctx, "submissions");
     },
     columns: () => [
       { key: "id", header: "id" },

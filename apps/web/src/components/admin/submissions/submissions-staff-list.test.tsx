@@ -5,6 +5,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SubmissionsStaffList, type SubmissionsStaffListProps } from "./submissions-staff-list";
 
+vi.mock("@/components/exports/export-button", () => ({ ExportButton: () => null }));
 vi.mock("next/link", async () => (await import("@/test/row-link")).nextLinkMock());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),

@@ -152,7 +152,7 @@ describe("createExportProviders", () => {
     ).not.toThrow();
   });
 
-  it("requires platform admin for unscoped domain events export", () => {
+  it("requires the platform shell and the audit feed rule for an unscoped domain events export", () => {
     const deps = baseDeps();
     const providers = createExportProviders(deps);
     const domainEvents = providers.get("domain-events");

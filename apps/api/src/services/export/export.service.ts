@@ -233,13 +233,25 @@ export class ExportService {
     return updated ? this.jobViewMapper.toJobView(updated) : null;
   }
 
-  async getDownloadUrl(
-    userId: string,
-    exportId: string,
-  ): Promise<{ url: string; filename: string } | null> {
-    const row = await this.repo.findByIdForUser(exportId, userId);
+  /**
+   * A file is handed out only to someone who may still run the export: the provider's rule is
+   * checked again with the requester's roles as they are now.
+   */
+  async getDownloadUrl(input: {
+    userId: string;
+    userRole: string;
+    userStaffRoles?: StaffRoles | undefined;
+    exportId: string;
+  }): Promise<{ url: string; filename: string } | null> {
+    const row = await this.repo.findByIdForUser(input.exportId, input.userId);
     if (!row || row.status !== "completed" || !row.s3Key) return null;
     if (row.expiresAt && row.expiresAt.getTime() < Date.now()) return null;
+
+    const ctx = this.authContext(input.userId, input.userRole, input.userStaffRoles);
+    await this.provider(row.entityType as ExportEntityType).authorize(
+      ctx,
+      row.filters as Record<string, unknown>,
+    );
 
     return this.fileStorage.createDownloadUrl({
       s3Key: row.s3Key,

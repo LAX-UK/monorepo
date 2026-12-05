@@ -1,4 +1,4 @@
-import { requireCatalogueStaff, requirePlatformAdminAccess, resolveIncludePii } from "./auth.js";
+import { requireExportAccess, resolveIncludePii } from "./auth.js";
 import { summarizeFilters } from "./export-shared.js";
 import type { IExportDomainEventsQuery } from "./ports/export-domain-events.query.js";
 import type { ExportProvider } from "./types.js";
@@ -12,13 +12,7 @@ export function createDomainEventsProvider(domainEvents: IExportDomainEventsQuer
   return {
     entityType: "domain-events",
     authorize(ctx, filters) {
-      const aggType = filters.aggregateType?.trim();
-      const aggId = filters.aggregateId?.trim();
-      if (aggType && aggId) {
-        requireCatalogueStaff(ctx);
-      } else {
-        requirePlatformAdminAccess(ctx);
-      }
+      requireExportAccess(ctx, "domain-events", filters);
       resolveIncludePii(ctx, filters.includePii);
     },
     columns: () => [

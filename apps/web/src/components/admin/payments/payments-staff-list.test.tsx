@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PaymentsStaffList, type PaymentsStaffListProps } from "./payments-staff-list";
 
+vi.mock("@/components/exports/export-button", () => ({ ExportButton: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/admin/payments",
