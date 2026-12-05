@@ -5,10 +5,12 @@ import type { AdminLotTableRow } from "@/lib/admin/catalog/lot-table-row";
 import { lotLensHref } from "@/lib/admin/catalog/lots-lenses";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
-import { staffStatus } from "@/lib/admin/staff-kit-status";
+import type { SaleSegment } from "@/lib/admin/sales/sale-state-line";
+import { staffLotPhaseStatus, staffStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminKpiTrendBundle } from "@/lib/data/http/admin-kpi-trends.server";
 import type { AdminLotsListSummary } from "@/lib/data/http/admin-lots-summary.server";
 import { lotAuctionTypeLabel } from "@/lib/presenters/lot-auction-type/lot-auction-type-registry";
+import { staffLotStateOf } from "@auction/domain";
 import {
   type AttentionStripItem,
   type Metric,
@@ -19,7 +21,7 @@ import {
   metricChange,
   viewQuery,
 } from "@auction/staff-ui";
-import { type AtgLotSellingSummary, type LotStatus, isLotOnAtg } from "@auction/types";
+import { ATG_RUNS_ON_HINT, type LotStatus, atgLotMoveBlock } from "@auction/types";
 
 export type LotsListSearch = Record<string, string | string[] | undefined>;
 
@@ -34,6 +36,8 @@ export type LotsStaffRow = {
   saleHref: string | null;
   /** "Lot 12 · Ada Lovelace"; null when the lot has neither yet. */
   context: string | null;
+  /** The line under the title, in segments: the context, then where the lot sells when on ATG. */
+  line: SaleSegment[];
   statusCode: LotStatus;
   status: StatusPresentation;
   auctionType: string;
@@ -53,7 +57,7 @@ export type LotsStaffRow = {
   hasWinner: boolean;
   /** When the seller asked to withdraw the lot, if a request is waiting. */
   withdrawalRequestedAt: string | null;
-  /** Pushed to ATG in a sale not selling on lax.bid: the row carries the compact ATG marker. */
+  /** The lot sells on ATG: its status is read from its sale and what ATG reported of it. */
   onAtg?: boolean;
 };
 
@@ -63,41 +67,75 @@ function present(value: string | undefined): string | null {
   return text && text !== "—" ? text : null;
 }
 
+/** The hammer ATG reported, as the list prints money; null when there is none to show. */
+function atgHammer(hammerPrice: string | null): string | null {
+  const amount = hammerPrice === null ? Number.NaN : Number.parseFloat(hammerPrice);
+  return Number.isFinite(amount) ? formatStaffMoney(Math.round(amount * 100)) : null;
+}
+
+/** The line under a lot's title: "Lot 12", the artist, and where it sells when that is ATG. */
+function lotLine(row: AdminLotTableRow, onAtg: boolean): SaleSegment[] {
+  const facts = [row.lotNumber != null ? `Lot ${row.lotNumber}` : null, row.artistLabel]
+    .filter((text): text is string => Boolean(text))
+    .map((text): SaleSegment => ({ text, tone: "default" }));
+  return onAtg ? [...facts, { text: "On ATG", tone: "muted", hint: ATG_RUNS_ON_HINT }] : facts;
+}
+
 export function toLotsStaffRows(
   rows: readonly AdminLotTableRow[],
   withdrawalRequestedAt: Readonly<Record<string, string>> = {},
-  /** Where each draft lot sells, from one batched lookup for the page. */
-  atgSelling: ReadonlyMap<string, AtgLotSellingSummary> = new Map(),
+  now: Date = new Date(),
 ): LotsStaffRow[] {
-  return rows.map((row) => ({
-    ...(isLotOnAtg(atgSelling.get(row.id)) ? { onAtg: true } : {}),
-    id: row.id,
-    title: row.title,
-    lotNumber: row.lotNumber,
-    thumbnailUrl: row.thumbnailUrl,
-    artist: row.artistLabel,
-    saleTitle: row.saleTitle,
-    saleHref: row.saleId ? `/admin/sales/${row.saleId}` : null,
-    context:
-      [row.lotNumber != null ? `Lot ${row.lotNumber}` : null, row.artistLabel]
-        .filter(Boolean)
-        .join(" · ") || null,
-    statusCode: row.status,
-    status: staffStatus("lot", row.status, { lot: { hasWinner: row.hasWinner } }),
-    auctionType: lotAuctionTypeLabel(row.auctionType),
-    estimate: present(row.estimateDisplay.primary),
-    hammer: present(row.hammerDisplay.primary),
-    startingFrom: present(row.hammerDisplay.secondary),
-    endsAt: row.endTimeIso,
-    addedAt: row.createdAtIso,
-    href: adminLotHref(row.id),
-    editHref: adminLotEditHref(row.id),
-    photos: row.imageCount,
-    inDraftSale: row.saleStatus === "draft",
-    canDelete: row.canDelete,
-    hasWinner: row.hasWinner,
-    withdrawalRequestedAt: withdrawalRequestedAt[row.id] ?? null,
-  }));
+  return rows.map((row) => {
+    // A lot on ATG reads as its sale and ATG say; any other lot reads as LAX stores it.
+    const atgState = row.staff ? staffLotStateOf(row.staff, now) : null;
+    return {
+      ...(atgState ? { onAtg: true } : {}),
+      id: row.id,
+      title: row.title,
+      lotNumber: row.lotNumber,
+      thumbnailUrl: row.thumbnailUrl,
+      artist: row.artistLabel,
+      saleTitle: row.saleTitle,
+      saleHref: row.saleId ? `/admin/sales/${row.saleId}` : null,
+      context:
+        [row.lotNumber != null ? `Lot ${row.lotNumber}` : null, row.artistLabel]
+          .filter(Boolean)
+          .join(" · ") || null,
+      statusCode: row.status,
+      line: lotLine(row, atgState !== null),
+      status: atgState
+        ? staffLotPhaseStatus(atgState.phase)
+        : staffStatus("lot", row.status, { lot: { hasWinner: row.hasWinner } }),
+      auctionType: lotAuctionTypeLabel(row.auctionType),
+      estimate: present(row.estimateDisplay.primary),
+      // A lot on ATG has no LAX price: ATG's hammer shows once the lot is sold, which is once its
+      // auction is closed.
+      hammer: atgState
+        ? atgState.phase === "sold" && row.staff
+          ? atgHammer(row.staff.hammerPrice)
+          : null
+        : present(row.hammerDisplay.primary),
+      startingFrom: atgState ? null : present(row.hammerDisplay.secondary),
+      endsAt: row.endTimeIso,
+      addedAt: row.createdAtIso,
+      href: adminLotHref(row.id),
+      editHref: adminLotEditHref(row.id),
+      photos: row.imageCount,
+      inDraftSale: row.saleStatus === "draft",
+      // A lot ATG holds goes only where the server would let it: no bids, not sold.
+      canDelete:
+        row.canDelete &&
+        (!atgState ||
+          !row.staff ||
+          atgLotMoveBlock({
+            sold: row.staff.outcome === "sold",
+            numberOfBids: row.staff.numberOfBids,
+          }) === null),
+      hasWinner: row.hasWinner,
+      withdrawalRequestedAt: withdrawalRequestedAt[row.id] ?? null,
+    };
+  });
 }
 
 /** Status filter, as the lots API understands it. */

@@ -1,7 +1,7 @@
 "use client";
 
-import { AtgListMarker } from "@/components/admin/atg/selling-platform-badge";
 import { type LotActionTarget, useLotActions } from "@/components/admin/lots/use-lot-actions";
+import { SaleSegments } from "@/components/admin/sales/sale-state-line";
 import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operations";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import { ExportButton } from "@/components/exports/export-button";
@@ -21,6 +21,7 @@ import { createSavedViewsPort } from "@/lib/admin/saved-views-port";
 import {
   type AttentionStripItem,
   CellLink,
+  CellThumbnail,
   type DataColumn,
   DataViews,
   type EntityOption,
@@ -31,7 +32,7 @@ import {
   StaffButton,
   type DataView as StaffDataView,
   StaffDate,
-  StatusBadge,
+  StaffStatusBadge,
   TableSearch,
   recordHrefInList,
   staffButtonVariants,
@@ -41,6 +42,11 @@ import { Clock, FilePen, Gavel, Radio } from "@auction/staff-ui/icons";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
+
+const NO_PHOTOS_LABEL = "No photos yet";
+
+/** Phone lines under the title: wrapped text, in the muted colour. */
+const STACKED_TEXT = "block whitespace-normal text-staff-muted";
 
 const LOT_METRIC_ICONS: Record<string, ReactNode> = {
   live: <Radio />,
@@ -84,6 +90,7 @@ export function lotActionTarget(row: LotsStaffRow): LotActionTarget {
     canDelete: row.canDelete,
     hasWinner: row.hasWinner,
     withdrawalRequested: row.withdrawalRequestedAt !== null,
+    onAtg: row.onAtg === true,
   };
 }
 
@@ -128,16 +135,38 @@ export function LotsStaffList(props: LotsStaffListProps) {
         id: "lot",
         header: "Lot",
         mobile: "title",
+        truncate: false,
         cell: (row) => (
           <PrimaryCell
             href={recordHref(row)}
             Link={Link}
-            thumbnail={{ src: row.thumbnailUrl, missingLabel: "No photos yet" }}
-            secondary={row.context}
+            thumbnail={{ src: row.thumbnailUrl, missingLabel: NO_PHOTOS_LABEL }}
+            secondary={row.line.length > 0 ? <SaleSegments segments={row.line} /> : null}
           >
             {row.title}
           </PrimaryCell>
         ),
+        // On a phone the picture sits beside the title, and the line under it wraps whole.
+        stacked: {
+          lead: (row) => <CellThumbnail src={row.thumbnailUrl} label={NO_PHOTOS_LABEL} />,
+          cell: (row) => (
+            <PrimaryCell href={recordHref(row)} Link={Link} wrap>
+              {row.title}
+            </PrimaryCell>
+          ),
+        },
+      },
+      {
+        id: "line",
+        header: "Lot",
+        phoneOnly: true,
+        mobile: "detail",
+        cell: (row) =>
+          row.line.length > 0 ? (
+            <span className={STACKED_TEXT}>
+              <SaleSegments segments={row.line} />
+            </span>
+          ) : null,
       },
       {
         id: "status",
@@ -145,14 +174,7 @@ export function LotsStaffList(props: LotsStaffListProps) {
         width: "132px",
         mobile: "badge",
         truncate: false,
-        cell: (row) => (
-          <span className="inline-flex flex-wrap items-center gap-1.5">
-            <StatusBadge tone={row.status.tone} live={row.status.live ?? false}>
-              {row.status.label}
-            </StatusBadge>
-            {row.onAtg ? <AtgListMarker label="On ATG" /> : null}
-          </span>
-        ),
+        cell: (row) => <StaffStatusBadge status={row.status} />,
       },
       {
         id: "sale",

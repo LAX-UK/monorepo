@@ -16,6 +16,7 @@ import type { IObjectStorage } from "../services/interfaces/object-storage.js";
 import type { ISaleService } from "../services/interfaces/sale-service.js";
 import type { IStripeConnectService } from "../services/interfaces/stripe-connect.js";
 import type { LotLifecycleQueryService } from "../services/lot-lifecycle-query.service.js";
+import type { ILotStaffReadService } from "../services/lot-staff-read.service.js";
 
 export type CatalogLotReadHttpFixtureInput = {
   lotService: Partial<ILotService> & Pick<ILotService, "listLotsForPublicApi" | "getById">;
@@ -32,6 +33,7 @@ export type CatalogLotReadHttpFixtureInput = {
   now?: () => Date;
   invoicedSalePrices?: IInvoicedSalePriceReader;
   storageTerms?: StorageTermsInForce;
+  lotStaffRead?: ILotStaffReadService;
 };
 
 const defaultMediaUrlResolver: IMediaUrlResolver = {
@@ -76,5 +78,6 @@ export function createCatalogLotReadHttpFixture(
     input.now,
     input.invoicedSalePrices ?? null,
     input.storageTerms ?? null,
+    input.lotStaffRead ?? null,
   );
 }

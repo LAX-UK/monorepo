@@ -16,6 +16,7 @@ import {
   publicSaleCondition,
   saleIsAtgOwnedSql,
 } from "../atg-public-catalog.sql.js";
+import { lotStaffStatusCondition } from "../lot-staff-state.sql.js";
 
 export type ListWhereInput = Omit<ListLotsFilter, "limit" | "offset" | "sort">;
 
@@ -52,7 +53,9 @@ export function listWhere(input: ListWhereInput) {
     if (statuses.length === 0) {
       conditions.push(sql`false`);
     } else {
-      const byStatus = inArray(lot.status, statuses);
+      const byStatus =
+        (input.staffNow ? lotStaffStatusCondition(statuses, input.staffNow) : undefined) ??
+        inArray(lot.status, statuses);
       const atgDrafts = input.requirePublicParentSale
         ? atgOwnedDraftLotForStatusesSql(statuses)
         : undefined;

@@ -1,4 +1,5 @@
 import type { AdminTableMoneyDisplay } from "@/lib/admin/format-admin-table-money";
+import type { LotStaffRead } from "@auction/domain";
 import type { LotAuctionType, LotStatus, SaleDeliveryMode, SaleStatus } from "@auction/types";
 
 export type AdminLotTableRow = {
@@ -23,6 +24,8 @@ export type AdminLotTableRow = {
   /** Ended with a winning bid (list rows carry no buyer, only this flag). */
   hasWinner: boolean;
   createdAtIso: string;
+  /** A lot on ATG: what the staff state rule reads of it. */
+  staff?: LotStaffRead;
 };
 
 export type LotColumnSortConfig = {

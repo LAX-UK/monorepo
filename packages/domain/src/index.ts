@@ -1646,3 +1646,10 @@ export {
   type StaffSalePhase,
   type StaffSaleState,
 } from "./sale-staff-state.js";
+export {
+  atgLotStaffState,
+  staffLotStateOf,
+  type LotStaffRead,
+  type StaffLotPhase,
+  type StaffLotState,
+} from "./lot-staff-state.js";

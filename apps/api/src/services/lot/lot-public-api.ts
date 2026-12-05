@@ -43,7 +43,8 @@ export async function listLotsForPublicApi(
       : resolved.status !== undefined
         ? { status: resolved.status, statuses: undefined }
         : {}),
-    ...(!viewerCanSeeNonPublic ? { requirePublicParentSale: true } : {}),
+    // The staff reading of statuses is for staff lists only.
+    ...(!viewerCanSeeNonPublic ? { requirePublicParentSale: true, staffNow: undefined } : {}),
   };
 
   if (!viewerCanSeeNonPublic && !deps.saleRepo && process.env.NODE_ENV !== "test") {

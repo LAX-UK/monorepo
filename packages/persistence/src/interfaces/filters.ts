@@ -26,9 +26,15 @@ export type ListLotsFilter = {
   endYear?: number | undefined;
   /** Active lots ending within N hours from now (catalogue urgency filter). */
   endingWithinHours?: number | undefined;
-  /** Case-insensitive substring match on title (public catalogue search). */
+  /**
+   * Staff lists: read the status filters as staff see them, at this time. A draft lot sent to ATG,
+   * in a sale ATG owns, takes its status from that sale (`atgLotStaffState`), not from its stored
+   * draft status.
+   */
+  staffNow?: Date | undefined;
   /** When true, only lots on public parent sales (standalone lots allowed). */
   requirePublicParentSale?: boolean | undefined;
+  /** Case-insensitive substring match on title (public catalogue search). */
   search?: string | undefined;
   /** When true, only lots with no images (draft triage). */
   needsPhotos?: boolean | undefined;

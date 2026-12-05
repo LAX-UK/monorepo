@@ -40,6 +40,76 @@ describe("CatalogLotReadHttpApplicationService", () => {
     expect(listLotsForPublicApi).toHaveBeenCalledTimes(1);
   });
 
+  describe("staff status reading", () => {
+    const NOW = new Date("2026-12-13T18:00:00Z");
+    const staffViewer = { role: "staff" as const, staffRoles: ["cataloguer"] as never };
+    const lot = { id: "lot_1", saleId: "sale_1", status: "draft" as const };
+
+    function setup() {
+      const listLotsForPublicApi = vi.fn().mockResolvedValue({ data: [lot] });
+      const countMatching = vi.fn().mockResolvedValue(3);
+      const forLots = vi
+        .fn()
+        .mockResolvedValue(new Map([["lot_1", { outcome: "open", sale: { status: "draft" } }]]));
+      const lotReadHttp = createCatalogLotReadHttpFixture({
+        lotService: { listLotsForPublicApi, getById: vi.fn(), countMatching },
+        saleService: { findByIds: vi.fn().mockResolvedValue([{ id: "sale_1", timeZone: "UTC" }]) },
+        cachedCatalogueListService: new CachedCatalogueListService(createMemoryCache(), 60),
+        lotStaffRead: { forLots } as never,
+        now: () => NOW,
+      });
+      return { lotReadHttp, listLotsForPublicApi, countMatching, forLots };
+    }
+
+    it("lists a lot on ATG with the facts its state is read from, for staff", async () => {
+      const { lotReadHttp, listLotsForPublicApi, forLots } = setup();
+      const response = await lotReadHttp.listLots({
+        query: { limit: 20, offset: 0, status: "active", staffStatus: "1", resolveImages: "0" },
+        viewer: staffViewer,
+      });
+      expect(listLotsForPublicApi.mock.calls[0]?.[0]).toMatchObject({ staffNow: NOW });
+      expect(forLots).toHaveBeenCalledTimes(1);
+      const [row] = (response.body as { data: Array<{ staff?: unknown }> }).data;
+      expect(row?.staff).toMatchObject({ outcome: "open" });
+    });
+
+    it("reads the staff facts once for the whole page, whatever its size", async () => {
+      const { lotReadHttp, forLots } = setup();
+      await lotReadHttp.listLots({
+        query: { limit: 20, offset: 0, resolveImages: "0" },
+        viewer: staffViewer,
+      });
+      expect(forLots).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores the staff flag, and never reads ATG facts, for the public", async () => {
+      const { lotReadHttp, listLotsForPublicApi, forLots } = setup();
+      await lotReadHttp.listLots({
+        query: { limit: 20, offset: 0, staffStatus: "1", resolveImages: "0" },
+        viewer: {},
+      });
+      expect(listLotsForPublicApi.mock.calls[0]?.[0]).not.toHaveProperty("staffNow");
+      expect(forLots).not.toHaveBeenCalled();
+    });
+
+    it("keeps the staff flag out of the public cache key", async () => {
+      const { lotReadHttp, listLotsForPublicApi } = setup();
+      const base = { limit: 20, offset: 0, resolveImages: "0" as const };
+      await lotReadHttp.listLots({ query: base, viewer: {} });
+      await lotReadHttp.listLots({ query: { ...base, staffStatus: "1" }, viewer: {} });
+      expect(listLotsForPublicApi).toHaveBeenCalledTimes(1);
+    });
+
+    it("counts by the staff reading for staff only", async () => {
+      const { lotReadHttp, countMatching } = setup();
+      const query = { limit: 20, offset: 0, status: "draft" as const, staffStatus: "1" as const };
+      await lotReadHttp.countLots({ query, viewer: staffViewer });
+      await lotReadHttp.countLots({ query, viewer: {} });
+      expect(countMatching.mock.calls[0]?.[0]).toMatchObject({ staffNow: NOW });
+      expect(countMatching.mock.calls[1]?.[0]).not.toHaveProperty("staffNow");
+    });
+  });
+
   it("skips anonymous cache when needsPhotos is requested", async () => {
     const listLotsForPublicApi = vi.fn().mockResolvedValue({ data: [] });
     const cachedCatalogueListService = new CachedCatalogueListService(createMemoryCache(), 60);

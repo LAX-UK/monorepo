@@ -45,7 +45,7 @@ function service(
         new Map(
           Object.entries(atg).map(([id, outcome]) => [
             id,
-            { outcome, hammerPrice: outcome === "sold" ? "9200.00" : null },
+            { outcome, hammerPrice: outcome === "sold" ? "9200.00" : null, numberOfBids: 0 },
           ]),
         ),
     ),

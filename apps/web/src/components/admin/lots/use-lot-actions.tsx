@@ -36,6 +36,8 @@ export type LotActionTarget = {
   hasWinner: boolean;
   /** ATG sold it: there is no LAX buyer to default, so the action points to the settlement runbook. */
   soldOnAtg?: boolean;
+  /** The lot sells on ATG: ATG runs its bidding, so it is neither published nor withdrawn here. */
+  onAtg?: boolean;
   /** The seller asked to withdraw it, and the request is waiting for a decision. */
   withdrawalRequested: boolean;
   /** Why publishing is blocked (e.g. no photos), when it is. */
@@ -206,7 +208,7 @@ export function useLotActions(
   const actionsFor = useCallback(
     (lot: LotActionTarget): OverflowAction[] => {
       const actions: OverflowAction[] = [];
-      if (access.canManageCatalog && lot.status === "draft") {
+      if (access.canManageCatalog && lot.status === "draft" && !lot.onAtg) {
         const blocked = lot.inDraftSale
           ? "Lots in a draft sale are published with the sale"
           : (lot.publishBlockedReason ?? null);
@@ -231,7 +233,7 @@ export function useLotActions(
           },
         );
       }
-      if (access.canManageAuction && WITHDRAWABLE.includes(lot.status)) {
+      if (access.canManageAuction && WITHDRAWABLE.includes(lot.status) && !lot.onAtg) {
         actions.push({
           id: "withdraw",
           label: "Withdraw lot…",
