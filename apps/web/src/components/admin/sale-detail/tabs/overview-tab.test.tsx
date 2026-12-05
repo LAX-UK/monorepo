@@ -22,7 +22,7 @@ const sale = {
 
 const atgCard: SaleAtgCardModel = {
   title: "This sale runs on ATG",
-  status: { label: "Live", tone: "neutral", shape: "live" },
+  status: { label: "Live", tone: "neutral", shape: "dot" },
   rows: [],
   atg: { refusal: "x", closable: false, openLots: 0, checkable: false, publicUrl: null },
   publicUrl: null,
