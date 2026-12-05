@@ -86,6 +86,7 @@ export default async function AdminHomePage({
       inboxQueues={dashboard.inboxQueues}
       dataRequestQueues={dashboard.dataRequestQueues}
       failedJobsQueues={dashboard.failedJobsQueues}
+      atgQueues={dashboard.atgQueues}
       workAreas={workAreas}
       area={area === "all" || workAreas.includes(area) ? area : "all"}
       assignment={assignment}

@@ -49,6 +49,8 @@ export function buildSaleStaffStateFacts(
     atgRemoteCheckedAt: ownership.atgRemoteCheckedAt ?? null,
     atgRemotePublished: ownership.atgRemotePublished ?? null,
     atgRemoteMissingAt: ownership.atgRemoteMissingAt ?? null,
+    atgRemoteStartsAt: ownership.atgRemoteStartsAt ?? null,
+    atgRemoteEndsAt: ownership.atgRemoteEndsAt ?? null,
   };
   const remote = ownership.atgRemoteStatus;
   if (ownership.sellingPlatform === "atg" && (remote === "published" || remote === "closed")) {

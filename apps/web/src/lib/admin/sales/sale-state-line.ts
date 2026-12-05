@@ -3,6 +3,7 @@ import {
   type SaleStaffStateFacts,
   type StaffSalePhase,
   type StaffSaleState,
+  atgDatesDiffer,
   saleStaffState,
 } from "@auction/domain";
 import { formatStaffDateTime } from "@auction/staff-ui";
@@ -64,11 +65,13 @@ const ATG_STEP_LINE: Record<
   },
 };
 
-function atMoment(moment: Date | string | null | undefined, now: Date): string | null {
+/** A moment in the house date style, or null when there is none. */
+export function atMoment(moment: Date | string | null | undefined, now: Date): string | null {
   return moment == null ? null : formatStaffDateTime(moment, now);
 }
 
-function lastCheckedAt(facts: SaleStaffStateFacts): Date | null {
+/** When LAX last heard from ATG about the sale: the later of the publish and the last poll. */
+export function lastCheckedAt(facts: SaleStaffStateFacts): Date | null {
   const times = [facts.atgPublishedAt, facts.atgLastPolledAt]
     .flatMap((value) => (value == null ? [] : [new Date(value).getTime()]))
     .filter((time) => !Number.isNaN(time));
@@ -106,6 +109,7 @@ function atgNotes(input: SaleStateLineInput): SaleSegment[] {
   } else if (state.phase === "bidding_closed") {
     notes.push(note("close it on ATG"));
   }
+  if (atgDatesDiffer(facts, state)) notes.push(note("ATG dates differ", "warning"));
   if (state.phase === "ended") notes.push(note("settle by hand"));
   else if (state.freshness === "sync_off") notes.push(note("ATG sync is off here"));
   if (facts.atgHasSyncError) notes.push(note("ATG sync error", "danger"));

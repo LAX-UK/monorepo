@@ -70,6 +70,11 @@ export function attachAdminAtgRoutes(platform: AdminHono, atg: IAtgAdminService)
     },
   );
 
+  // Sales waiting on staff (ready to close, changed on ATG, not confirmed, no lots), for the Sales list.
+  platform.get("/integrations/atg/attention", async (c) =>
+    c.json({ data: await atg.getAttention() }),
+  );
+
   // Where each sale or lot sells, for headers and list markers. Served while ATG sync is off.
   platform.get(
     "/integrations/atg/selling/sales",

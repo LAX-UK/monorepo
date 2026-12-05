@@ -543,6 +543,11 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
   the sale a start time later than the ATG close (`sale.start_time > atg_auction_link.closed_at`).
   That is the stored fact that shows staff are preparing it for lax.bid; other writes to the sale
   row, such as cover processing, do not count.
+- **Dashboard and inbox, once.** On the dashboard the four items are rows of the work inbox, the
+  place a person's work already waits. The separate "Sales on ATG" card shows them only where the
+  inbox does not: when it is hidden from Customise or could not load. Rows the page builds from
+  the counts have no due date (the Due cell shows a dash) and no `…` menu, since the row is the
+  link.
 - **Where the attention counts come from.** Attention items concern only linked sales, a small
   set. The API reads the ownership snapshot of sales whose ATG auction is published, or closed in
   the last 7 days, and applies the domain rule to each, freshness included. This is the one count
@@ -605,6 +610,13 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
   register and bid on LAX Auctions, so this sale has nothing here." They do not show an empty
   table.
 - **Setup checklist.** The setup readiness checklist ("finish setup to publish") is not shown.
+- **Overview numbers.** For a sale on ATG, the Overview leaves out "Bids by channel" and the
+  registrations, bids, revenue, hammer and bidders numbers, and the Buyer's premium block:
+  bidders register and bid on LAX Auctions and the premium is set on ATG, so LAX holds none of
+  them and they would read as misleading zeros. Lots and estimate stay. The card does not repeat the page notice's sentence about where bidding happens.
+- **Dates on ATG.** The card shows ATG's start and end when they differ from the sale's own. The
+  end is compared only while the sale is upcoming or live: ATG moves the end as lots extend and
+  close, which is not a difference. The start is always compared.
 
 ## 12. Data, API, performance and tests (A12)
 

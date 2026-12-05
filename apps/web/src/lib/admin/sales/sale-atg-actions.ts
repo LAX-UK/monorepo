@@ -20,6 +20,16 @@ export type SaleAtgActionFacts = {
   publicUrl: string | null;
 };
 
+/**
+ * The sale's setup is on ATG's side, so the page shows no setup checklist: ATG owns it, or holds a
+ * draft that is on its way (not sent, waiting for approval, approved). An ATG auction that ended
+ * with nothing sold is back to being a draft to finish for lax.bid, so its checklist shows.
+ */
+export function saleSetupIsOnAtg(state: StaffSaleState): boolean {
+  if (state.runsOn === "atg") return true;
+  return state.atgStep !== undefined && state.atgStep !== "closed_unsold";
+}
+
 /** The sync only polls published auctions and those closed within the polling window. */
 function isPolled(facts: SaleStaffStateFacts, now: Date): boolean {
   if (facts.atgRemoteStatus === "published") return true;

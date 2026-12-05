@@ -1,4 +1,9 @@
-import { ATG_POLL_AFTER_CLOSE_MS } from "@auction/domain";
+import {
+  ATG_POLL_AFTER_CLOSE_MS,
+  type AtgAttention,
+  saleStaffState,
+  tallyAtgAttention,
+} from "@auction/domain";
 import type {
   IAtgLinkReader,
   IAtgSaleLinkWriter,
@@ -34,6 +39,7 @@ import type {
   AtgSettingsResult,
   IAtgAdminService,
 } from "../interfaces/atg-admin-service.js";
+import { buildSaleStaffStateFacts } from "../sale-staff-state-facts.service.js";
 
 const SALE_ACTION_JOB = {
   push: ATG_SYNC_JOB_NAMES.pushSale,
@@ -197,6 +203,27 @@ export class AtgAdminService implements IAtgAdminService {
 
   async getSaleSellingSummaries(saleIds: string[]): Promise<Record<string, AtgSaleSellingSummary>> {
     return Object.fromEntries(await this.reader.getSaleSellingSummaries(saleIds));
+  }
+
+  async getAttention(): Promise<AtgAttention> {
+    const now = this.now();
+    const closedSince = new Date(now.getTime() - ATG_POLL_AFTER_CLOSE_MS);
+    const atgSyncEnabled = this.queue != null;
+    const owned = await this.reader.getPolledSaleOwnerships(closedSince);
+    return tallyAtgAttention(
+      [...owned].map(([saleId, ownership]) => {
+        const facts = buildSaleStaffStateFacts(
+          {
+            status: ownership.saleStatus,
+            startTime: new Date(ownership.saleStartTime),
+            endTime: new Date(ownership.saleEndTime ?? ownership.saleStartTime),
+          },
+          ownership,
+          { roomPaused: false, atgSyncEnabled },
+        );
+        return { saleId, facts, state: saleStaffState(facts, now) };
+      }),
+    );
   }
 
   async getLotSellingSummaries(lotIds: string[]): Promise<Record<string, AtgLotSellingSummary>> {

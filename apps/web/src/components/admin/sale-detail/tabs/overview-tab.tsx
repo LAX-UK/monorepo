@@ -1,6 +1,7 @@
 "use client";
 
 import { AuditTimeline } from "@/components/admin/audit/audit-timeline";
+import { SaleAtgCard } from "@/components/admin/sale-detail/sale-atg-card";
 import { useSaleDetailReadiness } from "@/components/admin/sale-detail/sale-detail-readiness-context";
 import { SalePremiumSection } from "@/components/admin/sale-detail/sale-premium-section";
 import type { AdminKpiPeriodDays } from "@/lib/admin/admin-kpi-period";
@@ -9,6 +10,7 @@ import type { ConnectRequiredByLotId } from "@/lib/admin/connect-readiness";
 import { toIssueItems } from "@/lib/admin/detail-board/to-issue-items";
 import type { DetailStatRow } from "@/lib/admin/detail-board/types";
 import { useSaleAttentionDismiss } from "@/lib/admin/detail-board/use-sale-attention-dismiss";
+import type { SaleAtgCardModel } from "@/lib/admin/sales/sale-atg-card.vm";
 import { buildSalePremiumOverview } from "@/lib/admin/sales/sale-premium-overview";
 import type { AdminSaleAttention } from "@/lib/data/http/admin-sale-attention.server";
 import type { AdminSaleDetailMetrics } from "@/lib/data/http/admin-sale-detail-metrics.server";
@@ -53,7 +55,9 @@ function statItem(row: DetailStatRow) {
 }
 
 /** Four numbers per stage: before the sale, what is lined up; once it runs, what it makes. */
-function tilesFor(status: Sale["status"]): readonly string[] {
+export function tilesFor(status: Sale["status"], runsOnAtg: boolean): readonly string[] {
+  // Bidders register and bid on ATG's site, so LAX has no registrations, bids or revenue to show.
+  if (runsOnAtg) return ["lots", "estimate"];
   return status === "draft" || status === "scheduled"
     ? ["lots", "estimate", "registrations", "revenue"]
     : ["lots", "hammer", "revenue", "bidders"];
@@ -71,6 +75,10 @@ type Props = {
   attention?: AdminSaleAttention | null;
   kpiTrends?: AdminSaleOverviewKpiTrends | null;
   kpiPeriodDays?: AdminKpiPeriodDays;
+  /** How the sale stands on ATG, when it has anything to do with ATG. */
+  atgCard?: SaleAtgCardModel | null;
+  /** The viewer may act on ATG (auction.manage); others read the card without its buttons. */
+  canManageAtg?: boolean;
 };
 
 /**
@@ -88,6 +96,8 @@ export function SaleOverviewTab({
   attention = null,
   kpiTrends = null,
   kpiPeriodDays = 30,
+  atgCard = null,
+  canManageAtg = false,
 }: Props) {
   const { dismissAll, filterRows } = useSaleAttentionDismiss(saleId);
   const readinessContext = useSaleDetailReadiness();
@@ -112,8 +122,9 @@ export function SaleOverviewTab({
   });
   const rows = useMemo(() => filterRows(vm.attentionRows), [filterRows, vm.attentionRows]);
   const trends = saleNumberTrends(kpiTrends);
+  const runsOnAtg = atgCard?.atg != null;
   const numbers = vm.kpiTiles
-    .filter((tile) => tilesFor(sale.status).includes(tile.id))
+    .filter((tile) => tilesFor(sale.status, runsOnAtg).includes(tile.id))
     .map((tile) => {
       const trend = trends[tile.id];
       return {
@@ -154,6 +165,14 @@ export function SaleOverviewTab({
 
   return (
     <DetailColumns rail={rail} railLabel="Sale activity">
+      {atgCard ? (
+        <SaleAtgCard
+          saleId={saleId}
+          saleTitle={sale.title}
+          model={atgCard}
+          canManageAtg={canManageAtg}
+        />
+      ) : null}
       <StatGrid
         label="Sale numbers"
         {...(numbers.some((item) => item.trend)
@@ -166,20 +185,23 @@ export function SaleOverviewTab({
         items={issues}
         onDismissAll={() => dismissAll(rows.map((row) => row.id))}
       />
-      <Section title="Bids by channel">
-        {vm.bidActivityRows.length > 0 ? (
-          <KeyValueList
-            items={vm.bidActivityRows.map((row) => ({
-              label: row.label,
-              value: row.value,
-              numeric: true,
-            }))}
-          />
-        ) : (
-          <KeyValueList items={[{ label: "Bids", value: "None yet" }]} />
-        )}
-      </Section>
-      <SalePremiumSection saleId={saleId} overview={premium} />
+      {runsOnAtg ? null : (
+        <Section title="Bids by channel">
+          {vm.bidActivityRows.length > 0 ? (
+            <KeyValueList
+              items={vm.bidActivityRows.map((row) => ({
+                label: row.label,
+                value: row.value,
+                numeric: true,
+              }))}
+            />
+          ) : (
+            <KeyValueList items={[{ label: "Bids", value: "None yet" }]} />
+          )}
+        </Section>
+      )}
+      {/* The premium of a sale on ATG is set on ATG, so LAX's own figure would mislead. */}
+      {runsOnAtg ? null : <SalePremiumSection saleId={saleId} overview={premium} />}
     </DetailColumns>
   );
 }

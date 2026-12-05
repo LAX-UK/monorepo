@@ -249,6 +249,20 @@ describe("SaleListReadService title search", () => {
     expect(saleRepo.list).toHaveBeenLastCalledWith(expect.objectContaining({ staffState }));
   });
 
+  it("lets only staff list exactly the sales they name", async () => {
+    const { svc, saleRepo } = build();
+    const saleIds = ["11111111-1111-4111-8111-111111111111"];
+
+    await svc.listForPublicApi({ saleIds, limit: 3, offset: 0 });
+    expect(saleRepo.list).toHaveBeenLastCalledWith(expect.objectContaining({ saleIds: undefined }));
+
+    await svc.listForPublicApi(
+      { saleIds, limit: 3, offset: 0 },
+      { role: "staff", staffRoles: ["cataloguer"] },
+    );
+    expect(saleRepo.list).toHaveBeenLastCalledWith(expect.objectContaining({ saleIds }));
+  });
+
   it("does not offer a hidden sale status to the public, whatever the text", async () => {
     const { svc, saleRepo } = build();
 

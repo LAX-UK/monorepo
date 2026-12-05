@@ -1,6 +1,7 @@
 import type { AdminActivityRow } from "@/lib/admin/admin-home-types";
 import type { AdminKpiPeriodDays } from "@/lib/admin/admin-kpi-period";
 import type { AdminAnomaly } from "@/lib/admin/anomaly-detection";
+import type { AtgAttentionRead } from "@/lib/admin/sales/atg-attention";
 import type { AdminHomeKpiTrendsOptions } from "@/lib/data/http/admin-kpi-trends.server";
 import type { AdminHomeKpiTrends } from "@/lib/data/http/admin-kpi-trends.server";
 import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
@@ -43,6 +44,8 @@ export type DashboardDataSources = {
   getConsignmentInboxSummary?(): Promise<ConsignmentInboxSummary | null>;
   /** Open data requests against their deadlines; null when Identity could not be read. */
   getDataRequestSummary?(): Promise<DataRequestSummary | null>;
+  /** Sales that run on ATG and wait on staff; for people who manage ATG. */
+  getAtgAttention?(): Promise<AtgAttentionRead>;
 };
 
 export type DashboardRawActivity = AdminActivityRow[];

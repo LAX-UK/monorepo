@@ -188,6 +188,47 @@ describe("AttentionStrip", () => {
     expect(within(strip).queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("puts the action on its own line under the sentence below sm, beside it from sm up", () => {
+    render(
+      <AttentionStrip
+        Link={PlainLink}
+        items={[
+          {
+            id: "a",
+            count: 1,
+            label: "sale has finished bidding on ATG",
+            href: "/a",
+            actionLabel: "Close on ATG",
+          },
+        ]}
+      />,
+    );
+    const link = screen.getByRole("link");
+    expect(link).toHaveClass("grid", "sm:flex");
+    const action = screen.getByText("Close on ATG");
+    expect(action).toHaveClass("col-start-2", "sm:col-auto");
+  });
+
+  it("says an issue could not be read as a quiet line, not a link, instead of showing nothing", () => {
+    render(
+      <AttentionStrip
+        Link={PlainLink}
+        items={[
+          {
+            id: "atg",
+            count: 0,
+            label: "Couldn't load ATG items",
+            href: "",
+            unavailable: true,
+          },
+        ]}
+      />,
+    );
+    const strip = screen.getByRole("region", { name: "Needs attention" });
+    expect(within(strip).getByText("Couldn't load ATG items")).toBeInTheDocument();
+    expect(within(strip).queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("renders nothing when every issue is clear", () => {
     const { container } = render(
       <AttentionStrip Link={PlainLink} items={[{ id: "a", count: 0, label: "x", href: "/" }]} />,

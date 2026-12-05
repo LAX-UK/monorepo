@@ -101,7 +101,12 @@ export class SaleListReadService implements ISaleListReadService {
       // The staff state buckets include drafts, so only staff may filter by them.
       ...(canPreview
         ? {}
-        : { includeAtgOwnedDrafts: true, excludeTestSales: true, staffState: undefined }),
+        : {
+            includeAtgOwnedDrafts: true,
+            excludeTestSales: true,
+            staffState: undefined,
+            saleIds: undefined,
+          }),
     };
 
     const listed = await this.saleRepo.list(queryFilter);

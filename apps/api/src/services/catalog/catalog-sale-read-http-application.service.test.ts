@@ -112,6 +112,10 @@ describe("GET /sales cache for anonymous callers", () => {
     await http.listSales({ query: base, viewer: {} });
     await http.listSales({ query: { ...base, staffState: "draft" }, viewer: {} });
     await http.listSales({ query: { ...base, needsSetup: "1" }, viewer: {} });
+    await http.listSales({
+      query: { ...base, ids: ["11111111-1111-4111-8111-111111111111"] },
+      viewer: {},
+    });
     expect(listForPublicApi).toHaveBeenCalledTimes(1);
   });
 });

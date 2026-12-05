@@ -51,6 +51,8 @@ export type PersonalDashboardProps = {
   dataRequestQueues?: readonly AttentionItem[];
   /** Failed jobs waiting for review; the card is left out when there are none. */
   failedJobsQueues?: readonly AttentionItem[];
+  /** Sales that run on ATG and wait on staff, for people who manage ATG; left out when none. */
+  atgQueues?: readonly AttentionItem[];
   workAreas: readonly AdminWorkItemDomain[];
   area: WorkArea;
   assignment: WorkAssignment;
@@ -75,6 +77,9 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
   const inbox = props.workInbox;
   const showPulse = show("saleroom-live");
   const showSales = show("onsite-radar");
+  // The work inbox lists the ATG items as rows; the card says them only where the inbox is not
+  // shown (hidden from Customise, or it could not load), so no screen says them twice.
+  const inboxHoldsAtgItems = show("my-queue") && inbox.status !== "unavailable";
 
   return (
     <div className="flex flex-col gap-6">
@@ -110,6 +115,10 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
 
       {props.dataRequestQueues && props.dataRequestQueues.length > 0 ? (
         <AttentionList title="Data requests" items={props.dataRequestQueues} Link={NextLink} />
+      ) : null}
+
+      {props.atgQueues && props.atgQueues.length > 0 && !inboxHoldsAtgItems ? (
+        <AttentionList title="Sales on ATG" items={props.atgQueues} Link={NextLink} />
       ) : null}
 
       {props.failedJobsQueues && props.failedJobsQueues.length > 0 ? (

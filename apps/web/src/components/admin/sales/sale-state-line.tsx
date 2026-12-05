@@ -4,7 +4,7 @@ import type { SaleSegment, SaleSegmentTone } from "@/lib/admin/sales/sale-state-
 import { StaffTooltip } from "@auction/staff-ui";
 import { Fragment, useId } from "react";
 
-const TONE_CLASS: Record<SaleSegmentTone, string> = {
+export const TONE_CLASS: Record<SaleSegmentTone, string> = {
   default: "",
   muted: "",
   warning: "text-staff-warning-fg",
@@ -14,7 +14,7 @@ const TONE_CLASS: Record<SaleSegmentTone, string> = {
 const MOMENT = /([A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}(?: \d{4})?, \d{2}:\d{2} [A-Z]{3})/;
 
 /** Text with each date and time kept whole, so a zone never wraps alone onto the next line. */
-function withWholeMoments(text: string) {
+export function withWholeMoments(text: string) {
   return text.split(MOMENT).map((part, index) =>
     index % 2 === 1 ? (
       <span key={part} className="whitespace-nowrap">

@@ -10,6 +10,8 @@ import {
   loadAdminSalePendingRegistrationCount,
   loadAdminSaleRegistrationCount,
 } from "@/lib/admin/load-sale-detail";
+import { type SaleAtgCardModel, buildSaleAtgCard } from "@/lib/admin/sales/sale-atg-card.vm";
+import { storedSaleOf } from "@/lib/admin/sales/sale-staff-state-of";
 import {
   type AdminSaleAttention,
   getAdminSaleAttention,
@@ -41,6 +43,8 @@ export type SaleOverviewPageModel = {
   attention: AdminSaleAttention | null;
   kpiTrends: AdminSaleOverviewKpiTrends | null;
   kpiPeriodDays: AdminKpiPeriodDays;
+  /** How the sale stands on ATG; null for a sale that has nothing to do with ATG. */
+  atgCard: SaleAtgCardModel | null;
 };
 
 /** Data/composition boundary for `/admin/sales/[id]` overview tab. */
@@ -74,6 +78,14 @@ export async function loadAdminSaleOverviewPage(
     getAdminSaleOverviewKpiTrends(saleId, kpiPeriodDays),
   ]);
 
+  const atgCard = buildSaleAtgCard({
+    saleId,
+    staff: bundle.staff,
+    stored: storedSaleOf(sale),
+    publicUrl: sale.atgWhiteLabelUrl,
+    now: new Date(),
+  });
+
   return {
     saleId,
     sale,
@@ -86,5 +98,6 @@ export async function loadAdminSaleOverviewPage(
     attention,
     kpiTrends,
     kpiPeriodDays,
+    atgCard,
   };
 }
