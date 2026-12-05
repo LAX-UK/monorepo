@@ -47,6 +47,7 @@ export const ATG_SYNC_JOB_NAMES = {
   pushSale: "atg.push-sale",
   publishSale: "atg.publish-sale",
   closeSale: "atg.close-sale",
+  pollSale: "atg.poll-sale",
   deleteLot: "atg.delete-lot",
   tick: "atg.tick",
 } as const;
@@ -55,6 +56,7 @@ export type AtgSyncJob =
   | { name: typeof ATG_SYNC_JOB_NAMES.pushSale; data: { saleId: string } }
   | { name: typeof ATG_SYNC_JOB_NAMES.publishSale; data: { saleId: string } }
   | { name: typeof ATG_SYNC_JOB_NAMES.closeSale; data: { saleId: string } }
+  | { name: typeof ATG_SYNC_JOB_NAMES.pollSale; data: { saleId: string } }
   | { name: typeof ATG_SYNC_JOB_NAMES.deleteLot; data: { lotId: string } }
   | { name: typeof ATG_SYNC_JOB_NAMES.tick; data: Record<string, never> };
 

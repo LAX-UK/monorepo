@@ -1,3 +1,4 @@
+import { ATG_POLL_AFTER_CLOSE_MS } from "@auction/domain";
 import type {
   IAtgLinkReader,
   IAtgSaleLinkWriter,
@@ -14,9 +15,9 @@ import {
   ATG_LIVE_UNAVAILABLE_MESSAGE,
   type AtgIntegrationStatus,
   type AtgLotSellingSummary,
+  type AtgSaleAction,
   type AtgSaleSellingSummary,
   type AtgSaleSyncView,
-  type AtgSyncAction,
   type AtgSyncJobState,
   canChangeAtgAuctionType,
   canChangeAtgDistribution,
@@ -38,7 +39,11 @@ const SALE_ACTION_JOB = {
   push: ATG_SYNC_JOB_NAMES.pushSale,
   publish: ATG_SYNC_JOB_NAMES.publishSale,
   close: ATG_SYNC_JOB_NAMES.closeSale,
+  poll: ATG_SYNC_JOB_NAMES.pollSale,
 } as const;
+
+/** One check of ATG per sale in this window; a second click inside it is refused, not queued. */
+export const ATG_POLL_COOLDOWN_SEC = 30;
 
 const DISABLED: AtgAdminError = {
   status: 503,
@@ -46,10 +51,35 @@ const DISABLED: AtgAdminError = {
   message: "ATG sync is not enabled in this environment",
 };
 
+const POLL_THROTTLED: AtgAdminError = {
+  status: 429,
+  code: "poll_throttled",
+  message: "ATG was checked a moment ago. Try again in half a minute.",
+};
+
+const NOT_POLLED = {
+  code: "atg_closed" as const,
+  message: "ATG is no longer checked for this auction.",
+};
+
+function isAtgPolledAuction(view: AtgSaleSyncView, now: Date): boolean {
+  if (view.remoteStatus === "published") return true;
+  if (view.remoteStatus !== "closed" || !view.closedAt) return false;
+  return now.getTime() - new Date(view.closedAt).getTime() <= ATG_POLL_AFTER_CLOSE_MS;
+}
+
 function saleActionConflict(
   view: AtgSaleSyncView,
-  action: AtgSyncAction,
+  action: AtgSaleAction,
+  now: Date,
 ): Pick<AtgAdminError, "code" | "message"> | null {
+  if (action === "poll") {
+    if (!view.linked) {
+      return { code: "not_linked", message: "Sale has not been pushed to ATG" };
+    }
+    // Only what the tick polls: published, or closed within the polling window.
+    return isAtgPolledAuction(view, now) ? null : NOT_POLLED;
+  }
   if (view.remoteStatus === "closed") {
     return { code: "atg_closed", message: "The ATG auction is closed and can no longer change" };
   }
@@ -136,6 +166,13 @@ function saleLinkConflict(view: AtgSaleSyncView): Pick<AtgAdminError, "code" | "
 /** Structured audit log line for staff settings changes (the row keeps the latest actor). */
 export type AtgSettingsAuditLog = { info(obj: Record<string, unknown>, msg: string): void };
 
+/** Allows one check of ATG for a sale per cooldown; false while the last one is still recent. */
+export interface AtgPollThrottle {
+  tryAcquire(saleId: string): Promise<boolean>;
+  /** Gives the allowance back when the check could not be queued. */
+  release(saleId: string): Promise<void>;
+}
+
 export class AtgAdminService implements IAtgAdminService {
   constructor(
     private readonly reader: IAtgLinkReader,
@@ -147,6 +184,7 @@ export class AtgAdminService implements IAtgAdminService {
     private readonly whiteLabelBaseUrl: string | null,
     private readonly audit: AtgSettingsAuditLog,
     private readonly now: () => Date = () => new Date(),
+    private readonly pollThrottle: AtgPollThrottle | null = null,
   ) {}
 
   status(): AtgIntegrationStatus {
@@ -165,7 +203,11 @@ export class AtgAdminService implements IAtgAdminService {
     return Object.fromEntries(await this.reader.getLotSellingSummaries(lotIds));
   }
 
-  async enqueueSaleAction(saleId: string, action: AtgSyncAction): Promise<AtgEnqueueResult> {
+  async enqueueSaleAction(
+    saleId: string,
+    action: AtgSaleAction,
+    actorUserId: string,
+  ): Promise<AtgEnqueueResult> {
     if (!this.queue) return { ok: false, error: DISABLED };
     const view = await this.reader.getSaleView(saleId);
     if (!view) {
@@ -174,9 +216,23 @@ export class AtgAdminService implements IAtgAdminService {
         error: { status: 404, code: "sale_not_found", message: "Sale not found" },
       };
     }
-    const conflict = saleActionConflict(view, action);
+    const conflict = saleActionConflict(view, action, this.now());
     if (conflict) return { ok: false, error: { status: 409, ...conflict } };
-    return this.enqueue(this.queue, { name: SALE_ACTION_JOB[action], data: { saleId } });
+    if (action === "poll" && this.pollThrottle && !(await this.pollThrottle.tryAcquire(saleId))) {
+      return { ok: false, error: POLL_THROTTLED };
+    }
+    const queued = await this.enqueue(this.queue, {
+      name: SALE_ACTION_JOB[action],
+      data: { saleId },
+    });
+    if (!queued.ok && action === "poll") await this.pollThrottle?.release(saleId);
+    if (queued.ok) {
+      this.audit.info(
+        { action: `atg_sale_${action}_requested`, saleId, actorUserId, jobId: queued.jobId },
+        "atg_admin_mutation",
+      );
+    }
+    return queued;
   }
 
   async enqueueLotDelete(lotId: string): Promise<AtgEnqueueResult> {

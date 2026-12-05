@@ -5,6 +5,9 @@ export type AtgRemoteStatus = "pending" | "created" | "approved" | "published" |
 
 export type AtgSyncAction = "push" | "publish" | "close";
 
+/** Everything staff can ask the sync to do for one sale: a sync action, or a fresh check of ATG. */
+export type AtgSaleAction = AtgSyncAction | "poll";
+
 // Defined on their own so sale.ts can use them without importing this module (which imports sale.ts).
 import type { AtgDistribution, AtgOwnershipState } from "./selling-platform.js";
 export type {
@@ -240,6 +243,9 @@ export type AtgSaleOwnershipSnapshot = {
   atgRemoteCheckedAt?: string | null;
   atgRemotePublished?: boolean | null;
   atgRemoteMissingAt?: string | null;
+  /** The sale's own times as ISO instants, so the state staff see can be read from this alone. */
+  saleStartTime: string;
+  saleEndTime: string | null;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */

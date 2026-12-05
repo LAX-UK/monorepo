@@ -13,6 +13,7 @@ export {
   MenuCheckboxItem as StaffMenuCheckboxItem,
   MenuContent as StaffMenuContent,
   MenuLabel as StaffMenuLabel,
+  MenuNote as StaffMenuNote,
   MenuRadioGroup as StaffMenuRadioGroup,
   MenuRadioItem as StaffMenuRadioItem,
   MenuSeparator as StaffMenuSeparator,

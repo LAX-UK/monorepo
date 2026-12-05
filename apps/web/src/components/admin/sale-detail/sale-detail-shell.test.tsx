@@ -1,4 +1,5 @@
 import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
+import type { SaleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
 import { StaffTooltipProvider, type StatusPresentation } from "@auction/staff-ui";
@@ -75,6 +76,7 @@ function renderShell(
   status: SaleStatus,
   summary: ReturnType<typeof selling> | null,
   stateStatus: StatusPresentation | null = null,
+  atg: SaleAtgActionFacts | null = null,
 ) {
   return render(
     <SaleDetailShell
@@ -83,6 +85,7 @@ function renderShell(
       canManageSales
       draftSetupReadiness={ready}
       selling={summary}
+      atg={atg}
       stateStatus={stateStatus}
     >
       <p>Overview</p>
@@ -159,12 +162,41 @@ describe("SaleDetailShell selling badge", () => {
     );
   });
 
-  it("disables Publish with the ATG reason while ATG owns the sale", () => {
-    renderShell("draft", selling("draft", { remoteStatus: "published" }));
-    expect(screen.getByRole("button", { name: /publish sale/i })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+  describe("a sale ATG owns", () => {
+    const LIVE = "Bidding is open on ATG. Close the ATG auction first.";
+    const owned: SaleAtgActionFacts = {
+      refusal: LIVE,
+      openLots: 4,
+      closable: false,
+      checkable: true,
+      publicUrl: "https://auctions.example/autumn",
+    };
+    const renderOwned = () =>
+      renderShell(
+        "draft",
+        selling("draft", { remoteStatus: "published" }),
+        { label: "Live", tone: "live", live: true },
+        owned,
+      );
+
+    it("has no Publish button, and the notice says it is managed on ATG", () => {
+      renderOwned();
+      expect(screen.queryByRole("button", { name: /publish sale/i })).toBeNull();
+      expect(screen.getByText("This sale runs on ATG")).toBeInTheDocument();
+      expect(
+        screen.getByText(/published, cancelled and deleted on ATG, not here/),
+      ).toBeInTheDocument();
+    });
+
+    it("says Edit details, never Edit draft or Continue setup", () => {
+      renderOwned();
+      expect(screen.getByRole("link", { name: "Edit details" })).toHaveAttribute(
+        "href",
+        "/admin/sales/sale_1/edit",
+      );
+      expect(screen.queryByText("Edit draft")).toBeNull();
+      expect(screen.queryByText("Continue setup")).toBeNull();
+    });
   });
 
   it("leaves Publish enabled for a linked draft ATG does not own", async () => {

@@ -1,17 +1,36 @@
+import { saleOnAtgRefusalKindOf, saleStaffState } from "@auction/domain";
 import type { ISaleChannelReader } from "@auction/persistence/interfaces";
 import {
   type AtgSaleOwnershipSnapshot,
+  type SaleOnAtgRefusalKind,
   canPublishSaleOnLax,
   isSaleZoneFixedByAtg,
+  saleOnAtgRefusal,
 } from "@auction/types";
 import { LotError } from "../lib/errors.js";
+import { buildSaleStaffStateFacts } from "./sale-staff-state-facts.service.js";
 
-function saleOnAtgError(ownership: AtgSaleOwnershipSnapshot, blocked: string): LotError {
-  const message =
-    ownership.atgRemoteStatus === "published"
-      ? `This sale is live on ATG. Close the ATG auction before you ${blocked}.`
-      : `Lots in this sale sold on ATG, so you can't ${blocked}.`;
-  return new LotError(message, 409, "sale_on_atg");
+/**
+ * The refusal sentence for the state staff see: the same rule and the same words as the sale's
+ * menus.
+ */
+function refusalKindOf(ownership: AtgSaleOwnershipSnapshot, now: Date): SaleOnAtgRefusalKind {
+  const startTime = new Date(ownership.saleStartTime);
+  const facts = buildSaleStaffStateFacts(
+    {
+      status: ownership.saleStatus,
+      startTime,
+      endTime: ownership.saleEndTime ? new Date(ownership.saleEndTime) : startTime,
+    },
+    ownership,
+    { roomPaused: false, atgSyncEnabled: true },
+  );
+  // A sale ATG owns always has a kind; "live" is only the type's last resort.
+  return saleOnAtgRefusalKindOf(saleStaffState(facts, now), facts) ?? "live";
+}
+
+function saleOnAtgError(ownership: AtgSaleOwnershipSnapshot): LotError {
+  return new LotError(saleOnAtgRefusal(refusalKindOf(ownership, new Date())), 409, "sale_on_atg");
 }
 
 async function atgOwnedSale(
@@ -32,7 +51,7 @@ export async function assertCanPublishOnLax(
   if (!ownership) return new LotError("Sale not found", 404);
   if (canPublishSaleOnLax(ownership.sellingPlatform)) return null;
   if (ownership.sellingPlatform === "atg") {
-    return saleOnAtgError(ownership, "publish it on lax.bid");
+    return saleOnAtgError(ownership);
   }
   return null;
 }
@@ -69,7 +88,7 @@ export async function assertCanSoftDeleteSaleOnAtg(
   saleId: string,
 ): Promise<LotError | null> {
   const ownership = await atgOwnedSale(reader, saleId);
-  return ownership ? saleOnAtgError(ownership, "delete it in LAX") : null;
+  return ownership ? saleOnAtgError(ownership) : null;
 }
 
 export async function assertCanCancelSaleOnAtg(
@@ -77,7 +96,7 @@ export async function assertCanCancelSaleOnAtg(
   saleId: string,
 ): Promise<LotError | null> {
   const ownership = await atgOwnedSale(reader, saleId);
-  return ownership ? saleOnAtgError(ownership, "cancel it in LAX") : null;
+  return ownership ? saleOnAtgError(ownership) : null;
 }
 
 /**
