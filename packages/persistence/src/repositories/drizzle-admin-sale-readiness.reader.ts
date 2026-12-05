@@ -7,21 +7,30 @@ import {
   saleroomSession,
   telephoneBidBooking,
 } from "@auction/db/schema";
+import type { StaffSaleBucket } from "@auction/domain";
 import { and, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type {
   AdminSaleReadinessSourceRow,
   IAdminSaleReadinessReader,
 } from "../interfaces/admin-sale-readiness.reader.js";
+import { saleIsAtgOwnedForStaffSql, saleStaffStateSql } from "./sale-staff-state.sql.js";
 
 export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReader {
-  constructor(private readonly db: Database) {}
+  constructor(
+    private readonly db: Database,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   async listUpcomingAndLiveSales(limit: number): Promise<AdminSaleReadinessSourceRow[]> {
+    const buckets = saleStaffStateSql(this.now());
     const sales = await this.db
       .select({
         id: sale.id,
         title: sale.title,
         status: sale.status,
+        // The same twin the Sales list counts with, so this rail and the list agree.
+        staffBucket: sql<StaffSaleBucket>`(case when ${buckets.live} then 'live' when ${buckets.upcoming} then 'upcoming' else 'draft' end)`,
+        atgOwned: sql<boolean>`${saleIsAtgOwnedForStaffSql()}`,
         deliveryMode: sale.deliveryMode,
         startTime: sale.startTime,
       })
@@ -29,7 +38,9 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
       .where(
         and(
           saleNotDeleted(),
-          inArray(sale.status, ["draft", "scheduled", "active"]),
+          // Draft, upcoming and live as staff see them: a sale ATG owns is upcoming or live, never a
+          // draft, and one ATG has closed is out.
+          or(buckets.draft, buckets.upcoming, buckets.live),
           or(isNull(sale.startTime), gte(sale.startTime, sql`now() - interval '7 days'`)),
         ),
       )
@@ -96,6 +107,8 @@ export class DrizzleAdminSaleReadinessReader implements IAdminSaleReadinessReade
         saleId: s.id,
         title: s.title,
         status: s.status,
+        staffBucket: s.staffBucket,
+        atgOwned: s.atgOwned,
         deliveryMode: s.deliveryMode,
         startTime: s.startTime,
         lotsTotal: stats?.total ?? 0,

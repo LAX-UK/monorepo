@@ -193,7 +193,7 @@ export function createWorkerContainer(): WorkerContainer {
           log,
         })
       : undefined;
-  const exportProviderDeps = createExportProviderDeps(db);
+  const exportProviderDeps = createExportProviderDeps(db, env.ATG_SYNC_ENABLED);
   const redis = new Redis(env.REDIS_URL, {
     maxRetriesPerRequest: null,
     enableReadyCheck: true,
