@@ -101,4 +101,75 @@ describe("StaffBulkOperations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     expect(screen.getByRole("heading", { name: "Publish 2 sales?" })).toBeInTheDocument();
   });
+
+  describe("an operation that covers only some of the selection", () => {
+    const reach = {
+      run: ["s1", "s2"],
+      skipped: [{ name: "Modern & Contemporary Prints", reason: "runs on ATG" }],
+    };
+    const threeSelected = (operation: BulkOperation) =>
+      render(
+        <StaffBulkOperations
+          operations={[operation]}
+          selectedIds={["s1", "s2", "s3"]}
+          onClear={vi.fn()}
+          noun={noun}
+        />,
+      );
+
+    it("says how many it reaches on the button, and names what it skips in the confirm", () => {
+      threeSelected({
+        id: "publish",
+        label: "Publish",
+        confirm: "Publish all?",
+        reach: () => reach,
+        run,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Publish 2 of 3" }));
+      expect(screen.getByRole("heading", { name: "Publish 2 sales?" })).toBeInTheDocument();
+      expect(screen.getByText("Skipped (1)")).toBeInTheDocument();
+      expect(screen.getByText("Modern & Contemporary Prints runs on ATG")).toBeInTheDocument();
+    });
+
+    it("runs on the covered rows only", async () => {
+      threeSelected({
+        id: "publish",
+        label: "Publish",
+        confirm: "Publish all?",
+        reach: () => reach,
+        run,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Publish 2 of 3" }));
+      fireEvent.click(screen.getAllByRole("button", { name: "Publish" }).at(-1) as HTMLElement);
+      await waitFor(() => expect(run).toHaveBeenCalledWith(["s1", "s2"], undefined));
+    });
+
+    it("keeps the plain label when it covers everything", () => {
+      threeSelected({
+        id: "publish",
+        label: "Publish",
+        confirm: "Publish all?",
+        reach: (ids) => ({ run: [...ids], skipped: [] }),
+        run,
+      });
+      expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
+    });
+
+    it("is disabled, with the reason, when it covers none", () => {
+      threeSelected({
+        id: "publish",
+        label: "Publish",
+        reach: () => ({
+          run: [],
+          skipped: [
+            { name: "Modern & Contemporary Prints", reason: "runs on ATG" },
+            { name: "Spring Silver", reason: "is not a draft" },
+          ],
+        }),
+        run,
+      });
+      const button = screen.getByRole("button", { name: "Publish" });
+      expect(button).toHaveAttribute("aria-disabled", "true");
+    });
+  });
 });
