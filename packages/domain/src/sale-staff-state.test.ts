@@ -6,10 +6,12 @@ import {
   ATG_STALE_AFTER_MS,
   type AtgOwnedStaffStateFacts,
   type OtherStaffStateFacts,
+  STAFF_SALE_BUCKETS,
   type SaleSetupFacts,
   type SaleStaffStateFacts,
   saleNeedsSetup,
   saleStaffState,
+  staffSaleBucketOfStatus,
 } from "./sale-staff-state.js";
 
 const NOW = new Date("2026-12-13T18:00:00Z");
@@ -460,5 +462,27 @@ describe("saleNeedsSetup", () => {
         expect(saleNeedsSetup({ ...unsold, atgClosedAt: null })).toBe(false);
       });
     });
+  });
+});
+
+describe("staffSaleBucketOfStatus", () => {
+  it.each([
+    ["draft", "draft"],
+    ["scheduled", "upcoming"],
+    ["active", "live"],
+    ["ended", "ended"],
+    ["cancelled", "cancelled"],
+  ] as const)("puts a %s sale in %s", (status, bucket) => {
+    expect(staffSaleBucketOfStatus(status)).toBe(bucket);
+  });
+
+  it("agrees with the rule for every sale LAX runs", () => {
+    for (const status of ["draft", "scheduled", "active", "ended", "cancelled"] as const) {
+      expect(saleStaffState(lax({ status }), NOW).bucket).toBe(staffSaleBucketOfStatus(status));
+    }
+  });
+
+  it("names every bucket once", () => {
+    expect(new Set(STAFF_SALE_BUCKETS).size).toBe(STAFF_SALE_BUCKETS.length);
   });
 });

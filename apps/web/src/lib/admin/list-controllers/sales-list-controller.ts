@@ -2,6 +2,7 @@ import { firstString, parseListSearchParams } from "@/lib/admin/admin-list-param
 import type { IAdminListController } from "@/lib/admin/i-admin-list-controller";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
 import { getAdminSalesList } from "@/lib/data/http/admin.server";
+import { type StaffSaleBucket, staffSaleBucketOfStatus } from "@auction/domain";
 import { parseStaffPageSize } from "@auction/staff-ui";
 import type { SaleDeliveryMode, SaleStatus } from "@auction/types";
 import type { SaleLifecycleSlug, SalesListQuery } from "./sales-list-query";
@@ -63,7 +64,7 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
     const p: {
       limit: number;
       offset: number;
-      status?: SaleStatus;
+      staffState?: StaffSaleBucket;
       q?: string;
       deliveryMode?: SaleDeliveryMode;
       settlementStatus?: "settled" | "unsettled";
@@ -73,8 +74,10 @@ export const salesListController: IAdminListController<AdminSaleListRow, SalesLi
       limit: q.limit,
       offset: q.offset,
     };
-    if (q.status !== undefined) p.status = q.status;
-    else if (settlementStatus) p.status = "ended";
+    // A tab or status names the state staff see, so the server counts a sale ATG runs by its
+    // ATG auction and not by its stored draft status.
+    if (q.status !== undefined) p.staffState = staffSaleBucketOfStatus(q.status);
+    else if (settlementStatus) p.staffState = "ended";
     if (q.q !== undefined && q.q !== "") p.q = q.q;
     if (q.delivery) p.deliveryMode = q.delivery;
     if (settlementStatus) p.settlementStatus = settlementStatus;

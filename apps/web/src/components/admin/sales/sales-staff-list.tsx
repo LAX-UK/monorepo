@@ -24,7 +24,7 @@ import {
   DataViews,
   FilterSheet,
   ListPage,
-  type Metric,
+  type MetricCellItem,
   PrimaryCell,
   StaffButton,
   type DataView as StaffDataView,
@@ -44,7 +44,7 @@ export type SalesStaffListProps = {
   views: StaffDataView[];
   activeLens: string;
   attention: AttentionStripItem[];
-  metrics: Metric[];
+  metrics: MetricCellItem[];
   filterChips: Array<{ id: string; label: string; clearHref: string }>;
   pageSize: number;
   pagination: { summary: string; prevHref: string | null; nextHref: string | null } | null;
@@ -194,7 +194,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
           />
         }
         attention={props.attention}
-        metrics={{ label: "Sales summary", period: "All sales", items: props.metrics }}
+        metrics={{ label: "Sales summary", period: "Now", items: props.metrics }}
         views={<DataViews views={props.views} activeId={props.activeLens} Link={ListLink} />}
         search={
           <TableSearch

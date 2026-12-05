@@ -49,3 +49,14 @@ describe("the Failed jobs count", () => {
     expect(countNeedsReview).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the draft sales needing setup count", () => {
+  it("is one count in SQL, so a sale ATG owns or holds is never counted", async () => {
+    const countMatching = vi.fn(async () => 2);
+    const deps = createAdminNavCountsDeps({
+      sales: { countMatching },
+    } as unknown as Parameters<typeof createAdminNavCountsDeps>[0]);
+    expect(await deps.getDraftSalesNeedingSetup()).toBe(2);
+    expect(countMatching).toHaveBeenCalledWith({ needsSetup: true });
+  });
+});

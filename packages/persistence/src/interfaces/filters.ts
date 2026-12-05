@@ -1,3 +1,4 @@
+import type { StaffSaleBucket } from "@auction/domain";
 import type { LotStatus, Sale, SaleStatus } from "@auction/types";
 
 export type ListLotsSort =
@@ -51,8 +52,20 @@ export type ListSalesFilter = {
   deliveryMode?: Sale["deliveryMode"] | undefined;
   /** Applies to ended sales — filters by buyer payment settlement on sold lots. */
   settlementStatus?: "settled" | "unsettled" | undefined;
-  /** Draft sales missing lots or onsite venue details. */
+  /**
+   * Draft sales missing lots or onsite venue details. Sales ATG owns or still holds are left out:
+   * their catalogue is set up on ATG's side.
+   */
   needsSetup?: boolean | undefined;
+  /**
+   * Staff lists: the sales in one bucket of the staff state rule (`saleStaffState`), evaluated at
+   * `now`. A sale ATG owns takes its bucket from its ATG auction, not from its stored draft status.
+   */
+  staffState?: { bucket: StaffSaleBucket; now: Date } | undefined;
+  /** Staff lists: only sales ATG owns. */
+  atgOwned?: boolean | undefined;
+  /** Staff summaries: leave out ATG sales listed as a private test. */
+  excludeAtgPrivateTest?: boolean | undefined;
   /** Public lists: also match draft sales owned by ATG (live matches scheduled/active, sold matches ended). */
   includeAtgOwnedDrafts?: boolean | undefined;
   /** Public lists: leave out test sales, so counts and pages never include them. */
@@ -65,4 +78,8 @@ export type ListSalesFilter = {
 /** Aggregate for archive / past-auctions views (ended lots). */
 export type ArchiveEndedAggregateFilter = {
   endYear?: number | undefined;
+  /** Only lots that ended at or after this moment. */
+  endedSince?: Date | undefined;
+  /** Leave out the lots of test sales. */
+  excludeTestSales?: boolean | undefined;
 };
