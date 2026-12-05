@@ -1614,6 +1614,7 @@ export {
   type AtgSalePhase,
   type AtgSalePhaseFacts,
 } from "./atg-sale-phase.js";
+export { saleOnAtgRefusalKindOf } from "./sale-on-atg-refusal-kind.js";
 export {
   ATG_FRESH_MAX_AGE_MS,
   ATG_POLL_AFTER_CLOSE_MS,

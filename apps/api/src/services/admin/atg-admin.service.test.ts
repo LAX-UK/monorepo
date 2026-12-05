@@ -7,10 +7,11 @@ import type {
 import type { AtgSyncQueueProducer } from "@auction/queues";
 import { ATG_LIVE_UNAVAILABLE_MESSAGE, type AtgSaleSyncView } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
-import { AtgAdminService } from "./atg-admin.service.js";
+import { AtgAdminService, type AtgPollThrottle } from "./atg-admin.service.js";
 
 const SALE_ID = "11111111-1111-4111-8111-111111111111";
 const LOT_ID = "22222222-2222-4222-8222-222222222222";
+const ACTOR = "staff-1";
 
 function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
   return {
@@ -45,6 +46,7 @@ function setup(opts: {
   atgLotId?: string | null;
   queueDown?: boolean;
   saveSucceeds?: boolean;
+  throttle?: AtgPollThrottle;
 }) {
   const reader: IAtgLinkReader = {
     getSaleView: vi.fn().mockResolvedValue(opts.sale === undefined ? view() : opts.sale),
@@ -82,6 +84,7 @@ function setup(opts: {
     "https://wl.example",
     audit,
     () => NOW,
+    opts.throttle ?? null,
   );
   return { service, queue, writer, linkWriter, saleroomWriter, audit, reader };
 }
@@ -98,7 +101,7 @@ describe("AtgAdminService", () => {
   it("enqueues a deduplicated push job", async () => {
     const { service, queue } = setup({});
 
-    const result = await service.enqueueSaleAction(SALE_ID, "push");
+    const result = await service.enqueueSaleAction(SALE_ID, "push", ACTOR);
 
     expect(result).toEqual({ ok: true, jobId: `atg.push-sale__${SALE_ID}` });
     expect(queue.add).toHaveBeenCalledWith(
@@ -108,18 +111,73 @@ describe("AtgAdminService", () => {
     );
   });
 
+  it("queues a check of ATG for a linked sale, closed or not, and records who asked", async () => {
+    const linked = view({ linked: true, atgAuctionId: "a", remoteStatus: "published" });
+    const { service, queue, audit } = setup({ sale: linked });
+
+    const result = await service.enqueueSaleAction(SALE_ID, "poll", ACTOR);
+
+    expect(result).toEqual({ ok: true, jobId: `atg.poll-sale__${SALE_ID}` });
+    expect(queue.add).toHaveBeenCalledWith(
+      "atg.poll-sale",
+      { saleId: SALE_ID },
+      { jobId: `atg.poll-sale__${SALE_ID}`, removeOnComplete: true, removeOnFail: true },
+    );
+    expect(audit.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "atg_sale_poll_requested",
+        saleId: SALE_ID,
+        actorUserId: ACTOR,
+      }),
+      "atg_admin_mutation",
+    );
+    const closed = view({ linked: true, atgAuctionId: "a", remoteStatus: "closed" });
+    expect(
+      await setup({ sale: closed }).service.enqueueSaleAction(SALE_ID, "poll", ACTOR),
+    ).toMatchObject({ ok: true });
+  });
+
+  it("will not check a sale that was never sent to ATG", async () => {
+    const { service, queue } = setup({});
+    expect(await service.enqueueSaleAction(SALE_ID, "poll", ACTOR)).toMatchObject({
+      ok: false,
+      error: { status: 409, code: "not_linked" },
+    });
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it("refuses a second check inside the cooldown without queueing or auditing it", async () => {
+    const throttle: AtgPollThrottle = { tryAcquire: vi.fn().mockResolvedValue(false) };
+    const linked = view({ linked: true, atgAuctionId: "a", remoteStatus: "published" });
+    const { service, queue, audit } = setup({ sale: linked, throttle });
+
+    const result = await service.enqueueSaleAction(SALE_ID, "poll", ACTOR);
+
+    expect(result).toMatchObject({ ok: false, error: { status: 429, code: "poll_throttled" } });
+    expect(throttle.tryAcquire).toHaveBeenCalledWith(SALE_ID);
+    expect(queue.add).not.toHaveBeenCalled();
+    expect(audit.info).not.toHaveBeenCalled();
+  });
+
+  it("never throttles the other sync actions", async () => {
+    const throttle: AtgPollThrottle = { tryAcquire: vi.fn().mockResolvedValue(false) };
+    const { service } = setup({ throttle });
+    expect(await service.enqueueSaleAction(SALE_ID, "push", ACTOR)).toMatchObject({ ok: true });
+    expect(throttle.tryAcquire).not.toHaveBeenCalled();
+  });
+
   it("returns 503 without touching the queue when disabled", async () => {
     const { service, queue } = setup({ enabled: false });
-    const result = await service.enqueueSaleAction(SALE_ID, "push");
+    const result = await service.enqueueSaleAction(SALE_ID, "push", ACTOR);
     expect(result).toMatchObject({ ok: false, error: { status: 503, code: "atg_disabled" } });
     expect(queue.add).not.toHaveBeenCalled();
   });
 
   it("returns 404 for unknown sales and 409 when closing an unlinked sale", async () => {
-    expect(await setup({ sale: null }).service.enqueueSaleAction(SALE_ID, "publish")).toMatchObject(
-      { ok: false, error: { status: 404 } },
-    );
-    expect(await setup({}).service.enqueueSaleAction(SALE_ID, "close")).toMatchObject({
+    expect(
+      await setup({ sale: null }).service.enqueueSaleAction(SALE_ID, "publish", ACTOR),
+    ).toMatchObject({ ok: false, error: { status: 404 } });
+    expect(await setup({}).service.enqueueSaleAction(SALE_ID, "close", ACTOR)).toMatchObject({
       ok: false,
       error: { status: 409, code: "not_linked" },
     });
@@ -127,6 +185,7 @@ describe("AtgAdminService", () => {
       await setup({ sale: view({ linked: true, atgAuctionId: "a" }) }).service.enqueueSaleAction(
         SALE_ID,
         "close",
+        ACTOR,
       ),
     ).toMatchObject({ ok: true });
   });
@@ -135,11 +194,11 @@ describe("AtgAdminService", () => {
     const cancelled = view({ saleCancelled: true, linked: true, atgAuctionId: "a" });
     for (const action of ["push", "publish"] as const) {
       expect(
-        await setup({ sale: cancelled }).service.enqueueSaleAction(SALE_ID, action),
+        await setup({ sale: cancelled }).service.enqueueSaleAction(SALE_ID, action, ACTOR),
       ).toMatchObject({ ok: false, error: { status: 409, code: "sale_cancelled" } });
     }
     expect(
-      await setup({ sale: cancelled }).service.enqueueSaleAction(SALE_ID, "close"),
+      await setup({ sale: cancelled }).service.enqueueSaleAction(SALE_ID, "close", ACTOR),
     ).toMatchObject({
       ok: true,
     });
@@ -149,7 +208,7 @@ describe("AtgAdminService", () => {
     const closed = view({ linked: true, atgAuctionId: "a", remoteStatus: "closed" });
     for (const action of ["push", "publish", "close"] as const) {
       const { service, queue } = setup({ sale: closed });
-      expect(await service.enqueueSaleAction(SALE_ID, action)).toMatchObject({
+      expect(await service.enqueueSaleAction(SALE_ID, action, ACTOR)).toMatchObject({
         ok: false,
         error: { status: 409, code: "atg_closed" },
       });
@@ -166,19 +225,23 @@ describe("AtgAdminService", () => {
     });
     for (const action of ["push", "publish"] as const) {
       const { service, queue } = setup({ sale: onLax });
-      expect(await service.enqueueSaleAction(SALE_ID, action)).toMatchObject({
+      expect(await service.enqueueSaleAction(SALE_ID, action, ACTOR)).toMatchObject({
         ok: false,
         error: { status: 409, code: "sale_on_lax" },
       });
       expect(queue.add).not.toHaveBeenCalled();
     }
-    expect(await setup({ sale: onLax }).service.enqueueSaleAction(SALE_ID, "close")).toMatchObject({
+    expect(
+      await setup({ sale: onLax }).service.enqueueSaleAction(SALE_ID, "close", ACTOR),
+    ).toMatchObject({
       ok: true,
     });
   });
 
   it("returns 503 queue_unavailable when Redis rejects the job", async () => {
-    expect(await setup({ queueDown: true }).service.enqueueSaleAction(SALE_ID, "push")).toEqual({
+    expect(
+      await setup({ queueDown: true }).service.enqueueSaleAction(SALE_ID, "push", ACTOR),
+    ).toEqual({
       ok: false,
       error: {
         status: 503,

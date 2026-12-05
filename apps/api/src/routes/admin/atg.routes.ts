@@ -12,7 +12,7 @@ import type { IAtgAdminService } from "../../services/interfaces/atg-admin-servi
 import type { AdminHono } from "./_shared.js";
 
 const saleActionParamSchema = saleIdParamSchema.extend({
-  action: z.enum(["push", "publish", "close"]),
+  action: z.enum(["push", "publish", "close", "poll"]),
 });
 
 const jobIdParamSchema = z.object({ jobId: z.string().min(1) });
@@ -161,7 +161,9 @@ export function attachAdminAtgRoutes(platform: AdminHono, atg: IAtgAdminService)
     zValidator("param", saleActionParamSchema),
     async (c) => {
       const { id, action } = c.req.valid("param");
-      const result = await atg.enqueueSaleAction(id, action);
+      const userId = c.get("userId");
+      if (!userId) return c.json({ error: "Unauthorized", code: "unauthorized" }, 401);
+      const result = await atg.enqueueSaleAction(id, action, userId);
       if (!result.ok) {
         return c.json(
           { error: result.error.message, code: result.error.code },
