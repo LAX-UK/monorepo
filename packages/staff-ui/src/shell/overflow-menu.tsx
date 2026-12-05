@@ -11,6 +11,7 @@ import {
   StaffMenu,
   StaffMenuContent,
   StaffMenuItem,
+  StaffMenuNote,
   StaffMenuSeparator,
   StaffMenuTrigger,
 } from "../primitives/menu.js";
@@ -29,7 +30,23 @@ export type OverflowAction = {
   shortcut?: string;
   /** What the action needs; left out for people who may never take it. */
   requires?: StaffPermission;
+  /**
+   * Shows the action disabled, in a group of its own at the end of the menu with every other
+   * action that has the same note. The note is printed once above the group and each item is
+   * described by it, so the reason is read once on screen and with every item for a screen reader.
+   */
+  disabledNote?: string;
 };
+
+/** The actions that share one disabled note, in the order they were given. */
+function groupByNote(actions: readonly OverflowAction[]): Array<[string, OverflowAction[]]> {
+  const groups = new Map<string, OverflowAction[]>();
+  for (const action of actions) {
+    if (!action.disabledNote) continue;
+    groups.set(action.disabledNote, [...(groups.get(action.disabledNote) ?? []), action]);
+  }
+  return [...groups];
+}
 
 /**
  * "More actions" for a page, a row or a panel: secondary and destructive actions out of the way
@@ -48,11 +65,14 @@ export function OverflowMenu({
   size?: "icon-xs" | "icon-sm" | "icon-md";
 }) {
   const selectionActive = useTableSelectionActive();
+  const noteId = React.useId();
   const permitted = usePermittedItems(actions);
   if (permitted.length === 0) return null;
-  const regular = permitted.filter((action) => action.tone !== "danger");
-  const danger = permitted.filter((action) => action.tone === "danger");
-  const render = (action: OverflowAction) => {
+  const plain = permitted.filter((action) => !action.disabledNote);
+  const regular = plain.filter((action) => action.tone !== "danger");
+  const danger = plain.filter((action) => action.tone === "danger");
+  const noted = groupByNote(permitted);
+  const render = (action: OverflowAction, describedBy?: string) => {
     const Icon = action.icon;
     const content = (
       <>
@@ -74,8 +94,9 @@ export function OverflowMenu({
     return (
       <StaffMenuItem
         key={action.id}
-        tone={action.tone ?? "default"}
-        disabled={action.disabled ?? false}
+        tone={describedBy ? "default" : (action.tone ?? "default")}
+        disabled={Boolean(action.disabled || describedBy)}
+        {...(describedBy ? { "aria-describedby": describedBy } : {})}
         {...(action.disabledReason ? { disabledReason: action.disabledReason } : {})}
         {...(action.shortcut ? { shortcut: action.shortcut } : {})}
         {...(action.onSelect ? { onSelect: action.onSelect } : {})}
@@ -105,11 +126,21 @@ export function OverflowMenu({
         </StaffButton>
       </StaffMenuTrigger>
       <StaffMenuContent>
-        {regular.map(render)}
+        {regular.map((action) => render(action))}
         {regular.length > 0 && danger.length > 0 ? <StaffMenuSeparator /> : null}
         {danger.map((action) => (
           <React.Fragment key={action.id}>{render(action)}</React.Fragment>
         ))}
+        {noted.map(([note, group], index) => {
+          const id = `${noteId}-note-${index}`;
+          return (
+            <React.Fragment key={note}>
+              {plain.length > 0 || index > 0 ? <StaffMenuSeparator /> : null}
+              <StaffMenuNote id={id}>{note}</StaffMenuNote>
+              {group.map((action) => render(action, id))}
+            </React.Fragment>
+          );
+        })}
       </StaffMenuContent>
     </StaffMenu>
   );
