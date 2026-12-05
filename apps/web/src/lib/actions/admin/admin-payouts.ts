@@ -121,6 +121,46 @@ export async function adminReversePayoutResultAction(
   });
 }
 
+/**
+ * Sends a one-sale payout through its Stripe transfer. The request carries the net the person saw
+ * in the dialog, so the API refuses it if the payout moved since. The API's own words are kept
+ * for a refusal, with its reason as the error code so the dialog can say what to do next.
+ */
+export async function adminSendPayoutNowResultAction(
+  payoutId: string,
+  input: { expectedNetAmount: string; note?: string; idempotencyKey?: string },
+): Promise<ActionResult<void>> {
+  return instrumentServerAction("adminSendPayoutNowResultAction", async () => {
+    const denied = await denyUnlessAdminCapability(FINANCE_ACCESS);
+    if (denied) return denied;
+    const id = payoutId.trim();
+    const note = input.note?.trim() ?? "";
+    if (!id) return actionFailure("Missing payout");
+    if (!SIGNED_AMOUNT.test(input.expectedNetAmount)) return actionFailure("Missing payout amount");
+    const res = await authedServerFetch(`/admin/payouts/${encodeURIComponent(id)}/send-now`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...idempotencyHeader(input.idempotencyKey) },
+      body: JSON.stringify({
+        expectedNetAmount: input.expectedNetAmount,
+        ...(note ? { note } : {}),
+      }),
+    });
+    if (res.status === 409) {
+      const body = (await res.json().catch(() => ({}))) as { error?: unknown; message?: unknown };
+      const message =
+        typeof body.message === "string" && body.message
+          ? body.message
+          : "The payout could not be sent. Nothing was sent.";
+      const code = typeof body.error === "string" ? body.error : undefined;
+      return actionFailure(message, undefined, 409, code);
+    }
+    const result = await payoutCallResult(res, "The payout could not be sent.");
+    if (!result.ok) return result;
+    revalidatePath("/admin/payouts");
+    return actionSuccess();
+  });
+}
+
 /** What staff are told when the API refuses a retry, by the reason it gives. */
 const RETRY_REFUSALS: Record<string, string> = {
   payout_not_failed: "This payout is no longer failed, so there is nothing to retry.",

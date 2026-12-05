@@ -1,7 +1,13 @@
 "use client";
 
 import { PayoutFailureReason } from "@/components/admin/payouts/payout-failure-reason";
+import {
+  SendNowButton,
+  SendNowClosedNotice,
+  useSendNowState,
+} from "@/components/admin/payouts/payout-send-now";
 import { PayoutSalesPanel } from "@/components/admin/seller-proceeds/payout-sales-panel";
+import type { SendNowPreview } from "@/lib/admin/finance/payout-send-now";
 import type { PayoutsStaffRow } from "@/lib/admin/finance/payouts-staff-list.vm";
 import type { PayoutSalesDto } from "@/lib/data/http/admin-seller-proceeds.shared";
 import {
@@ -38,6 +44,8 @@ export function PayoutQuickView({
   moneyActions = [],
   loadSales,
   initialSales,
+  loadSendNow,
+  onSendNow,
 }: {
   row: PayoutsStaffRow | null;
   canProcess: boolean;
@@ -58,9 +66,14 @@ export function PayoutQuickView({
   loadSales?: (payoutId: string) => Promise<PayoutSalesDto | null>;
   /** For the review route: the sale lines already loaded. */
   initialSales?: PayoutSalesDto;
+  /** Reads whether a scheduled payout can be sent now; without it the panel has no Send now. */
+  loadSendNow?: (payoutId: string) => Promise<SendNowPreview | null>;
+  /** Opens the Send now confirm dialog for the payout, with where its money goes. */
+  onSendNow?: (row: PayoutsStaffRow, preview: Extract<SendNowPreview, { eligible: true }>) => void;
 }) {
   const bySale = Boolean(loadSales || initialSales);
   const sellerHref = row ? `/admin/legal-entities/${encodeURIComponent(row.legalEntityId)}` : "";
+  const sendNow = useSendNowState(row, loadSendNow, canProcess && Boolean(onSendNow));
   const showFooter =
     row !== null &&
     ((canProcess &&
@@ -164,8 +177,20 @@ export function PayoutQuickView({
                 Retry transfer
               </StaffButton>
             ) : null}
+            {sendNow ? (
+              <SendNowButton
+                state={sendNow}
+                primary
+                onSend={(preview) => onSendNow?.(row, preview)}
+              />
+            ) : null}
             {canProcess && row.canMarkPaid ? (
-              <StaffButton variant="primary" onClick={() => onMarkPaid(row)}>
+              <StaffButton
+                variant={
+                  sendNow?.status === "ready" && sendNow.preview.eligible ? "secondary" : "primary"
+                }
+                onClick={() => onMarkPaid(row)}
+              >
                 Mark {row.net} paid
               </StaffButton>
             ) : null}
@@ -212,6 +237,7 @@ export function PayoutQuickView({
               anything else; it will not be retried automatically.
             </Notice>
           ) : null}
+          <SendNowClosedNotice state={sendNow} />
           {row.statementError ? (
             <Notice tone="warning" title="The statement PDF is unavailable" className="mb-4">
               {row.statementError}

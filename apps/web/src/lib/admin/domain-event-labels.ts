@@ -202,6 +202,7 @@ const LABELS: Record<string, string> = {
   "payout.reversed": "Payout reversed",
   "payout.clawback_required": "Clawback required",
   "payout.settlement_created": "Settlement created",
+  "payout.send_now_requested": "Payout sent from the dashboard",
   "payout.transfer_initiated": "Payout transfer started",
   "payout.transfer_blocked": "Payout transfer blocked",
   "payout.transfer_block_resolved": "Blocked payout resolved",
