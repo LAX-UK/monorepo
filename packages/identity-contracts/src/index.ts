@@ -156,6 +156,15 @@ export {
   type AuctionsBidderProfile,
   type AuctionsSignInReason,
 } from "./auctions-bidder-profile.js";
+export {
+  identitySubjectIdSchema,
+  LAX_AUCTIONS_SIGN_IN_ACCEPTED_STATUS,
+  LAX_AUCTIONS_SIGN_IN_BODY_MAX_BYTES,
+  LAX_AUCTIONS_SIGN_IN_PATH,
+  LAX_AUCTIONS_SIGN_IN_SUBROUTE,
+  laxAuctionsSignInRequestSchema,
+  type LaxAuctionsSignInRequest,
+} from "./lax-auctions-sign-in.js";
 export * from "./auth-at-rest.js";
 export {
   DISCOVERY_CACHE_TTL_MS,

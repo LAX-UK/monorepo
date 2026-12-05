@@ -245,6 +245,7 @@ export type {
 } from "./lot-viewer-facts.reader.js";
 
 export type { ILaxAuctionsUseRepository } from "./lax-auctions-use.repository.js";
+export type { ILaxAuctionsSubjectReader } from "./lax-auctions-subject.reader.js";
 export type { IGuestPaddleReader } from "./guest-paddle.reader.js";
 
 export type {
