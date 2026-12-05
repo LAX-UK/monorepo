@@ -34,6 +34,7 @@ function lot(id: string, title: string): LotsStaffRow {
     saleTitle: "Modern British",
     saleHref: "/admin/sales/sale_1",
     context: "Lot 1",
+    line: [{ text: "Lot 1", tone: "default" }],
     statusCode: "active",
     status: { label: "Live", tone: "success" },
     auctionType: "timed",

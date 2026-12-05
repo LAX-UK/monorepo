@@ -51,6 +51,7 @@ export function toAdminLotTableRow(
     canDelete: deleteEligibility?.canDelete === true,
     hasWinner: a.hasWinner === true,
     createdAtIso: toRequiredIsoString(a.createdAt),
+    ...(a.staff ? { staff: a.staff } : {}),
   };
 }
 

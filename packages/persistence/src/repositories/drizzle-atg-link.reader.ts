@@ -330,14 +330,18 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         remoteStatus: atgLotLink.status,
         sold: atgLotLink.sold,
         hammerPrice: atgLotLink.hammerPrice,
+        numberOfBids: atgLotLink.numberOfBids,
       })
       .from(atgLotLink)
+      // A lot moved to another sale is no longer one of this sale's lots on ATG.
+      .innerJoin(lot, and(eq(lot.id, atgLotLink.lotId), eq(lot.saleId, atgLotLink.saleId)))
       .where(inArray(atgLotLink.saleId, saleIds));
     for (const row of rows) {
       const outcome = atgLotOutcome(row);
       out.set(row.lotId, {
         outcome,
         hammerPrice: outcome === "sold" ? row.hammerPrice : null,
+        numberOfBids: row.numberOfBids ?? 0,
       });
     }
     return out;

@@ -256,7 +256,22 @@ export type AtgLotPublicResult = {
   outcome: AtgLotOutcome;
   /** The hammer in major units ("9200.00"); null until ATG reports one. */
   hammerPrice: string | null;
+  /** Bids ATG reports on the lot. */
+  numberOfBids: number;
 };
+
+/**
+ * Why a lot ATG holds cannot be moved, detached or deleted in LAX: it sold there, or it has bids.
+ * The server guard and the staff lists read this one rule, so a menu never offers what the server
+ * would refuse. Null when the lot may go.
+ */
+export function atgLotMoveBlock(lot: {
+  sold: boolean;
+  numberOfBids: number;
+}): "sold" | "bids" | null {
+  if (lot.sold) return "sold";
+  return lot.numberOfBids > 0 ? "bids" : null;
+}
 
 /** Shown beside the locked zone field in the sale form. */
 export const ATG_TIME_ZONE_LOCKED_NOTE =

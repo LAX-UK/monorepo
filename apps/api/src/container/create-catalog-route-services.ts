@@ -34,6 +34,7 @@ import type { ISaleStatusTransitionService } from "../services/interfaces/sale-s
 import type { SaleroomServicePort } from "../services/interfaces/saleroom-service.js";
 import type { IStripeConnectService } from "../services/interfaces/stripe-connect.js";
 import type { LotLifecycleQueryService } from "../services/lot-lifecycle-query.service.js";
+import type { ILotStaffReadService } from "../services/lot-staff-read.service.js";
 import type { SaleBiddersService } from "../services/sale-bidders.service.js";
 import type { SaleFollowService } from "../services/sale-follow.service.js";
 import type { SaleListReadService } from "../services/sale-list-read.service.js";
@@ -56,6 +57,7 @@ export type CreateCatalogRouteServicesInput = {
   legalEntityRepository: ILegalEntityRepository;
   invoicedSalePriceReader: IInvoicedSalePriceReader;
   saleListReadService: SaleListReadService;
+  lotStaffReadService: ILotStaffReadService;
   saleResultsSummaryService: ISaleResultsSummaryService;
   repoFactory: IRepositoryFactory;
   saleroomService: SaleroomServicePort;
@@ -93,6 +95,7 @@ export function createCatalogRouteServices(
       undefined,
       input.invoicedSalePriceReader,
       new DrizzleCollectionStorageRepository(input.db),
+      input.lotStaffReadService,
     ),
     saleReadHttp: new CatalogSaleReadHttpApplicationService(
       input.saleListReadService,

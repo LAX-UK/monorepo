@@ -1,4 +1,5 @@
 import type { lot, payment } from "@auction/db/schema";
+import type { LotStaffRead } from "@auction/domain";
 import { mapBidRow, mapItemSubmissionRow, mapLotRow, mapSaleRow } from "@auction/persistence/lib";
 import type { Lot, LotSummary, Payment, PaymentStatus, WithSaleZone } from "@auction/types";
 import type { InferSelectModel } from "drizzle-orm";
@@ -71,6 +72,8 @@ export type LotStaffListExtras = {
     blockers: string[];
   };
   connectRequired?: boolean;
+  /** A lot on ATG: what the staff state rule reads of it. Staff reads only. */
+  staff?: LotStaffRead;
 };
 
 /** Staff catalogue list row — table fields without checkout pricing or heavy catalogue payload. */
@@ -108,6 +111,7 @@ export function mapLotToStaffListRow(lot: WithSaleZone<Lot> & LotStaffListExtras
     ...(lot.lifecycleSummary ? { lifecycleSummary: lot.lifecycleSummary } : {}),
     ...(lot.deleteEligibility ? { deleteEligibility: lot.deleteEligibility } : {}),
     ...(lot.connectRequired !== undefined ? { connectRequired: lot.connectRequired } : {}),
+    ...(lot.staff ? { staff: lot.staff } : {}),
   };
 }
 

@@ -20,7 +20,7 @@ import { listLotDocumentsPublic } from "../../lib/list-lot-documents-public.js";
 import { computeLotCheckoutPricing } from "../../lib/lot-checkout-pricing.js";
 import { buildLotDetailBiddingView } from "../../lib/lot-detail-bidding-view.js";
 import { maskLotForPublicView, presentCatalogueRowForPublic } from "../../lib/lot-public-view.js";
-import { lotsWithSaleTimeZone, withSaleTimeZone } from "../../lib/lot-sale-time-zone.js";
+import { loadSalesForLots, withSaleTimeZone } from "../../lib/lot-sale-time-zone.js";
 import { lotsWithCheckoutPricing } from "../../lib/lots-with-checkout-pricing.js";
 import { mapLotToStaffListRow, mapLotToSummary } from "../../lib/mappers.js";
 import { presentLotImages } from "../../lib/media-presenters.js";
@@ -49,6 +49,7 @@ import type { IObjectStorage } from "../interfaces/object-storage.js";
 import type { ISaleService } from "../interfaces/sale-service.js";
 import type { IStripeConnectService } from "../interfaces/stripe-connect.js";
 import type { LotLifecycleQueryService } from "../lot-lifecycle-query.service.js";
+import type { ILotStaffReadService } from "../lot-staff-read.service.js";
 
 export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttpApplicationService {
   constructor(
@@ -68,6 +69,8 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
     private readonly invoicedSalePrices: IInvoicedSalePriceReader | null = null,
     /** The terms in force at a place; unset, lot pages and the places list carry none. */
     private readonly storageTerms: StorageTermsInForce | null = null,
+    /** What the staff state rule reads of lots on ATG; unset, staff lists carry none. */
+    private readonly lotStaffRead: ILotStaffReadService | null = null,
   ) {}
 
   async listLots(input: {
@@ -85,6 +88,7 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
     // A list by consignor is the consignor's own page: it is kept for a member of that account.
     const memberAccountIds = await this.memberAccountsAmong([query.sellerId], viewer);
 
+    const staffStatus = query.staffStatus === "1" && canReadCatalogueAdmin(viewerRole, staff);
     const buildPayload = async () => {
       const resolveImages = query.resolveImages !== "0";
       const { data } = await this.lotService.listLotsForPublicApi(
@@ -104,6 +108,7 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
           limit: query.limit,
           offset: query.offset,
           ...(query.needsPhotos === "1" ? { needsPhotos: true } : {}),
+          ...(staffStatus ? { staffNow: this.now() } : {}),
           resolveImages,
         },
         viewer.role ?? undefined,
@@ -154,8 +159,17 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
           ...lotRow,
           connectRequired: connectByLot.get(lotRow.id) ?? false,
         }));
-        const withZone = await lotsWithSaleTimeZone({ saleService: this.saleService }, rows);
-        return { data: (withZone as Lot[]).map(mapLotToStaffListRow) };
+        const saleById = await loadSalesForLots({ saleService: this.saleService }, rows);
+        const atgReads = await this.lotStaffRead?.forLots(staffRows, saleById);
+        const withZone = staffRows.map((lotRow) => {
+          const zoned = withSaleTimeZone(
+            lotRow,
+            lotRow.saleId ? (saleById.get(lotRow.saleId) ?? null) : null,
+          );
+          const read = atgReads?.get(lotRow.id);
+          return read ? { ...zoned, staff: read } : zoned;
+        });
+        return { data: withZone.map(mapLotToStaffListRow) };
       }
 
       const withPricing = await lotsWithCheckoutPricing(
@@ -167,7 +181,9 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
 
     const canUseCache = viewer.userId == null && query.needsPhotos !== "1";
     if (canUseCache) {
-      const key = this.cachedCatalogueListService.buildKey("lots", query);
+      // Staff-only filters are ignored for the public, so they must not make cache entries.
+      const { staffStatus: _staffStatus, ...publicQuery } = query;
+      const key = this.cachedCatalogueListService.buildKey("lots", publicQuery);
       const payload = await this.cachedCatalogueListService.getOrLoad(key, buildPayload);
       return { status: 200, body: payload };
     }
@@ -216,6 +232,9 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
       ...(q.endingWithinHours !== undefined ? { endingWithinHours: q.endingWithinHours } : {}),
       ...(q.endYear !== undefined ? { endYear: q.endYear } : {}),
       ...(canSeeNonPublic ? {} : { requirePublicParentSale: true }),
+      ...(q.staffStatus === "1" && canReadCatalogueAdmin(viewerRole, viewerStaffRoles)
+        ? { staffNow: this.now() }
+        : {}),
     });
     return { status: 200, body: { count } };
   }

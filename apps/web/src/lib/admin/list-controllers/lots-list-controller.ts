@@ -49,6 +49,8 @@ export const lotsListController: IAdminListController<
     const p: ListLotsParams = {
       limit: fetchLimit,
       offset: q.offset,
+      // The list, its tabs and its counts all read a lot on ATG by what ATG reports.
+      staffStatus: true,
     };
     if (q.status !== undefined) p.status = q.status;
     if (q.artistId !== undefined && q.artistId !== "") p.artistId = q.artistId;
