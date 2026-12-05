@@ -21,6 +21,7 @@ import { createSavedViewsPort } from "@/lib/admin/saved-views-port";
 import {
   type AttentionStripItem,
   CellLink,
+  CellThumbnail,
   type DataColumn,
   DataViews,
   type EntityOption,
@@ -41,6 +42,11 @@ import { Clock, FilePen, Gavel, Radio } from "@auction/staff-ui/icons";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
+
+const NO_PHOTOS_LABEL = "No photos yet";
+
+/** Phone lines under the title: wrapped text, in the muted colour. */
+const STACKED_TEXT = "block whitespace-normal text-staff-muted";
 
 const LOT_METRIC_ICONS: Record<string, ReactNode> = {
   live: <Radio />,
@@ -128,16 +134,38 @@ export function LotsStaffList(props: LotsStaffListProps) {
         id: "lot",
         header: "Lot",
         mobile: "title",
+        truncate: false,
         cell: (row) => (
           <PrimaryCell
             href={recordHref(row)}
             Link={Link}
-            thumbnail={{ src: row.thumbnailUrl, missingLabel: "No photos yet" }}
+            thumbnail={{ src: row.thumbnailUrl, missingLabel: NO_PHOTOS_LABEL }}
             secondary={row.line.length > 0 ? <SaleSegments segments={row.line} /> : null}
           >
             {row.title}
           </PrimaryCell>
         ),
+        // On a phone the picture sits beside the title, and the line under it wraps whole.
+        stacked: {
+          lead: (row) => <CellThumbnail src={row.thumbnailUrl} label={NO_PHOTOS_LABEL} />,
+          cell: (row) => (
+            <PrimaryCell href={recordHref(row)} Link={Link} wrap>
+              {row.title}
+            </PrimaryCell>
+          ),
+        },
+      },
+      {
+        id: "line",
+        header: "Lot",
+        phoneOnly: true,
+        mobile: "detail",
+        cell: (row) =>
+          row.line.length > 0 ? (
+            <span className={STACKED_TEXT}>
+              <SaleSegments segments={row.line} />
+            </span>
+          ) : null,
       },
       {
         id: "status",
