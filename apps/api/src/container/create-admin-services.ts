@@ -1,6 +1,7 @@
 import type { Database } from "@auction/db";
 import {
   DrizzleAdminSubmissionsSummaryReader,
+  DrizzleAtgHammerReader,
   DrizzleCollectionBookingRepository,
   DrizzleDeliveryPaidWithInvoiceReader,
   DrizzleDomainEventDeliveryRepository,
@@ -145,7 +146,6 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     conditionReportService,
     saleroomCheckInService,
     telephoneBidBookingService,
-    saleService,
   } = catalog;
   const {
     paymentAdminService,
@@ -282,7 +282,11 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
   const adminSubmissionsKpiTrendService = new AdminSubmissionsKpiTrendService(
     itemSubmissionRepository,
   );
-  const adminSalesListSummaryService = new AdminSalesListSummaryService(saleRepo, lotRepo);
+  const adminSalesListSummaryService = new AdminSalesListSummaryService(
+    saleRepo,
+    lotRepo,
+    new DrizzleAtgHammerReader(db),
+  );
   const adminLotsListSummaryService = new AdminLotsListSummaryService(
     lotRepo,
     adminReviewTaskReader,
@@ -325,10 +329,10 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
       saleroomLiveSessionCounter: repos.saleroomLiveSessionCounter,
       authority: createAdminNavCountsAuthorityPorts(adminBase),
       repoFactory,
+      sales: saleRepo,
       conditionReportService,
       lotFulfilmentService,
       lotFulfilmentRepository,
-      saleService,
       amlService,
       sourceOfFundsService,
       telephoneBidBookingService,

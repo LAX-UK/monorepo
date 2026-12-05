@@ -85,7 +85,7 @@ export function MenuItem({
     <DropdownMenuItem
       className={cn(
         itemClass,
-        disabledReason && "flex-wrap gap-y-0.5",
+        disabledReason && "group/menu-item flex-wrap gap-y-0.5",
         tone === "danger" &&
           // On its tinted highlight the item takes the danger foreground made for that tint, which
           // keeps 4.5:1 in dark mode; the plain danger red does not.
@@ -101,7 +101,9 @@ export function MenuItem({
           {children}
           {shortcut ? <ShortcutKeys keys={shortcut} className="ml-auto pl-4" /> : null}
           {disabledReason ? (
-            <span className="basis-full pl-6 text-lax-12 text-lax-muted in-data-[lax-density=client]:pl-7">
+            // The reason sits under the label: past the icon column when the item has an icon, flush
+            // with the label when it has none.
+            <span className="basis-full text-lax-12 text-lax-muted group-has-[>svg]/menu-item:pl-6 in-data-[lax-density=client]:group-has-[>svg]/menu-item:pl-7">
               {disabledReason}
             </span>
           ) : null}

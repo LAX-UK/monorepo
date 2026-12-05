@@ -1,6 +1,14 @@
+import {
+  COMPLIANCE_RECORD_BLOCKED,
+  COMPLIANCE_RELEASE_BLOCKED,
+  NOTHING_TO_REFUND,
+  OVER_ONLINE_LIMIT_RELEASE_BLOCKED,
+} from "@/lib/admin/finance/manual-review-copy";
 import type { AdminWorkItem } from "@/lib/data/http/admin-work-items.schema";
 import { describe, expect, it } from "vitest";
 import {
+  heldPaymentActionState,
+  heldPaymentRecordTransfer,
   parseWorkArea,
   parseWorkAssignment,
   sharedWorkAction,
@@ -88,8 +96,8 @@ describe("work inbox view model", () => {
   });
 
   it("asks first before actions that cannot be taken back", () => {
-    expect(workActionConfirm(item(), "capture")?.title).toBe(
-      "Capture the payment for Blue interior?",
+    expect(workActionConfirm(item(), "reinstate_payment")?.title).toBe(
+      "Reinstate the payment for Blue interior?",
     );
     // Decisions that tell a customer ask for a written reason in their own dialog instead.
     expect(workActionConfirm(item(), "reject")).toBeNull();
@@ -128,9 +136,70 @@ describe("workItemGuidance", () => {
     const { workItemGuidance } = await import("./work-inbox.vm");
     expect(
       workItemGuidance({ kind: "payment_manual_review", actions: ["capture", "refund"] }),
-    ).toBe("Capture payment, Refund payment");
+    ).toBe("Release for checkout, Refund payment");
     expect(workItemGuidance({ kind: "deletion_hold", actions: [] })).toBe(
       "Open the record to deal with it",
     );
+  });
+});
+
+const held = (over: Partial<NonNullable<AdminWorkItem["heldPayment"]>> = {}) =>
+  item({
+    kind: "payment_manual_review",
+    href: "/admin/payments/manual-review",
+    heldPayment: {
+      lotTitle: "Blue interior",
+      winner: "buyer@example.com",
+      amount: "12000.00",
+      refundableAmount: "12000.00",
+      moneyHeld: true,
+      manualReviewReason: "high_value",
+      overOnlineLimit: false,
+      ...over,
+    },
+  });
+
+describe("held payments in the inbox", () => {
+  it("offers release and refund as the payments page words them", () => {
+    expect(heldPaymentActionState(held(), "capture")).toEqual({ label: "Release for checkout" });
+    expect(heldPaymentActionState(held(), "refund")).toEqual({ label: "Refund £12,000.00" });
+    expect(heldPaymentActionState(item(), "capture")).toBeNull();
+  });
+
+  it("disables release with the page's reason above the online limit and for a compliance hold", () => {
+    expect(heldPaymentActionState(held({ overOnlineLimit: true }), "capture")).toEqual({
+      label: "Release for checkout",
+      disabledReason: OVER_ONLINE_LIMIT_RELEASE_BLOCKED,
+    });
+    expect(
+      heldPaymentActionState(held({ manualReviewReason: "aml_hold" }), "capture")?.disabledReason,
+    ).toBe(COMPLIANCE_RELEASE_BLOCKED);
+  });
+
+  it("disables refund with the page's reason when nothing can be refunded", () => {
+    expect(
+      heldPaymentActionState(held({ moneyHeld: false, refundableAmount: "0.00" }), "refund")
+        ?.disabledReason,
+    ).toBe(NOTHING_TO_REFUND);
+  });
+
+  it("points a transfer above the online limit at the payments page, blocked for compliance", () => {
+    expect(heldPaymentRecordTransfer(held())).toBeNull();
+    expect(heldPaymentRecordTransfer(held({ overOnlineLimit: true }))).toEqual({
+      href: "/admin/payments/manual-review",
+    });
+    expect(
+      heldPaymentRecordTransfer(held({ overOnlineLimit: true, manualReviewReason: "aml_hold" }))
+        ?.disabledReason,
+    ).toBe(COMPLIANCE_RECORD_BLOCKED);
+  });
+
+  it("never offers release or refund in bulk", () => {
+    expect(
+      sharedWorkAction([
+        { ...held(), actions: ["capture", "refund"] },
+        { ...held(), actions: ["capture", "refund"] },
+      ]),
+    ).toBeNull();
   });
 });

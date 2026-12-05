@@ -581,4 +581,76 @@ describe("AdminWorkItemsService", () => {
       }),
     ).rejects.toThrow("database unavailable");
   });
+
+  it("gives a held payment the facts the payments page acts on, and no other item", async () => {
+    const reader = createReader({
+      listManualReviewPayments: vi.fn().mockResolvedValue([
+        row({
+          sourceId: "pay-1",
+          kind: "payment_manual_review",
+          domain: "finance",
+          title: "Payment manual review",
+        }),
+      ]),
+      listBlockedCaptures: vi.fn().mockResolvedValue([
+        row({
+          sourceId: "pay-2",
+          kind: "payment_capture_blocked",
+          domain: "finance",
+          title: "Blocked capture",
+        }),
+      ]),
+    });
+    const listHeld = vi.fn().mockResolvedValue([
+      {
+        paymentId: "pay-1",
+        lotTitle: "Blue interior",
+        winnerEmail: " buyer@example.com ",
+        amount: "12000.00",
+        refundableAmount: "7500.00",
+        moneyHeld: true,
+        manualReviewReason: "aml_hold",
+        overOnlineLimit: true,
+      },
+    ]);
+    const service = new AdminWorkItemsService(reader, undefined, {
+      listManualReviewPayments: listHeld,
+    });
+
+    const result = await service.listWorkItems({
+      actorUserId: "u1",
+      actorRole: "staff",
+      actorStaffRoles: ["finance"],
+      query: { limit: 25, assignment: "all", urgentOnly: false },
+    });
+
+    const held = result.items.find((item) => item.kind === "payment_manual_review");
+    expect(held?.heldPayment).toEqual({
+      lotTitle: "Blue interior",
+      winner: "buyer@example.com",
+      amount: "12000.00",
+      refundableAmount: "7500.00",
+      moneyHeld: true,
+      manualReviewReason: "aml_hold",
+      overOnlineLimit: true,
+    });
+    const blocked = result.items.find((item) => item.kind === "payment_capture_blocked");
+    expect(blocked && "heldPayment" in blocked).toBe(false);
+  });
+
+  it("does not fetch held payment facts when no held payment is listed", async () => {
+    const listHeld = vi.fn().mockResolvedValue([]);
+    const service = new AdminWorkItemsService(createReader(), undefined, {
+      listManualReviewPayments: listHeld,
+    });
+
+    await service.listWorkItems({
+      actorUserId: "u1",
+      actorRole: "staff",
+      actorStaffRoles: ["finance"],
+      query: { limit: 25, assignment: "all", urgentOnly: false },
+    });
+
+    expect(listHeld).not.toHaveBeenCalled();
+  });
 });

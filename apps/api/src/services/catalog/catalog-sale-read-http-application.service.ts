@@ -54,6 +54,7 @@ export class CatalogSaleReadHttpApplicationService
       deliveryMode: query.deliveryMode,
       settlementStatus: query.settlementStatus,
       needsSetup: query.needsSetup === "1",
+      staffState: query.staffState ? { bucket: query.staffState, now: new Date() } : undefined,
       limit: query.limit,
       offset: query.offset,
       sort: query.sort,
@@ -80,7 +81,9 @@ export class CatalogSaleReadHttpApplicationService
 
     if (!canEnrichDelete) {
       if (input.viewer.userId == null) {
-        const key = this.cachedCatalogueListService.buildKey("sales", query);
+        // Staff-only filters are ignored for the public, so they must not make cache entries.
+        const { staffState: _staffState, needsSetup: _needsSetup, ...publicQuery } = query;
+        const key = this.cachedCatalogueListService.buildKey("sales", publicQuery);
         const payload = await this.cachedCatalogueListService.getOrLoad(key, buildPublicPayload);
         return { status: 200, body: payload };
       }

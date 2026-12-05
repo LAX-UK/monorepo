@@ -1,3 +1,4 @@
+import { STAFF_SALE_BUCKETS } from "@auction/domain";
 import { saleDeliveryModes, saleStatuses } from "@auction/types";
 import { z } from "zod";
 import { saleSettlementStatuses } from "../sale-settlement.js";
@@ -37,6 +38,8 @@ export const listSalesQuerySchema = z.object({
       message: "Invalid category ID in categoryIds",
     }),
   sort: z.enum(["createdDesc", "startAsc", "endDesc"]).optional().default("createdDesc"),
+  /** Staff only: the sales in one bucket of the staff state rule (ignored for everyone else). */
+  staffState: z.enum(STAFF_SALE_BUCKETS).optional(),
   /** Draft sales missing lots, schedule, or onsite venue (admin setup lens). */
   needsSetup: z.enum(["1"]).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),

@@ -38,8 +38,9 @@ function build(input: {
 }) {
   const summarise = vi.fn(async () => input.summaries ?? new Map<string, SaleResultsSummary>());
   const saleResults: ISaleResultsSummaryService = { summarise };
+  const listForPublicApi = vi.fn(async () => ({ data: input.rows ?? [] }));
   const http = new CatalogSaleReadHttpApplicationService(
-    { listForPublicApi: vi.fn(async () => ({ data: input.rows ?? [] })) } as never,
+    { listForPublicApi } as never,
     new CachedCatalogueListService(memoryCache(), 20),
     {} as never,
     {} as never,
@@ -50,7 +51,7 @@ function build(input: {
     {} as never,
     saleResults,
   );
-  return { http, summarise };
+  return { http, summarise, listForPublicApi };
 }
 
 describe("GET /sales?status=ended rows", () => {
@@ -101,6 +102,17 @@ describe("GET /sales?status=ended rows", () => {
     });
     const rows = (res.body as { data: { resultsSummary: unknown }[] }).data;
     expect(rows[0]?.resultsSummary).toBeNull();
+  });
+});
+
+describe("GET /sales cache for anonymous callers", () => {
+  it("ignores staff-only filters, so they cannot create extra cache entries", async () => {
+    const { http, listForPublicApi } = build({ rows: [] });
+    const base = { sort: "createdDesc" as const, limit: 20, offset: 0 };
+    await http.listSales({ query: base, viewer: {} });
+    await http.listSales({ query: { ...base, staffState: "draft" }, viewer: {} });
+    await http.listSales({ query: { ...base, needsSetup: "1" }, viewer: {} });
+    expect(listForPublicApi).toHaveBeenCalledTimes(1);
   });
 });
 

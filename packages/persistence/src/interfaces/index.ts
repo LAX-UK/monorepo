@@ -18,6 +18,7 @@ export type {
 
 export type { ISaleRepository } from "./sale.repository.js";
 
+export type { IAtgHammerReader } from "./atg-hammer.reader.js";
 export type { IAtgLinkReader } from "./atg-link.reader.js";
 export type { IAtgSaleLinkWriter } from "./atg-sale-link.writer.js";
 export type { IAtgSaleSettingsWriter } from "./atg-sale-settings.writer.js";

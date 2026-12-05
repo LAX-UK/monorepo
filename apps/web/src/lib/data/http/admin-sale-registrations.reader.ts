@@ -15,6 +15,7 @@ import type {
 import { AdminSessionExpiredError } from "@/lib/data/http/admin-session-expired";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { readDataEnvelope, readJsonBody } from "@/lib/data/http/envelope";
+import type { StaffSaleBucket } from "@auction/domain";
 import type { Sale } from "@auction/types";
 
 export async function getAdminSalesList(
@@ -28,6 +29,8 @@ export async function getAdminSalesList(
     offset?: number;
     sort?: "createdDesc" | "startAsc";
     needsSetup?: boolean;
+    /** The bucket of the staff state rule: ATG sales are counted by what ATG reports. */
+    staffState?: StaffSaleBucket;
   } = {},
 ): Promise<AdminSaleListRow[]> {
   const qs = new URLSearchParams();
@@ -41,6 +44,7 @@ export async function getAdminSalesList(
   if (params.categoryId) qs.set("categoryId", params.categoryId);
   if (params.sort) qs.set("sort", params.sort);
   if (params.needsSetup) qs.set("needsSetup", "1");
+  if (params.staffState) qs.set("staffState", params.staffState);
   const res = await authedServerFetch(`/sales?${qs.toString()}`);
   if (!res.ok) throw new Error(`Failed to load sales: ${res.status}`);
   const body = await readJsonBody(res);

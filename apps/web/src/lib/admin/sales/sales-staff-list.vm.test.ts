@@ -131,7 +131,7 @@ describe("sales staff list view model", () => {
       {},
       {
         ...EMPTY_ADMIN_SALES_LIST_SUMMARY,
-        lensCounts: { ...EMPTY_ADMIN_SALES_LIST_SUMMARY.lensCounts, setup: 2 },
+        draftNeedsSetupCount: 2,
       },
     );
     expect(setup?.count).toBe(2);
@@ -139,9 +139,62 @@ describe("sales staff list view model", () => {
     expect(setup?.href).toBe("/admin/sales?lens=setup&status=draft");
   });
 
-  it("formats the hammer total in full", () => {
-    const metrics = salesMetrics({ ...EMPTY_ADMIN_SALES_LIST_SUMMARY, totalHammerValue: "62500" });
-    expect(metrics.find((metric) => metric.id === "hammer")?.value).toBe("£62,500.00");
+  it("states the same needs-setup number as the Drafts card, test sales left out", () => {
+    // The tab counts one test draft the cards leave out.
+    const summary = {
+      ...EMPTY_ADMIN_SALES_LIST_SUMMARY,
+      draftCount: 3,
+      draftNeedsSetupCount: 1,
+      lensCounts: { ...EMPTY_ADMIN_SALES_LIST_SUMMARY.lensCounts, setup: 2 },
+    };
+    const [banner] = salesAttention({}, summary);
+    const draftCard = salesMetrics({}, summary).find((metric) => metric.id === "draft");
+    expect(banner?.count).toBe(1);
+    expect(draftCard?.hint).toBe("1 needs setup");
+  });
+
+  describe("the cards", () => {
+    const summary = {
+      ...EMPTY_ADMIN_SALES_LIST_SUMMARY,
+      activeCount: 5,
+      atgActiveCount: 4,
+      upcomingCount: 1,
+      draftCount: 3,
+      draftNeedsSetupCount: 1,
+      totalHammerValue: "79574",
+      atgHammerValue: "18400",
+    };
+    const card = (id: string, over = {}) =>
+      salesMetrics({}, { ...summary, ...over }).find((metric) => metric.id === id);
+
+    it("names the hammer period and formats it in full", () => {
+      expect(card("hammer")?.label).toBe("Hammer, last 12 months");
+      expect(card("hammer")?.value).toBe("£79,574.00");
+    });
+
+    it("says how much of the hammer was on ATG, and nothing when none was", () => {
+      expect(card("hammer")?.hint).toBe("incl. £18,400.00 on ATG");
+      expect(card("hammer", { atgHammerValue: "0" })?.hint).toBeUndefined();
+    });
+
+    it("hints how many live and upcoming sales run on ATG, and nothing at zero", () => {
+      expect(card("live")?.hint).toBe("4 on ATG");
+      expect(card("upcoming")?.hint).toBeUndefined();
+      expect(card("upcoming", { atgUpcomingCount: 2 })?.hint).toBe("2 on ATG");
+    });
+
+    it("hints the drafts that need setup, singular and plural", () => {
+      expect(card("draft")?.hint).toBe("1 needs setup");
+      expect(card("draft", { draftNeedsSetupCount: 2 })?.hint).toBe("2 need setup");
+      expect(card("draft", { draftNeedsSetupCount: 0 })?.hint).toBeUndefined();
+    });
+
+    it("links each count to the tab that lists the same sales", () => {
+      expect(card("live")?.href).toBe("/admin/sales?lens=live&lifecycle=live");
+      expect(card("upcoming")?.href).toBe("/admin/sales?lens=upcoming&lifecycle=upcoming");
+      expect(card("draft")?.href).toBe("/admin/sales?status=draft");
+      expect(card("hammer")?.href).toBeUndefined();
+    });
   });
 
   it("keeps the search as a chip and leaves the sort and lifecycle to their own controls", () => {

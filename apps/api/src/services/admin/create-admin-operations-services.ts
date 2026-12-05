@@ -124,6 +124,14 @@ export function createAdminOperationsServices(
     domainEventSink: input.domainEventSink,
   });
 
+  const manualReviewPayments = new AdminManualReviewPaymentQueryService(
+    input.adminManualReviewPaymentReader,
+    input.adminManualReviewPaymentEnrichmentReader,
+    (amount) =>
+      input.onlineLimitMajor !== undefined &&
+      gbpAmountToPence(amount) > majorGbpToPence(input.onlineLimitMajor),
+  );
+
   return {
     domainEventsService: domainEvents,
     requestLifecycle: new AdminRequestLifecycleApplicationService(
@@ -140,15 +148,13 @@ export function createAdminOperationsServices(
     financeIssueSnapshot: new AdminFinanceIssueSnapshotQueryService(
       input.adminFinanceIssueSnapshotReader,
     ),
-    manualReviewPayments: new AdminManualReviewPaymentQueryService(
-      input.adminManualReviewPaymentReader,
-      input.adminManualReviewPaymentEnrichmentReader,
-      (amount) =>
-        input.onlineLimitMajor !== undefined &&
-        gbpAmountToPence(amount) > majorGbpToPence(input.onlineLimitMajor),
-    ),
+    manualReviewPayments,
     reviewTasks: new AdminReviewTaskQueryService(input.adminReviewTaskReader),
-    workItems: new AdminWorkItemsService(input.adminWorkItemsReader),
+    workItems: new AdminWorkItemsService(
+      input.adminWorkItemsReader,
+      undefined,
+      manualReviewPayments,
+    ),
     saleReadiness: new AdminSaleReadinessService(input.adminSaleReadinessReader),
     email: new AdminEmailApplicationService(input.emailObservabilityRepository),
     emailDelivery: new PersonEmailDeliveryService(

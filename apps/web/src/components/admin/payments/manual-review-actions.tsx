@@ -1,10 +1,19 @@
 "use client";
 
+import { HeldPaymentFacts } from "@/components/admin/payments/held-payment-facts";
 import {
   recordBankTransferResultAction,
   refundManualReviewPaymentResultAction,
   releaseManualReviewPaymentResultAction,
 } from "@/lib/actions/admin/admin-manual-review";
+import {
+  COMPLIANCE_RECORD_BLOCKED,
+  COMPLIANCE_RELEASE_BLOCKED,
+  MANUAL_REVIEW_REFUND,
+  MANUAL_REVIEW_RELEASE,
+  NOTHING_TO_REFUND,
+  OVER_ONLINE_LIMIT_RELEASE_BLOCKED,
+} from "@/lib/admin/finance/manual-review-copy";
 import type { ManualReviewStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
@@ -13,11 +22,9 @@ import {
   ConfirmActionDialog,
   DateInput,
   Field,
-  KeyValueList,
   Notice,
   type OverflowAction,
 } from "@auction/staff-ui";
-import { ADMIN_REFUND_BUYER_REASON_MIN } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 
@@ -27,37 +34,12 @@ type Pending = {
   key: string;
 } | null;
 
-/** Why refund is not offered for a hold no money was taken for. */
-export const NOTHING_TO_REFUND =
-  "There is nothing to refund: no payment was taken, or it is already refunded";
-
-/** Why release is not offered for a total no online payment takes. */
-export const OVER_ONLINE_LIMIT_RELEASE_BLOCKED =
-  "Above the online limit: record the bank transfer when it arrives";
-
-/** Why a transfer cannot be recorded for a compliance hold. */
-export const COMPLIANCE_RECORD_BLOCKED = "Recorded once the MLRO clears the compliance case";
-
-/** Why release is not offered for a compliance hold. */
-export const COMPLIANCE_RELEASE_BLOCKED = "Released once the MLRO clears the compliance case";
-
-function HeldPaymentFacts({ row }: { row: ManualReviewStaffRow }) {
-  return (
-    <div className="rounded-staff-lg border border-staff-line px-3 py-1">
-      <KeyValueList
-        items={[
-          { label: "Lot", value: row.lotTitle },
-          { label: "Winner", value: row.winner },
-          { label: "Amount", value: row.amount, numeric: true },
-          ...(row.refundable && row.refundAmount !== row.amount
-            ? [{ label: "Left to refund", value: row.refundAmount, numeric: true }]
-            : []),
-          { label: "Hold", value: row.reason },
-        ]}
-      />
-    </div>
-  );
-}
+export {
+  COMPLIANCE_RECORD_BLOCKED,
+  COMPLIANCE_RELEASE_BLOCKED,
+  NOTHING_TO_REFUND,
+  OVER_ONLINE_LIMIT_RELEASE_BLOCKED,
+} from "@/lib/admin/finance/manual-review-copy";
 
 /**
  * Release and refund for a payment held in manual review, from the row's `…` menu or the record
@@ -157,9 +139,9 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
         onOpenChange={(next) => {
           if (!next) close();
         }}
-        title={pending ? `Release ${pending.row.amount} for checkout?` : "Release for checkout"}
-        description="The winner can check out again, usually by UK bank transfer for high-value lots. No money is taken until Stripe confirms the payment."
-        confirmLabel="Release for checkout"
+        title={pending ? MANUAL_REVIEW_RELEASE.title(pending.row.amount) : "Release for checkout"}
+        description={MANUAL_REVIEW_RELEASE.description}
+        confirmLabel={MANUAL_REVIEW_RELEASE.confirmLabel}
         loading={busy}
         onConfirm={() => {
           if (!pending) return;
@@ -223,16 +205,18 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
         onOpenChange={(next) => {
           if (!next) close();
         }}
-        title={pending ? `Refund ${pending.row.refundAmount} to ${pending.row.winner}?` : "Refund"}
-        description="The winning payment is refunded and the lot does not settle. A refund cannot be undone."
-        confirmLabel={pending ? `Refund ${pending.row.refundAmount}` : "Refund"}
+        title={
+          pending
+            ? MANUAL_REVIEW_REFUND.title(pending.row.refundAmount, pending.row.winner)
+            : "Refund"
+        }
+        description={MANUAL_REVIEW_REFUND.description}
+        confirmLabel={
+          pending ? MANUAL_REVIEW_REFUND.confirmLabel(pending.row.refundAmount) : "Refund"
+        }
         tone="danger"
         loading={busy}
-        reason={{
-          label: "Reason for the refund",
-          description: "Kept in the audit log with your name.",
-          minLength: ADMIN_REFUND_BUYER_REASON_MIN,
-        }}
+        reason={MANUAL_REVIEW_REFUND.reason}
         onConfirm={({ reason }) => {
           if (!pending) return;
           const { row, key } = pending;
@@ -246,7 +230,7 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
         {pending?.kind === "refund" ? (
           <>
             {failureNotice("refund")}
-            <HeldPaymentFacts row={pending.row} />
+            <HeldPaymentFacts row={pending.row} withRefund />
           </>
         ) : null}
       </ConfirmActionDialog>

@@ -50,7 +50,7 @@ export default async function AdminSalesPage({
       views={salesViews(lensesItems)}
       activeLens={model.activeLensId}
       attention={salesAttention(sp, salesSummary)}
-      metrics={salesMetrics(salesSummary)}
+      metrics={salesMetrics(sp, salesSummary)}
       filterChips={salesFilterChips(page.activeFilterChips)}
       pageSize={query.limit}
       pagination={

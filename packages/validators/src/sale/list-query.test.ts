@@ -11,3 +11,16 @@ describe("listSalesQuerySchema sort", () => {
     expect(listSalesQuerySchema.safeParse({ sort: "random" }).success).toBe(false);
   });
 });
+
+describe("listSalesQuerySchema staffState", () => {
+  it("accepts every bucket of the staff state rule", () => {
+    for (const bucket of ["draft", "upcoming", "live", "ended", "cancelled"]) {
+      expect(listSalesQuerySchema.parse({ staffState: bucket }).staffState).toBe(bucket);
+    }
+  });
+
+  it("rejects a stored status that is not a bucket", () => {
+    expect(listSalesQuerySchema.safeParse({ staffState: "active" }).success).toBe(false);
+    expect(listSalesQuerySchema.parse({}).staffState).toBeUndefined();
+  });
+});
