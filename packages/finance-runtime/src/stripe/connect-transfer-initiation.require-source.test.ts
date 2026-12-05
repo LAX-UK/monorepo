@@ -14,7 +14,12 @@ const { ConnectTransferInitiationService } = await import(
 
 const silentLog = { warn: () => {}, error: () => {}, info: () => {} };
 
-function setup(options: { lines?: unknown[]; chargeId?: string | null; chargeCurrency?: string }) {
+function setup(options: {
+  lines?: unknown[];
+  chargeId?: string | null;
+  chargeCurrency?: string;
+  retrieveFails?: boolean;
+}) {
   const payout = {
     id: "payout-1",
     status: "scheduled",
@@ -39,7 +44,12 @@ function setup(options: { lines?: unknown[]; chargeId?: string | null; chargeCur
     } as never,
     {
       get: () => ({
-        charges: { retrieve: async () => ({ currency: options.chargeCurrency ?? "gbp" }) },
+        charges: {
+          retrieve: async () => {
+            if (options.retrieveFails) throw new Error("stripe_unreachable");
+            return { currency: options.chargeCurrency ?? "gbp" };
+          },
+        },
       }),
     } as never,
     { syncAccountFromStripe: vi.fn().mockResolvedValue({ ready: true }) } as never,
@@ -81,6 +91,16 @@ describe("a transfer that must be funded by the buyer's payment", () => {
     const result = await service.initiateTransfer("payout-1", { requireSourceCharge: true });
 
     expect(result).toEqual({ ok: false, reason: "source_charge_unavailable" });
+    expect(createConnectTransfer).not.toHaveBeenCalled();
+    expect(payoutRepository.updateStatusIfCurrent).not.toHaveBeenCalled();
+  });
+
+  it("tells Stripe not answering from there being no charge, and sends nothing", async () => {
+    const { service, payoutRepository } = setup({ retrieveFails: true });
+
+    const result = await service.initiateTransfer("payout-1", { requireSourceCharge: true });
+
+    expect(result).toEqual({ ok: false, reason: "source_lookup_failed" });
     expect(createConnectTransfer).not.toHaveBeenCalled();
     expect(payoutRepository.updateStatusIfCurrent).not.toHaveBeenCalled();
   });

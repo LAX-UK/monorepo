@@ -192,6 +192,14 @@ describe("AdminPayoutSendNowService.send", () => {
       "adjustment_needs_approval",
     ],
     [
+      "a positive platform credit",
+      {
+        payout: { ...scheduled, netAmount: "530.00" },
+        lines: [...oneSale, { kind: "platform_credit", amount: "50.00", paymentId: null }],
+      },
+      "credit_needs_approval",
+    ],
+    [
       "a seller whose Stripe set-up is unfinished",
       { entity: { ...readyEntity, stripeConnectPayoutsEnabled: false } },
       "stripe_setup_incomplete",
@@ -298,6 +306,7 @@ describe("AdminPayoutSendNowService.send", () => {
     ["stripe_error", "stripe_error"],
     ["stripe_not_configured", "stripe_not_configured"],
     ["source_charge_unavailable", "no_source_payment"],
+    ["source_lookup_failed", "source_lookup_failed"],
   ])("answers a transfer refused as %s with its own message", async (reason, expected) => {
     const result = setup({ transfer: { ok: false, reason } });
 
@@ -384,5 +393,50 @@ describe("AdminPayoutSendNowService.send when money may have moved", () => {
     expect(outcome.ok ? "" : outcome.message).toBe(
       "The transfer could not be sent. Check the payout before trying again.",
     );
+  });
+});
+
+describe("AdminPayoutSendNowService.send audit", () => {
+  it("records a refusal after the request, with its reason and the actor", async () => {
+    const result = setup({ transfer: { ok: false, reason: "payout_changed" } });
+
+    await result.service.send(ACTOR, PAYOUT_ID, request);
+
+    const types = result.publish.mock.calls.map((call) => call[0].eventType);
+    expect(types).toEqual(["payout.send_now_requested", "payout.send_now_refused"]);
+    expect(result.publish.mock.calls[1]?.[0]).toMatchObject({
+      aggregateId: PAYOUT_ID,
+      actorUserId: ACTOR,
+      payload: expect.objectContaining({ reason: "figures_changed" }),
+    });
+  });
+
+  it("records a transfer created but not recorded as a refusal with that reason", async () => {
+    const result = setup({
+      transfer: {
+        ok: false,
+        reason: "internal_misconfiguration",
+        stripeErrorCode: "payout_transfer_status_cas_miss",
+      },
+    });
+
+    await result.service.send(ACTOR, PAYOUT_ID, request);
+
+    expect(result.publish.mock.calls[1]?.[0]).toMatchObject({
+      eventType: "payout.send_now_refused",
+      payload: expect.objectContaining({ reason: "transfer_created_unrecorded" }),
+    });
+  });
+
+  it("records no refusal for a success, or for a refusal made before anything was recorded", async () => {
+    const ok = setup();
+    await ok.service.send(ACTOR, PAYOUT_ID, request);
+    expect(ok.publish.mock.calls.map((call) => call[0].eventType)).toEqual([
+      "payout.send_now_requested",
+    ]);
+
+    const early = setup({ paidOutsideStripe: true });
+    await early.service.send(ACTOR, PAYOUT_ID, request);
+    expect(early.publish).not.toHaveBeenCalled();
   });
 });

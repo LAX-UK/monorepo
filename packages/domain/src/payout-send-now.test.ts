@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PAID_OUTSIDE_STRIPE_REASON,
   PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR,
+  PAY_BY_HAND_ADVICE,
   type SendNowFacts,
   evaluateSendNow,
 } from "./payout-send-now.js";
@@ -71,7 +72,7 @@ describe("evaluateSendNow", () => {
     expect(refusalOf(input)).toEqual({
       code: "several_sales",
       message:
-        "Send now pays one sale at a time. This payout has 2 sales. Pay it by bank transfer and mark it paid.",
+        "Send now pays one sale at a time. This payout has 2 sales. Pay it by bank transfer, then use Mark paid with the bank reference so it can't be paid again.",
     });
   });
 
@@ -95,7 +96,7 @@ describe("evaluateSendNow", () => {
     ).toEqual({
       code: "needs_second_person",
       message:
-        "Payouts at or above £10,000.00 need a second person. Pay it by bank transfer and mark it paid.",
+        "Payouts at or above £10,000.00 need a second person. Pay it by bank transfer, then use Mark paid with the bank reference so it can't be paid again.",
     });
   });
 
@@ -118,7 +119,7 @@ describe("evaluateSendNow", () => {
     expect(refusalOf(input)).toEqual({
       code: "no_source_payment",
       message:
-        "This sale isn't tied to a buyer's card payment, so Stripe can't pay it from one. Pay it by bank transfer and mark it paid.",
+        "This sale isn't tied to a buyer's card payment, so Stripe can't pay it from one. Pay it by bank transfer, then use Mark paid with the bank reference so it can't be paid again.",
     });
   });
 
@@ -133,7 +134,21 @@ describe("evaluateSendNow", () => {
     expect(refusalOf(input)).toEqual({
       code: "adjustment_needs_approval",
       message:
-        "Adjustment of £250.00 needs a second person to approve. Pay it by bank transfer and mark it paid.",
+        "Adjustment of £250.00 needs a second person to approve. Pay it by bank transfer, then use Mark paid with the bank reference so it can't be paid again.",
+    });
+  });
+
+  it("refuses a positive platform credit, which is not a sale either", () => {
+    const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "530.00" },
+      lines: [
+        { kind: "sale", amount: "480.00", paymentId: "pay-1" },
+        { kind: "platform_credit", amount: "50.00", paymentId: null },
+      ],
+    });
+    expect(refusalOf(input)).toEqual({
+      code: "credit_needs_approval",
+      message: `Credit of £50.00 needs a second person to approve. ${PAY_BY_HAND_ADVICE}`,
     });
   });
 

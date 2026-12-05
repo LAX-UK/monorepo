@@ -68,7 +68,9 @@ describe("sendNowClosedReason", () => {
 
 describe("sendNowFailureNotice", () => {
   it("names who is paying a payout someone else pressed first", () => {
-    expect(sendNowFailureNotice("already_in_flight", "Already being paid by Sam Reid.")).toEqual({
+    expect(
+      sendNowFailureNotice("already_in_flight", "Already being paid by Sam Reid."),
+    ).toMatchObject({
       tone: "danger",
       title: "Already being paid by Sam Reid",
       body: "Nothing was sent by you. Check the payout before doing anything else.",
@@ -88,7 +90,7 @@ describe("sendNowFailureNotice", () => {
   it("repeats the API's words for a refusal that sent nothing, and lets the person try again", () => {
     expect(
       sendNowFailureNotice("stripe_not_configured", "Stripe isn't connected on this site."),
-    ).toEqual({
+    ).toMatchObject({
       tone: "danger",
       title: "The payout was not sent",
       body: "Stripe isn't connected on this site.",
@@ -114,12 +116,21 @@ describe("sendNowFailureNotice", () => {
     "internal_misconfiguration",
     "something_new",
   ])("never says nothing was sent after %s, and cannot be pressed again", (code) => {
-    expect(sendNowFailureNotice(code, "Words.")).toEqual({
+    expect(sendNowFailureNotice(code, "Words.")).toMatchObject({
       tone: "danger",
       title: "Check the payout before doing anything else",
       body: "Words.",
       final: true,
     });
+  });
+
+  it.each([
+    ["already_in_flight", "Open the payout"],
+    ["figures_changed", "See the new total"],
+    ["payout_state_changed", "Open the payout"],
+    ["stripe_error", "Open the payout"],
+  ])("goes on from %s with %s", (code, next) => {
+    expect(sendNowFailureNotice(code, "Words.").next).toBe(next);
   });
 
   it("treats a refusal with no reason as one that may have sent", () => {
@@ -140,7 +151,7 @@ describe("sendNowFailureNotice", () => {
   );
 
   it("says a payout that was sent or changed meanwhile has changed", () => {
-    expect(sendNowFailureNotice("payout_state_changed", "Refresh and check it.")).toEqual({
+    expect(sendNowFailureNotice("payout_state_changed", "Refresh and check it.")).toMatchObject({
       tone: "warning",
       title: "The payout changed",
       body: "Refresh and check it.",

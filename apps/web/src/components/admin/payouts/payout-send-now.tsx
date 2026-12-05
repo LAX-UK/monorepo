@@ -14,7 +14,10 @@ import {
   sendNowSuccessMessage,
   sendNowTitle,
 } from "@/lib/admin/finance/payout-send-now";
-import type { PayoutsStaffRow } from "@/lib/admin/finance/payouts-staff-list.vm";
+import {
+  type PayoutsStaffRow,
+  formatPayoutAmount,
+} from "@/lib/admin/finance/payouts-staff-list.vm";
 import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
@@ -139,6 +142,7 @@ export function usePayoutSendNow() {
   const send = () => {
     if (!pending) return;
     const { payout, preview, idempotencyKey } = pending;
+    const amount = formatPayoutAmount(preview.netAmount, preview.currency);
     setFailure(null);
     startTransition(async () => {
       const result = await adminSendPayoutNowResultAction(payout.id, {
@@ -148,11 +152,11 @@ export function usePayoutSendNow() {
       });
       if (result.ok) {
         close();
-        notify.success(sendNowSuccessMessage(payout.net, payout.seller));
+        notify.success(sendNowSuccessMessage(amount, payout.seller));
         router.refresh();
         return;
       }
-      if (stepUp.handle(result, `pay ${payout.net} to ${payout.seller}`)) {
+      if (stepUp.handle(result, `pay ${amount} to ${payout.seller}`)) {
         close();
         return;
       }
@@ -164,6 +168,13 @@ export function usePayoutSendNow() {
 
   const notice = failure ? sendNowFailureNotice(failure.code, failure.message) : null;
   const payout = pending?.payout;
+  // The dialog speaks of the amount the request will carry, which is the one read just now.
+  const amount = pending
+    ? formatPayoutAmount(pending.preview.netAmount, pending.preview.currency)
+    : "";
+  const moved = payout !== undefined && amount !== payout.net;
+  // A refusal the person cannot press through shows only that, as drawn: no facts, no note.
+  const finalNotice = notice?.final ? notice : null;
 
   const dialog = (
     <>
@@ -172,41 +183,55 @@ export function usePayoutSendNow() {
         onOpenChange={(next) => {
           if (!next && !busy) close();
         }}
-        title={payout ? sendNowTitle(payout.net, payout.seller) : SEND_NOW_LABEL}
-        description={SEND_NOW_WARNING}
-        confirmLabel={payout ? sendNowConfirmLabel(payout.net) : SEND_NOW_LABEL}
-        cancelLabel={notice?.final ? "Close" : "Cancel"}
-        confirmDisabled={notice?.final ?? false}
+        title={payout ? sendNowTitle(amount, payout.seller) : SEND_NOW_LABEL}
+        description={null}
+        confirmLabel={
+          finalNotice ? finalNotice.next : payout ? sendNowConfirmLabel(amount) : SEND_NOW_LABEL
+        }
+        cancelLabel={finalNotice ? "Close" : "Cancel"}
         loading={busy}
-        onConfirm={send}
+        onConfirm={finalNotice ? close : send}
       >
         {pending && payout ? (
-          <>
-            {notice ? (
-              <Notice tone={notice.tone} alert title={notice.title}>
-                {notice.body}
-              </Notice>
-            ) : null}
-            <div className="rounded-staff-lg border border-staff-line px-3 py-1">
-              <KeyValueList
-                items={[
-                  { label: "Seller", value: payout.seller },
-                  { label: "Amount", value: payout.net, numeric: true },
-                  { label: "Method", value: SEND_NOW_METHOD },
-                  { label: "To", value: pending.preview.destination },
-                ]}
-              />
-            </div>
-            <Field label="Note" optional>
-              <TextArea
-                value={note}
-                maxLength={500}
-                placeholder="Add a note for the history"
-                disabled={busy}
-                onChange={(event) => setNote(event.target.value)}
-              />
-            </Field>
-          </>
+          finalNotice ? (
+            <Notice tone={finalNotice.tone} alert title={finalNotice.title}>
+              {finalNotice.body}
+            </Notice>
+          ) : (
+            <>
+              {moved ? (
+                <Notice tone="warning" title="The figures changed while you were looking">
+                  This payout was {payout.net} in the list and is {amount} now. Check the new total
+                  before you pay.
+                </Notice>
+              ) : null}
+              {notice ? (
+                <Notice tone={notice.tone} alert title={notice.title}>
+                  {notice.body}
+                </Notice>
+              ) : null}
+              <div className="rounded-staff-lg border border-staff-line px-3 py-1">
+                <KeyValueList
+                  items={[
+                    { label: "Seller", value: payout.seller },
+                    { label: "Amount", value: amount, numeric: true },
+                    { label: "Method", value: SEND_NOW_METHOD },
+                    { label: "To", value: pending.preview.destination },
+                  ]}
+                />
+              </div>
+              <p className="text-staff-sm text-staff-muted">{SEND_NOW_WARNING}</p>
+              <Field label="Note" optional>
+                <TextArea
+                  value={note}
+                  maxLength={500}
+                  placeholder="Add a note for the history"
+                  disabled={busy}
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              </Field>
+            </>
+          )
         ) : null}
       </ConfirmActionDialog>
       {stepUp.dialog}

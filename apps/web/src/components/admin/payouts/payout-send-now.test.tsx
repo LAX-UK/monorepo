@@ -136,11 +136,11 @@ describe("Send now on a scheduled payout's panel", () => {
   it.each([
     [
       "several sales",
-      "Send now pays one sale at a time. This payout has 3 sales. Pay it by bank transfer and mark it paid.",
+      "Send now pays one sale at a time. This payout has 3 sales. Pay it by bank transfer, then use Mark paid with the bank reference so it can't be paid again.",
     ],
     [
       "the four-eyes threshold",
-      "Payouts at or above £10,000.00 need a second person. Pay it by bank transfer and mark it paid.",
+      "Payouts at or above £10,000.00 need a second person. Pay it by bank transfer, then use Mark paid with the bank reference so it can't be paid again.",
     ],
     [
       "a buyer who paid outside Stripe",
@@ -148,7 +148,7 @@ describe("Send now on a scheduled payout's panel", () => {
     ],
     [
       "an adjustment waiting for approval",
-      "Adjustment of £250.00 needs a second person to approve. Pay it by bank transfer and mark it paid.",
+      "Adjustment of £250.00 needs a second person to approve. Pay it by bank transfer, then use Mark paid with the bank reference so it can't be paid again.",
     ],
     [
       "unfinished Stripe set-up",
@@ -235,6 +235,52 @@ describe("the Send now confirm dialog", () => {
     expect(facts.getByRole("button", { name: "Pay £480.00" })).toBeEnabled();
     expect(facts.getByRole("button", { name: "Cancel" })).toHaveFocus();
     expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it("puts the reversal warning below the facts and above the note, as drawn", async () => {
+    await openDialog();
+    const dialog = await screen.findByRole("dialog", { name: /with Stripe\?/ });
+
+    const facts = within(dialog).getByText("Stripe account ending 4821");
+    const warning = within(dialog).getByText(
+      "Money that has left can only come back by reversing a transfer.",
+    );
+    const note = within(dialog).getByLabelText(/Note/);
+    expect(facts.compareDocumentPosition(warning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(warning.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows, and sends, the amount read now when it differs from the list, and says what changed", async () => {
+    sendAction.mockResolvedValue({ ok: true });
+    const load = vi.fn().mockResolvedValue({ ...OPEN, netAmount: "730.00" });
+    render(<Harness load={load} />);
+    await screen.findByRole("button", { name: "Send now" });
+    await waitFor(() => expect(sendButton()).not.toHaveAttribute("aria-disabled"));
+    fireEvent.click(sendButton());
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Pay £730.00 to Marchmont Watches Ltd with Stripe?",
+    });
+    expect(within(dialog).getByText("The figures changed while you were looking")).toBeVisible();
+    expect(
+      within(dialog).getByText(/This payout was £480.00 in the list and is £730.00 now/),
+    ).toBeVisible();
+    expect(within(dialog).getAllByText("£730.00").length).toBeGreaterThan(0);
+    expect(within(dialog).queryByText("£480.00", { selector: "dd, span" })).toBeNull();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Pay £730.00" }));
+
+    await waitFor(() =>
+      expect(sendAction).toHaveBeenCalledWith(
+        "payout_1",
+        expect.objectContaining({ expectedNetAmount: "730.00" }),
+      ),
+    );
+    await waitFor(() =>
+      expect(notifySuccess).toHaveBeenCalledWith(
+        "Payout of £730.00 to Marchmont Watches Ltd is on its way",
+      ),
+    );
   });
 
   it("never carries the Stripe account id, only its last characters", async () => {
@@ -339,7 +385,12 @@ describe("the Send now confirm dialog", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Pay £480.00" }));
 
     expect(await within(dialog).findByText("The payout was not sent")).toBeVisible();
-    expect(within(dialog).getByRole("button", { name: "Pay £480.00" })).toBeDisabled();
+    // Only the notice is left: no facts, no note, nothing to press but Close and the way on.
+    expect(within(dialog).queryByRole("button", { name: "Pay £480.00" })).toBeNull();
+    expect(within(dialog).queryByText("Stripe account ending 4821")).toBeNull();
+    expect(within(dialog).queryByLabelText(/Note/)).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Open the payout" })).toBeEnabled();
+    expect(within(dialog).getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -359,7 +410,12 @@ describe("the Send now confirm dialog", () => {
       await within(dialog).findByText("Check the payout before doing anything else"),
     ).toBeVisible();
     expect(within(dialog).queryByText("The payout was not sent")).toBeNull();
-    expect(within(dialog).getByRole("button", { name: "Pay £480.00" })).toBeDisabled();
+    // Only the notice is left: no facts, no note, nothing to press but Close and the way on.
+    expect(within(dialog).queryByRole("button", { name: "Pay £480.00" })).toBeNull();
+    expect(within(dialog).queryByText("Stripe account ending 4821")).toBeNull();
+    expect(within(dialog).queryByLabelText(/Note/)).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Open the payout" })).toBeEnabled();
+    expect(within(dialog).getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -380,7 +436,11 @@ describe("the Send now confirm dialog", () => {
         "Nothing was sent by you. Check the payout before doing anything else.",
       ),
     ).toBeVisible();
-    expect(within(dialog).getByRole("button", { name: "Pay £480.00" })).toBeDisabled();
+    // Only the notice is left: no facts, no note, nothing to press but Close and the way on.
+    expect(within(dialog).queryByRole("button", { name: "Pay £480.00" })).toBeNull();
+    expect(within(dialog).queryByText("Stripe account ending 4821")).toBeNull();
+    expect(within(dialog).queryByLabelText(/Note/)).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Open the payout" })).toBeEnabled();
     expect(within(dialog).getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
     expect(refresh).toHaveBeenCalled();
   });
@@ -400,7 +460,12 @@ describe("the Send now confirm dialog", () => {
       await within(dialog).findByText("The figures changed while you were looking"),
     ).toBeVisible();
     expect(within(dialog).getByText("Check the new total and pay again.")).toBeVisible();
-    expect(within(dialog).getByRole("button", { name: "Pay £480.00" })).toBeDisabled();
+    // Only the notice is left: no facts, no note, nothing to press but Close and the way on.
+    expect(within(dialog).queryByRole("button", { name: "Pay £480.00" })).toBeNull();
+    expect(within(dialog).queryByText("Stripe account ending 4821")).toBeNull();
+    expect(within(dialog).queryByLabelText(/Note/)).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "See the new total" })).toBeEnabled();
+    expect(within(dialog).getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
     expect(refresh).toHaveBeenCalled();
   });
 

@@ -117,6 +117,18 @@ describe("adminSendPayoutNowResultAction", () => {
     });
   });
 
+  it("does not claim nothing was sent after a server error", async () => {
+    authedServerFetch.mockResolvedValue(json(500, { error: "boom" }));
+
+    const result = await adminSendPayoutNowResultAction("p1", { expectedNetAmount: "480.00" });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: "We couldn't confirm what happened. Check the payout before trying again.",
+      status: 500,
+    });
+  });
+
   it("hands a lapsed sign-in back as the step-up code", async () => {
     authedServerFetch.mockResolvedValue(
       json(403, { error: "Recent sign-in required", code: "step_up_required" }),

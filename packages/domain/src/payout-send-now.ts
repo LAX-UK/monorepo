@@ -23,6 +23,7 @@ export type SendNowRefusalCode =
   | "paid_outside_stripe"
   | "no_source_payment"
   | "adjustment_needs_approval"
+  | "credit_needs_approval"
   | "nothing_to_pay"
   | "no_stripe_account"
   | "stripe_setup_incomplete";
@@ -55,7 +56,8 @@ export const PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_LABEL = pounds(
   PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR,
 );
 
-export const PAY_BY_HAND_ADVICE = "Pay it by bank transfer and mark it paid.";
+export const PAY_BY_HAND_ADVICE =
+  "Pay it by bank transfer, then use Mark paid with the bank reference so it can't be paid again.";
 
 function refuse(code: SendNowRefusalCode, message: string): SendNowDecision {
   return { ok: false, refusal: { code, message } };
@@ -65,9 +67,12 @@ function netMinor(payout: Pick<Payout, "netAmount">): number {
   return Number(parseMoneyToMinorUnits(payout.netAmount));
 }
 
-function positiveAdjustmentMinor(lines: SendNowFacts["lines"]): number {
+/** What the lines of one kind add to the payout beyond what the buyers paid, when above zero. */
+function positiveMinor(lines: SendNowFacts["lines"], kind: "adjustment" | "other"): number {
   return lines
-    .filter((line) => line.kind === "adjustment")
+    .filter(
+      (line) => line.kind !== "sale" && (line.kind === "adjustment") === (kind === "adjustment"),
+    )
     .map((line) => Number(parseMoneyToMinorUnits(line.amount)))
     .filter((amount) => amount > 0)
     .reduce((sum, amount) => sum + amount, 0);
@@ -117,11 +122,20 @@ export function evaluateSendNow(facts: SendNowFacts): SendNowDecision {
       `This sale isn't tied to a buyer's card payment, so Stripe can't pay it from one. ${PAY_BY_HAND_ADVICE}`,
     );
   }
-  const adjustment = positiveAdjustmentMinor(lines);
+  // Money added to the payout that no buyer paid for is sent from the platform's own balance, so
+  // it needs a second person: a positive adjustment, or any other positive line that is not a sale.
+  const adjustment = positiveMinor(lines, "adjustment");
   if (adjustment > 0) {
     return refuse(
       "adjustment_needs_approval",
       `Adjustment of ${pounds(adjustment)} needs a second person to approve. ${PAY_BY_HAND_ADVICE}`,
+    );
+  }
+  const credit = positiveMinor(lines, "other");
+  if (credit > 0) {
+    return refuse(
+      "credit_needs_approval",
+      `Credit of ${pounds(credit)} needs a second person to approve. ${PAY_BY_HAND_ADVICE}`,
     );
   }
   if (netMinor(payout) <= 0) {

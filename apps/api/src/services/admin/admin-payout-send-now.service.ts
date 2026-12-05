@@ -47,6 +47,7 @@ export type SendNowRefusalReason =
   | "stripe_not_configured"
   | "internal_misconfiguration"
   | "outcome_unknown"
+  | "source_lookup_failed"
   | "transfer_created_unrecorded";
 
 export type SendNowOutcome =
@@ -78,6 +79,10 @@ const TRANSFER_REFUSALS: Record<string, { reason: SendNowRefusalReason; message:
   internal_misconfiguration: {
     reason: "internal_misconfiguration",
     message: "Something went wrong. Check the payout before trying again.",
+  },
+  source_lookup_failed: {
+    reason: "source_lookup_failed",
+    message: "Stripe didn't answer; nothing was sent. Try again.",
   },
   source_charge_unavailable: {
     reason: "no_source_payment",
@@ -272,7 +277,9 @@ export class AdminPayoutSendNowService {
         requireSourceCharge: true,
       });
       if (!result.ok) {
-        return { ok: false, ...(await this.refusalFor(result, payout.id)) };
+        const refusal = await this.refusalFor(result, payout.id);
+        await this.recordRefusal(actorUserId, payout, refusal);
+        return { ok: false, ...refusal };
       }
       const updated = await this.payouts.findById(payout.id);
       if (!updated) throw new PayoutNotFoundError();
@@ -302,6 +309,27 @@ export class AdminPayoutSendNowService {
       if (current && lastTransferOutcomeUnknown(current)) return OUTCOME_UNKNOWN;
     }
     return TRANSFER_REFUSALS[result.reason] ?? UNKNOWN_TRANSFER_REFUSAL;
+  }
+
+  /** The request was recorded before the transfer was tried, so its refusal is recorded too. */
+  private async recordRefusal(
+    actorUserId: string,
+    payout: Payout,
+    refusal: { reason: SendNowRefusalReason; message: string },
+  ): Promise<void> {
+    await this.events.publish({
+      aggregateType: "payout",
+      aggregateId: payout.id,
+      eventType: "payout.send_now_refused",
+      payload: {
+        legalEntityId: payout.legalEntityId,
+        netAmount: payout.netAmount,
+        currency: payout.currency,
+        reason: refusal.reason,
+      },
+      actorUserId,
+      actingLegalEntityId: payout.legalEntityId,
+    });
   }
 
   private async nameOf(userId: string): Promise<string> {

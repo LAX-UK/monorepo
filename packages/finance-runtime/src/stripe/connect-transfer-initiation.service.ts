@@ -261,11 +261,19 @@ export class ConnectTransferInitiationService {
       return { ok: true, stripeTransferId: "zero_amount_skipped" };
     }
 
-    const sourceChargeId = await this.resolveSourceTransaction(stripe, payoutId, payout.currency);
+    const { chargeId: sourceChargeId, lookupFailed } = await this.resolveSourceTransaction(
+      stripe,
+      payoutId,
+      payout.currency,
+    );
     // A caller that promised the buyer's payment funds this transfer refuses to send one that
-    // would come out of the platform's own balance instead.
+    // would come out of the platform's own balance instead. Stripe not answering is told apart
+    // from there being no charge: the first is worth trying again, the second is not.
     if (opts?.requireSourceCharge && !sourceChargeId) {
-      return { ok: false, reason: "source_charge_unavailable" };
+      return {
+        ok: false,
+        reason: lookupFailed ? "source_lookup_failed" : "source_charge_unavailable",
+      };
     }
     const destinationAccountId = entity.stripeConnectAccountId;
     if (!destinationAccountId) {
@@ -547,9 +555,10 @@ export class ConnectTransferInitiationService {
     stripe: Stripe,
     payoutId: string,
     payoutCurrency: string,
-  ): Promise<string | undefined> {
+  ): Promise<{ chargeId: string | undefined; lookupFailed: boolean }> {
+    const none = { chargeId: undefined, lookupFailed: false };
     const sourceChargeId = await this.findSourceChargeForPayout(payoutId);
-    if (!sourceChargeId) return undefined;
+    if (!sourceChargeId) return none;
 
     try {
       const charge = await stripe.charges.retrieve(sourceChargeId);
@@ -566,9 +575,9 @@ export class ConnectTransferInitiationService {
           "stripe_connect_transfer_currency_mismatch",
         );
         this.metrics.record("stripe_connect_transfer_currency_mismatch");
-        return undefined;
+        return none;
       }
-      return sourceChargeId;
+      return { chargeId: sourceChargeId, lookupFailed: false };
     } catch (err) {
       this.logger.warn(
         {
@@ -578,7 +587,7 @@ export class ConnectTransferInitiationService {
         },
         "stripe_connect_source_charge_lookup_failed",
       );
-      return undefined;
+      return { chargeId: undefined, lookupFailed: true };
     }
   }
 }

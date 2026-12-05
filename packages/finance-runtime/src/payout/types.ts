@@ -99,6 +99,7 @@ export type InitiateTransferResult =
         | "paid_outside_stripe"
         | "transfer_blocked"
         | "source_charge_unavailable"
+        | "source_lookup_failed"
         | "stripe_error";
       stripeErrorCode?: string;
       stripeErrorMessage?: string;

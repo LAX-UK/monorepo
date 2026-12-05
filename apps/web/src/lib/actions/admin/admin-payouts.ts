@@ -167,6 +167,14 @@ export async function adminSendPayoutNowResultAction(
             : "The payout could not be sent. Check the payout before trying again.";
       return actionFailure(message, undefined, 409, code);
     }
+    // A server error may come after the transfer went out, so it never claims nothing was sent.
+    if (res.status >= 500) {
+      return actionFailure(
+        "We couldn't confirm what happened. Check the payout before trying again.",
+        undefined,
+        res.status,
+      );
+    }
     const result = await payoutCallResult(res, "The payout could not be sent.");
     if (!result.ok) return result;
     revalidatePath("/admin/payouts");

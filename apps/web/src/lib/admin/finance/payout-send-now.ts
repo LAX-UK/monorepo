@@ -57,11 +57,14 @@ const NOTHING_SENT: ReadonlySet<string> = new Set([
   "several_sales",
   "needs_second_person",
   "adjustment_needs_approval",
+  "credit_needs_approval",
+  "source_lookup_failed",
   "nothing_to_pay",
   "no_sale",
   "outcome_unconfirmed",
 ]);
 
+const OPEN_THE_PAYOUT = "Open the payout";
 const CHECK_THE_PAYOUT = "Check the payout before doing anything else";
 
 export type SendNowFailureNotice = {
@@ -70,6 +73,8 @@ export type SendNowFailureNotice = {
   body: string;
   /** The press cannot be repeated from this dialog: the payout has to be looked at again. */
   final: boolean;
+  /** The button that closes a final notice and goes on to the payout. */
+  next: string;
 };
 
 /** How a refused press reads in the dialog, by the API's reason; unknown reasons say what the API said. */
@@ -83,6 +88,7 @@ export function sendNowFailureNotice(
       title: message.replace(/\.$/, ""),
       body: "Nothing was sent by you. Check the payout before doing anything else.",
       final: true,
+      next: OPEN_THE_PAYOUT,
     };
   }
   if (code === "figures_changed") {
@@ -91,21 +97,46 @@ export function sendNowFailureNotice(
       title: "The figures changed while you were looking",
       body: "Check the new total and pay again.",
       final: true,
+      next: "See the new total",
     };
   }
   if (code === "payout_state_changed" || code === "not_scheduled") {
-    return { tone: "warning", title: "The payout changed", body: message, final: true };
+    return {
+      tone: "warning",
+      title: "The payout changed",
+      body: message,
+      final: true,
+      next: OPEN_THE_PAYOUT,
+    };
   }
   // The API refused before anything was sent: the person can fix what it names and press again.
   if (code !== undefined && NOTHING_SENT.has(code)) {
-    return { tone: "danger", title: "The payout was not sent", body: message, final: false };
+    return {
+      tone: "danger",
+      title: "The payout was not sent",
+      body: message,
+      final: false,
+      next: OPEN_THE_PAYOUT,
+    };
   }
   // Stripe took the payout out of "scheduled" (declined it, or already holds a transfer for it),
   // so pressing again from this dialog would only be refused; the panel shows it as it is now.
   if (code === "stripe_error" || code === "transfer_blocked") {
-    return { tone: "danger", title: "The payout was not sent", body: message, final: true };
+    return {
+      tone: "danger",
+      title: "The payout was not sent",
+      body: message,
+      final: true,
+      next: OPEN_THE_PAYOUT,
+    };
   }
   // Anything else, including a reason this screen does not know: money may have moved, so the
   // dialog never says it did not, and it cannot be pressed again.
-  return { tone: "danger", title: CHECK_THE_PAYOUT, body: message, final: true };
+  return {
+    tone: "danger",
+    title: CHECK_THE_PAYOUT,
+    body: message,
+    final: true,
+    next: OPEN_THE_PAYOUT,
+  };
 }
