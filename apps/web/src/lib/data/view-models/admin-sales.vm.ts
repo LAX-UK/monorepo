@@ -61,5 +61,6 @@ export function toAdminSaleBoardRow(row: AdminSaleBoardInput): AdminSaleBoardRow
       : {}),
     ...(row.staff ? { staff: row.staff } : {}),
     ...(row.sale.atgDistribution ? { atgDistribution: row.sale.atgDistribution } : {}),
+    ...(row.sale.atgWhiteLabelUrl ? { atgWhiteLabelUrl: row.sale.atgWhiteLabelUrl } : {}),
   };
 }

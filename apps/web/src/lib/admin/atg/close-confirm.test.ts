@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeConfirmBody } from "./close-confirm";
+import { closeConfirmBody, withOpenLots } from "./close-confirm";
 
 const lot = (remoteStatus: string, atgLotId: string | null = "a") =>
   ({ remoteStatus, sold: remoteStatus === "4", atgLotId }) as never;
@@ -20,5 +20,13 @@ describe("closeConfirmBody", () => {
 
   it("does not count lots never sent to ATG", () => {
     expect(closeConfirmBody("Body.", { lots: [lot("2"), lot("0", null)] })).toBe("Body.");
+  });
+});
+
+describe("withOpenLots", () => {
+  it("states a count of open lots the same way, and says nothing for none", () => {
+    expect(withOpenLots("Body.", 3)).toBe("3 lots are still open on ATG. Body.");
+    expect(withOpenLots("Body.", 1)).toBe("1 lot is still open on ATG. Body.");
+    expect(withOpenLots("Body.", 0)).toBe("Body.");
   });
 });

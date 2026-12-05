@@ -6,7 +6,7 @@ import {
   type SaleStatus,
   resolveSaleSellingPlatform,
 } from "@auction/types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   assertCanCancelSaleOnAtg,
   assertCanPublishOnLax,
@@ -34,6 +34,8 @@ function ownership(
       atgSoldLotCount,
     }),
     atgDistribution: "public_marketplace",
+    saleStartTime: "2026-12-01T10:00:00.000Z",
+    saleEndTime: "2026-12-20T10:00:00.000Z",
   };
 }
 
@@ -68,13 +70,78 @@ describe("assertCanPublishOnLax", () => {
     expect(await assertCanPublishOnLax(reader(live), "s1")).toMatchObject({
       status: 409,
       code: "sale_on_atg",
-      message: "This sale is live on ATG. Close the ATG auction before you publish it on lax.bid.",
+      message: "Bidding is open on ATG. Close the ATG auction first.",
     });
     expect(await assertCanPublishOnLax(reader(closedWithSales), "s1")).toMatchObject({
       status: 409,
       code: "sale_on_atg",
-      message: "Lots in this sale sold on ATG, so you can't publish it on lax.bid.",
+      message: "Lots in this sale sold on ATG, so it stays as it is. Settle it by hand.",
     });
+  });
+});
+
+describe("the refusal follows the state staff see", () => {
+  const NOW = new Date("2026-12-12T10:00:00Z");
+  const withTimes = (
+    base: AtgSaleOwnershipSnapshot,
+    startTime: string,
+    endTime: string,
+    extra: Partial<AtgSaleOwnershipSnapshot> = {},
+  ): AtgSaleOwnershipSnapshot => ({
+    ...base,
+    saleStartTime: startTime,
+    saleEndTime: endTime,
+    atgLotCount: 10,
+    atgLastPolledAt: "2026-12-12T09:58:00Z",
+    ...extra,
+  });
+  const messageFor = async (snapshot: AtgSaleOwnershipSnapshot) => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      return (await assertCanCancelSaleOnAtg(reader(snapshot), "s1"))?.message;
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it.each([
+    [
+      "before it opens",
+      "2026-12-14T10:00:00Z",
+      "2026-12-15T10:00:00Z",
+      {},
+      "This sale is published on ATG. Close the ATG auction first.",
+    ],
+    [
+      "while bidding is open",
+      "2026-12-10T10:00:00Z",
+      "2026-12-13T19:00:00Z",
+      {},
+      "Bidding is open on ATG. Close the ATG auction first.",
+    ],
+    [
+      "once every lot has ended",
+      "2026-12-10T10:00:00Z",
+      "2026-12-12T09:00:00Z",
+      { atgEndedLotCount: 10 },
+      "Bidding has finished on ATG. Close the ATG auction first.",
+    ],
+    [
+      "when ATG no longer shows the auction as published",
+      "2026-12-10T10:00:00Z",
+      "2026-12-13T19:00:00Z",
+      { atgRemotePublished: false },
+      "ATG no longer shows this auction as published. Check it on ATG, then close it here.",
+    ],
+    [
+      "when ATG no longer has the auction",
+      "2026-12-10T10:00:00Z",
+      "2026-12-13T19:00:00Z",
+      { atgRemoteMissingAt: "2026-12-12T09:58:00Z" },
+      "ATG no longer has this auction. Check it on ATG, then close it here.",
+    ],
+  ])("says so %s", async (_label, start, end, extra, message) => {
+    expect(await messageFor(withTimes(live, start, end, extra))).toBe(message);
   });
 });
 
@@ -119,17 +186,17 @@ describe("assertLotMovableOnAtg", () => {
 });
 
 describe.each([
-  ["assertCanSoftDeleteSaleOnAtg", assertCanSoftDeleteSaleOnAtg, "delete it in LAX"],
-  ["assertCanCancelSaleOnAtg", assertCanCancelSaleOnAtg, "cancel it in LAX"],
-] as const)("%s", (_name, guard, action) => {
+  ["assertCanSoftDeleteSaleOnAtg", assertCanSoftDeleteSaleOnAtg],
+  ["assertCanCancelSaleOnAtg", assertCanCancelSaleOnAtg],
+] as const)("%s", (_name, guard) => {
   it("blocks ATG-owned sales", async () => {
     expect(await guard(reader(live), "s1")).toMatchObject({
       status: 409,
       code: "sale_on_atg",
-      message: `This sale is live on ATG. Close the ATG auction before you ${action}.`,
+      message: "Bidding is open on ATG. Close the ATG auction first.",
     });
     expect(await guard(reader(closedWithSales), "s1")).toMatchObject({
-      message: `Lots in this sale sold on ATG, so you can't ${action}.`,
+      message: "Lots in this sale sold on ATG, so it stays as it is. Settle it by hand.",
     });
   });
 

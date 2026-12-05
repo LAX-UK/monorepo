@@ -13,9 +13,8 @@ import {
   lotsViews,
   toLotsStaffRows,
 } from "@/lib/admin/lots/lots-staff-list.vm";
-import { staffStatus } from "@/lib/admin/staff-kit-status";
+import { saleHeaderStatus } from "@/lib/admin/sales/sale-staff-state-of";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
-import { getAtgLotSellingSummaries } from "@/lib/data/http/atg.server";
 import {
   LOTS_ACCESS,
   LOTS_READ_ACCESS,
@@ -48,13 +47,8 @@ export default async function AdminLotsPage({
   const vm = await loadAdminLotsListPage(sp);
   const { model, pageRows, hasNextPage, listPaginationTotal, lotFilterOptions } = vm;
   const { query } = model;
-  // Only draft lots in a sale can sell on ATG (the LAX lot stays draft); one lookup for the page.
-  const atgSelling = userHasAccessTo(role, staffRoles, SALES_ACCESS)
-    ? await getAtgLotSellingSummaries(
-        vm.lotTableRows.filter((row) => row.status === "draft" && row.saleId).map((row) => row.id),
-      )
-    : undefined;
-  const rows = toLotsStaffRows(vm.lotTableRows, vm.withdrawalRequestedAt, atgSelling);
+  const now = new Date();
+  const rows = toLotsStaffRows(vm.lotTableRows, vm.withdrawalRequestedAt, now);
   const lotTrends = {
     live: vm.liveTrend,
     ended: vm.lotsEndedTrend,
@@ -79,7 +73,18 @@ export default async function AdminLotsPage({
         sales: lotFilterOptions.sales.map((sale) => ({
           id: sale.id,
           label: sale.title,
-          description: [staffStatus("sale", sale.status).label, formatStaffDate(sale.startTime)]
+          description: [
+            saleHeaderStatus(
+              lotFilterOptions.saleStaffById.get(sale.id),
+              {
+                status: sale.status,
+                startTimeIso: new Date(sale.startTime).toISOString(),
+                endTimeIso: sale.endTime ? new Date(sale.endTime).toISOString() : null,
+              },
+              now,
+            ).label,
+            formatStaffDate(sale.startTime),
+          ]
             .filter(Boolean)
             .join(" · "),
         })),

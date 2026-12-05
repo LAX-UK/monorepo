@@ -155,6 +155,9 @@ export async function scheduleSaleLotsForPublish(
         const locked = await saleRepo.findByIdForUpdate(saleId);
         if (!locked) throw new LotError("Sale not found", 404);
         if (locked.status !== "draft") throw new LotError("Only draft sales can be published");
+        // ATG may have taken the sale since readiness was checked: ask again under the lock.
+        const atgConflict = await assertCanPublishOnLax(deps.saleChannelReader, saleId);
+        if (atgConflict) throw atgConflict;
         lots = await publishedLotsStillMatch(lotRepo, saleId, lots);
         if (caps.inheritsLotTiming) {
           for (const l of lots) {

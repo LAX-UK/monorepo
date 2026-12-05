@@ -124,6 +124,11 @@ describe.skipIf(!HAS_DB)("DrizzleAtgLinkReader counts and lot results (integrati
           atgRemoteMissingAt: null,
           atgClosedAt: null,
         });
+        // The sale's own times travel with it, so the state staff see can be read from it alone.
+        expect(ownership.get(ids.publishedSale)).toMatchObject({
+          saleStartTime: start.toISOString(),
+          saleEndTime: end.toISOString(),
+        });
         expect(ownership.get(ids.emptySale)).toMatchObject({
           atgAuctionType: "Timed",
           atgLastPolledAt: null,
@@ -139,13 +144,13 @@ describe.skipIf(!HAS_DB)("DrizzleAtgLinkReader counts and lot results (integrati
         const results = await reader.getLotResults([ids.publishedSale, ids.emptySale]);
         const byName = Object.fromEntries(cases.map((c, i) => [c.name, results.get(id(100 + i))]));
         expect(byName).toEqual({
-          waiting: { outcome: "open", hammerPrice: null },
-          offered: { outcome: "open", hammerPrice: null },
-          "not sold": { outcome: "not_sold", hammerPrice: null },
-          "sold by status": { outcome: "sold", hammerPrice: "9200.00" },
-          "sold by flag": { outcome: "sold", hammerPrice: "500.00" },
-          "never polled": { outcome: "open", hammerPrice: null },
-          "unknown status": { outcome: "open", hammerPrice: null },
+          waiting: { outcome: "open", hammerPrice: null, numberOfBids: 0 },
+          offered: { outcome: "open", hammerPrice: null, numberOfBids: 0 },
+          "not sold": { outcome: "not_sold", hammerPrice: null, numberOfBids: 0 },
+          "sold by status": { outcome: "sold", hammerPrice: "9200.00", numberOfBids: 0 },
+          "sold by flag": { outcome: "sold", hammerPrice: "500.00", numberOfBids: 0 },
+          "never polled": { outcome: "open", hammerPrice: null, numberOfBids: 0 },
+          "unknown status": { outcome: "open", hammerPrice: null, numberOfBids: 0 },
         });
 
         expect(await reader.getLotResults([])).toEqual(new Map());

@@ -5,6 +5,9 @@ export type AtgRemoteStatus = "pending" | "created" | "approved" | "published" |
 
 export type AtgSyncAction = "push" | "publish" | "close";
 
+/** Everything staff can ask the sync to do for one sale: a sync action, or a fresh check of ATG. */
+export type AtgSaleAction = AtgSyncAction | "poll";
+
 // Defined on their own so sale.ts can use them without importing this module (which imports sale.ts).
 import type { AtgDistribution, AtgOwnershipState } from "./selling-platform.js";
 export type {
@@ -240,6 +243,9 @@ export type AtgSaleOwnershipSnapshot = {
   atgRemoteCheckedAt?: string | null;
   atgRemotePublished?: boolean | null;
   atgRemoteMissingAt?: string | null;
+  /** The sale's own times as ISO instants, so the state staff see can be read from this alone. */
+  saleStartTime: string;
+  saleEndTime: string | null;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */
@@ -247,7 +253,22 @@ export type AtgLotPublicResult = {
   outcome: AtgLotOutcome;
   /** The hammer in major units ("9200.00"); null until ATG reports one. */
   hammerPrice: string | null;
+  /** Bids ATG reports on the lot. */
+  numberOfBids: number;
 };
+
+/**
+ * Why a lot ATG holds cannot be moved, detached or deleted in LAX: it sold there, or it has bids.
+ * The server guard and the staff lists read this one rule, so a menu never offers what the server
+ * would refuse. Null when the lot may go.
+ */
+export function atgLotMoveBlock(lot: {
+  sold: boolean;
+  numberOfBids: number;
+}): "sold" | "bids" | null {
+  if (lot.sold) return "sold";
+  return lot.numberOfBids > 0 ? "bids" : null;
+}
 
 /** Shown beside the locked zone field in the sale form. */
 export const ATG_TIME_ZONE_LOCKED_NOTE =

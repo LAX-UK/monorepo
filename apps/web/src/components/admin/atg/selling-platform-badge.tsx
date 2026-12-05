@@ -48,18 +48,3 @@ export function SellingPlatformBadge({
     </span>
   );
 }
-
-/**
- * The compact marker a sales or lots row carries when its record page shows an ATG badge: the
- * row's second badge, after its status.
- */
-export function AtgListMarker({ label }: { label: string }) {
-  return (
-    <span data-atg-marker="">
-      <StatusBadge tone="info">
-        <span aria-hidden>ATG</span>
-        <span className="sr-only">{label}</span>
-      </StatusBadge>
-    </span>
-  );
-}

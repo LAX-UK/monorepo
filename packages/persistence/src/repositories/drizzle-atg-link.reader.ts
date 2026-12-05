@@ -40,6 +40,8 @@ type OwnershipRow = ResolveSaleSellingPlatformInput & {
   atgRemoteCheckedAt: string | null;
   atgRemotePublished: boolean | null;
   atgRemoteMissingAt: string | null;
+  saleStartTime: string;
+  saleEndTime: string | null;
 };
 
 export class DrizzleAtgLinkReader implements IAtgLinkReader {
@@ -148,6 +150,8 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgRemoteCheckedAt: row.atgRemoteCheckedAt,
         atgRemotePublished: row.atgRemotePublished,
         atgRemoteMissingAt: row.atgRemoteMissingAt,
+        saleStartTime: row.saleStartTime,
+        saleEndTime: row.saleEndTime,
       });
     }
     return out;
@@ -204,6 +208,8 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       .select({
         saleId: sale.id,
         saleStatus: sale.status,
+        saleStartTime: sale.startTime,
+        saleEndTime: sale.endTime,
         remoteStatus: atgAuctionLink.remoteStatus,
         atgAuctionId: atgAuctionLink.atgAuctionId,
         approvedAt: atgAuctionLink.atgApprovedAt,
@@ -260,6 +266,8 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgRemoteCheckedAt: iso(row.remoteCheckedAt ?? null),
         atgRemotePublished: row.remotePublished ?? null,
         atgRemoteMissingAt: iso(row.remoteMissingAt ?? null),
+        saleStartTime: row.saleStartTime.toISOString(),
+        saleEndTime: iso(row.saleEndTime ?? null),
       });
     }
     return out;
@@ -294,14 +302,18 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         remoteStatus: atgLotLink.status,
         sold: atgLotLink.sold,
         hammerPrice: atgLotLink.hammerPrice,
+        numberOfBids: atgLotLink.numberOfBids,
       })
       .from(atgLotLink)
+      // A lot moved to another sale is no longer one of this sale's lots on ATG.
+      .innerJoin(lot, and(eq(lot.id, atgLotLink.lotId), eq(lot.saleId, atgLotLink.saleId)))
       .where(inArray(atgLotLink.saleId, saleIds));
     for (const row of rows) {
       const outcome = atgLotOutcome(row);
       out.set(row.lotId, {
         outcome,
         hammerPrice: outcome === "sold" ? row.hammerPrice : null,
+        numberOfBids: row.numberOfBids ?? 0,
       });
     }
     return out;

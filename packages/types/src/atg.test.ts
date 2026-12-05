@@ -3,6 +3,7 @@ import {
   ATG_AUCTION_TYPE_AVAILABLE,
   type AtgRemoteStatus,
   atgCloseAdvice,
+  atgLotMoveBlock,
   atgLotOutcome,
   atgLotSellingBadge,
   atgLotStatusLabel,
@@ -546,5 +547,13 @@ describe("ATG lot outcome and close advice", () => {
     ).toBeNull();
     expect(atgCloseAdvice(published([]), SALE)).toBeNull();
     expect(atgCloseAdvice(published([lot("2", 1, null)]), SALE)).toBeNull();
+  });
+});
+
+describe("atgLotMoveBlock", () => {
+  it("blocks a lot that sold, then a lot with bids, and lets any other go", () => {
+    expect(atgLotMoveBlock({ sold: true, numberOfBids: 3 })).toBe("sold");
+    expect(atgLotMoveBlock({ sold: false, numberOfBids: 2 })).toBe("bids");
+    expect(atgLotMoveBlock({ sold: false, numberOfBids: 0 })).toBeNull();
   });
 });

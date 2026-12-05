@@ -6,7 +6,7 @@ import { AtgClosePrompt } from "@/components/admin/sale-detail/tabs/atg-close-pr
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminAtgJobStateAction, adminAtgSaleActionResultAction } from "@/lib/actions/admin-atg";
 import { actionHint } from "@/lib/admin/atg/action-hint";
-import { closeConfirmBody } from "@/lib/admin/atg/close-confirm";
+import { ATG_CLOSE_CONFIRM_BODY, closeConfirmBody } from "@/lib/admin/atg/close-confirm";
 import { adminLotEditHref } from "@/lib/admin/catalog-route-helpers";
 import { staffAtgAuctionStatus, staffAtgLotStatus } from "@/lib/admin/staff-kit-status";
 import { decimalToMinorUnits } from "@/lib/data/view-models/client-commerce-tab.vm";
@@ -77,7 +77,7 @@ const CONFIRM_COPY: Record<
   },
   close: {
     title: "Close on ATG?",
-    body: "Closes the auction on ATG. This cannot be undone from LAX. Results keep updating for 7 days afterwards. If no lots sold, this sale becomes free to publish on lax.bid.",
+    body: ATG_CLOSE_CONFIRM_BODY,
     label: "Close auction",
     tone: "danger",
     success: "Closing on ATG",

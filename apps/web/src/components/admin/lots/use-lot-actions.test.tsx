@@ -162,6 +162,13 @@ describe("useLotActions", () => {
     expect(publish).toHaveAttribute("title", "Lots in a draft sale are published with the sale");
   });
 
+  it("offers neither Publish nor Withdraw for a lot that sells on ATG", () => {
+    render(<Harness target={{ ...lot, status: "draft", onAtg: true, canDelete: true }} />);
+    expect(screen.queryByRole("button", { name: "Publish lot" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Withdraw lot…" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete lot…" })).toBeInTheDocument();
+  });
+
   it("asks for a reason before withdrawing, and sends it", async () => {
     cancelAction.mockResolvedValue({ ok: true });
     render(<Harness target={lot} />);

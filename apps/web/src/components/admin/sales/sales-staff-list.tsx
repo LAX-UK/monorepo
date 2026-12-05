@@ -1,12 +1,13 @@
 "use client";
 
+import { saleRowActions } from "@/components/admin/sales/sale-row-actions";
 import { SaleSegments } from "@/components/admin/sales/sale-state-line";
 import { type SaleActionTarget, useSaleActions } from "@/components/admin/sales/use-sale-actions";
+import { useSaleAtgActions } from "@/components/admin/sales/use-sale-atg-actions";
 import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operations";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import { ExportButton } from "@/components/exports/export-button";
 import { getSaleBulkOperations } from "@/lib/admin/bulk-ops/sales";
-import { adminSaleDetailTabHref, adminSaleSetupHref } from "@/lib/admin/catalog-route-helpers";
 import { listQueryOf } from "@/lib/admin/list-record";
 import {
   SALES_DEFAULT_SORT,
@@ -96,7 +97,7 @@ export function saleActionTarget(row: SalesStaffRow): SaleActionTarget {
     status: row.statusCode,
     saleroom: row.saleroom,
     canDelete: row.canDelete,
-    sellingOnAtg: row.sellingOnAtg === true,
+    atgRefusal: row.atg?.refusal ?? null,
   };
 }
 
@@ -117,9 +118,14 @@ export function SalesStaffList(props: SalesStaffListProps) {
     [listQuery],
   );
   const saleActions = useSaleActions({ canManageSales: props.canManageSales });
+  const atgActions = useSaleAtgActions();
   const operations = useMemo(
-    () => getSaleBulkOperations(props.canManageSales),
-    [props.canManageSales],
+    () =>
+      getSaleBulkOperations(
+        props.canManageSales,
+        new Map(rows.map((row) => [row.id, saleActionTarget(row)])),
+      ),
+    [props.canManageSales, rows],
   );
   const q = typeof search.q === "string" ? search.q : "";
   const delivery = typeof search.delivery === "string" ? search.delivery : "";
@@ -351,22 +357,16 @@ export function SalesStaffList(props: SalesStaffListProps) {
             : {}),
           rowActions: {
             label: (row) => `Actions for sale ${row.title}`,
-            actions: (row) => [
-              { id: "page", label: "Open sale page", href: recordHref(row) },
-              { id: "lots", label: "Open lots", href: adminSaleDetailTabHref(row.id, "lots") },
-              ...(props.canManageSales && row.editHref
-                ? [{ id: "edit", label: "Edit sale", href: row.editHref }]
-                : []),
-              ...(props.canManageSales && row.statusCode === "draft"
-                ? [{ id: "setup", label: "Continue setup", href: adminSaleSetupHref(row.id) }]
-                : []),
-              {
-                id: "site",
-                label: "View on site",
-                onSelect: () => window.open(row.publicHref, "_blank", "noopener,noreferrer"),
-              },
-              ...saleActions.actionsFor(saleActionTarget(row)),
-            ],
+            actions: (row) =>
+              saleRowActions({
+                row,
+                recordHref: recordHref(row),
+                canManageSales: props.canManageSales,
+                atgActions: row.atg
+                  ? atgActions.actionsFor({ id: row.id, title: row.title, atg: row.atg })
+                  : [],
+                lifecycleActions: saleActions.actionsFor(saleActionTarget(row)),
+              }),
           },
         }}
         pageSize={{
@@ -376,6 +376,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
         pagination={props.pagination}
       />
       {saleActions.dialogs}
+      {atgActions.dialogs}
     </>
   );
 }

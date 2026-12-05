@@ -1,3 +1,4 @@
+import type { LotStaffRead } from "@auction/domain";
 import type { Lot } from "@auction/types";
 
 export type AdminLotLifecycleSummary = {
@@ -61,6 +62,8 @@ export type AdminLotListRow = Lot & {
   lifecycleSummary?: AdminLotLifecycleSummary;
   connectRequired?: boolean;
   deleteEligibility?: LotDeleteEligibility | null;
+  /** A lot on ATG: what the staff state rule reads of it. */
+  staff?: LotStaffRead;
 };
 
 export class AdminLotBrowseError extends Error {

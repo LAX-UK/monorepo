@@ -86,6 +86,7 @@ import { reportHeldErasureNeedsStaff } from "./infrastructure/held-erasure-alert
 import { HttpIdentityDataRequestsClient } from "./infrastructure/http-identity-data-requests.client.js";
 import { HttpIdentityIssuerClient } from "./infrastructure/http-identity-issuer.client.js";
 import { IdentityAddressBookRepository } from "./infrastructure/identity-address-book.repository.js";
+import { RateLimitedAtgPollThrottle } from "./infrastructure/rate-limited-atg-poll-throttle.js";
 import { RedisIdempotencyStore } from "./infrastructure/redis-idempotency.store.js";
 import { RedisOAuthAttributionStore } from "./infrastructure/redis-oauth-attribution.store.js";
 import { StaffAdministratorDirectory } from "./infrastructure/staff-administrators.js";
@@ -352,6 +353,7 @@ export function createContainer(env: Env): Container {
     legalEntityRepository: repos.legalEntityRepository,
     invoicedSalePriceReader: repos.invoicedSalePriceReader,
     saleListReadService: catalog.saleListReadService,
+    lotStaffReadService: catalog.lotStaffReadService,
     saleResultsSummaryService: catalog.saleResultsSummaryService,
     repoFactory: repos.repoFactory,
     saleroomService: biddingSaleroom.saleroomService,
@@ -615,6 +617,8 @@ export function createContainer(env: Env): Container {
     infra.atgSyncQueue,
     env.ATG_WHITE_LABEL_BASE_URL ?? null,
     appLog,
+    () => new Date(),
+    new RateLimitedAtgPollThrottle(infra.rateLimitStore),
   );
 
   const inventoryMoves = createInventoryMoveServices({
@@ -643,6 +647,7 @@ export function createContainer(env: Env): Container {
     conditionReportService: catalog.conditionReportService,
     saleService: catalog.saleService,
     saleListReadService: catalog.saleListReadService,
+    lotStaffReadService: catalog.lotStaffReadService,
     saleResultsSummaryService: catalog.saleResultsSummaryService,
     pressArchiveReadService: catalog.pressArchiveReadService,
     saleSoftDeleteService: catalog.saleSoftDeleteService,
