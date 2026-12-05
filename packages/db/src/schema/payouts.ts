@@ -5,6 +5,7 @@ import {
   check,
   date,
   index,
+  integer,
   numeric,
   pgTable,
   text,
@@ -78,6 +79,22 @@ export const payout = pgTable(
     paidMethod: text("paid_method").$type<"stripe" | "outside_stripe" | "none">(),
     /** Why a `void` payout was closed with no money moved (for example "Payment undone"). */
     closedNote: text("closed_note"),
+    /**
+     * The moment the payout left `scheduled` (migration 0428); empty while it is open, and for a
+     * payout that left before the column existed.
+     */
+    frozenAt: timestamp("frozen_at", { mode: "date", withTimezone: true }),
+    /**
+     * Whether the payout's Books bill is dated the day the payout was created (true) or the day it
+     * was frozen (false). True for every payout that exists before the open-payout model, so a bill
+     * already registered is rebuilt with the same dates; payouts made for that model are false.
+     */
+    billAtCreation: boolean("bill_at_creation").notNull().default(true),
+    /**
+     * 1 for the payout's own bill; higher once an earlier bill was cancelled before it was sent and
+     * the payout is billed again under a new reference. Raised only by the reviewed backfill.
+     */
+    billVersion: integer("bill_version").notNull().default(1),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -102,6 +119,11 @@ export const payout = pgTable(
     check(
       "payout_paid_method_check",
       sql`${table.paidMethod} IS NULL OR (${table.paidMethod} IN ('stripe', 'outside_stripe', 'none') AND ${table.status} IN ('paid', 'reversed'))`,
+    ),
+    check("payout_bill_version_check", sql`${table.billVersion} >= 1`),
+    check(
+      "payout_frozen_at_check",
+      sql`${table.frozenAt} IS NULL OR ${table.status} <> 'scheduled'`,
     ),
   ],
 );

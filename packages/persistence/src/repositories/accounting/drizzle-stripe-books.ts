@@ -442,17 +442,26 @@ export class DrizzleStripeReconciliationStore implements IStripeReconciliationSt
     target: { readonly provider: "books"; readonly mode: string },
   ): Promise<readonly PayoutKindTotals[]> {
     // The ledger side: each payout of the day, its LAX reference and what it owes (pence). Bid's
-    // bill is dated the day the payout was made; a Shop payout is billed when it is paid.
+    // bill is dated the day the payout stopped taking lines (the day it was made, for a payout
+    // whose bill was dated at creation) and is the payout's own version of it; a payout still open
+    // or closed with nothing sent has no bill unless an earlier release raised one at creation. A
+    // Shop payout is billed when it is paid.
+    const billSource = sql`lower(p.id::text) || case when p.bill_version > 1 then '-' || p.bill_version::text else '' end`;
     const owed =
       entity === "london_auction_xchange"
         ? sql`
-          select 'bill'::text as kind, 'LAX-BID-BILL-' || lower(p.id::text) as reference,
+          select 'bill'::text as kind, 'LAX-BID-BILL-' || ${billSource} as reference,
                  round(p.net_amount * 100)::bigint as pence
             from payout p
-           where (p.created_at at time zone 'Europe/London')::date = ${day}::date
+           where (case when p.bill_at_creation or p.frozen_at is null then p.created_at
+                       else p.frozen_at end at time zone 'Europe/London')::date = ${day}::date
              and p.net_amount > 0
+             and (p.status not in ('scheduled', 'void')
+                  or exists (select 1 from accounting_document b
+                              where b.product = 'bid' and b.kind = 'bill' and b.state <> 'cancelled'
+                                and b.lax_reference = 'LAX-BID-BILL-' || ${billSource}))
           union all
-          select 'bill_payment', 'LAX-BID-BPAY-' || lower(p.id::text),
+          select 'bill_payment', 'LAX-BID-BPAY-' || ${billSource},
                  round(p.net_amount * 100)::bigint
             from payout p
            where p.status = 'paid'

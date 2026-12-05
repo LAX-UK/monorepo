@@ -300,6 +300,17 @@ function payoutTakesLinesSql(): SQL | undefined {
   );
 }
 
+/**
+ * The freeze moment a status change writes. Leaving `scheduled` stamps it (once); a payout back to
+ * `scheduled` has none. A change between two other statuses leaves it as it was.
+ */
+function frozenAtFor(status: PayoutStatus): { frozenAt: Date | null | SQL } {
+  if (status === "scheduled") return { frozenAt: null };
+  return {
+    frozenAt: sql`CASE WHEN ${payout.status} = 'scheduled' THEN now() ELSE ${payout.frozenAt} END`,
+  };
+}
+
 export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProcessorReader {
   constructor(private readonly db: Database) {}
 
@@ -316,6 +327,8 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
         netAmount: input.netAmount,
         currency: input.currency,
         status: "scheduled",
+        // Billed when it stops taking lines, so the bill is dated that day (migration 0428).
+        billAtCreation: false,
         ...sellerTermsTotalsColumns(input.sellerTermsTotals),
       })
       .returning();
@@ -757,10 +770,11 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
   ): Promise<Payout> {
     const updateValues: {
       status: PayoutStatus;
+      frozenAt: Date | null | SQL;
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
-    } = { status: patch.status as PayoutStatus };
+    } = { status: patch.status as PayoutStatus, ...frozenAtFor(patch.status as PayoutStatus) };
     if (patch.stripeTransferId !== undefined) {
       updateValues.stripeTransferId = patch.stripeTransferId;
     }
@@ -791,10 +805,11 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
   ): Promise<Payout | null> {
     const updateValues: {
       status: PayoutStatus;
+      frozenAt: Date | null | SQL;
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
-    } = { status: patch.status as PayoutStatus };
+    } = { status: patch.status as PayoutStatus, ...frozenAtFor(patch.status as PayoutStatus) };
     if (patch.stripeTransferId !== undefined) {
       updateValues.stripeTransferId = patch.stripeTransferId;
     }
@@ -818,6 +833,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
   ): Promise<Payout> {
     const updateValues: {
       status: PayoutStatus;
+      frozenAt: Date | null | SQL;
       stripeTransferId: string;
       stripeFee?: string;
       netAmount?: string;
@@ -825,6 +841,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       failureReason?: string | null;
     } = {
       status: patch.status as PayoutStatus,
+      ...frozenAtFor(patch.status as PayoutStatus),
       stripeTransferId: patch.stripeTransferId,
     };
 
