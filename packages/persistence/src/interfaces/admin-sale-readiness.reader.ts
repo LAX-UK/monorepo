@@ -1,7 +1,13 @@
+import type { StaffSaleBucket } from "@auction/domain";
+
 export type AdminSaleReadinessSourceRow = {
   saleId: string;
   title: string;
   status: string;
+  /** The group the sale counts in for staff (`saleStaffState`): a sale ATG owns reads Upcoming or Live. */
+  staffBucket: StaffSaleBucket;
+  /** ATG owns the sale: its auction is published there, or closed with lots sold. */
+  atgOwned: boolean;
   deliveryMode: string;
   startTime: Date | null;
   lotsTotal: number;

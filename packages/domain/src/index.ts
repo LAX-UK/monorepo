@@ -1653,3 +1653,12 @@ export {
   type StaffLotPhase,
   type StaffLotState,
 } from "./lot-staff-state.js";
+export {
+  STAFF_LOT_OUTCOME_LABEL,
+  STAFF_LOT_PHASE_LABEL,
+  STAFF_LOT_STATUS_LABEL,
+  STAFF_SALE_OVERLAY_LABEL,
+  STAFF_SALE_PHASE_LABEL,
+  STAFF_SALE_RUNS_ON_LABEL,
+  staffSaleStateLabel,
+} from "./staff-state-words.js";

@@ -14,6 +14,7 @@ import type { IExportDomainEventsQuery } from "./ports/export-domain-events.quer
 import type { ILegalEntityRepository } from "./ports/legal-entity-repository.js";
 import type { IPaymentWriteRepository } from "./ports/payment-write.js";
 import type { IPayoutRepository } from "./ports/payout-repository.js";
+import type { IExportStaffStateReader } from "./ports/staff-state.js";
 import { createSalesProvider } from "./sales.provider.js";
 import { createSubmissionsProvider } from "./submissions.provider.js";
 import type { ExportProvider } from "./types.js";
@@ -27,14 +28,16 @@ export interface IExportProviderDeps {
   domainEvents: IExportDomainEventsQuery;
   payoutRepo: Pick<IPayoutRepository, "list" | "countMatching">;
   legalEntityRepo: Pick<ILegalEntityRepository, "findActiveMembership">;
+  /** The state staff see of the sales and lots on each page of a sales or lots export. */
+  staffState: IExportStaffStateReader;
 }
 
 export function createExportProviders(
   deps: IExportProviderDeps,
 ): Map<ExportEntityType, ExportProvider> {
   return new Map([
-    ["lots", createLotsProvider(deps.lotRepo) as ExportProvider],
-    ["sales", createSalesProvider(deps.saleRepo) as ExportProvider],
+    ["lots", createLotsProvider(deps.lotRepo, deps.staffState) as ExportProvider],
+    ["sales", createSalesProvider(deps.saleRepo, deps.staffState) as ExportProvider],
     ["submissions", createSubmissionsProvider(deps.submissionRepo) as ExportProvider],
     ["clients", createClientsProvider(deps.adminUserReader) as ExportProvider],
     ["payments", createPaymentsProvider(deps.paymentRepo) as ExportProvider],

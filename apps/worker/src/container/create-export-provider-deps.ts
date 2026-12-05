@@ -4,19 +4,27 @@ import {
   DrizzleExportDomainEventsQuery,
   DrizzleExportLegalEntityReader,
   DrizzleExportPayoutReader,
+  ExportStaffStateReader,
 } from "@auction/exports/infrastructure";
 import type { IExportProviderDeps } from "@auction/exports/providers";
 import {
+  DrizzleAtgLinkReader,
   DrizzleItemSubmissionRepository,
   DrizzleLotRepository,
   DrizzlePaymentRepository,
   DrizzleSaleRepository,
+  DrizzleSaleroomPausedReader,
 } from "@auction/persistence/repositories";
 
-export function createExportProviderDeps(db: Database): IExportProviderDeps {
+export function createExportProviderDeps(
+  db: Database,
+  /** False where the ATG integration is switched off: nothing is polled there. */
+  atgSyncEnabled: boolean,
+): IExportProviderDeps {
+  const saleRepo = new DrizzleSaleRepository(db);
   return {
     lotRepo: new DrizzleLotRepository(db),
-    saleRepo: new DrizzleSaleRepository(db),
+    saleRepo,
     submissionRepo: new DrizzleItemSubmissionRepository(db),
     adminUserReader: new DrizzleExportAdminUserReader(db),
     // The staff Payments list's own query, so an export holds exactly the rows the list shows.
@@ -24,5 +32,11 @@ export function createExportProviderDeps(db: Database): IExportProviderDeps {
     domainEvents: new DrizzleExportDomainEventsQuery(db),
     payoutRepo: new DrizzleExportPayoutReader(db),
     legalEntityRepo: new DrizzleExportLegalEntityReader(db),
+    staffState: new ExportStaffStateReader({
+      saleRepo,
+      channelReader: new DrizzleAtgLinkReader(db),
+      pausedRooms: new DrizzleSaleroomPausedReader(db),
+      atgSyncEnabled,
+    }),
   };
 }

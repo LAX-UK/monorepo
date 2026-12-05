@@ -12,6 +12,8 @@ export const adminSaleReadinessRowSchema = z.object({
   title: z.string(),
   status: z.string(),
   deliveryMode: z.string(),
+  /** Where the sale runs; a sale on ATG has no lot setup to finish on LAX. */
+  runsOn: z.enum(["lax", "atg"]).default("lax"),
   startTime: z.string().nullable(),
   daysToStart: z.number().int().nullable(),
   lotsTotal: z.number().int().nonnegative(),
