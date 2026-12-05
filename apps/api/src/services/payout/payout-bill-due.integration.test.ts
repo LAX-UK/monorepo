@@ -50,9 +50,8 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
   const userId = `bill-due-${run}`;
   const buyerId = randomUUID();
   const sellerId = randomUUID();
-  const lotId = randomUUID();
+  const lotIds: string[] = [];
   const payoutIds: string[] = [];
-  let paymentId: string;
   const store: FakeTransfer[] = [];
   let createFails = false;
   let connectReady = true;
@@ -103,6 +102,42 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
     () => ({ listProcessorUserIds: async () => [] }),
   );
 
+  /** A sold lot and its captured payment: a sale line belongs to exactly one payout. */
+  async function newSale(): Promise<string> {
+    const now = new Date();
+    const lotId = randomUUID();
+    lotIds.push(lotId);
+    await db.insert(lot).values({
+      id: lotId,
+      title: "Bill due",
+      images: [],
+      auctionType: "english",
+      startingPrice: "10.00",
+      currentPrice: "100.00",
+      minBidIncrement: "10.00",
+      startTime: new Date(now.getTime() - 3 * 86_400_000),
+      endTime: new Date(now.getTime() - 86_400_000),
+      status: "ended",
+      sellerLegalEntityId: sellerId,
+      winnerId: userId,
+      buyerLegalEntityId: buyerId,
+    });
+    const [paid] = await db
+      .insert(payment)
+      .values({
+        lotId,
+        buyerId: userId,
+        buyerLegalEntityId: buyerId,
+        sellerLegalEntityId: sellerId,
+        amount: "100.00",
+        platformFee: "5.00",
+        status: "captured",
+        stripeChargeId: `ch_bill_due_${randomUUID().slice(0, 8)}`,
+      })
+      .returning({ id: payment.id });
+    return paid?.id as string;
+  }
+
   async function newPayout(net = "95.00", status: "scheduled" | "failed" = "scheduled") {
     const gross = Number(net) < 0 ? "0.00" : (Number(net) + 5).toFixed(2);
     const platformFee = Number(net) < 0 ? (-Number(net)).toFixed(2) : "5.00";
@@ -119,7 +154,12 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
     payoutIds.push(made.id);
     await db.insert(payoutLine).values(
       Number(net) > 0
-        ? { payoutId: made.id, paymentId, amount: net, kind: "sale" as const }
+        ? {
+            payoutId: made.id,
+            paymentId: await newSale(),
+            amount: net,
+            kind: "sale" as const,
+          }
         : {
             payoutId: made.id,
             amount: net,
@@ -149,7 +189,6 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
       ?.status;
 
   beforeAll(async () => {
-    const now = new Date();
     await seedIdentityUserFixtures(db, [
       { id: userId, name: "Bill Due", email: `${userId}@integration.test` },
     ]);
@@ -163,43 +202,14 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
         status: "approved" as const,
       })),
     );
-    await db.insert(lot).values({
-      id: lotId,
-      title: "Bill due",
-      images: [],
-      auctionType: "english",
-      startingPrice: "10.00",
-      currentPrice: "100.00",
-      minBidIncrement: "10.00",
-      startTime: new Date(now.getTime() - 3 * 86_400_000),
-      endTime: new Date(now.getTime() - 86_400_000),
-      status: "ended",
-      sellerLegalEntityId: sellerId,
-      winnerId: userId,
-      buyerLegalEntityId: buyerId,
-    });
-    const [paid] = await db
-      .insert(payment)
-      .values({
-        lotId,
-        buyerId: userId,
-        buyerLegalEntityId: buyerId,
-        sellerLegalEntityId: sellerId,
-        amount: "100.00",
-        platformFee: "5.00",
-        status: "captured",
-        stripeChargeId: `ch_bill_due_${run}`,
-      })
-      .returning({ id: payment.id });
-    paymentId = paid?.id as string;
   });
 
   afterAll(async () => {
     await db.delete(domainEvent).where(inArray(domainEvent.aggregateId, payoutIds));
     await db.delete(payoutLine).where(inArray(payoutLine.payoutId, payoutIds));
     await db.delete(payout).where(inArray(payout.id, payoutIds));
-    await db.delete(payment).where(eq(payment.lotId, lotId));
-    await db.delete(lot).where(eq(lot.id, lotId));
+    await db.delete(payment).where(inArray(payment.lotId, lotIds));
+    await db.delete(lot).where(inArray(lot.id, lotIds));
     await db.delete(legalEntity).where(inArray(legalEntity.id, [buyerId, sellerId]));
     await deleteIdentityUserFixtures(db, [userId]);
   });
