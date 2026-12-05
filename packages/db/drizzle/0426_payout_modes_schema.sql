@@ -13,8 +13,10 @@
 -- A held line keeps its payout_line row: payout_id is NULL and held_at, held_reason, held_cause and
 -- held_legal_entity_id are set. A line is on a payout or held, never both and never neither. The
 -- unique indexes that include payout_id cannot see held rows (NULLs never collide), so held rows
--- get their own partial unique indexes keyed by seller. Partial indexes work on every Postgres
--- version and key held rows by seller explicitly.
+-- get their own partial unique indexes keyed by seller. The source-event index is NULLS NOT
+-- DISTINCT (Postgres 16, which test and production run), so a held line with no payment is kept to
+-- one per event too; the payment index needs no such rule because it only covers lines with a
+-- payment.
 --
 -- Existing rows are left as they are and satisfy every new check: new columns are NULL or constant
 -- defaults. Classifying existing payouts (paid_method, one legacy disbursement per transferred
@@ -90,6 +92,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "payout_line_held_payment_kind_uidx"
 --> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "payout_line_held_source_event_uidx"
   ON "payout_line" ("held_legal_entity_id", "payment_id", "kind", "source_event_id")
+  NULLS NOT DISTINCT
   WHERE "payout_id" IS NULL AND "source_event_id" IS NOT NULL;
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "payout_disbursement" (
@@ -153,6 +156,11 @@ CREATE TABLE IF NOT EXISTS "payout_disbursement" (
         AND "reference" IS NULL AND "paid_from_account" IS NULL AND "proof_object_key" IS NULL
         AND "bank_details_checked" = false AND "reason" IS NULL
         AND "voided_at" IS NULL AND "voided_by_user_id" IS NULL AND "void_reason" IS NULL)
+  ),
+  -- A key into private storage, never an address or a path out of the folder.
+  CONSTRAINT "payout_disbursement_proof_key_check" CHECK (
+    "proof_object_key" IS NULL
+    OR ("proof_object_key" ~ '^[A-Za-z0-9][A-Za-z0-9._/-]*$' AND "proof_object_key" !~ '\.\.')
   ),
   CONSTRAINT "payout_disbursement_outside_method_check" CHECK (
     "outside_method" IS NULL OR "outside_method" IN ('bank_transfer', 'cheque', 'other')
@@ -253,7 +261,7 @@ CREATE TABLE IF NOT EXISTS "payout_approval" (
 CREATE INDEX IF NOT EXISTS "payout_approval_payout_idx" ON "payout_approval" ("payout_id");
 --> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "payout_approval_payment_open_uidx"
-  ON "payout_approval" ("payout_id", "method")
+  ON "payout_approval" ("payout_id")
   WHERE "kind" = 'payment' AND "withdrawn_at" IS NULL AND "consumed_at" IS NULL;
 --> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "payout_approval_adjustment_open_uidx"

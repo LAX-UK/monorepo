@@ -147,6 +147,16 @@ async function ledgerEntries(pool: pg.Pool): Promise<number[]> {
   return rows.map((r) => Number(r.created_at));
 }
 
+/** The report runs in one read-only snapshot, so it needs one connection rather than the pool. */
+async function reportBackfill(pool: pg.Pool) {
+  const client = await pool.connect();
+  try {
+    return await reportPayoutModesBackfill(client);
+  } finally {
+    client.release();
+  }
+}
+
 /** The backfill runs a transaction, so it needs one connection rather than the pool. */
 async function applyBackfill(pool: pg.Pool) {
   const client = await pool.connect();
@@ -385,6 +395,13 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       expect(await insertLine({ kind: "dispute", source_event_id: "evt_1" })).toBe("none");
       expect(await insertLine({ kind: "dispute", source_event_id: "evt_1" })).toBe(UNIQUE);
       expect(await insertLine({ kind: "dispute", source_event_id: "evt_2" })).toBe(UNIQUE);
+      // Even with no payment, a held line is kept to one per event.
+      expect(
+        await insertLine({ kind: "reversal", payment_id: null, source_event_id: "evt_r" }),
+      ).toBe("none");
+      expect(
+        await insertLine({ kind: "reversal", payment_id: null, source_event_id: "evt_r" }),
+      ).toBe(UNIQUE);
       // A held line rejoins a payout in one statement, passing to the other set of indexes.
       const rejoin = await refusedWith(
         pool,
@@ -462,6 +479,9 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         recorded_by_user_id: world.staffA,
       };
       expect(await insert({ ...hand, reference: "ab" })).toBe(CHECK);
+      // Proof is a key into private storage, never an address or a path out of the folder.
+      expect(await insert({ ...hand, proof_object_key: "https://files.test/p.pdf" })).toBe(CHECK);
+      expect(await insert({ ...hand, proof_object_key: "../p.pdf" })).toBe(CHECK);
       expect(await insert({ ...hand, bank_details_checked: false })).toBe(CHECK);
       expect(await insert({ ...hand, outside_method: "other" })).toBe(CHECK);
       expect(
@@ -496,7 +516,8 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         );
       expect(await request("outside_stripe")).toBe("none");
       expect(await request("outside_stripe")).toBe(UNIQUE);
-      expect(await request("stripe")).toBe("none");
+      // One open payment approval per payout, whichever way of paying it was given for.
+      expect(await request("stripe")).toBe(UNIQUE);
       expect(await request(null)).toBe(CHECK);
       expect(await request("cash")).toBe(CHECK);
       // The approver is never the requester.
@@ -504,7 +525,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         await refusedWith(
           pool,
           `update payout_approval set approved_by_user_id = $1, approved_at = now(), approved_on = current_date
-            where method = 'stripe'`,
+            where method = 'outside_stripe'`,
           [world.staffA],
         ),
       ).toBe(CHECK);
@@ -512,7 +533,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         await refusedWith(
           pool,
           `update payout_approval set approved_by_user_id = $1, approved_at = now(), approved_on = current_date
-            where method = 'stripe'`,
+            where method = 'outside_stripe'`,
           [world.staffB],
         ),
       ).toBe("none");
@@ -521,14 +542,14 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         await refusedWith(
           pool,
           `update payout_approval set withdrawn_at = now(), withdrawn_by_user_id = $1, withdrawn_reason = 'changed'
-            where method = 'stripe'`,
+            where method = 'outside_stripe'`,
           [world.staffB],
         ),
       ).toBe("none");
       expect(
         await refusedWith(
           pool,
-          "update payout_approval set consumed_at = now() where method = 'stripe'",
+          "update payout_approval set consumed_at = now() where method = 'outside_stripe'",
         ),
       ).toBe(CHECK);
       expect(await request("stripe")).toBe("none");
@@ -641,10 +662,27 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       await runMigrationsPerTransactionThrough(pool, THROUGH_0425);
       const world = await seedWorld(pool);
       const stripePaid = await seedPayout(pool, world, { status: "paid", transferId: "tr_a1" });
+      // A Stripe reversal sets the payout reversed, adds a negative reversal line and works the
+      // net out again from the lines: a full reversal leaves a net of zero, a partial one the rest.
       const stripeReversed = await seedPayout(pool, world, {
         status: "reversed",
         transferId: "tr_a2",
+        net: "0.00",
       });
+      const partlyReversed = await seedPayout(pool, world, {
+        status: "reversed",
+        transferId: "tr_a2b",
+        net: "4700.00",
+      });
+      for (const [id, amount] of [
+        [stripeReversed, "-5000.00"],
+        [partlyReversed, "-300.00"],
+      ] as const) {
+        await pool.query(
+          "insert into payout_line (payout_id, amount, kind) values ($1, $2, 'reversal')",
+          [id, amount],
+        );
+      }
       const inTransit = await seedPayout(pool, world, {
         status: "in_transit",
         transferId: "tr_a3",
@@ -672,7 +710,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         [stripePaid],
       );
 
-      const report = await reportPayoutModesBackfill(pool);
+      const report = await reportBackfill(pool);
       const byId = new Map(report.payouts.map((p) => [p.payoutId, p]));
       expect(byId.get(stripePaid)).toMatchObject({
         bucket: "stripe_transfer",
@@ -682,6 +720,13 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       expect(byId.get(stripeReversed)).toMatchObject({
         addsDisbursement: true,
         setsPaidMethod: null,
+        netMinor: 0,
+        reversedMinor: 500000,
+      });
+      expect(byId.get(partlyReversed)).toMatchObject({
+        addsDisbursement: true,
+        netMinor: 470000,
+        reversedMinor: 30000,
       });
       expect(byId.get(inTransit)).toMatchObject({ addsDisbursement: true, setsPaidMethod: null });
       expect(byId.get(zeroNet)).toMatchObject({
@@ -708,7 +753,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       expect(report.clawbackPending).toEqual([{ payoutId: clawback, netMinor: -3000 }]);
       expect(report.statements.payoutsWithStoredAddress).toBe(1);
       expect(report.counts).toEqual({
-        legacyStripeDisbursements: 4,
+        legacyStripeDisbursements: 5,
         legacyOutsideStripeDisbursements: 1,
         paidMethodStripe: 2,
         paidMethodOutsideStripe: 1,
@@ -722,7 +767,9 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       );
 
       const result = await applyBackfill(pool);
-      expect(result).toEqual({
+      // The per-payout list printed by --apply is the one the dry run showed.
+      expect(result.payouts).toEqual(report.payouts);
+      expect(result).toMatchObject({
         legacyStripeDisbursementsAdded: report.counts.legacyStripeDisbursements,
         legacyOutsideStripeDisbursementsAdded: report.counts.legacyOutsideStripeDisbursements,
         paidMethodsSet:
@@ -745,10 +792,13 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
                 stripe_transfer_id, reference, outside_method, legacy
            from payout_disbursement order by created_at, payout_id`,
       );
-      expect(movements.rows).toHaveLength(5);
+      expect(movements.rows).toHaveLength(6);
       expect(
         movements.rows.find((r: { payout_id: string }) => r.payout_id === stripeReversed),
-      ).toMatchObject({ method: "stripe", amount_minor: 10000, reversed: 10000, legacy: true });
+      ).toMatchObject({ method: "stripe", amount_minor: 500000, reversed: 500000, legacy: true });
+      expect(
+        movements.rows.find((r: { payout_id: string }) => r.payout_id === partlyReversed),
+      ).toMatchObject({ method: "stripe", amount_minor: 500000, reversed: 30000, legacy: true });
       expect(
         movements.rows.find((r: { payout_id: string }) => r.payout_id === byHand),
       ).toMatchObject({
@@ -766,7 +816,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       }
 
       // Running it again changes nothing, and the report is empty of work.
-      const again = await reportPayoutModesBackfill(pool);
+      const again = await reportBackfill(pool);
       expect(again.counts).toEqual({
         legacyStripeDisbursements: 0,
         legacyOutsideStripeDisbursements: 0,
@@ -775,7 +825,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         paidMethodNone: 0,
         unclassified: 3,
       });
-      expect(await applyBackfill(pool)).toEqual({
+      expect(await applyBackfill(pool)).toMatchObject({
         legacyStripeDisbursementsAdded: 0,
         legacyOutsideStripeDisbursementsAdded: 0,
         paidMethodsSet: 0,
@@ -829,7 +879,7 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
         "select count(*)::int as n from payout_line where payout_id = $1",
         [newer],
       );
-      const report = await reportPayoutModesBackfill(pool);
+      const report = await reportBackfill(pool);
       expect(report.combine.sellers).toEqual([
         {
           legalEntityId: world.sellerId,

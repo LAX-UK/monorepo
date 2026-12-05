@@ -214,6 +214,8 @@ export const payoutLine = pgTable(
       sql`(${table.payBy} IS NULL OR (${table.paidOn} IS NOT NULL AND ${table.clearedOn} IS NOT NULL)) AND (${table.paidOn} IS NULL OR ${table.clearedOn} IS NULL OR ${table.clearedOn} >= ${table.paidOn})`,
     ),
     // Held rows have no payout, so the indexes above cannot see them: they are keyed by seller.
+    // The source-event index is NULLS NOT DISTINCT in the database (Postgres 16), so a held line
+    // with no payment is also kept to one per event; drizzle cannot declare that on an index.
     uniqueIndex("payout_line_held_payment_kind_uidx")
       .on(table.heldLegalEntityId, table.paymentId, table.kind)
       .where(sql`${table.payoutId} IS NULL AND ${table.paymentId} IS NOT NULL`),

@@ -36,7 +36,10 @@ export type ClassifiedPayout = {
   payoutId: string;
   legalEntityId: string;
   status: string;
+  /** The payout's net today, after any Stripe reversal lines were taken off it. */
   netMinor: number;
+  /** What Stripe took back, from the payout's reversal lines (zero when none). */
+  reversedMinor: number;
   stripeTransferId: string | null;
   bucket: PayoutModesBucket;
   /** The legacy money movement this run would add. */
@@ -83,6 +86,8 @@ export type PayoutModesReport = {
 };
 
 export type PayoutModesApplyResult = {
+  /** The payouts classified inside the transaction, before anything was written. */
+  payouts: ClassifiedPayout[];
   legacyStripeDisbursementsAdded: number;
   legacyOutsideStripeDisbursementsAdded: number;
   paidMethodsSet: number;
@@ -91,16 +96,25 @@ export type PayoutModesApplyResult = {
 /**
  * One row per payout, with the rule that covers it. Payout rules, in order:
  *  - a Stripe transfer ID (`tr_` and letters or digits) on a payout that is in transit, paid or
- *    reversed, with a net of zero or more: stripe_transfer. The same ID on an open, failed or
+ *    reversed, with a net of zero or more and no negative reversal total: stripe_transfer. The
+ *    money movement is for the net plus what was reversed, and records the reversed part. The same ID on an open, failed or
  *    blocked payout is not written: a transfer there is not confirmed, so it is listed;
  *  - paid, net zero, no transfer or the zero-amount marker: zero_net;
  *  - paid with a transfer ID that is neither a Stripe one nor the marker: outside_text;
  *  - any other payout that is paid without a method, or has a transfer ID: unclassified.
  */
 const CLASSIFIED_PAYOUTS = `
-  classified AS (
+  measured AS (
+    -- A Stripe reversal adds a negative reversal line and the payout's net is worked out again from
+    -- its lines, so the transfer was for the net today plus what was reversed.
     SELECT p.id, p.legal_entity_id, p.status, p.stripe_transfer_id, p.paid_method, p.processed_at,
-           p.created_at, round(p.net_amount * 100)::bigint AS net_minor,
+           p.created_at, p.net_amount, round(p.net_amount * 100)::bigint AS net_minor,
+           COALESCE((SELECT -sum(round(l.amount * 100)) FROM payout_line l
+                      WHERE l.payout_id = p.id AND l.kind = 'reversal'), 0)::bigint AS reversed_minor
+      FROM payout p
+  ),
+  classified AS (
+    SELECT p.*,
            EXISTS (SELECT 1 FROM payout_disbursement d WHERE d.payout_id = p.id AND d.legacy)
              AS has_legacy,
            EXISTS (
@@ -110,6 +124,7 @@ const CLASSIFIED_PAYOUTS = `
            ) AS marked_paid_by_hand,
            CASE
              WHEN p.stripe_transfer_id ~ '^tr_[A-Za-z0-9]+$' AND p.net_amount >= 0
+               AND p.reversed_minor >= 0
                AND p.status IN ('in_transit', 'paid', 'reversed')
                THEN 'stripe_transfer'
              WHEN p.status = 'paid' AND p.net_amount = 0
@@ -123,7 +138,7 @@ const CLASSIFIED_PAYOUTS = `
              WHEN (p.status = 'paid' AND p.paid_method IS NULL) OR p.stripe_transfer_id IS NOT NULL
                THEN 'unclassified'
            END AS bucket
-      FROM payout p
+      FROM measured p
   ),
   actions AS (
     SELECT c.*,
@@ -144,6 +159,7 @@ type ClassifiedRow = {
   legal_entity_id: string;
   status: string;
   net_minor: string;
+  reversed_minor: string;
   stripe_transfer_id: string | null;
   bucket: PayoutModesBucket | null;
   adds_disbursement: boolean;
@@ -154,7 +170,7 @@ type ClassifiedRow = {
 export async function classifyPayouts(client: BackfillConnection): Promise<ClassifiedPayout[]> {
   const { rows } = await client.query(
     `WITH ${CLASSIFIED_PAYOUTS}
-     SELECT id, legal_entity_id, status, net_minor, stripe_transfer_id, bucket,
+     SELECT id, legal_entity_id, status, net_minor, reversed_minor, stripe_transfer_id, bucket,
             adds_disbursement, sets_paid_method, marked_paid_by_hand
        FROM actions
       WHERE bucket = 'unclassified' OR adds_disbursement OR sets_paid_method IS NOT NULL
@@ -165,6 +181,7 @@ export async function classifyPayouts(client: BackfillConnection): Promise<Class
     legalEntityId: row.legal_entity_id,
     status: row.status,
     netMinor: Number(row.net_minor),
+    reversedMinor: Number(row.reversed_minor),
     stripeTransferId: row.stripe_transfer_id,
     bucket: row.bucket ?? "unclassified",
     addsDisbursement: row.adds_disbursement,
@@ -266,10 +283,25 @@ async function booksBillsToVoid(client: BackfillConnection): Promise<BooksBillTo
   }));
 }
 
-/** Reads only: takes no locks beyond a snapshot and writes nothing. */
+/**
+ * Reads only, inside one repeatable-read read-only transaction, so every part of the report comes
+ * from the same snapshot and nothing can be written. Needs one connection, not a pool.
+ */
 export async function reportPayoutModesBackfill(
   client: BackfillConnection,
 ): Promise<PayoutModesReport> {
+  await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+  try {
+    const report = await readReport(client);
+    await client.query("COMMIT");
+    return report;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  }
+}
+
+async function readReport(client: BackfillConnection): Promise<PayoutModesReport> {
   const payouts = await classifyPayouts(client);
   const clawback = await client.query(
     `SELECT id, round(net_amount * 100)::bigint AS net_minor
@@ -305,7 +337,8 @@ export async function reportPayoutModesBackfill(
 
 /**
  * Writes steps 1 to 3 in one transaction. A lock timeout rolls everything back and throws, and
- * running it again is safe: what is already written is not written again.
+ * running it again is safe: what is already written is not written again (the rows to add are
+ * chosen by what is missing, and an insert that would collide fails loudly rather than skipping).
  */
 export async function applyPayoutModesBackfill(
   client: BackfillConnection,
@@ -319,17 +352,17 @@ export async function applyPayoutModesBackfill(
   try {
     await client.query(`SET LOCAL lock_timeout = ${timeout}`);
     await client.query("LOCK TABLE payout IN SHARE ROW EXCLUSIVE MODE");
+    // The same list a dry run prints, from inside the transaction that then writes it.
+    const payouts = await classifyPayouts(client);
     const stripe = await client.query(
       `WITH ${CLASSIFIED_PAYOUTS}
        INSERT INTO payout_disbursement
          (payout_id, method, status, amount_minor, stripe_transfer_id, reversed_amount_minor,
           legacy, created_at, updated_at)
-       SELECT a.id, 'stripe', 'created', a.net_minor, a.stripe_transfer_id,
-              CASE WHEN a.status = 'reversed' THEN a.net_minor ELSE 0 END,
-              true, COALESCE(a.processed_at, a.created_at), now()
+       SELECT a.id, 'stripe', 'created', a.net_minor + a.reversed_minor, a.stripe_transfer_id,
+              a.reversed_minor, true, COALESCE(a.processed_at, a.created_at), now()
          FROM actions a
-        WHERE a.adds_disbursement AND a.bucket = 'stripe_transfer'
-       ON CONFLICT DO NOTHING`,
+        WHERE a.adds_disbursement AND a.bucket = 'stripe_transfer'`,
     );
     const outside = await client.query(
       `WITH ${CLASSIFIED_PAYOUTS}
@@ -340,8 +373,7 @@ export async function applyPayoutModesBackfill(
               (COALESCE(a.processed_at, a.created_at) AT TIME ZONE 'Europe/London')::date,
               'other', a.stripe_transfer_id, true, COALESCE(a.processed_at, a.created_at), now()
          FROM actions a
-        WHERE a.adds_disbursement AND a.bucket = 'outside_text'
-       ON CONFLICT DO NOTHING`,
+        WHERE a.adds_disbursement AND a.bucket = 'outside_text'`,
     );
     const methods = await client.query(
       `WITH ${CLASSIFIED_PAYOUTS}
@@ -351,6 +383,7 @@ export async function applyPayoutModesBackfill(
     );
     await client.query("COMMIT");
     return {
+      payouts,
       legacyStripeDisbursementsAdded: stripe.rowCount ?? 0,
       legacyOutsideStripeDisbursementsAdded: outside.rowCount ?? 0,
       paidMethodsSet: methods.rowCount ?? 0,

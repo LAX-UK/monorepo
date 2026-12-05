@@ -11,7 +11,7 @@
  * database name (never the credentials). Run it with settlement and payout jobs switched off.
  */
 import pg from "pg";
-import { formatPayoutModesReport } from "../payout-modes-backfill-format.js";
+import { formatPayoutLines, formatPayoutModesReport } from "../payout-modes-backfill-format.js";
 import { applyPayoutModesBackfill, reportPayoutModesBackfill } from "../payout-modes-backfill.js";
 import { buildPgConnectionConfig } from "../ssl.js";
 import { parsePayoutModesBackfillArgs } from "./backfill-payout-modes-args.js";
@@ -42,6 +42,8 @@ async function main(): Promise<void> {
     }
     console.log(`Applying the payout-mode backfill to ${target}.`);
     const result = await applyPayoutModesBackfill(client, { lockTimeoutMs });
+    // The same per-payout lines a dry run prints, taken inside the transaction that wrote them.
+    for (const line of formatPayoutLines(result.payouts)) console.log(line);
     console.log(
       `${result.legacyStripeDisbursementsAdded} legacy Stripe and ${result.legacyOutsideStripeDisbursementsAdded} legacy outside-Stripe money movements added; paid_method set on ${result.paidMethodsSet} payout(s).`,
     );

@@ -322,14 +322,60 @@ export const API_DELIVERY_REFUND_TABLES = ["payment_group_delivery_refund"] as c
 export const API_SALE_PADDLE_TABLES = ["sale_paddle"] as const;
 /**
  * The money records of seller payouts (migration 0426): each money movement, each second-person
- * approval and each seller's way of being paid. api_app adds, reads and updates them and never
- * deletes one (they are the finance record of what was paid and approved). worker_app reads them
- * and gains write access in the change that adds its writer. No other role has access.
+ * approval and each seller's way of being paid. api_app adds and reads them and never deletes
+ * one (they are the finance record of what was paid and approved). It updates a seller's
+ * preference freely, but a money movement or an approval only in the columns below: what was paid,
+ * to whom and for how much, and who asked and who approved, are never rewritten. worker_app reads
+ * them and gains write access in the change that adds its writer. No other role has access.
  */
 export const API_PAYOUT_RECORD_TABLES = [
   "payout_disbursement",
   "payout_approval",
   "payout_seller_preference",
+] as const;
+export const API_PAYOUT_FREE_UPDATE_TABLES = ["payout_seller_preference"] as const;
+/**
+ * What a money movement may change after it is written: how Stripe's answer came out (status,
+ * transfer, source charge, failure, how much was reversed), a correction of a payment by hand
+ * (date, method, reference, account, proof, note), confirming a legacy row, and voiding a payment
+ * by hand. Never the payout, the line, the amount, the way of paying or who recorded it.
+ */
+export const API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS = [
+  "status",
+  "stripe_transfer_id",
+  "source_charge_id",
+  "failure_reason",
+  "reversed_amount_minor",
+  "paid_on",
+  "outside_method",
+  "outside_method_other",
+  "reference",
+  "paid_from_account",
+  "proof_object_key",
+  "note",
+  "confirmed_at",
+  "confirmed_by_user_id",
+  "voided_at",
+  "voided_by_user_id",
+  "void_reason",
+  "updated_at",
+] as const;
+/**
+ * What an approval may change: the decision (who and when), a withdrawal and its reason, and being
+ * used. Never the payout, the way of paying, the figures approved or who asked.
+ */
+export const API_PAYOUT_APPROVAL_UPDATE_COLUMNS = [
+  "approved_by_user_id",
+  "approved_at",
+  "approved_on",
+  "withdrawn_by_user_id",
+  "withdrawn_at",
+  "withdrawn_reason",
+  "consumed_at",
+] as const;
+export const API_PAYOUT_COLUMN_UPDATE_TABLES = [
+  ["payout_disbursement", API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS],
+  ["payout_approval", API_PAYOUT_APPROVAL_UPDATE_COLUMNS],
 ] as const;
 /**
  * Issued payout statements (migration 0426): each is its own numbered document that is never
@@ -1900,8 +1946,24 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             continue;
           }
           if ((API_PAYOUT_RECORD_TABLES as readonly string[]).includes(tableName)) {
-            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
-            await revokeIfExists(client, "api_app", tableName, "DELETE, TRUNCATE");
+            const free = (API_PAYOUT_FREE_UPDATE_TABLES as readonly string[]).includes(tableName);
+            await grantIfExists(
+              client,
+              "api_app",
+              tableName,
+              free ? "INSERT, SELECT, UPDATE" : "INSERT, SELECT",
+            );
+            await revokeIfExists(
+              client,
+              "api_app",
+              tableName,
+              free ? "DELETE, TRUNCATE" : "UPDATE, DELETE, TRUNCATE",
+            );
+            for (const [columnTable, columns] of API_PAYOUT_COLUMN_UPDATE_TABLES) {
+              if (columnTable === tableName) {
+                await grantColumnUpdateIfExists(client, "api_app", tableName, columns);
+              }
+            }
             continue;
           }
           if ((API_PAYOUT_STATEMENT_TABLES as readonly string[]).includes(tableName)) {

@@ -108,6 +108,10 @@ export const payoutDisbursement = pgTable(
       sql`${table.method} = 'outside_stripe' OR (${table.paidOn} IS NULL AND ${table.outsideMethod} IS NULL AND ${table.outsideMethodOther} IS NULL AND ${table.reference} IS NULL AND ${table.paidFromAccount} IS NULL AND ${table.proofObjectKey} IS NULL AND ${table.bankDetailsChecked} = false AND ${table.reason} IS NULL AND ${table.voidedAt} IS NULL AND ${table.voidedByUserId} IS NULL AND ${table.voidReason} IS NULL)`,
     ),
     check(
+      "payout_disbursement_proof_key_check",
+      sql`${table.proofObjectKey} IS NULL OR (${table.proofObjectKey} ~ '^[A-Za-z0-9][A-Za-z0-9._/-]*$' AND ${table.proofObjectKey} !~ '\\.\\.')`,
+    ),
+    check(
       "payout_disbursement_outside_method_check",
       sql`${table.outsideMethod} IS NULL OR ${table.outsideMethod} IN ('bank_transfer', 'cheque', 'other')`,
     ),
@@ -165,8 +169,9 @@ export const payoutApproval = pgTable(
   },
   (table) => [
     index("payout_approval_payout_idx").on(table.payoutId),
+    // One open payment approval per payout, whatever the way of paying.
     uniqueIndex("payout_approval_payment_open_uidx")
-      .on(table.payoutId, table.method)
+      .on(table.payoutId)
       .where(
         sql`${table.kind} = 'payment' AND ${table.withdrawnAt} IS NULL AND ${table.consumedAt} IS NULL`,
       ),

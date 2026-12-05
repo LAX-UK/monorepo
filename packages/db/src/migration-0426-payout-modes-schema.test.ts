@@ -55,7 +55,7 @@ describe("migration 0426 payout modes schema", () => {
     expect(rollback).toMatch(/^SET LOCAL lock_timeout = '5s';$/m);
   });
 
-  it("adds every check NOT VALID and validates it after, so existing rows are checked without a long lock", () => {
+  it("adds every check NOT VALID and validates it after, in the same migration", () => {
     const adds = [
       ...statements.matchAll(
         /ALTER TABLE "(\w+)" ADD CONSTRAINT "(\w+)" (?:CHECK|FOREIGN KEY)([^;]*);/g,
@@ -113,8 +113,18 @@ describe("migration 0426 payout modes schema", () => {
       /CREATE UNIQUE INDEX IF NOT EXISTS "payout_line_held_payment_kind_uidx"\s+ON "payout_line" \("held_legal_entity_id", "payment_id", "kind"\)\s+WHERE "payout_id" IS NULL AND "payment_id" IS NOT NULL/,
     );
     expect(statements).toMatch(
-      /CREATE UNIQUE INDEX IF NOT EXISTS "payout_line_held_source_event_uidx"\s+ON "payout_line" \("held_legal_entity_id", "payment_id", "kind", "source_event_id"\)\s+WHERE "payout_id" IS NULL AND "source_event_id" IS NOT NULL/,
+      /CREATE UNIQUE INDEX IF NOT EXISTS "payout_line_held_source_event_uidx"\s+ON "payout_line" \("held_legal_entity_id", "payment_id", "kind", "source_event_id"\)\s+NULLS NOT DISTINCT\s+WHERE "payout_id" IS NULL AND "source_event_id" IS NOT NULL/,
     );
+  });
+
+  it("keeps one open payment approval per payout and a held line to one per event, even with no payment", () => {
+    expect(statements).toMatch(
+      /"payout_approval_payment_open_uidx"\s+ON "payout_approval" \("payout_id"\)\s+WHERE "kind" = 'payment'/,
+    );
+    expect(statements).toMatch(
+      /"payout_line_held_source_event_uidx"\s+ON "payout_line" \([^)]*\)\s+NULLS NOT DISTINCT\s+WHERE "payout_id" IS NULL/,
+    );
+    expect(statements).toMatch(/"payout_disbursement_proof_key_check"/);
   });
 
   it("limits a disbursement to Stripe or a hand payment and a status the domain knows", () => {

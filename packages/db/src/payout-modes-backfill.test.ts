@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPayoutModesReport } from "./payout-modes-backfill-format.js";
-import { applyPayoutModesBackfill } from "./payout-modes-backfill.js";
+import { applyPayoutModesBackfill, reportPayoutModesBackfill } from "./payout-modes-backfill.js";
 import type { PayoutModesReport } from "./payout-modes-backfill.js";
 import { parsePayoutModesBackfillArgs } from "./scripts/backfill-payout-modes-args.js";
 
@@ -11,6 +11,7 @@ const report: PayoutModesReport = {
       legalEntityId: "s1",
       status: "paid",
       netMinor: 10000,
+      reversedMinor: 30000,
       stripeTransferId: "tr_1",
       bucket: "stripe_transfer",
       addsDisbursement: true,
@@ -22,7 +23,8 @@ const report: PayoutModesReport = {
       legalEntityId: "s1",
       status: "paid",
       netMinor: 25000,
-      stripeTransferId: null,
+      reversedMinor: 0,
+      stripeTransferId: "BACS ref 4471 for Marchmont",
       bucket: "unclassified",
       addsDisbursement: false,
       setsPaidMethod: null,
@@ -78,7 +80,10 @@ describe("payout modes backfill arguments", () => {
 describe("payout modes backfill report", () => {
   it("lists each payout with what --apply would do, and marks what is only reported", () => {
     const lines = formatPayoutModesReport(report);
-    expect(lines[0]).toContain("payout p1 (paid, net £100.00, transfer tr_1)");
+    expect(lines[0]).toContain("payout p1 (paid, net £100.00, reversed £300.00, transfer tr_1)");
+    // Typed text is never printed: only its length.
+    expect(lines[1]).toContain("transfer free text (27 chars)");
+    expect(lines.join("\n")).not.toContain("Marchmont");
     expect(lines[0]).toContain("add legacy Stripe money movement; set paid_method stripe");
     expect(lines[0]).toContain("marked paid by hand with a typed transfer ID");
     expect(lines[1]).toContain("UNCLASSIFIED, left as it is");
@@ -115,5 +120,20 @@ describe("applying the backfill", () => {
     await expect(applyPayoutModesBackfill(client, { lockTimeoutMs: -1 })).rejects.toThrow(
       RangeError,
     );
+  });
+});
+
+describe("the dry-run report", () => {
+  it("reads inside one repeatable-read read-only transaction and ends it", async () => {
+    const calls: string[] = [];
+    const client = {
+      async query(text: string) {
+        calls.push(text.trim().split(/\s+/).slice(0, 5).join(" "));
+        return { rows: [{ n: 0 }] };
+      },
+    };
+    await reportPayoutModesBackfill(client);
+    expect(calls[0]).toBe("BEGIN ISOLATION LEVEL REPEATABLE READ");
+    expect(calls.at(-1)).toBe("COMMIT");
   });
 });

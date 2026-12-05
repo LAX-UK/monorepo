@@ -3,9 +3,16 @@ import type { PayoutModesReport } from "./payout-modes-backfill.js";
 const pounds = (minor: number) => `£${(minor / 100).toFixed(2)}`;
 
 /** The lines a dry run prints: one per payout it would change or cannot classify, then the totals. */
-export function formatPayoutModesReport(report: PayoutModesReport): string[] {
+/** The transfer value is printed only when it is a Stripe transfer ID; anything else is free text. */
+function transferLabel(value: string | null): string {
+  if (value === null) return "none";
+  return /^tr_[A-Za-z0-9]+$/.test(value) ? value : `free text (${value.length} chars)`;
+}
+
+/** One line per payout a run would change or cannot classify: the same lines a dry run and --apply print. */
+export function formatPayoutLines(payouts: PayoutModesReport["payouts"]): string[] {
   const out: string[] = [];
-  for (const p of report.payouts) {
+  for (const p of payouts) {
     const does: string[] = [];
     if (p.addsDisbursement) {
       does.push(
@@ -19,11 +26,16 @@ export function formatPayoutModesReport(report: PayoutModesReport): string[] {
       does.push("marked paid by hand with a typed transfer ID: finance to confirm it was Stripe");
     }
     out.push(
-      `payout ${p.payoutId} (${p.status}, net ${pounds(p.netMinor)}, transfer ${p.stripeTransferId ?? "none"}): ${
+      `payout ${p.payoutId} (${p.status}, net ${pounds(p.netMinor)}${p.reversedMinor > 0 ? `, reversed ${pounds(p.reversedMinor)}` : ""}, transfer ${transferLabel(p.stripeTransferId)}): ${
         p.bucket === "unclassified" ? "UNCLASSIFIED, left as it is" : does.join("; ")
       }`,
     );
   }
+  return out;
+}
+
+export function formatPayoutModesReport(report: PayoutModesReport): string[] {
+  const out = formatPayoutLines(report.payouts);
   const c = report.counts;
   out.push(
     `${c.legacyStripeDisbursements} legacy Stripe and ${c.legacyOutsideStripeDisbursements} legacy outside-Stripe money movements would be added; paid_method would be set on ${c.paidMethodStripe} stripe, ${c.paidMethodOutsideStripe} outside_stripe and ${c.paidMethodNone} none; ${c.unclassified} payout(s) no rule covers.`,
