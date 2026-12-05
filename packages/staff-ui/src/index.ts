@@ -49,6 +49,7 @@ export {
   StaffMenuContent,
   StaffMenuItem,
   StaffMenuLabel,
+  StaffMenuNote,
   StaffMenuRadioGroup,
   StaffMenuRadioItem,
   StaffMenuSeparator,

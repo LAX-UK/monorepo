@@ -58,3 +58,61 @@ describe("bulk sale cancel and a stale sign-in", () => {
     expect(cancelSale).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("bulk reach of the sale operations", () => {
+  const targets = new Map([
+    [
+      "s1",
+      { title: "Autumn Contemporary", status: "draft" as const, canDelete: true, atgRefusal: null },
+    ],
+    ["s2", { title: "Winter Prints", status: "draft" as const, canDelete: true, atgRefusal: null }],
+    [
+      "s3",
+      {
+        title: "Modern & Contemporary Prints",
+        status: "draft" as const,
+        canDelete: false,
+        atgRefusal: "Bidding is open on ATG. Close the ATG auction first.",
+      },
+    ],
+    [
+      "s4",
+      { title: "Spring Silver", status: "ended" as const, canDelete: false, atgRefusal: null },
+    ],
+  ]);
+  const reachOf = (id: string, selected: string[]) => {
+    const op = getSaleBulkOperations(true, targets).find((x) => x.id === id);
+    if (!op?.reach) throw new Error(`no reach on ${id}`);
+    return op.reach(selected);
+  };
+
+  it("runs publish on the drafts and names the sale that runs on ATG", () => {
+    expect(reachOf("publish", ["s1", "s2", "s3"])).toEqual({
+      run: ["s1", "s2"],
+      skipped: [{ name: "Modern & Contemporary Prints", reason: "runs on ATG" }],
+    });
+  });
+
+  it("skips ended sales for cancel and sales that cannot be deleted for delete", () => {
+    expect(reachOf("cancel", ["s1", "s3", "s4"])).toEqual({
+      run: ["s1"],
+      skipped: [
+        { name: "Modern & Contemporary Prints", reason: "runs on ATG" },
+        { name: "Spring Silver", reason: "has ended or is cancelled" },
+      ],
+    });
+    expect(reachOf("delete-drafts", ["s1", "s4"]).run).toEqual(["s1"]);
+  });
+
+  it("leaves a sale from another page to the server", () => {
+    expect(reachOf("publish", ["s1", "elsewhere"])).toEqual({
+      run: ["s1", "elsewhere"],
+      skipped: [],
+    });
+  });
+
+  it("gives copying ids no reach: it covers everything selected", () => {
+    const copy = getSaleBulkOperations(true, targets).find((x) => x.id === "copy-ids");
+    expect(copy?.reach).toBeUndefined();
+  });
+});

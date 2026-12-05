@@ -1,10 +1,15 @@
 import { adminBulkSalesResultAction } from "@/lib/actions/admin-sales";
-import type { BulkOperation } from "@/lib/admin/bulk-ops/types";
+import type { BulkOperation, BulkReach } from "@/lib/admin/bulk-ops/types";
 import { toSequentialBulkResult } from "@/lib/admin/catalog-bulk-result-handler";
 import {
   adminCancelSaleResultAction,
   adminPublishSaleResultAction,
 } from "@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations";
+import {
+  type SaleLifecycleOp,
+  type SaleLifecycleTarget,
+  saleLifecycleSkipReason,
+} from "@/lib/admin/sales/sale-lifecycle-eligibility";
 import { stepUpRequiredFailure } from "@/lib/auth/step-up/step-up-failure";
 import { actionFailure, actionSuccess } from "@/lib/forms/form-result";
 import { STAFF_STEP_UP_REQUIRED } from "@auction/identity-contracts/staff-step-up";
@@ -64,7 +69,33 @@ async function runSequential(
   return actionSuccess(bulk);
 }
 
-export function getSaleBulkOperations(canManageSales: boolean): BulkOperation[] {
+/** A sale on the page, as the bulk bar judges it before anything runs. */
+export type SaleBulkTarget = SaleLifecycleTarget & { title: string };
+
+/**
+ * Which selected sales an action covers. A selected sale the page does not know (it sits on
+ * another page) is left to the server, which refuses what it must.
+ */
+function saleReach(
+  op: SaleLifecycleOp,
+  targets: ReadonlyMap<string, SaleBulkTarget>,
+): (selectedIds: readonly string[]) => BulkReach {
+  return (selectedIds) => {
+    const reach: BulkReach = { run: [], skipped: [] };
+    for (const id of selectedIds) {
+      const target = targets.get(id);
+      const reason = target ? saleLifecycleSkipReason(op, target) : null;
+      if (target && reason) reach.skipped.push({ name: target.title, reason });
+      else reach.run.push(id);
+    }
+    return reach;
+  };
+}
+
+export function getSaleBulkOperations(
+  canManageSales: boolean,
+  targets: ReadonlyMap<string, SaleBulkTarget> = new Map(),
+): BulkOperation[] {
   const ops: BulkOperation[] = [
     {
       id: "copy-ids",
@@ -81,13 +112,17 @@ export function getSaleBulkOperations(canManageSales: boolean): BulkOperation[] 
       {
         id: "publish",
         label: "Publish",
-        confirm: "Publish all selected draft sales?",
+        reach: saleReach("publish", targets),
+        confirm: "Publish the selected draft sales?",
+        reachConfirm: (run, skipped) =>
+          `Publish the ${run} draft ${run === 1 ? "sale" : "sales"}? ${skipped} ${skipped === 1 ? "is" : "are"} skipped:`,
         run: (ids) => runSequential(ids, (id) => adminPublishSaleResultAction(id), "Publish"),
       },
       {
         id: "cancel",
         label: "Cancel",
         destructive: true,
+        reach: saleReach("cancel", targets),
         reasonPrompt: {
           title: "Cancel the selected sales?",
           description:
@@ -103,7 +138,9 @@ export function getSaleBulkOperations(canManageSales: boolean): BulkOperation[] 
       {
         id: "delete-drafts",
         label: "Delete drafts",
+        reachLabel: "Delete",
         destructive: true,
+        reach: saleReach("delete", targets),
         typedConfirm: {
           title: "Delete selected draft sales?",
           description:

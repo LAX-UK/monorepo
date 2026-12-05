@@ -210,6 +210,7 @@ export function createWorkerFinanceServices(
         redis,
         log,
         settlement: payoutSettlement,
+        automaticEnabled: env.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED,
       });
       if ("skipped" in result && result.skipped) {
         return {

@@ -8,6 +8,7 @@ function fakeService() {
     pushSale: vi.fn(async () => ({ created: 1, updated: 0, unchanged: 0, deleted: 0, failed: 0 })),
     publishSale: vi.fn(async () => undefined),
     closeSale: vi.fn(async () => undefined),
+    pollSale: vi.fn(async () => undefined),
     deleteLot: vi.fn(async () => undefined),
     tick: vi.fn(async () => ({ pushed: 0, polled: 0, failed: 0 })),
   };
@@ -18,6 +19,7 @@ describe("processAtgSyncJob", () => {
     ["atg.push-sale", { saleId: "s1" }, "pushSale", "s1"],
     ["atg.publish-sale", { saleId: "s1" }, "publishSale", "s1"],
     ["atg.close-sale", { saleId: "s1" }, "closeSale", "s1"],
+    ["atg.poll-sale", { saleId: "s1" }, "pollSale", "s1"],
     ["atg.delete-lot", { lotId: "l1" }, "deleteLot", "l1"],
   ] as const)("routes %s", async (name, data, method, arg) => {
     const service = fakeService();

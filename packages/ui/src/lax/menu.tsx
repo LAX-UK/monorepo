@@ -158,6 +158,17 @@ export function MenuLabel({
   );
 }
 
+/**
+ * A line of muted text inside a menu that gives the reason a group of disabled items is
+ * disabled. Items point to it with `aria-describedby`, so a screen reader hears the reason on
+ * each one. It is not focusable and is not a menu item.
+ */
+export function MenuNote({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
+  return (
+    <div className={cn("px-2 pt-1.5 pb-0.5 text-lax-12 text-lax-muted", className)} {...props} />
+  );
+}
+
 export function MenuSeparator({
   className,
   ...props

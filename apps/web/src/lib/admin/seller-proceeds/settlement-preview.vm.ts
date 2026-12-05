@@ -258,10 +258,10 @@ export function buildSettlementPreview(
     run:
       payable > 0
         ? {
-            label: `Run settlement for ${amount}`,
+            label: `Prepare payout for ${amount}`,
             amount,
-            confirmTitle: `Pay ${amount} to ${sellerName} now?`,
-            confirmBody: `A payout is created at once from the ${paidFrom(ready, dealRows.length)} above and sent to the seller's payout account.${stayHeld(held)} It cannot be undone from here.`,
+            confirmTitle: `Prepare a ${amount} payout for ${sellerName}?`,
+            confirmBody: `A scheduled payout is created from the ${paidFrom(ready, dealRows.length)} above. No money is sent yet: send it from the payout with Send now, or use Mark paid with the payment reference once the seller has been paid.${stayHeld(held)} It cannot be undone from here.`,
             confirmed: {
               netPence: totals.netPence,
               paymentIds: pending.sales.flatMap((sale) =>
@@ -278,14 +278,17 @@ export function buildSettlementPreview(
 export const SETTLEMENT_COPY = {
   nothingToSettle: "No captured payments are waiting to settle for this entity.",
   openPayoutTitle: "This entity already has an open payout",
-  allHeldTitle: "Nothing can be paid yet",
+  allHeldTitle: "Nothing can be prepared yet",
   vatMissingTitle: "Payouts are held",
+  /** What a run does, and what sends the money. Shown on the page above the seller picker. */
+  runPreparesTitle: "A run prepares a payout; it does not send money",
+  runPreparesBody: "Money leaves only with Send now or Mark paid on the payout.",
   vatMissing:
     "Payouts are held until an Administrator sets whether the company charges VAT on commission, in Finance › Settings.",
   vatCompany: BID_COMPANY_NAME,
-  reasonLabel: "Reason for running this settlement",
+  reasonLabel: "Reason for preparing this payout",
   reasonHint: "Kept with the payout and in the audit log.",
   figuresChangedTitle: "Figures changed — review again",
   figuresChanged:
-    "What this seller would be paid changed since you opened the preview, so nothing was paid. The preview has been refreshed; check it and confirm again.",
+    "What this seller would be paid changed since you opened the preview, so no payout was created. The preview has been refreshed; check it and confirm again.",
 } as const;

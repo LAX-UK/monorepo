@@ -33,6 +33,9 @@ export async function processAtgSyncJob(job: JobLike, service: AtgSyncService): 
     case ATG_SYNC_JOB_NAMES.closeSale:
       await service.closeSale(stringField(job.data, "saleId"));
       return { closed: true };
+    case ATG_SYNC_JOB_NAMES.pollSale:
+      await service.pollSale(stringField(job.data, "saleId"));
+      return { polled: true };
     case ATG_SYNC_JOB_NAMES.deleteLot:
       await service.deleteLot(stringField(job.data, "lotId"));
       return { deleted: true };

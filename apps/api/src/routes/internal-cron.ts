@@ -46,6 +46,7 @@ export function createInternalCronRoutes(container: ContainerInternalCronRoutesS
 
     const outcome = await container.finance.internalCron.runBulkPayoutSettlementWithLock({
       settlementDisabled: env.DISABLE_PAYOUT_SETTLEMENT,
+      automaticEnabled: env.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED,
     });
     if (!outcome.ok) {
       return c.json(outcome.body, outcome.status);

@@ -88,7 +88,12 @@ describe("sales staff list view model", () => {
       context,
     );
     expect(sale?.status.label).toBe("Live");
-    expect(sale?.sellingOnAtg).toBe(true);
+    expect(sale?.atg).toMatchObject({
+      refusal: "Bidding is open on ATG. Close the ATG auction first.",
+      closable: false,
+      checkable: true,
+      publicUrl: null,
+    });
     expect(sale?.line.facts.map((segment) => segment.text)).toEqual([
       "On ATG, private test",
       "265 lots",
@@ -115,10 +120,10 @@ describe("sales staff list view model", () => {
       ],
       context,
     );
-    expect(onAtgDraft?.sellingOnAtg).toBeUndefined();
+    expect(onAtgDraft?.atg).toBeUndefined();
     expect(onAtgDraft?.status.label).toBe("Draft");
-    expect(owned?.sellingOnAtg).toBe(true);
-    expect(plain?.sellingOnAtg).toBeUndefined();
+    expect(owned?.atg?.refusal).toContain("Close the ATG auction first");
+    expect(plain?.atg).toBeUndefined();
   });
 
   it("falls back to the stored status when the API sent no facts", () => {

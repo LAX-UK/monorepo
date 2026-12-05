@@ -11,6 +11,7 @@ const ATG_ADMIN_ERROR_MESSAGES: Record<string, string> = {
   public_confirmation_required:
     "Confirm that this sale may be listed publicly on the White Label and The Saleroom.",
   atg_settings_locked: "Those ATG settings can no longer change. Reload the page.",
+  poll_throttled: "ATG was checked a moment ago. Try again in half a minute.",
   queue_unavailable: "The ATG queue is unavailable. Try again in a moment.",
   atg_action_failed: "The ATG action could not be completed.",
   invalid_response: "Unexpected response from the server.",

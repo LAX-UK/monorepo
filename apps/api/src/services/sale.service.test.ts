@@ -1691,6 +1691,8 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
       atgEndedLotCount: 0,
       sellingPlatform: "atg",
       atgDistribution: distribution,
+      saleStartTime: "2026-12-01T10:00:00.000Z",
+      saleEndTime: "2026-12-20T10:00:00.000Z",
     };
     const saleChannelReader = {
       getSaleOwnership: vi.fn().mockResolvedValue(ownership),
@@ -2518,6 +2520,8 @@ describe("SaleService one-platform-per-sale guards", () => {
     atgEndedLotCount: 0,
     sellingPlatform: "atg",
     atgDistribution: "public_marketplace",
+    saleStartTime: new Date(Date.now() - 86_400_000).toISOString(),
+    saleEndTime: new Date(Date.now() + 86_400_000).toISOString(),
   };
 
   function channelReader(lotState: AtgLotChannelState): ISaleChannelReader {
@@ -2555,14 +2559,22 @@ describe("SaleService one-platform-per-sale guards", () => {
   it("refuses to publish on lax.bid while the sale is live on ATG", async () => {
     const { svc, saleRepo } = setup();
     const result = await svc.publish("admin-1", "staff", "s1", ["administrator"]);
-    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "sale_on_atg" });
+    expect(result._unsafeUnwrapErr()).toMatchObject({
+      status: 409,
+      code: "sale_on_atg",
+      message: "Bidding is open on ATG. Close the ATG auction first.",
+    });
     expect(saleRepo.updateStatus).not.toHaveBeenCalled();
   });
 
   it("refuses to cancel the sale while it is live on ATG", async () => {
     const { svc, saleRepo, lotRepo } = setup();
     const result = await svc.cancel("admin-1", "staff", "s1", ["administrator"]);
-    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "sale_on_atg" });
+    expect(result._unsafeUnwrapErr()).toMatchObject({
+      status: 409,
+      code: "sale_on_atg",
+      message: "Bidding is open on ATG. Close the ATG auction first.",
+    });
     expect(lotRepo.updateStatus).not.toHaveBeenCalled();
     expect(saleRepo.updateStatus).not.toHaveBeenCalled();
   });
@@ -2591,6 +2603,8 @@ describe("SaleService one-platform-per-sale guards", () => {
       atgEndedLotCount: 0,
       sellingPlatform: "atg",
       atgDistribution: "public_marketplace",
+      saleStartTime: "2026-12-01T10:00:00.000Z",
+      saleEndTime: "2026-12-20T10:00:00.000Z",
     };
     const soldLot = {
       id: "lot-1",
