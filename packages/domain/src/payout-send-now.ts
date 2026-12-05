@@ -1,5 +1,11 @@
 import type { Payout, PayoutLine } from "@auction/types";
-import { parseMoneyToMinorUnits } from "./money-compare.js";
+import {
+  minorOfAmount,
+  positiveLineMinor,
+  poundsLabel,
+  requiresSecondPerson,
+} from "./payout-amounts.js";
+import { stripeDestinationProblem } from "./payout-destination.js";
 import { lastTransferOutcomeUnknown } from "./payout-transfer-attempt.js";
 
 /**
@@ -45,11 +51,7 @@ export type SendNowRefusal = {
 
 export type SendNowDecision = { ok: true } | { ok: false; refusal: SendNowRefusal };
 
-const money = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-
-function pounds(minor: number): string {
-  return money.format(minor / 100);
-}
+const pounds = poundsLabel;
 
 /** "£10,000.00", the net at which sending needs a second person. */
 export const PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_LABEL = pounds(
@@ -64,18 +66,7 @@ function refuse(code: SendNowRefusalCode, message: string): SendNowDecision {
 }
 
 function netMinor(payout: Pick<Payout, "netAmount">): number {
-  return Number(parseMoneyToMinorUnits(payout.netAmount));
-}
-
-/** What the lines of one kind add to the payout beyond what the buyers paid, when above zero. */
-function positiveMinor(lines: SendNowFacts["lines"], kind: "adjustment" | "other"): number {
-  return lines
-    .filter(
-      (line) => line.kind !== "sale" && (line.kind === "adjustment") === (kind === "adjustment"),
-    )
-    .map((line) => Number(parseMoneyToMinorUnits(line.amount)))
-    .filter((amount) => amount > 0)
-    .reduce((sum, amount) => sum + amount, 0);
+  return minorOfAmount(payout.netAmount);
 }
 
 /**
@@ -105,7 +96,7 @@ export function evaluateSendNow(facts: SendNowFacts): SendNowDecision {
       `Send now pays one sale at a time. This payout has ${sales} sales. ${PAY_BY_HAND_ADVICE}`,
     );
   }
-  if (netMinor(payout) >= PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR) {
+  if (requiresSecondPerson(netMinor(payout), PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR)) {
     return refuse(
       "needs_second_person",
       `Payouts at or above ${PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_LABEL} need a second person. ${PAY_BY_HAND_ADVICE}`,
@@ -124,14 +115,14 @@ export function evaluateSendNow(facts: SendNowFacts): SendNowDecision {
   }
   // Money added to the payout that no buyer paid for is sent from the platform's own balance, so
   // it needs a second person: a positive adjustment, or any other positive line that is not a sale.
-  const adjustment = positiveMinor(lines, "adjustment");
+  const adjustment = positiveLineMinor(lines, "adjustment");
   if (adjustment > 0) {
     return refuse(
       "adjustment_needs_approval",
       `Adjustment of ${pounds(adjustment)} needs a second person to approve. ${PAY_BY_HAND_ADVICE}`,
     );
   }
-  const credit = positiveMinor(lines, "other");
+  const credit = positiveLineMinor(lines, "other");
   if (credit > 0) {
     return refuse(
       "credit_needs_approval",
@@ -141,14 +132,7 @@ export function evaluateSendNow(facts: SendNowFacts): SendNowDecision {
   if (netMinor(payout) <= 0) {
     return refuse("nothing_to_pay", "There is nothing to pay on this payout.");
   }
-  if (!facts.destination.hasAccount) {
-    return refuse("no_stripe_account", "This seller has no Stripe account to send money to.");
-  }
-  if (!facts.destination.ready) {
-    return refuse(
-      "stripe_setup_incomplete",
-      "The seller's Stripe set-up isn't finished, so they can't receive a transfer yet.",
-    );
-  }
+  const destinationProblem = stripeDestinationProblem(facts.destination);
+  if (destinationProblem) return refuse(destinationProblem.code, destinationProblem.message);
   return { ok: true };
 }
