@@ -66,12 +66,12 @@ export function createSalesProvider(
       { key: "id", header: "id" },
       { key: "title", header: "title" },
       { key: "status", header: "status" },
-      { key: "state", header: "state" },
-      { key: "sellsOn", header: "sells_on" },
       { key: "deliveryMode", header: "delivery_mode" },
       { key: "startTime", header: "start_time" },
       { key: "endTime", header: "end_time" },
       { key: "createdAt", header: "created_at" },
+      { key: "state", header: "state" },
+      { key: "sellsOn", header: "sells_on" },
     ],
     async estimateCount(_ctx, filters) {
       return saleRepo.countMatching(repositoryFilter(filters, now()));
@@ -88,11 +88,11 @@ export function createSalesProvider(
             id: s.id,
             title: s.title,
             status: s.status,
-            ...stateColumns(s, reads.get(s.id), at),
             deliveryMode: s.deliveryMode,
             startTime: s.startTime?.toISOString() ?? "",
             endTime: s.endTime?.toISOString() ?? "",
             createdAt: s.createdAt.toISOString(),
+            ...stateColumns(s, reads.get(s.id), at),
           }));
         },
       );

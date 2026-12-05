@@ -116,7 +116,8 @@ export class AdminSaleReadinessService {
         sessionStatus: row.sessionStatus,
         blockers,
         href: adminRoutes.sale.detail(row.saleId),
-        consoleHref: isLive && isOnsite ? adminRoutes.saleroom.console(row.saleId) : null,
+        consoleHref:
+          isLive && isOnsite && !row.atgOwned ? adminRoutes.saleroom.console(row.saleId) : null,
       };
     });
   }

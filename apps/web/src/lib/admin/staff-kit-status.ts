@@ -4,6 +4,7 @@ import type { StatusBadgeVariant } from "@/lib/presenters/status-presentation";
 import { resolveStatusPresentation } from "@/lib/presenters/status-presentation";
 import type { LotStatusContext, StatusDomain } from "@/lib/presenters/status/core";
 import {
+  STAFF_LOT_OUTCOME_LABEL,
   STAFF_LOT_PHASE_LABEL,
   STAFF_SALE_OVERLAY_LABEL,
   STAFF_SALE_PHASE_LABEL,
@@ -174,8 +175,8 @@ export function staffStatus(
 /** Sold when the lot has a winner, Unsold when it closed without one, Ended when not known. */
 function endedLotStatus(context: LotStatusContext | undefined): StatusPresentation {
   const outcome = lotOutcome(context);
-  if (outcome === "sold") return { label: "Sold", tone: "success" };
-  if (outcome === "unsold") return { label: "Unsold", tone: "neutral" };
+  if (outcome === "sold") return { label: STAFF_LOT_OUTCOME_LABEL.sold, tone: "success" };
+  if (outcome === "unsold") return { label: STAFF_LOT_OUTCOME_LABEL.unsold, tone: "neutral" };
   return { label: "Ended", tone: "neutral" };
 }
 

@@ -79,13 +79,13 @@ export function createLotsProvider(
       { key: "lotNumber", header: "lot_number" },
       { key: "title", header: "title" },
       { key: "status", header: "status" },
-      { key: "state", header: "state" },
       { key: "saleId", header: "sale_id" },
       { key: "sellerLegalEntityId", header: "seller_legal_entity_id" },
       { key: "currentPrice", header: "current_price" },
       { key: "startTime", header: "start_time" },
       { key: "endTime", header: "end_time" },
       { key: "createdAt", header: "created_at" },
+      { key: "state", header: "state" },
     ],
     async estimateCount(_ctx, filters) {
       return lotRepo.countMatching(repositoryFilter(filters, now()));
@@ -103,13 +103,13 @@ export function createLotsProvider(
             lotNumber: lot.lotNumber ?? "",
             title: lot.title,
             status: lot.status,
-            state: lotStateLabel(lot, reads.get(lot.id), at),
             saleId: lot.saleId ?? "",
             sellerLegalEntityId: lot.sellerLegalEntityId ?? "",
             currentPrice: lot.currentPrice,
             startTime: lot.startTime?.toISOString() ?? "",
             endTime: lot.endTime?.toISOString() ?? "",
             createdAt: lot.createdAt.toISOString(),
+            state: lotStateLabel(lot, reads.get(lot.id), at),
           }));
         },
       );

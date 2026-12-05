@@ -67,7 +67,7 @@ describe("AdminSaleReadinessService", () => {
     ]).listReadiness(6);
     expect(live?.consoleHref).not.toBeNull();
     const [atg] = await service([
-      source({ atgOwned: true, staffBucket: "live", deliveryMode: "online" }),
+      source({ atgOwned: true, staffBucket: "live", deliveryMode: "onsite" }),
     ]).listReadiness(6);
     expect(atg?.consoleHref).toBeNull();
   });

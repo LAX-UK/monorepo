@@ -83,18 +83,18 @@ describe("sales export", () => {
     expect(row).toMatchObject({ state: "Not confirmed", sellsOn: "ATG" });
   });
 
-  it("names the columns, with the new ones after the status", () => {
+  it("names the columns, with the new ones at the end", () => {
     const { provider } = setup([]);
     expect(provider.columns(staff, {}).map((c) => c.header)).toEqual([
       "id",
       "title",
       "status",
-      "state",
-      "sells_on",
       "delivery_mode",
       "start_time",
       "end_time",
       "created_at",
+      "state",
+      "sells_on",
     ]);
   });
 

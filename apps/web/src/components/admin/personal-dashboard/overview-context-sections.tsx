@@ -115,11 +115,8 @@ function saleTiming(row: AdminSaleReadinessRow): string | undefined {
 }
 
 function blockersText(row: AdminSaleReadinessRow): string {
-  return row.blockers
-    .map((blocker) =>
-      blocker.count != null ? `${blocker.label} (${blocker.count})` : blocker.label,
-    )
-    .join(", ");
+  // Each label already carries its count ("12 draft lots").
+  return row.blockers.map((blocker) => blocker.label).join(", ");
 }
 
 /**
@@ -184,7 +181,9 @@ export function SalesSection({
         cell: (row) =>
           row.runsOn === "atg" && row.blockers.length === 0 ? (
             // The catalogue is set up on ATG, so there is nothing to finish here.
-            <StatusBadge tone="neutral">On ATG</StatusBadge>
+            <StatusBadge tone="neutral" shape="dot">
+              On ATG
+            </StatusBadge>
           ) : row.blockers.length === 0 ? (
             <StatusBadge tone="success">Ready</StatusBadge>
           ) : (
