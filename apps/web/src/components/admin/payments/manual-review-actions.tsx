@@ -230,7 +230,7 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
         {pending?.kind === "refund" ? (
           <>
             {failureNotice("refund")}
-            <HeldPaymentFacts row={pending.row} />
+            <HeldPaymentFacts row={pending.row} withRefund />
           </>
         ) : null}
       </ConfirmActionDialog>

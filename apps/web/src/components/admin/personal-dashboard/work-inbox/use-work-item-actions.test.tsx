@@ -195,9 +195,10 @@ describe("work inbox on a payment held for manual review", () => {
 
     expect(screen.getByText("Release £12,000.00 for checkout?")).toBeInTheDocument();
     expect(screen.getByText(/the payment is taken now/)).toBeInTheDocument();
-    for (const fact of ["Lot", "Winner", "Amount", "Left to refund", "Hold"]) {
+    for (const fact of ["Lot", "Winner", "Amount", "Hold"]) {
       expect(screen.getByText(fact)).toBeInTheDocument();
     }
+    expect(screen.queryByText("Left to refund")).toBeNull();
     expect(screen.getByText("buyer@example.com")).toBeInTheDocument();
     expect(screen.getByText("Blue interior")).toBeInTheDocument();
 
@@ -219,6 +220,7 @@ describe("work inbox on a payment held for manual review", () => {
     expect(screen.getByText("Refund £7,500.00 to buyer@example.com?")).toBeInTheDocument();
     expect(screen.getByText(/the lot does not settle/)).toBeInTheDocument();
     expect(screen.getByLabelText("Reason for the refund")).toBeInTheDocument();
+    expect(screen.getByText("Left to refund")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refund £7,500.00" })).toBeInTheDocument();
   });

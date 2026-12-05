@@ -15,9 +15,14 @@ import { KeyValueList } from "@auction/staff-ui";
 
 type Handlers = Pick<StaffConfirmRequest, "run" | "onSuccess">;
 
-function facts(item: AdminWorkItem, view: HeldPaymentView | null) {
+function facts(item: AdminWorkItem, view: HeldPaymentView | null, withRefund = false) {
   if (view && item.heldPayment) {
-    return <HeldPaymentFacts row={{ ...view, lotTitle: item.heldPayment.lotTitle }} />;
+    return (
+      <HeldPaymentFacts
+        row={{ ...view, lotTitle: item.heldPayment.lotTitle }}
+        withRefund={withRefund}
+      />
+    );
   }
   return item.subtitle ? (
     <KeyValueList items={[{ label: "Payment", value: item.subtitle }]} />
@@ -54,7 +59,7 @@ export function refundHeldPaymentRequest(
       ? MANUAL_REVIEW_REFUND.title(view.refundAmount, view.winner)
       : `Refund the payment for ${workItemSubject(item)}?`,
     description: MANUAL_REVIEW_REFUND.description,
-    body: facts(item, view),
+    body: facts(item, view, true),
     confirmLabel: view ? MANUAL_REVIEW_REFUND.confirmLabel(view.refundAmount) : "Refund payment",
     tone: "danger",
     reason: MANUAL_REVIEW_REFUND.reason,

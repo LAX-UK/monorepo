@@ -13,9 +13,16 @@ export type HeldPaymentFactsInput = {
 
 /**
  * The held payment's facts in the confirm dialogs, on the payments page and in the work inbox:
- * the lot, the winner, the amount, what is left to refund, and why it is held.
+ * the lot, the winner, the amount, why it is held and, for a refund, what is left to refund.
  */
-export function HeldPaymentFacts({ row }: { row: HeldPaymentFactsInput }) {
+export function HeldPaymentFacts({
+  row,
+  withRefund = false,
+}: {
+  row: HeldPaymentFactsInput;
+  /** Adds what is left to refund; for the refund dialog only. */
+  withRefund?: boolean;
+}) {
   return (
     <div className="rounded-staff-lg border border-staff-line px-3 py-1">
       <KeyValueList
@@ -23,7 +30,7 @@ export function HeldPaymentFacts({ row }: { row: HeldPaymentFactsInput }) {
           { label: "Lot", value: row.lotTitle },
           { label: "Winner", value: row.winner },
           { label: "Amount", value: row.amount, numeric: true },
-          ...(row.refundable && row.refundAmount !== row.amount
+          ...(withRefund && row.refundable && row.refundAmount !== row.amount
             ? [{ label: "Left to refund", value: row.refundAmount, numeric: true }]
             : []),
           { label: "Hold", value: row.reason },
