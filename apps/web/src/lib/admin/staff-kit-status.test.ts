@@ -4,6 +4,7 @@ import {
   staffAtgLotStatus,
   staffIdentitySessionStatus,
   staffIdentityStatus,
+  staffLotPhaseStatus,
   staffRunwayLotStatus,
   staffSaleStateStatus,
   staffSaleroomRoomStatus,
@@ -191,6 +192,19 @@ describe("ATG lot status", () => {
     expect(staffAtgLotStatus({ ...linked, atgLotId: null, remoteStatus: "1" }).label).toBe(
       "Not pushed",
     );
+  });
+});
+
+describe("lot on ATG status", () => {
+  it("draws every finished state with a check or a tone of its own, never the Draft ring", () => {
+    expect(staffStatus("lot", "draft").shape).toBeUndefined();
+    expect(staffLotPhaseStatus("not_sold")).toEqual({
+      label: "Not sold",
+      tone: "neutral",
+      shape: "check",
+    });
+    expect(staffLotPhaseStatus("closed").shape).toBe("check");
+    expect(staffLotPhaseStatus("sold")).toEqual({ label: "Sold", tone: "success" });
   });
 });
 

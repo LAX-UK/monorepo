@@ -21,7 +21,7 @@ import {
   metricChange,
   viewQuery,
 } from "@auction/staff-ui";
-import { ATG_RUNS_ON_HINT, type LotStatus } from "@auction/types";
+import { ATG_RUNS_ON_HINT, type LotStatus, atgLotMoveBlock } from "@auction/types";
 
 export type LotsListSearch = Record<string, string | string[] | undefined>;
 
@@ -67,6 +67,12 @@ function present(value: string | undefined): string | null {
   return text && text !== "—" ? text : null;
 }
 
+/** The hammer ATG reported, as the list prints money; null when there is none to show. */
+function atgHammer(hammerPrice: string | null): string | null {
+  const amount = hammerPrice === null ? Number.NaN : Number.parseFloat(hammerPrice);
+  return Number.isFinite(amount) ? formatStaffMoney(Math.round(amount * 100)) : null;
+}
+
 /** The line under a lot's title: "Lot 12", the artist, and where it sells when that is ATG. */
 function lotLine(row: AdminLotTableRow, onAtg: boolean): SaleSegment[] {
   const facts = [row.lotNumber != null ? `Lot ${row.lotNumber}` : null, row.artistLabel]
@@ -103,15 +109,29 @@ export function toLotsStaffRows(
         : staffStatus("lot", row.status, { lot: { hasWinner: row.hasWinner } }),
       auctionType: lotAuctionTypeLabel(row.auctionType),
       estimate: present(row.estimateDisplay.primary),
-      hammer: present(row.hammerDisplay.primary),
-      startingFrom: present(row.hammerDisplay.secondary),
+      // A lot on ATG has no LAX price: ATG's hammer shows once the lot is sold, which is once its
+      // auction is closed.
+      hammer: atgState
+        ? atgState.phase === "sold" && row.staff
+          ? atgHammer(row.staff.hammerPrice)
+          : null
+        : present(row.hammerDisplay.primary),
+      startingFrom: atgState ? null : present(row.hammerDisplay.secondary),
       endsAt: row.endTimeIso,
       addedAt: row.createdAtIso,
       href: adminLotHref(row.id),
       editHref: adminLotEditHref(row.id),
       photos: row.imageCount,
       inDraftSale: row.saleStatus === "draft",
-      canDelete: row.canDelete,
+      // A lot ATG holds goes only where the server would let it: no bids, not sold.
+      canDelete:
+        row.canDelete &&
+        (!atgState ||
+          !row.staff ||
+          atgLotMoveBlock({
+            sold: row.staff.outcome === "sold",
+            numberOfBids: row.staff.numberOfBids,
+          }) === null),
       hasWinner: row.hasWinner,
       withdrawalRequestedAt: withdrawalRequestedAt[row.id] ?? null,
     };

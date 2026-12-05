@@ -14,6 +14,10 @@ export function parseLotStaffRead(raw: unknown, lotId?: unknown): LotStaffRead |
   if (!isIndexableObject(raw)) return undefined;
   const outcome = OUTCOMES.find((o) => o === raw.outcome);
   const sale = parseSaleStaffRead({ state: raw.sale }, lotId)?.state;
-  if (!outcome || !sale) return undefined;
-  return { sale, outcome };
+  const bids = raw.numberOfBids;
+  const numberOfBids =
+    typeof bids === "number" && Number.isInteger(bids) && bids >= 0 ? bids : null;
+  if (!outcome || !sale || numberOfBids === null) return undefined;
+  const hammerPrice = typeof raw.hammerPrice === "string" ? raw.hammerPrice : null;
+  return { sale, outcome, hammerPrice, numberOfBids };
 }

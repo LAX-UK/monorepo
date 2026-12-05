@@ -27,6 +27,10 @@ export type LotStaffRead = {
   /** The facts of the lot's sale, which decide its state at the time of reading. */
   sale: SaleStaffStateFacts;
   outcome: AtgLotOutcome;
+  /** The hammer in major units ("9200.00"); null unless the lot sold. */
+  hammerPrice: string | null;
+  /** Bids ATG reports on the lot. */
+  numberOfBids: number;
 };
 
 /**

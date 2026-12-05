@@ -18,10 +18,11 @@ const ownership = (sellingPlatform: "atg" | "lax"): AtgSaleOwnershipSnapshot =>
     sellingPlatform,
   }) as AtgSaleOwnershipSnapshot;
 
-const result = (outcome: AtgLotPublicResult["outcome"]): AtgLotPublicResult => ({
-  outcome,
-  hammerPrice: null,
-});
+const result = (
+  outcome: AtgLotPublicResult["outcome"],
+  hammerPrice: string | null = null,
+  numberOfBids = 0,
+): AtgLotPublicResult => ({ outcome, hammerPrice, numberOfBids });
 
 function setup(ownerships: Array<[string, AtgSaleOwnershipSnapshot]>) {
   const getSaleOwnerships = vi.fn(async () => new Map(ownerships));
@@ -29,7 +30,7 @@ function setup(ownerships: Array<[string, AtgSaleOwnershipSnapshot]>) {
     async () =>
       new Map([
         ["lot_open", result("open")],
-        ["lot_sold", result("sold")],
+        ["lot_sold", result("sold", "9200.00", 7)],
         ["lot_lax", result("open")],
       ]),
   );
@@ -63,8 +64,17 @@ describe("LotStaffReadService", () => {
     ]);
     const read = await service.forLots(lots, salesById);
     expect([...read.keys()].sort()).toEqual(["lot_open", "lot_sold"]);
-    expect(read.get("lot_open")).toEqual({ sale: { sale: "sale_atg" }, outcome: "open" });
-    expect(read.get("lot_sold")?.outcome).toBe("sold");
+    expect(read.get("lot_open")).toEqual({
+      sale: { sale: "sale_atg" },
+      outcome: "open",
+      hammerPrice: null,
+      numberOfBids: 0,
+    });
+    expect(read.get("lot_sold")).toMatchObject({
+      outcome: "sold",
+      hammerPrice: "9200.00",
+      numberOfBids: 7,
+    });
   });
 
   it("leaves out a lot never sent to ATG, a lot of a LAX sale, and a lot LAX already runs", async () => {

@@ -1,6 +1,7 @@
 import type { ISaleChannelReader } from "@auction/persistence/interfaces";
 import {
   type AtgSaleOwnershipSnapshot,
+  atgLotMoveBlock,
   canPublishSaleOnLax,
   isSaleZoneFixedByAtg,
 } from "@auction/types";
@@ -47,14 +48,15 @@ export async function assertLotMovableOnAtg(
   if (!(await atgOwnedSale(reader, fromSaleId))) return null;
   const lotState = await reader.getLotAtgState(lotId);
   if (!lotState.linked) return null;
-  if (lotState.sold) {
+  const block = atgLotMoveBlock(lotState);
+  if (block === "sold") {
     return new LotError(
       "This lot sold on ATG, so it stays with this sale. Settle it through ATG.",
       409,
       "lot_on_atg",
     );
   }
-  if (lotState.numberOfBids > 0) {
+  if (block === "bids") {
     return new LotError(
       "This lot has bids on ATG. Close the ATG auction before you move or remove it.",
       409,

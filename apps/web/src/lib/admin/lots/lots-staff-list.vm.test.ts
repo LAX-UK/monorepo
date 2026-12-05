@@ -56,12 +56,16 @@ describe("lots staff list view model", () => {
     const atgLot = (
       outcome: AtgLotOutcome,
       sale: Partial<LotStaffRead["sale"]> = {},
+      extra: Partial<Pick<LotStaffRead, "hammerPrice" | "numberOfBids">> = {},
     ): AdminLotTableRow => ({
       ...row,
       status: "draft",
       hasWinner: false,
       staff: {
         outcome,
+        hammerPrice: null,
+        numberOfBids: 0,
+        ...extra,
         sale: {
           status: "draft",
           startTime: hour(-24),
@@ -96,6 +100,29 @@ describe("lots staff list view model", () => {
       ],
     ])("reads a %s lot as %s, never as Draft", (_name, lot, label) => {
       expect(read(lot)?.status.label).toBe(label);
+    });
+
+    const closedSale = { atgRemoteStatus: "closed", atgClosedAt: hour(-1) } as const;
+
+    it("shows ATG's hammer only for a sold lot, in the list's money format", () => {
+      const sold = atgLot("sold", closedSale, { hammerPrice: "9200.00", numberOfBids: 5 });
+      expect(read(sold)?.hammer).toBe("£9,200.00");
+      // Sold on ATG while the auction is still open: the result is not final, so no hammer shows.
+      const open = atgLot("sold", {}, { hammerPrice: "9200.00", numberOfBids: 5 });
+      expect(read(open)?.hammer).toBeNull();
+      const unsold = atgLot("not_sold", closedSale, { hammerPrice: null });
+      expect(read(unsold)?.hammer).toBeNull();
+    });
+
+    it("offers Delete for a lot on ATG only where the server would allow it", () => {
+      const allowed = { ...atgLot("open", {}, { numberOfBids: 0 }), canDelete: true };
+      const withBids = { ...atgLot("open", {}, { numberOfBids: 2 }), canDelete: true };
+      const sold = { ...atgLot("sold", closedSale, { hammerPrice: "9200.00" }), canDelete: true };
+      const refused = { ...atgLot("open"), canDelete: false };
+      expect(read(allowed)?.canDelete).toBe(true);
+      expect(read(withBids)?.canDelete).toBe(false);
+      expect(read(sold)?.canDelete).toBe(false);
+      expect(read(refused)?.canDelete).toBe(false);
     });
 
     it("says where it sells on the line under the title, with its explanation", () => {

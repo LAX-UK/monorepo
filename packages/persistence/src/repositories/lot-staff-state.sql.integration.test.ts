@@ -69,16 +69,25 @@ const SALES: SaleCase[] = [
 ];
 
 /** The lot under test in each sale: sent to ATG as open, sold or not sold, or never sent. */
-const LOT_KINDS: Array<{ name: string; atg: AtgLot | null; stored: LotStatus }> = [
+const LOT_KINDS: Array<{
+  name: string;
+  atg: AtgLot | null;
+  stored: LotStatus;
+  /** The ATG link still names another sale: the lot was moved out of it. */
+  movedFromLive?: boolean;
+}> = [
   { name: "open on ATG", atg: OPEN, stored: "draft" },
   { name: "sold on ATG", atg: SOLD, stored: "draft" },
   { name: "not sold on ATG", atg: UNSOLD, stored: "draft" },
   { name: "never sent to ATG", atg: null, stored: "draft" },
+  { name: "moved in from another ATG sale", atg: OPEN, stored: "draft", movedFromLive: true },
   { name: "stored scheduled", atg: null, stored: "scheduled" },
   { name: "stored active", atg: null, stored: "active" },
   { name: "stored ended", atg: null, stored: "ended" },
   { name: "stored cancelled", atg: null, stored: "cancelled" },
 ];
+
+const LIVE_ATG_SALE = SALES.findIndex((c) => c.name === "ATG live");
 
 const STATUSES = ["draft", "scheduled", "active", "ended"] as const;
 
@@ -168,9 +177,11 @@ describe.skipIf(!HAS_DB)("lotStaffStatusSql parity (integration)", () => {
             await newLot(id, saleId, k + 1, c, kind.stored);
             // A lot sent to ATG needs the sale's ATG auction; a sale with no link has none.
             if (kind.atg && c.link) {
+              // A moved lot's link still names the sale it came from (the live ATG sale).
+              const linkSaleId = kind.movedFromLive ? saleIdOf(LIVE_ATG_SALE) : saleId;
               await tx.insert(atgLotLink).values({
                 lotId: id,
-                saleId,
+                saleId: linkSaleId,
                 atgLotId: `atg-lot-${s}-${k}`,
                 sold: kind.atg.sold,
                 status: kind.atg.status,
@@ -227,7 +238,9 @@ describe.skipIf(!HAS_DB)("lotStaffStatusSql parity (integration)", () => {
             const id = lotIdOf(s, k);
             const label = `${c.name}, lot ${kind.name}`;
             // The rule applies to a draft lot that ATG has, in a sale ATG owns.
-            const onAtg = kind.stored === "draft" && kind.atg !== null && c.link !== undefined;
+            const movedOut = kind.movedFromLive === true && s !== LIVE_ATG_SALE;
+            const onAtg =
+              kind.stored === "draft" && kind.atg !== null && c.link !== undefined && !movedOut;
             const outcome = kind.atg
               ? atgLotOutcome({ sold: kind.atg.sold, remoteStatus: kind.atg.status })
               : "open";

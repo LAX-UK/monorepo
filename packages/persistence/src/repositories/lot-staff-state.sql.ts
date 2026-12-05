@@ -23,13 +23,17 @@ function draftSaleOfLot(condition: SQL): SQL {
 
 const lotSaleId = sql`lot_sale.id`;
 
-/** The lot has been sent to ATG: it has a link row. */
-const lotSentToAtg = sql`exists (select 1 from atg_lot_link ll where ll.lot_id = ${lot.id})`;
+/** The lot has been sent to ATG for the sale it is in now: a lot moved out of an ATG sale is not. */
+const lotSentToAtg = sql`exists (
+  select 1 from atg_lot_link ll
+  where ll.lot_id = ${lot.id} and ll.sale_id = ${lot.saleId}
+)`;
 
 /** ATG has ended the lot, whatever its result. */
 const lotEndedOnAtg = sql`exists (
   select 1 from atg_lot_link ll
-  where ll.lot_id = ${lot.id} and ${atgLotEndedSql(sql`ll.sold`, sql`ll.status`)}
+  where ll.lot_id = ${lot.id} and ll.sale_id = ${lot.saleId}
+    and ${atgLotEndedSql(sql`ll.sold`, sql`ll.status`)}
 )`;
 
 /**

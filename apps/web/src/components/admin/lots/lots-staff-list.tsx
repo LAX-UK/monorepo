@@ -90,6 +90,7 @@ export function lotActionTarget(row: LotsStaffRow): LotActionTarget {
     canDelete: row.canDelete,
     hasWinner: row.hasWinner,
     withdrawalRequested: row.withdrawalRequestedAt !== null,
+    onAtg: row.onAtg === true,
   };
 }
 

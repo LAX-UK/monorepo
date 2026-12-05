@@ -48,7 +48,7 @@ const LOT_PHASE_STATUS: Record<StaffLotPhase, StatusPresentation> = {
   live: { label: "Live", tone: "live", live: true },
   closed: { label: "Closed", tone: "neutral", shape: "check" },
   sold: { label: "Sold", tone: "success" },
-  not_sold: { label: "Not sold", tone: "neutral" },
+  not_sold: { label: "Not sold", tone: "neutral", shape: "check" },
 };
 
 /** The badge for a lot on ATG. */

@@ -51,7 +51,14 @@ export class LotStaffReadService implements ILotStaffReadService {
       const facts = lot.saleId ? reads.get(lot.saleId) : undefined;
       const result = results.get(lot.id);
       // A lot never sent to ATG has no result, and stays the draft it is.
-      if (facts && result) read.set(lot.id, { sale: facts.state, outcome: result.outcome });
+      if (facts && result) {
+        read.set(lot.id, {
+          sale: facts.state,
+          outcome: result.outcome,
+          hammerPrice: result.hammerPrice,
+          numberOfBids: result.numberOfBids,
+        });
+      }
     }
     return read;
   }
