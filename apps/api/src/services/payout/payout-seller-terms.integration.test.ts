@@ -1544,22 +1544,23 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
       const sale = await paidOutCardSale();
       const refundId = await cardRefund(sale.paymentId, sale.chargeId, pounds(500));
       const [charge] = await refundLinesOf(sale.paymentId);
-      if (!charge) throw new Error("the refund was not charged");
+      if (!charge?.payoutId) throw new Error("the refund was not charged");
+      const chargePayoutId = charge.payoutId;
       // The charge's payout has started its transfer.
       await db
         .update(payout)
         .set({ status: "in_transit", stripeTransferId: `tr_terms_${run}_${randomUUID()}` })
-        .where(eq(payout.id, charge.payoutId));
-      const inTransit = await payoutRow(charge.payoutId);
+        .where(eq(payout.id, chargePayoutId));
+      const inTransit = await payoutRow(chargePayoutId);
 
       await refundFails(refundId, sale.paymentId, sale.chargeId);
 
       // The in-transit payout and its lines are as they were when the transfer started.
-      expect(await payoutRow(charge.payoutId)).toMatchObject({
+      expect(await payoutRow(chargePayoutId)).toMatchObject({
         status: "in_transit",
         netAmount: inTransit.netAmount,
       });
-      expect(await linesOf(charge.payoutId)).toEqual([
+      expect(await linesOf(chargePayoutId)).toEqual([
         expect.objectContaining({ id: charge.id, amount: "-328.00" }),
       ]);
       // The £328.00 comes back on a payout of its own, still to be transferred.
