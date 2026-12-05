@@ -10,7 +10,7 @@ if (!planPath) {
 const result = spawnSync("terraform", ["show", "-json", planPath], {
   encoding: "utf8",
   maxBuffer: 256 * 1024 * 1024,
-  stdio: ["ignore", "pipe", "inherit"],
+  stdio: ["ignore", "pipe", "pipe"],
 });
 if (result.status !== 0 || !result.stdout) {
   throw new Error("terraform show -json failed");

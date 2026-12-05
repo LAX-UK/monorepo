@@ -13,6 +13,7 @@ runs:
     - uses: hashicorp/setup-terraform@v3
       with:
         terraform_version: 1.9.8
+        terraform_wrapper: false
     - uses: digitalocean/action-doctl@v2
       with:
         version: 2.0.0

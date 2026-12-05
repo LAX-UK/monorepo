@@ -58,7 +58,8 @@ runs:
         if test -s "$report"; then
           # Blocked resource addresses stay in private storage; the public log has counts only.
           node "$GITHUB_WORKSPACE/scripts/ci/terraform-private-store.mjs" \
-            --state-key "$STATE_KEY" --file "$report" --label plan-safety --ext txt || true
+            --state-key "$STATE_KEY" --file "$report" --label plan-safety --ext txt ||
+            echo "::warning::Could not store the plan-safety report privately."
         fi
         exit "$code"
     - name: Snapshot App Platform deployments before apply
@@ -82,7 +83,7 @@ runs:
           --label apply --best-effort-store \
           --output "$RUNNER_TEMP/terraform-private/${STATE_KEY}-apply-console.log" \
           --state-key "$STATE_KEY" --store-label apply-console \
-          -- terraform apply -input=false tfapply.tfplan
+          -- terraform apply -input=false -no-color tfapply.tfplan
     - name: Capture exact App Platform deployment diagnostics
       if: always() && inputs.app-id != ''
       shell: bash

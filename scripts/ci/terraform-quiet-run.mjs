@@ -15,6 +15,10 @@ const SAFE_LINES = [
   /^No changes\. Your infrastructure matches the configuration\.$/,
 ];
 
+// Fallback for output coloured despite -no-color, so the count lines still match.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching the ESC byte is the point.
+export const stripAnsi = (text) => text.replace(/\u001b\[[0-9;]*m/g, "");
+
 export function safeSummaryLines(output) {
   return output
     .split(/\r?\n/)
@@ -36,6 +40,7 @@ export function run({
   storeLabel = "console",
   bestEffortStore = false,
   okCodes = [0],
+  exitCodeFile,
   env = process.env,
 }) {
   const [program, ...args] = command;
@@ -48,7 +53,7 @@ export function run({
   const started = result.error === undefined;
   const code = started ? (result.status ?? 1) : 1;
   const output = started
-    ? `${result.stdout ?? ""}${result.stderr ?? ""}`
+    ? stripAnsi(`${result.stdout ?? ""}${result.stderr ?? ""}`)
     : "Terraform could not be started.\n";
   writeFileSync(outputFile, output);
 
@@ -76,8 +81,10 @@ export function run({
   const headline = succeeded
     ? [`Terraform ${label} finished (exit code ${code}).`, ...safeSummaryLines(output)]
     : [describeFailure(label, key)];
-  // Accepted non-zero codes (for example 2 from -detailed-exitcode) are passed through.
-  const exitCode = succeeded && storeFailed && !bestEffortStore ? 1 : code;
+  // An accepted code (for example 2 from -detailed-exitcode) is a success for the caller; the
+  // real code is recorded in the exit-code file for callers that need to tell them apart.
+  if (exitCodeFile) writeFileSync(exitCodeFile, `${code}\n`);
+  const exitCode = succeeded ? (storeFailed && !bestEffortStore ? 1 : 0) : code;
   return { messages: [...headline, ...notes], exitCode };
 }
 
@@ -85,7 +92,7 @@ function parseArgs(argv) {
   const separator = argv.indexOf("--");
   if (separator === -1 || separator === argv.length - 1) {
     throw new Error(
-      "Usage: terraform-quiet-run.mjs --label <name> --output <file> [--state-key <key>] [--store-label <text>] [--ok-codes 0,2] [--best-effort-store] -- <command...>",
+      "Usage: terraform-quiet-run.mjs --label <name> --output <file> [--state-key <key>] [--store-label <text>] [--ok-codes 0,2] [--exit-code-file <file>] [--best-effort-store] -- <command...>",
     );
   }
   const options = { command: argv.slice(separator + 1) };
@@ -102,6 +109,7 @@ function parseArgs(argv) {
     else if (name === "--output") options.outputFile = value;
     else if (name === "--state-key") options.stateKey = value;
     else if (name === "--store-label") options.storeLabel = value;
+    else if (name === "--exit-code-file") options.exitCodeFile = value;
     else if (name === "--ok-codes") options.okCodes = value.split(",").map(Number);
     else throw new Error(`Unknown option ${name}`);
   }

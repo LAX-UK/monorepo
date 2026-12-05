@@ -4,7 +4,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import test from "node:test";
-import { safeSummaryLines } from "./terraform-quiet-run.mjs";
+import { safeSummaryLines, stripAnsi } from "./terraform-quiet-run.mjs";
 
 const script = resolve(import.meta.dirname, "terraform-quiet-run.mjs");
 
@@ -96,14 +96,17 @@ test("a failed run prints a fixed message, never Terraform's error text, and kee
   }
 });
 
-test("exit code 2 is treated as success only when listed, and is passed through either way", () => {
+test("exit code 2 is a success only when listed, and the real code is recorded", () => {
   const directory = fixture({
     terraformBody: "echo 'Plan: 1 to add, 0 to change, 0 to destroy.'; exit 2",
   });
   try {
     const accepted = runQuiet(directory, ["--ok-codes", "0,2"]);
-    assert.equal(accepted.status, 2, accepted.stderr);
+    assert.equal(accepted.status, 0, accepted.stderr);
     assert.match(accepted.stdout, /finished \(exit code 2\)/);
+    const codeFile = join(directory, "code.txt");
+    runQuiet(directory, ["--ok-codes", "0,2", "--exit-code-file", codeFile]);
+    assert.equal(readFileSync(codeFile, "utf8").trim(), "2");
     const rejected = runQuiet(directory);
     assert.equal(rejected.status, 2);
   } finally {
@@ -129,6 +132,22 @@ test("a command that cannot start is reported without detail", () => {
     const result = runQuiet(directory, [], ["no-such-terraform-binary"]);
     assert.notEqual(result.status, 0);
     assert.match(result.stdout, /Terraform plan failed/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("coloured count lines are still recognised", () => {
+  assert.equal(stripAnsi("\u001b[1mPlan:\u001b[0m 1 to add"), "Plan: 1 to add");
+});
+
+test("coloured output does not defeat the count-line filter", () => {
+  const directory = fixture({
+    terraformBody: "printf '\\033[1mPlan: 1 to add, 0 to change, 0 to destroy.\\033[0m\\n'",
+  });
+  try {
+    const result = runQuiet(directory);
+    assert.match(result.stdout, /^Plan: 1 to add, 0 to change, 0 to destroy\.$/m);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
