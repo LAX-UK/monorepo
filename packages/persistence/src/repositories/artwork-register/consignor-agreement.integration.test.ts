@@ -228,25 +228,29 @@ describe.skipIf(!url)("consignor agreements (Postgres)", { timeout: 30_000 }, ()
     });
 
     it("lets one of two replaces of the same version win", async () => {
-      const partyId = await client();
-      const first = await add(partyId);
-      const results = await Promise.all(
-        [1, 2].map((n) =>
-          store.replaceAgreement({
-            agreementId: first.agreementId,
-            expectedVersion: 1,
-            terms: { ...TERMS, lowestPricePence: n * 100_000 },
-            actor: STAFF,
-            now: T1,
-          }),
-        ),
-      );
-      expect(results.filter((r) => r.ok)).toHaveLength(1);
-      expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, reason: "stale" }]);
-      expect((await store.listVersions(first.agreementId)).map((v) => v.status)).toEqual([
-        "replaced",
-        "current",
-      ]);
+      // Repeated, so the second replace is often already waiting on the first when it commits:
+      // it must then read the new version and be refused as stale, never as not current.
+      for (let round = 0; round < 8; round++) {
+        const partyId = await client();
+        const first = await add(partyId);
+        const results = await Promise.all(
+          [1, 2].map((n) =>
+            store.replaceAgreement({
+              agreementId: first.agreementId,
+              expectedVersion: 1,
+              terms: { ...TERMS, lowestPricePence: n * 100_000 },
+              actor: STAFF,
+              now: T1,
+            }),
+          ),
+        );
+        expect(results.filter((r) => r.ok)).toHaveLength(1);
+        expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, reason: "stale" }]);
+        expect((await store.listVersions(first.agreementId)).map((v) => v.status)).toEqual([
+          "replaced",
+          "current",
+        ]);
+      }
     });
 
     it("lists a client's current agreements first, and replaced versions only when asked", async () => {

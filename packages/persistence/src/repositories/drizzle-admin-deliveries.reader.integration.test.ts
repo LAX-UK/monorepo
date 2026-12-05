@@ -44,7 +44,10 @@ const HOUR = 3_600_000;
 /** A closed sale with a buyer account holding paddle 118, and a way to add won lots to it. */
 async function seed(tx: Database) {
   const now = new Date();
-  const tag = randomUUID().slice(0, 8);
+  // Letters only, so a search for a paddle number can never match inside the tag.
+  const tag = randomUUID()
+    .slice(0, 8)
+    .replace(/\d/g, (digit) => "ghijklmnop"[Number(digit)] ?? "g");
   const buyerId = `dl-buyer-${tag}`;
   const sellerEntityId = randomUUID();
   const buyerEntityId = randomUUID();
