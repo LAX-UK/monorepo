@@ -124,6 +124,11 @@ describe.skipIf(!HAS_DB)("DrizzleAtgLinkReader counts and lot results (integrati
           atgRemoteMissingAt: null,
           atgClosedAt: null,
         });
+        // The sale's own times travel with it, so the state staff see can be read from it alone.
+        expect(ownership.get(ids.publishedSale)).toMatchObject({
+          saleStartTime: start.toISOString(),
+          saleEndTime: end.toISOString(),
+        });
         expect(ownership.get(ids.emptySale)).toMatchObject({
           atgAuctionType: "Timed",
           atgLastPolledAt: null,
