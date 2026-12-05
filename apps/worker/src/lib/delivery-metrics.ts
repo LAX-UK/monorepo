@@ -16,6 +16,11 @@ const deliveryDeadLetterTotal = new Counter({
   labelNames: ["consumer"] as const,
 });
 
+const payoutBillReconcileFailuresTotal = new Counter({
+  name: "auction_accounting_payout_bill_reconcile_failures_total",
+  help: "Runs of the step that announces unannounced payouts to the books that failed",
+});
+
 const zohoCrmApiCreditsRemaining = new Gauge({
   name: "auction_zoho_crm_api_credits_remaining",
   help: "Last observed Zoho CRM API credits remaining (X-API-CREDITS-REMAINING)",
@@ -31,8 +36,13 @@ export function bindDeliveryMetrics(reg: Registry): void {
   registry = reg;
   reg.registerMetric(deliveryAttemptsTotal);
   reg.registerMetric(deliveryDeadLetterTotal);
+  reg.registerMetric(payoutBillReconcileFailuresTotal);
   reg.registerMetric(zohoCrmApiCreditsRemaining);
   reg.registerMetric(deliveryOldestPendingAgeSeconds);
+}
+
+export function recordPayoutBillReconcileFailure(): void {
+  payoutBillReconcileFailuresTotal.inc();
 }
 
 export function recordZohoCrmApiCreditsRemaining(remaining: number | null): void {

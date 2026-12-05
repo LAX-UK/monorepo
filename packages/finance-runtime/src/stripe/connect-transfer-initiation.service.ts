@@ -22,7 +22,9 @@ import type { Logger } from "pino";
 import type Stripe from "stripe";
 import StripeSdk from "stripe";
 import type { IDomainEventPublisher } from "../domain-event-publisher.js";
+import type { IDomainEventSinkPort } from "../domain-event-sink-port.js";
 import { type IMoneyPathMetrics, noMoneyPathMetrics } from "../money-path-metrics.js";
+import { announceBillDue } from "../payout/payout-bill-due.js";
 import { payoutRepoForTx as defaultPayoutRepoForTx } from "../payout/payout-helpers.js";
 import type {
   IConnectAccountReadinessSync,
@@ -59,6 +61,8 @@ function transferIdempotencyKey(
  */
 export type PayoutTransferTransactions = {
   runner: ITransactionRunner;
+  /** Where the books are told a payout stopped taking lines: written in the step's transaction. */
+  events: IDomainEventSinkPort;
   payoutRepoForTx?: (rootRepo: IPayoutRepository, tx: Database) => IPayoutRepository;
 };
 
@@ -106,7 +110,11 @@ export class ConnectTransferInitiationService {
   private async withLockedPayout<T>(
     payoutId: string,
     expected: { status: string; netAmount: string },
-    work: (repo: IPayoutRepository, locked: Payout) => Promise<T>,
+    work: (
+      repo: IPayoutRepository,
+      locked: Payout,
+      announce: (moved: Payout) => Promise<void>,
+    ) => Promise<T>,
   ): Promise<T | LockedStepRefusal> {
     const transactions = this.transactions;
     const rootRepo = this.payoutRepository;
@@ -126,7 +134,8 @@ export class ConnectTransferInitiationService {
         this.metrics.record("payout_transfer_amount_changed");
         return { ok: false, reason: "payout_changed" } as const;
       }
-      return work(repo, locked);
+      const events = transactions.events.withTx(tx);
+      return work(repo, locked, (moved) => announceBillDue(events, moved));
     });
   }
 
@@ -287,7 +296,7 @@ export class ConnectTransferInitiationService {
     const step = await this.withLockedPayout(
       payoutId,
       expected,
-      async (repo, locked): Promise<TransferStep> => {
+      async (repo, locked, announce): Promise<TransferStep> => {
         // A dispute that still waits for staff to allocate it may belong to any line here, and
         // nothing is yet taken off this payout for it. The payout stays scheduled, with nothing
         // sent, and goes out on a later run once the case is allocated or ends without a loss.
@@ -332,6 +341,7 @@ export class ConnectTransferInitiationService {
             });
             // Someone else moved the payout first: they own the outcome, so raise nothing.
             if (!blocked) return { kind: "already_processed" };
+            await announce(blocked);
             return { kind: "blocked", reason: decision.reason, transferIds: decision.transferIds };
           }
           const adopted = decision.kind === "adopt";
@@ -372,6 +382,7 @@ export class ConnectTransferInitiationService {
             const current = await repo.findById(payoutId);
             return { kind: "status_cas_miss", transferId: transfer.id, current };
           }
+          await announce(updated);
           return { kind: "initiated", transferId: transfer.id, adopted };
         } catch (err) {
           if (!(err instanceof StripeSdk.errors.StripeError)) {
@@ -394,6 +405,7 @@ export class ConnectTransferInitiationService {
             failureReason: transferFailureReason({ outcomeUnknown, errorCode, errorMessage }),
           });
           if (!moved3) return { kind: "already_processed" };
+          await announce(moved3);
           return { kind: "stripe_failed", errorCode, errorMessage };
         }
       },

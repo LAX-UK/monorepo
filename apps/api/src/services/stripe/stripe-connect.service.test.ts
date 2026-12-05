@@ -185,6 +185,7 @@ function useInlinePayoutLock(service: StripeConnectService): void {
   if (!inner.transferService?.initiationService) throw new Error("transfer service not built");
   inner.transferService.initiationService.transactions = {
     runner: { runInTransaction: (fn: (tx: unknown) => Promise<unknown>) => fn({}) },
+    events: { withTx: () => ({ publish: async () => {} }) },
     payoutRepoForTx: (root: IPayoutRepository) => ({
       ...root,
       findByIdForUpdate: root.findById,

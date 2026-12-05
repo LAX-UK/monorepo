@@ -137,6 +137,7 @@ export {
   paymentGroupDeliveryRefundedPayloadSchemaV1,
   paymentGroupSettledPayloadSchemaV1,
   paymentRefundedPayloadSchemaV1,
+  payoutBillDuePayloadSchemaV1,
   payoutPaidPayloadSchemaV1,
   payoutSettlementCreatedPayloadSchemaV1,
 } from "./financial-payload-schemas.js";

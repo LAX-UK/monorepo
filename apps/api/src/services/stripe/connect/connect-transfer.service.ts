@@ -44,7 +44,9 @@ export class ConnectTransferService {
       payoutRepository,
       domainEventSink,
       { record: recordMoneyPathEvent },
-      { runner: transactionRunner },
+      // Without an event sink no transfer step can run (it refuses as misconfigured): a payout
+      // must never leave `scheduled` without telling the books.
+      domainEventSink ? { runner: transactionRunner, events: domainEventSink } : null,
     );
   }
 

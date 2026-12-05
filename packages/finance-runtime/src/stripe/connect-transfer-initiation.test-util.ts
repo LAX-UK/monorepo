@@ -7,6 +7,7 @@ import type { PayoutTransferTransactions } from "./connect-transfer-initiation.s
 export function inlinePayoutTransactions(): PayoutTransferTransactions {
   return {
     runner: { runInTransaction: (fn) => fn({} as never) },
+    events: { withTx: () => ({ publish: async () => {} }) },
     payoutRepoForTx: (root) => ({
       ...root,
       findByIdForUpdate: root.findByIdForUpdate ?? root.findById,

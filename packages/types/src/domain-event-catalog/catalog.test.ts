@@ -432,10 +432,8 @@ describe("DOMAIN_EVENT_REGISTRY", () => {
   });
 
   it("routes Bid seller payouts and paid Shop artist payouts to the accounting consumer", () => {
-    expect(DOMAIN_EVENT_REGISTRY["payout.settlement_created"].consumers).toEqual([
-      "xero",
-      "accounting",
-    ]);
+    expect(DOMAIN_EVENT_REGISTRY["payout.settlement_created"].consumers).toEqual(["xero"]);
+    expect(DOMAIN_EVENT_REGISTRY["payout.bill_due"].consumers).toEqual(["accounting"]);
     expect(DOMAIN_EVENT_REGISTRY["payout.paid"].consumers).toEqual(["xero", "accounting"]);
     expect(DOMAIN_EVENT_REGISTRY["shop.payout.paid"].consumers).toEqual(["accounting"]);
   });

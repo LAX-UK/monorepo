@@ -66,7 +66,7 @@ describe.skipIf(!HAS_DB)("scheduled payouts wait for unallocated disputes (integ
     repo,
     { publish: async () => {} } as never,
     undefined,
-    { runner },
+    { runner, events: { withTx: () => ({ publish: async () => {} }) } },
   );
 
   beforeAll(async () => {

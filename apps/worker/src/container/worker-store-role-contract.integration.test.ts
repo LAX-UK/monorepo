@@ -581,6 +581,8 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
   "DrizzleShopAccountingFactsReader.forOriginalSale": () => [PROBE_SHOP_ORIGINAL_SALE_ID],
   // The seeded payouts, so the reads reach the lines, seller terms and payee tables.
   "DrizzlePayoutAccountingFactsReader.bidPayout": () => [PROBE_BID_PAYOUT_ID],
+  "DrizzlePayoutAccountingFactsReader.payoutsWithoutBillDue": () => [new Date(0), 1],
+  "DrizzlePayoutAccountingFactsReader.bidPayoutOnceFinal": () => [PROBE_BID_PAYOUT_ID],
   "DrizzlePayoutAccountingFactsReader.shopArtistPayout": () => [PROBE_SHOP_PAYOUT_LEDGER_ID],
   "DrizzleLotRepository.updateDutchCurrentPrice": () => [NIL, "1.00", today],
   "DrizzleLotRepository.updateDutchCurrentPriceIfMatch": () => [NIL, "2.00", "1.00", today],

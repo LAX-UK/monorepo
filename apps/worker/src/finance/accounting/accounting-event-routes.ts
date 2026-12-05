@@ -15,6 +15,7 @@ import {
   SHOP_ARTIST_PAYOUT_BOOKING,
   bidPayoutPaidPolicy,
   bidPayoutSettledPolicy,
+  bidPayoutSourceId,
   laxReference,
   shopArtistPayoutPaidPolicy,
   shopCreditBuiltAfter,
@@ -33,6 +34,7 @@ import {
   paymentCapturedPayloadSchemaV1,
   paymentGroupDeliveryRefundedPayloadSchemaV1,
   paymentGroupSettledPayloadSchemaV1,
+  payoutBillDuePayloadSchemaV1,
   shopAccountingOrderPaidPayloadSchemaV1,
   shopAccountingOriginalSalePaidPayloadSchemaV1,
   shopPayoutPaidPayloadSchemaV1,
@@ -80,6 +82,11 @@ export interface BooksView {
    * the credit notes after it, so none registered from facts read before the reversal is missed.
    */
   awaitCreditRegistrations(invoiceReference: string): Promise<void>;
+  /**
+   * Where a document stands under this reference: `live` (queued, sent or issued), `cancelled`
+   * (its reference stays taken, so it can neither be replaced nor replayed), or `absent`.
+   */
+  documentStanding(reference: string): Promise<"live" | "cancelled" | "absent">;
 }
 
 /** Where each product's facts are read from (the stored rows; events carry ids only). */
@@ -148,6 +155,36 @@ export class AccountingRefundReversalUnmatchedError extends Error {
   }
 }
 
+/**
+ * A payout's stored net is not the one its `payout.bill_due` event named. Not retried: the payout's
+ * figures moved after it stopped taking lines, so a person decides what the bill should say.
+ */
+export class AccountingPayoutFiguresChangedError extends Error {
+  readonly retryable = false;
+  readonly code = "payout_figures_changed";
+  constructor(payoutId: string) {
+    super(
+      `accounting_payout_figures_changed:${payoutId} This payout's net changed after it stopped taking lines, so its bill was not raised. Ask finance to check the payout.`,
+    );
+    this.name = "AccountingPayoutFiguresChangedError";
+  }
+}
+
+/**
+ * A payout's bill was cancelled in the books, and its reference stays taken: a new bill cannot be
+ * raised under it and a payment must not be attached to it. Not retried: a person decides.
+ */
+export class AccountingPayoutBillCancelledError extends Error {
+  readonly retryable = false;
+  readonly code = "payout_bill_cancelled";
+  constructor(payoutId: string) {
+    super(
+      `accounting_payout_bill_cancelled:${payoutId} This payout's bill was cancelled in the books, so it cannot be billed or paid there again. Ask finance to check the payout.`,
+    );
+    this.name = "AccountingPayoutBillCancelledError";
+  }
+}
+
 /** The projection was given no view of the books (a wiring fault): tried again later. */
 export class AccountingBooksViewMissingError extends Error {
   readonly retryable = true;
@@ -165,6 +202,13 @@ function sameIds(named: readonly string[], stored: readonly string[]): boolean {
   const a = named.map((id) => id.toLowerCase()).sort();
   const b = stored.map((id) => id.toLowerCase()).sort();
   return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+/** A stored net in pence is the pounds an event named (`"1040.48"`). */
+function sameNet(pounds: string, pence: number): boolean {
+  return (
+    /^-?\d+(\.\d{1,2})?$/.test(pounds) && Math.round(Number.parseFloat(pounds) * 100) === pence
+  );
 }
 
 /** The lines read are exactly the raised ones, in the same order. */
@@ -261,17 +305,31 @@ export function payoutEventRoutes(bookings: {
   readonly shop: PayoutBooking | null;
 }): Readonly<Record<string, AccountingEventRoute>> {
   return {
-    // A Bid seller payout made: the bill for what LAX owes the seller after the agreement's
-    // commission, to the seller's vendor contact. The aggregate is the payout; its stored rows are
-    // read (the event's figures are never booked from).
-    "payout.settlement_created": route(
+    // A Bid seller payout stopped taking lines (its transfer started, was blocked or failed): the
+    // bill for what LAX owes the seller after the agreement's commission, to the seller's vendor
+    // contact, raised once. The aggregate is the payout; its stored rows are read, and the net
+    // the event named must still be the stored one. A payout that already has a bill (raised when
+    // it was created, or by an earlier event) gets nothing more, so a legacy payout whose figures
+    // moved since is never refused and a repeated event never raises a second bill.
+    "payout.bill_due": route(
       "bid",
       "bid_payout_settled",
-      (facts, event) => {
-        if (!facts.payouts) {
-          return Promise.resolve({ status: "skip", reason: "payout_facts_not_wired" });
+      async (facts, event) => {
+        if (!facts.payouts) return { status: "skip", reason: "payout_facts_not_wired" };
+        if (!facts.books) throw new AccountingBooksViewMissingError(event.eventType);
+        const payload = payoutBillDuePayloadSchemaV1.safeParse(event.payload);
+        if (!payload.success) throw new AccountingEventPayloadError(event.eventType);
+        const bill = laxReference("bid", "bill", bidPayoutSourceId(event.aggregateId));
+        if (!bill.ok) throw new AccountingEventPayloadError(event.eventType);
+        const standing = await facts.books.documentStanding(bill.value);
+        if (standing === "cancelled")
+          throw new AccountingPayoutBillCancelledError(event.aggregateId);
+        if (standing === "live") return { status: "skip", reason: "payout_bill_already_raised" };
+        const read = await facts.payouts.bidPayoutOnceFinal(event.aggregateId);
+        if (read.status === "ready" && !sameNet(payload.data.netAmount, read.facts.netPence)) {
+          throw new AccountingPayoutFiguresChangedError(event.aggregateId);
         }
-        return facts.payouts.bidPayout(event.aggregateId);
+        return read;
       },
       undefined,
       bidPayoutSettledPolicy(bookings.bid),
@@ -283,6 +341,13 @@ export function payoutEventRoutes(bookings: {
       "bid_payout_paid",
       async (facts, event) => {
         if (!facts.payouts) return { status: "skip", reason: "payout_facts_not_wired" };
+        if (!facts.books) throw new AccountingBooksViewMissingError(event.eventType);
+        const bill = laxReference("bid", "bill", bidPayoutSourceId(event.aggregateId));
+        if (!bill.ok) throw new AccountingEventPayloadError(event.eventType);
+        // A payment is never attached to a bill that was cancelled.
+        if ((await facts.books.documentStanding(bill.value)) === "cancelled") {
+          throw new AccountingPayoutBillCancelledError(event.aggregateId);
+        }
         const read = await facts.payouts.bidPayout(event.aggregateId);
         if (read.status === "ready" && read.facts.paid === null) {
           return { status: "skip", reason: "payout_not_paid" };

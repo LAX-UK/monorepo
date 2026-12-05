@@ -13,6 +13,7 @@ import {
   paymentGroupDeliveryRefundedPayloadSchemaV1,
   paymentGroupSettledPayloadSchemaV1,
   paymentRefundedPayloadSchemaV1,
+  payoutBillDuePayloadSchemaV1,
   payoutPaidPayloadSchemaV1,
   payoutSettlementCreatedPayloadSchemaV1,
 } from "./financial-payload-schemas.js";
@@ -297,6 +298,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payment_group.released",
   "payment_group.settled",
   "payment_group.settlement_refused",
+  "payout.bill_due",
   "payout.clawback_required",
   "payout.paid",
   "payout.reversed",
@@ -731,12 +733,21 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     consumers: ["xero", "accounting"],
   },
   /**
-   * A Bid seller payout made (`bid_payout_settled`): the books read the payout's stored rows by the
-   * aggregate id and bill what LAX owes the seller after commission.
+   * A Bid seller payout made. The books no longer bill from it: the bill waits for the payout to
+   * stop taking lines (`payout.bill_due`).
    */
   "payout.settlement_created": {
     schema: payoutSettlementCreatedPayloadSchemaV1,
-    consumers: ["xero", "accounting"],
+    consumers: ["xero"],
+  },
+  /**
+   * A Bid seller payout stopped taking lines (`bid_payout_settled`): the books read the payout's
+   * stored rows by the aggregate id and bill what LAX owes the seller after commission, unless a
+   * bill is already there.
+   */
+  "payout.bill_due": {
+    schema: payoutBillDuePayloadSchemaV1,
+    consumers: ["accounting"],
   },
   "payment.requires_manual_review": { consumers: ["notification_fanout"] },
   "payout.clawback_required": { consumers: ["notification_fanout"] },
