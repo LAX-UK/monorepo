@@ -124,7 +124,7 @@ export function StaffBulkOperations({
             onClick={() => start(operation)}
           >
             {partial && !nothing
-              ? `${operation.label} ${covered.run.length} of ${selected}`
+              ? `${operation.reachLabel ?? operation.label} ${covered.run.length} of ${selected}`
               : operation.label}
           </StaffButton>
         );

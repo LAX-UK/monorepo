@@ -8,7 +8,7 @@ import type { SaleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
 import { notify } from "@/lib/ui/notify";
 import type { OverflowAction } from "@auction/staff-ui";
 import { ATG_ADMIN_ACCESS } from "@auction/types";
-import { ExternalLink } from "lucide-react";
+import { ArrowLeftRight, CircleCheck, ExternalLink, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 
@@ -17,6 +17,8 @@ export type SaleAtgTarget = {
   id: string;
   title: string;
   atg: SaleAtgActionFacts;
+  /** The menu draws an icon on each item (the sale page's does; a row's does not). */
+  icons?: boolean;
 };
 
 export const CHECK_ATG_STARTED = "Checking ATG. The state updates in a minute or two.";
@@ -74,6 +76,7 @@ export function useSaleAtgActions() {
       actions.push({
         id: "atg-sync",
         label: "Open ATG sync",
+        ...(sale.icons ? { icon: ArrowLeftRight } : {}),
         href: adminSaleDetailTabHref(sale.id, "atg"),
         requires: ATG_ADMIN_ACCESS,
       });
@@ -81,6 +84,7 @@ export function useSaleAtgActions() {
         actions.push({
           id: "atg-check",
           label: "Check ATG now",
+          ...(sale.icons ? { icon: RefreshCw } : {}),
           onSelect: () => void check(sale),
           requires: ATG_ADMIN_ACCESS,
         });
@@ -89,6 +93,7 @@ export function useSaleAtgActions() {
         actions.push({
           id: "atg-close",
           label: "Close on ATG",
+          ...(sale.icons ? { icon: CircleCheck } : {}),
           onSelect: () => close(sale),
           requires: ATG_ADMIN_ACCESS,
         });

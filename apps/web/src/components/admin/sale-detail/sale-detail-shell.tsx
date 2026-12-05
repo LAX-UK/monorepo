@@ -183,7 +183,9 @@ export function SaleDetailShell({
   const lifecycle = saleActions.actionsFor(target);
   // A sale ATG owns has no Publish button: the sale page's notice says why.
   const publish = atg ? null : (lifecycle.find((action) => action.id === "publish") ?? null);
-  const atgMenu = atg ? atgActions.actionsFor({ id: saleId, title: sale.title, atg }) : [];
+  const atgMenu = atg
+    ? atgActions.actionsFor({ id: saleId, title: sale.title, atg, icons: true })
+    : [];
 
   const [qrOpen, setQrOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -198,7 +200,7 @@ export function SaleDetailShell({
   const overflow: OverflowAction[] = [
     {
       id: "view",
-      label: "View on site",
+      label: atg ? "View on lax.bid" : "View on site",
       icon: ExternalLink,
       onSelect: () => window.open(publicHref, "_blank", "noopener"),
     },

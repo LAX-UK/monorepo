@@ -35,6 +35,8 @@ export type BulkReach = {
 export type BulkOperation = {
   id: string;
   label: string;
+  /** The label with its reach ("Delete 2 of 3"), where the full one would not fit the bar. */
+  reachLabel?: string;
   confirm?: string;
   typedConfirm?: BulkTypedConfirmConfig;
   reasonPrompt?: BulkReasonPromptConfig;

@@ -136,6 +136,7 @@ export function getSaleBulkOperations(
       {
         id: "delete-drafts",
         label: "Delete drafts",
+        reachLabel: "Delete",
         destructive: true,
         reach: saleReach("delete", targets),
         typedConfirm: {

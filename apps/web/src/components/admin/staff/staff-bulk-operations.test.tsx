@@ -144,6 +144,17 @@ describe("StaffBulkOperations", () => {
       await waitFor(() => expect(run).toHaveBeenCalledWith(["s1", "s2"], undefined));
     });
 
+    it("uses the short label for the reach when the operation has one", () => {
+      threeSelected({
+        id: "delete",
+        label: "Delete drafts",
+        reachLabel: "Delete",
+        reach: () => reach,
+        run,
+      });
+      expect(screen.getByRole("button", { name: "Delete 2 of 3" })).toBeInTheDocument();
+    });
+
     it("keeps the plain label when it covers everything", () => {
       threeSelected({
         id: "publish",
