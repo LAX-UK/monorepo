@@ -12,6 +12,7 @@ describe.skipIf(!HAS_DB)("lax auctions subject reader (integration)", () => {
   const db = createDb(process.env.DATABASE_URL!);
   const reader = new DrizzleLaxAuctionsSubjectReader(db);
   const created: string[] = [];
+  const now = new Date();
 
   async function seed(profile: { role?: string; mergedIntoSubjectId?: string | null }) {
     const id = `lax-auctions-subject-${randomUUID()}`;
@@ -21,8 +22,12 @@ describe.skipIf(!HAS_DB)("lax auctions subject reader (integration)", () => {
       name: id,
       email: `${id}@integration.test`,
       emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
     });
-    await db.insert(bidUserProfile).values({ userId: id, ...profile });
+    await db
+      .insert(bidUserProfile)
+      .values({ userId: id, createdAt: now, updatedAt: now, ...profile });
     return id;
   }
 
