@@ -34,7 +34,7 @@ const sale: SaleActionTarget = {
   status: "active",
   saleroom: false,
   canDelete: false,
-  sellingOnAtg: false,
+  atgRefusal: null,
 };
 
 function Harness({
@@ -48,7 +48,7 @@ function Harness({
         <button
           key={action.id}
           type="button"
-          disabled={Boolean(action.disabledReason)}
+          disabled={Boolean(action.disabledReason || action.disabledNote)}
           onClick={() => action.onSelect?.()}
         >
           {action.label}
@@ -92,11 +92,41 @@ describe("useSaleActions", () => {
     );
   });
 
-  it("leaves a sale selling on ATG to ATG", () => {
-    render(<Harness target={{ ...sale, status: "draft", sellingOnAtg: true, canDelete: true }} />);
-    expect(screen.getByRole("button", { name: "Publish sale" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Cancel sale…" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Delete sale…" })).toBeDisabled();
+  describe("a sale ATG owns", () => {
+    const refusal = "Bidding is open on ATG. Close the ATG auction first.";
+    const owned: SaleActionTarget = { ...sale, status: "draft", atgRefusal: refusal };
+
+    it("keeps publish, cancel and delete disabled", () => {
+      render(<Harness target={{ ...owned, canDelete: true }} />);
+      expect(screen.getByRole("button", { name: "Publish sale" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Cancel sale…" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Delete sale…" })).toBeDisabled();
+    });
+
+    it("gives all three the one reason, for the staff who manage ATG only", () => {
+      function Probe() {
+        const { actionsFor } = useSaleActions({ canManageSales: true });
+        return <pre>{JSON.stringify(actionsFor(owned))}</pre>;
+      }
+      const { container } = render(<Probe />);
+      const actions = JSON.parse(container.querySelector("pre")?.textContent ?? "[]") as Array<{
+        id: string;
+        disabledNote?: string;
+        disabledReason?: string;
+        requires?: string;
+      }>;
+      expect(actions.map((a) => a.id)).toEqual(["publish", "cancel", "delete"]);
+      for (const action of actions) {
+        expect(action.disabledNote).toBe(refusal);
+        expect(action.requires).toBe("auction.manage");
+        expect(action.disabledReason).toBeUndefined();
+      }
+    });
+
+    it("offers a read-only role none of them", () => {
+      render(<Harness target={owned} canManageSales={false} />);
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
   });
 
   it("offers ending only for saleroom sales", () => {

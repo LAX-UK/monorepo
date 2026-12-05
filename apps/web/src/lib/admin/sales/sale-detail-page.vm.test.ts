@@ -14,7 +14,7 @@ const base = {
   status: "draft" as const,
   connectRequired: false,
   blockedSellerLegalEntityId: null,
-  sellingOnAtg: false,
+  atgRefusal: null,
   readiness,
   setupHref: "/admin/sales/s1/setup?step=lots",
 };
@@ -30,9 +30,12 @@ describe("sale detail notice", () => {
     expect(notice?.action?.href).toBe("/admin/legal-entities/le_9");
   });
 
-  it("says an ATG sale is managed on ATG", () => {
-    expect(saleDetailNotice({ ...base, sellingOnAtg: true })?.id).toBe("atg");
-    expect(saleDetailNotice({ ...base, status: "ended", sellingOnAtg: true })).toBeNull();
+  it("says an ATG sale is managed on ATG, with the sentence for its state", () => {
+    const atgRefusal = "Bidding is open on ATG. Close the ATG auction first.";
+    const notice = saleDetailNotice({ ...base, atgRefusal });
+    expect(notice).toMatchObject({ id: "atg", title: "This sale runs on ATG" });
+    expect(notice?.body).toContain(atgRefusal);
+    expect(saleDetailNotice({ ...base, status: "ended", atgRefusal })).toBeNull();
   });
 
   it("counts the setup checks and links to the next one", () => {
@@ -64,6 +67,7 @@ describe("sale header edit link", () => {
     status: "draft" as const,
     canManage: true,
     liveish: false,
+    onAtg: false,
     editHref: "/admin/sales/s1/edit",
     setupHref: base.setupHref,
     setupOpen: true,
@@ -77,8 +81,21 @@ describe("sale header edit link", () => {
   });
 
   it("keeps Continue setup in the header when another notice is in front", () => {
-    const notice = saleDetailNotice({ ...base, sellingOnAtg: true });
+    const notice = saleDetailNotice({
+      ...base,
+      connectRequired: true,
+      blockedSellerLegalEntityId: "le_9",
+    });
     expect(saleEditLink({ ...link, notice })?.label).toBe("Continue setup");
+  });
+
+  it("says Edit details, never Edit draft or Continue setup, for a sale ATG owns", () => {
+    const notice = saleDetailNotice({ ...base, atgRefusal: "Bidding is open on ATG." });
+    expect(saleEditLink({ ...link, onAtg: true, notice })).toEqual({
+      label: "Edit details",
+      href: "/admin/sales/s1/edit",
+    });
+    expect(saleEditLink({ ...link, onAtg: true, canManage: false, notice })).toBeNull();
   });
 
   it("edits a live sale, and offers nothing to people who cannot manage sales", () => {

@@ -14,7 +14,8 @@ import {
   loadAdminSaleRegistrationCount,
 } from "@/lib/admin/load-sale-detail";
 import { loadSalesListIds } from "@/lib/admin/sales/load-sales-list-page";
-import { saleHeaderStatus } from "@/lib/admin/sales/sale-staff-state-of";
+import { saleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
+import { saleHeaderStatus, staffSaleStateOf } from "@/lib/admin/sales/sale-staff-state-of";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { getAdminExpectedGuests } from "@/lib/data/http/admin-expected-guests.server";
 import { getAdminSaleAttention } from "@/lib/data/http/admin-sale-attention.server";
@@ -100,6 +101,15 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
     }),
   );
 
+  const now = new Date();
+  const stored = {
+    status: bundle.sale.status,
+    startTimeIso: toRequiredIsoString(bundle.sale.startTime),
+    endTimeIso: bundle.sale.endTime ? toRequiredIsoString(bundle.sale.endTime) : null,
+  };
+  const staffState = staffSaleStateOf(bundle.staff, stored, now);
+  const atg = saleAtgActionFacts(staffState.state, staffState.facts, bundle.sale.atgWhiteLabelUrl);
+
   const linkedEvent =
     isSaleroom && liveish ? await getAdminExpectedGuests(id).catch(() => null) : null;
 
@@ -116,15 +126,8 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       draftSetupReadiness={draftSetupReadiness}
       overviewAttentionCount={overviewAttentionCount}
       selling={selling}
-      stateStatus={saleHeaderStatus(
-        bundle.staff,
-        {
-          status: bundle.sale.status,
-          startTimeIso: toRequiredIsoString(bundle.sale.startTime),
-          endTimeIso: bundle.sale.endTime ? toRequiredIsoString(bundle.sale.endTime) : null,
-        },
-        new Date(),
-      )}
+      atg={atg}
+      stateStatus={saleHeaderStatus(bundle.staff, stored, now)}
       pager={pager}
       linkedEventSlug={linkedEvent?.eventSlug ?? null}
       linkedEventTitle={linkedEvent?.eventTitle ?? null}

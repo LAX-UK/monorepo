@@ -1,5 +1,6 @@
 "use server";
 
+import { ATG_ACTION_CAPABILITY } from "@/lib/admin/sales/sale-atg-actions";
 import { humanizeAtgAdminError } from "@/lib/atg/admin-atg-errors";
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
@@ -9,8 +10,8 @@ import { instrumentServerAction } from "@/lib/observability/instrument-server-ac
 import {
   ATG_AUCTION_TYPES,
   ATG_DISTRIBUTIONS,
+  type AtgSaleAction,
   type AtgSaleSettings,
-  type AtgSyncAction,
   type AtgSyncJobState,
 } from "@auction/types";
 import { THE_SALEROOM_LINK_ERROR, theSaleroomLinkInputSchema } from "@auction/validators";
@@ -18,16 +19,19 @@ import { z } from "zod";
 
 const saleActionSchema = z.object({
   saleId: z.string().uuid(),
-  action: z.enum(["push", "publish", "close"]),
+  action: z.enum(["push", "publish", "close", "poll"]),
 });
 
-/** Queue an ATG push / publish / close for a sale; the worker performs the sync. */
+/**
+ * Queue an ATG push, publish or close for a sale, or a fresh check of ATG (`poll`); the worker
+ * performs the sync. The same capability the ATG routes check, not the sales access.
+ */
 export async function adminAtgSaleActionResultAction(
   saleId: string,
-  action: AtgSyncAction,
+  action: AtgSaleAction,
 ): Promise<ActionResult<{ jobId: string }>> {
   return instrumentServerAction("adminAtgSaleActionResultAction", async () => {
-    const denied = await denyUnlessAdminCapability(SALES_ACCESS);
+    const denied = await denyUnlessAdminCapability(ATG_ACTION_CAPABILITY);
     if (denied) return denied;
 
     const parsed = saleActionSchema.safeParse({ saleId, action });

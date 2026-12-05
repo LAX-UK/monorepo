@@ -4,6 +4,7 @@ import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
 export { lotCountLabel } from "@/lib/admin/sales/sale-state-line";
+import { type SaleAtgActionFacts, saleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
 import { staffSaleStateOf } from "@/lib/admin/sales/sale-staff-state-of";
 import {
   type SaleStateLine,
@@ -57,8 +58,8 @@ export type SalesStaffRow = {
   canDelete: boolean;
   /** Test sale: the row carries a "Test" badge. */
   isTest?: boolean;
-  /** ATG owns the sale, so publish, cancel and delete are disabled here as on the server. */
-  sellingOnAtg?: boolean;
+  /** Set only while ATG owns the sale: what its actions depend on, and why the lifecycle ones are refused. */
+  atg?: SaleAtgActionFacts;
 };
 
 export type SalesStaffRowContext = {
@@ -76,9 +77,10 @@ export function toSalesStaffRows(
     const delivery = deliveryModeShortLabel(row.deliveryMode);
     const { facts, state } = staffSaleStateOf(row.staff, row, now);
     const department = row.categoryId ? context.departmentOf?.(row.categoryId) : undefined;
+    const atg = saleAtgActionFacts(state, facts, row.atgWhiteLabelUrl);
     return {
       ...(row.isTest ? { isTest: true } : {}),
-      ...(facts.sellingPlatform === "atg" ? { sellingOnAtg: true } : {}),
+      ...(atg ? { atg } : {}),
       id: row.saleId,
       title: row.title,
       coverImageUrl: row.coverImageUrl,

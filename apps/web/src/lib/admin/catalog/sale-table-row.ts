@@ -27,6 +27,8 @@ export type AdminSaleBoardRow = {
   staff?: SaleStaffRead;
   /** Where ATG lists the auction; a private test says so on the row. */
   atgDistribution?: AtgDistribution;
+  /** The sale's page on LAX Auctions, once staff have entered it. */
+  atgWhiteLabelUrl?: string;
 };
 
 export type SaleColumnSortConfig = {

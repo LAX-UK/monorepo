@@ -10,6 +10,8 @@ import {
   adminUnpublishSaleResultAction,
 } from "@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations";
 import { humanizeSetupError } from "@/lib/admin/sale-setup/humanize-setup-error";
+import { ATG_ACTION_CAPABILITY } from "@/lib/admin/sales/sale-atg-actions";
+import { isSaleLifecycleOpOffered } from "@/lib/admin/sales/sale-lifecycle-eligibility";
 import type { OverflowAction } from "@auction/staff-ui";
 import { formatStaffNumber } from "@auction/staff-ui";
 import type { SaleStatus } from "@auction/types";
@@ -26,8 +28,11 @@ export type SaleActionTarget = {
   saleroom: boolean;
   /** The API says the sale may be deleted (a draft with nothing sold). */
   canDelete: boolean;
-  /** Selling on ATG: it is published, cancelled and deleted there, not here. */
-  sellingOnAtg: boolean;
+  /**
+   * Set while ATG owns the sale: why it is published, cancelled and deleted there, not here. The
+   * sentence is the one the API returns for the sale's state.
+   */
+  atgRefusal: string | null;
   /** Why publishing is blocked (setup not finished), when it is. */
   publishBlockedReason?: string | null;
 };
@@ -35,8 +40,6 @@ export type SaleActionTarget = {
 /** Codes the API gives when a sale's lots changed under a publish, or a lot opened before an unpublish. */
 const SALE_LOTS_CHANGED_CODE = "sale_lots_changed";
 const LOT_ALREADY_OPENED_CODE = "lot_already_opened";
-
-const ATG_REASON = "This sale is selling on ATG, so it is managed there";
 
 /**
  * A sale's state-changing actions, the same from a list row's `…` menu and the sale page:
@@ -176,13 +179,18 @@ export function useSaleActions(
     (sale: SaleActionTarget): OverflowAction[] => {
       if (!canManageSales) return [];
       const actions: OverflowAction[] = [];
-      if (sale.status === "draft") {
-        const blocked = sale.sellingOnAtg ? ATG_REASON : (sale.publishBlockedReason ?? null);
+      // A sale ATG owns keeps its three lifecycle actions disabled under one note, shown to the
+      // staff who manage ATG; nobody else is offered them.
+      const onAtg = sale.atgRefusal
+        ? { disabledNote: sale.atgRefusal, requires: ATG_ACTION_CAPABILITY }
+        : null;
+      if (isSaleLifecycleOpOffered("publish", sale)) {
+        const blocked = sale.publishBlockedReason ?? null;
         actions.push({
           id: "publish",
           label: "Publish sale",
           onSelect: () => publish(sale),
-          ...(blocked ? { disabledReason: blocked } : {}),
+          ...(onAtg ?? (blocked ? { disabledReason: blocked } : {})),
         });
       }
       if (sale.status === "scheduled") {
@@ -200,22 +208,22 @@ export function useSaleActions(
           onSelect: () => markEnded(sale),
         });
       }
-      if (sale.status === "draft" || sale.status === "scheduled" || sale.status === "active") {
+      if (isSaleLifecycleOpOffered("cancel", sale)) {
         actions.push({
           id: "cancel",
           label: "Cancel sale…",
           tone: "danger",
           onSelect: () => cancel(sale),
-          ...(sale.sellingOnAtg ? { disabledReason: ATG_REASON } : {}),
+          ...(onAtg ?? {}),
         });
       }
-      if (sale.canDelete) {
+      if (isSaleLifecycleOpOffered("delete", sale) || onAtg) {
         actions.push({
           id: "delete",
           label: "Delete sale…",
           tone: "danger",
           onSelect: () => remove(sale),
-          ...(sale.sellingOnAtg ? { disabledReason: ATG_REASON } : {}),
+          ...(onAtg ?? {}),
         });
       }
       return actions;
