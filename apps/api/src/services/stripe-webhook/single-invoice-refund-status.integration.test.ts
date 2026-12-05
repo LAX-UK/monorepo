@@ -29,7 +29,7 @@ import {
   DrizzleStripeRefundWatchRepository,
   DrizzleUnappliedMoneyReader,
 } from "@auction/persistence/repositories";
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { ok } from "neverthrow";
 import type Stripe from "stripe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -121,9 +121,47 @@ describe.skipIf(!HAS_DB)(
     // The job's clock: moved past each refund's backoff so a run finds it due.
     let clock = new Date();
     const completeStaffRefund = vi.fn(async () => ok(undefined));
+    /**
+     * The watch table is shared with other test files, so the job claims only this run's own
+     * refunds: it must neither re-read another file's pending refund nor lease one of its own
+     * away from a run that is looking for it.
+     */
+    const ownWatch: Pick<typeof watch, "claimDue" | "reschedule" | "markSettled"> = {
+      reschedule: (id, update) => watch.reschedule(id, update),
+      markSettled: (id, status, at) => watch.markSettled(id, status, at),
+      claimDue: async (limit, leaseMs, now = new Date()) => {
+        const claimed = await db.execute<{ stripe_refund_id: string }>(sql`
+          UPDATE ${stripeRefundWatch} SET "next_check_at" = ${new Date(now.getTime() + leaseMs)}
+          WHERE "stripe_refund_id" IN (
+            SELECT "stripe_refund_id" FROM ${stripeRefundWatch}
+            WHERE "settled_at" IS NULL AND "next_check_at" <= ${now}
+              AND "stripe_charge_id" LIKE ${`ch_sr_${run}_%`}
+            ORDER BY "stripe_refund_id" LIMIT ${limit}
+          )
+          RETURNING "stripe_refund_id"`);
+        const ids = (Array.isArray(claimed) ? claimed : claimed.rows).map(
+          (r) => r.stripe_refund_id,
+        );
+        if (ids.length === 0) return [];
+        const rows = await db
+          .select()
+          .from(stripeRefundWatch)
+          .where(inArray(stripeRefundWatch.stripeRefundId, ids))
+          .orderBy(stripeRefundWatch.stripeRefundId);
+        return rows.map((r) => ({
+          stripeRefundId: r.stripeRefundId,
+          stripeChargeId: r.stripeChargeId,
+          status: r.status,
+          amountPence: r.amountPence,
+          paymentId: r.paymentId,
+          staffRefund: (r.staffRefund as Record<string, unknown> | null) ?? null,
+          attempts: r.attempts,
+        }));
+      },
+    };
     const job = () =>
       new StripeRefundReconcileService({
-        watch,
+        watch: ownWatch,
         refunds: stripe,
         settleCharge: (event, charge) => webhooks.handleChargeRefunded(event, charge),
         completeStaffRefund,
