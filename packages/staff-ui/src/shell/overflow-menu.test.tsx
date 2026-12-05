@@ -85,4 +85,42 @@ describe("OverflowMenu disabled note", () => {
     );
     expect(screen.queryByRole("button", { name: "Actions for sale" })).toBeNull();
   });
+
+  it("draws an end icon after the label and a leading one before it", () => {
+    const Icon = () => <svg data-testid="icon" aria-hidden />;
+    render(
+      <OverflowMenu
+        label="Actions for sale"
+        actions={[
+          { id: "a", label: "Open site", icon: Icon, iconEnd: true },
+          { id: "b", label: "Pin", icon: Icon },
+        ]}
+      />,
+    );
+    open();
+    const [end, lead] = screen.getAllByRole("menuitem");
+    expect(end?.lastElementChild).toBe(end?.querySelector("svg"));
+    expect(lead?.firstElementChild).toBe(lead?.querySelector("svg"));
+  });
+
+  it("starts a new group with a separator, but never before the first item", () => {
+    const { rerender } = render(
+      <OverflowMenu
+        label="Actions for sale"
+        actions={[
+          { id: "a", label: "Open lots" },
+          { id: "b", label: "Edit sale", separatorBefore: true },
+        ]}
+      />,
+    );
+    open();
+    expect(document.querySelectorAll("hr, [role=separator]")).toHaveLength(1);
+    rerender(
+      <OverflowMenu
+        label="Actions for sale"
+        actions={[{ id: "b", label: "Edit sale", separatorBefore: true }]}
+      />,
+    );
+    expect(document.querySelectorAll("hr, [role=separator]")).toHaveLength(0);
+  });
 });
