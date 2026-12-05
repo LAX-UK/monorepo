@@ -458,8 +458,9 @@ export type AtgSellingBadge = {
   description: string;
 };
 
-const ATG_BADGE_HINT =
-  "Bidding happens on the ATG White Label (auctions.lax.bid). Publish, cancel and delete are disabled here.";
+/** What "On ATG" means, on the sale header and on the Sales list. */
+export const ATG_RUNS_ON_HINT =
+  "Bidding happens on LAX Auctions (auctions.lax.bid), run by ATG. Publish, cancel and delete are done on ATG.";
 
 /**
  * Header badge for a sale. Null when the status badge already says it all (unlinked draft,
@@ -476,14 +477,8 @@ export function atgSaleSellingBadge(summary: AtgSaleSellingSummary): AtgSellingB
     };
   }
   if (sellingPlatform === "atg") {
-    return remoteStatus === "published"
-      ? { platform: "atg", label: "ATG · Live", description: ATG_BADGE_HINT }
-      : {
-          platform: "atg",
-          label: "ATG · Ended",
-          description:
-            "The ATG auction closed with lots sold. The sale stays on ATG and is settled manually.",
-        };
+    // The status badge says the state; this one only says where the sale runs.
+    return { platform: "atg", label: "On ATG", description: ATG_RUNS_ON_HINT };
   }
   if (!linked) return null;
   if (remoteStatus === "closed") {

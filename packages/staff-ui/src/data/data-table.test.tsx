@@ -533,4 +533,29 @@ describe("tableMinWidths", () => {
       "xl:min-w-(--staff-table-min-xl)",
     );
   });
+
+  it("cuts a stacked row's title only when its column truncates", () => {
+    const stackedColumns: DataColumn<Row>[] = [
+      { id: "name", header: "Name", mobile: "title", truncate: false, cell: (row) => row.name },
+      { id: "cut", header: "Cut", mobile: "hidden", cell: (row) => row.name },
+    ];
+    const cutColumns: DataColumn<Row>[] = [
+      { id: "name", header: "Name", mobile: "title", cell: (row) => row.name },
+    ];
+    const titleSlot = (cols: DataColumn<Row>[]) => {
+      const { container, unmount } = render(
+        <DataTable
+          label="People"
+          columns={cols}
+          data={rows.slice(0, 1)}
+          getRowId={(row) => row.id}
+        />,
+      );
+      const slot = container.querySelector("ul li .text-staff-sm.font-medium.flex-1");
+      unmount();
+      return slot;
+    };
+    expect(titleSlot(stackedColumns)).not.toHaveClass("truncate");
+    expect(titleSlot(cutColumns)).toHaveClass("truncate");
+  });
 });

@@ -193,6 +193,7 @@ export class CatalogSaleReadHttpApplicationService
     const deleteEligibility = roleHasCapability(role, "auction.manage", staff)
       ? await this.saleSoftDeleteService.getDeleteEligibility(input.saleId)
       : null;
+    const staffRead = await this.saleListReadService.staffReadOf(detail.data.sale);
     return {
       status: 200,
       body: {
@@ -200,6 +201,7 @@ export class CatalogSaleReadHttpApplicationService
           ...detail.data,
           lots: lotsWithConnect,
           ...(deleteEligibility ? { deleteEligibility } : {}),
+          ...(staffRead ? { staff: staffRead } : {}),
         },
       },
     };

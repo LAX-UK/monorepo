@@ -43,7 +43,10 @@ const adminSaleListRowSchema = z
   .preprocess(toObjectRecord, z.record(z.unknown()))
   .transform((row): AdminSaleListRow => {
     const deleteEligibility = saleDeleteEligibilitySchema.parse(row.deleteEligibility);
-    const staff = parseSaleStaffRead(row.staff);
+    const staff = parseSaleStaffRead(
+      row.staff,
+      isIndexableObject(row.sale) ? row.sale.id : undefined,
+    );
     return {
       sale: saleSchema.parse(row.sale),
       lots: Array.isArray(row.lots) ? row.lots.map((lot) => lotSchema.parse(lot)) : [],
@@ -70,6 +73,7 @@ const adminSaleDetailRowSchema = z
     const sale = saleSchema.parse(saleRaw);
     const deleteEligibility = saleDeleteEligibilitySchema.parse(row.deleteEligibility);
     const lots = Array.isArray(row.lots) ? row.lots.map((lot) => lotSchema.parse(lot)) : [];
+    const staff = parseSaleStaffRead(row.staff, saleRaw.id);
     return {
       sale: {
         ...sale,
@@ -80,6 +84,7 @@ const adminSaleDetailRowSchema = z
       // The detail response carries every lot, so its count is the length.
       lotCount: lots.length,
       ...(deleteEligibility ? { deleteEligibility } : {}),
+      ...(staff ? { staff } : {}),
     };
   });
 

@@ -134,3 +134,49 @@ describe("GET /sales/:id", () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe("GET /sales/:id/catalog-admin", () => {
+  function adminHttp(staffReadOf: (sale: unknown) => Promise<unknown>) {
+    const sale = { id: "s1", title: "Prints", status: "draft" } as Sale;
+    return new CatalogSaleReadHttpApplicationService(
+      { staffReadOf: vi.fn(staffReadOf) } as never,
+      new CachedCatalogueListService(memoryCache(), 20),
+      {} as never,
+      { getDeleteEligibility: vi.fn(async () => null) } as never,
+      { getSaleDetailForCatalogAdmin: vi.fn(async () => ({ data: { sale, lots: [] } })) } as never,
+      {} as never,
+      { isConfigured: () => false } as never,
+      {} as never,
+      {} as never,
+      { summarise: vi.fn(async () => new Map()) } as never,
+    );
+  }
+
+  it("carries the state facts the header reads, built as a list row's are", async () => {
+    const facts = { state: { status: "draft" }, atgAuctionType: "Timed" };
+    const staffReadOf = vi.fn(async () => facts);
+    const res = await adminHttp(staffReadOf).getCatalogAdminDetail({
+      saleId: "s1",
+      viewer: { role: "staff", staffRoles: ["read_only"] },
+    });
+    expect(res.status).toBe(200);
+    expect((res.body as { data: { staff: unknown } }).data.staff).toEqual(facts);
+    expect(staffReadOf).toHaveBeenCalledWith(expect.objectContaining({ id: "s1" }));
+  });
+
+  it("leaves the facts out when none can be built", async () => {
+    const res = await adminHttp(async () => undefined).getCatalogAdminDetail({
+      saleId: "s1",
+      viewer: { role: "staff", staffRoles: ["read_only"] },
+    });
+    expect((res.body as { data: object }).data).not.toHaveProperty("staff");
+  });
+
+  it("refuses a client", async () => {
+    const res = await adminHttp(async () => undefined).getCatalogAdminDetail({
+      saleId: "s1",
+      viewer: { role: "client" },
+    });
+    expect(res.status).toBe(403);
+  });
+});

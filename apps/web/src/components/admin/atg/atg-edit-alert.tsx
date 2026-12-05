@@ -11,7 +11,7 @@ export function AtgEditAlert({ saleId, atgTabHref = `/admin/sales/${saleId}/atg`
   return (
     <Notice
       tone="warning"
-      title="This sale sells on ATG"
+      title="This sale runs on ATG"
       actions={
         <StaffButtonLink size="sm" variant="secondary" href={atgTabHref} Link={Link}>
           Open ATG tab

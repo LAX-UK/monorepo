@@ -4,6 +4,7 @@ import type { AdminSaleBoardRow } from "@/lib/admin/catalog/sale-table-row";
 import type { CatalogActiveFilterChip, CatalogSegmentItem } from "@/lib/admin/catalog/types";
 import { panelParamRedirect } from "@/lib/admin/list-record";
 export { lotCountLabel } from "@/lib/admin/sales/sale-state-line";
+import { staffSaleStateOf } from "@/lib/admin/sales/sale-staff-state-of";
 import {
   type SaleStateLine,
   type SaleWhen,
@@ -14,7 +15,6 @@ import { staffSaleStateStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminSalesListSummary } from "@/lib/data/http/admin-sales-summary.server";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import { salePath } from "@/lib/seo/url";
-import { type SaleStaffStateFacts, saleStaffState } from "@auction/domain";
 import {
   type AttentionStripItem,
   type Metric,
@@ -66,16 +66,6 @@ export type SalesStaffRowContext = {
   departmentOf?: (categoryId: string) => string | undefined;
 };
 
-/** Facts for a row the API sent none for: the sale as LAX stores it. */
-function storedFacts(row: AdminSaleBoardRow): SaleStaffStateFacts {
-  return {
-    status: row.status,
-    startTime: row.startTimeIso,
-    endTime: row.endTimeIso ?? row.startTimeIso,
-    atgSyncEnabled: true,
-  };
-}
-
 export function toSalesStaffRows(
   rows: readonly AdminSaleBoardRow[],
   context: SalesStaffRowContext,
@@ -83,8 +73,7 @@ export function toSalesStaffRows(
   const { now } = context;
   return rows.map((row) => {
     const delivery = deliveryModeShortLabel(row.deliveryMode);
-    const facts = row.staff?.state ?? storedFacts(row);
-    const state = saleStaffState(facts, now);
+    const { facts, state } = staffSaleStateOf(row.staff, row, now);
     const department = row.categoryId ? context.departmentOf?.(row.categoryId) : undefined;
     return {
       ...(row.isTest ? { isTest: true } : {}),

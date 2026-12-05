@@ -7,6 +7,7 @@
  * Idempotent: fixed ids and `on conflict` writes; the dates and the last poll refresh on every
  * run. Never deletes. Test and local databases only.
  */
+import { parseBooleanFlag } from "@auction/validators";
 import { sql } from "drizzle-orm";
 import { atgAuctionLink, atgLotLink, lot, sale } from "../../schema/index.js";
 import { DEMO_IDS } from "./demo-topup-ids.js";
@@ -16,7 +17,22 @@ export const ATG_FIXTURE_SALE_ID = DEMO_IDS.sale(90);
 const FIXTURE_LOT_COUNT = 3;
 const HOUR_MS = 60 * 60 * 1000;
 
-export async function ensureAtgFixture(db: Db, now: number, sellerEntityId: string) {
+/** Whether the ATG integration is switched on in this environment, as the API reads the flag. */
+export function isAtgSyncEnabled(flag: string | undefined): boolean {
+  return parseBooleanFlag(flag) === true;
+}
+
+/**
+ * Skipped where ATG sync is enabled: a database with ATG credentials would poll the made-up
+ * auction id, and the fixture's "polled at seed time" would turn stale and then fail.
+ */
+export async function ensureAtgFixture(
+  db: Db,
+  now: number,
+  sellerEntityId: string,
+  atgSyncFlag: string | undefined = process.env.ATG_SYNC_ENABLED,
+) {
+  if (isAtgSyncEnabled(atgSyncFlag)) return;
   const startTime = new Date(now - 24 * HOUR_MS);
   // Timed auctions are sent with their first lot's end as the sale's end.
   const endTime = new Date(now + 48 * HOUR_MS);

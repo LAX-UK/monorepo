@@ -292,14 +292,14 @@ describe("selling badges", () => {
       saleStatus: "draft",
       ...linked("published"),
       atgApprovedAt: APPROVED,
-      label: "ATG · Live",
+      label: "On ATG",
       platform: "atg",
     },
     {
       name: "ATG ended with sales",
       saleStatus: "draft",
       ...linked("closed", 2),
-      label: "ATG · Ended",
+      label: "On ATG",
       platform: "atg",
     },
     {
@@ -339,7 +339,7 @@ describe("selling badges", () => {
   it("explains that lax.bid actions are disabled on ATG-owned sales", () => {
     const live = atgSaleSellingBadge(atgSale);
     expect(live?.description).toContain("auctions.lax.bid");
-    expect(live?.description).toContain("Publish, cancel and delete are disabled here.");
+    expect(live?.description).toContain("Publish, cancel and delete are done on ATG.");
   });
 
   it.each([

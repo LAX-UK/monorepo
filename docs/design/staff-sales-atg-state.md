@@ -233,7 +233,7 @@ the phase". Staff get the same single place.
 | ATG-owned, private test | `Fine art · On ATG, private test · 3 lots` |
 | ATG-owned, no lots sent | `Watches · On ATG · no lots sent` |
 | Linked, not sent yet | `Jewellery · Not sent to ATG yet` |
-| Linked, sending failed | `Jewellery · Sending to ATG failed` (danger text, links to the ATG tab) |
+| Linked, sending failed | `Jewellery · Sending to ATG failed` (danger text) |
 | Linked draft waiting for ATG | `Fine art · Draft on ATG · waiting for ATG approval` |
 | Linked draft approved by ATG | `Fine art · Approved on ATG · not published` |
 | ATG auction ended with nothing sold | `Fine art · ATG auction ended, nothing sold · can be sold on lax.bid` |
@@ -243,6 +243,10 @@ From `lg` up, where the Lots column shows, the count leaves the meta line (B12).
 - **Tooltip.** "On ATG" carries the tooltip "Bidding happens on LAX Auctions
   (auctions.lax.bid), run by ATG. Publish, cancel and delete are done on ATG." The sentence is
   also read by screen readers.
+- **Notes are plain text.** The whole row is the link to the sale, and a link inside a link is
+  not valid, so every note on the line ("close it on ATG", "Sending to ATG failed", "ATG sync
+  error") is plain text in the list. The links to the ATG tab live on the sale page, in the ATG
+  card on Overview.
 - **Ends column.** For a Timed ATG auction LAX sends the sale's end time as `TimedFirstLotEnds`:
   by its name, the time the first lot ends, with the other lots ending after it. The sale's end
   time is therefore not when the last lot ends. For Timed ATG rows the Ends cell shows the date
@@ -280,13 +284,13 @@ must not look like Draft.
 | ATG published, start in the future | Upcoming | Info, dot | Upcoming | `On ATG · 265 lots` |
 | ATG published, open | Live | Live | Live | `On ATG · 265 lots` |
 | ATG published, first lot's end time passed, lots still open | Closing | Live | Live | `On ATG · 120 of 265 lots ended` |
-| ATG reports every lot ended, auction not closed | Bidding closed | Warning, dot | Live | `On ATG · close it on ATG` (links to the ATG tab) |
+| ATG reports every lot ended, auction not closed | Bidding closed | Warning, dot | Live | `On ATG · close it on ATG` |
 | ATG-owned, no lots sent, end time passed | Bidding closed | Warning, dot | Live | `On ATG · no lots sent` |
 | ATG auction closed with sales | Ended | Neutral, check | Ended | `On ATG · 212 of 265 sold · settle by hand` (muted) |
 | ATG-owned, last check over 60 minutes ago | Not confirmed | Warning, alert | Last known phase | `Live when last checked Sun 13 Dec, 17:02 GMT` |
 | ATG no longer shows the auction as published, or no longer has it | Changed on ATG | Warning, alert | Last known phase | `Not published on ATG · last checked Sun 13 Dec, 18:58 GMT` or `Not found on ATG · last checked …` |
 | ATG sync is off in this environment | (phase badge) | | Phase | `On ATG · ATG sync is off here` |
-| Last ATG push or poll left an error | (state unchanged) | | Phase | `ATG sync error` in danger text, linked to the ATG tab |
+| Last ATG push or poll left an error | (state unchanged) | | Phase | `ATG sync error` in danger text |
 
 - **Why these shapes.** Ring is "not started", dot is "in progress", the live dot is "happening
   now", check is "done" and alert is "needs attention or stopped". Bidding closed is a dot
@@ -584,7 +588,8 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
 - **Overview card.** A kit card at the top of Overview, "This sale runs on ATG", shows:
   - State (badge), lots on ATG, ended so far (while closing), sold (after close).
   - "Last checked Sun 13 Dec, 18:58 GMT", plus the sync error or the "Changed on ATG" sentence
-    when there is one.
+    when there is one. The sync error and "close it on ATG" link to the ATG tab here, since
+    they are plain text on the list.
   - Buttons, for staff with `auction.manage`: **Open on LAX Auctions** (secondary, external),
     **Open ATG sync**, **Check ATG now**, and **Close on ATG** when the state is Bidding closed or
     Changed on ATG. Other

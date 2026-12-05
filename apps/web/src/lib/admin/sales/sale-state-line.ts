@@ -6,7 +6,7 @@ import {
   saleStaffState,
 } from "@auction/domain";
 import { formatStaffDateTime } from "@auction/staff-ui";
-import type { AtgAuctionType, AtgDistribution } from "@auction/types";
+import { ATG_RUNS_ON_HINT, type AtgAuctionType, type AtgDistribution } from "@auction/types";
 
 export type SaleSegmentTone = "default" | "muted" | "warning" | "danger";
 
@@ -15,6 +15,8 @@ export type SaleSegment = {
   tone: SaleSegmentTone;
   /** Left out from `lg` up, where the Lots column already says it. */
   hideAtLg?: boolean;
+  /** What the segment means, as a tooltip and for screen readers. */
+  hint?: string;
 };
 
 /** The line under a sale's title: its facts, then what is worth knowing about its state. */
@@ -132,7 +134,11 @@ export function saleStateLine(input: SaleStateLineInput): SaleStateLine {
     const suffix = input.distribution === "private_test" ? ", private test" : "";
     const lots = atgLotsFact(state, facts);
     return {
-      facts: [...lead, fact(`On ATG${suffix}`), ...(lots ? [lots] : [])],
+      facts: [
+        ...lead,
+        { ...fact(`On ATG${suffix}`), hint: ATG_RUNS_ON_HINT },
+        ...(lots ? [lots] : []),
+      ],
       notes: atgNotes(input),
     };
   }

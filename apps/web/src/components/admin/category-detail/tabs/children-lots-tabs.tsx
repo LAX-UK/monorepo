@@ -14,6 +14,7 @@ import {
   PrimaryCell,
   StaffButton,
   type StaffLinkComponent,
+  StaffStatusBadge,
   StatusBadge,
   rowActionsColumn,
 } from "@auction/staff-ui";
@@ -247,12 +248,7 @@ const SALE_COLUMNS: DataColumn<AdminSaleListRow>[] = [
     width: "140px",
     mobile: "badge",
     cell: ({ sale }) => {
-      const status = staffStatus("sale", sale.status);
-      return (
-        <StatusBadge tone={status.tone} live={status.live ?? false}>
-          {status.label}
-        </StatusBadge>
-      );
+      return <StaffStatusBadge status={staffStatus("sale", sale.status)} />;
     },
   },
   rowActionsColumn<AdminSaleListRow>({

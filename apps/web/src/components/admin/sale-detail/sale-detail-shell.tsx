@@ -48,7 +48,8 @@ import {
   StaffButton,
   StaffDate,
   type StaffLinkComponent,
-  StatusBadge,
+  StaffStatusBadge,
+  type StatusPresentation,
 } from "@auction/staff-ui";
 import { type AtgSaleSellingSummary, atgSaleSellingBadge } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
@@ -72,6 +73,8 @@ type Props = {
   draftSetupReadiness?: CatalogReadinessResult | null;
   /** Open problems on the overview, for its tab count. */
   overviewAttentionCount?: number;
+  /** The state badge from the one staff rule, as the Sales list shows it; the stored status when absent. */
+  stateStatus?: StatusPresentation | null;
   /** Where the sale sells (lax.bid or ATG), from the shared ownership rule. */
   selling?: AtgSaleSellingSummary | null;
   linkedEventSlug?: string | null;
@@ -99,6 +102,7 @@ export function SaleDetailShell({
   draftSetupReadiness: draftSetupReadinessProp,
   overviewAttentionCount = 0,
   selling = null,
+  stateStatus = null,
   linkedEventSlug = null,
   linkedEventTitle = null,
   pager = null,
@@ -111,7 +115,7 @@ export function SaleDetailShell({
   const liveish = isSaleLiveish(sale);
   const venue = venueOneLiner(sale);
   const publicHref = salePath({ id: sale.id, title: sale.title });
-  const status = staffStatus("sale", sale.status);
+  const status = stateStatus ?? staffStatus("sale", sale.status);
   const sellingOnAtg = selling?.sellingPlatform === "atg";
   const sellingBadge = selling ? atgSaleSellingBadge(selling) : null;
   const isSaleroom = isSaleroomDeliveryMode(sale.deliveryMode);
@@ -288,9 +292,7 @@ export function SaleDetailShell({
         reference={{ value: saleId, label: "Sale ID" }}
         status={
           <>
-            <StatusBadge tone={status.tone} live={status.live ?? false}>
-              {status.label}
-            </StatusBadge>
+            <StaffStatusBadge status={status} />
             {sellingBadge ? (
               <SellingPlatformBadge
                 badge={sellingBadge}

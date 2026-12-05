@@ -1,5 +1,6 @@
 import { staffSaleStateStatus } from "@/lib/admin/staff-kit-status";
 import { type SaleStaffStateFacts, saleStaffState } from "@auction/domain";
+import { ATG_RUNS_ON_HINT } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import { saleStateLine, saleWhen } from "./sale-state-line";
 
@@ -45,6 +46,7 @@ describe("sale state line", () => {
     expect(badge).toBe("Live");
     expect(text(line.facts)).toEqual(["Fine art", "On ATG", "265 lots"]);
     expect(line.facts[2]?.hideAtLg).toBe(true);
+    expect(line.facts[1]?.hint).toBe(ATG_RUNS_ON_HINT);
     expect(line.notes).toEqual([]);
   });
 

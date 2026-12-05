@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseSaleStaffRead } from "./sale-staff-read.schema";
 
 const owned = {
@@ -40,6 +40,7 @@ describe("parseSaleStaffRead", () => {
   });
 
   it("refuses a sale ATG owns that carries no published or closed status", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(parseSaleStaffRead({ state: { ...owned, atgRemoteStatus: "created" } })).toBeUndefined();
     expect(parseSaleStaffRead({ state: { ...owned, atgRemoteStatus: null } })).toBeUndefined();
     const { atgRemoteStatus: _omitted, ...withoutStatus } = owned;
@@ -80,11 +81,23 @@ describe("parseSaleStaffRead", () => {
     expect(read?.state.atgEndedLotCount).toBeUndefined();
   });
 
-  it("returns nothing when the facts are missing or cannot be read", () => {
-    expect(parseSaleStaffRead(undefined)).toBeUndefined();
-    expect(parseSaleStaffRead({})).toBeUndefined();
-    expect(parseSaleStaffRead({ state: { ...owned, status: "open" } })).toBeUndefined();
+  afterEach(() => vi.restoreAllMocks());
+
+  it("returns nothing when the facts cannot be read, and logs the sale id", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(parseSaleStaffRead({}, "sale_9")).toBeUndefined();
+    expect(parseSaleStaffRead({ state: { ...owned, status: "open" } }, "sale_10")).toBeUndefined();
     expect(parseSaleStaffRead({ state: { ...owned, endTime: "soon" } })).toBeUndefined();
     expect(parseSaleStaffRead({ state: { ...owned, atgSyncEnabled: undefined } })).toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(4);
+    expect(warn.mock.calls[0]?.[0]).toContain("sale_9");
+    expect(warn.mock.calls[1]?.[0]).toContain("sale_10");
+  });
+
+  it("is quiet when the API sent no facts at all", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(parseSaleStaffRead(undefined, "sale_1")).toBeUndefined();
+    expect(parseSaleStaffRead(null, "sale_1")).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
   });
 });

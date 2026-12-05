@@ -14,6 +14,7 @@ import {
   loadAdminSaleRegistrationCount,
 } from "@/lib/admin/load-sale-detail";
 import { loadSalesListIds } from "@/lib/admin/sales/load-sales-list-page";
+import { saleHeaderStatus } from "@/lib/admin/sales/sale-staff-state-of";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { getAdminExpectedGuests } from "@/lib/data/http/admin-expected-guests.server";
 import { getAdminSaleAttention } from "@/lib/data/http/admin-sale-attention.server";
@@ -24,7 +25,7 @@ import { buildSaleOverviewAttentionRows } from "@/lib/data/view-models/sale-over
 import { SALES_ACCESS, SALE_CATALOG_READ_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { loadListRecordPager } from "@auction/staff-ui";
 import { type UserRole, userHasAccessTo } from "@auction/types";
-import { isSaleroomDeliveryMode } from "@auction/validators";
+import { isSaleroomDeliveryMode, toRequiredIsoString } from "@auction/validators";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -115,6 +116,15 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       draftSetupReadiness={draftSetupReadiness}
       overviewAttentionCount={overviewAttentionCount}
       selling={selling}
+      stateStatus={saleHeaderStatus(
+        bundle.staff,
+        {
+          status: bundle.sale.status,
+          startTimeIso: toRequiredIsoString(bundle.sale.startTime),
+          endTimeIso: bundle.sale.endTime ? toRequiredIsoString(bundle.sale.endTime) : null,
+        },
+        new Date(),
+      )}
       pager={pager}
       linkedEventSlug={linkedEvent?.eventSlug ?? null}
       linkedEventTitle={linkedEvent?.eventTitle ?? null}

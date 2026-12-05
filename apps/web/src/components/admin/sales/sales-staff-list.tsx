@@ -26,9 +26,11 @@ import {
   ListPage,
   type Metric,
   PrimaryCell,
+  STAFF_THUMBNAIL_TEXT_INDENT,
   StaffButton,
   type DataView as StaffDataView,
   StaffDate,
+  StaffStatusBadge,
   StatusBadge,
   TableSearch,
   recordHrefInList,
@@ -54,32 +56,33 @@ export type SalesStaffListProps = {
   filtered: boolean;
 };
 
-/** Stacked rows line their text up with the title, past the thumbnail and its gap. */
-const STACKED_TEXT = "block whitespace-normal pl-11 text-staff-muted";
+/** Stacked rows line their text up with the title, past the thumbnail. */
+const STACKED_TEXT = ["block whitespace-normal text-staff-muted", STAFF_THUMBNAIL_TEXT_INDENT].join(
+  " ",
+);
 
 /**
- * The sale's first cell. In a table row the line under the title carries the notes too. Stacked,
- * only the title is here and wraps: the line and the notes get their own full-width rows below.
+ * The sale's first cell. In a table row the line under the title carries the notes too; stacked,
+ * the title wraps beside the badge and the line and notes get their own rows below it.
  */
-function saleCell(row: SalesStaffRow, href: string, stacked: boolean) {
-  const line = stacked ? undefined : (
-    <>
-      <SaleSegments segments={row.line.facts} />
-      {row.line.notes.length > 0 ? (
-        <>
-          <span aria-hidden>{" · "}</span>
-          <SaleSegments segments={row.line.notes} />
-        </>
-      ) : null}
-    </>
-  );
+function saleCell(row: SalesStaffRow, href: string) {
   return (
     <PrimaryCell
       href={href}
       Link={Link}
-      wrap={stacked}
+      wrap
       thumbnail={{ src: row.coverImageUrl, missingLabel: "No cover image yet" }}
-      secondary={line}
+      secondary={
+        <span className="max-md:hidden">
+          <SaleSegments segments={row.line.facts} />
+          {row.line.notes.length > 0 ? (
+            <>
+              <span aria-hidden>{" · "}</span>
+              <SaleSegments segments={row.line.notes} />
+            </>
+          ) : null}
+        </span>
+      }
     >
       {row.title}
     </PrimaryCell>
@@ -126,17 +129,9 @@ export function SalesStaffList(props: SalesStaffListProps) {
       {
         id: "sale",
         header: "Sale",
-        mobile: "hidden",
-        cell: (row) => saleCell(row, recordHref(row), false),
-      },
-      {
-        // The stacked row: the title and its line wrap instead of being cut, the notes sit below.
-        id: "sale-stacked",
-        header: "Sale",
-        phoneOnly: true,
         mobile: "title",
         truncate: false,
-        cell: (row) => saleCell(row, recordHref(row), true),
+        cell: (row) => saleCell(row, recordHref(row)),
       },
       {
         id: "facts",
@@ -170,13 +165,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
         truncate: false,
         cell: (row) => (
           <span className="inline-flex flex-wrap items-center gap-1.5">
-            <StatusBadge
-              tone={row.status.tone}
-              live={row.status.live ?? false}
-              {...(row.status.shape ? { shape: row.status.shape } : {})}
-            >
-              {row.status.label}
-            </StatusBadge>
+            <StaffStatusBadge status={row.status} />
             {row.isTest ? <StatusBadge tone="neutral">Test</StatusBadge> : null}
           </span>
         ),
@@ -224,7 +213,8 @@ export function SalesStaffList(props: SalesStaffListProps) {
         truncate: false,
         cell: (row) => (
           <span className={STACKED_TEXT}>
-            {row.when.phoneLabel} <StaffDate value={row.when.phoneAt} withTime />
+            {row.when.phoneLabel}{" "}
+            <StaffDate value={row.when.phoneAt} withTime className="whitespace-nowrap" />
           </span>
         ),
       },

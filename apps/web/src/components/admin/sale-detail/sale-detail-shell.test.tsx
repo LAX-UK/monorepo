@@ -1,6 +1,7 @@
 import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
+import { staffStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
-import { StaffTooltipProvider } from "@auction/staff-ui";
+import { StaffTooltipProvider, type StatusPresentation } from "@auction/staff-ui";
 import { type AtgRemoteStatus, type SaleStatus, toAtgSaleSellingSummary } from "@auction/types";
 import { render as baseRender, fireEvent, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -70,7 +71,11 @@ function selling(
 
 const render = (ui: ReactElement) => baseRender(<StaffTooltipProvider>{ui}</StaffTooltipProvider>);
 
-function renderShell(status: SaleStatus, summary: ReturnType<typeof selling> | null) {
+function renderShell(
+  status: SaleStatus,
+  summary: ReturnType<typeof selling> | null,
+  stateStatus: StatusPresentation | null = null,
+) {
   return render(
     <SaleDetailShell
       saleId="sale_1"
@@ -78,6 +83,7 @@ function renderShell(status: SaleStatus, summary: ReturnType<typeof selling> | n
       canManageSales
       draftSetupReadiness={ready}
       selling={summary}
+      stateStatus={stateStatus}
     >
       <p>Overview</p>
     </SaleDetailShell>,
@@ -94,6 +100,25 @@ describe("SaleDetailShell reference", () => {
   });
 });
 
+describe("SaleDetailShell state badge", () => {
+  it("shows the state staff see, not the stored draft, for a sale that runs on ATG", () => {
+    renderShell("draft", null, { label: "Live", tone: "live", live: true });
+    expect(screen.getByText("Live")).toBeInTheDocument();
+    expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+  });
+
+  it("keeps the shape of a status that sets one", () => {
+    const { container } = renderShell("cancelled", null, staffStatus("sale", "cancelled"));
+    expect(screen.getByText("Cancelled")).toBeInTheDocument();
+    expect(container.querySelector('[data-shape="alert"]')).not.toBeNull();
+  });
+
+  it("falls back to the stored status when no state is given", () => {
+    renderShell("ended", null);
+    expect(screen.getByText("Ended")).toBeInTheDocument();
+  });
+});
+
 describe("SaleDetailShell selling badge", () => {
   it.each([
     ["draft", {}, null],
@@ -106,8 +131,8 @@ describe("SaleDetailShell selling badge", () => {
       { remoteStatus: "created", approvedAt: "2026-10-20T10:00:00.000Z" },
       "ATG · Approved",
     ],
-    ["draft", { remoteStatus: "published" }, "ATG · Live"],
-    ["draft", { remoteStatus: "closed", soldLotCount: 2 }, "ATG · Ended"],
+    ["draft", { remoteStatus: "published" }, "On ATG"],
+    ["draft", { remoteStatus: "closed", soldLotCount: 2 }, "On ATG"],
     ["draft", { remoteStatus: "closed" }, "ATG · Closed"],
     ["cancelled", { remoteStatus: "created" }, null],
   ] as const)("a %s sale linked as %j shows %s", (status, link, label) => {
@@ -123,7 +148,7 @@ describe("SaleDetailShell selling badge", () => {
     renderShell("draft", selling("draft", { remoteStatus: "published" }));
     const link = within(badge() as HTMLElement).getByRole("link");
     expect(link).toHaveAttribute("href", "/admin/sales/sale_1/atg");
-    expect(link).toHaveAccessibleDescription(/Publish, cancel and delete are disabled here/);
+    expect(link).toHaveAccessibleDescription(/Publish, cancel and delete are done on ATG/);
   });
 
   it("does not link a lax.bid badge, but keeps it focusable for its explanation", () => {

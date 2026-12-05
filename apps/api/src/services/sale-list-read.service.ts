@@ -44,6 +44,9 @@ export type SaleListItem = {
 };
 
 export interface ISaleListReadService {
+  staffReadOf(
+    sale: Pick<Sale, "id" | "status" | "startTime" | "endTime">,
+  ): Promise<SaleStaffRead | undefined>;
   listForPublicApi(
     filter: Parameters<ISaleRepository["list"]>[0],
     viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },
@@ -68,6 +71,15 @@ export class SaleListReadService implements ISaleListReadService {
     /** Builds the staff state facts for a staff read. */
     private readonly staffStateFacts: ISaleStaffStateFactsService | null = null,
   ) {}
+
+  /** The staff state facts of one sale, by the same build as a list row, so the two never differ. */
+  async staffReadOf(
+    sale: Pick<Sale, "id" | "status" | "startTime" | "endTime">,
+  ): Promise<SaleStaffRead | undefined> {
+    if (!this.staffStateFacts) return undefined;
+    const ownerships = await loadDraftOwnerships(this.saleChannelReader, [sale]);
+    return (await this.staffStateFacts.forSales([sale], ownerships)).get(sale.id);
+  }
 
   async listForPublicApi(
     filter: Parameters<ISaleRepository["list"]>[0],

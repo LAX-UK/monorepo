@@ -539,6 +539,14 @@ describe("SaleListReadService staff state", () => {
     expect(data[0]?.staff).toBeDefined();
   });
 
+  it("builds one sale's facts the same way, from one ownership read", async () => {
+    const { svc, getSaleOwnerships, forSales } = stateService();
+    const read = await svc.staffReadOf({ ...sale("s-atg"), status: "draft" } as Sale);
+    expect(getSaleOwnerships).toHaveBeenCalledTimes(1);
+    expect(forSales).toHaveBeenCalledTimes(1);
+    expect(read).toEqual({ state: { status: "draft" }, atgAuctionType: "Timed" });
+  });
+
   it("never gives a visitor the state facts", async () => {
     const { svc, forSales } = stateService();
 

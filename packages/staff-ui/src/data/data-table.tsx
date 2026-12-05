@@ -1018,7 +1018,13 @@ export function DataTable<T>({
                             ) : null}
                             <div className="flex min-w-0 flex-1 flex-col gap-1">
                               <div className="flex min-w-0 items-start justify-between gap-3">
-                                <div className="min-w-0 truncate text-staff-sm font-medium text-staff-fg">
+                                <div
+                                  className={cn(
+                                    "min-w-0 flex-1 text-staff-sm font-medium text-staff-fg",
+                                    // A title that wraps (truncate: false) is not cut by the slot.
+                                    titleColumn?.truncate !== false && "truncate",
+                                  )}
+                                >
                                   {titleColumn ? titleColumn.cell(row) : null}
                                 </div>
                                 {badgeColumns.length > 0 ? (

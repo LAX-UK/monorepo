@@ -82,9 +82,21 @@ function parseFacts(raw: Record<string, unknown>): SaleStaffStateFacts | null {
 
 /**
  * The staff state facts of one list row, read strictly. A row whose facts cannot be read has
- * none, and the list falls back to the sale's stored status rather than guessing.
+ * none, and the list falls back to the sale's stored status rather than guessing; that is logged
+ * with the sale's id, so a stuck read shows up. Facts the API did not send are not an error.
  */
-export function parseSaleStaffRead(raw: unknown): SaleStaffRead | undefined {
+export function parseSaleStaffRead(raw: unknown, saleId?: unknown): SaleStaffRead | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const read = readStaff(raw);
+  if (!read) {
+    console.warn(
+      `[sale staff state] Unreadable facts for sale ${typeof saleId === "string" ? saleId : "(unknown)"}; showing the stored status.`,
+    );
+  }
+  return read;
+}
+
+function readStaff(raw: unknown): SaleStaffRead | undefined {
   if (!isIndexableObject(raw) || !isIndexableObject(raw.state)) return undefined;
   const state = parseFacts(raw.state);
   if (!state) return undefined;
