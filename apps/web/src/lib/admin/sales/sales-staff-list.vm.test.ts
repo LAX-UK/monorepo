@@ -82,12 +82,26 @@ describe("sales staff list view model", () => {
       {},
       {
         ...EMPTY_ADMIN_SALES_LIST_SUMMARY,
-        lensCounts: { ...EMPTY_ADMIN_SALES_LIST_SUMMARY.lensCounts, setup: 2 },
+        draftNeedsSetupCount: 2,
       },
     );
     expect(setup?.count).toBe(2);
     expect(setup?.label).toBe("draft sales need setting up");
     expect(setup?.href).toBe("/admin/sales?lens=setup&status=draft");
+  });
+
+  it("states the same needs-setup number as the Drafts card, test sales left out", () => {
+    // The tab counts one test draft the cards leave out.
+    const summary = {
+      ...EMPTY_ADMIN_SALES_LIST_SUMMARY,
+      draftCount: 3,
+      draftNeedsSetupCount: 1,
+      lensCounts: { ...EMPTY_ADMIN_SALES_LIST_SUMMARY.lensCounts, setup: 2 },
+    };
+    const [banner] = salesAttention({}, summary);
+    const draftCard = salesMetrics({}, summary).find((metric) => metric.id === "draft");
+    expect(banner?.count).toBe(1);
+    expect(draftCard?.hint).toBe("1 needs setup");
   });
 
   describe("the cards", () => {

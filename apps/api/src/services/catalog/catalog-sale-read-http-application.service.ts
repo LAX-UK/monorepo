@@ -80,7 +80,9 @@ export class CatalogSaleReadHttpApplicationService
 
     if (!canEnrichDelete) {
       if (input.viewer.userId == null) {
-        const key = this.cachedCatalogueListService.buildKey("sales", query);
+        // Staff-only filters are ignored for the public, so they must not make cache entries.
+        const { staffState: _staffState, needsSetup: _needsSetup, ...publicQuery } = query;
+        const key = this.cachedCatalogueListService.buildKey("sales", publicQuery);
         const payload = await this.cachedCatalogueListService.getOrLoad(key, buildPublicPayload);
         return { status: 200, body: payload };
       }

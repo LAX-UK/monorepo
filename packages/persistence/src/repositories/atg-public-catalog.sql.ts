@@ -40,7 +40,7 @@ function atgAuctionStateSql(
     select 1 from ${atgAuctionLink} al
     where al.sale_id = ${saleIdRef}
       and al.atg_auction_id is not null
-      and al.remote_status = ${sql.raw(`'${remoteStatus}'`)}
+      and al.remote_status = ${remoteStatus}
       ${marketplace}
       ${closedWithSales}
   )`;

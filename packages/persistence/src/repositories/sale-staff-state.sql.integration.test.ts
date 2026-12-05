@@ -282,6 +282,22 @@ const CASES: Case[] = [
     expectNeedsSetup: false,
   },
   {
+    name: "cancelled sale with a published ATG link",
+    status: "cancelled",
+    start: at(-2),
+    end: at(2),
+    link: published(),
+    expectBucket: "cancelled",
+    expectNeedsSetup: false,
+  },
+  {
+    name: "ATG remote status stored as approved",
+    laxLots: 0,
+    link: { remoteStatus: "approved", atgAuctionId: "atg-auction" },
+    expectBucket: "draft",
+    expectNeedsSetup: false,
+  },
+  {
     name: "published on ATG but never created there",
     laxLots: 0,
     start: at(-2),
@@ -432,13 +448,18 @@ describe.skipIf(!HAS_DB)("saleStaffStateSql and saleNeedsSetupSql parity (integr
           if (!ownership) throw new Error(`${c.name}: no ownership read`);
           const start = c.start ?? at(-2);
           const end = c.end ?? at(2);
+          // "Linked" for the staff rule means a link row exists, not that ATG has an auction id.
+          // The read model derives it from the ownership read's remote status (null without a
+          // row), so this assertion keeps that definition and the seeded rows in step.
+          const atgLinked = ownership.atgRemoteStatus !== null;
+          expect(atgLinked, `${c.name}: linked means a link row exists`).toBe(c.link !== undefined);
           const facts: SaleStaffStateFacts = {
             status: c.status ?? "draft",
             startTime: start,
             endTime: end,
             sellingPlatform: ownership.sellingPlatform,
             atgRemoteStatus: ownership.atgRemoteStatus,
-            atgLinked: c.link !== undefined,
+            atgLinked,
             atgLotCount: ownership.atgLotCount,
             atgEndedLotCount: ownership.atgEndedLotCount,
             atgSoldLotCount: ownership.atgSoldLotCount,
@@ -472,7 +493,7 @@ describe.skipIf(!HAS_DB)("saleStaffStateSql and saleNeedsSetupSql parity (integr
             // The lots behind the ATG lot links are lots of the sale too.
             lotCount: (c.laxLots ?? 1) + (c.link?.lots?.length ?? 0),
             sellingPlatform: ownership.sellingPlatform,
-            atgLinked: c.link !== undefined,
+            atgLinked,
             atgRemoteStatus: ownership.atgRemoteStatus,
             atgClosedAt: c.link?.closedAt ?? null,
           };

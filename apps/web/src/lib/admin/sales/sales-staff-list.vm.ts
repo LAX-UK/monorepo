@@ -129,7 +129,8 @@ export function salesAttention(
   search: SalesListSearch,
   summary: AdminSalesListSummary,
 ): AttentionStripItem[] {
-  const setup = summary.lensCounts.setup;
+  // The same number as the Drafts card's hint: test sales left out.
+  const setup = summary.draftNeedsSetupCount;
   return [
     {
       id: "setup",
