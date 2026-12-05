@@ -367,6 +367,11 @@ export class AccountingProjection {
           throw new AccountingProjectionRefusedError(found.refusal.code, creditNoteReference);
         return standingOf(found.value?.record ?? null);
       },
+      holdsDocument: async (reference) => {
+        const found = await books.lookup.findByReference(product, reference, target);
+        if (!found.ok) throw new AccountingProjectionRefusedError(found.refusal.code, reference);
+        return standingOf(found.value?.record ?? null) !== "absent";
+      },
       awaitCreditRegistrations: (invoiceReference) =>
         this.deps.registry.awaitCreditRegistrations(product, invoiceReference, target),
     };

@@ -67,6 +67,17 @@ describe("financial domain event contracts", () => {
     payoutPaidPayloadSchemaV1.parse(paid);
     expect(parseDomainEventPayload("payout.paid", 1, paid).ok).toBe(true);
 
+    const billDue = {
+      legalEntityId: "11111111-1111-4111-8111-111111111111",
+      netAmount: "890.00",
+      currency: "GBP",
+      status: "in_transit",
+    };
+    expect(parseDomainEventPayload("payout.bill_due", 1, billDue).ok).toBe(true);
+    expect(
+      parseDomainEventPayload("payout.bill_due", 1, { ...billDue, status: "scheduled" }).ok,
+    ).toBe(false);
+
     const settlement = {
       legalEntityId: "44444444-4444-4444-8444-444444444444",
       grossAmount: "1000.00",

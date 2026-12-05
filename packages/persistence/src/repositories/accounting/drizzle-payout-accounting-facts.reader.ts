@@ -26,6 +26,9 @@ const londonDay = (instant: Date) => dayKey(instant, LONDON_TIME_ZONE);
 /** numeric(18,2) pounds to whole pence in the database: exact, no floating point. */
 const pence = (column: AnyPgColumn) => sql<string>`(${column} * 100)::bigint`;
 
+/** Payout statuses whose figures are not final: still taking lines, or closed with nothing sent. */
+const NOT_FINAL_STATUSES: ReadonlySet<string> = new Set(["scheduled", "void"]);
+
 const VAT_TREATMENTS = new Set(["standard", "not_registered"]);
 
 /** The VAT on commission is what the rule makes of the commission at the snapshot's own rate. */
@@ -54,6 +57,17 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
   constructor(private readonly db: Database) {}
 
   async bidPayout(payoutId: string): Promise<FactsRead<BidPayoutFacts>> {
+    return this.readBidPayout(payoutId, false);
+  }
+
+  async bidPayoutOnceFinal(payoutId: string): Promise<FactsRead<BidPayoutFacts>> {
+    return this.readBidPayout(payoutId, true);
+  }
+
+  private async readBidPayout(
+    payoutId: string,
+    onlyOnceFinal: boolean,
+  ): Promise<FactsRead<BidPayoutFacts>> {
     const [row] = await this.db
       .select({
         id: payout.id,
@@ -74,6 +88,8 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
       .innerJoin(legalEntity, eq(legalEntity.id, payout.legalEntityId))
       .where(eq(payout.id, payoutId));
     if (!row) return skip("payout_not_found");
+    // An open payout still takes lines, and a void one sent nothing: neither has a bill to raise.
+    if (onlyOnceFinal && NOT_FINAL_STATUSES.has(row.status)) return skip("payout_not_final");
     if (row.currency !== "GBP") return skip("not_in_pounds");
     // Nothing owed (a payout netted to zero or below goes to a clawback): nothing is billed.
     if (Number(row.netPence) <= 0) return skip("payout_nothing_owed");

@@ -85,7 +85,7 @@ export function createPayoutSettlementRuntime(
     input.payoutRepo,
     input.domainEventPublisher,
     input.metrics ?? noMoneyPathMetrics,
-    { runner: input.transactionRunner },
+    { runner: input.transactionRunner, events: input.domainEventSink },
   );
 
   return {

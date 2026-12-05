@@ -104,6 +104,19 @@ export const payoutPaidPayloadSchemaV1 = z.object({
   via: z.string(),
 });
 
+/**
+ * A seller payout stopped taking lines: its transfer was started, blocked or failed, so its figures
+ * are final and the books bill it. The final net only; the books read the stored rows.
+ */
+export const payoutBillDuePayloadSchemaV1 = z.object({
+  legalEntityId: z.string().uuid(),
+  /** What the payout owes the seller at that moment, as the payout row states it. */
+  netAmount: z.string(),
+  currency: z.string(),
+  /** The status the payout moved to, which ended its taking lines. */
+  status: z.enum(["in_transit", "failed", "transfer_blocked"]),
+});
+
 const pence = z.number().int().nonnegative();
 
 /**

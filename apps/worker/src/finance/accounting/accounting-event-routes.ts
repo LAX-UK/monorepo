@@ -15,6 +15,7 @@ import {
   SHOP_ARTIST_PAYOUT_BOOKING,
   bidPayoutPaidPolicy,
   bidPayoutSettledPolicy,
+  bidPayoutSourceId,
   laxReference,
   shopArtistPayoutPaidPolicy,
   shopCreditBuiltAfter,
@@ -33,6 +34,7 @@ import {
   paymentCapturedPayloadSchemaV1,
   paymentGroupDeliveryRefundedPayloadSchemaV1,
   paymentGroupSettledPayloadSchemaV1,
+  payoutBillDuePayloadSchemaV1,
   shopAccountingOrderPaidPayloadSchemaV1,
   shopAccountingOriginalSalePaidPayloadSchemaV1,
   shopPayoutPaidPayloadSchemaV1,
@@ -80,6 +82,8 @@ export interface BooksView {
    * the credit notes after it, so none registered from facts read before the reversal is missed.
    */
   awaitCreditRegistrations(invoiceReference: string): Promise<void>;
+  /** Does the books hold a live (not cancelled) document under this reference? */
+  holdsDocument(reference: string): Promise<boolean>;
 }
 
 /** Where each product's facts are read from (the stored rows; events carry ids only). */
@@ -148,6 +152,19 @@ export class AccountingRefundReversalUnmatchedError extends Error {
   }
 }
 
+/**
+ * A payout's stored net is not the one its `payout.bill_due` event named. Not retried: the payout's
+ * figures moved after it stopped taking lines, so a person decides what the bill should say.
+ */
+export class AccountingPayoutFiguresChangedError extends Error {
+  readonly retryable = false;
+  readonly code = "payout_figures_changed";
+  constructor(payoutId: string) {
+    super(`accounting_payout_figures_changed:${payoutId}`);
+    this.name = "AccountingPayoutFiguresChangedError";
+  }
+}
+
 /** The projection was given no view of the books (a wiring fault): tried again later. */
 export class AccountingBooksViewMissingError extends Error {
   readonly retryable = true;
@@ -165,6 +182,13 @@ function sameIds(named: readonly string[], stored: readonly string[]): boolean {
   const a = named.map((id) => id.toLowerCase()).sort();
   const b = stored.map((id) => id.toLowerCase()).sort();
   return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+/** A stored net in pence is the pounds an event named (`"1040.48"`). */
+function sameNet(pounds: string, pence: number): boolean {
+  return (
+    /^-?\d+(\.\d{1,2})?$/.test(pounds) && Math.round(Number.parseFloat(pounds) * 100) === pence
+  );
 }
 
 /** The lines read are exactly the raised ones, in the same order. */
@@ -261,17 +285,30 @@ export function payoutEventRoutes(bookings: {
   readonly shop: PayoutBooking | null;
 }): Readonly<Record<string, AccountingEventRoute>> {
   return {
-    // A Bid seller payout made: the bill for what LAX owes the seller after the agreement's
-    // commission, to the seller's vendor contact. The aggregate is the payout; its stored rows are
-    // read (the event's figures are never booked from).
-    "payout.settlement_created": route(
+    // A Bid seller payout stopped taking lines (its transfer started, was blocked or failed): the
+    // bill for what LAX owes the seller after the agreement's commission, to the seller's vendor
+    // contact, raised once. The aggregate is the payout; its stored rows are read, and the net
+    // the event named must still be the stored one. A payout that already has a bill (raised when
+    // it was created, or by an earlier event) gets nothing more, so a legacy payout whose figures
+    // moved since is never refused and a repeated event never raises a second bill.
+    "payout.bill_due": route(
       "bid",
       "bid_payout_settled",
-      (facts, event) => {
-        if (!facts.payouts) {
-          return Promise.resolve({ status: "skip", reason: "payout_facts_not_wired" });
+      async (facts, event) => {
+        if (!facts.payouts) return { status: "skip", reason: "payout_facts_not_wired" };
+        if (!facts.books) throw new AccountingBooksViewMissingError(event.eventType);
+        const payload = payoutBillDuePayloadSchemaV1.safeParse(event.payload);
+        if (!payload.success) throw new AccountingEventPayloadError(event.eventType);
+        const bill = laxReference("bid", "bill", bidPayoutSourceId(event.aggregateId));
+        if (!bill.ok) throw new AccountingEventPayloadError(event.eventType);
+        if (await facts.books.holdsDocument(bill.value)) {
+          return { status: "skip", reason: "payout_bill_already_raised" };
         }
-        return facts.payouts.bidPayout(event.aggregateId);
+        const read = await facts.payouts.bidPayoutOnceFinal(event.aggregateId);
+        if (read.status === "ready" && !sameNet(payload.data.netAmount, read.facts.netPence)) {
+          throw new AccountingPayoutFiguresChangedError(event.aggregateId);
+        }
+        return read;
       },
       undefined,
       bidPayoutSettledPolicy(bookings.bid),

@@ -1356,7 +1356,7 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
         repo,
         null,
         undefined,
-        { runner },
+        { runner, events: { withTx: () => ({ publish: async () => {} }) } },
       );
       return { transfers, created, createEntered, holdCreate, release: () => release() };
     }
@@ -1514,7 +1514,7 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
         repo,
         null,
         undefined,
-        { runner },
+        { runner, events: { withTx: () => ({ publish: async () => {} }) } },
       );
       const bulkRun = () =>
         transfers.initiateTransfer(sale.payoutId, { keepScheduledOnTransferFailure: true });

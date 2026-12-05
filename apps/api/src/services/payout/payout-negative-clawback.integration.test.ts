@@ -83,7 +83,7 @@ describe.skipIf(!HAS_DB)("negative scheduled payouts on the payout run (integrat
       },
     } as never,
     undefined,
-    { runner },
+    { runner, events: { withTx: () => ({ publish: async () => {} }) } },
   );
   const payoutRun = () =>
     runBulkSettlementWithTransfers(deps, null, {

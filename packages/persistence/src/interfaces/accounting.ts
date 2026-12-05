@@ -472,6 +472,11 @@ export interface IPayoutAccountingFactsReader {
    */
   bidPayout(payoutId: string): Promise<FactsRead<BidPayoutFacts>>;
   /**
+   * The same read for a payout whose figures are final (it has stopped taking lines): also skips
+   * `payout_not_final` for one still `scheduled` (open) or `void` (nothing was sent).
+   */
+  bidPayoutOnceFinal(payoutId: string): Promise<FactsRead<BidPayoutFacts>>;
+  /**
    * A Shop artist payout that was paid. Skips `payout_not_found`, `payout_not_paid`,
    * `payout_nothing_owed`, and `lax_own_stock` for a row paying LAX itself (nothing is owed to
    * anyone).

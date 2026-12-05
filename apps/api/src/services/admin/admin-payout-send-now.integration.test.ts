@@ -72,7 +72,7 @@ describe.skipIf(!HAS_DB)("Send now pressed twice at once (integration)", () => {
     repo,
     { publish: async () => {} } as never,
     undefined,
-    { runner },
+    { runner, events: { withTx: () => ({ publish: async () => {} }) } },
   );
 
   const readyEntity = {

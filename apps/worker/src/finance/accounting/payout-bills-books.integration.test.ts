@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { DestinationBinding, PayoutBooking } from "@auction/accounting-domain";
+import {
+  type DestinationBinding,
+  type PayoutBooking,
+  bidPayoutSettledPolicy,
+} from "@auction/accounting-domain";
 import { createZohoBooksDryRunAdapter } from "@auction/accounting-zoho-books";
 import {
   BID_ORG_ID,
@@ -209,6 +213,11 @@ describe.skipIf(!HAS_DB)(
         payoutFacts,
         settings: repos.settingReader,
         registry: repos.registry,
+        books: {
+          lookup: repos.lookup,
+          creditNotes: repos.creditNotes,
+          transitions: repos.transitions,
+        },
         ...(answered
           ? {
               routes: {
@@ -225,6 +234,27 @@ describe.skipIf(!HAS_DB)(
       aggregateId,
       payload,
     });
+
+    /**
+     * The payout stops taking lines (its transfer started), as the transfer step leaves it, and the
+     * `payout.bill_due` event it writes in the same transaction.
+     */
+    async function billDue(
+      seed: { payoutId: string; sellerId: string },
+      options: { net?: number; status?: "in_transit" | "failed" | "transfer_blocked" } = {},
+    ) {
+      const status = options.status ?? "in_transit";
+      await owner.execute(sql`update payout
+         set status = ${status},
+             stripe_transfer_id = ${status === "in_transit" ? `tr_${randomUUID().replace(/-/g, "")}` : null}
+       where id = ${seed.payoutId}`);
+      return event("payout.bill_due", seed.payoutId, {
+        legalEntityId: seed.sellerId,
+        netAmount: pounds(options.net ?? NET),
+        currency: "GBP",
+        status,
+      });
+    }
 
     async function drain(
       mode: "dry_run" | "test_org",
@@ -329,9 +359,7 @@ describe.skipIf(!HAS_DB)(
     it("parks the bill and its payment in dry run while the accountant has not answered; nothing is sent", async () => {
       await aim("bid", "dry_run");
       const seed = await seedBidPayout(owner);
-      expect(
-        await projection().project(event("payout.settlement_created", seed.payoutId)),
-      ).toMatchObject({
+      expect(await projection().project(await billDue(seed))).toMatchObject({
         created: 2,
         parked: 1,
       });
@@ -361,7 +389,7 @@ describe.skipIf(!HAS_DB)(
     it("api_app cannot release a parked payout document, even unchanged", async () => {
       await aim("bid", "dry_run");
       const seed = await seedBidPayout(owner);
-      await projection().project(event("payout.settlement_created", seed.payoutId));
+      await projection().project(await billDue(seed));
       const [bill] = await docsOf([`LAX-BID-BILL-${seed.payoutId}`]);
       if (!bill) throw new Error("no bill");
       const refused = await owner
@@ -384,14 +412,13 @@ describe.skipIf(!HAS_DB)(
       await aim("bid", "dry_run");
       const seed = await seedBidPayout(owner);
       // Six projectors at once, then a redelivery: one document each.
-      await Promise.all(
-        Array.from({ length: 6 }, () =>
-          projection(true).project(event("payout.settlement_created", seed.payoutId)),
-        ),
-      );
-      expect(
-        await projection(true).project(event("payout.settlement_created", seed.payoutId)),
-      ).toMatchObject({ created: 0, replayed: 2, kept: 0, parked: 0 });
+      const due = await billDue(seed);
+      await Promise.all(Array.from({ length: 6 }, () => projection(true).project(due)));
+      // The bill is there, so a redelivery raises nothing more.
+      expect(await projection(true).project(due)).toEqual({
+        outcome: "skipped",
+        reason: "payout_bill_already_raised",
+      });
       await markBidPaid(owner, seed.payoutId);
       await Promise.all(
         Array.from({ length: 6 }, () =>
@@ -424,10 +451,136 @@ describe.skipIf(!HAS_DB)(
       expect(payment?.providerId).toBe(`dry-run:LAX-BID-BPAY-${seed.payoutId}`);
     });
 
+    describe("the bill is raised once, when the payout stops taking lines", () => {
+      /** A bill raised when the payout was created, as a release before this change did. */
+      async function legacyCreationBill(seed: { payoutId: string }) {
+        const read = await payoutFacts.bidPayout(seed.payoutId);
+        if (read.status !== "ready") throw new Error(read.reason);
+        const projected = bidPayoutSettledPolicy(ANSWERED)(read.facts);
+        if (!projected.ok) throw new Error(projected.refusal.message);
+        for (const document of projected.value.documents) {
+          const registered = await repos.registry.register({
+            document,
+            sourceEventRef: "domain_event:legacy-creation",
+          });
+          if (!registered.ok) throw new Error(registered.refusal.message);
+        }
+      }
+      const bills = async (seed: { payoutId: string }) =>
+        (await docsOf([`LAX-BID-BILL-${seed.payoutId}`])).map((d) => [d.kind, d.grossPence]);
+
+      it("raises no bill when the payout is created: its creation event reaches nobody in the books", async () => {
+        await aim("bid", "dry_run");
+        const seed = await seedBidPayout(owner);
+        expect(
+          await projection(true).project(event("payout.settlement_created", seed.payoutId)),
+        ).toEqual({ outcome: "skipped", reason: "not_an_accounting_event" });
+        expect(await bills(seed)).toEqual([]);
+      });
+
+      it("raises the bill for each stopping status, with the figures at that moment", async () => {
+        await aim("bid", "dry_run");
+        for (const status of ["in_transit", "failed", "transfer_blocked"] as const) {
+          const seed = await seedBidPayout(owner);
+          expect(await projection(true).project(await billDue(seed, { status }))).toMatchObject({
+            outcome: "projected",
+            created: 2,
+          });
+          expect(await bills(seed)).toEqual([["bill", NET]]);
+        }
+      });
+
+      it("raises nothing while the payout is still open or was closed with nothing sent", async () => {
+        await aim("bid", "dry_run");
+        const seed = await seedBidPayout(owner);
+        const due = event("payout.bill_due", seed.payoutId, {
+          legalEntityId: seed.sellerId,
+          netAmount: pounds(NET),
+          currency: "GBP",
+          status: "in_transit",
+        });
+        // Still scheduled: a transfer that was only attempted, or an event ahead of its commit.
+        expect(await projection(true).project(due)).toEqual({
+          outcome: "skipped",
+          reason: "payout_not_final",
+        });
+        await owner.execute(sql`update payout set status = 'void' where id = ${seed.payoutId}`);
+        expect(await projection(true).project(due)).toEqual({
+          outcome: "skipped",
+          reason: "payout_not_final",
+        });
+        expect(await bills(seed)).toEqual([]);
+      });
+
+      it("never raises a second bill: a repeated, retried or concurrent event finds the first", async () => {
+        await aim("bid", "dry_run");
+        const seed = await seedBidPayout(owner);
+        const due = await billDue(seed);
+        await Promise.all(Array.from({ length: 8 }, () => projection(true).project(due)));
+        // A staff retry later: the payout is failed, then in transit again, and says so again.
+        await owner.execute(sql`update payout set status = 'failed' where id = ${seed.payoutId}`);
+        const retry = await billDue(seed);
+        await Promise.all([
+          projection(true).project(retry),
+          projection(true).project(due),
+          projection(true).project(retry),
+        ]);
+        expect(await bills(seed)).toEqual([["bill", NET]]);
+        expect(await projection(true).project(retry)).toEqual({
+          outcome: "skipped",
+          reason: "payout_bill_already_raised",
+        });
+      });
+
+      it("leaves a payout that was billed when created alone, even if its figures moved since", async () => {
+        await aim("bid", "dry_run");
+        const seed = await seedBidPayout(owner);
+        await legacyCreationBill(seed);
+        // A line joined the open payout after its bill was registered, then its transfer started.
+        await owner.execute(sql`insert into payout_line (payout_id, amount, kind, created_by_user_id, note)
+          select ${seed.payoutId}, '-1.00', 'adjustment', created_by_user_id, 'Fixture'
+            from legal_entity where id = ${seed.sellerId}`);
+        await owner.execute(sql`update payout set gross_amount = gross_amount - 1, net_amount = net_amount - 1
+          where id = ${seed.payoutId}`);
+        const due = await billDue(seed, { net: NET - 100 });
+        expect(await projection(true).project(due)).toEqual({
+          outcome: "skipped",
+          reason: "payout_bill_already_raised",
+        });
+        // The bill it already has stands, unchanged.
+        expect(await bills(seed)).toEqual([["bill", NET]]);
+      });
+
+      it("refuses, for a person, a stored net that is not the one the event named", async () => {
+        await aim("bid", "dry_run");
+        const seed = await seedBidPayout(owner);
+        await expect(
+          projection(true).project(await billDue(seed, { net: NET + 1 })),
+        ).rejects.toThrow(/accounting_payout_figures_changed/);
+        expect(await bills(seed)).toEqual([]);
+      });
+
+      it("raises the bill with its payment when the payout is paid straight from open", async () => {
+        await aim("bid", "dry_run");
+        const seed = await seedBidPayout(owner);
+        await markBidPaid(owner, seed.payoutId, false);
+        expect(await projection(true).project(event("payout.paid", seed.payoutId))).toMatchObject({
+          outcome: "projected",
+          created: 3,
+        });
+        expect(await bills(seed)).toEqual([["bill", NET]]);
+        // Nothing more when the payout's own bill event arrives afterwards.
+        expect(await projection(true).project(await billDue(seed, { status: "failed" }))).toEqual({
+          outcome: "skipped",
+          reason: "payout_bill_already_raised",
+        });
+      });
+    });
+
     it("dry run makes no Books call: an adapter that would reach an organisation is never used", async () => {
       await aim("bid", "dry_run");
       const seed = await seedBidPayout(owner);
-      await projection(true).project(event("payout.settlement_created", seed.payoutId));
+      await projection(true).project(await billDue(seed));
       await markBidPaid(owner, seed.payoutId);
       await projection(true).project(event("payout.paid", seed.payoutId));
       // A writing fake handed to the dry run: it names the Books organisation it stands for.
@@ -448,7 +601,7 @@ describe.skipIf(!HAS_DB)(
     it("in the test organisation the payee is a supplier: the bill and its payment land on it", async () => {
       await aim("bid", "test_org");
       const seed = await seedBidPayout(owner);
-      await projection(true).project(event("payout.settlement_created", seed.payoutId));
+      await projection(true).project(await billDue(seed));
       await markBidPaid(owner, seed.payoutId);
       await projection(true).project(event("payout.paid", seed.payoutId));
       const books = new InMemoryAccounting({ firstProviderId: 8_200_000_000_001 });
@@ -473,7 +626,7 @@ describe.skipIf(!HAS_DB)(
     it("bills a payout holding an adjustment whole, parked for a person", async () => {
       await aim("bid", "dry_run");
       const seed = await seedBidPayout(owner, { adjustment: true });
-      await projection(true).project(event("payout.settlement_created", seed.payoutId));
+      await projection(true).project(await billDue(seed, { net: NET - 500 }));
       const [bill] = await docsOf([`LAX-BID-BILL-${seed.payoutId}`]);
       expect([bill?.state, bill?.needsReviewReason, bill?.grossPence]).toEqual([
         "needs_review",
@@ -499,7 +652,7 @@ describe.skipIf(!HAS_DB)(
     it("refuses, for a person, a payment whose payout's figures changed after its bill was registered", async () => {
       await aim("bid", "dry_run");
       const seed = await seedBidPayout(owner);
-      await projection(true).project(event("payout.settlement_created", seed.payoutId));
+      await projection(true).project(await billDue(seed));
       await owner.execute(sql`insert into payout_line (payout_id, amount, kind, created_by_user_id, note)
         select ${seed.payoutId}, '-1.00', 'adjustment', created_by_user_id, 'Fixture'
           from legal_entity where id = ${seed.sellerId}`);
@@ -576,7 +729,7 @@ describe.skipIf(!HAS_DB)(
         laxCount: 1,
         unmatchedCount: 1,
       });
-      await projection(true).project(event("payout.settlement_created", seed.payoutId));
+      await projection(true).project(await billDue(seed));
       await drain("dry_run", createZohoBooksDryRunAdapter({ orgs: testOrgConfigs() }), {});
       const after = await store.payoutTotals("london_auction_xchange", day, target);
       expect(after.find((t) => t.kind === "bill")).toMatchObject({
