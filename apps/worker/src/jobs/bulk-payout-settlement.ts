@@ -1,24 +1,43 @@
 import { decideAutomaticPayoutRun } from "@auction/finance-runtime";
 import type { FinanceCronDispatchContext } from "../finance/finance-cron-dispatch.js";
+import { PayoutSettlementDisabledError } from "../finance/worker-bulk-payout-settlement.js";
 import {
   type AutomaticPayoutRunOutcome,
   AutomaticPayoutRunPartlyFailedError,
   AutomaticPayoutRunRefusedError,
+  AutomaticPayoutRunSkippedError,
 } from "./automatic-payout-run.js";
 import { InternalCronRefusedError, postInternalCronJob } from "./post-internal-cron-job.js";
 
-function failedTransferCount(outcome: unknown): number {
-  const byOutcome = (
-    outcome as { transfers?: { summary?: { byOutcome?: Record<string, number> } } }
-  )?.transfers?.summary?.byOutcome;
-  return byOutcome?.transfer_failed ?? 0;
+type RunResult = { transfers?: { summary?: { byOutcome?: Record<string, number> } } };
+type RunLog = FinanceCronDispatchContext["log"];
+
+/** Failed transfers in a run's answer: the worker's own result, or the API's `{ data }` body. */
+function failedTransferCount(answer: unknown): number {
+  const result = answer as (RunResult & { data?: RunResult }) | null | undefined;
+  const transfers = result?.transfers ?? result?.data?.transfers;
+  return transfers?.summary?.byOutcome?.transfer_failed ?? 0;
+}
+
+function failIfPartlyFailed(answer: unknown, log: RunLog): void {
+  const failed = failedTransferCount(answer);
+  if (failed > 0) {
+    log.error({ failedTransfers: failed }, "bulk_payout_settlement_partly_failed");
+    throw new AutomaticPayoutRunPartlyFailedError(failed);
+  }
+}
+
+function skipped(reason: string, log: RunLog): never {
+  log.error({ reason }, "bulk_payout_settlement_skipped");
+  throw new AutomaticPayoutRunSkippedError(reason);
 }
 
 /**
  * The scheduled (automatic) bulk payout run. Staff-initiated settlements do not come through here.
  *
  * Only a run that actually completed (or waited on another run's lock) returns. A run that is
- * refused because automatic payouts are off, or that fails in whole or part, throws, so the cron
+ * refused because automatic payouts are off, that did nothing because payouts are switched off
+ * elsewhere, or that fails in whole or part, throws, so the cron
  * monitor and the metrics never see it as healthy. A job queued before automatic payouts were
  * switched off is refused, never run.
  */
@@ -41,7 +60,14 @@ export async function runBulkPayoutSettlementJob(opts: {
     opts.financeCron.handlers != null;
 
   if (workerOwns) {
-    const outcome = await opts.financeCron.handlers?.runBulkPayoutSettlement();
+    let outcome: unknown;
+    try {
+      outcome = await opts.financeCron.handlers?.runBulkPayoutSettlement();
+    } catch (error) {
+      if (error instanceof PayoutSettlementDisabledError)
+        skipped("payout_settlement_disabled", log);
+      throw error;
+    }
     if (
       outcome &&
       typeof outcome === "object" &&
@@ -54,11 +80,7 @@ export async function runBulkPayoutSettlementJob(opts: {
       );
       return "deferred";
     }
-    const failed = failedTransferCount(outcome);
-    if (failed > 0) {
-      log.error({ failedTransfers: failed }, "bulk_payout_settlement_partly_failed");
-      throw new AutomaticPayoutRunPartlyFailedError(failed);
-    }
+    failIfPartlyFailed(outcome, log);
     return "completed";
   }
 
@@ -74,6 +96,8 @@ export async function runBulkPayoutSettlementJob(opts: {
       log.warn({ reason: post.reason }, "bulk_payout_settlement_deferred");
       return "deferred";
     }
+    if (post.outcome === "skipped") skipped(post.reason, log);
+    failIfPartlyFailed("body" in post ? post.body : undefined, log);
     return "completed";
   } catch (error) {
     // The API refused (its own setting is off): the same refusal as a run refused here.

@@ -237,7 +237,7 @@ describe("settlement run copy", () => {
       "A run prepares a payout; it does not send money",
     );
     expect(SETTLEMENT_COPY.runPreparesBody).toContain("Send now");
-    expect(SETTLEMENT_COPY.runPreparesBody).toContain("Mark paid and the payment reference");
+    expect(SETTLEMENT_COPY.runPreparesBody).toContain("Mark paid");
   });
 
   it("never tells staff the run sends the money", () => {

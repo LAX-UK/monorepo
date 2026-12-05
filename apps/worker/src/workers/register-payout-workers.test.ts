@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AutomaticPayoutRunPartlyFailedError,
   AutomaticPayoutRunRefusedError,
+  AutomaticPayoutRunSkippedError,
 } from "../jobs/automatic-payout-run.js";
 
 type Processor = () => Promise<void>;
@@ -149,6 +150,14 @@ describe("registerPayoutWorkers weekly settlement", () => {
     const { heartbeat } = register(true);
     await expect(captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.()).rejects.toThrow();
     expect(recordRun).toHaveBeenCalledWith("partly_failed");
+    expect(heartbeat).not.toHaveBeenCalledWith("payout-settlement");
+  });
+
+  it("counts a run that did nothing as skipped, not healthy", async () => {
+    runJob.mockRejectedValue(new AutomaticPayoutRunSkippedError("payout_settlement_disabled"));
+    const { heartbeat } = register(true);
+    await expect(captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.()).rejects.toThrow();
+    expect(recordRun).toHaveBeenCalledWith("skipped");
     expect(heartbeat).not.toHaveBeenCalledWith("payout-settlement");
   });
 

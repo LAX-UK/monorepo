@@ -68,7 +68,11 @@ export function isTransientConnectionError(err: unknown): boolean {
 }
 
 export type PostInternalCronJobResult =
-  | { ok: true; outcome: "completed" }
+  | {
+      ok: true;
+      outcome: "completed" /** The API's JSON answer, when it sent one. */;
+      body?: unknown;
+    }
   | { ok: true; outcome: "deferred"; reason: "settlement_already_running" | "resource_locked" }
   | { ok: true; outcome: "skipped"; reason: "cron_not_configured" };
 
@@ -169,5 +173,16 @@ export async function postInternalCronJob(opts: {
     opts.log.error({ status: res.status, body: text, url }, `${opts.path} request failed`);
     throw new Error(`${opts.path.replace(/\//g, "_")}_failed:${res.status}`);
   }
-  return { ok: true, outcome: "completed" };
+  const body = await parsedJsonBody(res);
+  return body === undefined
+    ? { ok: true, outcome: "completed" }
+    : { ok: true, outcome: "completed", body };
+}
+
+async function parsedJsonBody(res: Response): Promise<unknown> {
+  try {
+    return JSON.parse(await res.text());
+  } catch {
+    return undefined;
+  }
 }

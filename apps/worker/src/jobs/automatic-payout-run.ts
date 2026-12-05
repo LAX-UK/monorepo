@@ -5,6 +5,7 @@ export type AutomaticPayoutRunOutcome =
   | "completed"
   | "deferred"
   | "refused"
+  | "skipped"
   | "partly_failed"
   | "failed";
 
@@ -27,8 +28,20 @@ export class AutomaticPayoutRunPartlyFailedError extends UnrecoverableError {
   }
 }
 
+/**
+ * The run did nothing because payouts are switched off or not configured elsewhere (the payout
+ * kill switch, a missing cron secret). Nothing ran, so it is not healthy.
+ */
+export class AutomaticPayoutRunSkippedError extends UnrecoverableError {
+  constructor(readonly reason: string) {
+    super(`bulk_payout_settlement_skipped:${reason}`);
+    this.name = "AutomaticPayoutRunSkippedError";
+  }
+}
+
 export function outcomeOfRunError(error: unknown): Exclude<AutomaticPayoutRunOutcome, "completed"> {
   if (error instanceof AutomaticPayoutRunRefusedError) return "refused";
   if (error instanceof AutomaticPayoutRunPartlyFailedError) return "partly_failed";
+  if (error instanceof AutomaticPayoutRunSkippedError) return "skipped";
   return "failed";
 }

@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FinanceCronDispatchContext } from "../finance/finance-cron-dispatch.js";
+import { PayoutSettlementDisabledError } from "../finance/worker-bulk-payout-settlement.js";
 import {
   AutomaticPayoutRunPartlyFailedError,
   AutomaticPayoutRunRefusedError,
+  AutomaticPayoutRunSkippedError,
 } from "./automatic-payout-run.js";
 import { runBulkPayoutSettlementJob } from "./bulk-payout-settlement.js";
 
@@ -110,5 +112,63 @@ describe("runBulkPayoutSettlementJob", () => {
     await expect(
       runBulkPayoutSettlementJob({ financeCron: context, automaticSettlementEnabled: true }),
     ).resolves.toBe("deferred");
+  });
+
+  it("fails a run in which a transfer failed when the API ran it", async () => {
+    const { context } = financeCron("api_rollback");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            data: {
+              settlement: {},
+              transfers: { summary: { byOutcome: { transfer_initiated: 1, transfer_failed: 2 } } },
+            },
+          }),
+      }),
+    );
+    await expect(
+      runBulkPayoutSettlementJob({ financeCron: context, automaticSettlementEnabled: true }),
+    ).rejects.toMatchObject({ failedTransfers: 2 });
+  });
+
+  it("completes when the API ran it and every transfer went through", async () => {
+    const { context } = financeCron("api_rollback");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            data: { transfers: { summary: { byOutcome: { transfer_initiated: 1 } } } },
+          }),
+      }),
+    );
+    await expect(
+      runBulkPayoutSettlementJob({ financeCron: context, automaticSettlementEnabled: true }),
+    ).resolves.toBe("completed");
+  });
+
+  it("is not healthy when the API did nothing (503: kill switch or not configured)", async () => {
+    const { context } = financeCron("api_rollback");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, status: 503, text: async () => "" }),
+    );
+    await expect(
+      runBulkPayoutSettlementJob({ financeCron: context, automaticSettlementEnabled: true }),
+    ).rejects.toBeInstanceOf(AutomaticPayoutRunSkippedError);
+  });
+
+  it("is not healthy when the worker's payout kill switch is on", async () => {
+    const { context, runBulkPayoutSettlement } = financeCron();
+    runBulkPayoutSettlement.mockRejectedValue(new PayoutSettlementDisabledError());
+    await expect(
+      runBulkPayoutSettlementJob({ financeCron: context, automaticSettlementEnabled: true }),
+    ).rejects.toBeInstanceOf(AutomaticPayoutRunSkippedError);
   });
 });

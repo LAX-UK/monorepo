@@ -66,6 +66,20 @@ describe("postInternalCronJob", () => {
     );
   });
 
+  it("returns the API's JSON answer on success", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => '{"data":{"n":1}}' }),
+    );
+    const result = await postInternalCronJob({
+      apiBaseUrl: "http://api.test",
+      cronSecret: "secret",
+      path: "bulk-payout-settlement",
+      log: { warn: vi.fn(), error: vi.fn() } as never,
+    });
+    expect(result).toEqual({ ok: true, outcome: "completed", body: { data: { n: 1 } } });
+  });
+
   describe("gateway retry", () => {
     const reply = (status: number) => ({ ok: status < 400, status, text: async () => "" });
     const job = (extra: Partial<Parameters<typeof postInternalCronJob>[0]>) => ({

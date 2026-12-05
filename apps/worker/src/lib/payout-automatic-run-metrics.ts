@@ -3,7 +3,7 @@ import type { AutomaticPayoutRunOutcome } from "../jobs/automatic-payout-run.js"
 
 const automaticRunTotal = new Counter({
   name: "payout_automatic_run_total",
-  help: "Scheduled bulk payout runs by outcome (completed, deferred, refused, partly_failed, failed)",
+  help: "Scheduled bulk payout runs by outcome (completed, deferred, refused, skipped, partly_failed, failed)",
   labelNames: ["outcome"] as const,
 });
 

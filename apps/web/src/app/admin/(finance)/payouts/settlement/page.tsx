@@ -56,7 +56,7 @@ export default async function PayoutSettlementPage({
         />
       }
       title="Settlement run"
-      description="Prepare one seller's payout from their captured payments. Nothing is sent to the seller from this page."
+      description="Prepare one seller's payout from their captured payments."
       notice={
         <div className="flex flex-col gap-3">
           {runNotice}

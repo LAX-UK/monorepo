@@ -282,12 +282,11 @@ export const SETTLEMENT_COPY = {
   vatMissingTitle: "Payouts are held",
   /** What a run does, and what sends the money. Shown on the page above the seller picker. */
   runPreparesTitle: "A run prepares a payout; it does not send money",
-  runPreparesBody:
-    "Running a settlement adds the ready sales to a scheduled payout. Money leaves only when someone uses Send now on that payout, or records the seller as paid with Mark paid and the payment reference. Automatic payouts, when switched on, are the only exception.",
+  runPreparesBody: "Money leaves only with Send now or Mark paid on the payout.",
   vatMissing:
     "Payouts are held until an Administrator sets whether the company charges VAT on commission, in Finance › Settings.",
   vatCompany: BID_COMPANY_NAME,
-  reasonLabel: "Reason for running this settlement",
+  reasonLabel: "Reason for preparing this payout",
   reasonHint: "Kept with the payout and in the audit log.",
   figuresChangedTitle: "Figures changed — review again",
   figuresChanged:
