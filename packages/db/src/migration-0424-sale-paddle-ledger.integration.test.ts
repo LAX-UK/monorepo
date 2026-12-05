@@ -312,7 +312,8 @@ describe.skipIf(!migrationUrl)("migration 0424 sale paddle ledger", { timeout: 1
 
   it("rolls back to the state before, and applies again with the ledger rebuilt", async () => {
     await withTemporaryDatabase(async (pool) => {
-      await runMigrationsPerTransaction(pool);
+      // Stop at 0424 so a later migration's ledger row does not sit above the one rolled back.
+      await runMigrationsPerTransactionThrough(pool, WHEN_0424);
       const sale = await seedSale(pool, 1);
       await register(pool, sale, sale.userIds[0] as string, 120);
 
@@ -326,7 +327,7 @@ describe.skipIf(!migrationUrl)("migration 0424 sale paddle ledger", { timeout: 1
       );
       expect(gone.rows[0]).toEqual({ ledger: null, origin: false });
 
-      await runMigrationsPerTransaction(pool);
+      await runMigrationsPerTransactionThrough(pool, WHEN_0424);
       expect((await ledgerRows(pool, sale.saleId)).map((r) => r.paddle_number)).toEqual([120]);
       expect(await ledgerEntries(pool)).toEqual([WHEN_0424]);
     });

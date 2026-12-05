@@ -116,6 +116,10 @@ export type GapAuctionResponse = {
   IsApproved?: boolean | null;
   IsPublished?: boolean | null;
   AuctionStatusCode?: number | null;
+  /** Dates as the create request sends them; whether the response carries them is unconfirmed. */
+  TimedStart?: string | null;
+  TimedFirstLotEnds?: string | null;
+  SaleDates?: GapAuctionDate[] | null;
   /** Percentage rates, VAT fields as multipliers: the same units the create request takes. */
   BuyersPremium?: number | null;
   BuyersPremiumVatRate?: number | null;

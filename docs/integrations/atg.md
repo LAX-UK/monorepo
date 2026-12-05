@@ -47,7 +47,7 @@ flowchart LR
 | `atg.publish-sale` | Admin "Publish on ATG" | Push first; if any lot failed, stop without publishing and list the lots. Otherwise `PublishAuction`. ATG staff approve every auction in Toolbox first; LAX never calls `ApproveAuction`. A rejected publish is recorded as "awaiting ATG approval". Idempotent. |
 | `atg.close-sale` | Admin "Close on ATG" | `CloseAuction`, then one results poll. |
 | `atg.delete-lot` | API only (`DELETE /admin/integrations/atg/lots/:id`) | `DeleteLot` for one linked lot (404 from ATG counts as done). |
-| `atg.tick` | Repeatable, every `ATG_POLL_INTERVAL_MS` | Re-push linked, non-closed sales with catalogue changes; for pushed, unpublished auctions read `GetAuctionById` to record ATG's approval (`atg_approved_at`) and to notice an auction published directly in Toolbox; poll lots and results for published sales and sales closed in the last 7 days. |
+| `atg.tick` | Repeatable, every `ATG_POLL_INTERVAL_MS` | Re-push linked, non-closed sales with catalogue changes; for pushed, unpublished auctions read `GetAuctionById` to record ATG's approval (`atg_approved_at`) and to notice an auction published directly in Toolbox; read the auction, its lots and its results for published sales and sales closed in the last 7 days. |
 
 Job IDs are `<job name>__<target id>` (BullMQ rejects `:` in custom IDs), so repeated clicks
 de-duplicate while a job is waiting. Jobs are removed on completion and on final failure so the
@@ -243,6 +243,20 @@ image/png)`) unless the media origin reports `image/jpeg` and a size under 10,00
 `atg_auction_link.results_snapshot` with bidder names removed. Results are **not** written
 back to LAX bids, invoices, Xero or seller payouts in this release: finance settles ATG winners
 by hand ([ATG manual settlement](../runbooks/atg-manual-settlement.md)).
+
+Each poll also reads the auction itself (`GetAuctionById`) and stores what ATG reports in
+`atg_auction_link`: `remote_checked_at`, `remote_published`, `remote_approved`,
+`remote_status_code`, and the dates ATG holds (`remote_starts_at`, `remote_ends_at`) when its
+response carries them. When ATG answers not found, `remote_missing_at` is set and the first
+sighting is reported through the worker's error path; the lots and results are still read. Only a
+404 means missing: an empty answer is an error. A close that ATG answers with not found counts as
+closed only when an earlier poll already found the auction missing.
+
+LAX never rewrites a published ATG auction's dates automatically. The stored dates are read
+strictly (WCF form or ISO with a zone; anything before 1970 is empty) from the fields of the
+auction's type, and are for staff to compare with LAX's. The worker logs the raw date fields ATG
+sent, once per change ("ATG auction dates as ATG sent them"), so the wire format can be confirmed.
+Until the response is confirmed to carry the dates, the columns stay empty.
 
 ## Gotchas
 

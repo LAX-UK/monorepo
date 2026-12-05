@@ -69,7 +69,7 @@ own sections.
 | A10 | Sorting and filtering | ATG sales sort by their own start and end, which are the times sent to ATG. A **Sells on** filter (Any, lax.bid, ATG) goes in the Filter sheet. | A "Runs on" tab (tabs are for lifecycle, not platform). |
 | A11 | Sale page | The header badge uses A1, and the selling badge becomes "On ATG" (a link to the ATG tab). The Overview opens with a "This sale runs on ATG" card showing state, lots on ATG, ended or sold counts, last check and links. LAX-bidding tabs (Registrations, Telephone bids) show a kit empty state explaining why they are empty. | Hide those tabs (staff would think the data was lost). |
 | A12 | Data and delivery | One small additive migration: nullable columns on `atg_auction_link` for what the auction read returns (section 12). The staff read model carries the ATG facts the API already loads, plus the last check times and the stored auction read. Eight small PRs follow, domain first. | A: keep the auction read inside the `results_snapshot` JSON (no migration, but the facts become untyped and cannot be filtered in SQL). B: one large PR. |
-| A13 | Changes made on ATG | The poll reads the auction with `getAuction` as well as its lots and results. When ATG no longer shows a published auction as published, or no longer has it, the badge reads **Changed on ATG** (warning, alert), the meta line says what changed with the last check date, and an attention item is raised. LAX stays the master for the sale's times: a difference in dates is sent back to ATG on the next tick (section 6). | Leave ATG-side changes to staff noticing them in ATG's tools (staff see "Live" for an auction ATG has withdrawn). |
+| A13 | Changes made on ATG | The poll reads the auction with `getAuction` as well as its lots and results. When ATG no longer shows a published auction as published, or no longer has it, the badge reads **Changed on ATG** (warning, alert), the meta line says what changed with the last check date, and an attention item is raised. LAX never rewrites a published ATG auction's dates automatically: a difference in dates is shown to staff (section 6a). | Leave ATG-side changes to staff noticing them in ATG's tools (staff see "Live" for an auction ATG has withdrawn). |
 | A14 | Who sees what | Everyone who can open the Sales list sees the state, the meta line and the "Open on LAX Auctions" link. Only staff with `auction.manage`, the capability the ATG routes check, see the ATG actions and attention items. For everyone else they are hidden, not shown disabled (section 7). | Show the actions disabled to everyone (staff would see controls they can never use). |
 | A15 | ATG auction ended with nothing sold | Keep the **Draft** badge (it is a draft and can be sold on lax.bid). The meta line reads "ATG auction ended, nothing sold · can be sold on lax.bid". The sale is left out of "Needs setup" and of the Drafts card's "need setup" hint until staff give it a start time after the ATG close. | Count it as needing setup straight away (it reappears as unfinished work the moment the ATG auction closes). |
 
@@ -336,9 +336,9 @@ auction read. What the auction read returns is stored in typed columns (section 
   documented yet (`docs/integrations/atg.md`, question 4), so it is shown on the ATG tab and
   decides nothing until they are.
 - `remote_missing_at`: set when ATG answers that it does not know the auction (`getAuction`
-  returns null on 404); cleared when ATG has it again. When it is set, `getLots` and
-  `getSaleResults` are skipped, so the stored lot results stay as last read and no "Poll failed"
-  error is written for a missing auction.
+  returns null on 404); cleared when ATG has it again. The lots and results are still read, and
+  their own errors surface as usual. The first time an auction is seen missing it is reported
+  through the worker's error path.
 
 All are null on existing rows and until the first read. Null means "not read yet" and never
 raises a warning.
@@ -385,7 +385,7 @@ result.
 | Unpublished or withdrawn | `IsPublished` false while LAX has the auction as published | **Changed on ATG**. Row: "Not published on ATG · last checked Sun 13 Dec, 18:58 GMT". ATG card: "ATG no longer shows this auction as published." | Last known phase | Attention item "1 ATG sale has changed on ATG", action "Open ATG sync". If ATG publishes it again, the next poll clears the state. If it stays withdrawn, staff close it with **Close on ATG**; the result ATG gives is shown on the ATG tab. |
 | Deleted (ATG answers not found) | `getAuction` returns null; `remote_missing_at` is set | **Changed on ATG**. Row: "Not found on ATG · last checked Sun 13 Dec, 18:58 GMT". ATG card: "ATG no longer has this auction." | Last known phase | Same attention item. **Close on ATG** records the auction as closed in LAX when ATG answers that it does not know it: the close job treats not found as already closed. With nothing sold the sale is then free and can be sold on lax.bid (A15). With lots sold it reads Ended. |
 | Closed early | Lots end and are reported as ended | Closing, then Bidding closed, as for any auction | Live | **Close on ATG** as usual. |
-| Dates changed | The auction's dates as ATG holds them (see below) | Phase from LAX's times. Meta line adds "ATG dates differ · sending LAX's times" in warning text until they match | Phase | Nothing. LAX is the master for the sale's times and sends them back on the next tick. |
+| Dates changed | The auction's dates as ATG holds them (see below) | Phase from LAX's times. Meta line adds "ATG dates differ" in warning text while they differ | Phase | Staff compare the dates on the ATG tab and change them in LAX or on ATG. LAX never rewrites a published ATG auction's dates automatically. |
 | A lot withdrawn or deleted | `getLots` no longer returns the lot | No change to the sale badge. The lot shows on the ATG tab as missing, as today | Phase | As today on the ATG tab. |
 
 - **When it applies.** Both triggers (not published, not found) apply only while
@@ -395,25 +395,23 @@ result.
   ATG-owned, so LAX keeps refusing publish, cancel and delete. LAX never decides on its own that
   an auction it pushed is gone: staff confirm with ATG and act. This keeps the one-platform rule
   safe against a wrong or partial answer from ATG.
-- **Dates.** A push today sends the auction only when LAX's own fields change: an unchanged
-  auction is never re-sent, so LAX would never undo a date change made on ATG. When the auction
-  read shows dates that differ from LAX's by more than one minute (compared as instants, so a
-  different format or zone never counts), the worker clears the stored payload hash and
-  `needsPush` returns true for that link, which it does not today: it checks only
-  `last_synced_at`, `last_error` and catalogue changes. The next tick then sends LAX's full
-  auction, times included. The meta line note clears when the next read matches. If ATG refuses the change (for example once bids exist),
-  the refusal is stored in `last_error` and shown as a sync error, as for any push.
-
-  `getAuction` maps only approval, publishing, status and fees today. PR 2 first reads a
-  private-test auction through `GetAuctionById` at each step (published, open, every lot ended,
-  closed) to confirm two things:
-  - whether the response carries `TimedStart` and `TimedFirstLotEnds` (`SaleDates` for Live
-    auctions). If it does, the two date columns are added and compared. If it does not, they are
-    left out, the "Dates changed" row reads "not detected", and the ATG runbook says to edit dates
-    in LAX only;
-  - that `IsPublished` stays true while lots close and after every lot has ended. If it turns
-    false at either point, the "not published" trigger also requires that lots are still open, so
-    a normal finish never reads Changed on ATG.
+- **Dates.** LAX never rewrites a published ATG auction's dates automatically. The poll stores
+  the start and end ATG holds (`remote_starts_at`, `remote_ends_at`), and a later screen shows
+  staff when they differ from LAX's by more than one minute (compared as instants, so a format or
+  zone never counts), as an attention item. Changing a published auction's dates may need ATG's
+  approval again, and ATG's own values can move (the first lot end moves as lots extend), so
+  nothing is written to ATG for a difference.
+  - The stored values are read strictly: only the WCF form and ISO with a zone are accepted, and
+    anything before 1970 (the .NET minimum date) is stored as empty. The field is chosen by the
+    auction's type (`TimedStart`, `TimedFirstLotEnds` for timed; the earliest start and latest end
+    in `SaleDates` for live).
+  - The worker logs the raw date fields ATG sent, once per change, so the wire format can be
+    confirmed against ATG.
+  - Until the response is confirmed to carry the dates, the columns stay empty and no difference is
+    shown.
+  - A published auction's `IsPublished` is expected to stay true while lots close and after every
+    lot has ended. If it does not, the "not published" trigger also requires that lots are still
+    open, so a normal finish never reads Changed on ATG.
 - **Status codes.** `remote_status_code` is shown on the ATG tab only. Once ATG documents the
   codes, a cancelled or closed code can join the "Changed on ATG" rule without a schema change.
 
@@ -653,11 +651,11 @@ Rollback: `ALTER TABLE "atg_auction_link" DROP COLUMN …` for the same columns.
   - New sort keys `startDesc` and `endAsc`, next to the existing `createdDesc`, `startAsc` and
     `endDesc`.
 - **Worker.**
-  - `pollSale` adds `getAuction`, stores the read, and skips lot reads when the auction is
-    missing (section 6).
-  - When the read shows dates that differ from LAX's, it clears the stored payload hash and
-    `needsPush` returns true for that link (section 6a).
-  - `closeSale` treats "not found" from ATG as already closed.
+  - `pollSale` adds `getAuction`, stores the read, and notes a missing auction while still
+    reading its lots and results (section 6).
+  - Stored dates are for display only; nothing is pushed to ATG for a difference (section 6a).
+  - `closeSale` treats "not found" from ATG as already closed only when an earlier poll already
+    found the auction missing.
   - New `atg.poll-sale` job.
 - **API.**
   - A staff variant of `withSellingPlatforms` also tags linked sales that ATG does not own.
@@ -688,8 +686,10 @@ Rollback: `ALTER TABLE "atg_auction_link" DROP COLUMN …` for the same columns.
     - "changed on ATG" never applies to an auction LAX has closed.
   - SQL parity integration test (section 1).
   - Worker tests: the auction read stored; a failed auction read keeps lot results; a missing
-    auction skips lot reads and writes no poll error; a date difference of more than a minute makes `needsPush` true and clears the payload hash, while the same instant in another format does not;
-    close treats not found as closed.
+    auction is noted once, reported the first time, and its lots and results are still read; ATG's
+    dates differing from LAX's never cause an `UpdateAuction`; dates without a zone and dates
+    before 1970 are stored as empty; an empty answer to the auction read is an error, only a 404
+    means missing; close on a first not-found answer is an error and on a later one counts as closed.
   - Migration contract test.
   - API read-model tests, and role tests for A14.
   - Web view-model tests.
@@ -707,7 +707,7 @@ Rollback: `ALTER TABLE "atg_auction_link" DROP COLUMN …` for the same columns.
 | PR | Scope | Depends on |
 |---|---|---|
 | 1 | Domain: `atgSalePhaseOf`, `saleStaffState` with buckets and overlays, freshness constants, one `saleNeedsSetup`. Public `atgSalePhase` delegates. Table tests as above. No visible change. | – |
-| 2 | Migration and poll: private-test read of `GetAuctionById` at each step, the additive migration with rollback and contract test, `getAuction` in `pollSale`, missing-auction handling, date difference resend (payload hash and `needsPush`), close treats not found as closed | – |
+| 2 | Migration and poll: private-test read of `GetAuctionById` at each step, the additive migration with rollback and contract test, `getAuction` in `pollSale`, missing-auction handling, the stored dates (display only, never pushed), close treats not found as closed after an earlier missing poll | – |
 | 3 | Read model and rows: staff ATG facts, last check times and auction read; list status cell, shapes, meta line and Ends wording; sale header; read-only staff included; seed fixture | 1, 2 |
 | 4 | Counts: SQL twin plus parity test; cards (hammer included, period on the card); tabs; needs setup and nav count from SQL | 1 |
 | 5 | Actions: row menu with one note, shared refusal text, `auction.manage` gating, bulk reach (B13 pattern), guard test file; `atg.poll-sale` job and `poll` route action | 3 |

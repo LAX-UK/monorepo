@@ -38,6 +38,20 @@ export const atgAuctionLink = pgTable(
     lastSyncedAt: timestamp("last_synced_at", { mode: "date", withTimezone: true }),
     lastPolledAt: timestamp("last_polled_at", { mode: "date", withTimezone: true }),
     lastError: text("last_error"),
+    /** When ATG last answered the auction read, including a "not found" answer; null until read. */
+    remoteCheckedAt: timestamp("remote_checked_at", { mode: "date", withTimezone: true }),
+    /** `IsPublished` as ATG last reported it. */
+    remotePublished: boolean("remote_published"),
+    /** `IsApproved` as ATG last reported it. */
+    remoteApproved: boolean("remote_approved"),
+    /** ATG's `AuctionStatusCode`, stored as given (its meanings are not documented). */
+    remoteStatusCode: integer("remote_status_code"),
+    /** Set while ATG answers that it does not know the auction; cleared when it has it again. */
+    remoteMissingAt: timestamp("remote_missing_at", { mode: "date", withTimezone: true }),
+    /** The auction start as ATG holds it, when its response carries one. */
+    remoteStartsAt: timestamp("remote_starts_at", { mode: "date", withTimezone: true }),
+    /** The first lot end as ATG holds it, when its response carries one. */
+    remoteEndsAt: timestamp("remote_ends_at", { mode: "date", withTimezone: true }),
     /** Latest `GetSaleResults` rows (no bidder contact details). */
     resultsSnapshot: jsonb("results_snapshot").$type<unknown[]>(),
     /** `Timed` | `Live`; fixed once the ATG auction exists. */

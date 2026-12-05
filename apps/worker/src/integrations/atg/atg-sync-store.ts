@@ -19,6 +19,13 @@ export type AtgAuctionLinkPatch = Partial<{
   lastPolledAt: Date;
   lastError: string | null;
   resultsSnapshot: AtgSaleResult[];
+  remoteCheckedAt: Date;
+  remotePublished: boolean;
+  remoteApproved: boolean;
+  remoteStatusCode: number | null;
+  remoteMissingAt: Date | null;
+  remoteStartsAt: Date | null;
+  remoteEndsAt: Date | null;
 }>;
 
 export type AtgLotLinkPatch = Partial<{

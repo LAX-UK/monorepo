@@ -25,6 +25,7 @@ export function createAtgSyncRuntime(deps: {
   env: WorkerEnv;
   db: ReturnType<typeof createDb>;
   onTickError: (saleId: string, err: unknown) => void;
+  onRemoteDates: (saleId: string, rawDates: string) => void;
   onFeeMismatch: (saleId: string, message: string) => void;
   onConfigCheck: (result: AtgConfigCheckResult) => void;
 }): AtgSyncRuntime | null {
@@ -39,6 +40,7 @@ export function createAtgSyncRuntime(deps: {
       imageInspector: new HttpAtgImageInspector(),
       config: config.sync,
       onTickError: deps.onTickError,
+      onRemoteDates: deps.onRemoteDates,
       onFeeMismatch: deps.onFeeMismatch,
       soldRegister: new AtgSoldRegisterService(
         new ArtworkOfferLock(registerRepository),
