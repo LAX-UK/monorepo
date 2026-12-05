@@ -234,10 +234,22 @@ export {
 } from "./payout/payout-bulk-settlement-parity.helpers.js";
 export {
   type PayoutSettlementDeps,
+  clearingSettingsForTx,
   payoutRepoForTx,
   settlementSellerTermsForTx,
   DEFAULT_CURRENCY,
 } from "./payout/payout-helpers.js";
+export { alwaysClearedSettings } from "./payout/payout-clearing-fixtures.js";
+export {
+  type PayoutPreparationSummary,
+  runPayoutPreparation,
+} from "./payout/payout-preparation-run.js";
+export {
+  type OpenPayoutLookup,
+  lookupOpenPayout,
+  openPayout,
+  recomputePayoutTotals,
+} from "./payout/payout-open.js";
 export {
   SettlementSellerTerms,
   type ISettlementSellerTerms,

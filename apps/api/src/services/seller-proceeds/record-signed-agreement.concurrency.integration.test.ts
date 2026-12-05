@@ -17,6 +17,7 @@ import {
 import {
   type ISettlementSellerTerms,
   type PayoutSettlementDeps,
+  alwaysClearedSettings,
   createSettlement,
   payoutRepoForTx,
   settlementSellerTermsForTx,
@@ -315,6 +316,7 @@ describe.skipIf(!url)(
         payoutAdjustments: undefined,
         payoutRepoForTx: (tx) => payoutRepoForTx(repo, tx),
         sellerTermsForTx,
+        clearingSettingsForTx: () => alwaysClearedSettings(),
       };
     }
 

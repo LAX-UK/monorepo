@@ -1,11 +1,13 @@
 import type { Database } from "@auction/db";
 import { SellerTermsPolicy } from "@auction/domain";
 import type {
+  IPayoutClearingSettingsReader,
   IPayoutRepository,
   IPrivateSaleDealPayoutStore,
 } from "@auction/persistence/interfaces";
 import {
   DrizzleCommissionVatSettingReader,
+  DrizzlePayoutClearingSettingsReader,
   DrizzlePayoutRepository,
   DrizzlePrivateSaleDealPayoutStore,
   DrizzleSaleSellerTermsStore,
@@ -48,7 +50,14 @@ export type PayoutSettlementDeps = {
   payoutRepoForTx: (tx: Database) => IPayoutRepository;
   /** Where each sale stands for the run: paid from its seller terms, held, or LAX's own. */
   sellerTermsForTx: (tx: Database) => ISettlementSellerTerms;
+  /** The finance settings that decide which sales have cleared; unset, the run prepares nothing. */
+  clearingSettingsForTx: (tx: Database) => IPayoutClearingSettingsReader;
 };
+
+/** The clearing settings as stored, read through a transaction. */
+export function clearingSettingsForTx(tx: Database): IPayoutClearingSettingsReader {
+  return new DrizzlePayoutClearingSettingsReader(tx);
+}
 
 export const DEFAULT_CURRENCY = "GBP";
 

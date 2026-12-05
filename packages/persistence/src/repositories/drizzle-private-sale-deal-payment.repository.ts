@@ -297,6 +297,10 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
         costsMinor: privateSaleDeal.costsMinor,
         paymentMinor: privateSaleDealPayment.amountMinor,
         refundedMinor: privateSaleDealPayment.refundedMinor,
+        paidAt: privateSaleDealPayment.paidAt,
+        bankReference: privateSaleDealPayment.bankReference,
+        stripeChargeId: privateSaleDealPayment.stripeChargeId,
+        stripePaymentIntentId: privateSaleDealPayment.stripePaymentIntentId,
       })
       .from(privateSaleDeal)
       .innerJoin(
@@ -336,6 +340,11 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
               costsMinor: r.costsMinor,
               paymentMinor: r.paymentMinor,
               refundedMinor: r.refundedMinor,
+              paidAt: r.paidAt,
+              paidByBankReference:
+                r.bankReference !== null &&
+                r.stripeChargeId === null &&
+                r.stripePaymentIntentId === null,
             },
           ],
     );
@@ -360,6 +369,9 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
     payoutId: string;
     dealId: string;
     amount: string;
+    paidOn?: string | null;
+    clearedOn?: string | null;
+    payBy?: string | null;
   }): Promise<PayoutLine | null> {
     const [row] = await this.db
       .insert(payoutLine)
@@ -370,6 +382,9 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
         kind: "sale",
         createdByUserId: null,
         note: null,
+        paidOn: input.paidOn ?? null,
+        clearedOn: input.clearedOn ?? null,
+        payBy: input.payBy ?? null,
       })
       .onConflictDoNothing()
       .returning();

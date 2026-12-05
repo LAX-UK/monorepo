@@ -4,6 +4,7 @@ import { legalEntity, lot, payment, payout, payoutLine } from "@auction/db/schem
 import {
   ConnectTransferInitiationService,
   type PayoutSettlementDeps,
+  alwaysClearedSettings,
   payoutRepoForTx,
   runBulkSettlementWithTransfers,
   settlementSellerTermsForTx,
@@ -66,6 +67,7 @@ describe.skipIf(!HAS_DB)("negative scheduled payouts on the payout run (integrat
     payoutAdjustments: undefined,
     payoutRepoForTx: (tx) => payoutRepoForTx(repo, tx),
     sellerTermsForTx: settlementSellerTermsForTx,
+    clearingSettingsForTx: () => alwaysClearedSettings(),
   };
   // The negative path moves the payout before any Stripe call: Stripe is never asked.
   const transfers = new ConnectTransferInitiationService(

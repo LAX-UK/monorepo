@@ -47,6 +47,9 @@ async function main(): Promise<void> {
     console.log(
       `${result.legacyStripeDisbursementsAdded} legacy Stripe and ${result.legacyOutsideStripeDisbursementsAdded} legacy outside-Stripe money movements added; paid_method set on ${result.paidMethodsSet} payout(s).`,
     );
+    console.log(
+      `${result.combined.length} seller(s) had their open payouts combined; ${result.voided.length} Books bill(s) cancelled; ${result.payoutsBilledAtExit} open payout(s) will be billed when they stop taking lines; one-open-payout index ${result.openIndex.state === "exists" ? "exists" : "not created"}.`,
+    );
   } finally {
     await client.end();
   }

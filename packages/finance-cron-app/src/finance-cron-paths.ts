@@ -21,4 +21,6 @@ export type IFinanceCronHandlers = {
   processNotificationOutbox(): Promise<unknown>;
   cleanupDisplayPairings(): Promise<unknown>;
   runBulkPayoutSettlement(): Promise<unknown>;
+  /** Adds what has cleared to each seller's open payout; moves no money (worker only). */
+  runPayoutPreparation(): Promise<unknown>;
 };

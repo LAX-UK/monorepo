@@ -1,6 +1,11 @@
 import type { Database } from "@auction/db";
-import { type ISettlementSellerTerms, settlementSellerTermsForTx } from "@auction/finance-runtime";
+import {
+  type ISettlementSellerTerms,
+  clearingSettingsForTx,
+  settlementSellerTermsForTx,
+} from "@auction/finance-runtime";
 import type {
+  IPayoutClearingSettingsReader,
   IPayoutProcessorReader,
   IPayoutRepository,
   IPrivateSaleDealPayoutStore,
@@ -71,6 +76,7 @@ export class PayoutService implements IPayoutService {
     dealPayouts?: IPrivateSaleDealPayoutStore,
     sellerTermsForTx: (tx: Database) => ISettlementSellerTerms = settlementSellerTermsForTx,
     saleLabels?: import("@auction/persistence/interfaces").IStaffSaleLabelsReader,
+    clearingSettings: (tx: Database) => IPayoutClearingSettingsReader = clearingSettingsForTx,
   ) {
     this.deps = {
       repo,
@@ -84,6 +90,7 @@ export class PayoutService implements IPayoutService {
       dealPayouts,
       dealPayoutsForTx: dealPayouts && transactionRunner ? dealPayoutsForTx : undefined,
       sellerTermsForTx,
+      clearingSettingsForTx: clearingSettings,
       saleLabels,
     };
   }

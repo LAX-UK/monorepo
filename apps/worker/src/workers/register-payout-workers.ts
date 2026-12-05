@@ -16,6 +16,11 @@ const BULK_PAYOUT_SETTLEMENT_CRON_PATTERN = "0 9 * * 1";
 const BULK_PAYOUT_SETTLEMENT_JOB_NAME = "bulk-payout-settlement";
 const BULK_PAYOUT_SETTLEMENT_JOB_ID = "weekly-bulk-payout-settlement-mon-0900-utc";
 
+/** Every hour, at ten past: adds what has cleared to each seller's open payout. Sends nothing. */
+const PAYOUT_PREPARATION_CRON_PATTERN = "10 * * * *";
+const PAYOUT_PREPARATION_JOB_NAME = "payout-preparation";
+const PAYOUT_PREPARATION_JOB_ID = "hourly-payout-preparation";
+
 function nextBulkPayoutSettlementRunUtc(from = new Date()): Date {
   const hourUtc = 9;
   const targetDow = 1; // Monday
@@ -31,6 +36,33 @@ function nextBulkPayoutSettlementRunUtc(from = new Date()): Date {
 }
 
 type PayoutStatementJobData = GeneratePayoutStatementJobData;
+
+/**
+ * One pass of the hourly preparation step, with its own cron check-in and heartbeat. Left to the
+ * worker: where the finance cron runs through the API there is no handler here and it waits.
+ */
+async function runPayoutPreparationJob(deps: WorkerBootstrapDeps): Promise<void> {
+  const { log, heartbeat, sentryMonitorSlugs, financeCronDispatch } = deps;
+  const handlers = financeCronDispatch.handlers;
+  if (!handlers) {
+    log.warn("payout_preparation_skipped: the finance cron runs through the API");
+    return;
+  }
+  await withSentryCronMonitor("payout-preparation", sentryMonitorSlugs, async () => {
+    const result = (await handlers.runPayoutPreparation()) as
+      | { disabled: true }
+      | { preparable: boolean; failed: number };
+    if ("disabled" in result) {
+      log.warn("payout_preparation_skipped: payout settlement is switched off");
+      return;
+    }
+    log.info({ result }, "payout_preparation_finished");
+    // A pass where a seller's preparation failed is not healthy: it is tried again next hour.
+    if (result.failed > 0)
+      throw new Error(`payout_preparation_failed_for_${result.failed}_sellers`);
+    await heartbeat("payout-preparation");
+  });
+}
 
 export type PayoutWorkersHandle = {
   errorHandlers: WorkerErrorHandlerEntry[];
@@ -83,7 +115,11 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
     );
     payoutSettlementWorker = new Worker(
       PAYOUT_SETTLEMENT_QUEUE_NAME,
-      async () => {
+      async (job) => {
+        if (job?.name === PAYOUT_PREPARATION_JOB_NAME) {
+          await runPayoutPreparationJob(deps);
+          return;
+        }
         // A run that is refused or fails throws out of the monitor, so Sentry gets an error
         // check-in and the heartbeat is not written: it is never reported healthy.
         await withSentryCronMonitor("payout-settlement", sentryMonitorSlugs, async () => {
@@ -102,7 +138,20 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
       },
       bullConnection,
     );
-    payoutSettlementWorker.on("completed", () => void heartbeat("payout-settlement"));
+    payoutSettlementWorker.on("completed", (job) => {
+      if (job?.name !== PAYOUT_PREPARATION_JOB_NAME) void heartbeat("payout-settlement");
+    });
+    // Preparation runs whether or not automatic payouts are on: it only adds what has cleared to
+    // the open payout, and does nothing while the clearing settings are unset.
+    void payoutSettlementQueue.add(
+      PAYOUT_PREPARATION_JOB_NAME,
+      {},
+      {
+        jobId: PAYOUT_PREPARATION_JOB_ID,
+        repeat: { pattern: PAYOUT_PREPARATION_CRON_PATTERN, tz: "UTC" },
+        removeOnComplete: 24,
+      },
+    );
     if (env.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED) {
       void payoutSettlementQueue.add(
         BULK_PAYOUT_SETTLEMENT_JOB_NAME,

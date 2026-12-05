@@ -17,6 +17,9 @@ const DEFAULT_CURRENCY = "GBP";
 
 const AGGREGATED_LINE_KINDS: PayoutLineKind[] = ["refund", "dispute"];
 
+/** Why a line is held: the seller's payout was being paid, so it takes no line. */
+const HELD_WHILE_FROZEN_REASON = "Added while the seller's payout was being paid";
+
 export type PayoutRepoForTx = (rootRepo: IPayoutRepository, tx: Database) => IPayoutRepository;
 
 export type AddPaymentPayoutLineInput = {
@@ -165,6 +168,8 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
   ): Promise<boolean> {
     // The payment before the payout: see `lockOpenPayout`.
     await r.lockPayment(input.paymentId);
+    // Then the slot, so this and a payout run never both open a payout for the seller.
+    await r.lockOpenPayoutSlot(input.legalEntityId);
     const openPayout = await this.lockOpenPayout(r, input.legalEntityId);
 
     if (openPayout) {
@@ -205,6 +210,27 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
       return true;
     }
 
+    // A payout is scheduled but takes no line (frozen), or several are (left from before one open
+    // payout per seller): the line is held for the seller's next payout, never lost and never put
+    // on a payout whose amount was already read.
+    const position = await r.findOpenPayoutPosition(input.legalEntityId);
+    if (position.state === "frozen" || position.state === "needs_combining") {
+      if (input.sourceEventId && (await r.lineExistsForSourceEvent(input.sourceEventId))) {
+        return false;
+      }
+      return await r.holdLine({
+        legalEntityId: input.legalEntityId,
+        paymentId: input.paymentId,
+        amount: ledger.amount,
+        kind: input.kind,
+        note: input.note,
+        sourceEventId: input.sourceEventId ?? null,
+        buyerRefundPence: ledger.buyerRefundPence,
+        cause: input.kind === "refund" ? "refund" : "dispute",
+        reason: HELD_WHILE_FROZEN_REASON,
+      });
+    }
+
     const now = new Date();
     const created = await r.create({
       legalEntityId: input.legalEntityId,
@@ -226,6 +252,10 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
       sourceEventId: input.sourceEventId ?? null,
       buyerRefundPence: ledger.buyerRefundPence,
     });
+    // Whatever was held for this seller joins the payout just opened, and the totals follow.
+    if ((await r.joinHeldLinesToPayout(input.legalEntityId, created.id)) > 0) {
+      await this.recalculateTotalsFromLines(r, created.id);
+    }
     return true;
   }
 

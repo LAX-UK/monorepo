@@ -17,6 +17,7 @@ import {
 } from "@auction/db/schema";
 import {
   type PayoutSettlementDeps,
+  alwaysClearedSettings,
   createSettlement,
   payoutRepoForTx,
   settlementSellerTermsForTx,
@@ -228,6 +229,7 @@ describe.skipIf(!HAS_DB)(
       payoutAdjustments: undefined,
       payoutRepoForTx: (tx) => payoutRepoForTx(payouts, tx),
       sellerTermsForTx: settlementSellerTermsForTx,
+      clearingSettingsForTx: () => alwaysClearedSettings(),
     };
     /** The run's sale line: the £80 hammer, paid from the snapshot. */
     const SALE_LINE = { kind: "sale", amount: 80, buyerRefundPence: null };

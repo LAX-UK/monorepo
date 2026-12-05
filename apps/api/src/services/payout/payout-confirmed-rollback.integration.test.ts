@@ -14,6 +14,7 @@ import {
 } from "@auction/db/schema";
 import {
   type PayoutSettlementDeps,
+  alwaysClearedSettings,
   createSettlement,
   payoutRepoForTx,
   settlementSellerTermsForTx,
@@ -55,6 +56,7 @@ describe.skipIf(!HAS_DB)("a refused confirmed payout run stores nothing (integra
     payoutAdjustments: undefined,
     payoutRepoForTx: (tx) => payoutRepoForTx(repo, tx),
     sellerTermsForTx: settlementSellerTermsForTx,
+    clearingSettingsForTx: () => alwaysClearedSettings(),
   };
 
   const buyerId = `payout-rollback-buyer-${randomUUID()}`;
@@ -243,6 +245,6 @@ describe.skipIf(!HAS_DB)("a refused confirmed payout run stores nothing (integra
     expect(await termsOf(old.paymentId)).toEqual([
       expect.objectContaining({ basis: "agreement", source: "recomputed_at_payout" }),
     ]);
-    expect(events).toEqual(["payout.settlement_created"]);
+    expect(events).toEqual(["payout.settlement_created", "payout.prepared"]);
   });
 });
