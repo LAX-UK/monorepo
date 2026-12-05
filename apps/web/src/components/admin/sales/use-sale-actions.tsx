@@ -10,11 +10,10 @@ import {
   adminUnpublishSaleResultAction,
 } from "@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations";
 import { humanizeSetupError } from "@/lib/admin/sale-setup/humanize-setup-error";
-import { ATG_ACTION_CAPABILITY } from "@/lib/admin/sales/sale-atg-actions";
 import { isSaleLifecycleOpOffered } from "@/lib/admin/sales/sale-lifecycle-eligibility";
 import type { OverflowAction } from "@auction/staff-ui";
 import { formatStaffNumber } from "@auction/staff-ui";
-import type { SaleStatus } from "@auction/types";
+import { ATG_ADMIN_ACCESS, type SaleStatus } from "@auction/types";
 import { saleDeleteConfirmationPhrase } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
@@ -182,7 +181,7 @@ export function useSaleActions(
       // A sale ATG owns keeps its three lifecycle actions disabled under one note, shown to the
       // staff who manage ATG; nobody else is offered them.
       const onAtg = sale.atgRefusal
-        ? { disabledNote: sale.atgRefusal, requires: ATG_ACTION_CAPABILITY }
+        ? { disabledNote: sale.atgRefusal, requires: ATG_ADMIN_ACCESS }
         : null;
       if (isSaleLifecycleOpOffered("publish", sale)) {
         const blocked = sale.publishBlockedReason ?? null;

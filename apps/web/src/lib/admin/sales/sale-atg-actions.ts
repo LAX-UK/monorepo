@@ -5,9 +5,6 @@ import {
 } from "@auction/domain";
 import { saleOnAtgRefusal } from "@auction/types";
 
-/** The one capability the ATG routes check; the ATG actions are never gated on the sales access. */
-export const ATG_ACTION_CAPABILITY = "auction.manage";
-
 /** What the actions on a sale that ATG owns depend on. Null for any other sale. */
 export type SaleAtgActionFacts = {
   /** Why publish, cancel and delete are refused: the sentence the server returns for the state. */

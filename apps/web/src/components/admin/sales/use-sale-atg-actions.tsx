@@ -4,9 +4,10 @@ import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminAtgSaleActionResultAction } from "@/lib/actions/admin-atg";
 import { ATG_CLOSE_CONFIRM_BODY } from "@/lib/admin/atg/close-confirm";
 import { adminSaleDetailTabHref } from "@/lib/admin/catalog-route-helpers";
-import { ATG_ACTION_CAPABILITY, type SaleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
+import type { SaleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
 import { notify } from "@/lib/ui/notify";
 import type { OverflowAction } from "@auction/staff-ui";
+import { ATG_ADMIN_ACCESS } from "@auction/types";
 import { ExternalLink } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
@@ -74,14 +75,14 @@ export function useSaleAtgActions() {
         id: "atg-sync",
         label: "Open ATG sync",
         href: adminSaleDetailTabHref(sale.id, "atg"),
-        requires: ATG_ACTION_CAPABILITY,
+        requires: ATG_ADMIN_ACCESS,
       });
       if (atg.checkable) {
         actions.push({
           id: "atg-check",
           label: "Check ATG now",
           onSelect: () => void check(sale),
-          requires: ATG_ACTION_CAPABILITY,
+          requires: ATG_ADMIN_ACCESS,
         });
       }
       if (atg.closable) {
@@ -89,7 +90,7 @@ export function useSaleAtgActions() {
           id: "atg-close",
           label: "Close on ATG",
           onSelect: () => close(sale),
-          requires: ATG_ACTION_CAPABILITY,
+          requires: ATG_ADMIN_ACCESS,
         });
       }
       return actions;

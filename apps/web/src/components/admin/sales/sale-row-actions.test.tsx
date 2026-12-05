@@ -46,7 +46,7 @@ function row(patch: Partial<SalesStaffRow> = {}): SalesStaffRow {
     title: "Modern & Contemporary Prints",
     coverImageUrl: null,
     statusCode: "draft",
-    status: { label: "Live", tone: "live", shape: "live" },
+    status: { label: "Live", tone: "live", live: true },
     delivery: "Online",
     saleroom: false,
     lotCount: 0,
@@ -223,7 +223,8 @@ describe("a row's menu for a sale ATG owns", () => {
   });
 
   it("keeps the menu of every other sale as it was", () => {
-    render(<Menu sale={row({ atg: undefined })} roles={["sales_manager"]} canManageSales />);
+    const { atg: _owned, ...plain } = row();
+    render(<Menu sale={plain} roles={["sales_manager"]} canManageSales />);
     expect(labels()).toEqual([
       "Open sale page",
       "Open lots",

@@ -1,6 +1,5 @@
 "use server";
 
-import { ATG_ACTION_CAPABILITY } from "@/lib/admin/sales/sale-atg-actions";
 import { humanizeAtgAdminError } from "@/lib/atg/admin-atg-errors";
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
@@ -8,6 +7,7 @@ import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/for
 import { SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
 import {
+  ATG_ADMIN_ACCESS,
   ATG_AUCTION_TYPES,
   ATG_DISTRIBUTIONS,
   type AtgSaleAction,
@@ -31,7 +31,7 @@ export async function adminAtgSaleActionResultAction(
   action: AtgSaleAction,
 ): Promise<ActionResult<{ jobId: string }>> {
   return instrumentServerAction("adminAtgSaleActionResultAction", async () => {
-    const denied = await denyUnlessAdminCapability(ATG_ACTION_CAPABILITY);
+    const denied = await denyUnlessAdminCapability(ATG_ADMIN_ACCESS);
     if (denied) return denied;
 
     const parsed = saleActionSchema.safeParse({ saleId, action });
