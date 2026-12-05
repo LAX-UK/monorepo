@@ -605,6 +605,13 @@ ATG-owned fixture, so a later refactor cannot remove a guard unnoticed.
   register and bid on LAX Auctions, so this sale has nothing here." They do not show an empty
   table.
 - **Setup checklist.** The setup readiness checklist ("finish setup to publish") is not shown.
+- **Overview numbers.** For a sale on ATG, the Overview leaves out "Bids by channel" and the
+  registrations, bids, revenue, hammer and bidders numbers: bidders register and bid on LAX
+  Auctions, so LAX holds none of them and they would read as misleading zeros. Lots and estimate
+  stay. The card does not repeat the page notice's sentence about where bidding happens.
+- **Dates on ATG.** The card shows ATG's start and end when they differ from the sale's own. The
+  end is compared only while the sale is upcoming or live: ATG moves the end as lots extend and
+  close, which is not a difference. The start is always compared.
 
 ## 12. Data, API, performance and tests (A12)
 

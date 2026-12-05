@@ -3,7 +3,10 @@ import { isDashboardWidgetVisible } from "@/lib/admin/dashboard-widgets.vm";
 import type { DashboardLoadContext } from "@/lib/admin/dashboard/dashboard-load-context";
 import { recordDashboardSliceFailure } from "@/lib/admin/dashboard/dashboard-telemetry";
 import { type DashboardSlice, unavailableSlice } from "@/lib/admin/dashboard/slice-state";
-import type { AdminWorkItemsResponse } from "@/lib/data/http/admin-work-items.schema";
+import type {
+  AdminWorkItem,
+  AdminWorkItemsResponse,
+} from "@/lib/data/http/admin-work-items.schema";
 
 export type WorkInboxData = AdminWorkItemsResponse;
 
@@ -33,6 +36,8 @@ export async function loadWorkInboxSlice(
   options: {
     actorUserId?: string;
     assignment?: "mine" | "unassigned" | "all";
+    /** Rows the API does not hold (sales on ATG that wait on staff), listed with its items. */
+    extraItems?: readonly AdminWorkItem[];
   } = {},
 ): Promise<WorkInboxLoadResult> {
   if (!isDashboardWidgetVisible(ctx.widgets, "my-queue")) {
@@ -64,7 +69,7 @@ export async function loadWorkInboxSlice(
   try {
     const assignment = options.assignment ?? "all";
     const data = await ctx.sources.getWorkItems({ limit: 50, assignment });
-    const filteredItems = data.items.filter((item) =>
+    const filteredItems = [...(options.extraItems ?? []), ...data.items].filter((item) =>
       domainAllowed(item.domain, ctx.profile.queueDomains),
     );
     const byDomain = {

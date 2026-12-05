@@ -656,10 +656,10 @@ describe("getAttention", () => {
 
     const attention = await service.getAttention();
 
-    expect(attention.ready_to_close).toEqual({ count: 1, saleId: "a" });
-    expect(attention.changed_on_atg).toEqual({ count: 1, saleId: "b" });
-    expect(attention.not_confirmed).toEqual({ count: 1, saleId: "c" });
-    expect(attention.no_lots_sent).toEqual({ count: 1, saleId: "d" });
+    expect(attention.ready_to_close).toEqual({ count: 1, saleIds: ["a"] });
+    expect(attention.changed_on_atg).toEqual({ count: 1, saleIds: ["b"] });
+    expect(attention.not_confirmed).toEqual({ count: 1, saleIds: ["c"] });
+    expect(attention.no_lots_sent).toEqual({ count: 1, saleIds: ["d"] });
     expect(reader.getPolledSaleOwnerships).toHaveBeenCalledWith(
       new Date("2026-10-07T09:00:00.000Z"),
     );

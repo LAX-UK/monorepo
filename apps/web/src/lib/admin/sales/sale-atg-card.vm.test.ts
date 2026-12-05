@@ -80,7 +80,7 @@ describe("the ATG card", () => {
     });
 
     it("says where bidding happens and carries the actions' facts", () => {
-      expect(model?.note).toContain("Bidding happens on LAX Auctions, run by ATG");
+      expect(model).not.toHaveProperty("note");
       expect(model?.atg).toMatchObject({ checkable: true, closable: false, openLots: 265 });
       expect(model?.publicUrl).toBe(LINK);
       expect(model?.atgTabHref).toBe(TAB);
@@ -165,7 +165,6 @@ describe("the ATG card", () => {
         "Last state": "Live, 265 lots",
         "Last checked": "Sat 12 Dec, 09:58 GMT",
       });
-      expect(model?.note).toBeNull();
       expect(model?.atg?.closable).toBe(true);
     });
 
@@ -179,7 +178,8 @@ describe("the ATG card", () => {
     it("gives the last known state and when it was last checked", () => {
       const model = card(owned({ atgLastPolledAt: "2026-12-12T08:00:00.000Z" }));
       expect(model?.status.label).toBe("Not confirmed");
-      expect(rowsOf(model)["Last state"]).toBe("Live, 265 lots");
+      // The lots have their own row here, so the last state is the phase alone.
+      expect(rowsOf(model)["Last state"]).toBe("Live");
       expect(model?.rows.find((r) => r.id === "checked")).toMatchObject({
         value: "Sat 12 Dec, 08:00 GMT",
         tone: "warning",
@@ -200,7 +200,6 @@ describe("the ATG card", () => {
     it("reads sold of total, to settle by hand, with no live note", () => {
       expect(model?.status.label).toBe("Ended");
       expect(rowsOf(model)["Sold on ATG"]).toBe("212 of 265 · settle by hand");
-      expect(model?.note).toBeNull();
       expect(model?.atg).toMatchObject({ closable: false, checkable: true });
     });
   });
@@ -216,7 +215,7 @@ describe("the ATG card", () => {
       expect(model?.rows.find((r) => r.id === "dates")).toEqual({
         id: "dates",
         label: "ATG dates differ",
-        value: "ATG has Tue 1 Dec, 10:00 GMT to Sun 13 Dec, 20:00 GMT",
+        value: "Tue 1 Dec, 10:00 GMT to Sun 13 Dec, 20:00 GMT",
         tone: "warning",
       });
     });
@@ -263,6 +262,10 @@ describe("the ATG card", () => {
         href: TAB,
       });
       expect(model?.atg).toBeNull();
+    });
+
+    it("has no page on LAX Auctions to open until the auction is published", () => {
+      expect(linked({})?.publicUrl).toBeNull();
     });
 
     it("names the step it is at otherwise", () => {

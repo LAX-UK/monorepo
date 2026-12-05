@@ -35,8 +35,6 @@ export type SaleAtgCardModel = {
   /** The state staff see, as on the list and in the header. */
   status: StatusPresentation;
   rows: SaleAtgCardRow[];
-  /** What the sale is, in one sentence; left out once it has ended or ATG changed it. */
-  note: string | null;
   /** The sale's ATG facts for its actions; null for a draft that is linked but not on ATG yet. */
   atg: SaleAtgActionFacts | null;
   /** The sale's page on LAX Auctions, once staff have entered its link. */
@@ -44,9 +42,6 @@ export type SaleAtgCardModel = {
   /** The ATG tab, for the actions and links that lead there. */
   atgTabHref: string;
 };
-
-const RUNS_ON_NOTE =
-  "Bidding happens on LAX Auctions, run by ATG. Changes to details reach ATG within about 2 minutes. Publish, cancel and delete are done on ATG.";
 
 const count = new Intl.NumberFormat("en-GB");
 
@@ -60,14 +55,21 @@ const row = (
   href?: string,
 ): SaleAtgCardRow => ({ id, label, value, tone, ...(href ? { href } : {}) });
 
-/** The phase at the moment of the last check, in the word the badge uses: "Live, 140 lots". */
-function lastKnownState(facts: SaleStaffStateFacts, state: StaffSaleState): string {
+/**
+ * The phase at the moment of the last check, in the word the badge uses: "Live". With `withLots`
+ * the lots follow ("Live, 140 lots"), for a card that does not show its lots on their own row.
+ */
+function lastKnownState(
+  facts: SaleStaffStateFacts,
+  state: StaffSaleState,
+  withLots: boolean,
+): string {
   const checkedAt = lastCheckedAt(facts);
   const phase = staffSalePhaseLabel(
     checkedAt ? saleStaffState(facts, checkedAt).phase : state.phase,
   );
   const lots = facts.atgLotCount ?? 0;
-  return lots > 0 ? `${phase}, ${lotCountLabel(lots)}` : phase;
+  return withLots && lots > 0 ? `${phase}, ${lotCountLabel(lots)}` : phase;
 }
 
 function changedWhat(facts: SaleStaffStateFacts): string {
@@ -110,7 +112,7 @@ function ownedRows(
   if (state.overlay === "changed_on_atg") {
     return [
       row("changed", "What changed", changedWhat(facts)),
-      row("last-state", "Last state", lastKnownState(facts, state)),
+      row("last-state", "Last state", lastKnownState(facts, state, true)),
       ...(checked ? [row("checked", "Last checked", checked, "warning")] : []),
       ...syncRows(state, facts, tab),
     ];
@@ -149,7 +151,7 @@ function ownedRows(
     rows.push(row("next", "Next step", "Close it on ATG", "warning", tab));
   }
   if (state.overlay === "not_confirmed") {
-    rows.push(row("last-state", "Last state", lastKnownState(facts, state)));
+    rows.push(row("last-state", "Last state", lastKnownState(facts, state, false)));
   }
   if (checked) {
     rows.push(
@@ -157,8 +159,8 @@ function ownedRows(
     );
   }
   rows.push(...syncRows(state, facts, tab));
-  if (atgDatesDiffer(facts)) {
-    rows.push(row("dates", "ATG dates differ", `ATG has ${atgDates(facts, now)}`, "warning"));
+  if (atgDatesDiffer(facts, state)) {
+    rows.push(row("dates", "ATG dates differ", atgDates(facts, now), "warning"));
   }
   return rows;
 }
@@ -196,7 +198,6 @@ export function buildSaleAtgCard(input: {
       title: "This sale runs on ATG",
       status: staffSaleStateStatus(state),
       rows: ownedRows(state, facts, now, tab, input.staff?.atgAuctionType ?? null),
-      note: state.overlay === "changed_on_atg" || state.phase === "ended" ? null : RUNS_ON_NOTE,
       atg,
       publicUrl: atg.publicUrl,
       atgTabHref: tab,
@@ -217,9 +218,9 @@ export function buildSaleAtgCard(input: {
       ),
       ...syncRows(state, facts, tab).filter((sync) => sync.tone === "danger"),
     ],
-    note: null,
     atg: null,
-    publicUrl: input.publicUrl || null,
+    // Not published yet, so there is no page on LAX Auctions to open.
+    publicUrl: null,
     atgTabHref: tab,
   };
 }

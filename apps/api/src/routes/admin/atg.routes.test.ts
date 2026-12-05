@@ -59,7 +59,7 @@ describe("admin ATG routes", () => {
   });
 
   it("serves the attention counts to sales managers and refuses everyone else", async () => {
-    const attention = { ready_to_close: { count: 1, saleId: SALE_ID } };
+    const attention = { ready_to_close: { count: 1, saleIds: [SALE_ID] } };
     const getAttention = vi.fn().mockResolvedValue(attention);
 
     const allowed = await buildApp(["sales_manager"], { getAttention }).request(

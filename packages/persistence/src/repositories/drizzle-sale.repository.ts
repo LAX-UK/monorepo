@@ -88,6 +88,9 @@ function listWhere(input: Omit<ListSalesFilter, "limit" | "offset" | "sort">) {
   if (input.staffState) {
     conditions.push(saleStaffStateSql(input.staffState.now)[input.staffState.bucket]);
   }
+  if (input.saleIds) {
+    conditions.push(input.saleIds.length > 0 ? inArray(sale.id, input.saleIds) : sql`false`);
+  }
   if (input.atgOwned) conditions.push(saleIsAtgOwnedForStaffSql());
   if (input.excludeAtgPrivateTest) conditions.push(sql`not ${saleIsAtgPrivateTestSql()}`);
   if (input.needsSetup) conditions.push(saleNeedsSetupSql());

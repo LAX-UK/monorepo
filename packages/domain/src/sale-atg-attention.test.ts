@@ -142,10 +142,10 @@ describe("tallyAtgAttention", () => {
       read("c", owned({ atgRemotePublished: false })),
       read("d", owned()),
     ]);
-    expect(tally.ready_to_close).toEqual({ count: 2, saleId: null });
-    expect(tally.changed_on_atg).toEqual({ count: 1, saleId: "c" });
-    expect(tally.not_confirmed).toEqual({ count: 0, saleId: null });
-    expect(tally.no_lots_sent).toEqual({ count: 0, saleId: null });
+    expect(tally.ready_to_close).toEqual({ count: 2, saleIds: ["a", "b"] });
+    expect(tally.changed_on_atg).toEqual({ count: 1, saleIds: ["c"] });
+    expect(tally.not_confirmed).toEqual({ count: 0, saleIds: [] });
+    expect(tally.no_lots_sent).toEqual({ count: 0, saleIds: [] });
   });
 
   it("has every kind at zero for no sales", () => {
@@ -156,19 +156,21 @@ describe("tallyAtgAttention", () => {
 });
 
 describe("atgDatesDiffer", () => {
+  const differ = (facts: AtgOwnedStaffStateFacts | SaleStaffStateFacts) =>
+    atgDatesDiffer(facts, saleStaffState(facts, NOW));
   const start = new Date("2026-12-12T18:00:00Z");
   const end = new Date("2026-12-13T19:00:00Z");
   const sale = (over: Partial<AtgOwnedStaffStateFacts> = {}) =>
     owned({ startTime: start, endTime: end, ...over });
 
   it("is false when ATG's dates have not been read", () => {
-    expect(atgDatesDiffer(sale())).toBe(false);
-    expect(atgDatesDiffer(sale({ atgRemoteStartsAt: null, atgRemoteEndsAt: null }))).toBe(false);
+    expect(differ(sale())).toBe(false);
+    expect(differ(sale({ atgRemoteStartsAt: null, atgRemoteEndsAt: null }))).toBe(false);
   });
 
   it("is false for the same instants in another format", () => {
     expect(
-      atgDatesDiffer(
+      differ(
         sale({
           atgRemoteStartsAt: "2026-12-12T20:00:00+02:00",
           atgRemoteEndsAt: end.toISOString(),
@@ -180,19 +182,37 @@ describe("atgDatesDiffer", () => {
   it("allows up to a minute and flags more", () => {
     const near = new Date(end.getTime() + ATG_DATES_TOLERANCE_MS);
     const far = new Date(end.getTime() + ATG_DATES_TOLERANCE_MS + 1);
-    expect(atgDatesDiffer(sale({ atgRemoteEndsAt: near }))).toBe(false);
-    expect(atgDatesDiffer(sale({ atgRemoteEndsAt: far }))).toBe(true);
+    expect(differ(sale({ atgRemoteEndsAt: near }))).toBe(false);
+    expect(differ(sale({ atgRemoteEndsAt: far }))).toBe(true);
   });
 
   it("flags a different start on its own", () => {
-    expect(atgDatesDiffer(sale({ atgRemoteStartsAt: new Date(start.getTime() - 3_600_000) }))).toBe(
-      true,
-    );
+    expect(differ(sale({ atgRemoteStartsAt: new Date(start.getTime() - 3_600_000) }))).toBe(true);
+  });
+
+  it("does not call an extended end a difference once the first lot has ended", () => {
+    // The end time has passed and lots are still closing: ATG's end moves as lots extend.
+    const closing = sale({
+      endTime: ago(MIN),
+      atgEndedLotCount: 100,
+      atgRemoteEndsAt: new Date(NOW.getTime() + 30 * MIN),
+    });
+    expect(saleStaffState(closing, NOW).phase).toBe("closing");
+    expect(differ(closing)).toBe(false);
+  });
+
+  it("still compares the start once the sale is closing", () => {
+    const closing = sale({
+      endTime: ago(MIN),
+      atgEndedLotCount: 100,
+      atgRemoteStartsAt: new Date(start.getTime() - 3_600_000),
+    });
+    expect(differ(closing)).toBe(true);
   });
 
   it("ignores a closed auction", () => {
     expect(
-      atgDatesDiffer(
+      differ(
         sale({
           atgRemoteStatus: "closed",
           atgRemoteEndsAt: new Date(end.getTime() + 3_600_000),
@@ -203,7 +223,7 @@ describe("atgDatesDiffer", () => {
 
   it("ignores a sale ATG does not own", () => {
     expect(
-      atgDatesDiffer({
+      differ({
         status: "draft",
         startTime: start,
         endTime: end,

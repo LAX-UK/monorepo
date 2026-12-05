@@ -14,6 +14,11 @@ export type AttentionStripItem = {
   actionLabel?: string;
   /** `warning` or `danger` once the issue is past its target; neutral otherwise. */
   tone?: "neutral" | "warning" | "danger";
+  /**
+   * The issue could not be read: a quiet line with the label and no count, link or action, so a
+   * failed read does not look like nothing waiting.
+   */
+  unavailable?: boolean;
 };
 
 const COUNT = new Intl.NumberFormat("en-GB");
@@ -42,7 +47,7 @@ export function AttentionStrip({
   label?: string;
   className?: string;
 }) {
-  const waiting = items.filter((item) => item.count > 0);
+  const waiting = items.filter((item) => item.unavailable || item.count > 0);
   if (waiting.length === 0) return null;
   return (
     <section
@@ -54,6 +59,16 @@ export function AttentionStrip({
     >
       <ul className="divide-y divide-staff-line-subtle">
         {waiting.map((item) => {
+          if (item.unavailable) {
+            return (
+              <li key={item.id}>
+                <p className="flex min-h-10 items-center gap-2.5 px-4 py-2 text-staff-muted">
+                  <Info aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+                  {item.label}
+                </p>
+              </li>
+            );
+          }
           const { Icon, className: iconClass } = tone[item.tone ?? "neutral"];
           const action = item.actionLabel ?? "Review";
           return (

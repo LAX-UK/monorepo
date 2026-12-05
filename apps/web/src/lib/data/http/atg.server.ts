@@ -1,3 +1,4 @@
+import type { AtgAttentionRead } from "@/lib/admin/sales/atg-attention";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import type { AtgAttention } from "@auction/domain";
 import type {
@@ -42,16 +43,23 @@ export async function getAtgLotSyncView(
 }
 
 /**
- * The sales that run on ATG and wait on staff, counted by what they wait for. Null when the
- * viewer lacks ATG access or the read fails, so the Sales list simply shows no ATG items.
+ * The sales that run on ATG and wait on staff, counted by what they wait for. Only staff who
+ * manage ATG ask. A read that fails is logged and reported as unavailable, so a screen can say
+ * the items could not be loaded instead of showing none.
  */
-export async function getAtgAttention(): Promise<AtgAttention | null> {
-  const res = await authedServerFetch(`${ATG_BASE}/attention`, {
-    skipActingLegalEntityHeader: true,
-  }).catch(() => null);
-  if (!res?.ok) return null;
-  const body = (await res.json().catch(() => null)) as { data?: AtgAttention } | null;
-  return body?.data ?? null;
+export async function getAtgAttention(): Promise<AtgAttentionRead> {
+  try {
+    const res = await authedServerFetch(`${ATG_BASE}/attention`, {
+      skipActingLegalEntityHeader: true,
+    });
+    if (!res.ok) throw new Error(`Failed to load ATG attention: ${res.status}`);
+    const body = (await res.json()) as { data?: AtgAttention };
+    if (!body.data) throw new Error("Missing ATG attention payload");
+    return { status: "ok", attention: body.data };
+  } catch (err) {
+    console.error("[getAtgAttention] Could not read the ATG attention items:", err);
+    return { status: "unavailable" };
+  }
 }
 
 async function getSellingSummaries<T>(

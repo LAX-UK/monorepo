@@ -24,3 +24,22 @@ describe("listSalesQuerySchema staffState", () => {
     expect(listSalesQuerySchema.parse({}).staffState).toBeUndefined();
   });
 });
+
+describe("listSalesQuerySchema ids", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+
+  it("reads a comma-separated list of sale ids once each", () => {
+    expect(listSalesQuerySchema.parse({ ids: `${A}, ${B},${A}` }).ids).toEqual([A, B]);
+    expect(listSalesQuerySchema.parse({}).ids).toBeUndefined();
+  });
+
+  it("refuses an id that is not one, and more than a hundred", () => {
+    expect(listSalesQuerySchema.safeParse({ ids: "nope" }).success).toBe(false);
+    const many = Array.from(
+      { length: 101 },
+      (_, i) => `${String(i).padStart(8, "0")}-1111-4111-8111-111111111111`,
+    );
+    expect(listSalesQuerySchema.safeParse({ ids: many.join(",") }).success).toBe(false);
+  });
+});

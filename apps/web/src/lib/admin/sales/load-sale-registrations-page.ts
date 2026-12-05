@@ -2,11 +2,11 @@ import "server-only";
 
 import { loadAdminSaleDetail, loadAdminSaleRegistrations } from "@/lib/admin/load-sale-detail";
 import { isSaleLiveish } from "@/lib/admin/sales/sale-detail-helpers";
-import { staffSaleStateOf } from "@/lib/admin/sales/sale-staff-state-of";
+import { staffStateOfSale } from "@/lib/admin/sales/sale-staff-state-of";
 import { getAdminExpectedGuests } from "@/lib/data/http/admin-expected-guests.server";
 import type { AdminSaleRegistrationRow } from "@/lib/data/http/admin-sale-registrations.types";
 import type { Sale } from "@auction/types";
-import { isSaleroomDeliveryMode, toRequiredIsoString } from "@auction/validators";
+import { isSaleroomDeliveryMode } from "@auction/validators";
 
 export type SaleRegistrationsPageModel = {
   saleId: string;
@@ -26,16 +26,7 @@ export async function loadAdminSaleRegistrationsPage(
 ): Promise<SaleRegistrationsPageModel> {
   const bundle = await loadAdminSaleDetail(saleId);
   const liveish = isSaleLiveish(bundle.sale);
-  const runsOnAtg =
-    staffSaleStateOf(
-      bundle.staff,
-      {
-        status: bundle.sale.status,
-        startTimeIso: toRequiredIsoString(bundle.sale.startTime),
-        endTimeIso: bundle.sale.endTime ? toRequiredIsoString(bundle.sale.endTime) : null,
-      },
-      new Date(),
-    ).state.runsOn === "atg";
+  const runsOnAtg = staffStateOfSale(bundle, new Date()).state.runsOn === "atg";
 
   const registrationsResult =
     liveish && !runsOnAtg

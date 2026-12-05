@@ -109,7 +109,7 @@ function atgNotes(input: SaleStateLineInput): SaleSegment[] {
   } else if (state.phase === "bidding_closed") {
     notes.push(note("close it on ATG"));
   }
-  if (atgDatesDiffer(facts)) notes.push(note("ATG dates differ", "warning"));
+  if (atgDatesDiffer(facts, state)) notes.push(note("ATG dates differ", "warning"));
   if (state.phase === "ended") notes.push(note("settle by hand"));
   else if (state.freshness === "sync_off") notes.push(note("ATG sync is off here"));
   if (facts.atgHasSyncError) notes.push(note("ATG sync error", "danger"));

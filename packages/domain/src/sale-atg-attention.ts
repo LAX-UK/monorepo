@@ -6,15 +6,15 @@ export const ATG_DATES_TOLERANCE_MS = 60_000;
 /** Work on sales that run on ATG which staff have to look at, in the order the list names it. */
 export const ATG_ATTENTION_KINDS = [
   "ready_to_close",
-  "changed_on_atg",
   "not_confirmed",
+  "changed_on_atg",
   "no_lots_sent",
 ] as const;
 
 export type AtgAttentionKind = (typeof ATG_ATTENTION_KINDS)[number];
 
-/** How many sales wait on each kind; the sale itself when exactly one does, so a row can link to it. */
-export type AtgAttention = Record<AtgAttentionKind, { count: number; saleId: string | null }>;
+/** The sales waiting on each kind, so one links to its page and several to a list of exactly them. */
+export type AtgAttention = Record<AtgAttentionKind, { count: number; saleIds: string[] }>;
 
 function differs(lax: string | Date | null | undefined, atg: string | Date | null | undefined) {
   // Not read yet, or nothing to compare against: never a difference.
@@ -25,13 +25,16 @@ function differs(lax: string | Date | null | undefined, atg: string | Date | nul
 
 /**
  * ATG holds different dates from the sale's own. Compared as instants, only while the auction is
- * published: a closed auction's dates no longer matter. Display only; LAX never writes them to ATG.
+ * published: a closed auction's dates no longer matter. The start is always compared; the end only
+ * while the sale is upcoming or live, because ATG moves the end as lots extend and close, which is
+ * not a difference. Display only; LAX never writes these dates to ATG.
  */
-export function atgDatesDiffer(facts: SaleStaffStateFacts): boolean {
+export function atgDatesDiffer(facts: SaleStaffStateFacts, state: StaffSaleState): boolean {
   if (facts.sellingPlatform !== "atg" || facts.atgRemoteStatus !== "published") return false;
+  const endComparable = state.phase === "upcoming" || state.phase === "live";
   return (
     differs(facts.startTime, facts.atgRemoteStartsAt) ||
-    differs(facts.endTime, facts.atgRemoteEndsAt)
+    (endComparable && differs(facts.endTime, facts.atgRemoteEndsAt))
   );
 }
 
@@ -59,14 +62,17 @@ export function atgAttentionKindsOf(
 export function tallyAtgAttention(
   sales: Iterable<{ saleId: string; state: StaffSaleState; facts: SaleStaffStateFacts }>,
 ): AtgAttention {
-  const tally = Object.fromEntries(
-    ATG_ATTENTION_KINDS.map((kind) => [kind, { count: 0, saleId: null }]),
-  ) as AtgAttention;
+  const tally: AtgAttention = {
+    ready_to_close: { count: 0, saleIds: [] },
+    not_confirmed: { count: 0, saleIds: [] },
+    changed_on_atg: { count: 0, saleIds: [] },
+    no_lots_sent: { count: 0, saleIds: [] },
+  };
   for (const { saleId, state, facts } of sales) {
     for (const kind of atgAttentionKindsOf(state, facts)) {
       const entry = tally[kind];
       entry.count += 1;
-      entry.saleId = entry.count === 1 ? saleId : null;
+      entry.saleIds.push(saleId);
     }
   }
   return tally;

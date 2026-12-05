@@ -58,6 +58,7 @@ export async function loadAdminSalesListPage(
     Boolean(query.q?.trim()) ||
     Boolean(statusFilter) ||
     Boolean(deliveryFilter) ||
+    Boolean(query.atgAttention) ||
     Boolean(lifecycleSlug && activeLensId === "all") ||
     Boolean(model.sort && activeLensId === "all");
   const listPaginationTotal = resolveSalesListPaginationTotal({
@@ -97,6 +98,7 @@ export async function loadAdminSalesListPage(
       ...(deliveryFilter ? { deliveryMode: deliveryFilter } : {}),
       ...(lifecycleSlug ? { lifecycle: lifecycleSlug } : {}),
       ...(model.sort ? { sort: model.sort } : {}),
+      ...(query.atgAttention ? { atgAttention: query.atgAttention } : {}),
       activeLensId,
       lensOwnedLifecycle: activeLensId !== "all" && activeLensId !== "setup" && !sp.lifecycle,
       setupLens: model.setupLens,

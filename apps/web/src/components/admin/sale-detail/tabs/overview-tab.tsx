@@ -55,7 +55,9 @@ function statItem(row: DetailStatRow) {
 }
 
 /** Four numbers per stage: before the sale, what is lined up; once it runs, what it makes. */
-function tilesFor(status: Sale["status"]): readonly string[] {
+export function tilesFor(status: Sale["status"], runsOnAtg: boolean): readonly string[] {
+  // Bidders register and bid on ATG's site, so LAX has no registrations, bids or revenue to show.
+  if (runsOnAtg) return ["lots", "estimate"];
   return status === "draft" || status === "scheduled"
     ? ["lots", "estimate", "registrations", "revenue"]
     : ["lots", "hammer", "revenue", "bidders"];
@@ -120,8 +122,9 @@ export function SaleOverviewTab({
   });
   const rows = useMemo(() => filterRows(vm.attentionRows), [filterRows, vm.attentionRows]);
   const trends = saleNumberTrends(kpiTrends);
+  const runsOnAtg = atgCard?.atg != null;
   const numbers = vm.kpiTiles
-    .filter((tile) => tilesFor(sale.status).includes(tile.id))
+    .filter((tile) => tilesFor(sale.status, runsOnAtg).includes(tile.id))
     .map((tile) => {
       const trend = trends[tile.id];
       return {
@@ -182,19 +185,21 @@ export function SaleOverviewTab({
         items={issues}
         onDismissAll={() => dismissAll(rows.map((row) => row.id))}
       />
-      <Section title="Bids by channel">
-        {vm.bidActivityRows.length > 0 ? (
-          <KeyValueList
-            items={vm.bidActivityRows.map((row) => ({
-              label: row.label,
-              value: row.value,
-              numeric: true,
-            }))}
-          />
-        ) : (
-          <KeyValueList items={[{ label: "Bids", value: "None yet" }]} />
-        )}
-      </Section>
+      {runsOnAtg ? null : (
+        <Section title="Bids by channel">
+          {vm.bidActivityRows.length > 0 ? (
+            <KeyValueList
+              items={vm.bidActivityRows.map((row) => ({
+                label: row.label,
+                value: row.value,
+                numeric: true,
+              }))}
+            />
+          ) : (
+            <KeyValueList items={[{ label: "Bids", value: "None yet" }]} />
+          )}
+        </Section>
+      )}
       <SalePremiumSection saleId={saleId} overview={premium} />
     </DetailColumns>
   );

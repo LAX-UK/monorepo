@@ -62,7 +62,6 @@ export function SaleAtgCard({
             })),
           ]}
         />
-        {model.note ? <p className="mt-3 text-staff-sm text-staff-muted">{model.note}</p> : null}
         {publicUrl || canManageAtg ? (
           <div className="mt-4 flex flex-wrap gap-2">
             {publicUrl ? (

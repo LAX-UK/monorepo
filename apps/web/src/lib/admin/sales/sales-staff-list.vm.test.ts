@@ -145,13 +145,17 @@ describe("sales staff list view model", () => {
   });
 
   describe("the ATG attention items", () => {
-    const none = { count: 0, saleId: null };
-    const atg = {
-      ready_to_close: { count: 1, saleId: "s1" },
-      changed_on_atg: { count: 2, saleId: null },
-      not_confirmed: { count: 1, saleId: "s2" },
-      no_lots_sent: none,
-    };
+    const entry = (...saleIds: string[]) => ({ count: saleIds.length, saleIds });
+    const read = (over = {}) => ({
+      status: "ok" as const,
+      attention: {
+        ready_to_close: entry("s1"),
+        not_confirmed: entry("s2"),
+        changed_on_atg: entry("s3", "s4"),
+        no_lots_sent: entry(),
+        ...over,
+      },
+    });
     const summary = { ...EMPTY_ADMIN_SALES_LIST_SUMMARY, draftNeedsSetupCount: 1 };
 
     it("leaves them out for staff who may not act on ATG", () => {
@@ -159,34 +163,50 @@ describe("sales staff list view model", () => {
       expect(salesAttention({}, summary).map((item) => item.id)).toEqual(["setup"]);
     });
 
-    it("names each in the design's words, singular and plural, with the action to take", () => {
-      const items = salesAttention({}, summary, atg).filter((item) => item.count > 0);
+    it("names each in the design's order and words, with the action to take", () => {
+      const items = salesAttention({}, summary, read()).filter((item) => item.count > 0);
       expect(items.map((item) => [item.count, item.label, item.actionLabel])).toEqual([
         [1, "sale has finished bidding on ATG", "Close on ATG"],
-        [2, "ATG sales have changed on ATG", "Open ATG sync"],
         [1, "ATG sale has not been checked for over an hour", "Open ATG sync"],
+        [2, "ATG sales have changed on ATG", "Open ATG sync"],
         [1, "draft sale needs setting up", "Finish setup"],
       ]);
     });
 
-    it("links one sale to its ATG tab and several to the list", () => {
-      const byId = Object.fromEntries(salesAttention({}, summary, atg).map((i) => [i.id, i.href]));
-      expect(byId["atg-ready_to_close"]).toBe("/admin/sales/s1/atg");
-      expect(byId["atg-not_confirmed"]).toBe("/admin/sales/s2/atg");
-      expect(byId["atg-changed_on_atg"]).toBe("/admin/sales");
+    it("says every kind, including no lots sent", () => {
+      const all = read({ no_lots_sent: entry("s9") });
+      const labels = salesAttention({}, summary, all).map((item) => item.label);
+      expect(labels).toContain("ATG sale has no lots");
     });
 
-    it("sends several sales that finished bidding to the Live view", () => {
-      const many = { ...atg, ready_to_close: { count: 3, saleId: null } };
-      const href = salesAttention({}, summary, many).find(
-        (i) => i.id === "atg-ready_to_close",
+    it("links one sale to its ATG tab", () => {
+      const byId = Object.fromEntries(
+        salesAttention({}, summary, read()).map((i) => [i.id, i.href]),
+      );
+      expect(byId["atg-ready_to_close"]).toBe("/admin/sales/s1/atg");
+      expect(byId["atg-not_confirmed"]).toBe("/admin/sales/s2/atg");
+    });
+
+    it("links several sales to the list of exactly those sales", () => {
+      const href = salesAttention({}, summary, read()).find(
+        (i) => i.id === "atg-changed_on_atg",
       )?.href;
-      expect(href).toBe("/admin/sales?lens=live&lifecycle=live");
+      expect(href).toBe("/admin/sales?atg_attention=changed_on_atg");
     });
 
     it("raises nothing for a count of none", () => {
-      const items = salesAttention({}, summary, atg);
-      expect(items.find((item) => item.id === "atg-no_lots_sent")?.count).toBe(0);
+      const items = salesAttention({}, summary, read());
+      expect(items.find((item) => item.id === "atg-no_lots_sent")).toBeUndefined();
+    });
+
+    it("says the items could not be loaded, rather than showing none", () => {
+      const items = salesAttention({}, summary, { status: "unavailable" });
+      expect(items[0]).toMatchObject({
+        id: "atg-unavailable",
+        label: "Couldn't load ATG items",
+        unavailable: true,
+      });
+      expect(items.at(-1)?.id).toBe("setup");
     });
   });
 

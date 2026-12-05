@@ -19,7 +19,6 @@ const model = (patch: Partial<SaleAtgCardModel> = {}): SaleAtgCardModel => ({
     { id: "next", label: "Next step", value: "Close it on ATG", tone: "warning", href: TAB },
     { id: "sync", label: "Sync", value: "ATG sync error", tone: "danger", href: TAB },
   ],
-  note: "Bidding happens on LAX Auctions, run by ATG.",
   atg: {
     refusal: "Bidding has finished on ATG. Close the ATG auction first.",
     closable: true,

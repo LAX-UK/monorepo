@@ -209,6 +209,26 @@ describe("AttentionStrip", () => {
     expect(action).toHaveClass("col-start-2", "sm:col-auto");
   });
 
+  it("says an issue could not be read as a quiet line, not a link, instead of showing nothing", () => {
+    render(
+      <AttentionStrip
+        Link={PlainLink}
+        items={[
+          {
+            id: "atg",
+            count: 0,
+            label: "Couldn't load ATG items",
+            href: "",
+            unavailable: true,
+          },
+        ]}
+      />,
+    );
+    const strip = screen.getByRole("region", { name: "Needs attention" });
+    expect(within(strip).getByText("Couldn't load ATG items")).toBeInTheDocument();
+    expect(within(strip).queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("renders nothing when every issue is clear", () => {
     const { container } = render(
       <AttentionStrip Link={PlainLink} items={[{ id: "a", count: 0, label: "x", href: "/" }]} />,

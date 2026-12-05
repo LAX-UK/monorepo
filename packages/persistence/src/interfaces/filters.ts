@@ -68,6 +68,8 @@ export type ListSalesFilter = {
    * `now`. A sale ATG owns takes its bucket from its ATG auction, not from its stored draft status.
    */
   staffState?: { bucket: StaffSaleBucket; now: Date } | undefined;
+  /** Staff lists: exactly these sales. */
+  saleIds?: string[] | undefined;
   /** Staff lists: only sales ATG owns. */
   atgOwned?: boolean | undefined;
   /** Staff summaries: leave out ATG sales listed as a private test. */

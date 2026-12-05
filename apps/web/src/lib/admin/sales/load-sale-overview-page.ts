@@ -11,6 +11,7 @@ import {
   loadAdminSaleRegistrationCount,
 } from "@/lib/admin/load-sale-detail";
 import { type SaleAtgCardModel, buildSaleAtgCard } from "@/lib/admin/sales/sale-atg-card.vm";
+import { storedSaleOf } from "@/lib/admin/sales/sale-staff-state-of";
 import {
   type AdminSaleAttention,
   getAdminSaleAttention,
@@ -29,7 +30,6 @@ import {
   getAdminDomainEventsForAggregate,
 } from "@/lib/data/http/admin.server";
 import type { Lot, Sale } from "@auction/types";
-import { toRequiredIsoString } from "@auction/validators";
 
 export type SaleOverviewPageModel = {
   saleId: string;
@@ -81,11 +81,7 @@ export async function loadAdminSaleOverviewPage(
   const atgCard = buildSaleAtgCard({
     saleId,
     staff: bundle.staff,
-    stored: {
-      status: sale.status,
-      startTimeIso: toRequiredIsoString(sale.startTime),
-      endTimeIso: sale.endTime ? toRequiredIsoString(sale.endTime) : null,
-    },
+    stored: storedSaleOf(sale),
     publicUrl: sale.atgWhiteLabelUrl,
     now: new Date(),
   });
