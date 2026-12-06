@@ -184,11 +184,13 @@ authorise(...)                                   apps/auth
   - It adds one row to a transaction that already writes the user and the legal record, on the
     same database. It can fail only when the user row would fail too.
   - PR 4a confirms the outbox publisher runs on the adapter's transaction executor.
-- **Relay and projector.** The relay adds the type to its idempotent set. A new projector,
+- **Relay and projector.** The relay does not add the type to its idempotent set: the set only
+  matters where `domain_events` has a unique index for the type, and the outbox's own unique index
+  and the relay's single pass already keep it to one copy. A new projector,
   `lax_auctions_use`, with its own cursor, handles `user.lax_auctions_joined`,
   `user.identity_merged` and `user.identity_deleted`. It sets `joined_at` only when it is empty
   and only for accounts created on or after the start date.
-- **Where the new event type is listed.** The publisher's switch, the relay's idempotent set,
+- **Where the new event type is listed.** The publisher's switch,
   `domain-event-labels.ts` ("Joined via LAX Auctions", so the audit log never shows a raw type)
   and `integration-payload-mask.ts`. It is left out of the Zoho CRM allowlist and the CRM event
   mappers on purpose, and a test proves it never reaches them.
