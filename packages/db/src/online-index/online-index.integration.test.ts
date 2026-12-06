@@ -125,7 +125,7 @@ describe.skipIf(!url)("online index step", { timeout: 180_000 }, () => {
         await writer.query(INSERT_EVENT);
 
         step = withClient(databaseUrl, (client) =>
-          runPendingOnlineIndexBuilds(client, null, { log: (line) => logs.push(line) }),
+          runPendingOnlineIndexBuilds(client, WHEN_0400, { log: (line) => logs.push(line) }),
         );
         // Wait until the build is running and visible under its application name.
         const deadline = Date.now() + 10_000;
@@ -161,7 +161,7 @@ describe.skipIf(!url)("online index step", { timeout: 180_000 }, () => {
       // Re-run before the migrations are applied (a deploy killed after the step): no-op.
       const rerunLogs: string[] = [];
       await withClient(databaseUrl, (client) =>
-        runPendingOnlineIndexBuilds(client, null, { log: (line) => rerunLogs.push(line) }),
+        runPendingOnlineIndexBuilds(client, WHEN_0400, { log: (line) => rerunLogs.push(line) }),
       );
       expect(rerunLogs.filter((l) => l.endsWith("already built."))).toHaveLength(3);
       expect(await indexes(pool)).toEqual(built);
@@ -290,7 +290,10 @@ describe.skipIf(!url)("online index step", { timeout: 180_000 }, () => {
         expect(result?.stderr).toBe("");
         expect(result?.code).toBe(0);
         const out = result?.stdout ?? "";
-        const built = [...out.matchAll(/Online index (\S+): \S+: built in/g)].map((m) => m[1]);
+        // Later migrations may declare indexes too; this test is about 0399 and 0400.
+        const built = [...out.matchAll(/Online index (\S+): \S+: built in/g)]
+          .map((m) => m[1])
+          .filter((tag) => tag?.startsWith("0399_") || tag?.startsWith("0400_"));
         expect(built).toEqual([
           "0399_domain_events_event_type_aggregate_idx",
           "0400_unapplied_money_shop_payment_idx",
