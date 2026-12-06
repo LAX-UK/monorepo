@@ -46,6 +46,7 @@ function makeFixture() {
     listLegalEntityIdsWithHeldLines: async () => [],
     hasHeldLines: async () => false,
     hasHeldSaleLine: async () => false,
+    takeBackHeldLines: async () => [],
     findOpenPayoutPosition: async () => ({ state: "none" }),
     sumSellerTermsOfPayout: async () => null,
     joinHeldLinesToPayout: async () => 0,

@@ -843,45 +843,58 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
   }
 
   /**
-   * A payout that is open again (back to `scheduled` with no unknown outcome) takes back the refund
-   * and dispute lines held while it was frozen, so it cannot be paid without them. Taken in the
-   * order every path uses: the seller's slot, then the payout's row. The caller's update comes after.
+   * Takes the refund and dispute lines held for the seller while their last payout was frozen into
+   * the payout that is open now. A payout holds one line per payment and kind, so a line whose
+   * payment and kind the payout already has is added to that line. A line whose sale is itself held
+   * stays held with it. Call it only from the holder of the seller's slot and payout row (see
+   * `findOpenPayoutPosition`); the caller works the payout's figures again. Returns the lines taken.
    */
-  private async lockSlotOfPayout(payoutId: string): Promise<void> {
-    const [row] = await this.db
-      .select({ legalEntityId: payout.legalEntityId })
-      .from(payout)
-      .where(eq(payout.id, payoutId));
-    if (row) await this.lockOpenPayoutSlot(row.legalEntityId);
+  async takeBackHeldLines(legalEntityId: string, payoutId: string): Promise<string[]> {
+    const lines = await this.rows<{ id: string; kind: string; payment_id: string | null }>(sql`
+      SELECT l.id, l.kind, l.payment_id FROM payout_line l
+       WHERE l.held_legal_entity_id = ${legalEntityId} AND l.payout_id IS NULL AND l.kind <> 'sale'
+         AND (l.payment_id IS NULL OR NOT EXISTS (
+               SELECT 1 FROM payout_line s
+                WHERE s.payment_id = l.payment_id AND s.kind = 'sale'
+                  AND s.payout_id IS NULL AND s.held_legal_entity_id = ${legalEntityId}))
+       ORDER BY l.created_at, l.id`);
+    const taken: string[] = [];
+    for (const line of lines) {
+      const into = line.payment_id
+        ? await this.rows<{ id: string }>(sql`
+            SELECT id FROM payout_line
+             WHERE payout_id = ${payoutId} AND payment_id = ${line.payment_id}::uuid
+               AND kind = ${line.kind}`)
+        : [];
+      if (into[0]) {
+        await this.addLineInto(line.id, into[0].id);
+      } else {
+        await this.db.execute(sql`
+          UPDATE payout_line
+             SET payout_id = ${payoutId}, held_at = NULL, held_reason = NULL, held_cause = NULL,
+                 held_legal_entity_id = NULL
+           WHERE id = ${line.id}`);
+      }
+      taken.push(line.id);
+    }
+    return taken;
   }
 
-  private async takeBackHeldLines(row: PayoutRow): Promise<void> {
-    if (
-      row.status !== "scheduled" ||
-      row.failureReason?.startsWith(TRANSFER_OUTCOME_UNKNOWN_PREFIX)
-    ) {
-      return;
-    }
-    const joined = await this.rows<{ amount: string }>(sql`
-      UPDATE payout_line
-         SET payout_id = ${row.id}, held_at = NULL, held_reason = NULL, held_cause = NULL,
-             held_legal_entity_id = NULL
-       WHERE held_legal_entity_id = ${row.legalEntityId} AND payout_id IS NULL AND kind <> 'sale'
-         AND (payment_id IS NULL OR NOT EXISTS (
-               SELECT 1 FROM payout_line s
-                WHERE s.payment_id = payout_line.payment_id AND s.kind = 'sale'
-                  AND s.payout_id IS NULL AND s.held_legal_entity_id = ${row.legalEntityId}))
-      RETURNING amount::text AS amount`);
-    if (joined.length === 0) return;
-    // Held lines are refunds, disputes and the like: they add to the gross and carry no fee.
-    const total = joined.reduce((sum, line) => sum + Math.round(Number(line.amount) * 100), 0);
-    await this.db
-      .update(payout)
-      .set({
-        grossAmount: sql`${payout.grossAmount} + ${(total / 100).toFixed(2)}::numeric`,
-        netAmount: sql`${payout.netAmount} + ${(total / 100).toFixed(2)}::numeric`,
-      })
-      .where(eq(payout.id, row.id));
+  /**
+   * Adds a line's amount (and the buyer refund it answers for) to another line of the same payment
+   * and kind, and removes it: a payout, or a seller's held lines, hold one line per payment and kind.
+   */
+  private async addLineInto(lineId: string, intoId: string): Promise<void> {
+    await this.db.execute(sql`
+      UPDATE payout_line k
+         SET amount = k.amount + c.amount,
+             buyer_refund_pence = CASE
+               WHEN k.kind <> 'refund' THEN k.buyer_refund_pence
+               ELSE COALESCE(k.buyer_refund_pence, round(-k.amount * 100)::bigint)
+                    + COALESCE(c.buyer_refund_pence, round(-c.amount * 100)::bigint) END
+        FROM payout_line c
+       WHERE k.id = ${intoId} AND c.id = ${lineId}`);
+    await this.db.execute(sql`DELETE FROM payout_line WHERE id = ${lineId}`);
   }
 
   async listHeldLineTotals(
@@ -926,14 +939,12 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     if (patch.failureReason !== undefined) {
       updateValues.failureReason = patch.failureReason;
     }
-    if (patch.status === "scheduled") await this.lockSlotOfPayout(payoutId);
     const [row] = await this.db
       .update(payout)
       .set(updateValues)
       .where(eq(payout.id, payoutId))
       .returning();
     if (!row) throw new Error("payout_update_status_failed");
-    await this.takeBackHeldLines(row);
     return rowToPayout(row);
   }
 
@@ -963,15 +974,12 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     if (patch.failureReason !== undefined) {
       updateValues.failureReason = patch.failureReason;
     }
-    if (patch.status === "scheduled") await this.lockSlotOfPayout(payoutId);
     const [row] = await this.db
       .update(payout)
       .set(updateValues)
       .where(and(eq(payout.id, payoutId), eq(payout.status, expectedStatus as PayoutStatus)))
       .returning();
-    if (!row) return null;
-    await this.takeBackHeldLines(row);
-    return rowToPayout(row);
+    return row ? rowToPayout(row) : null;
   }
 
   async reconcileStripeTransfer(
@@ -1375,23 +1383,6 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       joined.push(line.id);
     }
     return joined;
-  }
-
-  /**
-   * Adds a line's amount (and the buyer refund it answers for) to another line of the same payment
-   * and kind, and removes it: a payout, or a seller's held lines, hold one line per payment and kind.
-   */
-  private async addLineInto(lineId: string, intoId: string): Promise<void> {
-    await this.db.execute(sql`
-      UPDATE payout_line k
-         SET amount = k.amount + c.amount,
-             buyer_refund_pence = CASE
-               WHEN k.kind <> 'refund' THEN k.buyer_refund_pence
-               ELSE COALESCE(k.buyer_refund_pence, round(-k.amount * 100)::bigint)
-                    + COALESCE(c.buyer_refund_pence, round(-c.amount * 100)::bigint) END
-        FROM payout_line c
-       WHERE k.id = ${intoId} AND c.id = ${lineId}`);
-    await this.db.execute(sql`DELETE FROM payout_line WHERE id = ${lineId}`);
   }
 
   async lockOpenPayoutsForEntities(legalEntityIds: readonly string[]): Promise<void> {

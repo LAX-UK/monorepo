@@ -248,6 +248,13 @@ export interface IPayoutReadRepository {
   /** Whether the payment's sale line is held for this seller's next payout. */
   hasHeldSaleLine(legalEntityId: string, paymentId: string): Promise<boolean>;
   /**
+   * Take the refund and dispute lines held for the seller while their last payout was frozen into
+   * the payout that is open now, a line the payout already has for the same payment and kind being
+   * added to. Call it only under the seller's slot and the payout's row; the caller works the
+   * payout's figures again. Returns the lines taken.
+   */
+  takeBackHeldLines(legalEntityId: string, payoutId: string): Promise<string[]>;
+  /**
    * What is held for each seller's next payout: how many lines and their amount (negative when more
    * is owed back than is waiting). For one seller, or every seller with something held. Read only.
    */

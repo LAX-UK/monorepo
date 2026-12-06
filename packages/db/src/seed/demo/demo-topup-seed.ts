@@ -21,6 +21,7 @@ import type { NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import * as schema from "../../schema/index.js";
 import { insertSeedInvoices, penceToPounds, priceHammer } from "../shared/seed-invoice.js";
+import { recordSeededPaymentsCaptured } from "../shared/seed-payment-captured.js";
 import { SEED_BUYER_PREMIUM_TERMS } from "../shared/terms.js";
 import { DEMO_ARTIST_LIST } from "./demo-artists.js";
 import {
@@ -559,6 +560,21 @@ export async function writeCatalogue(db: Db, catalogue: DemoCatalogue, base: Bas
         })),
       )
       .onConflictDoNothing();
+    // A captured payment has its capture event, which its payout's hold counts from.
+    await recordSeededPaymentsCaptured(
+      db,
+      catalogue.payments
+        .filter((p) => p.status === "captured")
+        .map((p) => ({
+          id: p.id,
+          lotId: p.lotId,
+          buyerId: p.buyerUserId,
+          amount: penceToPounds(p.invoice.totalPence),
+          sellerLegalEntityId: p.sellerEntityId,
+          stripePaymentIntentId: `pi_demo_${p.id.slice(-6)}`,
+          capturedAt: p.createdAt,
+        })),
+    );
   }
 
   if (catalogue.fulfilments.length > 0) {

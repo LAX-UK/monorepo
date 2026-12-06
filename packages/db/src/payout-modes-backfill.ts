@@ -564,6 +564,7 @@ async function combineOpenPayouts(client: BackfillConnection, plan: CombinePlan)
       [from, keep],
     );
   }
+  await joinHeldLines(client, plan.legalEntityId, keep);
   // The seller-terms totals are always the sale lines' snapshots added up, all or none.
   await client.query(
     `UPDATE payout p
@@ -576,6 +577,62 @@ async function combineOpenPayouts(client: BackfillConnection, plan: CombinePlan)
               WHERE l.payout_id = $1 AND l.kind = 'sale') t
       WHERE p.id = $1 AND t.hammer IS NOT NULL`,
     [keep],
+  );
+}
+
+/**
+ * Takes the refund and dispute lines held for the seller (while a payout of theirs was frozen) into
+ * the payout that is kept, in the same transaction: a line on a payment and kind the payout has is
+ * added to that line, the others move over, and the payout's gross and net change by what they
+ * come to (these lines carry no commission). A line whose sale is itself held stays held with it.
+ */
+async function joinHeldLines(
+  client: BackfillConnection,
+  legalEntityId: string,
+  keepPayoutId: string,
+): Promise<void> {
+  const eligible = `c.payout_id IS NULL AND c.held_legal_entity_id = $1 AND c.kind <> 'sale'
+    AND (c.payment_id IS NULL OR NOT EXISTS (
+          SELECT 1 FROM payout_line s
+           WHERE s.payment_id = c.payment_id AND s.kind = 'sale'
+             AND s.payout_id IS NULL AND s.held_legal_entity_id = $1))`;
+  const { rows } = await client.query(
+    `SELECT COALESCE(sum(c.amount), 0)::text AS amount, count(*)::int AS lines
+       FROM payout_line c WHERE ${eligible}`,
+    [legalEntityId],
+  );
+  const held = rows[0] as { amount: string; lines: number } | undefined;
+  if (!held || held.lines === 0) return;
+  await client.query(
+    `UPDATE payout_line k
+        SET amount = k.amount + c.amount,
+            buyer_refund_pence = CASE
+              WHEN k.kind <> 'refund' THEN k.buyer_refund_pence
+              ELSE COALESCE(k.buyer_refund_pence, round(-k.amount * 100)::bigint)
+                   + COALESCE(c.buyer_refund_pence, round(-c.amount * 100)::bigint) END
+       FROM payout_line c
+      WHERE ${eligible} AND k.payout_id = $2 AND c.payment_id IS NOT NULL
+        AND c.payment_id = k.payment_id AND c.kind = k.kind`,
+    [legalEntityId, keepPayoutId],
+  );
+  await client.query(
+    `DELETE FROM payout_line c
+      USING payout_line k
+      WHERE ${eligible} AND k.payout_id = $2 AND c.payment_id IS NOT NULL
+        AND c.payment_id = k.payment_id AND c.kind = k.kind`,
+    [legalEntityId, keepPayoutId],
+  );
+  await client.query(
+    `UPDATE payout_line c
+        SET payout_id = $2, held_at = NULL, held_reason = NULL, held_cause = NULL,
+            held_legal_entity_id = NULL
+      WHERE ${eligible}`,
+    [legalEntityId, keepPayoutId],
+  );
+  await client.query(
+    `UPDATE payout SET gross_amount = gross_amount + $2::numeric, net_amount = net_amount + $2::numeric
+      WHERE id = $1`,
+    [keepPayoutId, held.amount],
   );
 }
 

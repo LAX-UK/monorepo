@@ -94,6 +94,23 @@ async function line(
   return (rows[0] as { id: string }).id;
 }
 
+async function heldLine(
+  pool: pg.Pool,
+  who: Seller,
+  kind: "refund" | "dispute",
+  amount: string,
+  paymentId: string,
+  refundPence: number | null = null,
+): Promise<string> {
+  const { rows } = await pool.query<{ id: string }>(
+    `insert into payout_line (payout_id, payment_id, amount, kind, note, buyer_refund_pence,
+                              held_at, held_reason, held_cause, held_legal_entity_id)
+     values (null, $1, $2, $3, 'fixture', $4, now(), 'held while frozen', $5, $6) returning id`,
+    [paymentId, amount, kind, refundPence, kind === "refund" ? "refund" : "dispute", who.id],
+  );
+  return (rows[0] as { id: string }).id;
+}
+
 type BillState = "pending" | "parked" | "issued";
 /** The bill raised for a payout when it was created, in the state a release left it in. */
 async function bill(
@@ -421,6 +438,42 @@ describe.skipIf(!migrationUrl)("the open-payout backfill", { timeout: 240_000 },
       expect(dry.leftOpenSellers).toEqual([who.id]);
       expect((await apply(pool)).openIndex).toEqual({ state: "blocked", sellers: 1 });
       expect(await hasIndex(pool)).toBe(false);
+    });
+  });
+
+  it("joins the lines held for a seller into the payout kept, adding to the one it has, and works its figures", async () => {
+    await withTemporaryDatabase(async (pool) => {
+      await beforeBackfill(pool);
+      const who = await seller(pool);
+      const keep = await openPayout(pool, who, { net: "100.00" });
+      await openPayout(pool, who, { net: "35.00" });
+      const refunded = await payment(pool, who);
+      const disputed = await payment(pool, who);
+      await line(pool, keep, "adjustment", "100.00", null, who);
+      await line(pool, keep, "refund", "-10.00", refunded, who, 1000);
+      await heldLine(pool, who, "refund", "-5.00", refunded, 500);
+      await heldLine(pool, who, "dispute", "-20.00", disputed);
+      await apply(pool);
+      const { rows } = await pool.query<{ kind: string; amount: string; pence: string | null }>(
+        `select kind, amount::text, buyer_refund_pence::text as pence from payout_line
+          where payout_id = $1 order by kind`,
+        [keep],
+      );
+      expect(rows).toEqual([
+        { kind: "adjustment", amount: "100.00", pence: null },
+        { kind: "dispute", amount: "-20.00", pence: null },
+        { kind: "refund", amount: "-15.00", pence: "1500" },
+      ]);
+      expect(
+        (await pool.query("select 1 from payout_line where held_legal_entity_id = $1", [who.id]))
+          .rows,
+      ).toEqual([]);
+      const { rows: totals } = await pool.query(
+        "select gross_amount::text as gross, net_amount::text as net from payout where id = $1",
+        [keep],
+      );
+      // The two payouts' own 100 and 35, less the 25 held (which carry no commission).
+      expect(totals[0]).toEqual({ gross: "110.00", net: "110.00" });
     });
   });
 

@@ -10,7 +10,7 @@ import type { IPayoutRepository, ITransactionRunner } from "@auction/persistence
 import type { PayoutLineKind } from "@auction/types";
 import type { IPayoutAdjustmentPort } from "../payout-adjustment-port.js";
 import { payoutRepoForTx as defaultPayoutRepoForTx } from "./payout-helpers.js";
-import { addOrAggregateLine } from "./payout-open.js";
+import { addOrAggregateLine, resolveOpenPayout } from "./payout-open.js";
 
 const DEFAULT_CURRENCY = "GBP";
 
@@ -183,8 +183,16 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
         reason: HELD_WITH_SALE_REASON,
       });
     }
-    const openPayout = await this.lockOpenPayout(r, input.legalEntityId);
+    const position = await this.lockOpenPayout(r, input.legalEntityId);
 
+    // Several scheduled payouts (left from before one open payout per seller, until they are
+    // combined): the line goes on the newest, as it always did, rather than being held.
+    const openPayout =
+      position.state === "open"
+        ? position.payout
+        : position.state === "needs_combining"
+          ? position.payouts[position.payouts.length - 1]
+          : null;
     if (openPayout) {
       if (input.sourceEventId && (await r.lineExistsForSourceEvent(input.sourceEventId))) {
         return false;
@@ -193,11 +201,9 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
       return true;
     }
 
-    // A payout is scheduled but takes no line (frozen), or several are (left from before one open
-    // payout per seller): the line is held for the seller's next payout, never lost and never put
-    // on a payout whose amount was already read.
-    const position = await r.findOpenPayoutPosition(input.legalEntityId);
-    if (position.state === "frozen" || position.state === "needs_combining") {
+    // A payout is scheduled but takes no line (frozen): the line is held for the seller's next
+    // payout, never lost and never put on a payout whose amount was already read.
+    if (position.state === "frozen") {
       if (input.sourceEventId && (await r.lineExistsForSourceEvent(input.sourceEventId))) {
         return false;
       }
@@ -277,10 +283,8 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
    */
   private async lockOpenPayout(r: IPayoutRepository, legalEntityId: string) {
     // The one position every path reads, its rows locked: open takes the line; frozen (a transfer's
-    // outcome unknown, or an approval to pay outside Stripe in force) and several open payouts (to
-    // be combined) hold it.
-    const position = await r.findOpenPayoutPosition(legalEntityId);
-    return position.state === "open" ? position.payout : null;
+    // outcome unknown, or an approval to pay outside Stripe in force) holds it.
+    return await resolveOpenPayout(r, legalEntityId);
   }
 
   /**

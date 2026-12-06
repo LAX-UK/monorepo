@@ -7,7 +7,7 @@ import {
 import type { IPayoutRepository } from "@auction/persistence/interfaces";
 import type { Payout } from "@auction/types";
 import type { PayoutSettlementDeps } from "./payout-helpers.js";
-import { recomputePayoutTotals } from "./payout-open.js";
+import { recomputePayoutTotals, resolveOpenPayout } from "./payout-open.js";
 
 /**
  * Moving a lot's sale out of the seller's open payout to wait for their next one, and back.
@@ -148,7 +148,7 @@ export async function moveHeldLineBack(
     const seller = seen.heldLegalEntityId ?? seen.legalEntityId;
     await r.lockPayment(seen.paymentId);
     await r.lockOpenPayoutSlot(seller);
-    const position = await r.findOpenPayoutPosition(seller);
+    const position = await resolveOpenPayout(r, seller);
     // Read again under the locks: the lot may have rejoined a payout while this waited.
     const line = await r.findLineLocation(input.lineId);
     if (!line || line.paymentId === null) return refuse(lineNotFound);

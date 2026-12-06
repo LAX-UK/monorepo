@@ -44,6 +44,7 @@ function fakeRepo(openPayout: ReturnType<typeof scheduledPayout>): IPayoutReposi
       .mockResolvedValue({ disputeOpen: false, disputeLost: false, refundOpen: false }),
     holdLinesOfPayment: vi.fn().mockResolvedValue([]),
     joinHeldLinesOfPayment: vi.fn().mockResolvedValue([]),
+    takeBackHeldLines: vi.fn().mockResolvedValue([]),
     findOpenPayoutPosition: vi.fn().mockResolvedValue({ state: "open", payout: openPayout }),
     sumSellerTermsOfPayout: vi.fn().mockResolvedValue(null),
     extendPeriodEnd: vi.fn().mockResolvedValue(undefined),
@@ -208,6 +209,27 @@ describe("PayoutAdjustmentService locks", () => {
         kind: "dispute",
         cause: "dispute",
       }),
+    );
+  });
+
+  it("puts the line on the newest of several scheduled payouts, never held, until they are combined", async () => {
+    const older = { ...scheduledPayout(), id: "po-older" };
+    const newest = { ...scheduledPayout(), id: "po-newest" };
+    const repo = fakeRepo(older);
+    vi.mocked(repo.findOpenPayoutPosition).mockResolvedValue({
+      state: "needs_combining",
+      payouts: [older, newest],
+    });
+    vi.mocked(repo.findLineForPaymentAndKind).mockResolvedValue(null);
+
+    await serviceOver(repo).addPaymentLineToOpenPayoutOrCreateClawback(
+      disputeLine(older.legalEntityId),
+    );
+
+    expect(repo.holdLine).not.toHaveBeenCalled();
+    expect(repo.create).not.toHaveBeenCalled();
+    expect(repo.insertLine).toHaveBeenCalledWith(
+      expect.objectContaining({ payoutId: "po-newest" }),
     );
   });
 

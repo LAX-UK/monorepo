@@ -32,7 +32,25 @@ export async function lookupOpenPayout(
   legalEntityId: string,
 ): Promise<OpenPayoutLookup> {
   await r.lockOpenPayoutSlot(legalEntityId);
-  return await r.findOpenPayoutPosition(legalEntityId);
+  return await resolveOpenPayout(r, legalEntityId);
+}
+
+/**
+ * The seller's open payout, read under the slot and its row lock (the caller holds the slot). A
+ * payout that is open again after being frozen takes back the refund and dispute lines held for the
+ * seller meanwhile, here, at the one point every path asks, in the one lock order (slot, then row):
+ * the status writes that thaw it take no lock of their own, so a transfer holding the row across a
+ * Stripe call can never wait for a slot a run holds while it waits for that row.
+ */
+export async function resolveOpenPayout(
+  r: IPayoutRepository,
+  legalEntityId: string,
+): Promise<OpenPayoutLookup> {
+  const position = await r.findOpenPayoutPosition(legalEntityId);
+  if (position.state !== "open") return position;
+  const taken = await r.takeBackHeldLines(legalEntityId, position.payout.id);
+  if (taken.length === 0) return position;
+  return { state: "open", payout: await recomputePayoutTotals(r, position.payout.id) };
 }
 
 /**

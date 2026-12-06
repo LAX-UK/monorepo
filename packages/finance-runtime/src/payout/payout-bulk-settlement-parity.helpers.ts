@@ -205,6 +205,7 @@ export function makeSettlementRepo(overrides: Partial<IPayoutRepository> = {}): 
     listLegalEntityIdsWithHeldLines: async () => [],
     hasHeldLines: async () => false,
     hasHeldSaleLine: async () => false,
+    takeBackHeldLines: async () => [],
     lockOpenPayoutSlot: async () => undefined,
     findOpenPayoutPosition: async () => ({ state: "none" }),
     sumSellerTermsOfPayout: async () => null,

@@ -60,6 +60,14 @@ export interface WhiteLabelBidderReader {
   read(subjectId: string): Promise<AuctionsBidderProfile>;
 }
 
+/**
+ * Tells Bid that a LAX Auctions token was issued. Fire and forget: `record` returns at once, never
+ * throws and never delays the sign-in. An implementation handles its own failures and logging.
+ */
+export interface WhiteLabelSignInRecorder {
+  record(subjectId: string): void;
+}
+
 export interface WhiteLabelTokenSigner {
   sign(claims: Record<string, unknown>): string;
 }
