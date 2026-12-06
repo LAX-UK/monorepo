@@ -10,6 +10,7 @@ import {
 } from "@auction/db/schema";
 import { TRANSFER_OUTCOME_UNKNOWN_PREFIX } from "@auction/domain";
 import { type PayoutRecoveryDeps, PayoutRecoveryService } from "@auction/finance-runtime";
+import type { ITransactionRunner } from "@auction/persistence/interfaces";
 import {
   DrizzlePayoutRecoveryRepository,
   DrizzlePayoutRepository,
@@ -35,9 +36,17 @@ describe.skipIf(!HAS_DB)("transfer reversals and recoveries (integration)", () =
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
   const db = createDb(process.env.DATABASE_URL!);
   const runner = new DrizzleTransactionRunner(db);
+  // The service runs as the Bid API does, under its own grants: a write the role may not make fails.
+  const apiRunner: ITransactionRunner = {
+    runInTransaction: (fn) =>
+      db.transaction(async (tx) => {
+        await tx.execute(sql`set local role api_app`);
+        return fn(tx);
+      }),
+  };
   const published: Published[] = [];
   const deps: PayoutRecoveryDeps = {
-    transactionRunner: runner,
+    transactionRunner: apiRunner,
     domainEventSink: {
       withTx: () => ({
         publish: async (event) => {
@@ -467,7 +476,12 @@ describe.skipIf(!HAS_DB)("transfer reversals and recoveries (integration)", () =
         payoutId: open,
         recordedByUserId: userId,
       });
-      expect(recovery?.lineId).not.toBeNull();
+      const credit = await db
+        .select()
+        .from(payoutLine)
+        .where(eq(payoutLine.sourceEventId, `recovery:${recovery?.id}`));
+      expect(credit).toHaveLength(1);
+      expect(credit[0]).toMatchObject({ kind: "reversal", amount: "300.00", payoutId: open });
       expect(published.slice(before).map((e) => e.eventType)).toEqual(["payout.recovery_recorded"]);
     });
 
@@ -596,6 +610,29 @@ describe.skipIf(!HAS_DB)("transfer reversals and recoveries (integration)", () =
     });
   });
 
+  describe("a payout still in clawback_pending", () => {
+    it("is not a debt on the open payout, so money received for it is refused as nothing owed", async () => {
+      const seller = await newSeller();
+      // The single-transfer path moved a negative payout out of `scheduled` before this change.
+      const stuck = await newPayout(seller, "scheduled", "-300.00");
+      await db.update(payout).set({ status: "clawback_pending" }).where(eq(payout.id, stuck));
+
+      const result = await service.recordMoneyReceived({
+        legalEntityId: seller,
+        amountMinor: 30_000,
+        receivedOn: "2026-12-01",
+        today: "2026-12-06",
+        method: "bank_transfer",
+        methodOther: null,
+        reference: `FPS ${run} stuck`,
+        note: null,
+        actorUserId: userId,
+      });
+
+      expect(result).toMatchObject({ ok: false, refusal: { code: "nothing_owed" } });
+    });
+  });
+
   describe("lock order", () => {
     it("waits for the seller's slot before it locks any payout row", async () => {
       const seller = await newSeller();
@@ -646,6 +683,67 @@ describe.skipIf(!HAS_DB)("transfer reversals and recoveries (integration)", () =
       await holder;
       expect(await recording).toMatchObject({ state: "recorded" });
       expect(await reversedMinor(t.disbursementId)).toBe(30_000);
+    });
+
+    it("takes the slot before any payout row on the path that records a legacy transfer", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "300.00");
+      const transferId = `tr_legacy_lock_${run}`;
+      const paid = await newPayout(seller, "paid", "5000.00", { stripeTransferId: transferId });
+
+      let release: () => void = () => {};
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let holding: () => void = () => {};
+      const isHolding = new Promise<void>((resolve) => {
+        holding = resolve;
+      });
+      const holder = db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`payout_open:${seller}`}))`);
+        holding();
+        await released;
+      });
+      await isHolding;
+
+      let done = false;
+      const recording = service
+        .recordTransferReversals({
+          stripeTransferId: transferId,
+          payoutId: paid,
+          transferAmountMinor: 500_000,
+          reversals: [reversal(`trr_${run}_legacy_lock`, 30_000)],
+          stripeEventId: "evt_legacy_lock",
+        })
+        .then((r) => {
+          done = true;
+          return r;
+        });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      // Waiting at the slot, with nothing written and no payout row held: not even the key-share
+      // lock a new money movement's foreign key would take on the paid payout.
+      expect(done).toBe(false);
+      await db.transaction(async (tx) => {
+        const rows = await tx.execute(
+          sql`select id from payout where id in (${open}, ${paid}) for update nowait`,
+        );
+        expect((rows as unknown as { rows: unknown[] }).rows).toHaveLength(2);
+      });
+      const early = await db
+        .select()
+        .from(payoutDisbursement)
+        .where(eq(payoutDisbursement.stripeTransferId, transferId));
+      expect(early).toHaveLength(0);
+
+      release();
+      await holder;
+      expect(await recording).toMatchObject({ state: "recorded" });
+      const [after] = await db
+        .select()
+        .from(payoutDisbursement)
+        .where(eq(payoutDisbursement.stripeTransferId, transferId));
+      expect(after).toMatchObject({ legacy: true, reversedAmountMinor: 30_000 });
     });
 
     it("does not deadlock with a path that holds the slot and then locks the payouts", async () => {

@@ -62,6 +62,10 @@ Both are refused while the open payout is being paid; a reversal Stripe makes in
 recorded at once and its credit waits for the seller's next payout. Writing a balance off is not
 part of this.
 
-Checking a recovery: the `payout.disbursement_reversed` and `payout.recovery_recorded` events on the
-payout's history give the amount, the transfer or reference, and what was left owed.
+A payout already in `clawback_pending` (a negative payout the single-transfer path moved out of
+`scheduled`) is not a balance on the open payout, so neither route above clears it: recovering it
+stays as described under Recovery Options until per-line sending replaces that path.
 
+Checking a recovery: the `payout.disbursement_reversed` and `payout.recovery_recorded` events on the
+payout's history give the amount and what was left owed; the transfer's reversal ID, or the
+reference staff entered for money received, is on the reversal or recovery record.

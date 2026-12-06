@@ -61,14 +61,10 @@ export interface IPayoutRecoveryRepository {
   recordReversal(input: RecordReversalInput): Promise<boolean>;
   /** Adds to what a transfer has had taken back. Refused by the database beyond its amount. */
   addReversedAmount(disbursementId: string, amountMinor: number): Promise<void>;
-  /** Links a recorded reversal to the credit line it put on the seller's ledger. */
-  attachReversalLine(stripeReversalId: string, lineId: string): Promise<void>;
   /** The transfers a payout paid through Stripe that still count: not failed, not voided. */
   listTransferFactsOfPayout(payoutId: string): Promise<TransferReversalFacts[]>;
   /** Records money received from a seller; null when that reference is already recorded. */
   recordRecovery(input: RecordRecoveryInput): Promise<string | null>;
-  /** Links recorded money received to the credit line it put on the seller's ledger. */
-  attachRecoveryLine(recoveryId: string, lineId: string): Promise<void>;
   /** The line (on a payout or held) a Stripe event or reversal produced, or null. */
   findLineIdBySourceEvent(sourceEventId: string): Promise<string | null>;
 }

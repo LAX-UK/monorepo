@@ -95,12 +95,6 @@ export class DrizzlePayoutRecoveryRepository implements IPayoutRecoveryRepositor
        WHERE id = ${disbursementId}`);
   }
 
-  async attachReversalLine(stripeReversalId: string, lineId: string): Promise<void> {
-    await this.db.execute(sql`
-      UPDATE payout_disbursement_reversal SET line_id = ${lineId}
-       WHERE stripe_reversal_id = ${stripeReversalId}`);
-  }
-
   async listTransferFactsOfPayout(payoutId: string): Promise<TransferReversalFacts[]> {
     const rows = await this.rows<{ amount_minor: string; reversed_amount_minor: string }>(sql`
       SELECT amount_minor::text AS amount_minor, reversed_amount_minor::text AS reversed_amount_minor
@@ -124,12 +118,6 @@ export class DrizzlePayoutRecoveryRepository implements IPayoutRecoveryRepositor
       ON CONFLICT (legal_entity_id, lower(reference)) DO NOTHING
       RETURNING id`);
     return rows[0]?.id ?? null;
-  }
-
-  async attachRecoveryLine(recoveryId: string, lineId: string): Promise<void> {
-    await this.db.execute(
-      sql`UPDATE payout_recovery SET line_id = ${lineId} WHERE id = ${recoveryId}`,
-    );
   }
 
   async findLineIdBySourceEvent(sourceEventId: string): Promise<string | null> {

@@ -157,35 +157,39 @@ export class PayoutRecoveryService {
     return await this.runner().runInTransaction(async (tx) => {
       const r = this.deps.payoutRepoForTx(tx);
       const records = this.deps.recoveryRepoForTx(tx);
-      let found = await records.findTransferDisbursement(input.stripeTransferId);
-      if (!found) {
-        // A payout paid before transfers were recorded one by one: its one transfer is recorded now.
-        const named = input.payoutId
+      // Read without a lock first: nothing is locked, and nothing written, before the seller's slot.
+      const known = await records.findTransferDisbursement(input.stripeTransferId);
+      const named = known
+        ? null
+        : input.payoutId
           ? await r.findById(input.payoutId)
           : await r.findByStripeTransferId(input.stripeTransferId);
-        if (
-          !named ||
-          named.stripeTransferId !== input.stripeTransferId ||
-          // Reversed whole by the earlier behaviour, which recorded it on the payout itself.
-          named.status === "reversed"
-        ) {
-          return { state: "unknown_transfer" } as const;
-        }
-        await records.ensureLegacyTransferDisbursement({
-          payoutId: named.id,
-          stripeTransferId: input.stripeTransferId,
-          amountMinor: input.transferAmountMinor,
-        });
-        found = await records.findTransferDisbursement(input.stripeTransferId);
-        if (!found) return { state: "unknown_transfer" } as const;
+      if (!known && (!named || named.stripeTransferId !== input.stripeTransferId)) {
+        return { state: "unknown_transfer" } as const;
       }
-      const sellerId = found.legalEntityId;
+      const sellerId = known?.legalEntityId ?? named?.legalEntityId;
+      const payoutId = known?.payoutId ?? named?.id;
+      if (!sellerId || !payoutId) return { state: "unknown_transfer" } as const;
       // The slot, then the payout rows (open payout, then the paid one), then the transfer.
       await r.lockOpenPayoutSlot(sellerId);
       await resolveOpenPayout(r, sellerId);
-      const paid = await r.findByIdForUpdate(found.payoutId);
-      const transfer = await records.lockTransferDisbursement(found.id);
-      if (!paid || !transfer) return { state: "unknown_transfer" } as const;
+      const paid = await r.findByIdForUpdate(payoutId);
+      if (!paid) return { state: "unknown_transfer" } as const;
+      let transferId = known?.id;
+      if (!transferId) {
+        // Reversed whole by the earlier behaviour, which recorded it on the payout itself.
+        if (paid.status === "reversed") return { state: "unknown_transfer" } as const;
+        // A payout paid before transfers were recorded one by one: its one transfer is recorded now,
+        // under the locks.
+        await records.ensureLegacyTransferDisbursement({
+          payoutId,
+          stripeTransferId: input.stripeTransferId,
+          amountMinor: input.transferAmountMinor,
+        });
+        transferId = (await records.findTransferDisbursement(input.stripeTransferId))?.id;
+      }
+      const transfer = transferId ? await records.lockTransferDisbursement(transferId) : null;
+      if (!transfer) return { state: "unknown_transfer" } as const;
 
       const plan = planReversals({
         transferMinor: transfer.amountMinor,
@@ -207,16 +211,13 @@ export class PayoutRecoveryService {
         if (!inserted) continue;
         recorded.push(reversal);
         // Read again for each: the first credit on a seller with no open payout opens one.
-        const placed = await placeCreditLine(r, records, await resolveOpenPayout(r, sellerId), {
+        await placeCreditLine(r, records, await resolveOpenPayout(r, sellerId), {
           legalEntityId: sellerId,
           amount: minorUnitsToMoneyString(BigInt(reversal.amountMinor)),
           note: `Stripe took back part of a transfer: ${input.stripeTransferId}`,
           sourceEventId: reversal.id,
           createdByUserId: input.requestedByUserId ?? null,
         });
-        if (placed.placed !== "already_recorded") {
-          await records.attachReversalLine(reversal.id, placed.lineId);
-        }
       }
       if (recorded.length === 0)
         return { state: "recorded", recorded, payout: paid, becameReversed: false } as const;
@@ -325,7 +326,6 @@ export class PayoutRecoveryService {
         createdByUserId: input.actorUserId,
       });
       if (placed.placed === "already_recorded") throw new Error("payout_recovery_line_exists");
-      await records.attachRecoveryLine(recoveryId, placed.lineId);
       const payout = await r.findById(position.payout.id);
       if (!payout) throw new Error("payout_not_found");
       await this.deps.domainEventSink?.withTx(tx).publish({
@@ -339,7 +339,6 @@ export class PayoutRecoveryService {
           amountMinor: input.amountMinor,
           method: input.method,
           receivedOn: input.receivedOn,
-          reference,
           owedBeforeMinor: owedMinor(position),
           netAfter: payout.netAmount,
         },

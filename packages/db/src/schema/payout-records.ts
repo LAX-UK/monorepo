@@ -133,7 +133,8 @@ export const payoutDisbursement = pgTable(
 /**
  * One reversal Stripe made of a transfer (migration 0431), known by Stripe's reversal ID. The ID is
  * unique across every transfer, so a reversal is recorded once however many times, in whatever
- * order, Stripe reports it. `line_id` is the credit line it put on the seller's open payout.
+ * order, Stripe reports it. The credit line it put on the seller's ledger carries the same ID as its
+ * `source_event_id`.
  */
 export const payoutDisbursementReversal = pgTable(
   "payout_disbursement_reversal",
@@ -150,7 +151,6 @@ export const payoutDisbursementReversal = pgTable(
     requestedByUserId: text("requested_by_user_id").references(() => user.id, {
       onDelete: "restrict",
     }),
-    lineId: uuid("line_id").references(() => payoutLine.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -163,7 +163,8 @@ export const payoutDisbursementReversal = pgTable(
 /**
  * Money a seller paid back by other means than a Stripe reversal, recorded by staff (migration
  * 0431): when it arrived, how, and under what reference. It clears what the seller owes on their
- * open payout through one credit line. A reference is recorded once per seller.
+ * open payout through one credit line, whose `source_event_id` is `recovery:` and this row's ID. A
+ * reference is recorded once per seller.
  */
 export const payoutRecovery = pgTable(
   "payout_recovery",
@@ -184,7 +185,6 @@ export const payoutRecovery = pgTable(
     recordedByUserId: text("recorded_by_user_id")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
-    lineId: uuid("line_id").references(() => payoutLine.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

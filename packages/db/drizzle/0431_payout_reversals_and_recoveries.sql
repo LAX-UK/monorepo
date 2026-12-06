@@ -8,6 +8,9 @@
 -- payout_recovery: money a seller paid back by other means, recorded by staff (date, method,
 -- reference). A reference is recorded once per seller.
 --
+-- The credit line each one puts on a seller's ledger carries the reversal's Stripe ID, or
+-- `recovery:` and the recovery's ID, as its source_event_id; the rows themselves are never updated.
+--
 -- A line held for the seller's next payout may now be held because of a recovery: the held-cause
 -- check gains 'recovery'. Existing rows satisfy it unchanged.
 --
@@ -25,14 +28,11 @@ CREATE TABLE IF NOT EXISTS "payout_disbursement_reversal" (
   "amount_minor" bigint NOT NULL,
   "stripe_event_id" text,
   "requested_by_user_id" text,
-  "line_id" uuid,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT "payout_disbursement_reversal_disbursement_id_fk"
     FOREIGN KEY ("disbursement_id") REFERENCES "public"."payout_disbursement"("id") ON DELETE restrict,
   CONSTRAINT "payout_disbursement_reversal_requested_by_user_id_fk"
     FOREIGN KEY ("requested_by_user_id") REFERENCES "public"."user"("id") ON DELETE restrict,
-  CONSTRAINT "payout_disbursement_reversal_line_id_fk"
-    FOREIGN KEY ("line_id") REFERENCES "public"."payout_line"("id") ON DELETE set null,
   CONSTRAINT "payout_disbursement_reversal_amount_check" CHECK ("amount_minor" > 0)
 );
 --> statement-breakpoint
@@ -53,7 +53,6 @@ CREATE TABLE IF NOT EXISTS "payout_recovery" (
   "reference" text NOT NULL,
   "note" text,
   "recorded_by_user_id" text NOT NULL,
-  "line_id" uuid,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT "payout_recovery_legal_entity_id_fk"
     FOREIGN KEY ("legal_entity_id") REFERENCES "public"."legal_entity"("id") ON DELETE restrict,
@@ -61,8 +60,6 @@ CREATE TABLE IF NOT EXISTS "payout_recovery" (
     FOREIGN KEY ("payout_id") REFERENCES "public"."payout"("id") ON DELETE restrict,
   CONSTRAINT "payout_recovery_recorded_by_user_id_fk"
     FOREIGN KEY ("recorded_by_user_id") REFERENCES "public"."user"("id") ON DELETE restrict,
-  CONSTRAINT "payout_recovery_line_id_fk"
-    FOREIGN KEY ("line_id") REFERENCES "public"."payout_line"("id") ON DELETE set null,
   CONSTRAINT "payout_recovery_amount_check" CHECK ("amount_minor" > 0),
   CONSTRAINT "payout_recovery_method_check" CHECK (
     "method" IN ('bank_transfer', 'cheque', 'other')

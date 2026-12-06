@@ -284,7 +284,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "payoutStatus",
     "stripeEventId",
   ]),
-  /** Money a seller paid back, recorded by staff: when, how and under what reference. */
+  /** Money a seller paid back, recorded by staff: when and how. The free-text reference stays on the recovery row. */
   "payout.recovery_recorded": new Set([
     "legalEntityId",
     "recoveryId",
@@ -292,7 +292,6 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "amountMinor",
     "method",
     "receivedOn",
-    "reference",
     "owedBeforeMinor",
     "netAfter",
   ]),
