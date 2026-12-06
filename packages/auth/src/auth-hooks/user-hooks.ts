@@ -21,7 +21,7 @@ export function buildUserDatabaseHooks(deps: AuthHookDeps) {
         emailVerified: boolean;
       }) => {
         // The record of what the person was shown is written in the same transaction as the user
-        // row, by the database adapter (`wrapUserLegalAcceptanceAdapter` in apps/auth), so there
+        // row, by the database adapter (`wrapUserCreationRecordsAdapter` in apps/auth), so there
         // is nothing to record here and an account never exists without it.
         if (deps.onUserCreated) {
           await deps.onUserCreated({

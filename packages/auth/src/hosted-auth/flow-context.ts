@@ -222,6 +222,15 @@ export function continuationHref(path: string, flow: HostedAuthFlow): string {
   return `${path}?${flow.continuationQuery}`;
 }
 
+/**
+ * The link between sign-in and sign-up. A page that shows a trusted context (LAX Auctions) keeps
+ * the whole request on this link, so the next page still knows why the person is there; any other
+ * page carries only the client hint, exactly as every auxiliary link does.
+ */
+export function accountSwitchHref(path: string, flow: HostedAuthFlow): string {
+  return flow.context ? continuationHref(path, flow) : productHintHref(path, flow);
+}
+
 /** Auxiliary hosted links may carry only the registered client hint. */
 export function productHintHref(path: string, flow: HostedAuthFlow): string {
   if (!flow.clientId) return path;

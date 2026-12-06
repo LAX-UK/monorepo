@@ -3,8 +3,8 @@ import { contextLine, oneAccountSection } from "../chrome.js";
 import { HOSTED_COPY } from "../copy.js";
 import { escapeHostedHtml } from "../escape.js";
 import {
+  accountSwitchAnchor,
   buildHostedAuthHtml,
-  continuationAnchor,
   floatingInput,
   hostedButton,
   newPasswordHint,
@@ -49,7 +49,7 @@ export function buildHostedSignUpHtml(view: HostedAuthView = hostedAuthViewFromS
       ${turnstileHost()}
       ${statusRegions()}
     </form>
-    <div class="links links--stacked"><p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.haveAccount)} ${continuationAnchor("Sign in", "/login", view.flow)}</p></div>
+    <div class="links links--stacked"><p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.haveAccount)} ${accountSwitchAnchor("Sign in", "/login", view.flow)}</p></div>
     ${oneAccountSection(`?v=${HOSTED_AUTH_ASSET_VERSION}`)}</div>`,
     scriptSrc: "/hosted-sign-up.js",
     ...(productBack ? { productBack } : {}),

@@ -20,7 +20,7 @@ import {
 } from "@auction/identity-db/schema";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { wrapPasskeyAddedAdapter } from "./passkey-added-adapter.js";
-import { wrapUserLegalAcceptanceAdapter } from "./user-legal-acceptance-adapter.js";
+import { wrapUserCreationRecordsAdapter } from "./user-creation-records-adapter.js";
 
 export function buildDrizzleDatabase(
   db: IdentityDatabase,
@@ -52,8 +52,9 @@ export function buildDrizzleDatabase(
     const consent = wrapOAuthConsentUpsertAdapter(inner(options) as never, consentStore) as never;
     const stored = events ? wrapPasskeyAddedAdapter(consent, { db, events }) : consent;
     const limited = wrapPasskeyLimitAdapter(stored as never);
-    // A new user and the record of the Terms it accepted commit together or not at all.
-    return wrapUserLegalAcceptanceAdapter(limited as never, {
+    // A new user and the records that belong to it (the Terms it accepted, a LAX Auctions joined
+    // event) commit together or not at all.
+    return wrapUserCreationRecordsAdapter(limited as never, {
       db,
       adapterOn: (executor) => adapterFor(executor)(options) as never,
       ...(events ? { events } : {}),

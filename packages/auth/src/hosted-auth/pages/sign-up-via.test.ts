@@ -41,3 +41,28 @@ describe("sign-up marker on the hosted pages", () => {
     expect(buildHostedSignUpHtml(view(query))).not.toContain("data-sign-up-via");
   });
 });
+
+describe("sign-up marker across the switch between sign-in and sign-up", () => {
+  const hrefOf = (html: string, label: string) => {
+    const match = html.match(new RegExp(`<a class="text-link" href="([^"]+)">${label}</a>`));
+    return (match?.[1] ?? "").replaceAll("&amp;", "&");
+  };
+  const queryOf = (href: string) => href.slice(href.indexOf("?") + 1);
+
+  it("carries the context from sign-in to sign-up and back, so the marker is still on the page", () => {
+    const start = `${BID}&hosted_context=auctions`;
+    const toSignUp = hrefOf(buildHostedLoginHtml(view(start)), "Create account");
+    expect(toSignUp.startsWith("/sign-up?")).toBe(true);
+    const signUpHtml = buildHostedSignUpHtml(view(queryOf(toSignUp)));
+    expect(signUpHtml).toContain(MARKER);
+    const toSignIn = hrefOf(signUpHtml, "Sign in");
+    expect(toSignIn.startsWith("/login?")).toBe(true);
+    expect(buildHostedLoginHtml(view(queryOf(toSignIn)))).toContain(MARKER);
+  });
+
+  it("does not add the context to the link when the request had none", () => {
+    const toSignUp = hrefOf(buildHostedLoginHtml(view(BID)), "Create account");
+    expect(toSignUp).toBe("/sign-up?client_id=lax-bid-web");
+    expect(buildHostedSignUpHtml(view(queryOf(toSignUp)))).not.toContain("data-sign-up-via");
+  });
+});

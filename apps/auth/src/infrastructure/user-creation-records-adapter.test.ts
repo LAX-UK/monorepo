@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { wrapUserLegalAcceptanceAdapter } from "./user-legal-acceptance-adapter.js";
+import { wrapUserCreationRecordsAdapter } from "./user-creation-records-adapter.js";
 
 const state = vi.hoisted(() => ({
   context: null as unknown,
@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@better-auth/core/context", () => ({ getCurrentAuthContext: async () => state.context }));
 vi.mock("better-auth/api", () => ({ getOAuthState: async () => state.oauth }));
 
-function setup(recordFails = false, publishFails = false) {
+function setup(recordFails = false, publishFails = false, row?: Record<string, unknown>) {
   const inserted: unknown[] = [];
   const tx = {
     insert: vi.fn(() => ({
@@ -30,17 +30,17 @@ function setup(recordFails = false, publishFails = false) {
   };
   const direct = vi.fn(async () => ({ id: "direct" }));
   const createdAt = new Date("2027-01-11T10:00:00.000Z");
-  const inTx = vi.fn(async () => ({ id: "user-1", createdAt }));
+  const inTx = vi.fn(async () => row ?? { id: "user-1", createdAt });
   const base = { create: direct, transaction: vi.fn() };
   const publish = vi.fn(async () => {
     if (publishFails) throw new Error("publish failed");
   });
-  const wrapped = wrapUserLegalAcceptanceAdapter(base as never, {
+  const wrapped = wrapUserCreationRecordsAdapter(base as never, {
     db: db as never,
     adapterOn: () => ({ create: inTx, transaction: vi.fn() }) as never,
     events: { publish },
   });
-  const withoutEvents = wrapUserLegalAcceptanceAdapter(base as never, {
+  const withoutEvents = wrapUserCreationRecordsAdapter(base as never, {
     db: db as never,
     adapterOn: () => ({ create: inTx, transaction: vi.fn() }) as never,
   });
@@ -57,7 +57,7 @@ function setup(recordFails = false, publishFails = false) {
   };
 }
 
-describe("wrapUserLegalAcceptanceAdapter", () => {
+describe("wrapUserCreationRecordsAdapter", () => {
   it("writes the record with the user for a social sign-up carrying the statement", async () => {
     state.context = { path: "/callback/:id" };
     state.oauth = { legalAcceptance: { product: "shop" } };
@@ -149,6 +149,42 @@ describe("wrapUserLegalAcceptanceAdapter", () => {
       const s = setup();
       await s.wrapped.create({ model: "session", data: {} });
       expect(s.publish).not.toHaveBeenCalled();
+    });
+
+    it("reads the creation time from an ISO string", async () => {
+      state.context = marked;
+      state.oauth = null;
+      const s = setup(false, false, { id: "user-1", createdAt: "2027-01-11T10:00:00.000Z" });
+      await s.wrapped.create({ model: "user", data: {} });
+      expect(s.publish).toHaveBeenCalledWith(
+        expect.objectContaining({ joinedAt: new Date("2027-01-11T10:00:00.000Z") }),
+        expect.anything(),
+      );
+    });
+
+    it.each([
+      ["no creation time", { id: "user-1" }],
+      ["an unreadable creation time", { id: "user-1", createdAt: "not a date" }],
+      ["a creation time that is not a date", { id: "user-1", createdAt: 5 }],
+    ])("never invents a time: %s rolls the sign-up back", async (_name, row) => {
+      state.context = marked;
+      state.oauth = null;
+      const s = setup(false, false, row);
+      await expect(s.wrapped.create({ model: "user", data: {} })).rejects.toThrow(
+        "user_created_at_missing",
+      );
+      expect(s.publish).not.toHaveBeenCalled();
+      expect(s.committed()).toBe(false);
+    });
+
+    it("writes no event when a social sign-in links to an existing account", async () => {
+      state.context = { path: "/callback/google" };
+      state.oauth = { legalAcceptance: { product: "bid" }, signUpVia: "lax_auctions" };
+      const s = setup();
+      await s.wrapped.create({ model: "account", data: {} });
+      expect(s.direct).toHaveBeenCalledOnce();
+      expect(s.publish).not.toHaveBeenCalled();
+      expect(s.inserted).toHaveLength(0);
     });
 
     it("writes no event without a publisher", async () => {
