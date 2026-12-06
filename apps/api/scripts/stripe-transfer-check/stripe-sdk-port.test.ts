@@ -2,11 +2,20 @@ import type Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 import { StripeSdkTransferCheckPort } from "./stripe-sdk-port.js";
 
+function settledCharge(fundsStatus: string, status = "succeeded") {
+  return {
+    status,
+    currency: "gbp",
+    balance_transaction: { status: fundsStatus, fee: 335, net: 9665 },
+  };
+}
+
 function fakeStripe(overrides: Record<string, unknown> = {}) {
   const stripe = {
     balance: {
       retrieve: vi.fn().mockResolvedValue({ livemode: false, available: [], pending: [] }),
     },
+    charges: { retrieve: vi.fn().mockResolvedValue(settledCharge("available")) },
     transfers: {
       create: vi
         .fn()
@@ -14,7 +23,14 @@ function fakeStripe(overrides: Record<string, unknown> = {}) {
     },
     ...overrides,
   };
-  return { stripe, port: new StripeSdkTransferCheckPort(stripe as unknown as Stripe, "run-1") };
+  const sleep = vi.fn().mockResolvedValue(undefined);
+  const port = new StripeSdkTransferCheckPort(
+    stripe as unknown as Stripe,
+    "run-1",
+    () => new Date(),
+    sleep,
+  );
+  return { stripe, port, sleep };
 }
 
 describe("StripeSdkTransferCheckPort", () => {
@@ -93,5 +109,56 @@ describe("StripeSdkTransferCheckPort", () => {
       },
     });
     expect(await port.balance()).toEqual({ available: 100, pending: 7 });
+  });
+
+  it("waits until the charge's funds are available before returning it", async () => {
+    const retrieve = vi
+      .fn()
+      .mockResolvedValueOnce(settledCharge("pending"))
+      .mockResolvedValueOnce(settledCharge("pending"))
+      .mockResolvedValueOnce(settledCharge("available"));
+    const create = vi.fn().mockResolvedValue({ latest_charge: "ch_1", status: "succeeded" });
+    const { port, sleep } = fakeStripe({ charges: { retrieve }, paymentIntents: { create } });
+    const result = await port.createCharge({
+      amount: 10_000,
+      funds: "available",
+      idempotencyKey: "k",
+    });
+    expect(result).toEqual({
+      chargeId: "ch_1",
+      currency: "gbp",
+      fundsStatus: "available",
+      fee: 335,
+      net: 9665,
+    });
+    expect(retrieve).toHaveBeenCalledTimes(3);
+    expect(sleep).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails the charge when its funds never become available", async () => {
+    const retrieve = vi.fn().mockResolvedValue(settledCharge("pending"));
+    const create = vi.fn().mockResolvedValue({ latest_charge: "ch_1", status: "succeeded" });
+    const { port } = fakeStripe({ charges: { retrieve }, paymentIntents: { create } });
+    await expect(
+      port.createCharge({ amount: 1, funds: "available", idempotencyKey: "k" }),
+    ).rejects.toThrow('funds are "pending"');
+  });
+
+  it("returns a pending-funds charge at once, reporting it as pending", async () => {
+    const retrieve = vi.fn().mockResolvedValue(settledCharge("pending"));
+    const create = vi.fn().mockResolvedValue({ latest_charge: "ch_1", status: "succeeded" });
+    const { port, sleep } = fakeStripe({ charges: { retrieve }, paymentIntents: { create } });
+    const result = await port.createCharge({ amount: 1, funds: "pending", idempotencyKey: "k" });
+    expect(result.fundsStatus).toBe("pending");
+    expect(sleep).not.toHaveBeenCalled();
+  });
+
+  it("fails when the charge did not succeed", async () => {
+    const retrieve = vi.fn().mockResolvedValue(settledCharge("available", "failed"));
+    const create = vi.fn().mockResolvedValue({ latest_charge: "ch_1", status: "succeeded" });
+    const { port } = fakeStripe({ charges: { retrieve }, paymentIntents: { create } });
+    await expect(
+      port.createCharge({ amount: 1, funds: "available", idempotencyKey: "k" }),
+    ).rejects.toThrow("failed, not succeeded");
   });
 });

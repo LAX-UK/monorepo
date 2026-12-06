@@ -1,6 +1,6 @@
 import { cleanUp } from "./cleanup.js";
 import type { TransferCheckPort } from "./port.js";
-import { StepRecorder } from "./recorder.js";
+import { RequiredStepFailedError, StepRecorder } from "./recorder.js";
 import { type Scenario, runScenarios } from "./scenarios.js";
 import {
   type CheckSummary,
@@ -86,6 +86,10 @@ export async function runCheck(options: RunCheckOptions): Promise<CheckSummary> 
       await runScenarios({ port, recorder, transfers }, scenarios);
     } finally {
       steps = recorder.steps;
+    }
+    const failedControl = steps.find((s) => s.control && !s.ok);
+    if (failedControl?.error) {
+      throw new RequiredStepFailedError(failedControl.id, failedControl.error);
     }
   } catch (error) {
     fatal = error;
