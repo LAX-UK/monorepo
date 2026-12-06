@@ -60,7 +60,7 @@ export type CreateSettlementResult =
       /** Sales left out of this payout because their seller terms are held, with the reason. */
       heldSales?: HeldSettlementSale[];
       /** Sales that did not join today (still clearing, in a dispute), with why. */
-      waiting?: { paymentId: string; blockers: import("@auction/domain").JoinBlocker[] }[];
+      waiting?: { paymentId: string; blockers: import("@auction/domain").PendingSaleBlocker[] }[];
       /** True when the run opened the payout; false when it added to the seller's open one. */
       created?: boolean;
     }
@@ -85,7 +85,7 @@ export type CreateSettlementResult =
       /** Sales waiting that the run could not pay, because their seller terms are held. */
       heldSales?: HeldSettlementSale[];
       /** Sales that did not join today (still clearing, in a dispute), with why. */
-      waiting?: { paymentId: string; blockers: import("@auction/domain").JoinBlocker[] }[];
+      waiting?: { paymentId: string; blockers: import("@auction/domain").PendingSaleBlocker[] }[];
     };
 
 export type BulkPayoutSettlementItemResult = {

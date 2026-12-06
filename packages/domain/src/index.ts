@@ -1697,6 +1697,7 @@ export {
   preparationReadiness,
   type OpenPayoutPosition,
   type PendingSale,
+  type PendingSaleBlocker,
   type PendingSaleDecision,
   type PendingSaleFacts,
   type PreparationReadiness,

@@ -129,10 +129,11 @@ describe("evaluatePendingSale", () => {
     expect(decision.blockers[0]?.code).toBe("settings_unset");
   });
 
-  it("does not join a sale whose payment day is unknown", () => {
-    expect(evaluatePendingSale({ ...card, capturedAt: null }, SETTINGS, "2027-01-01").joins).toBe(
-      false,
-    );
+  it("does not join a sale whose payment day is unknown, and says so", () => {
+    expect(evaluatePendingSale({ ...card, capturedAt: null }, SETTINGS, "2027-01-01")).toEqual({
+      joins: false,
+      blockers: [{ code: "payment_date_unknown" }],
+    });
   });
 
   it("exposes the clearing of a waiting sale for listing", () => {

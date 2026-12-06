@@ -35,7 +35,10 @@ const EMPTY: Omit<PayoutPreparationSummary, "preparable" | "blockers"> = {
  */
 export async function runPayoutPreparation(
   deps: PayoutSettlementDeps,
-  opts: { now?: Date } = {},
+  opts: {
+    now?: Date;
+    log?: { error(fields: Record<string, unknown>, message: string): void };
+  } = {},
 ): Promise<PayoutPreparationSummary> {
   if (!deps.transactionRunner) throw new Error("payout_transactions_not_configured");
   const settings = await deps.transactionRunner.runInTransaction((tx) =>
@@ -60,8 +63,13 @@ export async function runPayoutPreparation(
       } else {
         summary.nothingReady += 1;
       }
-    } catch {
+    } catch (error) {
       summary.failed += 1;
+      // The seller's id and what went wrong; nothing personal.
+      opts.log?.error(
+        { legalEntityId, error: error instanceof Error ? error.message : String(error) },
+        "payout_preparation_seller_failed",
+      );
     }
   }
   return summary;

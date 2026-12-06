@@ -29,6 +29,7 @@ import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
+import { recordCaptured } from "../../testing/payment-captured-fixture.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 const pounds = (amount: number) => Math.round(amount * 100);
@@ -148,6 +149,7 @@ describe.skipIf(!HAS_DB)("a refused confirmed payout run stores nothing (integra
       })
       .returning({ id: payment.id });
     if (!paid) throw new Error("payment was not stored");
+    await recordCaptured(db, paid.id);
     if (raised === "held") {
       await db.insert(saleSellerTerms).values({
         paymentId: paid.id,

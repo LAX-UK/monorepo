@@ -188,6 +188,13 @@ export interface IPayoutReadRepository {
   /** Whether a line is held for this seller's next payout. */
   hasHeldLines(legalEntityId: string): Promise<boolean>;
   /**
+   * What is held for each seller's next payout: how many lines and their amount (negative when more
+   * is owed back than is waiting). For one seller, or every seller with something held. Read only.
+   */
+  listHeldLineTotals(
+    legalEntityId?: string,
+  ): Promise<{ legalEntityId: string; lines: number; amount: string }[]>;
+  /**
    * The hammer, commission and VAT on commission of the lot sales on the payout, added up from
    * their seller-terms snapshots; null when no sale line has a snapshot.
    */

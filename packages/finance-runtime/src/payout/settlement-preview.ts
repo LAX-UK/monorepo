@@ -1,7 +1,7 @@
 import {
   type HeldSettlementSale,
-  type JoinBlocker,
   type PayoutClearingSettings,
+  type PendingSaleBlocker,
   type PreparationBlocker,
   evaluatePendingSale,
   londonDateOfInstant,
@@ -62,7 +62,7 @@ export type SettlementPreviewDeal = {
 /** A waiting sale the run would not add today, with why (still clearing, in a dispute). */
 export type SettlementPreviewWaitingSale = {
   paymentId: string;
-  blockers: JoinBlocker[];
+  blockers: PendingSaleBlocker[];
 };
 
 /** What the next payout run would pay a seller, worked out the way the run pays it. */

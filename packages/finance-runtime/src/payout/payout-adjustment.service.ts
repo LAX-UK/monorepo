@@ -2,7 +2,6 @@ import type { Database } from "@auction/db";
 import {
   minorUnitsToMoneyString,
   parseMoneyToMinorUnits,
-  payoutTakesLines,
   payoutTotals,
   sellerRefundCharge,
   sellerRefundGiveBack,
@@ -248,22 +247,19 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
    * the amount is read (and is sent with it) or finds the payout gone and goes on a new one.
    *
    * Lock order: settlement advisory lock, then payments (in id order when there are several), then
-   * payouts (in legal entity id, then payout id order when there are several sellers: see
-   * `lockOpenPayoutsForSellers`). `postLine` takes the line's payment just before this, so the order holds for every
-   * caller: refund paths already hold it (re-entrant), and dispute paths, which lock the dispute
-   * case and not the payment, take it here rather than waiting for it on the line's foreign key
-   * while holding the payout.
+   * each seller's payout slot, then the payout rows (in legal entity id, then payout id order when
+   * there are several sellers: see `lockOpenPayoutsForSellers`, which takes the slots first, in the
+   * same order). `postLine` takes the line's payment just before the slot, so the order holds for
+   * every caller: refund paths already hold it (re-entrant), and dispute paths, which lock the
+   * dispute case and not the payment, take it here rather than waiting for it on the line's foreign
+   * key while holding the payout.
    */
   private async lockOpenPayout(r: IPayoutRepository, legalEntityId: string) {
-    // A payout that stopped taking lines while we waited for its lock is no longer open; look again,
-    // since another scheduled payout may be the open one now.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const candidate = await r.findOpenPayoutForEntity(legalEntityId);
-      if (!candidate) return null;
-      const locked = await r.findByIdForUpdate(candidate.id);
-      if (locked && payoutTakesLines(locked)) return locked;
-    }
-    return null;
+    // The one position every path reads, its rows locked: open takes the line; frozen (a transfer's
+    // outcome unknown, or an approval to pay outside Stripe in force) and several open payouts (to
+    // be combined) hold it.
+    const position = await r.findOpenPayoutPosition(legalEntityId);
+    return position.state === "open" ? position.payout : null;
   }
 
   /**

@@ -1,5 +1,6 @@
 import {
   LEGAL_ENTITY_ARCHIVE_QUEUE_NAME,
+  PAYOUT_PREPARATION_QUEUE_NAME,
   PAYOUT_SETTLEMENT_QUEUE_NAME,
   PAYOUT_STATEMENTS_QUEUE_NAME,
 } from "../queue-names.js";
@@ -26,6 +27,24 @@ export const PAYOUT_QUEUE_REGISTRY = {
       removeOnFail: 200,
     },
     description: "Weekly bulk payout settlement cron",
+  },
+  [PAYOUT_PREPARATION_QUEUE_NAME]: {
+    producers: ["worker"],
+    consumer: "worker",
+    criticality: "high",
+    pauseOrder: 1,
+    heartbeatKey: "payout-preparation",
+    dlq: true,
+    showInUi: true,
+    allowUiRetries: false,
+    repeatable: true,
+    defaultJobOptions: {
+      attempts: 1,
+      backoff: { type: "exponential", delay: 10_000 },
+      removeOnComplete: 24,
+      removeOnFail: 200,
+    },
+    description: "Hourly payout preparation: adds what has cleared to each seller's open payout",
   },
   [PAYOUT_STATEMENTS_QUEUE_NAME]: {
     producers: ["api"],

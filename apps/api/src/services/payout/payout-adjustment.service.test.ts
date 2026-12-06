@@ -33,8 +33,9 @@ function fakeRepo(openPayout: ReturnType<typeof scheduledPayout>): IPayoutReposi
     lockOpenPayoutsForEntities: vi.fn().mockResolvedValue(undefined),
     lockOpenPayoutSlot: vi.fn().mockResolvedValue(undefined),
     listLegalEntityIdsWithHeldLines: vi.fn().mockResolvedValue([]),
+    listHeldLineTotals: vi.fn().mockResolvedValue([]),
     hasHeldLines: vi.fn().mockResolvedValue(false),
-    findOpenPayoutPosition: vi.fn().mockResolvedValue({ state: "none" }),
+    findOpenPayoutPosition: vi.fn().mockResolvedValue({ state: "open", payout: openPayout }),
     sumSellerTermsOfPayout: vi.fn().mockResolvedValue(null),
     extendPeriodEnd: vi.fn().mockResolvedValue(undefined),
     holdLine: vi.fn().mockResolvedValue(true),
@@ -171,15 +172,17 @@ describe("PayoutAdjustmentService locks", () => {
     expect(repo.lockPayment).toHaveBeenCalledWith("pay_1");
     const paymentLockedAt =
       vi.mocked(repo.lockPayment).mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY;
-    const payoutLockedAt = vi.mocked(repo.findByIdForUpdate).mock.invocationCallOrder[0] ?? -1;
-    expect(paymentLockedAt).toBeLessThan(payoutLockedAt);
+    // Then the slot, then the payout rows (the position read locks them).
+    const slotLockedAt = vi.mocked(repo.lockOpenPayoutSlot).mock.invocationCallOrder[0] ?? -1;
+    const payoutLockedAt = vi.mocked(repo.findOpenPayoutPosition).mock.invocationCallOrder[0] ?? -1;
+    expect(paymentLockedAt).toBeLessThan(slotLockedAt);
+    expect(slotLockedAt).toBeLessThan(payoutLockedAt);
   });
 
   it("holds the line for the seller's next payout when, under its lock, the open one's last transfer attempt has an unknown outcome", async () => {
     const seenOpen = scheduledPayout();
     const repo = fakeRepo(seenOpen);
     const frozen = scheduledPayout("stripe_transfer_outcome_unknown: unknown - socket hang up");
-    vi.mocked(repo.findByIdForUpdate).mockResolvedValue(frozen);
     vi.mocked(repo.findOpenPayoutPosition).mockResolvedValue({ state: "frozen", payout: frozen });
 
     await serviceOver(repo).addPaymentLineToOpenPayoutOrCreateClawback(

@@ -31,6 +31,7 @@ import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
+import { recordCaptured } from "../../testing/payment-captured-fixture.js";
 import { DomainEventSink } from "../domain-event-sink.js";
 import { DomainEventPublisher } from "../domain-event.publisher.js";
 import { apiDomainEventSinkPort } from "./finance-payout-bridge.js";
@@ -158,6 +159,9 @@ describe.skipIf(!HAS_DB)("preparing a seller's open payout (integration)", () =>
       })
       .returning({ id: payment.id });
     if (!paid || !agreement) throw new Error("sale was not stored");
+    // Dated by its capture event: the moment its hold counts from (a recorded transfer by the day
+    // it was received).
+    if (!seed.receivedOn) await recordCaptured(db, paid.id, new Date(seed.paidAt));
     await db.insert(saleSellerTerms).values({
       paymentId: paid.id,
       lotId,
@@ -597,6 +601,116 @@ describe.skipIf(!HAS_DB)("preparing a seller's open payout (integration)", () =>
     expect(opened.payout).toMatchObject({ grossAmount: "-30.00", netAmount: "-30.00" });
     expect((await linesOf(opened.payout.id)).map((l) => l.kind)).toEqual(["dispute"]);
     expect(await repo.hasHeldLines(seller)).toBe(false);
+  });
+
+  it("a sale whose dispute was lost joins and nets against the dispute line already on the seller's ledger", async () => {
+    const seller = await newSeller();
+    const paymentId = await sale({ seller, paidAt: "2026-11-01T10:00:00Z", hammer: 1_000 });
+    const caseId = randomUUID();
+    await db.execute(sql`
+      insert into dispute_case (id, stripe_dispute_id, stripe_charge_id, currency, status,
+                                allocation_state, amount_pence, stripe_created_at, last_event_at)
+      values (${caseId}, ${`dp_${caseId}`}, ${`ch_${caseId}`}, 'gbp', 'needs_response', 'allocated',
+              100000, now(), now())`);
+    await db.execute(
+      sql`insert into dispute_case_candidate (case_id, payment_id) values (${caseId}, ${paymentId})`,
+    );
+    try {
+      // The dispute opens before the sale joins: the sale waits, and the funds Stripe withdrew put
+      // the seller's share on their ledger as a dispute line.
+      expect(await prepare(seller, "2026-12-01T10:00:00Z")).toMatchObject({
+        ok: false,
+        reason: "no_pending_payments",
+      });
+      await adjustments.addPaymentLineToOpenPayoutOrCreateClawbackFull({
+        legalEntityId: seller,
+        paymentId,
+        amount: "-900.00",
+        kind: "dispute",
+        sourceEventId: `evt_${randomUUID()}`,
+        note: "Dispute funds withdrawn",
+      });
+      // The dispute is lost: nothing comes back, and the sale is no longer held up.
+      await db.execute(sql`update dispute_case set status = 'lost' where id = ${caseId}`);
+      const result = await prepare(seller, "2026-12-02T10:00:00Z");
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.payout.lines.map((l) => l.paymentId)).toEqual([paymentId]);
+      // £1,000 sale less its £100 commission, less the £900 the dispute took: nothing to pay.
+      expect(result.payout.netAmount).toBe("0.00");
+    } finally {
+      await db.execute(sql`delete from dispute_case_candidate where case_id = ${caseId}`);
+      await db.execute(sql`delete from dispute_case where id = ${caseId}`);
+    }
+  });
+
+  it("takes back the lines held while a payout was frozen when it is open again, and reports what is held", async () => {
+    const seller = await newSeller();
+    await sale({ seller, paidAt: "2026-11-01T10:00:00Z" });
+    const first = await prepare(seller, "2026-12-01T10:00:00Z");
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const [onPayout] = await linesOf(first.payout.id);
+    await db
+      .update(payout)
+      .set({ failureReason: "stripe_transfer_outcome_unknown: api_error - dropped" })
+      .where(eq(payout.id, first.payout.id));
+    await adjustments.addPaymentLineToOpenPayoutOrCreateClawbackFull({
+      legalEntityId: seller,
+      paymentId: onPayout?.paymentId as string,
+      amount: "-25.00",
+      kind: "dispute",
+      sourceEventId: `evt_${randomUUID()}`,
+      note: "Dispute fixture",
+    });
+    expect(await repo.listHeldLineTotals(seller)).toEqual([
+      { legalEntityId: seller, lines: 1, amount: "-25.00" },
+    ]);
+    expect((await repo.listHeldLineTotals()).map((row) => row.legalEntityId)).toContain(seller);
+    // Stripe says the transfer never existed: the payout is open again and takes its lines back,
+    // so it cannot be paid without them.
+    await repo.updateStatus(first.payout.id, { status: "scheduled", failureReason: null });
+    expect(await repo.listHeldLineTotals(seller)).toEqual([]);
+    expect((await linesOf(first.payout.id)).map((l) => l.kind).sort()).toEqual(["dispute", "sale"]);
+    const [row] = await scheduled(seller);
+    expect(row).toMatchObject({ grossAmount: "975.00", netAmount: "875.00" });
+  });
+
+  it("a group dispute and a run for the same sellers never wait on each other's locks", async () => {
+    for (let round = 0; round < 4; round += 1) {
+      const [a, b] = [await newSeller(), await newSeller()];
+      const paymentA = await sale({ seller: a, paidAt: "2026-11-01T10:00:00Z" });
+      const paymentB = await sale({ seller: b, paidAt: "2026-11-01T10:00:00Z" });
+      await Promise.all([prepare(a, "2026-12-01T10:00:00Z"), prepare(b, "2026-12-01T10:00:00Z")]);
+      const group = runner.runInTransaction(async (tx) => {
+        // As a dispute over a group charge does: every seller's payout before any is moved.
+        await adjustments.lockOpenPayoutsForSellers({ legalEntityIds: [b, a], tx });
+        for (const [seller, paymentId] of [
+          [a, paymentA],
+          [b, paymentB],
+        ] as const) {
+          await adjustments.addPaymentLineToOpenPayoutOrCreateClawbackFull({
+            legalEntityId: seller,
+            paymentId,
+            amount: "-5.00",
+            kind: "dispute",
+            sourceEventId: `evt_${randomUUID()}`,
+            note: "Group dispute fixture",
+            tx,
+          });
+        }
+      });
+      await sale({ seller: a, paidAt: "2026-11-02T10:00:00Z" });
+      await sale({ seller: b, paidAt: "2026-11-02T10:00:00Z" });
+      // Neither side deadlocks: both finish, and each seller still has one open payout.
+      await Promise.all([
+        group,
+        prepare(a, "2026-12-02T10:00:00Z"),
+        prepare(b, "2026-12-02T10:00:00Z"),
+      ]);
+      expect(await scheduled(a)).toHaveLength(1);
+      expect(await scheduled(b)).toHaveLength(1);
+    }
   });
 
   describe("against a transfer that starts at the same time", () => {

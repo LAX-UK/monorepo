@@ -100,7 +100,10 @@ export function createPayoutSettlementRuntime(
     deps,
     transferInitiation,
     payoutAdjustments,
-    runPreparation: () => runPayoutPreparation(deps),
+    runPreparation: () =>
+      runPayoutPreparation(deps, {
+        log: input.log.child({ component: "payout_preparation" }),
+      }),
     runBulkSettlementWithTransfers: (opts) => {
       const port: BulkSettlementTransferPort = {
         initiateTransfer: (payoutId, transferOpts) =>

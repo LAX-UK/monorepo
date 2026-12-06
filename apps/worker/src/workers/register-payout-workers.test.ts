@@ -65,7 +65,8 @@ function register(
   } as never;
   registerPayoutWorkers(deps);
   const queue = captured.queues.find((q) => q.name === PAYOUT_SETTLEMENT_QUEUE_NAME);
-  return { queue, log, heartbeat };
+  const preparation = captured.queues.find((q) => q.name === "payout-preparation");
+  return { queue, preparation, log, heartbeat };
 }
 
 describe("registerPayoutWorkers weekly settlement", () => {
@@ -90,10 +91,10 @@ describe("registerPayoutWorkers weekly settlement", () => {
     expect(queue?.removeRepeatable).not.toHaveBeenCalled();
   });
 
-  it("registers the hourly preparation whether or not automatic settlement is on", () => {
+  it("registers the hourly preparation on its own queue whether or not automatic settlement is on", () => {
     for (const automatic of [true, false]) {
-      const { queue } = register(automatic);
-      expect(queue?.add).toHaveBeenCalledWith(
+      const { queue, preparation } = register(automatic);
+      expect(preparation?.add).toHaveBeenCalledWith(
         "payout-preparation",
         {},
         expect.objectContaining({
@@ -101,6 +102,8 @@ describe("registerPayoutWorkers weekly settlement", () => {
           repeat: { pattern: "10 * * * *", tz: "UTC" },
         }),
       );
+      // Never on the settlement queue, where a worker from before it existed would run the weekly job.
+      expect(queue?.add).not.toHaveBeenCalledWith("payout-preparation", {}, expect.anything());
     }
   });
 
@@ -204,7 +207,7 @@ describe("registerPayoutWorkers weekly settlement", () => {
     it("runs the preparation step, records its own heartbeat, and never the weekly run", async () => {
       const dispatch = prepared({ preparable: true, failed: 0, opened: 1 });
       const { heartbeat, log } = register(false, "x".repeat(32), dispatch);
-      await captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.(job);
+      await captured.processors["payout-preparation"]?.(job);
       expect(dispatch.handlers.runPayoutPreparation).toHaveBeenCalledOnce();
       expect(heartbeat).toHaveBeenCalledWith("payout-preparation");
       expect(heartbeat).not.toHaveBeenCalledWith("payout-settlement");
@@ -215,7 +218,7 @@ describe("registerPayoutWorkers weekly settlement", () => {
     it("does not call a pass healthy when a seller failed, so it is tried again next hour", async () => {
       const dispatch = prepared({ preparable: true, failed: 2 });
       const { heartbeat } = register(false, "x".repeat(32), dispatch);
-      await expect(captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.(job)).rejects.toThrow(
+      await expect(captured.processors["payout-preparation"]?.(job)).rejects.toThrow(
         /payout_preparation_failed_for_2_sellers/,
       );
       expect(heartbeat).not.toHaveBeenCalled();
@@ -224,14 +227,14 @@ describe("registerPayoutWorkers weekly settlement", () => {
     it("skips, with a warning and no heartbeat, while payout settlement is switched off", async () => {
       const dispatch = prepared({ disabled: true });
       const { heartbeat, log } = register(false, "x".repeat(32), dispatch);
-      await captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.(job);
+      await captured.processors["payout-preparation"]?.(job);
       expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("switched off"));
       expect(heartbeat).not.toHaveBeenCalled();
     });
 
     it("waits where the finance cron runs through the API, which has no preparation handler", async () => {
       const { log } = register(false, "x".repeat(32), { handlers: null });
-      await captured.processors[PAYOUT_SETTLEMENT_QUEUE_NAME]?.(job);
+      await captured.processors["payout-preparation"]?.(job);
       expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("runs through the API"));
     });
   });
