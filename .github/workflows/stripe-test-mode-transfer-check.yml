@@ -2,8 +2,8 @@ name: Stripe test-mode transfer check
 
 # Records how Stripe test mode treats a transfer that names a charge as its source: above the
 # charge, after a partial refund, one transfer per sale, and a transfer reversed in two parts.
-# Manual only. The script refuses any key that is not a test-mode secret key, needs no database,
-# and prints a JSON summary with no secrets in it (also shown in the job summary).
+# Manual only. The script refuses any key that is not a test-mode secret key and needs no
+# database. The JSON result is in the job log; a table per scenario is in the job summary.
 on:
   workflow_dispatch:
 
@@ -20,8 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: test
     timeout-minutes: 15
-    env:
-      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -29,17 +27,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      # Only the API and what it depends on; the check needs nothing else.
+      - run: pnpm install --frozen-lockfile --filter "@auction/api..."
       - name: Run the transfer check
-        run: pnpm --filter @auction/api check:stripe-transfers --summary-file "$RUNNER_TEMP/transfer-check.json"
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        run: pnpm --filter @auction/api check:stripe-transfers --markdown-file "$RUNNER_TEMP/transfer-check.md"
       - name: Show the summary
         if: always()
         run: |
-          if [ -f "$RUNNER_TEMP/transfer-check.json" ]; then
-            {
-              echo '### Stripe test-mode transfer check'
-              echo '```json'
-              cat "$RUNNER_TEMP/transfer-check.json"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/transfer-check.md" ]; then
+            cat "$RUNNER_TEMP/transfer-check.md" >> "$GITHUB_STEP_SUMMARY"
           fi

@@ -1,5 +1,11 @@
 import type Stripe from "stripe";
-import type { MoneyPosition, TransferCheckPort, TransferRequest, TransferView } from "./port.js";
+import type {
+  ChargeRequest,
+  MoneyPosition,
+  TransferCheckPort,
+  TransferRequest,
+  TransferView,
+} from "./port.js";
 
 /** Stripe's documented test values for a connected account; nothing here is real data. */
 const TEST_ACCOUNT_PARAMS: Stripe.AccountCreateParams = {
@@ -43,27 +49,49 @@ function sumGbp(entries: readonly { currency: string; amount: number }[] | undef
     .reduce((sum, e) => sum + e.amount, 0);
 }
 
+function idOf(value: string | { id: string } | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  return typeof value === "string" ? value : value.id;
+}
+
 function toTransferView(t: Stripe.Transfer): TransferView {
-  return { id: t.id, amount: t.amount, amountReversed: t.amount_reversed, reversed: t.reversed };
+  return {
+    id: t.id,
+    amount: t.amount,
+    amountReversed: t.amount_reversed,
+    reversed: t.reversed,
+    transferGroup: t.transfer_group ?? null,
+    sourceTransaction: idOf(t.source_transaction),
+    destinationPayment: idOf(t.destination_payment),
+  };
 }
 
 export class StripeSdkTransferCheckPort implements TransferCheckPort {
   constructor(
     private readonly stripe: Stripe,
+    private readonly runId: string,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async assertTestMode(): Promise<void> {
+  /** Tags everything the run creates so it can be found and told apart from real data. */
+  private get metadata() {
+    return { purpose: "transfer-check", runId: this.runId };
+  }
+
+  async assertTestMode(): Promise<"test"> {
     const balance = await this.stripe.balance.retrieve();
-    if (balance.livemode) {
-      throw new Error("stripe_transfer_check_refused: the key belongs to live mode.");
+    // Fails closed: only an explicit `false` counts as test mode.
+    if (balance.livemode !== false) {
+      throw new Error("stripe_transfer_check_refused: Stripe did not confirm test mode.");
     }
+    return "test";
   }
 
   async createConnectedAccount(idempotencyKey: string): Promise<{ id: string }> {
     const account = await this.stripe.accounts.create(
       {
         ...TEST_ACCOUNT_PARAMS,
+        metadata: this.metadata,
         tos_acceptance: {
           date: Math.floor(this.now().getTime() / 1000),
           ip: "127.0.0.1",
@@ -74,12 +102,22 @@ export class StripeSdkTransferCheckPort implements TransferCheckPort {
     return { id: account.id };
   }
 
-  async createCharge(amount: number, idempotencyKey: string): Promise<{ chargeId: string }> {
+  async transfersCapability(accountId: string): Promise<string> {
+    const account = await this.stripe.accounts.retrieve(accountId);
+    return account.capabilities?.transfers ?? "inactive";
+  }
+
+  async createCharge({
+    amount,
+    funds,
+    idempotencyKey,
+  }: ChargeRequest): Promise<{ chargeId: string }> {
     const intent = await this.stripe.paymentIntents.create(
       {
         amount,
         currency: CURRENCY,
-        payment_method: "pm_card_bypassPending",
+        metadata: this.metadata,
+        payment_method: funds === "available" ? "pm_card_bypassPending" : "pm_card_visa",
         confirm: true,
         automatic_payment_methods: { enabled: true, allow_redirects: "never" },
         description: "Test-mode transfer check",
@@ -100,7 +138,7 @@ export class StripeSdkTransferCheckPort implements TransferCheckPort {
     idempotencyKey: string,
   ): Promise<{ status: string }> {
     const refund = await this.stripe.refunds.create(
-      { charge: chargeId, amount },
+      { charge: chargeId, amount, metadata: this.metadata },
       { idempotencyKey },
     );
     return { status: refund.status ?? "unknown" };
@@ -114,6 +152,7 @@ export class StripeSdkTransferCheckPort implements TransferCheckPort {
         destination: request.destination,
         source_transaction: request.sourceCharge,
         transfer_group: request.transferGroup,
+        metadata: this.metadata,
       },
       { idempotencyKey: request.idempotencyKey },
     );
@@ -127,7 +166,7 @@ export class StripeSdkTransferCheckPort implements TransferCheckPort {
   ): Promise<{ amount: number }> {
     const reversal = await this.stripe.transfers.createReversal(
       transferId,
-      { amount },
+      { amount, metadata: this.metadata },
       { idempotencyKey },
     );
     return { amount: reversal.amount };
@@ -135,6 +174,13 @@ export class StripeSdkTransferCheckPort implements TransferCheckPort {
 
   async getTransfer(transferId: string): Promise<TransferView> {
     return toTransferView(await this.stripe.transfers.retrieve(transferId));
+  }
+
+  async listTransfers(destinationAccountId: string): Promise<TransferView[]> {
+    const transfers = await this.stripe.transfers
+      .list({ destination: destinationAccountId, limit: 100 })
+      .autoPagingToArray({ limit: 1000 });
+    return transfers.map(toTransferView);
   }
 
   async balance(connectedAccountId?: string): Promise<MoneyPosition> {

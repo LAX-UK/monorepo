@@ -23,7 +23,7 @@
     "backfill:dispute-cases": "tsx scripts/backfill-dispute-cases.ts",
     "backfill:sale-paddles": "tsx scripts/backfill-sale-paddles.ts",
     "repair:group-refund-totals": "tsx scripts/repair-group-refund-totals.ts",
-    "check:stripe-transfers": "tsx src/scripts/stripe-test-mode-transfer-check.ts",
+    "check:stripe-transfers": "tsx scripts/stripe-test-mode-transfer-check.ts",
     "check:admin-dip": "node scripts/check-admin-routes-dip.mjs",
     "check:bidding-dip": "node scripts/check-bidding-routes-dip.mjs",
     "check:org-dip": "node scripts/check-org-routes-dip.mjs",

@@ -10,6 +10,9 @@ export interface TransferView {
   readonly amount: number;
   readonly amountReversed: number;
   readonly reversed: boolean;
+  readonly transferGroup: string | null;
+  readonly sourceTransaction: string | null;
+  readonly destinationPayment: string | null;
 }
 
 export interface TransferRequest {
@@ -20,12 +23,22 @@ export interface TransferRequest {
   readonly idempotencyKey: string;
 }
 
+/** "available": funds usable at once. "pending": a plain test card, funds settle days later. */
+export type ChargeFunds = "available" | "pending";
+
+export interface ChargeRequest {
+  readonly amount: number;
+  readonly funds: ChargeFunds;
+  readonly idempotencyKey: string;
+}
+
 export interface TransferCheckPort {
-  /** Throws unless the key's account is in test mode. */
-  assertTestMode(): Promise<void>;
+  /** Resolves "test" only when Stripe says the key is in test mode; throws for anything else. */
+  assertTestMode(): Promise<"test">;
   createConnectedAccount(idempotencyKey: string): Promise<{ id: string }>;
-  /** A confirmed test charge whose funds are available straight away. */
-  createCharge(amount: number, idempotencyKey: string): Promise<{ chargeId: string }>;
+  /** The status of the account's transfers capability ("active", "pending", ...). */
+  transfersCapability(accountId: string): Promise<string>;
+  createCharge(request: ChargeRequest): Promise<{ chargeId: string }>;
   refundCharge(
     chargeId: string,
     amount: number,
@@ -38,6 +51,8 @@ export interface TransferCheckPort {
     idempotencyKey: string,
   ): Promise<{ amount: number }>;
   getTransfer(transferId: string): Promise<TransferView>;
+  /** Every transfer sent to the account, however it was created. */
+  listTransfers(destinationAccountId: string): Promise<TransferView[]>;
   /** GBP position of the platform, or of a connected account when an id is given. */
   balance(connectedAccountId?: string): Promise<MoneyPosition>;
   deleteConnectedAccount(accountId: string): Promise<void>;

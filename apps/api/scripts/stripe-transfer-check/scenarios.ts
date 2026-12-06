@@ -1,4 +1,4 @@
-import type { TransferCheckPort, TransferView } from "./port.js";
+import type { ChargeFunds, TransferCheckPort, TransferView } from "./port.js";
 import type { StepRecorder } from "./recorder.js";
 
 /** Amounts are pence (GBP). */
@@ -23,11 +23,12 @@ async function charge(
   scenario: string,
   label: string,
   amount: number,
+  funds: ChargeFunds = "available",
 ): Promise<string | undefined> {
   const id = `${scenario}.${label}.charge`;
   const result = await recorder.run(
-    { id, scenario, description: `Charge ${label}`, request: { amount } },
-    () => port.createCharge(amount, recorder.idempotencyKey(id)),
+    { id, scenario, kind: "setup", description: `Charge ${label}`, request: { amount, funds } },
+    () => port.createCharge({ amount, funds, idempotencyKey: recorder.idempotencyKey(id) }),
     (r) => ({ chargeId: r.chargeId }),
   );
   return result?.chargeId;
@@ -42,14 +43,21 @@ async function refund(
 ): Promise<void> {
   const id = `${scenario}.${label}.refund`;
   await recorder.run(
-    { id, scenario, description: `Refund part of ${label}`, request: { amount } },
+    { id, scenario, kind: "setup", description: `Refund part of ${label}`, request: { amount } },
     () => port.refundCharge(chargeId, amount, recorder.idempotencyKey(id)),
     (r) => ({ status: r.status }),
   );
 }
 
 function describeTransfer(t: TransferView) {
-  return { transferId: t.id, amount: t.amount, amountReversed: t.amountReversed };
+  return {
+    transferId: t.id,
+    amount: t.amount,
+    amountReversed: t.amountReversed,
+    transferGroup: t.transferGroup,
+    sourceTransaction: t.sourceTransaction,
+    destinationPayment: t.destinationPayment,
+  };
 }
 
 async function transfer(
@@ -58,6 +66,7 @@ async function transfer(
   label: string,
   sourceCharge: string,
   amount: number,
+  control = false,
 ): Promise<TransferView | undefined> {
   const { port, recorder, transfers } = context;
   const id = `${scenario}.${label}.transfer`;
@@ -65,6 +74,8 @@ async function transfer(
     {
       id,
       scenario,
+      kind: "probe",
+      control,
       description: `Transfer for ${label} with the charge as its source`,
       request: { amount, sourceCharge: label },
     },
@@ -91,7 +102,13 @@ async function reverse(
 ): Promise<void> {
   const id = `${scenario}.${label}.reversal`;
   await recorder.run(
-    { id, scenario, description: `Reverse part of the transfer (${label})`, request: { amount } },
+    {
+      id,
+      scenario,
+      kind: "probe",
+      description: `Reverse part of the transfer (${label})`,
+      request: { amount },
+    },
     () => port.reverseTransfer(transferId, amount, recorder.idempotencyKey(id)),
     (r) => ({ amount: r.amount }),
   );
@@ -105,7 +122,13 @@ async function readTransfer(
 ): Promise<void> {
   const id = `${scenario}.${label}.read`;
   await recorder.run(
-    { id, scenario, description: `Read the transfer back (${label})`, request: {} },
+    {
+      id,
+      scenario,
+      kind: "probe",
+      description: `Read the transfer back (${label})`,
+      request: {},
+    },
     () => port.getTransfer(transferId),
     (t) => ({ ...describeTransfer(t), reversed: t.reversed }),
   );
@@ -115,7 +138,7 @@ const exactCharge: Scenario = {
   name: "exact-charge",
   async run(context) {
     const chargeId = await charge(context, this.name, "sale", CHARGE);
-    if (chargeId) await transfer(context, this.name, "sale", chargeId, CHARGE);
+    if (chargeId) await transfer(context, this.name, "sale", chargeId, CHARGE, true);
   },
 };
 
@@ -151,6 +174,26 @@ const partlyRefundedCharge: Scenario = {
       await refund(context, this.name, label, chargeId, REFUND);
       await transfer(context, this.name, label, chargeId, amount);
     }
+  },
+};
+
+const transferThenRefund: Scenario = {
+  name: "transfer-then-refund",
+  async run(context) {
+    const chargeId = await charge(context, this.name, "sale", 5_000);
+    if (!chargeId) return;
+    await transfer(context, this.name, "whole-charge", chargeId, 5_000);
+    await refund(context, this.name, "sale", chargeId, REFUND);
+    await transfer(context, this.name, "part-3000", chargeId, 3_000);
+    await transfer(context, this.name, "part-2000", chargeId, 2_000);
+  },
+};
+
+const pendingFunds: Scenario = {
+  name: "pending-funds",
+  async run(context) {
+    const chargeId = await charge(context, this.name, "sale", CHARGE, "pending");
+    if (chargeId) await transfer(context, this.name, "sale", chargeId, CHARGE);
   },
 };
 
@@ -200,6 +243,8 @@ export const SCENARIOS: readonly Scenario[] = [
   moreThanCharge,
   twoTransfersOneCharge,
   partlyRefundedCharge,
+  transferThenRefund,
+  pendingFunds,
   multiSalePayout,
   partialThenSecondReversal,
 ];
