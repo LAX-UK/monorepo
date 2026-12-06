@@ -639,7 +639,12 @@ describe.skipIf(!HAS_DB)("preparing a seller's open payout (integration)", () =>
           transfers.initiateTransfer(first.payout.id, { keepScheduledOnTransferFailure: true }),
           prepare(seller, "2026-12-02T10:00:00Z"),
         ]);
-        expect(sent.ok).toBe(true);
+        // The transfer may lose the race for the payout's row to the run, and then refuses; what
+        // holds either way is that nothing was sent that the payout did not hold.
+        if (!sent.ok) {
+          expect(store).toHaveLength(0);
+          continue;
+        }
         const [row] = await db.select().from(payout).where(eq(payout.id, first.payout.id));
         const lines = await linesOf(first.payout.id);
         const net = lines.reduce((sum, l) => sum + Math.round(Number(l.amount) * 90), 0);

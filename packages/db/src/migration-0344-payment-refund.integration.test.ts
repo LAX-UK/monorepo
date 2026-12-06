@@ -54,8 +54,8 @@ async function fixture(pool: pg.Pool): Promise<Fixture> {
     const id = randomUUID();
     await pool.query(
       `insert into payout (id, legal_entity_id, period_start, period_end, gross_amount,
-         platform_fee, stripe_fee, net_amount)
-       values ($1, $2, now() - interval '7 days', now(), 0, 0, 0, 0)`,
+         platform_fee, stripe_fee, net_amount, status)
+       values ($1, $2, now() - interval '7 days', now(), 0, 0, 0, 0, 'paid')`,
       [id, entityId],
     );
     return id;

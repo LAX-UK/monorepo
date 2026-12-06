@@ -102,9 +102,8 @@ describe.skipIf(!url)("migration 0378 payout seller terms (database)", { timeout
       [paymentId, lotId, sellerId],
     );
     payoutId = await one(
-      `insert into payout (legal_entity_id, period_start, period_end, gross_amount, platform_fee, stripe_fee, net_amount)
-       values ($1, now() - interval '1 day', now(), 0, 0, 0, 0) returning id`,
-      [sellerId],
+      `insert into payout (legal_entity_id, period_start, period_end, gross_amount, platform_fee, stripe_fee, net_amount, status)
+       values ($1, now() - interval '1 day', now(), 0, 0, 0, 0, 'paid') returning id`[sellerId],
     );
   });
 
@@ -231,8 +230,8 @@ describe.skipIf(!url)("migration 0378 rollback", { timeout: 120_000 }, () => {
       const refundLine = (amount: string, buyerRefundPence: number | null, note: string) =>
         pool.query(
           `with p as (
-             insert into payout (legal_entity_id, period_start, period_end, gross_amount, platform_fee, stripe_fee, net_amount)
-             values ($1, now() - interval '1 day', now(), 0, 0, 0, 0) returning id
+             insert into payout (legal_entity_id, period_start, period_end, gross_amount, platform_fee, stripe_fee, net_amount, status)
+             values ($1, now() - interval '1 day', now(), 0, 0, 0, 0, 'paid') returning id
            )
            insert into payout_line (payout_id, payment_id, amount, kind, note, buyer_refund_pence)
            select p.id, $2, $3, 'refund', $4, $5 from p`,
@@ -272,8 +271,8 @@ describe.skipIf(!url)("migration 0378 rollback", { timeout: 120_000 }, () => {
       const refundLine = (amount: string, buyerRefundPence: number | null, note: string) =>
         pool.query(
           `with p as (
-             insert into payout (legal_entity_id, period_start, period_end, gross_amount, platform_fee, stripe_fee, net_amount)
-             values ($1, now() - interval '1 day', now(), 0, 0, 0, 0) returning id
+             insert into payout (legal_entity_id, period_start, period_end, gross_amount, platform_fee, stripe_fee, net_amount, status)
+             values ($1, now() - interval '1 day', now(), 0, 0, 0, 0, 'paid') returning id
            )
            insert into payout_line (payout_id, payment_id, amount, kind, note, buyer_refund_pence)
            select p.id, $2, $3, 'refund', $4, $5 from p`,

@@ -6,7 +6,7 @@ import {
   AutomaticPayoutRunSkippedError,
 } from "../jobs/automatic-payout-run.js";
 
-type Processor = () => Promise<void>;
+type Processor = (job?: { name: string }) => Promise<void>;
 type FakeQueue = {
   name: string;
   add: ReturnType<typeof vi.fn>;

@@ -583,6 +583,21 @@ export async function writeCatalogue(db: Db, catalogue: DemoCatalogue, base: Bas
   }
 
   for (const payout of catalogue.payouts) {
+    if (payout.status === "scheduled") {
+      // A seller has one open payout: when an earlier step of the seed already opened theirs, the
+      // due payout is that one and nothing more is added.
+      const open = await db
+        .select({ id: schema.payout.id })
+        .from(schema.payout)
+        .where(
+          and(
+            eq(schema.payout.legalEntityId, payout.legalEntityId),
+            eq(schema.payout.status, "scheduled"),
+          ),
+        )
+        .limit(1);
+      if (open[0] && open[0].id !== payout.id) continue;
+    }
     const settled = paidFor(payout.hammer);
     const fee = commissionOn(payout.hammer);
     await db
