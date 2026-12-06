@@ -163,7 +163,6 @@ export type WorkerContainer = {
 };
 
 export function createWorkerContainer(): WorkerContainer {
-  const processStartedAt = new Date();
   const env = loadWorkerEnv();
   assertLifecycleExecutionOwner(env);
   if (env.EMAIL_PROVIDER === "postmark" && !env.POSTMARK_SERVER_TOKEN?.trim()) {
@@ -880,9 +879,7 @@ export function createWorkerContainer(): WorkerContainer {
       const recordingFrom = checkLaxAuctionsRecordingFrom(
         env.LAX_AUCTIONS_RECORDING_FROM,
         new Date(),
-        processStartedAt,
       );
-      if (recordingFrom.warning) log.warn(recordingFrom.warning);
       if (recordingFrom.problem) throw new Error(recordingFrom.problem);
     },
   };

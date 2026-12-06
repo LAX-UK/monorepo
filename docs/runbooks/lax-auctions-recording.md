@@ -14,7 +14,7 @@ the worker projector). A joined event only counts for an account created at or a
 - a value in the future drops every account created until then, and the worker refuses to start
   with one;
 - a value long before the moment it was configured counts accounts that were created before the
-  records were kept, and the worker logs a warning when it is more than a day before its start.
+  records were kept. The worker does not check this, so set it to the moment it is configured.
 
 The worker checks the value when it starts. Changing it needs a restart of the API and the worker.
 
