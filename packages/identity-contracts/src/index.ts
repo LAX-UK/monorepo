@@ -257,6 +257,7 @@ export {
   userIdentityMergedPayloadSchemaV1,
   userIdentityDeletedPayloadSchemaV1,
   userSessionRevokedPayloadSchemaV1,
+  userLaxAuctionsJoinedPayloadSchemaV1,
   userCredentialChangedPayloadSchemaV1,
   userProfileUpdatedPayloadSchemaV1,
   type IdentityEventPayloadV1,
@@ -271,6 +272,7 @@ export {
   type UserIdentityMergedPayloadV1,
   type UserIdentityDeletedPayloadV1,
   type UserSessionRevokedPayloadV1,
+  type UserLaxAuctionsJoinedPayloadV1,
   type UserCredentialChangedPayloadV1,
   type UserProfileUpdatedPayloadV1,
 } from "./events.js";

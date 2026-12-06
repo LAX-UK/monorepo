@@ -457,6 +457,8 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   "user.unconfirmed_password_removed": new Set(["provider"]),
   /** Which provider was refused and whether it was a link or a sign-in; nothing personal. */
   "user.social_link_refused_staff": new Set(["provider", "attempt"]),
+  /** The person is the aggregate and the time is the account's creation; no personal field. */
+  "user.lax_auctions_joined": new Set(),
   "auth.forgot_password_requested": new Set(),
   "auth.password_credential_enabled": new Set(),
   "auth.email_change_started": new Set(),

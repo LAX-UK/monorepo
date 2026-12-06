@@ -11,7 +11,7 @@ import {
  */
 export const LEGAL_ACCEPTANCE_FIELD = "legalAcceptance";
 
-const EMAIL_SIGN_UP_PATH = "/sign-up/email";
+export const EMAIL_SIGN_UP_PATH = "/sign-up/email";
 
 type EndpointContext = { path?: string | undefined; body?: unknown } | null | undefined;
 

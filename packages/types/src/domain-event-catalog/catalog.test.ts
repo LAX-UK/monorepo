@@ -4,6 +4,7 @@ import {
   DOMAIN_EVENT_REGISTRY,
   bidFirstForUserPayloadSchemaV1,
   bidOutbidPayloadSchemaV1,
+  listDomainEventTypesForConsumer,
   parseDomainEventPayload,
 } from "./index.js";
 
@@ -21,6 +22,22 @@ describe("DOMAIN_EVENT_REGISTRY", () => {
     expect(DOMAIN_EVENT_REGISTRY["payment.dispute_opened"]?.consumers).toEqual([
       "notification_fanout",
     ]);
+  });
+
+  it("keeps the joined-via-LAX-Auctions event away from the CRM sync and every other consumer", () => {
+    expect(DOMAIN_EVENT_REGISTRY["user.lax_auctions_joined"]?.consumers).toEqual([]);
+    expect(listDomainEventTypesForConsumer("zoho")).not.toContain("user.lax_auctions_joined");
+  });
+
+  it("holds the joined event to ids and a time, with one event per account", () => {
+    const entry = DOMAIN_EVENT_REGISTRY["user.lax_auctions_joined"];
+    expect(entry?.idempotencyPolicy).toBe("aggregate_event_unique");
+    expect(entry?.piiClassification).toBe("none");
+    const payload = { schemaVersion: 1, subjectId: "u1", joinedAt: "2027-01-11T10:00:00.000Z" };
+    expect(parseDomainEventPayload("user.lax_auctions_joined", 1, payload).ok).toBe(true);
+    expect(parseDomainEventPayload("user.lax_auctions_joined", 1, { subjectId: "u1" }).ok).toBe(
+      false,
+    );
   });
 
   it("parses v1 fixtures for newly frozen bid events", () => {

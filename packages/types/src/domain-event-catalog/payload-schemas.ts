@@ -149,6 +149,12 @@ export const userSocialLinkRefusedStaffPayloadSchemaV1 = z.object({
   refusedAt: rfc3339Timestamp,
 });
 
+export const userLaxAuctionsJoinedPayloadSchemaV1 = z.object({
+  schemaVersion: z.literal(1),
+  subjectId: z.string(),
+  joinedAt: rfc3339Timestamp,
+});
+
 export const userEmailVerifiedPayloadSchemaV1 = z.object({
   userId: z.string(),
   email: z.string(),

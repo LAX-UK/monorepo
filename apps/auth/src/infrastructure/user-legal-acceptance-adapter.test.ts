@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@better-auth/core/context", () => ({ getCurrentAuthContext: async () => state.context }));
 vi.mock("better-auth/api", () => ({ getOAuthState: async () => state.oauth }));
 
-function setup(recordFails = false) {
+function setup(recordFails = false, publishFails = false) {
   const inserted: unknown[] = [];
   const tx = {
     insert: vi.fn(() => ({
@@ -29,13 +29,32 @@ function setup(recordFails = false) {
     }),
   };
   const direct = vi.fn(async () => ({ id: "direct" }));
-  const inTx = vi.fn(async () => ({ id: "user-1" }));
+  const createdAt = new Date("2027-01-11T10:00:00.000Z");
+  const inTx = vi.fn(async () => ({ id: "user-1", createdAt }));
   const base = { create: direct, transaction: vi.fn() };
+  const publish = vi.fn(async () => {
+    if (publishFails) throw new Error("publish failed");
+  });
   const wrapped = wrapUserLegalAcceptanceAdapter(base as never, {
     db: db as never,
     adapterOn: () => ({ create: inTx, transaction: vi.fn() }) as never,
+    events: { publish },
   });
-  return { wrapped, direct, inTx, inserted, committed: () => committed };
+  const withoutEvents = wrapUserLegalAcceptanceAdapter(base as never, {
+    db: db as never,
+    adapterOn: () => ({ create: inTx, transaction: vi.fn() }) as never,
+  });
+  return {
+    wrapped,
+    withoutEvents,
+    direct,
+    inTx,
+    inserted,
+    publish,
+    tx,
+    createdAt,
+    committed: () => committed,
+  };
 }
 
 describe("wrapUserLegalAcceptanceAdapter", () => {
@@ -71,5 +90,74 @@ describe("wrapUserLegalAcceptanceAdapter", () => {
     const s = setup();
     await s.wrapped.create({ model: "session", data: {} });
     expect(s.direct).toHaveBeenCalledOnce();
+  });
+
+  describe("joined via LAX Auctions", () => {
+    const marked = {
+      path: "/sign-up/email",
+      body: { legalAcceptance: { product: "bid" }, signUpVia: "lax_auctions" },
+    };
+
+    it("stores the event in the user's transaction, with the account's creation time", async () => {
+      state.context = marked;
+      const s = setup();
+      await s.wrapped.create({ model: "user", data: {} });
+      expect(s.publish).toHaveBeenCalledOnce();
+      expect(s.publish).toHaveBeenCalledWith(
+        { type: "user.lax_auctions_joined", userId: "user-1", joinedAt: s.createdAt },
+        { transaction: s.tx },
+      );
+      expect(s.committed()).toBe(true);
+    });
+
+    it("works for a social sign-up through the provider state", async () => {
+      state.context = { path: "/callback/google" };
+      state.oauth = { legalAcceptance: { product: "bid" }, signUpVia: "lax_auctions" };
+      const s = setup();
+      await s.wrapped.create({ model: "user", data: {} });
+      expect(s.publish).toHaveBeenCalledOnce();
+    });
+
+    it("does not commit the user when the event cannot be stored", async () => {
+      state.context = marked;
+      const s = setup(false, true);
+      await expect(s.wrapped.create({ model: "user", data: {} })).rejects.toThrow("publish failed");
+      expect(s.committed()).toBe(false);
+    });
+
+    it("stores nothing for a sign-up without the marker, exactly as before", async () => {
+      state.context = { path: "/sign-up/email", body: { legalAcceptance: { product: "bid" } } };
+      state.oauth = null;
+      const s = setup();
+      await s.wrapped.create({ model: "user", data: {} });
+      expect(s.publish).not.toHaveBeenCalled();
+      expect(s.inserted).toHaveLength(1);
+    });
+
+    it("ignores a marker with another value", async () => {
+      state.context = { path: "/sign-up/email", body: { signUpVia: "shop" } };
+      state.oauth = null;
+      const s = setup();
+      await s.wrapped.create({ model: "user", data: {} });
+      expect(s.publish).not.toHaveBeenCalled();
+      expect(s.direct).toHaveBeenCalledOnce();
+    });
+
+    it("ignores the marker on a sign-in that creates nothing", async () => {
+      state.context = { path: "/sign-in/email", body: { signUpVia: "lax_auctions" } };
+      state.oauth = null;
+      const s = setup();
+      await s.wrapped.create({ model: "session", data: {} });
+      expect(s.publish).not.toHaveBeenCalled();
+    });
+
+    it("writes no event without a publisher", async () => {
+      state.context = marked;
+      state.oauth = null;
+      const s = setup();
+      await s.withoutEvents.create({ model: "user", data: {} });
+      expect(s.publish).not.toHaveBeenCalled();
+      expect(s.inserted).toHaveLength(1);
+    });
   });
 });
