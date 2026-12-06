@@ -1232,7 +1232,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       payment_id: string | null;
       payout_id: string | null;
       held_legal_entity_id: string | null;
-      held_cause: "dispute" | "refund" | "staff" | null;
+      held_cause: "dispute" | "refund" | "staff" | "recovery" | null;
       legal_entity_id: string;
     }>(sql`
       SELECT l.id, l.kind, l.payment_id, l.payout_id, l.held_legal_entity_id, l.held_cause,

@@ -438,7 +438,7 @@ export async function reconcileStripeTransfer(
     // sees the previous status and emits its payout event only on a real transition.
     const row = await r.findByIdForUpdate(found.id);
     if (!row) return { payout: null, problem: false };
-    // A transfer that was reversed by staff or Stripe is never re-marked paid by a late event.
+    // A reversed payout is never re-marked paid by a late event.
     if (row.status === "reversed" && patch.status === "paid")
       return { payout: row, problem: false };
     const previousStatus = row.status;
@@ -460,42 +460,6 @@ export async function reconcileStripeTransfer(
           currency: updated.currency,
           processedAt: updated.processedAt?.toISOString() ?? null,
           via: "stripe_reconcile",
-        },
-        actorUserId: null,
-        actingLegalEntityId: updated.legalEntityId,
-      });
-    }
-
-    if (
-      updated.status === "reversed" &&
-      previousStatus !== "reversed" &&
-      input.stripeEventId &&
-      input.reversedAmountCents !== undefined
-    ) {
-      const negativeAmount = (-(input.reversedAmountCents / 100)).toFixed(2);
-      await r.insertLine({
-        payoutId: updated.id,
-        paymentId: null,
-        amount: negativeAmount,
-        kind: "reversal",
-        createdByUserId: null,
-        note: `Transfer reversed: ${input.stripeTransferId}`,
-        sourceEventId: input.stripeEventId,
-      });
-      if (deps.payoutAdjustments) {
-        await deps.payoutAdjustments.recalculateTotalsFromLines(r, updated.id);
-      }
-
-      await publisher.withTx(tx).publish({
-        aggregateType: "payout",
-        aggregateId: updated.id,
-        eventType: "payout.transfer_reversed",
-        payload: {
-          legalEntityId: updated.legalEntityId,
-          stripeTransferId: updated.stripeTransferId,
-          reversedAmountCents: input.reversedAmountCents,
-          currency: updated.currency,
-          stripeEventId: input.stripeEventId,
         },
         actorUserId: null,
         actingLegalEntityId: updated.legalEntityId,

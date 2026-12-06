@@ -57,7 +57,7 @@ export type PayoutLineLocationRow = {
   payoutId: string | null;
   /** Whose next payout the line is held for; null while it is on a payout. */
   heldLegalEntityId: string | null;
-  heldCause: "dispute" | "refund" | "staff" | null;
+  heldCause: "dispute" | "refund" | "staff" | "recovery" | null;
   /** The seller the line belongs to: its payout's, or the one it is held for. */
   legalEntityId: string;
 };
@@ -101,7 +101,7 @@ export type HoldLineInput = {
   note: string | null;
   sourceEventId?: string | null;
   buyerRefundPence?: number | null;
-  cause: "dispute" | "refund" | "staff";
+  cause: "dispute" | "refund" | "staff" | "recovery";
   reason: string;
 };
 

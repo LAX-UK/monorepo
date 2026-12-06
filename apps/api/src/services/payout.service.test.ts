@@ -753,47 +753,6 @@ describe("PayoutService.reconcileStripeTransfer", () => {
     );
   });
 
-  it("inserts negative payout line and emits payout.transfer_reversed event on reversal", async () => {
-    const before = payout({ stripeTransferId: "tr_1", status: "paid" });
-    const after = payout({ stripeTransferId: "tr_1", status: "reversed" });
-    const insertLine = vi.fn().mockResolvedValue({
-      id: "line-rev",
-      payoutId: "po1",
-      paymentId: null,
-      amount: "-950.00",
-      kind: "reversal",
-      createdByUserId: null,
-      note: "Transfer reversed: tr_1",
-      createdAt: new Date(),
-    });
-    const repo = makeRepo({
-      findByStripeTransferId: vi.fn().mockResolvedValue(before),
-      findByIdForUpdate: vi.fn().mockResolvedValue(before),
-      reconcileStripeTransfer: vi.fn().mockResolvedValue(after),
-      insertLine,
-    });
-    const publish = vi.fn().mockResolvedValue(undefined);
-    const svc = serviceFor(repo, publish);
-
-    const result = await svc.reconcileStripeTransfer({
-      stripeTransferId: "tr_1",
-      status: "reversed",
-      stripeEventId: "evt_rev_123",
-      reversedAmountCents: 95000,
-    });
-
-    expect(result?.status).toBe("reversed");
-    expect(insertLine).toHaveBeenCalledWith(
-      expect.objectContaining({ amount: "-950.00", sourceEventId: "evt_rev_123" }),
-    );
-    expect(publish).toHaveBeenCalledTimes(1);
-    const publishCall = publish.mock.calls[0]?.[0];
-    expect(publishCall.eventType).toBe("payout.transfer_reversed");
-    expect(publishCall.aggregateId).toBe("po1");
-    expect(publishCall.payload.reversedAmountCents).toBe(95000);
-    expect(publishCall.payload.stripeEventId).toBe("evt_rev_123");
-  });
-
   it("does not mark a reversed payout paid again on a late transfer event", async () => {
     const reversed = payout({ stripeTransferId: "tr_1", status: "reversed" });
     const publish = vi.fn().mockResolvedValue(undefined);

@@ -25,7 +25,9 @@ import type {
   MarkPaidInput,
   PayoutWithLines,
   PendingPayoutPreview,
+  RecordTransferReversalsInput,
   StripeTransferReconciliationInput,
+  StripeTransferReversalsOutcome,
 } from "./interfaces/payout.js";
 import {
   PayoutNotFoundError,
@@ -60,6 +62,7 @@ import {
   payoutRepoForTx,
 } from "./payout/payout-helpers.js";
 import type { IPayoutProblemNotifier } from "./payout/payout-problem-notifier.js";
+import { recordTransferReversals } from "./payout/payout-reversals.js";
 import {
   createSettlement,
   moveHeldLineBack,
@@ -204,6 +207,12 @@ export class PayoutService implements IPayoutService {
 
   reconcileStripeTransfer(input: StripeTransferReconciliationInput): Promise<Payout | null> {
     return reconcileStripeTransfer(this.deps, input);
+  }
+
+  recordTransferReversals(
+    input: RecordTransferReversalsInput,
+  ): Promise<StripeTransferReversalsOutcome> {
+    return recordTransferReversals(this.deps, input);
   }
 
   adminManualReverse(

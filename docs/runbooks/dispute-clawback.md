@@ -44,3 +44,24 @@ Choose one option with finance/legal approval:
    payout according to finance policy.
 3. Notify the seller finance contact of the outcome and retain Stripe/Xero
    references for audit.
+
+## How recovered money is recorded
+
+What a seller owes sits as a negative balance on their one open payout, and new sales join that
+payout, so the next payment is reduced by it. Two things clear it earlier, each as a positive
+`reversal` line on the same payout:
+
+- **Part of a paid Stripe transfer taken back.** Each Stripe reversal is recorded once, by its
+  Stripe reversal ID, with its own amount, however many times or in whatever order Stripe reports
+  it. The transfer's reversed total is the sum of its reversals. The payout stays `paid` and shows
+  as partly reversed; it becomes `reversed` only when every one of its transfers is reversed in full.
+- **Money received from the seller.** Staff record the date, the method and a reference (each
+  reference once per seller), for no more than the seller owes.
+
+Both are refused while the open payout is being paid; a reversal Stripe makes in that time is
+recorded at once and its credit waits for the seller's next payout. Writing a balance off is not
+part of this.
+
+Checking a recovery: the `payout.disbursement_reversed` and `payout.recovery_recorded` events on the
+payout's history give the amount, the transfer or reference, and what was left owed.
+

@@ -8,11 +8,23 @@ import {
   transferStatusFromEvent,
 } from "./connect-transfer-shared.js";
 
+/** A reversal of a transfer, as the payout ledger records it. */
+export type TransferReversalFact = { id: string; amountMinor: number };
+
+/** Lists every reversal Stripe holds for a transfer, when the event does not carry them all. */
+export type TransferReversalLister = (stripeTransferId: string) => Promise<TransferReversalFact[]>;
+
+const factOf = (reversal: Stripe.TransferReversal): TransferReversalFact => ({
+  id: reversal.id,
+  amountMinor: reversal.amount,
+});
+
 /** Reconciles Stripe transfer webhooks into payout ledger state. */
 export class ConnectTransferWebhookService {
   constructor(
     private readonly transactionRunner: ITransactionRunner,
     private readonly payoutService: IPayoutMaintenanceService,
+    private readonly listReversals?: TransferReversalLister,
   ) {}
 
   async handleTransferEvent(event: Stripe.Event): Promise<{ processed: boolean }> {
@@ -22,8 +34,10 @@ export class ConnectTransferWebhookService {
     }
 
     const transfer = event.data.object as Stripe.Transfer;
-    const isReversal = eventType === "transfer.reversed";
     const isMetadataOnly = eventType === "transfer.updated";
+    // Read before the transaction: no Stripe call is made while a claim or lock is held.
+    const reversals =
+      eventType === "transfer.reversed" ? await this.reversalsOf(transfer) : undefined;
 
     return this.transactionRunner.runInTransaction(async (tx) => {
       const { claimed } = await tryClaimProcessedStripeEvent(
@@ -39,6 +53,17 @@ export class ConnectTransferWebhookService {
         return { processed: true };
       }
 
+      if (reversals) {
+        const outcome = await this.payoutService.recordTransferReversals({
+          stripeTransferId: transfer.id,
+          payoutId: transfer.metadata?.payoutId,
+          transferAmountMinor: transfer.amount,
+          reversals,
+          stripeEventId: event.id,
+        });
+        return { processed: outcome.known };
+      }
+
       const reconciled = await this.payoutService.reconcileStripeTransfer({
         stripeTransferId: transfer.id,
         payoutId: transfer.metadata?.payoutId,
@@ -46,14 +71,25 @@ export class ConnectTransferWebhookService {
         stripeFee: stripeFeeFromTransfer(transfer),
         failureReason: transfer.metadata?.failureReason ?? null,
         occurredAt: transfer.created ? new Date(transfer.created * 1000) : new Date(),
-        ...(isReversal
-          ? {
-              stripeEventId: event.id,
-              reversedAmountCents: transfer.amount_reversed ?? transfer.amount,
-            }
-          : {}),
       });
       return { processed: reconciled !== null };
     });
+  }
+
+  /**
+   * Every reversal of the transfer. The event carries the ten most recent; when it says more were
+   * made than it lists, all of them are read from Stripe, so no reversal is missed and the total
+   * recorded always matches Stripe's.
+   */
+  private async reversalsOf(transfer: Stripe.Transfer): Promise<TransferReversalFact[]> {
+    const embedded = (transfer.reversals?.data ?? []).map(factOf);
+    const listed = embedded.reduce((sum, reversal) => sum + reversal.amountMinor, 0);
+    const complete =
+      !transfer.reversals?.has_more && listed === (transfer.amount_reversed ?? listed);
+    if (complete) return embedded;
+    if (!this.listReversals) {
+      throw new Error(`transfer_reversals_incomplete:${transfer.id}`);
+    }
+    return await this.listReversals(transfer.id);
   }
 }

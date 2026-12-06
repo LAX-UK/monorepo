@@ -6,8 +6,8 @@ export const TRANSFER_EVENT_TYPES = new Set([
   "transfer.reversed",
 ]);
 
-export function transferStatusFromEvent(eventType: string): "paid" | "reversed" {
-  if (eventType === "transfer.reversed") return "reversed";
+/** A created or updated transfer is paid: transfers complete when they are created. */
+export function transferStatusFromEvent(_eventType: string): "paid" {
   return "paid";
 }
 

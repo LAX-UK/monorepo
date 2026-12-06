@@ -1,0 +1,683 @@
+import { randomUUID } from "node:crypto";
+import { createDb } from "@auction/db";
+import {
+  legalEntity,
+  payout,
+  payoutDisbursement,
+  payoutDisbursementReversal,
+  payoutLine,
+  payoutRecovery,
+} from "@auction/db/schema";
+import { TRANSFER_OUTCOME_UNKNOWN_PREFIX } from "@auction/domain";
+import { type PayoutRecoveryDeps, PayoutRecoveryService } from "@auction/finance-runtime";
+import {
+  DrizzlePayoutRecoveryRepository,
+  DrizzlePayoutRepository,
+  DrizzleTransactionRunner,
+} from "@auction/persistence/repositories";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  deleteIdentityUserFixtures,
+  seedIdentityUserFixtures,
+} from "../../testing/identity-user-fixtures.js";
+
+const HAS_DB = Boolean(process.env.DATABASE_URL);
+
+type Published = { eventType: string; payload: Record<string, unknown> };
+
+/**
+ * Stripe reversals of a seller's transfers and money recovered from sellers, against a real
+ * database: each reversal is recorded once by its ID, partial reversals add up, and what the seller
+ * owes is cleared by credit lines on their one open payout, in the one lock order.
+ */
+describe.skipIf(!HAS_DB)("transfer reversals and recoveries (integration)", () => {
+  // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
+  const db = createDb(process.env.DATABASE_URL!);
+  const runner = new DrizzleTransactionRunner(db);
+  const published: Published[] = [];
+  const deps: PayoutRecoveryDeps = {
+    transactionRunner: runner,
+    domainEventSink: {
+      withTx: () => ({
+        publish: async (event) => {
+          published.push({ eventType: event.eventType, payload: event.payload });
+        },
+      }),
+    },
+    payoutRepoForTx: (tx) => new DrizzlePayoutRepository(tx),
+    recoveryRepoForTx: (tx) => new DrizzlePayoutRecoveryRepository(tx),
+  };
+  const service = new PayoutRecoveryService(deps);
+  const repo = new DrizzlePayoutRepository(db);
+
+  const run = randomUUID().slice(0, 8);
+  const userId = `recovery-${run}`;
+  const entityIds: string[] = [];
+
+  beforeAll(async () => {
+    await seedIdentityUserFixtures(db, [
+      { id: userId, name: userId, email: `${userId}@integration.test` },
+    ]);
+  });
+
+  afterAll(async () => {
+    if (entityIds.length > 0) {
+      const payouts = db
+        .select({ id: payout.id })
+        .from(payout)
+        .where(inArray(payout.legalEntityId, entityIds));
+      const disbursements = db
+        .select({ id: payoutDisbursement.id })
+        .from(payoutDisbursement)
+        .where(inArray(payoutDisbursement.payoutId, payouts));
+      await db
+        .delete(payoutDisbursementReversal)
+        .where(inArray(payoutDisbursementReversal.disbursementId, disbursements));
+      await db.delete(payoutRecovery).where(inArray(payoutRecovery.legalEntityId, entityIds));
+      await db.delete(payoutDisbursement).where(inArray(payoutDisbursement.payoutId, payouts));
+      await db.delete(payoutLine).where(inArray(payoutLine.heldLegalEntityId, entityIds));
+      await db.delete(payout).where(inArray(payout.legalEntityId, entityIds));
+      await db.delete(legalEntity).where(inArray(legalEntity.id, entityIds));
+    }
+    await deleteIdentityUserFixtures(db, [userId]);
+  });
+
+  async function newSeller(): Promise<string> {
+    const id = randomUUID();
+    entityIds.push(id);
+    await db.insert(legalEntity).values({
+      id,
+      displayName: `Recovery ${id.slice(0, 4)}`,
+      kind: "organisation",
+      subkind: "gallery",
+      createdByUserId: userId,
+      status: "approved",
+    });
+    return id;
+  }
+
+  /** A payout of the seller with its figures; `net` is its gross (no fees). */
+  async function newPayout(
+    seller: string,
+    status: "scheduled" | "paid",
+    net: string,
+    extra: { failureReason?: string; stripeTransferId?: string } = {},
+  ): Promise<string> {
+    const id = randomUUID();
+    await db.insert(payout).values({
+      id,
+      legalEntityId: seller,
+      periodStart: new Date("2026-11-01T00:00:00Z"),
+      periodEnd: new Date("2026-11-30T00:00:00Z"),
+      grossAmount: net,
+      platformFee: "0.00",
+      stripeFee: "0.00",
+      netAmount: net,
+      status,
+      ...extra,
+    });
+    return id;
+  }
+
+  /** What the seller owes: a refund after payout, as a negative line on their open payout. */
+  async function openPayoutOwing(seller: string, owedPounds: string): Promise<string> {
+    const id = await newPayout(seller, "scheduled", `-${owedPounds}`);
+    await db.insert(payoutLine).values({
+      payoutId: id,
+      paymentId: null,
+      amount: `-${owedPounds}`,
+      kind: "refund",
+      createdByUserId: userId,
+      note: "Refund after payout",
+    });
+    return id;
+  }
+
+  async function transfer(payoutId: string, amountMinor: number, id = `tr_${randomUUID()}`) {
+    const [row] = await db
+      .insert(payoutDisbursement)
+      .values({ payoutId, method: "stripe", status: "created", amountMinor, stripeTransferId: id })
+      .returning();
+    return { disbursementId: row?.id ?? "", stripeTransferId: id };
+  }
+
+  async function reversedMinor(disbursementId: string): Promise<number> {
+    const [row] = await db
+      .select({ reversed: payoutDisbursement.reversedAmountMinor })
+      .from(payoutDisbursement)
+      .where(eq(payoutDisbursement.id, disbursementId));
+    return row?.reversed ?? -1;
+  }
+
+  async function figures(payoutId: string) {
+    const [row] = await db.select().from(payout).where(eq(payout.id, payoutId));
+    const lines = await repo.listLines(payoutId);
+    return {
+      status: row?.status,
+      net: row?.netAmount,
+      credits: lines.filter((l) => l.kind === "reversal").map((l) => l.amount),
+    };
+  }
+
+  const reversal = (id: string, amountMinor: number) => ({ id, amountMinor });
+
+  describe("a transfer reversed in part, then again", () => {
+    it("records each reversal once, adds them up and leaves the payout paid", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "500.00");
+      const paid = await newPayout(seller, "paid", "5000.00");
+      const t = await transfer(paid, 500_000);
+
+      const first = await service.recordTransferReversals({
+        stripeTransferId: t.stripeTransferId,
+        transferAmountMinor: 500_000,
+        reversals: [reversal(`trr_${run}_a1`, 30_000)],
+        stripeEventId: "evt_a1",
+      });
+      expect(first).toMatchObject({ state: "recorded", becameReversed: false });
+      expect(await reversedMinor(t.disbursementId)).toBe(30_000);
+      expect(await figures(paid)).toMatchObject({ status: "paid" });
+      expect(await figures(open)).toMatchObject({ net: "-200.00", credits: ["300.00"] });
+
+      const second = await service.recordTransferReversals({
+        stripeTransferId: t.stripeTransferId,
+        transferAmountMinor: 500_000,
+        // Stripe lists every reversal on the transfer; the first is already recorded.
+        reversals: [reversal(`trr_${run}_a1`, 30_000), reversal(`trr_${run}_a2`, 20_000)],
+        stripeEventId: "evt_a2",
+      });
+      expect(second).toMatchObject({ state: "recorded", becameReversed: false });
+      if (second.state === "recorded")
+        expect(second.recorded.map((r) => r.id)).toEqual([`trr_${run}_a2`]);
+      expect(await reversedMinor(t.disbursementId)).toBe(50_000);
+      expect(await figures(paid)).toMatchObject({ status: "paid" });
+      const after = await figures(open);
+      expect(after.net).toBe("0.00");
+      expect([...after.credits].sort()).toEqual(["200.00", "300.00"]);
+    });
+
+    it("adds nothing when the same reversal is reported again, under the same or a different event", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "300.00");
+      const paid = await newPayout(seller, "paid", "1000.00");
+      const t = await transfer(paid, 100_000);
+      const input = {
+        stripeTransferId: t.stripeTransferId,
+        transferAmountMinor: 100_000,
+        reversals: [reversal(`trr_${run}_b1`, 30_000)],
+      };
+      await service.recordTransferReversals({ ...input, stripeEventId: "evt_b1" });
+      const sameEvent = await service.recordTransferReversals({
+        ...input,
+        stripeEventId: "evt_b1",
+      });
+      const otherEvent = await service.recordTransferReversals({
+        ...input,
+        stripeEventId: "evt_b1_again",
+      });
+
+      for (const replay of [sameEvent, otherEvent]) {
+        expect(replay).toMatchObject({ state: "recorded", recorded: [], becameReversed: false });
+      }
+      expect(await reversedMinor(t.disbursementId)).toBe(30_000);
+      expect(await figures(open)).toMatchObject({ net: "0.00", credits: ["300.00"] });
+      const rows = await db
+        .select()
+        .from(payoutDisbursementReversal)
+        .where(eq(payoutDisbursementReversal.disbursementId, t.disbursementId));
+      expect(rows).toHaveLength(1);
+    });
+
+    it("adds nothing when a reversal is reported after the payout that took its credit was paid", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "300.00");
+      const paid = await newPayout(seller, "paid", "1000.00");
+      const t = await transfer(paid, 100_000);
+      const input = {
+        stripeTransferId: t.stripeTransferId,
+        transferAmountMinor: 100_000,
+        reversals: [reversal(`trr_${run}_c1`, 30_000)],
+        stripeEventId: "evt_c1",
+      };
+      await service.recordTransferReversals(input);
+      // The payout that took the credit leaves `scheduled`; the seller gets a new open payout.
+      await db.update(payout).set({ status: "paid" }).where(eq(payout.id, open));
+      const next = await newPayout(seller, "scheduled", "0.00");
+
+      await service.recordTransferReversals({ ...input, stripeEventId: "evt_c1_late" });
+
+      expect(await figures(next)).toMatchObject({ net: "0.00", credits: [] });
+      const lines = await db
+        .select()
+        .from(payoutLine)
+        .where(and(eq(payoutLine.kind, "reversal"), eq(payoutLine.sourceEventId, `trr_${run}_c1`)));
+      expect(lines).toHaveLength(1);
+    });
+
+    it("converges when the later reversal is reported first", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "500.00");
+      const paid = await newPayout(seller, "paid", "5000.00");
+      const t = await transfer(paid, 500_000);
+      const base = { stripeTransferId: t.stripeTransferId, transferAmountMinor: 500_000 };
+
+      await service.recordTransferReversals({
+        ...base,
+        reversals: [reversal(`trr_${run}_d2`, 20_000)],
+        stripeEventId: "evt_d2",
+      });
+      await service.recordTransferReversals({
+        ...base,
+        reversals: [reversal(`trr_${run}_d1`, 30_000), reversal(`trr_${run}_d2`, 20_000)],
+        stripeEventId: "evt_d1",
+      });
+
+      expect(await reversedMinor(t.disbursementId)).toBe(50_000);
+      expect((await figures(open)).net).toBe("0.00");
+    });
+
+    it("refuses reversals that come to more than the transfer, recording none of them", async () => {
+      const seller = await newSeller();
+      await openPayoutOwing(seller, "100.00");
+      const paid = await newPayout(seller, "paid", "10.00");
+      const t = await transfer(paid, 1_000);
+
+      await expect(
+        service.recordTransferReversals({
+          stripeTransferId: t.stripeTransferId,
+          transferAmountMinor: 1_000,
+          reversals: [reversal(`trr_${run}_e1`, 600), reversal(`trr_${run}_e2`, 600)],
+          stripeEventId: "evt_e",
+        }),
+      ).rejects.toThrow(/over_reversed/);
+      expect(await reversedMinor(t.disbursementId)).toBe(0);
+    });
+  });
+
+  describe("the payout's status", () => {
+    it("becomes reversed only when every transfer is reversed in full", async () => {
+      const seller = await newSeller();
+      await openPayoutOwing(seller, "300.00");
+      const paid = await newPayout(seller, "paid", "30.00");
+      const one = await transfer(paid, 1_000);
+      const two = await transfer(paid, 2_000);
+
+      const firstFull = await service.recordTransferReversals({
+        stripeTransferId: one.stripeTransferId,
+        transferAmountMinor: 1_000,
+        reversals: [reversal(`trr_${run}_f1`, 1_000)],
+        stripeEventId: "evt_f1",
+      });
+      expect(firstFull).toMatchObject({ becameReversed: false });
+      expect(await figures(paid)).toMatchObject({ status: "paid" });
+
+      const secondFull = await service.recordTransferReversals({
+        stripeTransferId: two.stripeTransferId,
+        transferAmountMinor: 2_000,
+        reversals: [reversal(`trr_${run}_f2`, 2_000)],
+        stripeEventId: "evt_f2",
+      });
+      expect(secondFull).toMatchObject({ becameReversed: true });
+      expect(await figures(paid)).toMatchObject({ status: "reversed" });
+    });
+
+    it("records the one transfer of a payout paid before transfers were recorded one by one", async () => {
+      const seller = await newSeller();
+      await openPayoutOwing(seller, "100.00");
+      const transferId = `tr_legacy_${run}`;
+      const paid = await newPayout(seller, "paid", "100.00", { stripeTransferId: transferId });
+
+      const result = await service.recordTransferReversals({
+        stripeTransferId: transferId,
+        payoutId: paid,
+        transferAmountMinor: 10_000,
+        reversals: [reversal(`trr_${run}_g1`, 4_000)],
+        stripeEventId: "evt_g1",
+      });
+
+      expect(result).toMatchObject({ state: "recorded", becameReversed: false });
+      const [row] = await db
+        .select()
+        .from(payoutDisbursement)
+        .where(eq(payoutDisbursement.stripeTransferId, transferId));
+      expect(row).toMatchObject({ legacy: true, amountMinor: 10_000, reversedAmountMinor: 4_000 });
+    });
+
+    it("ignores a transfer that is not the platform's", async () => {
+      const result = await service.recordTransferReversals({
+        stripeTransferId: `tr_unknown_${run}`,
+        transferAmountMinor: 100,
+        reversals: [reversal(`trr_${run}_h1`, 100)],
+        stripeEventId: "evt_h1",
+      });
+      expect(result).toEqual({ state: "unknown_transfer" });
+    });
+  });
+
+  describe("where the credit goes", () => {
+    it("opens a payout for the seller when none is open", async () => {
+      const seller = await newSeller();
+      const paid = await newPayout(seller, "paid", "100.00");
+      const t = await transfer(paid, 10_000);
+
+      await service.recordTransferReversals({
+        stripeTransferId: t.stripeTransferId,
+        transferAmountMinor: 10_000,
+        reversals: [reversal(`trr_${run}_i1`, 1_000), reversal(`trr_${run}_i2`, 500)],
+        stripeEventId: "evt_i",
+      });
+
+      const open = await db
+        .select()
+        .from(payout)
+        .where(and(eq(payout.legalEntityId, seller), eq(payout.status, "scheduled")));
+      // One payout, however many reversals: the second joins the first's.
+      expect(open).toHaveLength(1);
+      expect(open[0]?.netAmount).toBe("15.00");
+    });
+
+    it("holds the credit for the next payout while the open one is being paid", async () => {
+      const seller = await newSeller();
+      const open = await newPayout(seller, "scheduled", "0.00", {
+        failureReason: `${TRANSFER_OUTCOME_UNKNOWN_PREFIX}test`,
+      });
+      const paid = await newPayout(seller, "paid", "100.00");
+      const t = await transfer(paid, 10_000);
+
+      await service.recordTransferReversals({
+        stripeTransferId: t.stripeTransferId,
+        transferAmountMinor: 10_000,
+        reversals: [reversal(`trr_${run}_j1`, 2_500)],
+        stripeEventId: "evt_j1",
+      });
+
+      expect(await reversedMinor(t.disbursementId)).toBe(2_500);
+      expect((await figures(open)).credits).toEqual([]);
+      const held = await db
+        .select()
+        .from(payoutLine)
+        .where(eq(payoutLine.heldLegalEntityId, seller));
+      expect(held).toHaveLength(1);
+      expect(held[0]).toMatchObject({ payoutId: null, heldCause: "recovery", amount: "25.00" });
+    });
+  });
+
+  describe("recording what happened", () => {
+    it("publishes one event per new reversal and none for a repeat", async () => {
+      const seller = await newSeller();
+      await openPayoutOwing(seller, "100.00");
+      const paid = await newPayout(seller, "paid", "100.00");
+      const t = await transfer(paid, 10_000);
+      const before = published.length;
+      const input = {
+        stripeTransferId: t.stripeTransferId,
+        transferAmountMinor: 10_000,
+        reversals: [reversal(`trr_${run}_k1`, 4_000)],
+        stripeEventId: "evt_k",
+      };
+
+      await service.recordTransferReversals(input);
+      await service.recordTransferReversals(input);
+
+      const events = published.slice(before);
+      expect(events.map((e) => e.eventType)).toEqual(["payout.disbursement_reversed"]);
+      expect(events[0]?.payload).toMatchObject({
+        stripeReversalId: `trr_${run}_k1`,
+        amountMinor: 4_000,
+        reversedMinor: 4_000,
+        remainingMinor: 6_000,
+        payoutStatus: "paid",
+      });
+    });
+  });
+
+  describe("money received from a seller", () => {
+    const received = (
+      seller: string,
+      over: Partial<Parameters<typeof service.recordMoneyReceived>[0]> = {},
+    ) => ({
+      legalEntityId: seller,
+      amountMinor: 30_000,
+      receivedOn: "2026-12-01",
+      today: "2026-12-06",
+      method: "bank_transfer" as const,
+      methodOther: null,
+      reference: `FPS ${run} ${randomUUID().slice(0, 6)}`,
+      note: null,
+      actorUserId: userId,
+      ...over,
+    });
+
+    it("clears what the seller owes on their open payout", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "300.00");
+      const before = published.length;
+
+      const result = await service.recordMoneyReceived(received(seller));
+
+      expect(result.ok).toBe(true);
+      expect(await figures(open)).toMatchObject({ net: "0.00", credits: ["300.00"] });
+      const [recovery] = await db
+        .select()
+        .from(payoutRecovery)
+        .where(eq(payoutRecovery.legalEntityId, seller));
+      expect(recovery).toMatchObject({
+        amountMinor: 30_000,
+        payoutId: open,
+        recordedByUserId: userId,
+      });
+      expect(recovery?.lineId).not.toBeNull();
+      expect(published.slice(before).map((e) => e.eventType)).toEqual(["payout.recovery_recorded"]);
+    });
+
+    it("clears part of what is owed and leaves the rest owed", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "300.00");
+
+      await service.recordMoneyReceived(received(seller, { amountMinor: 10_000 }));
+
+      expect((await figures(open)).net).toBe("-200.00");
+    });
+
+    it("refuses the same reference twice for a seller, whatever its case", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "300.00");
+      const reference = `REF-${run}-dup`;
+
+      await service.recordMoneyReceived(received(seller, { amountMinor: 10_000, reference }));
+      const again = await service.recordMoneyReceived(
+        received(seller, { amountMinor: 10_000, reference: reference.toLowerCase() }),
+      );
+
+      expect(again).toMatchObject({ ok: false, refusal: { code: "already_recorded" } });
+      expect((await figures(open)).net).toBe("-200.00");
+    });
+
+    it("refuses more than is owed, and when nothing is owed", async () => {
+      const seller = await newSeller();
+      await openPayoutOwing(seller, "300.00");
+      const tooMuch = await service.recordMoneyReceived(received(seller, { amountMinor: 30_001 }));
+      expect(tooMuch).toMatchObject({ ok: false, refusal: { code: "more_than_owed" } });
+
+      const none = await newSeller();
+      const nothing = await service.recordMoneyReceived(received(none));
+      expect(nothing).toMatchObject({ ok: false, refusal: { code: "nothing_owed" } });
+    });
+
+    it("refuses while the seller's payout is being paid", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "300.00");
+      await db
+        .update(payout)
+        .set({ failureReason: `${TRANSFER_OUTCOME_UNKNOWN_PREFIX}test` })
+        .where(eq(payout.id, open));
+
+      const result = await service.recordMoneyReceived(received(seller));
+
+      expect(result).toMatchObject({ ok: false, refusal: { code: "payout_being_paid" } });
+    });
+
+    it("refuses details that do not say when, how and under what reference", async () => {
+      const seller = await newSeller();
+      await openPayoutOwing(seller, "300.00");
+      const result = await service.recordMoneyReceived(
+        received(seller, { receivedOn: "2026-12-09" }),
+      );
+      expect(result).toMatchObject({ ok: false, refusal: { code: "date_in_future" } });
+    });
+  });
+
+  describe("reversing part of a transfer for staff", () => {
+    it("asks Stripe once, records the reversal, and a later webhook adds nothing", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "300.00");
+      const paid = await newPayout(seller, "paid", "5000.00");
+      const t = await transfer(paid, 500_000);
+      const asked: { idempotencyKey: string; amountMinor: number }[] = [];
+      const gateway = {
+        createReversal: async (input: { idempotencyKey: string; amountMinor: number }) => {
+          asked.push(input);
+          return { id: `trr_${run}_staff`, amountMinor: input.amountMinor };
+        },
+      };
+
+      const result = await service.requestTransferReversal(gateway as never, {
+        stripeTransferId: t.stripeTransferId,
+        amountMinor: 30_000,
+        actorUserId: userId,
+      });
+
+      expect(result.ok).toBe(true);
+      expect(asked).toHaveLength(1);
+      expect(asked[0]?.idempotencyKey).toBe(`payout:${paid}:reversal:${t.disbursementId}:0:30000`);
+      expect(await figures(open)).toMatchObject({ net: "0.00", credits: ["300.00"] });
+
+      const webhook = await service.recordTransferReversals({
+        stripeTransferId: t.stripeTransferId,
+        transferAmountMinor: 500_000,
+        reversals: [reversal(`trr_${run}_staff`, 30_000)],
+        stripeEventId: "evt_staff",
+      });
+      expect(webhook).toMatchObject({ state: "recorded", recorded: [] });
+      expect(await reversedMinor(t.disbursementId)).toBe(30_000);
+    });
+
+    it("refuses more than is owed or more than the transfer has left, without asking Stripe", async () => {
+      const seller = await newSeller();
+      await openPayoutOwing(seller, "300.00");
+      const paid = await newPayout(seller, "paid", "5.00");
+      const t = await transfer(paid, 500);
+      let asked = 0;
+      const gateway = {
+        createReversal: async () => {
+          asked += 1;
+          return { id: "trr_never", amountMinor: 1 };
+        },
+      };
+
+      const overOwed = await service.requestTransferReversal(gateway as never, {
+        stripeTransferId: t.stripeTransferId,
+        amountMinor: 30_001,
+        actorUserId: userId,
+      });
+      const overTransfer = await service.requestTransferReversal(gateway as never, {
+        stripeTransferId: t.stripeTransferId,
+        amountMinor: 501,
+        actorUserId: userId,
+      });
+
+      expect(overOwed).toMatchObject({ ok: false, refusal: { code: "more_than_owed" } });
+      expect(overTransfer).toMatchObject({
+        ok: false,
+        refusal: { code: "more_than_transfer_left" },
+      });
+      expect(asked).toBe(0);
+    });
+  });
+
+  describe("lock order", () => {
+    it("waits for the seller's slot before it locks any payout row", async () => {
+      const seller = await newSeller();
+      const open = await openPayoutOwing(seller, "300.00");
+      const paid = await newPayout(seller, "paid", "5000.00");
+      const t = await transfer(paid, 500_000);
+
+      let release: () => void = () => {};
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let holding: () => void = () => {};
+      const isHolding = new Promise<void>((resolve) => {
+        holding = resolve;
+      });
+      // A path that holds the slot (as a payout run or a refund does) and works on the payouts.
+      const holder = db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`payout_open:${seller}`}))`);
+        holding();
+        await released;
+      });
+      await isHolding;
+
+      let done = false;
+      const recording = service
+        .recordTransferReversals({
+          stripeTransferId: t.stripeTransferId,
+          transferAmountMinor: 500_000,
+          reversals: [reversal(`trr_${run}_lock`, 30_000)],
+          stripeEventId: "evt_lock",
+        })
+        .then((r) => {
+          done = true;
+          return r;
+        });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      // It is waiting at the slot, and holds neither payout row: another transaction can take both.
+      expect(done).toBe(false);
+      await db.transaction(async (tx) => {
+        const rows = await tx.execute(
+          sql`select id from payout where id in (${open}, ${paid}) for update nowait`,
+        );
+        expect((rows as unknown as { rows: unknown[] }).rows).toHaveLength(2);
+      });
+
+      release();
+      await holder;
+      expect(await recording).toMatchObject({ state: "recorded" });
+      expect(await reversedMinor(t.disbursementId)).toBe(30_000);
+    });
+
+    it("does not deadlock with a path that holds the slot and then locks the payouts", async () => {
+      const seller = await newSeller();
+      await openPayoutOwing(seller, "300.00");
+      const paid = await newPayout(seller, "paid", "5000.00");
+      const t = await transfer(paid, 500_000);
+
+      // Many reversals and many slot-then-payout transactions at once: each takes the slot first,
+      // so none waits for a row another holds while waiting for the slot.
+      const results = await Promise.all([
+        ...Array.from({ length: 6 }, (_, i) =>
+          service.recordTransferReversals({
+            stripeTransferId: t.stripeTransferId,
+            transferAmountMinor: 500_000,
+            reversals: [reversal(`trr_${run}_dl${i}`, 1_000)],
+            stripeEventId: `evt_dl${i}`,
+          }),
+        ),
+        ...Array.from({ length: 6 }, () =>
+          runner.runInTransaction(async (tx) => {
+            const r = new DrizzlePayoutRepository(tx);
+            await r.lockOpenPayoutSlot(seller);
+            await r.findOpenPayoutPosition(seller);
+            await r.findByIdForUpdate(paid);
+            return null;
+          }),
+        ),
+      ]);
+
+      expect(results).toHaveLength(12);
+      expect(await reversedMinor(t.disbursementId)).toBe(6_000);
+    });
+  });
+});

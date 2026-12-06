@@ -2,10 +2,12 @@ import type { Database } from "@auction/db";
 import type { ISettlementSellerTerms } from "@auction/finance-runtime";
 import type {
   IPayoutProcessorReader,
+  IPayoutRecoveryRepository,
   IPayoutRepository,
   IPrivateSaleDealPayoutStore,
 } from "@auction/persistence/interfaces";
 import {
+  DrizzlePayoutRecoveryRepository,
   DrizzlePayoutRepository,
   DrizzlePrivateSaleDealPayoutStore,
 } from "@auction/persistence/repositories";
@@ -16,6 +18,11 @@ import type { IPayoutProblemNotifier } from "./payout-problem-notifier.js";
 /** Resolve payout repo for a transaction scope. */
 export function payoutRepoForTx(_rootRepo: IPayoutRepository, tx: Database): IPayoutRepository {
   return new DrizzlePayoutRepository(tx);
+}
+
+/** Resolve the records of transfer reversals and recoveries, for a transaction scope. */
+export function payoutRecoveryRepoForTx(tx: Database): IPayoutRecoveryRepository {
+  return new DrizzlePayoutRecoveryRepository(tx);
 }
 
 /** Resolve the released private sale deals a payout run settles, for a transaction scope. */
