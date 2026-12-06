@@ -37,7 +37,7 @@ describe.skipIf(!DATABASE_URL)(
       return createAuth({
         database: buildDrizzleDatabase(db, undefined, createDrizzleIdentityEventPublisher(db)),
         ports,
-        secret: "lax-auctions-joined-test-secret-0123456789",
+        secret: `${PASSWORD}${PASSWORD}`,
         baseURL: BASE_URL,
         issuerURL: BASE_URL,
         allowInsecureCookies: true,
