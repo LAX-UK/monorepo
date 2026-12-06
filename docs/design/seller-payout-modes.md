@@ -200,6 +200,17 @@ The note is optional on a routine pay of one ready payout. A reason is required 
 
 **First build step:** confirm in Stripe test mode how a transfer with a source charge behaves when its amount exceeds that charge, and when it is partly refunded. Record the result in this document before the per-line transfer PR starts.
 
+**How the check runs.** The manual workflow "Stripe test-mode transfer check" (`.github/workflows/stripe-test-mode-transfer-check.yml`) runs `apps/api/scripts/stripe-test-mode-transfer-check.ts` against the test environment's Stripe key; only that step sees the key. The script refuses any key that is not a test-mode secret key and fails closed unless Stripe itself says the account is in test mode. It creates a throwaway connected account, waits for its transfers capability to be active, and creates test charges (funds available at once, plus one with a plain test card whose funds are pending). Everything it creates is tagged with the run. Each step is recorded as success, or error type, code and message, with the platform and connected-account balance movement and, for transfers, the transfer group, source charge and destination payment. Setup steps (account, charge, refund) and the control transfer for exactly the charge must succeed or the run fails; a refused probe is an answer, not a failure. Scenarios: a transfer for exactly the charge, for more than the charge, and two transfers on one charge that together exceed it; a partly refunded charge (more than what is left, between what is left and the original, exactly what is left); a transfer for the whole charge, then a partial refund, then two transfers on the same charge; a transfer sourced from a charge whose funds are still pending; three sales sent as three transfers each with its own source charge, and one transfer for the whole payout on the first sale's charge; a transfer reversed in two parts, with the over-reversal and reversal-after-full cases. It then lists every transfer sent to the account, takes back what is left on each, and deletes the account; a failed cleanup step fails the run. The JSON result is in the job log and a table per scenario is in the job summary. The items under the test plan's Stripe line that need a seller payout (a refused line then retry, a lost response then reconcile, `balance_insufficient` on the adjustment transfer, a connected account's `payout.failed`) are not part of this check; they are covered with the per-line transfer PR.
+
+**Result.** To be recorded here from the first run, under these headings; the per-line transfer PR starts from them.
+
+- Transfer above its charge.
+- Transfer after a partial refund.
+- Transfer, then a partial refund, then two transfers on the same charge.
+- Transfer sourced from a charge with pending funds.
+- Multi-sale payout.
+- Partial reversal, then a second reversal.
+
 ## Decision 3. Paid by hand (outside Stripe)
 
 **Action.** On the payout page: **Mark paid outside Stripe** (secondary, or primary for a seller set to Outside Stripe and for a payout that is outside-Stripe only). It opens a side sheet, not a small dialog, because it has several fields. With more than three fields, it shows an error summary at the top on submit plus the message under each field (FRM-4).
