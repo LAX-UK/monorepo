@@ -667,13 +667,58 @@ describe.skipIf(!HAS_DB)("preparing a seller's open payout (integration)", () =>
       { legalEntityId: seller, lines: 1, amount: "-25.00" },
     ]);
     expect((await repo.listHeldLineTotals()).map((row) => row.legalEntityId)).toContain(seller);
-    // Stripe says the transfer never existed: the payout is open again and takes its lines back,
+    // Stripe says the transfer never existed: the payout is open again. The status write takes no
+    // lock and moves no line; the next run that reaches the payout under its locks takes them back,
     // so it cannot be paid without them.
     await repo.updateStatus(first.payout.id, { status: "scheduled", failureReason: null });
+    expect(await repo.listHeldLineTotals(seller)).toHaveLength(1);
+    await sale({ seller, paidAt: "2026-11-02T10:00:00Z", hammer: 500 });
+    const second = await prepare(seller, "2026-12-02T10:00:00Z");
+    expect(second.ok).toBe(true);
     expect(await repo.listHeldLineTotals(seller)).toEqual([]);
-    expect((await linesOf(first.payout.id)).map((l) => l.kind).sort()).toEqual(["dispute", "sale"]);
+    expect((await linesOf(first.payout.id)).map((l) => l.kind).sort()).toEqual([
+      "dispute",
+      "sale",
+      "sale",
+    ]);
     const [row] = await scheduled(seller);
-    expect(row).toMatchObject({ grossAmount: "975.00", netAmount: "875.00" });
+    expect(row).toMatchObject({ grossAmount: "1475.00", netAmount: "1325.00" });
+  });
+
+  it("adds the refunds held while a payout was frozen together with the one it already has, and works its totals again", async () => {
+    const seller = await newSeller();
+    const paymentId = await sale({ seller, paidAt: "2026-11-01T10:00:00Z" });
+    const first = await prepare(seller, "2026-12-01T10:00:00Z");
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const refund = (amount: string) =>
+      adjustments.addPaymentLineToOpenPayoutOrCreateClawbackFull({
+        legalEntityId: seller,
+        paymentId,
+        amount,
+        kind: "refund",
+        sourceEventId: `evt_${randomUUID()}`,
+        note: "Refund fixture",
+      });
+    // A part refund before the freeze lands on the payout; the second, while frozen, is held.
+    await refund("-100.00");
+    await db
+      .update(payout)
+      .set({ failureReason: "stripe_transfer_outcome_unknown: api_error - dropped" })
+      .where(eq(payout.id, first.payout.id));
+    await refund("-50.00");
+    expect(await repo.listHeldLineTotals(seller)).toEqual([
+      { legalEntityId: seller, lines: 1, amount: "-45.00" },
+    ]);
+    await repo.updateStatus(first.payout.id, { status: "scheduled", failureReason: null });
+    await sale({ seller, paidAt: "2026-11-02T10:00:00Z", hammer: 500 });
+    expect((await prepare(seller, "2026-12-02T10:00:00Z")).ok).toBe(true);
+    expect(await repo.listHeldLineTotals(seller)).toEqual([]);
+    const refunds = (await linesOf(first.payout.id)).filter((l) => l.kind === "refund");
+    expect(refunds).toHaveLength(1);
+    expect(refunds[0]).toMatchObject({ amount: "-135.00", buyerRefundPence: 15_000 });
+    const [row] = await scheduled(seller);
+    expect(row).toMatchObject({ grossAmount: "1365.00" });
   });
 
   it("a group dispute and a run for the same sellers never wait on each other's locks", async () => {
@@ -739,6 +784,49 @@ describe.skipIf(!HAS_DB)("preparing a seller's open payout (integration)", () =>
       undefined,
       { runner, events: { withTx: () => ({ publish: async () => undefined }) } as never },
     );
+
+    it("a transfer that leaves the payout scheduled never deadlocks with a run, and the held lines rejoin at the next run", async () => {
+      for (const branch of ["paid_outside_stripe", "kept_scheduled"] as const) {
+        for (let round = 0; round < 3; round += 1) {
+          const seller = await newSeller();
+          const paymentId = await sale({
+            seller,
+            paidAt: "2026-11-01T10:00:00Z",
+            ...(branch === "paid_outside_stripe" ? { receivedOn: "2026-11-01" } : {}),
+          });
+          const first = await prepare(seller, "2026-12-01T10:00:00Z");
+          expect(first.ok).toBe(true);
+          if (!first.ok) return;
+          await db
+            .update(payout)
+            .set({ failureReason: "stripe_transfer_outcome_unknown: api_error - dropped" })
+            .where(eq(payout.id, first.payout.id));
+          await adjustments.addPaymentLineToOpenPayoutOrCreateClawbackFull({
+            legalEntityId: seller,
+            paymentId,
+            amount: "-5.00",
+            kind: "dispute",
+            sourceEventId: `evt_${randomUUID()}`,
+            note: "Dispute fixture",
+          });
+          await sale({ seller, paidAt: "2026-11-02T10:00:00Z", hammer: 500 });
+          // The unknown-outcome reason is cleared as the transfer starts, as staff do after checking.
+          await db
+            .update(payout)
+            .set({ failureReason: null })
+            .where(eq(payout.id, first.payout.id));
+          // Both settle: neither waits on a lock the other holds while it waits for this one.
+          await Promise.all([
+            transfers.initiateTransfer(first.payout.id, { keepScheduledOnTransferFailure: true }),
+            prepare(seller, "2026-12-02T10:00:00Z"),
+          ]);
+          // The next run takes anything still held back, and the seller has one open payout.
+          await prepare(seller, "2026-12-03T10:00:00Z");
+          expect(await repo.listHeldLineTotals(seller)).toEqual([]);
+          expect((await scheduled(seller)).length).toBeLessThanOrEqual(1);
+        }
+      }
+    });
 
     it("a line lands before the amount is read or on the next payout: the amount sent is the payout's", async () => {
       for (let round = 0; round < 4; round += 1) {

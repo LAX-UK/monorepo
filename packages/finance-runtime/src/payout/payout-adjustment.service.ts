@@ -10,7 +10,7 @@ import type { IPayoutRepository, ITransactionRunner } from "@auction/persistence
 import type { PayoutLineKind } from "@auction/types";
 import type { IPayoutAdjustmentPort } from "../payout-adjustment-port.js";
 import { payoutRepoForTx as defaultPayoutRepoForTx } from "./payout-helpers.js";
-import { addOrAggregateLine } from "./payout-open.js";
+import { addOrAggregateLine, resolveOpenPayout } from "./payout-open.js";
 
 const DEFAULT_CURRENCY = "GBP";
 
@@ -258,7 +258,7 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
     // The one position every path reads, its rows locked: open takes the line; frozen (a transfer's
     // outcome unknown, or an approval to pay outside Stripe in force) and several open payouts (to
     // be combined) hold it.
-    const position = await r.findOpenPayoutPosition(legalEntityId);
+    const position = await resolveOpenPayout(r, legalEntityId);
     return position.state === "open" ? position.payout : null;
   }
 
