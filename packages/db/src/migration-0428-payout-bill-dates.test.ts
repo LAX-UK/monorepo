@@ -30,7 +30,9 @@ describe("migration 0428 payout bill dates", () => {
 
   it("only adds columns and checks, and waits briefly for locks", () => {
     expect(migration).toMatch(/^SET LOCAL lock_timeout = '5s';$/m);
-    expect(statements).not.toMatch(/\b(UPDATE|DELETE|DROP TABLE|TRUNCATE)\b/i);
+    expect(statements).not.toMatch(/\b(DELETE|DROP TABLE|TRUNCATE)\b/i);
+    // The one update dates an open payout with no live bill by its freeze day.
+    expect(statements.match(/\bUPDATE\b/gi)).toHaveLength(1);
     for (const column of ["frozen_at", "bill_at_creation", "bill_version"]) {
       expect(statements).toContain(`ADD COLUMN IF NOT EXISTS "${column}"`);
     }
@@ -60,7 +62,9 @@ describe("migration 0428 payout bill dates", () => {
   });
 
   it("rolls back only while no payout is billed by a later version or its freeze day", () => {
-    expect(rollback).toContain('"bill_version" > 1 OR NOT "bill_at_creation"');
+    expect(rollback).toContain(
+      '"bill_version" > 1 OR (NOT "bill_at_creation" AND "frozen_at" IS NOT NULL)',
+    );
     expect(rollback).toMatch(/^SET LOCAL lock_timeout = '5s';$/m);
   });
 });
