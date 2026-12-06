@@ -15,6 +15,7 @@ import {
   WhiteLabelBidderUnavailableError,
   type WhiteLabelBrowserSignOut,
   type WhiteLabelSessionReader,
+  type WhiteLabelSignInRecorder,
   type WhiteLabelSubjectReader,
   type WhiteLabelSubjectStatus,
   type WhiteLabelTokenSigner,
@@ -59,6 +60,8 @@ export type WhiteLabelSignInDeps = {
   assurance: WhiteLabelAssuranceReader;
   bidders: WhiteLabelBidderReader;
   signer: WhiteLabelTokenSigner;
+  /** Told once per issued token; never awaited. */
+  recorder: WhiteLabelSignInRecorder;
   signOut: WhiteLabelBrowserSignOut;
   now: Clock;
 };
@@ -121,12 +124,18 @@ export class WhiteLabelSignInService {
     const jwt = this.deps.signer.sign(
       buildAtgSsoClaims({ email, bidder, config, nowMs: this.deps.now() }),
     );
-    return {
-      kind: "redirect",
-      step: "token_issued",
-      subjectId,
-      location: platformSignInUrl(config, params, jwt),
-    };
+    const location = platformSignInUrl(config, params, jwt);
+    this.recordSignIn(subjectId);
+    return { kind: "redirect", step: "token_issued", subjectId, location };
+  }
+
+  /** The recorder promises never to throw; this keeps a faulty one from failing a sign-in. */
+  private recordSignIn(subjectId: string): void {
+    try {
+      this.deps.recorder.record(subjectId);
+    } catch {
+      // Recording is best effort and must never affect the person signing in.
+    }
   }
 
   /**

@@ -96,6 +96,7 @@ const EXPLICIT_ALLOWLIST = new Set([
   "src/routes/internal-cron.ts",
   "src/routes/internal-identity-deletion-eligibility.routes.ts",
   "src/routes/internal-identity-auctions-bidder-profile.routes.ts",
+  "src/routes/internal-identity-lax-auctions-sign-in.routes.ts",
   "src/routes/internal-identity-email.routes.ts",
   "src/routes/internal-inventory.routes.ts",
   "src/routes/internal-identity-subject-usage.routes.ts",

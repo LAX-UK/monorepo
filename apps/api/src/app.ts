@@ -55,6 +55,7 @@ import { createInternalCronRoutes } from "./routes/internal-cron.js";
 import { createInternalIdentityAuctionsBidderProfileRoutes } from "./routes/internal-identity-auctions-bidder-profile.routes.js";
 import { createInternalIdentityDeletionEligibilityRoutes } from "./routes/internal-identity-deletion-eligibility.routes.js";
 import { createInternalIdentityEmailRoutes } from "./routes/internal-identity-email.routes.js";
+import { createInternalIdentityLaxAuctionsSignInRoutes } from "./routes/internal-identity-lax-auctions-sign-in.routes.js";
 import { createInternalIdentitySubjectExportRoutes } from "./routes/internal-identity-subject-export.routes.js";
 import { createInternalIdentitySubjectUsageRoutes } from "./routes/internal-identity-subject-usage.routes.js";
 import { createInternalInventoryRoutes } from "./routes/internal-inventory.routes.js";
@@ -288,6 +289,7 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
     .route("/internal/identity", createInternalIdentitySubjectUsageRoutes(container, env))
     .route("/internal/identity", createInternalIdentityDeletionEligibilityRoutes(container, env))
     .route("/internal/identity", createInternalIdentityAuctionsBidderProfileRoutes(container, env))
+    .route("/internal/identity", createInternalIdentityLaxAuctionsSignInRoutes(container, env))
     .route("/internal/identity", createInternalIdentitySubjectExportRoutes(container, env))
     .route("/internal/inventory", createInternalInventoryRoutes(container, env))
     .route("/invitations", createPublicInvitationRoutes(container.admin.invitations))

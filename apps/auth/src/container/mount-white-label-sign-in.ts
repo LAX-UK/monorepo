@@ -6,6 +6,7 @@ import type { AuthAppEnv } from "../env.js";
 import { DrizzleIdentitySubjectRepository } from "../infrastructure/drizzle-identity-subject-repository.js";
 import { Hs256TokenSigner } from "../infrastructure/hs256-token-signer.js";
 import { HttpAuctionsBidderReader } from "../infrastructure/http-auctions-bidder-reader.js";
+import { HttpLaxAuctionsSignInRecorder } from "../infrastructure/http-lax-auctions-sign-in-recorder.js";
 import { DrizzleOidcRpSessionRepository } from "../infrastructure/oidc-session-adapters.js";
 import {
   BetterAuthWhiteLabelSessions,
@@ -43,6 +44,8 @@ export function mountWhiteLabelSignIn(app: Hono, options: WhiteLabelSignInMountO
   const config = loadAtgSsoConfig(env);
   if (!config) return;
   const issuer = env.OIDC_ISSUER_URL.replace(/\/+$/, "");
+  const log = options.log.child({ module: "white-label-sign-in" });
+  const bidBase = env.IDENTITY_PRODUCT_USAGE_URL ?? env.API_INTERNAL_BASE_URL;
   const service = new WhiteLabelSignInService({
     config,
     sessions: new BetterAuthWhiteLabelSessions(options.auth),
@@ -53,11 +56,19 @@ export function mountWhiteLabelSignIn(app: Hono, options: WhiteLabelSignInMountO
       sessions: new DrizzleOidcRpSessionRepository(options.db),
     }),
     bidders: new HttpAuctionsBidderReader({
-      baseUrl: env.IDENTITY_PRODUCT_USAGE_URL ?? env.API_INTERNAL_BASE_URL,
+      baseUrl: bidBase,
       clientId: env.IDENTITY_MACHINE_CLIENT_ID,
       clientSecret: env.IDENTITY_MACHINE_CLIENT_SECRET,
       timeoutMs: env.IDENTITY_SUBJECT_USAGE_TIMEOUT_MS,
     }),
+    recorder: new HttpLaxAuctionsSignInRecorder(
+      {
+        baseUrl: bidBase,
+        clientId: env.IDENTITY_MACHINE_CLIENT_ID,
+        clientSecret: env.IDENTITY_MACHINE_CLIENT_SECRET,
+      },
+      log,
+    ),
     signer: new Hs256TokenSigner(config.signingKey),
     signOut: new BrowserWhiteLabelSignOut({
       signOut: options.signOut,
@@ -71,7 +82,7 @@ export function mountWhiteLabelSignIn(app: Hono, options: WhiteLabelSignInMountO
     createWhiteLabelSignInRoutes({
       service,
       rateLimit: options.rateLimit,
-      log: options.log.child({ module: "white-label-sign-in" }),
+      log,
       invalidLinkUrl: bidInvalidLinkUrl(config),
     }),
   );
