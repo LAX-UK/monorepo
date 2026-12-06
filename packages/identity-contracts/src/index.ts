@@ -157,7 +157,6 @@ export {
   type AuctionsSignInReason,
 } from "./auctions-bidder-profile.js";
 export {
-  identitySubjectIdSchema,
   LAX_AUCTIONS_SIGN_IN_ACCEPTED_STATUS,
   LAX_AUCTIONS_SIGN_IN_BODY_MAX_BYTES,
   LAX_AUCTIONS_SIGN_IN_PATH,
@@ -166,6 +165,7 @@ export {
   type LaxAuctionsSignInRequest,
 } from "./lax-auctions-sign-in.js";
 export * from "./auth-at-rest.js";
+export { identitySubjectIdSchema } from "./subject-id.js";
 export {
   DISCOVERY_CACHE_TTL_MS,
   JWKS_FAILURE_COOLDOWN_MS,

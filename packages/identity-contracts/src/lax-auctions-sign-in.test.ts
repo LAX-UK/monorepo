@@ -14,9 +14,12 @@ describe("LAX Auctions sign-in contract", () => {
     expect(laxAuctionsSignInRequestSchema.parse({ subjectId: "abc_DEF-123" })).toEqual({
       subjectId: "abc_DEF-123",
     });
-    expect(laxAuctionsSignInRequestSchema.parse({ subjectId: "a", at: "2027-01-11" })).toEqual({
-      subjectId: "a",
-    });
+  });
+
+  it("refuses any other field", () => {
+    expect(
+      laxAuctionsSignInRequestSchema.safeParse({ subjectId: "a", at: "2027-01-11" }).success,
+    ).toBe(false);
   });
 
   it.each(["", "has space", "semi;colon", "a".repeat(192)])("refuses subject %j", (subjectId) => {
