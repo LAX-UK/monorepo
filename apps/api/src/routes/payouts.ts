@@ -38,6 +38,17 @@ const markPaidBodySchema = z.object({
   reason: payoutActionReasonSchema,
 });
 
+const lineIdParam = z.object({ lineId: z.string().uuid() });
+const moveLineParams = z.object({ payoutId: z.string().uuid(), lineId: z.string().uuid() });
+const moveLineBodySchema = z.object({ reason: payoutActionReasonSchema });
+
+/** The HTTP answer for a refused move: what the refusal says, with a status that tells it apart. */
+function moveRefusalStatus(code: string): 404 | 409 | 422 {
+  if (code === "not_found") return 404;
+  if (code === "reason_required" || code === "not_a_lot_sale") return 422;
+  return 409;
+}
+
 const retryTransferBodySchema = z.object({
   confirmed: z.literal(true),
   reason: payoutActionReasonSchema,
@@ -224,6 +235,64 @@ export function createAdminPayoutRoutes(
       } finally {
         await settlementLocks.delete(lockKey);
       }
+    },
+  );
+
+  /**
+   * POST /admin/payouts/:payoutId/lines/:lineId/move-to-next — a lot's sale waits for the seller's
+   * next payout (`payout.process`, reason required, refused while the payout is being paid).
+   */
+  r.post(
+    "/:payoutId/lines/:lineId/move-to-next",
+    requireAuth,
+    adminMutate,
+    requireStepUp,
+    idempotent("payouts.move-line-to-next"),
+    zValidator("param", moveLineParams),
+    zValidator("json", moveLineBodySchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const { payoutId, lineId } = c.req.valid("param");
+      const { reason } = c.req.valid("json");
+      const outcome = await container.admin.payouts.moveLineToNextPayout(userId, {
+        payoutId,
+        lineId,
+        reason,
+      });
+      if (!outcome.ok) {
+        return c.json(
+          { error: outcome.refusal.code, message: outcome.refusal.message },
+          moveRefusalStatus(outcome.refusal.code),
+        );
+      }
+      return c.json({ data: { payout: outcome.payout, lineIds: outcome.lineIds } });
+    },
+  );
+
+  /**
+   * POST /admin/payouts/lines/:lineId/move-back — a held lot goes back into the seller's open
+   * payout (`payout.process`, reason required, refused while its dispute or refund is open).
+   */
+  r.post(
+    "/lines/:lineId/move-back",
+    requireAuth,
+    adminMutate,
+    requireStepUp,
+    idempotent("payouts.move-line-back"),
+    zValidator("param", lineIdParam),
+    zValidator("json", moveLineBodySchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const { lineId } = c.req.valid("param");
+      const { reason } = c.req.valid("json");
+      const outcome = await container.admin.payouts.moveHeldLineBack(userId, { lineId, reason });
+      if (!outcome.ok) {
+        return c.json(
+          { error: outcome.refusal.code, message: outcome.refusal.message },
+          moveRefusalStatus(outcome.refusal.code),
+        );
+      }
+      return c.json({ data: { payout: outcome.payout, lineIds: outcome.lineIds } });
     },
   );
 

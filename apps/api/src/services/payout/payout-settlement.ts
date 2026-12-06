@@ -1,5 +1,8 @@
 import {
+  type HeldLineMoveResult,
   createSettlement as createSettlementShared,
+  moveHeldLineBack as moveHeldLineBackShared,
+  moveLineToNextPayout as moveLineToNextPayoutShared,
   runBulkSettlement as runBulkSettlementShared,
 } from "@auction/finance-runtime";
 import type {
@@ -18,6 +21,22 @@ export async function createSettlement(
   input: CreateSettlementInput,
 ): Promise<CreateSettlementResult> {
   return createSettlementShared(toPayoutSettlementDeps(deps), actorUserId, input);
+}
+
+export async function moveLineToNextPayout(
+  deps: PayoutServiceDeps,
+  actorUserId: string,
+  input: { payoutId: string; lineId: string; reason: string },
+): Promise<HeldLineMoveResult> {
+  return moveLineToNextPayoutShared(toPayoutSettlementDeps(deps), { ...input, actorUserId });
+}
+
+export async function moveHeldLineBack(
+  deps: PayoutServiceDeps,
+  actorUserId: string,
+  input: { lineId: string; reason: string },
+): Promise<HeldLineMoveResult> {
+  return moveHeldLineBackShared(toPayoutSettlementDeps(deps), { ...input, actorUserId });
 }
 
 export async function runBulkSettlement(

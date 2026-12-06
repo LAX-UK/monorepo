@@ -241,6 +241,14 @@ export {
 } from "./payout/payout-helpers.js";
 export { alwaysClearedSettings } from "./payout/payout-clearing-fixtures.js";
 export {
+  type HeldLineMoveResult,
+  type HeldLineRefusal,
+  type MoveHeldLineBackInput,
+  type MoveToNextPayoutInput,
+  moveHeldLineBack,
+  moveLineToNextPayout,
+} from "./payout/payout-held-lines.service.js";
+export {
   type PayoutPreparationSummary,
   runPayoutPreparation,
 } from "./payout/payout-preparation-run.js";

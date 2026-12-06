@@ -1,5 +1,11 @@
 import type { SellerClawbackFacts } from "@auction/domain";
-import type { Payout, PayoutLine, PayoutLineKind, PayoutSellerTermsTotals } from "@auction/types";
+import type {
+  Payout,
+  PayoutLine,
+  PayoutLineKind,
+  PayoutSellerTermsTotals,
+  PayoutStatus,
+} from "@auction/types";
 import type { StoredSellerTerms } from "./sale-seller-terms.store.js";
 
 /** A captured lot payment that is on no payout yet, with what settlement pays it from. */
@@ -41,6 +47,50 @@ export type OpenPayoutPositionRow =
       /** The ids among them that take lines (none frozen), in the same order. */
       takingLines: string[];
     };
+
+/** Where a line is: on a payout, or held for a seller's next one. */
+export type PayoutLineLocationRow = {
+  id: string;
+  kind: PayoutLineKind;
+  paymentId: string | null;
+  /** The payout the line is on; null while it is held. */
+  payoutId: string | null;
+  /** Whose next payout the line is held for; null while it is on a payout. */
+  heldLegalEntityId: string | null;
+  heldCause: "dispute" | "refund" | "staff" | null;
+  /** The seller the line belongs to: its payout's, or the one it is held for. */
+  legalEntityId: string;
+};
+
+/** A payout's state as the freeze rule reads it, with its row locked. */
+export type PayoutFreezeRow = {
+  payoutId: string;
+  legalEntityId: string;
+  status: PayoutStatus;
+  failureReason: string | null;
+  /** An approval to pay it outside Stripe is in force. */
+  outsideStripeApproved: boolean;
+  netAmount: string;
+};
+
+/** One money movement towards a payout, as the double-pay guard reads it. */
+export type PayoutDisbursementRow = {
+  id: string;
+  method: "stripe" | "outside_stripe";
+  lineId: string | null;
+  status: "pending" | "created" | "failed" | "outcome_unknown";
+  amountMinor: number;
+};
+
+/** Whether a payment's dispute or buyer refund is still open. */
+export type PaymentOpenFacts = {
+  /** A dispute is open: not yet won, lost, closed or prevented. */
+  disputeOpen: boolean;
+  /** A dispute ended in a loss. */
+  disputeLost: boolean;
+  /** A buyer refund Stripe has not finished is being watched. */
+  refundOpen: boolean;
+};
 
 /** A line put on the seller's record instead of a payout, to join the next payout that opens. */
 export type HoldLineInput = {
@@ -192,6 +242,16 @@ export interface IPayoutReadRepository {
   listLegalEntityIdsWithHeldLines(): Promise<string[]>;
   /** Whether a line is held for this seller's next payout. */
   hasHeldLines(legalEntityId: string): Promise<boolean>;
+  /** A line wherever it is (on a payout or held), or null. */
+  findLineLocation(lineId: string): Promise<PayoutLineLocationRow | null>;
+  /** The payout as the freeze rule reads it, its row locked until the transaction ends. */
+  findPayoutFreezeFacts(payoutId: string): Promise<PayoutFreezeRow | null>;
+  /** The payout's money movements, for the double-pay guard. */
+  listDisbursementsOfPayout(payoutId: string): Promise<PayoutDisbursementRow[]>;
+  /** Whether the payment's dispute or buyer refund is still open, and whether a dispute was lost. */
+  findPaymentOpenFacts(paymentId: string): Promise<PaymentOpenFacts>;
+  /** Whether the payment's sale line is held for this seller's next payout. */
+  hasHeldSaleLine(legalEntityId: string, paymentId: string): Promise<boolean>;
   /**
    * Take the refund and dispute lines held for the seller while their last payout was frozen into
    * the payout that is open now, a line the payout already has for the same payment and kind being
@@ -259,10 +319,33 @@ export interface IPayoutWriteRepository {
    */
   holdLine(input: HoldLineInput): Promise<boolean>;
   /**
-   * Join every held line that is not a sale to the payout just opened, so money owed back is never
-   * left waiting. Returns how many joined.
+   * Join the seller's held lines to the payout just opened, so nothing waits longer than the
+   * payout that was being paid: a held sale (with every line held for the same payment, which nets
+   * with it) once its dispute and buyer refund are closed, and any other line unless the sale it
+   * belongs to is still held. Returns how many lines joined.
    */
   joinHeldLinesToPayout(legalEntityId: string, payoutId: string): Promise<number>;
+  /**
+   * Move a payment's sale line, and every refund or dispute line for it on the same payout, off the
+   * payout and hold them for the seller's next one. A line the seller already has held for the same
+   * payment and kind is added to. Returns the lines moved.
+   */
+  holdLinesOfPayment(input: {
+    payoutId: string;
+    paymentId: string;
+    legalEntityId: string;
+    cause: "dispute" | "refund" | "staff";
+    reason: string;
+  }): Promise<string[]>;
+  /**
+   * Move every line held for the seller for this payment onto the payout, a line the payout already
+   * has for the same payment and kind being added to. Returns the lines moved.
+   */
+  joinHeldLinesOfPayment(input: {
+    legalEntityId: string;
+    paymentId: string;
+    payoutId: string;
+  }): Promise<string[]>;
   /** Insert one payout line and return the row. */
   insertLine(input: InsertPayoutLineInput): Promise<PayoutLine>;
   /** Insert a sale line; returns null when the payment is already settled elsewhere. */
