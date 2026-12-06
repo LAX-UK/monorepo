@@ -140,7 +140,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
   }
 
   /** A seller of its own: a seller has one open payout, so a test with two open ones needs two. */
-  async function otherSeller(): Promise<string> {
+  async function otherSeller(): Promise<ReturnType<typeof randomUUID>> {
     const id = randomUUID();
     extraSellers.push(id);
     await db.insert(legalEntity).values({
@@ -157,7 +157,7 @@ describe.skipIf(!HAS_DB)("a payout leaving scheduled tells the books once (integ
   async function newPayout(
     net = "95.00",
     status: "scheduled" | "failed" = "scheduled",
-    seller = sellerId,
+    seller: ReturnType<typeof randomUUID> = sellerId,
   ) {
     const gross = Number(net) < 0 ? "0.00" : (Number(net) + 5).toFixed(2);
     const platformFee = Number(net) < 0 ? (-Number(net)).toFixed(2) : "5.00";
