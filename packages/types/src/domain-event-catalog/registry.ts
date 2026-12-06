@@ -301,6 +301,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payment_group.settlement_refused",
   "payout.bill_due",
   "payout.clawback_required",
+  "payout.line_deferred",
+  "payout.line_returned",
   "payout.paid",
   "payout.prepared",
   "payout.reversed",

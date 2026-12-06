@@ -60,7 +60,12 @@ import {
   payoutRepoForTx,
 } from "./payout/payout-helpers.js";
 import type { IPayoutProblemNotifier } from "./payout/payout-problem-notifier.js";
-import { createSettlement, runBulkSettlement } from "./payout/payout-settlement.js";
+import {
+  createSettlement,
+  moveHeldLineBack,
+  moveLineToNextPayout,
+  runBulkSettlement,
+} from "./payout/payout-settlement.js";
 
 export class PayoutService implements IPayoutService {
   private readonly deps: PayoutServiceDeps;
@@ -140,6 +145,17 @@ export class PayoutService implements IPayoutService {
     input: CreateSettlementInput,
   ): Promise<CreateSettlementResult> {
     return createSettlement(this.deps, actorUserId, input);
+  }
+
+  moveLineToNextPayout(
+    actorUserId: string,
+    input: { payoutId: string; lineId: string; reason: string },
+  ) {
+    return moveLineToNextPayout(this.deps, actorUserId, input);
+  }
+
+  moveHeldLineBack(actorUserId: string, input: { lineId: string; reason: string }) {
+    return moveHeldLineBack(this.deps, actorUserId, input);
   }
 
   runBulkSettlement(

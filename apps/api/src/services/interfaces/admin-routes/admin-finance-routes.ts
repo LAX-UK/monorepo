@@ -189,6 +189,14 @@ export interface IAdminPayoutApplicationService {
       confirmed?: import("../payout.js").ConfirmedSettlement;
     },
   ): Promise<{ ok: true; payout: unknown } | { ok: false; reason: string }>;
+  moveLineToNextPayout(
+    actorUserId: string,
+    input: { payoutId: string; lineId: string; reason: string },
+  ): Promise<import("../payout.js").HeldLineMoveOutcome>;
+  moveHeldLineBack(
+    actorUserId: string,
+    input: { lineId: string; reason: string },
+  ): Promise<import("../payout.js").HeldLineMoveOutcome>;
   addAdjustment(
     actorUserId: string,
     payoutId: string,

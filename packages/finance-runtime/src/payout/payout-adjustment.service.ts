@@ -14,6 +14,9 @@ import { addOrAggregateLine, resolveOpenPayout } from "./payout-open.js";
 
 const DEFAULT_CURRENCY = "GBP";
 
+/** Why a line is held with its sale: the lot's sale waits for the seller's next payout. */
+const HELD_WITH_SALE_REASON = "Held with the lot's sale, which waits for the next payout";
+
 /** Why a line is held: the seller's payout was being paid, so it takes no line. */
 const HELD_WHILE_FROZEN_REASON = "Added while the seller's payout was being paid";
 
@@ -162,6 +165,24 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
     await r.lockPayment(input.paymentId);
     // Then the slot, so this and a payout run never both open a payout for the seller.
     await r.lockOpenPayoutSlot(input.legalEntityId);
+    // A lot's sale held for the seller's next payout takes its refund and dispute lines with it: they
+    // net with it, and the payout they would land on does not hold the sale.
+    if (await r.hasHeldSaleLine(input.legalEntityId, input.paymentId)) {
+      if (input.sourceEventId && (await r.lineExistsForSourceEvent(input.sourceEventId))) {
+        return false;
+      }
+      return await r.holdLine({
+        legalEntityId: input.legalEntityId,
+        paymentId: input.paymentId,
+        amount: ledger.amount,
+        kind: input.kind,
+        note: input.note,
+        sourceEventId: input.sourceEventId ?? null,
+        buyerRefundPence: ledger.buyerRefundPence,
+        cause: input.kind === "refund" ? "refund" : "dispute",
+        reason: HELD_WITH_SALE_REASON,
+      });
+    }
     const position = await this.lockOpenPayout(r, input.legalEntityId);
 
     // Several scheduled payouts (left from before one open payout per seller, until they are

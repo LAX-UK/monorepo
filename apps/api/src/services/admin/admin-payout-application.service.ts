@@ -56,6 +56,17 @@ export class AdminPayoutApplicationService implements IAdminPayoutApplicationSer
     });
   }
 
+  moveLineToNextPayout(
+    actorUserId: string,
+    input: { payoutId: string; lineId: string; reason: string },
+  ) {
+    return this.settlements.moveLineToNextPayout(actorUserId, input);
+  }
+
+  moveHeldLineBack(actorUserId: string, input: { lineId: string; reason: string }) {
+    return this.settlements.moveHeldLineBack(actorUserId, input);
+  }
+
   addAdjustment(actorUserId: string, payoutId: string, body: CreatePayoutAdjustmentInput) {
     return this.payouts.addAdjustment(actorUserId, payoutId, body);
   }
