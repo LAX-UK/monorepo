@@ -20,7 +20,7 @@ export type OpenPayoutLookup =
   | { state: "open"; payout: Payout }
   | { state: "none" }
   | { state: "frozen"; payout: Payout }
-  | { state: "needs_combining"; payouts: Payout[] };
+  | { state: "needs_combining"; payouts: Payout[]; takingLines: string[] };
 
 /**
  * Finds the seller's open payout with its row locked. Every path that opens a payout goes through

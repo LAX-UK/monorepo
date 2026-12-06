@@ -12,6 +12,7 @@ import {
   DISPUTE_STATUSES_WITHOUT_LOSS,
   TRANSFER_OUTCOME_UNKNOWN_PREFIX,
   dealPayoutAmounts,
+  isFrozen,
   minorUnitsToMoneyString,
   openPayoutPosition,
   parsePayoutSearch,
@@ -1051,14 +1052,13 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       .where(and(eq(payout.legalEntityId, legalEntityId), eq(payout.status, "scheduled")))
       .orderBy(asc(payout.createdAt), asc(payout.id))
       .for("update", { of: payout });
-    const position = openPayoutPosition(
-      rows.map((r) => ({
-        payoutId: r.row.id,
-        status: "scheduled" as const,
-        failureReason: r.row.failureReason ?? null,
-        outsideStripeApproved: r.outsideApproved === true,
-      })),
-    );
+    const facts = rows.map((r) => ({
+      payoutId: r.row.id,
+      status: "scheduled" as const,
+      failureReason: r.row.failureReason ?? null,
+      outsideStripeApproved: r.outsideApproved === true,
+    }));
+    const position = openPayoutPosition(facts);
     const byId = new Map(rows.map((r) => [r.row.id, rowToPayout(r.row)]));
     const payoutOf = (id: string): Payout => {
       const found = byId.get(id);
@@ -1073,7 +1073,11 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       case "frozen":
         return { state: "frozen", payout: payoutOf(position.payoutId) };
       case "needs_combining":
-        return { state: "needs_combining", payouts: position.payoutIds.map(payoutOf) };
+        return {
+          state: "needs_combining",
+          payouts: position.payoutIds.map(payoutOf),
+          takingLines: facts.filter((f) => !isFrozen(f)).map((f) => f.payoutId),
+        };
     }
   }
 

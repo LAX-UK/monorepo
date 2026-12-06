@@ -35,7 +35,12 @@ export type OpenPayoutPositionRow =
   | { state: "none" }
   | { state: "open"; payout: Payout }
   | { state: "frozen"; payout: Payout }
-  | { state: "needs_combining"; payouts: Payout[] };
+  | {
+      state: "needs_combining";
+      payouts: Payout[];
+      /** The ids among them that take lines (none frozen), in the same order. */
+      takingLines: string[];
+    };
 
 /** A line put on the seller's record instead of a payout, to join the next payout that opens. */
 export type HoldLineInput = {

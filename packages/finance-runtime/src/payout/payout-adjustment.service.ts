@@ -165,12 +165,13 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
     const position = await this.lockOpenPayout(r, input.legalEntityId);
 
     // Several scheduled payouts (left from before one open payout per seller, until they are
-    // combined): the line goes on the newest, as it always did, rather than being held.
+    // combined): the line goes on the newest that takes lines, as it always did, and is held when
+    // every one of them is frozen.
     const openPayout =
       position.state === "open"
         ? position.payout
         : position.state === "needs_combining"
-          ? position.payouts[position.payouts.length - 1]
+          ? [...position.payouts].reverse().find((p) => position.takingLines.includes(p.id))
           : null;
     if (openPayout) {
       if (input.sourceEventId && (await r.lineExistsForSourceEvent(input.sourceEventId))) {
@@ -182,7 +183,7 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
 
     // A payout is scheduled but takes no line (frozen): the line is held for the seller's next
     // payout, never lost and never put on a payout whose amount was already read.
-    if (position.state === "frozen") {
+    if (position.state === "frozen" || position.state === "needs_combining") {
       if (input.sourceEventId && (await r.lineExistsForSourceEvent(input.sourceEventId))) {
         return false;
       }

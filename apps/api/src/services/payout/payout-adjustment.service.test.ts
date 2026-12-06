@@ -203,25 +203,48 @@ describe("PayoutAdjustmentService locks", () => {
     );
   });
 
-  it("puts the line on the newest of several scheduled payouts, never held, until they are combined", async () => {
+  describe("several scheduled payouts, until they are combined", () => {
     const older = { ...scheduledPayout(), id: "po-older" };
     const newest = { ...scheduledPayout(), id: "po-newest" };
-    const repo = fakeRepo(older);
-    vi.mocked(repo.findOpenPayoutPosition).mockResolvedValue({
-      state: "needs_combining",
-      payouts: [older, newest],
+    const post = async (takingLines: string[]) => {
+      const repo = fakeRepo(older);
+      vi.mocked(repo.findOpenPayoutPosition).mockResolvedValue({
+        state: "needs_combining",
+        payouts: [older, newest],
+        takingLines,
+      });
+      vi.mocked(repo.findLineForPaymentAndKind).mockResolvedValue(null);
+      await serviceOver(repo).addPaymentLineToOpenPayoutOrCreateClawback(
+        disputeLine(older.legalEntityId),
+      );
+      return repo;
+    };
+
+    it("puts the line on the newest of them, never held", async () => {
+      const repo = await post(["po-older", "po-newest"]);
+      expect(repo.holdLine).not.toHaveBeenCalled();
+      expect(repo.create).not.toHaveBeenCalled();
+      expect(repo.insertLine).toHaveBeenCalledWith(
+        expect.objectContaining({ payoutId: "po-newest" }),
+      );
     });
-    vi.mocked(repo.findLineForPaymentAndKind).mockResolvedValue(null);
 
-    await serviceOver(repo).addPaymentLineToOpenPayoutOrCreateClawback(
-      disputeLine(older.legalEntityId),
-    );
+    it("skips a frozen newest payout and puts the line on the older one that takes lines", async () => {
+      const repo = await post(["po-older"]);
+      expect(repo.holdLine).not.toHaveBeenCalled();
+      expect(repo.insertLine).toHaveBeenCalledWith(
+        expect.objectContaining({ payoutId: "po-older" }),
+      );
+    });
 
-    expect(repo.holdLine).not.toHaveBeenCalled();
-    expect(repo.create).not.toHaveBeenCalled();
-    expect(repo.insertLine).toHaveBeenCalledWith(
-      expect.objectContaining({ payoutId: "po-newest" }),
-    );
+    it("holds the line when every one of them is frozen", async () => {
+      const repo = await post([]);
+      expect(repo.insertLine).not.toHaveBeenCalled();
+      expect(repo.create).not.toHaveBeenCalled();
+      expect(repo.holdLine).toHaveBeenCalledWith(
+        expect.objectContaining({ legalEntityId: older.legalEntityId, kind: "dispute" }),
+      );
+    });
   });
 
   it("opens a payout when the seller has none, joins what was held first, and adds the line to it", async () => {
