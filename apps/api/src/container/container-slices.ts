@@ -79,6 +79,7 @@ import type {
   IUserSuspensionChecker,
 } from "../services/interfaces/user-suspension.js";
 import type { InventoryMoveServices } from "../services/inventory/inventory-move-services.js";
+import type { LaxAuctionsSignInService } from "../services/lax-auctions/lax-auctions-sign-in.service.js";
 import type { EnquirerOrganisationsService } from "../services/marketing-enquiry/enquirer-organisations.service.js";
 import type { IEnquiryDraftTokens } from "../services/marketing-enquiry/enquiry-draft-token.js";
 import type { EnquiryInboundReplyService } from "../services/marketing-enquiry/enquiry-inbound-reply.service.js";
@@ -338,6 +339,11 @@ export type ContainerAuctionsBidderProfileSlice = {
   auctionsBidderProfile: Pick<AuctionsBidderProfileService, "read">;
 };
 
+/** LAX Auctions sign-in recording: Identity reports each token it issues. */
+export type ContainerLaxAuctionsSignInSlice = {
+  laxAuctionsSignIn: Pick<LaxAuctionsSignInService, "recordSignIn">;
+};
+
 /** Route-facing admin bag (mirrors `container.admin`). */
 export type ContainerAdminRoutesSlice = {
   admin: AdminRouteServices &
@@ -449,6 +455,7 @@ export type ContainerComposedSlices = ContainerRootSlice &
   ContainerInventoryMovesSlice &
   ContainerSubjectExportSlice &
   ContainerAuctionsBidderProfileSlice &
+  ContainerLaxAuctionsSignInSlice &
   ContainerFinanceSlice &
   ContainerPlatformCronSlice &
   ContainerComplianceSlice &
@@ -643,6 +650,12 @@ export type ContainerInternalIdentityDeletionEligibilityRoutesSlice = Pick<
 export type ContainerInternalIdentityAuctionsBidderProfileRoutesSlice = Pick<
   Container,
   "auctionsBidderProfile"
+>;
+
+/** Machine-authenticated Identity LAX Auctions sign-in recording boundary. */
+export type ContainerInternalIdentityLaxAuctionsSignInRoutesSlice = Pick<
+  Container,
+  "laxAuctionsSignIn"
 >;
 
 /** Machine-authenticated Identity "download my data" boundary. */
