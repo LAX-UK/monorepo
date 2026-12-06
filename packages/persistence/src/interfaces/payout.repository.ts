@@ -41,7 +41,12 @@ export type OpenPayoutPositionRow =
   | { state: "none" }
   | { state: "open"; payout: Payout }
   | { state: "frozen"; payout: Payout }
-  | { state: "needs_combining"; payouts: Payout[] };
+  | {
+      state: "needs_combining";
+      payouts: Payout[];
+      /** The ids among them that take lines (none frozen), in the same order. */
+      takingLines: string[];
+    };
 
 /** Where a line is: on a payout, or held for a seller's next one. */
 export type PayoutLineLocationRow = {
