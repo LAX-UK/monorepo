@@ -261,6 +261,7 @@ export {
 export {
   PayoutRecoveryService,
   TransferReversalError,
+  isDefiniteStripeRefusal,
   type ITransferReversalGateway,
   type MoneyReceivedInput,
   type MoneyReceivedResult,

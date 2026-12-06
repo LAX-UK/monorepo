@@ -16,12 +16,12 @@ const SELLER_LABEL: Record<string, string> = {
   platform_credit: "Credit from LAX",
   adjustment: "Adjustment",
   reversal: "Payout reversed",
-  recovery: "Repayment received",
+  recovery: "Amount recovered",
 };
 
 const STAFF_LABEL: Record<string, string> = {
   ...SELLER_LABEL,
-  recovery: "Money brought forward",
+  recovery: "Recovered from the seller",
 };
 
 export function payoutLineLabel(kind: string, audience: PayoutLineAudience): string {

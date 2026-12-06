@@ -93,6 +93,8 @@ export interface IPayoutRecoveryRepository {
    * request was cancelled, asking again writes a new one under a new key.
    */
   reserveReversal(input: ReserveReversalInput): Promise<ReversalRequestRow>;
+  /** The request for this key that is open or settled, if one was written; cancelled ones are not live. */
+  findLiveReversalRequest(idempotencyKey: string): Promise<ReversalRequestRow | null>;
   /** One request, by its ID. */
   findReversalRequest(requestId: string): Promise<ReversalRequestRow | null>;
   /**

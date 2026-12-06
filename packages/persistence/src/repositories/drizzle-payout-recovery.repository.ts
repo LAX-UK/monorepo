@@ -149,14 +149,27 @@ export class DrizzlePayoutRecoveryRepository implements IPayoutRecoveryRepositor
     return Number(row?.total ?? 0);
   }
 
+  private async requestsForKey(idempotencyKey: string): Promise<RequestSqlRow[]> {
+    return await this.rows<RequestSqlRow>(sql`
+      SELECT id, disbursement_id, amount_minor::text AS amount_minor,
+             requested_by_user_id, idempotency_key, status
+        FROM payout_reversal_request
+       WHERE idempotency_key = ${idempotencyKey}
+          OR idempotency_key LIKE ${`${idempotencyKey}:%`}
+       ORDER BY created_at, id`);
+  }
+
+  async findLiveReversalRequest(idempotencyKey: string): Promise<ReversalRequestRow | null> {
+    const live = (await this.requestsForKey(idempotencyKey)).find(
+      (row) => row.status !== "cancelled",
+    );
+    return live ? toRequest(live) : null;
+  }
+
   async reserveReversal(input: ReserveReversalInput): Promise<ReversalRequestRow> {
     const columns = sql`id, disbursement_id, amount_minor::text AS amount_minor,
                         requested_by_user_id, idempotency_key, status`;
-    const existing = await this.rows<RequestSqlRow>(sql`
-      SELECT ${columns} FROM payout_reversal_request
-       WHERE idempotency_key = ${input.idempotencyKey}
-          OR idempotency_key LIKE ${`${input.idempotencyKey}:%`}
-       ORDER BY created_at, id`);
+    const existing = await this.requestsForKey(input.idempotencyKey);
     const live = existing.find((row) => row.status !== "cancelled");
     if (live) return toRequest(live);
     // Asking again after a cancelled request is a new request, under its own key.

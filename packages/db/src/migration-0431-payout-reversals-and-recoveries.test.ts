@@ -77,6 +77,12 @@ describe("migration 0431 payout reversals and recoveries", () => {
     expect(statements).toMatch(/"status" <> 'settled' OR "stripe_reversal_id" IS NOT NULL/);
   });
 
+  it("makes a settled or cancelled request final with a trigger, and the rollback removes it", () => {
+    expect(statements).toContain('CREATE TRIGGER "payout_reversal_request_final"');
+    expect(statements).toMatch(/OLD\."status" IN \('settled', 'cancelled'\)/);
+    expect(rollback).toContain('DROP FUNCTION IF EXISTS "payout_reversal_request_final"()');
+  });
+
   it("marks a reversal counted before it was recorded, and lets a recovery line need no payment", () => {
     expect(statements).toContain('"legacy" boolean DEFAULT false NOT NULL');
     expect(statements).toMatch(

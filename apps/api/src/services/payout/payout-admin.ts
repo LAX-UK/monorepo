@@ -498,7 +498,9 @@ export async function adminManualReverse(
 
   const reversed = await runner.runInTransaction(async (tx) => {
     const r = deps.payoutRepoForTx(tx);
-    const found = await r.findById(payoutId);
+    // The paid payout's row first: a reversal Stripe records takes it too, so the status and the
+    // reversed total read below are the ones this reversal acts on.
+    const found = await r.findByIdForUpdate(payoutId);
     if (!found) throw new PayoutNotFoundError();
     const refusal = payoutReversalRefusal({
       actorUserId,

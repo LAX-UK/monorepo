@@ -57,12 +57,17 @@ describe("PayoutReversalAlerts", () => {
     );
   });
 
-  it("raises a task for a reversal held because it cleared nothing owed", async () => {
+  it("raises a task in the transaction it is given for a reversal held because nothing is owed", async () => {
     const { alerts, log, record } = build();
-    await alerts.unmatched({ stripeTransferId: "tr_3", reversalId: "trr_3", amountMinor: 20_000 });
+    const own = { own: true } as unknown as Database;
+    await alerts.unmatchedInTx(own, {
+      stripeTransferId: "tr_3",
+      reversalId: "trr_3",
+      amountMinor: 20_000,
+    });
     expect(log.warn).toHaveBeenCalled();
     expect(record).toHaveBeenCalledWith(
-      expect.anything(),
+      own,
       expect.objectContaining({ reason: "payout_reversal_unmatched", amountCents: 20_000 }),
       null,
     );

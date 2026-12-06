@@ -96,9 +96,12 @@ export function planReversals(facts: ReversalPlanFacts): ReversalPlan {
   const alreadyCounted: ListedReversal[] = [];
   let toAccountFor = unrecorded;
   if (toAccountFor > 0) {
-    const oldestFirst = [...unknown].sort(
-      (a, b) => (a.created ?? Number.POSITIVE_INFINITY) - (b.created ?? Number.POSITIVE_INFINITY),
-    );
+    // A reversal staff asked for is never one that was counted before: it was made after.
+    const oldestFirst = unknown
+      .filter((reversal) => !reversal.requestId)
+      .sort(
+        (a, b) => (a.created ?? Number.POSITIVE_INFINITY) - (b.created ?? Number.POSITIVE_INFINITY),
+      );
     for (const reversal of oldestFirst) {
       if (toAccountFor === 0) break;
       if (reversal.created === undefined || reversal.amountMinor > toAccountFor) {

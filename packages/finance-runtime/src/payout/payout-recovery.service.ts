@@ -45,6 +45,16 @@ export type PayoutRecoveryDeps = {
   domainEventSink: IDomainEventSinkPort | null;
   payoutRepoForTx: (tx: Database) => IPayoutRepository;
   recoveryRepoForTx: (tx: Database) => IPayoutRecoveryRepository;
+  /**
+   * Raises the finance task for a reversal held because nothing is owed, in the transaction that
+   * holds the line, so the line and its alert are written together or not at all.
+   */
+  onUnmatched?:
+    | ((
+        tx: Database,
+        held: { stripeTransferId: string; reversalId: string; amountMinor: number },
+      ) => Promise<void>)
+    | undefined;
 };
 
 export class TransferReversalError extends Error {
@@ -121,6 +131,26 @@ export interface ITransferReversalGateway {
     idempotencyKey: string;
     metadata: Record<string, string>;
   }): Promise<ListedReversal>;
+  /** Every reversal Stripe holds for the transfer, with the metadata each was made with. */
+  listReversals(stripeTransferId: string): Promise<ListedReversal[]>;
+}
+
+/**
+ * Whether Stripe definitely refused a request: a client error that says this request is not
+ * possible. A timeout, a lost connection, a server error, a rate limit or a key clash does not say
+ * so, and Stripe may have made the reversal; those leave the request open to be asked again with
+ * the same key.
+ */
+export function isDefiniteStripeRefusal(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const { statusCode, type } = error as { statusCode?: unknown; type?: unknown };
+  if (type === "StripeInvalidRequestError") return true;
+  return (
+    typeof statusCode === "number" &&
+    statusCode >= 400 &&
+    statusCode < 500 &&
+    ![408, 409, 429].includes(statusCode)
+  );
 }
 
 export type RequestTransferReversalInput = {
@@ -136,6 +166,8 @@ export type RequestTransferReversalResult =
       payout: Payout;
       /** The payout became `reversed` by this: the seller is told. False when the webhook told them. */
       becameReversed: boolean;
+      /** Reversals Stripe lists that cleared nothing owed, held for finance. */
+      unmatched: UnmatchedReversal[];
     }
   | { ok: false; refusal: RecoveryRefusalResult };
 
@@ -225,13 +257,19 @@ export class PayoutRecoveryService {
       // Reversals the total already counted are recorded so Stripe's list can be matched, and
       // credit nothing: whatever they cleared was cleared when they were counted.
       for (const reversal of plan.alreadyCounted) {
+        const request = reversal.requestId
+          ? await records.findReversalRequest(reversal.requestId)
+          : null;
         await records.recordReversal({
           disbursementId: transfer.id,
           stripeReversalId: reversal.id,
           amountMinor: reversal.amountMinor,
           stripeEventId: input.stripeEventId ?? null,
+          requestedByUserId: request?.requestedByUserId ?? null,
           legacy: true,
         });
+        if (request?.status === "open")
+          await records.settleReversalRequest(request.id, reversal.id);
       }
 
       const sink = this.deps.domainEventSink?.withTx(tx);
@@ -296,6 +334,11 @@ export class PayoutRecoveryService {
             createdByUserId: null,
           });
           unmatched.push({ reversalId: reversal.id, amountMinor: split.unmatchedMinor });
+          await this.deps.onUnmatched?.(tx, {
+            stripeTransferId: input.stripeTransferId,
+            reversalId: reversal.id,
+            amountMinor: split.unmatchedMinor,
+          });
         }
       }
       if (recorded.length === 0) {
@@ -459,23 +502,29 @@ export class PayoutRecoveryService {
       }
       const transfer = await records.lockTransferDisbursement(found.id);
       if (!transfer) return { ok: false, refusal: transferNotFound } as const;
-      const refusal = recoveryRefusal({
-        owedMinor:
-          owedMinor(position) - (await records.sumOpenReversalRequests(found.legalEntityId)),
-        amountMinor: input.amountMinor,
-        transferLeftMinor:
-          transfer.amountMinor -
-          transfer.reversedMinor -
-          (await records.sumOpenReversalRequestsOfTransfer(transfer.id)),
-      });
-      if (refusal) return { ok: false, refusal } as const;
-      const request = await records.reserveReversal({
-        disbursementId: transfer.id,
-        amountMinor: input.amountMinor,
-        requestedByUserId: input.actorUserId,
-        // The same request repeats the same key, so Stripe makes one reversal however often asked.
-        idempotencyKey: `payout:${transfer.payoutId}:reversal:${transfer.id}:${transfer.reversedMinor}:${input.amountMinor}`,
-      });
+      // The same request repeats the same key, so Stripe makes one reversal however often asked.
+      const idempotencyKey = `payout:${transfer.payoutId}:reversal:${transfer.id}:${transfer.reversedMinor}:${input.amountMinor}`;
+      // Asking again for a request still open resumes it: what it reserved was checked when it was
+      // written, and counts against nothing else, so it is not checked against itself.
+      let request = await records.findLiveReversalRequest(idempotencyKey);
+      if (!request) {
+        const refusal = recoveryRefusal({
+          owedMinor:
+            owedMinor(position) - (await records.sumOpenReversalRequests(found.legalEntityId)),
+          amountMinor: input.amountMinor,
+          transferLeftMinor:
+            transfer.amountMinor -
+            transfer.reversedMinor -
+            (await records.sumOpenReversalRequestsOfTransfer(transfer.id)),
+        });
+        if (refusal) return { ok: false, refusal } as const;
+        request = await records.reserveReversal({
+          disbursementId: transfer.id,
+          amountMinor: input.amountMinor,
+          requestedByUserId: input.actorUserId,
+          idempotencyKey,
+        });
+      }
       if (request.status !== "open") {
         return {
           ok: false,
@@ -502,16 +551,29 @@ export class PayoutRecoveryService {
         },
       });
     } catch (error) {
-      // Stripe refused (or could not be reached): nothing was reversed, so the reservation is freed.
-      await this.runner().runInTransaction(async (tx) => {
-        await this.deps.recoveryRepoForTx(tx).cancelReversalRequest(request.id);
-      });
+      // Only a definite refusal frees the reservation. After a timeout, a lost connection or a
+      // server error Stripe may have made the reversal: the request stays open, and asking again
+      // with the same key finds that reversal.
+      if (isDefiniteStripeRefusal(error)) {
+        await this.runner().runInTransaction(async (tx) => {
+          await this.deps.recoveryRepoForTx(tx).cancelReversalRequest(request.id);
+        });
+      }
       throw error;
     }
+    // Stripe's whole list for the transfer is recorded, not only this reversal: any other it holds
+    // that is not recorded yet is then recorded with it, and the history stays complete.
+    const listed = await gateway.listReversals(input.stripeTransferId);
+    const reversals = [
+      ...listed.map((one) => (one.id === reversal.id ? { ...one, requestId: request.id } : one)),
+      ...(listed.some((one) => one.id === reversal.id)
+        ? []
+        : [{ ...reversal, requestId: request.id }]),
+    ];
     const recorded = await this.recordTransferReversals({
       stripeTransferId: input.stripeTransferId,
       transferAmountMinor: transfer.amountMinor,
-      reversals: [{ ...reversal, requestId: request.id }],
+      reversals,
     });
     if (recorded.state === "unknown_transfer") {
       return {
@@ -522,6 +584,12 @@ export class PayoutRecoveryService {
         },
       };
     }
-    return { ok: true, reversal, payout: recorded.payout, becameReversed: recorded.becameReversed };
+    return {
+      ok: true,
+      reversal,
+      payout: recorded.payout,
+      becameReversed: recorded.becameReversed,
+      unmatched: recorded.unmatched,
+    };
   }
 }

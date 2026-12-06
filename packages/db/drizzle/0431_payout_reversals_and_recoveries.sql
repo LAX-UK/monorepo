@@ -13,6 +13,8 @@
 -- the amount reserved against what the seller owes, before Stripe is asked, so two recoveries of
 -- one debt cannot both go ahead; it is settled when the reversal is recorded.
 --
+-- A settled or cancelled request is final: a trigger refuses any later update.
+--
 -- payout_recovery: money a seller paid back by other means, recorded by staff (date, method,
 -- reference). A reference is recorded once per seller.
 --
@@ -80,6 +82,23 @@ CREATE UNIQUE INDEX IF NOT EXISTS "payout_reversal_request_key_uidx"
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "payout_reversal_request_disbursement_idx"
   ON "payout_reversal_request" ("disbursement_id");
+--> statement-breakpoint
+-- A request that is settled or cancelled is final: nothing moves it again, for any role.
+CREATE OR REPLACE FUNCTION "payout_reversal_request_final"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD."status" IN ('settled', 'cancelled') THEN
+    RAISE EXCEPTION 'a settled or cancelled reversal request does not change' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+--> statement-breakpoint
+DROP TRIGGER IF EXISTS "payout_reversal_request_final" ON "payout_reversal_request";
+--> statement-breakpoint
+CREATE TRIGGER "payout_reversal_request_final"
+  BEFORE UPDATE ON "payout_reversal_request"
+  FOR EACH ROW EXECUTE FUNCTION "payout_reversal_request_final"();
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "payout_recovery" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

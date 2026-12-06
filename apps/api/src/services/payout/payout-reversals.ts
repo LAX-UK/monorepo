@@ -19,6 +19,10 @@ export function payoutRecoveryService(deps: PayoutServiceDeps): PayoutRecoverySe
     domainEventSink: apiDomainEventSinkPort(deps.domainEventSink),
     payoutRepoForTx: deps.payoutRepoForTx,
     recoveryRepoForTx: payoutRecoveryRepoForTx,
+    // The finance task for a reversal held for finance is written in the transaction that holds it.
+    onUnmatched: deps.reversalAlerts
+      ? (tx, held) => deps.reversalAlerts?.unmatchedInTx(tx, held) ?? Promise.resolve()
+      : undefined,
   });
 }
 
@@ -61,13 +65,6 @@ export async function recordTransferReversals(
       });
     }
     return { known: false, recorded: 0 };
-  }
-  for (const held of result.unmatched) {
-    await deps.reversalAlerts?.unmatched({
-      stripeTransferId: input.stripeTransferId,
-      reversalId: held.reversalId,
-      amountMinor: held.amountMinor,
-    });
   }
   if (result.becameReversed) await deps.problemNotifier?.payoutProblem(result.payout);
   return { known: true, recorded: result.recorded.length };

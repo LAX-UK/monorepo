@@ -157,6 +157,29 @@ describe("planReversals on a transfer backfilled with reversals already counted"
     ).toMatchObject({ ok: false, code: "unaccounted_reversal" });
   });
 
+  it("never counts a reversal staff asked for as one counted before, whatever its time", () => {
+    const staff = { id: "trr_staff", amountMinor: 20_000, created: 500, requestId: "req_1" };
+    expect(
+      planReversals({
+        transferMinor: 100_000,
+        reversedMinor: 30_000,
+        unrecordedMinor: 30_000,
+        listed: [staff, old],
+        recordedIds: none,
+      }),
+    ).toEqual({ ok: true, alreadyCounted: [old], fresh: [staff], reversedMinor: 50_000 });
+    // With nothing but the staff reversal to explain the gap, the gap stays unexplained.
+    expect(
+      planReversals({
+        transferMinor: 100_000,
+        reversedMinor: 20_000,
+        unrecordedMinor: 20_000,
+        listed: [staff],
+        recordedIds: none,
+      }),
+    ).toMatchObject({ ok: false, code: "unaccounted_reversal" });
+  });
+
   it("refuses when Stripe's creation times are missing, as it cannot tell which are old", () => {
     expect(
       planReversals({

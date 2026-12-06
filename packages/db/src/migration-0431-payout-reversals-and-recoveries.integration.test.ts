@@ -128,6 +128,20 @@ describe.skipIf(!migrationUrl)(
         );
         await request("settled", "trr_x", true, "k4");
         await request("cancelled", null, true, "k5");
+        // Settled and cancelled are final; an open request may still be settled.
+        await expect(
+          pool.query(
+            "update payout_reversal_request set status = 'open', settled_at = null where idempotency_key = 'k4'",
+          ),
+        ).rejects.toThrow(/does not change/);
+        await expect(
+          pool.query(
+            "update payout_reversal_request set stripe_reversal_id = 'trr_y' where idempotency_key = 'k5'",
+          ),
+        ).rejects.toThrow(/does not change/);
+        await pool.query(
+          "update payout_reversal_request set status = 'settled', stripe_reversal_id = 'trr_z', settled_at = now() where idempotency_key = 'k1'",
+        );
       });
     });
 

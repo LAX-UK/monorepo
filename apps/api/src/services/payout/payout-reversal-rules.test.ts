@@ -30,6 +30,7 @@ function setup(processedBy: string[]) {
   const insertLine = vi.fn().mockResolvedValue({});
   const repo = {
     findById: async () => ({ ...row }),
+    findByIdForUpdate: async () => ({ ...row }),
     sumReversedOfPayout: async () => 0,
     updateStatusIfCurrent: async (_id: string, expected: string, patch: Partial<Payout>) => {
       if (row.status !== expected) return null;

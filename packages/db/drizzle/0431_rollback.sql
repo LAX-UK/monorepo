@@ -38,6 +38,7 @@ DO $$ BEGIN
 END $$;
 
 DROP TABLE IF EXISTS "payout_reversal_request";
+DROP FUNCTION IF EXISTS "payout_reversal_request_final"();
 DROP TABLE IF EXISTS "payout_recovery";
 DROP TABLE IF EXISTS "payout_disbursement_reversal";
 

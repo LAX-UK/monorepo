@@ -120,7 +120,7 @@ describe("payoutStatementDocument", () => {
     expect(document).toMatchSnapshot();
   });
 
-  it("names a recovery line a repayment, without the note that carries a transfer or a reference", () => {
+  it("names a recovery line the amount recovered, without the note that carries a transfer or a reference", () => {
     const document = payoutStatementDocument({
       payout,
       now: NOW,
@@ -134,7 +134,7 @@ describe("payoutStatementDocument", () => {
         }),
       ],
     });
-    expect(document.rows[0]?.work).toBe("Repayment received");
+    expect(document.rows[0]?.work).toBe("Amount recovered");
     expect(JSON.stringify(document)).not.toContain("FPS 20261201");
   });
 

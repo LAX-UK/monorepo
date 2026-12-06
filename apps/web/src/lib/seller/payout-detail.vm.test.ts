@@ -66,7 +66,7 @@ describe("payoutLinesVm", () => {
     ]);
   });
 
-  it("calls a recovery line a repayment and never shows its internal note", () => {
+  it("calls a recovery line the amount recovered and never shows its internal note", () => {
     const vm = payoutLinesVm(
       detail([
         {
@@ -79,7 +79,7 @@ describe("payoutLinesVm", () => {
       ]),
     );
     expect(vm.lines.map((line) => [line.work, line.receive, line.note])).toEqual([
-      ["Repayment received", "£300.00", null],
+      ["Amount recovered", "£300.00", null],
     ]);
   });
 

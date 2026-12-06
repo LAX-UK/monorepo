@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { payoutLineLabel, payoutLineNoteVisible } from "./payout-line-labels.js";
 
 describe("payout line labels", () => {
-  it("calls a recovery line Money brought forward to staff and Repayment received to the seller", () => {
-    expect(payoutLineLabel("recovery", "staff")).toBe("Money brought forward");
-    expect(payoutLineLabel("recovery", "seller")).toBe("Repayment received");
+  it("calls a recovery line Recovered from the seller to staff and Amount recovered to the seller", () => {
+    expect(payoutLineLabel("recovery", "staff")).toBe("Recovered from the seller");
+    expect(payoutLineLabel("recovery", "seller")).toBe("Amount recovered");
   });
 
   it("names the other kinds the same for both, and any unknown kind an adjustment", () => {
