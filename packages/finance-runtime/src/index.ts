@@ -259,6 +259,20 @@ export {
   recomputePayoutTotals,
 } from "./payout/payout-open.js";
 export {
+  PayoutRecoveryService,
+  TransferReversalError,
+  isDefiniteStripeRefusal,
+  type ITransferReversalGateway,
+  type MoneyReceivedInput,
+  type MoneyReceivedResult,
+  type PayoutRecoveryDeps,
+  type RecordTransferReversalsInput,
+  type RecordedReversals,
+  type RecoveryRefusalResult,
+  type RequestTransferReversalInput,
+  type RequestTransferReversalResult,
+} from "./payout/payout-recovery.service.js";
+export {
   SettlementSellerTerms,
   type ISettlementSellerTerms,
 } from "./payout/settlement-seller-terms.js";

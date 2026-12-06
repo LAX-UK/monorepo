@@ -58,6 +58,10 @@ const SITUATION: Record<UnappliedMoneyReason, string> = {
   private_sale_refund_reversed_after_payout:
     "A refund to a private sale buyer failed and was taken back after the seller's payout included the deal. The seller's payout may need adjusting.",
   group_invoice_refunded_with_delivery: GROUP_INVOICE_REFUNDED_WITH_DELIVERY_TEXT,
+  payout_reversal_not_recorded:
+    "Stripe took back part of a transfer to a seller, but it could not be recorded against the payout. The money is back with us. Find the payout from the Stripe transfer and put its figures right.",
+  payout_reversal_unmatched:
+    "Stripe took back part of a transfer to a seller who owes nothing it could clear. The money is back with us and is held on no payout. Decide whether it goes back to the seller or clears a debt.",
 };
 
 /** What one alert says: the money, the situation and where to look. */

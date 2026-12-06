@@ -377,3 +377,78 @@ describe("netMatchesGrossLessFees", () => {
     expect(netMatchesGrossLessFees(figures)).toBe(expected);
   });
 });
+
+describe("allocatePayoutNet with recovered money", () => {
+  const recovered = (
+    lineId: string,
+    amountMinor: number,
+    approved = false,
+  ): AllocationOtherLine => ({
+    lineId,
+    amountMinor,
+    approved,
+    recovery: true,
+  });
+
+  it("cancels what the seller owes, so the sales are paid in full and nothing extra is sent", () => {
+    const result = ok(
+      allocatePayoutNet({
+        sales: [sale("a", 1_000_00)],
+        otherLines: [other("owed", -300_00), recovered("rev", 300_00)],
+      }),
+    );
+    expect(amounts(result)).toEqual([1_000_00]);
+    expect(result.netMinor).toBe(1_000_00);
+    expect(result.extraTransferMinor).toBe(0);
+  });
+
+  it("leaves nothing to pay when recovered money only cancels what was owed", () => {
+    const result = allocatePayoutNet({
+      sales: [],
+      otherLines: [other("owed", -300_00), recovered("rev", 300_00)],
+    });
+    expect(result).toMatchObject({ ok: false, refusal: { code: "nothing_to_pay" } });
+  });
+
+  it("still deducts the part of a debt that was not recovered", () => {
+    const result = ok(
+      allocatePayoutNet({
+        sales: [sale("a", 1_000_00)],
+        otherLines: [other("owed", -300_00), recovered("rev", 100_00)],
+      }),
+    );
+    expect(amounts(result)).toEqual([800_00]);
+  });
+
+  it("does not need approval for recovered money that cancels a debt", () => {
+    const result = allocatePayoutNet({
+      sales: [sale("a", 500_00)],
+      otherLines: [other("owed", -100_00), recovered("rev", 100_00, false)],
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it("treats recovered money beyond the debt as an extra payment that needs approval", () => {
+    const refused = allocatePayoutNet({
+      sales: [sale("a", 500_00)],
+      otherLines: [other("owed", -100_00), recovered("rev", 150_00, false)],
+    });
+    expect(refused).toMatchObject({ ok: false, refusal: { code: "unapproved_extra" } });
+    const approved = ok(
+      allocatePayoutNet({
+        sales: [sale("a", 500_00)],
+        otherLines: [other("owed", -100_00), recovered("rev", 150_00, true)],
+      }),
+    );
+    expect(approved.extraTransferMinor).toBe(50_00);
+    expect(approved.netMinor).toBe(550_00);
+  });
+
+  it("leaves an ordinary positive line needing approval", () => {
+    const result = allocatePayoutNet({
+      sales: [sale("a", 500_00)],
+      otherLines: [other("extra", 50_00, false)],
+    });
+    expect(result).toMatchObject({ ok: false, refusal: { code: "unapproved_extra" } });
+  });
+});

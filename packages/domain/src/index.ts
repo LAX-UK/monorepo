@@ -1740,6 +1740,30 @@ export {
   type SaleTransfer,
 } from "./payout-allocation.js";
 export {
+  payoutLineLabel,
+  payoutLineNoteVisible,
+  type PayoutLineAudience,
+} from "./payout-line-labels.js";
+export {
+  moneyReceivedRefusal,
+  payoutReversalState,
+  planReversals,
+  recoveryBeyondDebt,
+  recoveryRefusal,
+  splitRecovery,
+  type ListedReversal,
+  type MoneyReceivedFacts,
+  type MoneyReceivedRefusal,
+  type MoneyReceivedRefusalCode,
+  type PayoutReversalState,
+  type RecoveryFacts,
+  type RecoveryRefusal,
+  type RecoveryRefusalCode,
+  type ReversalPlan,
+  type ReversalPlanFacts,
+  type ReversibleTransfer,
+} from "./payout-reversals.js";
+export {
   TRANSFER_IN_FLIGHT_MESSAGE,
   evaluateRecordOutsideStripe,
   evaluateStripePay,

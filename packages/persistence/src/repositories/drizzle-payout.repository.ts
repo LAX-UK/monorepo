@@ -854,6 +854,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     const lines = await this.rows<{ id: string; kind: string; payment_id: string | null }>(sql`
       SELECT l.id, l.kind, l.payment_id FROM payout_line l
        WHERE l.held_legal_entity_id = ${legalEntityId} AND l.payout_id IS NULL AND l.kind <> 'sale'
+         AND l.held_cause IS DISTINCT FROM 'recovery'
          AND (l.payment_id IS NULL OR NOT EXISTS (
                SELECT 1 FROM payout_line s
                 WHERE s.payment_id = l.payment_id AND s.kind = 'sale'
@@ -1097,7 +1098,14 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     const rows = await this.db
       .selectDistinct({ legalEntityId: payoutLine.heldLegalEntityId })
       .from(payoutLine)
-      .where(and(isNull(payoutLine.payoutId), isNotNull(payoutLine.heldLegalEntityId)));
+      .where(
+        and(
+          isNull(payoutLine.payoutId),
+          isNotNull(payoutLine.heldLegalEntityId),
+          // A reversal held for finance to match waits for a decision and never opens a payout.
+          sql`${payoutLine.heldCause} IS DISTINCT FROM 'recovery'`,
+        ),
+      );
     return rows.flatMap((row) => (row.legalEntityId ? [row.legalEntityId] : []));
   }
 
@@ -1105,7 +1113,13 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     const rows = await this.db
       .select({ id: payoutLine.id })
       .from(payoutLine)
-      .where(and(isNull(payoutLine.payoutId), eq(payoutLine.heldLegalEntityId, legalEntityId)))
+      .where(
+        and(
+          isNull(payoutLine.payoutId),
+          eq(payoutLine.heldLegalEntityId, legalEntityId),
+          sql`${payoutLine.heldCause} IS DISTINCT FROM 'recovery'`,
+        ),
+      )
       .limit(1);
     return rows.length > 0;
   }
@@ -1210,6 +1224,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
            SET payout_id = ${payoutId}, held_at = NULL, held_reason = NULL, held_cause = NULL,
                held_legal_entity_id = NULL
          WHERE l.held_legal_entity_id = ${legalEntityId} AND l.payout_id IS NULL AND l.kind <> 'sale'
+           AND l.held_cause IS DISTINCT FROM 'recovery'
            AND (l.payment_id IS NULL OR NOT EXISTS (
                  SELECT 1 FROM payout_line s
                   WHERE s.payment_id = l.payment_id AND s.kind = 'sale'
@@ -1232,7 +1247,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       payment_id: string | null;
       payout_id: string | null;
       held_legal_entity_id: string | null;
-      held_cause: "dispute" | "refund" | "staff" | null;
+      held_cause: "dispute" | "refund" | "staff" | "recovery" | null;
       legal_entity_id: string;
     }>(sql`
       SELECT l.id, l.kind, l.payment_id, l.payout_id, l.held_legal_entity_id, l.held_cause,
@@ -1294,6 +1309,14 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       status: row.status,
       amountMinor: Number(row.amount_minor),
     }));
+  }
+
+  async sumReversedOfPayout(payoutId: string): Promise<number> {
+    const [row] = await this.rows<{ total: string }>(sql`
+      SELECT COALESCE(sum(reversed_amount_minor), 0)::text AS total
+        FROM payout_disbursement
+       WHERE payout_id = ${payoutId} AND method = 'stripe' AND voided_at IS NULL`);
+    return Number(row?.total ?? 0);
   }
 
   async findPaymentOpenFacts(paymentId: string): Promise<PaymentOpenFacts> {
@@ -1403,6 +1426,15 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       .where(and(inArray(payout.legalEntityId, [...legalEntityIds]), payoutTakesLinesSql()))
       .orderBy(asc(payout.legalEntityId), asc(payout.id))
       .for("update");
+  }
+
+  async findLineIdBySourceEvent(sourceEventId: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ id: payoutLine.id })
+      .from(payoutLine)
+      .where(eq(payoutLine.sourceEventId, sourceEventId))
+      .limit(1);
+    return row?.id ?? null;
   }
 
   async lineExistsForSourceEvent(sourceEventId: string): Promise<boolean> {

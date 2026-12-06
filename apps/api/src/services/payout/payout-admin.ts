@@ -438,7 +438,7 @@ export async function reconcileStripeTransfer(
     // sees the previous status and emits its payout event only on a real transition.
     const row = await r.findByIdForUpdate(found.id);
     if (!row) return { payout: null, problem: false };
-    // A transfer that was reversed by staff or Stripe is never re-marked paid by a late event.
+    // A reversed payout is never re-marked paid by a late event.
     if (row.status === "reversed" && patch.status === "paid")
       return { payout: row, problem: false };
     const previousStatus = row.status;
@@ -460,42 +460,6 @@ export async function reconcileStripeTransfer(
           currency: updated.currency,
           processedAt: updated.processedAt?.toISOString() ?? null,
           via: "stripe_reconcile",
-        },
-        actorUserId: null,
-        actingLegalEntityId: updated.legalEntityId,
-      });
-    }
-
-    if (
-      updated.status === "reversed" &&
-      previousStatus !== "reversed" &&
-      input.stripeEventId &&
-      input.reversedAmountCents !== undefined
-    ) {
-      const negativeAmount = (-(input.reversedAmountCents / 100)).toFixed(2);
-      await r.insertLine({
-        payoutId: updated.id,
-        paymentId: null,
-        amount: negativeAmount,
-        kind: "reversal",
-        createdByUserId: null,
-        note: `Transfer reversed: ${input.stripeTransferId}`,
-        sourceEventId: input.stripeEventId,
-      });
-      if (deps.payoutAdjustments) {
-        await deps.payoutAdjustments.recalculateTotalsFromLines(r, updated.id);
-      }
-
-      await publisher.withTx(tx).publish({
-        aggregateType: "payout",
-        aggregateId: updated.id,
-        eventType: "payout.transfer_reversed",
-        payload: {
-          legalEntityId: updated.legalEntityId,
-          stripeTransferId: updated.stripeTransferId,
-          reversedAmountCents: input.reversedAmountCents,
-          currency: updated.currency,
-          stripeEventId: input.stripeEventId,
         },
         actorUserId: null,
         actingLegalEntityId: updated.legalEntityId,
@@ -534,7 +498,9 @@ export async function adminManualReverse(
 
   const reversed = await runner.runInTransaction(async (tx) => {
     const r = deps.payoutRepoForTx(tx);
-    const found = await r.findById(payoutId);
+    // The paid payout's row first: a reversal Stripe records takes it too, so the status and the
+    // reversed total read below are the ones this reversal acts on.
+    const found = await r.findByIdForUpdate(payoutId);
     if (!found) throw new PayoutNotFoundError();
     const refusal = payoutReversalRefusal({
       actorUserId,
@@ -547,6 +513,11 @@ export async function adminManualReverse(
     }
     if (found.status !== "paid" && found.status !== "in_transit") {
       throw new PayoutStatusTransitionError("cannot_reverse_payout_in_state");
+    }
+    // A reversal Stripe made is already on the seller's ledger and in the transfer's total: reversing
+    // the payout as well would take the same money back twice.
+    if ((await r.sumReversedOfPayout(payoutId)) > 0) {
+      throw new PayoutStatusTransitionError("payout_has_recorded_reversals");
     }
     // Claim the transition first so a losing caller writes no reversal line.
     const claimed = await transitionOrThrow(r, found, {

@@ -52,6 +52,7 @@ function makeFakeRepo(initial: Payout) {
       await tick();
       return id === row.id ? { ...row } : null;
     },
+    sumReversedOfPayout: async () => 0,
     updateStatusIfCurrent: async (
       id: string,
       expected: Payout["status"],

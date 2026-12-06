@@ -51,6 +51,8 @@ function fakeRepo(openPayout: ReturnType<typeof scheduledPayout>): IPayoutReposi
     holdLine: vi.fn().mockResolvedValue(true),
     joinHeldLinesToPayout: vi.fn().mockResolvedValue(0),
     lineExistsForSourceEvent: vi.fn().mockResolvedValue(false),
+    findLineIdBySourceEvent: vi.fn().mockResolvedValue(null),
+    sumReversedOfPayout: vi.fn().mockResolvedValue(0),
     findLineForPaymentAndKind: vi.fn().mockResolvedValue({
       id: "line-refund-1",
       payoutId: "po-open",

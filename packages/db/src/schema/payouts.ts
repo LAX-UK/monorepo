@@ -177,7 +177,7 @@ export const payoutLine = pgTable(
      */
     heldAt: timestamp("held_at", { mode: "date", withTimezone: true }),
     heldReason: text("held_reason"),
-    heldCause: text("held_cause").$type<"dispute" | "refund" | "staff">(),
+    heldCause: text("held_cause").$type<"dispute" | "refund" | "staff" | "recovery">(),
     heldLegalEntityId: uuid("held_legal_entity_id").references(() => legalEntity.id, {
       onDelete: "restrict",
     }),
@@ -208,7 +208,7 @@ export const payoutLine = pgTable(
       "payout_line_payment_required",
       sql`(
         ${table.kind} = 'adjustment'
-        OR ${table.kind} IN ('refund', 'dispute', 'chargeback', 'reversal')
+        OR ${table.kind} IN ('refund', 'dispute', 'chargeback', 'reversal', 'recovery')
         OR ${table.paymentId} IS NOT NULL
         OR ${table.privateSaleDealId} IS NOT NULL
       )`,
@@ -235,7 +235,7 @@ export const payoutLine = pgTable(
     // A line is on a payout or held for the seller's next one, never both and never neither.
     check(
       "payout_line_location_ck",
-      sql`(${table.payoutId} IS NOT NULL AND ${table.heldAt} IS NULL AND ${table.heldReason} IS NULL AND ${table.heldCause} IS NULL AND ${table.heldLegalEntityId} IS NULL) OR (${table.payoutId} IS NULL AND ${table.heldAt} IS NOT NULL AND ${table.heldReason} IS NOT NULL AND ${table.heldCause} IS NOT NULL AND ${table.heldCause} IN ('dispute', 'refund', 'staff') AND ${table.heldLegalEntityId} IS NOT NULL)`,
+      sql`(${table.payoutId} IS NOT NULL AND ${table.heldAt} IS NULL AND ${table.heldReason} IS NULL AND ${table.heldCause} IS NULL AND ${table.heldLegalEntityId} IS NULL) OR (${table.payoutId} IS NULL AND ${table.heldAt} IS NOT NULL AND ${table.heldReason} IS NOT NULL AND ${table.heldCause} IS NOT NULL AND ${table.heldCause} IN ('dispute', 'refund', 'staff', 'recovery') AND ${table.heldLegalEntityId} IS NOT NULL)`,
     ),
     check(
       "payout_line_clearing_dates_ck",

@@ -131,6 +131,117 @@ export const payoutDisbursement = pgTable(
 );
 
 /**
+ * One reversal Stripe made of a transfer (migration 0431), known by Stripe's reversal ID. The ID is
+ * unique across every transfer, so a reversal is recorded once however many times, in whatever
+ * order, Stripe reports it. The credit line it put on the seller's ledger carries the same ID as its
+ * `source_event_id`.
+ */
+export const payoutDisbursementReversal = pgTable(
+  "payout_disbursement_reversal",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    disbursementId: uuid("disbursement_id")
+      .notNull()
+      .references(() => payoutDisbursement.id, { onDelete: "restrict" }),
+    stripeReversalId: text("stripe_reversal_id").notNull(),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    /** The Stripe event that reported it; empty when staff asked Stripe for it. */
+    stripeEventId: text("stripe_event_id"),
+    /** The staff member who asked for it; empty when Stripe or the seller's bank made it. */
+    requestedByUserId: text("requested_by_user_id").references(() => user.id, {
+      onDelete: "restrict",
+    }),
+    /** Counted in the transfer's total before reversals were recorded one by one: no credit was made. */
+    legacy: boolean("legacy").notNull().default(false),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("payout_disbursement_reversal_stripe_uidx").on(table.stripeReversalId),
+    index("payout_disbursement_reversal_disbursement_idx").on(table.disbursementId),
+    check("payout_disbursement_reversal_amount_check", sql`${table.amountMinor} > 0`),
+  ],
+);
+
+/**
+ * Staff asking Stripe to reverse part of a transfer (migration 0431). The request is written, and
+ * what it will clear is reserved against what the seller owes, before Stripe is asked; it is
+ * settled when the reversal is recorded, or cancelled if Stripe refuses. Its idempotency key is the
+ * one sent to Stripe, so asking again for the same thing finds the same request.
+ */
+export const payoutReversalRequest = pgTable(
+  "payout_reversal_request",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    disbursementId: uuid("disbursement_id")
+      .notNull()
+      .references(() => payoutDisbursement.id, { onDelete: "restrict" }),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    requestedByUserId: text("requested_by_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    idempotencyKey: text("idempotency_key").notNull(),
+    status: text("status").$type<"open" | "settled" | "cancelled">().notNull().default("open"),
+    stripeReversalId: text("stripe_reversal_id"),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    settledAt: timestamp("settled_at", { mode: "date", withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("payout_reversal_request_key_uidx").on(table.idempotencyKey),
+    index("payout_reversal_request_disbursement_idx").on(table.disbursementId),
+    check("payout_reversal_request_amount_check", sql`${table.amountMinor} > 0`),
+    check(
+      "payout_reversal_request_status_check",
+      sql`${table.status} IN ('open', 'settled', 'cancelled') AND ((${table.status} = 'open') = (${table.settledAt} IS NULL)) AND (${table.status} <> 'settled' OR ${table.stripeReversalId} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/**
+ * Money a seller paid back by other means than a Stripe reversal, recorded by staff (migration
+ * 0431): when it arrived, how, and under what reference. It clears what the seller owes on their
+ * open payout through one credit line, whose `source_event_id` is `recovery:` and this row's ID. A
+ * reference is recorded once per seller.
+ */
+export const payoutRecovery = pgTable(
+  "payout_recovery",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    legalEntityId: uuid("legal_entity_id")
+      .notNull()
+      .references(() => legalEntity.id, { onDelete: "restrict" }),
+    payoutId: uuid("payout_id")
+      .notNull()
+      .references(() => payout.id, { onDelete: "restrict" }),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    receivedOn: date("received_on", { mode: "string" }).notNull(),
+    method: text("method").$type<"bank_transfer" | "cheque" | "other">().notNull(),
+    methodOther: text("method_other"),
+    reference: text("reference").notNull(),
+    note: text("note"),
+    recordedByUserId: text("recorded_by_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("payout_recovery_reference_uidx").on(
+      table.legalEntityId,
+      sql`lower(${table.reference})`,
+    ),
+    index("payout_recovery_payout_idx").on(table.payoutId),
+    check("payout_recovery_amount_check", sql`${table.amountMinor} > 0`),
+    check(
+      "payout_recovery_method_check",
+      sql`${table.method} IN ('bank_transfer', 'cheque', 'other') AND (${table.method} <> 'other' OR COALESCE(char_length(btrim(${table.methodOther})) BETWEEN 1 AND 60, false)) AND (${table.method} = 'other' OR ${table.methodOther} IS NULL)`,
+    ),
+    check(
+      "payout_recovery_reference_check",
+      sql`char_length(${table.reference}) BETWEEN 3 AND 100 AND (${table.note} IS NULL OR char_length(${table.note}) <= 500)`,
+    ),
+  ],
+);
+
+/**
  * A second person's approval (migration 0426): of a payment, for the way of paying it was given
  * for and the figures it was given for, or of one positive adjustment line. The approver is never
  * the requester. A payment approval is open until it is withdrawn or used (`consumed_at`).

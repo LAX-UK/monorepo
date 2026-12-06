@@ -748,6 +748,15 @@ export type {
 } from "./payout.repository.js";
 export type { IPayoutClearingSettingsReader } from "./payout-clearing-settings.reader.js";
 export type {
+  IPayoutRecoveryRepository,
+  RecordRecoveryInput,
+  RecordReversalInput,
+  ReserveReversalInput,
+  ReversalRequestRow,
+  TransferDisbursementRow,
+  TransferReversalFacts,
+} from "./payout-recovery.repository.js";
+export type {
   ISaleSellerTermsStore,
   StoredInvoiceLine,
   StoredSellerTerms,

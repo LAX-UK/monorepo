@@ -1092,6 +1092,9 @@ describe("migrate-roles invariants", () => {
       "payout_disbursement",
       "payout_approval",
       "payout_seller_preference",
+      "payout_disbursement_reversal",
+      "payout_recovery",
+      "payout_reversal_request",
       "payout_statement",
     ]);
     for (const name of names) {
@@ -1105,6 +1108,7 @@ describe("migrate-roles invariants", () => {
     expect(API_PAYOUT_COLUMN_UPDATE_TABLES.map(([table]) => table)).toEqual([
       "payout_disbursement",
       "payout_approval",
+      "payout_reversal_request",
     ]);
     // What was paid, to whom and for how much, and who asked, are never rewritten.
     for (const never of ["payout_id", "line_id", "method", "amount_minor", "recorded_by_user_id"]) {

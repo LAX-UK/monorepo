@@ -1,4 +1,5 @@
 import type { Database } from "@auction/db";
+import { payoutLineNoteVisible } from "@auction/domain";
 import {
   type ISettlementSellerTerms,
   clearingSettingsForTx,
@@ -25,7 +26,9 @@ import type {
   MarkPaidInput,
   PayoutWithLines,
   PendingPayoutPreview,
+  RecordTransferReversalsInput,
   StripeTransferReconciliationInput,
+  StripeTransferReversalsOutcome,
 } from "./interfaces/payout.js";
 import {
   PayoutNotFoundError,
@@ -60,6 +63,8 @@ import {
   payoutRepoForTx,
 } from "./payout/payout-helpers.js";
 import type { IPayoutProblemNotifier } from "./payout/payout-problem-notifier.js";
+import type { IPayoutReversalAlerts } from "./payout/payout-reversal-alerts.js";
+import { recordTransferReversals } from "./payout/payout-reversals.js";
 import {
   createSettlement,
   moveHeldLineBack,
@@ -82,6 +87,7 @@ export class PayoutService implements IPayoutService {
     sellerTermsForTx: (tx: Database) => ISettlementSellerTerms = settlementSellerTermsForTx,
     saleLabels?: import("@auction/persistence/interfaces").IStaffSaleLabelsReader,
     clearingSettings: (tx: Database) => IPayoutClearingSettingsReader = clearingSettingsForTx,
+    reversalAlerts?: IPayoutReversalAlerts,
   ) {
     this.deps = {
       repo,
@@ -97,6 +103,7 @@ export class PayoutService implements IPayoutService {
       sellerTermsForTx,
       clearingSettingsForTx: clearingSettings,
       saleLabels,
+      reversalAlerts,
     };
   }
 
@@ -118,7 +125,10 @@ export class PayoutService implements IPayoutService {
     if (found.legalEntityId !== legalEntityId) {
       throw new PayoutPermissionError("not_owner_of_payout");
     }
-    const lines = await this.deps.repo.listLines(payoutId);
+    // The seller reads these lines: a repayment's note (a transfer or bank reference) stays with staff.
+    const lines = (await this.deps.repo.listLines(payoutId)).map((line) =>
+      payoutLineNoteVisible(line.kind, "seller") ? line : { ...line, note: null },
+    );
     return { ...found, lines };
   }
 
@@ -204,6 +214,12 @@ export class PayoutService implements IPayoutService {
 
   reconcileStripeTransfer(input: StripeTransferReconciliationInput): Promise<Payout | null> {
     return reconcileStripeTransfer(this.deps, input);
+  }
+
+  recordTransferReversals(
+    input: RecordTransferReversalsInput,
+  ): Promise<StripeTransferReversalsOutcome> {
+    return recordTransferReversals(this.deps, input);
   }
 
   adminManualReverse(

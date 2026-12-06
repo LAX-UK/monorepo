@@ -124,8 +124,10 @@ Everything here runs against the in-memory fake and `SimulatedBooks`; nothing re
     (`xero-webhook-ingress-application.service.ts:83-117`, `accounting-replay-cron.service.ts`). In Books,
     the nightly status check and notices (step 14) only open finance tasks and never apply money; confirm
     no LAX state depends on the Xero sync before the Xero side is deleted (section 4).
-11. **Payout reversal.** `payout.reversed` / `payout.transfer_reversed` after a bill payment: hold for a
-    person with an alert (no automatic reversing document).
+11. **Payout reversal.** `payout.reversed`, `payout.disbursement_reversed` (each Stripe reversal of a
+    seller transfer, whole or part) and `payout.recovery_recorded` (money recovered from a seller, by a
+    reversal or money they paid) after a bill payment: hold for a person with an alert (no automatic
+    reversing document). `payout.transfer_reversed` is retired and no longer written.
 12. **Locked-period re-date.** "Book on today's date" action for `*_period_locked` (today Try again
     resends the same document).
 13. **Opening restatement for Stripe sync** at a mode switch (follow-up noted in #1376), so test → live

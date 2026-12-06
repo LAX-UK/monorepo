@@ -272,7 +272,33 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   "payment_group.settlement_refused": new Set(["reason"]),
   /** Which dispute stage needs the finance team to allocate it across the invoices. */
   "payment_group.dispute_needs_allocation": new Set(["stage", "reason"]),
-  /** Stripe transfer reversal — negative payout_line inserted for balance correction. */
+  /** One Stripe reversal of a seller's transfer, by its reversal ID, and what is left of the transfer. */
+  "payout.disbursement_reversed": new Set([
+    "legalEntityId",
+    "disbursementId",
+    "stripeTransferId",
+    "stripeReversalId",
+    "amountMinor",
+    "reversedMinor",
+    "remainingMinor",
+    "payoutStatus",
+    "stripeEventId",
+  ]),
+  /** Money a seller paid back, recorded by staff: when and how. The free-text reference stays on the recovery row. */
+  "payout.recovery_recorded": new Set([
+    "legalEntityId",
+    "recoveryId",
+    "via",
+    "amountMinor",
+    "method",
+    "receivedOn",
+    "owedBeforeMinor",
+    "netAfter",
+    "stripeTransferId",
+    "stripeReversalId",
+    "unmatchedMinor",
+  ]),
+  /** Earlier whole-transfer reversal, no longer written; kept for events already stored. */
   "payout.transfer_reversed": new Set([
     "stripeTransferId",
     "reversedAmountCents",

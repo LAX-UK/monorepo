@@ -253,6 +253,8 @@ const LABELS: Record<string, string> = {
   "collection.exception.removed": "Collection closure or opening removed",
   "delivery_quote.declined": "Delivery quote declined",
   "payout.transfer_reversed": "Payout transfer reversed",
+  "payout.disbursement_reversed": "Part of a transfer taken back",
+  "payout.recovery_recorded": "Money received from the seller",
   "purchase_problem.reported": "Purchase problem reported",
   "purchase_problem.assigned": "Purchase problem assigned",
   "purchase_problem.status_changed": "Purchase problem status changed",

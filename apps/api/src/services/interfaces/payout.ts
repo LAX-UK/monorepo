@@ -214,7 +214,7 @@ export type StripeTransferReconciliationInput = {
    * have transfer.paid or transfer.failed events—transfers succeed or fail
    * at creation time via the API, not asynchronously via webhooks.
    */
-  status: "paid" | "reversed";
+  status: "paid";
   /** Stripe fee in major currency units when available from expanded balance transaction. */
   stripeFee?: string | undefined;
   /** Unused—transfer failures are API errors, not webhook events. Kept for
@@ -222,10 +222,31 @@ export type StripeTransferReconciliationInput = {
    */
   failureReason?: string | null | undefined;
   occurredAt?: Date | undefined;
-  /** Stripe event ID for reversal idempotency (payout_line.source_event_id). */
-  stripeEventId?: string | undefined;
-  /** reversal amount in cents when available. */
-  reversedAmountCents?: number | undefined;
+};
+
+/** The reversals Stripe lists for one transfer, each known by its own ID. */
+export type RecordTransferReversalsInput = {
+  stripeTransferId: string;
+  /** The payout Stripe's transfer metadata names; used for a transfer paid before per-transfer records. */
+  payoutId?: string | undefined;
+  /** The transfer's amount in pence. */
+  transferAmountMinor: number;
+  reversals: ReadonlyArray<{
+    id: string;
+    amountMinor: number;
+    /** When Stripe made it, in seconds. */
+    created?: number | undefined;
+    /** The request staff made for it, from the reversal's metadata. */
+    requestId?: string | null | undefined;
+  }>;
+  stripeEventId: string;
+};
+
+export type StripeTransferReversalsOutcome = {
+  /** The transfer is one of the platform's payments. */
+  known: boolean;
+  /** How many of the reversals were new. */
+  recorded: number;
 };
 
 /** Generic permission failure surfaced from the payout service. Mapped to a
@@ -387,6 +408,13 @@ export interface IPayoutMaintenanceService {
    * webhook delivery can race settlement creation.
    */
   reconcileStripeTransfer(input: StripeTransferReconciliationInput): Promise<Payout | null>;
+  /**
+   * Stripe's `transfer.reversed`: records each reversal of the transfer once, by its reversal ID,
+   * whatever order or number of times it is reported. A partial reversal leaves the payout paid.
+   */
+  recordTransferReversals(
+    input: RecordTransferReversalsInput,
+  ): Promise<StripeTransferReversalsOutcome>;
 }
 
 /** Composite payout port — prefer segregated interfaces for new callers. */

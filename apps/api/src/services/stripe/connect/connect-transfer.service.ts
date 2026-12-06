@@ -35,7 +35,22 @@ export class ConnectTransferService {
     payoutRepository?: IPayoutRepository,
     domainEventSink?: IDomainEventSink,
   ) {
-    this.webhookService = new ConnectTransferWebhookService(transactionRunner, payoutService);
+    this.webhookService = new ConnectTransferWebhookService(
+      transactionRunner,
+      payoutService,
+      async (stripeTransferId) => {
+        const all = await stripeFactory
+          .require()
+          .transfers.listReversals(stripeTransferId, { limit: 100 })
+          .autoPagingToArray({ limit: 10_000 });
+        return all.map((reversal) => ({
+          id: reversal.id,
+          amountMinor: reversal.amount,
+          created: reversal.created,
+          requestId: reversal.metadata?.requestId ?? null,
+        }));
+      },
+    );
     this.initiationService = new ConnectTransferInitiationService(
       createBaseLogger(env),
       connectTransferRepository,
