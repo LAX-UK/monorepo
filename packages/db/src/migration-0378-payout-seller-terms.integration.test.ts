@@ -103,7 +103,8 @@ describe.skipIf(!url)("migration 0378 payout seller terms (database)", { timeout
     );
     payoutId = await one(
       `insert into payout (legal_entity_id, period_start, period_end, gross_amount, platform_fee, stripe_fee, net_amount, status)
-       values ($1, now() - interval '1 day', now(), 0, 0, 0, 0, 'paid') returning id`[sellerId],
+       values ($1, now() - interval '1 day', now(), 0, 0, 0, 0, 'paid') returning id`,
+      [sellerId],
     );
   });
 
