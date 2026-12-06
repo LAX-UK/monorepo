@@ -55,8 +55,49 @@ const report: PayoutModesReport = {
         ],
       },
     ],
-    booksBills: [{ documentId: "d1", payoutId: "o2", state: "pending" }],
+    booksBills: [
+      {
+        documentId: "d1",
+        payoutId: "o2",
+        state: "pending",
+        target: "books/dry_run",
+        billMinor: 4000,
+        payoutNetMinor: 4000,
+        figuresMoved: false,
+        voidable: true,
+        rebilledAs: null,
+        closedInto: "o1",
+      },
+      {
+        documentId: "d2",
+        payoutId: "o1",
+        state: "needs_review",
+        target: null,
+        billMinor: 10000,
+        payoutNetMinor: 9000,
+        figuresMoved: true,
+        voidable: true,
+        rebilledAs: "LAX-BID-BILL-o1-2",
+        closedInto: null,
+      },
+    ],
   },
+  leftWithSentBill: [
+    {
+      documentId: "d3",
+      payoutId: "o9",
+      state: "issued",
+      target: "books/live",
+      billMinor: 500,
+      payoutNetMinor: 500,
+      figuresMoved: false,
+      voidable: false,
+      rebilledAs: null,
+      closedInto: null,
+    },
+  ],
+  leftOpenSellers: ["s9"],
+  openIndex: { state: "blocked", sellers: 1 },
   clawbackPending: [{ payoutId: "c1", netMinor: -3000 }],
   statements: { payoutsWithStoredAddress: 2 },
 };
@@ -88,11 +129,21 @@ describe("payout modes backfill report", () => {
     expect(lines[0]).toContain("marked paid by hand with a typed transfer ID");
     expect(lines[1]).toContain("UNCLASSIFIED, left as it is");
     expect(lines.join("\n")).toContain("1 payout(s) no rule covers");
-    expect(lines.join("\n")).toContain(
-      "REPORT ONLY, seller s1: open payouts would combine onto o1",
+    const text = lines.join("\n");
+    expect(text).toContain("seller s1: open payouts would combine onto o1");
+    expect(text).toContain("move line l1 (sale, £40.00)");
+    // Each cancelled bill says which payout it belongs to and where that payout is billed again.
+    expect(text).toContain(
+      "Books bill d1 (pending, books/dry_run) would be cancelled: payout o2 is closed into o1 and is never billed",
     );
-    expect(lines.join("\n")).toContain("move line l1 (sale, £40.00)");
-    expect(lines.join("\n")).toContain("REPORT ONLY, Books bill d1 (pending) of payout o2");
+    expect(text).toContain(
+      "Books bill d2 (needs_review) would be cancelled: payout o1 is billed again as LAX-BID-BILL-o1-2 at its first exit from open, dated that day; its figures moved since: the bill was £100.00, the payout now nets £90.00",
+    );
+    expect(text).toContain("LEFT AS IT IS, Books bill d3 (issued, books/live) of payout o9");
+    expect(text).toContain("LEFT AS IT IS, seller s9 keeps more than one open payout");
+    expect(text).toContain(
+      "one-open-payout index: NOT created, 1 seller(s) still keep several open payouts",
+    );
     expect(lines.join("\n")).toContain("clawback_pending payout c1 (£-30.00) stays as it is");
   });
 });

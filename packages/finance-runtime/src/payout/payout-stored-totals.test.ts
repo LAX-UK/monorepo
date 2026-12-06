@@ -8,6 +8,7 @@ import {
   pending,
   storedSellerTerms,
 } from "./payout-bulk-settlement-parity.helpers.js";
+import { resolvedRun } from "./payout-clearing-fixtures.js";
 import { createSettlementCore } from "./payout-settlement.js";
 
 const PAYMENT = { amount: "6000.00", platformFee: "1200.00" };
@@ -44,7 +45,7 @@ describe("a payout's stored totals are its lines added up", () => {
     });
     const result = await createSettlementCore(
       repo,
-      { legalEntityId: "e1", periodStart: new Date(0), periodEnd: new Date() },
+      resolvedRun({ legalEntityId: "e1", periodStart: new Date(0), periodEnd: new Date() }),
       null,
       storedSellerTerms(),
     );

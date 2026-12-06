@@ -16,7 +16,7 @@ describe.skipIf(!HAS_DB)("a payout's freeze moment (integration)", () => {
   const db = createDb(process.env.DATABASE_URL!);
   const repo = new DrizzlePayoutRepository(db);
   const userId = `payout-frozen-${randomUUID()}`;
-  const entityId = randomUUID();
+  const entityIds: string[] = [];
 
   beforeAll(async () => {
     const now = new Date();
@@ -28,6 +28,19 @@ describe.skipIf(!HAS_DB)("a payout's freeze moment (integration)", () => {
       createdAt: now,
       updatedAt: now,
     });
+  });
+
+  afterAll(async () => {
+    await db.delete(payout).where(inArray(payout.legalEntityId, entityIds));
+    await db.delete(legalEntity).where(inArray(legalEntity.id, entityIds));
+    await db.delete(user).where(eq(user.id, userId));
+  });
+
+  /** A payout for a seller of its own: a seller has one open payout. */
+  async function created() {
+    const entityId = randomUUID();
+    entityIds.push(entityId);
+    const now = new Date();
     await db.insert(legalEntity).values({
       id: entityId,
       displayName: "Payout Frozen Entity",
@@ -38,15 +51,6 @@ describe.skipIf(!HAS_DB)("a payout's freeze moment (integration)", () => {
       createdAt: now,
       updatedAt: now,
     });
-  });
-
-  afterAll(async () => {
-    await db.delete(payout).where(eq(payout.legalEntityId, entityId));
-    await db.delete(legalEntity).where(inArray(legalEntity.id, [entityId]));
-    await db.delete(user).where(eq(user.id, userId));
-  });
-
-  async function created() {
     return repo.create({
       legalEntityId: entityId,
       periodStart: new Date(Date.now() - 1_000),

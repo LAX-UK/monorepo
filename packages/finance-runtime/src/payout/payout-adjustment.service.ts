@@ -2,20 +2,20 @@ import type { Database } from "@auction/db";
 import {
   minorUnitsToMoneyString,
   parseMoneyToMinorUnits,
-  payoutTakesLines,
   payoutTotals,
   sellerRefundCharge,
   sellerRefundGiveBack,
 } from "@auction/domain";
 import type { IPayoutRepository, ITransactionRunner } from "@auction/persistence/interfaces";
 import type { PayoutLineKind } from "@auction/types";
-import { sumDecimal } from "../decimal-money.js";
 import type { IPayoutAdjustmentPort } from "../payout-adjustment-port.js";
 import { payoutRepoForTx as defaultPayoutRepoForTx } from "./payout-helpers.js";
+import { addOrAggregateLine, resolveOpenPayout } from "./payout-open.js";
 
 const DEFAULT_CURRENCY = "GBP";
 
-const AGGREGATED_LINE_KINDS: PayoutLineKind[] = ["refund", "dispute"];
+/** Why a line is held: the seller's payout was being paid, so it takes no line. */
+const HELD_WHILE_FROZEN_REASON = "Added while the seller's payout was being paid";
 
 export type PayoutRepoForTx = (rootRepo: IPayoutRepository, tx: Database) => IPayoutRepository;
 
@@ -46,11 +46,6 @@ export type GiveBackFailedRefundInput = {
 
 /** A line as it goes on the seller's ledger. */
 type LedgerLine = { amount: string; buyerRefundPence: number | null };
-
-/** The buyer refund a refund line answers for; a line from before that was recorded, its amount. */
-function buyerRefundAnsweredBy(line: { amount: string; buyerRefundPence?: number | null }): number {
-  return line.buyerRefundPence ?? Number(-parseMoneyToMinorUnits(line.amount));
-}
 
 export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
   constructor(
@@ -165,68 +160,91 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
   ): Promise<boolean> {
     // The payment before the payout: see `lockOpenPayout`.
     await r.lockPayment(input.paymentId);
-    const openPayout = await this.lockOpenPayout(r, input.legalEntityId);
+    // Then the slot, so this and a payout run never both open a payout for the seller.
+    await r.lockOpenPayoutSlot(input.legalEntityId);
+    const position = await this.lockOpenPayout(r, input.legalEntityId);
 
+    // Several scheduled payouts (left from before one open payout per seller, until they are
+    // combined): the line goes on the newest that takes lines, as it always did, and is held when
+    // every one of them is frozen.
+    const openPayout =
+      position.state === "open"
+        ? position.payout
+        : position.state === "needs_combining"
+          ? [...position.payouts].reverse().find((p) => position.takingLines.includes(p.id))
+          : null;
     if (openPayout) {
       if (input.sourceEventId && (await r.lineExistsForSourceEvent(input.sourceEventId))) {
         return false;
       }
-      if (AGGREGATED_LINE_KINDS.includes(input.kind)) {
-        const existing = await r.findLineForPaymentAndKind(
-          openPayout.id,
-          input.paymentId,
-          input.kind,
-        );
-        if (existing) {
-          const aggregatedAmount = sumDecimal([existing.amount, ledger.amount]);
-          await r.updateLineAmount(
-            existing.id,
-            aggregatedAmount,
-            input.sourceEventId ?? null,
-            ledger.buyerRefundPence === null
-              ? undefined
-              : buyerRefundAnsweredBy(existing) + ledger.buyerRefundPence,
-          );
-          await this.recalculateTotalsFromLines(r, openPayout.id);
-          return true;
-        }
-      }
-      await r.insertLine({
-        payoutId: openPayout.id,
-        paymentId: input.paymentId,
-        amount: ledger.amount,
-        kind: input.kind,
-        createdByUserId: null,
-        note: input.note,
-        sourceEventId: input.sourceEventId ?? null,
-        buyerRefundPence: ledger.buyerRefundPence,
-      });
-      await this.recalculateTotalsFromLines(r, openPayout.id);
+      await this.addLineTo(r, openPayout.id, input, ledger);
       return true;
     }
 
+    // A payout is scheduled but takes no line (frozen): the line is held for the seller's next
+    // payout, never lost and never put on a payout whose amount was already read.
+    if (position.state === "frozen" || position.state === "needs_combining") {
+      if (input.sourceEventId && (await r.lineExistsForSourceEvent(input.sourceEventId))) {
+        return false;
+      }
+      return await r.holdLine({
+        legalEntityId: input.legalEntityId,
+        paymentId: input.paymentId,
+        amount: ledger.amount,
+        kind: input.kind,
+        note: input.note,
+        sourceEventId: input.sourceEventId ?? null,
+        buyerRefundPence: ledger.buyerRefundPence,
+        cause: input.kind === "refund" ? "refund" : "dispute",
+        reason: HELD_WHILE_FROZEN_REASON,
+      });
+    }
+
+    if (input.sourceEventId && (await r.lineExistsForSourceEvent(input.sourceEventId))) {
+      return false;
+    }
+    // No open payout: open one. What was held for this seller joins it first, so a line that
+    // already holds this payment and kind (held while the last payout was being paid) is added
+    // to, as it is on an open payout, and never met by a second one.
     const now = new Date();
     const created = await r.create({
       legalEntityId: input.legalEntityId,
       periodStart: new Date(now.getTime() - 1),
       periodEnd: now,
-      grossAmount: ledger.amount,
+      grossAmount: "0.00",
       platformFee: "0.00",
       stripeFee: "0.00",
-      netAmount: ledger.amount,
+      netAmount: "0.00",
       currency: DEFAULT_CURRENCY,
     });
-    await r.insertLine({
-      payoutId: created.id,
+    await r.joinHeldLinesToPayout(input.legalEntityId, created.id);
+    await this.addLineTo(r, created.id, input, ledger);
+    return true;
+  }
+
+  /**
+   * Puts a line on a payout that takes lines: added to the payment's line of the same kind there
+   * (refunds and disputes, one line per payment and kind), or as a line of its own. The payout's
+   * figures are then worked again from its lines.
+   */
+  private async addLineTo(
+    r: IPayoutRepository,
+    payoutId: string,
+    input: Pick<
+      AddPaymentPayoutLineInput,
+      "legalEntityId" | "paymentId" | "kind" | "sourceEventId" | "note"
+    >,
+    ledger: LedgerLine,
+  ): Promise<void> {
+    await addOrAggregateLine(r, payoutId, {
       paymentId: input.paymentId,
-      amount: ledger.amount,
       kind: input.kind,
-      createdByUserId: null,
+      amount: ledger.amount,
       note: input.note,
       sourceEventId: input.sourceEventId ?? null,
       buyerRefundPence: ledger.buyerRefundPence,
     });
-    return true;
+    await this.recalculateTotalsFromLines(r, payoutId);
   }
 
   /**
@@ -236,22 +254,17 @@ export class PayoutAdjustmentService implements IPayoutAdjustmentPort {
    * the amount is read (and is sent with it) or finds the payout gone and goes on a new one.
    *
    * Lock order: settlement advisory lock, then payments (in id order when there are several), then
-   * payouts (in legal entity id, then payout id order when there are several sellers: see
-   * `lockOpenPayoutsForSellers`). `postLine` takes the line's payment just before this, so the order holds for every
-   * caller: refund paths already hold it (re-entrant), and dispute paths, which lock the dispute
-   * case and not the payment, take it here rather than waiting for it on the line's foreign key
-   * while holding the payout.
+   * each seller's payout slot, then the payout rows (in legal entity id, then payout id order when
+   * there are several sellers: see `lockOpenPayoutsForSellers`, which takes the slots first, in the
+   * same order). `postLine` takes the line's payment just before the slot, so the order holds for
+   * every caller: refund paths already hold it (re-entrant), and dispute paths, which lock the
+   * dispute case and not the payment, take it here rather than waiting for it on the line's foreign
+   * key while holding the payout.
    */
   private async lockOpenPayout(r: IPayoutRepository, legalEntityId: string) {
-    // A payout that stopped taking lines while we waited for its lock is no longer open; look again,
-    // since another scheduled payout may be the open one now.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const candidate = await r.findOpenPayoutForEntity(legalEntityId);
-      if (!candidate) return null;
-      const locked = await r.findByIdForUpdate(candidate.id);
-      if (locked && payoutTakesLines(locked)) return locked;
-    }
-    return null;
+    // The one position every path reads, its rows locked: open takes the line; frozen (a transfer's
+    // outcome unknown, or an approval to pay outside Stripe in force) holds it.
+    return await resolveOpenPayout(r, legalEntityId);
   }
 
   /**

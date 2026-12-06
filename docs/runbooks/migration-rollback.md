@@ -8,7 +8,7 @@ instances can still write the newer schema.
 
 1. Put the site into an admin-approved maintenance window if money movement,
    auction close, or identity/KYB writes are affected.
-2. Pause BullMQ queues in this order: `payout-settlement`, `payout-statements`,
+2. Pause BullMQ queues in this order: `payout-settlement`, `payout-preparation`, `payout-statements`,
    `legal-entity-archive`, `impersonation-sweeper`, then `email` and other
    lower-risk queues. Pause the domain-events projector in the worker separately
    (not a BullMQ queue).
@@ -86,3 +86,10 @@ irrecoverable. For rollback, pausing and draining is safer than purging.
 `packages/db/src/migration-0033-roundtrip.test.ts` exercise forward/rollback SQL
 when `MIGRATION_TEST_DATABASE_URL` is set (see CI postgres service). They are
 skipped locally unless that variable is exported.
+
+## Rolling back the open payout model (migrations 0428 and 0429)
+
+- Roll the release back first. The previous release creates a payout per run, so with the one-open-payout index in place (0429) a run for a seller who already has an open payout is refused: run `0429_rollback.sql` (it only drops the index) before, or with, the image rollback.
+- The hourly preparation is repeatable on its own queue. Remove its repeat so nothing queues it while the old release runs: from a worker console, `new Queue("payout-preparation").removeRepeatable("payout-preparation", { pattern: "10 * * * *", tz: "UTC" }, "hourly-payout-preparation")`, then pause and drain the `payout-preparation` queue.
+- `0428_rollback.sql` refuses while any payout was frozen under the new bill dating or billed again (bill version above 1). Keep the schema in that case: the previous release neither reads nor writes the new columns.
+- After a rollback, open payouts created or marked under the new dating get no bill, or one dated at creation (the previous release raises bills at creation and knows nothing of the exit-day bill). Reconcile them by hand against the books: raise the missing bill, or check the creation-dated one still matches the payout.

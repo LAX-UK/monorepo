@@ -302,6 +302,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payout.bill_due",
   "payout.clawback_required",
   "payout.paid",
+  "payout.prepared",
   "payout.reversed",
   "payout.settlement_created",
   "payout.transfer_block_resolved",

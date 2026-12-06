@@ -1,4 +1,4 @@
-import { pending, storedSellerTerms } from "@auction/finance-runtime";
+import { alwaysClearedSettings, pending, storedSellerTerms } from "@auction/finance-runtime";
 import type { IPayoutRepository } from "@auction/persistence/interfaces";
 import type { Payout, PayoutLine } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
@@ -54,6 +54,15 @@ function makeRepo(overrides: Partial<IPayoutRepository> = {}): IPayoutRepository
     findById: vi.fn().mockResolvedValue(null),
     findByIdForUpdate: vi.fn().mockResolvedValue(null),
     lockSettlementForEntity: vi.fn().mockResolvedValue(undefined),
+    lockOpenPayoutSlot: vi.fn().mockResolvedValue(undefined),
+    listLegalEntityIdsWithHeldLines: vi.fn().mockResolvedValue([]),
+    hasHeldLines: vi.fn().mockResolvedValue(false),
+    takeBackHeldLines: vi.fn().mockResolvedValue([]),
+    findOpenPayoutPosition: vi.fn().mockResolvedValue({ state: "none" }),
+    sumSellerTermsOfPayout: vi.fn().mockResolvedValue(null),
+    extendPeriodEnd: vi.fn().mockResolvedValue(undefined),
+    holdLine: vi.fn().mockResolvedValue(true),
+    joinHeldLinesToPayout: vi.fn().mockResolvedValue(0),
     findByStripeTransferId: vi.fn().mockResolvedValue(null),
     listLines: vi.fn().mockResolvedValue([]),
     findUnlinkedCapturedPayments: vi.fn().mockResolvedValue([]),
@@ -102,6 +111,8 @@ function serviceFor(repo: IPayoutRepository, publish = vi.fn().mockResolvedValue
     undefined,
     undefined,
     () => storedSellerTerms(),
+    undefined,
+    () => alwaysClearedSettings(),
   );
 }
 
@@ -152,6 +163,8 @@ describe("PayoutService.previewPending", () => {
       heldCount: 0,
       currency: "GBP",
       earliestCapturedAt: null,
+      waitingCount: 0,
+      notPreparable: null,
     });
   });
 
@@ -230,6 +243,7 @@ describe("PayoutService.previewPending sale lines", () => {
       undefined,
       () => storedSellerTerms(),
       saleLabels,
+      () => alwaysClearedSettings(),
     );
     const preview = await svc.previewPending(ENTITY_ID);
     const sales = preview.sales ?? [];
@@ -267,6 +281,8 @@ describe("PayoutService.previewPending released deals", () => {
         costsMinor: 0,
         paymentMinor: 100_000,
         refundedMinor: 0,
+        paidAt: new Date(),
+        paidByBankReference: false,
       },
     ]);
     const dealPayouts = { findUnsettledReleased } as never;
@@ -282,6 +298,7 @@ describe("PayoutService.previewPending released deals", () => {
         dealPayouts,
         dealPayoutsForTx: () => dealPayouts,
         sellerTermsForTx: () => storedSellerTerms(),
+        clearingSettingsForTx: () => alwaysClearedSettings(),
         saleLabels: undefined,
       } as PayoutServiceDeps,
       ENTITY_ID,
@@ -314,6 +331,8 @@ describe("PayoutService.previewPending released deals", () => {
         costsMinor: 0,
         paymentMinor: 100_000,
         refundedMinor: 10_000,
+        paidAt: new Date(),
+        paidByBankReference: false,
       },
     ]);
     const dealPayouts = { findUnsettledReleased } as never;
@@ -329,6 +348,7 @@ describe("PayoutService.previewPending released deals", () => {
         dealPayouts,
         dealPayoutsForTx: () => dealPayouts,
         sellerTermsForTx: () => storedSellerTerms(),
+        clearingSettingsForTx: () => alwaysClearedSettings(),
         saleLabels: undefined,
       } as PayoutServiceDeps,
       ENTITY_ID,

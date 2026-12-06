@@ -14,9 +14,14 @@ import { PayoutAdjustmentService } from "./payout/payout-adjustment.service.js";
 import { runBulkSettlementWithTransfers } from "./payout/payout-bulk-transfer.js";
 import {
   type PayoutSettlementDeps,
+  clearingSettingsForTx,
   payoutRepoForTx,
   settlementSellerTermsForTx,
 } from "./payout/payout-helpers.js";
+import {
+  type PayoutPreparationSummary,
+  runPayoutPreparation,
+} from "./payout/payout-preparation-run.js";
 import type {
   BulkSettlementTransferPort,
   BulkSettlementWithTransfersResult,
@@ -45,6 +50,8 @@ export type PayoutSettlementRuntime = {
   deps: PayoutSettlementDeps;
   transferInitiation: ConnectTransferInitiationService;
   payoutAdjustments: PayoutAdjustmentService;
+  /** The hourly step that adds what has cleared to each seller's open payout; sends nothing. */
+  runPreparation: () => Promise<PayoutPreparationSummary>;
   runBulkSettlementWithTransfers: (opts?: {
     periodEnd?: Date;
     onEntityOutcome?: BulkSettlementTransferPort["onEntityOutcome"];
@@ -63,6 +70,7 @@ export function createPayoutSettlementRuntime(
     payoutAdjustments,
     payoutRepoForTx: (tx: Database) => payoutRepoForTx(input.payoutRepo, tx),
     sellerTermsForTx: settlementSellerTermsForTx,
+    clearingSettingsForTx,
   };
 
   const stripeFactory = new StripeClientFactory(input.env.STRIPE_SECRET_KEY);
@@ -92,6 +100,10 @@ export function createPayoutSettlementRuntime(
     deps,
     transferInitiation,
     payoutAdjustments,
+    runPreparation: () =>
+      runPayoutPreparation(deps, {
+        log: input.log.child({ component: "payout_preparation" }),
+      }),
     runBulkSettlementWithTransfers: (opts) => {
       const port: BulkSettlementTransferPort = {
         initiateTransfer: (payoutId, transferOpts) =>

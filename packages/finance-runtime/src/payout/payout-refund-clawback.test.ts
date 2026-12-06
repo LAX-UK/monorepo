@@ -60,10 +60,9 @@ describe("a buyer's refund charges the seller what they received, not the buyer'
         buyerRefundPence: pounds(102_500),
       }),
     ]);
-    // No payout is open: the clawback payout is the seller's net, nothing more.
-    expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ grossAmount: "-67240.00", netAmount: "-67240.00" }),
-    );
+    // No payout is open: one is opened for the line, which is all it holds.
+    expect(create).toHaveBeenCalledOnce();
+    expect(lines[0]).toMatchObject({ payoutId: "clawback" });
   });
 
   it("a refund before payout charges the seller nothing", async () => {
@@ -130,9 +129,8 @@ describe("a failed buyer refund gives the seller back what it charged them", () 
         sourceEventId: "refund_reversal:re_1:pay-1",
       }),
     ]);
-    expect(create).toHaveBeenCalledWith(
-      expect.objectContaining({ grossAmount: "67240.00", netAmount: "67240.00" }),
-    );
+    expect(create).toHaveBeenCalledOnce();
+    expect(lines[0]).toMatchObject({ payoutId: "clawback" });
   });
 
   it("records the reversal at £0.00 when the seller was charged nothing for it", async () => {

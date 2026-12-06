@@ -224,6 +224,11 @@ export function createWorkerFinanceServices(
         transfers: settled.transfers,
       };
     },
+    // Moves no money and sends nothing, so it needs neither the automatic switch nor Stripe.
+    runPayoutPreparation: async () => {
+      if (financeEnv.DISABLE_PAYOUT_SETTLEMENT) return { disabled: true as const };
+      return await payoutSettlement.runtime.runPreparation();
+    },
   };
 
   return {

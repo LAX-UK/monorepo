@@ -77,6 +77,9 @@ export function createWorkerFinanceCronHandlers(
     runBulkPayoutSettlement: async () => {
       throw new Error("finance_services_required_for_local_bulk_settlement");
     },
+    runPayoutPreparation: async () => {
+      throw new Error("finance_services_required_for_local_payout_preparation");
+    },
   };
 }
 

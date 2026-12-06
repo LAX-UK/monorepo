@@ -96,6 +96,10 @@ export type PendingPayoutPreview = {
   currency: string;
   /** Capture time of the oldest payment waiting, when any is. */
   earliestCapturedAt?: Date | null;
+  /** Waiting sales the run would not add today (still clearing, or in a dispute). */
+  waitingCount?: number;
+  /** What is unset when the run would prepare nothing on this site; null when it can run. */
+  notPreparable?: import("@auction/domain").PreparationBlocker[] | null;
 };
 
 export type PayoutWithLines = Payout & { lines: PayoutLine[] };
@@ -125,11 +129,18 @@ export type CreateSettlementInput = {
 };
 
 export type CreateSettlementResult =
-  | { ok: true; payout: PayoutWithLines; heldSales?: HeldSettlementSale[] }
+  | { ok: true; payout: PayoutWithLines; heldSales?: HeldSettlementSale[]; created?: boolean }
   | {
       ok: false;
-      reason: "no_pending_payments" | "figures_changed" | SettlementPeriodRefusal;
+      reason:
+        | "no_pending_payments"
+        | "figures_changed"
+        | "not_preparable"
+        | "payout_frozen"
+        | "needs_combining"
+        | SettlementPeriodRefusal;
       heldSales?: HeldSettlementSale[];
+      blockers?: import("@auction/domain").PreparationBlocker[];
     };
 
 export type BulkPayoutSettlementItemResult = {

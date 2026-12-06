@@ -43,6 +43,10 @@ export type PayoutServiceDeps = {
   problemNotifier?: IPayoutProblemNotifier | undefined;
   /** Where each sale stands for a payout run: paid from its seller terms, held, or LAX's own. */
   sellerTermsForTx: (tx: Database) => ISettlementSellerTerms;
+  /** The finance settings that decide which sales have cleared; unset, nothing is prepared. */
+  clearingSettingsForTx: (
+    tx: Database,
+  ) => import("@auction/persistence/interfaces").IPayoutClearingSettingsReader;
   /** Names each sale's lot and agreement on the settlement preview; left out where unused. */
   saleLabels?: import("@auction/persistence/interfaces").IStaffSaleLabelsReader | undefined;
 };

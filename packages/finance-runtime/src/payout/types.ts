@@ -44,14 +44,25 @@ export type ResolvedSettlementInput = {
   heldPaymentIds?: ReadonlySet<string>;
   /** What the person confirmed; the run refuses to pay anything else. */
   confirmed?: ConfirmedSettlement;
+  /** The clearing settings the run reads, once, inside its transaction. */
+  clearing: import("@auction/domain").PayoutClearingSettings;
+  /** The London day the run is made, which decides which sales have cleared. */
+  today: string;
+  /** The seller's open payout, found under the lock: the run adds to it, or opens one. */
+  open: Extract<import("./payout-open.js").OpenPayoutLookup, { state: "open" | "none" }>;
 };
 
 export type CreateSettlementResult =
   | {
       ok: true;
+      /** The seller's payout after the run (its figures are all it holds); `lines` are the ones this run added. */
       payout: import("@auction/types").Payout & { lines: PayoutLine[] };
       /** Sales left out of this payout because their seller terms are held, with the reason. */
       heldSales?: HeldSettlementSale[];
+      /** Sales that did not join today (still clearing, in a dispute), with why. */
+      waiting?: { paymentId: string; blockers: import("@auction/domain").PendingSaleBlocker[] }[];
+      /** True when the run opened the payout; false when it added to the seller's open one. */
+      created?: boolean;
     }
   | {
       ok: false;
@@ -62,9 +73,19 @@ export type CreateSettlementResult =
       reason:
         | "no_pending_payments"
         | "figures_changed"
+        /** A hold, the settlement period or when it starts is not set on this site: nothing is prepared. */
+        | "not_preparable"
+        /** The seller's open payout is frozen (being paid): it takes no line. */
+        | "payout_frozen"
+        /** The seller has several open payouts, left from before one per seller: they are combined first. */
+        | "needs_combining"
         | import("@auction/domain").SettlementPeriodRefusal;
+      /** What is unset, when the reason is `not_preparable`. */
+      blockers?: import("@auction/domain").PreparationBlocker[];
       /** Sales waiting that the run could not pay, because their seller terms are held. */
       heldSales?: HeldSettlementSale[];
+      /** Sales that did not join today (still clearing, in a dispute), with why. */
+      waiting?: { paymentId: string; blockers: import("@auction/domain").PendingSaleBlocker[] }[];
     };
 
 export type BulkPayoutSettlementItemResult = {

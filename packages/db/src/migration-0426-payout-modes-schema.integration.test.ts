@@ -836,6 +836,8 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
   it("reports how open payouts would combine and which Books bills would be voided, writing nothing", async () => {
     await withTemporaryDatabase(async (pool) => {
       await runMigrationsPerTransaction(pool);
+      // The database before the backfill: sellers with several open payouts, so no index yet.
+      await pool.query("drop index if exists payout_one_open_per_seller_uidx");
       const world = await seedWorld(pool);
       const oldest = await seedPayout(pool, world, {
         createdAt: "2026-11-01T10:00:00Z",
@@ -919,7 +921,12 @@ describe.skipIf(!migrationUrl)("migration 0426 payout modes schema", { timeout: 
       await runMigrationsPerTransactionThrough(pool, WHEN_0426);
       const world = await seedWorld(pool);
       const payout = await seedPayout(pool, world, { status: "paid", transferId: "tr_r1" });
-      await applyBackfill(pool);
+      // What the backfill writes for a transferred payout: one legacy money movement.
+      await pool.query(
+        `insert into payout_disbursement (payout_id, method, status, amount_minor, stripe_transfer_id, legacy)
+         values ($1, 'stripe', 'created', 10000, 'tr_r1', true)`,
+        [payout],
+      );
       expect((await pool.query("select 1 from payout_disbursement")).rows).toHaveLength(1);
 
       await pool.query(rollback);

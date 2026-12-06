@@ -7,6 +7,7 @@ import {
   pending,
   storedSellerTerms,
 } from "./payout-bulk-settlement-parity.helpers.js";
+import { alwaysClearedSettings } from "./payout-clearing-fixtures.js";
 import type { PayoutSettlementDeps } from "./payout-helpers.js";
 import { createSettlement, runBulkSettlement } from "./payout-settlement.js";
 
@@ -63,6 +64,7 @@ function setup(over: Partial<IPayoutRepository> = {}) {
     payoutAdjustments: undefined,
     payoutRepoForTx: () => tx,
     sellerTermsForTx: () => storedSellerTerms(),
+    clearingSettingsForTx: () => alwaysClearedSettings(),
   };
   return { deps, outcomes, published, create };
 }
@@ -130,7 +132,7 @@ describe("the nightly bulk run (no confirmed figures) is unchanged", () => {
     expect(result).toMatchObject({ eligibleEntityCount: 1, createdCount: 1 });
     expect(result.items[0]).toMatchObject({ legalEntityId: ENTITY, outcome: "created" });
     expect(outcomes).toEqual(["committed"]);
-    expect(published).toEqual(["payout.settlement_created"]);
+    expect(published).toEqual(["payout.settlement_created", "payout.prepared"]);
   });
 
   it("still pays the rest when a sale line is skipped, rather than refusing", async () => {
