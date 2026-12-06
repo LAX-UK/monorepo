@@ -17,6 +17,7 @@ import {
   type ShopArtistPayoutFacts,
   bidPayoutPaidPolicy,
   bidPayoutSettledPolicy,
+  bidPayoutSourceId,
   poundsText,
   projectBidPayoutPaid,
   projectBidPayoutSettled,
@@ -38,7 +39,8 @@ function bidFacts(over: Partial<BidPayoutFacts> = {}): BidPayoutFacts {
   return {
     payoutId: PAYOUT,
     seller: { id: SELLER, name: "Seller Ltd (fixture)" },
-    createdOn: "2031-11-14",
+    billVersion: 1,
+    billedOn: "2031-11-14",
     grossPence: 125_055,
     platformFeePence: 21_007,
     stripeFeePence: 0,
@@ -227,6 +229,39 @@ describe("Bid seller payout: the bill", () => {
 
   it("gives the same documents for the same facts (a replay)", () => {
     expect(ok(projectBidPayoutPaid(bidFacts()))).toEqual(ok(projectBidPayoutPaid(bidFacts())));
+  });
+});
+
+describe("Bid seller payout: a bill raised again", () => {
+  const AGAIN = { billVersion: 2, billedOn: "2031-12-01" };
+
+  it("gives the second bill its own reference and dates it by the day given, not the payout's", () => {
+    const p = ok(bidPayoutSettledPolicy(BOOKING)(bidFacts(AGAIN)));
+    const [bill] = of(p, "bill");
+    expect(bill?.reference).toBe(`LAX-BID-BILL-${PAYOUT}-2`);
+    expect(bill?.issuedOn).toBe("2031-12-01");
+    expect(bill?.dueOn).toBe("2031-12-01");
+  });
+
+  it("pays the bill it was raised under: the payment's reference follows the version", () => {
+    const p = ok(bidPayoutPaidPolicy(BOOKING)(bidFacts(AGAIN)));
+    const [bill] = of(p, "bill");
+    const [payment] = of(p, "bill_payment");
+    expect(payment?.reference).toBe(`LAX-BID-BPAY-${PAYOUT}-2`);
+    expect(payment?.billReference).toBe(bill?.reference);
+  });
+
+  it("keeps the first bill's reference exactly the payout's id", () => {
+    expect(bidPayoutSourceId(PAYOUT)).toBe(PAYOUT);
+    expect(bidPayoutSourceId(PAYOUT, 1)).toBe(PAYOUT);
+    expect(bidPayoutSourceId(PAYOUT.toUpperCase(), 3)).toBe(`${PAYOUT}-3`);
+  });
+
+  it("refuses a version that is not a whole number from 1", () => {
+    for (const billVersion of [0, -1, 1.5, Number.NaN]) {
+      const p = bidPayoutSettledPolicy(BOOKING)(bidFacts({ billVersion }));
+      expect(p.ok).toBe(false);
+    }
   });
 });
 

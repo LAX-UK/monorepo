@@ -700,6 +700,189 @@ describe.skipIf(!HAS_DB)(
           reason: "payout_bill_already_raised",
         });
       });
+
+      describe("a bill's date and its version", () => {
+        const dayOf = (instant: Date) => instant.toISOString().slice(0, 10);
+        const billOf = async (reference: string) =>
+          (await docsOf([reference])).find((d) => d.kind === "bill");
+
+        /** A payout made for the open-payout model: dated by its freeze day, frozen on `day`. */
+        async function frozenOn(seed: { payoutId: string }, day: Date) {
+          await owner.execute(sql`update payout
+             set status = 'in_transit', bill_at_creation = false,
+                 frozen_at = ${day.toISOString()}::timestamptz
+           where id = ${seed.payoutId}`);
+        }
+
+        it("dates the bill the day the payout stopped taking lines, not the day it was made", async () => {
+          await aim("bid", "dry_run");
+          const seed = await seedBidPayout(owner);
+          const frozen = uniqueDay();
+          await frozenOn(seed, frozen);
+          const due = await billDue(seed);
+          await projection(true).project(due);
+          const bill = await billOf(`LAX-BID-BILL-${seed.payoutId}`);
+          expect(bill?.payload).toMatchObject({ issuedOn: dayOf(frozen), dueOn: dayOf(frozen) });
+          expect(dayOf(frozen)).not.toBe(dayOf(seed.createdAt));
+        });
+
+        it("rebuilds the same bill when the payout is paid, so the payment attaches", async () => {
+          await aim("bid", "dry_run");
+          const seed = await seedBidPayout(owner);
+          await frozenOn(seed, uniqueDay());
+          await projection(true).project(await billDue(seed));
+          await markBidPaid(owner, seed.payoutId);
+          expect(await projection(true).project(event("payout.paid", seed.payoutId))).toMatchObject(
+            { outcome: "projected" },
+          );
+          const docs = await docsOf(bidRefs(seed));
+          expect(docs.map((d) => d.kind)).toEqual(["contact", "bill", "bill_payment"]);
+        });
+
+        it("keeps a bill raised when the payout was created dated that day, whenever the payout leaves open", async () => {
+          await aim("bid", "dry_run");
+          const seed = await seedBidPayout(owner);
+          await legacyCreationBill(seed);
+          const created = await billOf(`LAX-BID-BILL-${seed.payoutId}`);
+          // It leaves open much later and the release stamps the freeze moment: the bill is not
+          // rebuilt by that day, so its payment still finds an identical bill.
+          await owner.execute(sql`update payout
+             set status = 'in_transit', frozen_at = now() where id = ${seed.payoutId}`);
+          await markBidPaid(owner, seed.payoutId);
+          expect(await projection(true).project(event("payout.paid", seed.payoutId))).toMatchObject(
+            { outcome: "projected" },
+          );
+          const docs = await docsOf(bidRefs(seed));
+          expect(docs.map((d) => d.kind)).toEqual(["contact", "bill", "bill_payment"]);
+          expect(docs[1]?.payload).toEqual(created?.payload);
+        });
+
+        it("raises a second bill under a new reference when the first was cancelled, and pays that one", async () => {
+          await aim("bid", "dry_run");
+          const seed = await seedBidPayout(owner);
+          // The creation bill (version 1) was registered, then cancelled before it was sent.
+          const first = await payoutFacts.bidPayout(seed.payoutId);
+          if (first.status !== "ready") throw new Error(first.reason);
+          const projected = bidPayoutSettledPolicy(ANSWERED)({ ...first.facts, billVersion: 1 });
+          if (!projected.ok) throw new Error(projected.refusal.message);
+          for (const document of projected.value.documents) {
+            await repos.registry.register({ document, sourceEventRef: "domain_event:creation" });
+          }
+          await owner.execute(sql`update accounting_document set state = 'cancelled'
+            where lax_reference = ${`LAX-BID-BILL-${seed.payoutId}`}`);
+          // The reviewed backfill raised the version and moved the bill to its freeze day.
+          await owner.execute(sql`update payout set bill_version = 2, bill_at_creation = false
+            where id = ${seed.payoutId}`);
+          const frozen = uniqueDay();
+          await frozenOn(seed, frozen);
+
+          expect(await projection(true).project(await billDue(seed))).toMatchObject({
+            outcome: "projected",
+          });
+          const second = await billOf(`LAX-BID-BILL-${seed.payoutId}-2`);
+          expect(second?.state).not.toBe("cancelled");
+          expect(second?.grossPence).toBe(NET);
+          expect(second?.payload).toMatchObject({ issuedOn: dayOf(frozen) });
+
+          await markBidPaid(owner, seed.payoutId);
+          expect(await projection(true).project(event("payout.paid", seed.payoutId))).toMatchObject(
+            { outcome: "projected" },
+          );
+          const payment = (
+            await docsOf([`LAX-BID-BPAY-${seed.payoutId}-2`, `LAX-BID-BPAY-${seed.payoutId}`])
+          ).find((d) => d.kind === "bill_payment");
+          expect(payment?.laxReference).toBe(`LAX-BID-BPAY-${seed.payoutId}-2`);
+          expect(payment?.payload).toMatchObject({
+            billReference: `LAX-BID-BILL-${seed.payoutId}-2`,
+          });
+          // The cancelled first bill stays as it was.
+          expect((await billOf(`LAX-BID-BILL-${seed.payoutId}`))?.state).toBe("cancelled");
+        });
+
+        it("reconciles a payout on its freeze day and its version's references, not its creation day", async () => {
+          await aim("bid", "dry_run");
+          const store = new DrizzleStripeReconciliationStore(worker);
+          const target = { provider: "books", mode: "dry_run" } as const;
+          const seed = await seedBidPayout(owner);
+          const frozen = uniqueDay();
+          await frozenOn(seed, frozen);
+          await owner.execute(sql`update payout set bill_version = 2 where id = ${seed.payoutId}`);
+          const created = dayOf(seed.createdAt);
+          const frozenDay = dayOf(frozen);
+
+          // Still open: no bill is expected on either day.
+          await owner.execute(sql`update payout set status = 'scheduled', frozen_at = null
+            where id = ${seed.payoutId}`);
+          for (const day of [created, frozenDay]) {
+            const totals = await store.payoutTotals("london_auction_xchange", day, target);
+            expect(totals.find((t) => t.kind === "bill")?.laxCount).toBe(0);
+          }
+          // Frozen: expected on the freeze day only, and matched once its version-2 bill is there.
+          await owner.execute(sql`update payout
+             set status = 'in_transit', frozen_at = ${frozen.toISOString()}::timestamptz
+           where id = ${seed.payoutId}`);
+          const onCreation = await store.payoutTotals("london_auction_xchange", created, target);
+          expect(onCreation.find((t) => t.kind === "bill")?.laxCount).toBe(0);
+          const due = event("payout.bill_due", seed.payoutId, {
+            legalEntityId: seed.sellerId,
+            netAmount: pounds(NET),
+            currency: "GBP",
+            status: "in_transit",
+          });
+          const onFreeze = await store.payoutTotals("london_auction_xchange", frozenDay, target);
+          expect(onFreeze.find((t) => t.kind === "bill")).toMatchObject({
+            laxCount: 1,
+            unmatchedCount: 1,
+          });
+          await projection(true).project(due);
+          await drain("dry_run", createZohoBooksDryRunAdapter({ orgs: testOrgConfigs() }), {});
+          const matched = await store.payoutTotals("london_auction_xchange", frozenDay, target);
+          expect(matched.find((t) => t.kind === "bill")).toMatchObject({
+            laxCount: 1,
+            booksCount: 1,
+            unmatchedCount: 0,
+          });
+        });
+
+        it("still expects the bill of an open payout that was billed when it was created", async () => {
+          await aim("bid", "dry_run");
+          const store = new DrizzleStripeReconciliationStore(worker);
+          const target = { provider: "books", mode: "dry_run" } as const;
+          const seed = await seedBidPayout(owner);
+          await legacyCreationBill(seed);
+          const totals = await store.payoutTotals(
+            "london_auction_xchange",
+            dayOf(seed.createdAt),
+            target,
+          );
+          expect(totals.find((t) => t.kind === "bill")?.laxCount).toBe(1);
+        });
+
+        it("windows the missing-announcement step on the freeze moment, not the creation moment", async () => {
+          await aim("bid", "dry_run");
+          await owner.execute(sql`update accounting_source_setting
+            set updated_at = now() - interval '10 days' where product = 'bid'`);
+          // Made before the switch moved, frozen after it: it is announced.
+          const seed = await seedBidPayout(owner);
+          await owner.execute(sql`update payout
+             set status = 'in_transit', bill_at_creation = false,
+                 created_at = now() - interval '30 days', frozen_at = now() - interval '2 days'
+           where id = ${seed.payoutId}`);
+          const gaps = await payoutFacts.payoutsWithoutBillDue(
+            new Date(Date.now() - 20 * 86_400_000),
+            1_000,
+          );
+          expect(gaps.map((g) => g.payoutId)).toContain(seed.payoutId);
+          // Frozen before the switch moved: left to a deliberate backfill.
+          await owner.execute(sql`update payout set frozen_at = now() - interval '15 days'
+            where id = ${seed.payoutId}`);
+          const later = await payoutFacts.payoutsWithoutBillDue(
+            new Date(Date.now() - 20 * 86_400_000),
+            1_000,
+          );
+          expect(later.map((g) => g.payoutId)).not.toContain(seed.payoutId);
+        });
+      });
     });
 
     it("dry run makes no Books call: an adapter that would reach an organisation is never used", async () => {
@@ -847,14 +1030,18 @@ describe.skipIf(!HAS_DB)(
       const target = { provider: "books", mode: "dry_run" } as const;
       const seed = await seedBidPayout(owner);
       const day = seed.createdAt.toISOString().slice(0, 10);
-      // Before anything is projected the payout's bill is missing.
+      // An open payout has no bill yet, so nothing is expected of the books for it.
+      const open = await store.payoutTotals("london_auction_xchange", day, target);
+      expect(open.find((t) => t.kind === "bill")).toMatchObject({ laxCount: 0, unmatchedCount: 0 });
+      // Once it stops taking lines and before anything is projected, its bill is missing.
+      const due = await billDue(seed);
       const before = await store.payoutTotals("london_auction_xchange", day, target);
       expect(before.find((t) => t.kind === "bill")).toMatchObject({
         laxPence: NET,
         laxCount: 1,
         unmatchedCount: 1,
       });
-      await projection(true).project(await billDue(seed));
+      await projection(true).project(due);
       await drain("dry_run", createZohoBooksDryRunAdapter({ orgs: testOrgConfigs() }), {});
       const after = await store.payoutTotals("london_auction_xchange", day, target);
       expect(after.find((t) => t.kind === "bill")).toMatchObject({

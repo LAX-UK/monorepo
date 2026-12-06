@@ -435,7 +435,8 @@ describe("AccountingQueueService.release, a payout's bill and payment", () => {
     const projected = projectBidPayoutPaid({
       payoutId: "7a7a7a7a-0000-4000-8000-000000000002",
       seller: { id: "0b1c2d3e-0000-4000-8000-000000000001", name: "Seller (fixture)" },
-      createdOn: "2026-11-14",
+      billVersion: 1,
+      billedOn: "2026-11-14",
       grossPence: 100_000,
       platformFeePence: 18_000,
       stripeFeePence: 0,
