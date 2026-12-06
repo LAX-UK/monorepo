@@ -12,6 +12,7 @@ import {
   DISPUTE_STATUSES_WITHOUT_LOSS,
   TRANSFER_OUTCOME_UNKNOWN_PREFIX,
   dealPayoutAmounts,
+  isFrozen,
   minorUnitsToMoneyString,
   openPayoutPosition,
   parsePayoutSearch,
