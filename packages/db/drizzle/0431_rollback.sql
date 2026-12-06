@@ -14,6 +14,11 @@ DO $$ BEGIN
       RAISE EXCEPTION 'transfer reversals are recorded and would be lost; keep 0431';
     END IF;
   END IF;
+  IF to_regclass('public.payout_reversal_request') IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM "payout_reversal_request") THEN
+      RAISE EXCEPTION 'requests to reverse transfers are recorded and would be lost; keep 0431';
+    END IF;
+  END IF;
   IF to_regclass('public.payout_recovery') IS NOT NULL THEN
     IF EXISTS (SELECT 1 FROM "payout_recovery") THEN
       RAISE EXCEPTION 'money received from sellers is recorded and would be lost; keep 0431';
@@ -27,8 +32,12 @@ DO $$ BEGIN
       RAISE EXCEPTION 'lines are held for a recovery and would be refused; keep 0431';
     END IF;
   END IF;
+  IF EXISTS (SELECT 1 FROM "payout_line" WHERE "kind" = 'recovery') THEN
+    RAISE EXCEPTION 'recovery lines are on payouts and would be refused; keep 0431';
+  END IF;
 END $$;
 
+DROP TABLE IF EXISTS "payout_reversal_request";
 DROP TABLE IF EXISTS "payout_recovery";
 DROP TABLE IF EXISTS "payout_disbursement_reversal";
 
@@ -43,6 +52,10 @@ DO $$ BEGIN
     ALTER TABLE "payout_line" VALIDATE CONSTRAINT "payout_line_location_ck";
   END IF;
 END $$;
+
+ALTER TABLE "payout_line" DROP CONSTRAINT IF EXISTS "payout_line_payment_required";
+ALTER TABLE "payout_line" ADD CONSTRAINT "payout_line_payment_required" CHECK ("kind" = 'adjustment' OR "kind" IN ('refund', 'dispute', 'chargeback', 'reversal') OR "payment_id" IS NOT NULL OR "private_sale_deal_id" IS NOT NULL) NOT VALID;
+ALTER TABLE "payout_line" VALIDATE CONSTRAINT "payout_line_payment_required";
 
 DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1815480000000;
 

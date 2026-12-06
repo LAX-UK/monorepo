@@ -1,11 +1,14 @@
 import type { Payout, PayoutLine } from "@auction/types";
 import {
+  deductionsMinor,
+  lineKindMinor,
   minorOfAmount,
   positiveLineMinor,
   poundsLabel,
   requiresSecondPerson,
 } from "./payout-amounts.js";
 import { stripeDestinationProblem } from "./payout-destination.js";
+import { recoveryBeyondDebt } from "./payout-reversals.js";
 import { lastTransferOutcomeUnknown } from "./payout-transfer-attempt.js";
 
 /**
@@ -122,7 +125,10 @@ export function evaluateSendNow(facts: SendNowFacts): SendNowDecision {
       `Adjustment of ${pounds(adjustment)} needs a second person to approve. ${PAY_BY_HAND_ADVICE}`,
     );
   }
-  const credit = positiveLineMinor(lines, "other");
+  // Recovered money cancels what the seller owes; only what exceeds the debt is a credit.
+  const credit =
+    positiveLineMinor(lines, "other") +
+    recoveryBeyondDebt(lineKindMinor(lines, "recovery"), deductionsMinor(lines));
   if (credit > 0) {
     return refuse(
       "credit_needs_approval",

@@ -78,6 +78,8 @@ function makeRepo(overrides: Partial<IPayoutRepository> = {}): IPayoutRepository
     clearStatementGenerationError: vi.fn(),
     findOpenPayoutForEntity: vi.fn().mockResolvedValue(null),
     lineExistsForSourceEvent: vi.fn().mockResolvedValue(false),
+    findLineIdBySourceEvent: vi.fn().mockResolvedValue(null),
+    sumReversedOfPayout: vi.fn().mockResolvedValue(0),
     listScheduledPayoutsAwaitingTransfer: vi.fn().mockResolvedValue([]),
     listScheduledPayoutsWithNegativeNet: vi.fn().mockResolvedValue([]),
     sumRefundLineCentsForPayment: vi.fn().mockResolvedValue(0),
@@ -486,6 +488,35 @@ describe("PayoutService.getById", () => {
   it("throws PayoutNotFoundError when missing", async () => {
     const svc = serviceFor(makeRepo());
     await expect(svc.getById(ENTITY_ID, "missing")).rejects.toBeInstanceOf(PayoutNotFoundError);
+  });
+
+  it("never shows the seller the note of a repayment line, which names a transfer or a reference", async () => {
+    const line = (kind: PayoutLine["kind"], note: string): PayoutLine => ({
+      id: kind,
+      payoutId: "po1",
+      paymentId: null,
+      amount: "-10.00",
+      kind,
+      createdByUserId: null,
+      note,
+      createdAt: new Date(),
+    });
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue(payout({ legalEntityId: ENTITY_ID })),
+      listLines: vi
+        .fn()
+        .mockResolvedValue([
+          line("recovery", "Stripe took back part of a transfer: tr_123"),
+          line("refund", "Buyer refund"),
+        ]),
+    });
+
+    const found = await serviceFor(repo).getById(ENTITY_ID, "po1");
+
+    expect(found.lines.map((l) => [l.kind, l.note])).toEqual([
+      ["recovery", null],
+      ["refund", "Buyer refund"],
+    ]);
   });
 });
 

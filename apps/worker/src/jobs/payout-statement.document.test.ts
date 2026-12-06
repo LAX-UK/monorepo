@@ -120,6 +120,24 @@ describe("payoutStatementDocument", () => {
     expect(document).toMatchSnapshot();
   });
 
+  it("names a recovery line a repayment, without the note that carries a transfer or a reference", () => {
+    const document = payoutStatementDocument({
+      payout,
+      now: NOW,
+      lines: [
+        saleLine({
+          lotTitle: null,
+          lotNumber: null,
+          kind: "recovery",
+          amount: "300.00",
+          note: "Money received from the seller: FPS 20261201",
+        }),
+      ],
+    });
+    expect(document.rows[0]?.work).toBe("Repayment received");
+    expect(JSON.stringify(document)).not.toContain("FPS 20261201");
+  });
+
   it("says no VAT was charged when the company was not VAT-registered", () => {
     const document = payoutStatementDocument({
       payout,

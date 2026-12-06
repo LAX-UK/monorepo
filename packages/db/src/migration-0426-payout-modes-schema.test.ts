@@ -226,6 +226,7 @@ describe("migration 0426 payout modes schema", () => {
       "payout_seller_preference",
       "payout_disbursement_reversal",
       "payout_recovery",
+      "payout_reversal_request",
     ]);
     expect([...API_PAYOUT_STATEMENT_TABLES]).toEqual(["payout_statement"]);
     for (const name of [...API_PAYOUT_RECORD_TABLES, ...API_PAYOUT_STATEMENT_TABLES]) {

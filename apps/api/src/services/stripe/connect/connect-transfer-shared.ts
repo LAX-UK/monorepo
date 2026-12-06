@@ -7,7 +7,7 @@ export const TRANSFER_EVENT_TYPES = new Set([
 ]);
 
 /** A created or updated transfer is paid: transfers complete when they are created. */
-export function transferStatusFromEvent(_eventType: string): "paid" {
+export function transferStatusFromEvent(): "paid" {
   return "paid";
 }
 

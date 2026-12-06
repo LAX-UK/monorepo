@@ -43,7 +43,12 @@ export class ConnectTransferService {
           .require()
           .transfers.listReversals(stripeTransferId, { limit: 100 })
           .autoPagingToArray({ limit: 10_000 });
-        return all.map((reversal) => ({ id: reversal.id, amountMinor: reversal.amount }));
+        return all.map((reversal) => ({
+          id: reversal.id,
+          amountMinor: reversal.amount,
+          created: reversal.created,
+          requestId: reversal.metadata?.requestId ?? null,
+        }));
       },
     );
     this.initiationService = new ConnectTransferInitiationService(

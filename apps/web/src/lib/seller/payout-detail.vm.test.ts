@@ -66,6 +66,23 @@ describe("payoutLinesVm", () => {
     ]);
   });
 
+  it("calls a recovery line a repayment and never shows its internal note", () => {
+    const vm = payoutLinesVm(
+      detail([
+        {
+          ...sale("r", {}),
+          kind: "recovery",
+          lot: null,
+          amount: "300.00",
+          note: "Stripe took back part of a transfer: tr_123",
+        },
+      ]),
+    );
+    expect(vm.lines.map((line) => [line.work, line.receive, line.note])).toEqual([
+      ["Repayment received", "£300.00", null],
+    ]);
+  });
+
   it("totals are the sums of the lines, refunds and the transfer fee included", () => {
     const vm = payoutLinesVm(
       detail(

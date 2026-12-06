@@ -14,6 +14,7 @@ import {
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { IPayoutAdjustmentService } from "../interfaces/payout-adjustment.js";
 import type { IPayoutProblemNotifier } from "./payout-problem-notifier.js";
+import type { IPayoutReversalAlerts } from "./payout-reversal-alerts.js";
 
 /** Resolve payout repo for a transaction scope. */
 export function payoutRepoForTx(_rootRepo: IPayoutRepository, tx: Database): IPayoutRepository {
@@ -48,6 +49,8 @@ export type PayoutServiceDeps = {
   dealPayoutsForTx?: ((tx: Database) => IPrivateSaleDealPayoutStore) | undefined;
   /** Tells the account when a payout fails or is reversed; told after the change commits. */
   problemNotifier?: IPayoutProblemNotifier | undefined;
+  /** Tells finance when a Stripe reversal of a seller transfer could not be recorded or cleared nothing owed. */
+  reversalAlerts?: IPayoutReversalAlerts | undefined;
   /** Where each sale stands for a payout run: paid from its seller terms, held, or LAX's own. */
   sellerTermsForTx: (tx: Database) => ISettlementSellerTerms;
   /** The finance settings that decide which sales have cleared; unset, nothing is prepared. */

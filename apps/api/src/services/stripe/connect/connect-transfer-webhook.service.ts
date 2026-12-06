@@ -9,7 +9,12 @@ import {
 } from "./connect-transfer-shared.js";
 
 /** A reversal of a transfer, as the payout ledger records it. */
-export type TransferReversalFact = { id: string; amountMinor: number };
+export type TransferReversalFact = {
+  id: string;
+  amountMinor: number;
+  created?: number | undefined;
+  requestId?: string | null | undefined;
+};
 
 /** Lists every reversal Stripe holds for a transfer, when the event does not carry them all. */
 export type TransferReversalLister = (stripeTransferId: string) => Promise<TransferReversalFact[]>;
@@ -17,6 +22,8 @@ export type TransferReversalLister = (stripeTransferId: string) => Promise<Trans
 const factOf = (reversal: Stripe.TransferReversal): TransferReversalFact => ({
   id: reversal.id,
   amountMinor: reversal.amount,
+  created: reversal.created,
+  requestId: reversal.metadata?.requestId ?? null,
 });
 
 /** Reconciles Stripe transfer webhooks into payout ledger state. */
@@ -67,7 +74,7 @@ export class ConnectTransferWebhookService {
       const reconciled = await this.payoutService.reconcileStripeTransfer({
         stripeTransferId: transfer.id,
         payoutId: transfer.metadata?.payoutId,
-        status: transferStatusFromEvent(eventType),
+        status: transferStatusFromEvent(),
         stripeFee: stripeFeeFromTransfer(transfer),
         failureReason: transfer.metadata?.failureReason ?? null,
         occurredAt: transfer.created ? new Date(transfer.created * 1000) : new Date(),

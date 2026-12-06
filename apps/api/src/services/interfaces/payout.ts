@@ -231,7 +231,14 @@ export type RecordTransferReversalsInput = {
   payoutId?: string | undefined;
   /** The transfer's amount in pence. */
   transferAmountMinor: number;
-  reversals: ReadonlyArray<{ id: string; amountMinor: number }>;
+  reversals: ReadonlyArray<{
+    id: string;
+    amountMinor: number;
+    /** When Stripe made it, in seconds. */
+    created?: number | undefined;
+    /** The request staff made for it, from the reversal's metadata. */
+    requestId?: string | null | undefined;
+  }>;
   stripeEventId: string;
 };
 

@@ -248,6 +248,8 @@ export interface IPayoutReadRepository {
   findPayoutFreezeFacts(payoutId: string): Promise<PayoutFreezeRow | null>;
   /** The payout's money movements, for the double-pay guard. */
   listDisbursementsOfPayout(payoutId: string): Promise<PayoutDisbursementRow[]>;
+  /** How much Stripe has taken back of the payout's transfers, in pence (zero when none). */
+  sumReversedOfPayout(payoutId: string): Promise<number>;
   /** Whether the payment's dispute or buyer refund is still open, and whether a dispute was lost. */
   findPaymentOpenFacts(paymentId: string): Promise<PaymentOpenFacts>;
   /** Whether the payment's sale line is held for this seller's next payout. */
@@ -283,6 +285,8 @@ export interface IPayoutReadRepository {
    * Used for idempotency in webhook handlers.
    */
   lineExistsForSourceEvent(sourceEventId: string): Promise<boolean>;
+  /** The line (on a payout or held) a source event produced, or null. */
+  findLineIdBySourceEvent(sourceEventId: string): Promise<string | null>;
   /** The buyer refunds the seller's ledger has answered for, for a payment, in PENCE (positive).
    * A refund line records the buyer's refund it answers for (negative on a line giving back a
    * failed refund); one written before that was recorded answers for its own amount, with its

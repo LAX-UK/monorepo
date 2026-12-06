@@ -1,4 +1,5 @@
 import { poundsLabel } from "./payout-amounts.js";
+import { recoveryBeyondDebt } from "./payout-reversals.js";
 
 /**
  * Splits what a payout owes a seller across its Stripe transfers, in whole pence.
@@ -128,7 +129,7 @@ function applyDeductions(
   sales: ReadonlyArray<AllocationSale>,
   deductions: ReadonlyArray<AllocationOtherLine>,
   recoveredMinor: number,
-): { left: Map<string, number>; cancelled: number } {
+): { left: Map<string, number>; cancelled: number; poolMinor: number } {
   const left = new Map(sales.map((sale) => [sale.lineId, sale.netMinor]));
   let pool = 0;
   for (const line of deductions) {
@@ -143,7 +144,8 @@ function applyDeductions(
     pool += amount - taken;
   }
   // Recovered money cancels what the seller owes from earlier payouts, before the sales pay for it.
-  const cancelled = Math.min(pool, recoveredMinor);
+  const poolMinor = pool;
+  const cancelled = recoveredMinor - recoveryBeyondDebt(recoveredMinor, pool);
   pool -= cancelled;
   const order = sales.map((sale) => ({ lineId: sale.lineId, left: left.get(sale.lineId) ?? 0 }));
   for (const entry of order.sort(bySizeThenId)) {
@@ -152,7 +154,7 @@ function applyDeductions(
     left.set(entry.lineId, entry.left - taken);
     pool -= taken;
   }
-  return { left, cancelled };
+  return { left, cancelled, poolMinor };
 }
 
 export function allocatePayoutNet(input: AllocationInput): Allocation {
@@ -188,9 +190,9 @@ export function allocatePayoutNet(input: AllocationInput): Allocation {
   const deductions = -negatives.reduce((sum, line) => sum + line.amountMinor, 0);
   const recoveries = input.otherLines.filter((line) => line.amountMinor > 0 && line.recovery);
   const recoveredMinor = recoveries.reduce((sum, line) => sum + line.amountMinor, 0);
-  const { left, cancelled } = applyDeductions(input.sales, negatives, recoveredMinor);
+  const { left, cancelled, poolMinor } = applyDeductions(input.sales, negatives, recoveredMinor);
   // Recovered money beyond what the payout deducts would be paid to the seller: an extra payment.
-  const recoveryExcess = recoveredMinor - cancelled;
+  const recoveryExcess = recoveryBeyondDebt(recoveredMinor, poolMinor);
   const unapprovedExcess = recoveryExcess > 0 ? recoveries.find((line) => !line.approved) : null;
   if (unapprovedExcess) {
     return {

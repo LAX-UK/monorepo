@@ -5,6 +5,8 @@ import {
   notVatRegisteredLine,
   parseMoneyToMinorUnits,
   payoutLineBreakdown,
+  payoutLineLabel,
+  payoutLineNoteVisible,
   ratePercentLabel,
 } from "@auction/domain";
 import type {
@@ -69,16 +71,9 @@ type Built = { row: StatementRow; split: Split; noVat: boolean };
 
 function otherWork(line: PayoutStatementLineRow): string {
   if (line.dealReference) return `Private sale ${line.dealReference}`;
-  const label: Record<string, string> = {
-    refund: "Refund to a buyer",
-    dispute: "Payment disputed by a buyer",
-    chargeback: "Payment reversed by a buyer's bank",
-    platform_credit: "Credit from LAX",
-    adjustment: "Adjustment",
-    reversal: "Payout reversed",
-  };
-  const kind = label[line.kind] ?? "Adjustment";
-  return line.note ? `${kind}: ${line.note}` : kind;
+  const kind = payoutLineLabel(line.kind, "seller");
+  // A repayment's note names a transfer or a bank reference: it is for staff, not the statement.
+  return line.note && payoutLineNoteVisible(line.kind, "seller") ? `${kind}: ${line.note}` : kind;
 }
 
 function buildRow(line: PayoutStatementLineRow, currency: string): Built {

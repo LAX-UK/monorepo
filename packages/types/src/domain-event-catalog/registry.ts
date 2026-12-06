@@ -313,6 +313,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payout.transfer_blocked",
   "payout.transfer_failed",
   "payout.transfer_initiated",
+  // Retired: no longer written (each reversal is `payout.disbursement_reversed`); kept for stored events.
   "payout.transfer_reversed",
   "purchase_problem.assigned",
   "purchase_problem.note_added",

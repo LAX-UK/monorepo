@@ -1,4 +1,10 @@
-import { PayoutRecoveryService } from "@auction/finance-runtime";
+import {
+  type ITransferReversalGateway,
+  PayoutRecoveryService,
+  type RequestTransferReversalInput,
+  type RequestTransferReversalResult,
+  TransferReversalError,
+} from "@auction/finance-runtime";
 import type {
   RecordTransferReversalsInput,
   StripeTransferReversalsOutcome,
@@ -16,16 +22,67 @@ export function payoutRecoveryService(deps: PayoutServiceDeps): PayoutRecoverySe
   });
 }
 
+const totalMinor = (reversals: ReadonlyArray<{ amountMinor: number }>) =>
+  reversals.reduce((sum, reversal) => sum + reversal.amountMinor, 0);
+
 /**
  * Records the reversals Stripe reports for a transfer. The seller's account is told only when the
- * reversal takes back the whole payout, after it commits; a partial reversal tells no one.
+ * reversal takes back the whole payout, after it commits; a partial reversal tells no one. A
+ * reversal that cannot be recorded, or that clears nothing the seller owes, is never dropped
+ * silently: it is logged and raised to finance.
  */
 export async function recordTransferReversals(
   deps: PayoutServiceDeps,
   input: RecordTransferReversalsInput,
 ): Promise<StripeTransferReversalsOutcome> {
-  const result = await payoutRecoveryService(deps).recordTransferReversals(input);
-  if (result.state === "unknown_transfer") return { known: false, recorded: 0 };
+  let result: Awaited<ReturnType<PayoutRecoveryService["recordTransferReversals"]>>;
+  try {
+    result = await payoutRecoveryService(deps).recordTransferReversals(input);
+  } catch (error) {
+    if (error instanceof TransferReversalError) {
+      await deps.reversalAlerts?.notRecorded({
+        stripeTransferId: input.stripeTransferId,
+        payoutId: input.payoutId,
+        reversalId: error.reversalId,
+        amountMinor: totalMinor(input.reversals),
+        cause: error.code,
+      });
+    }
+    throw error;
+  }
+  if (result.state === "unknown_transfer") {
+    // A transfer with no payout named is not a payout transfer; one that names a payout is.
+    if (input.payoutId) {
+      await deps.reversalAlerts?.notRecorded({
+        stripeTransferId: input.stripeTransferId,
+        payoutId: input.payoutId,
+        amountMinor: totalMinor(input.reversals),
+        cause: "unknown_transfer",
+      });
+    }
+    return { known: false, recorded: 0 };
+  }
+  for (const held of result.unmatched) {
+    await deps.reversalAlerts?.unmatched({
+      stripeTransferId: input.stripeTransferId,
+      reversalId: held.reversalId,
+      amountMinor: held.amountMinor,
+    });
+  }
   if (result.becameReversed) await deps.problemNotifier?.payoutProblem(result.payout);
   return { known: true, recorded: result.recorded.length };
+}
+
+/**
+ * Staff reversing part of a transfer to clear what a seller owes. A full reversal tells the seller
+ * the same way the webhook does, once, after it commits.
+ */
+export async function requestTransferReversal(
+  deps: PayoutServiceDeps,
+  gateway: ITransferReversalGateway,
+  input: RequestTransferReversalInput,
+): Promise<RequestTransferReversalResult> {
+  const result = await payoutRecoveryService(deps).requestTransferReversal(gateway, input);
+  if (result.ok && result.becameReversed) await deps.problemNotifier?.payoutProblem(result.payout);
+  return result;
 }

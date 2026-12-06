@@ -208,7 +208,7 @@ export const payoutLine = pgTable(
       "payout_line_payment_required",
       sql`(
         ${table.kind} = 'adjustment'
-        OR ${table.kind} IN ('refund', 'dispute', 'chargeback', 'reversal')
+        OR ${table.kind} IN ('refund', 'dispute', 'chargeback', 'reversal', 'recovery')
         OR ${table.paymentId} IS NOT NULL
         OR ${table.privateSaleDealId} IS NOT NULL
       )`,

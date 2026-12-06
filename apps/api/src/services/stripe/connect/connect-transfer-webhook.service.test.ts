@@ -88,8 +88,8 @@ describe("ConnectTransferWebhookService", () => {
         payoutId: "po_1",
         transferAmountMinor: 500_000,
         reversals: [
-          { id: "trr_1", amountMinor: 30_000 },
-          { id: "trr_2", amountMinor: 20_000 },
+          { id: "trr_1", amountMinor: 30_000, requestId: null },
+          { id: "trr_2", amountMinor: 20_000, requestId: null },
         ],
         stripeEventId: "evt_rev",
       });

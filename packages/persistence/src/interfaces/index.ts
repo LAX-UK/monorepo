@@ -751,6 +751,8 @@ export type {
   IPayoutRecoveryRepository,
   RecordRecoveryInput,
   RecordReversalInput,
+  ReserveReversalInput,
+  ReversalRequestRow,
   TransferDisbursementRow,
   TransferReversalFacts,
 } from "./payout-recovery.repository.js";

@@ -512,6 +512,11 @@ export async function adminManualReverse(
     if (found.status !== "paid" && found.status !== "in_transit") {
       throw new PayoutStatusTransitionError("cannot_reverse_payout_in_state");
     }
+    // A reversal Stripe made is already on the seller's ledger and in the transfer's total: reversing
+    // the payout as well would take the same money back twice.
+    if ((await r.sumReversedOfPayout(payoutId)) > 0) {
+      throw new PayoutStatusTransitionError("payout_has_recorded_reversals");
+    }
     // Claim the transition first so a losing caller writes no reversal line.
     const claimed = await transitionOrThrow(r, found, {
       status: "reversed",

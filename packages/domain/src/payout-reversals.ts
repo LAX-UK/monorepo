@@ -7,21 +7,37 @@
  *   event, a late event and a second reversal all add up correctly.
  * - `payoutReversalState(transfers)`: whether a payout's transfers are untouched, partly reversed
  *   or all reversed in full. Only the last makes the payout `reversed`.
+ * - `splitRecovery(recovered, owed)` and `recoveryBeyondDebt(recovered, debt)`: what part of
+ *   recovered money clears a debt, and what part has none to clear.
  * - `recoveryRefusal(facts)`: whether staff may recover an amount from a seller (by reversing part
  *   of a transfer, or by recording money received).
  * - `moneyReceivedRefusal(facts)`: whether the details staff enter for money received are usable.
  *
  * All amounts are whole pence.
  */
+import { poundsLabel } from "./payout-amounts.js";
 
 /** A reversal as Stripe lists it on a transfer. */
-export type ListedReversal = { id: string; amountMinor: number };
+export type ListedReversal = {
+  id: string;
+  amountMinor: number;
+  /** When Stripe made it, in seconds; needed only to tell which reversals were counted before. */
+  created?: number | undefined;
+  /** The request staff made for it, when staff asked Stripe for it. */
+  requestId?: string | null | undefined;
+};
 
 export type ReversalPlanFacts = {
   /** The transfer's amount. */
   transferMinor: number;
   /** How much of it is already recorded as reversed. */
   reversedMinor: number;
+  /**
+   * How much of `reversedMinor` no reversal record accounts for: a transfer backfilled from a
+   * payout that was reversed before reversals were recorded one by one. The oldest reversals that
+   * make up that amount are already counted.
+   */
+  unrecordedMinor?: number;
   /** Every reversal Stripe lists for the transfer. */
   listed: ReadonlyArray<ListedReversal>;
   /** The reversal IDs already recorded, on this transfer or any other. */
@@ -31,15 +47,27 @@ export type ReversalPlanFacts = {
 export type ReversalPlan =
   | {
       ok: true;
+      /** Listed reversals already counted in the transfer's reversed total: recorded, not credited. */
+      alreadyCounted: ListedReversal[];
       /** Listed reversals not recorded yet, each once, in the order listed. */
       fresh: ListedReversal[];
       /** What the transfer's reversed total is once `fresh` is recorded. */
       reversedMinor: number;
     }
-  | { ok: false; code: "invalid_amount" | "over_reversed"; reversalId?: string };
+  | {
+      ok: false;
+      code: "invalid_amount" | "over_reversed" | "unaccounted_reversal";
+      reversalId?: string;
+    };
 
 const isPositivePence = (value: number) => Number.isSafeInteger(value) && value > 0;
 
+/**
+ * Splits the reversals Stripe lists for a transfer into those recorded, those already counted in
+ * the transfer's total before they were recorded, and new ones. The oldest listed reversals that
+ * add up to the unrecorded part of the total are the counted ones; if they do not add up exactly,
+ * the history cannot be told apart and nothing is recorded.
+ */
 export function planReversals(facts: ReversalPlanFacts): ReversalPlan {
   if (!Number.isSafeInteger(facts.transferMinor) || facts.transferMinor < 0) {
     return { ok: false, code: "invalid_amount" };
@@ -51,22 +79,70 @@ export function planReversals(facts: ReversalPlanFacts): ReversalPlan {
   ) {
     return { ok: false, code: "invalid_amount" };
   }
-  const fresh: ListedReversal[] = [];
+  const unrecorded = facts.unrecordedMinor ?? 0;
+  if (!Number.isSafeInteger(unrecorded) || unrecorded < 0 || unrecorded > facts.reversedMinor) {
+    return { ok: false, code: "invalid_amount" };
+  }
   const seen = new Set<string>();
-  let reversedMinor = facts.reversedMinor;
+  const unknown: ListedReversal[] = [];
   for (const reversal of facts.listed) {
     if (!isPositivePence(reversal.amountMinor)) {
       return { ok: false, code: "invalid_amount", reversalId: reversal.id };
     }
     if (facts.recordedIds.has(reversal.id) || seen.has(reversal.id)) continue;
     seen.add(reversal.id);
+    unknown.push(reversal);
+  }
+  const alreadyCounted: ListedReversal[] = [];
+  let toAccountFor = unrecorded;
+  if (toAccountFor > 0) {
+    const oldestFirst = [...unknown].sort(
+      (a, b) => (a.created ?? Number.POSITIVE_INFINITY) - (b.created ?? Number.POSITIVE_INFINITY),
+    );
+    for (const reversal of oldestFirst) {
+      if (toAccountFor === 0) break;
+      if (reversal.created === undefined || reversal.amountMinor > toAccountFor) {
+        return { ok: false, code: "unaccounted_reversal", reversalId: reversal.id };
+      }
+      alreadyCounted.push(reversal);
+      toAccountFor -= reversal.amountMinor;
+    }
+    if (toAccountFor > 0) return { ok: false, code: "unaccounted_reversal" };
+  }
+  const counted = new Set(alreadyCounted.map((reversal) => reversal.id));
+  const fresh: ListedReversal[] = [];
+  let reversedMinor = facts.reversedMinor;
+  for (const reversal of unknown) {
+    if (counted.has(reversal.id)) continue;
     reversedMinor += reversal.amountMinor;
     if (reversedMinor > facts.transferMinor) {
       return { ok: false, code: "over_reversed", reversalId: reversal.id };
     }
     fresh.push(reversal);
   }
-  return { ok: true, fresh, reversedMinor };
+  return { ok: true, alreadyCounted, fresh, reversedMinor };
+}
+
+/**
+ * How much of a recovery clears what the seller owes, and how much has nothing to clear. Money
+ * Stripe took back that the seller does not owe is never netted automatically: it waits for a
+ * finance decision.
+ */
+export function splitRecovery(
+  recoveredMinor: number,
+  owedMinor: number,
+): { matchedMinor: number; unmatchedMinor: number } {
+  const owed = Math.max(0, owedMinor);
+  const matchedMinor = Math.min(recoveredMinor, owed);
+  return { matchedMinor, unmatchedMinor: recoveredMinor - matchedMinor };
+}
+
+/**
+ * Recovered money beyond the debt it was meant to clear: a credit that would be paid to the seller
+ * if it were treated as part of their balance. One rule for every place that asks.
+ */
+export function recoveryBeyondDebt(recoveredMinor: number, debtMinor: number): number {
+  return Math.max(0, recoveredMinor - Math.max(0, debtMinor));
 }
 
 /** One of a payout's transfers, as far as reversals go. */
@@ -105,8 +181,6 @@ export type RecoveryRefusalCode =
 
 export type RecoveryRefusal = { code: RecoveryRefusalCode; message: string };
 
-const pounds = (minor: number) => `£${(minor / 100).toFixed(2)}`;
-
 export type RecoveryFacts = {
   /** What the seller owes on their open payout, in pence; zero or less when they owe nothing. */
   owedMinor: number;
@@ -127,13 +201,13 @@ export function recoveryRefusal(facts: RecoveryFacts): RecoveryRefusal | null {
   if (facts.amountMinor > facts.owedMinor) {
     return {
       code: "more_than_owed",
-      message: `The seller owes ${pounds(facts.owedMinor)}. Enter that or less.`,
+      message: `The seller owes ${poundsLabel(facts.owedMinor)}. Enter that or less.`,
     };
   }
   if (facts.transferLeftMinor !== undefined && facts.amountMinor > facts.transferLeftMinor) {
     return {
       code: "more_than_transfer_left",
-      message: `Only ${pounds(facts.transferLeftMinor)} of this transfer is left to reverse.`,
+      message: `Only ${poundsLabel(facts.transferLeftMinor)} of this transfer is left to reverse.`,
     };
   }
   return null;

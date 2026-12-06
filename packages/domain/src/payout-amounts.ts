@@ -35,11 +35,31 @@ export function positiveLineMinor(
   lines: ReadonlyArray<AmountedLine>,
   family: "adjustment" | "other",
 ): number {
+  // Recovered money is judged against the debt it clears, not as an extra: see `recoveryBeyondDebt`.
   return lines
     .filter(
-      (line) => line.kind !== "sale" && (line.kind === "adjustment") === (family === "adjustment"),
+      (line) =>
+        line.kind !== "sale" &&
+        line.kind !== "recovery" &&
+        (line.kind === "adjustment") === (family === "adjustment"),
     )
     .map((line) => minorOfAmount(line.amount))
     .filter((amount) => amount > 0)
     .reduce((sum, amount) => sum + amount, 0);
+}
+
+/** What the lines of one kind add together, positive and negative. */
+export function lineKindMinor(lines: ReadonlyArray<AmountedLine>, kind: string): number {
+  return lines
+    .filter((line) => line.kind === kind)
+    .reduce((sum, line) => sum + minorOfAmount(line.amount), 0);
+}
+
+/** What the negative lines that are not sales take off the payout, as a positive amount. */
+export function deductionsMinor(lines: ReadonlyArray<AmountedLine>): number {
+  return lines
+    .filter((line) => line.kind !== "sale")
+    .map((line) => minorOfAmount(line.amount))
+    .filter((amount) => amount < 0)
+    .reduce((sum, amount) => sum - amount, 0);
 }

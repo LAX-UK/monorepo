@@ -1740,10 +1740,17 @@ export {
   type SaleTransfer,
 } from "./payout-allocation.js";
 export {
+  payoutLineLabel,
+  payoutLineNoteVisible,
+  type PayoutLineAudience,
+} from "./payout-line-labels.js";
+export {
   moneyReceivedRefusal,
   payoutReversalState,
   planReversals,
+  recoveryBeyondDebt,
   recoveryRefusal,
+  splitRecovery,
   type ListedReversal,
   type MoneyReceivedFacts,
   type MoneyReceivedRefusal,

@@ -4,7 +4,11 @@ import { fileURLToPath } from "node:url";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { API_PAYOUT_RECORD_TABLES } from "./migrate-roles.js";
-import { payoutDisbursementReversal, payoutRecovery } from "./schema/payout-records.js";
+import {
+  payoutDisbursementReversal,
+  payoutRecovery,
+  payoutReversalRequest,
+} from "./schema/payout-records.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (name: string) => readFileSync(join(__dirname, "../drizzle", name), "utf8");
@@ -60,9 +64,36 @@ describe("migration 0431 payout reversals and recoveries", () => {
     ).toBe(true);
   });
 
+  it("keeps one request per Stripe key, and a settled request names its reversal", () => {
+    expect(statements).toContain('CREATE TABLE IF NOT EXISTS "payout_reversal_request"');
+    expect(statements).toContain(
+      'CREATE UNIQUE INDEX IF NOT EXISTS "payout_reversal_request_key_uidx"',
+    );
+    const config = getTableConfig(payoutReversalRequest);
+    expect(
+      config.indexes.find((i) => i.config.name === "payout_reversal_request_key_uidx")?.config
+        .unique,
+    ).toBe(true);
+    expect(statements).toMatch(/"status" <> 'settled' OR "stripe_reversal_id" IS NOT NULL/);
+  });
+
+  it("marks a reversal counted before it was recorded, and lets a recovery line need no payment", () => {
+    expect(statements).toContain('"legacy" boolean DEFAULT false NOT NULL');
+    expect(statements).toMatch(
+      /"payout_line_payment_required"[^;]*'reversal', 'recovery'[^;]*NOT VALID;/,
+    );
+    expect(statements).toContain(
+      'ALTER TABLE "payout_line" VALIDATE CONSTRAINT "payout_line_payment_required"',
+    );
+  });
+
   it("gives the Bid API insert and read only, and the worker read only (db:roles)", () => {
     expect([...API_PAYOUT_RECORD_TABLES]).toEqual(
-      expect.arrayContaining(["payout_disbursement_reversal", "payout_recovery"]),
+      expect.arrayContaining([
+        "payout_disbursement_reversal",
+        "payout_recovery",
+        "payout_reversal_request",
+      ]),
     );
   });
 
@@ -70,7 +101,10 @@ describe("migration 0431 payout reversals and recoveries", () => {
     expect(rollback).toMatch(/RAISE EXCEPTION 'transfer reversals are recorded[^']*keep 0431'/);
     expect(rollback).toMatch(/RAISE EXCEPTION 'money received from sellers[^']*keep 0431'/);
     expect(rollback).toMatch(/RAISE EXCEPTION 'lines are held for a recovery[^']*keep 0431'/);
+    expect(rollback).toMatch(/RAISE EXCEPTION 'requests to reverse transfers[^']*keep 0431'/);
+    expect(rollback).toMatch(/RAISE EXCEPTION 'recovery lines are on payouts[^']*keep 0431'/);
     expect(rollback).toContain('DROP TABLE IF EXISTS "payout_recovery"');
+    expect(rollback).toContain('DROP TABLE IF EXISTS "payout_reversal_request"');
     expect(rollback).toContain("IN ('dispute', 'refund', 'staff') AND");
     // Run twice, as a chained rollback can, it does nothing the second time.
     expect(rollback).toMatch(

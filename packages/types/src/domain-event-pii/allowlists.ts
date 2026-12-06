@@ -294,6 +294,9 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "receivedOn",
     "owedBeforeMinor",
     "netAfter",
+    "stripeTransferId",
+    "stripeReversalId",
+    "unmatchedMinor",
   ]),
   /** Earlier whole-transfer reversal, no longer written; kept for events already stored. */
   "payout.transfer_reversed": new Set([

@@ -96,6 +96,57 @@ describe.skipIf(!migrationUrl)(
       });
     });
 
+    it("takes a recovery line with no payment, and a request only in a state its settling fits", async () => {
+      await withTemporaryDatabase(async (pool) => {
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
+        const { user, payout, disbursement } = await seed(pool);
+        await pool.query(
+          `insert into payout_line (payout_id, amount, kind, note) values ($1, 10, 'recovery', 'x')`,
+          [payout],
+        );
+        await expect(
+          pool.query(`insert into payout_line (payout_id, amount, kind) values ($1, 10, 'sale')`, [
+            payout,
+          ]),
+        ).rejects.toThrow(/payout_line_payment_required/);
+        const request = (status: string, reversal: string | null, settled: boolean, key: string) =>
+          pool.query(
+            `insert into payout_reversal_request (disbursement_id, amount_minor, requested_by_user_id,
+                    idempotency_key, status, stripe_reversal_id, settled_at)
+             values ($1, 100, $2, $3, $4, $5, ${settled ? "now()" : "null"})`,
+            [disbursement, user, key, status, reversal],
+          );
+        await request("open", null, false, "k1");
+        await expect(request("open", null, false, "k1")).rejects.toThrow(
+          /payout_reversal_request_key_uidx/,
+        );
+        await expect(request("settled", null, true, "k2")).rejects.toThrow(
+          /payout_reversal_request_status_check/,
+        );
+        await expect(request("open", null, true, "k3")).rejects.toThrow(
+          /payout_reversal_request_status_check/,
+        );
+        await request("settled", "trr_x", true, "k4");
+        await request("cancelled", null, true, "k5");
+      });
+    });
+
+    it("marks a recorded reversal as counted before, off by default", async () => {
+      await withTemporaryDatabase(async (pool) => {
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
+        const { disbursement } = await seed(pool);
+        await pool.query(
+          `insert into payout_disbursement_reversal (disbursement_id, stripe_reversal_id, amount_minor)
+           values ($1, 'trr_flag', 100)`,
+          [disbursement],
+        );
+        const { rows } = await pool.query(
+          "select legacy from payout_disbursement_reversal where stripe_reversal_id = 'trr_flag'",
+        );
+        expect(rows[0]?.legacy).toBe(false);
+      });
+    });
+
     it("lets a line be held for a recovery, and still refuses an unknown cause", async () => {
       await withTemporaryDatabase(async (pool) => {
         await runMigrationsPerTransactionThrough(pool, WHEN_0431);
@@ -158,6 +209,15 @@ describe.skipIf(!migrationUrl)(
                   held_legal_entity_id)
            values (null, 10, 'reversal', now(), 'waiting', 'recovery', $1)`,
           [entity],
+        );
+        await expect(pool.query(rollback)).rejects.toThrow(/keep 0431/);
+      });
+      await withTemporaryDatabase(async (pool) => {
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
+        const { payout } = await seed(pool);
+        await pool.query(
+          `insert into payout_line (payout_id, amount, kind) values ($1, 10, 'recovery')`,
+          [payout],
         );
         await expect(pool.query(rollback)).rejects.toThrow(/keep 0431/);
       });

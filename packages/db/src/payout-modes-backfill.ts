@@ -163,12 +163,12 @@ export type PayoutModesApplyResult = {
 const CLASSIFIED_PAYOUTS = `
   measured AS (
     -- A Stripe reversal adds a negative reversal line and the payout's net is worked out again from
-    -- its lines, so the transfer was for the net today plus what was reversed. Positive reversal lines
-    -- are credits for money recovered from the seller, and say nothing about this payout's transfer.
+    -- its lines, so the transfer was for the net today plus what was reversed. Money recovered from a
+    -- seller is its own line kind (kind recovery) and says nothing about this payout's transfer.
     SELECT p.id, p.legal_entity_id, p.status, p.stripe_transfer_id, p.paid_method, p.processed_at,
            p.created_at, p.net_amount, round(p.net_amount * 100)::bigint AS net_minor,
            COALESCE((SELECT -sum(round(l.amount * 100)) FROM payout_line l
-                      WHERE l.payout_id = p.id AND l.kind = 'reversal' AND l.amount < 0), 0)::bigint AS reversed_minor
+                      WHERE l.payout_id = p.id AND l.kind = 'reversal'), 0)::bigint AS reversed_minor
       FROM payout p
   ),
   classified AS (

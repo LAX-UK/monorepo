@@ -2,8 +2,11 @@ import type { Database } from "@auction/db";
 import {
   DrizzlePrivateSaleDealPayoutStore,
   DrizzleStaffLotSellerProceedsReader,
+  DrizzleUnappliedMoneyReader,
 } from "@auction/persistence/repositories";
 import type { Env } from "../env.js";
+import { createBaseLogger } from "../lib/logger.js";
+import { recordMoneyPathEvent } from "../middleware/metrics.js";
 import type {
   IPayoutAdminService,
   IPayoutMaintenanceService,
@@ -16,9 +19,11 @@ import type { InvoiceAddressingService } from "../services/invoice-addressing.js
 import type { NotificationDispatcher } from "../services/notification.dispatcher.js";
 import { OrganisationTeamNotifier } from "../services/organisation-team/organisation-team.notifier.js";
 import { PaymentRefundReconcileService } from "../services/payment/payment-refund-reconcile.service.js";
+import { UnappliedMoneyRecorder } from "../services/payment/unapplied-money.recorder.js";
 import { PayoutService } from "../services/payout.service.js";
 import { PayoutAdjustmentService } from "../services/payout/payout-adjustment.service.js";
 import { PayoutProblemNotifier } from "../services/payout/payout-problem-notifier.js";
+import { PayoutReversalAlerts } from "../services/payout/payout-reversal-alerts.js";
 import { ConnectBankChangeHandler } from "../services/stripe/connect/connect-bank-change.handler.js";
 import { StripeConnectFacade } from "../services/stripe/stripe-connect.facade.js";
 import type { ContainerInfra } from "./create-infra.js";
@@ -81,6 +86,14 @@ export function createPlatformPayoutServices(
     new DrizzlePrivateSaleDealPayoutStore(input.db),
     undefined,
     new DrizzleStaffLotSellerProceedsReader(input.db),
+    undefined,
+    new PayoutReversalAlerts(
+      createBaseLogger(env),
+      core.transactionRunner,
+      new UnappliedMoneyRecorder(new DrizzleUnappliedMoneyReader(input.db), domainEventSink, {
+        record: recordMoneyPathEvent,
+      }),
+    ),
   );
   const payoutService: IPayoutService = payoutServiceInstance;
   const payoutSellerService: IPayoutSellerService = payoutServiceInstance;

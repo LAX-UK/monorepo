@@ -188,4 +188,31 @@ describe("evaluateSendNow", () => {
     });
     expect(refusalOf(input)?.code).toBe("several_sales");
   });
+
+  it("allows a sale whose seller repaid the refund they owed: the repayment cancels the debt", () => {
+    const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "1000.00" },
+      lines: [
+        { kind: "sale", amount: "1000.00", paymentId: "pay-1" },
+        { kind: "refund", amount: "-300.00", paymentId: null },
+        { kind: "recovery", amount: "300.00", paymentId: null },
+      ],
+    });
+    expect(evaluateSendNow(input)).toEqual({ ok: true });
+  });
+
+  it("refuses repaid money beyond what the seller owed, as a credit", () => {
+    const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "1050.00" },
+      lines: [
+        { kind: "sale", amount: "1000.00", paymentId: "pay-1" },
+        { kind: "refund", amount: "-300.00", paymentId: null },
+        { kind: "recovery", amount: "350.00", paymentId: null },
+      ],
+    });
+    expect(refusalOf(input)).toMatchObject({
+      code: "credit_needs_approval",
+      message: expect.stringContaining("£50.00"),
+    });
+  });
 });

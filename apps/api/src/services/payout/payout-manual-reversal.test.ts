@@ -32,7 +32,7 @@ function paidPayout(): Payout {
 }
 
 /** Stateful in-memory payout repository: lines and totals persist between calls. */
-function makeRepo(initial: Payout) {
+function makeRepo(initial: Payout, reversedMinor = 0) {
   let row = { ...initial };
   const lines: PayoutLine[] = [
     {
@@ -50,6 +50,7 @@ function makeRepo(initial: Payout) {
   const repo = {
     findById: async () => ({ ...row }),
     findByIdForUpdate: async () => ({ ...row }),
+    sumReversedOfPayout: async () => reversedMinor,
     updateStatusIfCurrent: async (
       _id: string,
       expected: Payout["status"],
@@ -132,5 +133,16 @@ describe("manual payout reversal", () => {
     expect(notifier.payoutProblem).toHaveBeenCalledWith(
       expect.objectContaining({ id: "po1", status: "reversed" }),
     );
+  });
+
+  it("refuses once part of a transfer has been taken back, so the same money is not reversed twice", async () => {
+    const { repo, lines, current } = makeRepo(paidPayout(), 30_000);
+
+    await expect(
+      serviceFor(repo).adminManualReverse(REVERSER, "po1", { reason: "bank returned it" }),
+    ).rejects.toMatchObject({ code: "payout_has_recorded_reversals" });
+
+    expect(lines.filter((l) => l.kind === "reversal")).toEqual([]);
+    expect(current().status).toBe("paid");
   });
 });

@@ -29,8 +29,13 @@ can still net it. At the end of the next payout run, one still negative is marke
 
 Choose one option with finance/legal approval:
 
-1. **Reverse the original Stripe transfer** if the connected account balance can
-   cover the reversal.
+1. **Reverse part of the original Stripe transfer** (up to what the seller owes and what the
+   transfer has left) if the connected account balance can cover the reversal. Each reversal is
+   recorded once, by its Stripe reversal ID, and clears what the seller owes on their open payout.
+   Do not also use the Reverse action on that payout: it is refused once a reversal is recorded.
+   A reversal Stripe makes that clears nothing owed (the debt sits on a `clawback_pending` payout,
+   or the seller owes less) is held on no payout and raised to finance, who decide whether it goes
+   back to the seller.
 2. **Next-period offset** if the seller has future sales. Add/retain the
    negative payout so future positive settlement is reduced before transfer.
 3. **Direct repayment** if no Stripe reversal or future offset is available.

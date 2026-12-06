@@ -151,12 +151,48 @@ export const payoutDisbursementReversal = pgTable(
     requestedByUserId: text("requested_by_user_id").references(() => user.id, {
       onDelete: "restrict",
     }),
+    /** Counted in the transfer's total before reversals were recorded one by one: no credit was made. */
+    legacy: boolean("legacy").notNull().default(false),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex("payout_disbursement_reversal_stripe_uidx").on(table.stripeReversalId),
     index("payout_disbursement_reversal_disbursement_idx").on(table.disbursementId),
     check("payout_disbursement_reversal_amount_check", sql`${table.amountMinor} > 0`),
+  ],
+);
+
+/**
+ * Staff asking Stripe to reverse part of a transfer (migration 0431). The request is written, and
+ * what it will clear is reserved against what the seller owes, before Stripe is asked; it is
+ * settled when the reversal is recorded, or cancelled if Stripe refuses. Its idempotency key is the
+ * one sent to Stripe, so asking again for the same thing finds the same request.
+ */
+export const payoutReversalRequest = pgTable(
+  "payout_reversal_request",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    disbursementId: uuid("disbursement_id")
+      .notNull()
+      .references(() => payoutDisbursement.id, { onDelete: "restrict" }),
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    requestedByUserId: text("requested_by_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    idempotencyKey: text("idempotency_key").notNull(),
+    status: text("status").$type<"open" | "settled" | "cancelled">().notNull().default("open"),
+    stripeReversalId: text("stripe_reversal_id"),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    settledAt: timestamp("settled_at", { mode: "date", withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("payout_reversal_request_key_uidx").on(table.idempotencyKey),
+    index("payout_reversal_request_disbursement_idx").on(table.disbursementId),
+    check("payout_reversal_request_amount_check", sql`${table.amountMinor} > 0`),
+    check(
+      "payout_reversal_request_status_check",
+      sql`${table.status} IN ('open', 'settled', 'cancelled') AND ((${table.status} = 'open') = (${table.settledAt} IS NULL)) AND (${table.status} <> 'settled' OR ${table.stripeReversalId} IS NOT NULL)`,
+    ),
   ],
 );
 

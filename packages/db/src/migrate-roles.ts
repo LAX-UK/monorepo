@@ -340,6 +340,7 @@ export const API_PAYOUT_RECORD_TABLES = [
   "payout_seller_preference",
   "payout_disbursement_reversal",
   "payout_recovery",
+  "payout_reversal_request",
 ] as const;
 export const API_PAYOUT_FREE_UPDATE_TABLES = ["payout_seller_preference"] as const;
 /**
@@ -381,9 +382,16 @@ export const API_PAYOUT_APPROVAL_UPDATE_COLUMNS = [
   "withdrawn_reason",
   "consumed_at",
 ] as const;
+/** A request to reverse part of a transfer changes only to be settled or cancelled. */
+export const API_PAYOUT_REVERSAL_REQUEST_UPDATE_COLUMNS = [
+  "status",
+  "stripe_reversal_id",
+  "settled_at",
+] as const;
 export const API_PAYOUT_COLUMN_UPDATE_TABLES = [
   ["payout_disbursement", API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS],
   ["payout_approval", API_PAYOUT_APPROVAL_UPDATE_COLUMNS],
+  ["payout_reversal_request", API_PAYOUT_REVERSAL_REQUEST_UPDATE_COLUMNS],
 ] as const;
 /**
  * Issued payout statements (migration 0426): each is its own numbered document that is never

@@ -327,7 +327,7 @@ describe("StripeConnectService.handleTransferEvent", () => {
       stripeTransferId: "tr_reversed",
       payoutId: "po1",
       transferAmountMinor: 95000,
-      reversals: [{ id: "trr_1", amountMinor: 30000 }],
+      reversals: [{ id: "trr_1", amountMinor: 30000, requestId: null }],
       stripeEventId: "evt_reversal_123",
     });
   });

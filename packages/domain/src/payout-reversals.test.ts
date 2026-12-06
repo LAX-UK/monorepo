@@ -3,7 +3,9 @@ import {
   moneyReceivedRefusal,
   payoutReversalState,
   planReversals,
+  recoveryBeyondDebt,
   recoveryRefusal,
+  splitRecovery,
 } from "./payout-reversals.js";
 
 const none = new Set<string>();
@@ -18,6 +20,7 @@ describe("planReversals", () => {
     });
     expect(plan).toEqual({
       ok: true,
+      alreadyCounted: [],
       fresh: [{ id: "trr_1", amountMinor: 30_000 }],
       reversedMinor: 30_000,
     });
@@ -35,6 +38,7 @@ describe("planReversals", () => {
     });
     expect(plan).toEqual({
       ok: true,
+      alreadyCounted: [],
       fresh: [{ id: "trr_2", amountMinor: 20_000 }],
       reversedMinor: 50_000,
     });
@@ -47,7 +51,7 @@ describe("planReversals", () => {
       listed: [{ id: "trr_1", amountMinor: 30_000 }],
       recordedIds: new Set(["trr_1"]),
     });
-    expect(plan).toEqual({ ok: true, fresh: [], reversedMinor: 30_000 });
+    expect(plan).toEqual({ ok: true, alreadyCounted: [], fresh: [], reversedMinor: 30_000 });
   });
 
   it("counts a reversal listed twice once", () => {
@@ -98,6 +102,86 @@ describe("planReversals", () => {
         }),
       ).toMatchObject({ ok: false, code: "invalid_amount" });
     }
+  });
+});
+
+describe("planReversals on a transfer backfilled with reversals already counted", () => {
+  const old = { id: "trr_old", amountMinor: 30_000, created: 1_000 };
+  const fresh = { id: "trr_new", amountMinor: 20_000, created: 2_000 };
+
+  it("treats the oldest reversals that make up the unrecorded total as already counted", () => {
+    const plan = planReversals({
+      transferMinor: 100_000,
+      reversedMinor: 30_000,
+      unrecordedMinor: 30_000,
+      listed: [fresh, old],
+      recordedIds: none,
+    });
+    expect(plan).toEqual({
+      ok: true,
+      alreadyCounted: [old],
+      fresh: [fresh],
+      reversedMinor: 50_000,
+    });
+  });
+
+  it("does not throw over_reversed when the old and new reversals together make the whole transfer", () => {
+    const plan = planReversals({
+      transferMinor: 50_000,
+      reversedMinor: 30_000,
+      unrecordedMinor: 30_000,
+      listed: [old, fresh],
+      recordedIds: none,
+    });
+    expect(plan).toMatchObject({ ok: true, reversedMinor: 50_000 });
+  });
+
+  it("refuses when the oldest reversals do not add up to the unrecorded total", () => {
+    expect(
+      planReversals({
+        transferMinor: 100_000,
+        reversedMinor: 25_000,
+        unrecordedMinor: 25_000,
+        listed: [old, fresh],
+        recordedIds: none,
+      }),
+    ).toMatchObject({ ok: false, code: "unaccounted_reversal" });
+    expect(
+      planReversals({
+        transferMinor: 100_000,
+        reversedMinor: 90_000,
+        unrecordedMinor: 90_000,
+        listed: [old],
+        recordedIds: none,
+      }),
+    ).toMatchObject({ ok: false, code: "unaccounted_reversal" });
+  });
+
+  it("refuses when Stripe's creation times are missing, as it cannot tell which are old", () => {
+    expect(
+      planReversals({
+        transferMinor: 100_000,
+        reversedMinor: 30_000,
+        unrecordedMinor: 30_000,
+        listed: [{ id: "trr_x", amountMinor: 30_000 }],
+        recordedIds: none,
+      }),
+    ).toMatchObject({ ok: false, code: "unaccounted_reversal" });
+  });
+});
+
+describe("splitRecovery and recoveryBeyondDebt", () => {
+  it("matches a reversal up to what is owed and leaves the rest unmatched", () => {
+    expect(splitRecovery(30_000, 30_000)).toEqual({ matchedMinor: 30_000, unmatchedMinor: 0 });
+    expect(splitRecovery(30_000, 10_000)).toEqual({ matchedMinor: 10_000, unmatchedMinor: 20_000 });
+    expect(splitRecovery(30_000, 0)).toEqual({ matchedMinor: 0, unmatchedMinor: 30_000 });
+    expect(splitRecovery(30_000, -500)).toEqual({ matchedMinor: 0, unmatchedMinor: 30_000 });
+  });
+
+  it("calls recovered money beyond the debt a credit", () => {
+    expect(recoveryBeyondDebt(30_000, 30_000)).toBe(0);
+    expect(recoveryBeyondDebt(35_000, 30_000)).toBe(5_000);
+    expect(recoveryBeyondDebt(100, 0)).toBe(100);
   });
 });
 

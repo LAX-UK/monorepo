@@ -4,6 +4,8 @@ import type {
   IPayoutRecoveryRepository,
   RecordRecoveryInput,
   RecordReversalInput,
+  ReserveReversalInput,
+  ReversalRequestRow,
   TransferDisbursementRow,
   TransferReversalFacts,
 } from "../interfaces/payout-recovery.repository.js";
@@ -15,6 +17,24 @@ type DisbursementSqlRow = {
   amount_minor: string;
   reversed_amount_minor: string;
 };
+
+type RequestSqlRow = {
+  id: string;
+  disbursement_id: string;
+  amount_minor: string;
+  requested_by_user_id: string;
+  idempotency_key: string;
+  status: ReversalRequestRow["status"];
+};
+
+const toRequest = (row: RequestSqlRow): ReversalRequestRow => ({
+  id: row.id,
+  disbursementId: row.disbursement_id,
+  amountMinor: Number(row.amount_minor),
+  requestedByUserId: row.requested_by_user_id,
+  idempotencyKey: row.idempotency_key,
+  status: row.status,
+});
 
 const toRow = (row: DisbursementSqlRow): TransferDisbursementRow => ({
   id: row.id,
@@ -80,9 +100,11 @@ export class DrizzlePayoutRecoveryRepository implements IPayoutRecoveryRepositor
   async recordReversal(input: RecordReversalInput): Promise<boolean> {
     const rows = await this.rows<{ id: string }>(sql`
       INSERT INTO payout_disbursement_reversal
-        (disbursement_id, stripe_reversal_id, amount_minor, stripe_event_id, requested_by_user_id)
+        (disbursement_id, stripe_reversal_id, amount_minor, stripe_event_id, requested_by_user_id,
+         legacy)
       VALUES (${input.disbursementId}, ${input.stripeReversalId}, ${input.amountMinor},
-              ${input.stripeEventId ?? null}, ${input.requestedByUserId ?? null})
+              ${input.stripeEventId ?? null}, ${input.requestedByUserId ?? null},
+              ${input.legacy ?? false})
       ON CONFLICT (stripe_reversal_id) DO NOTHING
       RETURNING id`);
     return rows.length > 0;
@@ -120,9 +142,78 @@ export class DrizzlePayoutRecoveryRepository implements IPayoutRecoveryRepositor
     return rows[0]?.id ?? null;
   }
 
-  async findLineIdBySourceEvent(sourceEventId: string): Promise<string | null> {
-    const [row] = await this.rows<{ id: string }>(sql`
-      SELECT id FROM payout_line WHERE source_event_id = ${sourceEventId} LIMIT 1`);
-    return row?.id ?? null;
+  async sumRecordedReversals(disbursementId: string): Promise<number> {
+    const [row] = await this.rows<{ total: string }>(sql`
+      SELECT COALESCE(sum(amount_minor), 0)::text AS total
+        FROM payout_disbursement_reversal WHERE disbursement_id = ${disbursementId}`);
+    return Number(row?.total ?? 0);
+  }
+
+  async reserveReversal(input: ReserveReversalInput): Promise<ReversalRequestRow> {
+    const columns = sql`id, disbursement_id, amount_minor::text AS amount_minor,
+                        requested_by_user_id, idempotency_key, status`;
+    const existing = await this.rows<RequestSqlRow>(sql`
+      SELECT ${columns} FROM payout_reversal_request
+       WHERE idempotency_key = ${input.idempotencyKey}
+          OR idempotency_key LIKE ${`${input.idempotencyKey}:%`}
+       ORDER BY created_at, id`);
+    const live = existing.find((row) => row.status !== "cancelled");
+    if (live) return toRequest(live);
+    // Asking again after a cancelled request is a new request, under its own key.
+    const key =
+      existing.length === 0
+        ? input.idempotencyKey
+        : `${input.idempotencyKey}:${existing.length + 1}`;
+    const [row] = await this.rows<RequestSqlRow>(sql`
+      INSERT INTO payout_reversal_request
+        (disbursement_id, amount_minor, requested_by_user_id, idempotency_key)
+      VALUES (${input.disbursementId}, ${input.amountMinor}, ${input.requestedByUserId}, ${key})
+      RETURNING ${columns}`);
+    if (!row) throw new Error("payout_reversal_request_not_written");
+    return toRequest(row);
+  }
+
+  async findReversalRequest(requestId: string): Promise<ReversalRequestRow | null> {
+    const [row] = await this.rows<RequestSqlRow>(sql`
+      SELECT id, disbursement_id, amount_minor::text AS amount_minor, requested_by_user_id,
+             idempotency_key, status
+        FROM payout_reversal_request WHERE id = ${requestId}`);
+    return row ? toRequest(row) : null;
+  }
+
+  async sumOpenReversalRequests(legalEntityId: string, exceptRequestId?: string): Promise<number> {
+    const [row] = await this.rows<{ total: string }>(sql`
+      SELECT COALESCE(sum(r.amount_minor), 0)::text AS total
+        FROM payout_reversal_request r
+        JOIN payout_disbursement d ON d.id = r.disbursement_id
+        JOIN payout p ON p.id = d.payout_id
+       WHERE p.legal_entity_id = ${legalEntityId} AND r.status = 'open'
+         ${exceptRequestId ? sql`AND r.id <> ${exceptRequestId}` : sql``}`);
+    return Number(row?.total ?? 0);
+  }
+
+  async sumOpenReversalRequestsOfTransfer(disbursementId: string): Promise<number> {
+    const [row] = await this.rows<{ total: string }>(sql`
+      SELECT COALESCE(sum(amount_minor), 0)::text AS total
+        FROM payout_reversal_request
+       WHERE disbursement_id = ${disbursementId} AND status = 'open'`);
+    return Number(row?.total ?? 0);
+  }
+
+  async settleReversalRequest(requestId: string, stripeReversalId: string): Promise<boolean> {
+    const rows = await this.rows<{ id: string }>(sql`
+      UPDATE payout_reversal_request
+         SET status = 'settled', stripe_reversal_id = ${stripeReversalId}, settled_at = now()
+       WHERE id = ${requestId} AND status = 'open'
+       RETURNING id`);
+    return rows.length > 0;
+  }
+
+  async cancelReversalRequest(requestId: string): Promise<boolean> {
+    const rows = await this.rows<{ id: string }>(sql`
+      UPDATE payout_reversal_request SET status = 'cancelled', settled_at = now()
+       WHERE id = ${requestId} AND status = 'open'
+       RETURNING id`);
+    return rows.length > 0;
   }
 }
