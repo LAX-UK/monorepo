@@ -56,6 +56,7 @@ export function buildDrizzleDatabase(
     return wrapUserLegalAcceptanceAdapter(limited as never, {
       db,
       adapterOn: (executor) => adapterFor(executor)(options) as never,
+      ...(events ? { events } : {}),
     });
   }) as unknown as ReturnType<typeof drizzleAdapter>;
   if (!envelope) return withConsentUpsert;

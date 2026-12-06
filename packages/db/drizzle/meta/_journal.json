@@ -2941,6 +2941,13 @@
       "when": 1815134400000,
       "tag": "0427_lax_auctions_use",
       "breakpoints": true
+    },
+    {
+      "idx": 420,
+      "version": "7",
+      "when": 1815393600000,
+      "tag": "0430_lax_auctions_joined_outbox_index",
+      "breakpoints": true
     }
   ]
 }

@@ -46,6 +46,7 @@ import {
   userIdentityDisabledPayloadSchemaV1,
   userIdentityEnabledPayloadSchemaV1,
   userIdentityMergedPayloadSchemaV1,
+  userLaxAuctionsJoinedPayloadSchemaV1,
   userProfileUpdatedPayloadSchemaV1,
   userRegisteredPayloadSchemaV1,
   userSessionRevokedPayloadSchemaV1,
@@ -382,6 +383,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "user.sign_in_method_removed",
   "user.unconfirmed_password_removed",
   "user.social_link_refused_staff",
+  "user.lax_auctions_joined",
   "user.identity_deleted",
   "user.identity_disabled",
   "user.identity_enabled",
@@ -890,6 +892,14 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     producers: ["apps/auth"],
     consumers: [],
     idempotencyPolicy: "none",
+    piiClassification: "none",
+  },
+  /** Written with the account's user row; Bid's projector is added with the consumer. */
+  "user.lax_auctions_joined": {
+    schema: userLaxAuctionsJoinedPayloadSchemaV1,
+    producers: ["apps/auth"],
+    consumers: [],
+    idempotencyPolicy: "aggregate_event_unique",
     piiClassification: "none",
   },
   "user.profile_updated": {

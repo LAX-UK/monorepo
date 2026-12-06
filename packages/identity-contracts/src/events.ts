@@ -28,6 +28,8 @@ export const IDENTITY_EVENT_TYPES = {
   UNCONFIRMED_PASSWORD_REMOVED: "user.unconfirmed_password_removed",
   /** A Google or Apple sign-in or link was refused because the account is a staff account. */
   SOCIAL_LINK_REFUSED_STAFF: "user.social_link_refused_staff",
+  /** A new account was created during a LAX Auctions sign-in. Ids and a time only. */
+  LAX_AUCTIONS_JOINED: "user.lax_auctions_joined",
   /** A person asked for a copy of their data; the worker starts collecting. Ids only, no personal fields. */
   DATA_EXPORT_REQUESTED: "subject.data_export_requested",
 } as const;
@@ -133,6 +135,11 @@ export const userSocialLinkRefusedStaffPayloadSchemaV1 = identityEventBaseSchema
   refusedAt: rfc3339Timestamp,
 });
 
+export const userLaxAuctionsJoinedPayloadSchemaV1 = identityEventBaseSchemaV1.extend({
+  /** When the account was created (the account's own creation time). */
+  joinedAt: rfc3339Timestamp,
+});
+
 export const userIdentityDeletedPayloadSchemaV1 = identityEventBaseSchemaV1.extend({
   deletedAt: rfc3339Timestamp,
 });
@@ -166,6 +173,7 @@ export type UserUnconfirmedPasswordRemovedPayloadV1 = z.infer<
 export type UserSocialLinkRefusedStaffPayloadV1 = z.infer<
   typeof userSocialLinkRefusedStaffPayloadSchemaV1
 >;
+export type UserLaxAuctionsJoinedPayloadV1 = z.infer<typeof userLaxAuctionsJoinedPayloadSchemaV1>;
 export type UserIdentityDeletedPayloadV1 = z.infer<typeof userIdentityDeletedPayloadSchemaV1>;
 
 export type IdentityEventPayloadV1 =
@@ -183,6 +191,7 @@ export type IdentityEventPayloadV1 =
   | UserSignInMethodRemovedPayloadV1
   | UserUnconfirmedPasswordRemovedPayloadV1
   | UserSocialLinkRefusedStaffPayloadV1
+  | UserLaxAuctionsJoinedPayloadV1
   | UserIdentityDeletedPayloadV1
   | SubjectDataExportRequestedPayloadV1;
 
@@ -202,6 +211,7 @@ export const identityEventPayloadSchemasV1 = {
   [IDENTITY_EVENT_TYPES.UNCONFIRMED_PASSWORD_REMOVED]:
     userUnconfirmedPasswordRemovedPayloadSchemaV1,
   [IDENTITY_EVENT_TYPES.SOCIAL_LINK_REFUSED_STAFF]: userSocialLinkRefusedStaffPayloadSchemaV1,
+  [IDENTITY_EVENT_TYPES.LAX_AUCTIONS_JOINED]: userLaxAuctionsJoinedPayloadSchemaV1,
   [IDENTITY_EVENT_TYPES.IDENTITY_DELETED]: userIdentityDeletedPayloadSchemaV1,
   [IDENTITY_EVENT_TYPES.DATA_EXPORT_REQUESTED]: subjectDataExportRequestedPayloadSchemaV1,
 } as const;

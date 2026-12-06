@@ -1,4 +1,8 @@
-import { signUpLegalAcceptance } from "@auction/auth";
+import {
+  type IdentityEventPublisher,
+  signUpLegalAcceptance,
+  signUpViaLaxAuctions,
+} from "@auction/auth";
 import type { IdentityDatabase } from "@auction/identity-db";
 import { subjectLegalAcceptance } from "@auction/identity-db/schema";
 import { getCurrentAuthContext } from "@better-auth/core/context";
@@ -17,6 +21,11 @@ type AuthDbAdapter = {
 /** Builds the Better Auth adapter over a Drizzle executor (the database, or one transaction). */
 export type AdapterOnExecutor = (executor: IdentityDatabase) => AuthDbAdapter;
 
+/** The account's own creation time, which is the time the "joined" event reports. */
+function createdAtOf(created: { createdAt?: unknown }): Date {
+  return created.createdAt instanceof Date ? created.createdAt : new Date();
+}
+
 const wrappedSym = Symbol("auction.auth.userLegalAcceptanceWrapped");
 
 /**
@@ -30,6 +39,10 @@ const wrappedSym = Symbol("auction.auth.userLegalAcceptanceWrapped");
  * and passkey registration only adds a credential to an existing user, so neither creates a row. A sign-up
  * that carries no statement from the hosted pages claims none and is stored as before; a record that
  * is due and cannot be written rolls the user row back, and the sign-up fails.
+ *
+ * A sign-up that came from the LAX Auctions pages also stores the "joined via LAX Auctions" event in
+ * this transaction. It is written only here, so it can only ever mark a new account, and it fails
+ * only when the user row would fail too. A sign-up without that marker is stored exactly as before.
  */
 export function wrapUserLegalAcceptanceAdapter(
   base: AuthDbAdapter,
@@ -37,6 +50,8 @@ export function wrapUserLegalAcceptanceAdapter(
     db: IdentityDatabase;
     adapterOn: AdapterOnExecutor;
     now?: () => Date;
+    /** Where the joined event is stored; without it no event is written. */
+    events?: IdentityEventPublisher;
   },
 ): AuthDbAdapter {
   // Assumption: `drizzleAdapter` runs without `transaction: true`, so Better Auth's
@@ -53,19 +68,31 @@ export function wrapUserLegalAcceptanceAdapter(
         const oauthState = await getOAuthState().catch(() => null);
         // Decided before the insert; the subject is filled in from the row the insert returns.
         const due = signUpLegalAcceptance("", context, oauthState);
-        if (!due) return adapter.create(args);
+        const joined = deps.events !== undefined && signUpViaLaxAuctions(context, oauthState);
+        if (!due && !joined) return adapter.create(args);
         return deps.db.transaction(async (tx) => {
-          const created = await deps.adapterOn(tx as unknown as IdentityDatabase).create(args);
+          const executor = tx as unknown as IdentityDatabase;
+          const created = await deps.adapterOn(executor).create(args);
           if (!created?.id) throw new Error("user_not_stored");
-          await (tx as unknown as IdentityDatabase)
-            .insert(subjectLegalAcceptance)
-            .values(
-              legalAcceptanceRows(
-                { ...due, subjectId: created.id as string },
-                (deps.now ?? (() => new Date()))(),
-              ),
-            )
-            .onConflictDoNothing();
+          const subjectId = created.id as string;
+          if (due) {
+            await executor
+              .insert(subjectLegalAcceptance)
+              .values(
+                legalAcceptanceRows({ ...due, subjectId }, (deps.now ?? (() => new Date()))()),
+              )
+              .onConflictDoNothing();
+          }
+          if (joined) {
+            await deps.events?.publish(
+              {
+                type: "user.lax_auctions_joined",
+                userId: subjectId,
+                joinedAt: createdAtOf(created),
+              },
+              { transaction: executor },
+            );
+          }
           return created;
         });
       },

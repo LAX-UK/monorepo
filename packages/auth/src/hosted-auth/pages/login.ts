@@ -14,6 +14,7 @@ import {
 import { hostedLegalProduct } from "../legal-links.js";
 import { PASSKEY_COPY } from "../passkey-copy.js";
 import { HOSTED_AUTH_ASSET_VERSION } from "../policy.js";
+import { signUpViaAttribute } from "../sign-up-via-attribute.js";
 import { socialActions } from "../social-actions.js";
 import {
   type HostedAuthView,
@@ -51,7 +52,7 @@ function magicLinkInsteadButton(view: HostedAuthView): string {
 }
 
 function emailFirstBody(view: HostedAuthView): string {
-  return `<div id="login-root" class="auth-stack" data-email-first="true" data-legal-product="${hostedLegalProduct(view.flow.product)}">
+  return `<div id="login-root" class="auth-stack" data-email-first="true" data-legal-product="${hostedLegalProduct(view.flow.product)}"${signUpViaAttribute(view)}>
     ${socialActions(view, HOSTED_COPY.socialSignInAgreement, { passkey: true })}
     <form id="login-form" class="auth-form" novalidate>
       <div class="auth-step" data-login-step="email">
@@ -90,7 +91,7 @@ function emailFirstBody(view: HostedAuthView): string {
 }
 
 function combinedBody(view: HostedAuthView): string {
-  return `<div id="login-root" class="auth-stack" data-email-first="false" data-legal-product="${hostedLegalProduct(view.flow.product)}">
+  return `<div id="login-root" class="auth-stack" data-email-first="false" data-legal-product="${hostedLegalProduct(view.flow.product)}"${signUpViaAttribute(view)}>
     ${socialActions(view, HOSTED_COPY.socialSignInAgreement, { passkey: true })}
     <form id="login-form" class="auth-form" novalidate>
       ${floatingInput({ id: "email", label: "Email address", type: "email", autocomplete: emailAutocomplete(view), ...(view.flow.loginHint ? { value: view.flow.loginHint } : {}) })}

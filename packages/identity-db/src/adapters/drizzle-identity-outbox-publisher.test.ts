@@ -124,3 +124,45 @@ describe("identity outbox publisher: data export requested", () => {
     ]);
   });
 });
+
+describe("identity outbox publisher: joined via LAX Auctions", () => {
+  const joinedAt = new Date("2027-01-11T10:00:00.000Z");
+
+  function transactionWith(existing: { id: number }[]) {
+    const values = vi.fn(() => ({ onConflictDoNothing: vi.fn() }));
+    const limit = vi.fn(async () => existing);
+    const transaction = {
+      select: vi.fn(() => ({ from: () => ({ where: () => ({ limit }) }) })),
+      insert: vi.fn(() => ({ values })),
+    } as unknown as IdentityDatabase;
+    return { transaction, values };
+  }
+
+  it("writes the subject id and the time only, in the caller's transaction", async () => {
+    const { transaction, values } = transactionWith([]);
+    const own = { insert: vi.fn(), select: vi.fn() } as unknown as IdentityDatabase;
+    await createDrizzleIdentityOutboxPublisher(own).publish(
+      { type: "user.lax_auctions_joined", userId: "u1", joinedAt },
+      { transaction },
+    );
+    expect(own.insert).not.toHaveBeenCalled();
+    expect(values).toHaveBeenCalledWith({
+      aggregateType: "user",
+      aggregateId: "u1",
+      eventType: "user.lax_auctions_joined",
+      producer: "apps/auth",
+      actorUserId: null,
+      schemaVersion: 1,
+      payload: { schemaVersion: 1, subjectId: "u1", joinedAt: "2027-01-11T10:00:00.000Z" },
+    });
+  });
+
+  it("writes nothing a second time for the same account", async () => {
+    const { transaction, values } = transactionWith([{ id: 7 }]);
+    await createDrizzleIdentityOutboxPublisher({} as IdentityDatabase).publish(
+      { type: "user.lax_auctions_joined", userId: "u1", joinedAt },
+      { transaction },
+    );
+    expect(values).not.toHaveBeenCalled();
+  });
+});
