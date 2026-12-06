@@ -32,9 +32,17 @@ END $$;
 DROP TABLE IF EXISTS "payout_recovery";
 DROP TABLE IF EXISTS "payout_disbursement_reversal";
 
-ALTER TABLE "payout_line" DROP CONSTRAINT IF EXISTS "payout_line_location_ck";
-ALTER TABLE "payout_line" ADD CONSTRAINT "payout_line_location_ck" CHECK (("payout_id" IS NOT NULL AND "held_at" IS NULL AND "held_reason" IS NULL AND "held_cause" IS NULL AND "held_legal_entity_id" IS NULL) OR ("payout_id" IS NULL AND "held_at" IS NOT NULL AND "held_reason" IS NOT NULL AND "held_cause" IS NOT NULL AND "held_cause" IN ('dispute', 'refund', 'staff') AND "held_legal_entity_id" IS NOT NULL)) NOT VALID;
-ALTER TABLE "payout_line" VALIDATE CONSTRAINT "payout_line_location_ck";
+-- The held-line columns belong to 0426; where 0426 is already rolled back there is nothing to narrow.
+DO $$ BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'payout_line' AND column_name = 'held_at'
+  ) THEN
+    ALTER TABLE "payout_line" DROP CONSTRAINT IF EXISTS "payout_line_location_ck";
+    ALTER TABLE "payout_line" ADD CONSTRAINT "payout_line_location_ck" CHECK (("payout_id" IS NOT NULL AND "held_at" IS NULL AND "held_reason" IS NULL AND "held_cause" IS NULL AND "held_legal_entity_id" IS NULL) OR ("payout_id" IS NULL AND "held_at" IS NOT NULL AND "held_reason" IS NOT NULL AND "held_cause" IS NOT NULL AND "held_cause" IN ('dispute', 'refund', 'staff') AND "held_legal_entity_id" IS NOT NULL)) NOT VALID;
+    ALTER TABLE "payout_line" VALIDATE CONSTRAINT "payout_line_location_ck";
+  END IF;
+END $$;
 
 DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1815480000000;
 

@@ -72,5 +72,9 @@ describe("migration 0431 payout reversals and recoveries", () => {
     expect(rollback).toMatch(/RAISE EXCEPTION 'lines are held for a recovery[^']*keep 0431'/);
     expect(rollback).toContain('DROP TABLE IF EXISTS "payout_recovery"');
     expect(rollback).toContain("IN ('dispute', 'refund', 'staff') AND");
+    // Run twice, as a chained rollback can, it does nothing the second time.
+    expect(rollback).toMatch(
+      /IF EXISTS \([\s\S]*column_name = 'held_at'[\s\S]*\) THEN\s+ALTER TABLE/,
+    );
   });
 });
