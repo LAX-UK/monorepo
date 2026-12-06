@@ -51,6 +51,13 @@ export function transferFailureReason(input: {
  * attempt, if any, is known not to have sent money. Otherwise the line goes on a new payout, so the
  * payout's net always equals what Stripe sends or sent for it.
  */
-export function payoutTakesLines(payout: Pick<Payout, "status" | "failureReason">): boolean {
-  return payout.status === "scheduled" && !lastTransferOutcomeUnknown(payout);
+export function payoutTakesLines(
+  payout: Pick<Payout, "status" | "failureReason"> & { outsideStripeApproved?: boolean },
+): boolean {
+  // An approval to pay it outside Stripe in force freezes it as a transfer of unknown outcome does.
+  return (
+    payout.status === "scheduled" &&
+    !lastTransferOutcomeUnknown(payout) &&
+    payout.outsideStripeApproved !== true
+  );
 }

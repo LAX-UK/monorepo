@@ -954,6 +954,20 @@ describe("moving a lot to the next payout and back", () => {
     expect(moves.moveHeldLineBack).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["move to next payout", (app: Hono) => moveNext(app, "move-key-0020")],
+    ["move back", (app: Hono) => moveBack(app, "move-key-0021")],
+  ])(
+    "answers 403 on %s to a staff member without the payout process capability",
+    async (_name, call) => {
+      const { app, moves } = withMoves("client_services");
+      const res = await call(app);
+      expect(res.status).toBe(403);
+      expect(moves.moveLineToNextPayout).not.toHaveBeenCalled();
+      expect(moves.moveHeldLineBack).not.toHaveBeenCalled();
+    },
+  );
+
   it("asks for a fresh sign-in and moves nothing", async () => {
     const { app, moves } = withMoves("finance", { recent: false });
     expect(await (await moveNext(app, "move-key-0004")).json()).toEqual(STEP_UP);
@@ -990,8 +1004,9 @@ describe("moving a lot to the next payout and back", () => {
     ["dispute_open", 409],
     ["refund_open", 409],
     ["no_open_payout", 409],
-    ["not_on_payout", 404],
-    ["not_held", 404],
+    ["not_on_payout", 409],
+    ["not_held", 409],
+    ["needs_combining", 409],
     ["not_found", 404],
     ["not_a_lot_sale", 422],
   ])("answers a refusal of %s with %i and the reason in plain words", async (code, status) => {

@@ -36,7 +36,8 @@ export type MoveHeldLineBackInput = {
 export type HeldLineRefusal =
   | MoveRefusal
   | { code: "not_found"; message: string }
-  | { code: "not_a_lot_sale"; message: string };
+  | { code: "not_a_lot_sale"; message: string }
+  | { code: "needs_combining"; message: string };
 
 export type HeldLineMoveResult =
   | {
@@ -48,7 +49,25 @@ export type HeldLineMoveResult =
     }
   | { ok: false; refusal: HeldLineRefusal };
 
-const notFound = { code: "not_found", message: "That lot is not on a payout." } as const;
+const lineNotFound = { code: "not_found", message: "That lot could not be found." } as const;
+const payoutNotFound = { code: "not_found", message: "That payout could not be found." } as const;
+const notOnPayout = {
+  code: "not_on_payout",
+  message: "This lot is no longer on this payout.",
+} as const;
+const notHeld = {
+  code: "not_held",
+  message: "This lot is no longer held for the next payout.",
+} as const;
+const needsCombining = {
+  code: "needs_combining",
+  message:
+    "This seller has more than one open payout. They are combined first, then the lot can move back.",
+} as const;
+const noOpenPayout = {
+  code: "no_open_payout",
+  message: "The seller has no open payout to move this lot into.",
+} as const;
 const notALotSale = {
   code: "not_a_lot_sale",
   message: "Only a lot's sale can be moved to the next payout.",
@@ -66,14 +85,17 @@ export async function moveLineToNextPayout(
   if (!runner) throw new Error("payout_transactions_not_configured");
   return await runner.runInTransaction(async (tx) => {
     const r = deps.payoutRepoForTx(tx);
-    const line = await r.findLineLocation(input.lineId);
-    if (!line) return refuse(notFound);
-    if (line.kind !== "sale" || line.paymentId === null) return refuse(notALotSale);
+    const seen = await r.findLineLocation(input.lineId);
+    if (!seen) return refuse(lineNotFound);
+    if (seen.kind !== "sale" || seen.paymentId === null) return refuse(notALotSale);
     // The payment first, then the seller's payout slot, then the payout: the order every path uses.
-    await r.lockPayment(line.paymentId);
-    await r.lockOpenPayoutSlot(line.legalEntityId);
+    await r.lockPayment(seen.paymentId);
+    await r.lockOpenPayoutSlot(seen.legalEntityId);
     const payout = await r.findPayoutFreezeFacts(input.payoutId);
-    if (!payout) return refuse(notFound);
+    if (!payout) return refuse(payoutNotFound);
+    // Read again under the locks: another move may have taken the lot while this one waited.
+    const line = await r.findLineLocation(input.lineId);
+    if (!line || line.paymentId === null) return refuse(lineNotFound);
     const disbursements = await r.listDisbursementsOfPayout(input.payoutId);
     const decision = evaluateMoveToNextPayout({
       payout: freezeFactsOf(payout),
@@ -90,6 +112,8 @@ export async function moveLineToNextPayout(
       cause: "staff",
       reason: input.reason.trim(),
     });
+    // Nothing moved: it is not an audited move.
+    if (lineIds.length === 0) return refuse(notOnPayout);
     const after = await recomputePayoutTotals(r, input.payoutId);
     await sink?.withTx(tx).publish({
       aggregateType: "payout",
@@ -118,13 +142,18 @@ export async function moveHeldLineBack(
   if (!runner) throw new Error("payout_transactions_not_configured");
   return await runner.runInTransaction(async (tx) => {
     const r = deps.payoutRepoForTx(tx);
-    const line = await r.findLineLocation(input.lineId);
-    if (!line) return refuse(notFound);
-    if (line.kind !== "sale" || line.paymentId === null) return refuse(notALotSale);
-    const seller = line.heldLegalEntityId ?? line.legalEntityId;
-    await r.lockPayment(line.paymentId);
+    const seen = await r.findLineLocation(input.lineId);
+    if (!seen) return refuse(lineNotFound);
+    if (seen.kind !== "sale" || seen.paymentId === null) return refuse(notALotSale);
+    const seller = seen.heldLegalEntityId ?? seen.legalEntityId;
+    await r.lockPayment(seen.paymentId);
     await r.lockOpenPayoutSlot(seller);
     const position = await r.findOpenPayoutPosition(seller);
+    // Read again under the locks: the lot may have rejoined a payout while this waited.
+    const line = await r.findLineLocation(input.lineId);
+    if (!line || line.paymentId === null) return refuse(lineNotFound);
+    if (line.payoutId !== null) return refuse(notHeld);
+    if (position.state === "needs_combining") return refuse(needsCombining);
     const open = openPayoutFacts(position);
     const facts = await r.findPaymentOpenFacts(line.paymentId);
     const decision = evaluateMoveBack({
@@ -135,13 +164,15 @@ export async function moveHeldLineBack(
       refundOpen: facts.refundOpen,
     });
     if (!decision.ok) return refuse(decision.refusal);
-    if (position.state !== "open") return refuse(notFound);
+    if (position.state !== "open") return refuse(noOpenPayout);
     const netBefore = position.payout.netAmount;
     const lineIds = await r.joinHeldLinesOfPayment({
       legalEntityId: seller,
       paymentId: line.paymentId,
       payoutId: position.payout.id,
     });
+    // Nothing moved: it is not an audited move.
+    if (lineIds.length === 0) return refuse(notHeld);
     const after = await recomputePayoutTotals(r, position.payout.id);
     await sink?.withTx(tx).publish({
       aggregateType: "payout",

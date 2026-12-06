@@ -37,6 +37,7 @@ import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
+import { recordCaptured } from "../../testing/payment-captured-fixture.js";
 import { DomainEventSink } from "../domain-event-sink.js";
 import { DomainEventPublisher } from "../domain-event.publisher.js";
 import { RecordSignedAgreementService } from "./record-signed-agreement.service.js";
@@ -240,6 +241,7 @@ describe.skipIf(!url)(
         })
         .returning({ id: payment.id });
       if (!paid) throw new Error("payment not stored");
+      await recordCaptured(db, paid.id);
       const base = {
         paymentId: paid.id,
         lotId,

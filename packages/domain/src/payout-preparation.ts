@@ -68,9 +68,12 @@ export type PendingSaleFacts = PendingSale & {
   termsHeldReason: string | null;
 };
 
+/** Why a waiting sale does not join: a join blocker, or its payment's day is not recorded. */
+export type PendingSaleBlocker = JoinBlocker | { code: "payment_date_unknown" };
+
 export type PendingSaleDecision =
   | { joins: true; paidOn: string; clearedOn: string; payBy: string }
-  | { joins: false; blockers: JoinBlocker[] };
+  | { joins: false; blockers: PendingSaleBlocker[] };
 
 /**
  * Whether a waiting sale joins the open payout on `today`. A sale whose payment day is unknown does
@@ -81,10 +84,10 @@ export function evaluatePendingSale(
   settings: PayoutClearingSettings,
   today: string,
 ): PendingSaleDecision {
-  const clearing = pendingSaleClearing(sale, settings) ?? {
-    status: "not_preparable" as const,
-    blockers: payoutPreparationBlockers(settings),
-  };
+  const clearing = pendingSaleClearing(sale, settings);
+  // No recorded capture (or received) moment: the day its hold counts from is not known, and a
+  // pay-by date from a guessed one would be wrong, so the sale is not prepared.
+  if (clearing === null) return { joins: false, blockers: [{ code: "payment_date_unknown" }] };
   const decision = evaluateJoin(
     { clearing, disputeOpen: sale.disputeOpen, termsHeldReason: sale.termsHeldReason },
     today,

@@ -48,19 +48,40 @@ async function seedPayout(pool: import("pg").Pool): Promise<string> {
 }
 
 describe.skipIf(!migrationUrl)("migration 0428 payout bill dates", { timeout: 180_000 }, () => {
-  it("leaves every existing payout dated by its creation, and gives a row the previous release inserts the same", async () => {
+  it("dates an open payout with no live bill by its freeze day, and leaves every other payout as it was", async () => {
     await withTemporaryDatabase(async (pool) => {
       await runMigrationsPerTransactionThrough(pool, THROUGH_0427);
-      const before = await seedPayout(pool);
+      const bill = async (payoutId: string, state: string) =>
+        pool.query(
+          `insert into accounting_document (product, legal_entity, kind, lax_reference, source_event_ref,
+                  payload, net_pence, vat_pence, gross_pence, state)
+           values ('bid', 'london_auction_xchange', 'bill', $1, $2, '{}'::jsonb, 100, 0, 100, $3)`,
+          [`LAX-BID-BILL-${payoutId}`, `domain_event:${payoutId}`, state],
+        );
+      const noBill = await seedPayout(pool);
+      const liveBill = await seedPayout(pool);
+      await bill(liveBill, "pending");
+      const cancelledBill = await seedPayout(pool);
+      await bill(cancelledBill, "cancelled");
+      const paid = await seedPayout(pool);
+      await pool.query("update payout set status = 'paid' where id = $1", [paid]);
       await runMigrationsPerTransaction(pool);
       const after = await seedPayout(pool);
-      for (const id of [before, after]) {
-        const { rows } = await pool.query(
-          "select frozen_at, bill_at_creation, bill_version from payout where id = $1",
-          [id],
-        );
-        expect(rows[0]).toEqual({ frozen_at: null, bill_at_creation: true, bill_version: 1 });
-      }
+      const flag = async (id: string) =>
+        (await pool.query("select bill_at_creation as b from payout where id = $1", [id])).rows[0]
+          ?.b;
+      // Only an open payout nobody has a live bill for is dated by its freeze day.
+      expect(await flag(noBill)).toBe(false);
+      expect(await flag(cancelledBill)).toBe(false);
+      expect(await flag(liveBill)).toBe(true);
+      expect(await flag(paid)).toBe(true);
+      // A row the previous release inserts after the migration is billed at creation, as it does.
+      expect(await flag(after)).toBe(true);
+      const { rows } = await pool.query(
+        "select frozen_at, bill_version from payout where id = $1",
+        [after],
+      );
+      expect(rows[0]).toEqual({ frozen_at: null, bill_version: 1 });
     });
   });
 
@@ -106,7 +127,10 @@ describe.skipIf(!migrationUrl)("migration 0428 payout bill dates", { timeout: 18
     await withTemporaryDatabase(async (pool) => {
       await runMigrationsPerTransaction(pool);
       const id = await seedPayout(pool);
-      await pool.query("update payout set bill_at_creation = false where id = $1", [id]);
+      await pool.query(
+        "update payout set status = 'in_transit', frozen_at = now(), bill_at_creation = false where id = $1",
+        [id],
+      );
       await expect(pool.query(rollback)).rejects.toThrow(/keep 0428/);
     });
   });

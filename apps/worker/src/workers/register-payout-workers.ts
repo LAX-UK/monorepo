@@ -1,4 +1,8 @@
-import { PAYOUT_SETTLEMENT_QUEUE_NAME, PAYOUT_STATEMENTS_QUEUE_NAME } from "@auction/queues";
+import {
+  PAYOUT_PREPARATION_QUEUE_NAME,
+  PAYOUT_SETTLEMENT_QUEUE_NAME,
+  PAYOUT_STATEMENTS_QUEUE_NAME,
+} from "@auction/queues";
 import { Queue, Worker } from "bullmq";
 import { outcomeOfRunError } from "../jobs/automatic-payout-run.js";
 import { runBulkPayoutSettlementJob } from "../jobs/bulk-payout-settlement.js";
@@ -115,11 +119,7 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
     );
     payoutSettlementWorker = new Worker(
       PAYOUT_SETTLEMENT_QUEUE_NAME,
-      async (job) => {
-        if (job?.name === PAYOUT_PREPARATION_JOB_NAME) {
-          await runPayoutPreparationJob(deps);
-          return;
-        }
+      async () => {
         // A run that is refused or fails throws out of the monitor, so Sentry gets an error
         // check-in and the heartbeat is not written: it is never reported healthy.
         await withSentryCronMonitor("payout-settlement", sentryMonitorSlugs, async () => {
@@ -138,20 +138,7 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
       },
       bullConnection,
     );
-    payoutSettlementWorker.on("completed", (job) => {
-      if (job?.name !== PAYOUT_PREPARATION_JOB_NAME) void heartbeat("payout-settlement");
-    });
-    // Preparation runs whether or not automatic payouts are on: it only adds what has cleared to
-    // the open payout, and does nothing while the clearing settings are unset.
-    void payoutSettlementQueue.add(
-      PAYOUT_PREPARATION_JOB_NAME,
-      {},
-      {
-        jobId: PAYOUT_PREPARATION_JOB_ID,
-        repeat: { pattern: PAYOUT_PREPARATION_CRON_PATTERN, tz: "UTC" },
-        removeOnComplete: 24,
-      },
-    );
+    payoutSettlementWorker.on("completed", () => void heartbeat("payout-settlement"));
     if (env.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED) {
       void payoutSettlementQueue.add(
         BULK_PAYOUT_SETTLEMENT_JOB_NAME,
@@ -184,7 +171,32 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
     }
   }
 
+  // Preparation runs whether or not automatic payouts are on: it only adds what has cleared to the
+  // open payout, and does nothing while the clearing settings are unset. Its own queue, so a worker
+  // from before it existed never takes its jobs for the weekly run.
+  const payoutPreparationQueue = new Queue(
+    PAYOUT_PREPARATION_QUEUE_NAME,
+    queueOpts(PAYOUT_PREPARATION_QUEUE_NAME),
+  );
+  const payoutPreparationWorker = new Worker(
+    PAYOUT_PREPARATION_QUEUE_NAME,
+    async () => {
+      await runPayoutPreparationJob(deps);
+    },
+    bullConnection,
+  );
+  void payoutPreparationQueue.add(
+    PAYOUT_PREPARATION_JOB_NAME,
+    {},
+    {
+      jobId: PAYOUT_PREPARATION_JOB_ID,
+      repeat: { pattern: PAYOUT_PREPARATION_CRON_PATTERN, tz: "UTC" },
+      removeOnComplete: 24,
+    },
+  );
+
   const errorHandlers: WorkerErrorHandlerEntry[] = [
+    { worker: payoutPreparationWorker, queue: PAYOUT_PREPARATION_QUEUE_NAME },
     { worker: payoutStatementWorker, queue: PAYOUT_STATEMENTS_QUEUE_NAME },
     ...(payoutSettlementWorker
       ? [{ worker: payoutSettlementWorker, queue: PAYOUT_SETTLEMENT_QUEUE_NAME }]
@@ -192,6 +204,7 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
   ];
 
   const dlqHandlers: DlqHandlerEntry[] = [
+    { name: PAYOUT_PREPARATION_QUEUE_NAME, worker: payoutPreparationWorker },
     { name: PAYOUT_STATEMENTS_QUEUE_NAME, worker: payoutStatementWorker },
     ...(payoutSettlementWorker
       ? [{ name: PAYOUT_SETTLEMENT_QUEUE_NAME, worker: payoutSettlementWorker }]
@@ -199,6 +212,8 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
   ];
 
   const closables = [
+    payoutPreparationWorker,
+    payoutPreparationQueue,
     payoutStatementWorker,
     payoutStatementQueue,
     ...(payoutSettlementWorker ? [payoutSettlementWorker] : []),

@@ -47,6 +47,7 @@ import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
+import { recordCaptured } from "../../testing/payment-captured-fixture.js";
 import { DomainEventSink } from "../domain-event-sink.js";
 import { DomainEventPublisher } from "../domain-event.publisher.js";
 import { executePaymentRefundLedger } from "../payment/refund-execution.js";
@@ -187,6 +188,7 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
       })
       .returning({ id: payment.id });
     if (!paid) throw new Error("payment was not stored");
+    await recordCaptured(db, paid.id);
     const base = {
       paymentId: paid.id,
       lotId,

@@ -155,14 +155,20 @@ describe("evaluateMoveBack", () => {
   it("is disabled while the dispute is open, with the words staff read", () => {
     expect(evaluateMoveBack(facts({ disputeOpen: true }))).toEqual({
       ok: false,
-      refusal: { code: "dispute_open", message: "Returns by itself when the dispute closes" },
+      refusal: {
+        code: "dispute_open",
+        message: "It returns with the next payout once the dispute is closed.",
+      },
     });
   });
 
   it("is disabled while the buyer refund is open", () => {
     expect(evaluateMoveBack(facts({ refundOpen: true }))).toEqual({
       ok: false,
-      refusal: { code: "refund_open", message: "Returns by itself when the refund completes" },
+      refusal: {
+        code: "refund_open",
+        message: "It returns with the next payout once the refund is closed.",
+      },
     });
   });
 

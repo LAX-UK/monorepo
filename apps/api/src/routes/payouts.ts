@@ -44,7 +44,7 @@ const moveLineBodySchema = z.object({ reason: payoutActionReasonSchema });
 
 /** The HTTP answer for a refused move: what the refusal says, with a status that tells it apart. */
 function moveRefusalStatus(code: string): 404 | 409 | 422 {
-  if (code === "not_found" || code === "not_on_payout" || code === "not_held") return 404;
+  if (code === "not_found") return 404;
   if (code === "reason_required" || code === "not_a_lot_sale") return 422;
   return 409;
 }

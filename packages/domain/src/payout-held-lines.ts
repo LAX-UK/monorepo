@@ -105,10 +105,10 @@ export function evaluateMoveBack(facts: MoveBackFacts): MoveDecision {
     return refuse("reason_required", "Say why this lot is moving back into this payout.");
   }
   if (facts.disputeOpen) {
-    return refuse("dispute_open", "Returns by itself when the dispute closes");
+    return refuse("dispute_open", "It returns with the next payout once the dispute is closed.");
   }
   if (facts.refundOpen) {
-    return refuse("refund_open", "Returns by itself when the refund completes");
+    return refuse("refund_open", "It returns with the next payout once the refund is closed.");
   }
   if (facts.openPayout === null) {
     return refuse("no_open_payout", "The seller has no open payout to move this lot into.");

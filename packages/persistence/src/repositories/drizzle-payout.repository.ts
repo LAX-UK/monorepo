@@ -236,26 +236,18 @@ export function paymentInUnallocatedDispute(paymentId: SQL): SQL {
     )`;
 }
 
-/**
- * True while a lot payment is a candidate of a dispute case that has not closed without a loss
- * (open, or lost), whether or not staff have allocated it. Its sale does not join a payout.
- */
-export function paymentInOpenDispute(paymentId: SQL): SQL {
-  return sql`EXISTS (
-      SELECT 1 FROM dispute_case_candidate dcc
-      JOIN dispute_case dc ON dc.id = dcc.case_id
-      WHERE dcc.payment_id = ${paymentId}
-        AND dc.status NOT IN (${OPEN_LOSS_STATUS_LIST})
-    )`;
-}
-
-/** A dispute that has not reached a final status: won, lost, closed with a warning or prevented. */
+/** The statuses a dispute ends in: won, lost, closed with a warning or prevented. */
 const FINAL_DISPUTE_STATUS_LIST = sql.join(
   [...DISPUTE_STATUSES_WITHOUT_LOSS, "lost"].map((status) => sql`${status}`),
   sql`, `,
 );
 
-/** True while a dispute on the payment is still open (any case, allocated or not). */
+/**
+ * True while a dispute on the payment has not reached a final status, whether or not staff have
+ * allocated it. A lost dispute is final: its funds were withdrawn and the dispute line is on the
+ * seller's ledger, so the sale joins a payout and nets against it. This one predicate is what a
+ * run, and holding or returning a lot, ask, so the two cannot drift apart.
+ */
 export function paymentInLiveDispute(paymentId: SQL): SQL {
   return sql`EXISTS (
       SELECT 1 FROM dispute_case_candidate dcc
@@ -353,6 +345,12 @@ export function settlementLockSql(legalEntityId: string): SQL {
 function payoutTakesLinesSql(): SQL | undefined {
   return and(
     eq(payout.status, "scheduled"),
+    // An approval to pay it outside Stripe in force freezes it, as `findOpenPayoutPosition` reads.
+    sql`NOT EXISTS (
+      SELECT 1 FROM payout_approval pa
+      WHERE pa.payout_id = "payout"."id" AND pa.kind = 'payment' AND pa.method = 'outside_stripe'
+        AND pa.approved_at IS NOT NULL AND pa.withdrawn_at IS NULL AND pa.consumed_at IS NULL
+    )`,
     or(
       isNull(payout.failureReason),
       notLike(payout.failureReason, `${TRANSFER_OUTCOME_UNKNOWN_PREFIX}%`),
@@ -704,12 +702,13 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
         hasStripePayment: sql<boolean>`(
           "payment"."stripe_charge_id" IS NOT NULL OR "payment"."stripe_payment_intent_id" IS NOT NULL
         )`,
-        // The day the money counted as paid: when it was captured, falling back to the row's date.
-        paidAt: sql<Date | null>`COALESCE((
+        // The moment the money was captured, from the capture event. Without one the day its hold
+        // counts from is not known, so the sale is not prepared (never guessed from the row's date).
+        paidAt: sql<Date | null>`(
           SELECT min(ce.occurred_at) FROM domain_events ce
           WHERE ce.aggregate_type = 'payment' AND ce.aggregate_id = "payment"."id"::text
             AND ce.event_type = 'payment.captured'
-        ), "payment"."created_at")`,
+        )`,
         receivedOn: sql<string | null>`(
           SELECT be.payload->>'receivedOn' FROM domain_events be
           WHERE be.aggregate_type = 'payment' AND be.aggregate_id = "payment"."id"::text
@@ -717,7 +716,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
             AND be.payload->>'receivedOn' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
           ORDER BY be.id DESC LIMIT 1
         )`,
-        disputeOpen: paymentInOpenDispute(sql`"payment"."id"`),
+        disputeOpen: paymentInLiveDispute(sql`"payment"."id"`),
       })
       .from(payment)
       .leftJoin(saleSellerTerms, eq(saleSellerTerms.paymentId, payment.id))
@@ -843,6 +842,65 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     return rowToPayout(row);
   }
 
+  /**
+   * A payout that is open again (back to `scheduled` with no unknown outcome) takes back the refund
+   * and dispute lines held while it was frozen, so it cannot be paid without them. Taken in the
+   * order every path uses: the seller's slot, then the payout's row. The caller's update comes after.
+   */
+  private async lockSlotOfPayout(payoutId: string): Promise<void> {
+    const [row] = await this.db
+      .select({ legalEntityId: payout.legalEntityId })
+      .from(payout)
+      .where(eq(payout.id, payoutId));
+    if (row) await this.lockOpenPayoutSlot(row.legalEntityId);
+  }
+
+  private async takeBackHeldLines(row: PayoutRow): Promise<void> {
+    if (
+      row.status !== "scheduled" ||
+      row.failureReason?.startsWith(TRANSFER_OUTCOME_UNKNOWN_PREFIX)
+    ) {
+      return;
+    }
+    const joined = await this.rows<{ amount: string }>(sql`
+      UPDATE payout_line
+         SET payout_id = ${row.id}, held_at = NULL, held_reason = NULL, held_cause = NULL,
+             held_legal_entity_id = NULL
+       WHERE held_legal_entity_id = ${row.legalEntityId} AND payout_id IS NULL AND kind <> 'sale'
+         AND (payment_id IS NULL OR NOT EXISTS (
+               SELECT 1 FROM payout_line s
+                WHERE s.payment_id = payout_line.payment_id AND s.kind = 'sale'
+                  AND s.payout_id IS NULL AND s.held_legal_entity_id = ${row.legalEntityId}))
+      RETURNING amount::text AS amount`);
+    if (joined.length === 0) return;
+    // Held lines are refunds, disputes and the like: they add to the gross and carry no fee.
+    const total = joined.reduce((sum, line) => sum + Math.round(Number(line.amount) * 100), 0);
+    await this.db
+      .update(payout)
+      .set({
+        grossAmount: sql`${payout.grossAmount} + ${(total / 100).toFixed(2)}::numeric`,
+        netAmount: sql`${payout.netAmount} + ${(total / 100).toFixed(2)}::numeric`,
+      })
+      .where(eq(payout.id, row.id));
+  }
+
+  async listHeldLineTotals(
+    legalEntityId?: string,
+  ): Promise<{ legalEntityId: string; lines: number; amount: string }[]> {
+    const rows = await this.rows<{ legal_entity_id: string; lines: string; amount: string }>(sql`
+      SELECT held_legal_entity_id AS legal_entity_id, count(*)::text AS lines,
+             sum(amount)::text AS amount
+        FROM payout_line
+       WHERE payout_id IS NULL AND held_legal_entity_id IS NOT NULL
+         ${legalEntityId ? sql`AND held_legal_entity_id = ${legalEntityId}` : sql``}
+       GROUP BY held_legal_entity_id ORDER BY held_legal_entity_id`);
+    return rows.map((row) => ({
+      legalEntityId: row.legal_entity_id,
+      lines: Number(row.lines),
+      amount: Number(row.amount).toFixed(2),
+    }));
+  }
+
   async updateStatus(
     payoutId: string,
     patch: {
@@ -868,12 +926,14 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     if (patch.failureReason !== undefined) {
       updateValues.failureReason = patch.failureReason;
     }
+    if (patch.status === "scheduled") await this.lockSlotOfPayout(payoutId);
     const [row] = await this.db
       .update(payout)
       .set(updateValues)
       .where(eq(payout.id, payoutId))
       .returning();
     if (!row) throw new Error("payout_update_status_failed");
+    await this.takeBackHeldLines(row);
     return rowToPayout(row);
   }
 
@@ -903,12 +963,15 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     if (patch.failureReason !== undefined) {
       updateValues.failureReason = patch.failureReason;
     }
+    if (patch.status === "scheduled") await this.lockSlotOfPayout(payoutId);
     const [row] = await this.db
       .update(payout)
       .set(updateValues)
       .where(and(eq(payout.id, payoutId), eq(payout.status, expectedStatus as PayoutStatus)))
       .returning();
-    return row ? rowToPayout(row) : null;
+    if (!row) return null;
+    await this.takeBackHeldLines(row);
+    return rowToPayout(row);
   }
 
   async reconcileStripeTransfer(
@@ -1333,6 +1396,11 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
 
   async lockOpenPayoutsForEntities(legalEntityIds: readonly string[]): Promise<void> {
     if (legalEntityIds.length === 0) return;
+    // The order every path takes: the payments (the caller holds them), then each seller's payout
+    // slot in sorted legal entity order, then the payout rows in that order. A run takes a seller's
+    // slot before their payout, so a group refund or dispute that took payouts without slots could
+    // wait for a run's slot while holding the payout the run wants.
+    for (const id of [...new Set(legalEntityIds)].sort()) await this.lockOpenPayoutSlot(id);
     // Rows are locked in the order they are returned, so the sort is the lock order.
     await this.db
       .select({ id: payout.id })

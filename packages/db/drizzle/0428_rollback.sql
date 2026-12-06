@@ -13,8 +13,11 @@ DO $$ BEGIN
     SELECT 1 FROM information_schema.columns
      WHERE table_schema = 'public' AND table_name = 'payout' AND column_name = 'bill_version'
   ) THEN
+    -- A payout the migration itself marked (open, no bill yet) has no freeze moment; only one that
+    -- was frozen under the new dating, or billed again, would be rebuilt differently.
     IF EXISTS (
-      SELECT 1 FROM "payout" WHERE "bill_version" > 1 OR NOT "bill_at_creation"
+      SELECT 1 FROM "payout"
+       WHERE "bill_version" > 1 OR (NOT "bill_at_creation" AND "frozen_at" IS NOT NULL)
     ) THEN
       RAISE EXCEPTION 'payouts are billed by a later version or their freeze day; keep 0428';
     END IF;

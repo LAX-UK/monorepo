@@ -1,9 +1,9 @@
 import {
   type HeldSettlementSale,
-  type JoinBlocker,
   PRIVATE_SALE_DEAL_EVENT_AGGREGATE,
   type PayableSellerTerms,
   type PayoutLineFacts,
+  type PendingSaleBlocker,
   type SellerTermsTotals,
   type SettlementSale,
   dealPayoutAmounts,
@@ -221,7 +221,7 @@ const heldOf = (sales: readonly SettlementSale[]): HeldSettlementSale[] =>
 /** A sale or deal that is not joining today, with why, so staff can see what is clearing. */
 export type WaitingSale = {
   paymentId: string;
-  blockers: JoinBlocker[];
+  blockers: PendingSaleBlocker[];
 };
 
 /**
@@ -575,6 +575,12 @@ async function runSettlementTransaction(
     // One settlement per legal entity at a time: a concurrent run waits here, then sees the
     // payments already on the first payout and finds nothing pending.
     await r.lockSettlementForEntity(input.legalEntityId);
+    // Nothing is prepared, and no payment is locked, while a setting is unset.
+    const clearing = await deps.clearingSettingsForTx(tx).read();
+    const readiness = preparationReadiness(clearing);
+    if (!readiness.preparable) {
+      return { ok: false, reason: "not_preparable", blockers: readiness.blockers, heldSales: [] };
+    }
     // Then the rows of the payments it may pay, so what was refunded on each is read once no
     // refund of them is in flight: a refund that started first is committed and seen below (and
     // charged as the run pays the sale); one that starts now waits until the sale line is in place
@@ -582,12 +588,6 @@ async function runSettlementTransaction(
     // this run's advisory lock, so the order (advisory, then payment) cannot deadlock with them.
     // A payment that becomes payable after this is not held, so it is left to the next run.
     const heldPaymentIds = new Set(await r.lockPendingPayments(input.legalEntityId));
-    const clearing = await deps.clearingSettingsForTx(tx).read();
-    // Nothing is prepared, and nothing is locked or opened, while a setting is unset.
-    const readiness = preparationReadiness(clearing);
-    if (!readiness.preparable) {
-      return { ok: false, reason: "not_preparable", blockers: readiness.blockers, heldSales: [] };
-    }
     // Then the seller's open payout, found under the slot lock (after the payments, before the
     // payouts: the order a refund line takes them in).
     const open = await lookupOpenPayout(r, input.legalEntityId);

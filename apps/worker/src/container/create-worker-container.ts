@@ -691,6 +691,7 @@ export function createWorkerContainer(): WorkerContainer {
     heartbeat("collection-reminders"),
     heartbeat("reoffer-sweep"),
     heartbeat("payout-statements"),
+    heartbeat("payout-preparation"),
     heartbeat("legal-entity-archive"),
     heartbeat("impersonation-sweeper"),
     ...(env.CRON_INTERNAL_SECRET
