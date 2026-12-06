@@ -62,6 +62,7 @@ describe("internal Identity LAX Auctions sign-in route (Bid)", () => {
       { ...authHeaders, "x-identity-client-secret": "wrong" },
     );
     expect(wrong.status).toBe(401);
+    expect(wrong.headers.get("cache-control")).toBe("no-store");
     const none = await post(app, { subjectId: SUBJECT }, { "content-type": "application/json" });
     expect(none.status).toBe(401);
     expect(recordSignIn).not.toHaveBeenCalled();
@@ -75,10 +76,12 @@ describe("internal Identity LAX Auctions sign-in route (Bid)", () => {
     ["malformed subject", { subjectId: "has space" }],
     ["subject too long", { subjectId: "a".repeat(200) }],
     ["subject not a string", { subjectId: 42 }],
+    ["an extra field", { subjectId: SUBJECT, at: "2027-01-11" }],
   ])("refuses %s without recording", async (_name, body) => {
     const { app, recordSignIn } = createApp();
     const res = await post(app, body);
     expect(res.status).toBe(400);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect(recordSignIn).not.toHaveBeenCalled();
   });
 
@@ -89,6 +92,7 @@ describe("internal Identity LAX Auctions sign-in route (Bid)", () => {
       padding: "x".repeat(LAX_AUCTIONS_SIGN_IN_BODY_MAX_BYTES),
     });
     expect(res.status).toBe(413);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect(recordSignIn).not.toHaveBeenCalled();
   });
 
@@ -96,6 +100,7 @@ describe("internal Identity LAX Auctions sign-in route (Bid)", () => {
     const { app } = createApp(vi.fn().mockRejectedValue(new Error("db down")));
     const res = await post(app, { subjectId: SUBJECT });
     expect(res.status).toBe(503);
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
   it("serves POST only", async () => {

@@ -24,6 +24,23 @@ export async function identityMachineGet(
   options: IdentityMachineHttpOptions,
   path: string,
 ): Promise<IdentityMachineGetResult> {
+  return identityMachineRequest(options, path, { method: "GET" });
+}
+
+/** One POST with a JSON body, under the same credentials, timeout and no-retry rules as the GET. */
+export async function identityMachinePost(
+  options: IdentityMachineHttpOptions,
+  path: string,
+  body: unknown,
+): Promise<IdentityMachineGetResult> {
+  return identityMachineRequest(options, path, { method: "POST", body });
+}
+
+async function identityMachineRequest(
+  options: IdentityMachineHttpOptions,
+  path: string,
+  request: { method: "GET" } | { method: "POST"; body: unknown },
+): Promise<IdentityMachineGetResult> {
   const { baseUrl, clientId, clientSecret } = options;
   if (!baseUrl || !clientId || !clientSecret) return { kind: "not_configured" };
   const doFetch = options.fetch ?? globalThis.fetch;
@@ -31,11 +48,13 @@ export async function identityMachineGet(
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs);
   try {
     const response = await doFetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
-      method: "GET",
+      method: request.method,
       headers: {
         "x-identity-client-id": clientId,
         "x-identity-client-secret": clientSecret,
+        ...(request.method === "POST" ? { "content-type": "application/json" } : {}),
       },
+      ...(request.method === "POST" ? { body: JSON.stringify(request.body) } : {}),
       signal: controller.signal,
     });
     const body = await response.json().catch(() => null);

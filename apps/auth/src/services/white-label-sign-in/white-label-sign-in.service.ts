@@ -15,6 +15,7 @@ import {
   WhiteLabelBidderUnavailableError,
   type WhiteLabelBrowserSignOut,
   type WhiteLabelSessionReader,
+  type WhiteLabelSignInRecorder,
   type WhiteLabelSubjectReader,
   type WhiteLabelSubjectStatus,
   type WhiteLabelTokenSigner,
@@ -59,6 +60,8 @@ export type WhiteLabelSignInDeps = {
   assurance: WhiteLabelAssuranceReader;
   bidders: WhiteLabelBidderReader;
   signer: WhiteLabelTokenSigner;
+  /** Told once per issued token; never awaited. */
+  recorder: WhiteLabelSignInRecorder;
   signOut: WhiteLabelBrowserSignOut;
   now: Clock;
 };
@@ -121,6 +124,7 @@ export class WhiteLabelSignInService {
     const jwt = this.deps.signer.sign(
       buildAtgSsoClaims({ email, bidder, config, nowMs: this.deps.now() }),
     );
+    this.deps.recorder.record(subjectId);
     return {
       kind: "redirect",
       step: "token_issued",

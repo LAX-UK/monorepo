@@ -7,6 +7,7 @@ import {
 import { Sentry } from "@auction/observability";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { createMiddleware } from "hono/factory";
 import type { ContainerInternalIdentityLaxAuctionsSignInRoutesSlice } from "../container.js";
 import type { Env } from "../env.js";
 import { createIdentityMachineAuth } from "../middleware/identity-machine-auth.js";
@@ -22,7 +23,11 @@ export function createInternalIdentityLaxAuctionsSignInRoutes(
 ) {
   const routes = new Hono();
   // Scoped to this group's own path; the /internal/identity prefix is shared (see app.ts).
-  routes.use(LAX_AUCTIONS_SIGN_IN_SUBROUTE, createIdentityMachineAuth(env));
+  const noStore = createMiddleware(async (c, next) => {
+    await next();
+    c.header("Cache-Control", "no-store");
+  });
+  routes.use(LAX_AUCTIONS_SIGN_IN_SUBROUTE, noStore, createIdentityMachineAuth(env));
 
   routes.post(
     LAX_AUCTIONS_SIGN_IN_SUBROUTE,
@@ -31,7 +36,6 @@ export function createInternalIdentityLaxAuctionsSignInRoutes(
       onError: (c) => c.json({ error: "payload_too_large" }, 413),
     }),
     async (c) => {
-      c.header("Cache-Control", "no-store");
       const body = laxAuctionsSignInRequestSchema.safeParse(await c.req.json().catch(() => null));
       if (!body.success) return c.json({ error: "invalid_request" }, 400);
       try {
