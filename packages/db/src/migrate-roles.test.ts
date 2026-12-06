@@ -1092,6 +1092,8 @@ describe("migrate-roles invariants", () => {
       "payout_disbursement",
       "payout_approval",
       "payout_seller_preference",
+      "payout_disbursement_reversal",
+      "payout_recovery",
       "payout_statement",
     ]);
     for (const name of names) {

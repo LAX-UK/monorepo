@@ -338,6 +338,8 @@ export const API_PAYOUT_RECORD_TABLES = [
   "payout_disbursement",
   "payout_approval",
   "payout_seller_preference",
+  "payout_disbursement_reversal",
+  "payout_recovery",
 ] as const;
 export const API_PAYOUT_FREE_UPDATE_TABLES = ["payout_seller_preference"] as const;
 /**
