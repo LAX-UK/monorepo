@@ -39,5 +39,8 @@ export const identityLifecycleOutbox = pgTable(
     uniqueIndex("identity_lifecycle_outbox_user_registered_uid")
       .on(table.aggregateType, table.aggregateId)
       .where(sql`${table.eventType} = 'user.registered'`),
+    uniqueIndex("identity_lifecycle_outbox_user_lax_auctions_joined_uid")
+      .on(table.aggregateType, table.aggregateId)
+      .where(sql`${table.eventType} = 'user.lax_auctions_joined'`),
   ],
 );

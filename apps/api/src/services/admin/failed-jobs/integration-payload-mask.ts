@@ -93,6 +93,10 @@ export const INTEGRATION_PAYLOAD_FIELDS: Readonly<Record<string, readonly Allowe
     field("name", "Name", "name"),
     field("source", "Signed up with"),
   ],
+  "user.lax_auctions_joined": [
+    field("subjectId", "Person ID", "id"),
+    field("joinedAt", "Joined", "time"),
+  ],
   "webhook.stripe": STRIPE_WEBHOOK_FIELDS,
   "webhook.xero": [
     field("routing.eventCategory", "Category"),

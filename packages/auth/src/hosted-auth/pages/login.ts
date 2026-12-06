@@ -2,6 +2,7 @@ import { contextLine, oneAccountSection } from "../chrome.js";
 import { HOSTED_COPY } from "../copy.js";
 import { escapeHostedHtml } from "../escape.js";
 import {
+  accountSwitchAnchor,
   buildHostedAuthHtml,
   continuationAnchor,
   floatingInput,
@@ -14,6 +15,7 @@ import {
 import { hostedLegalProduct } from "../legal-links.js";
 import { PASSKEY_COPY } from "../passkey-copy.js";
 import { HOSTED_AUTH_ASSET_VERSION } from "../policy.js";
+import { signUpViaAttribute } from "../sign-up-via-attribute.js";
 import { socialActions } from "../social-actions.js";
 import {
   type HostedAuthView,
@@ -34,7 +36,7 @@ function phoneAndSignUp(view: HostedAuthView): string {
   if (view.flow.audience === "staff") {
     return `<p class="links-secondary staff-access-note">Access is limited to LAX staff accounts. Ask a Shop administrator if you need access.</p>`;
   }
-  const signUp = `<p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.noAccount)} ${continuationAnchor("Create account", "/sign-up", view.flow)}</p>`;
+  const signUp = `<p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.noAccount)} ${accountSwitchAnchor("Create account", "/sign-up", view.flow)}</p>`;
   return `<div class="links links--stacked" data-login-chrome="footer">${signUp}</div>
     ${oneAccountSection(`?v=${HOSTED_AUTH_ASSET_VERSION}`)}`;
 }
@@ -51,7 +53,7 @@ function magicLinkInsteadButton(view: HostedAuthView): string {
 }
 
 function emailFirstBody(view: HostedAuthView): string {
-  return `<div id="login-root" class="auth-stack" data-email-first="true" data-legal-product="${hostedLegalProduct(view.flow.product)}">
+  return `<div id="login-root" class="auth-stack" data-email-first="true" data-legal-product="${hostedLegalProduct(view.flow.product)}"${signUpViaAttribute(view)}>
     ${socialActions(view, HOSTED_COPY.socialSignInAgreement, { passkey: true })}
     <form id="login-form" class="auth-form" novalidate>
       <div class="auth-step" data-login-step="email">
@@ -90,7 +92,7 @@ function emailFirstBody(view: HostedAuthView): string {
 }
 
 function combinedBody(view: HostedAuthView): string {
-  return `<div id="login-root" class="auth-stack" data-email-first="false" data-legal-product="${hostedLegalProduct(view.flow.product)}">
+  return `<div id="login-root" class="auth-stack" data-email-first="false" data-legal-product="${hostedLegalProduct(view.flow.product)}"${signUpViaAttribute(view)}>
     ${socialActions(view, HOSTED_COPY.socialSignInAgreement, { passkey: true })}
     <form id="login-form" class="auth-form" novalidate>
       ${floatingInput({ id: "email", label: "Email address", type: "email", autocomplete: emailAutocomplete(view), ...(view.flow.loginHint ? { value: view.flow.loginHint } : {}) })}

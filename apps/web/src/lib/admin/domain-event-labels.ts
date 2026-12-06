@@ -335,6 +335,7 @@ const LABELS: Record<string, string> = {
   "user.sign_in_method_removed": "Sign-in method removed",
   "user.unconfirmed_password_removed": "Unconfirmed password removed",
   "user.social_link_refused_staff": "Google or Apple sign-in refused for staff",
+  "user.lax_auctions_joined": "Joined via LAX Auctions",
   "user.session_revoked": "Session signed out",
   "user.suspended": "Account suspended",
   "user.deletion_requested": "Account deletion requested",
