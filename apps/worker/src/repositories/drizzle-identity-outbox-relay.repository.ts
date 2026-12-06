@@ -1,5 +1,9 @@
 import type { Database } from "@auction/db";
 import { domainEvent, projectorState } from "@auction/db/schema";
+import {
+  type OutboxWriterFence,
+  createOutboxWriterFence,
+} from "@auction/identity-db/outbox-writer-fence";
 import { identityLifecycleOutbox } from "@auction/identity-db/schema";
 import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
 import type {
@@ -14,75 +18,33 @@ const RELAY_BATCH_SIZE = 100;
 
 const IDEMPOTENT_DOMAIN_EVENT_TYPES = new Set(["user.registered", "user.email_verified"]);
 
-export type IdentityOutboxRelayOptions = {
-  /** How long a batch waits for open writers before it is left for the next run. */
-  openWriterWaitMs?: number;
-  /** How often the wait looks again. */
-  openWriterPollMs?: number;
-};
-
-const DEFAULT_OPEN_WRITER_WAIT_MS = 2_000;
-const DEFAULT_OPEN_WRITER_POLL_MS = 25;
-
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 /**
  * Copies Identity's outbox rows into the domain event log in id order, with the cursor never
- * moving past a row that could still appear.
- *
- * An id is taken when a writer starts its insert, but the row only becomes visible when that
- * writer commits. So a row with a smaller id can commit after a row with a larger one, and a
- * cursor that simply moved to the highest id seen would skip it for good. The sign-up that writes
- * the "joined via LAX Auctions" row is such a writer.
- *
- * Every insert holds a row-exclusive lock on the outbox from before it takes its id until its
- * transaction ends. So once a batch is read, the relay lists the other sessions holding that lock
- * and waits for those to finish; every id up to the end of the batch is then either visible or
- * gone, and a writer that starts later gets a larger id. The batch is read again after the wait.
- * If a writer stays open past the wait, nothing moves and the next run tries again.
- *
- * Comparing a row's transaction id with the oldest open transaction in the snapshot does not give
- * this guarantee: transaction ids are taken in a different order from outbox ids.
+ * moving past a row that could still appear. The wait for open writers is the outbox writer
+ * fence (see `@auction/identity-db/outbox-writer-fence` for why it is sound). If a writer stays
+ * open past the wait, nothing moves, the reason is stored on the relay's state row and the next
+ * run tries again.
  */
 export class DrizzleIdentityOutboxRelayRepository implements IIdentityOutboxRelayRepository {
-  private readonly openWriterWaitMs: number;
-  private readonly openWriterPollMs: number;
-
   constructor(
     private readonly db: Database,
-    options: IdentityOutboxRelayOptions = {},
-  ) {
-    this.openWriterWaitMs = options.openWriterWaitMs ?? DEFAULT_OPEN_WRITER_WAIT_MS;
-    this.openWriterPollMs = options.openWriterPollMs ?? DEFAULT_OPEN_WRITER_POLL_MS;
-  }
+    private readonly fence: OutboxWriterFence = createOutboxWriterFence(),
+  ) {}
 
-  /** The sessions, other than this one, that are writing to the outbox right now. */
-  private async openWriters(tx: Tx): Promise<string[]> {
-    const result = await tx.execute<{ virtualtransaction: string }>(sql`
-      select distinct virtualtransaction
-        from pg_locks
-       where locktype = 'relation'
-         and relation = to_regclass('identity_lifecycle_outbox')
-         and mode = 'RowExclusiveLock'
-         and granted
-         and pid <> pg_backend_pid()
-    `);
-    return result.rows.map((row) => row.virtualtransaction);
-  }
-
-  /** True once none of `writers` still holds the lock, false if they outlast the wait. */
-  private async waitForWriters(tx: Tx, writers: readonly string[]): Promise<boolean> {
-    const deadline = Date.now() + this.openWriterWaitMs;
-    let pending = [...writers];
-    while (pending.length > 0) {
-      if (Date.now() >= deadline) return false;
-      await sleep(this.openWriterPollMs);
-      const stillOpen = new Set(await this.openWriters(tx));
-      pending = pending.filter((writer) => stillOpen.has(writer));
-    }
-    return true;
+  async oldestUnrelayedAt(): Promise<Date | null> {
+    const [row] = await this.db
+      .select({ oldest: sql<Date | null>`min(${identityLifecycleOutbox.occurredAt})` })
+      .from(identityLifecycleOutbox)
+      .where(
+        gt(
+          identityLifecycleOutbox.id,
+          sql`coalesce((
+            select ${projectorState.lastProcessedEventId} from ${projectorState}
+             where ${projectorState.projectorName} = ${IDENTITY_LIFECYCLE_OUTBOX_RELAY_PROJECTOR}
+          ), 0)`,
+        ),
+      );
+    return row?.oldest ? new Date(row.oldest) : null;
   }
 
   async relayBatch(observer?: IdentityOutboxRelayObserver): Promise<IdentityOutboxRelayResult> {
@@ -115,9 +77,17 @@ export class DrizzleIdentityOutboxRelayRepository implements IIdentityOutboxRela
         }
 
         // Writers are listed after the batch is read: one that took an id up to `batchEnd` and
-        // has not committed is still holding its lock, so it is on this list.
-        if (!(await this.waitForWriters(tx, await this.openWriters(tx)))) {
-          return { relayed: 0, cursor };
+        // has not committed is still holding its lock, so it is on the fence's list.
+        const fenced = await this.fence.settle(tx);
+        if (!fenced.settled) {
+          await tx
+            .update(projectorState)
+            .set({
+              updatedAt: new Date(),
+              lastError: `identity_outbox_relay_waiting_for_writers: ${fenced.blockers.length} open outbox writer(s) held the batch back`,
+            })
+            .where(eq(projectorState.projectorName, IDENTITY_LIFECYCLE_OUTBOX_RELAY_PROJECTOR));
+          return { relayed: 0, cursor, blockedBy: fenced.blockers };
         }
 
         // A new statement, so rows committed during the wait are in this read.

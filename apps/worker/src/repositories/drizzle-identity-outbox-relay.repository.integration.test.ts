@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { closeDb, createDb, domainEvent, projectorState } from "@auction/db";
+import { createOutboxWriterFence } from "@auction/identity-db/outbox-writer-fence";
 import { eq, inArray, sql } from "drizzle-orm";
 import type { Pool, PoolClient } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -24,14 +25,14 @@ describe.skipIf(!ownerUrl || !workerUrl)("identity outbox relay (integration)", 
   // biome-ignore lint/style/noNonNullAssertion: gated above
   const workerDb = createDb(workerUrl!);
   const ownerPool = (owner as unknown as { $client: Pool }).$client;
-  const quickRelay = new DrizzleIdentityOutboxRelayRepository(workerDb, {
-    openWriterWaitMs: 200,
-    openWriterPollMs: 10,
-  });
-  const patientRelay = new DrizzleIdentityOutboxRelayRepository(workerDb, {
-    openWriterWaitMs: 10_000,
-    openWriterPollMs: 10,
-  });
+  const quickRelay = new DrizzleIdentityOutboxRelayRepository(
+    workerDb,
+    createOutboxWriterFence({ waitMs: 200, pollMs: 10 }),
+  );
+  const patientRelay = new DrizzleIdentityOutboxRelayRepository(
+    workerDb,
+    createOutboxWriterFence({ waitMs: 10_000, pollMs: 10 }),
+  );
   const clients: PoolClient[] = [];
   const subjects: string[] = [];
   let savedCursor = 0;
@@ -217,6 +218,46 @@ describe.skipIf(!ownerUrl || !workerUrl)("identity outbox relay (integration)", 
     await b.query("COMMIT");
     expect((await relaying).relayed).toBe(2);
     expect(await relayedFor([earlier, later])).toEqual([earlier, later]);
+  });
+
+  it("says who held the batch back and leaves the reason on the relay's state row", async () => {
+    await drain();
+    const held = newSubject();
+    const b = await writer();
+    await b.query("BEGIN");
+    await insertRow(b, held);
+    const a = await writer();
+    await insertRow(a, newSubject()); // a later id, committed, so there is a batch to hold back
+
+    const result = await quickRelay.relayBatch();
+    expect(result.relayed).toBe(0);
+    expect(result.blockedBy?.length).toBeGreaterThan(0);
+    expect(result.blockedBy?.[0]?.virtualTransaction).toMatch(/^\d+\/\d+$/);
+    const [state] = await owner
+      .select({ lastError: projectorState.lastError })
+      .from(projectorState)
+      .where(eq(projectorState.projectorName, IDENTITY_LIFECYCLE_OUTBOX_RELAY_PROJECTOR));
+    expect(state?.lastError).toContain("identity_outbox_relay_waiting_for_writers");
+
+    await b.query("COMMIT");
+    expect((await quickRelay.relayBatch()).relayed).toBeGreaterThanOrEqual(2);
+    const [cleared] = await owner
+      .select({ lastError: projectorState.lastError })
+      .from(projectorState)
+      .where(eq(projectorState.projectorName, IDENTITY_LIFECYCLE_OUTBOX_RELAY_PROJECTOR));
+    expect(cleared?.lastError).toBeNull();
+  });
+
+  it("reports the age of the oldest row not yet copied, and nothing once caught up", async () => {
+    await drain();
+    expect(await quickRelay.oldestUnrelayedAt()).toBeNull();
+    const a = await writer();
+    await insertRow(a, newSubject());
+    const oldest = await quickRelay.oldestUnrelayedAt();
+    expect(oldest).toBeInstanceOf(Date);
+    expect(Date.now() - (oldest as Date).getTime()).toBeLessThan(60_000);
+    await drain();
+    expect(await quickRelay.oldestUnrelayedAt()).toBeNull();
   });
 
   it("does not copy a row twice", async () => {
