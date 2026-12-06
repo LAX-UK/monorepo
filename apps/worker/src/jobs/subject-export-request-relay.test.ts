@@ -71,7 +71,7 @@ describe("the relay observer", () => {
     const observer = vi.fn();
     const relayBatch = vi.fn().mockResolvedValue({ relayed: 0, cursor: 0 });
     await runIdentityOutboxRelayJob({
-      identityOutboxRelayRepo: { relayBatch, oldestUnrelayedAt: vi.fn() },
+      identityOutboxRelayRepo: { relayBatch, stalledSince: vi.fn() },
       log: { debug: vi.fn() } as never,
       observer,
     });

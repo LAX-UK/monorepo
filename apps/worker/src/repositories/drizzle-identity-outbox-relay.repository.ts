@@ -31,20 +31,24 @@ export class DrizzleIdentityOutboxRelayRepository implements IIdentityOutboxRela
     private readonly fence: OutboxWriterFence = createOutboxWriterFence(),
   ) {}
 
-  async oldestUnrelayedAt(): Promise<Date | null> {
-    const [row] = await this.db
+  async stalledSince(): Promise<Date | null> {
+    const [state] = await this.db
+      .select({
+        cursor: projectorState.lastProcessedEventId,
+        movedAt: projectorState.updatedAt,
+      })
+      .from(projectorState)
+      .where(eq(projectorState.projectorName, IDENTITY_LIFECYCLE_OUTBOX_RELAY_PROJECTOR));
+    const [waiting] = await this.db
       .select({ oldest: sql<Date | null>`min(${identityLifecycleOutbox.occurredAt})` })
       .from(identityLifecycleOutbox)
-      .where(
-        gt(
-          identityLifecycleOutbox.id,
-          sql`coalesce((
-            select ${projectorState.lastProcessedEventId} from ${projectorState}
-             where ${projectorState.projectorName} = ${IDENTITY_LIFECYCLE_OUTBOX_RELAY_PROJECTOR}
-          ), 0)`,
-        ),
-      );
-    return row?.oldest ? new Date(row.oldest) : null;
+      .where(gt(identityLifecycleOutbox.id, state?.cursor ?? 0));
+    if (!waiting?.oldest) return null;
+    // The later of the cursor's last move and when the oldest waiting row was written: a backlog
+    // being worked through keeps moving the cursor, and a row that arrives after a long quiet
+    // spell has only just started waiting.
+    const written = new Date(waiting.oldest);
+    return state && state.movedAt.getTime() > written.getTime() ? state.movedAt : written;
   }
 
   async relayBatch(observer?: IdentityOutboxRelayObserver): Promise<IdentityOutboxRelayResult> {
@@ -83,7 +87,7 @@ export class DrizzleIdentityOutboxRelayRepository implements IIdentityOutboxRela
           await tx
             .update(projectorState)
             .set({
-              updatedAt: new Date(),
+              // `updatedAt` is left alone: it says when the cursor last moved.
               lastError: `identity_outbox_relay_waiting_for_writers: ${fenced.blockers.length} open outbox writer(s) held the batch back`,
             })
             .where(eq(projectorState.projectorName, IDENTITY_LIFECYCLE_OUTBOX_RELAY_PROJECTOR));

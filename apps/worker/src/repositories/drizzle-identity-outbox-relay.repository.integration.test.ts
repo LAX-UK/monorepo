@@ -248,16 +248,16 @@ describe.skipIf(!ownerUrl || !workerUrl)("identity outbox relay (integration)", 
     expect(cleared?.lastError).toBeNull();
   });
 
-  it("reports the age of the oldest row not yet copied, and nothing once caught up", async () => {
+  it("reports since when rows have waited with the cursor still, and nothing once caught up", async () => {
     await drain();
-    expect(await quickRelay.oldestUnrelayedAt()).toBeNull();
+    expect(await quickRelay.stalledSince()).toBeNull();
     const a = await writer();
     await insertRow(a, newSubject());
-    const oldest = await quickRelay.oldestUnrelayedAt();
+    const oldest = await quickRelay.stalledSince();
     expect(oldest).toBeInstanceOf(Date);
     expect(Date.now() - (oldest as Date).getTime()).toBeLessThan(60_000);
     await drain();
-    expect(await quickRelay.oldestUnrelayedAt()).toBeNull();
+    expect(await quickRelay.stalledSince()).toBeNull();
   });
 
   it("does not copy a row twice", async () => {

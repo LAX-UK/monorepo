@@ -42,6 +42,22 @@ describe("interval loop", () => {
     expect(step).toHaveBeenCalledTimes(1);
   });
 
+  it("waits for the run in progress when stopped", async () => {
+    vi.useFakeTimers();
+    const events: string[] = [];
+    const step = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      events.push("step done");
+    });
+    const loop = createIntervalLoop({ name: "probe", step, intervalMs: 100, log });
+    loop.start();
+    await vi.advanceTimersByTimeAsync(100);
+    const stopping = loop.stop().then(() => events.push("stopped"));
+    await vi.advanceTimersByTimeAsync(1_000);
+    await stopping;
+    expect(events).toEqual(["step done", "stopped"]);
+  });
+
   it("keeps one loop's slow step from delaying another", async () => {
     vi.useFakeTimers();
     const slow = vi.fn(() => new Promise<void>(() => undefined));

@@ -31,6 +31,9 @@ export type IdentityOutboxRelayObserver = (
 
 export type IIdentityOutboxRelayRepository = {
   relayBatch(observer?: IdentityOutboxRelayObserver): Promise<IdentityOutboxRelayResult>;
-  /** When the oldest row the relay has not copied yet was written, or null when it is caught up. */
-  oldestUnrelayedAt(): Promise<Date | null>;
+  /**
+   * Since when rows have been waiting without the cursor moving, or null when the relay is
+   * caught up. A backlog the relay is working through is not a stall, however old its rows are.
+   */
+  stalledSince(): Promise<Date | null>;
 };

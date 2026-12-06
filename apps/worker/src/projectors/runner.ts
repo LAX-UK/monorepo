@@ -53,8 +53,7 @@ export function createProjectorRunner(options: {
       projectorLoop.start();
     },
     async stop() {
-      relayLoop?.stop();
-      projectorLoop.stop();
+      await Promise.all([relayLoop?.stop(), projectorLoop.stop()]);
     },
   };
 }

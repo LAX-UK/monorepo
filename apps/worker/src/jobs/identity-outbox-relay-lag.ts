@@ -5,7 +5,7 @@ export const RELAY_LAG_ALERT_AFTER_MS = 5 * 60_000;
 export const RELAY_LAG_REPEAT_ALERT_EVERY_MS = 30 * 60_000;
 
 export type RelayLagVerdict = {
-  /** Age of the oldest row not yet copied, in milliseconds; zero when caught up. */
+  /** How long rows have waited without the cursor moving, in milliseconds; zero when caught up. */
   lagMs: number;
   lagging: boolean;
   /** True when this check should raise (or raise again) the alert. */
@@ -13,11 +13,12 @@ export type RelayLagVerdict = {
 };
 
 export type RelayLagWatch = {
-  assess(oldestUnrelayedAt: Date | null): RelayLagVerdict;
+  assess(stalledSince: Date | null): RelayLagVerdict;
 };
 
 /**
- * Judges how far the relay trails the outbox. A row waiting longer than the threshold means the
+ * Judges whether the relay has stalled. Rows waiting longer than the threshold with the cursor not
+ * moving means the
  * relay is stuck behind a writer, failing, or not running, which nothing else would show: the
  * events it carries (a new account, a merge, an erasure) simply do not arrive. The alert is raised
  * once and then repeated at a slower pace, and starts again after the relay has caught up.
@@ -32,9 +33,9 @@ export function createRelayLagWatch(options: {
   let lastAlertAt: number | null = null;
 
   return {
-    assess(oldestUnrelayedAt) {
+    assess(stalledSince) {
       const now = options.now().getTime();
-      const lagMs = oldestUnrelayedAt ? Math.max(0, now - oldestUnrelayedAt.getTime()) : 0;
+      const lagMs = stalledSince ? Math.max(0, now - stalledSince.getTime()) : 0;
       const lagging = lagMs > alertAfterMs;
       if (!lagging) {
         lastAlertAt = null;

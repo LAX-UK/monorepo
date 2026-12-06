@@ -5,14 +5,18 @@ import type {
   MergeAccountTimes,
 } from "../interfaces/lax-auctions-merge-account.reader.js";
 import type { ProjectorDbConnection } from "../interfaces/worker-db.types.js";
-
-/** The projector whose progress says whether the directory has seen an event. */
-export const BID_IDENTITY_DIRECTORY_CURSOR = "bid_identity_directory";
+import { BID_IDENTITY_DIRECTORY_PROJECTOR } from "../projectors/bid-identity-directory.js";
 
 export class DrizzleLaxAuctionsMergeAccountReader implements ILaxAuctionsMergeAccountReader {
   constructor(private readonly db: ProjectorDbConnection) {}
 
   async read(subjectIds: readonly string[], eventId: number): Promise<MergeAccountTimes> {
+    // The directory's progress is read first: whatever it has applied by then is in the rows read
+    // next, so "reached the event" never claims more than the rows show.
+    const [cursor] = await this.db
+      .select({ last: projectorState.lastProcessedEventId })
+      .from(projectorState)
+      .where(eq(projectorState.projectorName, BID_IDENTITY_DIRECTORY_PROJECTOR));
     const rows = await this.db
       .select({
         subjectId: bidIdentityDirectory.subjectId,
@@ -20,10 +24,6 @@ export class DrizzleLaxAuctionsMergeAccountReader implements ILaxAuctionsMergeAc
       })
       .from(bidIdentityDirectory)
       .where(inArray(bidIdentityDirectory.subjectId, [...subjectIds]));
-    const [cursor] = await this.db
-      .select({ last: projectorState.lastProcessedEventId })
-      .from(projectorState)
-      .where(eq(projectorState.projectorName, BID_IDENTITY_DIRECTORY_CURSOR));
     return {
       createdAt: new Map(rows.map((row) => [row.subjectId, row.identityCreatedAt])),
       directoryReachedEvent: (cursor?.last ?? 0) >= eventId,

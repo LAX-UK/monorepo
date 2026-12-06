@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   LAX_AUCTIONS_USE_EVENT_TYPES,
   LAX_AUCTIONS_USE_PROJECTOR,
+  LaxAuctionsUseNotReady,
   type LaxAuctionsUseProjectorPorts,
   applyLaxAuctionsUseEvent,
   processLaxAuctionsUse,
@@ -135,9 +136,7 @@ describe("lax auctions use projector", () => {
         createdAt: new Map([["keep", KEEP_CREATED]]),
         directoryReachedEvent: false,
       });
-      await expect(runMerge(p)).rejects.toThrow(
-        "lax_auctions_use_merge_waiting_for_identity_directory",
-      );
+      await expect(runMerge(p)).rejects.toBeInstanceOf(LaxAuctionsUseNotReady);
     });
 
     it("refuses a merge of an account into itself", async () => {
@@ -221,6 +220,43 @@ describe("processLaxAuctionsUse", () => {
     );
     expect(c.use.recordJoined).toHaveBeenCalledTimes(1);
     expect(c.projectorStateRepo.advanceCursor).toHaveBeenCalledWith(LAX_AUCTIONS_USE_PROJECTOR, 11);
+  });
+
+  it("waits behind a stuck directory for many ticks without recording a failure or skipping", async () => {
+    const mergeRow = row(12, "user.identity_merged", {
+      schemaVersion: 1,
+      subjectId: "keep",
+      retiredSubjectId: "retire",
+      mergedAt: "2027-02-01T10:00:00Z",
+    });
+    const c = context([
+      joinedRow(11, "2027-01-12T09:00:00Z"),
+      mergeRow,
+      joinedRow(13, "2027-01-12T10:00:00Z"),
+    ]);
+    const use = {
+      recordJoined: vi.fn(),
+      deleteForSubject: vi.fn(),
+      // Like the repository: calls back for the times once the retired record is found.
+      foldMerged: vi.fn((merge: { resolveCreatedAt: () => Promise<unknown> }) =>
+        merge.resolveCreatedAt(),
+      ),
+    };
+    const stuck = {
+      read: vi.fn().mockResolvedValue({ createdAt: new Map(), directoryReachedEvent: false }),
+    };
+    (c.ctx as { laxAuctionsUseIn: unknown }).laxAuctionsUseIn = () => ({ use, accounts: stuck });
+    (c.ctx as unknown as { log: unknown }).log = { debug: vi.fn() };
+
+    for (let tick = 0; tick < 8; tick++) await processLaxAuctionsUse(c.ctx);
+
+    expect(c.projectorFailureRecorder.record).not.toHaveBeenCalled();
+    expect(use.foldMerged).toHaveBeenCalledTimes(8);
+    // The event before it was applied once and the cursor stopped just short of the merge.
+    expect(c.projectorStateRepo.advanceCursor).toHaveBeenCalledWith(LAX_AUCTIONS_USE_PROJECTOR, 11);
+    for (const call of c.projectorStateRepo.advanceCursor.mock.calls) {
+      expect(call[1]).toBeLessThan(12);
+    }
   });
 
   it("moves past a poison event the failure recorder says to skip", async () => {

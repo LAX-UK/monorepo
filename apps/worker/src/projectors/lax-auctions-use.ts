@@ -16,6 +16,18 @@ export const LAX_AUCTIONS_USE_EVENT_TYPES = [
   "user.identity_deleted",
 ] as const;
 
+/**
+ * The projector cannot apply an event yet because something it reads has not caught up. It is
+ * not a failure: the batch stops here and the event is tried again on the next run, without
+ * counting toward skipping it as a poison event.
+ */
+export class LaxAuctionsUseNotReady extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = "LaxAuctionsUseNotReady";
+  }
+}
+
 export type LaxAuctionsUseProjectorPorts = {
   use: ILaxAuctionsUseRepository;
   accounts: ILaxAuctionsMergeAccountReader;
@@ -62,7 +74,9 @@ export async function applyLaxAuctionsUseEvent(
           // simply not be there yet: retry. If it has, an account was erased and the times are
           // gone for good, so the retired record is dropped.
           if (!found.directoryReachedEvent) {
-            throw new Error("lax_auctions_use_merge_waiting_for_identity_directory");
+            throw new LaxAuctionsUseNotReady(
+              "lax_auctions_use_merge_waiting_for_identity_directory",
+            );
           }
           return null;
         },
@@ -104,6 +118,10 @@ export async function processLaxAuctionsUse(ctx: ProjectorRunContext): Promise<v
       );
       maxId = row.id;
     } catch (err) {
+      if (err instanceof LaxAuctionsUseNotReady) {
+        log.debug({ eventId: row.id, reason: err.message }, "lax_auctions_use_waiting");
+        break;
+      }
       const failure = await projectorFailureRecorder.record({
         log,
         projectorName: LAX_AUCTIONS_USE_PROJECTOR,

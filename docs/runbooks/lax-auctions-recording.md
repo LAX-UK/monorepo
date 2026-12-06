@@ -28,8 +28,10 @@ outbox, so a row that commits late is not skipped.
   with the writer's backend id and how long its transaction has been open, and the reason is stored
   on the relay's `projector_state` row (`identity_lifecycle_outbox_relay`). It clears when the relay
   next copies a batch.
-- If the oldest row not yet copied is more than five minutes old, the worker logs an error and
-  reports `identity_outbox_relay_lagging` to Sentry, then repeats every thirty minutes while it
-  lasts. The age is also the gauge `auction_identity_outbox_relay_lag_seconds`.
+- If rows have waited for more than five minutes with the relay's cursor not moving, the worker
+  logs an error and reports `identity_outbox_relay_lagging` to Sentry, then repeats every thirty
+  minutes while it lasts. A large backlog that the relay is working through does not alert. The
+  wait is also the gauge `auction_identity_outbox_relay_lag_seconds`. The check runs even when the
+  relay itself keeps failing.
 - A writer that stays open for minutes is a stuck transaction. Find it by the backend id in the log
   (`pg_stat_activity`) and end it only after checking what it is doing.

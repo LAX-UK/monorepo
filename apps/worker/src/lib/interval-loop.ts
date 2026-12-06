@@ -13,9 +13,9 @@ export function createIntervalLoop(options: {
 }) {
   let stopped = false;
   let timer: NodeJS.Timeout | undefined;
+  let current: Promise<void> = Promise.resolve();
 
-  async function loop(): Promise<void> {
-    if (stopped) return;
+  async function run(): Promise<void> {
     try {
       await options.step();
     } catch (err) {
@@ -24,13 +24,20 @@ export function createIntervalLoop(options: {
     if (!stopped) timer = setTimeout(loop, options.intervalMs);
   }
 
+  function loop(): void {
+    if (stopped) return;
+    current = run();
+  }
+
   return {
     start() {
-      void loop();
+      loop();
     },
-    stop() {
+    /** Stops further runs and resolves once the run in progress, if any, has finished. */
+    async stop() {
       stopped = true;
       if (timer) clearTimeout(timer);
+      await current;
     },
   };
 }

@@ -4,12 +4,10 @@ import { bidIdentityDirectory, laxAuctionsUse, projectorState } from "@auction/d
 import { DrizzleLaxAuctionsUseRepository } from "@auction/persistence/repositories";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import {
-  BID_IDENTITY_DIRECTORY_CURSOR,
-  DrizzleLaxAuctionsMergeAccountReader,
-} from "../repositories/drizzle-lax-auctions-merge-account.reader.js";
+import { DrizzleLaxAuctionsMergeAccountReader } from "../repositories/drizzle-lax-auctions-merge-account.reader.js";
 import type { WorkerDb } from "../workers/types.js";
-import { applyLaxAuctionsUseEvent } from "./lax-auctions-use.js";
+import { BID_IDENTITY_DIRECTORY_PROJECTOR } from "./bid-identity-directory.js";
+import { LaxAuctionsUseNotReady, applyLaxAuctionsUseEvent } from "./lax-auctions-use.js";
 import type { ProjectorDbConnection } from "./lib/projector.types.js";
 
 const workerUrl = process.env.DATABASE_URL_WORKER;
@@ -53,7 +51,7 @@ describe.skipIf(!workerUrl)("lax auctions use projector (integration)", { timeou
   async function directoryAt(tx: ProjectorDbConnection, lastProcessedEventId: number) {
     await tx
       .insert(projectorState)
-      .values({ projectorName: BID_IDENTITY_DIRECTORY_CURSOR, lastProcessedEventId })
+      .values({ projectorName: BID_IDENTITY_DIRECTORY_PROJECTOR, lastProcessedEventId })
       .onConflictDoUpdate({
         target: projectorState.projectorName,
         set: { lastProcessedEventId },
@@ -188,9 +186,7 @@ describe.skipIf(!workerUrl)("lax auctions use projector (integration)", { timeou
       const retire = `lax-use-${randomUUID()}`;
       await directoryAt(tx, EVENT_ID - 1);
       await new DrizzleLaxAuctionsUseRepository(tx as never).recordJoined(retire, at(12));
-      await expect(apply(tx, merged(keep, retire))).rejects.toThrow(
-        "lax_auctions_use_merge_waiting_for_identity_directory",
-      );
+      await expect(apply(tx, merged(keep, retire))).rejects.toBeInstanceOf(LaxAuctionsUseNotReady);
       expect(await rowOf(tx, retire)).toBeDefined();
     });
   });
