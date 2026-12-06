@@ -313,6 +313,19 @@ describe("authorise: recording the sign-in", () => {
     expect(record).toHaveBeenCalledExactlyOnceWith("u1");
   });
 
+  it("still returns the redirect when the recorder throws", async () => {
+    const { svc, record } = service({
+      recorder: () => {
+        throw new Error("boom");
+      },
+    });
+    expect(await svc.authorise(query, new Headers())).toMatchObject({
+      kind: "redirect",
+      step: "token_issued",
+    });
+    expect(record).toHaveBeenCalledOnce();
+  });
+
   it.each<[string, Parameters<typeof service>[0]]>([
     ["a signed-out person", { session: false }],
     ["an unconfirmed email", { subject: { ...subject, emailVerified: false } }],

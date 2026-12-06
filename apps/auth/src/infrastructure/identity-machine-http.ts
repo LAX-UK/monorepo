@@ -46,6 +46,8 @@ async function identityMachineRequest(
   const doFetch = options.fetch ?? globalThis.fetch;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs);
+  // A pending timer must never keep the process alive.
+  timeout.unref?.();
   try {
     const response = await doFetch(`${baseUrl.replace(/\/$/, "")}${path}`, {
       method: request.method,
