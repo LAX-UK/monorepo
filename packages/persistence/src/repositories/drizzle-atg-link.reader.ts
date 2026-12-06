@@ -19,7 +19,7 @@ import {
   resolveSaleSellingPlatform,
   toAtgSaleSellingSummary,
 } from "@auction/types";
-import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
 import type { IAtgLinkReader } from "../interfaces/index.js";
 import { atgLotEndedSql, atgLotSoldSql } from "./atg-lot-link.sql.js";
 
@@ -33,6 +33,17 @@ type OwnershipRow = ResolveSaleSellingPlatformInput & {
   atgWhiteLabelUrl: string | null;
   atgSaleroomUrl: string | null;
   atgHasSyncError: boolean;
+  atgAuctionType: AtgAuctionType;
+  atgPublishedAt: string | null;
+  atgClosedAt: string | null;
+  atgLastPolledAt: string | null;
+  atgRemoteCheckedAt: string | null;
+  atgRemotePublished: boolean | null;
+  atgRemoteMissingAt: string | null;
+  atgRemoteStartsAt: string | null;
+  atgRemoteEndsAt: string | null;
+  saleStartTime: string;
+  saleEndTime: string | null;
 };
 
 export class DrizzleAtgLinkReader implements IAtgLinkReader {
@@ -133,9 +144,41 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgWhiteLabelUrl: row.atgWhiteLabelUrl,
         atgSaleroomUrl: row.atgSaleroomUrl,
         atgHasSyncError: row.atgHasSyncError,
+        atgApprovedAt: row.atgApprovedAt,
+        atgAuctionType: row.atgAuctionType,
+        atgPublishedAt: row.atgPublishedAt,
+        atgClosedAt: row.atgClosedAt,
+        atgLastPolledAt: row.atgLastPolledAt,
+        atgRemoteCheckedAt: row.atgRemoteCheckedAt,
+        atgRemotePublished: row.atgRemotePublished,
+        atgRemoteMissingAt: row.atgRemoteMissingAt,
+        atgRemoteStartsAt: row.atgRemoteStartsAt,
+        atgRemoteEndsAt: row.atgRemoteEndsAt,
+        saleStartTime: row.saleStartTime,
+        saleEndTime: row.saleEndTime,
       });
     }
     return out;
+  }
+
+  async getPolledSaleOwnerships(closedSince: Date): Promise<Map<string, AtgSaleOwnershipSnapshot>> {
+    const rows = await this.db
+      .select({ saleId: atgAuctionLink.saleId })
+      .from(atgAuctionLink)
+      .innerJoin(sale, eq(sale.id, atgAuctionLink.saleId))
+      .where(
+        and(
+          saleNotDeleted(),
+          or(
+            eq(atgAuctionLink.remoteStatus, "published"),
+            and(
+              eq(atgAuctionLink.remoteStatus, "closed"),
+              gte(atgAuctionLink.closedAt, closedSince),
+            ),
+          ),
+        ),
+      );
+    return this.getSaleOwnerships(rows.map((row) => row.saleId));
   }
 
   async getSaleSellingSummaries(saleIds: string[]): Promise<Map<string, AtgSaleSellingSummary>> {
@@ -189,6 +232,8 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       .select({
         saleId: sale.id,
         saleStatus: sale.status,
+        saleStartTime: sale.startTime,
+        saleEndTime: sale.endTime,
         remoteStatus: atgAuctionLink.remoteStatus,
         atgAuctionId: atgAuctionLink.atgAuctionId,
         approvedAt: atgAuctionLink.atgApprovedAt,
@@ -196,6 +241,15 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         whiteLabelUrl: atgAuctionLink.whiteLabelUrl,
         saleroomUrl: atgAuctionLink.saleroomUrl,
         lastError: atgAuctionLink.lastError,
+        auctionType: atgAuctionLink.auctionType,
+        publishedAt: atgAuctionLink.publishedAt,
+        closedAt: atgAuctionLink.closedAt,
+        lastPolledAt: atgAuctionLink.lastPolledAt,
+        remoteCheckedAt: atgAuctionLink.remoteCheckedAt,
+        remotePublished: atgAuctionLink.remotePublished,
+        remoteMissingAt: atgAuctionLink.remoteMissingAt,
+        remoteStartsAt: atgAuctionLink.remoteStartsAt,
+        remoteEndsAt: atgAuctionLink.remoteEndsAt,
       })
       .from(sale)
       .leftJoin(atgAuctionLink, eq(atgAuctionLink.saleId, sale.id))
@@ -230,6 +284,18 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
           (row.distribution as AtgDistribution | null) ?? DEFAULT_ATG_SALE_SETTINGS.distribution,
         atgSaleroomUrl: row.saleroomUrl ?? null,
         atgHasSyncError: Boolean(row.lastError),
+        atgAuctionType:
+          (row.auctionType as AtgAuctionType | null) ?? DEFAULT_ATG_SALE_SETTINGS.auctionType,
+        atgPublishedAt: iso(row.publishedAt ?? null),
+        atgClosedAt: iso(row.closedAt ?? null),
+        atgLastPolledAt: iso(row.lastPolledAt ?? null),
+        atgRemoteCheckedAt: iso(row.remoteCheckedAt ?? null),
+        atgRemotePublished: row.remotePublished ?? null,
+        atgRemoteMissingAt: iso(row.remoteMissingAt ?? null),
+        atgRemoteStartsAt: iso(row.remoteStartsAt ?? null),
+        atgRemoteEndsAt: iso(row.remoteEndsAt ?? null),
+        saleStartTime: row.saleStartTime.toISOString(),
+        saleEndTime: iso(row.saleEndTime ?? null),
       });
     }
     return out;
@@ -264,14 +330,18 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         remoteStatus: atgLotLink.status,
         sold: atgLotLink.sold,
         hammerPrice: atgLotLink.hammerPrice,
+        numberOfBids: atgLotLink.numberOfBids,
       })
       .from(atgLotLink)
+      // A lot moved to another sale is no longer one of this sale's lots on ATG.
+      .innerJoin(lot, and(eq(lot.id, atgLotLink.lotId), eq(lot.saleId, atgLotLink.saleId)))
       .where(inArray(atgLotLink.saleId, saleIds));
     for (const row of rows) {
       const outcome = atgLotOutcome(row);
       out.set(row.lotId, {
         outcome,
         hammerPrice: outcome === "sold" ? row.hammerPrice : null,
+        numberOfBids: row.numberOfBids ?? 0,
       });
     }
     return out;

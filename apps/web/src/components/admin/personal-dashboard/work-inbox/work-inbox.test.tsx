@@ -192,3 +192,59 @@ describe("work inbox queue panel", () => {
     expect(within(panel).getByRole("link", { name: "Open full page" })).toBeVisible();
   });
 });
+
+describe("the ATG rows of the work inbox", () => {
+  const atgRow: AdminWorkItem = {
+    id: "atg-attention-ready_to_close",
+    kind: "atg_sale_attention",
+    domain: "saleroom",
+    title: "1 sale has finished bidding on ATG",
+    subtitle: "Close on ATG",
+    href: "/admin/sales/s1/atg",
+    saleId: "s1",
+    createdAt: "2026-12-12T10:00:00.000Z",
+    sourceUpdatedAt: "2026-12-12T10:00:00.000Z",
+    dueAt: null,
+    severity: "high",
+    assignedToUserId: null,
+    actions: [],
+  };
+  const otherRow: AdminWorkItem = {
+    ...atgRow,
+    id: "reg-1",
+    kind: "sale_registration",
+    title: "A registration to approve",
+    subtitle: null,
+    href: "/admin/sales/s1/registrations",
+    actions: ["approve_registration"],
+  };
+
+  function renderRows() {
+    return render(
+      <StaffTooltipProvider>
+        <StaffAccessProvider access={{ can: () => true, roleLabel: "Sales" } as never}>
+          <WorkInbox
+            items={[atgRow, otherRow]}
+            counts={{ total: 2, byDomain: { saleroom: 2 } }}
+            areas={["saleroom"]}
+            area="all"
+            assignment="all"
+            actorUserId="u1"
+          />
+        </StaffAccessProvider>
+      </StaffTooltipProvider>,
+    );
+  }
+
+  it("has no menu, and a dash for its due date, while other rows keep both", () => {
+    renderRows();
+    const atg = screen.getAllByText("1 sale has finished bidding on ATG")[0]?.closest("tr");
+    const other = screen.getAllByText("A registration to approve")[0]?.closest("tr");
+    if (!atg || !other) throw new Error("rows missing");
+    expect(within(atg).queryByRole("button", { name: /Actions for/ })).not.toBeInTheDocument();
+    // No date of its own: the row does not borrow the moment it was built for the Due column.
+    expect(within(atg).queryByText(/12 Dec/)).not.toBeInTheDocument();
+    expect(within(other).getByRole("button", { name: /Actions for/ })).toBeInTheDocument();
+    expect(within(other).getByText(/12 Dec/)).toBeInTheDocument();
+  });
+});

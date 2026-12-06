@@ -169,6 +169,14 @@ const envSchema = z
     /** ATG White Label sync: the API only enqueues `atg-sync` jobs; the worker calls ATG. */
     ATG_SYNC_ENABLED: z.preprocess(parseOptionalBooleanFlag, z.boolean().default(false)),
     /**
+     * The day LAX Auctions recording starts (an ISO date-time), the same value in the API and the
+     * worker. Empty means not started: sign-ins and joined events are not recorded.
+     */
+    LAX_AUCTIONS_RECORDING_FROM: z.preprocess(
+      emptyToUndefined,
+      z.string().datetime({ offset: true }).optional(),
+    ),
+    /**
      * Charge an accepted courier quote in the same payment as the invoice it belongs to. Stays off
      * until operations confirm a quote may be charged before the lot is released and the
      * accountant confirms how VAT applies to delivery; until then delivery is paid separately.
@@ -507,6 +515,13 @@ const envSchema = z
     DISABLE_BIDDING: z.preprocess((v) => v === "true" || v === true, z.boolean()).default(false),
     /** Skip Stripe transfer initiation inside bulk payout settlement cron. */
     DISABLE_PAYOUT_SETTLEMENT: z
+      .preprocess((v) => v === "true" || v === true, z.boolean())
+      .default(false),
+    /**
+     * Allow the scheduled bulk payout run. Off by default: the internal run endpoint refuses with
+     * `automatic_payouts_off` and sends nothing. Set it to the same value as the worker's.
+     */
+    PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED: z
       .preprocess((v) => v === "true" || v === true, z.boolean())
       .default(false),
     /** When true, admin lot/sale inventory APIs reject new non-English `auction_type` values (DB enum unchanged). */

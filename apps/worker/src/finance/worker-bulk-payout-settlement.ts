@@ -1,6 +1,7 @@
-import type {
-  BulkSettlementWithTransfersResult,
-  FinanceRuntimeEnv,
+import {
+  type BulkSettlementWithTransfersResult,
+  type FinanceRuntimeEnv,
+  decideAutomaticPayoutRun,
 } from "@auction/finance-runtime";
 import type { Redis } from "ioredis";
 import type pino from "pino";
@@ -8,6 +9,14 @@ import type { createWorkerPayoutSettlementContext } from "./create-worker-payout
 
 export const BULK_PAYOUT_SETTLEMENT_LOCK_KEY = "payout:settlement:lock";
 const BULK_PAYOUT_SETTLEMENT_LOCK_TTL_SEC = 30 * 60;
+
+/** The payout kill switch (`DISABLE_PAYOUT_SETTLEMENT`) is on: the run does nothing. */
+export class PayoutSettlementDisabledError extends Error {
+  constructor() {
+    super("payout_settlement_disabled");
+    this.name = "PayoutSettlementDisabledError";
+  }
+}
 
 export type WorkerPayoutSettlementContext = ReturnType<typeof createWorkerPayoutSettlementContext>;
 
@@ -21,9 +30,15 @@ export async function runWorkerBulkPayoutSettlement(input: {
   redis: Redis;
   log: pino.Logger;
   settlement: WorkerPayoutSettlementContext;
+  /** Whether the environment allows the scheduled run; false refuses it before anything runs. */
+  automaticEnabled: boolean;
 }): Promise<WorkerBulkPayoutSettlementResult> {
+  const decision = decideAutomaticPayoutRun({ automaticEnabled: input.automaticEnabled });
+  if (!decision.allowed) {
+    throw new Error(decision.reason);
+  }
   if (input.env.DISABLE_PAYOUT_SETTLEMENT) {
-    throw new Error("payout_settlement_disabled");
+    throw new PayoutSettlementDisabledError();
   }
   if (!input.env.STRIPE_SECRET_KEY) {
     throw new Error("stripe_secret_key_required_for_bulk_settlement");

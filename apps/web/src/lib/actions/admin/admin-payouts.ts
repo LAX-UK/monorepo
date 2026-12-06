@@ -49,7 +49,7 @@ export async function adminMarkPayoutPaidResultAction(
     const stripeTransferId = input.stripeTransferId.trim();
     const reason = input.reason.trim();
     if (!id) return actionFailure("Missing payout");
-    if (!stripeTransferId) return actionFailure("Enter the Stripe transfer ID.");
+    if (!stripeTransferId) return actionFailure("Enter the payment reference.");
     if (reason.length < NOTE_MIN) {
       return actionFailure(`Enter a reason of at least ${NOTE_MIN} characters.`);
     }
@@ -115,6 +115,67 @@ export async function adminReversePayoutResultAction(
       body: JSON.stringify({ reason, confirmationPhrase: payoutReversalConfirmationPhrase(id) }),
     });
     const result = await payoutCallResult(res, "The payout could not be reversed.");
+    if (!result.ok) return result;
+    revalidatePath("/admin/payouts");
+    return actionSuccess();
+  });
+}
+
+/**
+ * Sends a one-sale payout through its Stripe transfer. The request carries the net the person saw
+ * in the dialog, so the API refuses it if the payout moved since. The API's own words are kept
+ * for a refusal, with its reason as the error code so the dialog can say what to do next.
+ */
+export async function adminSendPayoutNowResultAction(
+  payoutId: string,
+  input: { expectedNetAmount: string; note?: string; idempotencyKey?: string },
+): Promise<ActionResult<void>> {
+  return instrumentServerAction("adminSendPayoutNowResultAction", async () => {
+    const denied = await denyUnlessAdminCapability(FINANCE_ACCESS);
+    if (denied) return denied;
+    const id = payoutId.trim();
+    const note = input.note?.trim() ?? "";
+    if (!id) return actionFailure("Missing payout");
+    if (!SIGNED_AMOUNT.test(input.expectedNetAmount)) return actionFailure("Missing payout amount");
+    const res = await authedServerFetch(`/admin/payouts/${encodeURIComponent(id)}/send-now`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...idempotencyHeader(input.idempotencyKey) },
+      body: JSON.stringify({
+        expectedNetAmount: input.expectedNetAmount,
+        ...(note ? { note } : {}),
+      }),
+    });
+    if (res.status === 409) {
+      const body = (await res.json().catch(() => ({}))) as {
+        error?: unknown;
+        code?: unknown;
+        message?: unknown;
+      };
+      // The send route answers `{ error: reason, message }`; the idempotency guard answers
+      // `{ error: text, code }`, for a repeat while the first press is still being processed.
+      const code =
+        typeof body.code === "string"
+          ? body.code
+          : typeof body.error === "string"
+            ? body.error
+            : undefined;
+      const message =
+        typeof body.message === "string" && body.message
+          ? body.message
+          : code === "idempotency_in_progress"
+            ? "This payment is already being processed. Check the payout before doing anything else."
+            : "The payout could not be sent. Check the payout before trying again.";
+      return actionFailure(message, undefined, 409, code);
+    }
+    // A server error may come after the transfer went out, so it never claims nothing was sent.
+    if (res.status >= 500) {
+      return actionFailure(
+        "We couldn't confirm what happened. Check the payout before trying again.",
+        undefined,
+        res.status,
+      );
+    }
+    const result = await payoutCallResult(res, "The payout could not be sent.");
     if (!result.ok) return result;
     revalidatePath("/admin/payouts");
     return actionSuccess();

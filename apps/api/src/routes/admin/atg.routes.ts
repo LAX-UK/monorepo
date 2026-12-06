@@ -12,7 +12,7 @@ import type { IAtgAdminService } from "../../services/interfaces/atg-admin-servi
 import type { AdminHono } from "./_shared.js";
 
 const saleActionParamSchema = saleIdParamSchema.extend({
-  action: z.enum(["push", "publish", "close"]),
+  action: z.enum(["push", "publish", "close", "poll"]),
 });
 
 const jobIdParamSchema = z.object({ jobId: z.string().min(1) });
@@ -68,6 +68,11 @@ export function attachAdminAtgRoutes(platform: AdminHono, atg: IAtgAdminService)
       }
       return c.json({ data: { jobId, state } });
     },
+  );
+
+  // Sales waiting on staff (ready to close, changed on ATG, not confirmed, no lots), for the Sales list.
+  platform.get("/integrations/atg/attention", async (c) =>
+    c.json({ data: await atg.getAttention() }),
   );
 
   // Where each sale or lot sells, for headers and list markers. Served while ATG sync is off.
@@ -161,7 +166,9 @@ export function attachAdminAtgRoutes(platform: AdminHono, atg: IAtgAdminService)
     zValidator("param", saleActionParamSchema),
     async (c) => {
       const { id, action } = c.req.valid("param");
-      const result = await atg.enqueueSaleAction(id, action);
+      const userId = c.get("userId");
+      if (!userId) return c.json({ error: "Unauthorized", code: "unauthorized" }, 401);
+      const result = await atg.enqueueSaleAction(id, action, userId);
       if (!result.ok) {
         return c.json(
           { error: result.error.message, code: result.error.code },

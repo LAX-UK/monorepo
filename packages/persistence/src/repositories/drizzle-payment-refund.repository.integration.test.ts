@@ -155,8 +155,8 @@ describe.skipIf(!HAS_DB)("payment refund record (integration)", () => {
     for (const payoutId of [first, second, third]) {
       await db.execute(sql`
         insert into payout (id, legal_entity_id, period_start, period_end, gross_amount,
-           platform_fee, stripe_fee, net_amount)
-        values (${payoutId}, ${entity}, now() - interval '1 day', now(), 0, 0, 0, 0)`);
+           platform_fee, stripe_fee, net_amount, status)
+        values (${payoutId}, ${entity}, now() - interval '1 day', now(), 0, 0, 0, 0, 'paid')`);
     }
     await db.execute(sql`
       insert into payout_line (payout_id, payment_id, amount, kind, source_event_id)

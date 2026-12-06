@@ -14,6 +14,12 @@ import {
   loadAdminSaleRegistrationCount,
 } from "@/lib/admin/load-sale-detail";
 import { loadSalesListIds } from "@/lib/admin/sales/load-sales-list-page";
+import { saleAtgActionFacts, saleSetupIsOnAtg } from "@/lib/admin/sales/sale-atg-actions";
+import {
+  saleHeaderStatus,
+  staffStateOfSale,
+  storedSaleOf,
+} from "@/lib/admin/sales/sale-staff-state-of";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { getAdminExpectedGuests } from "@/lib/data/http/admin-expected-guests.server";
 import { getAdminSaleAttention } from "@/lib/data/http/admin-sale-attention.server";
@@ -67,6 +73,15 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       }),
     ),
   ]);
+  const now = new Date();
+  const staffState = staffStateOfSale(bundle, now);
+  const atg = saleAtgActionFacts(
+    staffState.state,
+    staffState.facts,
+    bundle.sale.atgWhiteLabelUrl,
+    now,
+  );
+
   const sellersWithoutPayouts =
     bundle.sale.status === "draft"
       ? await loadSaleSellersWithoutPayouts(bundle.lots, connectRequiredByLotId)
@@ -76,14 +91,17 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
     liveish && pendingRegistrationCount != null && pendingRegistrationCount > 0
       ? pendingRegistrationCount
       : null;
-  const draftSetupReadiness = computeSaleDetailReadiness({
-    saleId: id,
-    sale: bundle.sale,
-    lots: bundle.lots,
-    pendingRegistrationCount: pendingRegs,
-    connectRequiredByLotId,
-    sellersWithoutPayouts,
-  });
+  // A sale ATG owns or still holds is set up on ATG's side: no setup checklist to finish here.
+  const draftSetupReadiness = saleSetupIsOnAtg(staffState.state)
+    ? null
+    : computeSaleDetailReadiness({
+        saleId: id,
+        sale: bundle.sale,
+        lots: bundle.lots,
+        pendingRegistrationCount: pendingRegs,
+        connectRequiredByLotId,
+        sellersWithoutPayouts,
+      });
 
   const deleteBlockers =
     bundle.sale.status === "draft" || bundle.sale.status === "scheduled"
@@ -115,6 +133,8 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       draftSetupReadiness={draftSetupReadiness}
       overviewAttentionCount={overviewAttentionCount}
       selling={selling}
+      atg={atg}
+      stateStatus={saleHeaderStatus(bundle.staff, storedSaleOf(bundle.sale), now)}
       pager={pager}
       linkedEventSlug={linkedEvent?.eventSlug ?? null}
       linkedEventTitle={linkedEvent?.eventTitle ?? null}

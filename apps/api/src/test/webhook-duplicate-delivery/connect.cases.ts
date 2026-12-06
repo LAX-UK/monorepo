@@ -79,4 +79,28 @@ export const connectCases: DeliveryCase[] = [
       return { deliver: () => service.handleTransferEvent(event), effect: reconcile };
     },
   },
+  {
+    name: "transfer to a connected account reversed in part",
+    claimsTable: "processed_stripe_events",
+    claimedEventId: (eventId) => eventId,
+    build(eventId, runner) {
+      const record = vi.fn(async () => ({ known: true, recorded: 1 }));
+      const service = new ConnectTransferWebhookService(
+        runner,
+        stub({ recordTransferReversals: record }),
+      );
+      const event = stripeEvent(eventId, "transfer.reversed", {
+        id: "tr_duplicate_reversal",
+        amount: 5000,
+        amount_reversed: 300,
+        created: 1_700_000_000,
+        metadata: { payoutId: "payout_1" },
+        reversals: {
+          has_more: false,
+          data: [{ id: "trr_duplicate", amount: 300, created: 1_700_000_100 }],
+        },
+      });
+      return { deliver: () => service.handleTransferEvent(event), effect: record };
+    },
+  },
 ];

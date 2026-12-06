@@ -75,6 +75,12 @@ export const INTEGRATION_PAYLOAD_FIELDS: Readonly<Record<string, readonly Allowe
     field("processedAt", "Paid", "time"),
     field("stripeTransferId", "Transfer ID", "id"),
   ],
+  "payout.bill_due": [
+    field("legalEntityId", "Seller ID", "id"),
+    field("netAmount", "Net amount", "pounds"),
+    field("currency", "Currency"),
+    field("status", "Payout status"),
+  ],
   "payout.settlement_created": [
     ...PAYOUT_AMOUNTS,
     field("paymentLineCount", "Payments in the settlement"),
@@ -86,6 +92,10 @@ export const INTEGRATION_PAYLOAD_FIELDS: Readonly<Record<string, readonly Allowe
     field("email", "Email", "email"),
     field("name", "Name", "name"),
     field("source", "Signed up with"),
+  ],
+  "user.lax_auctions_joined": [
+    field("subjectId", "Person ID", "id"),
+    field("joinedAt", "Joined", "time"),
   ],
   "webhook.stripe": STRIPE_WEBHOOK_FIELDS,
   "webhook.xero": [

@@ -2,6 +2,7 @@ import { DEFAULT_COLLECTION_WEEKLY_HOURS } from "@auction/domain";
 import { standardBuyerPremiumBands } from "@auction/validators";
 import * as schema from "../../../schema/index.js";
 import { insertSeedInvoices, penceToPounds } from "../../shared/seed-invoice.js";
+import { recordSeededPaymentsCaptured } from "../../shared/seed-payment-captured.js";
 import { SEED_BUYER_PREMIUM_TERMS } from "../../shared/terms.js";
 import { type DemoPayment, SELLER_COMMISSION_RATE, demoPayment } from "../demo-topup-catalogue.js";
 import { DEMO_PEOPLE } from "../demo-topup-ids.js";
@@ -218,6 +219,20 @@ async function writeSaleContents(context: QueueContext, payments: DemoPayment[])
       paymentGroupId: p.paymentGroupId,
       invoiceId: p.invoice.id,
       createdAt: p.createdAt,
+    })),
+  );
+  // Each captured payment has its capture event, as a real one has.
+  await recordSeededPaymentsCaptured(
+    db,
+    payments.map((p) => ({
+      id: p.id,
+      lotId: p.lotId,
+      buyerId: p.buyerUserId,
+      amount: penceToPounds(p.invoice.totalPence),
+      sellerLegalEntityId: p.sellerEntityId,
+      stripePaymentIntentId: p.paymentGroupId ? DEMO_STRIPE.groupIntent : DEMO_STRIPE.bookingIntent,
+      stripeChargeId: p.paymentGroupId ? DEMO_STRIPE.groupCharge : DEMO_STRIPE.bookingCharge,
+      capturedAt: paidAt,
     })),
   );
 

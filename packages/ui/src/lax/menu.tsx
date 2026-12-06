@@ -85,7 +85,7 @@ export function MenuItem({
     <DropdownMenuItem
       className={cn(
         itemClass,
-        disabledReason && "flex-wrap gap-y-0.5",
+        disabledReason && "group/menu-item flex-wrap gap-y-0.5",
         tone === "danger" &&
           // On its tinted highlight the item takes the danger foreground made for that tint, which
           // keeps 4.5:1 in dark mode; the plain danger red does not.
@@ -101,7 +101,9 @@ export function MenuItem({
           {children}
           {shortcut ? <ShortcutKeys keys={shortcut} className="ml-auto pl-4" /> : null}
           {disabledReason ? (
-            <span className="basis-full pl-6 text-lax-12 text-lax-muted in-data-[lax-density=client]:pl-7">
+            // The reason sits under the label: past the icon column when the item has an icon, flush
+            // with the label when it has none.
+            <span className="basis-full text-lax-12 text-lax-muted group-has-[>svg]/menu-item:pl-6 in-data-[lax-density=client]:group-has-[>svg]/menu-item:pl-7">
               {disabledReason}
             </span>
           ) : null}
@@ -153,6 +155,17 @@ export function MenuLabel({
       className={cn("px-2 pt-2 pb-1 text-lax-12 font-medium text-lax-muted", className)}
       {...props}
     />
+  );
+}
+
+/**
+ * A line of muted text inside a menu that gives the reason a group of disabled items is
+ * disabled. Items point to it with `aria-describedby`, so a screen reader hears the reason on
+ * each one. It is not focusable and is not a menu item.
+ */
+export function MenuNote({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
+  return (
+    <div className={cn("px-2 pt-1.5 pb-0.5 text-lax-12 text-lax-muted", className)} {...props} />
   );
 }
 

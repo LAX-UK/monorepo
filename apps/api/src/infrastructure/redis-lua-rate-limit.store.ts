@@ -41,6 +41,10 @@ export class RedisLuaRateLimitStore implements IRateLimitStore {
     }
   }
 
+  async reset(key: string): Promise<void> {
+    await this.redis.del(key);
+  }
+
   private parseResult(raw: unknown): RateLimitResult {
     const tuple = raw as [number, number];
     const allowedFlag = Number(tuple[0]);

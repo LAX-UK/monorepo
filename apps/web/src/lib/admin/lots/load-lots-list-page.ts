@@ -41,6 +41,7 @@ import {
   type AdminLotSaleContext,
   toAdminLotTableRows,
 } from "@/lib/data/view-models/admin-lots.vm";
+import type { SaleStaffRead } from "@auction/domain";
 import type { CategoryNode } from "@auction/types";
 
 type LotListRow = Awaited<ReturnType<typeof lotsListController.fetch>>["rows"][number];
@@ -68,6 +69,8 @@ export type AdminLotsListPageViewModel = {
   lotFilterOptions: {
     artists: Awaited<ReturnType<typeof getAdminArtistList>>["rows"];
     sales: Awaited<ReturnType<typeof getAdminSalesList>>[number]["sale"][];
+    /** What the staff state rule reads of each sale, so a sale ATG runs is named by its real state. */
+    saleStaffById: ReadonlyMap<string, SaleStaffRead>;
     categories: CategoryNode[];
   };
   connectRequiredByLotId: ReturnType<typeof connectRequiredFromLots> | undefined;
@@ -187,6 +190,13 @@ export async function loadAdminLotsListPage(
       filterOptionsResult[1].status === "fulfilled"
         ? filterOptionsResult[1].value.map((r) => r.sale)
         : [],
+    saleStaffById: new Map(
+      filterOptionsResult[1].status === "fulfilled"
+        ? filterOptionsResult[1].value.flatMap((r) =>
+            r.staff ? [[r.sale.id, r.staff] as const] : [],
+          )
+        : [],
+    ),
     categories: filterOptionsResult[2].status === "fulfilled" ? filterOptionsResult[2].value : [],
   };
 

@@ -59,6 +59,7 @@ function service(
     assurance?: Partial<WhiteLabelAssuranceFacts>;
     signOutOk?: boolean;
     key?: Buffer;
+    recorder?: () => void;
   } = {},
 ) {
   const end = vi.fn(async () => ({ ok: opts.signOutOk !== false, setCookies: ["s=; Max-Age=0"] }));
@@ -66,6 +67,7 @@ function service(
     if (opts.bidder instanceof Error) throw opts.bidder;
     return opts.bidder ?? ready;
   });
+  const record = vi.fn(opts.recorder ?? (() => undefined));
   const svc = new WhiteLabelSignInService({
     config: { ...config, ...(opts.key ? { signingKey: opts.key } : {}) },
     sessions: {
@@ -82,10 +84,11 @@ function service(
     },
     bidders: { read },
     signer: new Hs256TokenSigner(opts.key ?? config.signingKey),
+    recorder: { record },
     signOut: { end },
     now: () => NOW_MS,
   });
-  return { svc, end, read };
+  return { svc, end, read, record };
 }
 
 function part(token: string, index: number): Record<string, unknown> {
@@ -300,6 +303,41 @@ describe("authorise: the person", () => {
     expect(
       await service({ bidder: new Error("boom") }).svc.authorise(query, new Headers()),
     ).toEqual({ kind: "unavailable", cause: "unknown", location: bidPage("service_unavailable") });
+  });
+});
+
+describe("authorise: recording the sign-in", () => {
+  it("tells the recorder once, with the subject, when a token is issued", async () => {
+    const { svc, record } = service();
+    expect(await svc.authorise(query, new Headers())).toMatchObject({ step: "token_issued" });
+    expect(record).toHaveBeenCalledExactlyOnceWith("u1");
+  });
+
+  it("still returns the redirect when the recorder throws", async () => {
+    const { svc, record } = service({
+      recorder: () => {
+        throw new Error("boom");
+      },
+    });
+    expect(await svc.authorise(query, new Headers())).toMatchObject({
+      kind: "redirect",
+      step: "token_issued",
+    });
+    expect(record).toHaveBeenCalledOnce();
+  });
+
+  it.each<[string, Parameters<typeof service>[0]]>([
+    ["a signed-out person", { session: false }],
+    ["an unconfirmed email", { subject: { ...subject, emailVerified: false } }],
+    ["a staff account", { assurance: { isStaff: true } }],
+    ["two-step verification still needed", { assurance: { twoStepRequired: true } }],
+    ["a suspended bidder", { bidder: { status: "suspended" } }],
+    ["missing details", { bidder: { status: "details_required" } }],
+    ["Bid being unavailable", { bidder: new Error("down") }],
+  ])("does not record for %s", async (_name, opts) => {
+    const { svc, record } = service(opts);
+    await svc.authorise(query, new Headers());
+    expect(record).not.toHaveBeenCalled();
   });
 });
 

@@ -1,4 +1,7 @@
-import type { IAdminSaleReadinessReader } from "@auction/persistence/interfaces";
+import type {
+  AdminSaleReadinessSourceRow,
+  IAdminSaleReadinessReader,
+} from "@auction/persistence/interfaces";
 import { type StaffRoles, type UserRole, adminRoutes, canOpenAdminLink } from "@auction/types";
 import type { AdminSaleReadinessRowDto } from "@auction/validators";
 
@@ -20,6 +23,21 @@ export function saleReadinessForViewer(
   }));
 }
 
+/**
+ * A sale ATG owns has its catalogue set up on ATG's side, so its lots are never LAX setup tasks:
+ * no draft lots, photos or estimates to fix. Every other sale reads as it is.
+ */
+function withoutLotSetupOnAtg(row: AdminSaleReadinessSourceRow): AdminSaleReadinessSourceRow {
+  if (!row.atgOwned) return row;
+  return {
+    ...row,
+    lotsPublished: row.lotsTotal,
+    lotsDraft: 0,
+    lotsMissingPhotos: 0,
+    lotsMissingEstimates: 0,
+  };
+}
+
 export class AdminSaleReadinessService {
   constructor(private readonly reader: IAdminSaleReadinessReader) {}
 
@@ -27,7 +45,8 @@ export class AdminSaleReadinessService {
     const rows = await this.reader.listUpcomingAndLiveSales(limit);
     const now = Date.now();
 
-    return rows.map((row) => {
+    return rows.map((source) => {
+      const row = withoutLotSetupOnAtg(source);
       const daysToStart =
         row.startTime != null
           ? Math.ceil((row.startTime.getTime() - now) / (24 * 60 * 60 * 1000))
@@ -76,7 +95,7 @@ export class AdminSaleReadinessService {
         });
       }
 
-      const isLive = row.status === "active";
+      const isLive = row.staffBucket === "live";
       const isOnsite = row.deliveryMode === "onsite" || row.deliveryMode === "hybrid";
 
       return {
@@ -84,6 +103,7 @@ export class AdminSaleReadinessService {
         title: row.title,
         status: row.status,
         deliveryMode: row.deliveryMode,
+        runsOn: row.atgOwned ? ("atg" as const) : ("lax" as const),
         startTime: row.startTime?.toISOString() ?? null,
         daysToStart,
         lotsTotal: row.lotsTotal,
@@ -96,7 +116,8 @@ export class AdminSaleReadinessService {
         sessionStatus: row.sessionStatus,
         blockers,
         href: adminRoutes.sale.detail(row.saleId),
-        consoleHref: isLive && isOnsite ? adminRoutes.saleroom.console(row.saleId) : null,
+        consoleHref:
+          isLive && isOnsite && !row.atgOwned ? adminRoutes.saleroom.console(row.saleId) : null,
       };
     });
   }

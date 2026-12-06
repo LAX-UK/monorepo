@@ -25,8 +25,24 @@ apply, and it waits up to 5 minutes (`-lock-timeout=5m`) for a running apply to 
 
 ## Reading the result
 
-The job summary lists changed resources and the `Plan:` line; the full redacted text is the
-`terraform-plan-prod-ephemeral` artifact (the binary plan is not uploaded: it can embed secrets).
+The repository is public, so the run log and job summary show only counts of creates, updates,
+replacements and deletes. The full plan text is stored in the private state bucket under
+`ephemeral-prod/plans/` (object names carry the UTC timestamp, run id and attempt). The binary
+and JSON plans are never uploaded: they can embed secret values.
+
+### Fetching a stored plan
+
+Plan, apply, drift-check and test-down runs store their text under `<state-key>/plans/` in the
+state bucket (for example `ephemeral-prod`, `persistent-test`, `ephemeral-test`). The run log
+prints the object key. With the state bucket credentials:
+
+```sh
+aws --endpoint-url https://lon1.digitaloceanspaces.com s3 ls s3://<state bucket>/<state-key>/plans/
+aws --endpoint-url https://lon1.digitaloceanspaces.com s3 cp s3://<state bucket>/<key> -
+```
+
+Console output of a failed run is stored the same way, with a `-plan-console.log`,
+`-apply-console.log` or `-destroy-console.log` suffix.
 
 Look for:
 - **No changes** other than the image/tag updates you expect (web, api, ws, worker, migrate, shop*, account, art).

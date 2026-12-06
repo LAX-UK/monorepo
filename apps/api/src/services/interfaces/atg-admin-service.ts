@@ -1,15 +1,16 @@
+import type { AtgAttention } from "@auction/domain";
 import type {
   AtgIntegrationStatus,
   AtgLotSellingSummary,
+  AtgSaleAction,
   AtgSaleSellingSummary,
   AtgSaleSettings,
   AtgSaleSyncView,
-  AtgSyncAction,
   AtgSyncJobState,
 } from "@auction/types";
 
 export type AtgAdminError = {
-  status: 404 | 409 | 422 | 503;
+  status: 404 | 409 | 422 | 429 | 503;
   code:
     | "atg_disabled"
     | "sale_not_found"
@@ -22,6 +23,7 @@ export type AtgAdminError = {
     | "atg_auction_type_unavailable"
     | "public_confirmation_required"
     | "invalid_white_label_url"
+    | "poll_throttled"
     | "queue_unavailable";
   message: string;
 };
@@ -56,9 +58,16 @@ export interface IAtgAdminService {
   getSale(saleId: string): Promise<AtgSaleSyncView | null>;
   /** Where each sale sells, keyed by sale id. Works while ATG sync is off. */
   getSaleSellingSummaries(saleIds: string[]): Promise<Record<string, AtgSaleSellingSummary>>;
+  /** The sales that run on ATG and wait on staff, counted by what they wait for. */
+  getAttention(): Promise<AtgAttention>;
   /** Where each lot sells, keyed by lot id. Works while ATG sync is off. */
   getLotSellingSummaries(lotIds: string[]): Promise<Record<string, AtgLotSellingSummary>>;
-  enqueueSaleAction(saleId: string, action: AtgSyncAction): Promise<AtgEnqueueResult>;
+  /** Queues a sync action, or a fresh check of ATG (`poll`), for one sale; recorded against the actor. */
+  enqueueSaleAction(
+    saleId: string,
+    action: AtgSaleAction,
+    actorUserId: string,
+  ): Promise<AtgEnqueueResult>;
   enqueueLotDelete(lotId: string): Promise<AtgEnqueueResult>;
   getJobState(jobId: string): Promise<AtgSyncJobState | null>;
   updateSaleSettings(

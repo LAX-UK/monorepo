@@ -20,6 +20,8 @@ type Props = {
   syncMaxRows?: number;
   forceAsync?: boolean;
   previewLoading?: boolean;
+  /** The estimate needs a recent sign-in; shown instead of a row count. */
+  estimateNeedsSignIn?: boolean;
   onConfirm: () => void;
   loading?: boolean;
 };
@@ -40,6 +42,7 @@ export function ExportConfirmSheet({
   syncMaxRows,
   forceAsync,
   previewLoading,
+  estimateNeedsSignIn,
   onConfirm,
   loading,
 }: Props) {
@@ -55,9 +58,11 @@ export function ExportConfirmSheet({
           <SheetDescription>
             {previewLoading
               ? "Estimating row count…"
-              : estimatedRows != null
-                ? `~${estimatedRows.toLocaleString()} rows · CSV`
-                : "CSV export"}
+              : estimateNeedsSignIn
+                ? "Confirm it's you to see the row estimate · CSV"
+                : estimatedRows != null
+                  ? `~${estimatedRows.toLocaleString()} rows · CSV`
+                  : "CSV export"}
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-3 px-4 py-2 font-body text-sm text-on-surface-variant">

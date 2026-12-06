@@ -20,6 +20,12 @@ import {
   API_ENQUIRY_INBOUND_QUARANTINE_TABLES,
   API_PAYMENT_REFUND_TABLES,
   API_PAYMENT_TRANSFER_REFERENCE_TABLES,
+  API_PAYOUT_APPROVAL_UPDATE_COLUMNS,
+  API_PAYOUT_COLUMN_UPDATE_TABLES,
+  API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
+  API_PAYOUT_FREE_UPDATE_TABLES,
+  API_PAYOUT_RECORD_TABLES,
+  API_PAYOUT_STATEMENT_TABLES,
   API_PRIVATE_SALE_ARTWORK_HISTORY_TABLES,
   API_READ_TABLES,
   API_REFUND_REVERSAL_TABLES,
@@ -33,6 +39,7 @@ import {
   AUTH_POLICY_TABLES,
   AUTH_READ_TABLES,
   FINANCE_SETTING_READ_TABLES,
+  LAX_AUCTIONS_USE_TABLES,
   LIFT_ZOHO_CAMPAIGNS_OPT_OUT_ROLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
   SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS,
@@ -1055,6 +1062,18 @@ describe("migrate-roles invariants", () => {
     );
   });
 
+  it("lets the Bid API record LAX Auctions use but never delete it, and the worker write and erase it", async () => {
+    expect([...LAX_AUCTIONS_USE_TABLES]).toEqual(["lax_auctions_use"]);
+    expect([...WORKER_ANONYMISATION_DELETE_TABLES]).toContain("lax_auctions_use");
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    expect(source).toMatch(
+      /LAX_AUCTIONS_USE_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);/,
+    );
+    expect(source).toMatch(
+      /for \(const tableName of LAX_AUCTIONS_USE_TABLES\) \{\s+await grantIfExists\(client, "worker_app", tableName, "INSERT, SELECT, UPDATE"\);/,
+    );
+  });
+
   it("lets the Bid API add and release paddle numbers but never delete one; the worker has none", async () => {
     expect([...API_SALE_PADDLE_TABLES]).toEqual(["sale_paddle"]);
     expect([...API_DENY_TABLES]).not.toContain("sale_paddle");
@@ -1064,6 +1083,45 @@ describe("migrate-roles invariants", () => {
     const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
     expect(source).toMatch(
       /API_SALE_PADDLE_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT, UPDATE"\);/,
+    );
+  });
+
+  it("lets the Bid API add and update payout money records, only add statements, and never delete either; the worker only reads them", async () => {
+    const names = [...API_PAYOUT_RECORD_TABLES, ...API_PAYOUT_STATEMENT_TABLES];
+    expect(names).toEqual([
+      "payout_disbursement",
+      "payout_approval",
+      "payout_seller_preference",
+      "payout_disbursement_reversal",
+      "payout_recovery",
+      "payout_reversal_request",
+      "payout_statement",
+    ]);
+    for (const name of names) {
+      expect([...API_DENY_TABLES]).not.toContain(name);
+      expect([...WORKER_DENY_TABLES]).not.toContain(name);
+      expect([...WORKER_FULL_TABLES]).not.toContain(name);
+      expect([...WORKER_READ_TABLES]).toContain(name);
+    }
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    expect([...API_PAYOUT_FREE_UPDATE_TABLES]).toEqual(["payout_seller_preference"]);
+    expect(API_PAYOUT_COLUMN_UPDATE_TABLES.map(([table]) => table)).toEqual([
+      "payout_disbursement",
+      "payout_approval",
+      "payout_reversal_request",
+    ]);
+    // What was paid, to whom and for how much, and who asked, are never rewritten.
+    for (const never of ["payout_id", "line_id", "method", "amount_minor", "recorded_by_user_id"]) {
+      expect([...API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).not.toContain(never);
+    }
+    for (const never of ["payout_id", "method", "approved_net_minor", "requested_by_user_id"]) {
+      expect([...API_PAYOUT_APPROVAL_UPDATE_COLUMNS]).not.toContain(never);
+    }
+    expect(source).toMatch(
+      /API_PAYOUT_RECORD_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{[\s\S]*?free \? "INSERT, SELECT, UPDATE" : "INSERT, SELECT"/,
+    );
+    expect(source).toMatch(
+      /API_PAYOUT_STATEMENT_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);/,
     );
   });
 

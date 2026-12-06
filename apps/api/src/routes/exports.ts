@@ -47,7 +47,7 @@ export function createExportRoutes(
     return respondComplianceExportCreate(c, result);
   });
 
-  r.post("/preview", zValidator("json", exportPreviewBodySchema), async (c) => {
+  r.post("/preview", requireStaffStepUp, zValidator("json", exportPreviewBodySchema), async (c) => {
     const response = await exportHttp.previewExport({
       viewer: complianceViewerFromContext(c),
       body: c.req.valid("json"),
@@ -68,8 +68,10 @@ export function createExportRoutes(
   });
 
   r.get("/:id/download", zValidator("param", exportIdParamSchema), async (c) => {
-    const userId = c.get("userId") as string;
-    const result = await exportHttp.getDownload(userId, c.req.valid("param").id);
+    const result = await exportHttp.getDownload({
+      viewer: complianceViewerFromContext(c),
+      exportId: c.req.valid("param").id,
+    });
     return respondComplianceExportDownload(c, result);
   });
 

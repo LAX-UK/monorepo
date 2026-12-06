@@ -6,6 +6,10 @@ import {
   API_ACCOUNTING_REQUEUE_COLUMNS,
   API_ACCOUNTING_SETTING_TABLES,
   API_DENY_TABLES,
+  API_PAYOUT_COLUMN_UPDATE_TABLES,
+  API_PAYOUT_FREE_UPDATE_TABLES,
+  API_PAYOUT_RECORD_TABLES,
+  API_PAYOUT_STATEMENT_TABLES,
   API_PRODUCT_PROFILE_TABLES,
   API_READ_TABLES,
   API_SALE_PADDLE_TABLES,
@@ -14,6 +18,7 @@ import {
   API_STAFF_ACCESS_REQUEST_READ_COLUMNS,
   API_UNLINKED_ORIGINALS_READ_COLUMNS,
   FINANCE_SETTING_READ_TABLES,
+  LAX_AUCTIONS_USE_TABLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
   SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS,
 } from "./migrate-roles.js";
@@ -232,6 +237,26 @@ async function withOwnerDocuments<T>(
 }
 
 describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
+  it("reads the ATG auction read columns the worker poll stores", async () => {
+    await withApiClient(async (client) => {
+      for (const column of [
+        "remote_checked_at",
+        "remote_published",
+        "remote_approved",
+        "remote_status_code",
+        "remote_missing_at",
+        "remote_starts_at",
+        "remote_ends_at",
+      ]) {
+        const result = await client.query<{ allowed: boolean }>(
+          "select has_column_privilege(current_user, 'public.atg_auction_link', $1, 'SELECT') as allowed",
+          [column],
+        );
+        expect(result.rows[0]?.allowed, column).toBe(true);
+      }
+    });
+  });
+
   it("deletes a draft and purges it: writes deleted_at and deletes the row (0408)", async () => {
     await withApiClient(async (client) => {
       for (const privilege of ["SELECT", "UPDATE"]) {
@@ -899,6 +924,48 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
           (SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS as readonly string[]).includes(column),
         );
       }
+    });
+  });
+
+  it("adds, reads and updates payout money records but never deletes one, and only adds and reads statements", async () => {
+    await withApiClient(async (client) => {
+      const privileges = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"];
+      const records = await readTablePrivileges(client, API_PAYOUT_RECORD_TABLES, privileges);
+      // Only a seller's preference is updated freely; the other records only in their own columns.
+      expectTablePrivileges(records, (row) =>
+        row.privilege === "UPDATE"
+          ? (API_PAYOUT_FREE_UPDATE_TABLES as readonly string[]).includes(row.table_name)
+          : ["SELECT", "INSERT"].includes(row.privilege),
+      );
+      for (const [table, allowed] of API_PAYOUT_COLUMN_UPDATE_TABLES) {
+        const columns = await client.query<{ column_name: string; allowed: boolean }>(
+          `select column_name,
+                  has_column_privilege(current_user, 'public.' || $1, column_name, 'UPDATE') as allowed
+             from information_schema.columns
+            where table_schema = 'public' and table_name = $1`,
+          [table],
+        );
+        for (const column of columns.rows) {
+          expect(column.allowed, `${table}.${column.column_name}`).toBe(
+            (allowed as readonly string[]).includes(column.column_name),
+          );
+        }
+      }
+      const statements = await readTablePrivileges(client, API_PAYOUT_STATEMENT_TABLES, privileges);
+      expectTablePrivileges(statements, (row) => ["SELECT", "INSERT"].includes(row.privilege));
+    });
+  });
+
+  it("records and reads LAX Auctions use, and never deletes or truncates it", async () => {
+    await withApiClient(async (client) => {
+      const rows = await readTablePrivileges(client, LAX_AUCTIONS_USE_TABLES, [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+      ]);
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT", "UPDATE"].includes(row.privilege));
     });
   });
 

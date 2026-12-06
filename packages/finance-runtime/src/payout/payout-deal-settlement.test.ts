@@ -8,6 +8,7 @@ import {
   pending,
   storedSellerTerms,
 } from "./payout-bulk-settlement-parity.helpers.js";
+import { alwaysClearedSettings, resolvedRun } from "./payout-clearing-fixtures.js";
 import { listSettlementEntityIds } from "./payout-helpers.js";
 import { createSettlementCore } from "./payout-settlement.js";
 import { previewSettlement } from "./settlement-preview.js";
@@ -21,8 +22,14 @@ const DEAL: PrivateSalePayoutDeal = {
   costsMinor: 25_000,
   paymentMinor: 4_800_000,
   refundedMinor: 0,
+  paidAt: new Date(),
+  paidByBankReference: false,
 };
-const input = { legalEntityId: "e1", periodStart: new Date(0), periodEnd: new Date() };
+const input = resolvedRun({
+  legalEntityId: "e1",
+  periodStart: new Date(0),
+  periodEnd: new Date(),
+});
 
 function dealStore(
   deals: PrivateSalePayoutDeal[],
@@ -259,6 +266,7 @@ describe("settling a released private sale deal", () => {
       payoutAdjustments: undefined,
       payoutRepoForTx: () => repo,
       sellerTermsForTx: () => storedSellerTerms(),
+      clearingSettingsForTx: () => alwaysClearedSettings(),
       dealPayouts: dealStore([DEAL, { ...DEAL, dealId: "deal-2", sellerLegalEntityId: "e3" }]),
     });
     expect(ids.sort()).toEqual(["e1", "e2", "e3"]);

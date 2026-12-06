@@ -210,6 +210,7 @@ export function createWorkerFinanceServices(
         redis,
         log,
         settlement: payoutSettlement,
+        automaticEnabled: env.PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED,
       });
       if ("skipped" in result && result.skipped) {
         return {
@@ -222,6 +223,11 @@ export function createWorkerFinanceServices(
         settlement: settled.settlement,
         transfers: settled.transfers,
       };
+    },
+    // Moves no money and sends nothing, so it needs neither the automatic switch nor Stripe.
+    runPayoutPreparation: async () => {
+      if (financeEnv.DISABLE_PAYOUT_SETTLEMENT) return { disabled: true as const };
+      return await payoutSettlement.runtime.runPreparation();
     },
   };
 

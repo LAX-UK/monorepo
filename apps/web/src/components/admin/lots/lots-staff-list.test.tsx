@@ -5,6 +5,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LotsStaffList, type LotsStaffListProps } from "./lots-staff-list";
 
+vi.mock("@/components/exports/export-button", () => ({ ExportButton: () => null }));
 vi.mock("next/link", async () => (await import("@/test/row-link")).nextLinkMock());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -34,6 +35,7 @@ function lot(id: string, title: string): LotsStaffRow {
     saleTitle: "Modern British",
     saleHref: "/admin/sales/sale_1",
     context: "Lot 1",
+    line: [{ text: "Lot 1", tone: "default" }],
     statusCode: "active",
     status: { label: "Live", tone: "success" },
     auctionType: "timed",

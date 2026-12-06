@@ -5,6 +5,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   "lot.ended": "Lot sale",
   "payout.paid": "Payout",
   "payout.settlement_created": "Payout settlement",
+  "payout.bill_due": "Payout bill",
 };
 
 /** "user.email_verified" becomes "User email verified". */

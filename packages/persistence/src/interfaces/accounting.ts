@@ -464,13 +464,40 @@ export interface IShopAccountingFactsReader {
  * payout with its lot sales from their seller-terms snapshots, and a Shop artist payout from its
  * ledger row. Money in whole pence, dates as London calendar days, ids lower case.
  */
+/** A payout that has stopped taking lines but never had its bill announced to the books. */
+export interface PayoutBillGap {
+  readonly payoutId: string;
+  readonly legalEntityId: string;
+  /** The payout row's net, as stored (`"1040.48"`). */
+  readonly netAmount: string;
+  readonly currency: string;
+  readonly status: string;
+}
+
 export interface IPayoutAccountingFactsReader {
+  /**
+   * Payouts that stopped taking lines (or, with no recorded freeze, were created) since `since` and
+   * since the accounting switch for Bid last changed (whichever is later), that are sending, in transit, failed or blocked (never open, void, paid or
+   * reversed), owe something, and have no `payout.bill_due` event yet, oldest first, at most `limit`. They are the ones whose
+   * announcement was never written (an exit by a release that did not announce, or a lost event).
+   */
+  payoutsWithoutBillDue(since: Date, limit: number): Promise<readonly PayoutBillGap[]>;
+  /**
+   * Which of the payout's bills is the live one: 1, or higher once an earlier bill was cancelled
+   * before it was sent. 1 for a payout that is not found.
+   */
+  billVersionOf(payoutId: string): Promise<number>;
   /**
    * A Bid seller payout. `paid` is set only while the payout is `paid` (with the day it was paid,
    * and whether a Stripe transfer paid it). Skips `payout_not_found`, and `payout_nothing_owed`
    * for a payout whose net is zero or below (never billed).
    */
   bidPayout(payoutId: string): Promise<FactsRead<BidPayoutFacts>>;
+  /**
+   * The same read for a payout whose figures are final (it has stopped taking lines): also skips
+   * `payout_not_final` for one still `scheduled` (open) or `void` (nothing was sent).
+   */
+  bidPayoutOnceFinal(payoutId: string): Promise<FactsRead<BidPayoutFacts>>;
   /**
    * A Shop artist payout that was paid. Skips `payout_not_found`, `payout_not_paid`,
    * `payout_nothing_owed`, and `lax_own_stock` for a row paying LAX itself (nothing is owed to

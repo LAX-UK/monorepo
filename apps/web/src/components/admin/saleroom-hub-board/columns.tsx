@@ -10,7 +10,7 @@ import {
   type OverflowAction,
   PrimaryCell,
   StaffDate,
-  StatusBadge,
+  StaffStatusBadge,
   rowActionsColumn,
 } from "@auction/staff-ui";
 import type { SaleDeliveryMode } from "@auction/types";
@@ -91,11 +91,7 @@ export function saleroomHubColumns(): DataColumn<Row>[] {
       truncate: false,
       cell: (row) => {
         const status = staffStatus("sale", row.sale.status);
-        return (
-          <StatusBadge tone={status.tone} live={status.live ?? false}>
-            {status.label}
-          </StatusBadge>
-        );
+        return <StaffStatusBadge status={status} />;
       },
     },
     rowActionsColumn<Row>({

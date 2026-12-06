@@ -1,12 +1,19 @@
 import { showPasswordBreached } from "./password-breached.js";
 import { signUpLegalAcceptanceFields } from "./sign-up-legal-acceptance.js";
 import { signUpOutcome } from "./sign-up-outcome.js";
+import { signUpViaFields } from "./sign-up-via.js";
 import { bindSocialCallbackError, bindSocialSignIn } from "./social-sign-in.js";
 import { hostedAuth, inputValue, submitButton } from "./window-auth.js";
 
 const auth = hostedAuth();
 bindSocialCallbackError(auth);
-bindSocialSignIn(auth, signUpLegalAcceptanceFields);
+// What the page tells the issuer about the new account, for the email form and the Google/Apple
+// buttons alike: the statement it showed and, on LAX Auctions, where the person came from.
+const signUpFields = () => ({
+  ...signUpLegalAcceptanceFields(),
+  ...signUpViaFields(document.getElementById("signup-root")?.dataset.signUpVia),
+});
+bindSocialSignIn(auth, signUpFields);
 const form = document.getElementById("signup-form");
 if (!(form instanceof HTMLFormElement)) {
   throw new Error("hosted sign-up form missing");
@@ -23,7 +30,7 @@ form.addEventListener("submit", async (event) => {
       name: inputValue("name").trim(),
       email: inputValue("email").trim(),
       password: inputValue("password"),
-      ...signUpLegalAcceptanceFields(),
+      ...signUpFields(),
     });
     if (response.status === 429 || response.status >= 500) {
       auth.reportFailure({ response, data }, "other", auth.GENERIC_REGISTER);

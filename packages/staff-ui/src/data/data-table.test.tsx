@@ -533,4 +533,74 @@ describe("tableMinWidths", () => {
       "xl:min-w-(--staff-table-min-xl)",
     );
   });
+
+  it("cuts a stacked row's title only when its column truncates", () => {
+    const stackedColumns: DataColumn<Row>[] = [
+      { id: "name", header: "Name", mobile: "title", truncate: false, cell: (row) => row.name },
+      { id: "cut", header: "Cut", mobile: "hidden", cell: (row) => row.name },
+    ];
+    const cutColumns: DataColumn<Row>[] = [
+      { id: "name", header: "Name", mobile: "title", cell: (row) => row.name },
+    ];
+    const titleSlot = (cols: DataColumn<Row>[]) => {
+      const { container, unmount } = render(
+        <DataTable
+          label="People"
+          columns={cols}
+          data={rows.slice(0, 1)}
+          getRowId={(row) => row.id}
+        />,
+      );
+      const slot = container.querySelector("ul li .text-staff-sm.font-medium.flex-1");
+      unmount();
+      return slot;
+    };
+    expect(titleSlot(stackedColumns)).not.toHaveClass("truncate");
+    expect(titleSlot(cutColumns)).toHaveClass("truncate");
+  });
+
+  it("puts a stacked row's picture in a column of its own, beside the title and its lines", () => {
+    const stackedColumns: DataColumn<Row>[] = [
+      {
+        id: "name",
+        header: "Name",
+        mobile: "title",
+        cell: (row) => `${row.name} (table)`,
+        stacked: {
+          lead: (row) => <img alt={`${row.name} cover`} src="/c.png" />,
+          cell: (row) => `${row.name} (stacked)`,
+        },
+      },
+      { id: "line", header: "Line", mobile: "detail", phoneOnly: true, cell: () => "A line" },
+    ];
+    const { container } = render(
+      <DataTable
+        label="People"
+        columns={stackedColumns}
+        data={rows.slice(0, 1)}
+        getRowId={(row) => row.id}
+      />,
+    );
+    const item = container.querySelector("ul li") as HTMLElement;
+    const lead = within(item).getByAltText("Ada cover");
+    const column = lead.parentElement?.parentElement as HTMLElement;
+    expect(lead.parentElement).toHaveClass("shrink-0", "self-start");
+    // The picture and the text column are siblings; the title and the detail line are in the text.
+    expect(column).toHaveClass("flex", "gap-3");
+    expect(within(column).getByText("Ada (stacked)")).toBeInTheDocument();
+    expect(within(column).getByText("A line")).toBeInTheDocument();
+    expect(within(item).queryByText("Ada (table)")).toBeNull();
+  });
+
+  it("keeps a stacked row without a picture as it was", () => {
+    const { container } = render(
+      <DataTable
+        label="People"
+        columns={[{ id: "name", header: "Name", mobile: "title", cell: (row) => row.name }]}
+        data={rows.slice(0, 1)}
+        getRowId={(row) => row.id}
+      />,
+    );
+    expect(container.querySelector("ul li > div.gap-3")).toBeNull();
+  });
 });

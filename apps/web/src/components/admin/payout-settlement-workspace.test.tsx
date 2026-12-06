@@ -21,7 +21,7 @@ async function confirmRun() {
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: REASON } });
   await act(async () => {
-    fireEvent.click(within(dialog).getByRole("button", { name: /^Pay / }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Prepare payout$/ }));
   });
   return dialog;
 }
@@ -70,7 +70,9 @@ describe("PayoutSettlementWorkspace confirm", () => {
     expect(loadPreview).toHaveBeenCalledWith(entity.id);
     await waitFor(() =>
       expect(
-        screen.getByRole("dialog", { name: "Pay £87,918.50 to Northbank Gallery Ltd now?" }),
+        screen.getByRole("dialog", {
+          name: "Prepare a £87,918.50 payout for Northbank Gallery Ltd?",
+        }),
       ).toBeInTheDocument(),
     );
     const firstKey = (run.mock.calls[0]?.[0] as FormData).get("idempotencyKey");

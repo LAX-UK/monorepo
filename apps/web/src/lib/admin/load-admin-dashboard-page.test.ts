@@ -348,4 +348,72 @@ describe("loadAdminDashboardPage", () => {
       expect(result.workInbox.data.counts.byDomain.catalogue).toBe(1);
     }
   });
+
+  describe("the ATG items", () => {
+    const attention = {
+      status: "ok" as const,
+      attention: {
+        ready_to_close: { count: 1, saleIds: ["s1"] },
+        not_confirmed: { count: 0, saleIds: [] },
+        changed_on_atg: { count: 0, saleIds: [] },
+        no_lots_sent: { count: 0, saleIds: [] },
+      },
+    };
+    const getAtgAttention = vi.fn();
+
+    const load = (staffRoles: string[], workAssignment?: "mine" | "all") =>
+      loadAdminDashboardPage({
+        periodDays: 30,
+        role: "staff",
+        staffRoles: staffRoles as never,
+        actorUserId: "user-1",
+        ...(workAssignment ? { workAssignment } : {}),
+        widgets: [{ id: "my-queue", order: 0, hidden: false }],
+        dataSources: {
+          getMetricsToday,
+          getMetricsLive,
+          getNavCounts,
+          getFinanceIssues,
+          getHomeKpiTrends: getHomeTrends,
+          getActiveLots: () => getLotList({ status: "active", limit: 20 }),
+          getRecentLots: () => getLotList({ limit: 12 }),
+          getOperationsRadar: getOpsRadar,
+          getWorkItems,
+          getSaleReadiness,
+          getAtgAttention,
+        },
+      });
+
+    beforeEach(() => {
+      getAtgAttention.mockReset().mockResolvedValue(attention);
+    });
+
+    it("gives staff who manage ATG a dashboard line and a work inbox row", async () => {
+      const result = await load(["sales_manager"]);
+      expect(result.atgQueues).toHaveLength(1);
+      expect(result.atgQueues[0]).toMatchObject({ href: "/admin/sales/s1/atg", count: 1 });
+      expect(result.workInbox.status).toBe("ready");
+      const items = result.workInbox.status === "ready" ? result.workInbox.data.items : [];
+      expect(items.map((item) => item.id)).toEqual(["atg-attention-ready_to_close"]);
+    });
+
+    it("never asks for them, nor shows them, for staff who cannot manage ATG", async () => {
+      const result = await load(["read_only"]);
+      expect(getAtgAttention).not.toHaveBeenCalled();
+      expect(result.atgQueues).toEqual([]);
+      expect(result.workInbox.status).toBe("empty");
+    });
+
+    it("leaves them out of a personal queue, which holds only what is assigned to the person", async () => {
+      const result = await load(["sales_manager"], "mine");
+      expect(result.workInbox.status).toBe("empty");
+    });
+
+    it("shows nothing, and does not fail the page, when they could not be read", async () => {
+      getAtgAttention.mockResolvedValue({ status: "unavailable" });
+      const result = await load(["sales_manager"]);
+      expect(result.atgQueues).toEqual([]);
+      expect(result.loadWarning).toBeNull();
+    });
+  });
 });

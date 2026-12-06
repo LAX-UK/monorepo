@@ -1,4 +1,4 @@
-import { pending, storedSellerTerms } from "@auction/finance-runtime";
+import { alwaysClearedSettings, pending, storedSellerTerms } from "@auction/finance-runtime";
 import type { IPayoutRepository } from "@auction/persistence/interfaces";
 import type { Payout, PayoutLine } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
@@ -54,6 +54,16 @@ function makeRepo(overrides: Partial<IPayoutRepository> = {}): IPayoutRepository
     findById: vi.fn().mockResolvedValue(null),
     findByIdForUpdate: vi.fn().mockResolvedValue(null),
     lockSettlementForEntity: vi.fn().mockResolvedValue(undefined),
+    lockOpenPayoutSlot: vi.fn().mockResolvedValue(undefined),
+    listLegalEntityIdsWithHeldLines: vi.fn().mockResolvedValue([]),
+    hasHeldLines: vi.fn().mockResolvedValue(false),
+    hasHeldSaleLine: vi.fn().mockResolvedValue(false),
+    takeBackHeldLines: vi.fn().mockResolvedValue([]),
+    findOpenPayoutPosition: vi.fn().mockResolvedValue({ state: "none" }),
+    sumSellerTermsOfPayout: vi.fn().mockResolvedValue(null),
+    extendPeriodEnd: vi.fn().mockResolvedValue(undefined),
+    holdLine: vi.fn().mockResolvedValue(true),
+    joinHeldLinesToPayout: vi.fn().mockResolvedValue(0),
     findByStripeTransferId: vi.fn().mockResolvedValue(null),
     listLines: vi.fn().mockResolvedValue([]),
     findUnlinkedCapturedPayments: vi.fn().mockResolvedValue([]),
@@ -68,6 +78,8 @@ function makeRepo(overrides: Partial<IPayoutRepository> = {}): IPayoutRepository
     clearStatementGenerationError: vi.fn(),
     findOpenPayoutForEntity: vi.fn().mockResolvedValue(null),
     lineExistsForSourceEvent: vi.fn().mockResolvedValue(false),
+    findLineIdBySourceEvent: vi.fn().mockResolvedValue(null),
+    sumReversedOfPayout: vi.fn().mockResolvedValue(0),
     listScheduledPayoutsAwaitingTransfer: vi.fn().mockResolvedValue([]),
     listScheduledPayoutsWithNegativeNet: vi.fn().mockResolvedValue([]),
     sumRefundLineCentsForPayment: vi.fn().mockResolvedValue(0),
@@ -102,6 +114,8 @@ function serviceFor(repo: IPayoutRepository, publish = vi.fn().mockResolvedValue
     undefined,
     undefined,
     () => storedSellerTerms(),
+    undefined,
+    () => alwaysClearedSettings(),
   );
 }
 
@@ -152,6 +166,8 @@ describe("PayoutService.previewPending", () => {
       heldCount: 0,
       currency: "GBP",
       earliestCapturedAt: null,
+      waitingCount: 0,
+      notPreparable: null,
     });
   });
 
@@ -230,6 +246,7 @@ describe("PayoutService.previewPending sale lines", () => {
       undefined,
       () => storedSellerTerms(),
       saleLabels,
+      () => alwaysClearedSettings(),
     );
     const preview = await svc.previewPending(ENTITY_ID);
     const sales = preview.sales ?? [];
@@ -267,6 +284,8 @@ describe("PayoutService.previewPending released deals", () => {
         costsMinor: 0,
         paymentMinor: 100_000,
         refundedMinor: 0,
+        paidAt: new Date(),
+        paidByBankReference: false,
       },
     ]);
     const dealPayouts = { findUnsettledReleased } as never;
@@ -282,6 +301,7 @@ describe("PayoutService.previewPending released deals", () => {
         dealPayouts,
         dealPayoutsForTx: () => dealPayouts,
         sellerTermsForTx: () => storedSellerTerms(),
+        clearingSettingsForTx: () => alwaysClearedSettings(),
         saleLabels: undefined,
       } as PayoutServiceDeps,
       ENTITY_ID,
@@ -314,6 +334,8 @@ describe("PayoutService.previewPending released deals", () => {
         costsMinor: 0,
         paymentMinor: 100_000,
         refundedMinor: 10_000,
+        paidAt: new Date(),
+        paidByBankReference: false,
       },
     ]);
     const dealPayouts = { findUnsettledReleased } as never;
@@ -329,6 +351,7 @@ describe("PayoutService.previewPending released deals", () => {
         dealPayouts,
         dealPayoutsForTx: () => dealPayouts,
         sellerTermsForTx: () => storedSellerTerms(),
+        clearingSettingsForTx: () => alwaysClearedSettings(),
         saleLabels: undefined,
       } as PayoutServiceDeps,
       ENTITY_ID,
@@ -465,6 +488,35 @@ describe("PayoutService.getById", () => {
   it("throws PayoutNotFoundError when missing", async () => {
     const svc = serviceFor(makeRepo());
     await expect(svc.getById(ENTITY_ID, "missing")).rejects.toBeInstanceOf(PayoutNotFoundError);
+  });
+
+  it("never shows the seller the note of a repayment line, which names a transfer or a reference", async () => {
+    const line = (kind: PayoutLine["kind"], note: string): PayoutLine => ({
+      id: kind,
+      payoutId: "po1",
+      paymentId: null,
+      amount: "-10.00",
+      kind,
+      createdByUserId: null,
+      note,
+      createdAt: new Date(),
+    });
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue(payout({ legalEntityId: ENTITY_ID })),
+      listLines: vi
+        .fn()
+        .mockResolvedValue([
+          line("recovery", "Stripe took back part of a transfer: tr_123"),
+          line("refund", "Buyer refund"),
+        ]),
+    });
+
+    const found = await serviceFor(repo).getById(ENTITY_ID, "po1");
+
+    expect(found.lines.map((l) => [l.kind, l.note])).toEqual([
+      ["recovery", null],
+      ["refund", "Buyer refund"],
+    ]);
   });
 });
 
@@ -730,47 +782,6 @@ describe("PayoutService.reconcileStripeTransfer", () => {
         failureReason: null,
       }),
     );
-  });
-
-  it("inserts negative payout line and emits payout.transfer_reversed event on reversal", async () => {
-    const before = payout({ stripeTransferId: "tr_1", status: "paid" });
-    const after = payout({ stripeTransferId: "tr_1", status: "reversed" });
-    const insertLine = vi.fn().mockResolvedValue({
-      id: "line-rev",
-      payoutId: "po1",
-      paymentId: null,
-      amount: "-950.00",
-      kind: "reversal",
-      createdByUserId: null,
-      note: "Transfer reversed: tr_1",
-      createdAt: new Date(),
-    });
-    const repo = makeRepo({
-      findByStripeTransferId: vi.fn().mockResolvedValue(before),
-      findByIdForUpdate: vi.fn().mockResolvedValue(before),
-      reconcileStripeTransfer: vi.fn().mockResolvedValue(after),
-      insertLine,
-    });
-    const publish = vi.fn().mockResolvedValue(undefined);
-    const svc = serviceFor(repo, publish);
-
-    const result = await svc.reconcileStripeTransfer({
-      stripeTransferId: "tr_1",
-      status: "reversed",
-      stripeEventId: "evt_rev_123",
-      reversedAmountCents: 95000,
-    });
-
-    expect(result?.status).toBe("reversed");
-    expect(insertLine).toHaveBeenCalledWith(
-      expect.objectContaining({ amount: "-950.00", sourceEventId: "evt_rev_123" }),
-    );
-    expect(publish).toHaveBeenCalledTimes(1);
-    const publishCall = publish.mock.calls[0]?.[0];
-    expect(publishCall.eventType).toBe("payout.transfer_reversed");
-    expect(publishCall.aggregateId).toBe("po1");
-    expect(publishCall.payload.reversedAmountCents).toBe(95000);
-    expect(publishCall.payload.stripeEventId).toBe("evt_rev_123");
   });
 
   it("does not mark a reversed payout paid again on a late transfer event", async () => {

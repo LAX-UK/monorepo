@@ -102,8 +102,17 @@ export interface BidPayoutSaleFacts {
 export interface BidPayoutFacts {
   readonly payoutId: string;
   readonly seller: PayeeFacts;
-  /** The day the payout was made (the bill's date and due date). */
-  readonly createdOn: string;
+  /**
+   * The day the bill is dated, which is also its due date: the day the payout stopped taking
+   * lines, or the day it was made for a payout whose bill was dated at creation.
+   */
+  readonly billedOn: string;
+  /**
+   * Which of the payout's bills this is. 1 is the payout's own reference; a payout whose earlier
+   * bill was cancelled before it was sent is billed again as 2, 3 and so on, because a cancelled
+   * reference stays taken.
+   */
+  readonly billVersion: number;
   /** The payout row's figures: gross - LAX's fee - Stripe's fee = net (what LAX owes). */
   readonly grossPence: Pence;
   readonly platformFeePence: Pence;
@@ -120,9 +129,13 @@ export interface BidPayoutFacts {
   readonly paid: { readonly paidOn: string; readonly throughStripe: boolean } | null;
 }
 
-/** The source id of a Bid payout's bill and its payment: the payout's own id. */
-export function bidPayoutSourceId(payoutId: string): string {
-  return String(payoutId).toLowerCase();
+/**
+ * The source id of a Bid payout's bill and its payment: the payout's own id, with `-<version>`
+ * after it from the second bill on, so the first bill's reference is exactly the payout's id.
+ */
+export function bidPayoutSourceId(payoutId: string, billVersion = 1): string {
+  const id = String(payoutId).toLowerCase();
+  return billVersion > 1 ? `${id}-${billVersion}` : id;
 }
 
 function badFacts(why: string): Result<never, ProjectionCode> {
@@ -140,7 +153,10 @@ function bidPayoutBill(
   booking: PayoutBooking | null,
 ): Result<{ bill: Bill; park: ParkReason | null }, ProjectionCode> {
   const money = [facts.grossPence, facts.platformFeePence, facts.stripeFeePence, facts.netPence];
-  if (!money.every(isPence) || !isValidIsoDate(facts.createdOn)) {
+  if (!Number.isInteger(facts.billVersion) || facts.billVersion < 1) {
+    return badFacts("a payout's bill version is a whole number from 1");
+  }
+  if (!money.every(isPence) || !isValidIsoDate(facts.billedOn)) {
     return badFacts("a payout's figures are whole pence and its day a calendar day");
   }
   if (facts.grossPence - facts.platformFeePence - facts.stripeFeePence !== facts.netPence) {
@@ -192,7 +208,7 @@ function bidPayoutBill(
   } else {
     lines = [
       {
-        description: `Seller payout ${bidPayoutSourceId(facts.payoutId)}: gross ${poundsText(facts.grossPence)} less LAX fees ${poundsText(facts.platformFeePence)} and Stripe fees ${poundsText(facts.stripeFeePence)}`,
+        description: `Seller payout ${bidPayoutSourceId(facts.payoutId, facts.billVersion)}: gross ${poundsText(facts.grossPence)} less LAX fees ${poundsText(facts.platformFeePence)} and Stripe fees ${poundsText(facts.stripeFeePence)}`,
         quantity: 1,
         unitNetPence: facts.netPence,
         treatment,
@@ -202,10 +218,10 @@ function bidPayoutBill(
   }
   const bill = buildBill({
     product: "bid",
-    sourceId: bidPayoutSourceId(facts.payoutId),
+    sourceId: bidPayoutSourceId(facts.payoutId, facts.billVersion),
     contactReference,
-    issuedOn: facts.createdOn,
-    dueOn: facts.createdOn,
+    issuedOn: facts.billedOn,
+    dueOn: facts.billedOn,
     lines,
   });
   if (!bill.ok) return bill;

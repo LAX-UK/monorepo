@@ -56,6 +56,7 @@ export {
   userIdentityDisabledPayloadSchemaV1,
   userIdentityEnabledPayloadSchemaV1,
   userIdentityMergedPayloadSchemaV1,
+  userLaxAuctionsJoinedPayloadSchemaV1,
   userSessionRevokedPayloadSchemaV1,
   userProfileUpdatedPayloadSchemaV1,
   userRegisteredPayloadSchemaV1,
@@ -137,6 +138,7 @@ export {
   paymentGroupDeliveryRefundedPayloadSchemaV1,
   paymentGroupSettledPayloadSchemaV1,
   paymentRefundedPayloadSchemaV1,
+  payoutBillDuePayloadSchemaV1,
   payoutPaidPayloadSchemaV1,
   payoutSettlementCreatedPayloadSchemaV1,
 } from "./financial-payload-schemas.js";

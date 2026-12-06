@@ -17,7 +17,7 @@ import {
 import type { TableDensity } from "../data/types.js";
 import { AttentionStrip, type AttentionStripItem } from "../display/attention-strip.js";
 import { loadFailedTitle } from "../display/load-failed.js";
-import { type Metric, MetricStrip } from "../display/metric-strip.js";
+import { type MetricCellItem, MetricStrip } from "../display/metric-strip.js";
 import {
   AccessDeniedState,
   EmptyState,
@@ -106,7 +106,7 @@ export type ListPageProps<T> = {
   metrics?: {
     label: string;
     period: React.ReactNode;
-    items: readonly Metric[];
+    items: readonly MetricCellItem[];
     /** A period menu, when the period governs the numbers only and not the rows. */
     action?: React.ReactNode;
   };

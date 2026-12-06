@@ -1,4 +1,6 @@
+import type { AtgAttentionRead } from "@/lib/admin/sales/atg-attention";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
+import type { AtgAttention } from "@auction/domain";
 import type {
   AtgIntegrationStatus,
   AtgLotSellingSummary,
@@ -38,6 +40,26 @@ export async function getAtgLotSyncView(
   const view = await getAtgSaleSyncView(saleId).catch(() => null);
   const lot = view?.lots.find((row) => row.lotId === lotId);
   return lot?.atgLotId ? lot : null;
+}
+
+/**
+ * The sales that run on ATG and wait on staff, counted by what they wait for. Only staff who
+ * manage ATG ask. A read that fails is logged and reported as unavailable, so a screen can say
+ * the items could not be loaded instead of showing none.
+ */
+export async function getAtgAttention(): Promise<AtgAttentionRead> {
+  try {
+    const res = await authedServerFetch(`${ATG_BASE}/attention`, {
+      skipActingLegalEntityHeader: true,
+    });
+    if (!res.ok) throw new Error(`Failed to load ATG attention: ${res.status}`);
+    const body = (await res.json()) as { data?: AtgAttention };
+    if (!body.data) throw new Error("Missing ATG attention payload");
+    return { status: "ok", attention: body.data };
+  } catch (err) {
+    console.error("[getAtgAttention] Could not read the ATG attention items:", err);
+    return { status: "unavailable" };
+  }
 }
 
 async function getSellingSummaries<T>(

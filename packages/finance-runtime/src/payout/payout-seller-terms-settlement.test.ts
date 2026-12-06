@@ -19,6 +19,7 @@ import {
   settlementDeps,
   storedSellerTerms,
 } from "./payout-bulk-settlement-parity.helpers.js";
+import { alwaysClearedSettings, resolvedRun } from "./payout-clearing-fixtures.js";
 import type { PayoutSettlementDeps } from "./payout-helpers.js";
 import {
   REFUND_BEFORE_PAYOUT_NOTE,
@@ -29,7 +30,11 @@ import { SettlementSellerTerms } from "./settlement-seller-terms.js";
 
 const SELLER = "00000000-0000-4000-8000-000000000001";
 const pounds = (amount: number) => Math.round(amount * 100);
-const input = { legalEntityId: SELLER, periodStart: new Date(0), periodEnd: new Date() };
+const input = resolvedRun({
+  legalEntityId: SELLER,
+  periodStart: new Date(0),
+  periodEnd: new Date(),
+});
 
 /** A sale priced by the one calculator on a signed agreement, with VAT on the commission. */
 function agreementTerms(
@@ -255,6 +260,7 @@ describe("the settlement event carries each sale's split", () => {
       payoutAdjustments: undefined,
       payoutRepoForTx: () => repo,
       sellerTermsForTx: () => storedSellerTerms(),
+      clearingSettingsForTx: () => alwaysClearedSettings(),
     };
     await createSettlement(deps, "staff-1", { legalEntityId: SELLER, periodEnd: new Date() });
     const event = publish.mock.calls[0]?.[0] as unknown as { payload: Record<string, unknown> };

@@ -1,5 +1,5 @@
 import type { Database } from "@auction/db";
-import { pending, storedSellerTerms } from "@auction/finance-runtime";
+import { alwaysClearedSettings, pending, storedSellerTerms } from "@auction/finance-runtime";
 import type { IPayoutRepository } from "@auction/persistence/interfaces";
 import type { Payout, PayoutLine } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
@@ -42,6 +42,14 @@ function makeFixture() {
   const repo = {
     // The payment rows are held under the entity lock below, so the fake need not hold them.
     lockPendingPayments: async () => ["pay-1", "pay-2"].filter((id) => !settledPaymentIds.has(id)),
+    lockOpenPayoutSlot: async () => undefined,
+    listLegalEntityIdsWithHeldLines: async () => [],
+    hasHeldLines: async () => false,
+    hasHeldSaleLine: async () => false,
+    takeBackHeldLines: async () => [],
+    findOpenPayoutPosition: async () => ({ state: "none" }),
+    sumSellerTermsOfPayout: async () => null,
+    joinHeldLinesToPayout: async () => 0,
     list: async () => {
       await tick();
       return payouts;
@@ -96,6 +104,8 @@ function makeFixture() {
     undefined,
     undefined,
     () => storedSellerTerms(),
+    undefined,
+    () => alwaysClearedSettings(),
   );
   return { svc, payouts, publish };
 }

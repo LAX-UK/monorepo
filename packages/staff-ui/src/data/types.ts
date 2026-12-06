@@ -51,6 +51,12 @@ export type DataColumn<T> = {
    * clamp), a meta fact under that, the row's actions at the far right, or left out.
    */
   mobile?: "title" | "badge" | "detail" | "meta" | "actions" | "hidden";
+  /**
+   * For the title column in the phone layout: a picture in a left column beside the whole text
+   * of the row (title, badge, detail and meta lines), and the title cell without that picture.
+   * Rows without it keep the title cell as it is.
+   */
+  stacked?: { lead: (row: T) => React.ReactNode; cell: (row: T) => React.ReactNode };
 };
 
 /**

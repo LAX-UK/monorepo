@@ -7,6 +7,7 @@ import {
   pending,
   storedSellerTerms,
 } from "./payout-bulk-settlement-parity.helpers.js";
+import { resolvedRun } from "./payout-clearing-fixtures.js";
 import {
   SettlementFiguresChangedError,
   createSettlementCore,
@@ -23,8 +24,14 @@ const DEAL: PrivateSalePayoutDeal = {
   costsMinor: 25_000,
   paymentMinor: 4_800_000,
   refundedMinor: 0,
+  paidAt: new Date(),
+  paidByBankReference: false,
 };
-const input = { legalEntityId: "e1", periodStart: new Date(0), periodEnd: new Date() };
+const input = resolvedRun({
+  legalEntityId: "e1",
+  periodStart: new Date(0),
+  periodEnd: new Date(),
+});
 
 function dealStore(deals: PrivateSalePayoutDeal[]): IPrivateSaleDealPayoutStore {
   return {

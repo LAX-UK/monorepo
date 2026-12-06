@@ -133,6 +133,8 @@ describe("SaleListReadService ATG-owned drafts", () => {
               atgEndedLotCount: 0,
               sellingPlatform: "atg" as const,
               atgDistribution: distribution,
+              saleStartTime: "2026-12-01T10:00:00.000Z",
+              saleEndTime: "2026-12-20T10:00:00.000Z",
             },
           ],
         ]),
@@ -229,6 +231,36 @@ describe("SaleListReadService title search", () => {
     expect(saleRepo.list).toHaveBeenCalledWith(
       expect.objectContaining({ q: "winter", excludeTestSales: true }),
     );
+  });
+
+  it("lets only staff filter by the staff state, which includes drafts", async () => {
+    const { svc, saleRepo } = build();
+    const staffState = { bucket: "draft" as const, now: new Date("2026-12-13T18:00:00Z") };
+
+    await svc.listForPublicApi({ staffState, limit: 3, offset: 0 });
+    expect(saleRepo.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ staffState: undefined }),
+    );
+
+    await svc.listForPublicApi(
+      { staffState, limit: 3, offset: 0 },
+      { role: "staff", staffRoles: ["cataloguer"] },
+    );
+    expect(saleRepo.list).toHaveBeenLastCalledWith(expect.objectContaining({ staffState }));
+  });
+
+  it("lets only staff list exactly the sales they name", async () => {
+    const { svc, saleRepo } = build();
+    const saleIds = ["11111111-1111-4111-8111-111111111111"];
+
+    await svc.listForPublicApi({ saleIds, limit: 3, offset: 0 });
+    expect(saleRepo.list).toHaveBeenLastCalledWith(expect.objectContaining({ saleIds: undefined }));
+
+    await svc.listForPublicApi(
+      { saleIds, limit: 3, offset: 0 },
+      { role: "staff", staffRoles: ["cataloguer"] },
+    );
+    expect(saleRepo.list).toHaveBeenLastCalledWith(expect.objectContaining({ saleIds }));
   });
 
   it("does not offer a hidden sale status to the public, whatever the text", async () => {
@@ -463,5 +495,98 @@ describe("SaleListReadService lot counts", () => {
 
     expect(data[0]?.lotCount).toBe(265);
     expect(lotRepo.countLotsBySaleIds).toHaveBeenCalledWith(["s1"], { publicOnly: true });
+  });
+});
+
+describe("SaleListReadService staff state", () => {
+  function stateService() {
+    const draft = { ...sale("s-atg"), status: "draft" } as Sale;
+    const getSaleOwnerships = vi.fn(async (ids: string[]) =>
+      ids.includes("s-atg")
+        ? new Map([
+            [
+              "s-atg",
+              {
+                saleStatus: "draft",
+                atgRemoteStatus: "published",
+                atgLinked: true,
+                atgSoldLotCount: 0,
+                sellingPlatform: "atg",
+                atgDistribution: "public_marketplace",
+                saleStartTime: "2026-12-01T10:00:00.000Z",
+                saleEndTime: "2026-12-20T10:00:00.000Z",
+                atgLotCount: 4,
+                atgEndedLotCount: 0,
+              },
+            ],
+          ])
+        : new Map(),
+    );
+    const forSales = vi.fn(
+      async () => new Map([["s-atg", { state: { status: "draft" }, atgAuctionType: "Timed" }]]),
+    );
+    const svc = new SaleListReadService(
+      { list: vi.fn(async () => [draft, sale("s1")]) } as never,
+      {
+        countLotsBySaleIds: vi.fn(async () => new Map()),
+        findPreviewLotsBySaleIds: vi.fn(async () => []),
+      } as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(async () => []),
+        buildGalleryImagesWithLookup: vi.fn(async () => []),
+      } as never,
+      { getSaleOwnerships, getLotResults: vi.fn(async () => new Map()) } as never,
+      null,
+      null,
+      null,
+      { forSales } as never,
+    );
+    return { svc, getSaleOwnerships, forSales };
+  }
+
+  it("gives staff the state facts, from one ownership read shared with the platform tags", async () => {
+    const { svc, getSaleOwnerships, forSales } = stateService();
+
+    const { data } = await svc.listForPublicApi(
+      { limit: 20, offset: 0 },
+      { role: "staff", staffRoles: ["cataloguer"] },
+    );
+
+    expect(getSaleOwnerships).toHaveBeenCalledTimes(1);
+    expect(forSales).toHaveBeenCalledTimes(1);
+    expect(data[0]?.sale.sellingPlatform).toBe("atg");
+    expect(data[0]?.staff).toEqual({ state: { status: "draft" }, atgAuctionType: "Timed" });
+    expect(data[1]?.staff).toBeUndefined();
+  });
+
+  it("gives read-only staff the state facts as well", async () => {
+    const { svc, forSales } = stateService();
+
+    const { data } = await svc.listForPublicApi(
+      { limit: 20, offset: 0 },
+      { role: "staff", staffRoles: ["read_only"] },
+    );
+
+    expect(forSales).toHaveBeenCalledTimes(1);
+    expect(data[0]?.staff).toBeDefined();
+  });
+
+  it("builds one sale's facts the same way, from one ownership read", async () => {
+    const { svc, getSaleOwnerships, forSales } = stateService();
+    const read = await svc.staffReadOf({ ...sale("s-atg"), status: "draft" } as Sale);
+    expect(getSaleOwnerships).toHaveBeenCalledTimes(1);
+    expect(forSales).toHaveBeenCalledTimes(1);
+    expect(read).toEqual({ state: { status: "draft" }, atgAuctionType: "Timed" });
+  });
+
+  it("never gives a visitor the state facts", async () => {
+    const { svc, forSales } = stateService();
+
+    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 });
+
+    expect(forSales).not.toHaveBeenCalled();
+    expect(data.every((row) => row.staff === undefined)).toBe(true);
   });
 });

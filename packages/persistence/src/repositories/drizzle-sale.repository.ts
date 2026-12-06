@@ -7,9 +7,26 @@ import type { ISaleRepository, ListSalesFilter } from "../interfaces/index.js";
 import { mapSaleRow } from "../lib/entity-row-mappers.js";
 import { containsPattern } from "../lib/like-pattern.js";
 import { lockSaleRow } from "../lib/sale-row-lock.js";
-import { atgOwnedDraftSaleForStatusesSql } from "./atg-public-catalog.sql.js";
+import {
+  atgOwnedDraftSaleForStatusesSql,
+  saleIsClosedOnAtgForStaffSql,
+} from "./atg-public-catalog.sql.js";
 import { queryCreatedAtDailyCounts } from "./created-at-daily-count.query.js";
+import {
+  saleIsAtgOwnedForStaffSql,
+  saleIsAtgPrivateTestSql,
+  saleNeedsSetupSql,
+  saleStaffStateSql,
+} from "./sale-staff-state.sql.js";
 import { queryAvgLotsPerSale } from "./sale/sale-analytics-queries.js";
+
+/**
+ * A closed ATG auction is settled by hand outside LAX, so it never counts as settled here: it
+ * has no LAX winners, and the payment test below would call it settled at once.
+ */
+function closedOnAtgSettledByHand() {
+  return sql`(${eq(sale.status, "draft")} and ${saleIsClosedOnAtgForStaffSql(sale.id)})`;
+}
 
 /** Sold lot without captured/refunded buyer payment. */
 function soldLotMissingSettledPayment() {
@@ -64,25 +81,19 @@ function listWhere(input: Omit<ListSalesFilter, "limit" | "offset" | "sort">) {
   if (input.deliveryMode) conditions.push(eq(sale.deliveryMode, input.deliveryMode));
   if (input.settlementStatus === "settled") {
     conditions.push(sql`not ${soldLotMissingSettledPayment()}`);
+    conditions.push(sql`not ${closedOnAtgSettledByHand()}`);
   } else if (input.settlementStatus === "unsettled") {
-    conditions.push(soldLotMissingSettledPayment());
+    conditions.push(sql`(${soldLotMissingSettledPayment()} or ${closedOnAtgSettledByHand()})`);
   }
-  if (input.needsSetup) {
-    conditions.push(eq(sale.status, "draft"));
-    conditions.push(
-      sql`(
-        not exists (
-          select 1 from ${lot} l
-          where l.sale_id = ${sale.id}
-            and l.deleted_at is null
-        )
-        or (
-          ${sale.deliveryMode} = 'onsite'
-          and coalesce(nullif(trim(${sale.locationName}), ''), nullif(trim(${sale.locationCity}), '')) is null
-        )
-      )`,
-    );
+  if (input.staffState) {
+    conditions.push(saleStaffStateSql(input.staffState.now)[input.staffState.bucket]);
   }
+  if (input.saleIds) {
+    conditions.push(input.saleIds.length > 0 ? inArray(sale.id, input.saleIds) : sql`false`);
+  }
+  if (input.atgOwned) conditions.push(saleIsAtgOwnedForStaffSql());
+  if (input.excludeAtgPrivateTest) conditions.push(sql`not ${saleIsAtgPrivateTestSql()}`);
+  if (input.needsSetup) conditions.push(saleNeedsSetupSql());
   return conditions.length > 0 ? and(...conditions) : undefined;
 }
 

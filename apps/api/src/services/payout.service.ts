@@ -1,6 +1,12 @@
 import type { Database } from "@auction/db";
-import { type ISettlementSellerTerms, settlementSellerTermsForTx } from "@auction/finance-runtime";
+import { payoutLineNoteVisible } from "@auction/domain";
+import {
+  type ISettlementSellerTerms,
+  clearingSettingsForTx,
+  settlementSellerTermsForTx,
+} from "@auction/finance-runtime";
 import type {
+  IPayoutClearingSettingsReader,
   IPayoutProcessorReader,
   IPayoutRepository,
   IPrivateSaleDealPayoutStore,
@@ -20,7 +26,9 @@ import type {
   MarkPaidInput,
   PayoutWithLines,
   PendingPayoutPreview,
+  RecordTransferReversalsInput,
   StripeTransferReconciliationInput,
+  StripeTransferReversalsOutcome,
 } from "./interfaces/payout.js";
 import {
   PayoutNotFoundError,
@@ -55,7 +63,14 @@ import {
   payoutRepoForTx,
 } from "./payout/payout-helpers.js";
 import type { IPayoutProblemNotifier } from "./payout/payout-problem-notifier.js";
-import { createSettlement, runBulkSettlement } from "./payout/payout-settlement.js";
+import type { IPayoutReversalAlerts } from "./payout/payout-reversal-alerts.js";
+import { recordTransferReversals } from "./payout/payout-reversals.js";
+import {
+  createSettlement,
+  moveHeldLineBack,
+  moveLineToNextPayout,
+  runBulkSettlement,
+} from "./payout/payout-settlement.js";
 
 export class PayoutService implements IPayoutService {
   private readonly deps: PayoutServiceDeps;
@@ -71,6 +86,8 @@ export class PayoutService implements IPayoutService {
     dealPayouts?: IPrivateSaleDealPayoutStore,
     sellerTermsForTx: (tx: Database) => ISettlementSellerTerms = settlementSellerTermsForTx,
     saleLabels?: import("@auction/persistence/interfaces").IStaffSaleLabelsReader,
+    clearingSettings: (tx: Database) => IPayoutClearingSettingsReader = clearingSettingsForTx,
+    reversalAlerts?: IPayoutReversalAlerts,
   ) {
     this.deps = {
       repo,
@@ -84,7 +101,9 @@ export class PayoutService implements IPayoutService {
       dealPayouts,
       dealPayoutsForTx: dealPayouts && transactionRunner ? dealPayoutsForTx : undefined,
       sellerTermsForTx,
+      clearingSettingsForTx: clearingSettings,
       saleLabels,
+      reversalAlerts,
     };
   }
 
@@ -106,7 +125,10 @@ export class PayoutService implements IPayoutService {
     if (found.legalEntityId !== legalEntityId) {
       throw new PayoutPermissionError("not_owner_of_payout");
     }
-    const lines = await this.deps.repo.listLines(payoutId);
+    // The seller reads these lines: a repayment's note (a transfer or bank reference) stays with staff.
+    const lines = (await this.deps.repo.listLines(payoutId)).map((line) =>
+      payoutLineNoteVisible(line.kind, "seller") ? line : { ...line, note: null },
+    );
     return { ...found, lines };
   }
 
@@ -133,6 +155,17 @@ export class PayoutService implements IPayoutService {
     input: CreateSettlementInput,
   ): Promise<CreateSettlementResult> {
     return createSettlement(this.deps, actorUserId, input);
+  }
+
+  moveLineToNextPayout(
+    actorUserId: string,
+    input: { payoutId: string; lineId: string; reason: string },
+  ) {
+    return moveLineToNextPayout(this.deps, actorUserId, input);
+  }
+
+  moveHeldLineBack(actorUserId: string, input: { lineId: string; reason: string }) {
+    return moveHeldLineBack(this.deps, actorUserId, input);
   }
 
   runBulkSettlement(
@@ -181,6 +214,12 @@ export class PayoutService implements IPayoutService {
 
   reconcileStripeTransfer(input: StripeTransferReconciliationInput): Promise<Payout | null> {
     return reconcileStripeTransfer(this.deps, input);
+  }
+
+  recordTransferReversals(
+    input: RecordTransferReversalsInput,
+  ): Promise<StripeTransferReversalsOutcome> {
+    return recordTransferReversals(this.deps, input);
   }
 
   adminManualReverse(

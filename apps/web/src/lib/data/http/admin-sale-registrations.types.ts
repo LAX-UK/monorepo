@@ -1,3 +1,4 @@
+import type { SaleStaffRead } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 
 export type AdminSaleListRow = {
@@ -6,6 +7,8 @@ export type AdminSaleListRow = {
   lots: Lot[];
   lotCount: number;
   deleteEligibility?: SaleDeleteEligibility | null;
+  /** What the staff state rule reads; sent to staff only, and left out when it cannot be read. */
+  staff?: SaleStaffRead;
 };
 
 export type SaleDeleteEligibility = {

@@ -197,6 +197,11 @@ export {
   outcomeFromTransfer,
 } from "./payout/payout-bulk-transfer.js";
 export {
+  AUTOMATIC_PAYOUTS_OFF,
+  type AutomaticPayoutRunDecision,
+  decideAutomaticPayoutRun,
+} from "./payout/automatic-payout-run-policy.js";
+export {
   type GiveBackFailedRefundInput,
   PayoutAdjustmentService,
   type PayoutRepoForTx,
@@ -229,10 +234,44 @@ export {
 } from "./payout/payout-bulk-settlement-parity.helpers.js";
 export {
   type PayoutSettlementDeps,
+  clearingSettingsForTx,
   payoutRepoForTx,
   settlementSellerTermsForTx,
   DEFAULT_CURRENCY,
 } from "./payout/payout-helpers.js";
+export { alwaysClearedSettings } from "./payout/payout-clearing-fixtures.js";
+export {
+  type HeldLineMoveResult,
+  type HeldLineRefusal,
+  type MoveHeldLineBackInput,
+  type MoveToNextPayoutInput,
+  moveHeldLineBack,
+  moveLineToNextPayout,
+} from "./payout/payout-held-lines.service.js";
+export {
+  type PayoutPreparationSummary,
+  runPayoutPreparation,
+} from "./payout/payout-preparation-run.js";
+export {
+  type OpenPayoutLookup,
+  lookupOpenPayout,
+  openPayout,
+  recomputePayoutTotals,
+} from "./payout/payout-open.js";
+export {
+  PayoutRecoveryService,
+  TransferReversalError,
+  isDefiniteStripeRefusal,
+  type ITransferReversalGateway,
+  type MoneyReceivedInput,
+  type MoneyReceivedResult,
+  type PayoutRecoveryDeps,
+  type RecordTransferReversalsInput,
+  type RecordedReversals,
+  type RecoveryRefusalResult,
+  type RequestTransferReversalInput,
+  type RequestTransferReversalResult,
+} from "./payout/payout-recovery.service.js";
 export {
   SettlementSellerTerms,
   type ISettlementSellerTerms,

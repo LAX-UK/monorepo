@@ -98,6 +98,13 @@ export const LOTS_ACCESS: CapabilityRequirement = {
 };
 export const LOTS_READ_ACCESS: CapabilityRequirement = readOrWrite(LOTS_ACCESS);
 
+/**
+ * What the ATG routes check (`/integrations/atg/*`): only sales management itself. Not
+ * `SALES_ACCESS`, which also lets full platform administrators through, so a control for ATG is
+ * never offered to someone the route would refuse.
+ */
+export const ATG_ADMIN_ACCESS: CapabilityRequirement = "auction.manage";
+
 export const SALES_ACCESS: CapabilityRequirement = {
   anyOf: ["auction.manage", "platform.admin.full"],
 };

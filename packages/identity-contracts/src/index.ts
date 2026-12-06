@@ -156,7 +156,16 @@ export {
   type AuctionsBidderProfile,
   type AuctionsSignInReason,
 } from "./auctions-bidder-profile.js";
+export {
+  LAX_AUCTIONS_SIGN_IN_ACCEPTED_STATUS,
+  LAX_AUCTIONS_SIGN_IN_BODY_MAX_BYTES,
+  LAX_AUCTIONS_SIGN_IN_PATH,
+  LAX_AUCTIONS_SIGN_IN_SUBROUTE,
+  laxAuctionsSignInRequestSchema,
+  type LaxAuctionsSignInRequest,
+} from "./lax-auctions-sign-in.js";
 export * from "./auth-at-rest.js";
+export { identitySubjectIdSchema } from "./subject-id.js";
 export {
   DISCOVERY_CACHE_TTL_MS,
   JWKS_FAILURE_COOLDOWN_MS,
@@ -248,6 +257,7 @@ export {
   userIdentityMergedPayloadSchemaV1,
   userIdentityDeletedPayloadSchemaV1,
   userSessionRevokedPayloadSchemaV1,
+  userLaxAuctionsJoinedPayloadSchemaV1,
   userCredentialChangedPayloadSchemaV1,
   userProfileUpdatedPayloadSchemaV1,
   type IdentityEventPayloadV1,
@@ -262,6 +272,7 @@ export {
   type UserIdentityMergedPayloadV1,
   type UserIdentityDeletedPayloadV1,
   type UserSessionRevokedPayloadV1,
+  type UserLaxAuctionsJoinedPayloadV1,
   type UserCredentialChangedPayloadV1,
   type UserProfileUpdatedPayloadV1,
 } from "./events.js";

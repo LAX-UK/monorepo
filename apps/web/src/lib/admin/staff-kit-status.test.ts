@@ -4,7 +4,9 @@ import {
   staffAtgLotStatus,
   staffIdentitySessionStatus,
   staffIdentityStatus,
+  staffLotPhaseStatus,
   staffRunwayLotStatus,
+  staffSaleStateStatus,
   staffSaleroomRoomStatus,
   staffSellingPlatformStatus,
   staffStatus,
@@ -79,7 +81,11 @@ describe("staffStatus", () => {
 
   it("names a withdrawn lot with the word staff use for the action", () => {
     expect(staffStatus("lot", "cancelled")).toEqual({ label: "Withdrawn", tone: "danger" });
-    expect(staffStatus("sale", "cancelled")).toEqual({ label: "Cancelled", tone: "danger" });
+    expect(staffStatus("sale", "cancelled")).toEqual({
+      label: "Cancelled",
+      tone: "neutral",
+      shape: "alert",
+    });
   });
 
   it("reads an ended lot as sold or unsold when the outcome is known", () => {
@@ -189,6 +195,19 @@ describe("ATG lot status", () => {
   });
 });
 
+describe("lot on ATG status", () => {
+  it("draws every finished state with a check or a tone of its own, never the Draft ring", () => {
+    expect(staffStatus("lot", "draft").shape).toBeUndefined();
+    expect(staffLotPhaseStatus("not_sold")).toEqual({
+      label: "Not sold",
+      tone: "neutral",
+      shape: "check",
+    });
+    expect(staffLotPhaseStatus("closed").shape).toBe("check");
+    expect(staffLotPhaseStatus("sold")).toEqual({ label: "Sold", tone: "success" });
+  });
+});
+
 describe("selling platform status", () => {
   it("shows lax.bid as neutral, ATG as info and a failed ATG sync as danger", () => {
     const lax = { platform: "lax" as const, label: "lax.bid", description: "d" };
@@ -198,5 +217,36 @@ describe("selling platform status", () => {
     expect(
       staffSellingPlatformStatus({ ...atg, label: "On ATG · Sync error" }, { syncError: true }),
     ).toEqual({ label: "On ATG · Sync error", tone: "danger" });
+  });
+});
+
+describe("sale state status", () => {
+  it("draws each phase with its own cue, so Ended and Cancelled never look like Draft", () => {
+    const badge = (phase: Parameters<typeof staffSaleStateStatus>[0]["phase"]) =>
+      staffSaleStateStatus({ phase });
+    expect(badge("draft")).toEqual({ label: "Draft", tone: "neutral", shape: "ring" });
+    expect(badge("upcoming")).toEqual({ label: "Upcoming", tone: "info", shape: "dot" });
+    expect(badge("live")).toEqual({ label: "Live", tone: "live", live: true });
+    expect(badge("closing")).toEqual({ label: "Closing", tone: "live", live: true });
+    expect(badge("bidding_closed")).toEqual({
+      label: "Bidding closed",
+      tone: "warning",
+      shape: "dot",
+    });
+    expect(badge("ended")).toEqual({ label: "Ended", tone: "neutral", shape: "check" });
+    expect(badge("cancelled")).toEqual({ label: "Cancelled", tone: "neutral", shape: "alert" });
+  });
+
+  it("shows an overlay in place of the phase", () => {
+    expect(staffSaleStateStatus({ phase: "live", overlay: "not_confirmed" })).toEqual({
+      label: "Not confirmed",
+      tone: "warning",
+      shape: "alert",
+    });
+    expect(staffSaleStateStatus({ phase: "live", overlay: "changed_on_atg" })).toEqual({
+      label: "Changed on ATG",
+      tone: "warning",
+      shape: "alert",
+    });
   });
 });

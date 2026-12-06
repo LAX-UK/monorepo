@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 import { readUserReadCutoverFromEnv } from "./applied-user-read-cutover.js";
 import { createDb } from "./client.js";
 import {
+  API_PAYOUT_RECORD_TABLES,
+  API_PAYOUT_STATEMENT_TABLES,
   FINANCE_SETTING_READ_TABLES,
+  LAX_AUCTIONS_USE_TABLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
   SELLER_TERMS_RECOMPUTE_UPDATE_COLUMNS,
   WORKER_ACCOUNTING_APPEND_ONLY_TABLES,
@@ -129,6 +132,48 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
+  it("inserts, reads, updates and deletes LAX Auctions use, but never truncates it", async () => {
+    await withWorkerClient(async (client) => {
+      for (const table of LAX_AUCTIONS_USE_TABLES) {
+        for (const [privilege, allowed] of [
+          ["SELECT", true],
+          ["INSERT", true],
+          ["UPDATE", true],
+          ["DELETE", true],
+          ["TRUNCATE", false],
+        ] as const) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_table_privilege(current_user, $1, $2) as allowed",
+            [`public.${table}`, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${table} ${privilege}`).toBe(allowed);
+        }
+      }
+    });
+  });
+
+  it("reads and writes the ATG auction read columns the poll stores", async () => {
+    await withWorkerClient(async (client) => {
+      for (const column of [
+        "remote_checked_at",
+        "remote_published",
+        "remote_approved",
+        "remote_status_code",
+        "remote_missing_at",
+        "remote_starts_at",
+        "remote_ends_at",
+      ]) {
+        for (const privilege of ["SELECT", "UPDATE"]) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_column_privilege(current_user, 'public.atg_auction_link', $1, $2) as allowed",
+            [column, privilege],
+          );
+          expect(result.rows[0]?.allowed, `${column}:${privilege}`).toBe(true);
+        }
+      }
+    });
+  });
+
   it("updates only the worker Sold-while-live columns, so it cannot re-point an item", async () => {
     await withWorkerClient(async (client) => {
       const rows = await client.query<{ column_name: string; allowed: boolean }>(
@@ -142,6 +187,17 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
       for (const column of ["zoho_product_id", "register_id", "place", "override_reason"]) {
         expect(allowed, column).not.toContain(column);
       }
+    });
+  });
+
+  it("reads payout money records and statements and never writes them", async () => {
+    await withWorkerClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        [...API_PAYOUT_RECORD_TABLES, ...API_PAYOUT_STATEMENT_TABLES],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expectTablePrivileges(rows, (row) => row.privilege === "SELECT");
     });
   });
 
@@ -1067,7 +1123,8 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
             stripeFee: "0.00",
             netAmount: "1.00",
             currency: "GBP",
-            status: "scheduled",
+            // Not open: a seller has one open payout, and this entity may already have it.
+            status: "in_transit",
           })
           .returning({ id: payout.id });
         await tx.insert(payoutLine).values({

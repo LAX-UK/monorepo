@@ -8,7 +8,7 @@ const { loadAdminSettlementPage } = await import("./load-settlement-page");
 describe("loadAdminSettlementPage", () => {
   it("shows fixed copy for a known result code", async () => {
     expect(await loadAdminSettlementPage({ result: "started" })).toEqual({
-      success: "Settlement run started successfully.",
+      success: "Payout prepared. It is scheduled: send it from the payout, or mark it paid.",
       error: null,
     });
     expect((await loadAdminSettlementPage({ result: "blocked" })).error).toContain(

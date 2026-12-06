@@ -4,6 +4,7 @@ import {
   entityActorCan,
   minorUnitsToMoneyString,
   payoutLineBreakdown,
+  payoutLineNoteVisible,
   payoutTotals,
   payoutTotalsDiffer,
   ratePercentLabel,
@@ -216,7 +217,8 @@ export class SoldAndPayoutsService implements ISoldAndPayoutsService {
       lines: found.lines.map((line) => ({
         id: line.id,
         kind: line.kind,
-        note: line.note,
+        // A repayment's note names a Stripe transfer or a bank reference: for staff, not the seller.
+        note: payoutLineNoteVisible(line.kind, "seller") ? line.note : null,
         lot: line.lot && {
           id: line.lot.id,
           title: line.lot.title,

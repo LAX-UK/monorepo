@@ -23,6 +23,7 @@ describe("runWorkerBulkPayoutSettlement", () => {
       settlement: {
         runtime: { runBulkSettlementWithTransfers: vi.fn() },
       } as never,
+      automaticEnabled: true,
     });
     expect(result).toEqual({ skipped: true, reason: "settlement_already_running" });
     expect(redis.set).toHaveBeenCalledWith(
@@ -52,6 +53,7 @@ describe("runWorkerBulkPayoutSettlement", () => {
       settlement: {
         runtime: { runBulkSettlementWithTransfers },
       } as never,
+      automaticEnabled: true,
     });
     expect(result).toEqual(bulk);
     expect(runBulkSettlementWithTransfers).toHaveBeenCalledOnce();
@@ -65,7 +67,24 @@ describe("runWorkerBulkPayoutSettlement", () => {
         redis: { set: vi.fn(), del: vi.fn() } as never,
         log: { child: () => ({ info: vi.fn() }), warn: vi.fn() } as never,
         settlement: { runtime: {} } as never,
+        automaticEnabled: true,
       }),
     ).rejects.toThrow("payout_settlement_disabled");
+  });
+
+  it("refuses before taking the lock or creating any transfer when automatic payouts are off", async () => {
+    const redis = { set: vi.fn(), del: vi.fn() };
+    const runBulkSettlementWithTransfers = vi.fn();
+    await expect(
+      runWorkerBulkPayoutSettlement({
+        env: env as never,
+        redis: redis as never,
+        log: { child: () => ({ info: vi.fn() }), warn: vi.fn() } as never,
+        settlement: { runtime: { runBulkSettlementWithTransfers } } as never,
+        automaticEnabled: false,
+      }),
+    ).rejects.toThrow("automatic_payouts_off");
+    expect(redis.set).not.toHaveBeenCalled();
+    expect(runBulkSettlementWithTransfers).not.toHaveBeenCalled();
   });
 });

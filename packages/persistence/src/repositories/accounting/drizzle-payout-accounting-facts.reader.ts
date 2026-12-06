@@ -8,6 +8,8 @@ import {
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import type { Database } from "@auction/db";
 import {
+  accountingSourceSetting,
+  domainEvent,
   legalEntity,
   payout,
   payoutLine,
@@ -16,15 +18,38 @@ import {
   shopPayoutLedger,
 } from "@auction/db/schema";
 import { SHOP_CONNECT_TRANSFER_ACTOR } from "@auction/types";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, notExists, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import type { FactsRead, IPayoutAccountingFactsReader } from "../../interfaces/accounting.js";
+import type {
+  FactsRead,
+  IPayoutAccountingFactsReader,
+  PayoutBillGap,
+} from "../../interfaces/accounting.js";
 
 const skip = (reason: string) => ({ status: "skip", reason }) as const;
 const ready = <T>(facts: T) => ({ status: "ready", facts }) as const;
 const londonDay = (instant: Date) => dayKey(instant, LONDON_TIME_ZONE);
 /** numeric(18,2) pounds to whole pence in the database: exact, no floating point. */
 const pence = (column: AnyPgColumn) => sql<string>`(${column} * 100)::bigint`;
+
+/** Where a payout that stopped taking lines but was never announced can be found. */
+const BILL_DUE_GAP_STATUSES = ["sending", "in_transit", "failed", "transfer_blocked"] as const;
+
+/** Payout statuses whose figures are not final: still taking lines, or closed with nothing sent. */
+const NOT_FINAL_STATUSES: ReadonlySet<string> = new Set(["scheduled", "void"]);
+
+/**
+ * The day a payout's bill is dated. A payout whose bill was dated at creation (every payout made
+ * before the open-payout model) keeps that day, so a bill already registered is rebuilt exactly as
+ * it was. Any other payout is billed the day it stopped taking lines.
+ */
+function billDay(row: {
+  createdAt: Date;
+  frozenAt: Date | null;
+  billAtCreation: boolean;
+}): string {
+  return londonDay(!row.billAtCreation && row.frozenAt ? row.frozenAt : row.createdAt);
+}
 
 const VAT_TREATMENTS = new Set(["standard", "not_registered"]);
 
@@ -53,7 +78,70 @@ function commissionVatAgrees(line: {
 export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFactsReader {
   constructor(private readonly db: Database) {}
 
+  async payoutsWithoutBillDue(since: Date, limit: number): Promise<readonly PayoutBillGap[]> {
+    // The books only ever project what happens after the switch last moved (see
+    // `drizzle-projector-cursor-start`: turning Books on starts from now). The switch row's own
+    // change time is that moment, stored and per product, so a payout from before it is left to a
+    // deliberate backfill, whatever its status. A later edit of the switch moves it later, which
+    // can only leave a payout out, never bill an old one. No row: the window alone applies.
+    const switchedAt = sql<Date>`(select ${accountingSourceSetting.updatedAt} from ${accountingSourceSetting} where ${accountingSourceSetting.product} = 'bid')`;
+    const announced = this.db
+      .select({ one: sql`1` })
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.aggregateType, "payout"),
+          eq(domainEvent.aggregateId, sql`${payout.id}::text`),
+          eq(domainEvent.eventType, "payout.bill_due"),
+        ),
+      );
+    return this.db
+      .select({
+        payoutId: payout.id,
+        legalEntityId: payout.legalEntityId,
+        netAmount: payout.netAmount,
+        currency: payout.currency,
+        status: payout.status,
+      })
+      .from(payout)
+      .where(
+        and(
+          // Only a payout whose money is moving or stuck: never one already paid (its paid event
+          // bills it with its payment) or reversed (the money came back), and never open or void.
+          inArray(payout.status, BILL_DUE_GAP_STATUSES),
+          gt(payout.netAmount, "0"),
+          eq(payout.currency, "GBP"),
+          gte(
+            sql`coalesce(${payout.frozenAt}, ${payout.createdAt})`,
+            sql`greatest(${since}::timestamptz, ${switchedAt})`,
+          ),
+          notExists(announced),
+        ),
+      )
+      .orderBy(asc(sql`coalesce(${payout.frozenAt}, ${payout.createdAt})`), asc(payout.id))
+      .limit(limit);
+  }
+
+  async billVersionOf(payoutId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ billVersion: payout.billVersion })
+      .from(payout)
+      .where(eq(payout.id, payoutId));
+    return row?.billVersion ?? 1;
+  }
+
   async bidPayout(payoutId: string): Promise<FactsRead<BidPayoutFacts>> {
+    return this.readBidPayout(payoutId, false);
+  }
+
+  async bidPayoutOnceFinal(payoutId: string): Promise<FactsRead<BidPayoutFacts>> {
+    return this.readBidPayout(payoutId, true);
+  }
+
+  private async readBidPayout(
+    payoutId: string,
+    onlyOnceFinal: boolean,
+  ): Promise<FactsRead<BidPayoutFacts>> {
     const [row] = await this.db
       .select({
         id: payout.id,
@@ -61,6 +149,9 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
         displayName: legalEntity.displayName,
         legalName: legalEntity.legalName,
         createdAt: payout.createdAt,
+        frozenAt: payout.frozenAt,
+        billAtCreation: payout.billAtCreation,
+        billVersion: payout.billVersion,
         currency: payout.currency,
         status: payout.status,
         grossPence: pence(payout.grossAmount),
@@ -74,6 +165,8 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
       .innerJoin(legalEntity, eq(legalEntity.id, payout.legalEntityId))
       .where(eq(payout.id, payoutId));
     if (!row) return skip("payout_not_found");
+    // An open payout still takes lines, and a void one sent nothing: neither has a bill to raise.
+    if (onlyOnceFinal && NOT_FINAL_STATUSES.has(row.status)) return skip("payout_not_final");
     if (row.currency !== "GBP") return skip("not_in_pounds");
     // Nothing owed (a payout netted to zero or below goes to a clawback): nothing is billed.
     if (Number(row.netPence) <= 0) return skip("payout_nothing_owed");
@@ -144,7 +237,8 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
         id: row.legalEntityId.toLowerCase(),
         name: row.legalName?.trim() || row.displayName,
       },
-      createdOn: londonDay(row.createdAt),
+      billedOn: billDay(row),
+      billVersion: row.billVersion,
       grossPence: Number(row.grossPence),
       platformFeePence: Number(row.platformFeePence),
       stripeFeePence: Number(row.stripeFeePence),

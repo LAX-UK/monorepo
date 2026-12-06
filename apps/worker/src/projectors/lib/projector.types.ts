@@ -1,8 +1,10 @@
 import type { Database } from "@auction/db";
 import type { IEmailService } from "@auction/email";
 import type {
+  DbTransaction,
   ICrmRecordLinkRepository,
   IDomainEventDeliveryRepository,
+  ILaxAuctionsUseRepository,
   INotificationWriteRepository,
   ITransactionRunner,
 } from "@auction/persistence/interfaces";
@@ -22,6 +24,7 @@ import type { IClearArtistBlocksRepository } from "../../interfaces/clear-artist
 import type { ICollectionNoticeReader } from "../../interfaces/collection-notice.reader.js";
 import type { IComplianceRecipientReader } from "../../interfaces/compliance-recipient.reader.js";
 import type { IDomainEventProjectorReader } from "../../interfaces/domain-event-projector.reader.js";
+import type { ILaxAuctionsMergeAccountReader } from "../../interfaces/lax-auctions-merge-account.reader.js";
 import type { ILotNotifyReader } from "../../interfaces/lot-notify.reader.js";
 import type { INotificationFanoutReader } from "../../interfaces/notification-fanout.reader.js";
 import type { IPaymentRefundNotifyReader } from "../../interfaces/payment-refund-notify.reader.js";
@@ -93,6 +96,13 @@ export type ProjectorRunContext = {
   crmRecordLinkRepo?: ICrmRecordLinkRepository | undefined;
   crmSyncService?: CrmSyncService | undefined;
   shopIdentityProjection?: ShopIdentityProjectionService | undefined;
+  /** Bid's record of LAX Auctions use, on the transaction a projector event runs in. */
+  laxAuctionsUseIn?:
+    | ((tx: DbTransaction) => {
+        use: ILaxAuctionsUseRepository;
+        accounts: ILaxAuctionsMergeAccountReader;
+      })
+    | undefined;
   /** Records, in the artwork register, where a Bid lot's artwork is offered and when it sells. */
   artworkOfferLock?: import("../artwork-offer-lock.types.js").BidOfferLockApplier | undefined;
   /** Sends artwork register changes to Zoho Products; absent while the writeback mode is off. */

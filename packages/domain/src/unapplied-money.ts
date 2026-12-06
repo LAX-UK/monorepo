@@ -102,6 +102,18 @@ export const UNAPPLIED_MONEY_REASONS = [
    * The amount is the invoice's refunded total so far; one task per increase of that total.
    */
   "group_invoice_refunded_with_delivery",
+  /**
+   * Stripe reversed part of a transfer to a seller, but the reversal could not be recorded against
+   * the payout (the transfer is unknown here, or its figures do not add up). The money is back with
+   * us; finance finds the payout and puts it right. The amount is the reversal's.
+   */
+  "payout_reversal_not_recorded",
+  /**
+   * Stripe reversed part of a transfer to a seller who owes nothing it could clear. The money is
+   * back with us and held on no payout; finance decides whether it goes back to the seller or
+   * clears a debt. The amount is what was left unmatched.
+   */
+  "payout_reversal_unmatched",
 ] as const;
 
 export type UnappliedMoneyReason = (typeof UNAPPLIED_MONEY_REASONS)[number];

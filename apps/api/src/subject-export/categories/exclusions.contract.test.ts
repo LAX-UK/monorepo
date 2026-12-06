@@ -100,6 +100,7 @@ const cases: Case[] = [
         } as never,
         paddles: [{ paddleNumber: 12, sale: SALE }],
         interests: ["Prints"],
+        laxAuctions: { joinedAt: AT, firstSignedInAt: AT, lastSignedInAt: AT },
         authorisations: [
           {
             id: "auth-1",

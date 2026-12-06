@@ -4,12 +4,14 @@ import {
   AtgGatewayError,
   type AtgIncrementSet,
   type AtgRemoteAuction,
+  type AtgRemoteDates,
   type AtgRemoteLot,
   type AtgSaleResult,
 } from "./atg-gateway.js";
-import { parseGapDate } from "./gap-date.js";
+import { parseGapAuctionDate, parseGapDate } from "./gap-date.js";
 import type {
   GapAddUrlImageToLotRequest,
+  GapAuctionDate,
   GapAuctionResponse,
   GapClientResponse,
   GapCreateAuctionRequest,
@@ -159,7 +161,11 @@ export class GapHttpAdapter implements AtgGateway {
         "GET",
         `/Auction/GetAuctionById/${encodeURIComponent(auctionId)}`,
       );
-      return row ? toRemoteAuction(row, auctionId) : null;
+      // Only a 404 means ATG does not know the auction; an empty answer is a fault.
+      if (!row) {
+        throw new AtgGatewayError("ATG getAuction returned an empty body", true, 200, "getAuction");
+      }
+      return toRemoteAuction(row, auctionId);
     } catch (err) {
       if (err instanceof AtgGatewayError && err.status === 404) return null;
       throw err;
@@ -262,6 +268,27 @@ export class GapHttpAdapter implements AtgGateway {
   }
 }
 
+/** The earliest start and latest end of the sale dates, whatever order ATG lists them in. */
+function liveDatesOf(saleDates: GapAuctionDate[] | null | undefined): AtgRemoteDates {
+  const starts = (saleDates ?? []).flatMap((d) => parseGapAuctionDate(d.Starts) ?? []);
+  const ends = (saleDates ?? []).flatMap((d) => parseGapAuctionDate(d.Ends) ?? []);
+  const time = (d: Date) => d.getTime();
+  return {
+    startsAt: starts.length ? new Date(Math.min(...starts.map(time))) : null,
+    endsAt: ends.length ? new Date(Math.max(...ends.map(time))) : null,
+  };
+}
+
+/** The date fields as ATG sent them, for the worker log; null when it sent none. */
+function rawDatesOf(row: GapAuctionResponse): string | null {
+  const raw = {
+    TimedStart: row.TimedStart ?? undefined,
+    TimedFirstLotEnds: row.TimedFirstLotEnds ?? undefined,
+    SaleDates: row.SaleDates ?? undefined,
+  };
+  return Object.values(raw).some((v) => v !== undefined) ? JSON.stringify(raw) : null;
+}
+
 function toRemoteAuction(row: GapAuctionResponse, fallbackId: string): AtgRemoteAuction {
   return {
     atgAuctionId: row.AuctionId ?? fallbackId,
@@ -269,6 +296,12 @@ function toRemoteAuction(row: GapAuctionResponse, fallbackId: string): AtgRemote
     isApproved: row.IsApproved === true,
     isPublished: row.IsPublished === true,
     statusCode: row.AuctionStatusCode ?? null,
+    timedDates: {
+      startsAt: parseGapAuctionDate(row.TimedStart),
+      endsAt: parseGapAuctionDate(row.TimedFirstLotEnds),
+    },
+    liveDates: liveDatesOf(row.SaleDates),
+    rawDates: rawDatesOf(row),
     fees: {
       buyersPremium: row.BuyersPremium ?? null,
       buyersPremiumVatRate: row.BuyersPremiumVatRate ?? null,

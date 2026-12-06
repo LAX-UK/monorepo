@@ -300,6 +300,15 @@ export class DrizzleConsignorAgreementStore implements IConsignorAgreementStore 
    * retire of the same agreement take turns and the second reads the first's result.
    */
   private async lockLatestVersion(tx: Tx, agreementId: string): Promise<AgreementRow | null> {
+    // The lock is taken on the first version, whose id is the agreement's id and which every
+    // change passes through. Locking the newest row itself would let a waiting change wake on the
+    // version just replaced and read it as no longer current, instead of reading the new version.
+    const [first] = await tx
+      .select({ id: agreement.id })
+      .from(agreement)
+      .where(eq(agreement.id, agreementId))
+      .for("update");
+    if (!first) return null;
     const [row] = await tx
       .select()
       .from(agreement)

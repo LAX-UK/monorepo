@@ -63,6 +63,7 @@ function makePayoutService(result: Payout | null): IPayoutService {
     addAdjustment: vi.fn(),
     markPaid: vi.fn(),
     reconcileStripeTransfer: vi.fn().mockResolvedValue(result),
+    recordTransferReversals: vi.fn().mockResolvedValue({ known: result !== null, recorded: 1 }),
   } as unknown as IPayoutService;
 }
 
@@ -185,6 +186,7 @@ function useInlinePayoutLock(service: StripeConnectService): void {
   if (!inner.transferService?.initiationService) throw new Error("transfer service not built");
   inner.transferService.initiationService.transactions = {
     runner: { runInTransaction: (fn: (tx: unknown) => Promise<unknown>) => fn({}) },
+    events: { withTx: () => ({ publish: async () => {} }) },
     payoutRepoForTx: (root: IPayoutRepository) => ({
       ...root,
       findByIdForUpdate: root.findById,
@@ -290,8 +292,8 @@ describe("StripeConnectService.handleTransferEvent", () => {
     expect(payoutService.reconcileStripeTransfer).not.toHaveBeenCalled();
   });
 
-  it("reconciles transfer.reversed with stripeEventId and reversedAmountCents", async () => {
-    const payoutService = makePayoutService(payout({ status: "reversed" }));
+  it("records each reversal of a transfer.reversed event by its reversal ID", async () => {
+    const payoutService = makePayoutService(payout({ status: "paid" }));
     const svc = new StripeConnectService(
       baseEnv(),
       transactionRunnerFromDb(makeTransactionDb()),
@@ -306,7 +308,11 @@ describe("StripeConnectService.handleTransferEvent", () => {
       metadata: { payoutId: "po1" },
       balance_transaction: null,
       amount: 95000,
-      amount_reversed: 95000,
+      amount_reversed: 30000,
+      reversals: {
+        has_more: false,
+        data: [{ id: "trr_1", amount: 30000 }],
+      },
     } as unknown as Stripe.Transfer;
 
     const result = await svc.handleTransferEvent({
@@ -316,15 +322,13 @@ describe("StripeConnectService.handleTransferEvent", () => {
     } as Stripe.Event);
 
     expect(result.processed).toBe(true);
-    expect(payoutService.reconcileStripeTransfer).toHaveBeenCalledWith({
+    expect(payoutService.reconcileStripeTransfer).not.toHaveBeenCalled();
+    expect(payoutService.recordTransferReversals).toHaveBeenCalledWith({
       stripeTransferId: "tr_reversed",
       payoutId: "po1",
-      status: "reversed",
-      stripeFee: undefined,
-      failureReason: null,
-      occurredAt: new Date(1_778_000_000 * 1000),
+      transferAmountMinor: 95000,
+      reversals: [{ id: "trr_1", amountMinor: 30000, requestId: null }],
       stripeEventId: "evt_reversal_123",
-      reversedAmountCents: 95000,
     });
   });
 });

@@ -101,6 +101,10 @@ export interface IPrivateSaleDealPayoutStore {
     payoutId: string;
     dealId: string;
     amount: string;
+    /** The London days the payment is dated, its hold ends, and the seller is to be paid by. */
+    paidOn?: string | null;
+    clearedOn?: string | null;
+    payBy?: string | null;
   }): Promise<PayoutLine | null>;
   /**
    * Adds the refund line that goes with the deal's sale line: what the seller is charged for the

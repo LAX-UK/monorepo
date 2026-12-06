@@ -20,6 +20,8 @@ export const payoutLineKinds = [
   "platform_credit",
   "adjustment",
   "reversal",
+  /** Money brought back from a seller who owed it: a Stripe reversal, or money they paid. */
+  "recovery",
 ] as const;
 export type PayoutLineKind = (typeof payoutLineKinds)[number];
 

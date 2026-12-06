@@ -39,6 +39,7 @@ type ItemProps = Children & {
   disabled?: boolean;
   asChild?: boolean;
   className?: string;
+  "aria-describedby"?: string;
 };
 
 const RadioContext = React.createContext<{
@@ -51,7 +52,13 @@ export const dropdownMenu = {
   DropdownMenu: ({ children }: Children) => <>{children}</>,
   DropdownMenuTrigger: ({ children }: Children) => <>{children}</>,
   DropdownMenuContent: ({ children }: Children) => <div role="menu">{children}</div>,
-  DropdownMenuItem: ({ children, onSelect, disabled, asChild }: ItemProps) =>
+  DropdownMenuItem: ({
+    children,
+    onSelect,
+    disabled,
+    asChild,
+    "aria-describedby": describedBy,
+  }: ItemProps) =>
     asChild ? (
       <>{children}</>
     ) : (
@@ -59,6 +66,7 @@ export const dropdownMenu = {
         role="menuitem"
         tabIndex={-1}
         aria-disabled={disabled || undefined}
+        aria-describedby={describedBy}
         onClick={() => {
           if (!disabled) onSelect?.(new Event("select"));
         }}

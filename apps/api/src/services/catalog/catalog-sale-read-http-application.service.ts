@@ -54,6 +54,8 @@ export class CatalogSaleReadHttpApplicationService
       deliveryMode: query.deliveryMode,
       settlementStatus: query.settlementStatus,
       needsSetup: query.needsSetup === "1",
+      staffState: query.staffState ? { bucket: query.staffState, now: new Date() } : undefined,
+      saleIds: query.ids,
       limit: query.limit,
       offset: query.offset,
       sort: query.sort,
@@ -68,18 +70,26 @@ export class CatalogSaleReadHttpApplicationService
         staffRoles: staff,
       });
       return {
-        data: rows.map(({ sale, lotCount, previewLots, resultsSummary }) => ({
+        data: rows.map(({ sale, lotCount, previewLots, resultsSummary, staff }) => ({
           sale,
           lots: previewLots,
           lotCount,
           resultsSummary,
+          ...(staff ? { staff } : {}),
         })),
       };
     };
 
     if (!canEnrichDelete) {
       if (input.viewer.userId == null) {
-        const key = this.cachedCatalogueListService.buildKey("sales", query);
+        // Staff-only filters are ignored for the public, so they must not make cache entries.
+        const {
+          staffState: _staffState,
+          needsSetup: _needsSetup,
+          ids: _ids,
+          ...publicQuery
+        } = query;
+        const key = this.cachedCatalogueListService.buildKey("sales", publicQuery);
         const payload = await this.cachedCatalogueListService.getOrLoad(key, buildPublicPayload);
         return { status: 200, body: payload };
       }
@@ -192,6 +202,7 @@ export class CatalogSaleReadHttpApplicationService
     const deleteEligibility = roleHasCapability(role, "auction.manage", staff)
       ? await this.saleSoftDeleteService.getDeleteEligibility(input.saleId)
       : null;
+    const staffRead = await this.saleListReadService.staffReadOf(detail.data.sale);
     return {
       status: 200,
       body: {
@@ -199,6 +210,7 @@ export class CatalogSaleReadHttpApplicationService
           ...detail.data,
           lots: lotsWithConnect,
           ...(deleteEligibility ? { deleteEligibility } : {}),
+          ...(staffRead ? { staff: staffRead } : {}),
         },
       },
     };

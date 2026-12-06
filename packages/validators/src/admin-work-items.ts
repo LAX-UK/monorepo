@@ -28,6 +28,7 @@ export const adminWorkItemKindSchema = z.enum([
   "reoffer_decision",
   "reoffer_accepted",
   "seller_payout_held",
+  "atg_sale_attention",
 ]);
 
 export const adminWorkItemDomainSchema = z.enum([
@@ -60,6 +61,21 @@ export const adminWorkItemActionSchema = z.enum([
   "delivered",
 ]);
 
+/** What staff need to release or refund a payment held for manual review, as the page shows it. */
+export const adminWorkItemHeldPaymentSchema = z.object({
+  lotTitle: z.string(),
+  winner: z.string(),
+  /** The invoice total, in pounds. */
+  amount: z.string(),
+  /** What a refund may still return, in pounds. */
+  refundableAmount: z.string(),
+  /** Money was taken, so there is something to refund. */
+  moneyHeld: z.boolean(),
+  manualReviewReason: z.string().nullable(),
+  /** Above what an online payment takes: finance records the bank transfer instead. */
+  overOnlineLimit: z.boolean(),
+});
+
 export const adminWorkItemSchema = z.object({
   id: z.string(),
   kind: adminWorkItemKindSchema,
@@ -75,6 +91,8 @@ export const adminWorkItemSchema = z.object({
   dueAt: z.string().nullable(),
   severity: adminWorkItemSeveritySchema,
   assignedToUserId: z.string().nullable(),
+  /** Set on payments held for manual review. */
+  heldPayment: adminWorkItemHeldPaymentSchema.nullable().optional(),
   actions: z.array(adminWorkItemActionSchema),
 });
 
@@ -105,6 +123,7 @@ export type AdminWorkItemKindDto = z.infer<typeof adminWorkItemKindSchema>;
 export type AdminWorkItemDomainDto = z.infer<typeof adminWorkItemDomainSchema>;
 export type AdminWorkItemSeverityDto = z.infer<typeof adminWorkItemSeveritySchema>;
 export type AdminWorkItemActionDto = z.infer<typeof adminWorkItemActionSchema>;
+export type AdminWorkItemHeldPaymentDto = z.infer<typeof adminWorkItemHeldPaymentSchema>;
 export type AdminWorkItemDto = z.infer<typeof adminWorkItemSchema>;
 export type AdminWorkItemsQuery = z.infer<typeof adminWorkItemsQuerySchema>;
 export type AdminWorkItemsResponseDto = z.infer<typeof adminWorkItemsResponseSchema>;

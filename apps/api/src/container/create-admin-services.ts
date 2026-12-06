@@ -1,6 +1,7 @@
 import type { Database } from "@auction/db";
 import {
   DrizzleAdminSubmissionsSummaryReader,
+  DrizzleAtgHammerReader,
   DrizzleCollectionBookingRepository,
   DrizzleDeliveryPaidWithInvoiceReader,
   DrizzleDomainEventDeliveryRepository,
@@ -10,6 +11,7 @@ import {
 } from "@auction/persistence/repositories";
 import { bindEmailAddressReactivationQueue } from "@auction/queues";
 import type { Env } from "../env.js";
+import { RedisIdempotencyStore } from "../infrastructure/redis-idempotency.store.js";
 import { AdminLotAttentionService } from "../services/admin/admin-lot-attention.service.js";
 import { AdminLotDetailMetricsService } from "../services/admin/admin-lot-detail-metrics.service.js";
 import { AdminLotOverviewKpiTrendService } from "../services/admin/admin-lot-overview-kpi-trend.service.js";
@@ -145,7 +147,6 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     conditionReportService,
     saleroomCheckInService,
     telephoneBidBookingService,
-    saleService,
   } = catalog;
   const {
     paymentAdminService,
@@ -246,6 +247,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     paddleService: catalog.paddleService,
     telephoneBidBookingService,
     redis,
+    payoutSendNowClaims: new RedisIdempotencyStore(redis),
     findLotById: async (lotId) => {
       const lot = await repoFactory.root.lot.findById(lotId);
       if (!lot?.saleId) return null;
@@ -282,7 +284,11 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
   const adminSubmissionsKpiTrendService = new AdminSubmissionsKpiTrendService(
     itemSubmissionRepository,
   );
-  const adminSalesListSummaryService = new AdminSalesListSummaryService(saleRepo, lotRepo);
+  const adminSalesListSummaryService = new AdminSalesListSummaryService(
+    saleRepo,
+    lotRepo,
+    new DrizzleAtgHammerReader(db),
+  );
   const adminLotsListSummaryService = new AdminLotsListSummaryService(
     lotRepo,
     adminReviewTaskReader,
@@ -325,10 +331,10 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
       saleroomLiveSessionCounter: repos.saleroomLiveSessionCounter,
       authority: createAdminNavCountsAuthorityPorts(adminBase),
       repoFactory,
+      sales: saleRepo,
       conditionReportService,
       lotFulfilmentService,
       lotFulfilmentRepository,
-      saleService,
       amlService,
       sourceOfFundsService,
       telephoneBidBookingService,

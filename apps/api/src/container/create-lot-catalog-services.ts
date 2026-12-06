@@ -50,6 +50,10 @@ import type { IConsignmentAfterSaleHttpApplicationService } from "../services/in
 import { ItemSubmissionService } from "../services/item-submission.service.js";
 import { LotNotificationCoordinator } from "../services/lot-notification-coordinator.js";
 import { LotSoftDeleteService } from "../services/lot-soft-delete.service.js";
+import {
+  type ILotStaffReadService,
+  LotStaffReadService,
+} from "../services/lot-staff-read.service.js";
 import { LotStatusAdminService } from "../services/lot-status-admin.service.js";
 import { LotTransitionOrchestrator } from "../services/lot-transition-orchestrator.js";
 import { LotService } from "../services/lot.service.js";
@@ -62,6 +66,7 @@ import {
   SaleResultsSummaryService,
 } from "../services/sale-results-summary.service.js";
 import { SaleSoftDeleteService } from "../services/sale-soft-delete.service.js";
+import { SaleStaffStateFactsService } from "../services/sale-staff-state-facts.service.js";
 import { SaleStatusTransitionService } from "../services/sale-status-transition.service.js";
 import { SaleService } from "../services/sale.service.js";
 import { SalePublishService } from "../services/sale/sale-publish.service.js";
@@ -97,6 +102,7 @@ export type ContainerLotCatalogServices = {
   resolvePlatformCatalogLegalEntityId: PlatformCatalogLegalEntityIdProvider;
   saleService: ISaleService;
   saleListReadService: SaleListReadService;
+  lotStaffReadService: ILotStaffReadService;
   saleResultsSummaryService: ISaleResultsSummaryService;
   pressArchiveReadService: PressArchiveReadService;
   saleSoftDeleteService: ISaleSoftDeleteService;
@@ -297,6 +303,11 @@ export function createLotCatalogServices(
     saleChannelReader,
     repos.invoicedSalePriceReader,
   );
+  const saleStaffStateFacts = new SaleStaffStateFactsService(
+    repos.saleroomPausedReader,
+    infra.atgSyncQueue != null,
+  );
+  const lotStaffReadService = new LotStaffReadService(saleChannelReader, saleStaffStateFacts);
   const saleListReadService = new SaleListReadService(
     saleRepo,
     lotRepo,
@@ -306,6 +317,7 @@ export function createLotCatalogServices(
     saleResultsSummaryService,
     repos.publicLotResultReader,
     repos.invoicedSalePriceReader,
+    saleStaffStateFacts,
   );
   const pressArchiveReadService = new PressArchiveReadService(
     new SalePressArchiveRepository(saleRepo),
@@ -433,6 +445,7 @@ export function createLotCatalogServices(
     resolvePlatformCatalogLegalEntityId,
     saleService,
     saleListReadService,
+    lotStaffReadService,
     saleResultsSummaryService,
     pressArchiveReadService,
     saleSoftDeleteService,

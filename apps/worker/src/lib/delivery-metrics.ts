@@ -16,6 +16,11 @@ const deliveryDeadLetterTotal = new Counter({
   labelNames: ["consumer"] as const,
 });
 
+const payoutBillReconcileFailuresTotal = new Counter({
+  name: "auction_accounting_payout_bill_reconcile_failures_total",
+  help: "Runs of the step that announces unannounced payouts to the books that failed",
+});
+
 const zohoCrmApiCreditsRemaining = new Gauge({
   name: "auction_zoho_crm_api_credits_remaining",
   help: "Last observed Zoho CRM API credits remaining (X-API-CREDITS-REMAINING)",
@@ -27,12 +32,27 @@ const deliveryOldestPendingAgeSeconds = new Gauge({
   labelNames: ["consumer"] as const,
 });
 
+const identityOutboxRelayLagSeconds = new Gauge({
+  name: "auction_identity_outbox_relay_lag_seconds",
+  help: "Age in seconds of the oldest identity outbox row the relay has not copied yet (0 when caught up)",
+});
+
+export function recordIdentityOutboxRelayLagSeconds(seconds: number): void {
+  identityOutboxRelayLagSeconds.set(seconds);
+}
+
 export function bindDeliveryMetrics(reg: Registry): void {
   registry = reg;
   reg.registerMetric(deliveryAttemptsTotal);
   reg.registerMetric(deliveryDeadLetterTotal);
+  reg.registerMetric(payoutBillReconcileFailuresTotal);
   reg.registerMetric(zohoCrmApiCreditsRemaining);
   reg.registerMetric(deliveryOldestPendingAgeSeconds);
+  reg.registerMetric(identityOutboxRelayLagSeconds);
+}
+
+export function recordPayoutBillReconcileFailure(): void {
+  payoutBillReconcileFailuresTotal.inc();
 }
 
 export function recordZohoCrmApiCreditsRemaining(remaining: number | null): void {

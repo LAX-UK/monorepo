@@ -158,7 +158,7 @@ export function PrimaryCell({
         className={cn(
           staffCellLinkClass,
           "font-medium text-staff-fg",
-          wrap && "whitespace-normal break-words",
+          wrap && "min-h-6 whitespace-normal break-words leading-[18px] line-clamp-2",
         )}
       >
         {children}
@@ -169,7 +169,7 @@ export function PrimaryCell({
         className={cn(
           staffCellLinkClass,
           "font-medium text-staff-fg",
-          wrap && "whitespace-normal break-words",
+          wrap && "min-h-6 whitespace-normal break-words leading-[18px] line-clamp-2",
         )}
       >
         {children}
@@ -179,7 +179,7 @@ export function PrimaryCell({
     <span
       className={cn(
         "block font-medium text-staff-fg",
-        wrap ? "whitespace-normal break-words" : "truncate",
+        wrap ? "min-h-6 whitespace-normal break-words leading-[18px] line-clamp-2" : "truncate",
       )}
     >
       {children}

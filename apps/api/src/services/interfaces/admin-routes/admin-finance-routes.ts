@@ -189,6 +189,14 @@ export interface IAdminPayoutApplicationService {
       confirmed?: import("../payout.js").ConfirmedSettlement;
     },
   ): Promise<{ ok: true; payout: unknown } | { ok: false; reason: string }>;
+  moveLineToNextPayout(
+    actorUserId: string,
+    input: { payoutId: string; lineId: string; reason: string },
+  ): Promise<import("../payout.js").HeldLineMoveOutcome>;
+  moveHeldLineBack(
+    actorUserId: string,
+    input: { lineId: string; reason: string },
+  ): Promise<import("../payout.js").HeldLineMoveOutcome>;
   addAdjustment(
     actorUserId: string,
     payoutId: string,
@@ -204,6 +212,14 @@ export interface IAdminPayoutApplicationService {
     payoutId: string,
     reason: string,
   ): Promise<import("../../admin/admin-failed-payout-retry.service.js").FailedPayoutRetryOutcome>;
+  sendNowPreview(
+    payoutId: string,
+  ): Promise<import("../../admin/admin-payout-send-now.service.js").SendNowPreview>;
+  sendNow(
+    actorUserId: string,
+    payoutId: string,
+    request: import("../../admin/admin-payout-send-now.service.js").SendNowRequest,
+  ): Promise<import("../../admin/admin-payout-send-now.service.js").SendNowOutcome>;
   resolveBlockedPayout(
     actorUserId: string,
     payoutId: string,

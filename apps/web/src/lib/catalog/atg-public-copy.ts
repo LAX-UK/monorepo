@@ -1,11 +1,9 @@
 import type { AtgLotResult } from "@/lib/catalog/atg-lot-result";
 import { formatAtgDay, formatAtgMoment } from "@/lib/catalog/atg-moment";
 
-/**
- * Where an ATG-run sale stands for a visitor: not open yet, taking bids, closing lot by lot, all
- * lots ended but not closed by staff, or closed with results.
- */
-export type AtgSalePhase = "before" | "live" | "closing" | "finished" | "ended";
+import type { AtgSalePhase } from "@auction/domain";
+
+export type { AtgSalePhase };
 
 /**
  * A sale's state pill once its lots are open for bidding or closing: neutral, with the live dot

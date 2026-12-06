@@ -321,6 +321,86 @@ export const API_DELIVERY_REFUND_TABLES = ["payment_group_delivery_refund"] as c
  */
 export const API_SALE_PADDLE_TABLES = ["sale_paddle"] as const;
 /**
+ * Who has used LAX Auctions (migration 0427). api_app records a sign-in (insert, then update the
+ * latest time) and never deletes; worker_app also writes it (the joined projector and merges) and
+ * deletes the row when the account is erased. No other role has access.
+ */
+export const LAX_AUCTIONS_USE_TABLES = ["lax_auctions_use"] as const;
+/**
+ * The money records of seller payouts (migration 0426): each money movement, each second-person
+ * approval and each seller's way of being paid. api_app adds and reads them and never deletes
+ * one (they are the finance record of what was paid and approved). It updates a seller's
+ * preference freely, but a money movement or an approval only in the columns below: what was paid,
+ * to whom and for how much, and who asked and who approved, are never rewritten. worker_app reads
+ * them and gains write access in the change that adds its writer. No other role has access.
+ */
+export const API_PAYOUT_RECORD_TABLES = [
+  "payout_disbursement",
+  "payout_approval",
+  "payout_seller_preference",
+  "payout_disbursement_reversal",
+  "payout_recovery",
+  "payout_reversal_request",
+] as const;
+export const API_PAYOUT_FREE_UPDATE_TABLES = ["payout_seller_preference"] as const;
+/**
+ * What a money movement may change after it is written: how Stripe's answer came out (status,
+ * transfer, source charge, failure, how much was reversed), a correction of a payment by hand
+ * (date, method, reference, account, proof, note), confirming a legacy row, and voiding a payment
+ * by hand. Never the payout, the line, the amount, the way of paying or who recorded it.
+ */
+export const API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS = [
+  "status",
+  "stripe_transfer_id",
+  "source_charge_id",
+  "failure_reason",
+  "reversed_amount_minor",
+  "paid_on",
+  "outside_method",
+  "outside_method_other",
+  "reference",
+  "paid_from_account",
+  "proof_object_key",
+  "note",
+  "confirmed_at",
+  "confirmed_by_user_id",
+  "voided_at",
+  "voided_by_user_id",
+  "void_reason",
+  "updated_at",
+] as const;
+/**
+ * What an approval may change: the decision (who and when), a withdrawal and its reason, and being
+ * used. Never the payout, the way of paying, the figures approved or who asked.
+ */
+export const API_PAYOUT_APPROVAL_UPDATE_COLUMNS = [
+  "approved_by_user_id",
+  "approved_at",
+  "approved_on",
+  "withdrawn_by_user_id",
+  "withdrawn_at",
+  "withdrawn_reason",
+  "consumed_at",
+] as const;
+/** A request to reverse part of a transfer changes only to be settled or cancelled. */
+export const API_PAYOUT_REVERSAL_REQUEST_UPDATE_COLUMNS = [
+  "status",
+  "stripe_reversal_id",
+  "settled_at",
+] as const;
+export const API_PAYOUT_COLUMN_UPDATE_TABLES = [
+  ["payout_disbursement", API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS],
+  ["payout_approval", API_PAYOUT_APPROVAL_UPDATE_COLUMNS],
+  ["payout_reversal_request", API_PAYOUT_REVERSAL_REQUEST_UPDATE_COLUMNS],
+] as const;
+/**
+ * Issued payout statements (migration 0426): each is its own numbered document that is never
+ * changed or removed (a trigger refuses both, for every role). api_app adds and reads them, and
+ * serves them only to the seller they belong to and to staff; worker_app reads them. No other
+ * role has access.
+ */
+export const API_PAYOUT_STATEMENT_TABLES = ["payout_statement"] as const;
+/**
  * Inbound enquiry mail held for staff review (migrations 0397 and 0401). The Bid API adds held
  * mail and reads it; staff review only changes its status and who reviewed it and when, so what
  * was received is never rewritten. DELETE is held for one path only: staff-run enquiry erasure
@@ -883,6 +963,9 @@ export const WORKER_READ_TABLES = [
   "delivery_quote",
   "dispute_case",
   "dispute_case_candidate",
+  /** Payout money records and statements: read only until the worker's own writer is added. */
+  ...API_PAYOUT_RECORD_TABLES,
+  ...API_PAYOUT_STATEMENT_TABLES,
   /**
    * The Zoho LAX_Location mirror reads each original's current stock location (0404). Read only:
    * LAX Admin (shop_app) keeps the list and records the moves.
@@ -1272,6 +1355,8 @@ export const WORKER_ANONYMISATION_DELETE_TABLES = [
   "notification_preference",
   "notification_account_mute",
   "user_ui_preference",
+  /** Who has used LAX Auctions: the row only describes the person (migration 0427). */
+  ...LAX_AUCTIONS_USE_TABLES,
   /** Email-only alert sign-ups: erased by account and by address (cascades to topics, matches, digests). */
   "bid_alert_subscriber",
   "visitor_sale_alert_subscriber",
@@ -1870,12 +1955,42 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
             continue;
           }
+          if ((LAX_AUCTIONS_USE_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
+            continue;
+          }
           if ((API_SALE_PADDLE_TABLES as readonly string[]).includes(tableName)) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
             continue;
           }
           if ((API_DELIVERY_REFUND_TABLES as readonly string[]).includes(tableName)) {
             await grantIfExists(client, "api_app", tableName, "INSERT, SELECT, UPDATE");
+            continue;
+          }
+          if ((API_PAYOUT_RECORD_TABLES as readonly string[]).includes(tableName)) {
+            const free = (API_PAYOUT_FREE_UPDATE_TABLES as readonly string[]).includes(tableName);
+            await grantIfExists(
+              client,
+              "api_app",
+              tableName,
+              free ? "INSERT, SELECT, UPDATE" : "INSERT, SELECT",
+            );
+            await revokeIfExists(
+              client,
+              "api_app",
+              tableName,
+              free ? "DELETE, TRUNCATE" : "UPDATE, DELETE, TRUNCATE",
+            );
+            for (const [columnTable, columns] of API_PAYOUT_COLUMN_UPDATE_TABLES) {
+              if (columnTable === tableName) {
+                await grantColumnUpdateIfExists(client, "api_app", tableName, columns);
+              }
+            }
+            continue;
+          }
+          if ((API_PAYOUT_STATEMENT_TABLES as readonly string[]).includes(tableName)) {
+            await grantIfExists(client, "api_app", tableName, "INSERT, SELECT");
+            await revokeIfExists(client, "api_app", tableName, "UPDATE, DELETE, TRUNCATE");
             continue;
           }
           if ((API_ENQUIRY_INBOUND_QUARANTINE_TABLES as readonly string[]).includes(tableName)) {
@@ -2322,6 +2437,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         );
         for (const tableName of WORKER_ANONYMISATION_DELETE_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "SELECT, DELETE");
+        }
+        for (const tableName of LAX_AUCTIONS_USE_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
         }
         for (const [tableName, columns] of WORKER_SHOP_ENQUIRY_READ_COLUMNS) {
           await grantColumnSelectIfExists(client, "worker_app", tableName, columns);

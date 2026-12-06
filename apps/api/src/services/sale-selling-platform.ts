@@ -1,4 +1,5 @@
 import type { ISaleChannelReader } from "@auction/persistence/interfaces";
+import { isAtgBiddingClosed, loadDraftOwnerships } from "@auction/persistence/lib";
 import type { AtgLotPublicResult, AtgSaleOwnershipSnapshot, Lot, Sale } from "@auction/types";
 import type { ReadableLot } from "../lib/public-lot-parties.js";
 
@@ -30,9 +31,15 @@ export async function withSellingPlatforms<T extends Sale>(
   reader: Pick<ISaleChannelReader, "getSaleOwnerships"> | null | undefined,
   sales: T[],
 ): Promise<T[]> {
-  const draftIds = sales.filter((s) => s.status === "draft").map((s) => s.id);
-  if (!reader || draftIds.length === 0) return sales;
-  const ownership = await reader.getSaleOwnerships(draftIds);
+  return applySellingPlatforms(await loadDraftOwnerships(reader, sales), sales);
+}
+
+/** The pure half of {@link withSellingPlatforms}: tags sales from ownership already read. */
+export function applySellingPlatforms<T extends Sale>(
+  ownership: ReadonlyMap<string, AtgSaleOwnershipSnapshot>,
+  sales: T[],
+): T[] {
+  if (ownership.size === 0) return sales;
   return sales.map((s) => {
     const owned = ownership.get(s.id);
     if (!owned) return s;
@@ -44,7 +51,7 @@ export async function withSellingPlatforms<T extends Sale>(
       sellingPlatform: "atg",
       atgAuctionState: ended ? "ended" : "live",
       atgDistribution: owned.atgDistribution,
-      atgBiddingClosed: owned.atgLotCount > 0 && owned.atgEndedLotCount >= owned.atgLotCount,
+      atgBiddingClosed: isAtgBiddingClosed(owned),
       atgLotCount: owned.atgLotCount,
       ...(owned.atgWhiteLabelUrl ? { atgWhiteLabelUrl: owned.atgWhiteLabelUrl } : {}),
       ...(owned.atgSaleroomUrl ? { atgSaleroomUrl: owned.atgSaleroomUrl } : {}),
@@ -142,3 +149,5 @@ export function withAtgLotResults<T extends ReadableLot>(
 ): Promise<T[]> {
   return withAtgLotsOfSales(reader, [sale], lots);
 }
+
+export { isAtgBiddingClosed, loadDraftOwnerships };

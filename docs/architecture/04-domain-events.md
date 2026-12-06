@@ -81,6 +81,18 @@ The `bid_identity_directory` projector consumes `user.registered`,
 facts needed by worker jobs. It has an independent cursor and reconciliation
 gate; `user.identity_deleted` hard-deletes the local PII row.
 
+The `lax_auctions_use` projector consumes `user.lax_auctions_joined`,
+`user.identity_merged` and `user.identity_deleted`. It keeps Bid's record of when
+an account was created during a LAX Auctions sign-in (only for accounts created
+on or after `LAX_AUCTIONS_RECORDING_FROM`), folds a retired account's record into
+the surviving one on a merge, and deletes the record on erasure. The joined event
+is never a Zoho or marketing input.
+
+The identity outbox relay copies rows in id order. Before it moves past a row it
+waits for every transaction that was writing to the outbox when the batch was read,
+so a row whose id was allocated earlier but committed later is still relayed. When
+a writer stays open past the wait, the batch is left for the next run.
+
 `apps/auth/src/services/ssf.service.ts` maps session revocation and credential
 change to CAEP, account disable/enable/purge to RISC, and account merge to the
 first-party merge event. Mapping appends a signed SET to `ssf_delivery`; it does
@@ -132,6 +144,7 @@ This catalog is the contract between event producers and projectors. When you ad
 | `user.sign_in_method_unlinked` | apps/auth | none yet (audit record) | A person removed a Google or Apple sign-in in LAX Account | `{schemaVersion, subjectId, provider, unlinkedAt}` |
 | `user.unconfirmed_password_removed` | apps/auth | none yet (audit record) | Google or Apple proved an email nobody had confirmed, so the password set before that proof was removed and other sessions ended | `{schemaVersion, subjectId, provider, removedAt}` |
 | `user.social_link_refused_staff` | apps/auth | none yet (audit record) | A Google or Apple link or sign-in was refused because the account is a staff account | `{schemaVersion, subjectId, provider, attempt, refusedAt}` |
+| `user.lax_auctions_joined` | apps/auth | worker `lax_auctions_use` (never Zoho) | A new account was created during a LAX Auctions sign-in; written in the same transaction as the user row, at most once per account | `{schemaVersion, subjectId, joinedAt}` (ids and the account's creation time only) |
 | `user.deletion_requested` | apps/auth | bid identity directory, shop identity projection | Self-serve account deletion requested | `{schemaVersion, subjectId, requestedAt}` |
 | `user.deletion_cancelled` | apps/auth | bid identity directory, shop identity projection, zoho | Pending account deletion cancelled | `{schemaVersion, subjectId, cancelledAt}` |
 | `user.deletion_held` | apps/auth | bid identity directory (staff work inbox) | The daily purge found something open and kept the details | `{schemaVersion, subjectId, heldAt, reasons[{code, message, href}]}` |

@@ -11,6 +11,7 @@
 import { standardBuyerPremiumBands } from "@auction/validators";
 import type { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "../../schema/index.js";
+import { recordSeededPaymentsCaptured } from "../shared/seed-payment-captured.js";
 import { SEED_BUYER_PREMIUM_TERMS } from "../shared/terms.js";
 import {
   addDays,
@@ -183,6 +184,17 @@ export async function seedCollectionJourneys(db: Db, actors: CollectionJourneyAc
     )
     .returning({ id: schema.payment.id, lotId: schema.payment.lotId });
   const paymentOf = new Map(payments.map((row) => [row.lotId, row.id]));
+  await recordSeededPaymentsCaptured(
+    db,
+    payments.map((row) => ({
+      id: row.id,
+      lotId: row.lotId,
+      buyerId: actors.winnerId,
+      amount: "125.00",
+      sellerLegalEntityId: actors.sellerAccountId,
+      capturedAt: paidAt,
+    })),
+  );
 
   await db.insert(schema.lotFulfilment).values(
     lotSpecs.map((spec) => {

@@ -1,6 +1,8 @@
 import type { CatalogActiveFilterChip } from "@/lib/admin/catalog/types";
 import { type SearchParams, omitParamsHref } from "@/lib/admin/filter-chips/shared";
+import { ATG_ATTENTION_COPY } from "@/lib/admin/sales/atg-attention";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
+import type { AtgAttentionKind } from "@auction/domain";
 import { searchChipLabel } from "@auction/staff-ui";
 import type { SaleDeliveryMode } from "@auction/types";
 
@@ -15,6 +17,7 @@ export function buildSalesActiveFilterChips(
     activeLensId?: string;
     lensOwnedLifecycle?: boolean;
     setupLens?: boolean;
+    atgAttention?: AtgAttentionKind;
   },
 ): CatalogActiveFilterChip[] {
   const chips: CatalogActiveFilterChip[] = [];
@@ -73,6 +76,13 @@ export function buildSalesActiveFilterChips(
       id: "deliveryMode",
       label: `Delivery: ${deliveryModeShortLabel(mode)}`,
       clearHref: omitParamsHref(base, sp, ["delivery"]),
+    });
+  }
+  if (ctx.atgAttention) {
+    chips.push({
+      id: "atgAttention",
+      label: `ATG: ${ATG_ATTENTION_COPY[ctx.atgAttention].chip}`,
+      clearHref: omitParamsHref(base, sp, ["atg_attention"]),
     });
   }
   if (ctx.sort && !ctx.lensOwnedLifecycle) {

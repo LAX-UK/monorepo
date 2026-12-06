@@ -5,6 +5,7 @@ import { AdminQrCodeButton } from "@/components/admin/qr-code/admin-qr-code-butt
 import { SaleDetailReadinessProvider } from "@/components/admin/sale-detail/sale-detail-readiness-context";
 import { SaleDetailSectionNav } from "@/components/admin/sale-detail/sale-detail-section-nav";
 import { type SaleActionTarget, useSaleActions } from "@/components/admin/sales/use-sale-actions";
+import { useSaleAtgActions } from "@/components/admin/sales/use-sale-atg-actions";
 import { ListRecordPager } from "@/components/admin/staff/list-record-pager";
 import { StaffEditableTitle } from "@/components/admin/staff/staff-editable-title";
 import {
@@ -26,6 +27,7 @@ import {
 import type { ConnectRequiredByLotId } from "@/lib/admin/connect-readiness";
 import { saleSetupResumeHref } from "@/lib/admin/sale-setup";
 import { buildSaleDetailNav } from "@/lib/admin/sales/build-sale-detail-nav";
+import type { SaleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
 import { isSaleLiveish, venueOneLiner } from "@/lib/admin/sales/sale-detail-helpers";
 import {
   firstBlockedSeller,
@@ -48,7 +50,8 @@ import {
   StaffButton,
   StaffDate,
   type StaffLinkComponent,
-  StatusBadge,
+  StaffStatusBadge,
+  type StatusPresentation,
 } from "@auction/staff-ui";
 import { type AtgSaleSellingSummary, atgSaleSellingBadge } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
@@ -72,8 +75,12 @@ type Props = {
   draftSetupReadiness?: CatalogReadinessResult | null;
   /** Open problems on the overview, for its tab count. */
   overviewAttentionCount?: number;
+  /** The state badge from the one staff rule, as the Sales list shows it; the stored status when absent. */
+  stateStatus?: StatusPresentation | null;
   /** Where the sale sells (lax.bid or ATG), from the shared ownership rule. */
   selling?: AtgSaleSellingSummary | null;
+  /** What the ATG actions depend on while ATG owns the sale, for every role that can see it. */
+  atg?: SaleAtgActionFacts | null;
   linkedEventSlug?: string | null;
   linkedEventTitle?: string | null;
   /** Previous and Next through the list the sale was opened from. */
@@ -99,6 +106,8 @@ export function SaleDetailShell({
   draftSetupReadiness: draftSetupReadinessProp,
   overviewAttentionCount = 0,
   selling = null,
+  atg = null,
+  stateStatus = null,
   linkedEventSlug = null,
   linkedEventTitle = null,
   pager = null,
@@ -111,8 +120,8 @@ export function SaleDetailShell({
   const liveish = isSaleLiveish(sale);
   const venue = venueOneLiner(sale);
   const publicHref = salePath({ id: sale.id, title: sale.title });
-  const status = staffStatus("sale", sale.status);
-  const sellingOnAtg = selling?.sellingPlatform === "atg";
+  const status = stateStatus ?? staffStatus("sale", sale.status);
+  const sellingOnAtg = atg !== null;
   const sellingBadge = selling ? atgSaleSellingBadge(selling) : null;
   const isSaleroom = isSaleroomDeliveryMode(sale.deliveryMode);
   const pendingRegs =
@@ -132,10 +141,7 @@ export function SaleDetailShell({
         });
   const deleteBlockers =
     sale.status === "draft" || sale.status === "scheduled"
-      ? [
-          ...(sellingOnAtg ? ["This sale is selling on ATG. Close it on ATG first."] : []),
-          ...(bundle.deleteEligibility?.blockers ?? []),
-        ]
+      ? [...(atg ? [atg.refusal] : []), ...(bundle.deleteEligibility?.blockers ?? [])]
       : [];
   const setupHref =
     sale.status === "draft"
@@ -156,6 +162,7 @@ export function SaleDetailShell({
   }, [router, searchParams]);
   const afterDelete = useCallback(() => router.push("/admin/sales"), [router]);
   const saleActions = useSaleActions({ canManageSales }, { afterDelete, onConnectRequired });
+  const atgActions = useSaleAtgActions();
 
   const target: SaleActionTarget = {
     id: saleId,
@@ -163,7 +170,7 @@ export function SaleDetailShell({
     status: sale.status,
     saleroom: isSaleroom,
     canDelete: bundle.deleteEligibility?.canDelete === true,
-    sellingOnAtg,
+    atgRefusal: atg?.refusal ?? null,
     publishBlockedReason: connectRequired
       ? "A seller's payout account is not ready"
       : saleDetailCanPublish(setupReadiness)
@@ -171,7 +178,11 @@ export function SaleDetailShell({
         : "Finish the sale's setup first",
   };
   const lifecycle = saleActions.actionsFor(target);
-  const publish = lifecycle.find((action) => action.id === "publish") ?? null;
+  // A sale ATG owns has no Publish button: the sale page's notice says why.
+  const publish = atg ? null : (lifecycle.find((action) => action.id === "publish") ?? null);
+  const atgMenu = atg
+    ? atgActions.actionsFor({ id: saleId, title: sale.title, atg, icons: true })
+    : [];
 
   const [qrOpen, setQrOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
@@ -186,7 +197,7 @@ export function SaleDetailShell({
   const overflow: OverflowAction[] = [
     {
       id: "view",
-      label: "View on site",
+      label: atg ? "View on lax.bid" : "View on site",
       icon: ExternalLink,
       onSelect: () => window.open(publicHref, "_blank", "noopener"),
     },
@@ -213,14 +224,17 @@ export function SaleDetailShell({
       icon: Pin,
       onSelect: togglePin,
     },
-    ...lifecycle.filter((action) => action.id !== "publish"),
+    ...atgMenu,
+    // A sale ATG owns keeps Publish, Cancel and Delete disabled under one note (shown only to
+    // staff who manage ATG); its Publish is never the primary button.
+    ...lifecycle.filter((action) => action.id !== "publish" || atg),
   ];
 
   const notice = saleDetailNotice({
     status: sale.status,
     connectRequired,
     blockedSellerLegalEntityId: seller.sellerLegalEntityId,
-    sellingOnAtg,
+    atgRefusal: atg?.refusal ?? null,
     readiness: setupReadiness,
     setupHref,
   });
@@ -229,6 +243,7 @@ export function SaleDetailShell({
     status: sale.status,
     canManage: canManageSales,
     liveish,
+    onAtg: sellingOnAtg,
     editHref: adminSaleEditHref(saleId),
     setupHref,
     setupOpen: Boolean(setupReadiness && setupReadiness.percent < 100),
@@ -288,9 +303,7 @@ export function SaleDetailShell({
         reference={{ value: saleId, label: "Sale ID" }}
         status={
           <>
-            <StatusBadge tone={status.tone} live={status.live ?? false}>
-              {status.label}
-            </StatusBadge>
+            <StaffStatusBadge status={status} />
             {sellingBadge ? (
               <SellingPlatformBadge
                 badge={sellingBadge}
@@ -357,6 +370,7 @@ export function SaleDetailShell({
         />
       ) : null}
       {saleActions.dialogs}
+      {atgActions.dialogs}
     </>
   );
 }

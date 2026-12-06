@@ -63,6 +63,7 @@ describe("bulk-payout-settlement distributed lock", () => {
 
     const env: Env = {
       CRON_INTERNAL_SECRET: "test-cron-secret",
+      PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED: true,
       LOG_LEVEL: "error",
       NODE_ENV: "test",
     } as Env;
@@ -103,6 +104,7 @@ describe("bulk-payout-settlement distributed lock", () => {
 
     const outcome = await internalCron.runBulkPayoutSettlementWithLock({
       settlementDisabled: false,
+      automaticEnabled: true,
     });
     expect(outcome).toEqual({
       ok: false,
@@ -138,7 +140,10 @@ describe("bulk-payout-settlement distributed lock", () => {
       { expireStalePayments: vi.fn(), retryRefundReconciles: vi.fn() } as never,
     );
 
-    const first = internalCron.runBulkPayoutSettlementWithLock({ settlementDisabled: false });
+    const first = internalCron.runBulkPayoutSettlementWithLock({
+      settlementDisabled: false,
+      automaticEnabled: true,
+    });
     for (let i = 0; i < 200; i++) {
       if (settlementCronService.runBulkSettlement.mock.calls.length > 0) break;
       await new Promise((r) => setTimeout(r, 5));
@@ -147,6 +152,7 @@ describe("bulk-payout-settlement distributed lock", () => {
 
     const secondPromise = internalCron.runBulkPayoutSettlementWithLock({
       settlementDisabled: false,
+      automaticEnabled: true,
     });
     for (let i = 0; i < 200; i++) {
       if (settlementCronService.runBulkSettlement.mock.calls.length >= 2) break;

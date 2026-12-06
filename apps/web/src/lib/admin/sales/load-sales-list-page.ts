@@ -8,16 +8,23 @@ import {
 } from "@/lib/admin/build-sales-list-page-model";
 import { buildSalesActiveFilterChips } from "@/lib/admin/catalog-active-filter-chips";
 import { resolveSalesListPaginationTotal } from "@/lib/admin/resolve-catalog-list-pagination-total";
+import { departmentNamesById } from "@/lib/admin/sales/department-names";
 import {
   EMPTY_ADMIN_SALES_LIST_SUMMARY,
   getAdminSalesListSummary,
 } from "@/lib/data/http/admin-sales-summary.server";
+import { getAtgAttention } from "@/lib/data/http/atg.server";
+import { getServerCategoryReader } from "@/lib/data/http/categories.server";
 import { toAdminSaleBoardRow } from "@/lib/data/view-models/admin-sales.vm";
 
 type SaleListRow = Awaited<ReturnType<typeof salesListController.fetch>>["rows"][number];
 
 /** Testable data/composition boundary for the sales list route. */
-export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
+export async function loadAdminSalesListPage(
+  sp: SalesListSearchParams,
+  /** The viewer may act on ATG sales; others never ask for, nor see, its attention items. */
+  options: { canManageAtg?: boolean } = {},
+) {
   const model = buildSalesListPageModel(sp);
   const {
     query,
@@ -29,7 +36,7 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
     activeFilterCount,
   } = model;
 
-  const [salesSummary, salesResult] = await Promise.all([
+  const [salesSummary, salesResult, departments, atgAttention] = await Promise.all([
     getAdminSalesListSummary().catch(() => EMPTY_ADMIN_SALES_LIST_SUMMARY),
     salesListController.fetch(query).then(
       (result) => ({ err: null as string | null, ...result }),
@@ -39,6 +46,11 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
         hasNextPage: false,
       }),
     ),
+    // A department name is a nicety: without the tree the line simply leaves it out.
+    getServerCategoryReader()
+      .then((reader) => reader.tree())
+      .then(departmentNamesById, () => new Map<string, string>()),
+    options.canManageAtg ? getAtgAttention() : Promise.resolve(null),
   ]);
 
   const boardRows = salesResult.rows.map(toAdminSaleBoardRow);
@@ -46,6 +58,7 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
     Boolean(query.q?.trim()) ||
     Boolean(statusFilter) ||
     Boolean(deliveryFilter) ||
+    Boolean(query.atgAttention) ||
     Boolean(lifecycleSlug && activeLensId === "all") ||
     Boolean(model.sort && activeLensId === "all");
   const listPaginationTotal = resolveSalesListPaginationTotal({
@@ -73,6 +86,8 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
   return {
     model,
     salesSummary,
+    atgAttention,
+    departments,
     err: salesResult.err,
     boardRows,
     lensesItems: applySalesLensBadges(lenses, salesSummary.lensCounts),
@@ -83,6 +98,7 @@ export async function loadAdminSalesListPage(sp: SalesListSearchParams) {
       ...(deliveryFilter ? { deliveryMode: deliveryFilter } : {}),
       ...(lifecycleSlug ? { lifecycle: lifecycleSlug } : {}),
       ...(model.sort ? { sort: model.sort } : {}),
+      ...(query.atgAttention ? { atgAttention: query.atgAttention } : {}),
       activeLensId,
       lensOwnedLifecycle: activeLensId !== "all" && activeLensId !== "setup" && !sp.lifecycle,
       setupLens: model.setupLens,

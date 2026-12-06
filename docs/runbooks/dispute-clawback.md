@@ -29,8 +29,13 @@ can still net it. At the end of the next payout run, one still negative is marke
 
 Choose one option with finance/legal approval:
 
-1. **Reverse the original Stripe transfer** if the connected account balance can
-   cover the reversal.
+1. **Reverse part of the original Stripe transfer** (up to what the seller owes and what the
+   transfer has left) if the connected account balance can cover the reversal. Each reversal is
+   recorded once, by its Stripe reversal ID, and clears what the seller owes on their open payout.
+   Do not also use the Reverse action on that payout: it is refused once a reversal is recorded.
+   A reversal Stripe makes that clears nothing owed (the debt sits on a `clawback_pending` payout,
+   or the seller owes less) is held on no payout and raised to finance, who decide whether it goes
+   back to the seller.
 2. **Next-period offset** if the seller has future sales. Add/retain the
    negative payout so future positive settlement is reduced before transfer.
 3. **Direct repayment** if no Stripe reversal or future offset is available.
@@ -44,3 +49,28 @@ Choose one option with finance/legal approval:
    payout according to finance policy.
 3. Notify the seller finance contact of the outcome and retain Stripe/Xero
    references for audit.
+
+## How recovered money is recorded
+
+What a seller owes sits as a negative balance on their one open payout, and new sales join that
+payout, so the next payment is reduced by it. Two things clear it earlier, each as a positive
+`reversal` line on the same payout:
+
+- **Part of a paid Stripe transfer taken back.** Each Stripe reversal is recorded once, by its
+  Stripe reversal ID, with its own amount, however many times or in whatever order Stripe reports
+  it. The transfer's reversed total is the sum of its reversals. The payout stays `paid` and shows
+  as partly reversed; it becomes `reversed` only when every one of its transfers is reversed in full.
+- **Money received from the seller.** Staff record the date, the method and a reference (each
+  reference once per seller), for no more than the seller owes.
+
+Both are refused while the open payout is being paid; a reversal Stripe makes in that time is
+recorded at once and its credit waits for the seller's next payout. Writing a balance off is not
+part of this.
+
+A payout already in `clawback_pending` (a negative payout the single-transfer path moved out of
+`scheduled`) is not a balance on the open payout, so neither route above clears it: recovering it
+stays as described under Recovery Options until per-line sending replaces that path.
+
+Checking a recovery: the `payout.disbursement_reversed` and `payout.recovery_recorded` events on the
+payout's history give the amount and what was left owed; the transfer's reversal ID, or the
+reference staff entered for money received, is on the reversal or recovery record.

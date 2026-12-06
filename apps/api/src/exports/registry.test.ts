@@ -35,6 +35,10 @@ function baseDeps(overrides: Partial<IExportProviderDeps> = {}): IExportProvider
     legalEntityRepo: {
       findActiveMembership: vi.fn().mockResolvedValue(null),
     } as unknown as IExportProviderDeps["legalEntityRepo"],
+    staffState: {
+      forSales: vi.fn().mockResolvedValue(new Map()),
+      forLots: vi.fn().mockResolvedValue(new Map()),
+    },
     ...overrides,
   };
 }
@@ -148,7 +152,7 @@ describe("createExportProviders", () => {
     ).not.toThrow();
   });
 
-  it("requires platform admin for unscoped domain events export", () => {
+  it("requires the platform shell and the audit feed rule for an unscoped domain events export", () => {
     const deps = baseDeps();
     const providers = createExportProviders(deps);
     const domainEvents = providers.get("domain-events");

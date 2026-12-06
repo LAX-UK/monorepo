@@ -1,4 +1,5 @@
 import type { PaymentMaintenanceCronService } from "@auction/finance-cron-app";
+import { decideAutomaticPayoutRun } from "@auction/finance-runtime";
 import type { Redis } from "ioredis";
 import type { SettlementCronService } from "../cron/settlement-cron.service.js";
 import type {
@@ -20,7 +21,12 @@ export class InternalCronApplicationService implements IInternalCronApplicationS
 
   async runBulkPayoutSettlementWithLock(input: {
     settlementDisabled: boolean;
+    automaticEnabled: boolean;
   }): Promise<BulkPayoutSettlementCronResult> {
+    const decision = decideAutomaticPayoutRun({ automaticEnabled: input.automaticEnabled });
+    if (!decision.allowed) {
+      return { ok: false, status: 409, body: { error: decision.reason } };
+    }
     const lockOk = await this.redis.set(
       BULK_PAYOUT_SETTLEMENT_LOCK_KEY,
       "1",

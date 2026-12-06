@@ -273,7 +273,8 @@ SELECT count(*) FROM accounting_document
 
 ## Seller and artist payouts (plan v2, PR 12; rehearsal)
 
-A Bid seller payout becomes, when it is made (`payout.settlement_created`), a bill
+A Bid seller payout becomes, when it stops taking lines (`payout.bill_due`: its transfer started, was
+blocked or failed; or `payout.paid` when it is paid straight from open), a bill
 `LAX-BID-BILL-<payout>` to the seller's vendor contact `LAX-BID-CON-vendor-<legal entity>` for the
 payout's net (what LAX owes after the agreement's commission and the VAT on it), and, when it is
 paid (`payout.paid`), the bill's payment `LAX-BID-BPAY-<payout>` from Stripe clearing. A Shop

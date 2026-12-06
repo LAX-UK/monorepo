@@ -57,8 +57,14 @@ export async function previewExport(body: {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(errBody?.error ?? `Export preview failed (${res.status})`);
+    const errBody = (await res.json().catch(() => null)) as {
+      error?: string;
+      code?: string;
+    } | null;
+    throw new ExportApiError(
+      errBody?.error ?? `Export preview failed (${res.status})`,
+      errBody?.code,
+    );
   }
   return (await res.json()) as { estimatedRows: number; syncMaxRows: number };
 }

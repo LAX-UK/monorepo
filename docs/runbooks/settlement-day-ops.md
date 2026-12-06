@@ -1,6 +1,14 @@
 # Settlement day ops (Monday 09:00 UTC)
 
-The Monday run happens by itself only when the worker has `PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED=true`. It is off by default: payouts are sent from the admin dashboard, and a Monday run that was queued while it is off logs `bulk_payout_settlement_refused` and sends nothing. With it off, the Sentry cron monitor for `payout-settlement` expects no check-ins, so pause it there.
+The Monday run happens by itself only when `PAYOUT_AUTOMATIC_SETTLEMENT_ENABLED=true` on **both** the worker and the API (set the same value on each). It is off by default: payouts are sent from the admin dashboard.
+
+When it is off:
+
+- No weekly job is registered, so no run is expected. **Pause the Sentry cron monitor `payout-settlement`** while it is off, and resume it when automatic payouts are switched on.
+- The API endpoint `POST /internal/jobs/bulk-payout-settlement` answers `409 {"error":"automatic_payouts_off"}` before taking the lock or touching Stripe, so a call by hand is refused too.
+- A run that still starts (left in the queue, or the endpoint called by the worker) is refused: it logs `bulk_payout_settlement_refused` at error level, sends an **error** check-in to the monitor, does not write the `payout-settlement` heartbeat and adds one to `payout_automatic_run_total{outcome="refused"}`. It is not retried.
+- A run in which a transfer failed ends the same way with `outcome="partly_failed"`, in both worker-owned and API-rollback mode (the worker reads the API's answer). A run that did nothing because the payout kill switch is on, or the API reports the cron as not configured (503), counts as `outcome="skipped"`. Any other failure counts as `outcome="failed"`. Only `completed` and `deferred` (another run held the lock) are healthy.
+- If the worker has it on and the API does not, a run in API-rollback mode is refused by the API and shows as `refused`: set both.
 
 Bulk seller settlement runs on a **single owner** per environment. Confirm flags before reading logs:
 
@@ -24,6 +32,22 @@ Shared Redis lock: `payout:settlement:lock` (API and worker use the same key). L
 - Sale lines at settlement use the **gross** captured payment amount.
 - Pre-settlement refunds/disputes appear as negative **adjustment** lines on the open payout (or clawback payout); they are not netted again into the sale line amount.
 - Multiple partial refunds on the same payout aggregate into one refund line per payment.
+
+## Open payout and hourly preparation
+
+- A seller has one open payout. An hourly worker step (`payout-preparation`, ten past each hour) adds every sale that has cleared to it, and opens one only when there is something to add. It moves no money and sends nothing. Staff can run the same step for one seller from **Payouts › Settlement run**.
+- A sale joins on the day its hold ends: the hold counts in calendar days from the London day the card payment was captured, or the day a recorded bank transfer was received. Each line stores the day the payment is dated, the day the hold ends and the day the seller is to be paid by.
+- The step does nothing while a hold, the settlement period or when it starts is unset (`payout_hold_days_*`, `payout_settlement_period_business_days`, `payout_settlement_start` in the finance settings). The worker logs `payout_preparation_finished` with `preparable: false` and what is missing. A site must have these set before its sellers can be paid.
+- The hourly step has its own queue, `payout-preparation` (job `payout-preparation`, repeat id `hourly-payout-preparation`), apart from `payout-settlement`, so an older worker never takes it for the weekly run.
+- A seller whose open payout is being paid is skipped, and a seller with more than one open payout is skipped until the backfill has combined them.
+- Heartbeat `payout-preparation`; a pass where any seller failed is reported as failed and tried again the next hour.
+
+### Combining open payouts (once, with settlement and payout jobs switched off)
+
+1. `pnpm --filter @auction/db db:backfill-payout-modes` is a dry run: it lists every payout it would combine and every Books bill it would cancel (with the payout that is billed again, and the new reference), and what it leaves.
+2. Rehearse on a copy of the database and compare the dry run with the result.
+3. `... db:backfill-payout-modes -- --apply` writes it in one transaction: combines each seller's open payouts onto the oldest, cancels the bills that were never sent, and builds the one-open-payout index once no seller has more than one open payout. A bill that was already sent is left, with its seller's payouts, and a person cancels it in Books first.
+4. The write can be aborted by a deadlock against live webhooks (it takes the payout table briefly). It rolls back whole and changes nothing: run it again.
 
 ## Monday 09:05 UTC
 

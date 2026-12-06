@@ -21,6 +21,7 @@ import {
   COLLECTION_BOOKING_NOTIFY_PROJECTOR,
   processCollectionBookingNotify,
 } from "./collection-booking-notify.js";
+import { LAX_AUCTIONS_USE_PROJECTOR, processLaxAuctionsUse } from "./lax-auctions-use.js";
 import { processLegalEntityProvisioning } from "./legal-entity-provisioning.js";
 import type { Projector, ProjectorRunContext } from "./lib/projector.types.js";
 import {
@@ -205,6 +206,17 @@ export function createDefaultProjectorRegistry(): ProjectorRegistry {
       name: BID_PROFILE_PROVISIONING_PROJECTOR,
       async run(ctx) {
         await processBidProfileProvisioning({ ctx, log: ctx.log });
+      },
+    },
+    {
+      // After the directory and the profile projectors, so a merge finds both accounts' creation
+      // times and the retired account already marked.
+      name: LAX_AUCTIONS_USE_PROJECTOR,
+      isEnabled(ctx) {
+        return ctx.laxAuctionsUseIn != null;
+      },
+      async run(ctx) {
+        await processLaxAuctionsUse(ctx);
       },
     },
     {

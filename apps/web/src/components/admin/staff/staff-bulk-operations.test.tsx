@@ -1,4 +1,5 @@
 import type { BulkOperation } from "@/lib/admin/bulk-ops/types";
+import { StaffTooltipProvider } from "@auction/staff-ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StaffBulkOperations } from "./staff-bulk-operations";
@@ -100,5 +101,95 @@ describe("StaffBulkOperations", () => {
     renderOps({ id: "publish", label: "Publish", confirm: "Publish all?", run });
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
     expect(screen.getByRole("heading", { name: "Publish 2 sales?" })).toBeInTheDocument();
+  });
+
+  describe("an operation that covers only some of the selection", () => {
+    const reach = {
+      run: ["s1", "s2"],
+      skipped: [{ name: "Modern & Contemporary Prints", reason: "runs on ATG" }],
+    };
+    const threeSelected = (operation: BulkOperation) =>
+      render(
+        <StaffTooltipProvider>
+          <StaffBulkOperations
+            operations={[operation]}
+            selectedIds={["s1", "s2", "s3"]}
+            onClear={vi.fn()}
+            noun={noun}
+          />
+        </StaffTooltipProvider>,
+      );
+
+    it("says how many it reaches on the button, and names what it skips in the confirm", () => {
+      threeSelected({
+        id: "publish",
+        label: "Publish",
+        confirm: "Publish all?",
+        reachConfirm: (n, k) => `Publish the ${n} draft sales? ${k} is skipped:`,
+        reach: () => reach,
+        run,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Publish 2 of 3" }));
+      expect(screen.getByRole("heading", { name: "Publish 2 sales?" })).toBeInTheDocument();
+      expect(screen.getByText("Publish the 2 draft sales? 1 is skipped:")).toBeInTheDocument();
+      expect(screen.getByText("Skipped (1)")).toBeInTheDocument();
+      expect(screen.getByText("Modern & Contemporary Prints runs on ATG")).toBeInTheDocument();
+    });
+
+    it("runs on the covered rows only", async () => {
+      threeSelected({
+        id: "publish",
+        label: "Publish",
+        confirm: "Publish all?",
+        reach: () => reach,
+        run,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Publish 2 of 3" }));
+      fireEvent.click(screen.getAllByRole("button", { name: "Publish" }).at(-1) as HTMLElement);
+      await waitFor(() => expect(run).toHaveBeenCalledWith(["s1", "s2"], undefined));
+    });
+
+    it("uses the short label for the reach when the operation has one", () => {
+      threeSelected({
+        id: "delete",
+        label: "Delete drafts",
+        reachLabel: "Delete",
+        reach: () => reach,
+        run,
+      });
+      expect(screen.getByRole("button", { name: "Delete 2 of 3" })).toBeInTheDocument();
+    });
+
+    it("keeps the plain label when it covers everything", () => {
+      threeSelected({
+        id: "publish",
+        label: "Publish",
+        confirm: "Publish all?",
+        reach: (ids) => ({ run: [...ids], skipped: [] }),
+        run,
+      });
+      expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
+    });
+
+    it("is disabled, with the reason, when it covers none", () => {
+      threeSelected({
+        id: "publish",
+        label: "Publish",
+        reach: () => ({
+          run: [],
+          skipped: [
+            { name: "Modern & Contemporary Prints", reason: "runs on ATG" },
+            { name: "Spring Silver", reason: "is not a draft" },
+          ],
+        }),
+        run,
+      });
+      const button = screen.getByRole("button", { name: "Publish" });
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      // A disabled kit button still takes a click: it must open no confirm and run nothing.
+      fireEvent.click(button);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(run).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import {
+  PAID_OUTSIDE_STRIPE_REASON,
   lastTransferOutcomeUnknown,
   transferFailureReason,
   transferOutcomeUnknownAfter,
@@ -21,7 +22,9 @@ import type { Logger } from "pino";
 import type Stripe from "stripe";
 import StripeSdk from "stripe";
 import type { IDomainEventPublisher } from "../domain-event-publisher.js";
+import type { IDomainEventSinkPort } from "../domain-event-sink-port.js";
 import { type IMoneyPathMetrics, noMoneyPathMetrics } from "../money-path-metrics.js";
+import { announceBillDue } from "../payout/payout-bill-due.js";
 import { payoutRepoForTx as defaultPayoutRepoForTx } from "../payout/payout-helpers.js";
 import type {
   IConnectAccountReadinessSync,
@@ -58,6 +61,8 @@ function transferIdempotencyKey(
  */
 export type PayoutTransferTransactions = {
   runner: ITransactionRunner;
+  /** Where the books are told a payout stopped taking lines: written in the step's transaction. */
+  events: IDomainEventSinkPort;
   payoutRepoForTx?: (rootRepo: IPayoutRepository, tx: Database) => IPayoutRepository;
 };
 
@@ -72,8 +77,7 @@ type TransferStep =
   | { kind: "stripe_failed"; errorCode: string; errorMessage: string };
 
 /** What staff read on the payout when its seller must be paid by hand. */
-export const PAID_OUTSIDE_STRIPE_REASON =
-  "Buyer paid outside Stripe — pay this seller by bank transfer";
+export { PAID_OUTSIDE_STRIPE_REASON };
 
 type LockedStepRefusal = { ok: false; reason: "payout_already_processed" | "payout_changed" };
 
@@ -106,7 +110,11 @@ export class ConnectTransferInitiationService {
   private async withLockedPayout<T>(
     payoutId: string,
     expected: { status: string; netAmount: string },
-    work: (repo: IPayoutRepository, locked: Payout) => Promise<T>,
+    work: (
+      repo: IPayoutRepository,
+      locked: Payout,
+      announce: (moved: Payout) => Promise<void>,
+    ) => Promise<T>,
   ): Promise<T | LockedStepRefusal> {
     const transactions = this.transactions;
     const rootRepo = this.payoutRepository;
@@ -126,7 +134,8 @@ export class ConnectTransferInitiationService {
         this.metrics.record("payout_transfer_amount_changed");
         return { ok: false, reason: "payout_changed" } as const;
       }
-      return work(repo, locked);
+      const events = transactions.events.withTx(tx);
+      return work(repo, locked, (moved) => announceBillDue(events, moved));
     });
   }
 
@@ -156,7 +165,18 @@ export class ConnectTransferInitiationService {
       return { ok: false, reason: "payout_already_processed" };
     }
 
-    const expected = { status: startStatus, netAmount: payout.netAmount };
+    // A caller that showed a person the amount pins it: a payout whose net moved since then is
+    // refused before anything is read from Stripe, and again under the lock.
+    if (
+      opts?.expectedNetAmount !== undefined &&
+      amountMinorOf(payout.netAmount) !== amountMinorOf(opts.expectedNetAmount)
+    ) {
+      return { ok: false, reason: "payout_changed" };
+    }
+    const expected = {
+      status: startStatus,
+      netAmount: opts?.expectedNetAmount ?? payout.netAmount,
+    };
     const amountCents = amountMinorOf(payout.netAmount);
     if (amountCents < 0) {
       const moved1 = await this.withLockedPayout(payoutId, expected, (repo) =>
@@ -250,7 +270,20 @@ export class ConnectTransferInitiationService {
       return { ok: true, stripeTransferId: "zero_amount_skipped" };
     }
 
-    const sourceChargeId = await this.resolveSourceTransaction(stripe, payoutId, payout.currency);
+    const { chargeId: sourceChargeId, lookupFailed } = await this.resolveSourceTransaction(
+      stripe,
+      payoutId,
+      payout.currency,
+    );
+    // A caller that promised the buyer's payment funds this transfer refuses to send one that
+    // would come out of the platform's own balance instead. Stripe not answering is told apart
+    // from there being no charge: the first is worth trying again, the second is not.
+    if (opts?.requireSourceCharge && !sourceChargeId) {
+      return {
+        ok: false,
+        reason: lookupFailed ? "source_lookup_failed" : "source_charge_unavailable",
+      };
+    }
     const destinationAccountId = entity.stripeConnectAccountId;
     if (!destinationAccountId) {
       return { ok: false, reason: "no_connect_account" };
@@ -263,7 +296,7 @@ export class ConnectTransferInitiationService {
     const step = await this.withLockedPayout(
       payoutId,
       expected,
-      async (repo, locked): Promise<TransferStep> => {
+      async (repo, locked, announce): Promise<TransferStep> => {
         // A dispute that still waits for staff to allocate it may belong to any line here, and
         // nothing is yet taken off this payout for it. The payout stays scheduled, with nothing
         // sent, and goes out on a later run once the case is allocated or ends without a loss.
@@ -308,6 +341,7 @@ export class ConnectTransferInitiationService {
             });
             // Someone else moved the payout first: they own the outcome, so raise nothing.
             if (!blocked) return { kind: "already_processed" };
+            await announce(blocked);
             return { kind: "blocked", reason: decision.reason, transferIds: decision.transferIds };
           }
           const adopted = decision.kind === "adopt";
@@ -348,6 +382,7 @@ export class ConnectTransferInitiationService {
             const current = await repo.findById(payoutId);
             return { kind: "status_cas_miss", transferId: transfer.id, current };
           }
+          await announce(updated);
           return { kind: "initiated", transferId: transfer.id, adopted };
         } catch (err) {
           if (!(err instanceof StripeSdk.errors.StripeError)) {
@@ -370,6 +405,7 @@ export class ConnectTransferInitiationService {
             failureReason: transferFailureReason({ outcomeUnknown, errorCode, errorMessage }),
           });
           if (!moved3) return { kind: "already_processed" };
+          await announce(moved3);
           return { kind: "stripe_failed", errorCode, errorMessage };
         }
       },
@@ -531,9 +567,10 @@ export class ConnectTransferInitiationService {
     stripe: Stripe,
     payoutId: string,
     payoutCurrency: string,
-  ): Promise<string | undefined> {
+  ): Promise<{ chargeId: string | undefined; lookupFailed: boolean }> {
+    const none = { chargeId: undefined, lookupFailed: false };
     const sourceChargeId = await this.findSourceChargeForPayout(payoutId);
-    if (!sourceChargeId) return undefined;
+    if (!sourceChargeId) return none;
 
     try {
       const charge = await stripe.charges.retrieve(sourceChargeId);
@@ -550,9 +587,9 @@ export class ConnectTransferInitiationService {
           "stripe_connect_transfer_currency_mismatch",
         );
         this.metrics.record("stripe_connect_transfer_currency_mismatch");
-        return undefined;
+        return none;
       }
-      return sourceChargeId;
+      return { chargeId: sourceChargeId, lookupFailed: false };
     } catch (err) {
       this.logger.warn(
         {
@@ -562,7 +599,7 @@ export class ConnectTransferInitiationService {
         },
         "stripe_connect_source_charge_lookup_failed",
       );
-      return undefined;
+      return { chargeId: undefined, lookupFailed: true };
     }
   }
 }

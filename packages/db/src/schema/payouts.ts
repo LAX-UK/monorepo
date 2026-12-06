@@ -3,7 +3,9 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
+  integer,
   numeric,
   pgTable,
   text,
@@ -70,6 +72,29 @@ export const payout = pgTable(
     statementUrl: text("statement_url"),
     /** last terminal pdfkit / pipeline error after retries exhausted. */
     statementGenerationError: text("statement_generation_error"),
+    /**
+     * How a paid payout was paid: `stripe`, `outside_stripe`, or `none` when its net was zero and
+     * nothing moved. Empty on payouts not classified yet; only a paid or reversed payout has one.
+     */
+    paidMethod: text("paid_method").$type<"stripe" | "outside_stripe" | "none">(),
+    /** Why a `void` payout was closed with no money moved (for example "Payment undone"). */
+    closedNote: text("closed_note"),
+    /**
+     * The moment the payout left `scheduled` (migration 0428); empty while it is open, and for a
+     * payout that left before the column existed.
+     */
+    frozenAt: timestamp("frozen_at", { mode: "date", withTimezone: true }),
+    /**
+     * Whether the payout's Books bill is dated the day the payout was created (true) or the day it
+     * was frozen (false). True for every payout that exists before the open-payout model, so a bill
+     * already registered is rebuilt with the same dates; payouts made for that model are false.
+     */
+    billAtCreation: boolean("bill_at_creation").notNull().default(true),
+    /**
+     * 1 for the payout's own bill; higher once an earlier bill was cancelled before it was sent and
+     * the payout is billed again under a new reference. Raised only by the reviewed backfill.
+     */
+    billVersion: integer("bill_version").notNull().default(1),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -81,13 +106,30 @@ export const payout = pgTable(
       sql`${table.netAmount} = ${table.grossAmount} - ${table.platformFee} - ${table.stripeFee}`,
     ),
     check("payout_currency_gbp", sql`${table.currency} = 'GBP'`),
+    // Lets a statement name the payout and its seller together, so the two cannot disagree.
+    uniqueIndex("payout_id_legal_entity_uidx").on(table.id, table.legalEntityId),
     check(
       "payout_seller_terms_totals_ck",
       sql`(${table.hammerAmount} IS NULL AND ${table.commissionAmount} IS NULL AND ${table.commissionVatAmount} IS NULL) OR (${table.hammerAmount} IS NOT NULL AND ${table.commissionAmount} IS NOT NULL AND ${table.commissionVatAmount} IS NOT NULL AND ${table.hammerAmount} >= 0 AND ${table.commissionAmount} >= 0 AND ${table.commissionVatAmount} >= 0)`,
     ),
     check(
       "payout_status_check",
-      sql`${table.status} IN ('scheduled', 'in_transit', 'paid', 'failed', 'reversed', 'clawback_pending', 'transfer_blocked')`,
+      sql`${table.status} IN ('scheduled', 'sending', 'in_transit', 'paid', 'failed', 'reversed', 'clawback_pending', 'transfer_blocked', 'void')`,
+    ),
+    check(
+      "payout_paid_method_check",
+      sql`${table.paidMethod} IS NULL OR (${table.paidMethod} IN ('stripe', 'outside_stripe', 'none') AND ${table.status} IN ('paid', 'reversed'))`,
+    ),
+    // A seller has one open payout. Not applied from this declaration (nothing here runs
+    // `drizzle-kit push`; only `generate` is scripted): migration 0429 creates it, guarded, where no
+    // seller has two open payouts, and otherwise the backfill builds it once it has combined them.
+    uniqueIndex("payout_one_open_per_seller_uidx")
+      .on(table.legalEntityId)
+      .where(sql`${table.status} = 'scheduled'`),
+    check("payout_bill_version_check", sql`${table.billVersion} >= 1`),
+    check(
+      "payout_frozen_at_check",
+      sql`${table.frozenAt} IS NULL OR ${table.status} <> 'scheduled'`,
     ),
   ],
 );
@@ -96,9 +138,8 @@ export const payoutLine = pgTable(
   "payout_line",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    payoutId: uuid("payout_id")
-      .notNull()
-      .references(() => payout.id, { onDelete: "cascade" }),
+    /** The payout the line is on; empty while the line is held for the seller's next payout. */
+    payoutId: uuid("payout_id").references(() => payout.id, { onDelete: "cascade" }),
     paymentId: uuid("payment_id").references(() => payment.id, {
       onDelete: "restrict",
     }),
@@ -126,6 +167,20 @@ export const payoutLine = pgTable(
     note: text("note"),
     /** Stripe event ID for webhook-originated lines (idempotency). */
     sourceEventId: text("source_event_id"),
+    /** The London day the buyer's payment is dated, the day its hold ends, and the day the seller is to be paid by. */
+    paidOn: date("paid_on", { mode: "string" }),
+    clearedOn: date("cleared_on", { mode: "string" }),
+    payBy: date("pay_by", { mode: "string" }),
+    /**
+     * A held line is on no payout: `payoutId` is empty and these say since when, why, what caused
+     * it (a dispute, a buyer refund or a staff choice) and whose next payout it waits for.
+     */
+    heldAt: timestamp("held_at", { mode: "date", withTimezone: true }),
+    heldReason: text("held_reason"),
+    heldCause: text("held_cause").$type<"dispute" | "refund" | "staff" | "recovery">(),
+    heldLegalEntityId: uuid("held_legal_entity_id").references(() => legalEntity.id, {
+      onDelete: "restrict",
+    }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -153,7 +208,7 @@ export const payoutLine = pgTable(
       "payout_line_payment_required",
       sql`(
         ${table.kind} = 'adjustment'
-        OR ${table.kind} IN ('refund', 'dispute', 'chargeback', 'reversal')
+        OR ${table.kind} IN ('refund', 'dispute', 'chargeback', 'reversal', 'recovery')
         OR ${table.paymentId} IS NOT NULL
         OR ${table.privateSaleDealId} IS NOT NULL
       )`,
@@ -177,6 +232,24 @@ export const payoutLine = pgTable(
         OR (${table.paymentId} IS NULL AND ${table.kind} = 'sale')
       )`,
     ),
+    // A line is on a payout or held for the seller's next one, never both and never neither.
+    check(
+      "payout_line_location_ck",
+      sql`(${table.payoutId} IS NOT NULL AND ${table.heldAt} IS NULL AND ${table.heldReason} IS NULL AND ${table.heldCause} IS NULL AND ${table.heldLegalEntityId} IS NULL) OR (${table.payoutId} IS NULL AND ${table.heldAt} IS NOT NULL AND ${table.heldReason} IS NOT NULL AND ${table.heldCause} IS NOT NULL AND ${table.heldCause} IN ('dispute', 'refund', 'staff', 'recovery') AND ${table.heldLegalEntityId} IS NOT NULL)`,
+    ),
+    check(
+      "payout_line_clearing_dates_ck",
+      sql`(${table.payBy} IS NULL OR (${table.paidOn} IS NOT NULL AND ${table.clearedOn} IS NOT NULL)) AND (${table.paidOn} IS NULL OR ${table.clearedOn} IS NULL OR ${table.clearedOn} >= ${table.paidOn})`,
+    ),
+    // Held rows have no payout, so the indexes above cannot see them: they are keyed by seller.
+    // The source-event index is NULLS NOT DISTINCT in the database (Postgres 16), so a held line
+    // with no payment is also kept to one per event; drizzle cannot declare that on an index.
+    uniqueIndex("payout_line_held_payment_kind_uidx")
+      .on(table.heldLegalEntityId, table.paymentId, table.kind)
+      .where(sql`${table.payoutId} IS NULL AND ${table.paymentId} IS NOT NULL`),
+    uniqueIndex("payout_line_held_source_event_uidx")
+      .on(table.heldLegalEntityId, table.paymentId, table.kind, table.sourceEventId)
+      .where(sql`${table.payoutId} IS NULL AND ${table.sourceEventId} IS NOT NULL`),
   ],
 );
 

@@ -20,6 +20,8 @@ import {
   DrizzleConsignmentStaffDirectory,
   DrizzleConsignmentThreadFactsReader,
   DrizzleLaxAdminRolesRepository,
+  DrizzleLaxAuctionsSubjectReader,
+  DrizzleLaxAuctionsUseRepository,
   DrizzleLaxStaffAccessRepository,
   DrizzleLotViewerFactsReader,
   DrizzleOrganisationBiddingLimitRepository,
@@ -86,6 +88,7 @@ import { reportHeldErasureNeedsStaff } from "./infrastructure/held-erasure-alert
 import { HttpIdentityDataRequestsClient } from "./infrastructure/http-identity-data-requests.client.js";
 import { HttpIdentityIssuerClient } from "./infrastructure/http-identity-issuer.client.js";
 import { IdentityAddressBookRepository } from "./infrastructure/identity-address-book.repository.js";
+import { RateLimitedAtgPollThrottle } from "./infrastructure/rate-limited-atg-poll-throttle.js";
 import { RedisIdempotencyStore } from "./infrastructure/redis-idempotency.store.js";
 import { RedisOAuthAttributionStore } from "./infrastructure/redis-oauth-attribution.store.js";
 import { StaffAdministratorDirectory } from "./infrastructure/staff-administrators.js";
@@ -116,6 +119,7 @@ import { CollectionSettingsAdminService } from "./services/collection-settings/c
 import { CollectionStorageFollowUpService } from "./services/collection-storage/collection-storage-follow-up.service.js";
 import { CollectionStorageAdminService } from "./services/collection-storage/collection-storage.service.js";
 import { AdminDeliveriesService } from "./services/deliveries/admin-deliveries.service.js";
+import { LaxAuctionsSignInService } from "./services/lax-auctions/lax-auctions-sign-in.service.js";
 import { EnsurePersonalLegalEntityService } from "./services/legal-entity/ensure-personal-legal-entity.service.js";
 import { NotificationAccountMuteService } from "./services/notifications/notification-account-mute.service.js";
 import { EmailPurchaseProblemNotices } from "./services/purchase-problems/purchase-problem-notices.js";
@@ -352,6 +356,7 @@ export function createContainer(env: Env): Container {
     legalEntityRepository: repos.legalEntityRepository,
     invoicedSalePriceReader: repos.invoicedSalePriceReader,
     saleListReadService: catalog.saleListReadService,
+    lotStaffReadService: catalog.lotStaffReadService,
     saleResultsSummaryService: catalog.saleResultsSummaryService,
     repoFactory: repos.repoFactory,
     saleroomService: biddingSaleroom.saleroomService,
@@ -615,6 +620,8 @@ export function createContainer(env: Env): Container {
     infra.atgSyncQueue,
     env.ATG_WHITE_LABEL_BASE_URL ?? null,
     appLog,
+    () => new Date(),
+    new RateLimitedAtgPollThrottle(infra.rateLimitStore),
   );
 
   const inventoryMoves = createInventoryMoveServices({
@@ -643,6 +650,7 @@ export function createContainer(env: Env): Container {
     conditionReportService: catalog.conditionReportService,
     saleService: catalog.saleService,
     saleListReadService: catalog.saleListReadService,
+    lotStaffReadService: catalog.lotStaffReadService,
     saleResultsSummaryService: catalog.saleResultsSummaryService,
     pressArchiveReadService: catalog.pressArchiveReadService,
     saleSoftDeleteService: catalog.saleSoftDeleteService,
@@ -799,6 +807,11 @@ export function createContainer(env: Env): Container {
     zohoPrintProductNoticeService: cron.zohoPrintProductNoticeService,
     accountDeletionEligibilityService: cron.accountDeletionEligibilityService,
     auctionsBidderProfile: new AuctionsBidderProfileService(auctionsSignInAccounts),
+    laxAuctionsSignIn: new LaxAuctionsSignInService(
+      env.LAX_AUCTIONS_RECORDING_FROM ? new Date(env.LAX_AUCTIONS_RECORDING_FROM) : null,
+      new DrizzleLaxAuctionsSubjectReader(db),
+      new DrizzleLaxAuctionsUseRepository(db),
+    ),
     subjectExportService: createBidSubjectExportService({
       db,
       files: new SubjectExportFileSigner(infra.objectStorage),
@@ -1008,6 +1021,7 @@ export type {
   ContainerInternalIdentityEmailRoutesSlice,
   ContainerInternalIdentityDeletionEligibilityRoutesSlice,
   ContainerInternalIdentityAuctionsBidderProfileRoutesSlice,
+  ContainerInternalIdentityLaxAuctionsSignInRoutesSlice,
   ContainerInternalInventoryRoutesSlice,
   ContainerInternalIdentitySubjectExportRoutesSlice,
   ContainerInternalIdentitySubjectUsageRoutesSlice,

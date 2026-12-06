@@ -197,6 +197,63 @@ describe.skipIf(!HAS_DB)("DrizzleAtgSyncStore (integration)", () => {
     });
   });
 
+  it("round-trips the stored auction read and its missing mark", async () => {
+    await withSeededSale(async (store, db) => {
+      const checkedAt = new Date("2026-11-01T18:05:00Z");
+      const startsAt = new Date("2026-10-20T10:00:00Z");
+      const endsAt = new Date("2026-11-01T18:00:00Z");
+      await store.saveAuctionLink(saleId, { atgAuctionId: "atg-a", payloadHash: "h" });
+      expect(await store.getAuctionLink(saleId)).toMatchObject({ remoteMissingAt: null });
+      const [fresh] = await db
+        .select()
+        .from(atgAuctionLink)
+        .where(eq(atgAuctionLink.saleId, saleId));
+      expect(fresh).toMatchObject({
+        remoteCheckedAt: null,
+        remotePublished: null,
+        remoteApproved: null,
+        remoteStatusCode: null,
+        remoteMissingAt: null,
+        remoteStartsAt: null,
+        remoteEndsAt: null,
+      });
+
+      await store.saveAuctionLink(saleId, {
+        remoteCheckedAt: checkedAt,
+        remotePublished: true,
+        remoteApproved: false,
+        remoteStatusCode: 3,
+        remoteStartsAt: startsAt,
+        remoteEndsAt: endsAt,
+      });
+      const [stored] = await db
+        .select()
+        .from(atgAuctionLink)
+        .where(eq(atgAuctionLink.saleId, saleId));
+      expect(stored).toMatchObject({
+        remoteCheckedAt: checkedAt,
+        remotePublished: true,
+        remoteApproved: false,
+        remoteStatusCode: 3,
+        remoteStartsAt: startsAt,
+        remoteEndsAt: endsAt,
+      });
+
+      await store.saveAuctionLink(saleId, { remoteMissingAt: checkedAt });
+      expect((await store.getAuctionLink(saleId))?.remoteMissingAt).toEqual(checkedAt);
+      await store.saveAuctionLink(saleId, { remoteMissingAt: null, remoteStartsAt: null });
+      const [cleared] = await db
+        .select()
+        .from(atgAuctionLink)
+        .where(eq(atgAuctionLink.saleId, saleId));
+      expect(cleared).toMatchObject({
+        remoteMissingAt: null,
+        remoteStartsAt: null,
+        remoteEndsAt: endsAt,
+      });
+    });
+  });
+
   it("stores the approval time and lists pushed, unpublished links for the approval check", async () => {
     await withSeededSale(async (store) => {
       const approvedAt = new Date("2026-10-05T09:00:00Z");

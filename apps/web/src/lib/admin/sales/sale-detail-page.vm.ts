@@ -12,14 +12,15 @@ export type SaleDetailNotice = {
 
 /**
  * What stops the sale moving forward, as one notice: a seller who cannot be paid (publishing
- * fails until they finish payout setup), a sale that sells on ATG and is managed there, or a
+ * fails until they finish payout setup), a sale that runs on ATG and is managed there, or a
  * draft with setup checks still open. Nothing when the sale has no blocker.
  */
 export function saleDetailNotice(input: {
   status: SaleStatus;
   connectRequired: boolean;
   blockedSellerLegalEntityId: string | null;
-  sellingOnAtg: boolean;
+  /** Why the sale is not managed here, while ATG owns it: the sentence for its state. */
+  atgRefusal: string | null;
   readiness: CatalogReadinessResult | null;
   setupHref: string | null;
 }): SaleDetailNotice | null {
@@ -37,11 +38,11 @@ export function saleDetailNotice(input: {
         : null,
     };
   }
-  if (input.sellingOnAtg && (input.status === "draft" || input.status === "scheduled")) {
+  if (input.atgRefusal && (input.status === "draft" || input.status === "scheduled")) {
     return {
       id: "atg",
       tone: "info",
-      title: "This sale sells on ATG",
+      title: "This sale runs on ATG",
       body: "It is published, cancelled and deleted on ATG, not here. Its lots and details still sync from this page.",
       action: null,
     };
@@ -62,18 +63,22 @@ export function saleDetailNotice(input: {
 /**
  * The header's edit link. While setup is open the sale's notice already carries "Continue setup",
  * so the header says "Edit draft" instead of offering the same link twice; with another notice
- * in front (an unpayable seller, ATG), the header keeps "Continue setup".
+ * in front (an unpayable seller), the header keeps "Continue setup". A sale ATG owns is running,
+ * not a draft to finish: it always says "Edit details".
  */
 export function saleEditLink(input: {
   status: SaleStatus;
   canManage: boolean;
   liveish: boolean;
+  /** ATG owns the sale. */
+  onAtg: boolean;
   editHref: string;
   setupHref: string | null;
   setupOpen: boolean;
   notice: SaleDetailNotice | null;
 }): { label: string; href: string } | null {
   if (!input.canManage) return null;
+  if (input.onAtg) return { label: "Edit details", href: input.editHref };
   if (input.status === "draft") {
     const noticeHasSetup = input.notice?.action?.label === "Continue setup";
     return input.setupOpen && input.setupHref && !noticeHasSetup

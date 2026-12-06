@@ -96,6 +96,10 @@ export type PendingPayoutPreview = {
   currency: string;
   /** Capture time of the oldest payment waiting, when any is. */
   earliestCapturedAt?: Date | null;
+  /** Waiting sales the run would not add today (still clearing, or in a dispute). */
+  waitingCount?: number;
+  /** What is unset when the run would prepare nothing on this site; null when it can run. */
+  notPreparable?: import("@auction/domain").PreparationBlocker[] | null;
 };
 
 export type PayoutWithLines = Payout & { lines: PayoutLine[] };
@@ -125,11 +129,18 @@ export type CreateSettlementInput = {
 };
 
 export type CreateSettlementResult =
-  | { ok: true; payout: PayoutWithLines; heldSales?: HeldSettlementSale[] }
+  | { ok: true; payout: PayoutWithLines; heldSales?: HeldSettlementSale[]; created?: boolean }
   | {
       ok: false;
-      reason: "no_pending_payments" | "figures_changed" | SettlementPeriodRefusal;
+      reason:
+        | "no_pending_payments"
+        | "figures_changed"
+        | "not_preparable"
+        | "payout_frozen"
+        | "needs_combining"
+        | SettlementPeriodRefusal;
       heldSales?: HeldSettlementSale[];
+      blockers?: import("@auction/domain").PreparationBlocker[];
     };
 
 export type BulkPayoutSettlementItemResult = {
@@ -203,7 +214,7 @@ export type StripeTransferReconciliationInput = {
    * have transfer.paid or transfer.failed events—transfers succeed or fail
    * at creation time via the API, not asynchronously via webhooks.
    */
-  status: "paid" | "reversed";
+  status: "paid";
   /** Stripe fee in major currency units when available from expanded balance transaction. */
   stripeFee?: string | undefined;
   /** Unused—transfer failures are API errors, not webhook events. Kept for
@@ -211,10 +222,31 @@ export type StripeTransferReconciliationInput = {
    */
   failureReason?: string | null | undefined;
   occurredAt?: Date | undefined;
-  /** Stripe event ID for reversal idempotency (payout_line.source_event_id). */
-  stripeEventId?: string | undefined;
-  /** reversal amount in cents when available. */
-  reversedAmountCents?: number | undefined;
+};
+
+/** The reversals Stripe lists for one transfer, each known by its own ID. */
+export type RecordTransferReversalsInput = {
+  stripeTransferId: string;
+  /** The payout Stripe's transfer metadata names; used for a transfer paid before per-transfer records. */
+  payoutId?: string | undefined;
+  /** The transfer's amount in pence. */
+  transferAmountMinor: number;
+  reversals: ReadonlyArray<{
+    id: string;
+    amountMinor: number;
+    /** When Stripe made it, in seconds. */
+    created?: number | undefined;
+    /** The request staff made for it, from the reversal's metadata. */
+    requestId?: string | null | undefined;
+  }>;
+  stripeEventId: string;
+};
+
+export type StripeTransferReversalsOutcome = {
+  /** The transfer is one of the platform's payments. */
+  known: boolean;
+  /** How many of the reversals were new. */
+  recorded: number;
 };
 
 /** Generic permission failure surfaced from the payout service. Mapped to a
@@ -322,7 +354,24 @@ export interface IPayoutAdminService {
   ): Promise<Payout>;
 }
 
+/** The outcome of moving a lot's sale out of a payout to the next one, or back into it. */
+export type HeldLineMoveOutcome = import("@auction/finance-runtime").HeldLineMoveResult;
+
 export interface IPayoutSettlementService {
+  /**
+   * Admin: move a lot's sale (with the refund and dispute lines for it) off the seller's open
+   * payout to wait for their next one. Refused while the payout is being paid.
+   */
+  moveLineToNextPayout(
+    actorUserId: string,
+    input: { payoutId: string; lineId: string; reason: string },
+  ): Promise<HeldLineMoveOutcome>;
+  /** Admin: move a held lot back into the seller's open payout. */
+  moveHeldLineBack(
+    actorUserId: string,
+    input: { lineId: string; reason: string },
+  ): Promise<HeldLineMoveOutcome>;
+
   /** Admin: roll captured payments for an entity into a single payout
    * (settlement). Returns `no_pending_payments` when there is nothing to
    * settle.
@@ -359,6 +408,13 @@ export interface IPayoutMaintenanceService {
    * webhook delivery can race settlement creation.
    */
   reconcileStripeTransfer(input: StripeTransferReconciliationInput): Promise<Payout | null>;
+  /**
+   * Stripe's `transfer.reversed`: records each reversal of the transfer once, by its reversal ID,
+   * whatever order or number of times it is reported. A partial reversal leaves the payout paid.
+   */
+  recordTransferReversals(
+    input: RecordTransferReversalsInput,
+  ): Promise<StripeTransferReversalsOutcome>;
 }
 
 /** Composite payout port — prefer segregated interfaces for new callers. */

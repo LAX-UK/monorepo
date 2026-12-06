@@ -27,9 +27,12 @@ export class AdminLotsListSummaryService {
   constructor(
     private readonly lotRepo: ILotRepository,
     private readonly reviewTaskReader: IAdminReviewTaskReader,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   async getSummary(): Promise<AdminLotsListSummary> {
+    // Counts read a lot on ATG by what ATG reports of its sale, as the list's status filter does.
+    const staffNow = this.now();
     const [
       liveCount,
       draftCount,
@@ -43,19 +46,19 @@ export class AdminLotsListSummaryService {
       lensDraft,
       lensEnding,
     ] = await Promise.all([
-      this.lotRepo.countMatching({ status: "active" }),
-      this.lotRepo.countMatching({ status: "draft" }),
+      this.lotRepo.countMatching({ status: "active", staffNow }),
+      this.lotRepo.countMatching({ status: "draft", staffNow }),
       this.lotRepo.countMatching({
         status: "active",
         endingWithinHours: LOTS_ENDING_SOON_HOURS,
       }),
-      this.lotRepo.countMatching({ status: "draft", needsPhotos: true }),
+      this.lotRepo.countMatching({ status: "draft", needsPhotos: true, staffNow }),
       this.reviewTaskReader.countPendingAdminReviewTasks("lot_withdrawal_request"),
-      this.lotRepo.countMatching({ status: "ended" }),
+      this.lotRepo.countMatching({ status: "ended", staffNow }),
       this.lotRepo.sumEndedHammer({}),
       this.lotRepo.countMatching({}),
-      this.lotRepo.countMatching({ status: "active" }),
-      this.lotRepo.countMatching({ status: "draft" }),
+      this.lotRepo.countMatching({ status: "active", staffNow }),
+      this.lotRepo.countMatching({ status: "draft", staffNow }),
       this.lotRepo.countMatching({
         status: "active",
         endingWithinHours: LOTS_ENDING_SOON_HOURS,

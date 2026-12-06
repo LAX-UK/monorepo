@@ -46,6 +46,7 @@ export function toPayoutSettlementDeps(deps: PayoutServiceDeps): PayoutSettlemen
     dealPayouts: deps.dealPayouts,
     dealPayoutsForTx: deps.dealPayoutsForTx,
     sellerTermsForTx: deps.sellerTermsForTx,
+    clearingSettingsForTx: deps.clearingSettingsForTx,
   };
 }
 

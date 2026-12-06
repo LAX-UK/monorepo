@@ -1,12 +1,13 @@
 "use client";
 
-import { AtgListMarker } from "@/components/admin/atg/selling-platform-badge";
+import { saleRowActions } from "@/components/admin/sales/sale-row-actions";
+import { SaleSegments } from "@/components/admin/sales/sale-state-line";
 import { type SaleActionTarget, useSaleActions } from "@/components/admin/sales/use-sale-actions";
+import { useSaleAtgActions } from "@/components/admin/sales/use-sale-atg-actions";
 import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operations";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
 import { ExportButton } from "@/components/exports/export-button";
 import { getSaleBulkOperations } from "@/lib/admin/bulk-ops/sales";
-import { adminSaleDetailTabHref, adminSaleSetupHref } from "@/lib/admin/catalog-route-helpers";
 import { listQueryOf } from "@/lib/admin/list-record";
 import {
   SALES_DEFAULT_SORT,
@@ -20,15 +21,17 @@ import {
 import { SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import {
   type AttentionStripItem,
+  CellThumbnail,
   type DataColumn,
   DataViews,
   FilterSheet,
   ListPage,
-  type Metric,
+  type MetricCellItem,
   PrimaryCell,
   StaffButton,
   type DataView as StaffDataView,
   StaffDate,
+  StaffStatusBadge,
   StatusBadge,
   TableSearch,
   recordHrefInList,
@@ -44,7 +47,7 @@ export type SalesStaffListProps = {
   views: StaffDataView[];
   activeLens: string;
   attention: AttentionStripItem[];
-  metrics: Metric[];
+  metrics: MetricCellItem[];
   filterChips: Array<{ id: string; label: string; clearHref: string }>;
   pageSize: number;
   pagination: { summary: string; prevHref: string | null; nextHref: string | null } | null;
@@ -54,6 +57,39 @@ export type SalesStaffListProps = {
   filtered: boolean;
 };
 
+const COVER_LABEL = "No cover image yet";
+
+/** Phone lines under the title: wrapped text, in the muted colour. */
+const STACKED_TEXT = "block whitespace-normal text-staff-muted";
+
+/**
+ * The sale's first cell. In a table row the line under the title carries the notes too. Stacked,
+ * the cover sits in a column of its own and the title wraps beside it; the line and notes are
+ * rows below the title.
+ */
+function saleCell(row: SalesStaffRow, href: string) {
+  return (
+    <PrimaryCell
+      href={href}
+      Link={Link}
+      thumbnail={{ src: row.coverImageUrl, missingLabel: COVER_LABEL }}
+      secondary={
+        <>
+          <SaleSegments segments={row.line.facts} />
+          {row.line.notes.length > 0 ? (
+            <>
+              <span aria-hidden>{" · "}</span>
+              <SaleSegments segments={row.line.notes} />
+            </>
+          ) : null}
+        </>
+      }
+    >
+      {row.title}
+    </PrimaryCell>
+  );
+}
+
 export function saleActionTarget(row: SalesStaffRow): SaleActionTarget {
   return {
     id: row.id,
@@ -61,7 +97,7 @@ export function saleActionTarget(row: SalesStaffRow): SaleActionTarget {
     status: row.statusCode,
     saleroom: row.saleroom,
     canDelete: row.canDelete,
-    sellingOnAtg: row.sellingOnAtg === true,
+    atgRefusal: row.atg?.refusal ?? null,
   };
 }
 
@@ -82,9 +118,14 @@ export function SalesStaffList(props: SalesStaffListProps) {
     [listQuery],
   );
   const saleActions = useSaleActions({ canManageSales: props.canManageSales });
+  const atgActions = useSaleAtgActions();
   const operations = useMemo(
-    () => getSaleBulkOperations(props.canManageSales),
-    [props.canManageSales],
+    () =>
+      getSaleBulkOperations(
+        props.canManageSales,
+        new Map(rows.map((row) => [row.id, saleActionTarget(row)])),
+      ),
+    [props.canManageSales, rows],
   );
   const q = typeof search.q === "string" ? search.q : "";
   const delivery = typeof search.delivery === "string" ? search.delivery : "";
@@ -95,30 +136,51 @@ export function SalesStaffList(props: SalesStaffListProps) {
         id: "sale",
         header: "Sale",
         mobile: "title",
+        truncate: false,
+        cell: (row) => saleCell(row, recordHref(row)),
+        stacked: {
+          lead: (row) => <CellThumbnail src={row.coverImageUrl} label={COVER_LABEL} />,
+          cell: (row) => (
+            <PrimaryCell href={recordHref(row)} Link={Link} wrap>
+              {row.title}
+            </PrimaryCell>
+          ),
+        },
+      },
+      {
+        id: "facts",
+        header: "Facts",
+        phoneOnly: true,
+        mobile: "detail",
         cell: (row) => (
-          <PrimaryCell
-            href={recordHref(row)}
-            Link={Link}
-            thumbnail={{ src: row.coverImageUrl, missingLabel: "No cover image yet" }}
-            secondary={row.context}
-          >
-            {row.title}
-          </PrimaryCell>
+          <span className={STACKED_TEXT}>
+            <SaleSegments segments={row.line.facts} />
+          </span>
         ),
+      },
+      {
+        id: "note",
+        header: "State",
+        phoneOnly: true,
+        mobile: "detail",
+        cell: (row) =>
+          row.line.notes.length > 0 ? (
+            // A note that starts its own line starts with a capital ("Close it on ATG").
+            <span className={`${STACKED_TEXT} first-letter:uppercase`}>
+              <SaleSegments segments={row.line.notes} />
+            </span>
+          ) : null,
       },
       {
         id: "status",
         header: "Status",
-        width: "132px",
+        width: "148px",
         mobile: "badge",
         truncate: false,
         cell: (row) => (
           <span className="inline-flex flex-wrap items-center gap-1.5">
-            <StatusBadge tone={row.status.tone} live={row.status.live ?? false}>
-              {row.status.label}
-            </StatusBadge>
+            <StaffStatusBadge status={row.status} />
             {row.isTest ? <StatusBadge tone="neutral">Test</StatusBadge> : null}
-            {row.onAtg ? <AtgListMarker label="Linked to ATG" /> : null}
           </span>
         ),
       },
@@ -137,7 +199,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
         width: "176px",
         sortable: true,
         defaultSortDirection: "asc",
-        mobile: "meta",
+        mobile: "hidden",
         truncate: false,
         cell: (row) => <StaffDate value={row.startsAt} withTime />,
       },
@@ -148,7 +210,27 @@ export function SalesStaffList(props: SalesStaffListProps) {
         hideBelow: "md",
         mobile: "hidden",
         truncate: false,
-        cell: (row) => <StaffDate value={row.endsAt} withTime />,
+        cell: (row) => (
+          <span className="flex flex-col">
+            <StaffDate value={row.endsAt} withTime />
+            {row.when.endsNote ? (
+              <span className="text-staff-xs text-staff-muted">{row.when.endsNote}</span>
+            ) : null}
+          </span>
+        ),
+      },
+      {
+        id: "when",
+        header: "When",
+        phoneOnly: true,
+        mobile: "meta",
+        truncate: false,
+        cell: (row) => (
+          <span className={STACKED_TEXT}>
+            {row.when.phoneLabel}{" "}
+            <StaffDate value={row.when.phoneAt} withTime className="whitespace-nowrap" />
+          </span>
+        ),
       },
       {
         id: "added",
@@ -194,7 +276,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
           />
         }
         attention={props.attention}
-        metrics={{ label: "Sales summary", period: "All sales", items: props.metrics }}
+        metrics={{ label: "Sales summary", period: "Now", items: props.metrics }}
         views={<DataViews views={props.views} activeId={props.activeLens} Link={ListLink} />}
         search={
           <TableSearch
@@ -275,22 +357,16 @@ export function SalesStaffList(props: SalesStaffListProps) {
             : {}),
           rowActions: {
             label: (row) => `Actions for sale ${row.title}`,
-            actions: (row) => [
-              { id: "page", label: "Open sale page", href: recordHref(row) },
-              { id: "lots", label: "Open lots", href: adminSaleDetailTabHref(row.id, "lots") },
-              ...(props.canManageSales && row.editHref
-                ? [{ id: "edit", label: "Edit sale", href: row.editHref }]
-                : []),
-              ...(props.canManageSales && row.statusCode === "draft"
-                ? [{ id: "setup", label: "Continue setup", href: adminSaleSetupHref(row.id) }]
-                : []),
-              {
-                id: "site",
-                label: "View on site",
-                onSelect: () => window.open(row.publicHref, "_blank", "noopener,noreferrer"),
-              },
-              ...saleActions.actionsFor(saleActionTarget(row)),
-            ],
+            actions: (row) =>
+              saleRowActions({
+                row,
+                recordHref: recordHref(row),
+                canManageSales: props.canManageSales,
+                atgActions: row.atg
+                  ? atgActions.actionsFor({ id: row.id, title: row.title, atg: row.atg })
+                  : [],
+                lifecycleActions: saleActions.actionsFor(saleActionTarget(row)),
+              }),
           },
         }}
         pageSize={{
@@ -300,6 +376,7 @@ export function SalesStaffList(props: SalesStaffListProps) {
         pagination={props.pagination}
       />
       {saleActions.dialogs}
+      {atgActions.dialogs}
     </>
   );
 }

@@ -6,6 +6,8 @@ import {
   formatPayoutReference,
   minorUnitsToMoneyString,
   parseMoneyToMinorUnits,
+  payoutLineLabel,
+  payoutLineNoteVisible,
 } from "@auction/domain";
 import type { PayoutStatus } from "@auction/types";
 import { payoutStatuses } from "@auction/types";
@@ -16,16 +18,6 @@ import {
   snapshotSaleFigures,
 } from "./seller-commission.vm";
 import { PAYOUT_STATUS_BADGE } from "./sold-and-payouts-list";
-
-/** Lines other than sales, in the seller's words. */
-const LINE_KIND_LABEL: Record<string, string> = {
-  refund: "Refund to a buyer",
-  dispute: "Payment disputed by a buyer",
-  chargeback: "Payment reversed by a buyer's bank",
-  platform_credit: "Credit from LAX",
-  adjustment: "Adjustment",
-  reversal: "Payout reversed",
-};
 
 export type PayoutLineVm = {
   id: string;
@@ -105,12 +97,13 @@ function line(row: PayoutLine, currency: string): PayoutLineVm & { receivePence:
   }
   return {
     id: row.id,
-    work: LINE_KIND_LABEL[row.kind] ?? "Adjustment",
+    // Lines other than sales, in the seller's words; a repayment's note is for staff, never shown here.
+    work: payoutLineLabel(row.kind, "seller"),
     lot,
     sale: null,
     receive: formatMoney(row.amount, currency),
     receivePence: pence(row.amount),
-    note: row.note,
+    note: payoutLineNoteVisible(row.kind, "seller") ? row.note : null,
   };
 }
 

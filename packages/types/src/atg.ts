@@ -5,6 +5,9 @@ export type AtgRemoteStatus = "pending" | "created" | "approved" | "published" |
 
 export type AtgSyncAction = "push" | "publish" | "close";
 
+/** Everything staff can ask the sync to do for one sale: a sync action, or a fresh check of ATG. */
+export type AtgSaleAction = AtgSyncAction | "poll";
+
 // Defined on their own so sale.ts can use them without importing this module (which imports sale.ts).
 import type { AtgDistribution, AtgOwnershipState } from "./selling-platform.js";
 export type {
@@ -229,6 +232,23 @@ export type AtgSaleOwnershipSnapshot = {
   atgSaleroomUrl?: string | null;
   /** The last sync or fee check left an error, so ATG may not hold LAX's current fees. */
   atgHasSyncError?: boolean;
+  /** Steps and checks of the link, as ISO instants; null until they happen. Staff reads only. */
+  atgApprovedAt?: string | null;
+  atgPublishedAt?: string | null;
+  atgClosedAt?: string | null;
+  atgLastPolledAt?: string | null;
+  /** How the auction is run on ATG (timed or live). */
+  atgAuctionType?: AtgAuctionType;
+  /** What the last read of the auction itself found; null until the first read. */
+  atgRemoteCheckedAt?: string | null;
+  atgRemotePublished?: boolean | null;
+  atgRemoteMissingAt?: string | null;
+  /** The start and end ATG holds for the auction, as the poll last read them. */
+  atgRemoteStartsAt?: string | null;
+  atgRemoteEndsAt?: string | null;
+  /** The sale's own times as ISO instants, so the state staff see can be read from this alone. */
+  saleStartTime: string;
+  saleEndTime: string | null;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */
@@ -236,7 +256,22 @@ export type AtgLotPublicResult = {
   outcome: AtgLotOutcome;
   /** The hammer in major units ("9200.00"); null until ATG reports one. */
   hammerPrice: string | null;
+  /** Bids ATG reports on the lot. */
+  numberOfBids: number;
 };
+
+/**
+ * Why a lot ATG holds cannot be moved, detached or deleted in LAX: it sold there, or it has bids.
+ * The server guard and the staff lists read this one rule, so a menu never offers what the server
+ * would refuse. Null when the lot may go.
+ */
+export function atgLotMoveBlock(lot: {
+  sold: boolean;
+  numberOfBids: number;
+}): "sold" | "bids" | null {
+  if (lot.sold) return "sold";
+  return lot.numberOfBids > 0 ? "bids" : null;
+}
 
 /** Shown beside the locked zone field in the sale form. */
 export const ATG_TIME_ZONE_LOCKED_NOTE =
@@ -447,8 +482,9 @@ export type AtgSellingBadge = {
   description: string;
 };
 
-const ATG_BADGE_HINT =
-  "Bidding happens on the ATG White Label (auctions.lax.bid). Publish, cancel and delete are disabled here.";
+/** What "On ATG" means, on the sale header and on the Sales list. */
+export const ATG_RUNS_ON_HINT =
+  "Bidding happens on LAX Auctions (auctions.lax.bid), run by ATG. Publish, cancel and delete are done on ATG.";
 
 /**
  * Header badge for a sale. Null when the status badge already says it all (unlinked draft,
@@ -465,14 +501,8 @@ export function atgSaleSellingBadge(summary: AtgSaleSellingSummary): AtgSellingB
     };
   }
   if (sellingPlatform === "atg") {
-    return remoteStatus === "published"
-      ? { platform: "atg", label: "ATG · Live", description: ATG_BADGE_HINT }
-      : {
-          platform: "atg",
-          label: "ATG · Ended",
-          description:
-            "The ATG auction closed with lots sold. The sale stays on ATG and is settled manually.",
-        };
+    // The status badge says the state; this one only says where the sale runs.
+    return { platform: "atg", label: "On ATG", description: ATG_RUNS_ON_HINT };
   }
   if (!linked) return null;
   if (remoteStatus === "closed") {

@@ -33,6 +33,8 @@ export type ListLotsParams = {
   endingWithinHours?: number;
   /** When true, only lots with zero images. */
   needsPhotos?: boolean;
+  /** Staff lists: read the status filter as staff see it (a lot on ATG by what ATG reports). */
+  staffStatus?: boolean;
   /** When false, skip CDN URL resolution on staff list reads. */
   resolveImages?: boolean;
   limit?: number;

@@ -17,6 +17,7 @@ import {
 } from "@auction/db/schema";
 import {
   type PayoutSettlementDeps,
+  alwaysClearedSettings,
   createSettlement,
   payoutRepoForTx,
   settlementSellerTermsForTx,
@@ -29,7 +30,7 @@ import {
   DrizzleStripeRefundWatchRepository,
   DrizzleUnappliedMoneyReader,
 } from "@auction/persistence/repositories";
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { ok } from "neverthrow";
 import type Stripe from "stripe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -121,9 +122,47 @@ describe.skipIf(!HAS_DB)(
     // The job's clock: moved past each refund's backoff so a run finds it due.
     let clock = new Date();
     const completeStaffRefund = vi.fn(async () => ok(undefined));
+    /**
+     * The watch table is shared with other test files, so the job claims only this run's own
+     * refunds: it must neither re-read another file's pending refund nor lease one of its own
+     * away from a run that is looking for it.
+     */
+    const ownWatch: Pick<typeof watch, "claimDue" | "reschedule" | "markSettled"> = {
+      reschedule: (id, update) => watch.reschedule(id, update),
+      markSettled: (id, status, at) => watch.markSettled(id, status, at),
+      claimDue: async (limit, leaseMs, now = new Date()) => {
+        const claimed = await db.execute<{ stripe_refund_id: string }>(sql`
+          UPDATE ${stripeRefundWatch} SET "next_check_at" = ${new Date(now.getTime() + leaseMs)}
+          WHERE "stripe_refund_id" IN (
+            SELECT "stripe_refund_id" FROM ${stripeRefundWatch}
+            WHERE "settled_at" IS NULL AND "next_check_at" <= ${now}
+              AND "stripe_charge_id" LIKE ${`ch_sr_${run}_%`}
+            ORDER BY "stripe_refund_id" LIMIT ${limit}
+          )
+          RETURNING "stripe_refund_id"`);
+        const ids = (Array.isArray(claimed) ? claimed : claimed.rows).map(
+          (r) => r.stripe_refund_id,
+        );
+        if (ids.length === 0) return [];
+        const rows = await db
+          .select()
+          .from(stripeRefundWatch)
+          .where(inArray(stripeRefundWatch.stripeRefundId, ids))
+          .orderBy(stripeRefundWatch.stripeRefundId);
+        return rows.map((r) => ({
+          stripeRefundId: r.stripeRefundId,
+          stripeChargeId: r.stripeChargeId,
+          status: r.status,
+          amountPence: r.amountPence,
+          paymentId: r.paymentId,
+          staffRefund: (r.staffRefund as Record<string, unknown> | null) ?? null,
+          attempts: r.attempts,
+        }));
+      },
+    };
     const job = () =>
       new StripeRefundReconcileService({
-        watch,
+        watch: ownWatch,
         refunds: stripe,
         settleCharge: (event, charge) => webhooks.handleChargeRefunded(event, charge),
         completeStaffRefund,
@@ -190,6 +229,7 @@ describe.skipIf(!HAS_DB)(
       payoutAdjustments: undefined,
       payoutRepoForTx: (tx) => payoutRepoForTx(payouts, tx),
       sellerTermsForTx: settlementSellerTermsForTx,
+      clearingSettingsForTx: () => alwaysClearedSettings(),
     };
     /** The run's sale line: the £80 hammer, paid from the snapshot. */
     const SALE_LINE = { kind: "sale", amount: 80, buyerRefundPence: null };
@@ -678,8 +718,13 @@ describe.skipIf(!HAS_DB)(
       });
       expect(await statusOf()).toBe("captured");
 
-      // Nothing refunded now: the payout run pays the sale in full, with no refund line.
-      expect(await payOut()).toEqual({ net: 65.6, lines: [SALE_LINE] });
+      // Nothing refunded now: the sale is paid in full, with no charge for a refund. The £100 given
+      // back for the failed refund is on the seller's open payout, so the sale joins it and the
+      // payout nets both.
+      expect(await payOut()).toEqual({
+        net: 165.6,
+        lines: [{ kind: "refund", amount: 100, buyerRefundPence: -10_000 }, SALE_LINE],
+      });
       expect((await refundRecords.sumRefundedPence(paymentId)).pence).toBe(0);
 
       // A real refund after payout is counted, once, and charges the seller's £65.60 share.
@@ -842,10 +887,12 @@ describe.skipIf(!HAS_DB)(
       expect(reversed[0]?.payload).toMatchObject({ amountCents: 2_500 });
 
       // The payout run charges the seller's share of the £10 still standing (£6.56), and nothing
-      // for the failed £25.
+      // for the failed £25. The £25 given back for it is on the seller's open payout already, so
+      // the charge is added to that refund line (a payout holds one per payment) and the payout
+      // nets to the sale less the £6.56 plus the £25.
       expect(await payOut()).toEqual({
-        net: 59.04,
-        lines: [{ kind: "refund", amount: -6.56, buyerRefundPence: 1_000 }, SALE_LINE],
+        net: 84.04,
+        lines: [{ kind: "refund", amount: 18.44, buyerRefundPence: -1_500 }, SALE_LINE],
       });
       expect(await sellerCharged()).toBeCloseTo(-6.56, 2);
       expect((await refundRecords.sumRefundedPence(paymentId)).pence).toBe(1_000);

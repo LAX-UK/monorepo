@@ -29,6 +29,7 @@ export type SalesListSearchParams = {
   offset?: string;
   period?: string;
   sort?: string;
+  atg_attention?: string;
 };
 
 export function buildSalesListPageModel(sp: SalesListSearchParams) {
@@ -51,7 +52,7 @@ export function buildSalesListPageModel(sp: SalesListSearchParams) {
   const lifecycleSlug = query.lifecycle ?? null;
   const deliveryFilter = query.delivery ?? null;
   const hasListFilters = Boolean(
-    statusFilter || q || lifecycleSlug != null || deliveryFilter || setupLens,
+    statusFilter || q || lifecycleSlug != null || deliveryFilter || setupLens || query.atgAttention,
   );
   const lensOwnedLifecycle = activeLensId !== "all" && activeLensId !== "setup" && !sp.lifecycle;
   const activeFilterCount = countActiveCatalogFilters([

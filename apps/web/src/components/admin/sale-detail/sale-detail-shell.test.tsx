@@ -1,6 +1,8 @@
 import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
+import type { SaleAtgActionFacts } from "@/lib/admin/sales/sale-atg-actions";
+import { staffStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
-import { StaffTooltipProvider } from "@auction/staff-ui";
+import { StaffTooltipProvider, type StatusPresentation } from "@auction/staff-ui";
 import { type AtgRemoteStatus, type SaleStatus, toAtgSaleSellingSummary } from "@auction/types";
 import { render as baseRender, fireEvent, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -70,7 +72,12 @@ function selling(
 
 const render = (ui: ReactElement) => baseRender(<StaffTooltipProvider>{ui}</StaffTooltipProvider>);
 
-function renderShell(status: SaleStatus, summary: ReturnType<typeof selling> | null) {
+function renderShell(
+  status: SaleStatus,
+  summary: ReturnType<typeof selling> | null,
+  stateStatus: StatusPresentation | null = null,
+  atg: SaleAtgActionFacts | null = null,
+) {
   return render(
     <SaleDetailShell
       saleId="sale_1"
@@ -78,6 +85,8 @@ function renderShell(status: SaleStatus, summary: ReturnType<typeof selling> | n
       canManageSales
       draftSetupReadiness={ready}
       selling={summary}
+      atg={atg}
+      stateStatus={stateStatus}
     >
       <p>Overview</p>
     </SaleDetailShell>,
@@ -94,6 +103,25 @@ describe("SaleDetailShell reference", () => {
   });
 });
 
+describe("SaleDetailShell state badge", () => {
+  it("shows the state staff see, not the stored draft, for a sale that runs on ATG", () => {
+    renderShell("draft", null, { label: "Live", tone: "live", live: true });
+    expect(screen.getByText("Live")).toBeInTheDocument();
+    expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+  });
+
+  it("keeps the shape of a status that sets one", () => {
+    const { container } = renderShell("cancelled", null, staffStatus("sale", "cancelled"));
+    expect(screen.getByText("Cancelled")).toBeInTheDocument();
+    expect(container.querySelector('[data-shape="alert"]')).not.toBeNull();
+  });
+
+  it("falls back to the stored status when no state is given", () => {
+    renderShell("ended", null);
+    expect(screen.getByText("Ended")).toBeInTheDocument();
+  });
+});
+
 describe("SaleDetailShell selling badge", () => {
   it.each([
     ["draft", {}, null],
@@ -106,8 +134,8 @@ describe("SaleDetailShell selling badge", () => {
       { remoteStatus: "created", approvedAt: "2026-10-20T10:00:00.000Z" },
       "ATG · Approved",
     ],
-    ["draft", { remoteStatus: "published" }, "ATG · Live"],
-    ["draft", { remoteStatus: "closed", soldLotCount: 2 }, "ATG · Ended"],
+    ["draft", { remoteStatus: "published" }, "On ATG"],
+    ["draft", { remoteStatus: "closed", soldLotCount: 2 }, "On ATG"],
     ["draft", { remoteStatus: "closed" }, "ATG · Closed"],
     ["cancelled", { remoteStatus: "created" }, null],
   ] as const)("a %s sale linked as %j shows %s", (status, link, label) => {
@@ -123,7 +151,7 @@ describe("SaleDetailShell selling badge", () => {
     renderShell("draft", selling("draft", { remoteStatus: "published" }));
     const link = within(badge() as HTMLElement).getByRole("link");
     expect(link).toHaveAttribute("href", "/admin/sales/sale_1/atg");
-    expect(link).toHaveAccessibleDescription(/Publish, cancel and delete are disabled here/);
+    expect(link).toHaveAccessibleDescription(/Publish, cancel and delete are done on ATG/);
   });
 
   it("does not link a lax.bid badge, but keeps it focusable for its explanation", () => {
@@ -134,12 +162,41 @@ describe("SaleDetailShell selling badge", () => {
     );
   });
 
-  it("disables Publish with the ATG reason while ATG owns the sale", () => {
-    renderShell("draft", selling("draft", { remoteStatus: "published" }));
-    expect(screen.getByRole("button", { name: /publish sale/i })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+  describe("a sale ATG owns", () => {
+    const LIVE = "Bidding is open on ATG. Close the ATG auction first.";
+    const owned: SaleAtgActionFacts = {
+      refusal: LIVE,
+      openLots: 4,
+      closable: false,
+      checkable: true,
+      publicUrl: "https://auctions.example/autumn",
+    };
+    const renderOwned = () =>
+      renderShell(
+        "draft",
+        selling("draft", { remoteStatus: "published" }),
+        { label: "Live", tone: "live", live: true },
+        owned,
+      );
+
+    it("has no Publish button, and the notice says it is managed on ATG", () => {
+      renderOwned();
+      expect(screen.queryByRole("button", { name: /publish sale/i })).toBeNull();
+      expect(screen.getByText("This sale runs on ATG")).toBeInTheDocument();
+      expect(
+        screen.getByText(/published, cancelled and deleted on ATG, not here/),
+      ).toBeInTheDocument();
+    });
+
+    it("says Edit details, never Edit draft or Continue setup", () => {
+      renderOwned();
+      expect(screen.getByRole("link", { name: "Edit details" })).toHaveAttribute(
+        "href",
+        "/admin/sales/sale_1/edit",
+      );
+      expect(screen.queryByText("Edit draft")).toBeNull();
+      expect(screen.queryByText("Continue setup")).toBeNull();
+    });
   });
 
   it("leaves Publish enabled for a linked draft ATG does not own", async () => {

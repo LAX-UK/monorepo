@@ -10,12 +10,15 @@ import { rejectSubmissionRequest } from "@/components/admin/submissions/reject-s
 import { executeWorkItemActionAction } from "@/lib/actions/admin/admin-work-item-actions";
 import {
   WORK_ACTION_LABELS,
+  heldPaymentActionState,
+  heldPaymentRecordTransfer,
   workActionConfirm,
   workActionDone,
   workActionIsDestructive,
   workItemEntityId,
   workItemSubject,
 } from "@/lib/admin/dashboard/work-inbox.vm";
+import { MANUAL_REVIEW_REFUND } from "@/lib/admin/finance/manual-review-copy";
 import type { AdminWorkItem, AdminWorkItemAction } from "@/lib/data/http/admin-work-items.schema";
 import { notify } from "@/lib/ui/notify";
 import { KeyValueList, type OverflowAction } from "@auction/staff-ui";
@@ -23,12 +26,14 @@ import { ADMIN_REFUND_BUYER_REASON_MIN } from "@auction/validators";
 import { ExternalLink } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useTransition } from "react";
+import { refundHeldPaymentRequest, releaseHeldPaymentRequest } from "./held-payment-requests";
 
 /** Runs one work item action through the server, as the inbox and its panel both do. */
 export function runWorkItemAction(
   item: AdminWorkItem,
   action: AdminWorkItemAction,
   notes?: string,
+  idempotencyKey?: string,
 ) {
   return executeWorkItemActionAction({
     itemId: item.id,
@@ -38,6 +43,7 @@ export function runWorkItemAction(
     registrationId: item.kind === "sale_registration" ? workItemEntityId(item) : undefined,
     bookingId: item.kind === "telephone_booking" ? workItemEntityId(item) : undefined,
     ...(notes ? { notes } : {}),
+    ...(idempotencyKey ? { idempotencyKey } : {}),
   });
 }
 
@@ -66,6 +72,20 @@ function customerDecisionRequest(
   }
 }
 
+/** "Record bank transfer" for a held payment above the online limit: the payments page does it. */
+function heldPaymentTransferAction(item: AdminWorkItem): OverflowAction[] {
+  const transfer = heldPaymentRecordTransfer(item);
+  if (!transfer) return [];
+  return [
+    {
+      id: "record-transfer",
+      label: "Record bank transfer",
+      href: transfer.href,
+      ...(transfer.disabledReason ? { disabledReason: transfer.disabledReason } : {}),
+    },
+  ];
+}
+
 /**
  * A work item's actions for its `…` menu and its panel. Actions that move money, tell a customer
  * or cannot be taken back ask first through the kit confirm; a refund also asks for a reason kept
@@ -79,7 +99,31 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
 
   const run = useCallback(
     (item: AdminWorkItem, action: AdminWorkItemAction) => {
+      const done = {
+        onSuccess: () => {
+          onDone?.();
+          router.refresh();
+        },
+      };
+      if (action === "capture") {
+        // One key per dialog: a second press repeats the request, a reopened dialog starts anew.
+        const key = crypto.randomUUID();
+        confirm.ask(
+          releaseHeldPaymentRequest(item, {
+            run: () => runWorkItemAction(item, action, undefined, key),
+            ...done,
+          }),
+        );
+        return;
+      }
       if (action === "refund") {
+        const key = crypto.randomUUID();
+        const refundRun: StaffConfirmRequest["run"] = ({ reason }) =>
+          runWorkItemAction(item, action, reason, key);
+        if (item.kind === "payment_manual_review") {
+          confirm.ask(refundHeldPaymentRequest(item, { run: refundRun, ...done }));
+          return;
+        }
         confirm.ask({
           title: `Refund the payment for ${item.title}?`,
           description:
@@ -90,18 +134,11 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
           confirmLabel: "Refund payment",
           cancelLabel: "Keep payment",
           tone: "danger",
-          reason: {
-            label: "Reason for the refund",
-            description: "Kept in the audit log with your name.",
-            minLength: ADMIN_REFUND_BUYER_REASON_MIN,
-          },
+          reason: MANUAL_REVIEW_REFUND.reason,
           stepUpAction: "refund the payment",
-          run: ({ reason }) => runWorkItemAction(item, action, reason),
+          run: refundRun,
           success: workActionDone(item, action),
-          onSuccess: () => {
-            onDone?.();
-            router.refresh();
-          },
+          ...done,
         });
         return;
       }
@@ -152,12 +189,13 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
         return;
       }
       const ask = workActionConfirm(item, action);
+      const key = action === "reinstate_payment" ? crypto.randomUUID() : undefined;
       if (ask) {
         confirm.ask({
           ...ask,
           ...(action === "reinstate_payment" ? { stepUpAction: "reinstate the payment" } : {}),
           tone: workActionIsDestructive(action) ? "danger" : "default",
-          run: () => runWorkItemAction(item, action),
+          run: () => runWorkItemAction(item, action, undefined, key),
           success: workActionDone(item, action),
           onSuccess: () => {
             onDone?.();
@@ -183,13 +221,18 @@ export function useWorkItemActions({ onDone }: { onDone?: () => void } = {}) {
   /** Every action the item offers, destructive last, then a link to its record. */
   const actionsFor = useCallback(
     (item: AdminWorkItem): OverflowAction[] => [
-      ...item.actions.map((action) => ({
-        id: action,
-        label: WORK_ACTION_LABELS[action],
-        ...(workActionIsDestructive(action) ? { tone: "danger" as const } : {}),
-        disabled: running || confirm.busy,
-        onSelect: () => run(item, action),
-      })),
+      ...heldPaymentTransferAction(item),
+      ...item.actions.map((action) => {
+        const held = heldPaymentActionState(item, action);
+        return {
+          id: action,
+          label: held?.label ?? WORK_ACTION_LABELS[action],
+          ...(workActionIsDestructive(action) ? { tone: "danger" as const } : {}),
+          disabled: running || confirm.busy,
+          ...(held?.disabledReason ? { disabledReason: held.disabledReason } : {}),
+          onSelect: () => run(item, action),
+        };
+      }),
       { id: "open-record", label: "Open record", icon: ExternalLink, href: item.href },
     ],
     [confirm.busy, run, running],

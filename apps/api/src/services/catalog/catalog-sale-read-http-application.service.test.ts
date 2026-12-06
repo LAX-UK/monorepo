@@ -38,8 +38,9 @@ function build(input: {
 }) {
   const summarise = vi.fn(async () => input.summaries ?? new Map<string, SaleResultsSummary>());
   const saleResults: ISaleResultsSummaryService = { summarise };
+  const listForPublicApi = vi.fn(async () => ({ data: input.rows ?? [] }));
   const http = new CatalogSaleReadHttpApplicationService(
-    { listForPublicApi: vi.fn(async () => ({ data: input.rows ?? [] })) } as never,
+    { listForPublicApi } as never,
     new CachedCatalogueListService(memoryCache(), 20),
     {} as never,
     {} as never,
@@ -50,7 +51,7 @@ function build(input: {
     {} as never,
     saleResults,
   );
-  return { http, summarise };
+  return { http, summarise, listForPublicApi };
 }
 
 describe("GET /sales?status=ended rows", () => {
@@ -104,6 +105,21 @@ describe("GET /sales?status=ended rows", () => {
   });
 });
 
+describe("GET /sales cache for anonymous callers", () => {
+  it("ignores staff-only filters, so they cannot create extra cache entries", async () => {
+    const { http, listForPublicApi } = build({ rows: [] });
+    const base = { sort: "createdDesc" as const, limit: 20, offset: 0 };
+    await http.listSales({ query: base, viewer: {} });
+    await http.listSales({ query: { ...base, staffState: "draft" }, viewer: {} });
+    await http.listSales({ query: { ...base, needsSetup: "1" }, viewer: {} });
+    await http.listSales({
+      query: { ...base, ids: ["11111111-1111-4111-8111-111111111111"] },
+      viewer: {},
+    });
+    expect(listForPublicApi).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("GET /sales/:id", () => {
   const detail = {
     data: { sale: endedSale, lots: [], viewer: { isFollowing: false } },
@@ -132,5 +148,51 @@ describe("GET /sales/:id", () => {
     const { http } = build({});
     const res = await http.getSaleDetail({ saleId: "s1", viewer: {} });
     expect(res.status).toBe(404);
+  });
+});
+
+describe("GET /sales/:id/catalog-admin", () => {
+  function adminHttp(staffReadOf: (sale: unknown) => Promise<unknown>) {
+    const sale = { id: "s1", title: "Prints", status: "draft" } as Sale;
+    return new CatalogSaleReadHttpApplicationService(
+      { staffReadOf: vi.fn(staffReadOf) } as never,
+      new CachedCatalogueListService(memoryCache(), 20),
+      {} as never,
+      { getDeleteEligibility: vi.fn(async () => null) } as never,
+      { getSaleDetailForCatalogAdmin: vi.fn(async () => ({ data: { sale, lots: [] } })) } as never,
+      {} as never,
+      { isConfigured: () => false } as never,
+      {} as never,
+      {} as never,
+      { summarise: vi.fn(async () => new Map()) } as never,
+    );
+  }
+
+  it("carries the state facts the header reads, built as a list row's are", async () => {
+    const facts = { state: { status: "draft" }, atgAuctionType: "Timed" };
+    const staffReadOf = vi.fn(async () => facts);
+    const res = await adminHttp(staffReadOf).getCatalogAdminDetail({
+      saleId: "s1",
+      viewer: { role: "staff", staffRoles: ["read_only"] },
+    });
+    expect(res.status).toBe(200);
+    expect((res.body as { data: { staff: unknown } }).data.staff).toEqual(facts);
+    expect(staffReadOf).toHaveBeenCalledWith(expect.objectContaining({ id: "s1" }));
+  });
+
+  it("leaves the facts out when none can be built", async () => {
+    const res = await adminHttp(async () => undefined).getCatalogAdminDetail({
+      saleId: "s1",
+      viewer: { role: "staff", staffRoles: ["read_only"] },
+    });
+    expect((res.body as { data: object }).data).not.toHaveProperty("staff");
+  });
+
+  it("refuses a client", async () => {
+    const res = await adminHttp(async () => undefined).getCatalogAdminDetail({
+      saleId: "s1",
+      viewer: { role: "client" },
+    });
+    expect(res.status).toBe(403);
   });
 });

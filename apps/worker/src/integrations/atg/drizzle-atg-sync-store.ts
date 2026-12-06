@@ -34,6 +34,7 @@ function toAuctionLink(row: typeof atgAuctionLink.$inferSelect): AtgAuctionLink 
     approvedAt: row.atgApprovedAt,
     closedAt: row.closedAt,
     lastError: row.lastError,
+    remoteMissingAt: row.remoteMissingAt,
   };
 }
 

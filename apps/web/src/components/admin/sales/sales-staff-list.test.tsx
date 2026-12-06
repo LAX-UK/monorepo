@@ -5,6 +5,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SalesStaffList, type SalesStaffListProps } from "./sales-staff-list";
 
+vi.mock("@/components/exports/export-button", () => ({ ExportButton: () => null }));
 vi.mock("next/link", async () => (await import("@/test/row-link")).nextLinkMock());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -21,11 +22,18 @@ function sale(id: string, title: string): SalesStaffRow {
     title,
     coverImageUrl: null,
     statusCode: "draft",
-    status: { label: "Draft", tone: "neutral" },
+    status: { label: "Draft", tone: "neutral", shape: "ring" },
     delivery: "Online",
     saleroom: false,
     lotCount: 12,
-    context: "Online · 12 lots",
+    line: {
+      facts: [
+        { text: "Online", tone: "default" },
+        { text: "12 lots", tone: "default", hideAtLg: true },
+      ],
+      notes: [],
+    },
+    when: { phoneLabel: "Starts", phoneAt: "2026-11-20T18:00:00.000Z", endsNote: null },
     startsAt: "2026-11-20T18:00:00.000Z",
     endsAt: null,
     addedAt: "2026-11-01T09:00:00.000Z",
@@ -83,5 +91,37 @@ describe("SalesStaffList", () => {
         .getAllByRole("link", { name: /Winter Prints/ })[0]
         ?.getAttribute("href"),
     ).toBe("/admin/sales/sale_2");
+  });
+  it("shows an ATG sale's own state, where it runs and what staff should know", () => {
+    const atgRow: SalesStaffRow = {
+      ...sale("sale_atg", "Fine Watches"),
+      status: { label: "Changed on ATG", tone: "warning", shape: "alert" },
+      line: {
+        facts: [
+          { text: "Watches", tone: "default" },
+          { text: "On ATG", tone: "default" },
+          { text: "140 lots", tone: "default", hideAtLg: true },
+        ],
+        notes: [
+          {
+            text: "Not published on ATG · last checked Sat 12 Dec, 09:58 GMT",
+            tone: "warning",
+          },
+        ],
+      },
+      endsAt: "2026-12-15T19:00:00.000Z",
+      when: {
+        phoneLabel: "First lot ends",
+        phoneAt: "2026-12-15T19:00:00.000Z",
+        endsNote: "First lot ends",
+      },
+    };
+    renderList({ rows: [atgRow] });
+    const row = rowOf(/Fine Watches/);
+    expect(within(row).getAllByText("Changed on ATG").length).toBeGreaterThan(0);
+    expect(within(row).getAllByText(/Not published on ATG/).length).toBeGreaterThan(0);
+    expect(within(row).getAllByText("On ATG").length).toBeGreaterThan(0);
+    expect(within(row).getAllByText("First lot ends").length).toBeGreaterThan(0);
+    expect(within(row).queryByText("ATG")).not.toBeInTheDocument();
   });
 });

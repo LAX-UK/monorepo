@@ -6,6 +6,21 @@ import { MetricStrip } from "./metric-strip.js";
 import { StatGrid } from "./stat-grid.js";
 
 describe("MetricStrip", () => {
+  it("shows a hint under a value, and nothing where a metric has none", () => {
+    render(
+      <MetricStrip
+        label="Sales summary"
+        period="Now"
+        items={[
+          { id: "live", label: "Live", value: "5", hint: "4 on ATG" },
+          { id: "upcoming", label: "Upcoming", value: "1" },
+        ]}
+      />,
+    );
+    expect(screen.getByText("4 on ATG")).toBeInTheDocument();
+    expect(screen.getAllByText(/on ATG/)).toHaveLength(1);
+  });
+
   it("shows at most four metrics in one surface, with the period stated", () => {
     render(
       <MetricStrip
@@ -171,6 +186,47 @@ describe("AttentionStrip", () => {
     expect(links[0]).toHaveTextContent("10 payments need manual reviewReview");
     expect(links[0]).toHaveAttribute("href", "/payments?manualReview=1");
     expect(within(strip).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("puts the action on its own line under the sentence below sm, beside it from sm up", () => {
+    render(
+      <AttentionStrip
+        Link={PlainLink}
+        items={[
+          {
+            id: "a",
+            count: 1,
+            label: "sale has finished bidding on ATG",
+            href: "/a",
+            actionLabel: "Close on ATG",
+          },
+        ]}
+      />,
+    );
+    const link = screen.getByRole("link");
+    expect(link).toHaveClass("grid", "sm:flex");
+    const action = screen.getByText("Close on ATG");
+    expect(action).toHaveClass("col-start-2", "sm:col-auto");
+  });
+
+  it("says an issue could not be read as a quiet line, not a link, instead of showing nothing", () => {
+    render(
+      <AttentionStrip
+        Link={PlainLink}
+        items={[
+          {
+            id: "atg",
+            count: 0,
+            label: "Couldn't load ATG items",
+            href: "",
+            unavailable: true,
+          },
+        ]}
+      />,
+    );
+    const strip = screen.getByRole("region", { name: "Needs attention" });
+    expect(within(strip).getByText("Couldn't load ATG items")).toBeInTheDocument();
+    expect(within(strip).queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("renders nothing when every issue is clear", () => {

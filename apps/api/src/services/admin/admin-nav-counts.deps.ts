@@ -3,14 +3,13 @@ import type {
   ICollectionBookingReader,
   IFailedJobReviewReader,
   ILotFulfilmentRepository,
+  ISaleRepository,
 } from "@auction/persistence/interfaces";
 import type { ISaleroomLiveSessionCounter } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
-import type { Sale } from "@auction/types";
 import type { AmlService } from "../aml/aml.service.js";
 import type { IConditionReportAdminService } from "../interfaces/condition-report.js";
 import type { ILotFulfilmentService } from "../interfaces/lot-fulfilment-service.js";
-import type { ISaleReadService } from "../interfaces/sale-service.js";
 import type { ITelephoneBidBookingQueryService } from "../interfaces/telephone-bid-booking-service.js";
 import type { SourceOfFundsService } from "../source-of-funds/source-of-funds.service.js";
 import type { AdminNavCountsDeps } from "./admin-nav-counts.service.js";
@@ -19,10 +18,11 @@ export type CreateAdminNavCountsDepsInput = {
   saleroomLiveSessionCounter: ISaleroomLiveSessionCounter;
   authority: AdminNavCountsAuthorityPorts;
   repoFactory: IRepositoryFactory;
+  /** Drafts that need setting up, counted in SQL so a sale ATG owns or holds is left out. */
+  sales: Pick<ISaleRepository, "countMatching">;
   conditionReportService: IConditionReportAdminService;
   lotFulfilmentService: ILotFulfilmentService;
   lotFulfilmentRepository: ILotFulfilmentRepository;
-  saleService: ISaleReadService;
   amlService: AmlService;
   sourceOfFundsService: SourceOfFundsService;
   telephoneBidBookingService: ITelephoneBidBookingQueryService;
@@ -31,14 +31,6 @@ export type CreateAdminNavCountsDepsInput = {
   failedJobs: Pick<IFailedJobReviewReader, "countNeedsReview">;
   now: () => Date;
 };
-
-function saleNeedsSetup(saleRow: Sale, lotCount: number): boolean {
-  if (saleRow.status !== "draft") return false;
-  if (lotCount === 0) return true;
-  if (!saleRow.startTime || !saleRow.endTime) return true;
-  if (saleRow.deliveryMode === "onsite" && !saleRow.locationName && !saleRow.venueId) return true;
-  return false;
-}
 
 export function createAdminNavCountsDeps(input: CreateAdminNavCountsDepsInput): AdminNavCountsDeps {
   const actionableFulfilment = new Set([
@@ -92,17 +84,14 @@ export function createAdminNavCountsDeps(input: CreateAdminNavCountsDepsInput): 
     getPayoutsFailed: () => authority.getFailedPayoutCount(),
     getSaleroomLiveCount: () => input.saleroomLiveSessionCounter.countLiveOrPausedOnActiveSales(),
     getInvitationsPending: () => authority.getInvitationsPendingCount(),
-    getDraftSalesNeedingSetup: async () => {
-      const rows = await input.saleService.list({
-        status: "draft",
-        needsSetup: true,
-        limit: 100,
-        offset: 0,
-      });
-      return rows.filter((row) => saleNeedsSetup(row.sale, row.lots.length)).length;
-    },
+    getDraftSalesNeedingSetup: () => input.sales.countMatching({ needsSetup: true }),
     getDraftLotsMissingPhotos: () =>
-      input.repoFactory.root.lot.countMatching({ status: "draft", needsPhotos: true }),
+      // Read as staff see it: a lot sent to ATG has its photos on ATG, not a LAX task.
+      input.repoFactory.root.lot.countMatching({
+        status: "draft",
+        needsPhotos: true,
+        staffNow: input.now(),
+      }),
     getAmlScreeningsPending: () => input.amlService.countPendingReviews(),
     getSourceOfFundsPending: () => input.sourceOfFundsService.countPending(),
     getTelephoneBookingsPending: () => input.telephoneBidBookingService.countGlobalPending(),

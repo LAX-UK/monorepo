@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
-import { PayoutStatusTransitionError } from "../services/interfaces/payout.js";
+import { PayoutNotFoundError, PayoutStatusTransitionError } from "../services/interfaces/payout.js";
 import { InMemoryIdempotencyStore, stubStepUpGuard } from "../testing/staff-mutation-guards.js";
 import { createAdminPayoutRoutes } from "./payouts.js";
 
@@ -28,6 +28,15 @@ function mount(
     resolveBlockedPayout: vi
       .fn()
       .mockResolvedValue({ ok: true, payout: { id: PAYOUT_ID, status: "in_transit" } }),
+    sendNow: vi
+      .fn()
+      .mockResolvedValue({ ok: true, payout: { id: PAYOUT_ID, status: "in_transit" } }),
+    sendNowPreview: vi.fn().mockResolvedValue({
+      eligible: true,
+      netAmount: "480.00",
+      currency: "GBP",
+      destination: "Stripe account ending 4821",
+    }),
     adminManualReverse: vi.fn().mockResolvedValue({ id: PAYOUT_ID, status: "reversed" }),
     addAdjustment: vi.fn().mockResolvedValue({ id: "adj-1", amount: "-25.00" }),
     createSettlement: vi.fn().mockResolvedValue({ ok: true, payout: { id: PAYOUT_ID, lines: [] } }),
@@ -45,7 +54,7 @@ function mount(
       id: ACTOR_ID,
       role: "staff",
       staffRoles: normalizeStaffRoles([staffRole]),
-      scopes: ["bid.write"],
+      scopes: ["bid.read", "bid.write"],
       identitySessionId: "session-1",
     }),
   };
@@ -763,4 +772,251 @@ describe("POST /admin/payouts/:payoutId/resolve-blocked", () => {
       expect(await res.json()).toEqual({ error: code });
     },
   );
+});
+
+describe("POST /admin/payouts/:payoutId/send-now", () => {
+  const BODY = { expectedNetAmount: "480.00" };
+  const send = (app: Hono, idem: string, body: unknown = BODY) =>
+    post(app, `/${PAYOUT_ID}/send-now`, body, key(idem));
+
+  it.each(["administrator", "finance"])("lets %s send with the actor recorded", async (role) => {
+    const { app, payouts } = mount(role);
+
+    const res = await send(app, "send-now-key-0001", { ...BODY, note: "Cleared today" });
+
+    expect(res.status).toBe(200);
+    expect(payouts.sendNow).toHaveBeenCalledWith(ACTOR_ID, PAYOUT_ID, {
+      expectedNetAmount: "480.00",
+      note: "Cleared today",
+    });
+  });
+
+  it("takes no note", async () => {
+    const { app, payouts } = mount("finance");
+
+    expect((await send(app, "send-now-key-0002")).status).toBe(200);
+    expect(payouts.sendNow).toHaveBeenCalledOnce();
+  });
+
+  it.each(["sales_manager", "client_services", "read_only"])("refuses %s", async (role) => {
+    const { app, payouts } = mount(role);
+
+    const res = await send(app, "send-now-key-0003");
+
+    expect(res.status).toBe(403);
+    expect(payouts.sendNow).not.toHaveBeenCalled();
+  });
+
+  it("asks for a fresh sign-in, and sends nothing", async () => {
+    const { app, payouts } = mount("finance", { recent: false });
+
+    const res = await send(app, "send-now-key-0004");
+
+    expect(await res.json()).toEqual(STEP_UP);
+    expect(payouts.sendNow).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {},
+    { expectedNetAmount: "" },
+    { expectedNetAmount: "£480" },
+    { expectedNetAmount: "-5.00" },
+  ])("refuses a missing or malformed amount %j, and sends nothing", async (body) => {
+    const { app, payouts } = mount("finance");
+
+    const res = await send(app, "send-now-key-0005", body);
+
+    expect(res.status).toBe(400);
+    expect(payouts.sendNow).not.toHaveBeenCalled();
+  });
+
+  it("refuses a request without an Idempotency-Key", async () => {
+    const { app, payouts } = mount("finance");
+
+    const res = await post(app, `/${PAYOUT_ID}/send-now`, BODY);
+
+    expect(res.status).toBe(400);
+    expect(payouts.sendNow).not.toHaveBeenCalled();
+  });
+
+  it("sends once when the same request is replayed", async () => {
+    const { app, payouts } = mount("finance");
+
+    await send(app, "send-now-key-0006");
+    const second = await send(app, "send-now-key-0006");
+
+    expect(second.headers.get("Idempotent-Replayed")).toBe("true");
+    expect(payouts.sendNow).toHaveBeenCalledOnce();
+  });
+
+  it("reports a refusal as a conflict with the reason and its message", async () => {
+    const { app, payouts } = mount("finance");
+    payouts.sendNow.mockResolvedValue({
+      ok: false,
+      reason: "already_in_flight",
+      message: "Already being paid by Sam Reid.",
+    });
+
+    const res = await send(app, "send-now-key-0007");
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: "already_in_flight",
+      message: "Already being paid by Sam Reid.",
+    });
+  });
+
+  it("reports an unknown payout as not found", async () => {
+    const { app, payouts } = mount("finance");
+    payouts.sendNow.mockRejectedValue(new PayoutNotFoundError());
+
+    expect((await send(app, "send-now-key-0008")).status).toBe(404);
+  });
+});
+
+describe("GET /admin/payouts/:payoutId/send-now", () => {
+  const preview = (app: Hono) => app.request(`/admin/payouts/${PAYOUT_ID}/send-now`);
+
+  it.each(["administrator", "finance"])("shows %s whether Send now is open", async (role) => {
+    const { app, payouts } = mount(role);
+
+    const res = await preview(app);
+
+    expect(res.status).toBe(200);
+    expect(payouts.sendNowPreview).toHaveBeenCalledWith(PAYOUT_ID);
+    expect(await res.json()).toEqual({
+      data: {
+        eligible: true,
+        netAmount: "480.00",
+        currency: "GBP",
+        destination: "Stripe account ending 4821",
+      },
+    });
+  });
+
+  it("refuses staff who cannot read payouts", async () => {
+    const { app, payouts } = mount("client_services");
+
+    const res = await preview(app);
+
+    expect(res.status).toBe(403);
+    expect(payouts.sendNowPreview).not.toHaveBeenCalled();
+  });
+
+  it("reports an unknown payout as not found", async () => {
+    const { app, payouts } = mount("finance");
+    payouts.sendNowPreview.mockRejectedValue(new PayoutNotFoundError());
+
+    expect((await preview(app)).status).toBe(404);
+  });
+});
+
+describe("moving a lot to the next payout and back", () => {
+  const LINE_ID = "cccccccc-dddd-4eee-8fff-000000000000";
+  const moveNext = (app: Hono, idem: string, body: unknown = { reason: REASON }) =>
+    post(app, `/${PAYOUT_ID}/lines/${LINE_ID}/move-to-next`, body, key(idem));
+  const moveBack = (app: Hono, idem: string, body: unknown = { reason: REASON }) =>
+    post(app, `/lines/${LINE_ID}/move-back`, body, key(idem));
+
+  function withMoves(role: string, options: { recent?: boolean } = {}) {
+    const mounted = mount(role, options);
+    const moves = {
+      moveLineToNextPayout: vi
+        .fn()
+        .mockResolvedValue({ ok: true, payout: { id: PAYOUT_ID }, lineIds: [LINE_ID] }),
+      moveHeldLineBack: vi
+        .fn()
+        .mockResolvedValue({ ok: true, payout: { id: PAYOUT_ID }, lineIds: [LINE_ID] }),
+    };
+    Object.assign(mounted.payouts, moves);
+    return { ...mounted, moves };
+  }
+
+  it.each(["administrator", "finance"])(
+    "lets %s move a lot, with the actor recorded",
+    async (role) => {
+      const { app, moves } = withMoves(role);
+      const res = await moveNext(app, "move-key-0001");
+      expect(res.status).toBe(200);
+      expect(moves.moveLineToNextPayout).toHaveBeenCalledWith(ACTOR_ID, {
+        payoutId: PAYOUT_ID,
+        lineId: LINE_ID,
+        reason: REASON,
+      });
+    },
+  );
+
+  it.each(["sales_manager", "client_services", "read_only"])("refuses %s", async (role) => {
+    const { app, moves } = withMoves(role);
+    expect((await moveNext(app, "move-key-0002")).status).toBe(403);
+    expect((await moveBack(app, "move-key-0003")).status).toBe(403);
+    expect(moves.moveLineToNextPayout).not.toHaveBeenCalled();
+    expect(moves.moveHeldLineBack).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["move to next payout", (app: Hono) => moveNext(app, "move-key-0020")],
+    ["move back", (app: Hono) => moveBack(app, "move-key-0021")],
+  ])(
+    "answers 403 on %s to a staff member without the payout process capability",
+    async (_name, call) => {
+      const { app, moves } = withMoves("client_services");
+      const res = await call(app);
+      expect(res.status).toBe(403);
+      expect(moves.moveLineToNextPayout).not.toHaveBeenCalled();
+      expect(moves.moveHeldLineBack).not.toHaveBeenCalled();
+    },
+  );
+
+  it("asks for a fresh sign-in and moves nothing", async () => {
+    const { app, moves } = withMoves("finance", { recent: false });
+    expect(await (await moveNext(app, "move-key-0004")).json()).toEqual(STEP_UP);
+    expect(await (await moveBack(app, "move-key-0005")).json()).toEqual(STEP_UP);
+    expect(moves.moveLineToNextPayout).not.toHaveBeenCalled();
+    expect(moves.moveHeldLineBack).not.toHaveBeenCalled();
+  });
+
+  it("refuses a move without a reason, and without an Idempotency-Key", async () => {
+    const { app, moves } = withMoves("finance");
+    expect((await moveNext(app, "move-key-0006", { reason: "" })).status).toBe(400);
+    expect((await moveNext(app, "move-key-0007", {})).status).toBe(400);
+    expect(
+      (await post(app, `/${PAYOUT_ID}/lines/${LINE_ID}/move-to-next`, { reason: REASON })).status,
+    ).toBe(400);
+    expect(moves.moveLineToNextPayout).not.toHaveBeenCalled();
+  });
+
+  it("moves back with the actor recorded, once however often the request is replayed", async () => {
+    const { app, moves } = withMoves("finance");
+    await moveBack(app, "move-key-0008");
+    const again = await moveBack(app, "move-key-0008");
+    expect(again.headers.get("Idempotent-Replayed")).toBe("true");
+    expect(moves.moveHeldLineBack).toHaveBeenCalledOnce();
+    expect(moves.moveHeldLineBack).toHaveBeenCalledWith(ACTOR_ID, {
+      lineId: LINE_ID,
+      reason: REASON,
+    });
+  });
+
+  it.each([
+    ["payout_frozen", 409],
+    ["transfer_created", 409],
+    ["dispute_open", 409],
+    ["refund_open", 409],
+    ["no_open_payout", 409],
+    ["not_on_payout", 409],
+    ["not_held", 409],
+    ["needs_combining", 409],
+    ["not_found", 404],
+    ["not_a_lot_sale", 422],
+  ])("answers a refusal of %s with %i and the reason in plain words", async (code, status) => {
+    const { app, moves } = withMoves("finance");
+    moves.moveLineToNextPayout.mockResolvedValue({
+      ok: false,
+      refusal: { code, message: "Plain words." },
+    });
+    const res = await moveNext(app, `move-key-${code}`);
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ error: code, message: "Plain words." });
+  });
 });

@@ -13,6 +13,7 @@ import {
   paymentGroupDeliveryRefundedPayloadSchemaV1,
   paymentGroupSettledPayloadSchemaV1,
   paymentRefundedPayloadSchemaV1,
+  payoutBillDuePayloadSchemaV1,
   payoutPaidPayloadSchemaV1,
   payoutSettlementCreatedPayloadSchemaV1,
 } from "./financial-payload-schemas.js";
@@ -45,6 +46,7 @@ import {
   userIdentityDisabledPayloadSchemaV1,
   userIdentityEnabledPayloadSchemaV1,
   userIdentityMergedPayloadSchemaV1,
+  userLaxAuctionsJoinedPayloadSchemaV1,
   userProfileUpdatedPayloadSchemaV1,
   userRegisteredPayloadSchemaV1,
   userSessionRevokedPayloadSchemaV1,
@@ -297,14 +299,21 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payment_group.released",
   "payment_group.settled",
   "payment_group.settlement_refused",
+  "payout.bill_due",
   "payout.clawback_required",
+  "payout.disbursement_reversed",
+  "payout.line_deferred",
+  "payout.line_returned",
   "payout.paid",
+  "payout.prepared",
+  "payout.recovery_recorded",
   "payout.reversed",
   "payout.settlement_created",
   "payout.transfer_block_resolved",
   "payout.transfer_blocked",
   "payout.transfer_failed",
   "payout.transfer_initiated",
+  // Retired: no longer written (each reversal is `payout.disbursement_reversed`); kept for stored events.
   "payout.transfer_reversed",
   "purchase_problem.assigned",
   "purchase_problem.note_added",
@@ -380,6 +389,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "user.sign_in_method_removed",
   "user.unconfirmed_password_removed",
   "user.social_link_refused_staff",
+  "user.lax_auctions_joined",
   "user.identity_deleted",
   "user.identity_disabled",
   "user.identity_enabled",
@@ -731,12 +741,21 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     consumers: ["xero", "accounting"],
   },
   /**
-   * A Bid seller payout made (`bid_payout_settled`): the books read the payout's stored rows by the
-   * aggregate id and bill what LAX owes the seller after commission.
+   * A Bid seller payout made. The books no longer bill from it: the bill waits for the payout to
+   * stop taking lines (`payout.bill_due`).
    */
   "payout.settlement_created": {
     schema: payoutSettlementCreatedPayloadSchemaV1,
-    consumers: ["xero", "accounting"],
+    consumers: ["xero"],
+  },
+  /**
+   * A Bid seller payout stopped taking lines (`bid_payout_settled`): the books read the payout's
+   * stored rows by the aggregate id and bill what LAX owes the seller after commission, unless a
+   * bill is already there.
+   */
+  "payout.bill_due": {
+    schema: payoutBillDuePayloadSchemaV1,
+    consumers: ["accounting"],
   },
   "payment.requires_manual_review": { consumers: ["notification_fanout"] },
   "payout.clawback_required": { consumers: ["notification_fanout"] },
@@ -814,6 +833,7 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
       "shop_identity_projection",
       "ssf_transmitter",
       "bid_identity_directory",
+      "lax_auctions_use",
       "zoho",
     ],
     idempotencyPolicy: "aggregate_event_unique",
@@ -825,6 +845,7 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     consumers: [
       "ssf_transmitter",
       "bid_identity_directory",
+      "lax_auctions_use",
       "bid_personal_data_anonymisation",
       "shop_personal_data_anonymisation",
       "zoho",
@@ -879,6 +900,14 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     producers: ["apps/auth"],
     consumers: [],
     idempotencyPolicy: "none",
+    piiClassification: "none",
+  },
+  /** Written with the account's user row. Bid's own record is its only consumer: never Zoho. */
+  "user.lax_auctions_joined": {
+    schema: userLaxAuctionsJoinedPayloadSchemaV1,
+    producers: ["apps/auth"],
+    consumers: ["lax_auctions_use"],
+    idempotencyPolicy: "aggregate_event_unique",
     piiClassification: "none",
   },
   "user.profile_updated": {

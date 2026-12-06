@@ -5,10 +5,8 @@ export {
 export type { ExportAuthContext, ExportProvider } from "./types.js";
 export { batchedRows } from "./types.js";
 export {
-  requireCatalogueStaff,
-  requireFinanceRead,
   requirePayoutRead,
-  requirePlatformAdminAccess,
+  requireExportAccess,
   resolveIncludePii,
 } from "./auth.js";
 export { AuthzError } from "./authz-error.js";

@@ -315,4 +315,68 @@ describe("SaleSoftDeleteService ATG guard", () => {
     expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "sale_on_atg" });
     expect(softDeleteCascade).not.toHaveBeenCalled();
   });
+
+  it("bulk delete refuses a sale that is live on ATG with the ATG sentence and deletes the others", async () => {
+    const softDeleteCascade = vi.fn().mockResolvedValue(undefined);
+    const free = baseSale({ id: "s1", title: "Free draft" });
+    const onAtg = baseSale({ id: "s2", title: "On ATG" });
+    const svc = createService({
+      saleRepo: {
+        findById: vi.fn(async (id: string) => (id === "s1" ? free : id === "s2" ? onAtg : null)),
+      } as unknown as ISaleRepository,
+      lotRepo: {
+        findBySaleId: vi.fn().mockResolvedValue([baseLot()]),
+      } as unknown as ILotRepository,
+      guardReader: {
+        countGuardsForSales: vi.fn().mockResolvedValue(
+          new Map([
+            ["s1", { bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 }],
+            ["s2", { bidCount: 0, paymentCount: 0, approvedRegistrationCount: 0 }],
+          ]),
+        ),
+      } as unknown as ISaleSoftDeleteGuardReader,
+      sideEffects: { softDeleteCascade } as unknown as ISaleSoftDeleteSideEffects,
+      saleChannelReader: {
+        getSaleOwnership: vi.fn(async (id: string) =>
+          id === "s2"
+            ? {
+                saleStatus: "draft",
+                atgRemoteStatus: "published",
+                atgLinked: true,
+                atgSoldLotCount: 0,
+                sellingPlatform: "atg",
+              }
+            : null,
+        ),
+        getSaleOwnerships: vi.fn(),
+        getLotAtgState: vi.fn(),
+      } as unknown as ISaleChannelReader,
+      jobScheduler: {
+        cancelLotJobs: vi.fn(),
+        cancelLotEndJob: vi.fn(),
+      } as unknown as ILotJobScheduler,
+      domainEventSink: {
+        publish: vi.fn(),
+        withTx: vi.fn().mockReturnValue({ publish: vi.fn() }),
+      } as unknown as IDomainEventSink,
+    });
+
+    const result = await svc.bulkSoftDelete(
+      "admin-1",
+      "staff",
+      ["s1", "s2"],
+      bulkSaleDeleteConfirmationPhrase(2),
+      ["sales_manager"],
+    );
+
+    expect(result.isOk()).toBe(true);
+    if (result.isOk()) {
+      expect(result.value.failed).toBe(1);
+      expect(result.value.errors[0]).toMatchObject({
+        saleId: "s2",
+        message: "Bidding is open on ATG. Close the ATG auction first.",
+      });
+    }
+    expect(softDeleteCascade).toHaveBeenCalledTimes(1);
+  });
 });

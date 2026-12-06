@@ -3,6 +3,16 @@ import { lotOutcome } from "@/lib/lot/lot-outcome";
 import type { StatusBadgeVariant } from "@/lib/presenters/status-presentation";
 import { resolveStatusPresentation } from "@/lib/presenters/status-presentation";
 import type { LotStatusContext, StatusDomain } from "@/lib/presenters/status/core";
+import {
+  STAFF_LOT_OUTCOME_LABEL,
+  STAFF_LOT_PHASE_LABEL,
+  STAFF_SALE_OVERLAY_LABEL,
+  STAFF_SALE_PHASE_LABEL,
+  type StaffLotPhase,
+  type StaffSaleOverlay,
+  type StaffSalePhase,
+  type StaffSaleState,
+} from "@auction/domain";
 import { type StatusPresentation, humanizeStatus } from "@auction/staff-ui";
 import { type AtgSellingBadge, atgLotStateLabel } from "@auction/types";
 
@@ -14,6 +24,40 @@ import { type AtgSellingBadge, atgLotStateLabel } from "@auction/types";
 export function toStaffStatus(variant: StatusBadgeVariant, label: string): StatusPresentation {
   if (variant === "live") return { label, tone: "live", live: true };
   return { label, tone: variant };
+}
+
+/**
+ * A sale's state as staff read it on a list: one badge, from the one rule. Ring is not started,
+ * dot is in progress, the live dot is happening now, check is done and alert needs a look or is
+ * stopped (neutral, since a cancelled sale is stopped, not failed). Closing is still live: the
+ * first lot's end has passed but lots are open.
+ */
+const SALE_PHASE_STATUS: Record<StaffSalePhase, StatusPresentation> = {
+  draft: { label: STAFF_SALE_PHASE_LABEL.draft, tone: "neutral", shape: "ring" },
+  upcoming: { label: STAFF_SALE_PHASE_LABEL.upcoming, tone: "info", shape: "dot" },
+  live: { label: STAFF_SALE_PHASE_LABEL.live, tone: "live", live: true },
+  closing: { label: STAFF_SALE_PHASE_LABEL.closing, tone: "live", live: true },
+  bidding_closed: { label: STAFF_SALE_PHASE_LABEL.bidding_closed, tone: "warning", shape: "dot" },
+  ended: { label: STAFF_SALE_PHASE_LABEL.ended, tone: "neutral", shape: "check" },
+  cancelled: { label: STAFF_SALE_PHASE_LABEL.cancelled, tone: "neutral", shape: "alert" },
+};
+
+/**
+ * A lot that sells on ATG, as staff read it: the state of its sale and what ATG reported of the
+ * lot. Closed is a lot ATG has ended before the auction is closed, so it has no result yet; Sold
+ * and Not sold come once the auction is closed.
+ */
+const LOT_PHASE_STATUS: Record<StaffLotPhase, StatusPresentation> = {
+  upcoming: { label: STAFF_LOT_PHASE_LABEL.upcoming, tone: "info", shape: "dot" },
+  live: { label: STAFF_LOT_PHASE_LABEL.live, tone: "live", live: true },
+  closed: { label: STAFF_LOT_PHASE_LABEL.closed, tone: "neutral", shape: "check" },
+  sold: { label: STAFF_LOT_PHASE_LABEL.sold, tone: "success" },
+  not_sold: { label: STAFF_LOT_PHASE_LABEL.not_sold, tone: "neutral", shape: "check" },
+};
+
+/** The badge for a lot on ATG. */
+export function staffLotPhaseStatus(phase: StaffLotPhase): StatusPresentation {
+  return LOT_PHASE_STATUS[phase];
 }
 
 type CatalogueDomain =
@@ -34,11 +78,12 @@ type CatalogueDomain =
 const CATALOGUE_STATUS: Record<CatalogueDomain, Record<string, StatusPresentation>> = {
   lot: LOT_STATUS,
   sale: {
-    draft: { label: "Draft", tone: "neutral" },
+    // The same badges as the phases below, so a sale never reads differently in two places.
+    draft: SALE_PHASE_STATUS.draft,
     scheduled: { label: "Scheduled", tone: "info" },
-    active: { label: "Live", tone: "live", live: true },
-    ended: { label: "Ended", tone: "neutral" },
-    cancelled: { label: "Cancelled", tone: "danger" },
+    active: SALE_PHASE_STATUS.live,
+    ended: SALE_PHASE_STATUS.ended,
+    cancelled: SALE_PHASE_STATUS.cancelled,
   },
   submission: {
     draft: { label: "Draft", tone: "neutral" },
@@ -72,6 +117,27 @@ const CATALOGUE_STATUS: Record<CatalogueDomain, Record<string, StatusPresentatio
     cancelled: { label: "Cancelled", tone: "danger" },
   },
 };
+
+/** An overlay says the phase may no longer be true, so it takes the badge's place. */
+const SALE_OVERLAY_STATUS: Record<StaffSaleOverlay, StatusPresentation> = {
+  not_confirmed: { label: STAFF_SALE_OVERLAY_LABEL.not_confirmed, tone: "warning", shape: "alert" },
+  changed_on_atg: {
+    label: STAFF_SALE_OVERLAY_LABEL.changed_on_atg,
+    tone: "warning",
+    shape: "alert",
+  },
+};
+
+export function staffSaleStateStatus(
+  state: Pick<StaffSaleState, "phase" | "overlay">,
+): StatusPresentation {
+  return state.overlay ? SALE_OVERLAY_STATUS[state.overlay] : SALE_PHASE_STATUS[state.phase];
+}
+
+/** The word for a phase, as the badge reads it ("Live", "Bidding closed"). */
+export function staffSalePhaseLabel(phase: StaffSalePhase): string {
+  return SALE_PHASE_STATUS[phase].label;
+}
 
 function isCatalogueDomain(domain: StatusDomain): domain is CatalogueDomain {
   return domain in CATALOGUE_STATUS;
@@ -109,8 +175,8 @@ export function staffStatus(
 /** Sold when the lot has a winner, Unsold when it closed without one, Ended when not known. */
 function endedLotStatus(context: LotStatusContext | undefined): StatusPresentation {
   const outcome = lotOutcome(context);
-  if (outcome === "sold") return { label: "Sold", tone: "success" };
-  if (outcome === "unsold") return { label: "Unsold", tone: "neutral" };
+  if (outcome === "sold") return { label: STAFF_LOT_OUTCOME_LABEL.sold, tone: "success" };
+  if (outcome === "unsold") return { label: STAFF_LOT_OUTCOME_LABEL.unsold, tone: "neutral" };
   return { label: "Ended", tone: "neutral" };
 }
 

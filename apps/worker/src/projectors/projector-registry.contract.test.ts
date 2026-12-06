@@ -8,6 +8,7 @@ import { BID_ALERT_MATCHING_PROJECTOR } from "./bid-alert-matching.js";
 import { BID_IDENTITY_DIRECTORY_PROJECTOR } from "./bid-identity-directory.js";
 import { BID_PERSONAL_DATA_ANONYMISATION_PROJECTOR } from "./bid-personal-data-anonymisation.js";
 import { COLLECTION_BOOKING_NOTIFY_PROJECTOR } from "./collection-booking-notify.js";
+import { LAX_AUCTIONS_USE_PROJECTOR } from "./lax-auctions-use.js";
 import type { ProjectorRunContext } from "./lib/projector.types.js";
 import { LOT_INVOICE_INITIATION_PROJECTOR } from "./lot-invoice-initiation.js";
 import { NOTIFICATION_FANOUT_PROJECTOR } from "./notification-fanout.js";
@@ -42,6 +43,7 @@ const EXPECTED_PROJECTOR_ORDER = [
   BID_IDENTITY_DIRECTORY_PROJECTOR,
   BID_PERSONAL_DATA_ANONYMISATION_PROJECTOR,
   "bid_profile_provisioning",
+  LAX_AUCTIONS_USE_PROJECTOR,
   AML_MATCH_REVIEW_PROJECTOR,
   SOURCE_OF_FUNDS_REVIEW_PROJECTOR,
   SOURCE_OF_FUNDS_REVIEW_RESOLUTION_PROJECTOR,

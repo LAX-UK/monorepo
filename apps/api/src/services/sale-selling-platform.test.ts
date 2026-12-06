@@ -29,7 +29,7 @@ const lot = (id: string, saleId: string | null, status: Lot["status"] = "draft")
   ({ id, saleId, status }) as Lot;
 
 const result = (outcome: AtgLotPublicResult["outcome"], hammerPrice: string | null = null) =>
-  ({ outcome, hammerPrice }) satisfies AtgLotPublicResult;
+  ({ outcome, hammerPrice, numberOfBids: 0 }) satisfies AtgLotPublicResult;
 
 describe("withSellingPlatforms", () => {
   const draftSale = (id: string) => ({ id, status: "draft" }) as Sale;

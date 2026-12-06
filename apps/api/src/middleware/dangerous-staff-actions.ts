@@ -120,6 +120,7 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
     "/admin/payouts/:payoutId/retry-transfer",
     "route",
   ),
+  a("payout_release", "payout.send-now", "POST", "/admin/payouts/:payoutId/send-now", "route"),
   a(
     "payout_override",
     "payout.adjustments",

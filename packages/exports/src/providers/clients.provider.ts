@@ -1,5 +1,5 @@
 import type { ExportClientsFilters } from "@auction/validators";
-import { requirePlatformAdminAccess } from "./auth.js";
+import { requireExportAccess } from "./auth.js";
 import { summarizeFilters } from "./export-shared.js";
 import { mapExportClientsFilters } from "./map-export-clients-filters.js";
 import type { IAdminUserReader } from "./ports/admin-user.js";
@@ -12,7 +12,7 @@ export function createClientsProvider(
   return {
     entityType: "clients",
     authorize(ctx) {
-      requirePlatformAdminAccess(ctx);
+      requireExportAccess(ctx, "clients");
     },
     columns: () => [
       { key: "id", header: "id" },
