@@ -319,7 +319,14 @@ export function payoutEventRoutes(bookings: {
         if (!facts.books) throw new AccountingBooksViewMissingError(event.eventType);
         const payload = payoutBillDuePayloadSchemaV1.safeParse(event.payload);
         if (!payload.success) throw new AccountingEventPayloadError(event.eventType);
-        const bill = laxReference("bid", "bill", bidPayoutSourceId(event.aggregateId));
+        const bill = laxReference(
+          "bid",
+          "bill",
+          bidPayoutSourceId(
+            event.aggregateId,
+            await facts.payouts.billVersionOf(event.aggregateId),
+          ),
+        );
         if (!bill.ok) throw new AccountingEventPayloadError(event.eventType);
         const standing = await facts.books.documentStanding(bill.value);
         if (standing === "cancelled")
@@ -342,7 +349,14 @@ export function payoutEventRoutes(bookings: {
       async (facts, event) => {
         if (!facts.payouts) return { status: "skip", reason: "payout_facts_not_wired" };
         if (!facts.books) throw new AccountingBooksViewMissingError(event.eventType);
-        const bill = laxReference("bid", "bill", bidPayoutSourceId(event.aggregateId));
+        const bill = laxReference(
+          "bid",
+          "bill",
+          bidPayoutSourceId(
+            event.aggregateId,
+            await facts.payouts.billVersionOf(event.aggregateId),
+          ),
+        );
         if (!bill.ok) throw new AccountingEventPayloadError(event.eventType);
         // A payment is never attached to a bill that was cancelled.
         if ((await facts.books.documentStanding(bill.value)) === "cancelled") {

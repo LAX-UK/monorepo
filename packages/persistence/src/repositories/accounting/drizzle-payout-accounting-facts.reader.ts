@@ -38,6 +38,19 @@ const BILL_DUE_GAP_STATUSES = ["sending", "in_transit", "failed", "transfer_bloc
 /** Payout statuses whose figures are not final: still taking lines, or closed with nothing sent. */
 const NOT_FINAL_STATUSES: ReadonlySet<string> = new Set(["scheduled", "void"]);
 
+/**
+ * The day a payout's bill is dated. A payout whose bill was dated at creation (every payout made
+ * before the open-payout model) keeps that day, so a bill already registered is rebuilt exactly as
+ * it was. Any other payout is billed the day it stopped taking lines.
+ */
+function billDay(row: {
+  createdAt: Date;
+  frozenAt: Date | null;
+  billAtCreation: boolean;
+}): string {
+  return londonDay(!row.billAtCreation && row.frozenAt ? row.frozenAt : row.createdAt);
+}
+
 const VAT_TREATMENTS = new Set(["standard", "not_registered"]);
 
 /** The VAT on commission is what the rule makes of the commission at the snapshot's own rate. */
@@ -98,12 +111,23 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
           inArray(payout.status, BILL_DUE_GAP_STATUSES),
           gt(payout.netAmount, "0"),
           eq(payout.currency, "GBP"),
-          gte(payout.createdAt, sql`greatest(${since}::timestamptz, ${switchedAt})`),
+          gte(
+            sql`coalesce(${payout.frozenAt}, ${payout.createdAt})`,
+            sql`greatest(${since}::timestamptz, ${switchedAt})`,
+          ),
           notExists(announced),
         ),
       )
-      .orderBy(asc(payout.createdAt), asc(payout.id))
+      .orderBy(asc(sql`coalesce(${payout.frozenAt}, ${payout.createdAt})`), asc(payout.id))
       .limit(limit);
+  }
+
+  async billVersionOf(payoutId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ billVersion: payout.billVersion })
+      .from(payout)
+      .where(eq(payout.id, payoutId));
+    return row?.billVersion ?? 1;
   }
 
   async bidPayout(payoutId: string): Promise<FactsRead<BidPayoutFacts>> {
@@ -125,6 +149,9 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
         displayName: legalEntity.displayName,
         legalName: legalEntity.legalName,
         createdAt: payout.createdAt,
+        frozenAt: payout.frozenAt,
+        billAtCreation: payout.billAtCreation,
+        billVersion: payout.billVersion,
         currency: payout.currency,
         status: payout.status,
         grossPence: pence(payout.grossAmount),
@@ -210,7 +237,8 @@ export class DrizzlePayoutAccountingFactsReader implements IPayoutAccountingFact
         id: row.legalEntityId.toLowerCase(),
         name: row.legalName?.trim() || row.displayName,
       },
-      createdOn: londonDay(row.createdAt),
+      billedOn: billDay(row),
+      billVersion: row.billVersion,
       grossPence: Number(row.grossPence),
       platformFeePence: Number(row.platformFeePence),
       stripeFeePence: Number(row.stripeFeePence),
