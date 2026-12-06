@@ -53,7 +53,7 @@ class FakePort implements TransferCheckPort {
     }
     const id = `ch_${++this.seq}`;
     this.charges.set(id, request.amount);
-    return { chargeId: id };
+    return { chargeId: id, currency: "gbp", fundsStatus: "available", fee: 0, net: request.amount };
   }
   async refundCharge(chargeId: string, amount: number, key: string) {
     this.keys.push(key);
@@ -214,6 +214,19 @@ describe("runCheck", () => {
     const summary = await runCheck(options(port));
     expect(summary.fatal?.message).toContain("exact-charge.sale.transfer failed");
     expect(summaryFailed(summary)).toBe(true);
+  });
+
+  it("goes on recording the other scenarios after a failed control", async () => {
+    const port = new FakePort();
+    const original = port.createTransfer.bind(port);
+    port.createTransfer = async (request) => {
+      if (request.transferGroup.endsWith("exact-charge")) {
+        throw new FakeStripeError("balance_insufficient", "Not enough funds.");
+      }
+      return original(request);
+    };
+    const summary = await runCheck(options(port));
+    expect(summary.steps.some((s) => s.id === "multi-sale-payout.sale-1.transfer")).toBe(true);
   });
 
   it("still reverses every transfer when balance reads fail midway", async () => {

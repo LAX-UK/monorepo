@@ -32,13 +32,26 @@ export interface ChargeRequest {
   readonly idempotencyKey: string;
 }
 
+export interface ChargeResult {
+  readonly chargeId: string;
+  readonly currency: string;
+  /** What Stripe says about the charge's own funds: "available" or "pending". */
+  readonly fundsStatus: string;
+  readonly fee: number;
+  readonly net: number;
+}
+
 export interface TransferCheckPort {
   /** Resolves "test" only when Stripe says the key is in test mode; throws for anything else. */
   assertTestMode(): Promise<"test">;
   createConnectedAccount(idempotencyKey: string): Promise<{ id: string }>;
   /** The status of the account's transfers capability ("active", "pending", ...). */
   transfersCapability(accountId: string): Promise<string>;
-  createCharge(request: ChargeRequest): Promise<{ chargeId: string }>;
+  /**
+   * A succeeded charge. For funds "available" it returns only once Stripe reports the charge's
+   * funds as available, because a transfer attempted earlier is refused for lack of funds.
+   */
+  createCharge(request: ChargeRequest): Promise<ChargeResult>;
   refundCharge(
     chargeId: string,
     amount: number,

@@ -29,7 +29,13 @@ async function charge(
   const result = await recorder.run(
     { id, scenario, kind: "setup", description: `Charge ${label}`, request: { amount, funds } },
     () => port.createCharge({ amount, funds, idempotencyKey: recorder.idempotencyKey(id) }),
-    (r) => ({ chargeId: r.chargeId }),
+    (r) => ({
+      chargeId: r.chargeId,
+      currency: r.currency,
+      fundsStatus: r.fundsStatus,
+      fee: r.fee,
+      net: r.net,
+    }),
   );
   return result?.chargeId;
 }

@@ -38,7 +38,8 @@ export class RequiredStepFailedError extends Error {
 /**
  * Runs one Stripe call per step and records what happened: the request, the response or the
  * error, and how the platform and connected balances moved. A refused probe is a result. A
- * failed setup step or control probe stops the run.
+ * failed setup step stops the run; a failed control probe is reported after the run (see
+ * runCheck), so the other answers are still recorded.
  */
 export class StepRecorder {
   readonly steps: StepOutcome[] = [];
@@ -72,7 +73,7 @@ export class StepRecorder {
     const after = await this.positions();
     const balanceChange = before && after ? change(before, after) : undefined;
     this.steps.push(balanceChange ? { ...outcome, balanceChange } : outcome);
-    if (!outcome.ok && (meta.kind === "setup" || control) && outcome.error) {
+    if (!outcome.ok && meta.kind === "setup" && outcome.error) {
       throw new RequiredStepFailedError(meta.id, outcome.error);
     }
     return result;

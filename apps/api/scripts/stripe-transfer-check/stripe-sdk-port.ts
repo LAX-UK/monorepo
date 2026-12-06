@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import type {
   ChargeRequest,
+  ChargeResult,
   MoneyPosition,
   TransferCheckPort,
   TransferRequest,
@@ -42,6 +43,8 @@ const TEST_ACCOUNT_PARAMS: Stripe.AccountCreateParams = {
 };
 
 const CURRENCY = "gbp";
+const FUNDS_POLL_ATTEMPTS = 15;
+const FUNDS_POLL_MS = 2_000;
 
 function sumGbp(entries: readonly { currency: string; amount: number }[] | undefined): number {
   return (entries ?? [])
@@ -71,6 +74,8 @@ export class StripeSdkTransferCheckPort implements TransferCheckPort {
     private readonly stripe: Stripe,
     private readonly runId: string,
     private readonly now: () => Date = () => new Date(),
+    private readonly sleep: (ms: number) => Promise<void> = (ms) =>
+      new Promise((resolve) => setTimeout(resolve, ms)),
   ) {}
 
   /** Tags everything the run creates so it can be found and told apart from real data. */
@@ -107,11 +112,7 @@ export class StripeSdkTransferCheckPort implements TransferCheckPort {
     return account.capabilities?.transfers ?? "inactive";
   }
 
-  async createCharge({
-    amount,
-    funds,
-    idempotencyKey,
-  }: ChargeRequest): Promise<{ chargeId: string }> {
+  async createCharge({ amount, funds, idempotencyKey }: ChargeRequest): Promise<ChargeResult> {
     const intent = await this.stripe.paymentIntents.create(
       {
         amount,
@@ -129,7 +130,41 @@ export class StripeSdkTransferCheckPort implements TransferCheckPort {
     if (!chargeId) {
       throw new Error(`The test payment ended as ${intent.status} with no charge.`);
     }
-    return { chargeId };
+    const settled = await this.settledCharge(chargeId, funds === "available");
+    return { chargeId, ...settled };
+  }
+
+  /**
+   * Reads the charge and its balance transaction. When the funds must be available, waits for
+   * Stripe to say so: the test card that skips the pending period still lands a moment after the
+   * payment succeeds.
+   */
+  private async settledCharge(
+    chargeId: string,
+    mustBeAvailable: boolean,
+  ): Promise<Omit<ChargeResult, "chargeId">> {
+    for (let attempt = 0; ; attempt += 1) {
+      const charge = await this.stripe.charges.retrieve(chargeId, {
+        expand: ["balance_transaction"],
+      });
+      if (charge.status !== "succeeded") {
+        throw new Error(`The test charge is ${charge.status}, not succeeded.`);
+      }
+      const bt = charge.balance_transaction;
+      const settled = {
+        currency: charge.currency,
+        fundsStatus: typeof bt === "object" && bt !== null ? bt.status : "unknown",
+        fee: typeof bt === "object" && bt !== null ? bt.fee : 0,
+        net: typeof bt === "object" && bt !== null ? bt.net : 0,
+      };
+      if (!mustBeAvailable || settled.fundsStatus === "available") return settled;
+      if (attempt + 1 >= FUNDS_POLL_ATTEMPTS) {
+        throw new Error(
+          `The test charge's funds are "${settled.fundsStatus}" after ${FUNDS_POLL_ATTEMPTS} checks.`,
+        );
+      }
+      await this.sleep(FUNDS_POLL_MS);
+    }
   }
 
   async refundCharge(
