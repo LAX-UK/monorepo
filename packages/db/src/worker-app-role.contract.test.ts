@@ -1123,7 +1123,8 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
             stripeFee: "0.00",
             netAmount: "1.00",
             currency: "GBP",
-            status: "scheduled",
+            // Not open: a seller has one open payout, and this entity may already have it.
+            status: "in_transit",
           })
           .returning({ id: payout.id });
         await tx.insert(payoutLine).values({

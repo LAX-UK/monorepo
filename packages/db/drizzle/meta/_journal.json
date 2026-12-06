@@ -2948,6 +2948,13 @@
       "when": 1815220800000,
       "tag": "0428_payout_bill_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 421,
+      "version": "7",
+      "when": 1815307200000,
+      "tag": "0429_payout_one_open_per_seller",
+      "breakpoints": true
     }
   ]
 }

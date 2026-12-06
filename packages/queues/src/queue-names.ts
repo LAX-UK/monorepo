@@ -34,6 +34,11 @@ export const ALERT_DIGEST_QUEUE_NAME = "alert-digest" as const;
 /** Watches Failed jobs (Needs review) for new or growing kinds of failure: daily, 08:00 London. */
 export const FAILED_JOBS_WATCH_QUEUE_NAME = "failed-jobs-watch" as const;
 export const PAYOUT_SETTLEMENT_QUEUE_NAME = "payout-settlement" as const;
+/**
+ * The hourly step that adds what has cleared to each seller's open payout. Its own queue, so a
+ * worker that predates it never takes its jobs and runs the weekly settlement in their place.
+ */
+export const PAYOUT_PREPARATION_QUEUE_NAME = "payout-preparation" as const;
 export const PAYOUT_STATEMENTS_QUEUE_NAME = "payout-statements" as const;
 export const LEGAL_ENTITY_ARCHIVE_QUEUE_NAME = "legal-entity-archive" as const;
 export const DATA_EXPORT_QUEUE_NAME = "data-export" as const;

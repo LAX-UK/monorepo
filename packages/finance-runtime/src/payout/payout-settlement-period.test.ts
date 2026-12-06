@@ -7,6 +7,7 @@ import {
   pending,
   storedSellerTerms,
 } from "./payout-bulk-settlement-parity.helpers.js";
+import { alwaysClearedSettings } from "./payout-clearing-fixtures.js";
 import type { PayoutSettlementDeps } from "./payout-helpers.js";
 import { createSettlement, runBulkSettlement } from "./payout-settlement.js";
 
@@ -48,6 +49,7 @@ function setup(over: Partial<IPayoutRepository> = {}) {
     payoutAdjustments: undefined,
     payoutRepoForTx: () => tx,
     sellerTermsForTx: () => storedSellerTerms(),
+    clearingSettingsForTx: () => alwaysClearedSettings(),
   };
   return { deps, calls, create };
 }

@@ -28,6 +28,7 @@ describe.skipIf(!HAS_DB)("payout run holds payments of unallocated disputes (int
     const tag = randomUUID().slice(0, 8);
     const buyerId = `dispute-hold-buyer-${tag}`;
     const sellerA = randomUUID();
+    const sellerB = randomUUID();
     const buyer = randomUUID();
     const now = new Date();
     try {
@@ -40,7 +41,7 @@ describe.skipIf(!HAS_DB)("payout run holds payments of unallocated disputes (int
           createdAt: now,
           updatedAt: now,
         });
-        for (const id of [sellerA, buyer]) {
+        for (const id of [sellerA, sellerB, buyer]) {
           await tx.insert(legalEntity).values({
             id,
             displayName: `Entity ${id.slice(0, 4)}`,
@@ -132,8 +133,9 @@ describe.skipIf(!HAS_DB)("payout run holds payments of unallocated disputes (int
           netAmount: "7750.00",
           currency: "GBP",
         });
+        // Another seller's, since a seller has one open payout.
         const freePayout = await repo.create({
-          legalEntityId: sellerA,
+          legalEntityId: sellerB,
           periodStart: new Date(0),
           periodEnd: now,
           grossAmount: "7750.00",

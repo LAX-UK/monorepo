@@ -6,7 +6,7 @@ import {
   AutomaticPayoutRunSkippedError,
 } from "../jobs/automatic-payout-run.js";
 
-type Processor = () => Promise<void>;
+type Processor = (job?: { name: string }) => Promise<void>;
 type FakeQueue = {
   name: string;
   add: ReturnType<typeof vi.fn>;
@@ -44,7 +44,11 @@ vi.mock("../jobs/bulk-payout-settlement.js", () => ({ runBulkPayoutSettlementJob
 
 import { registerPayoutWorkers } from "./register-payout-workers.js";
 
-function register(automatic: boolean, cronSecret: string | null = "x".repeat(32)) {
+function register(
+  automatic: boolean,
+  cronSecret: string | null = "x".repeat(32),
+  dispatch: unknown = { id: "dispatch" },
+) {
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const heartbeat = vi.fn(async () => {});
   const deps = {
@@ -57,11 +61,12 @@ function register(automatic: boolean, cronSecret: string | null = "x".repeat(32)
     queueOpts: () => ({}),
     sentryMonitorSlugs: {},
     heartbeat,
-    financeCronDispatch: { id: "dispatch" },
+    financeCronDispatch: dispatch,
   } as never;
   registerPayoutWorkers(deps);
   const queue = captured.queues.find((q) => q.name === PAYOUT_SETTLEMENT_QUEUE_NAME);
-  return { queue, log, heartbeat };
+  const preparation = captured.queues.find((q) => q.name === "payout-preparation");
+  return { queue, preparation, log, heartbeat };
 }
 
 describe("registerPayoutWorkers weekly settlement", () => {
@@ -86,9 +91,25 @@ describe("registerPayoutWorkers weekly settlement", () => {
     expect(queue?.removeRepeatable).not.toHaveBeenCalled();
   });
 
-  it("registers nothing and removes a repeat left from before when it is off", () => {
+  it("registers the hourly preparation on its own queue whether or not automatic settlement is on", () => {
+    for (const automatic of [true, false]) {
+      const { queue, preparation } = register(automatic);
+      expect(preparation?.add).toHaveBeenCalledWith(
+        "payout-preparation",
+        {},
+        expect.objectContaining({
+          jobId: "hourly-payout-preparation",
+          repeat: { pattern: "10 * * * *", tz: "UTC" },
+        }),
+      );
+      // Never on the settlement queue, where a worker from before it existed would run the weekly job.
+      expect(queue?.add).not.toHaveBeenCalledWith("payout-preparation", {}, expect.anything());
+    }
+  });
+
+  it("registers no weekly run and removes a repeat left from before when it is off", () => {
     const { queue, log } = register(false);
-    expect(queue?.add).not.toHaveBeenCalled();
+    expect(queue?.add).not.toHaveBeenCalledWith("bulk-payout-settlement", {}, expect.anything());
     expect(queue?.removeRepeatable).toHaveBeenCalledWith(
       "bulk-payout-settlement",
       { pattern: "0 9 * * 1", tz: "UTC" },
@@ -174,5 +195,47 @@ describe("registerPayoutWorkers weekly settlement", () => {
   it("schedules nothing without the cron secret", () => {
     const { queue } = register(true, null);
     expect(queue).toBeUndefined();
+  });
+
+  describe("the hourly preparation job", () => {
+    const prepared = (result: unknown) => ({
+      handlers: { runPayoutPreparation: vi.fn(async () => result) },
+      log: undefined,
+    });
+    const job = { name: "payout-preparation" };
+
+    it("runs the preparation step, records its own heartbeat, and never the weekly run", async () => {
+      const dispatch = prepared({ preparable: true, failed: 0, opened: 1 });
+      const { heartbeat, log } = register(false, "x".repeat(32), dispatch);
+      await captured.processors["payout-preparation"]?.(job);
+      expect(dispatch.handlers.runPayoutPreparation).toHaveBeenCalledOnce();
+      expect(heartbeat).toHaveBeenCalledWith("payout-preparation");
+      expect(heartbeat).not.toHaveBeenCalledWith("payout-settlement");
+      expect(runJob).not.toHaveBeenCalled();
+      expect(log.info).toHaveBeenCalledWith(expect.anything(), "payout_preparation_finished");
+    });
+
+    it("does not call a pass healthy when a seller failed, so it is tried again next hour", async () => {
+      const dispatch = prepared({ preparable: true, failed: 2 });
+      const { heartbeat } = register(false, "x".repeat(32), dispatch);
+      await expect(captured.processors["payout-preparation"]?.(job)).rejects.toThrow(
+        /payout_preparation_failed_for_2_sellers/,
+      );
+      expect(heartbeat).not.toHaveBeenCalled();
+    });
+
+    it("skips, with a warning and no heartbeat, while payout settlement is switched off", async () => {
+      const dispatch = prepared({ disabled: true });
+      const { heartbeat, log } = register(false, "x".repeat(32), dispatch);
+      await captured.processors["payout-preparation"]?.(job);
+      expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("switched off"));
+      expect(heartbeat).not.toHaveBeenCalled();
+    });
+
+    it("waits where the finance cron runs through the API, which has no preparation handler", async () => {
+      const { log } = register(false, "x".repeat(32), { handlers: null });
+      await captured.processors["payout-preparation"]?.(job);
+      expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("runs through the API"));
+    });
   });
 });

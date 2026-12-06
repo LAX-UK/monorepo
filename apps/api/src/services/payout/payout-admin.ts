@@ -1,5 +1,6 @@
 import {
   type PayoutReversalRefusal,
+  londonDateOfInstant,
   payoutReversalRefusal,
   payoutTakesLines,
   payoutTotals,
@@ -69,13 +70,18 @@ export async function previewPending(
   legalEntityId: string,
 ): Promise<import("../interfaces/payout.js").PendingPayoutPreview> {
   if (!deps.transactionRunner) throw new Error("payout_transactions_not_configured");
-  const preview = await deps.transactionRunner.runInTransaction((tx) =>
+  const preview = await deps.transactionRunner.runInTransaction(async (tx) =>
     previewSettlement(
       deps.payoutRepoForTx(tx),
       deps.sellerTermsForTx(tx),
       legalEntityId,
       // The run's own source of released deals, read through the same transaction.
       deps.dealPayoutsForTx?.(tx) ?? null,
+      // The run's own rule for which sales have cleared today.
+      {
+        settings: await deps.clearingSettingsForTx(tx).read(),
+        today: londonDateOfInstant(new Date()),
+      },
     ),
   );
   const labels = await labelsFor(deps, preview.sales);
@@ -96,6 +102,8 @@ export async function previewPending(
     heldCount: preview.heldSales.length,
     currency: DEFAULT_CURRENCY,
     earliestCapturedAt: preview.earliestCapturedAt,
+    waitingCount: preview.waitingSales.length,
+    notPreparable: preview.notPreparable,
   };
 }
 

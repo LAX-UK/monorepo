@@ -22,6 +22,7 @@ import {
   PayoutAdjustmentService,
   type PayoutSettlementDeps,
   REFUND_TRUE_UP_NOTE,
+  alwaysClearedSettings,
   createSettlement,
   payoutRepoForTx,
   settlementSellerTermsForTx,
@@ -39,13 +40,14 @@ import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { ok } from "neverthrow";
 import type Stripe from "stripe";
 import StripeSdk from "stripe";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { gbpAmountToPence } from "../../lib/decimal-money.js";
 import { FakeChargeRefunds } from "../../test/fake-charge-refunds.js";
 import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
+import { recordCaptured } from "../../testing/payment-captured-fixture.js";
 import { DomainEventSink } from "../domain-event-sink.js";
 import { DomainEventPublisher } from "../domain-event.publisher.js";
 import { executePaymentRefundLedger } from "../payment/refund-execution.js";
@@ -90,6 +92,7 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
     payoutAdjustments: undefined,
     payoutRepoForTx: (tx) => payoutRepoForTx(repo, tx),
     sellerTermsForTx: settlementSellerTermsForTx,
+    clearingSettingsForTx: () => alwaysClearedSettings(),
   };
 
   const buyerId = `payout-terms-buyer-${randomUUID()}`;
@@ -185,6 +188,7 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
       })
       .returning({ id: payment.id });
     if (!paid) throw new Error("payment was not stored");
+    await recordCaptured(db, paid.id);
     const base = {
       paymentId: paid.id,
       lotId,
@@ -580,6 +584,15 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
     }
   });
 
+  // A seller has one open payout that every run adds to, so each test starts with the seller's
+  // payout closed to new lines, as it is once its transfer has started.
+  afterEach(async () => {
+    await db
+      .update(payout)
+      .set({ status: "in_transit" })
+      .where(and(eq(payout.legalEntityId, sellerEntity), eq(payout.status, "scheduled")));
+  });
+
   afterAll(async () => {
     const payouts = await db
       .select({ id: payout.id })
@@ -725,8 +738,11 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
     });
     expect(released.ok).toBe(true);
     if (!released.ok) return;
-    // £6,200 at 15% + VAT: £930.00 and £186.00 taken, £5,084.00 paid.
-    expect(released.payout).toMatchObject({ grossAmount: "6200.00", netAmount: "5084.00" });
+    // £6,200 at 15% + VAT: £930.00 and £186.00 taken, £5,084.00 paid. It joins the seller's open
+    // payout, which already held the first run's sales, so the payout's figures are all of them.
+    expect(released.created).toBe(false);
+    expect(released.payout.lines).toHaveLength(1);
+    expect(released.payout).toMatchObject({ grossAmount: "98200.00", netAmount: "81964.00" });
     const [repriced] = await db
       .select()
       .from(saleSellerTerms)
@@ -928,6 +944,8 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     expect((await linesOf(first.payout.id)).map((l) => l.paymentId)).toEqual([held.paymentId]);
+    // Its transfer starts, so the payout takes no more lines and the next run opens another.
+    await db.update(payout).set({ status: "in_transit" }).where(eq(payout.id, first.payout.id));
 
     const next = await createSettlement(deps, null, {
       legalEntityId: sellerEntity,

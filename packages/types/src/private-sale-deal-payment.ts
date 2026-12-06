@@ -60,4 +60,8 @@ export type PrivateSalePayoutDeal = {
   paymentMinor: number;
   /** What has gone back to the buyer so far, a part refund while the payment stays paid. */
   refundedMinor: number;
+  /** When the buyer's payment was paid; the day its hold counts from. */
+  paidAt: Date | null;
+  /** Finance recorded the buyer's bank transfer by hand (a bank reference, no Stripe charge). */
+  paidByBankReference: boolean;
 };

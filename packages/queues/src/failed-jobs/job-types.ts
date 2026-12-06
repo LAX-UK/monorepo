@@ -3,6 +3,7 @@ import {
   LEGAL_ENTITY_ARCHIVE_QUEUE_NAME,
   LOT_LIFECYCLE_QUEUE_NAME,
   MARKETING_EVENTS_QUEUE_NAME,
+  PAYOUT_PREPARATION_QUEUE_NAME,
   PAYOUT_SETTLEMENT_QUEUE_NAME,
   PAYOUT_STATEMENTS_QUEUE_NAME,
   SUBJECT_DATA_EXPORT_QUEUE_NAME,
@@ -57,6 +58,12 @@ const JOB_TYPES: Readonly<Record<string, FailedJobTypeInfo>> = {
     mayRepeat: true,
     retryBlockedReason:
       "Payout runs aren't retried from here, because a repeat could pay a seller twice. Hand this to engineering.",
+  },
+  [PAYOUT_PREPARATION_QUEUE_NAME]: {
+    label: "Payout preparation",
+    sourceLabel: `${BACKGROUND_JOB} · Payouts`,
+    retryEffect: "Runs the hourly payout preparation again. It moves no money.",
+    mayRepeat: true,
   },
   [PAYOUT_STATEMENTS_QUEUE_NAME]: {
     label: "Payout statement",

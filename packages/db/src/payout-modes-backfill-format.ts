@@ -42,7 +42,7 @@ export function formatPayoutModesReport(report: PayoutModesReport): string[] {
   );
   for (const seller of report.combine.sellers) {
     out.push(
-      `REPORT ONLY, seller ${seller.legalEntityId}: open payouts would combine onto ${seller.keepPayoutId} (net ${pounds(seller.keptNetMinor)} -> ${pounds(seller.newNetMinor)})`,
+      `seller ${seller.legalEntityId}: open payouts would combine onto ${seller.keepPayoutId} (net ${pounds(seller.keptNetMinor)} -> ${pounds(seller.newNetMinor)})`,
     );
     for (const closing of seller.closing) {
       out.push(
@@ -54,10 +54,33 @@ export function formatPayoutModesReport(report: PayoutModesReport): string[] {
     }
   }
   for (const bill of report.combine.booksBills) {
+    const moved = bill.figuresMoved
+      ? `; its figures moved since: the bill was ${pounds(bill.billMinor)}, the payout now nets ${pounds(bill.payoutNetMinor)}`
+      : "";
+    const then = bill.closedInto
+      ? `payout ${bill.payoutId} is closed into ${bill.closedInto} and is never billed`
+      : `payout ${bill.payoutId} is billed again as ${bill.rebilledAs} at its first exit from open, dated that day`;
     out.push(
-      `REPORT ONLY, Books bill ${bill.documentId} (${bill.state}) of payout ${bill.payoutId} would be voided`,
+      `Books bill ${bill.documentId} (${bill.state}${bill.target ? `, ${bill.target}` : ""}) would be cancelled: ${then}${moved}`,
     );
   }
+  for (const bill of report.leftWithSentBill) {
+    out.push(
+      `LEFT AS IT IS, Books bill ${bill.documentId} (${bill.state}${bill.target ? `, ${bill.target}` : ""}) of payout ${bill.payoutId} was already sent and cannot be cancelled here: a person cancels it in Books first; its seller's open payouts are not combined`,
+    );
+  }
+  for (const seller of report.leftOpenSellers) {
+    out.push(
+      `LEFT AS IT IS, seller ${seller} keeps more than one open payout (one was attempted, or its bill was sent)`,
+    );
+  }
+  out.push(
+    report.openIndex.state === "exists"
+      ? "one-open-payout index: exists"
+      : report.openIndex.state === "would_create"
+        ? "one-open-payout index: would be created"
+        : `one-open-payout index: NOT created, ${report.openIndex.sellers} seller(s) still keep several open payouts`,
+  );
   for (const item of report.clawbackPending) {
     out.push(`clawback_pending payout ${item.payoutId} (${pounds(item.netMinor)}) stays as it is`);
   }

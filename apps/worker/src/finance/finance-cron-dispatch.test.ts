@@ -38,6 +38,7 @@ describe("dispatchFinanceCronJob", () => {
       processNotificationOutbox: vi.fn(),
       cleanupDisplayPairings: vi.fn(),
       runBulkPayoutSettlement: vi.fn(),
+      runPayoutPreparation: vi.fn(),
     };
     await dispatchFinanceCronJob(
       {
@@ -64,6 +65,7 @@ describe("dispatchFinanceCronJob", () => {
       processNotificationOutbox: vi.fn(),
       cleanupDisplayPairings: vi.fn(),
       runBulkPayoutSettlement: vi.fn(),
+      runPayoutPreparation: vi.fn(),
     };
     await dispatchFinanceCronJob(
       {

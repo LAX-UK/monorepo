@@ -11,6 +11,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { Payout, PayoutLine } from "@auction/types";
 import { runBulkSettlementWithTransfers } from "./payout-bulk-transfer.js";
+import { alwaysClearedSettings } from "./payout-clearing-fixtures.js";
 import type { PayoutSettlementDeps } from "./payout-helpers.js";
 import { type ISettlementSellerTerms, SettlementSellerTerms } from "./settlement-seller-terms.js";
 import type { BulkSettlementWithTransfersResult, InitiateTransferResult } from "./types.js";
@@ -71,6 +72,13 @@ export function pending(rows: Partial<PendingPaymentRow>[]): PendingPaymentRow[]
               snapshot: pricedTerms(amount, platformFee, { lotId: `lot-${id}` }),
             },
       refundedPence: r.refundedPence ?? 0,
+      method: r.method ?? "stripe",
+      paidAt:
+        r.paidAt !== undefined
+          ? r.paidAt
+          : (r.capturedAt ?? new Date(`2026-01-0${i + 1}T00:00:00Z`)),
+      receivedOn: r.receivedOn ?? null,
+      disputeOpen: r.disputeOpen ?? false,
     };
   });
 }
@@ -194,6 +202,15 @@ export function makeSettlementRepo(overrides: Partial<IPayoutRepository> = {}): 
     }),
     findLineForPaymentAndKind: async () => null,
     updateLineAmount: async () => undefined,
+    listLegalEntityIdsWithHeldLines: async () => [],
+    hasHeldLines: async () => false,
+    takeBackHeldLines: async () => [],
+    lockOpenPayoutSlot: async () => undefined,
+    findOpenPayoutPosition: async () => ({ state: "none" }),
+    sumSellerTermsOfPayout: async () => null,
+    extendPeriodEnd: async () => undefined,
+    holdLine: async () => true,
+    joinHeldLinesToPayout: async () => 0,
     ...overrides,
   } as IPayoutRepository;
   if (!overrides.lockPendingPayments) {
@@ -212,6 +229,7 @@ export function settlementDeps(repo: IPayoutRepository): PayoutSettlementDeps {
     payoutAdjustments: undefined,
     payoutRepoForTx: () => repo,
     sellerTermsForTx: () => storedSellerTerms(),
+    clearingSettingsForTx: () => alwaysClearedSettings(),
   };
 }
 

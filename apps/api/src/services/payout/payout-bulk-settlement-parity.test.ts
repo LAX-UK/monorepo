@@ -1,4 +1,5 @@
 import {
+  alwaysClearedSettings,
   entityId,
   makeSettlementRepo,
   payoutRow,
@@ -44,6 +45,7 @@ describe("API payout bulk settlement parity (finance-runtime bridge)", () => {
       payoutRepoForTx: () => repo,
       payoutProcessorsForTx: () => ({ listProcessorUserIds: async () => [] }),
       sellerTermsForTx: () => storedSellerTerms(),
+      clearingSettingsForTx: () => alwaysClearedSettings(),
     };
     const [direct, viaApi] = [
       await runBulkSettlementParity(settlementDeps(repo), initiateTransfer),

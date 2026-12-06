@@ -1,6 +1,12 @@
 import {
   type HeldSettlementSale,
+  type PayoutClearingSettings,
+  type PendingSaleBlocker,
+  type PreparationBlocker,
+  evaluatePendingSale,
+  londonDateOfInstant,
   minorUnitsToMoneyString,
+  preparationReadiness,
   sellerDeductionsPence,
 } from "@auction/domain";
 import type {
@@ -53,6 +59,12 @@ export type SettlementPreviewDeal = {
   netPence: number;
 };
 
+/** A waiting sale the run would not add today, with why (still clearing, in a dispute). */
+export type SettlementPreviewWaitingSale = {
+  paymentId: string;
+  blockers: PendingSaleBlocker[];
+};
+
 /** What the next payout run would pay a seller, worked out the way the run pays it. */
 export type SettlementPreview = {
   /** Every waiting sale in capture order, ready or held. The totals are these lines added up. */
@@ -71,7 +83,14 @@ export type SettlementPreview = {
   heldSales: HeldSettlementSale[];
   /** Capture time of the oldest payment waiting, when any is. */
   earliestCapturedAt: Date | null;
+  /** Sales that would not be added today, with why; empty when every waiting sale joins. */
+  waitingSales: SettlementPreviewWaitingSale[];
+  /** What is unset when the run would prepare nothing on this site; null when it can run. */
+  notPreparable: PreparationBlocker[] | null;
 };
+
+/** The run's joining rule for a preview: the clearing settings and the day it would run. */
+export type PreviewClearing = { settings: PayoutClearingSettings; today: string };
 
 const money = (pence: number) => minorUnitsToMoneyString(BigInt(pence));
 
@@ -85,8 +104,31 @@ export async function previewSettlement(
   sellerTerms: ISettlementSellerTerms,
   legalEntityId: string,
   dealStore: Pick<IPrivateSaleDealPayoutStore, "findUnsettledReleased"> | null = null,
+  clearing: PreviewClearing | null = null,
 ): Promise<SettlementPreview> {
-  const pending = await repo.findUnlinkedCapturedPayments(legalEntityId);
+  const readiness = clearing
+    ? preparationReadiness(clearing.settings)
+    : { preparable: true as const };
+  const waitingSales: SettlementPreviewWaitingSale[] = [];
+  const allPending = await repo.findUnlinkedCapturedPayments(legalEntityId);
+  // Only what the run would add today: a sale still clearing or in a dispute is listed, not priced.
+  const pending = allPending.filter((p) => {
+    if (!clearing) return true;
+    if (!readiness.preparable) return false;
+    const decision = evaluatePendingSale(
+      {
+        method: p.method,
+        capturedAt: p.paidAt,
+        receivedOn: p.receivedOn,
+        disputeOpen: p.disputeOpen,
+        termsHeldReason: null,
+      },
+      clearing.settings,
+      clearing.today,
+    );
+    if (!decision.joins) waitingSales.push({ paymentId: p.id, blockers: decision.blockers });
+    return decision.joins;
+  });
   let gross = 0;
   let deductions = 0;
   let paymentCount = 0;
@@ -126,7 +168,23 @@ export async function previewSettlement(
     });
   }
   const deals: SettlementPreviewDeal[] = [];
-  for (const deal of (await dealStore?.findUnsettledReleased(legalEntityId)) ?? []) {
+  const releasedDeals = (await dealStore?.findUnsettledReleased(legalEntityId)) ?? [];
+  for (const deal of releasedDeals) {
+    if (clearing) {
+      if (!readiness.preparable) continue;
+      const decision = evaluatePendingSale(
+        {
+          method: deal.paidByBankReference ? "private_sale_bank_reference" : "stripe",
+          capturedAt: deal.paidAt,
+          receivedOn: deal.paidAt ? londonDateOfInstant(deal.paidAt) : null,
+          disputeOpen: false,
+          termsHeldReason: null,
+        },
+        clearing.settings,
+        clearing.today,
+      );
+      if (!decision.joins) continue;
+    }
     const line = dealLine(deal);
     if (!line) continue;
     const refundChargePence = line.refund?.chargeMinor ?? 0;
@@ -150,9 +208,11 @@ export async function previewSettlement(
     pendingNet: money(gross - deductions),
     paymentCount,
     heldSales,
-    earliestCapturedAt: pending.reduce<Date | null>(
+    earliestCapturedAt: allPending.reduce<Date | null>(
       (oldest, p) => (p.capturedAt && (!oldest || p.capturedAt < oldest) ? p.capturedAt : oldest),
       null,
     ),
+    waitingSales,
+    notPreparable: readiness.preparable ? null : readiness.blockers,
   };
 }

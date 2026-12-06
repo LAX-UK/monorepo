@@ -14,6 +14,7 @@ import {
 } from "@auction/db/schema";
 import {
   type PayoutSettlementDeps,
+  alwaysClearedSettings,
   createSettlement,
   payoutRepoForTx,
   settlementSellerTermsForTx,
@@ -28,6 +29,7 @@ import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
+import { recordCaptured } from "../../testing/payment-captured-fixture.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 const pounds = (amount: number) => Math.round(amount * 100);
@@ -55,6 +57,7 @@ describe.skipIf(!HAS_DB)("a refused confirmed payout run stores nothing (integra
     payoutAdjustments: undefined,
     payoutRepoForTx: (tx) => payoutRepoForTx(repo, tx),
     sellerTermsForTx: settlementSellerTermsForTx,
+    clearingSettingsForTx: () => alwaysClearedSettings(),
   };
 
   const buyerId = `payout-rollback-buyer-${randomUUID()}`;
@@ -146,6 +149,7 @@ describe.skipIf(!HAS_DB)("a refused confirmed payout run stores nothing (integra
       })
       .returning({ id: payment.id });
     if (!paid) throw new Error("payment was not stored");
+    await recordCaptured(db, paid.id);
     if (raised === "held") {
       await db.insert(saleSellerTerms).values({
         paymentId: paid.id,
@@ -243,6 +247,6 @@ describe.skipIf(!HAS_DB)("a refused confirmed payout run stores nothing (integra
     expect(await termsOf(old.paymentId)).toEqual([
       expect.objectContaining({ basis: "agreement", source: "recomputed_at_payout" }),
     ]);
-    expect(events).toEqual(["payout.settlement_created"]);
+    expect(events).toEqual(["payout.settlement_created", "payout.prepared"]);
   });
 });

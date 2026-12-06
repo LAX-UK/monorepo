@@ -12,7 +12,9 @@ import {
   DISPUTE_STATUSES_WITHOUT_LOSS,
   TRANSFER_OUTCOME_UNKNOWN_PREFIX,
   dealPayoutAmounts,
+  isFrozen,
   minorUnitsToMoneyString,
+  openPayoutPosition,
   parsePayoutSearch,
 } from "@auction/domain";
 import type {
@@ -38,10 +40,12 @@ import {
 } from "drizzle-orm";
 import type {
   CreatePayoutInput,
+  HoldLineInput,
   IPayoutProcessorReader,
   IPayoutRepository,
   InsertPayoutLineInput,
   ListPayoutsFilter,
+  OpenPayoutPositionRow,
   PendingPaymentRow,
   ReconcileStripeTransferPatch,
   SellerClawbackFacts,
@@ -158,6 +162,21 @@ function refundLinesAnsweredSql(paymentId: SQL): SQL {
 }
 
 /**
+ * True when staff recorded the payment as a bank transfer that arrived: the event carries the day
+ * it was received. This, and not "captured with no charge", is what lets a payment with no Stripe
+ * charge join a payout, so a payment someone marked captured with no money behind it never does.
+ */
+function recordedBankTransferEvent(paymentId: SQL): SQL {
+  return sql`EXISTS (
+      SELECT 1 FROM domain_events be
+      WHERE be.aggregate_type = 'payment'
+        AND be.aggregate_id = ${paymentId}::text
+        AND be.event_type = 'payment.bank_transfer_recorded'
+        AND be.payload->>'receivedOn' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+    )`;
+}
+
+/**
  * A lot payment waiting for a payout run: captured, for more than nothing, on no payout yet, not
  * LAX's own stock (whose proceeds are LAX's and are never paid out), and not a sale staff marked
  * as settled with the seller outside LAX (an ATG sale paid by hand is never paid again by a run).
@@ -176,6 +195,7 @@ function awaitingSettlement(): SQL {
     AND (
       "payment"."stripe_charge_id" IS NOT NULL
       OR "payment"."stripe_payment_intent_id" IS NOT NULL
+      OR ${recordedBankTransferEvent(sql`"payment"."id"`)}
     )
     AND NOT EXISTS (
       SELECT 1 FROM payout_line pl
@@ -210,6 +230,27 @@ export function paymentInUnallocatedDispute(paymentId: SQL): SQL {
       WHERE dcc.payment_id = ${paymentId}
         AND dc.allocation_state = 'needs_allocation'
         AND dc.status NOT IN (${OPEN_LOSS_STATUS_LIST})
+    )`;
+}
+
+/** The statuses a dispute ends in: won, lost, closed with a warning or prevented. */
+const FINAL_DISPUTE_STATUS_LIST = sql.join(
+  [...DISPUTE_STATUSES_WITHOUT_LOSS, "lost"].map((status) => sql`${status}`),
+  sql`, `,
+);
+
+/**
+ * True while a dispute on the payment has not reached a final status, whether or not staff have
+ * allocated it. A lost dispute is final: its funds were withdrawn and the dispute line is on the
+ * seller's ledger, so the sale joins a payout and nets against it. This one predicate is what a
+ * run, and holding or returning a lot, ask, so the two cannot drift apart.
+ */
+export function paymentInLiveDispute(paymentId: SQL): SQL {
+  return sql`EXISTS (
+      SELECT 1 FROM dispute_case_candidate dcc
+      JOIN dispute_case dc ON dc.id = dcc.case_id
+      WHERE dcc.payment_id = ${paymentId}
+        AND dc.status NOT IN (${FINAL_DISPUTE_STATUS_LIST})
     )`;
 }
 
@@ -293,6 +334,12 @@ export function settlementLockSql(legalEntityId: string): SQL {
 function payoutTakesLinesSql(): SQL | undefined {
   return and(
     eq(payout.status, "scheduled"),
+    // An approval to pay it outside Stripe in force freezes it, as `findOpenPayoutPosition` reads.
+    sql`NOT EXISTS (
+      SELECT 1 FROM payout_approval pa
+      WHERE pa.payout_id = "payout"."id" AND pa.kind = 'payment' AND pa.method = 'outside_stripe'
+        AND pa.approved_at IS NOT NULL AND pa.withdrawn_at IS NULL AND pa.consumed_at IS NULL
+    )`,
     or(
       isNull(payout.failureReason),
       notLike(payout.failureReason, `${TRANSFER_OUTCOME_UNKNOWN_PREFIX}%`),
@@ -349,6 +396,9 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
         sourceEventId: input.sourceEventId ?? null,
         sellerTermsId: input.sellerTermsId ?? null,
         buyerRefundPence: input.buyerRefundPence ?? null,
+        paidOn: input.paidOn ?? null,
+        clearedOn: input.clearedOn ?? null,
+        payBy: input.payBy ?? null,
       })
       .onConflictDoNothing()
       .returning();
@@ -638,6 +688,24 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
           SELECT SUM(pr.amount_pence) FROM payment_refund pr
           WHERE pr.payment_id = "payment"."id" AND pr.currency = 'GBP'
         ), 0)::text`,
+        hasStripePayment: sql<boolean>`(
+          "payment"."stripe_charge_id" IS NOT NULL OR "payment"."stripe_payment_intent_id" IS NOT NULL
+        )`,
+        // The moment the money was captured, from the capture event. Without one the day its hold
+        // counts from is not known, so the sale is not prepared (never guessed from the row's date).
+        paidAt: sql<Date | null>`(
+          SELECT min(ce.occurred_at) FROM domain_events ce
+          WHERE ce.aggregate_type = 'payment' AND ce.aggregate_id = "payment"."id"::text
+            AND ce.event_type = 'payment.captured'
+        )`,
+        receivedOn: sql<string | null>`(
+          SELECT be.payload->>'receivedOn' FROM domain_events be
+          WHERE be.aggregate_type = 'payment' AND be.aggregate_id = "payment"."id"::text
+            AND be.event_type = 'payment.bank_transfer_recorded'
+            AND be.payload->>'receivedOn' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          ORDER BY be.id DESC LIMIT 1
+        )`,
+        disputeOpen: paymentInLiveDispute(sql`"payment"."id"`),
       })
       .from(payment)
       .leftJoin(saleSellerTerms, eq(saleSellerTerms.paymentId, payment.id))
@@ -654,6 +722,10 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
         ? { id: r.terms.id, snapshot: sellerTermsSnapshotFromRow(r.terms) }
         : null,
       refundedPence: Number(r.refundedPence),
+      method: r.hasStripePayment ? ("stripe" as const) : ("recorded_bank_transfer" as const),
+      paidAt: r.paidAt ? new Date(r.paidAt) : null,
+      receivedOn: r.hasStripePayment ? null : r.receivedOn,
+      disputeOpen: r.disputeOpen === true,
     }));
   }
 
@@ -757,6 +829,78 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       .returning();
     if (!row) throw new Error("payout_update_totals_failed");
     return rowToPayout(row);
+  }
+
+  /**
+   * Takes the refund and dispute lines held for the seller while their last payout was frozen into
+   * the payout that is open now. A payout holds one line per payment and kind, so a line whose
+   * payment and kind the payout already has is added to that line. A line whose sale is itself held
+   * stays held with it. Call it only from the holder of the seller's slot and payout row (see
+   * `findOpenPayoutPosition`); the caller works the payout's figures again. Returns the lines taken.
+   */
+  async takeBackHeldLines(legalEntityId: string, payoutId: string): Promise<string[]> {
+    const lines = await this.rows<{ id: string; kind: string; payment_id: string | null }>(sql`
+      SELECT l.id, l.kind, l.payment_id FROM payout_line l
+       WHERE l.held_legal_entity_id = ${legalEntityId} AND l.payout_id IS NULL AND l.kind <> 'sale'
+         AND (l.payment_id IS NULL OR NOT EXISTS (
+               SELECT 1 FROM payout_line s
+                WHERE s.payment_id = l.payment_id AND s.kind = 'sale'
+                  AND s.payout_id IS NULL AND s.held_legal_entity_id = ${legalEntityId}))
+       ORDER BY l.created_at, l.id`);
+    const taken: string[] = [];
+    for (const line of lines) {
+      const into = line.payment_id
+        ? await this.rows<{ id: string }>(sql`
+            SELECT id FROM payout_line
+             WHERE payout_id = ${payoutId} AND payment_id = ${line.payment_id}::uuid
+               AND kind = ${line.kind}`)
+        : [];
+      if (into[0]) {
+        await this.addLineInto(line.id, into[0].id);
+      } else {
+        await this.db.execute(sql`
+          UPDATE payout_line
+             SET payout_id = ${payoutId}, held_at = NULL, held_reason = NULL, held_cause = NULL,
+                 held_legal_entity_id = NULL
+           WHERE id = ${line.id}`);
+      }
+      taken.push(line.id);
+    }
+    return taken;
+  }
+
+  /**
+   * Adds a line's amount (and the buyer refund it answers for) to another line of the same payment
+   * and kind, and removes it: a payout, or a seller's held lines, hold one line per payment and kind.
+   */
+  private async addLineInto(lineId: string, intoId: string): Promise<void> {
+    await this.db.execute(sql`
+      UPDATE payout_line k
+         SET amount = k.amount + c.amount,
+             buyer_refund_pence = CASE
+               WHEN k.kind <> 'refund' THEN k.buyer_refund_pence
+               ELSE COALESCE(k.buyer_refund_pence, round(-k.amount * 100)::bigint)
+                    + COALESCE(c.buyer_refund_pence, round(-c.amount * 100)::bigint) END
+        FROM payout_line c
+       WHERE k.id = ${intoId} AND c.id = ${lineId}`);
+    await this.db.execute(sql`DELETE FROM payout_line WHERE id = ${lineId}`);
+  }
+
+  async listHeldLineTotals(
+    legalEntityId?: string,
+  ): Promise<{ legalEntityId: string; lines: number; amount: string }[]> {
+    const rows = await this.rows<{ legal_entity_id: string; lines: string; amount: string }>(sql`
+      SELECT held_legal_entity_id AS legal_entity_id, count(*)::text AS lines,
+             sum(amount)::text AS amount
+        FROM payout_line
+       WHERE payout_id IS NULL AND held_legal_entity_id IS NOT NULL
+         ${legalEntityId ? sql`AND held_legal_entity_id = ${legalEntityId}` : sql``}
+       GROUP BY held_legal_entity_id ORDER BY held_legal_entity_id`);
+    return rows.map((row) => ({
+      legalEntityId: row.legal_entity_id,
+      lines: Number(row.lines),
+      amount: Number(row.amount).toFixed(2),
+    }));
   }
 
   async updateStatus(
@@ -894,8 +1038,150 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     return rows[0] ? rowToPayout(rows[0]) : null;
   }
 
+  async findOpenPayoutPosition(legalEntityId: string): Promise<OpenPayoutPositionRow> {
+    const rows = await this.db
+      .select({
+        row: payout,
+        outsideApproved: sql<boolean>`EXISTS (
+          SELECT 1 FROM payout_approval pa
+          WHERE pa.payout_id = "payout"."id" AND pa.kind = 'payment' AND pa.method = 'outside_stripe'
+            AND pa.approved_at IS NOT NULL AND pa.withdrawn_at IS NULL AND pa.consumed_at IS NULL
+        )`,
+      })
+      .from(payout)
+      .where(and(eq(payout.legalEntityId, legalEntityId), eq(payout.status, "scheduled")))
+      .orderBy(asc(payout.createdAt), asc(payout.id))
+      .for("update", { of: payout });
+    const facts = rows.map((r) => ({
+      payoutId: r.row.id,
+      status: "scheduled" as const,
+      failureReason: r.row.failureReason ?? null,
+      outsideStripeApproved: r.outsideApproved === true,
+    }));
+    const position = openPayoutPosition(facts);
+    const byId = new Map(rows.map((r) => [r.row.id, rowToPayout(r.row)]));
+    const payoutOf = (id: string): Payout => {
+      const found = byId.get(id);
+      if (!found) throw new Error("payout_position_inconsistent");
+      return found;
+    };
+    switch (position.state) {
+      case "none":
+        return { state: "none" };
+      case "open":
+        return { state: "open", payout: payoutOf(position.payoutId) };
+      case "frozen":
+        return { state: "frozen", payout: payoutOf(position.payoutId) };
+      case "needs_combining":
+        return {
+          state: "needs_combining",
+          payouts: position.payoutIds.map(payoutOf),
+          takingLines: facts.filter((f) => !isFrozen(f)).map((f) => f.payoutId),
+        };
+    }
+  }
+
+  async listLegalEntityIdsWithHeldLines(): Promise<string[]> {
+    const rows = await this.db
+      .selectDistinct({ legalEntityId: payoutLine.heldLegalEntityId })
+      .from(payoutLine)
+      .where(and(isNull(payoutLine.payoutId), isNotNull(payoutLine.heldLegalEntityId)));
+    return rows.flatMap((row) => (row.legalEntityId ? [row.legalEntityId] : []));
+  }
+
+  async hasHeldLines(legalEntityId: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: payoutLine.id })
+      .from(payoutLine)
+      .where(and(isNull(payoutLine.payoutId), eq(payoutLine.heldLegalEntityId, legalEntityId)))
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  async sumSellerTermsOfPayout(payoutId: string): Promise<PayoutSellerTermsTotals | null> {
+    const result = await this.db.execute<{
+      lines: string;
+      hammer: string | null;
+      commission: string | null;
+      vat: string | null;
+    }>(sql`
+      SELECT count(*)::text AS lines,
+             sum(s.hammer_pence)::text AS hammer,
+             sum(s.commission_pence)::text AS commission,
+             sum(s.commission_vat_pence)::text AS vat
+        FROM payout_line l
+        JOIN sale_seller_terms s ON s.id = l.seller_terms_id
+       WHERE l.payout_id = ${payoutId} AND l.kind = 'sale'`);
+    const row = result.rows[0];
+    if (!row || Number(row.lines) === 0) return null;
+    const money = (pence: string | null) => minorUnitsToMoneyString(BigInt(pence ?? "0"));
+    return {
+      hammer: money(row.hammer),
+      commission: money(row.commission),
+      commissionVat: money(row.vat),
+    };
+  }
+
+  async lockOpenPayoutSlot(legalEntityId: string): Promise<void> {
+    await this.db.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`payout_open:${legalEntityId}`}))`,
+    );
+  }
+
+  async extendPeriodEnd(payoutId: string, periodEnd: Date): Promise<void> {
+    await this.db
+      .update(payout)
+      .set({ periodEnd: sql`greatest(${payout.periodEnd}, ${periodEnd})` })
+      .where(eq(payout.id, payoutId));
+  }
+
+  async holdLine(input: HoldLineInput): Promise<boolean> {
+    // One held line per seller, payment and kind, as a payout holds one per payment and kind: a
+    // second charge of the same kind is added to it, and a repeated event adds nothing.
+    const result = await this.db.execute(sql`
+      INSERT INTO payout_line
+        (payout_id, payment_id, amount, kind, created_by_user_id, note, source_event_id,
+         buyer_refund_pence, held_at, held_reason, held_cause, held_legal_entity_id)
+      VALUES
+        (NULL, ${input.paymentId}, ${input.amount}, ${input.kind}, NULL, ${input.note},
+         ${input.sourceEventId ?? null}, ${input.buyerRefundPence ?? null}, now(), ${input.reason},
+         ${input.cause}, ${input.legalEntityId})
+      ON CONFLICT (held_legal_entity_id, payment_id, kind) WHERE payout_id IS NULL AND payment_id IS NOT NULL
+      DO UPDATE SET
+        amount = payout_line.amount + EXCLUDED.amount,
+        buyer_refund_pence = CASE
+          WHEN EXCLUDED.buyer_refund_pence IS NULL THEN payout_line.buyer_refund_pence
+          ELSE COALESCE(payout_line.buyer_refund_pence, round(-payout_line.amount * 100)::bigint)
+               + EXCLUDED.buyer_refund_pence END,
+        source_event_id = EXCLUDED.source_event_id
+      WHERE payout_line.source_event_id IS DISTINCT FROM EXCLUDED.source_event_id
+      RETURNING id`);
+    return (result as unknown as { rows: unknown[] }).rows.length > 0;
+  }
+
+  async joinHeldLinesToPayout(legalEntityId: string, payoutId: string): Promise<number> {
+    const result = await this.db.execute(sql`
+      UPDATE payout_line
+         SET payout_id = ${payoutId}, held_at = NULL, held_reason = NULL, held_cause = NULL,
+             held_legal_entity_id = NULL
+       WHERE held_legal_entity_id = ${legalEntityId} AND payout_id IS NULL AND kind <> 'sale'
+      RETURNING id`);
+    return (result as unknown as { rows: unknown[] }).rows.length;
+  }
+
+  /** Runs a statement and returns its rows. */
+  private async rows<T = Record<string, unknown>>(query: SQL): Promise<T[]> {
+    const result = await this.db.execute(query);
+    return (result as unknown as { rows: T[] }).rows;
+  }
+
   async lockOpenPayoutsForEntities(legalEntityIds: readonly string[]): Promise<void> {
     if (legalEntityIds.length === 0) return;
+    // The order every path takes: the payments (the caller holds them), then each seller's payout
+    // slot in sorted legal entity order, then the payout rows in that order. A run takes a seller's
+    // slot before their payout, so a group refund or dispute that took payouts without slots could
+    // wait for a run's slot while holding the payout the run wants.
+    for (const id of [...new Set(legalEntityIds)].sort()) await this.lockOpenPayoutSlot(id);
     // Rows are locked in the order they are returned, so the sort is the lock order.
     await this.db
       .select({ id: payout.id })
