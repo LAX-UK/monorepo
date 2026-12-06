@@ -30,6 +30,7 @@ export type DomainEventConsumer =
   | "legal_entity_provisioning"
   | "bid_profile_provisioning"
   | "bid_identity_directory"
+  | "lax_auctions_use"
   | "bid_personal_data_anonymisation"
   | "shop_personal_data_anonymisation"
   | "shop_identity_projection"

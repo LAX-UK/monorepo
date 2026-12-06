@@ -104,6 +104,114 @@ describe.skipIf(!HAS_DB)("lax auctions use repository (integration)", () => {
     });
   });
 
+  describe("merging two accounts", () => {
+    const older = new Date("2027-01-02T00:00:00Z");
+    const newer = new Date("2027-01-05T00:00:00Z");
+
+    it("keeps the earliest first, the latest last, and the joined time of the older account", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordSignIn(keep, at(30));
+      await repository.recordSignIn(keep, at(50));
+      await repository.recordJoined(retire, at(1));
+      await repository.recordSignIn(retire, at(10));
+      await repository.recordSignIn(retire, at(40));
+      await repository.foldMerged(
+        { subjectId: keep, accountCreatedAt: newer },
+        { subjectId: retire, accountCreatedAt: older },
+      );
+      expect(await repository.find(keep)).toEqual({
+        joinedAt: at(1),
+        firstSignedInAt: at(10),
+        lastSignedInAt: at(50),
+      });
+      expect(await repository.find(retire)).toBeNull();
+    });
+
+    it("keeps the survivor's joined time when the survivor is the older account", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordJoined(keep, at(3));
+      await repository.recordJoined(retire, at(1));
+      await repository.foldMerged(
+        { subjectId: keep, accountCreatedAt: older },
+        { subjectId: retire, accountCreatedAt: newer },
+      );
+      expect(await repository.find(keep)).toMatchObject({ joinedAt: at(3) });
+    });
+
+    it("creates the survivor's row when it had none", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordSignIn(retire, at(7));
+      await repository.foldMerged(
+        { subjectId: keep, accountCreatedAt: newer },
+        { subjectId: retire, accountCreatedAt: older },
+      );
+      expect(await repository.find(keep)).toEqual({
+        joinedAt: null,
+        firstSignedInAt: at(7),
+        lastSignedInAt: at(7),
+      });
+    });
+
+    it("changes nothing when the retired account has no record, or when replayed", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordJoined(keep, at(3));
+      const sides = [
+        { subjectId: keep, accountCreatedAt: newer },
+        { subjectId: retire, accountCreatedAt: older },
+      ] as const;
+      await repository.foldMerged(sides[0], sides[1]);
+      expect(await repository.find(keep)).toMatchObject({ joinedAt: at(3) });
+      await repository.recordJoined(retire, at(1));
+      await repository.foldMerged(sides[0], sides[1]);
+      const once = await repository.find(keep);
+      await repository.foldMerged(sides[0], sides[1]);
+      expect(await repository.find(keep)).toEqual(once);
+    });
+
+    it("loses no sign-in that arrives for the survivor while the fold runs", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordSignIn(keep, at(20));
+      await repository.recordSignIn(retire, at(5));
+      await Promise.all([
+        repository.foldMerged(
+          { subjectId: keep, accountCreatedAt: newer },
+          { subjectId: retire, accountCreatedAt: older },
+        ),
+        repository.recordSignIn(keep, at(55)),
+      ]);
+      expect(await repository.find(keep)).toMatchObject({
+        firstSignedInAt: at(5),
+        lastSignedInAt: at(55),
+      });
+    });
+
+    it("runs inside a caller's transaction", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordSignIn(retire, at(9));
+      await db.transaction(async (tx) => {
+        await new DrizzleLaxAuctionsUseRepository(tx).foldMerged(
+          { subjectId: keep, accountCreatedAt: newer },
+          { subjectId: retire, accountCreatedAt: older },
+        );
+      });
+      expect(await repository.find(keep)).toMatchObject({ firstSignedInAt: at(9) });
+    });
+  });
+
+  it("deletes a person's record, and a second delete changes nothing", async () => {
+    const id = subject();
+    await repository.recordJoined(id, at(1));
+    await repository.deleteForSubject(id);
+    await repository.deleteForSubject(id);
+    expect(await repository.find(id)).toBeNull();
+  });
+
   it("moves updated_at when a row is changed again", async () => {
     const id = subject();
     await repository.recordSignIn(id, at(1));

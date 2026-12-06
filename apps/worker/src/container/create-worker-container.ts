@@ -9,6 +9,7 @@ import { SharpCoverImageAnalyser } from "@auction/image-processing";
 import { captureBackgroundError, initNodeSentry } from "@auction/observability";
 import {
   DrizzleArtworkRegisterRepository,
+  DrizzleLaxAuctionsUseRepository,
   DrizzleLotRegisterLinkReader,
   DrizzleRegisterLotIntegrityReader,
   DrizzleUnsoldChoiceDeadlineStore,
@@ -765,6 +766,7 @@ export function createWorkerContainer(): WorkerContainer {
       clearArtistBlocksRepo: repositories.clearArtistBlocksRepo,
       zohoCampaignsOptOutLiftRepo: repositories.zohoCampaignsOptOutLiftRepo,
       ensurePersonalLegalEntity: repositories.ensurePersonalLegalEntity,
+      laxAuctionsUseIn: (tx) => new DrizzleLaxAuctionsUseRepository(tx),
       sourceOfFundsSettlementReader: repositories.sourceOfFundsSettlementReader,
       sourceOfFundsBuyerReader: repositories.sourceOfFundsBuyerReader,
       sourceOfFundsDocumentsTaskRepo: repositories.sourceOfFundsDocumentsTaskRepo,

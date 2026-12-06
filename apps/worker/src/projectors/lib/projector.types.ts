@@ -1,8 +1,10 @@
 import type { Database } from "@auction/db";
 import type { IEmailService } from "@auction/email";
 import type {
+  DbTransaction,
   ICrmRecordLinkRepository,
   IDomainEventDeliveryRepository,
+  ILaxAuctionsUseRepository,
   INotificationWriteRepository,
   ITransactionRunner,
 } from "@auction/persistence/interfaces";
@@ -93,6 +95,8 @@ export type ProjectorRunContext = {
   crmRecordLinkRepo?: ICrmRecordLinkRepository | undefined;
   crmSyncService?: CrmSyncService | undefined;
   shopIdentityProjection?: ShopIdentityProjectionService | undefined;
+  /** Bid's record of LAX Auctions use, on the transaction a projector event runs in. */
+  laxAuctionsUseIn?: ((tx: DbTransaction) => ILaxAuctionsUseRepository) | undefined;
   /** Records, in the artwork register, where a Bid lot's artwork is offered and when it sells. */
   artworkOfferLock?: import("../artwork-offer-lock.types.js").BidOfferLockApplier | undefined;
   /** Sends artwork register changes to Zoho Products; absent while the writeback mode is off. */

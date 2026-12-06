@@ -25,7 +25,9 @@ describe("DOMAIN_EVENT_REGISTRY", () => {
   });
 
   it("keeps the joined-via-LAX-Auctions event away from the CRM sync and every other consumer", () => {
-    expect(DOMAIN_EVENT_REGISTRY["user.lax_auctions_joined"]?.consumers).toEqual([]);
+    expect(DOMAIN_EVENT_REGISTRY["user.lax_auctions_joined"]?.consumers).toEqual([
+      "lax_auctions_use",
+    ]);
     expect(listDomainEventTypesForConsumer("zoho")).not.toContain("user.lax_auctions_joined");
   });
 
