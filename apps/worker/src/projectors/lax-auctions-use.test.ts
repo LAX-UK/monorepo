@@ -18,28 +18,38 @@ function ports(recordingFrom: Date | null = FROM) {
     foldMerged: vi.fn(),
     deleteForSubject: vi.fn(),
   };
-  const accountCreatedAt = vi.fn().mockResolvedValue(new Map<string, Date>());
-  const built: LaxAuctionsUseProjectorPorts = { use, accountCreatedAt, recordingFrom };
-  return { built, use, accountCreatedAt };
+  const accounts = {
+    read: vi
+      .fn()
+      .mockResolvedValue({ createdAt: new Map<string, Date>(), directoryReachedEvent: true }),
+  };
+  const built: LaxAuctionsUseProjectorPorts = { use, accounts, recordingFrom };
+  return { built, use, accounts };
 }
 
-const joined = (joinedAt: string) => ({
-  eventType: "user.lax_auctions_joined",
-  payload: { schemaVersion: 1, subjectId: "u1", joinedAt },
-});
+const event = (id: number, eventType: string, payload: unknown) => ({ id, eventType, payload });
 
-const merged = {
-  eventType: "user.identity_merged",
-  payload: {
-    schemaVersion: 1,
-    subjectId: "keep",
-    retiredSubjectId: "retire",
-    mergedAt: "2027-02-01T10:00:00Z",
-  },
+const joined = (joinedAt: string) =>
+  event(1, "user.lax_auctions_joined", { schemaVersion: 1, subjectId: "u1", joinedAt });
+
+const mergedPayload = {
+  schemaVersion: 1,
+  subjectId: "keep",
+  retiredSubjectId: "retire",
+  mergedAt: "2027-02-01T10:00:00Z",
 };
+const merged = event(9, "user.identity_merged", mergedPayload);
 
 const KEEP_CREATED = new Date("2027-01-05T00:00:00Z");
 const RETIRE_CREATED = new Date("2027-01-02T00:00:00Z");
+
+/** Runs the merge the way the repository does: it calls back for the times once the rows are locked. */
+async function runMerge(p: ReturnType<typeof ports>) {
+  await applyLaxAuctionsUseEvent(p.built, merged);
+  const call = p.use.foldMerged.mock.calls[0]?.[0];
+  expect(call).toMatchObject({ survivingSubjectId: "keep", retiredSubjectId: "retire" });
+  return call.resolveCreatedAt() as Promise<unknown>;
+}
 
 describe("lax auctions use projector", () => {
   it("listens for joined, merged and deleted, and nothing else", () => {
@@ -77,33 +87,36 @@ describe("lax auctions use projector", () => {
 
     it("refuses a payload that is not a joined event", async () => {
       await expect(
-        applyLaxAuctionsUseEvent(ports().built, {
-          eventType: "user.lax_auctions_joined",
-          payload: { subjectId: "u1" },
-        }),
+        applyLaxAuctionsUseEvent(
+          ports().built,
+          event(1, "user.lax_auctions_joined", { subjectId: "u1" }),
+        ),
       ).rejects.toThrow();
     });
   });
 
   describe("merge", () => {
-    it("folds with both accounts' creation times, even before recording started", async () => {
+    it("asks for both creation times only when the repository calls back, even before recording started", async () => {
       const p = ports(null);
-      p.accountCreatedAt.mockResolvedValue(
-        new Map([
+      p.accounts.read.mockResolvedValue({
+        createdAt: new Map([
           ["keep", KEEP_CREATED],
           ["retire", RETIRE_CREATED],
         ]),
-      );
+        directoryReachedEvent: true,
+      });
       await applyLaxAuctionsUseEvent(p.built, merged);
-      expect(p.accountCreatedAt).toHaveBeenCalledWith(["keep", "retire"]);
-      expect(p.use.foldMerged).toHaveBeenCalledWith(
-        { subjectId: "keep", accountCreatedAt: KEEP_CREATED },
-        { subjectId: "retire", accountCreatedAt: RETIRE_CREATED },
-      );
+      expect(p.accounts.read).not.toHaveBeenCalled();
+      const call = p.use.foldMerged.mock.calls[0]?.[0];
+      expect(await call.resolveCreatedAt()).toEqual({
+        surviving: KEEP_CREATED,
+        retired: RETIRE_CREATED,
+      });
+      expect(p.accounts.read).toHaveBeenCalledWith(["keep", "retire"], 9);
     });
 
     it.each([["keep"], ["retire"]])(
-      "fails, guessing nothing, when the directory has no creation time for %s",
+      "drops the retired record, guessing nothing, when %s was erased and the directory has caught up",
       async (missing) => {
         const p = ports();
         const times = new Map([
@@ -111,20 +124,28 @@ describe("lax auctions use projector", () => {
           ["retire", RETIRE_CREATED],
         ]);
         times.delete(missing);
-        p.accountCreatedAt.mockResolvedValue(times);
-        await expect(applyLaxAuctionsUseEvent(p.built, merged)).rejects.toThrow(
-          "lax_auctions_use_merge_account_created_at_missing",
-        );
-        expect(p.use.foldMerged).not.toHaveBeenCalled();
+        p.accounts.read.mockResolvedValue({ createdAt: times, directoryReachedEvent: true });
+        expect(await runMerge(p)).toBeNull();
       },
     );
 
+    it("tries again later when the directory has not caught up", async () => {
+      const p = ports();
+      p.accounts.read.mockResolvedValue({
+        createdAt: new Map([["keep", KEEP_CREATED]]),
+        directoryReachedEvent: false,
+      });
+      await expect(runMerge(p)).rejects.toThrow(
+        "lax_auctions_use_merge_waiting_for_identity_directory",
+      );
+    });
+
     it("refuses a merge of an account into itself", async () => {
       await expect(
-        applyLaxAuctionsUseEvent(ports().built, {
-          eventType: "user.identity_merged",
-          payload: { ...merged.payload, retiredSubjectId: "keep" },
-        }),
+        applyLaxAuctionsUseEvent(
+          ports().built,
+          event(9, "user.identity_merged", { ...mergedPayload, retiredSubjectId: "keep" }),
+        ),
       ).rejects.toThrow("identity_merge_subjects_must_differ");
     });
   });
@@ -132,10 +153,14 @@ describe("lax auctions use projector", () => {
   describe("deleted", () => {
     it("removes the person's record, even before recording started", async () => {
       const p = ports(null);
-      await applyLaxAuctionsUseEvent(p.built, {
-        eventType: "user.identity_deleted",
-        payload: { schemaVersion: 1, subjectId: "u1", deletedAt: "2027-03-01T00:00:00Z" },
-      });
+      await applyLaxAuctionsUseEvent(
+        p.built,
+        event(3, "user.identity_deleted", {
+          schemaVersion: 1,
+          subjectId: "u1",
+          deletedAt: "2027-03-01T00:00:00Z",
+        }),
+      );
       expect(p.use.deleteForSubject).toHaveBeenCalledWith("u1");
     });
   });
@@ -167,7 +192,7 @@ describe("processLaxAuctionsUse", () => {
       projectorFailureRecorder,
       domainEventReader: { listAfterCursor: vi.fn().mockResolvedValue(rows) },
       transactionRunner: { runInTransaction: (fn: (tx: unknown) => unknown) => fn({}) },
-      laxAuctionsUseIn: () => use,
+      laxAuctionsUseIn: () => ({ use, accounts: { read: vi.fn() } }),
       env: { LAX_AUCTIONS_RECORDING_FROM: "2027-01-11T00:00:00Z" },
       log: {},
     } as unknown as ProjectorRunContext;

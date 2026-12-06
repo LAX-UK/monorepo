@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { closeDb, createDb } from "@auction/db";
-import { bidIdentityDirectory, laxAuctionsUse } from "@auction/db/schema";
+import { bidIdentityDirectory, laxAuctionsUse, projectorState } from "@auction/db/schema";
 import { DrizzleLaxAuctionsUseRepository } from "@auction/persistence/repositories";
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
+import {
+  BID_IDENTITY_DIRECTORY_CURSOR,
+  DrizzleLaxAuctionsMergeAccountReader,
+} from "../repositories/drizzle-lax-auctions-merge-account.reader.js";
 import type { WorkerDb } from "../workers/types.js";
 import { applyLaxAuctionsUseEvent } from "./lax-auctions-use.js";
 import type { ProjectorDbConnection } from "./lib/projector.types.js";
@@ -14,6 +18,7 @@ class RolledBack extends Error {}
 
 const FROM = new Date("2027-01-11T00:00:00Z");
 const at = (day: number) => new Date(Date.UTC(2027, 0, day, 9));
+const EVENT_ID = 900_000_000;
 
 /** The projector runs as `worker_app`; every case is rolled back. */
 describe.skipIf(!workerUrl)("lax auctions use projector (integration)", { timeout: 30_000 }, () => {
@@ -44,26 +49,29 @@ describe.skipIf(!workerUrl)("lax auctions use projector (integration)", { timeou
     });
   }
 
+  /** Says where the identity directory has got to, inside the rolled-back transaction. */
+  async function directoryAt(tx: ProjectorDbConnection, lastProcessedEventId: number) {
+    await tx
+      .insert(projectorState)
+      .values({ projectorName: BID_IDENTITY_DIRECTORY_CURSOR, lastProcessedEventId })
+      .onConflictDoUpdate({
+        target: projectorState.projectorName,
+        set: { lastProcessedEventId },
+      });
+  }
+
   function apply(
     tx: ProjectorDbConnection,
-    event: { eventType: string; payload: unknown },
+    event: { id?: number; eventType: string; payload: unknown },
     recordingFrom: Date | null = FROM,
   ) {
     return applyLaxAuctionsUseEvent(
       {
         use: new DrizzleLaxAuctionsUseRepository(tx as never),
-        accountCreatedAt: async (ids) => {
-          const rows = await tx
-            .select({
-              id: bidIdentityDirectory.subjectId,
-              at: bidIdentityDirectory.identityCreatedAt,
-            })
-            .from(bidIdentityDirectory);
-          return new Map(rows.filter((row) => ids.includes(row.id)).map((row) => [row.id, row.at]));
-        },
+        accounts: new DrizzleLaxAuctionsMergeAccountReader(tx),
         recordingFrom,
       },
-      event,
+      { id: EVENT_ID, ...event },
     );
   }
 
@@ -109,6 +117,7 @@ describe.skipIf(!workerUrl)("lax auctions use projector (integration)", { timeou
       const retire = `lax-use-${randomUUID()}`;
       await seed(tx, keep, at(8));
       await seed(tx, retire, at(2));
+      await directoryAt(tx, EVENT_ID);
       const repo = new DrizzleLaxAuctionsUseRepository(tx as never);
       await repo.recordSignIn(keep, at(18));
       await repo.recordJoined(retire, at(12));
@@ -128,16 +137,61 @@ describe.skipIf(!workerUrl)("lax auctions use projector (integration)", { timeou
     });
   });
 
-  it("keeps the survivor's joined time on a replay when the retired account is older and was already folded", async () => {
+  it("leaves the survivor as it is on a replay when the retired account had no record", async () => {
     await rolledBack(async (tx) => {
       const keep = `lax-use-${randomUUID()}`;
       const retire = `lax-use-${randomUUID()}`;
       await seed(tx, keep, at(8));
       await seed(tx, retire, at(2));
+      await directoryAt(tx, EVENT_ID);
       await new DrizzleLaxAuctionsUseRepository(tx as never).recordJoined(keep, at(12));
-      // The retired account has no record, so the survivor's must stay exactly as it is.
       await apply(tx, merged(keep, retire));
       expect((await rowOf(tx, keep))?.joinedAt).toEqual(at(12));
+    });
+  });
+
+  it("drops the retired record when an account was erased and the directory has caught up", async () => {
+    await rolledBack(async (tx) => {
+      const keep = `lax-use-${randomUUID()}`;
+      const retire = `lax-use-${randomUUID()}`;
+      // Neither account is in the directory any more, and the directory is past this event.
+      await directoryAt(tx, EVENT_ID);
+      const repo = new DrizzleLaxAuctionsUseRepository(tx as never);
+      await repo.recordJoined(retire, at(12));
+      await repo.recordSignIn(keep, at(18));
+
+      await apply(tx, merged(keep, retire));
+      expect(await rowOf(tx, retire)).toBeUndefined();
+      expect(await rowOf(tx, keep)).toMatchObject({ firstSignedInAt: at(18), joinedAt: null });
+    });
+  });
+
+  it("replays from the start over a merge whose survivor was erased later, ending with no record", async () => {
+    await rolledBack(async (tx) => {
+      const keep = `lax-use-${randomUUID()}`;
+      const retire = `lax-use-${randomUUID()}`;
+      await directoryAt(tx, EVENT_ID + 1);
+      await apply(tx, joined(retire, at(12)));
+      await apply(tx, merged(keep, retire));
+      await apply(tx, {
+        eventType: "user.identity_deleted",
+        payload: { schemaVersion: 1, subjectId: keep, deletedAt: at(25).toISOString() },
+      });
+      expect(await rowOf(tx, retire)).toBeUndefined();
+      expect(await rowOf(tx, keep)).toBeUndefined();
+    });
+  });
+
+  it("waits, by failing, while the directory has not yet applied the merge", async () => {
+    await rolledBack(async (tx) => {
+      const keep = `lax-use-${randomUUID()}`;
+      const retire = `lax-use-${randomUUID()}`;
+      await directoryAt(tx, EVENT_ID - 1);
+      await new DrizzleLaxAuctionsUseRepository(tx as never).recordJoined(retire, at(12));
+      await expect(apply(tx, merged(keep, retire))).rejects.toThrow(
+        "lax_auctions_use_merge_waiting_for_identity_directory",
+      );
+      expect(await rowOf(tx, retire)).toBeDefined();
     });
   });
 

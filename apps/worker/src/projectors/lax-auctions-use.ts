@@ -1,13 +1,11 @@
-import { bidIdentityDirectory } from "@auction/db/schema";
 import {
   userIdentityDeletedPayloadSchemaV1,
   userIdentityMergedPayloadSchemaV1,
 } from "@auction/identity-contracts";
 import type { ILaxAuctionsUseRepository } from "@auction/persistence/interfaces";
 import { userLaxAuctionsJoinedPayloadSchemaV1 } from "@auction/types";
-import { inArray } from "drizzle-orm";
 import type { DomainEventProjectorRow } from "../interfaces/domain-event-projector.reader.js";
-import type { ProjectorDbConnection } from "../interfaces/worker-db.types.js";
+import type { ILaxAuctionsMergeAccountReader } from "../interfaces/lax-auctions-merge-account.reader.js";
 import type { ProjectorRunContext } from "./lib/projector.types.js";
 
 export const LAX_AUCTIONS_USE_PROJECTOR = "lax_auctions_use";
@@ -18,14 +16,9 @@ export const LAX_AUCTIONS_USE_EVENT_TYPES = [
   "user.identity_deleted",
 ] as const;
 
-/** When each account was created, as Bid's identity directory keeps it. */
-export type AccountCreatedAtReader = (
-  subjectIds: readonly string[],
-) => Promise<ReadonlyMap<string, Date>>;
-
 export type LaxAuctionsUseProjectorPorts = {
   use: ILaxAuctionsUseRepository;
-  accountCreatedAt: AccountCreatedAtReader;
+  accounts: ILaxAuctionsMergeAccountReader;
   /** When recording starts; null while it has not been switched on. */
   recordingFrom: Date | null;
 };
@@ -37,7 +30,7 @@ export type LaxAuctionsUseProjectorPorts = {
  */
 export async function applyLaxAuctionsUseEvent(
   ports: LaxAuctionsUseProjectorPorts,
-  row: Pick<DomainEventProjectorRow, "eventType" | "payload">,
+  row: Pick<DomainEventProjectorRow, "id" | "eventType" | "payload">,
 ): Promise<void> {
   switch (row.eventType) {
     case "user.lax_auctions_joined": {
@@ -54,19 +47,26 @@ export async function applyLaxAuctionsUseEvent(
       if (payload.subjectId === payload.retiredSubjectId) {
         throw new Error("identity_merge_subjects_must_differ");
       }
-      const created = await ports.accountCreatedAt([payload.subjectId, payload.retiredSubjectId]);
-      const survivingCreatedAt = created.get(payload.subjectId);
-      const retiredCreatedAt = created.get(payload.retiredSubjectId);
-      if (!survivingCreatedAt || !retiredCreatedAt) {
-        // "Joined" follows the account created first, so the fold cannot be done without both
-        // times. The directory projector runs first, so this clears on a later run; the failure
-        // is recorded meanwhile. Nothing is guessed.
-        throw new Error("lax_auctions_use_merge_account_created_at_missing");
-      }
-      await ports.use.foldMerged(
-        { subjectId: payload.subjectId, accountCreatedAt: survivingCreatedAt },
-        { subjectId: payload.retiredSubjectId, accountCreatedAt: retiredCreatedAt },
-      );
+      const { subjectId: survivingSubjectId, retiredSubjectId } = payload;
+      await ports.use.foldMerged({
+        survivingSubjectId,
+        retiredSubjectId,
+        // Asked only once the retired record is known to exist and both rows are locked.
+        resolveCreatedAt: async () => {
+          const found = await ports.accounts.read([survivingSubjectId, retiredSubjectId], row.id);
+          const surviving = found.createdAt.get(survivingSubjectId);
+          const retired = found.createdAt.get(retiredSubjectId);
+          if (surviving && retired) return { surviving, retired };
+          // "Joined" follows the account created first, so the fold needs both times and
+          // nothing is guessed. If the directory has not applied this event yet the times may
+          // simply not be there yet: retry. If it has, an account was erased and the times are
+          // gone for good, so the retired record is dropped.
+          if (!found.directoryReachedEvent) {
+            throw new Error("lax_auctions_use_merge_waiting_for_identity_directory");
+          }
+          return null;
+        },
+      });
       return;
     }
     case "user.identity_deleted": {
@@ -75,19 +75,6 @@ export async function applyLaxAuctionsUseEvent(
       return;
     }
   }
-}
-
-function readAccountCreatedAt(tx: ProjectorDbConnection): AccountCreatedAtReader {
-  return async (subjectIds) => {
-    const rows = await tx
-      .select({
-        subjectId: bidIdentityDirectory.subjectId,
-        identityCreatedAt: bidIdentityDirectory.identityCreatedAt,
-      })
-      .from(bidIdentityDirectory)
-      .where(inArray(bidIdentityDirectory.subjectId, [...subjectIds]));
-    return new Map(rows.map((row) => [row.subjectId, row.identityCreatedAt]));
-  };
 }
 
 function recordingFromOf(ctx: ProjectorRunContext): Date | null {
@@ -113,14 +100,7 @@ export async function processLaxAuctionsUse(ctx: ProjectorRunContext): Promise<v
   for (const row of rows) {
     try {
       await ctx.transactionRunner.runInTransaction((tx) =>
-        applyLaxAuctionsUseEvent(
-          {
-            use: laxAuctionsUseIn(tx),
-            accountCreatedAt: readAccountCreatedAt(tx),
-            recordingFrom,
-          },
-          row,
-        ),
+        applyLaxAuctionsUseEvent({ ...laxAuctionsUseIn(tx), recordingFrom }, row),
       );
       maxId = row.id;
     } catch (err) {

@@ -5,7 +5,7 @@ import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { DbTransaction } from "../interfaces/artist-delete.repository.js";
 import type {
   ILaxAuctionsUseRepository,
-  LaxAuctionsMergeSide,
+  LaxAuctionsMerge,
 } from "../interfaces/lax-auctions-use.repository.js";
 
 /**
@@ -58,38 +58,42 @@ export class DrizzleLaxAuctionsUseRepository implements ILaxAuctionsUseRepositor
     return row ?? null;
   }
 
-  async foldMerged(surviving: LaxAuctionsMergeSide, retired: LaxAuctionsMergeSide): Promise<void> {
+  async foldMerged(merge: LaxAuctionsMerge): Promise<void> {
+    const { survivingSubjectId, retiredSubjectId } = merge;
     await this.db.transaction(async (tx) => {
       // Both rows are locked in subject order, so two merges touching the same people cannot
       // deadlock, and a sign-in for the surviving account waits for the fold instead of racing it.
       const rows = await tx
         .select()
         .from(laxAuctionsUse)
-        .where(inArray(laxAuctionsUse.subjectId, [surviving.subjectId, retired.subjectId]))
+        .where(inArray(laxAuctionsUse.subjectId, [survivingSubjectId, retiredSubjectId]))
         .orderBy(asc(laxAuctionsUse.subjectId))
         .for("update");
-      const retiredRow = rows.find((row) => row.subjectId === retired.subjectId);
+      const retiredRow = rows.find((row) => row.subjectId === retiredSubjectId);
       if (!retiredRow) return;
-      const survivingRow = rows.find((row) => row.subjectId === surviving.subjectId);
-      const merged = mergeLaxAuctionsUse(
-        { use: survivingRow ?? null, accountCreatedAt: surviving.accountCreatedAt },
-        { use: retiredRow, accountCreatedAt: retired.accountCreatedAt },
-      );
-      if (merged) {
-        await tx
-          .insert(laxAuctionsUse)
-          .values({ subjectId: surviving.subjectId, ...merged })
-          .onConflictDoUpdate({
-            target: laxAuctionsUse.subjectId,
-            set: {
-              joinedAt: sql`excluded.joined_at`,
-              firstSignedInAt: sql`least(${laxAuctionsUse.firstSignedInAt}, excluded.first_signed_in_at)`,
-              lastSignedInAt: sql`greatest(${laxAuctionsUse.lastSignedInAt}, excluded.last_signed_in_at)`,
-              updatedAt: sql`now()`,
-            },
-          });
+      const createdAt = await merge.resolveCreatedAt();
+      if (createdAt) {
+        const survivingRow = rows.find((row) => row.subjectId === survivingSubjectId);
+        const merged = mergeLaxAuctionsUse(
+          { use: survivingRow ?? null, accountCreatedAt: createdAt.surviving },
+          { use: retiredRow, accountCreatedAt: createdAt.retired },
+        );
+        if (merged) {
+          await tx
+            .insert(laxAuctionsUse)
+            .values({ subjectId: survivingSubjectId, ...merged })
+            .onConflictDoUpdate({
+              target: laxAuctionsUse.subjectId,
+              set: {
+                joinedAt: sql`excluded.joined_at`,
+                firstSignedInAt: sql`least(${laxAuctionsUse.firstSignedInAt}, excluded.first_signed_in_at)`,
+                lastSignedInAt: sql`greatest(${laxAuctionsUse.lastSignedInAt}, excluded.last_signed_in_at)`,
+                updatedAt: sql`now()`,
+              },
+            });
+        }
       }
-      await tx.delete(laxAuctionsUse).where(eq(laxAuctionsUse.subjectId, retired.subjectId));
+      await tx.delete(laxAuctionsUse).where(eq(laxAuctionsUse.subjectId, retiredSubjectId));
     });
   }
 
