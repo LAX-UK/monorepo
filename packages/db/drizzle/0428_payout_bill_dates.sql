@@ -21,6 +21,17 @@ ALTER TABLE "payout" ADD COLUMN IF NOT EXISTS "frozen_at" timestamp with time zo
 --> statement-breakpoint
 ALTER TABLE "payout" ADD COLUMN IF NOT EXISTS "bill_at_creation" boolean DEFAULT true NOT NULL;
 --> statement-breakpoint
+-- A payout that is still open and has no bill yet (made after bills moved to the exit) is billed the
+-- day it stops taking lines, not the day it was made. Without this an older open payout would be
+-- billed with its creation date once the books are switched on. A payout that has a live bill keeps
+-- true, so the bill it was registered with is rebuilt identically.
+UPDATE "payout" SET "bill_at_creation" = false
+ WHERE "status" = 'scheduled'
+   AND NOT EXISTS (
+     SELECT 1 FROM "accounting_document" d
+      WHERE d."product" = 'bid' AND d."kind" = 'bill' AND d."state" <> 'cancelled'
+        AND d."lax_reference" = 'LAX-BID-BILL-' || lower("payout"."id"::text));
+--> statement-breakpoint
 ALTER TABLE "payout" ADD COLUMN IF NOT EXISTS "bill_version" integer DEFAULT 1 NOT NULL;
 --> statement-breakpoint
 ALTER TABLE "payout" DROP CONSTRAINT IF EXISTS "payout_bill_version_check";
