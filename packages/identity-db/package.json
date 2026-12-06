@@ -32,6 +32,10 @@
       "types": "./dist/schema/security.d.ts",
       "default": "./dist/schema/security.js"
     },
+    "./outbox-writer-fence": {
+      "types": "./dist/outbox-writer-fence.d.ts",
+      "default": "./dist/outbox-writer-fence.js"
+    },
     "./schema/outbox": {
       "types": "./dist/schema/outbox.d.ts",
       "default": "./dist/schema/outbox.js"

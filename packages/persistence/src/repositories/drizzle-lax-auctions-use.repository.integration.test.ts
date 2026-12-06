@@ -104,6 +104,158 @@ describe.skipIf(!HAS_DB)("lax auctions use repository (integration)", () => {
     });
   });
 
+  const merge = (
+    survivingSubjectId: string,
+    retiredSubjectId: string,
+    surviving: Date,
+    retired: Date,
+  ) => ({
+    survivingSubjectId,
+    retiredSubjectId,
+    resolveCreatedAt: async () => ({ surviving, retired }),
+  });
+
+  describe("merging two accounts", () => {
+    const older = new Date("2027-01-02T00:00:00Z");
+    const newer = new Date("2027-01-05T00:00:00Z");
+
+    it("keeps the earliest first, the latest last, and the joined time of the older account", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordSignIn(keep, at(30));
+      await repository.recordSignIn(keep, at(50));
+      await repository.recordJoined(retire, at(1));
+      await repository.recordSignIn(retire, at(10));
+      await repository.recordSignIn(retire, at(40));
+      await repository.foldMerged(merge(keep, retire, newer, older));
+      expect(await repository.find(keep)).toEqual({
+        joinedAt: at(1),
+        firstSignedInAt: at(10),
+        lastSignedInAt: at(50),
+      });
+      expect(await repository.find(retire)).toBeNull();
+    });
+
+    it("keeps the survivor's joined time when the survivor is the older account", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordJoined(keep, at(3));
+      await repository.recordJoined(retire, at(1));
+      await repository.foldMerged(merge(keep, retire, older, newer));
+      expect(await repository.find(keep)).toMatchObject({ joinedAt: at(3) });
+    });
+
+    it("creates the survivor's row when it had none", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordSignIn(retire, at(7));
+      await repository.foldMerged(merge(keep, retire, newer, older));
+      expect(await repository.find(keep)).toEqual({
+        joinedAt: null,
+        firstSignedInAt: at(7),
+        lastSignedInAt: at(7),
+      });
+    });
+
+    it("changes nothing when the retired account has no record, or when replayed", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordJoined(keep, at(3));
+      await repository.foldMerged(merge(keep, retire, newer, older));
+      expect(await repository.find(keep)).toMatchObject({ joinedAt: at(3) });
+      await repository.recordJoined(retire, at(1));
+      await repository.foldMerged(merge(keep, retire, newer, older));
+      const once = await repository.find(keep);
+      await repository.foldMerged(merge(keep, retire, newer, older));
+      expect(await repository.find(keep)).toEqual(once);
+    });
+
+    it("loses no sign-in that arrives for the survivor while the fold runs", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordSignIn(keep, at(20));
+      await repository.recordSignIn(retire, at(5));
+      await Promise.all([
+        repository.foldMerged(merge(keep, retire, newer, older)),
+        repository.recordSignIn(keep, at(55)),
+      ]);
+      expect(await repository.find(keep)).toMatchObject({
+        firstSignedInAt: at(5),
+        lastSignedInAt: at(55),
+      });
+    });
+
+    it("runs inside a caller's transaction", async () => {
+      const keep = subject();
+      const retire = subject();
+      await repository.recordSignIn(retire, at(9));
+      await db.transaction(async (tx) => {
+        await new DrizzleLaxAuctionsUseRepository(tx).foldMerged(merge(keep, retire, newer, older));
+      });
+      expect(await repository.find(keep)).toMatchObject({ firstSignedInAt: at(9) });
+    });
+  });
+
+  it("never asks for creation times when the retired account has no record", async () => {
+    const keep = subject();
+    const retire = subject();
+    await repository.recordJoined(keep, at(3));
+    let asked = false;
+    await repository.foldMerged({
+      survivingSubjectId: keep,
+      retiredSubjectId: retire,
+      resolveCreatedAt: async () => {
+        asked = true;
+        return null;
+      },
+    });
+    expect(asked).toBe(false);
+    expect(await repository.find(keep)).toMatchObject({ joinedAt: at(3) });
+  });
+
+  it("drops the retired record without a fold when the times are gone, and keeps the survivor", async () => {
+    const keep = subject();
+    const retire = subject();
+    await repository.recordSignIn(keep, at(20));
+    await repository.recordJoined(retire, at(1));
+    await repository.foldMerged({
+      survivingSubjectId: keep,
+      retiredSubjectId: retire,
+      resolveCreatedAt: async () => null,
+    });
+    expect(await repository.find(retire)).toBeNull();
+    expect(await repository.find(keep)).toEqual({
+      joinedAt: null,
+      firstSignedInAt: at(20),
+      lastSignedInAt: at(20),
+    });
+  });
+
+  it("leaves both records alone when the times cannot be read yet", async () => {
+    const keep = subject();
+    const retire = subject();
+    await repository.recordJoined(retire, at(1));
+    await expect(
+      repository.foldMerged({
+        survivingSubjectId: keep,
+        retiredSubjectId: retire,
+        resolveCreatedAt: async () => {
+          throw new Error("not yet");
+        },
+      }),
+    ).rejects.toThrow("not yet");
+    expect(await repository.find(retire)).toMatchObject({ joinedAt: at(1) });
+    expect(await repository.find(keep)).toBeNull();
+  });
+
+  it("deletes a person's record, and a second delete changes nothing", async () => {
+    const id = subject();
+    await repository.recordJoined(id, at(1));
+    await repository.deleteForSubject(id);
+    await repository.deleteForSubject(id);
+    expect(await repository.find(id)).toBeNull();
+  });
+
   it("moves updated_at when a row is changed again", async () => {
     const id = subject();
     await repository.recordSignIn(id, at(1));

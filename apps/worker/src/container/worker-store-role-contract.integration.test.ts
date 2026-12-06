@@ -33,6 +33,7 @@ import {
   DrizzleFailedJobReviewRepository,
   DrizzleIntegrationDeadLetterRepository,
   DrizzleItemSubmissionRepository,
+  DrizzleLaxAuctionsUseRepository,
   DrizzleLotLifecycleSnapshotRepository,
   DrizzleLotRegisterLinkReader,
   DrizzleLotRepository,
@@ -71,6 +72,7 @@ import { sql } from "drizzle-orm";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { DrizzleAtgSyncStore } from "../integrations/atg/drizzle-atg-sync-store.js";
+import { DrizzleLaxAuctionsMergeAccountReader } from "../repositories/drizzle-lax-auctions-merge-account.reader.js";
 import { DrizzleProjectorCursorStart } from "../repositories/drizzle-projector-cursor-start.js";
 import { DrizzleWebPublicCacheReader } from "../repositories/drizzle-web-public-cache.reader.js";
 import { DrizzleZohoCampaignsSuppressionRepository } from "../repositories/drizzle-zoho-campaigns-suppression.repository.js";
@@ -148,6 +150,8 @@ const STORES: Record<string, Store> = {
   DrizzleRegisterLotIntegrityReader,
   DrizzleUnsoldChoiceDeadlineStore,
   DrizzleUnsoldLotFollowUpRepository,
+  DrizzleLaxAuctionsUseRepository,
+  DrizzleLaxAuctionsMergeAccountReader,
   DrizzleWebhookEventRepository,
   ShopIdentityProjectionService,
   DrizzleLotRepository,
@@ -512,6 +516,14 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
     { from: today, to: today },
     null,
     1,
+  ],
+  "DrizzleLaxAuctionsMergeAccountReader.read": () => [[NIL], 1],
+  "DrizzleLaxAuctionsUseRepository.foldMerged": () => [
+    {
+      survivingSubjectId: "role-contract-keep",
+      retiredSubjectId: "role-contract-retire",
+      resolveCreatedAt: async () => null,
+    },
   ],
   "DrizzleUnsoldChoiceDeadlineStore.keep": () => [[{ ...outcomeKey, chooseBy: today }]],
   "DrizzleUnsoldChoiceDeadlineStore.kept": () => [[outcomeKey]],

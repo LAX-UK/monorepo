@@ -833,6 +833,7 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
       "shop_identity_projection",
       "ssf_transmitter",
       "bid_identity_directory",
+      "lax_auctions_use",
       "zoho",
     ],
     idempotencyPolicy: "aggregate_event_unique",
@@ -844,6 +845,7 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     consumers: [
       "ssf_transmitter",
       "bid_identity_directory",
+      "lax_auctions_use",
       "bid_personal_data_anonymisation",
       "shop_personal_data_anonymisation",
       "zoho",
@@ -900,11 +902,11 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     idempotencyPolicy: "none",
     piiClassification: "none",
   },
-  /** Written with the account's user row; Bid's projector is added with the consumer. */
+  /** Written with the account's user row. Bid's own record is its only consumer: never Zoho. */
   "user.lax_auctions_joined": {
     schema: userLaxAuctionsJoinedPayloadSchemaV1,
     producers: ["apps/auth"],
-    consumers: [],
+    consumers: ["lax_auctions_use"],
     idempotencyPolicy: "aggregate_event_unique",
     piiClassification: "none",
   },

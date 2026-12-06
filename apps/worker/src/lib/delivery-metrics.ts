@@ -32,6 +32,15 @@ const deliveryOldestPendingAgeSeconds = new Gauge({
   labelNames: ["consumer"] as const,
 });
 
+const identityOutboxRelayLagSeconds = new Gauge({
+  name: "auction_identity_outbox_relay_lag_seconds",
+  help: "Age in seconds of the oldest identity outbox row the relay has not copied yet (0 when caught up)",
+});
+
+export function recordIdentityOutboxRelayLagSeconds(seconds: number): void {
+  identityOutboxRelayLagSeconds.set(seconds);
+}
+
 export function bindDeliveryMetrics(reg: Registry): void {
   registry = reg;
   reg.registerMetric(deliveryAttemptsTotal);
@@ -39,6 +48,7 @@ export function bindDeliveryMetrics(reg: Registry): void {
   reg.registerMetric(payoutBillReconcileFailuresTotal);
   reg.registerMetric(zohoCrmApiCreditsRemaining);
   reg.registerMetric(deliveryOldestPendingAgeSeconds);
+  reg.registerMetric(identityOutboxRelayLagSeconds);
 }
 
 export function recordPayoutBillReconcileFailure(): void {

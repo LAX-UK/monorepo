@@ -9,6 +9,7 @@ import { SharpCoverImageAnalyser } from "@auction/image-processing";
 import { captureBackgroundError, initNodeSentry } from "@auction/observability";
 import {
   DrizzleArtworkRegisterRepository,
+  DrizzleLaxAuctionsUseRepository,
   DrizzleLotRegisterLinkReader,
   DrizzleRegisterLotIntegrityReader,
   DrizzleUnsoldChoiceDeadlineStore,
@@ -53,10 +54,12 @@ import { setZohoTokenRefreshObserver } from "../integrations/zoho/oauth-token-re
 import { assertZohoCrmOrgEnvironment } from "../integrations/zoho/zoho-crm-org-check.js";
 import { ZohoScopeHealth } from "../integrations/zoho/zoho-scope-health.js";
 import { ZohoTokenHealthMonitor } from "../integrations/zoho/zoho-token-health.js";
+import { createRelayLagWatch } from "../jobs/identity-outbox-relay-lag.js";
 import { runIdentityOutboxRelayJob } from "../jobs/identity-outbox-relay.job.js";
 import { marketingEventsOutcomeTotal } from "../jobs/marketing-event-processor.js";
 import type { ProcessInboundWebhookDeps } from "../jobs/process-inbound-webhook-event.js";
 import { checkRegisterLotIntegrity } from "../jobs/register-lot-integrity-check.js";
+import { checkLaxAuctionsRecordingFrom } from "../lax-auctions-recording-from.js";
 import {
   ClamAvHttpMalwareScanner,
   ClamAvMalwareScanner,
@@ -78,6 +81,7 @@ import { BidOfferLockRecorder } from "../projectors/artwork-offer-lock.js";
 import { createProjectorRunner } from "../projectors/runner.js";
 import { UnsoldChoiceDeadlineRecorder } from "../projectors/unsold-choice-deadline.js";
 import { UnsoldFollowUpOpener } from "../projectors/unsold-follow-up.js";
+import { DrizzleLaxAuctionsMergeAccountReader } from "../repositories/drizzle-lax-auctions-merge-account.reader.js";
 import { DrizzleWebPublicCacheReader } from "../repositories/drizzle-web-public-cache.reader.js";
 import { RetentionHoldAlerts } from "../retention/kyc-retention-hold-alert.js";
 import { ShopIdentityProjectionService } from "../services/shop-identity-projection.service.js";
@@ -731,6 +735,7 @@ export function createWorkerContainer(): WorkerContainer {
           lotSaleId: (lotId: string) => webPublicCacheReader.lotSaleId(lotId),
           latestEventId: () => webPublicCacheReader.latestEventId(),
         };
+  const relayLagWatch = createRelayLagWatch({ now: () => new Date() });
   const projectorRunner = createProjectorRunner({
     transactionRunner: repositories.transactionRunner,
     notificationWriteRepo: repositories.notificationWriteRepo,
@@ -744,6 +749,7 @@ export function createWorkerContainer(): WorkerContainer {
         identityOutboxRelayRepo: repositories.identityOutboxRelayRepo,
         log,
         observer: subjectExportWorkers.relayObserver,
+        lagWatch: relayLagWatch,
       });
     },
     buildContext: () => ({
@@ -765,6 +771,10 @@ export function createWorkerContainer(): WorkerContainer {
       clearArtistBlocksRepo: repositories.clearArtistBlocksRepo,
       zohoCampaignsOptOutLiftRepo: repositories.zohoCampaignsOptOutLiftRepo,
       ensurePersonalLegalEntity: repositories.ensurePersonalLegalEntity,
+      laxAuctionsUseIn: (tx) => ({
+        use: new DrizzleLaxAuctionsUseRepository(tx),
+        accounts: new DrizzleLaxAuctionsMergeAccountReader(tx),
+      }),
       sourceOfFundsSettlementReader: repositories.sourceOfFundsSettlementReader,
       sourceOfFundsBuyerReader: repositories.sourceOfFundsBuyerReader,
       sourceOfFundsDocumentsTaskRepo: repositories.sourceOfFundsDocumentsTaskRepo,
@@ -866,6 +876,11 @@ export function createWorkerContainer(): WorkerContainer {
     ensureReady: async () => {
       // Refuses live writes without an expected org, then checks the connected org matches it.
       await assertZohoCrmOrgEnvironment(env);
+      const recordingFrom = checkLaxAuctionsRecordingFrom(
+        env.LAX_AUCTIONS_RECORDING_FROM,
+        new Date(),
+      );
+      if (recordingFrom.problem) throw new Error(recordingFrom.problem);
     },
   };
 }

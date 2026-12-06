@@ -56,6 +56,7 @@ export {
   userIdentityDisabledPayloadSchemaV1,
   userIdentityEnabledPayloadSchemaV1,
   userIdentityMergedPayloadSchemaV1,
+  userLaxAuctionsJoinedPayloadSchemaV1,
   userSessionRevokedPayloadSchemaV1,
   userProfileUpdatedPayloadSchemaV1,
   userRegisteredPayloadSchemaV1,
