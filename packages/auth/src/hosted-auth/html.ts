@@ -5,7 +5,7 @@ import { HOSTED_COPY } from "./copy.js";
 import { escapeHostedHtml, escapeJsonScript } from "./escape.js";
 import { hostedFaviconLinkTags } from "./favicons.js";
 import type { HostedAuthFlow } from "./flow-context.js";
-import { productHintHref } from "./flow-context.js";
+import { accountSwitchHref, productHintHref } from "./flow-context.js";
 import { type HostedFooterLinks, hostedFooterLinks } from "./legal-links.js";
 import { HOSTED_FONT_FILES, hostedFontPath } from "./lockups.js";
 import { HOSTED_AUTH_ASSET_VERSION, HOSTED_AUTH_POLICY } from "./policy.js";
@@ -270,6 +270,11 @@ export function turnstileHost(): string {
 
 export function continuationAnchor(label: string, path: string, flow: HostedAuthFlow): string {
   return `<a class="text-link" href="${escapeHostedHtml(productHintHref(path, flow))}">${escapeHostedHtml(label)}</a>`;
+}
+
+/** "Create account" on sign-in and "Sign in" on sign-up: keeps a trusted context across the switch. */
+export function accountSwitchAnchor(label: string, path: string, flow: HostedAuthFlow): string {
+  return `<a class="text-link" href="${escapeHostedHtml(accountSwitchHref(path, flow))}">${escapeHostedHtml(label)}</a>`;
 }
 
 const PRODUCT_BACK_CHEVRON = `<svg class="product-back-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

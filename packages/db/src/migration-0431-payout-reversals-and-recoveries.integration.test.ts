@@ -2,10 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import {
-  runMigrationsPerTransaction,
-  runMigrationsPerTransactionThrough,
-} from "./migrate-runner.js";
+import { runMigrationsPerTransactionThrough } from "./migrate-runner.js";
 import {
   migrationTestDatabaseUrl as migrationUrl,
   withTemporaryDatabase,
@@ -66,7 +63,7 @@ describe.skipIf(!migrationUrl)(
   () => {
     it("keeps a Stripe reversal once, and refuses an amount of zero", async () => {
       await withTemporaryDatabase(async (pool) => {
-        await runMigrationsPerTransaction(pool);
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
         const { disbursement } = await seed(pool);
         const add = (reversal: string, amount: number) =>
           pool.query(
@@ -82,7 +79,7 @@ describe.skipIf(!migrationUrl)(
 
     it("keeps money received once per seller and reference, whatever its case", async () => {
       await withTemporaryDatabase(async (pool) => {
-        await runMigrationsPerTransaction(pool);
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
         const { user, entity, payout } = await seed(pool);
         const add = (reference: string, method = "bank_transfer", other: string | null = null) =>
           pool.query(
@@ -101,7 +98,7 @@ describe.skipIf(!migrationUrl)(
 
     it("lets a line be held for a recovery, and still refuses an unknown cause", async () => {
       await withTemporaryDatabase(async (pool) => {
-        await runMigrationsPerTransaction(pool);
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
         const { entity } = await seed(pool);
         const hold = (cause: string) =>
           pool.query(
@@ -132,7 +129,7 @@ describe.skipIf(!migrationUrl)(
 
     it("refuses to roll back while a reversal, a recovery or a held recovery line exists, changing nothing", async () => {
       await withTemporaryDatabase(async (pool) => {
-        await runMigrationsPerTransaction(pool);
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
         const { disbursement } = await seed(pool);
         await pool.query(
           `insert into payout_disbursement_reversal (disbursement_id, stripe_reversal_id, amount_minor)
@@ -143,7 +140,7 @@ describe.skipIf(!migrationUrl)(
         expect(await ledgerEntries(pool)).toEqual([WHEN_0431]);
       });
       await withTemporaryDatabase(async (pool) => {
-        await runMigrationsPerTransaction(pool);
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
         const { user, entity, payout } = await seed(pool);
         await pool.query(
           `insert into payout_recovery (legal_entity_id, payout_id, amount_minor, received_on, method,
@@ -154,7 +151,7 @@ describe.skipIf(!migrationUrl)(
         await expect(pool.query(rollback)).rejects.toThrow(/keep 0431/);
       });
       await withTemporaryDatabase(async (pool) => {
-        await runMigrationsPerTransaction(pool);
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
         const { entity } = await seed(pool);
         await pool.query(
           `insert into payout_line (payout_id, amount, kind, held_at, held_reason, held_cause,
@@ -170,7 +167,7 @@ describe.skipIf(!migrationUrl)(
       await withTemporaryDatabase(async (pool) => {
         await runMigrationsPerTransactionThrough(pool, THROUGH_BEFORE);
         await pool.query(rollback);
-        await runMigrationsPerTransaction(pool);
+        await runMigrationsPerTransactionThrough(pool, WHEN_0431);
         expect(await ledgerEntries(pool)).toEqual([WHEN_0431]);
       });
     });

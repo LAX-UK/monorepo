@@ -16,6 +16,7 @@ function toOutboxEvent(event: IdentityLifecycleEvent): IdentityOutboxLifecycleEv
     case "user.identity_disabled":
     case "user.identity_enabled":
     case "user.identity_deleted":
+    case "user.lax_auctions_joined":
     case "user.session_revoked":
     case "user.credential_changed":
     case "user.sign_in_method_unlinked":

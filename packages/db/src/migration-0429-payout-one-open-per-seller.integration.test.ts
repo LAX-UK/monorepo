@@ -85,7 +85,8 @@ describe.skipIf(!migrationUrl)(
 
     it("rolls back to the state before, and applies again", async () => {
       await withTemporaryDatabase(async (pool) => {
-        await runMigrationsPerTransaction(pool);
+        // Up to 0429 only: the ledger refuses a rollback of a migration that a later one follows.
+        await runMigrationsPerTransactionThrough(pool, WHEN_0429);
         expect(await hasIndex(pool)).toBe(true);
         await pool.query(rollback);
         expect(await hasIndex(pool)).toBe(false);

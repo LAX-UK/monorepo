@@ -3,8 +3,8 @@ import { contextLine, oneAccountSection } from "../chrome.js";
 import { HOSTED_COPY } from "../copy.js";
 import { escapeHostedHtml } from "../escape.js";
 import {
+  accountSwitchAnchor,
   buildHostedAuthHtml,
-  continuationAnchor,
   floatingInput,
   hostedButton,
   newPasswordHint,
@@ -15,6 +15,7 @@ import {
 } from "../html.js";
 import { hostedLegalProduct } from "../legal-links.js";
 import { HOSTED_AUTH_ASSET_VERSION, HOSTED_AUTH_POLICY } from "../policy.js";
+import { signUpViaAttribute } from "../sign-up-via-attribute.js";
 import { socialActions } from "../social-actions.js";
 import {
   type HostedAuthView,
@@ -30,7 +31,7 @@ export function buildHostedSignUpHtml(view: HostedAuthView = hostedAuthViewFromS
     title: HOSTED_COPY.titles.signUp,
     contextLine: contextLine(view.brand.chip, view.flow.context),
     ...viewChrome(view),
-    body: `<div id="signup-root" class="auth-stack" data-legal-product="${hostedLegalProduct(view.flow.product)}">
+    body: `<div id="signup-root" class="auth-stack" data-legal-product="${hostedLegalProduct(view.flow.product)}"${signUpViaAttribute(view)}>
       ${socialActions(view)}
       <form id="signup-form" class="auth-form" novalidate>
       ${floatingInput({ id: "name", label: "Full name", autocomplete: "name" })}
@@ -48,7 +49,7 @@ export function buildHostedSignUpHtml(view: HostedAuthView = hostedAuthViewFromS
       ${turnstileHost()}
       ${statusRegions()}
     </form>
-    <div class="links links--stacked"><p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.haveAccount)} ${continuationAnchor("Sign in", "/login", view.flow)}</p></div>
+    <div class="links links--stacked"><p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.haveAccount)} ${accountSwitchAnchor("Sign in", "/login", view.flow)}</p></div>
     ${oneAccountSection(`?v=${HOSTED_AUTH_ASSET_VERSION}`)}</div>`,
     scriptSrc: "/hosted-sign-up.js",
     ...(productBack ? { productBack } : {}),

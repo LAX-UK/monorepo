@@ -8,6 +8,7 @@ import {
   nextLoginStep,
 } from "./login-state.js";
 import { bindPasskeySignIn } from "./passkey-sign-in-dom.js";
+import { signUpViaFields } from "./sign-up-via.js";
 import { bindSocialCallbackError, bindSocialSignIn } from "./social-sign-in.js";
 import { asButton, hostedAuth, inputValue, submitButton } from "./window-auth.js";
 
@@ -16,9 +17,12 @@ const captcha = createCaptchaGate(auth);
 bindSocialCallbackError(auth);
 bindPasskeySignIn(auth);
 const root = document.getElementById("login-root");
-// Google and Apple can create the account here, so they carry the statement the page showed;
-// email and password sign-in does not.
-bindSocialSignIn(auth, () => legalAcceptanceFields(root?.dataset.legalProduct));
+// Google and Apple can create the account here, so they carry the statement the page showed and,
+// on LAX Auctions, where the person came from; email and password sign-in does not.
+bindSocialSignIn(auth, () => ({
+  ...legalAcceptanceFields(root?.dataset.legalProduct),
+  ...signUpViaFields(root?.dataset.signUpVia),
+}));
 const form = document.getElementById("login-form");
 const emailFirst = root?.getAttribute("data-email-first") === "true";
 const cooldownMs = HOSTED_AUTH_POLICY.magicLinkCooldownMs;

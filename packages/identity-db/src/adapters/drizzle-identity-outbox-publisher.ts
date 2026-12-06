@@ -41,6 +41,7 @@ export type IdentityOutboxLifecycleEvent =
   | { type: "user.identity_enabled"; userId: string }
   | { type: "user.identity_merged"; retiredSubjectId: string; canonicalSubjectId: string }
   | { type: "user.identity_deleted"; userId: string }
+  | { type: "user.lax_auctions_joined"; userId: string; joinedAt: Date }
   | { type: "subject.data_export_requested"; userId: string; exportId: string }
   | { type: "user.session_revoked"; userId: string; sessionId?: string }
   | {
@@ -254,6 +255,20 @@ function buildOutboxRow(
           deletedAt: new Date().toISOString(),
         },
       };
+    case "user.lax_auctions_joined":
+      return {
+        aggregateType: "user",
+        aggregateId: event.userId,
+        eventType: IDENTITY_EVENT_TYPES.LAX_AUCTIONS_JOINED,
+        producer,
+        actorUserId: null,
+        schemaVersion: IDENTITY_EVENT_SCHEMA_VERSION,
+        payload: {
+          schemaVersion: IDENTITY_EVENT_SCHEMA_VERSION,
+          subjectId: event.userId,
+          joinedAt: event.joinedAt.toISOString(),
+        },
+      };
     case "subject.data_export_requested":
       return {
         aggregateType: "subject_data_export",
@@ -378,7 +393,11 @@ function buildOutboxRow(
   }
 }
 
-const IDEMPOTENT_EVENT_TYPES = new Set(["user.registered", "user.email_verified"]);
+const IDEMPOTENT_EVENT_TYPES = new Set([
+  "user.registered",
+  "user.email_verified",
+  "user.lax_auctions_joined",
+]);
 
 export function createDrizzleIdentityOutboxPublisher(
   db: IdentityDatabase,
