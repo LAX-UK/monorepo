@@ -45,6 +45,7 @@ function makeFixture() {
     lockOpenPayoutSlot: async () => undefined,
     listLegalEntityIdsWithHeldLines: async () => [],
     hasHeldLines: async () => false,
+    hasHeldSaleLine: async () => false,
     findOpenPayoutPosition: async () => ({ state: "none" }),
     sumSellerTermsOfPayout: async () => null,
     joinHeldLinesToPayout: async () => 0,

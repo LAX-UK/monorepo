@@ -333,7 +333,24 @@ export interface IPayoutAdminService {
   ): Promise<Payout>;
 }
 
+/** The outcome of moving a lot's sale out of a payout to the next one, or back into it. */
+export type HeldLineMoveOutcome = import("@auction/finance-runtime").HeldLineMoveResult;
+
 export interface IPayoutSettlementService {
+  /**
+   * Admin: move a lot's sale (with the refund and dispute lines for it) off the seller's open
+   * payout to wait for their next one. Refused while the payout is being paid.
+   */
+  moveLineToNextPayout(
+    actorUserId: string,
+    input: { payoutId: string; lineId: string; reason: string },
+  ): Promise<HeldLineMoveOutcome>;
+  /** Admin: move a held lot back into the seller's open payout. */
+  moveHeldLineBack(
+    actorUserId: string,
+    input: { lineId: string; reason: string },
+  ): Promise<HeldLineMoveOutcome>;
+
   /** Admin: roll captured payments for an entity into a single payout
    * (settlement). Returns `no_pending_payments` when there is nothing to
    * settle.

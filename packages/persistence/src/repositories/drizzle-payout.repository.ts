@@ -45,6 +45,10 @@ import type {
   InsertPayoutLineInput,
   ListPayoutsFilter,
   OpenPayoutPositionRow,
+  PaymentOpenFacts,
+  PayoutDisbursementRow,
+  PayoutFreezeRow,
+  PayoutLineLocationRow,
   PendingPaymentRow,
   ReconcileStripeTransferPatch,
   SellerClawbackFacts,
@@ -242,6 +246,30 @@ export function paymentInOpenDispute(paymentId: SQL): SQL {
       JOIN dispute_case dc ON dc.id = dcc.case_id
       WHERE dcc.payment_id = ${paymentId}
         AND dc.status NOT IN (${OPEN_LOSS_STATUS_LIST})
+    )`;
+}
+
+/** A dispute that has not reached a final status: won, lost, closed with a warning or prevented. */
+const FINAL_DISPUTE_STATUS_LIST = sql.join(
+  [...DISPUTE_STATUSES_WITHOUT_LOSS, "lost"].map((status) => sql`${status}`),
+  sql`, `,
+);
+
+/** True while a dispute on the payment is still open (any case, allocated or not). */
+export function paymentInLiveDispute(paymentId: SQL): SQL {
+  return sql`EXISTS (
+      SELECT 1 FROM dispute_case_candidate dcc
+      JOIN dispute_case dc ON dc.id = dcc.case_id
+      WHERE dcc.payment_id = ${paymentId}
+        AND dc.status NOT IN (${FINAL_DISPUTE_STATUS_LIST})
+    )`;
+}
+
+/** True while a buyer refund of the payment that Stripe has not finished is being watched. */
+export function paymentRefundInFlight(paymentId: SQL): SQL {
+  return sql`EXISTS (
+      SELECT 1 FROM stripe_refund_watch w
+      WHERE w.payment_id = ${paymentId} AND w.settled_at IS NULL
     )`;
 }
 
@@ -1069,13 +1097,238 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
   }
 
   async joinHeldLinesToPayout(legalEntityId: string, payoutId: string): Promise<number> {
-    const result = await this.db.execute(sql`
-      UPDATE payout_line
-         SET payout_id = ${payoutId}, held_at = NULL, held_reason = NULL, held_cause = NULL,
-             held_legal_entity_id = NULL
-       WHERE held_legal_entity_id = ${legalEntityId} AND payout_id IS NULL AND kind <> 'sale'
-      RETURNING id`);
-    return (result as unknown as { rows: unknown[] }).rows.length;
+    let joined = 0;
+    // A held sale joins once its dispute and buyer refund are closed, with every line held for the
+    // same payment: they net with it.
+    const sales = await this.rows<{ payment_id: string | null }>(sql`
+      SELECT l.payment_id FROM payout_line l
+       WHERE l.held_legal_entity_id = ${legalEntityId} AND l.payout_id IS NULL AND l.kind = 'sale'
+         AND (l.payment_id IS NULL
+              OR (NOT ${paymentInLiveDispute(sql`l.payment_id`)}
+                  AND NOT ${paymentRefundInFlight(sql`l.payment_id`)}))`);
+    for (const sale of sales) {
+      if (sale.payment_id) {
+        joined += (
+          await this.joinHeldLinesOfPayment({
+            legalEntityId,
+            paymentId: sale.payment_id,
+            payoutId,
+          })
+        ).length;
+      } else {
+        // A private-sale deal's line has no payment of its own.
+        joined += (
+          await this.rows(sql`
+            UPDATE payout_line
+               SET payout_id = ${payoutId}, held_at = NULL, held_reason = NULL, held_cause = NULL,
+                   held_legal_entity_id = NULL
+             WHERE held_legal_entity_id = ${legalEntityId} AND payout_id IS NULL
+               AND kind = 'sale' AND payment_id IS NULL
+            RETURNING id`)
+        ).length;
+      }
+    }
+    // Every other held line joins at once, unless the sale it belongs to is still held.
+    joined += (
+      await this.rows(sql`
+        UPDATE payout_line l
+           SET payout_id = ${payoutId}, held_at = NULL, held_reason = NULL, held_cause = NULL,
+               held_legal_entity_id = NULL
+         WHERE l.held_legal_entity_id = ${legalEntityId} AND l.payout_id IS NULL AND l.kind <> 'sale'
+           AND (l.payment_id IS NULL OR NOT EXISTS (
+                 SELECT 1 FROM payout_line s
+                  WHERE s.payment_id = l.payment_id AND s.kind = 'sale'
+                    AND s.payout_id IS NULL AND s.held_legal_entity_id = ${legalEntityId}))
+        RETURNING l.id`)
+    ).length;
+    return joined;
+  }
+
+  /** Runs a statement and returns its rows. */
+  private async rows<T = Record<string, unknown>>(query: SQL): Promise<T[]> {
+    const result = await this.db.execute(query);
+    return (result as unknown as { rows: T[] }).rows;
+  }
+
+  async findLineLocation(lineId: string): Promise<PayoutLineLocationRow | null> {
+    const [row] = await this.rows<{
+      id: string;
+      kind: string;
+      payment_id: string | null;
+      payout_id: string | null;
+      held_legal_entity_id: string | null;
+      held_cause: "dispute" | "refund" | "staff" | null;
+      legal_entity_id: string;
+    }>(sql`
+      SELECT l.id, l.kind, l.payment_id, l.payout_id, l.held_legal_entity_id, l.held_cause,
+             COALESCE(p.legal_entity_id, l.held_legal_entity_id) AS legal_entity_id
+        FROM payout_line l LEFT JOIN payout p ON p.id = l.payout_id
+       WHERE l.id = ${lineId}`);
+    return row
+      ? {
+          id: row.id,
+          kind: row.kind as PayoutLineKind,
+          paymentId: row.payment_id,
+          payoutId: row.payout_id,
+          heldLegalEntityId: row.held_legal_entity_id,
+          heldCause: row.held_cause,
+          legalEntityId: row.legal_entity_id,
+        }
+      : null;
+  }
+
+  async findPayoutFreezeFacts(payoutId: string): Promise<PayoutFreezeRow | null> {
+    const [row] = await this.db
+      .select({
+        row: payout,
+        outsideApproved: sql<boolean>`EXISTS (
+          SELECT 1 FROM payout_approval pa
+          WHERE pa.payout_id = "payout"."id" AND pa.kind = 'payment' AND pa.method = 'outside_stripe'
+            AND pa.approved_at IS NOT NULL AND pa.withdrawn_at IS NULL AND pa.consumed_at IS NULL
+        )`,
+      })
+      .from(payout)
+      .where(eq(payout.id, payoutId))
+      .limit(1)
+      .for("update", { of: payout });
+    if (!row) return null;
+    return {
+      payoutId: row.row.id,
+      legalEntityId: row.row.legalEntityId,
+      status: row.row.status as PayoutStatus,
+      failureReason: row.row.failureReason ?? null,
+      outsideStripeApproved: row.outsideApproved === true,
+      netAmount: String(row.row.netAmount),
+    };
+  }
+
+  async listDisbursementsOfPayout(payoutId: string): Promise<PayoutDisbursementRow[]> {
+    const rows = await this.rows<{
+      id: string;
+      method: "stripe" | "outside_stripe";
+      line_id: string | null;
+      status: PayoutDisbursementRow["status"];
+      amount_minor: string;
+    }>(sql`
+      SELECT id, method, line_id, status, amount_minor::text AS amount_minor
+        FROM payout_disbursement WHERE payout_id = ${payoutId} AND voided_at IS NULL`);
+    return rows.map((row) => ({
+      id: row.id,
+      method: row.method,
+      lineId: row.line_id,
+      status: row.status,
+      amountMinor: Number(row.amount_minor),
+    }));
+  }
+
+  async findPaymentOpenFacts(paymentId: string): Promise<PaymentOpenFacts> {
+    const [row] = await this.rows<{ open: boolean; lost: boolean; refund: boolean }>(sql`
+      SELECT ${paymentInLiveDispute(sql`${paymentId}::uuid`)} AS open,
+             EXISTS (SELECT 1 FROM dispute_case_candidate dcc
+                      JOIN dispute_case dc ON dc.id = dcc.case_id
+                     WHERE dcc.payment_id = ${paymentId}::uuid AND dc.status = 'lost') AS lost,
+             ${paymentRefundInFlight(sql`${paymentId}::uuid`)} AS refund`);
+    return {
+      disputeOpen: row?.open === true,
+      disputeLost: row?.lost === true,
+      refundOpen: row?.refund === true,
+    };
+  }
+
+  async hasHeldSaleLine(legalEntityId: string, paymentId: string): Promise<boolean> {
+    return (
+      (
+        await this.rows(sql`
+          SELECT 1 FROM payout_line
+           WHERE held_legal_entity_id = ${legalEntityId} AND payout_id IS NULL
+             AND payment_id = ${paymentId}::uuid AND kind = 'sale' LIMIT 1`)
+      ).length > 0
+    );
+  }
+
+  async holdLinesOfPayment(input: {
+    payoutId: string;
+    paymentId: string;
+    legalEntityId: string;
+    cause: "dispute" | "refund" | "staff";
+    reason: string;
+  }): Promise<string[]> {
+    const lines = await this.rows<{ id: string; kind: string }>(sql`
+      SELECT id, kind FROM payout_line
+       WHERE payout_id = ${input.payoutId} AND payment_id = ${input.paymentId}::uuid
+       ORDER BY (kind = 'sale') DESC, created_at, id`);
+    const moved: string[] = [];
+    for (const line of lines) {
+      const into =
+        line.kind === "sale"
+          ? []
+          : await this.rows<{ id: string }>(sql`
+              SELECT id FROM payout_line
+               WHERE held_legal_entity_id = ${input.legalEntityId} AND payout_id IS NULL
+                 AND payment_id = ${input.paymentId}::uuid AND kind = ${line.kind}`);
+      if (into[0]) {
+        // The seller already has this kind held for the payment: this line is added to it.
+        await this.addLineInto(line.id, into[0].id);
+      } else {
+        await this.db.execute(sql`
+          UPDATE payout_line
+             SET payout_id = NULL, held_at = now(), held_reason = ${input.reason},
+                 held_cause = ${input.cause}, held_legal_entity_id = ${input.legalEntityId}
+           WHERE id = ${line.id}`);
+      }
+      moved.push(line.id);
+    }
+    return moved;
+  }
+
+  async joinHeldLinesOfPayment(input: {
+    legalEntityId: string;
+    paymentId: string;
+    payoutId: string;
+  }): Promise<string[]> {
+    const lines = await this.rows<{ id: string; kind: string }>(sql`
+      SELECT id, kind FROM payout_line
+       WHERE held_legal_entity_id = ${input.legalEntityId} AND payout_id IS NULL
+         AND payment_id = ${input.paymentId}::uuid
+       ORDER BY (kind = 'sale') DESC, created_at, id`);
+    const joined: string[] = [];
+    for (const line of lines) {
+      const into =
+        line.kind === "sale"
+          ? []
+          : await this.rows<{ id: string }>(sql`
+              SELECT id FROM payout_line
+               WHERE payout_id = ${input.payoutId} AND payment_id = ${input.paymentId}::uuid
+                 AND kind = ${line.kind}`);
+      if (into[0]) {
+        await this.addLineInto(line.id, into[0].id);
+      } else {
+        await this.db.execute(sql`
+          UPDATE payout_line
+             SET payout_id = ${input.payoutId}, held_at = NULL, held_reason = NULL,
+                 held_cause = NULL, held_legal_entity_id = NULL
+           WHERE id = ${line.id}`);
+      }
+      joined.push(line.id);
+    }
+    return joined;
+  }
+
+  /**
+   * Adds a line's amount (and the buyer refund it answers for) to another line of the same payment
+   * and kind, and removes it: a payout, or a seller's held lines, hold one line per payment and kind.
+   */
+  private async addLineInto(lineId: string, intoId: string): Promise<void> {
+    await this.db.execute(sql`
+      UPDATE payout_line k
+         SET amount = k.amount + c.amount,
+             buyer_refund_pence = CASE
+               WHEN k.kind <> 'refund' THEN k.buyer_refund_pence
+               ELSE COALESCE(k.buyer_refund_pence, round(-k.amount * 100)::bigint)
+                    + COALESCE(c.buyer_refund_pence, round(-c.amount * 100)::bigint) END
+        FROM payout_line c
+       WHERE k.id = ${intoId} AND c.id = ${lineId}`);
+    await this.db.execute(sql`DELETE FROM payout_line WHERE id = ${lineId}`);
   }
 
   async lockOpenPayoutsForEntities(legalEntityIds: readonly string[]): Promise<void> {

@@ -34,6 +34,15 @@ function fakeRepo(openPayout: ReturnType<typeof scheduledPayout>): IPayoutReposi
     lockOpenPayoutSlot: vi.fn().mockResolvedValue(undefined),
     listLegalEntityIdsWithHeldLines: vi.fn().mockResolvedValue([]),
     hasHeldLines: vi.fn().mockResolvedValue(false),
+    hasHeldSaleLine: vi.fn().mockResolvedValue(false),
+    findLineLocation: vi.fn().mockResolvedValue(null),
+    findPayoutFreezeFacts: vi.fn().mockResolvedValue(null),
+    listDisbursementsOfPayout: vi.fn().mockResolvedValue([]),
+    findPaymentOpenFacts: vi
+      .fn()
+      .mockResolvedValue({ disputeOpen: false, disputeLost: false, refundOpen: false }),
+    holdLinesOfPayment: vi.fn().mockResolvedValue([]),
+    joinHeldLinesOfPayment: vi.fn().mockResolvedValue([]),
     findOpenPayoutPosition: vi.fn().mockResolvedValue({ state: "none" }),
     sumSellerTermsOfPayout: vi.fn().mockResolvedValue(null),
     extendPeriodEnd: vi.fn().mockResolvedValue(undefined),

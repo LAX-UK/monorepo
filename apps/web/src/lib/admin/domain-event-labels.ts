@@ -203,6 +203,8 @@ const LABELS: Record<string, string> = {
   "payout.clawback_required": "Clawback required",
   "payout.settlement_created": "Settlement created",
   "payout.prepared": "Payout prepared",
+  "payout.line_deferred": "Lot moved to the next payout",
+  "payout.line_returned": "Lot moved back into the payout",
   "payout.bill_due": "Payout ready to bill",
   "payout.send_now_requested": "Send now requested",
   "payout.send_now_refused": "Send now refused",

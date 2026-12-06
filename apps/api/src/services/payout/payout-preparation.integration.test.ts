@@ -17,6 +17,8 @@ import {
   PayoutAdjustmentService,
   type PayoutSettlementDeps,
   createSettlement,
+  moveHeldLineBack,
+  moveLineToNextPayout,
   payoutRepoForTx,
   settlementSellerTermsForTx,
 } from "@auction/finance-runtime";
@@ -664,6 +666,204 @@ describe.skipIf(!HAS_DB)("preparing a seller's open payout (integration)", () =>
         expect(open.length).toBeLessThanOrEqual(1);
         const sold = lines.length + (open[0] ? (await linesOf(open[0].id)).length : 0);
         expect(sold).toBe(2);
+      }
+    });
+  });
+
+  describe("moving a lot to the next payout and back", () => {
+    const move = (payoutId: string, lineId: string, reason = "Query on the lot") =>
+      moveLineToNextPayout(deps, { payoutId, lineId, reason, actorUserId: userId });
+    const back = (lineId: string, reason = "Query settled") =>
+      moveHeldLineBack(deps, { lineId, reason, actorUserId: userId });
+    const saleLine = async (paymentId: string) =>
+      (
+        await db
+          .select()
+          .from(payoutLine)
+          .where(and(eq(payoutLine.paymentId, paymentId), eq(payoutLine.kind, "sale")))
+      )[0] as typeof payoutLine.$inferSelect;
+    const netOf = async (payoutId: string) =>
+      (await db.select().from(payout).where(eq(payout.id, payoutId)))[0]?.netAmount;
+
+    async function openWith(seller: string, hammers: number[]) {
+      const sales: string[] = [];
+      for (const hammer of hammers) {
+        sales.push(await sale({ seller, paidAt: "2026-11-01T10:00:00Z", hammer }));
+      }
+      const result = await prepare(seller, "2026-12-01T10:00:00Z");
+      if (!result.ok) throw new Error(result.reason);
+      return { payoutId: result.payout.id, sales };
+    }
+
+    it("holds the lot for the next payout, takes it out of the figures, keeps its dates, and moves it back", async () => {
+      const seller = await newSeller();
+      const { payoutId, sales } = await openWith(seller, [1_000, 500]);
+      const target = await saleLine(sales[0] as string);
+      const before = target.payBy;
+      const moved = await move(payoutId, target.id);
+      expect(moved.ok).toBe(true);
+      const held = await saleLine(sales[0] as string);
+      expect(held).toMatchObject({
+        payoutId: null,
+        heldLegalEntityId: seller,
+        heldCause: "staff",
+        heldReason: "Query on the lot",
+        payBy: before,
+      });
+      expect(await netOf(payoutId)).toBe("450.00");
+      // The hourly step does not put it straight back: it waits for the next payout.
+      await sale({ seller, paidAt: "2026-11-02T10:00:00Z", hammer: 100 });
+      await prepare(seller, "2026-12-02T10:00:00Z");
+      expect((await saleLine(sales[0] as string)).payoutId).toBeNull();
+
+      const returned = await back(target.id);
+      expect(returned.ok).toBe(true);
+      expect((await saleLine(sales[0] as string)).payoutId).toBe(payoutId);
+      expect((await saleLine(sales[0] as string)).payBy).toBe(before);
+      // The £100 sale the hourly step added meanwhile is on it too.
+      expect(await netOf(payoutId)).toBe("1440.00");
+      expect(published).toEqual(
+        expect.arrayContaining(["payout.line_deferred", "payout.line_returned"]),
+      );
+    });
+
+    it("needs a reason, and refuses a lot that is not on that payout", async () => {
+      const seller = await newSeller();
+      const { payoutId, sales } = await openWith(seller, [1_000]);
+      const target = await saleLine(sales[0] as string);
+      expect(await move(payoutId, target.id, "  ")).toMatchObject({
+        ok: false,
+        refusal: { code: "reason_required" },
+      });
+      const other = await newSeller();
+      const elsewhere = await openWith(other, [200]);
+      expect(await move(elsewhere.payoutId, target.id)).toMatchObject({
+        ok: false,
+        refusal: { code: "not_on_payout" },
+      });
+      expect((await saleLine(sales[0] as string)).payoutId).toBe(payoutId);
+    });
+
+    it("refuses while the payout is being paid, and never moves a lot with a transfer", async () => {
+      const seller = await newSeller();
+      const { payoutId, sales } = await openWith(seller, [1_000, 500]);
+      const first = await saleLine(sales[0] as string);
+      const second = await saleLine(sales[1] as string);
+      await db
+        .update(payout)
+        .set({ failureReason: "stripe_transfer_outcome_unknown: api_error - dropped" })
+        .where(eq(payout.id, payoutId));
+      expect(await move(payoutId, first.id)).toMatchObject({
+        ok: false,
+        refusal: { code: "payout_frozen" },
+      });
+      await db.update(payout).set({ failureReason: null }).where(eq(payout.id, payoutId));
+      await db.execute(sql`
+        insert into payout_disbursement (payout_id, method, status, line_id, amount_minor, stripe_transfer_id)
+        values (${payoutId}, 'stripe', 'created', ${second.id}, 45000, ${`tr_${randomUUID()}`})`);
+      expect(await move(payoutId, second.id)).toMatchObject({
+        ok: false,
+        refusal: { code: "transfer_created" },
+      });
+      await db.execute(sql`delete from payout_disbursement where payout_id = ${payoutId}`);
+      expect((await move(payoutId, first.id)).ok).toBe(true);
+    });
+
+    it("takes the lot's dispute lines with it, and holds one that arrives while the lot is held", async () => {
+      const seller = await newSeller();
+      const { payoutId, sales } = await openWith(seller, [1_000, 500]);
+      const paymentId = sales[0] as string;
+      const dispute = (amount: string) =>
+        adjustments.addPaymentLineToOpenPayoutOrCreateClawbackFull({
+          legalEntityId: seller,
+          paymentId,
+          amount,
+          kind: "dispute",
+          sourceEventId: `evt_${randomUUID()}`,
+          note: "Dispute fixture",
+        });
+      await dispute("-40.00");
+      expect(await netOf(payoutId)).toBe("1310.00");
+      const target = await saleLine(paymentId);
+      expect((await move(payoutId, target.id)).ok).toBe(true);
+      // The other lot's £450 is all that is left on the payout.
+      expect(await netOf(payoutId)).toBe("450.00");
+      await dispute("-10.00");
+      expect(await netOf(payoutId)).toBe("450.00");
+      const heldLines = await db
+        .select()
+        .from(payoutLine)
+        .where(eq(payoutLine.heldLegalEntityId, seller));
+      expect(heldLines.map((l) => [l.kind, l.amount]).sort()).toEqual([
+        ["dispute", "-50.00"],
+        ["sale", "1000.00"],
+      ]);
+      expect((await back(target.id)).ok).toBe(true);
+      // Back together they net: £900 for the lot less the £50 the dispute took, and the other lot.
+      expect(await netOf(payoutId)).toBe("1300.00");
+      expect(
+        (await db.select().from(payoutLine).where(eq(payoutLine.heldLegalEntityId, seller))).length,
+      ).toBe(0);
+    });
+
+    it("a held lot joins the payout that opens after its payout is paid", async () => {
+      const seller = await newSeller();
+      const { payoutId, sales } = await openWith(seller, [1_000, 500]);
+      const target = await saleLine(sales[0] as string);
+      expect((await move(payoutId, target.id)).ok).toBe(true);
+      await db.update(payout).set({ status: "in_transit" }).where(eq(payout.id, payoutId));
+      const next = await prepare(seller, "2026-12-03T10:00:00Z");
+      expect(next.ok).toBe(true);
+      if (!next.ok) return;
+      expect(next.created).toBe(true);
+      expect((await saleLine(sales[0] as string)).payoutId).toBe(next.payout.id);
+      expect(next.payout).toMatchObject({ netAmount: "900.00" });
+    });
+
+    it("will not move a lot back while its dispute is open", async () => {
+      const seller = await newSeller();
+      const { payoutId, sales } = await openWith(seller, [1_000]);
+      const paymentId = sales[0] as string;
+      const target = await saleLine(paymentId);
+      expect((await move(payoutId, target.id)).ok).toBe(true);
+      const caseId = randomUUID();
+      await db.execute(sql`
+        insert into dispute_case (id, stripe_dispute_id, stripe_charge_id, currency, status,
+                                  allocation_state, amount_pence, stripe_created_at, last_event_at)
+        values (${caseId}, ${`dp_${caseId}`}, ${`ch_${caseId}`}, 'gbp', 'needs_response', 'allocated',
+                1000, now(), now())`);
+      await db.execute(
+        sql`insert into dispute_case_candidate (case_id, payment_id) values (${caseId}, ${paymentId})`,
+      );
+      try {
+        expect(await back(target.id)).toMatchObject({
+          ok: false,
+          refusal: { code: "dispute_open" },
+        });
+      } finally {
+        await db.execute(sql`delete from dispute_case_candidate where case_id = ${caseId}`);
+        await db.execute(sql`delete from dispute_case where id = ${caseId}`);
+      }
+    });
+
+    it("a move racing the hourly step leaves the lot in exactly one place", async () => {
+      for (let round = 0; round < 3; round += 1) {
+        const seller = await newSeller();
+        const { payoutId, sales } = await openWith(seller, [1_000]);
+        const target = await saleLine(sales[0] as string);
+        await sale({ seller, paidAt: "2026-11-03T10:00:00Z", hammer: 100 });
+        await Promise.all([move(payoutId, target.id), prepare(seller, "2026-12-02T10:00:00Z")]);
+        const rows = await db
+          .select()
+          .from(payoutLine)
+          .where(and(eq(payoutLine.paymentId, sales[0] as string), eq(payoutLine.kind, "sale")));
+        expect(rows).toHaveLength(1);
+        const open = await scheduled(seller);
+        expect(open).toHaveLength(1);
+        const total = (await linesOf(open[0]?.id as string))
+          .filter((l) => l.kind === "sale")
+          .reduce((n, l) => n + Number(l.amount), 0);
+        expect(Number(open[0]?.grossAmount)).toBe(total);
       }
     });
   });

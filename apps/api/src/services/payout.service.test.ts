@@ -57,6 +57,7 @@ function makeRepo(overrides: Partial<IPayoutRepository> = {}): IPayoutRepository
     lockOpenPayoutSlot: vi.fn().mockResolvedValue(undefined),
     listLegalEntityIdsWithHeldLines: vi.fn().mockResolvedValue([]),
     hasHeldLines: vi.fn().mockResolvedValue(false),
+    hasHeldSaleLine: vi.fn().mockResolvedValue(false),
     findOpenPayoutPosition: vi.fn().mockResolvedValue({ state: "none" }),
     sumSellerTermsOfPayout: vi.fn().mockResolvedValue(null),
     extendPeriodEnd: vi.fn().mockResolvedValue(undefined),
