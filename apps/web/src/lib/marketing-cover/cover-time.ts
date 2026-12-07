@@ -6,8 +6,10 @@ import {
   formatWeekday,
 } from "@auction/datetime";
 
+import { saleCloseLine } from "@auction/domain";
 import { formatCoverClock } from "@auction/marketing-ui/cover/cover-clock";
 import type { CoverTimeTick } from "@auction/marketing-ui/cover/cover-types";
+import type { SaleDeliveryMode } from "@auction/types";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -77,13 +79,26 @@ export function coverTimeLine(input: {
   now: Date;
   /** Run elsewhere: the moment is shown, never a LAX countdown. */
   external?: boolean;
+  deliveryMode?: SaleDeliveryMode;
+  /** The sale's room is running: lots stay open past their planned close. */
+  inRoomNow?: boolean;
+  /** The zone the sale quotes its times in; London when the sale names none. */
+  timeZone?: string;
 }): CoverTimeText | null {
   const { status, start, end, now, external } = input;
-  if (status === "active" && end && external) {
-    return { time: `Lots close from ${coverMoment(end, now)}` };
-  }
   if (status === "active" && end) {
-    return counting(`Lots close from ${coverMoment(end, now)}`, end, now, "left");
+    const close = saleCloseLine({
+      firstCloseAt: end,
+      now,
+      zone: input.timeZone ?? LONDON_TIME_ZONE,
+      deliveryMode: input.deliveryMode ?? "online",
+      inRoomNow: input.inRoomNow === true,
+      external: external === true,
+    });
+    if (!close) return null;
+    return close.ticksEverySecond
+      ? { time: close.text, timeTick: { endsAt: end.toISOString(), template: "Closes in {words}" } }
+      : { time: close.text };
   }
   if (status === "scheduled" && start) {
     return counting(`Opens ${coverMoment(start, now)}`, start, now, "in");

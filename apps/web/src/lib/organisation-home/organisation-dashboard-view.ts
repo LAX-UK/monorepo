@@ -2,6 +2,7 @@ import { CLIENT_ROUTES, teamHref } from "@/lib/navigation/client-routes";
 import { organisationFirstRunCopy } from "@/lib/presenters/organisation-state/organisation-state-copy";
 import { opensLine } from "@/lib/time/opens-line";
 import { formatDateInline, formatKpiMoney, formatMoney } from "@/lib/ui/format";
+import { LONDON_TIME_ZONE } from "@auction/datetime";
 import {
   CONSIGNMENT_PROGRESS_STAGES,
   type DashboardTile,
@@ -12,6 +13,7 @@ import {
   type OrganisationDashboardModel,
   type OrganisationHomeFirstRunKey,
   type UpcomingSaleFigure,
+  saleCloseLine,
 } from "@auction/domain";
 import { salePath } from "@auction/types";
 import { CONSIGNMENT_STAGE_LABEL, consignmentStageHref } from "./consignment-stage-links";
@@ -220,14 +222,28 @@ export function dashboardTileView(tile: DashboardTile, ctx: Ctx): DashboardTileV
   };
 }
 
-/** A live sale says when it closes; one still to open says when it opens, by the one time rule. */
+/**
+ * A live sale says when it closes, by the one close-line rule; one still to open says when it
+ * opens, by the one time rule. The figures carry no delivery mode, so a live sale is worded as
+ * online: a room sale in progress reads "Lots closing now", never "Closes now".
+ */
 function saleTiming(
   sale: UpcomingSaleFigure,
   now: Date,
 ): Pick<UpcomingSaleView, "timing" | "dateTime"> {
-  const target = sale.live ? sale.endsAt : sale.startsAt;
-  const { label, value } = opensLine(target, now, sale.live ? "Closes" : "Opens");
-  return { timing: `${label} ${value}`, dateTime: target.toISOString() };
+  if (sale.live) {
+    const close = saleCloseLine({
+      firstCloseAt: sale.endsAt,
+      now,
+      zone: LONDON_TIME_ZONE,
+      deliveryMode: "online",
+      inRoomNow: false,
+      external: false,
+    });
+    return { timing: close?.text ?? "", dateTime: sale.endsAt.toISOString() };
+  }
+  const { label, value } = opensLine(sale.startsAt, now);
+  return { timing: `${label} ${value}`, dateTime: sale.startsAt.toISOString() };
 }
 
 function upcomingSaleView(sale: UpcomingSaleFigure, own: boolean, now: Date): UpcomingSaleView {

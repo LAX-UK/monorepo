@@ -5,6 +5,7 @@ import type {
   IPublicLotResultReader,
   ISaleChannelReader,
   ISaleRepository,
+  ISaleroomRunningReader,
 } from "@auction/persistence/interfaces";
 import type { LotSummary, Sale, StaffRoles } from "@auction/types";
 import {
@@ -22,6 +23,7 @@ import { presentLotsForPublic } from "../lib/public-lot-result.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type { ISaleResultsSummaryService } from "./sale-results-summary.service.js";
+import { withRoomSessions } from "./sale-room-session-tag.js";
 import {
   applySellingPlatforms,
   loadDraftOwnerships,
@@ -70,6 +72,8 @@ export class SaleListReadService implements ISaleListReadService {
     private readonly invoicedSalePrices: IInvoicedSalePriceReader | null = null,
     /** Builds the staff state facts for a staff read. */
     private readonly staffStateFacts: ISaleStaffStateFactsService | null = null,
+    /** Tells a sale running in the room from one whose close has stalled. Unset: no tag. */
+    private readonly roomSessions: ISaleroomRunningReader | null = null,
   ) {}
 
   /** The staff state facts of one sale, by the same build as a list row, so the two never differ. */
@@ -112,7 +116,10 @@ export class SaleListReadService implements ISaleListReadService {
     const listed = await this.saleRepo.list(queryFilter);
     // One ownership read serves the platform tags and, for staff, the state facts.
     const ownerships = await loadDraftOwnerships(this.saleChannelReader, listed);
-    const sales = applySellingPlatforms(ownerships, listed);
+    const sales = await withRoomSessions(
+      this.roomSessions,
+      applySellingPlatforms(ownerships, listed),
+    );
     if (sales.length === 0) return { data: [] };
     const staffReads =
       canPreview && this.staffStateFacts

@@ -22,7 +22,17 @@ const liveNow: LiveNowVM = {
   tabs: ["a", "b", "c"].map((id) => ({
     saleId: id,
     title: `Sale ${id}`,
-    closes: "Closes in 2 days",
+    close: {
+      text: "Closes in 2 days",
+      icon: "clock" as const,
+      spec: {
+        firstCloseAt: "2026-11-03T12:00:00.000Z",
+        zone: "Europe/London",
+        deliveryMode: "online" as const,
+        inRoomNow: false,
+        external: false,
+      },
+    },
     hang: hang(id),
   })),
 };

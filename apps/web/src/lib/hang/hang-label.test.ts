@@ -78,6 +78,12 @@ describe("hangLabelModel", () => {
     });
   });
 
+  it("tells no date for a live lot whose planned close has passed, never Closes now", () => {
+    const model = hangLabelModel(hangLot({ endTime: new Date("2026-10-31T10:00:00.000Z") }), ctx);
+    expect(model.notes).toEqual([]);
+    expect(model.live).toBeDefined();
+  });
+
   it("says Starting bid until a bid is placed", () => {
     expect(hangLabelModel(hangLot(), ctx).price).toEqual({
       qualifier: "Starting bid",

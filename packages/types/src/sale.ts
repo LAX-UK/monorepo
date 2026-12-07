@@ -155,6 +155,11 @@ export type Sale = {
   /** When the sale first left draft; null until then. The time zone is fixed from this moment. */
   firstPublishedAt?: Date | null;
   status: SaleStatus;
+  /**
+   * Set on public list reads of an active room or hybrid sale whose saleroom session is live or
+   * paused: the sale is running in the room, and its lots stay open past their planned close.
+   */
+  inRoomNow?: boolean;
   /** Set on public reads of draft sales (the only status ATG can own). */
   sellingPlatform?: AtgOwnershipState;
   /** With `sellingPlatform: "atg"`: whether bidding is open or closed on the White Label. */

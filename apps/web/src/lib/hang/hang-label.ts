@@ -73,7 +73,11 @@ function endedLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceAnd
 
 function biddingLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceAndNotes {
   const live = { lotId: lot.id, currency };
-  const closes = `Closes ${formatMoment(lot.endTime, LONDON_TIME_ZONE, ctx.now, { inSentence: true })}`;
+  // A close that has passed is not "Closes 17 Nov": the lot is still open, and no date is told.
+  const closes =
+    lot.endTime.getTime() > ctx.now.getTime()
+      ? [`Closes ${formatMoment(lot.endTime, LONDON_TIME_ZONE, ctx.now, { inSentence: true })}`]
+      : [];
   if (lot.status === "active") {
     return {
       price: {
@@ -83,7 +87,7 @@ function biddingLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceA
           currency,
         ),
       },
-      notes: [closes],
+      notes: closes,
       live,
     };
   }

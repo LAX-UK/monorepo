@@ -87,6 +87,30 @@ describe("tab labels", () => {
   it("tells days and hours within a week and a date one millisecond beyond it", () => {
     expect(label(2 * DAY + 3 * 3_600_000)).toBe("Sale a, closes in 2 days 3 hours");
     expect(label(WEEK_MS)).toBe("Sale a, closes in 7 days");
-    expect(label(WEEK_MS + 1)).toBe("Sale a, closes Sun 8 Nov, 12:00 GMT");
+    expect(label(WEEK_MS + 1)).toBe("Sale a, lots close from Sun 8 Nov, 12:00 GMT");
+  });
+
+  it("counts seconds in the final hour", () => {
+    expect(label(42 * 60_000 + 8_000)).toBe("Sale a, closes in 42 minutes 8 seconds");
+  });
+
+  it("says lots are closing now once the first close has passed, never closes now", () => {
+    expect(label(-21 * DAY)).toBe("Sale a, lots closing now");
+  });
+
+  it("says a hybrid sale with its room running is in the room now", () => {
+    const room = liveSale("a", -21 * DAY);
+    room.sale = { ...room.sale, deliveryMode: "hybrid", inRoomNow: true };
+    const vm = build([room, liveSale("b", 30 * DAY)], "a");
+    const tab = vm?.tabs[0];
+    expect(tab?.close).toMatchObject({ text: "In the room now", icon: "room" });
+    expect(tab ? liveTabName(tab) : null).toBe("Sale a, in the room now");
+  });
+
+  it("gives a sale run on ATG a date only", () => {
+    const atg = liveSale("a", 42 * 60_000);
+    atg.sale = { ...atg.sale, sellingPlatform: "atg" };
+    const tab = build([atg, liveSale("b", 30 * DAY)], "a")?.tabs[0];
+    expect(tab?.close?.text).toBe("Lots close from Sun 1 Nov, 12:42 GMT");
   });
 });

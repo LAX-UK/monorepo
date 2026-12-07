@@ -47,6 +47,11 @@ describe("opensLine", () => {
     expect(opensLine(at(D), now, "Preview opens").label).toBe("Preview opens in");
   });
 
+  it("takes no closing prefix, so a close can never read now", () => {
+    // @ts-expect-error a close is worded by saleCloseLine, not by opensLine
+    opensLine(at(-1), now, "Closes");
+  });
+
   it("says now once it has opened", () => {
     expect(opensLine(at(-1), now)).toEqual({ label: "Opens", value: "now" });
   });

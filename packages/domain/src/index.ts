@@ -1481,6 +1481,11 @@ export {
   type CountingDisplay,
 } from "./time/countdown-policy.js";
 export {
+  saleCloseLine,
+  type SaleCloseLine,
+  type SaleCloseLineInput,
+} from "./time/sale-close-line.js";
+export {
   countdownTiles,
   formatCountdownClock,
   formatCountdownCompact,

@@ -131,6 +131,8 @@ function toSaleVM(
     title: sale.title,
     status,
     deliveryMode: sale.deliveryMode,
+    timeZone: sale.timeZone,
+    ...(sale.inRoomNow ? { inRoomNow: true as const } : {}),
     startsAt: toDisplayDate(sale.startTime),
     endsAt: toDisplayDate(sale.endTime),
     lotCount: row.lotCount,

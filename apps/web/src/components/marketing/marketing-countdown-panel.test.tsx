@@ -24,7 +24,7 @@ function renderClosing(offsetMs: number) {
 describe("MarketingCountdownPanel beyond a week", () => {
   it("tells the date, not tiles, a moment past seven days", () => {
     renderClosing(7 * DAY + 1000);
-    expect(screen.getByText("Sun 8 Nov, 12:00 GMT")).toBeTruthy();
+    expect(screen.getByText("Lots close from Sun 8 Nov, 12:00 GMT")).toBeTruthy();
     expect(screen.queryByText("Days")).toBeNull();
   });
 

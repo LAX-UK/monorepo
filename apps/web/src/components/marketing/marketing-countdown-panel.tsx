@@ -18,6 +18,7 @@ import { useActiveSaleCountdownEndIso } from "@/lib/sale/use-active-sale-countdo
 import { opensLine } from "@/lib/time/opens-line";
 import { useCountdownTick } from "@/lib/time/use-clock";
 import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
+import { saleCloseLine } from "@auction/domain";
 import type { SaleDeliveryMode } from "@auction/types";
 import { LiveDot } from "@auction/ui/components/live-dot";
 import { LabelCaps } from "@auction/ui/components/typography";
@@ -151,20 +152,31 @@ export function MarketingCountdownPanel({
     effectiveEndIso != null
   ) {
     const target = new Date(endMs);
-    const line =
-      nowMs != null
-        ? opensLine(target, new Date(nowMs), label.replace(/ in$/, ""))
-        : {
-            label: label.replace(/ in$/, ""),
-            value: formatWhen(target, LONDON_TIME_ZONE, new Date()),
-          };
+    const at = new Date(nowMs ?? Date.now());
+    // A sale closing beyond a week is told by the one close-line rule; an opening by the opens rule.
+    const closing = showLiveDot
+      ? saleCloseLine({
+          firstCloseAt: target,
+          now: at,
+          zone: LONDON_TIME_ZONE,
+          deliveryMode: deliveryMode ?? "online",
+          inRoomNow: false,
+          external: false,
+        })
+      : null;
+    const opening = opensLine(target, at);
+    const line = closing
+      ? { label: "", value: closing.text }
+      : nowMs != null
+        ? opening
+        : { label: opening.label, value: formatWhen(target, LONDON_TIME_ZONE, at) };
     return (
       <div className={cn("text-left", className)}>
         <p className="font-body text-base text-on-surface">
-          <span className="text-on-surface-variant">{line.label} </span>
+          {line.label ? <span className="text-on-surface-variant">{line.label} </span> : null}
           <time
             dateTime={effectiveEndIso}
-            aria-label={`${line.label} ${line.value}`}
+            aria-label={`${line.label} ${line.value}`.trim()}
             className="font-semibold tabular-nums"
             suppressHydrationWarning
           >

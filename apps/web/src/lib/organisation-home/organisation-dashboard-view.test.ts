@@ -183,6 +183,20 @@ describe("sections", () => {
     });
   });
 
+  it("says lots are closing now once a live sale's first close has passed", () => {
+    const sale = view("owner", {
+      ...FIGURES,
+      upcomingSales: [
+        {
+          ...(FIGURES.upcomingSales?.[0] as NonNullable<DashboardFigures["upcomingSales"]>[number]),
+          live: true,
+          endsAt: new Date("2026-10-20T10:00:00Z"),
+        },
+      ],
+    }).upcomingSales[0];
+    expect(sale?.timing).toBe("Lots closing now");
+  });
+
   it("counts a consignor's works as theirs, and the organisation's as works", () => {
     expect(view("consignor").upcomingSales[0]?.works).toBe("2 of your works");
     expect(view("owner").upcomingSales[0]?.works).toBe("2 works");

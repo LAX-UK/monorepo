@@ -48,6 +48,10 @@ export type BidCoverSaleVM = {
   title: string;
   status: CoverSaleStatus;
   deliveryMode: SaleDeliveryMode;
+  /** The zone the sale quotes its times in. London when absent. */
+  timeZone?: string;
+  /** The saleroom session is live or paused: the sale reads "In the room now". */
+  inRoomNow?: true;
   startsAt: Date | null;
   endsAt: Date | null;
   lotCount: number;
@@ -199,6 +203,9 @@ export function toBidCoverSlide(
     end: sale.endsAt,
     now: context.now,
     external: sale.external === true,
+    deliveryMode: sale.deliveryMode,
+    inRoomNow: sale.inRoomNow === true,
+    ...(sale.timeZone ? { timeZone: sale.timeZone } : {}),
   });
   const pill = sale.externalPill;
   const credit = creditFor(sale, photo);

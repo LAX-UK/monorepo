@@ -1,5 +1,6 @@
 "use client";
 
+import { SaleCloseLine } from "@/components/marketing/sale-close-line";
 import { type LiveNowVM, liveTabName } from "@/lib/hang/live-now";
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import { defaultLiveTab } from "@auction/domain";
@@ -53,7 +54,7 @@ export function HomeLiveNowSection({
         items={liveNow.tabs.map((tab) => ({
           id: tab.saleId,
           label: tab.title,
-          detail: tab.closes,
+          detail: tab.close ? <SaleCloseLine close={tab.close} /> : undefined,
           name: liveTabName(tab),
           panel: (
             <MarketingHang
