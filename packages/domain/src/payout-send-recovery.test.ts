@@ -16,7 +16,7 @@ describe("judgeUnresolvedTransfer", () => {
     expect(
       judgeUnresolvedTransfer({
         status: "outcome_unknown",
-        writtenAt: ago(UNKNOWN_EXPIRES_AFTER_MS * 3),
+        unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS * 3),
         lookup: "found",
         now: NOW,
       }),
@@ -27,7 +27,7 @@ describe("judgeUnresolvedTransfer", () => {
     expect(
       judgeUnresolvedTransfer({
         status: "outcome_unknown",
-        writtenAt: ago(UNKNOWN_ALERT_AFTER_MS - 1),
+        unresolvedSince: ago(UNKNOWN_ALERT_AFTER_MS - 1),
         lookup: "not_found",
         now: NOW,
       }),
@@ -38,7 +38,7 @@ describe("judgeUnresolvedTransfer", () => {
     expect(
       judgeUnresolvedTransfer({
         status: "outcome_unknown",
-        writtenAt: ago(UNKNOWN_ALERT_AFTER_MS),
+        unresolvedSince: ago(UNKNOWN_ALERT_AFTER_MS),
         lookup: "not_found",
         now: NOW,
       }),
@@ -48,9 +48,12 @@ describe("judgeUnresolvedTransfer", () => {
   it("gives up only after a full period of Stripe showing nothing", () => {
     const base = { status: "outcome_unknown", lookup: "not_found", now: NOW } as const;
     expect(
-      judgeUnresolvedTransfer({ ...base, writtenAt: ago(UNKNOWN_EXPIRES_AFTER_MS - 1) }).expire,
+      judgeUnresolvedTransfer({ ...base, unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS - 1) })
+        .expire,
     ).toBe(false);
-    expect(judgeUnresolvedTransfer({ ...base, writtenAt: ago(UNKNOWN_EXPIRES_AFTER_MS) })).toEqual({
+    expect(
+      judgeUnresolvedTransfer({ ...base, unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS) }),
+    ).toEqual({
       adopt: false,
       expire: true,
       alert: false,
@@ -62,7 +65,7 @@ describe("judgeUnresolvedTransfer", () => {
     (lookup) => {
       const out = judgeUnresolvedTransfer({
         status: "outcome_unknown",
-        writtenAt: ago(UNKNOWN_EXPIRES_AFTER_MS * 5),
+        unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS * 5),
         lookup,
         now: NOW,
       });
@@ -74,7 +77,7 @@ describe("judgeUnresolvedTransfer", () => {
     expect(
       judgeUnresolvedTransfer({
         status: "pending",
-        writtenAt: ago(UNKNOWN_EXPIRES_AFTER_MS * 5),
+        unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS * 5),
         lookup: "not_found",
         now: NOW,
       }).expire,

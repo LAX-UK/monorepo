@@ -506,7 +506,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
           .select({
             total: sql<number>`count(*)::int`,
             scheduled: sql<number>`count(*) filter (where ${payout.status} = 'scheduled')::int`,
-            inTransit: sql<number>`count(*) filter (where ${payout.status} in ('sending', 'in_transit'))::int`,
+            inTransit: sql<number>`count(*) filter (where ${payout.status} = 'in_transit')::int`,
             paid: sql<number>`count(*) filter (where ${payout.status} = 'paid')::int`,
             failed: sql<number>`count(*) filter (where ${payout.status} = 'failed')::int`,
             reversed: sql<number>`count(*) filter (where ${payout.status} = 'reversed')::int`,
@@ -528,7 +528,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
           .select({
             total: sql<number>`count(*)::int`,
             scheduled: sql<number>`count(*) filter (where ${payout.status} = 'scheduled')::int`,
-            inTransit: sql<number>`count(*) filter (where ${payout.status} in ('sending', 'in_transit'))::int`,
+            inTransit: sql<number>`count(*) filter (where ${payout.status} = 'in_transit')::int`,
             paid: sql<number>`count(*) filter (where ${payout.status} = 'paid')::int`,
             failed: sql<number>`count(*) filter (where ${payout.status} = 'failed')::int`,
             reversed: sql<number>`count(*) filter (where ${payout.status} = 'reversed')::int`,

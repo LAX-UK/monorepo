@@ -125,7 +125,7 @@ export class PayoutSendRecovery {
             payoutId: row.payoutId,
             disbursementId: row.id,
             amountMinor: row.amountMinor,
-            since: row.createdAt,
+            since: row.updatedAt,
           });
         }
       } catch (error) {

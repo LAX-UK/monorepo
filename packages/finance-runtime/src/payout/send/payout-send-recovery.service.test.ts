@@ -52,7 +52,8 @@ const row = (over: Record<string, unknown> = {}) => ({
   payoutId: "p1",
   status: "outcome_unknown",
   amountMinor: 9_500,
-  createdAt: new Date("2026-12-07T08:00:00Z"),
+  createdAt: new Date("2026-12-07T06:00:00Z"),
+  updatedAt: new Date("2026-12-07T08:00:00Z"),
   ...over,
 });
 

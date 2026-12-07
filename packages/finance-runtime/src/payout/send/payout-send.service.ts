@@ -32,13 +32,16 @@ import { announceBillDue } from "../payout-bill-due.js";
 import { recomputePayoutTotals } from "../payout-open.js";
 import type { IConnectAccountReadinessSync } from "../types.js";
 import {
+  EXTRA_TARGET,
   type SendContext,
   chargesToCheck,
   hasLegacyTransfer,
   liveAmounts,
   liveTransfers,
   otherLinesOf,
+  refusedThisRound,
   salesOf,
+  targetOf,
 } from "./payout-send-context.js";
 import { settlePaidIfConfirmed } from "./payout-send-paid.js";
 import {
@@ -161,11 +164,12 @@ export class PayoutSendService {
     const { payoutRepo, sendRepo, connectRepo } = this.deps;
     const payout = await payoutRepo.findById(payoutId);
     if (!payout) return null;
-    const [lines, disbursements, approvedLineIds, entity] = await Promise.all([
+    const [lines, disbursements, approvedLineIds, entity, sendRequestedAt] = await Promise.all([
       payoutRepo.listLines(payoutId),
       sendRepo.listStripeDisbursements(payoutId),
       sendRepo.listApprovedLineIds(payoutId),
       connectRepo.findLegalEntityById(payout.legalEntityId),
+      sendRepo.findSendRequestedAt(payoutId),
     ]);
     const paymentIds = [
       ...new Set(
@@ -184,6 +188,7 @@ export class PayoutSendService {
       lotLabelOfPayment,
       approvedLineIds,
       accountId: entity?.stripeConnectAccountId ?? null,
+      sendRequestedAt,
     };
   }
 
@@ -218,7 +223,16 @@ export class PayoutSendService {
     return remaining;
   }
 
-  private async planFor(stripe: Stripe, ctx: SendContext): Promise<TransferPlan> {
+  /**
+   * `freeRefused`: a person has just pressed pay or retry, which starts a new round, so a line
+   * refused earlier is sent again. Without it, a line refused in this round stays refused: only a
+   * person's press sends it again, never the sweep, the reconcile or another pass.
+   */
+  private async planFor(
+    stripe: Stripe,
+    ctx: SendContext,
+    options: { freeRefused: boolean },
+  ): Promise<TransferPlan> {
     const sales = salesOf(ctx);
     const chargeRemaining = await this.chargeRemaining(stripe, ctx, chargesToCheck(ctx, sales));
     const plan = planTransfers({
@@ -235,6 +249,14 @@ export class PayoutSendService {
           message:
             "This payout's figures don't add up to what its lines come to. Check it before paying.",
         },
+      };
+    }
+    if (plan.ok && !options.freeRefused) {
+      const refused = refusedThisRound(ctx);
+      return {
+        ...plan,
+        toSend: plan.toSend.filter((transfer) => !refused.has(transfer.lineId)),
+        extraToSendMinor: refused.has(EXTRA_TARGET) ? 0 : plan.extraToSendMinor,
       };
     }
     return plan;
@@ -282,7 +304,7 @@ export class PayoutSendService {
 
     let plan: TransferPlan;
     try {
-      plan = await this.planFor(stripe, ctx);
+      plan = await this.planFor(stripe, ctx, { freeRefused: true });
     } catch (error) {
       if (error instanceof ChargeLookupFailed) {
         return { ok: false, reason: "stripe_unreachable", message: UNREACHABLE };
@@ -413,27 +435,26 @@ export class PayoutSendService {
   async execute(payoutId: string): Promise<SendExecution> {
     const stripe = this.stripe;
     if (!stripe) return { state: "waiting", reason: "stripe_not_configured" };
-    let skipped = 0;
     // A line held mid-send changes the figures of the lines not yet sent: plan again. Each pass
     // either sends everything or holds a lot, so the number of passes is bounded by the lines.
     for (let pass = 0; pass < 200; pass += 1) {
       const ctx = await this.readContext(payoutId);
       if (!ctx || ctx.payout.status !== "sending") return { state: "not_sending" };
       if (!ctx.accountId) {
-        return await this.settle(ctx, { planRefusal: NO_ACCOUNT, skipped });
+        return await this.settle(ctx, { planRefusal: NO_ACCOUNT, planned: [] });
       }
       const resolved = await this.resolveWhatIsInFlight(stripe, ctx);
       if (resolved === "unreachable") return { state: "waiting", reason: "stripe_unreachable" };
       let plan: TransferPlan;
       try {
-        plan = await this.planFor(stripe, ctx);
+        plan = await this.planFor(stripe, ctx, { freeRefused: false });
       } catch (error) {
         if (error instanceof ChargeLookupFailed)
           return { state: "waiting", reason: "stripe_unreachable" };
         throw error;
       }
       if (!plan.ok) {
-        return await this.settle(ctx, { planRefusal: plan.refusal.message, skipped });
+        return await this.settle(ctx, { planRefusal: plan.refusal.message, planned: [] });
       }
       let held = false;
       for (const transfer of plan.toSend) {
@@ -443,17 +464,21 @@ export class PayoutSendService {
           break;
         }
         if (outcome === "stop") return { state: "waiting", reason: "stopped" };
-        if (outcome === "skipped") skipped += 1;
       }
       if (held) continue;
       if (plan.extraToSendMinor > 0) {
         const outcome = await this.sendExtra(stripe, ctx, plan.extraToSendMinor);
         if (outcome === "stop") return { state: "waiting", reason: "stopped" };
-        if (outcome === "skipped") skipped += 1;
       }
       const after = await this.readContext(payoutId);
       if (!after || after.payout.status !== "sending") return { state: "not_sending" };
-      return await this.settle(after, { planRefusal: null, skipped });
+      // What the plan wanted sent: settled by what has a transfer under the lock, never by a count
+      // kept here (another pass may have written a transfer this one skipped).
+      const planned = [
+        ...plan.toSend.map((transfer) => transfer.lineId),
+        ...(plan.extraToSendMinor > 0 ? [EXTRA_TARGET] : []),
+      ];
+      return await this.settle(after, { planRefusal: null, planned });
     }
     return { state: "waiting", reason: "too_many_passes" };
   }
@@ -713,7 +738,7 @@ export class PayoutSendService {
   async settleAsIs(payoutId: string): Promise<SendExecution> {
     const ctx = await this.readContext(payoutId);
     if (!ctx || ctx.payout.status !== "sending") return { state: "not_sending" };
-    return await this.settle(ctx, { planRefusal: null, skipped: 0 });
+    return await this.settle(ctx, { planRefusal: null, planned: [] });
   }
 
   // --- reconciling a transfer whose outcome is unknown -----------------------------------------------
@@ -749,7 +774,8 @@ export class PayoutSendService {
     );
     const judgement = judgeUnresolvedTransfer({
       status: "outcome_unknown",
-      writtenAt: row.createdAt,
+      // Unknown since the answer was lost, which is when the row last changed, not when it was written.
+      unresolvedSince: row.updatedAt,
       lookup: lookup.kind,
       now,
     });
@@ -778,7 +804,7 @@ export class PayoutSendService {
   /** The last transaction: the payout takes the status its transfers give it. */
   private async settle(
     seen: SendContext,
-    input: { planRefusal: string | null; skipped: number },
+    input: { planRefusal: string | null; planned: string[] },
   ): Promise<SendExecution> {
     const { runner } = this.deps;
     const result = await runner.runInTransaction(async (tx): Promise<SendExecution> => {
@@ -797,7 +823,9 @@ export class PayoutSendService {
           attempt: row.attempt,
           failureCode: failureCodeOf(row.failureReason),
         })),
-        unsentCount: input.skipped,
+        // A transfer the plan wanted that has no row at all, read under the lock.
+        unsentCount: input.planned.filter((target) => !rows.some((row) => targetOf(row) === target))
+          .length,
         planRefusal: input.planRefusal,
       });
       if (outcome.status === "sending") {

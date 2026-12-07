@@ -978,6 +978,11 @@ export const WORKER_READ_TABLES = [
   "delivery_quote",
   "dispute_case",
   "dispute_case_candidate",
+  /**
+   * A buyer refund Stripe has not finished (migration 0376). Whether a lot may still be paid, or a
+   * held lot may join a payout, reads it. Read only: the API's refund watch writes it.
+   */
+  "stripe_refund_watch",
   /** Payout money records and statements: read only until the worker's own writer is added. */
   ...API_PAYOUT_RECORD_TABLES,
   ...API_PAYOUT_STATEMENT_TABLES,

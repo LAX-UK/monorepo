@@ -22,8 +22,8 @@ export type UnresolvedLookup = "found" | "not_found" | "blocked" | "lookup_faile
 
 export type UnresolvedTransferFacts = {
   status: "pending" | "outcome_unknown";
-  /** When its row was written: the request cannot have been sent before this. */
-  writtenAt: Date;
+  /** Since when its outcome has been unknown: when its row was last changed, never when it was first written. */
+  unresolvedSince: Date;
   lookup: UnresolvedLookup;
   now: Date;
 };
@@ -42,7 +42,7 @@ export type UnresolvedJudgement = {
 };
 
 export function judgeUnresolvedTransfer(facts: UnresolvedTransferFacts): UnresolvedJudgement {
-  const age = facts.now.getTime() - facts.writtenAt.getTime();
+  const age = facts.now.getTime() - facts.unresolvedSince.getTime();
   if (facts.lookup === "found") return { adopt: true, expire: false, alert: false };
   const expire =
     facts.lookup === "not_found" &&

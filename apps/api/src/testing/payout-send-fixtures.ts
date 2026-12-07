@@ -9,7 +9,7 @@ import {
   payoutLine,
   stripeRefundWatch,
 } from "@auction/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import Stripe from "stripe";
 
 /** One transfer as the fake Stripe holds it. */
@@ -240,6 +240,27 @@ export class PayoutSendFixtures {
       amountPence: 1000,
       paymentId: sale.paymentId,
     });
+  }
+
+  /**
+   * Leaves nothing for a later test's sweep to pick up: every payout made here that is still being
+   * sent is closed as failed, and every transfer nobody answered is refused.
+   */
+  async quiet(): Promise<void> {
+    if (this.payoutIds.length === 0) return;
+    await this.db
+      .update(payoutDisbursement)
+      .set({ status: "failed" })
+      .where(
+        and(
+          inArray(payoutDisbursement.payoutId, this.payoutIds),
+          inArray(payoutDisbursement.status, ["pending", "outcome_unknown"]),
+        ),
+      );
+    await this.db
+      .update(payout)
+      .set({ status: "failed" })
+      .where(and(inArray(payout.id, this.payoutIds), eq(payout.status, "sending")));
   }
 
   async cleanup(): Promise<void> {

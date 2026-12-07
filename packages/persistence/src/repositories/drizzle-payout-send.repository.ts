@@ -176,6 +176,13 @@ export class DrizzlePayoutSendRepository implements IPayoutSendRepository {
     return new Set(rows.map((row) => row.line_id));
   }
 
+  async findSendRequestedAt(payoutId: string): Promise<Date | null> {
+    const [row] = await this.rows<{ at: Date | string | null }>(
+      sql`SELECT send_requested_at AS at FROM payout WHERE id = ${payoutId}::uuid`,
+    );
+    return row?.at ? new Date(row.at) : null;
+  }
+
   async listUnresolvedDisbursements(
     pendingBefore: Date,
     limit: number,

@@ -208,6 +208,17 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
+  it("reads the refund watch a payout send checks before paying a lot, and never writes it", async () => {
+    await withWorkerClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        ["stripe_refund_watch"],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expectTablePrivileges(rows, (row) => row.privilege === "SELECT");
+    });
+  });
+
   it("records a transfer's answer in the columns an answer changes and no others", async () => {
     await withWorkerClient(async (client) => {
       const columns = await client.query<{ column_name: string }>(
