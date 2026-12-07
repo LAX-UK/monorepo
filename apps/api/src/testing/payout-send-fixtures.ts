@@ -115,6 +115,9 @@ export class FakeStripe {
   };
 }
 
+const SALE_GROSS_POUNDS = 100;
+const SALE_FEE_POUNDS = 5;
+
 export type SeededSale = { paymentId: string; lineId: string; chargeId: string };
 
 export type SeededPayout = {
@@ -137,8 +140,11 @@ export class PayoutSendFixtures {
     readonly run: string,
   ) {}
 
-  /** A scheduled payout of one seller with a sale of £100.00 (net £95.00) for each amount given. */
-  async payoutWithSales(amountsPounds: number[] = [100]): Promise<SeededPayout> {
+  /**
+   * A scheduled payout of one seller with `count` sales, each of £100.00 with £5.00 kept by LAX, so
+   * each is paid £95.00.
+   */
+  async payoutWithSales(count = 1): Promise<SeededPayout> {
     const { db } = this;
     const sellerId = randomUUID();
     const buyerId = randomUUID();
@@ -155,17 +161,18 @@ export class PayoutSendFixtures {
     this.sellerIds.push(sellerId);
     this.buyerIds.push(buyerId);
     const now = new Date();
-    const total = amountsPounds.reduce((sum, a) => sum + a, 0);
+    const gross = count * SALE_GROSS_POUNDS;
+    const fee = count * SALE_FEE_POUNDS;
     const [created] = await db
       .insert(payout)
       .values({
         legalEntityId: sellerId,
         periodStart: new Date(0),
         periodEnd: now,
-        grossAmount: total.toFixed(2),
-        platformFee: (total * 0.05).toFixed(2),
+        grossAmount: gross.toFixed(2),
+        platformFee: fee.toFixed(2),
         stripeFee: "0.00",
-        netAmount: (total * 0.95).toFixed(2),
+        netAmount: (gross - fee).toFixed(2),
         currency: "GBP",
         status: "scheduled",
       })
@@ -173,7 +180,7 @@ export class PayoutSendFixtures {
     const payoutId = created?.id as string;
     this.payoutIds.push(payoutId);
     const sales: SeededSale[] = [];
-    for (const [i, pounds] of amountsPounds.entries()) {
+    for (let i = 0; i < count; i += 1) {
       const lotId = randomUUID();
       await db.insert(lot).values({
         id: lotId,
@@ -200,8 +207,8 @@ export class PayoutSendFixtures {
           buyerId: this.userId,
           buyerLegalEntityId: buyerId,
           sellerLegalEntityId: sellerId,
-          amount: pounds.toFixed(2),
-          platformFee: (pounds * 0.05).toFixed(2),
+          amount: SALE_GROSS_POUNDS.toFixed(2),
+          platformFee: SALE_FEE_POUNDS.toFixed(2),
           status: "captured",
           stripeChargeId: chargeId,
         })
@@ -211,7 +218,7 @@ export class PayoutSendFixtures {
         .values({
           payoutId,
           paymentId: paid?.id as string,
-          amount: pounds.toFixed(2),
+          amount: SALE_GROSS_POUNDS.toFixed(2),
           kind: "sale",
         })
         .returning({ id: payoutLine.id });

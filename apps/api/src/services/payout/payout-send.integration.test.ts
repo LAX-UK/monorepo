@@ -102,7 +102,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
     (await db.select().from(payout).where(eq(payout.id, payoutId)))[0];
 
   it("sends one transfer per sale, each from its own charge, and the payout is in transit", async () => {
-    const seeded = await fixtures.payoutWithSales([100, 100, 100]);
+    const seeded = await fixtures.payoutWithSales(3);
     const stripe = stripeFor(seeded);
     const { service } = buildSendService(db, stripe);
 
@@ -134,7 +134,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("is paid once Stripe has confirmed every transfer, whatever order the events come in", async () => {
-    const seeded = await fixtures.payoutWithSales([100, 100]);
+    const seeded = await fixtures.payoutWithSales(2);
     const stripe = stripeFor(seeded);
     const { service, confirmation } = buildSendService(db, stripe);
     await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
@@ -172,7 +172,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("makes each transfer once when two presses race, and one is turned away", async () => {
-    const seeded = await fixtures.payoutWithSales([100, 100]);
+    const seeded = await fixtures.payoutWithSales(2);
     const stripe = stripeFor(seeded);
     stripe.delayMs = 30;
     const first = buildSendService(db, stripe).service;
@@ -191,7 +191,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("makes each transfer once when the send runs twice at once, with no deadlock", async () => {
-    const seeded = await fixtures.payoutWithSales([100, 100, 100]);
+    const seeded = await fixtures.payoutWithSales(3);
     const stripe = stripeFor(seeded);
     stripe.delayMs = 20;
     const { service } = buildSendService(db, stripe);
@@ -209,7 +209,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("finds a transfer whose answer was lost, and never sends it again", async () => {
-    const seeded = await fixtures.payoutWithSales([100, 100]);
+    const seeded = await fixtures.payoutWithSales(2);
     const stripe = stripeFor(seeded);
     // Stripe makes the first transfer and the answer never arrives.
     let lost = false;
@@ -241,7 +241,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("leaves a transfer Stripe never received unknown, and sends nothing under a new key", async () => {
-    const seeded = await fixtures.payoutWithSales([100]);
+    const seeded = await fixtures.payoutWithSales(1);
     const stripe = stripeFor(seeded);
     stripe.behave = () => "drop_request";
     const { service } = buildSendService(db, stripe);
@@ -258,7 +258,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("resumes a transfer written but never asked for, under its own key", async () => {
-    const seeded = await fixtures.payoutWithSales([100]);
+    const seeded = await fixtures.payoutWithSales(1);
     const stripe = stripeFor(seeded);
     const { service } = buildSendService(db, stripe);
     await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
@@ -284,7 +284,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("keeps the lines sent when another is refused, then sends only that line on retry", async () => {
-    const seeded = await fixtures.payoutWithSales([100, 100, 100]);
+    const seeded = await fixtures.payoutWithSales(3);
     const stripe = stripeFor(seeded);
     const refusedLine = [...seeded.sales].map((s) => s.lineId).sort()[1] as string;
     let refuseOnce = true;
@@ -326,7 +326,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("refuses a payout with a sale the buyer paid outside Stripe, creating nothing", async () => {
-    const seeded = await fixtures.payoutWithSales([100]);
+    const seeded = await fixtures.payoutWithSales(1);
     const stripe = stripeFor(seeded);
     const { service } = buildSendService(db, stripe);
     // The buyer paid by hand: no charge, no intent, no group.
@@ -349,7 +349,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("holds a lot whose buyer refund began after the press, and pays the rest", async () => {
-    const seeded = await fixtures.payoutWithSales([100, 100]);
+    const seeded = await fixtures.payoutWithSales(2);
     const stripe = stripeFor(seeded);
     const { service } = buildSendService(db, stripe);
     await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
@@ -377,7 +377,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("refuses a line its charge can no longer fund, after a refund, rather than ask Stripe", async () => {
-    const seeded = await fixtures.payoutWithSales([100]);
+    const seeded = await fixtures.payoutWithSales(1);
     const stripe = stripeFor(seeded);
     const { service } = buildSendService(db, stripe);
     // Half the charge was refunded: it can fund £50.00 of the £95.00 owed.
@@ -394,7 +394,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("tells the single-transfer path that a payout already has per-line transfers", async () => {
-    const seeded = await fixtures.payoutWithSales([100]);
+    const seeded = await fixtures.payoutWithSales(1);
     const stripe = stripeFor(seeded);
     const { service } = buildSendService(db, stripe);
     await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
@@ -406,7 +406,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   });
 
   it("does not deadlock with a refund that takes the payment, the slot and the payout in its order", async () => {
-    const seeded = await fixtures.payoutWithSales([100, 100]);
+    const seeded = await fixtures.payoutWithSales(2);
     const stripe = stripeFor(seeded);
     stripe.delayMs = 10;
     const { service, runner } = buildSendService(db, stripe);
