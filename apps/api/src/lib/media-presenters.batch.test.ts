@@ -1,6 +1,6 @@
-import type { Lot } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
-import { presentLotsImages } from "./media-presenters.js";
+import { presentLotsImages, presentSalesWithLotsImages } from "./media-presenters.js";
 
 function lot(id: string, images: string[]): Lot {
   return {
@@ -37,5 +37,50 @@ describe("presentLotsImages batching", () => {
     expect(resolveManyUnique.mock.calls[0]?.[0]?.sort()).toEqual(["k1", "k2", "k3"]);
     expect(lookupByKeys).toHaveBeenCalledTimes(1);
     expect(lookupByKeys.mock.calls[0]?.[0]?.sort()).toEqual(["k1", "k2", "k3"]);
+  });
+
+  it("looks assets up once even when the batch finds none", async () => {
+    const resolveManyUnique = vi.fn(async (keys: string[]) => new Map(keys.map((k) => [k, k])));
+    const lookupByKeys = vi.fn(async () => new Map());
+    const buildGalleryImages = vi.fn(async () => undefined);
+    const buildGalleryImagesWithLookup = vi.fn(() => undefined);
+    const enricher = { lookupByKeys, buildGalleryImages, buildGalleryImagesWithLookup };
+
+    const out = await presentLotsImages(
+      { resolveManyUnique } as never,
+      [lot("a", ["k1"]), lot("b", ["k2"]), lot("c", ["k3"])],
+      enricher as never,
+    );
+
+    expect(out).toHaveLength(3);
+    expect(lookupByKeys).toHaveBeenCalledTimes(1);
+    expect(buildGalleryImages).not.toHaveBeenCalled();
+  });
+
+  it("looks sales, previews and extras up once when the batch finds no assets", async () => {
+    const resolveManyUnique = vi.fn(async (keys: string[]) => new Map(keys.map((k) => [k, k])));
+    const lookupByKeys = vi.fn(async () => new Map());
+    const buildGalleryImages = vi.fn(async () => undefined);
+    const enricher = {
+      lookupByKeys,
+      buildGalleryImages,
+      buildGalleryImagesWithLookup: vi.fn(() => undefined),
+      buildCoverSlotAssets: vi.fn(async () => new Map()),
+    };
+    const sales = ["s1", "s2"].map((id) => ({ id, coverImages: [`c-${id}`] }) as unknown as Sale);
+
+    const out = await presentSalesWithLotsImages(
+      { resolveManyUnique } as never,
+      sales.map((sale) => ({
+        sale,
+        lots: [lot(`l-${sale.id}`, [`p-${sale.id}`])],
+        extras: [{ images: [`t-${sale.id}`] }],
+      })),
+      enricher as never,
+    );
+
+    expect(out[1]?.extras).toEqual([{ images: ["t-s2"] }]);
+    expect(lookupByKeys).toHaveBeenCalledTimes(1);
+    expect(buildGalleryImages).not.toHaveBeenCalled();
   });
 });

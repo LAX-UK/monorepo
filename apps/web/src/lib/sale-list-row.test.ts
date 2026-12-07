@@ -134,6 +134,76 @@ describe("parseResultsSummary", () => {
     ).toMatchObject({ state: "final", lotCount: 24, soldCount: 18, topLot: { lotId: "l1" } });
   });
 
+  it("reads the top lots, keeping an ATG lot's missing price null", () => {
+    const summary = parseResultsSummary({
+      state: "final",
+      lotCount: 3,
+      soldCount: 2,
+      currency: "GBP",
+      totalWithPremium: null,
+      topLot: null,
+      soldAtLaxAuctions: true,
+      topLots: [
+        { lotId: "a", lotNumber: 1, title: "Estuary", images: ["https://cdn.test/a"], price: null },
+        {
+          lotId: "b",
+          lotNumber: 2,
+          title: "Harbour",
+          images: [],
+          price: { amountMinor: 125000, currency: "GBP" },
+        },
+        { title: "no id" },
+      ],
+      endedAt: "2026-10-15T20:00:00.000Z",
+    });
+    expect(summary).toMatchObject({
+      soldAtLaxAuctions: true,
+      topLots: [
+        { lotId: "a", lotNumber: 1, images: ["https://cdn.test/a"], price: null },
+        { lotId: "b", price: { amountMinor: 125000, currency: "GBP" } },
+      ],
+    });
+    expect(summary?.state === "final" && summary.topLots).toHaveLength(2);
+  });
+
+  it("treats a final summary with no close time or currency as no summary", () => {
+    const base = {
+      state: "final",
+      lotCount: 1,
+      soldCount: 1,
+      totalWithPremium: "100.00",
+      topLot: null,
+    };
+    expect(parseResultsSummary({ ...base, currency: "GBP" })).toBeNull();
+    expect(parseResultsSummary({ ...base, endedAt: "2026-10-15T20:00:00.000Z" })).toBeNull();
+  });
+
+  it("drops a top lot with an empty lot id", () => {
+    const summary = parseResultsSummary({
+      state: "final",
+      lotCount: 1,
+      soldCount: 1,
+      currency: "GBP",
+      totalWithPremium: "100.00",
+      topLot: { lotId: "", priceWithPremium: "100.00" },
+      endedAt: "2026-10-15T20:00:00.000Z",
+    });
+    expect(summary).toMatchObject({ state: "final", topLot: null });
+  });
+
+  it("reads an older payload with no top lots as an empty list", () => {
+    const summary = parseResultsSummary({
+      state: "final",
+      lotCount: 1,
+      soldCount: 1,
+      currency: "GBP",
+      totalWithPremium: "100.00",
+      topLot: null,
+      endedAt: "2026-10-15T20:00:00.000Z",
+    });
+    expect(summary).toMatchObject({ topLots: [], soldAtLaxAuctions: false });
+  });
+
   it("treats null and unknown shapes as no summary", () => {
     expect(parseResultsSummary(null)).toBeNull();
     expect(parseResultsSummary(undefined)).toBeNull();

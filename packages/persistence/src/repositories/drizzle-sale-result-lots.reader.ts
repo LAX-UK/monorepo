@@ -18,6 +18,9 @@ export class DrizzleSaleResultLotsReader implements ISaleResultLotsReader {
       .select({
         id: lot.id,
         saleId: lot.saleId,
+        lotNumber: lot.lotNumber,
+        title: lot.title,
+        images: lot.images,
         status: lot.status,
         currentPrice: lot.currentPrice,
         buyerPremiumRate: lot.buyerPremiumRate,
@@ -34,6 +37,9 @@ export class DrizzleSaleResultLotsReader implements ISaleResultLotsReader {
       list.push({
         id: row.id,
         saleId: row.saleId,
+        lotNumber: row.lotNumber,
+        title: row.title,
+        images: row.images,
         status: row.status,
         currentPrice: row.currentPrice,
         buyerPremiumRate: row.buyerPremiumRate,

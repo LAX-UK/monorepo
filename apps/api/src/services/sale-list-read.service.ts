@@ -19,6 +19,7 @@ import { mapLotToSummary } from "../lib/mappers.js";
 import { presentSalesWithLotsImages } from "../lib/media-presenters.js";
 import type { ReadableLot } from "../lib/public-lot-parties.js";
 import { presentLotsForPublic } from "../lib/public-lot-result.js";
+import { topLotsOf, withTopLots } from "../lib/results-summary-top-lots.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type { ISaleResultsSummaryService } from "./sale-results-summary.service.js";
@@ -147,9 +148,14 @@ export class SaleListReadService implements ISaleListReadService {
       previewsBySale.set(lot.saleId, arr);
     }
 
-    const rows = sales.map((sale) => ({
+    // Results come first so the top lots' pictures join the one batch with the previews.
+    const visible = sales.filter((sale) => canPreview || isPublicCatalogSale(sale));
+    const summaries = await (this.resultsSummaries?.summarise(visible) ??
+      new Map<string, SaleResultsSummary>());
+    const rows = visible.map((sale) => ({
       sale,
       lots: previewsBySale.get(sale.id) ?? [],
+      extras: topLotsOf(summaries.get(sale.id)),
     }));
 
     const presented = await presentSalesWithLotsImages(
@@ -158,10 +164,7 @@ export class SaleListReadService implements ISaleListReadService {
       this.mediaAssetEnricher,
     );
 
-    const visible = presented.filter(({ sale }) => canPreview || isPublicCatalogSale(sale));
-    const summaries = await (this.resultsSummaries?.summarise(visible.map(({ sale }) => sale)) ??
-      new Map<string, SaleResultsSummary>());
-    const data = visible.map(({ sale, lots }) => {
+    const data = presented.map(({ sale, lots, extras }) => {
       const visibleLots = canPreview ? lots : lots.filter((lot) => isPublicCatalogLot(lot, sale));
       return {
         sale,
@@ -173,7 +176,7 @@ export class SaleListReadService implements ISaleListReadService {
         previewLots: visibleLots.map((lot) =>
           mapLotToSummary(maskLotForPublicView(lot, viewer?.role, viewer?.staffRoles)),
         ),
-        resultsSummary: summaries.get(sale.id) ?? null,
+        resultsSummary: withTopLots(summaries.get(sale.id) ?? null, extras ?? []),
         ...spreadStaff(staffReads?.get(sale.id)),
       };
     });
