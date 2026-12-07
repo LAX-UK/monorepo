@@ -103,7 +103,10 @@ export function Tabs({
                     tabIndex={active ? 0 : -1}
                     onClick={() => onValueChange(item.id)}
                     className={cn(
-                      "lax-focus relative flex min-h-11 max-w-[72vw] shrink-0 flex-col items-start justify-center rounded-lax-control px-2.5 py-1.5 text-left md:max-w-none",
+                      "lax-focus relative flex min-h-11 shrink-0 flex-col items-start justify-center rounded-lax-control px-2.5 py-1.5 text-left md:max-w-none",
+                      // On a phone a tab never outgrows the room beside the trailing link, so a long
+                      // title ends in an ellipsis and the ring stays whole at the scroll end.
+                      trailing ? "max-md:max-w-[calc(100vw-9rem)]" : "max-md:max-w-[72vw]",
                       "after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-full",
                       active ? "after:bg-lax-ink" : "",
                     )}

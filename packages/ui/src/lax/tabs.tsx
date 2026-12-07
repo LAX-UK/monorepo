@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import * as React from "react";
-import { SCROLL_ROW_RING_ROOM, ScrollRow } from "../components/ui/scroll-row.js";
+import { FOCUS_RING_ROOM, ScrollRow } from "../components/ui/scroll-row.js";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
@@ -237,7 +237,7 @@ export function OverflowTabs({
     <nav
       aria-label={label}
       ref={navRef}
-      className={cn("min-w-0 flex-1 overflow-hidden", SCROLL_ROW_RING_ROOM)}
+      className={cn("min-w-0 flex-1 overflow-hidden", FOCUS_RING_ROOM)}
     >
       <ul ref={listRef} className="flex items-center gap-0.5">
         {visible.map((index) => {

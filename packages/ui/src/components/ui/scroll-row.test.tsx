@@ -54,7 +54,7 @@ describe("ScrollRow", () => {
         <ScrollRow data-testid="without">y</ScrollRow>
       </>,
     );
-    expect(container.querySelector("[data-testid=with]")).toHaveClass("-m-1", "p-1");
-    expect(container.querySelector("[data-testid=without]")).not.toHaveClass("p-1");
+    expect(container.querySelector("[data-testid=with]")).toHaveClass("-m-[4px]", "p-[4px]");
+    expect(container.querySelector("[data-testid=without]")).not.toHaveClass("p-[4px]");
   });
 });

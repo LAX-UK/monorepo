@@ -46,9 +46,11 @@ export function scrollLeftToReveal(
 /**
  * Room for the focus ring on every side: the ring is 2px, offset 2px, and a scroll box clips
  * whatever leaves it. The padding gives the ring that room inside the box; the negative margin
- * cancels it, so the items sit where they would without it.
+ * cancels it, so the items sit where they would without it. 4px is the ring width plus its
+ * offset (`--lax-focus-width` + `--lax-focus-offset`). It is applied before the caller's
+ * `className`, so a row that needs other spacing on one side can override that side.
  */
-export const SCROLL_ROW_RING_ROOM = "-m-1 p-1";
+export const FOCUS_RING_ROOM = "-m-[4px] p-[4px]";
 
 export type ScrollRowProps<T extends ElementType> = {
   /** The element that scrolls: `div` (default) or `nav` for a navigation row. */
@@ -56,7 +58,7 @@ export type ScrollRowProps<T extends ElementType> = {
   children: ReactNode;
   className?: string;
   /**
-   * Keeps a focused item's ring whole on all four sides (see `SCROLL_ROW_RING_ROOM`). Rows that
+   * Keeps a focused item's ring whole on all four sides (see `FOCUS_RING_ROOM`). Rows that
    * already pad themselves for it leave this off.
    */
   ringRoom?: boolean;
@@ -104,7 +106,7 @@ export function ScrollRow<T extends ElementType = "div">({
       className={cn(
         "min-w-0 max-w-full overflow-x-auto overscroll-x-contain scroll-px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         scrollRowFade(edges),
-        ringRoom && SCROLL_ROW_RING_ROOM,
+        ringRoom && FOCUS_RING_ROOM,
         className,
       )}
       {...rest}

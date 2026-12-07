@@ -75,7 +75,7 @@ describe("Tabs", () => {
     render(<Harness trailing />);
     const tablist = screen.getByRole("tablist", { name: "Sales" });
     const scroller = tablist.closest("[data-scroll-row]");
-    expect(scroller).toHaveClass("-m-1", "p-1");
+    expect(scroller).toHaveClass("-m-[4px]", "p-[4px]");
     const line = scroller?.parentElement;
     expect(line).toHaveClass("border-b");
     expect(line?.parentElement).not.toHaveClass("border-b");
