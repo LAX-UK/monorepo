@@ -354,6 +354,7 @@ export const API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS = [
   "stripe_transfer_id",
   "source_charge_id",
   "failure_reason",
+  "stripe_confirmed_at",
   "reversed_amount_minor",
   "paid_on",
   "outside_method",

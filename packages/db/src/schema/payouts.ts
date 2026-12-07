@@ -95,6 +95,11 @@ export const payout = pgTable(
      * the payout is billed again under a new reference. Raised only by the reviewed backfill.
      */
     billVersion: integer("bill_version").notNull().default(1),
+    /**
+     * When staff last pressed pay or retry and the payout went to `sending` (migration 0432); a
+     * sweeper reads it to find a send that stopped. Cleared when the payout leaves `sending`.
+     */
+    sendRequestedAt: timestamp("send_requested_at", { mode: "date", withTimezone: true }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

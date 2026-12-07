@@ -1114,6 +1114,8 @@ describe("migrate-roles invariants", () => {
     for (const never of ["payout_id", "line_id", "method", "amount_minor", "recorded_by_user_id"]) {
       expect([...API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).not.toContain(never);
     }
+    // Stripe's confirmation of a transfer is the one column its event adds.
+    expect([...API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).toContain("stripe_confirmed_at");
     for (const never of ["payout_id", "method", "approved_net_minor", "requested_by_user_id"]) {
       expect([...API_PAYOUT_APPROVAL_UPDATE_COLUMNS]).not.toContain(never);
     }
