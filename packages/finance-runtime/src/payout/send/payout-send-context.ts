@@ -57,6 +57,12 @@ export const LIVE_STATUSES: ReadonlySet<SendDisbursement["status"]> = new Set([
 export const hasLegacyTransfer = (disbursements: ReadonlyArray<SendDisbursement>) =>
   disbursements.some((row) => row.legacy);
 
+/** A transfer is waiting on Stripe's answer (written and not answered, or of unknown outcome). */
+export const waitingOnAStripeAnswer = (disbursements: ReadonlyArray<SendDisbursement>) =>
+  disbursements.some(
+    (row) => !row.legacy && (row.status === "pending" || row.status === "outcome_unknown"),
+  );
+
 /** The transfers of the per-line send that exist, are being made or may exist. */
 export const liveTransfers = (disbursements: ReadonlyArray<SendDisbursement>) =>
   disbursements.filter((row) => !row.legacy && LIVE_STATUSES.has(row.status));

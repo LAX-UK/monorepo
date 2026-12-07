@@ -1,4 +1,9 @@
-import { PENDING_STALE_AFTER_MS, SEND_STALLED_AFTER_MS, minorOfAmount } from "@auction/domain";
+import {
+  PENDING_STALE_AFTER_MS,
+  SEND_STALLED_AFTER_MS,
+  minorOfAmount,
+  requeueDue,
+} from "@auction/domain";
 import type { IPayoutRepository, IPayoutSendRepository } from "@auction/persistence/interfaces";
 import type { PayoutSendService } from "./payout-send.service.js";
 
@@ -39,20 +44,17 @@ export interface IPayoutSendAlerts {
 /** Puts a payout's send back on the worker's queue (through the outbox), once per stall. */
 export interface IPayoutSendRequeue {
   /**
-   * Writes `payout.send_requested` again; false when the payout is not `sending`. `mark`: notes on
-   * the payout that the stall was queued again (the sweep does, so it queues once and then raises).
+   * Writes `payout.send_requested` again; false when the payout is not `sending`. `mark`: counts the
+   * requeue on the payout (the sweep does), so the next one waits longer.
    */
   requeue(payoutId: string, options: { mark: boolean }): Promise<boolean>;
 }
-
-/** What a payout in `sending` carries once its send was queued again, so it is queued only once. */
-export const SEND_REQUEUED_PREFIX = "send_requeued:";
 
 export type PayoutSendRecoveryDeps = {
   send: Pick<PayoutSendService, "reconcileTransfer" | "resumePending">;
   sendRepo: Pick<
     IPayoutSendRepository,
-    "listStalledSendingPayouts" | "listUnresolvedDisbursements" | "findSendRequestedAt"
+    "listStalledSends" | "listUnresolvedDisbursements" | "findSendRequestedAt"
   >;
   payoutRepo: Pick<IPayoutRepository, "findById">;
   requeue: IPayoutSendRequeue;
@@ -84,8 +86,10 @@ const RECONCILE_BATCH = 100;
  * every transfer it causes is made by the send, which the worker runs from the `payout.send_requested`
  * event, and which looks at what Stripe already holds before it creates anything.
  *
- * - `sweep`: a payout in `sending` that nothing has touched for fifteen minutes is queued again,
- *   once, through the outbox. One that stalls again after that is raised.
+ * - `sweep`: a payout in `sending` that nothing has touched for fifteen minutes is queued again
+ *   through the outbox, then again after longer and longer waits (up to six hours), with no end: a
+ *   send that cannot finish yet (Stripe unreachable, not connected) goes on being retried. One that
+ *   has been queued again and is still stalled is raised to finance, at most once a day.
  * - `reconcile`: each transfer whose outcome is unknown, or that was written and never asked for,
  *   is looked up in Stripe and resumed (re-checking its lot first when it is old). A transfer found
  *   is recorded. One still unknown after an hour is raised, and after a day raised again with its
@@ -97,35 +101,36 @@ export class PayoutSendRecovery {
 
   async sweep(now: Date = new Date()): Promise<SweepSummary> {
     const { sendRepo, payoutRepo, requeue, alerts, log } = this.deps;
-    const ids = await sendRepo.listStalledSendingPayouts(
+    const stalled = await sendRepo.listStalledSends(
       new Date(now.getTime() - SEND_STALLED_AFTER_MS),
       SWEEP_BATCH,
     );
     const summary: SweepSummary = {
-      found: ids.length,
+      found: stalled.length,
       requeued: 0,
       alerted: 0,
       settled: 0,
       failed: 0,
     };
-    for (const payoutId of ids) {
+    for (const { id: payoutId, requeueCount, lastActivityAt } of stalled) {
       try {
         const payout = await payoutRepo.findById(payoutId);
         if (payout?.status !== "sending") {
           summary.settled += 1;
           continue;
         }
-        if (!(payout.failureReason ?? "").startsWith(SEND_REQUEUED_PREFIX)) {
-          if (await requeue.requeue(payoutId, { mark: true })) summary.requeued += 1;
-          continue;
+        // Still stalled after it was queued again: raise it (one task a day), whatever the wait.
+        if (requeueCount >= 1) {
+          summary.alerted += 1;
+          await alerts.stalled({
+            payoutId,
+            amountMinor: minorOfAmount(payout.netAmount),
+            currency: payout.currency,
+            since: (await sendRepo.findSendRequestedAt(payoutId)) ?? payout.createdAt,
+          });
         }
-        summary.alerted += 1;
-        await alerts.stalled({
-          payoutId,
-          amountMinor: minorOfAmount(payout.netAmount),
-          currency: payout.currency,
-          since: (await sendRepo.findSendRequestedAt(payoutId)) ?? payout.createdAt,
-        });
+        if (!requeueDue({ lastActivityAt, requeueCount, now })) continue;
+        if (await requeue.requeue(payoutId, { mark: true })) summary.requeued += 1;
       } catch (error) {
         // One payout's failure never stops the rest; it is tried again on the next pass.
         log.warn({ payoutId, error: String(error) }, "payout_send_sweep_failed");

@@ -36,12 +36,15 @@ export class AdminFailedPayoutRetryService {
   ): Promise<FailedPayoutRetryOutcome> {
     const payout = await this.payouts.findById(payoutId);
     if (!payout) throw new PayoutNotFoundError();
-    if (payout.status !== "failed") {
+    // A payout still `sending` is one whose send stopped before it could finish; the send refuses
+    // it while any transfer is waiting on Stripe, and otherwise starts a new round.
+    if (payout.status !== "failed" && payout.status !== "sending") {
       throw new PayoutStatusTransitionError("payout_not_failed");
     }
     // A failure Stripe is still settling can turn out to have a live transfer, so a retry right
     // after it could race that transfer. Nothing is recorded or sent until the cool-off is over.
     if (
+      payout.status === "failed" &&
       payout.processedAt &&
       this.now().getTime() - payout.processedAt.getTime() < FAILED_PAYOUT_RETRY_COOL_OFF_MS
     ) {

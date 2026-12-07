@@ -143,6 +143,7 @@ export function createPayoutSettlementRuntime(
         runner: input.transactionRunner,
         payoutRepo: input.payoutRepo,
         payoutRepoForTx: (tx: Database) => payoutRepoForTx(input.payoutRepo, tx),
+        sendRepoForTx: payoutSendRepoForTx,
         events: input.domainEventSink,
       }),
       alerts,

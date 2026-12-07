@@ -384,11 +384,19 @@ const lineHasLiveTransferSql = (lineId: SQL) => sql`EXISTS (
    WHERE d.line_id = ${lineId} AND d.method = 'stripe' AND NOT d.legacy
      AND d.status IN ('pending', 'created', 'outcome_unknown'))`;
 
-function sendClockFor(status: PayoutStatus): { sendRequestedAt?: Date | null | SQL } {
-  // Only on entering `sending`: writing `sending` again (a note on the payout) leaves the clock be.
+function sendClockFor(status: PayoutStatus): {
+  sendRequestedAt?: Date | null | SQL;
+  sendRequeuedAt?: Date | null | SQL;
+  sendRequeueCount?: number | SQL;
+  sendNeedsAttentionAt?: Date | null | SQL;
+} {
+  // Only on entering `sending`: writing `sending` again leaves the clock and the sweep's notes be.
   return status === "sending"
     ? {
         sendRequestedAt: sql`CASE WHEN ${payout.status} = 'sending' THEN ${payout.sendRequestedAt} ELSE now() END`,
+        sendRequeuedAt: sql`CASE WHEN ${payout.status} = 'sending' THEN ${payout.sendRequeuedAt} ELSE NULL END`,
+        sendRequeueCount: sql`CASE WHEN ${payout.status} = 'sending' THEN ${payout.sendRequeueCount} ELSE 0 END`,
+        sendNeedsAttentionAt: sql`CASE WHEN ${payout.status} = 'sending' THEN ${payout.sendNeedsAttentionAt} ELSE NULL END`,
       }
     : {};
 }
@@ -957,6 +965,9 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       failureReason?: string | null;
       paidMethod?: "stripe" | "outside_stripe" | "none";
       sendRequestedAt?: Date | null | SQL;
+      sendRequeuedAt?: Date | null | SQL;
+      sendRequeueCount?: number | SQL;
+      sendNeedsAttentionAt?: Date | null | SQL;
     } = {
       status: patch.status as PayoutStatus,
       ...frozenAtFor(patch.status as PayoutStatus),
@@ -1000,6 +1011,9 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       failureReason?: string | null;
       paidMethod?: "stripe" | "outside_stripe" | "none";
       sendRequestedAt?: Date | null | SQL;
+      sendRequeuedAt?: Date | null | SQL;
+      sendRequeueCount?: number | SQL;
+      sendNeedsAttentionAt?: Date | null | SQL;
     } = {
       status: patch.status as PayoutStatus,
       ...frozenAtFor(patch.status as PayoutStatus),

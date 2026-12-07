@@ -128,6 +128,26 @@ describe("AdminFailedPayoutRetryService", () => {
       expect(initiateTransfer).not.toHaveBeenCalled();
     });
 
+    it("retries a payout still sending whose send stopped, through the send, with no cool-off", async () => {
+      const { service, request, initiateTransfer } = setup({
+        found: { ...failed, status: "sending", processedAt: null },
+        perLine: true,
+        now: new Date("2026-11-08T10:00:01Z"),
+      });
+
+      await expect(service.retry("staff-1", "payout-1", REASON)).resolves.toMatchObject({
+        ok: true,
+      });
+
+      expect(request).toHaveBeenCalledWith({
+        payoutId: "payout-1",
+        actorUserId: "staff-1",
+        retry: true,
+        expectedNetAmount: "480.00",
+      });
+      expect(initiateTransfer).not.toHaveBeenCalled();
+    });
+
     it("sends a payout that failed before any transfer was written through the send service too", async () => {
       // A refused figure, no account or nothing to pay fails the payout with no transfer row at all.
       const { service, initiateTransfer, request } = setup({ perLine: true });

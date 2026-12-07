@@ -92,6 +92,22 @@ export interface IPayoutSendRepository {
    * given time (their job died), across every payout, oldest first.
    */
   listUnresolvedDisbursements(pendingBefore: Date, limit: number): Promise<SendDisbursement[]>;
-  /** Payouts in `sending` whose send has not moved since the given time, oldest first. */
-  listStalledSendingPayouts(olderThan: Date, limit: number): Promise<string[]>;
+  /**
+   * Payouts in `sending` whose send has not moved since the given time, oldest first, with how often
+   * the sweep has queued each again and when anything last happened to it (its press, its last
+   * requeue or its latest transfer change).
+   */
+  listStalledSends(
+    olderThan: Date,
+    limit: number,
+  ): Promise<Array<{ id: string; requeueCount: number; lastActivityAt: Date }>>;
+  /** Notes that the sweep queued the send again (idempotent per call; counts every call). */
+  markSendRequeued(payoutId: string): Promise<void>;
+  /** Marks that a transfer has been unknown for a day, once, while the payout is `sending`. */
+  markSendNeedsAttention(payoutId: string): Promise<void>;
+  /**
+   * Starts a new round of the send on a payout that is already `sending` (staff retry when nothing
+   * is pending or unknown): lines refused in the last round are sent again.
+   */
+  startNewSendRound(payoutId: string): Promise<void>;
 }

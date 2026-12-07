@@ -63,15 +63,21 @@ const addExtra = (
   );
 
 describe.skipIf(!migrationUrl)("migration 0432 payout send state", { timeout: 180_000 }, () => {
-  it("adds the two columns, empty on every existing row", async () => {
+  it("adds the columns, empty on every existing row, the requeue count at zero", async () => {
     await withTemporaryDatabase(async (pool) => {
       await runMigrationsPerTransactionThrough(pool, THROUGH_BEFORE);
       const { payout } = await seed(pool, "paid");
       await runMigrationsPerTransactionThrough(pool, WHEN_0432);
-      const { rows } = await pool.query("select send_requested_at from payout where id = $1", [
-        payout,
-      ]);
-      expect(rows[0]?.send_requested_at).toBeNull();
+      const { rows } = await pool.query(
+        "select send_requested_at, send_requeued_at, send_requeue_count, send_needs_attention_at from payout where id = $1",
+        [payout],
+      );
+      expect(rows[0]).toEqual({
+        send_requested_at: null,
+        send_requeued_at: null,
+        send_requeue_count: 0,
+        send_needs_attention_at: null,
+      });
       const cols = await pool.query(
         `select 1 from information_schema.columns
           where table_name = 'payout_disbursement' and column_name = 'stripe_confirmed_at'`,
@@ -115,7 +121,8 @@ describe.skipIf(!migrationUrl)("migration 0432 payout send state", { timeout: 18
       expect(await ledgerEntries(pool)).toEqual([]);
       const gone = await pool.query(
         `select 1 from information_schema.columns
-          where (table_name = 'payout' and column_name = 'send_requested_at')
+          where (table_name = 'payout' and column_name in
+                  ('send_requested_at', 'send_requeued_at', 'send_requeue_count', 'send_needs_attention_at'))
              or (table_name = 'payout_disbursement' and column_name = 'stripe_confirmed_at')`,
       );
       expect(gone.rowCount).toBe(0);

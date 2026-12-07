@@ -198,16 +198,45 @@ export class DrizzlePayoutSendRepository implements IPayoutSendRepository {
     return rows.map(toDisbursement);
   }
 
-  async listStalledSendingPayouts(olderThan: Date, limit: number): Promise<string[]> {
-    const rows = await this.rows<{ id: string }>(sql`
-      SELECT p.id FROM payout p
-       WHERE p.status = 'sending'
-         AND COALESCE(p.send_requested_at, p.frozen_at, p.created_at) < ${olderThan}
-         AND NOT EXISTS (
-           SELECT 1 FROM payout_disbursement d
-            WHERE d.payout_id = p.id AND d.updated_at >= ${olderThan})
-       ORDER BY COALESCE(p.send_requested_at, p.frozen_at, p.created_at)
+  async listStalledSends(
+    olderThan: Date,
+    limit: number,
+  ): Promise<Array<{ id: string; requeueCount: number; lastActivityAt: Date }>> {
+    const rows = await this.rows<{ id: string; count: number; at: Date | string }>(sql`
+      SELECT s.id, s.count, s.at FROM (
+        SELECT p.id, p.send_requeue_count AS count,
+               GREATEST(
+                 COALESCE(p.send_requeued_at, p.send_requested_at, p.frozen_at, p.created_at),
+                 COALESCE((SELECT max(d.updated_at) FROM payout_disbursement d
+                            WHERE d.payout_id = p.id), '-infinity'::timestamptz)) AS at
+          FROM payout p WHERE p.status = 'sending') s
+       WHERE s.at < ${olderThan}
+       ORDER BY s.at
        LIMIT ${limit}`);
-    return rows.map((row) => row.id);
+    return rows.map((row) => ({
+      id: row.id,
+      requeueCount: Number(row.count),
+      lastActivityAt: new Date(row.at),
+    }));
+  }
+
+  async markSendRequeued(payoutId: string): Promise<void> {
+    await this.db.execute(sql`
+      UPDATE payout SET send_requeued_at = now(), send_requeue_count = send_requeue_count + 1
+       WHERE id = ${payoutId}::uuid AND status = 'sending'`);
+  }
+
+  async markSendNeedsAttention(payoutId: string): Promise<void> {
+    await this.db.execute(sql`
+      UPDATE payout SET send_needs_attention_at = COALESCE(send_needs_attention_at, now())
+       WHERE id = ${payoutId}::uuid AND status = 'sending'`);
+  }
+
+  async startNewSendRound(payoutId: string): Promise<void> {
+    await this.db.execute(sql`
+      UPDATE payout
+         SET send_requested_at = now(), send_requeued_at = NULL, send_requeue_count = 0,
+             send_needs_attention_at = NULL
+       WHERE id = ${payoutId}::uuid AND status = 'sending'`);
   }
 }

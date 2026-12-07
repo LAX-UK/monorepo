@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { PayoutSendRecovery, SEND_REQUEUED_PREFIX } from "./payout-send-recovery.service.js";
+import { PayoutSendRecovery } from "./payout-send-recovery.service.js";
 
 const NOW = new Date("2026-12-07T12:00:00Z");
 
 type Setup = {
-  stalled?: string[];
+  stalled?: Array<{ id: string; requeueCount?: number; minutesQuiet?: number }>;
   unresolved?: Array<Record<string, unknown>>;
   reconcile?: unknown;
   resume?: unknown;
@@ -18,7 +18,13 @@ function setup(options: Setup = {}) {
       options.reconcile ?? { change: "unchanged", alert: false, overdue: false, payoutId: "p1" },
     );
   const resumePending = vi.fn().mockResolvedValue(options.resume ?? { change: "unchanged" });
-  const listStalledSendingPayouts = vi.fn().mockResolvedValue(options.stalled ?? []);
+  const listStalledSends = vi.fn().mockResolvedValue(
+    (options.stalled ?? []).map((item) => ({
+      id: item.id,
+      requeueCount: item.requeueCount ?? 0,
+      lastActivityAt: new Date(NOW.getTime() - (item.minutesQuiet ?? 20) * 60_000),
+    })),
+  );
   const listUnresolvedDisbursements = vi.fn().mockResolvedValue(options.unresolved ?? []);
   const requeue = { requeue: vi.fn().mockResolvedValue(true) };
   const alerts = { stalled: vi.fn(), outcomeUnknown: vi.fn(), lateTransfer: vi.fn() };
@@ -26,7 +32,7 @@ function setup(options: Setup = {}) {
   const recovery = new PayoutSendRecovery({
     send: { reconcileTransfer, resumePending },
     sendRepo: {
-      listStalledSendingPayouts,
+      listStalledSends,
       listUnresolvedDisbursements,
       findSendRequestedAt: vi.fn().mockResolvedValue(new Date("2026-12-07T09:00:00Z")),
     },
@@ -49,7 +55,7 @@ function setup(options: Setup = {}) {
     recovery,
     reconcileTransfer,
     resumePending,
-    listStalledSendingPayouts,
+    listStalledSends,
     listUnresolvedDisbursements,
     requeue,
     alerts,
@@ -70,25 +76,24 @@ const row = (over: Record<string, unknown> = {}) => ({
 
 describe("PayoutSendRecovery.sweep", () => {
   it("asks only for payouts untouched for fifteen minutes", async () => {
-    const { recovery, listStalledSendingPayouts } = setup();
+    const { recovery, listStalledSends } = setup();
     await recovery.sweep(NOW);
-    expect(listStalledSendingPayouts).toHaveBeenCalledWith(new Date("2026-12-07T11:45:00Z"), 50);
+    expect(listStalledSends).toHaveBeenCalledWith(new Date("2026-12-07T11:45:00Z"), 50);
   });
 
-  it("queues a stalled payout again through the outbox, once, marking the stall", async () => {
-    const { recovery, requeue, alerts } = setup({ stalled: ["p1"] });
+  it("queues a stalled payout again through the outbox, counting the requeue", async () => {
+    const { recovery, requeue, alerts } = setup({ stalled: [{ id: "p1" }] });
     await expect(recovery.sweep(NOW)).resolves.toMatchObject({ found: 1, requeued: 1, alerted: 0 });
     expect(requeue.requeue).toHaveBeenCalledWith("p1", { mark: true });
     expect(alerts.stalled).not.toHaveBeenCalled();
   });
 
-  it("raises a payout that stalls again after it was queued again, in its own currency", async () => {
+  it("raises a payout that stalls again after it was queued again, in its own currency, and queues it again once the wait is over", async () => {
     const { recovery, requeue, alerts } = setup({
-      stalled: ["p1"],
-      payout: { failureReason: `${SEND_REQUEUED_PREFIX} queued again after it stalled` },
+      stalled: [{ id: "p1", requeueCount: 1, minutesQuiet: 31 }],
     });
-    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ requeued: 0, alerted: 1 });
-    expect(requeue.requeue).not.toHaveBeenCalled();
+    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ requeued: 1, alerted: 1 });
+    expect(requeue.requeue).toHaveBeenCalledWith("p1", { mark: true });
     expect(alerts.stalled).toHaveBeenCalledWith({
       payoutId: "p1",
       amountMinor: 28_500,
@@ -97,9 +102,20 @@ describe("PayoutSendRecovery.sweep", () => {
     });
   });
 
+  it("waits twice as long after each requeue, raising the payout meanwhile but never giving up", async () => {
+    const { recovery, requeue, alerts } = setup({
+      stalled: [{ id: "p1", requeueCount: 2, minutesQuiet: 40 }],
+    });
+    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ requeued: 0, alerted: 1 });
+    expect(requeue.requeue).not.toHaveBeenCalled();
+    expect(alerts.stalled).toHaveBeenCalledOnce();
+    const later = setup({ stalled: [{ id: "p1", requeueCount: 40, minutesQuiet: 360 }] });
+    await expect(later.recovery.sweep(NOW)).resolves.toMatchObject({ requeued: 1 });
+  });
+
   it("leaves a payout another pass settled meanwhile", async () => {
     const { recovery, requeue, alerts } = setup({
-      stalled: ["p1"],
+      stalled: [{ id: "p1" }],
       payout: { status: "in_transit" },
     });
     await expect(recovery.sweep(NOW)).resolves.toMatchObject({ settled: 1 });
@@ -108,7 +124,7 @@ describe("PayoutSendRecovery.sweep", () => {
   });
 
   it("goes on to the next payout when one fails, and says so", async () => {
-    const { recovery, requeue, log } = setup({ stalled: ["p1", "p2"] });
+    const { recovery, requeue, log } = setup({ stalled: [{ id: "p1" }, { id: "p2" }] });
     requeue.requeue.mockRejectedValueOnce(new Error("boom")).mockResolvedValue(true);
     await expect(recovery.sweep(NOW)).resolves.toMatchObject({ failed: 1, requeued: 1 });
     expect(log.warn).toHaveBeenCalledWith(
@@ -119,10 +135,10 @@ describe("PayoutSendRecovery.sweep", () => {
 });
 
 describe("PayoutSendRecovery.reconcile", () => {
-  it("looks at transfers nobody answered, and pending ones older than five minutes", async () => {
+  it("looks at transfers nobody answered, and pending ones older than fifteen minutes", async () => {
     const { recovery, listUnresolvedDisbursements } = setup();
     await recovery.reconcile(NOW);
-    expect(listUnresolvedDisbursements).toHaveBeenCalledWith(new Date("2026-12-07T11:55:00Z"), 100);
+    expect(listUnresolvedDisbursements).toHaveBeenCalledWith(new Date("2026-12-07T11:45:00Z"), 100);
   });
 
   it("goes on with a payout once one of its transfers is found", async () => {

@@ -285,7 +285,6 @@ export { UnappliedMoneyPayoutSendAlerts } from "./payout/send/payout-send-alerts
 export { PayoutSendRequeue } from "./payout/send/payout-send-requeue.js";
 export {
   PayoutSendRecovery,
-  SEND_REQUEUED_PREFIX,
   type IPayoutSendAlerts,
   type IPayoutSendRequeue,
   type PayoutSendRecoveryDeps,

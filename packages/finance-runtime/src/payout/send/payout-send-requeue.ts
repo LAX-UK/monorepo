@@ -1,7 +1,11 @@
 import type { Database } from "@auction/db";
-import type { IPayoutRepository, ITransactionRunner } from "@auction/persistence/interfaces";
+import type {
+  IPayoutRepository,
+  IPayoutSendRepository,
+  ITransactionRunner,
+} from "@auction/persistence/interfaces";
 import type { IDomainEventSinkPort } from "../../domain-event-sink-port.js";
-import { type IPayoutSendRequeue, SEND_REQUEUED_PREFIX } from "./payout-send-recovery.service.js";
+import type { IPayoutSendRequeue } from "./payout-send-recovery.service.js";
 
 /**
  * Puts a payout's send back on the worker's queue by writing `payout.send_requested` again in the
@@ -14,6 +18,7 @@ export class PayoutSendRequeue implements IPayoutSendRequeue {
       runner: ITransactionRunner;
       payoutRepo: Pick<IPayoutRepository, "findById">;
       payoutRepoForTx: (tx: Database) => IPayoutRepository;
+      sendRepoForTx: (tx: Database) => IPayoutSendRepository;
       events: IDomainEventSinkPort;
     },
   ) {}
@@ -26,13 +31,9 @@ export class PayoutSendRequeue implements IPayoutSendRequeue {
       await r.lockOpenPayoutSlot(seen.legalEntityId);
       const locked = await r.findByIdForUpdate(payoutId);
       if (!locked || locked.status !== "sending") return false;
-      if (options.mark) {
-        // Writing `sending` again leaves the send's clock alone.
-        await r.updateStatusIfCurrent(payoutId, "sending", {
-          status: "sending",
-          failureReason: `${SEND_REQUEUED_PREFIX} queued again after it stalled`,
-        });
-      }
+      // The sweep notes the requeue in columns of their own, so the wait before the next one grows
+      // and nothing a payout's failure reason says is ever overwritten.
+      if (options.mark) await this.deps.sendRepoForTx(tx).markSendRequeued(payoutId);
       await this.deps.events.withTx(tx).publish({
         aggregateType: "payout",
         aggregateId: payoutId,

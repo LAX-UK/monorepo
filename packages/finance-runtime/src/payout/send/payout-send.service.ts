@@ -1,11 +1,11 @@
 import type { Database } from "@auction/db";
 import {
-  OUTCOME_UNKNOWN_MESSAGE,
   PAID_OUTSIDE_STRIPE_MESSAGE,
   PENDING_STALE_AFTER_MS,
   type PlanRefusalCode,
   type PlannedTransfer,
   STRIPE_TRANSFER_REQUEST_TIMEOUT_MS,
+  TRANSFER_IN_FLIGHT_MESSAGE,
   type TransferPlan,
   evaluateStripePay,
   extraTransferKey,
@@ -47,6 +47,7 @@ import {
   refusedThisRound,
   salesOf,
   targetOf,
+  waitingOnAStripeAnswer,
 } from "./payout-send-context.js";
 import { settlePaidIfConfirmed } from "./payout-send-paid.js";
 import {
@@ -292,9 +293,19 @@ export class PayoutSendService {
     const ctx = await this.readContext(input.payoutId);
     if (!ctx)
       return { ok: false, reason: "payout_not_found", message: "That payout could not be found." };
-    const startStatus = input.retry ? "failed" : "scheduled";
+    // A retry starts from a payout that failed, or from one still `sending` whose send stopped
+    // before anything was written or answered (Stripe unreachable, not connected): it starts a new
+    // round, so a person is never stuck behind a send that cannot finish on its own.
+    const startStatus: "scheduled" | "failed" | "sending" = !input.retry
+      ? "scheduled"
+      : ctx.payout.status === "sending"
+        ? "sending"
+        : "failed";
     if (ctx.payout.status !== startStatus) {
       return { ok: false, reason: "payout_state_changed", message: STATE_CHANGED };
+    }
+    if (startStatus === "sending" && waitingOnAStripeAnswer(ctx.disbursements)) {
+      return { ok: false, reason: "guard_refused", message: TRANSFER_IN_FLIGHT_MESSAGE };
     }
     if (
       input.expectedNetAmount !== undefined &&
@@ -344,7 +355,7 @@ export class PayoutSendService {
   private async moveToSending(
     input: SendRequest,
     ctx: SendContext,
-    startStatus: "scheduled" | "failed",
+    startStatus: "scheduled" | "failed" | "sending",
     unsentLineIds: string[],
     plan: Extract<TransferPlan, { ok: true }>,
   ): Promise<SendRequestResult> {
@@ -379,7 +390,9 @@ export class PayoutSendService {
       const freeze = await r.findPayoutFreezeFacts(locked.id);
       const rows = await s.listStripeDisbursements(locked.id);
       const guard = evaluateStripePay({
-        status: locked.status,
+        // A send being retried is judged as the failed payout it would otherwise be: the guard still
+        // refuses it while any transfer is pending or unknown.
+        status: startStatus === "sending" ? "failed" : locked.status,
         failureReason: locked.failureReason,
         disbursements: rows.map((row) => ({
           id: row.id,
@@ -400,6 +413,8 @@ export class PayoutSendService {
         processedAt: null,
       });
       if (!moved) return { ok: false, reason: "payout_state_changed", message: STATE_CHANGED };
+      // Already `sending`, so writing it again kept the old round: start the new one explicitly.
+      if (startStatus === "sending") await s.startNewSendRound(locked.id);
       const events = this.deps.events.withTx(tx);
       // The books are told the figures are final the first time the payout leaves open; repeating
       // it on a retry is harmless.
@@ -942,22 +957,13 @@ export class PayoutSendService {
     };
   }
 
-  /** Notes on a payout still `sending` that a transfer has been unknown for a day. */
+  /**
+   * Marks a payout still `sending` as needing attention: a transfer has been unknown for a day. The
+   * mark is a column of its own, set once and cleared when the payout is sent again, so nothing the
+   * payout's failure reason says is ever overwritten and the mark cannot flip back and forth.
+   */
   private async markNeedsAttention(payout: Payout): Promise<void> {
-    const reason = transferFailureReason({
-      outcomeUnknown: true,
-      errorCode: "unconfirmed_for_a_day",
-      errorMessage: OUTCOME_UNKNOWN_MESSAGE,
-    });
-    if (payout.failureReason === reason) return;
-    await this.deps.runner.runInTransaction(async (tx) => {
-      const r = this.deps.payoutRepoForTx(tx);
-      // Writing `sending` again leaves the send's clock alone.
-      await r.updateStatusIfCurrent(payout.id, "sending", {
-        status: "sending",
-        failureReason: reason,
-      });
-    });
+    await this.deps.sendRepo.markSendNeedsAttention(payout.id);
   }
 
   /**
