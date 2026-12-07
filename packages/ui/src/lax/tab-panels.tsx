@@ -21,7 +21,7 @@ export type TabPanelItem = {
  * rendered and stacked in one cell, so the region keeps the height of the tallest and nothing
  * moves when the tab changes; inactive panels are inert and hidden from assistive technology.
  * The row scrolls sideways when the tabs do not fit, with a fade at the edge while more remain;
- * `trailing` (a link such as "All live sales") ends the row, after the tabs.
+ * `trailing` (a link such as "All live sales") stays in view beside the tabs, never scrolled away.
  *
  * Use `TabNav` when each tab is its own page and URL, and `SegmentedControl` for two to four
  * short options that change a view setting. Use `Tabs` when the choices are peer content that the
@@ -74,14 +74,16 @@ export function Tabs({
 
   return (
     <div className={className}>
-      <div className={cn("flex min-w-0 items-center gap-4 border-b border-lax-line", barClassName)}>
-        <ScrollRow className="-ml-2.5 flex flex-1 items-center">
-          <div className="flex w-max items-stretch">
+      {/* The shell's padding sits on this outer box, so the line under the tabs spans the content only. */}
+      <div className={barClassName}>
+        <div className="flex min-w-0 items-center gap-4 border-b border-lax-line">
+          {/* Room for the focus ring on every side; the left margin keeps the first label on the content edge. */}
+          <ScrollRow ringRoom className="-ml-3.5 flex flex-1 items-center">
             <div
               role="tablist"
               aria-label={label}
               onKeyDown={onKeyDown}
-              className="flex items-stretch gap-0.5"
+              className="flex w-max items-stretch gap-0.5"
             >
               {items.map((item) => {
                 const active = item.id === value;
@@ -123,12 +125,9 @@ export function Tabs({
                 );
               })}
             </div>
-            {trailing ? (
-              <span className="flex shrink-0 items-center px-3 md:hidden">{trailing}</span>
-            ) : null}
-          </div>
-        </ScrollRow>
-        {trailing ? <span className="shrink-0 max-md:hidden">{trailing}</span> : null}
+          </ScrollRow>
+          {trailing ? <span className="shrink-0">{trailing}</span> : null}
+        </div>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)]">
         {items.map((item) => {

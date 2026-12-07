@@ -62,6 +62,7 @@ describe("TabNav that scrolls", () => {
     const nav = screen.getByRole("navigation", { name: "Bidders" });
     expect(nav.querySelectorAll("a")).toHaveLength(2);
     expect(nav.className).toContain("overflow-x-auto");
+    expect(nav).toHaveClass("-m-1", "p-1");
     expect(screen.queryByRole("button", { name: /More/ })).toBeNull();
   });
 });
@@ -245,6 +246,17 @@ describe("TabNav that folds into More", () => {
       const more = screen.getByRole("button", { name: "More views, 2" });
       expect(more.closest("li")).toHaveClass("shrink-0");
       expect(screen.queryByRole("link", { name: /Needs a decision/ })).toBeNull();
+    });
+  });
+
+  it("keeps room for the focus ring inside the clipping nav", () => {
+    withLayout(400, () => {
+      render(<TabNav items={sections} activeId="new" label="Views" Link={Link} />);
+      expect(screen.getByRole("navigation", { name: "Views" })).toHaveClass(
+        "overflow-hidden",
+        "-m-1",
+        "p-1",
+      );
     });
   });
 

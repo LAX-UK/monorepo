@@ -70,4 +70,20 @@ describe("Tabs", () => {
     expect(screen.getByRole("tablist").querySelector("a")).toBeNull();
     expect(screen.getAllByText("All sales").length).toBeGreaterThan(0);
   });
+
+  it("keeps the focus ring whole and the line inside the bar's padding", () => {
+    render(<Harness trailing />);
+    const tablist = screen.getByRole("tablist", { name: "Sales" });
+    const scroller = tablist.closest("[data-scroll-row]");
+    expect(scroller).toHaveClass("-m-1", "p-1");
+    const line = scroller?.parentElement;
+    expect(line).toHaveClass("border-b");
+    expect(line?.parentElement).not.toHaveClass("border-b");
+  });
+
+  it("keeps the trailing link beside the tabs, outside the scrolling row", () => {
+    render(<Harness trailing />);
+    const link = screen.getByRole("link", { name: "All sales" });
+    expect(link.closest("[data-scroll-row]")).toBeNull();
+  });
 });
