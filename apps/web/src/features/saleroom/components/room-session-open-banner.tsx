@@ -33,10 +33,10 @@ export function RoomSessionOpenBanner({ saleId, leftOpen, onClosed }: Props) {
               confirm.ask({
                 title: "Close the saleroom session?",
                 description:
-                  "Bidders and staff stop receiving live updates until you go live again. Lots still open then close on their timer.",
+                  "The sale is finished. Closing ends live updates for bidders and staff. Lots still open end within a minute.",
                 confirmLabel: "Close session",
                 cancelLabel: "Keep session open",
-                tone: "danger",
+                tone: "default",
                 success: "Saleroom session closed",
                 run: async () => {
                   const result = await clerkClose({ saleId });

@@ -90,6 +90,11 @@ function ClerkConsoleInner({
   initialDisplayOverlay?: SaleroomDisplayOverlay | null;
 }) {
   const router = useRouter();
+  // The left-open facts were read when the page rendered. The console starts with an empty live
+  // feed, so any room event in it is newer than that read: the room is in use, or its status
+  // changed, and the banner no longer holds.
+  const initialSessionStatus = useRef(sessionStatusOf(session)).current;
+  const roomMoved = liveFeed.length > 0 || sessionStatusOf(session) !== initialSessionStatus;
   const {
     lots: syncedLots,
     hammeredLotIds,
@@ -189,7 +194,7 @@ function ClerkConsoleInner({
         slots={{
           alerts: (
             <>
-              {leftOpen && isSaleroomSessionActive(model.action.sessionStatus) ? (
+              {leftOpen && !roomMoved && isSaleroomSessionActive(model.action.sessionStatus) ? (
                 <RoomSessionOpenBanner
                   saleId={saleId}
                   leftOpen={leftOpen}
@@ -331,4 +336,8 @@ export function SaleroomClerkConsole(props: Props) {
       )}
     </SaleroomLiveShell>
   );
+}
+
+function sessionStatusOf(session: { status: string }): string {
+  return session.status;
 }

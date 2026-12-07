@@ -44,6 +44,10 @@ describe("RoomSessionOpenBanner", () => {
     expect(clerkClose).not.toHaveBeenCalled();
     const request = ask.mock.calls[0]?.[0];
     expect(request.confirmLabel).toBe("Close session");
+    expect(request.tone).toBe("default");
+    expect(request.description).toBe(
+      "The sale is finished. Closing ends live updates for bidders and staff. Lots still open end within a minute.",
+    );
     await expect(request.run({ reason: "", option: false })).resolves.toEqual({ ok: true });
     expect(clerkClose).toHaveBeenCalledWith({ saleId: "sale-1" });
     expect(onClosed).toHaveBeenCalledOnce();

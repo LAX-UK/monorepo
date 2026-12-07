@@ -338,23 +338,28 @@ export function SaleDetailShell({
         overflow={<OverflowMenu label="More sale actions" Link={NextLink} actions={overflow} />}
         editRequires={SALES_ACCESS}
         notice={
-          roomSessionLeftOpen ? (
-            <RoomSessionOpenBanner saleId={saleId} leftOpen={roomSessionLeftOpen} />
-          ) : notice ? (
-            <Notice
-              tone={notice.tone}
-              title={notice.title}
-              alert={notice.tone === "danger"}
-              actions={
-                notice.action ? (
-                  <StaffButton asChild size="sm" variant="secondary">
-                    <Link href={notice.action.href}>{notice.action.label}</Link>
-                  </StaffButton>
-                ) : null
-              }
-            >
-              {notice.body}
-            </Notice>
+          roomSessionLeftOpen || notice ? (
+            <>
+              {roomSessionLeftOpen ? (
+                <RoomSessionOpenBanner saleId={saleId} leftOpen={roomSessionLeftOpen} />
+              ) : null}
+              {notice ? (
+                <Notice
+                  tone={notice.tone}
+                  title={notice.title}
+                  alert={notice.tone === "danger"}
+                  actions={
+                    notice.action ? (
+                      <StaffButton asChild size="sm" variant="secondary">
+                        <Link href={notice.action.href}>{notice.action.label}</Link>
+                      </StaffButton>
+                    ) : null
+                  }
+                >
+                  {notice.body}
+                </Notice>
+              ) : null}
+            </>
           ) : null
         }
         tabs={<SaleDetailSectionNav saleId={saleId} groups={navGroups} />}
