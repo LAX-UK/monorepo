@@ -706,6 +706,16 @@ export class PayoutSendService {
     });
   }
 
+  /**
+   * Settles the payout from its transfers as they stand, sending nothing. Used after a transfer was
+   * given up on: the payout then ends `failed` with what was sent, and staff send the rest.
+   */
+  async settleAsIs(payoutId: string): Promise<SendExecution> {
+    const ctx = await this.readContext(payoutId);
+    if (!ctx || ctx.payout.status !== "sending") return { state: "not_sending" };
+    return await this.settle(ctx, { planRefusal: null, skipped: 0 });
+  }
+
   // --- reconciling a transfer whose outcome is unknown -----------------------------------------------
 
   /**

@@ -1,14 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { type Database, createDb } from "@auction/db";
 import { payout, payoutDisbursement, payoutLine } from "@auction/db/schema";
-import { PayoutSendService, PayoutTransferConfirmation } from "@auction/finance-runtime";
+import {
+  PayoutSendRecovery,
+  PayoutSendService,
+  PayoutTransferConfirmation,
+} from "@auction/finance-runtime";
 import {
   DrizzlePayoutRepository,
   DrizzlePayoutSendRepository,
   DrizzleTransactionRunner,
 } from "@auction/persistence/repositories";
 import { and, eq, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
@@ -61,7 +65,23 @@ function buildSendService(db: Database, stripe: FakeStripe) {
     sendRepoForTx,
     events: sink as never,
   });
-  return { service, confirmation, events, runner, repo: new DrizzlePayoutRepository(db) };
+  const alerts = { stalled: vi.fn(async () => {}), outcomeUnknown: vi.fn(async () => {}) };
+  const recovery = new PayoutSendRecovery({
+    send: service,
+    sendRepo: new DrizzlePayoutSendRepository(db),
+    payoutRepo: new DrizzlePayoutRepository(db),
+    alerts,
+    log: { warn: () => {} },
+  });
+  return {
+    service,
+    confirmation,
+    recovery,
+    alerts,
+    events,
+    runner,
+    repo: new DrizzlePayoutRepository(db),
+  };
 }
 
 /**
@@ -424,5 +444,188 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
 
     expect(done).toMatchObject({ state: "settled" });
     expect(stripe.transfers).toHaveLength(2);
+  });
+});
+
+/**
+ * Finishing a send that stopped. The sweep resumes a payout nothing has touched, the reconcile asks
+ * Stripe again about transfers nobody answered, and neither ever sends a line under a new key while
+ * its transfer may exist.
+ */
+describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () => {
+  // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
+  const db = createDb(process.env.DATABASE_URL!);
+  const run = randomUUID().slice(0, 8);
+  const userId = `payout-recover-${run}`;
+  const fixtures = new PayoutSendFixtures(db, userId, run);
+
+  beforeAll(async () => {
+    await seedIdentityUserFixtures(db, [
+      { id: userId, name: "Payout Recover", email: `${userId}@integration.test` },
+    ]);
+  });
+
+  afterAll(async () => {
+    await fixtures.cleanup();
+    await deleteIdentityUserFixtures(db, [userId]);
+  });
+
+  const stripeFor = (seeded: { sales: Array<{ chargeId: string }> }) => {
+    const stripe = new FakeStripe();
+    for (const sale of seeded.sales)
+      stripe.charges.set(sale.chargeId, { amount: 10_000, refunded: 0 });
+    return stripe;
+  };
+  const rowsOf = (payoutId: string) =>
+    db.select().from(payoutDisbursement).where(eq(payoutDisbursement.payoutId, payoutId));
+  const payoutOf = async (payoutId: string) =>
+    (await db.select().from(payout).where(eq(payout.id, payoutId)))[0];
+  const ageSend = async (payoutId: string, hours: number) => {
+    await db.execute(
+      sql`UPDATE payout SET send_requested_at = now() - make_interval(hours => ${hours}) WHERE id = ${payoutId}::uuid`,
+    );
+    await db.execute(
+      sql`UPDATE payout_disbursement SET created_at = now() - make_interval(hours => ${hours}), updated_at = now() - make_interval(hours => ${hours}) WHERE payout_id = ${payoutId}::uuid`,
+    );
+  };
+
+  it("sends again a payout whose send died after the press, and not one touched a moment ago", async () => {
+    const fresh = await fixtures.payoutWithSales(1);
+    const stale = await fixtures.payoutWithSales(2);
+    const stripe = new FakeStripe();
+    for (const sale of [...fresh.sales, ...stale.sales]) {
+      stripe.charges.set(sale.chargeId, { amount: 10_000, refunded: 0 });
+    }
+    const { service, recovery } = buildSendService(db, stripe);
+    await service.request({ payoutId: fresh.payoutId, actorUserId: userId, retry: false });
+    await service.request({ payoutId: stale.payoutId, actorUserId: userId, retry: false });
+    // Both pressed and neither sent: the process died. Only one has been waiting a while.
+    await ageSend(stale.payoutId, 1);
+
+    const summary = await recovery.sweep();
+
+    expect(summary).toMatchObject({ settled: 1, stillSending: 0, failed: 0 });
+    expect((await payoutOf(stale.payoutId))?.status).toBe("in_transit");
+    expect((await payoutOf(fresh.payoutId))?.status).toBe("sending");
+    expect(stripe.transfers).toHaveLength(2);
+  });
+
+  it("raises a payout the sweep could not finish, and sends nothing new for it", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    stripe.behave = () => "drop_request";
+    const { service, recovery, alerts } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    await ageSend(seeded.payoutId, 1);
+
+    const summary = await recovery.sweep();
+
+    expect(summary).toMatchObject({ stillSending: 1 });
+    expect(alerts.stalled).toHaveBeenCalledWith(
+      expect.objectContaining({ payoutId: seeded.payoutId }),
+    );
+    expect(await rowsOf(seeded.payoutId)).toHaveLength(1);
+  });
+
+  it("records a transfer Stripe made but never answered for, and settles the payout", async () => {
+    const seeded = await fixtures.payoutWithSales(2);
+    const stripe = stripeFor(seeded);
+    let lost = false;
+    stripe.behave = () => {
+      if (lost) return "ok";
+      lost = true;
+      return "lose_response";
+    };
+    const { service, recovery } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("sending");
+
+    const summary = await recovery.reconcile();
+
+    expect(summary).toMatchObject({ checked: 1, adopted: 1, failed: 0 });
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("in_transit");
+    expect(stripe.transfers).toHaveLength(2);
+    expect((await rowsOf(seeded.payoutId)).map((r) => r.status)).toEqual(["created", "created"]);
+  });
+
+  it("raises a transfer still unknown after an hour, and leaves it for a person", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    stripe.behave = () => "drop_request";
+    const { service, recovery, alerts } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    await ageSend(seeded.payoutId, 2);
+
+    const summary = await recovery.reconcile();
+
+    expect(summary).toMatchObject({ adopted: 0, expired: 0, alerted: 1 });
+    expect(alerts.outcomeUnknown).toHaveBeenCalledWith(
+      expect.objectContaining({ payoutId: seeded.payoutId, amountMinor: 9_500 }),
+    );
+    expect((await rowsOf(seeded.payoutId))[0]?.status).toBe("outcome_unknown");
+  });
+
+  it("gives up on a transfer Stripe has not shown for a full day, then a retry sends the line again under a new key", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    let drop = true;
+    stripe.behave = () => (drop ? "drop_request" : "ok");
+    const { service, recovery } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    await ageSend(seeded.payoutId, 25);
+    drop = false;
+
+    const summary = await recovery.reconcile();
+
+    expect(summary).toMatchObject({ expired: 1 });
+    const [first] = await rowsOf(seeded.payoutId);
+    expect(first).toMatchObject({ status: "failed", attempt: 1 });
+    expect(first?.failureReason).toContain("not_found_after_24h");
+    // Settling the payout after the give-up left it failed, with the line free to be sent again.
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("failed");
+
+    await db.execute(
+      sql`UPDATE payout SET processed_at = now() - interval '1 hour' WHERE id = ${seeded.payoutId}::uuid`,
+    );
+    const retry = await service.request({
+      payoutId: seeded.payoutId,
+      actorUserId: userId,
+      retry: true,
+    });
+    expect(retry).toMatchObject({ ok: true, transfers: 1 });
+    await service.execute(seeded.payoutId);
+
+    const rows = await rowsOf(seeded.payoutId);
+    expect(rows.map((r) => [r.attempt, r.status])).toEqual([
+      [1, "failed"],
+      [2, "created"],
+    ]);
+    expect(rows[1]?.idempotencyKey).not.toBe(rows[0]?.idempotencyKey);
+  });
+
+  it("never gives up on a transfer whose lookup could not be made", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    stripe.behave = () => "drop_request";
+    const { service, recovery } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    await ageSend(seeded.payoutId, 30);
+    // Stripe cannot be asked.
+    stripe.client.transfers.list = async () => {
+      throw new (await import("stripe")).default.errors.StripeConnectionError({
+        type: "api_error",
+        message: "down",
+      } as never);
+    };
+
+    const summary = await recovery.reconcile();
+
+    expect(summary).toMatchObject({ expired: 0, alerted: 1 });
+    expect((await rowsOf(seeded.payoutId))[0]?.status).toBe("outcome_unknown");
   });
 });

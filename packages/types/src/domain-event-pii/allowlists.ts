@@ -298,6 +298,15 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "cause",
   ]),
   "payout.send_requested": new Set(["legalEntityId", "netAmount", "currency", "retry"]),
+  /** A seller's own bank returned a payout: which Stripe payout, how much, and Stripe's code. */
+  "payout.seller_bank_payout_failed": new Set([
+    "legalEntityId",
+    "stripePayoutId",
+    "amountMinor",
+    "currency",
+    "failureCode",
+    "stripeEventId",
+  ]),
   /** One Stripe reversal of a seller's transfer, by its reversal ID, and what is left of the transfer. */
   "payout.disbursement_reversed": new Set([
     "legalEntityId",

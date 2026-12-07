@@ -16,7 +16,7 @@ export interface IPayoutSendAlerts {
 }
 
 export type PayoutSendRecoveryDeps = {
-  send: Pick<PayoutSendService, "execute" | "reconcileTransfer">;
+  send: Pick<PayoutSendService, "execute" | "reconcileTransfer" | "settleAsIs">;
   sendRepo: Pick<
     IPayoutSendRepository,
     "listStalledSendingPayouts" | "listUnresolvedDisbursements"
@@ -101,7 +101,10 @@ export class PayoutSendRecovery {
       alerted: 0,
       failed: 0,
     };
+    // Found transfers let their payout go on sending the rest. A transfer given up on does not: the
+    // payout is settled as it stands, so staff decide whether the line is sent again.
     const touched = new Set<string>();
+    const givenUp = new Set<string>();
     for (const row of rows) {
       // A transfer written and never asked for belongs to a job that died: the send resumes it.
       if (row.status === "pending") {
@@ -111,8 +114,11 @@ export class PayoutSendRecovery {
       try {
         const result = await send.reconcileTransfer(row.id, now);
         if (result.change === "adopted") summary.adopted += 1;
-        if (result.change === "expired") summary.expired += 1;
-        if (result.change !== "unchanged") touched.add(row.payoutId);
+        if (result.change === "expired") {
+          summary.expired += 1;
+          givenUp.add(row.payoutId);
+        }
+        if (result.change === "adopted") touched.add(row.payoutId);
         if (result.alert) {
           summary.alerted += 1;
           await alerts.outcomeUnknown({
@@ -127,7 +133,16 @@ export class PayoutSendRecovery {
         summary.failed += 1;
       }
     }
+    for (const payoutId of givenUp) {
+      try {
+        await send.settleAsIs(payoutId);
+      } catch (error) {
+        log.warn({ payoutId, error: String(error) }, "payout_send_reconcile_settle_failed");
+        summary.failed += 1;
+      }
+    }
     for (const payoutId of touched) {
+      if (givenUp.has(payoutId)) continue;
       try {
         await send.execute(payoutId);
       } catch (error) {

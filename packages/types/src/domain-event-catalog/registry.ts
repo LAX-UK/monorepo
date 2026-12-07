@@ -311,6 +311,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payout.prepared",
   "payout.recovery_recorded",
   "payout.reversed",
+  "payout.seller_bank_payout_failed",
   "payout.send_requested",
   "payout.settlement_created",
   "payout.transfer_block_resolved",

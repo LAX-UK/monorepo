@@ -42,6 +42,14 @@ Shared Redis lock: `payout:settlement:lock` (API and worker use the same key). L
 - A seller whose open payout is being paid is skipped, and a seller with more than one open payout is skipped until the backfill has combined them.
 - Heartbeat `payout-preparation`; a pass where any seller failed is reported as failed and tried again the next hour.
 
+**Paying a payout through Stripe (Send now).** A payout is paid as one Stripe transfer per sale, each from that sale's own charge, plus at most one for approved extra payments. Pressing pay moves it to `sending`; the transfers are then created one by one, each written as `pending` under its own idempotency key before Stripe is asked.
+- A transfer Stripe refused for certain is `failed`: the payout ends `failed` ("£7,524.00 of £8,467.00 sent · 1 transfer not sent") and **Retry** sends only the lines left. A transfer whose answer was lost (timeout, server error, key clash) is `outcome_unknown`: it is never sent again under a new key, and the payout stays `sending`.
+- Two jobs finish a send that stopped, each on its own queue every five minutes, with their own heartbeats (`payout-send-sweep`, `payout-send-reconcile`). The sweep sends again any payout that has been `sending` for fifteen minutes with nothing touched (what is done is kept, what is pending is resumed). The reconcile looks every unanswered transfer up in Stripe by the payout's transfer group: a transfer found is recorded as created; one Stripe has not shown for a full day is recorded as not sent, so its line can be sent again. They never create a transfer except through the same send, which looks at what Stripe holds first.
+- Finance, with the ops inbox copied, gets a task when a payout is still `sending` after the sweep (one a day), when a transfer is still unknown after an hour or cannot be looked up, and when a transfer is refused (`payout.transfer_failed`).
+- Stripe's `transfer.created` confirms each transfer by the disbursement ID in its metadata. The payout moves from `in_transit` to `paid` (method Stripe) only when every one of its transfers is confirmed.
+- A payout with transfers sent this way is never sent by the single-transfer path (the weekly run, and Retry on payouts from before): it refuses with `payout_has_line_transfers`.
+- A seller's own bank returning a payout from their Stripe account (`payout.failed` on the Connect destination) is recorded on the seller and raised to finance, ops inbox copied. The destination must subscribe `payout.failed` (see `stripe-connect-go-live.md`).
+
 ### Combining open payouts (once, with settlement and payout jobs switched off)
 
 1. `pnpm --filter @auction/db db:backfill-payout-modes` is a dry run: it lists every payout it would combine and every Books bill it would cancel (with the payout that is billed again, and the new reference), and what it leaves.

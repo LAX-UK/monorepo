@@ -207,6 +207,7 @@ const LABELS: Record<string, string> = {
   "payout.line_returned": "Lot moved back into the payout",
   "payout.bill_due": "Payout ready to bill",
   "payout.send_requested": "Payout sending started",
+  "payout.seller_bank_payout_failed": "Seller's bank returned a payout",
   "payout.disbursement_created": "Transfer to the seller created",
   "payout.disbursement_failed": "Transfer to the seller refused",
   "payout.disbursement_outcome_unknown": "Transfer to the seller not confirmed",

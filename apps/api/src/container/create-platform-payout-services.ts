@@ -29,6 +29,7 @@ import { PayoutAdjustmentService } from "../services/payout/payout-adjustment.se
 import { PayoutProblemNotifier } from "../services/payout/payout-problem-notifier.js";
 import { PayoutReversalAlerts } from "../services/payout/payout-reversal-alerts.js";
 import { ConnectBankChangeHandler } from "../services/stripe/connect/connect-bank-change.handler.js";
+import { ConnectPayoutFailedHandler } from "../services/stripe/connect/connect-payout-failed.handler.js";
 import { StripeConnectFacade } from "../services/stripe/stripe-connect.facade.js";
 import type { ContainerInfra } from "./create-infra.js";
 import type { ContainerPlatformCore } from "./create-platform-core.js";
@@ -73,6 +74,11 @@ export function createPlatformPayoutServices(
   } = repos;
   const { domainEventSink } = core;
 
+  const unappliedMoney = new UnappliedMoneyRecorder(
+    new DrizzleUnappliedMoneyReader(input.db),
+    domainEventSink,
+    { record: recordMoneyPathEvent },
+  );
   const payoutAdjustmentService = new PayoutAdjustmentService(
     core.transactionRunner,
     payoutRepository,
@@ -93,13 +99,7 @@ export function createPlatformPayoutServices(
     undefined,
     new DrizzleStaffLotSellerProceedsReader(input.db),
     undefined,
-    new PayoutReversalAlerts(
-      createBaseLogger(env),
-      core.transactionRunner,
-      new UnappliedMoneyRecorder(new DrizzleUnappliedMoneyReader(input.db), domainEventSink, {
-        record: recordMoneyPathEvent,
-      }),
-    ),
+    new PayoutReversalAlerts(createBaseLogger(env), core.transactionRunner, unappliedMoney),
   );
   const payoutService: IPayoutService = payoutServiceInstance;
   const payoutSellerService: IPayoutSellerService = payoutServiceInstance;
@@ -140,6 +140,12 @@ export function createPlatformPayoutServices(
       }),
     }),
     transferConfirmation,
+    new ConnectPayoutFailedHandler({
+      transactionRunner: core.transactionRunner,
+      accounts: repos.legalEntityConnectRepository,
+      events: domainEventSink,
+      unappliedMoney,
+    }),
   );
   if (!payoutEvents) throw new Error("payout_events_not_configured");
   const payoutSender = new PayoutSendService({

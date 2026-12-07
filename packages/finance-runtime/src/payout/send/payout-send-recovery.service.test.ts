@@ -13,6 +13,7 @@ function setup(
   } = {},
 ) {
   const execute = vi.fn().mockResolvedValue(options.execute ?? { state: "settled" });
+  const settleAsIs = vi.fn().mockResolvedValue({ state: "settled" });
   const reconcileTransfer = vi
     .fn()
     .mockResolvedValue(options.reconcile ?? { change: "unchanged", alert: false, payoutId: "p1" });
@@ -21,7 +22,7 @@ function setup(
   const alerts = { stalled: vi.fn(), outcomeUnknown: vi.fn() };
   const log = { warn: vi.fn() };
   const recovery = new PayoutSendRecovery({
-    send: { execute, reconcileTransfer },
+    send: { execute, reconcileTransfer, settleAsIs },
     sendRepo: { listStalledSendingPayouts, listUnresolvedDisbursements },
     payoutRepo: {
       findById: vi.fn().mockResolvedValue({
@@ -37,6 +38,7 @@ function setup(
   return {
     recovery,
     execute,
+    settleAsIs,
     reconcileTransfer,
     listStalledSendingPayouts,
     listUnresolvedDisbursements,
@@ -129,13 +131,14 @@ describe("PayoutSendRecovery.reconcile", () => {
     expect(execute).toHaveBeenCalledWith("p1");
   });
 
-  it("counts a transfer given up on, and sends its payout again so the line can go", async () => {
-    const { recovery, execute } = setup({
+  it("settles the payout as it stands when a transfer was given up on, sending nothing", async () => {
+    const { recovery, execute, settleAsIs } = setup({
       unresolved: [row()],
       reconcile: { change: "expired", alert: false, payoutId: "p1" },
     });
     await expect(recovery.reconcile(NOW)).resolves.toMatchObject({ expired: 1 });
-    expect(execute).toHaveBeenCalledWith("p1");
+    expect(settleAsIs).toHaveBeenCalledWith("p1");
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it("raises a transfer still unresolved, with its amount and since when", async () => {

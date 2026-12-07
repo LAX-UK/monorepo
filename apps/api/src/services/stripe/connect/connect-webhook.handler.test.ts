@@ -187,4 +187,46 @@ describe("ConnectWebhookHandler.handleConnectedAccountEvent", () => {
     expect(transaction).not.toHaveBeenCalled();
     expect(tryClaimProcessedStripeEvent).not.toHaveBeenCalled();
   });
+
+  it("hands a returned payout of a connected account to its own handler, and fetches nothing", async () => {
+    const accountsRetrieve = vi.fn();
+    const stripeFactory: IStripeClientFactory = {
+      get: () => ({ accounts: { retrieve: accountsRetrieve } }) as unknown as Stripe,
+      require: () => ({ accounts: { retrieve: accountsRetrieve } }) as unknown as Stripe,
+    };
+    const payoutFailed = { handle: vi.fn().mockResolvedValue({ processed: true }) };
+    const handler = new ConnectWebhookHandler(
+      transactionRunnerFromDb(makeTransactionDb()),
+      stripeFactory,
+      { applyAccountUpdate: vi.fn() } as unknown as ConnectAccountService,
+      undefined,
+      payoutFailed,
+    );
+    const event = {
+      id: "evt_po",
+      type: "payout.failed",
+      account: "acct_1",
+      data: { object: { object: "payout", id: "po_1" } },
+    } as unknown as Stripe.Event;
+
+    await expect(handler.handleConnectedAccountEvent(event)).resolves.toEqual({ processed: true });
+
+    expect(payoutFailed.handle).toHaveBeenCalledWith(event);
+    expect(accountsRetrieve).not.toHaveBeenCalled();
+  });
+
+  it("leaves a returned payout unprocessed where no handler is wired", async () => {
+    const handler = new ConnectWebhookHandler(
+      transactionRunnerFromDb(makeTransactionDb()),
+      { get: () => null, require: () => ({}) as Stripe } as unknown as IStripeClientFactory,
+      {} as ConnectAccountService,
+    );
+    await expect(
+      handler.handleConnectedAccountEvent({
+        id: "evt_po",
+        type: "payout.failed",
+        data: { object: {} },
+      } as unknown as Stripe.Event),
+    ).resolves.toEqual({ processed: false });
+  });
 });
