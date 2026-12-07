@@ -180,17 +180,31 @@ function lotEstimate(
     : undefined;
 }
 
+type ArtistPlacement = AtgSyncConfig["artistPlacement"];
+
+function artistInTitle(placement: ArtistPlacement): boolean {
+  return placement === "title_prefix" || placement === "title_and_description";
+}
+
+function artistInDescription(placement: ArtistPlacement): boolean {
+  return placement === "description" || placement === "title_and_description";
+}
+
 function lotTitle(lot: AtgLotSnapshot, config: AtgSyncConfig): string {
   const title = lot.title.trim();
   const artist = lot.artistName?.trim();
-  const full = config.artistPlacement === "title_prefix" && artist ? `${artist} - ${title}` : title;
+  const alreadyNamed = artist ? title.toLowerCase().includes(artist.toLowerCase()) : false;
+  const full =
+    artistInTitle(config.artistPlacement) && artist && !alreadyNamed
+      ? `${artist} - ${title}`
+      : title;
   return clip(full, TITLE_MAX);
 }
 
 function lotLongDescription(lot: AtgLotSnapshot, config: AtgSyncConfig): string {
   const artist = lot.artistName?.trim();
   const lines = [
-    config.artistPlacement === "description" && artist ? artist : null,
+    artistInDescription(config.artistPlacement) && artist ? artist : null,
     lot.title.trim(),
     lot.medium?.trim() || null,
     lot.dimensions?.trim() || null,
