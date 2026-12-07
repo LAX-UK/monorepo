@@ -378,6 +378,8 @@ export interface IPayoutWriteRepository {
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
+      /** How a payout that is now paid was paid. */
+      paidMethod?: "stripe" | "outside_stripe" | "none";
     },
   ): Promise<Payout>;
   /** Compare-and-set status transition; returns null when `expectedStatus` no longer matches. */
@@ -389,6 +391,8 @@ export interface IPayoutWriteRepository {
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
+      /** How a payout that is now paid was paid. */
+      paidMethod?: "stripe" | "outside_stripe" | "none";
     },
   ): Promise<Payout | null>;
   /** Update Stripe Connect reconciliation fields and recompute net amount when

@@ -64,6 +64,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "stripeConnectAccountId",
     "adopted",
     "adoptionSource",
+    "transferCount",
   ]),
   /** Stripe transfer failure — error details are operational, not PII. */
   "payout.transfer_failed": new Set([
@@ -272,6 +273,31 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   "payment_group.settlement_refused": new Set(["reason"]),
   /** Which dispute stage needs the finance team to allocate it across the invoices. */
   "payment_group.dispute_needs_allocation": new Set(["stage", "reason"]),
+  /** One transfer of a payout to the seller: which line, how much, and Stripe's error code when refused. */
+  "payout.disbursement_created": new Set([
+    "legalEntityId",
+    "disbursementId",
+    "lineId",
+    "amountMinor",
+    "stripeTransferId",
+    "adopted",
+  ]),
+  "payout.disbursement_failed": new Set([
+    "legalEntityId",
+    "disbursementId",
+    "lineId",
+    "amountMinor",
+    "stripeErrorCode",
+    "balanceInsufficient",
+  ]),
+  "payout.disbursement_outcome_unknown": new Set([
+    "legalEntityId",
+    "disbursementId",
+    "lineId",
+    "amountMinor",
+    "cause",
+  ]),
+  "payout.send_requested": new Set(["legalEntityId", "netAmount", "currency", "retry"]),
   /** One Stripe reversal of a seller's transfer, by its reversal ID, and what is left of the transfer. */
   "payout.disbursement_reversed": new Set([
     "legalEntityId",

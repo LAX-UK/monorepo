@@ -176,12 +176,6 @@ export class DrizzlePayoutSendRepository implements IPayoutSendRepository {
     return new Set(rows.map((row) => row.line_id));
   }
 
-  async setSendRequestedAt(payoutId: string, at: Date | null): Promise<void> {
-    await this.db.execute(
-      sql`UPDATE payout SET send_requested_at = ${at} WHERE id = ${payoutId}::uuid`,
-    );
-  }
-
   async listStalledSendingPayouts(olderThan: Date, limit: number): Promise<string[]> {
     const rows = await this.rows<{ id: string }>(sql`
       SELECT p.id FROM payout p

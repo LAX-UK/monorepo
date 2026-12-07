@@ -3,6 +3,7 @@ import {
   type ListedReversal,
   type MoneyReceivedRefusal,
   type RecoveryRefusal,
+  isDefiniteStripeRefusal,
   minorUnitsToMoneyString,
   moneyReceivedRefusal,
   parseMoneyToMinorUnits,
@@ -133,24 +134,6 @@ export interface ITransferReversalGateway {
   }): Promise<ListedReversal>;
   /** Every reversal Stripe holds for the transfer, with the metadata each was made with. */
   listReversals(stripeTransferId: string): Promise<ListedReversal[]>;
-}
-
-/**
- * Whether Stripe definitely refused a request: a client error that says this request is not
- * possible. A timeout, a lost connection, a server error, a rate limit or a key clash does not say
- * so, and Stripe may have made the reversal; those leave the request open to be asked again with
- * the same key.
- */
-export function isDefiniteStripeRefusal(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const { statusCode, type } = error as { statusCode?: unknown; type?: unknown };
-  if (type === "StripeInvalidRequestError") return true;
-  return (
-    typeof statusCode === "number" &&
-    statusCode >= 400 &&
-    statusCode < 500 &&
-    ![408, 409, 429].includes(statusCode)
-  );
 }
 
 export type RequestTransferReversalInput = {

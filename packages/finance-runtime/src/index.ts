@@ -261,7 +261,6 @@ export {
 export {
   PayoutRecoveryService,
   TransferReversalError,
-  isDefiniteStripeRefusal,
   type ITransferReversalGateway,
   type MoneyReceivedInput,
   type MoneyReceivedResult,
@@ -272,6 +271,21 @@ export {
   type RequestTransferReversalInput,
   type RequestTransferReversalResult,
 } from "./payout/payout-recovery.service.js";
+export {
+  PayoutSendService,
+  type PayoutSendDeps,
+  type SendExecution,
+  type SendRefusalReason,
+  type SendRequest,
+  type SendRequestResult,
+} from "./payout/send/payout-send.service.js";
+export {
+  PayoutTransferConfirmation,
+  TransferConfirmationMismatch,
+  type PayoutTransferConfirmationDeps,
+  type TransferConfirmationOutcome,
+  type TransferCreatedFacts,
+} from "./payout/send/payout-transfer-confirmation.js";
 export {
   SettlementSellerTerms,
   type ISettlementSellerTerms,

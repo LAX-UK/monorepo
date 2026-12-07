@@ -370,6 +370,17 @@ function frozenAtFor(status: PayoutStatus): { frozenAt: Date | null | SQL } {
   };
 }
 
+/**
+ * The time pay was pressed belongs to `sending`: it is set when the payout enters it and cleared
+ * on leaving it, and a move between two other statuses leaves it as it was.
+ */
+function sendClockFor(status: PayoutStatus): { sendRequestedAt?: Date | null | SQL } {
+  if (status === "sending") return { sendRequestedAt: sql`now()` };
+  return {
+    sendRequestedAt: sql`CASE WHEN ${payout.status} = 'sending' THEN NULL ELSE ${payout.sendRequestedAt} END`,
+  };
+}
+
 export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProcessorReader {
   constructor(private readonly db: Database) {}
 
@@ -923,6 +934,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
+      paidMethod?: "stripe" | "outside_stripe" | "none";
     },
   ): Promise<Payout> {
     const updateValues: {
@@ -931,7 +943,14 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
-    } = { status: patch.status as PayoutStatus, ...frozenAtFor(patch.status as PayoutStatus) };
+      paidMethod?: "stripe" | "outside_stripe" | "none";
+      sendRequestedAt?: Date | null | SQL;
+    } = {
+      status: patch.status as PayoutStatus,
+      ...frozenAtFor(patch.status as PayoutStatus),
+      ...sendClockFor(patch.status as PayoutStatus),
+    };
+    if (patch.paidMethod !== undefined) updateValues.paidMethod = patch.paidMethod;
     if (patch.stripeTransferId !== undefined) {
       updateValues.stripeTransferId = patch.stripeTransferId;
     }
@@ -958,6 +977,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
+      paidMethod?: "stripe" | "outside_stripe" | "none";
     },
   ): Promise<Payout | null> {
     const updateValues: {
@@ -966,7 +986,14 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
-    } = { status: patch.status as PayoutStatus, ...frozenAtFor(patch.status as PayoutStatus) };
+      paidMethod?: "stripe" | "outside_stripe" | "none";
+      sendRequestedAt?: Date | null | SQL;
+    } = {
+      status: patch.status as PayoutStatus,
+      ...frozenAtFor(patch.status as PayoutStatus),
+      ...sendClockFor(patch.status as PayoutStatus),
+    };
+    if (patch.paidMethod !== undefined) updateValues.paidMethod = patch.paidMethod;
     if (patch.stripeTransferId !== undefined) {
       updateValues.stripeTransferId = patch.stripeTransferId;
     }

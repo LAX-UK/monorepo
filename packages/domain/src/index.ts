@@ -1240,6 +1240,12 @@ export {
 } from "./payout-line-transfer.js";
 export { isBalanceInsufficient, isDefiniteStripeRefusal } from "./payout-stripe-refusal.js";
 export {
+  settleSendOutcome,
+  type SendOutcome,
+  type SendOutcomeInput,
+  type SendTransferFact,
+} from "./payout-send-outcome.js";
+export {
   TRANSFER_OUTCOME_UNKNOWN_PREFIX,
   TRANSFER_REFUSED_PREFIX,
   lastTransferOutcomeUnknown,

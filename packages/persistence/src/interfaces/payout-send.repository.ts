@@ -84,8 +84,6 @@ export interface IPayoutSendRepository {
   findLotLabelsOfPayments(paymentIds: ReadonlyArray<string>): Promise<Map<string, string>>;
   /** The lines of the payout a second person has approved (an extra payment's approval). */
   listApprovedLineIds(payoutId: string): Promise<Set<string>>;
-  /** Sets the time pay was pressed, or clears it. */
-  setSendRequestedAt(payoutId: string, at: Date | null): Promise<void>;
   /** Payouts in `sending` whose send has not moved since the given time, oldest first. */
   listStalledSendingPayouts(olderThan: Date, limit: number): Promise<string[]>;
 }
