@@ -1485,6 +1485,7 @@ export {
   type SaleCloseLine,
   type SaleCloseLineInput,
 } from "./time/sale-close-line.js";
+export { saleCloseLineWith } from "./time/sale-close-line-rule.js";
 export {
   countdownTiles,
   formatCountdownClock,

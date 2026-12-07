@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SaleCloseLine } from "./sale-close-line";
 
 const clock = vi.hoisted(() => ({ nowMs: null as number | null }));
-vi.mock("@/lib/time/use-clock", () => ({ useCountdownTick: () => clock.nowMs }));
+vi.mock("@auction/ui/clock", () => ({ useClockTick: () => clock.nowMs }));
 
 const NOW = new Date("2026-12-07T12:00:00Z");
 const MINUTE = 60_000;

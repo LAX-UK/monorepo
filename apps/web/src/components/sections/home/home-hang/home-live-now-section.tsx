@@ -1,16 +1,24 @@
 "use client";
 
-import { SaleCloseLine } from "@/components/marketing/sale-close-line";
 import { type LiveNowVM, liveTabName } from "@/lib/hang/live-now";
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import { defaultLiveTab } from "@auction/domain";
 import { MarketingHang } from "@auction/marketing-ui/hang/marketing-hang";
 import { Tabs } from "@auction/ui/lax/tab-panels";
 import { TextLink } from "@auction/ui/lax/text-link";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { toHangProps } from "./to-hang-props";
 import { useEngagedSales } from "./use-engaged-sales";
+
+/**
+ * The close line keeps itself current, which the page does not need to start: the server draws
+ * its words, and the code that ticks them loads after the first paint.
+ */
+const SaleCloseLine = dynamic(() =>
+  import("@/components/marketing/sale-close-line").then((m) => m.SaleCloseLine),
+);
 
 /**
  * "Live now": the hang of each live sale, one tab per sale. The server opens the lead sale; a
