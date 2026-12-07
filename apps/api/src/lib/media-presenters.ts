@@ -298,17 +298,26 @@ export async function presentLotAdminImages(
   };
 }
 
-export async function presentSalesWithLotsImages<L extends ReadableLot>(
+type ImageCarrier = { images: string[]; imageAssets?: GalleryImage[] };
+
+/**
+ * Presents each sale's cover and preview lots. `extras` are other picture carriers of the same sale
+ * (a results summary's top lots): their keys join the one batch, so they cost no extra lookup.
+ */
+export async function presentSalesWithLotsImages<
+  L extends ReadableLot,
+  X extends ImageCarrier = ImageCarrier,
+>(
   resolver: IMediaUrlResolver | undefined,
-  rows: { sale: Sale; lots: L[] }[],
+  rows: { sale: Sale; lots: L[]; extras?: X[] }[],
   enricher?: IMediaAssetEnricher,
-): Promise<{ sale: Sale; lots: L[] }[]> {
+): Promise<{ sale: Sale; lots: L[]; extras?: X[] }[]> {
   if (!resolver && !enricher) return rows;
   if (rows.length === 0) return [];
 
   const saleKeys = collectSaleCoverKeys(rows.map((r) => r.sale));
   const saleDayKeys = collectSaleDayImageKeys(rows.map((r) => r.sale));
-  const lotKeys = collectLotImageKeys(rows.flatMap((r) => r.lots));
+  const lotKeys = collectLotImageKeys(rows.flatMap((r) => [...r.lots, ...(r.extras ?? [])]));
   const slotKeys = collectSaleCoverSlotKeys(rows.map((r) => r.sale));
   const allKeys = collectUniqueKeys([...saleKeys, ...saleDayKeys, ...lotKeys, ...slotKeys]);
 
@@ -323,7 +332,7 @@ export async function presentSalesWithLotsImages<L extends ReadableLot>(
   );
 
   return Promise.all(
-    rows.map(async ({ sale, lots }) => {
+    rows.map(async ({ sale, lots, extras }) => {
       const coverKeys = sale.coverImages;
       const coverImages = resolver ? applyResolvedKeys(coverKeys, resolvedMap) : coverKeys;
       const coverImageAssets =
@@ -358,17 +367,17 @@ export async function presentSalesWithLotsImages<L extends ReadableLot>(
         dayImageAssets = mergeDayMediaAssets(dayRefs, resolvedMap, enrichedImages);
       }
 
-      const presentedLots = await Promise.all(
-        lots.map(async (lotRow) => {
-          const keys = lotRow.images;
-          const images = resolver ? applyResolvedKeys(keys, resolvedMap) : keys;
-          const imageAssets =
-            enricher && assetLookup.size > 0
-              ? await buildGalleryFromBatch(enricher, keys, images, assetLookup)
-              : await enrichImageAssets(enricher, keys, images);
-          return imageAssets ? { ...lotRow, images, imageAssets } : { ...lotRow, images };
-        }),
-      );
+      const presentCarrier = async <T extends ImageCarrier>(row: T): Promise<T> => {
+        const keys = row.images;
+        const images = resolver ? applyResolvedKeys(keys, resolvedMap) : keys;
+        const imageAssets =
+          enricher && assetLookup.size > 0
+            ? await buildGalleryFromBatch(enricher, keys, images, assetLookup)
+            : await enrichImageAssets(enricher, keys, images);
+        return imageAssets ? { ...row, images, imageAssets } : { ...row, images };
+      };
+      const presentedLots = await Promise.all(lots.map(presentCarrier));
+      const presentedExtras = extras ? await Promise.all(extras.map(presentCarrier)) : undefined;
 
       const slotAssets = coverSlotsBySale?.get(sale.id);
       return {
@@ -380,6 +389,7 @@ export async function presentSalesWithLotsImages<L extends ReadableLot>(
           ...(dayImageAssets ? { dayImageAssets } : {}),
         },
         lots: presentedLots,
+        ...(presentedExtras ? { extras: presentedExtras } : {}),
       };
     }),
   );

@@ -166,6 +166,31 @@ describe("parseResultsSummary", () => {
     expect(summary?.state === "final" && summary.topLots).toHaveLength(2);
   });
 
+  it("treats a final summary with no close time or currency as no summary", () => {
+    const base = {
+      state: "final",
+      lotCount: 1,
+      soldCount: 1,
+      totalWithPremium: "100.00",
+      topLot: null,
+    };
+    expect(parseResultsSummary({ ...base, currency: "GBP" })).toBeNull();
+    expect(parseResultsSummary({ ...base, endedAt: "2026-10-15T20:00:00.000Z" })).toBeNull();
+  });
+
+  it("drops a top lot with an empty lot id", () => {
+    const summary = parseResultsSummary({
+      state: "final",
+      lotCount: 1,
+      soldCount: 1,
+      currency: "GBP",
+      totalWithPremium: "100.00",
+      topLot: { lotId: "", priceWithPremium: "100.00" },
+      endedAt: "2026-10-15T20:00:00.000Z",
+    });
+    expect(summary).toMatchObject({ state: "final", topLot: null });
+  });
+
   it("reads an older payload with no top lots as an empty list", () => {
     const summary = parseResultsSummary({
       state: "final",

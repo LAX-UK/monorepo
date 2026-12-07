@@ -63,12 +63,18 @@ export function parseResultsSummary(raw: unknown): SaleResultsSummary | null {
     return { state: "finalising", pendingLotCount: Number(raw.pendingLotCount ?? 0) };
   }
   if (raw.state !== "final") return null;
-  const top = isRecord(raw.topLot) ? raw.topLot : null;
+  // Without a close time or currency the figures cannot be shown honestly.
+  if (typeof raw.endedAt !== "string" || raw.endedAt === "") return null;
+  if (typeof raw.currency !== "string" || raw.currency === "") return null;
+  const top =
+    isRecord(raw.topLot) && typeof raw.topLot.lotId === "string" && raw.topLot.lotId !== ""
+      ? raw.topLot
+      : null;
   return {
     state: "final",
     lotCount: Number(raw.lotCount ?? 0),
     soldCount: Number(raw.soldCount ?? 0),
-    currency: typeof raw.currency === "string" ? raw.currency : "GBP",
+    currency: raw.currency,
     // Null stays null: a sale run on ATG has no LAX-priced total, which is not "£0".
     totalWithPremium: raw.totalWithPremium == null ? null : String(raw.totalWithPremium),
     topLot: top
@@ -79,7 +85,7 @@ export function parseResultsSummary(raw: unknown): SaleResultsSummary | null {
       ? raw.topLots.map(parseTopLot).filter((lot): lot is SaleResultTopLot => lot !== null)
       : [],
     soldAtLaxAuctions: raw.soldAtLaxAuctions === true,
-    endedAt: String(raw.endedAt ?? ""),
+    endedAt: raw.endedAt,
   };
 }
 

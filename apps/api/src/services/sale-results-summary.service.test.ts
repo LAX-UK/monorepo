@@ -1,7 +1,6 @@
 import type { InvoicedSalePrice, SaleResultLotRow } from "@auction/persistence/interfaces";
 import type { Sale } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
-import type { IMediaUrlResolver } from "./interfaces/media-url-resolver.js";
 import { SaleResultsSummaryService } from "./sale-results-summary.service.js";
 
 const NOW = new Date("2026-11-01T12:00:00Z");
@@ -36,7 +35,6 @@ function service(
   rowsBySale: Record<string, SaleResultLotRow[]>,
   atg: Record<string, "sold" | "not_sold" | "open"> = {},
   invoiced: Record<string, InvoicedSalePrice> = {},
-  media?: IMediaUrlResolver,
 ) {
   const lots = {
     listBySaleIds: vi.fn(
@@ -62,7 +60,7 @@ function service(
     ),
   };
   return {
-    svc: new SaleResultsSummaryService(lots, channel, invoices, () => NOW, media),
+    svc: new SaleResultsSummaryService(lots, channel, invoices, () => NOW),
     lots,
     channel,
     invoices,
@@ -158,31 +156,43 @@ describe("SaleResultsSummaryService", () => {
     expect(summary.topLot?.lotId).toBe("big");
   });
 
-  it("presents each top lot's primary picture with every sale's keys resolved in one call", async () => {
-    const resolveManyUnique = vi.fn(
-      async (keys: string[]) => new Map(keys.map((k) => [k, `https://cdn.test/${k}`])),
-    );
-    const media = { resolveManyUnique } as unknown as IMediaUrlResolver;
+  it("lists the primary picture key as stored, and does no media work", async () => {
+    const { svc } = service({
+      s1: [row("a", { images: ["a1", "a2"] }), row("b")],
+    });
+    const summary = (await svc.summarise([sale()])).get("s1");
+    expect(summary).toMatchObject({
+      topLots: [
+        { lotId: "a", images: ["a1"] },
+        { lotId: "b", images: [] },
+      ],
+    });
+  });
+
+  it("never lists a lot withdrawn or voided on LAX, even when ATG sold it", async () => {
+    const draft = { status: "draft" as const, hasWinner: false };
     const { svc } = service(
       {
-        s1: [row("a", { images: ["a1", "a2"] }), row("b")],
-        s2: [row("c", { saleId: "s2", images: ["c1"] })],
+        s1: [
+          row("ok", { ...draft, lotNumber: 1 }),
+          row("withdrawn", { status: "cancelled", hasWinner: false, lotNumber: 2 }),
+          row("voided", { status: "voided", hasWinner: false, lotNumber: 3 }),
+        ],
       },
-      {},
-      {},
-      media,
+      { ok: "sold", withdrawn: "sold", voided: "sold" },
     );
-    const summaries = await svc.summarise([sale(), sale({ id: "s2" })]);
-    const images = (id: string) => {
-      const s = summaries.get(id);
-      return s?.state === "final" ? s.topLots.map((l) => [l.lotId, l.images]) : null;
-    };
-    expect(images("s1")).toEqual([
-      ["a", ["https://cdn.test/a1"]],
-      ["b", []],
-    ]);
-    expect(images("s2")).toEqual([["c", ["https://cdn.test/c1"]]]);
-    expect(resolveManyUnique).toHaveBeenCalledTimes(1);
+    const summary = (
+      await svc.summarise([
+        sale({
+          status: "draft",
+          sellingPlatform: "atg",
+          atgAuctionState: "ended",
+          atgDistribution: "public_marketplace",
+        }),
+      ])
+    ).get("s1");
+    expect(summary).toMatchObject({ soldCount: 3, topLots: [{ lotId: "ok" }] });
+    expect(summary?.state === "final" && summary.topLots).toHaveLength(1);
   });
 
   it("lists the lots of an ATG sale with no price and marks it sold at LAX Auctions", async () => {
@@ -198,7 +208,12 @@ describe("SaleResultsSummaryService", () => {
       { a: "sold", b: "sold", u: "not_sold" },
     );
     const summaries = await svc.summarise([
-      sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }),
+      sale({
+        status: "draft",
+        sellingPlatform: "atg",
+        atgAuctionState: "ended",
+        atgDistribution: "public_marketplace",
+      }),
     ]);
     expect(summaries.get("s1")).toMatchObject({
       soldAtLaxAuctions: true,

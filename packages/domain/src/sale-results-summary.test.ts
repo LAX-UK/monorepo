@@ -23,6 +23,7 @@ function lot(overrides: Partial<SaleResultLot> & { id: string }): SaleResultLot 
     lotNumber: null,
     title: `Lot ${overrides.id}`,
     images: [],
+    listable: true,
     status: "ended",
     currentPrice: "100.00",
     hasWinner: true,
@@ -272,6 +273,14 @@ describe("summariseSaleResults top lots", () => {
       priced("pending", "900.00", 4, { resultPending: true }),
     ];
     expect(topIds(lots)).toEqual(["sold"]);
+  });
+
+  it("leaves a lot that is not publicly listed out of the list but still counts it sold", () => {
+    const result = summarise([
+      priced("a", "100.00", 1),
+      priced("b", "900.00", 2, { listable: false }),
+    ]);
+    expect(result).toMatchObject({ soldCount: 2, topLots: [{ lotId: "a" }] });
   });
 
   it("lists lots with no picture and an empty image list", () => {

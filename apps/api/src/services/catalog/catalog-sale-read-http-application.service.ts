@@ -8,6 +8,7 @@ import {
 } from "@auction/types";
 import { canReadSaleAdminDetail } from "../../lib/catalogue-auth.js";
 import { missingCapabilityBody } from "../../lib/forbidden-response.js";
+import { withTopLots } from "../../lib/results-summary-top-lots.js";
 import { buildConnectRequiredByLotId } from "../../lib/seller-connect-readiness.js";
 import type { CachedCatalogueListService } from "../cached-catalogue-list.service.js";
 import type {
@@ -166,7 +167,11 @@ export class CatalogSaleReadHttpApplicationService
     return {
       status: 200,
       body: {
-        data: { ...detail.data, resultsSummary: summaries.get(detail.data.sale.id) ?? null },
+        data: {
+          ...detail.data,
+          // The top lots' pictures are presented with the sales list; the sale page lists none.
+          resultsSummary: withTopLots(summaries.get(detail.data.sale.id) ?? null, []),
+        },
       },
     };
   }

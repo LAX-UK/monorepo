@@ -592,3 +592,70 @@ describe("SaleListReadService staff state", () => {
     expect(data.every((row) => row.staff === undefined)).toBe(true);
   });
 });
+
+describe("SaleListReadService top lot pictures", () => {
+  const topLot = (lotId: string, key: string) => ({
+    lotId,
+    lotNumber: 1,
+    title: lotId,
+    images: [key],
+    price: { amountMinor: 100, currency: "GBP" },
+  });
+  const finalSummary = (lots: ReturnType<typeof topLot>[]) => ({
+    state: "final" as const,
+    lotCount: 2,
+    soldCount: 2,
+    currency: "GBP",
+    totalWithPremium: "10.00",
+    topLot: null,
+    topLots: lots,
+    soldAtLaxAuctions: false,
+    endedAt: "2026-10-31T18:00:00.000Z",
+  });
+
+  it("presents the top lots with the previews in one batch: one resolve and one asset lookup", async () => {
+    const ended = (id: string) => ({ ...sale(id), status: "ended" }) as Sale;
+    const saleRepo = { list: vi.fn(async () => [ended("s1"), ended("s2")]) };
+    const lotRepo = {
+      countLotsBySaleIds: vi.fn(async () => new Map<string, number>()),
+      findPreviewLotsBySaleIds: vi.fn(async () => [lotRow("p1", "s1")]),
+    };
+    const resolveManyUnique = vi.fn(
+      async (keys: string[]) => new Map(keys.map((k) => [k, `https://cdn.test/${k}`])),
+    );
+    const asset = { src: "https://cdn.test/t1", width: 4, height: 5 };
+    const lookupByKeys = vi.fn(async (keys: string[]) => new Map(keys.map((k) => [k, { key: k }])));
+    const enricher = {
+      lookupByKeys,
+      buildGalleryImages: vi.fn(async () => []),
+      buildGalleryImagesWithLookup: vi.fn(async (keys: string[]) => keys.map(() => asset)),
+    };
+    const summaries = new Map([
+      ["s1", finalSummary([topLot("t1", "t1"), topLot("t2", "t2")])],
+      ["s2", finalSummary([topLot("t3", "t3")])],
+    ]);
+    const svc = new SaleListReadService(
+      saleRepo as never,
+      lotRepo as never,
+      { resolveManyUnique } as never,
+      enricher as never,
+      null,
+      { summarise: vi.fn(async () => summaries) },
+    );
+
+    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0, status: "ended" });
+
+    expect(resolveManyUnique).toHaveBeenCalledTimes(1);
+    expect(lookupByKeys).toHaveBeenCalledTimes(1);
+    const keys = resolveManyUnique.mock.calls[0]?.[0] ?? [];
+    expect(keys).toEqual(expect.arrayContaining(["img-p1", "t1", "t2", "t3"]));
+    const first = data[0]?.resultsSummary;
+    expect(first?.state === "final" && first.topLots[0]).toMatchObject({
+      lotId: "t1",
+      images: ["https://cdn.test/t1"],
+      imageAssets: [asset],
+    });
+    const second = data[1]?.resultsSummary;
+    expect(second?.state === "final" && second.topLots[0]?.images).toEqual(["https://cdn.test/t3"]);
+  });
+});

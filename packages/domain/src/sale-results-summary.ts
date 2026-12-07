@@ -20,6 +20,8 @@ export type SaleResultLot = {
   title: string;
   /** The lot's pictures, as stored; only the first is read, for the top-lots list. */
   images: string[];
+  /** The lot is publicly listed (not withdrawn or voided); only such lots enter the top-lots list. */
+  listable: boolean;
   status: LotStatus;
   /** Hammer price, major units. */
   currentPrice: string;
@@ -56,6 +58,7 @@ export type SaleResultTopLot = {
   title: string;
   /** The primary picture only (empty when the lot has none), in the shape lot previews use. */
   images: string[];
+  /** Added when the response is presented, aligned with `images`; never computed here. */
   imageAssets?: GalleryImage[];
   /**
    * Hammer plus buyer's premium in minor units. Null for a lot of a sale run on ATG: LAX holds
@@ -189,12 +192,12 @@ export function summariseSaleResults<L extends SaleResultLot>(input: {
     }
     sold += 1;
     if (lot.external) {
-      soldCandidates.push({ lot, priceMinor: null });
+      if (lot.listable) soldCandidates.push({ lot, priceMinor: null });
       continue;
     }
     const priceMinor = parseMoneyToMinorUnits(input.withPremium(lot));
     totalMinor += priceMinor;
-    soldCandidates.push({ lot, priceMinor });
+    if (lot.listable) soldCandidates.push({ lot, priceMinor });
   }
 
   if (pending > 0) return { state: "finalising", pendingLotCount: pending };
