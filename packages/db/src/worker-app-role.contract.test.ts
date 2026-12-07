@@ -25,6 +25,7 @@ import {
   WORKER_CODE_REGISTRY_TABLES,
   WORKER_DENY_TABLES,
   WORKER_EMAIL_SUPPRESSION_UPDATE_COLUMNS,
+  WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
   WORKER_RECONCILIATION_REPORT_TABLES,
   WORKER_RECONCILIATION_REPORT_UPDATE_COLUMNS,
   WORKER_REOFFER_READ_COLUMNS,
@@ -190,14 +191,40 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
-  it("reads payout money records and statements and never writes them", async () => {
+  it("reads payout money records and statements and never writes them, except a payout's transfers", async () => {
     await withWorkerClient(async (client) => {
       const rows = await readTablePrivileges(
         client,
         [...API_PAYOUT_RECORD_TABLES, ...API_PAYOUT_STATEMENT_TABLES],
         ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
       );
-      expectTablePrivileges(rows, (row) => row.privilege === "SELECT");
+      // The worker adds a transfer before Stripe is asked and records the answer (column-limited
+      // below); it never rewrites one wholesale or removes one.
+      expectTablePrivileges(rows, (row) =>
+        row.table_name === "payout_disbursement"
+          ? ["SELECT", "INSERT"].includes(row.privilege)
+          : row.privilege === "SELECT",
+      );
+    });
+  });
+
+  it("records a transfer's answer in the columns an answer changes and no others", async () => {
+    await withWorkerClient(async (client) => {
+      const columns = await client.query<{ column_name: string }>(
+        `select column_name::text from information_schema.columns
+          where table_schema = 'public' and table_name = 'payout_disbursement'
+            and has_column_privilege(current_user, 'public.payout_disbursement', column_name, 'UPDATE')
+          order by column_name`,
+      );
+      expect(columns.rows.map((row) => row.column_name)).toEqual(
+        [...WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS].sort(),
+      );
+      for (const never of ["payout_id", "line_id", "method", "amount_minor", "idempotency_key"]) {
+        expect(
+          columns.rows.map((row) => row.column_name),
+          never,
+        ).not.toContain(never);
+      }
     });
   });
 

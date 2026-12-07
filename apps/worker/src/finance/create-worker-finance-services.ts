@@ -229,6 +229,19 @@ export function createWorkerFinanceServices(
       if (financeEnv.DISABLE_PAYOUT_SETTLEMENT) return { disabled: true as const };
       return await payoutSettlement.runtime.runPreparation();
     },
+    // Both finish sends already begun and never start one, so the automatic switch is not theirs.
+    runPayoutSendSweep: async () => {
+      if (financeEnv.DISABLE_PAYOUT_SETTLEMENT) return { disabled: true as const };
+      const recovery = payoutSettlement.runtime.sendRecovery;
+      if (!recovery) return { disabled: true as const };
+      return await recovery.sweep();
+    },
+    runPayoutSendReconcile: async () => {
+      if (financeEnv.DISABLE_PAYOUT_SETTLEMENT) return { disabled: true as const };
+      const recovery = payoutSettlement.runtime.sendRecovery;
+      if (!recovery) return { disabled: true as const };
+      return await recovery.reconcile();
+    },
   };
 
   return {

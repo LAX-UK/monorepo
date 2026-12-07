@@ -238,4 +238,56 @@ describe("registerPayoutWorkers weekly settlement", () => {
       expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("runs through the API"));
     });
   });
+
+  describe("the send recovery jobs", () => {
+    const recovered = (result: unknown) => ({
+      handlers: {
+        runPayoutSendSweep: vi.fn(async () => result),
+        runPayoutSendReconcile: vi.fn(async () => result),
+      },
+    });
+    const job = { name: "x" };
+
+    it("registers both on queues of their own, every five minutes, never on the settlement queue", () => {
+      const { queue } = register(false);
+      for (const name of ["payout-send-sweep", "payout-send-reconcile"]) {
+        const own = captured.queues.find((q) => q.name === name);
+        expect(own?.add).toHaveBeenCalledWith(
+          name,
+          {},
+          expect.objectContaining({ repeat: { pattern: "*/5 * * * *", tz: "UTC" } }),
+        );
+        expect(queue?.add).not.toHaveBeenCalledWith(name, {}, expect.anything());
+      }
+    });
+
+    it("runs the sweep and the check with their own heartbeats", async () => {
+      const dispatch = recovered({ found: 1, failed: 0 });
+      const { heartbeat } = register(false, "x".repeat(32), dispatch);
+      await captured.processors["payout-send-sweep"]?.(job);
+      await captured.processors["payout-send-reconcile"]?.(job);
+      expect(dispatch.handlers.runPayoutSendSweep).toHaveBeenCalledOnce();
+      expect(dispatch.handlers.runPayoutSendReconcile).toHaveBeenCalledOnce();
+      expect(heartbeat).toHaveBeenCalledWith("payout-send-sweep");
+      expect(heartbeat).toHaveBeenCalledWith("payout-send-reconcile");
+      expect(runJob).not.toHaveBeenCalled();
+    });
+
+    it("does not call a pass healthy when anything failed", async () => {
+      const dispatch = recovered({ failed: 1 });
+      const { heartbeat } = register(false, "x".repeat(32), dispatch);
+      await expect(captured.processors["payout-send-sweep"]?.(job)).rejects.toThrow(
+        /payout-send-sweep_failed_for_1_items/,
+      );
+      expect(heartbeat).not.toHaveBeenCalledWith("payout-send-sweep");
+    });
+
+    it("skips, with a warning and no heartbeat, while payout settlement is switched off", async () => {
+      const dispatch = recovered({ disabled: true });
+      const { heartbeat, log } = register(false, "x".repeat(32), dispatch);
+      await captured.processors["payout-send-reconcile"]?.(job);
+      expect(log.warn).toHaveBeenCalledWith(expect.stringContaining("switched off"));
+      expect(heartbeat).not.toHaveBeenCalledWith("payout-send-reconcile");
+    });
+  });
 });

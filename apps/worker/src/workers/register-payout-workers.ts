@@ -1,5 +1,7 @@
 import {
   PAYOUT_PREPARATION_QUEUE_NAME,
+  PAYOUT_SEND_RECONCILE_QUEUE_NAME,
+  PAYOUT_SEND_SWEEP_QUEUE_NAME,
   PAYOUT_SETTLEMENT_QUEUE_NAME,
   PAYOUT_STATEMENTS_QUEUE_NAME,
 } from "@auction/queues";
@@ -24,6 +26,13 @@ const BULK_PAYOUT_SETTLEMENT_JOB_ID = "weekly-bulk-payout-settlement-mon-0900-ut
 const PAYOUT_PREPARATION_CRON_PATTERN = "10 * * * *";
 const PAYOUT_PREPARATION_JOB_NAME = "payout-preparation";
 const PAYOUT_PREPARATION_JOB_ID = "hourly-payout-preparation";
+
+/** Every five minutes: finishes a payout whose send stopped, and settles unanswered transfers. */
+const PAYOUT_SEND_RECOVERY_CRON_PATTERN = "*/5 * * * *";
+const PAYOUT_SEND_SWEEP_JOB_NAME = "payout-send-sweep";
+const PAYOUT_SEND_SWEEP_JOB_ID = "every-5-minutes-payout-send-sweep";
+const PAYOUT_SEND_RECONCILE_JOB_NAME = "payout-send-reconcile";
+const PAYOUT_SEND_RECONCILE_JOB_ID = "every-5-minutes-payout-send-reconcile";
 
 function nextBulkPayoutSettlementRunUtc(from = new Date()): Date {
   const hourUtc = 9;
@@ -65,6 +74,35 @@ async function runPayoutPreparationJob(deps: WorkerBootstrapDeps): Promise<void>
     if (result.failed > 0)
       throw new Error(`payout_preparation_failed_for_${result.failed}_sellers`);
     await heartbeat("payout-preparation");
+  });
+}
+
+/**
+ * One pass of a send-recovery step, with its own cron check-in and heartbeat. Both steps only finish
+ * sends already begun: every transfer they cause goes through the send service, which looks at what
+ * Stripe holds before it creates anything. A pass where anything failed is not healthy and is tried
+ * again in five minutes.
+ */
+async function runPayoutSendRecoveryJob(
+  deps: WorkerBootstrapDeps,
+  step: "runPayoutSendSweep" | "runPayoutSendReconcile",
+  name: string,
+): Promise<void> {
+  const { log, heartbeat, sentryMonitorSlugs, financeCronDispatch } = deps;
+  const handlers = financeCronDispatch.handlers;
+  if (!handlers) {
+    log.warn(`${name}_skipped: the finance cron runs through the API`);
+    return;
+  }
+  await withSentryCronMonitor(name, sentryMonitorSlugs, async () => {
+    const result = (await handlers[step]()) as { disabled: true } | { failed: number };
+    if ("disabled" in result) {
+      log.warn(`${name}_skipped: payout settlement is switched off`);
+      return;
+    }
+    log.info({ result }, `${name}_finished`);
+    if (result.failed > 0) throw new Error(`${name}_failed_for_${result.failed}_items`);
+    await heartbeat(name);
   });
 }
 
@@ -195,8 +233,57 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
     },
   );
 
+  // Their own queues, never the settlement queue: a worker from before them must not take their
+  // jobs for the weekly run.
+  const payoutSendSweepQueue = new Queue(
+    PAYOUT_SEND_SWEEP_QUEUE_NAME,
+    queueOpts(PAYOUT_SEND_SWEEP_QUEUE_NAME),
+  );
+  const payoutSendSweepWorker = new Worker(
+    PAYOUT_SEND_SWEEP_QUEUE_NAME,
+    async () => {
+      await runPayoutSendRecoveryJob(deps, "runPayoutSendSweep", PAYOUT_SEND_SWEEP_JOB_NAME);
+    },
+    bullConnection,
+  );
+  void payoutSendSweepQueue.add(
+    PAYOUT_SEND_SWEEP_JOB_NAME,
+    {},
+    {
+      jobId: PAYOUT_SEND_SWEEP_JOB_ID,
+      repeat: { pattern: PAYOUT_SEND_RECOVERY_CRON_PATTERN, tz: "UTC" },
+      removeOnComplete: 24,
+    },
+  );
+  const payoutSendReconcileQueue = new Queue(
+    PAYOUT_SEND_RECONCILE_QUEUE_NAME,
+    queueOpts(PAYOUT_SEND_RECONCILE_QUEUE_NAME),
+  );
+  const payoutSendReconcileWorker = new Worker(
+    PAYOUT_SEND_RECONCILE_QUEUE_NAME,
+    async () => {
+      await runPayoutSendRecoveryJob(
+        deps,
+        "runPayoutSendReconcile",
+        PAYOUT_SEND_RECONCILE_JOB_NAME,
+      );
+    },
+    bullConnection,
+  );
+  void payoutSendReconcileQueue.add(
+    PAYOUT_SEND_RECONCILE_JOB_NAME,
+    {},
+    {
+      jobId: PAYOUT_SEND_RECONCILE_JOB_ID,
+      repeat: { pattern: PAYOUT_SEND_RECOVERY_CRON_PATTERN, tz: "UTC" },
+      removeOnComplete: 24,
+    },
+  );
+
   const errorHandlers: WorkerErrorHandlerEntry[] = [
     { worker: payoutPreparationWorker, queue: PAYOUT_PREPARATION_QUEUE_NAME },
+    { worker: payoutSendSweepWorker, queue: PAYOUT_SEND_SWEEP_QUEUE_NAME },
+    { worker: payoutSendReconcileWorker, queue: PAYOUT_SEND_RECONCILE_QUEUE_NAME },
     { worker: payoutStatementWorker, queue: PAYOUT_STATEMENTS_QUEUE_NAME },
     ...(payoutSettlementWorker
       ? [{ worker: payoutSettlementWorker, queue: PAYOUT_SETTLEMENT_QUEUE_NAME }]
@@ -205,6 +292,8 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
 
   const dlqHandlers: DlqHandlerEntry[] = [
     { name: PAYOUT_PREPARATION_QUEUE_NAME, worker: payoutPreparationWorker },
+    { name: PAYOUT_SEND_SWEEP_QUEUE_NAME, worker: payoutSendSweepWorker },
+    { name: PAYOUT_SEND_RECONCILE_QUEUE_NAME, worker: payoutSendReconcileWorker },
     { name: PAYOUT_STATEMENTS_QUEUE_NAME, worker: payoutStatementWorker },
     ...(payoutSettlementWorker
       ? [{ name: PAYOUT_SETTLEMENT_QUEUE_NAME, worker: payoutSettlementWorker }]
@@ -214,6 +303,10 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
   const closables = [
     payoutPreparationWorker,
     payoutPreparationQueue,
+    payoutSendSweepWorker,
+    payoutSendSweepQueue,
+    payoutSendReconcileWorker,
+    payoutSendReconcileQueue,
     payoutStatementWorker,
     payoutStatementQueue,
     ...(payoutSettlementWorker ? [payoutSettlementWorker] : []),

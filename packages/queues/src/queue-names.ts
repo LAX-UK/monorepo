@@ -39,6 +39,16 @@ export const PAYOUT_SETTLEMENT_QUEUE_NAME = "payout-settlement" as const;
  * worker that predates it never takes its jobs and runs the weekly settlement in their place.
  */
 export const PAYOUT_PREPARATION_QUEUE_NAME = "payout-preparation" as const;
+/**
+ * Every five minutes: finishes a payout whose send stopped part-way (nothing touched it for fifteen
+ * minutes). Its own queue, so it can never be taken for the weekly settlement.
+ */
+export const PAYOUT_SEND_SWEEP_QUEUE_NAME = "payout-send-sweep" as const;
+/**
+ * Every five minutes: asks Stripe again about seller transfers whose outcome was never confirmed,
+ * and records those it finds. Its own queue, for the same reason.
+ */
+export const PAYOUT_SEND_RECONCILE_QUEUE_NAME = "payout-send-reconcile" as const;
 export const PAYOUT_STATEMENTS_QUEUE_NAME = "payout-statements" as const;
 export const LEGAL_ENTITY_ARCHIVE_QUEUE_NAME = "legal-entity-archive" as const;
 export const DATA_EXPORT_QUEUE_NAME = "data-export" as const;

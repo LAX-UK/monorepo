@@ -344,6 +344,20 @@ export const API_PAYOUT_RECORD_TABLES = [
 ] as const;
 export const API_PAYOUT_FREE_UPDATE_TABLES = ["payout_seller_preference"] as const;
 /**
+ * The worker finishes a send that stopped and settles transfers nobody answered, so it writes the
+ * Stripe transfers of a payout: it adds one (before Stripe is asked) and records Stripe's answer.
+ * Only the columns an answer changes may be updated; what was paid, to whom and for how much are
+ * never rewritten, and no row is ever deleted. The rest of the money records stay read-only.
+ */
+export const WORKER_PAYOUT_DISBURSEMENT_TABLE = "payout_disbursement" as const;
+export const WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS = [
+  "status",
+  "stripe_transfer_id",
+  "failure_reason",
+  "stripe_confirmed_at",
+  "updated_at",
+] as const;
+/**
  * What a money movement may change after it is written: how Stripe's answer came out (status,
  * transfer, source charge, failure, how much was reversed), a correction of a payment by hand
  * (date, method, reference, account, proof, note), confirming a legacy row, and voiding a payment
@@ -2430,6 +2444,13 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         for (const tableName of WORKER_PAYOUT_SETTLEMENT_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
         }
+        await grantIfExists(client, "worker_app", WORKER_PAYOUT_DISBURSEMENT_TABLE, "INSERT");
+        await grantColumnUpdateIfExists(
+          client,
+          "worker_app",
+          WORKER_PAYOUT_DISBURSEMENT_TABLE,
+          WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
+        );
         await grantColumnUpdateIfExists(
           client,
           "worker_app",

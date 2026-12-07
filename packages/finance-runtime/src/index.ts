@@ -280,6 +280,7 @@ export {
   type SendRequest,
   type SendRequestResult,
 } from "./payout/send/payout-send.service.js";
+export { UnappliedMoneyPayoutSendAlerts } from "./payout/send/payout-send-alerts.js";
 export {
   PayoutSendRecovery,
   type IPayoutSendAlerts,

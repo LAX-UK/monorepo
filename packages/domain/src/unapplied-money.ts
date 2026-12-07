@@ -114,6 +114,22 @@ export const UNAPPLIED_MONEY_REASONS = [
    * clears a debt. The amount is what was left unmatched.
    */
   "payout_reversal_unmatched",
+  /**
+   * A seller's payout has been in `sending` for longer than a send takes and sending it again did
+   * not finish it. Some transfers may exist. Open the payout and check it against Stripe. One task
+   * a day while it stays stuck.
+   */
+  "payout_send_stalled",
+  /**
+   * A transfer to a seller was asked for and Stripe's answer was never confirmed, and it still
+   * cannot be found. It may have been made. Check the payout in Stripe before paying it again.
+   */
+  "payout_outcome_unknown",
+  /**
+   * A seller's own bank returned a payout from their Stripe account. The money is back in their
+   * Stripe balance. Check the bank details with the seller.
+   */
+  "seller_bank_payout_failed",
 ] as const;
 
 export type UnappliedMoneyReason = (typeof UNAPPLIED_MONEY_REASONS)[number];

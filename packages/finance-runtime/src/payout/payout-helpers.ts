@@ -3,12 +3,14 @@ import { SellerTermsPolicy } from "@auction/domain";
 import type {
   IPayoutClearingSettingsReader,
   IPayoutRepository,
+  IPayoutSendRepository,
   IPrivateSaleDealPayoutStore,
 } from "@auction/persistence/interfaces";
 import {
   DrizzleCommissionVatSettingReader,
   DrizzlePayoutClearingSettingsReader,
   DrizzlePayoutRepository,
+  DrizzlePayoutSendRepository,
   DrizzlePrivateSaleDealPayoutStore,
   DrizzleSaleSellerTermsStore,
   DrizzleSellerTermsFactsReader,
@@ -19,6 +21,10 @@ import { type ISettlementSellerTerms, SettlementSellerTerms } from "./settlement
 
 export function payoutRepoForTx(_rootRepo: IPayoutRepository, tx: Database): IPayoutRepository {
   return new DrizzlePayoutRepository(tx);
+}
+
+export function payoutSendRepoForTx(tx: Database): IPayoutSendRepository {
+  return new DrizzlePayoutSendRepository(tx);
 }
 
 export function dealPayoutsForTx(tx: Database): IPrivateSaleDealPayoutStore {

@@ -62,6 +62,12 @@ const SITUATION: Record<UnappliedMoneyReason, string> = {
     "Stripe took back part of a transfer to a seller, but it could not be recorded against the payout. The money is back with us. Find the payout from the Stripe transfer and put its figures right.",
   payout_reversal_unmatched:
     "Stripe took back part of a transfer to a seller who owes nothing it could clear. The money is back with us and is held on no payout. Decide whether it goes back to the seller or clears a debt.",
+  payout_send_stalled:
+    "A seller's payout has been sending for longer than a send takes, and sending it again did not finish it. Some transfers may already exist. Open the payout and check it against Stripe before doing anything else.",
+  payout_outcome_unknown:
+    "A transfer to a seller was asked for, but Stripe's answer was never confirmed and the transfer cannot be found. It may have been made. Check the payout in Stripe before paying it again.",
+  seller_bank_payout_failed:
+    "A seller's own bank returned a payout from their Stripe account. The money is back in their Stripe balance. Check their bank details with them.",
 };
 
 /** What one alert says: the money, the situation and where to look. */

@@ -89,6 +89,8 @@ import {
   WORKER_NOTIFICATION_OUTBOX_TABLES,
   WORKER_PAYMENT_MAINTENANCE_TABLES,
   WORKER_PAYMENT_REFUND_TABLES,
+  WORKER_PAYOUT_DISBURSEMENT_TABLE,
+  WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
   WORKER_PRODUCT_PROFILE_TABLES,
   WORKER_PROVISIONING_TABLES,
   WORKER_QR_CODE_SCAN_PURGE_DELETE_TABLES,
@@ -1124,6 +1126,23 @@ describe("migrate-roles invariants", () => {
     );
     expect(source).toMatch(
       /API_PAYOUT_STATEMENT_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);/,
+    );
+  });
+
+  it("lets the worker add a payout's transfers and record Stripe's answer, nothing else on them", async () => {
+    expect(WORKER_PAYOUT_DISBURSEMENT_TABLE).toBe("payout_disbursement");
+    expect([...WORKER_READ_TABLES]).toContain(WORKER_PAYOUT_DISBURSEMENT_TABLE);
+    expect([...WORKER_FULL_TABLES]).not.toContain(WORKER_PAYOUT_DISBURSEMENT_TABLE);
+    for (const never of ["payout_id", "line_id", "method", "amount_minor", "idempotency_key"]) {
+      expect([...WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).not.toContain(never);
+    }
+    // Everything it may change is also something the Bid API may change: the two write alike.
+    for (const column of WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS) {
+      expect([...API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).toContain(column);
+    }
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    expect(source).toMatch(
+      /grantIfExists\(client, "worker_app", WORKER_PAYOUT_DISBURSEMENT_TABLE, "INSERT"\)/,
     );
   });
 
