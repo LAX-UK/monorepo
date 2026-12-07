@@ -225,7 +225,9 @@ describe("the Send now confirm dialog", () => {
     expect(facts.getByText("Seller")).toBeVisible();
     expect(facts.getByText("Amount")).toBeVisible();
     expect(facts.getByText("£480.00")).toBeVisible();
-    expect(facts.getByText("Stripe · 1 transfer, from its buyer's payment")).toBeVisible();
+    expect(
+      facts.getByText("Stripe · one transfer per sale, each from its buyer's payment"),
+    ).toBeVisible();
     expect(facts.getByText("Stripe account ending 4821")).toBeVisible();
     expect(
       facts.getByText("Money that has left can only come back by reversing a transfer."),

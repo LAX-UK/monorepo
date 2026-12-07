@@ -40,7 +40,11 @@ import {
   salesOf,
 } from "./payout-send-context.js";
 import { settlePaidIfConfirmed } from "./payout-send-paid.js";
-import { lookUpUnknownTransfer, runTransferStep } from "./payout-transfer-step.js";
+import {
+  type StripeRetry,
+  lookUpUnknownTransfer,
+  runTransferStep,
+} from "./payout-transfer-step.js";
 
 export type PayoutSendDeps = {
   log: Logger;
@@ -54,6 +58,8 @@ export type PayoutSendDeps = {
   stripeFactory: IStripeClientFactory;
   events: IDomainEventSinkPort;
   metrics?: IMoneyPathMetrics;
+  /** How a dropped Stripe request is tried again; the default waits and repeats with the same key. */
+  retry?: StripeRetry;
 };
 
 export type SendRefusalReason =
@@ -461,11 +467,11 @@ export class PayoutSendService {
         currency: ctx.payout.currency,
       };
       if (row.status === "pending") {
-        const result = await runTransferStep(stripe, input);
+        const result = await runTransferStep(stripe, input, this.deps.retry);
         if (result.kind === "lookup_failed") return "unreachable";
         await this.record(ctx, row, result);
       } else if (row.status === "outcome_unknown") {
-        const found = await lookUpUnknownTransfer(stripe, input);
+        const found = await lookUpUnknownTransfer(stripe, input, this.deps.retry);
         if (found.kind === "found") {
           await this.record(ctx, row, {
             kind: "created",

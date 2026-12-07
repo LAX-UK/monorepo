@@ -1,18 +1,17 @@
 import { connectRequirementsAttentionCount } from "@auction/connect";
 import {
-  PAID_OUTSIDE_STRIPE_REASON,
-  PAY_BY_HAND_ADVICE,
   type SendNowDecision,
   type SendNowFacts,
   type SendNowRefusal,
   type SendNowRefusalCode,
   evaluateSendNow,
-  lastTransferOutcomeUnknown,
   moneyEq,
 } from "@auction/domain";
+import type { PayoutSendService, SendRequestResult } from "@auction/finance-runtime";
 import type {
   ILegalEntityRepository,
   IPayoutRepository,
+  IPayoutSendRepository,
   IUserRepository,
 } from "@auction/persistence/interfaces";
 import type { LegalEntity, Payout } from "@auction/types";
@@ -22,7 +21,9 @@ import {
   type IIdempotencyStore,
 } from "../interfaces/idempotency-store.js";
 import { PayoutNotFoundError } from "../interfaces/payout.js";
-import type { IConnectTransferInitiator } from "../interfaces/stripe-connect.js";
+
+/** What Send now needs of the send service: press pay, then send. */
+export type IPayoutSender = Pick<PayoutSendService, "request" | "execute">;
 
 /** What the dialog and the Send now button are told about one payout. */
 export type SendNowPreview =
@@ -48,7 +49,11 @@ export type SendNowRefusalReason =
   | "internal_misconfiguration"
   | "outcome_unknown"
   | "source_lookup_failed"
-  | "transfer_created_unrecorded";
+  | "partly_sent"
+  | "charge_too_small"
+  | "unapproved_extra"
+  | "nothing_to_send"
+  | "legacy_transfer";
 
 export type SendNowOutcome =
   | { ok: true; payout: Payout }
@@ -67,72 +72,35 @@ const UNKNOWN_PERSON = "someone else";
 
 const FIGURES_CHANGED =
   "The figures changed while you were looking. Check the new total and pay again.";
-const STATE_CHANGED =
-  "This payout was sent or changed while you were looking. Refresh and check it.";
 
-/** What staff read when the transfer step refuses, by the reason it gives. */
-const TRANSFER_REFUSALS: Record<string, { reason: SendNowRefusalReason; message: string }> = {
-  stripe_not_configured: {
-    reason: "stripe_not_configured",
-    message: "Stripe isn't connected on this site, so nothing was sent.",
-  },
-  internal_misconfiguration: {
-    reason: "internal_misconfiguration",
-    message: "Something went wrong. Check the payout before trying again.",
-  },
-  source_lookup_failed: {
-    reason: "source_lookup_failed",
-    message: "Stripe didn't answer; nothing was sent. Try again.",
-  },
-  source_charge_unavailable: {
-    reason: "no_source_payment",
-    message: `Stripe couldn't tie this transfer to the buyer's payment, so nothing was sent. ${PAY_BY_HAND_ADVICE}`,
-  },
-  payout_already_processed: { reason: "payout_state_changed", message: STATE_CHANGED },
-  payout_changed: { reason: "figures_changed", message: FIGURES_CHANGED },
-  entity_not_found: { reason: "no_stripe_account", message: "The seller could not be found." },
-  no_connect_account: { reason: "no_stripe_account", message: NO_ACCOUNT },
-  connect_not_ready: {
-    reason: "stripe_setup_incomplete",
-    message: "The seller's Stripe set-up isn't finished, so they can't receive a transfer yet.",
-  },
-  negative_net_amount: {
-    reason: "nothing_to_pay",
-    message: "There is nothing to pay on this payout.",
-  },
-  dispute_awaiting_allocation: {
-    reason: "dispute_awaiting_allocation",
-    message: "A dispute on this sale is waiting to be allocated. Allocate it first, then send.",
-  },
-  paid_outside_stripe: { reason: "paid_outside_stripe", message: PAID_OUTSIDE_STRIPE_REASON },
-  transfer_blocked: {
-    reason: "transfer_blocked",
-    message:
-      "Stripe already holds a transfer for this payout, so it is blocked. Resolve it from the payout.",
-  },
-  stripe_error: {
-    reason: "stripe_error",
-    message: "Stripe declined the transfer. The reason is shown on the payout.",
-  },
+/** What staff read when the send service refuses a press, by the reason it gives. */
+const REQUEST_REASONS: Record<string, SendNowRefusalReason> = {
+  stripe_not_configured: "stripe_not_configured",
+  payout_not_found: "payout_state_changed",
+  payout_state_changed: "payout_state_changed",
+  figures_changed: "figures_changed",
+  no_connect_account: "no_stripe_account",
+  connect_not_ready: "stripe_setup_incomplete",
+  dispute_awaiting_allocation: "dispute_awaiting_allocation",
+  paid_outside_stripe: "paid_outside_stripe",
+  legacy_transfer: "legacy_transfer",
+  stripe_unreachable: "source_lookup_failed",
+  nothing_to_send: "nothing_to_send",
+  nothing_to_pay: "nothing_to_pay",
+  no_source_payment: "no_source_payment",
+  unapproved_extra: "unapproved_extra",
+  charge_too_small: "charge_too_small",
+  invalid_amount: "internal_misconfiguration",
+  totals_differ: "internal_misconfiguration",
+  sent_more_than_owed: "internal_misconfiguration",
+  guard_refused: "already_in_flight",
 };
 
-const UNKNOWN_TRANSFER_REFUSAL = {
-  reason: "internal_misconfiguration" as const,
-  message: "The transfer could not be sent. Check the payout before trying again.",
-};
-
-/** The transfer was created, but the payout could not be marked: money has moved. */
-const CREATED_UNRECORDED = {
-  reason: "transfer_created_unrecorded" as const,
-  message:
-    "A transfer was created, but the payout could not be updated. Don't pay this another way; check it in Stripe.",
-};
-
-/** Stripe did not say whether the transfer exists. */
+/** Stripe did not say whether a transfer exists. */
 const OUTCOME_UNKNOWN = {
   reason: "outcome_unknown" as const,
   message:
-    "We couldn't confirm the transfer with Stripe. Check it in Stripe, and don't pay this another way until it's settled.",
+    "We couldn't confirm every transfer with Stripe. Check the payout in Stripe, and don't pay it another way until it's settled.",
 };
 
 /** "Already being paid by Sam Reid."; the name is the one the claim recorded, when it has one. */
@@ -191,26 +159,29 @@ export class AdminPayoutSendNowService {
       "findById" | "listLines" | "hasLinePaidOutsideStripe"
     >,
     private readonly legalEntities: Pick<ILegalEntityRepository, "findById">,
-    private readonly transfers: Pick<IConnectTransferInitiator, "initiateTransfer">,
+    private readonly sender: IPayoutSender,
     private readonly events: IDomainEventSink,
     private readonly claims: IIdempotencyStore,
     private readonly users: Pick<IUserRepository, "findById">,
+    private readonly approvals: Pick<IPayoutSendRepository, "listApprovedLineIds">,
   ) {}
 
   /** The shared rule over the facts read now; on success, the seller's Stripe account too. */
   private async decide(
     payout: Payout,
   ): Promise<{ ok: true; accountId: string } | { ok: false; refusal: SendNowRefusal }> {
-    const [lines, paidOutsideStripe, entity] = await Promise.all([
+    const [lines, paidOutsideStripe, entity, approvedLineIds] = await Promise.all([
       this.payouts.listLines(payout.id),
       this.payouts.hasLinePaidOutsideStripe(payout.id),
       this.legalEntities.findById(payout.legalEntityId),
+      this.approvals.listApprovedLineIds(payout.id),
     ]);
     const decision = evaluateSendNow({
       payout,
       lines,
       paidOutsideStripe,
       destination: destinationOf(entity),
+      approvedLineIds,
     });
     const accountId = entity?.stripeConnectAccountId;
     // `evaluateSendNow` refuses a seller with no account, so a pass always has one.
@@ -272,18 +243,27 @@ export class AdminPayoutSendNowService {
         actingLegalEntityId: payout.legalEntityId,
       });
 
-      const result = await this.transfers.initiateTransfer(payout.id, {
+      const requested = await this.sender.request({
+        payoutId: payout.id,
+        actorUserId,
         expectedNetAmount: request.expectedNetAmount,
-        requireSourceCharge: true,
+        retry: false,
+        note: request.note,
       });
-      if (!result.ok) {
-        const refusal = await this.refusalFor(result, payout.id);
+      if (!requested.ok) {
+        const refusal = this.requestRefusal(requested);
         await this.recordRefusal(actorUserId, payout, refusal);
         return { ok: false, ...refusal };
       }
+      // Pay is pressed: from here the payout is `sending`, and whatever happens it is not paid again.
+      sent = true;
+      const execution = await this.sender.execute(payout.id);
       const updated = await this.payouts.findById(payout.id);
       if (!updated) throw new PayoutNotFoundError();
-      sent = true;
+      if (execution.state === "settled" && updated.status === "failed") {
+        return { ok: false, reason: "partly_sent", message: execution.message };
+      }
+      if (execution.state === "waiting") return { ok: false, ...OUTCOME_UNKNOWN };
       return { ok: true, payout: updated };
     } finally {
       // After a send the claim stays until it expires, so a press just after it is told who sent.
@@ -291,24 +271,15 @@ export class AdminPayoutSendNowService {
     }
   }
 
-  /**
-   * What staff read when the transfer step refuses. Two refusals may follow money moving, so they
-   * never say "nothing was sent": a transfer created but not recorded, and a Stripe error whose
-   * outcome the payout records as unknown.
-   */
-  private async refusalFor(
-    result: Extract<
-      Awaited<ReturnType<IConnectTransferInitiator["initiateTransfer"]>>,
-      { ok: false }
-    >,
-    payoutId: string,
-  ): Promise<{ reason: SendNowRefusalReason; message: string }> {
-    if (result.stripeErrorCode === "payout_transfer_status_cas_miss") return CREATED_UNRECORDED;
-    if (result.reason === "stripe_error") {
-      const current = await this.payouts.findById(payoutId);
-      if (current && lastTransferOutcomeUnknown(current)) return OUTCOME_UNKNOWN;
-    }
-    return TRANSFER_REFUSALS[result.reason] ?? UNKNOWN_TRANSFER_REFUSAL;
+  /** What staff read when the send service turns a press away: nothing was sent. */
+  private requestRefusal(result: Extract<SendRequestResult, { ok: false }>): {
+    reason: SendNowRefusalReason;
+    message: string;
+  } {
+    return {
+      reason: REQUEST_REASONS[result.reason] ?? "internal_misconfiguration",
+      message: result.message,
+    };
   }
 
   /** The request was recorded before the transfer was tried, so its refusal is recorded too. */

@@ -25,7 +25,7 @@ export const SEND_NOW_CHECKING = "Checking whether this payout can be sent…";
 export const SEND_NOW_UNREACHABLE =
   "We couldn't check whether this payout can be sent. Close the panel and open it again.";
 
-export const SEND_NOW_METHOD = "Stripe · 1 transfer, from its buyer's payment";
+export const SEND_NOW_METHOD = "Stripe · one transfer per sale, each from its buyer's payment";
 export const SEND_NOW_WARNING = "Money that has left can only come back by reversing a transfer.";
 
 export function sendNowTitle(net: string, seller: string): string {
@@ -62,6 +62,10 @@ const NOTHING_SENT: ReadonlySet<string> = new Set([
   "nothing_to_pay",
   "no_sale",
   "outcome_unconfirmed",
+  "charge_too_small",
+  "unapproved_extra",
+  "nothing_to_send",
+  "legacy_transfer",
 ]);
 
 const OPEN_THE_PAYOUT = "Open the payout";

@@ -14,7 +14,9 @@ const failed = {
 };
 const AFTER_COOL_OFF = new Date("2026-11-08T10:05:00Z");
 
-function setup(options: { found?: unknown; transfer?: unknown; now?: Date } = {}) {
+function setup(
+  options: { found?: unknown; transfer?: unknown; now?: Date; disbursements?: unknown[] } = {},
+) {
   const findById = vi
     .fn()
     .mockResolvedValueOnce("found" in options ? options.found : failed)
@@ -23,13 +25,17 @@ function setup(options: { found?: unknown; transfer?: unknown; now?: Date } = {}
     .fn()
     .mockResolvedValue(options.transfer ?? { ok: true, stripeTransferId: "tr_1" });
   const publish = vi.fn().mockResolvedValue(undefined);
+  const request = vi.fn().mockResolvedValue({ ok: true });
+  const execute = vi.fn().mockResolvedValue({ state: "settled", message: "sent" });
   const service = new AdminFailedPayoutRetryService(
     { findById } as never,
     { initiateTransfer },
     { publish, withTx: vi.fn() },
+    { listStripeDisbursements: vi.fn().mockResolvedValue(options.disbursements ?? []) },
+    { request, execute },
     () => options.now ?? AFTER_COOL_OFF,
   );
-  return { service, initiateTransfer, publish };
+  return { service, initiateTransfer, publish, request, execute };
 }
 
 const REASON = "Seller fixed their bank details";
@@ -105,6 +111,63 @@ describe("AdminFailedPayoutRetryService", () => {
         ok: true,
       });
       expect(initiateTransfer).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("a payout paid one transfer per sale", () => {
+    const perLine = [{ legacy: false }];
+
+    it("sends only what is left through the send service, never the whole net again", async () => {
+      const { service, initiateTransfer, request, execute } = setup({ disbursements: perLine });
+
+      const outcome = await service.retry("staff-1", "payout-1", REASON);
+
+      expect(outcome).toMatchObject({ ok: true });
+      expect(request).toHaveBeenCalledWith({
+        payoutId: "payout-1",
+        actorUserId: "staff-1",
+        retry: true,
+      });
+      expect(execute).toHaveBeenCalledWith("payout-1");
+      expect(initiateTransfer).not.toHaveBeenCalled();
+    });
+
+    it("still uses the single transfer for a payout whose only row is the legacy one", async () => {
+      const { service, initiateTransfer, request } = setup({ disbursements: [{ legacy: true }] });
+      await service.retry("staff-1", "payout-1", REASON);
+      expect(initiateTransfer).toHaveBeenCalledTimes(1);
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it("returns why the send service turned the retry away, sending nothing", async () => {
+      const { service, execute, request } = setup({ disbursements: perLine });
+      request.mockResolvedValueOnce({ ok: false, reason: "guard_refused", message: "In flight" });
+      await expect(service.retry("staff-1", "payout-1", REASON)).resolves.toEqual({
+        ok: false,
+        reason: "guard_refused",
+        message: "In flight",
+      });
+      expect(execute).not.toHaveBeenCalled();
+    });
+
+    it("does not report success when a transfer is still unconfirmed", async () => {
+      const { service, execute } = setup({ disbursements: perLine });
+      execute.mockResolvedValueOnce({ state: "waiting", reason: "transfers_in_flight" });
+      await expect(service.retry("staff-1", "payout-1", REASON)).resolves.toMatchObject({
+        ok: false,
+        reason: "outcome_unknown",
+      });
+    });
+
+    it("says the payout is still part-sent when a transfer is refused again", async () => {
+      const { service } = setup({ disbursements: perLine });
+      // The payout is read back as failed after the send.
+      const findById = (service as unknown as { payouts: { findById: ReturnType<typeof vi.fn> } })
+        .payouts.findById;
+      findById.mockReset();
+      findById.mockResolvedValueOnce(failed).mockResolvedValue({ ...failed, status: "failed" });
+      const outcome = await service.retry("staff-1", "payout-1", REASON);
+      expect(outcome).toMatchObject({ ok: false, reason: "partly_sent" });
     });
   });
 

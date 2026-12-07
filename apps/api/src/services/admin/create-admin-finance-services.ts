@@ -1,6 +1,7 @@
 import type {
   ILegalEntityRepository,
   IPayoutRepository,
+  IPayoutSendRepository,
   IUserRepository,
 } from "@auction/persistence/interfaces";
 import type {
@@ -26,7 +27,7 @@ import { AdminFailedPayoutRetryService } from "./admin-failed-payout-retry.servi
 import type { AdminPaymentListQueryService } from "./admin-payment-list-query.service.js";
 import { AdminPaymentsApplicationService } from "./admin-payments-application.service.js";
 import { AdminPayoutApplicationService } from "./admin-payout-application.service.js";
-import { AdminPayoutSendNowService } from "./admin-payout-send-now.service.js";
+import { AdminPayoutSendNowService, type IPayoutSender } from "./admin-payout-send-now.service.js";
 import { AdminStripeConnectApplicationService } from "./admin-stripe-connect-application.service.js";
 import { AdminXeroApplicationService } from "./admin-xero-application.service.js";
 
@@ -48,6 +49,12 @@ export type CreateAdminFinanceServicesInput = {
     "findById" | "findByStripeTransferId" | "listLines" | "hasLinePaidOutsideStripe"
   >;
   legalEntityRepository: Pick<ILegalEntityRepository, "findById">;
+  /** Pays a payout through Stripe, one transfer per sale line. */
+  payoutSender: IPayoutSender;
+  payoutSendRepository: Pick<
+    IPayoutSendRepository,
+    "listStripeDisbursements" | "listApprovedLineIds"
+  >;
   idempotencyStore: IIdempotencyStore;
   domainEventSink: IDomainEventSink;
   payoutSettlementService: IPayoutSettlementService;
@@ -86,6 +93,8 @@ export function createAdminFinanceServices(
         input.payoutRepository,
         input.stripeConnectService,
         input.domainEventSink,
+        input.payoutSendRepository,
+        input.payoutSender,
       ),
       new AdminBlockedPayoutResolutionService(
         input.payoutService,
@@ -95,10 +104,11 @@ export function createAdminFinanceServices(
       new AdminPayoutSendNowService(
         input.payoutRepository,
         input.legalEntityRepository,
-        input.stripeConnectService,
+        input.payoutSender,
         input.domainEventSink,
         input.idempotencyStore,
         input.userRepository,
+        input.payoutSendRepository,
       ),
     ),
     stripeConnect: new AdminStripeConnectApplicationService(

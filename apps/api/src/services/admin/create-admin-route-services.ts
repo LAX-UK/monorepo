@@ -1,7 +1,7 @@
 import type { SaleroomOnBlockPolicy } from "@auction/bidding-runtime";
 import type { IAdminSubmissionsSummaryReader } from "@auction/persistence/interfaces";
 import type { ISaleExpectedGuestsReader } from "@auction/persistence/interfaces";
-import type { IPayoutRepository } from "@auction/persistence/interfaces";
+import type { IPayoutRepository, IPayoutSendRepository } from "@auction/persistence/interfaces";
 import type { IUserInvitationRepository } from "@auction/persistence/interfaces";
 import type { IBidRepository, ITransactionRunner } from "@auction/persistence/interfaces";
 import type { IConditionReportRequestRepository } from "@auction/persistence/interfaces";
@@ -106,6 +106,7 @@ import type { AdminLotsLiveKpiTrendService } from "./admin-lots-live-kpi-trend.s
 import type { AdminNavCountsService } from "./admin-nav-counts.service.js";
 import type { AdminPaymentListQueryService } from "./admin-payment-list-query.service.js";
 import type { AdminPaymentsKpiTrendService } from "./admin-payments-kpi-trend.service.js";
+import type { IPayoutSender } from "./admin-payout-send-now.service.js";
 import type { AdminPayoutsKpiTrendService } from "./admin-payouts-kpi-trend.service.js";
 import type { AdminSaleAttentionService } from "./admin-sale-attention.service.js";
 import { AdminSaleDetailBoardApplicationService } from "./admin-sale-detail-board-application.service.js";
@@ -202,6 +203,12 @@ export type CreateAdminRouteServicesInput = {
   redis: Redis;
   /** Names who is sending a payout, so a second person pressing is told who got there first. */
   payoutSendNowClaims: IIdempotencyStore;
+  /** Pays a payout through Stripe, one transfer per sale line. */
+  payoutSender: IPayoutSender;
+  payoutSendRepository: Pick<
+    IPayoutSendRepository,
+    "listStripeDisbursements" | "listApprovedLineIds"
+  >;
   findLotById: (lotId: string) => Promise<{ id: string; saleId: string } | null>;
   adminDomainEventReader: IAdminDomainEventReader;
   adminFinanceIssueSnapshotReader: IAdminFinanceIssueSnapshotReader;
@@ -321,6 +328,8 @@ export function createAdminRouteServices(
     payoutService: input.payoutService,
     payoutRepository: input.payoutRepository,
     legalEntityRepository: input.legalEntityRepository,
+    payoutSender: input.payoutSender,
+    payoutSendRepository: input.payoutSendRepository,
     idempotencyStore: input.payoutSendNowClaims,
     domainEventSink: input.domainEventSink,
     payoutSettlementService: input.payoutSettlementService,

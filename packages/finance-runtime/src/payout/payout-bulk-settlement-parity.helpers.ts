@@ -175,6 +175,7 @@ export function makeSettlementRepo(overrides: Partial<IPayoutRepository> = {}): 
     findByIdForUpdate: async () => null,
     hasLineInUnallocatedDispute: async () => false,
     hasLinePaidOutsideStripe: async () => false,
+    hasLineTransfers: async () => false,
     lockSettlementForEntity: async () => undefined,
     lockPayment: async () => undefined,
     findByStripeTransferId: async () => null,

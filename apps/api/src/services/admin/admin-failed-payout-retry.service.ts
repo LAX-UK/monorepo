@@ -1,4 +1,5 @@
-import type { IPayoutRepository } from "@auction/persistence/interfaces";
+import type { PayoutSendService } from "@auction/finance-runtime";
+import type { IPayoutRepository, IPayoutSendRepository } from "@auction/persistence/interfaces";
 import type { Payout } from "@auction/types";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import { PayoutNotFoundError, PayoutStatusTransitionError } from "../interfaces/payout.js";
@@ -24,6 +25,8 @@ export class AdminFailedPayoutRetryService {
     private readonly payouts: Pick<IPayoutRepository, "findById">,
     private readonly transfers: Pick<IConnectTransferInitiator, "initiateTransfer">,
     private readonly events: IDomainEventSink,
+    private readonly lineTransfers: Pick<IPayoutSendRepository, "listStripeDisbursements">,
+    private readonly sender: Pick<PayoutSendService, "request" | "execute">,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -65,6 +68,12 @@ export class AdminFailedPayoutRetryService {
       actingLegalEntityId: payout.legalEntityId,
     });
 
+    // A payout paid one transfer per sale sends only what is left, under new keys.
+    const perLine = (await this.lineTransfers.listStripeDisbursements(payout.id)).some(
+      (row) => !row.legacy,
+    );
+    if (perLine) return await this.retryUnsent(actorUserId, payout.id);
+
     const result = await this.transfers.initiateTransfer(payout.id, { retryFailed: true });
     if (!result.ok) {
       if (result.reason === "payout_already_processed") {
@@ -79,6 +88,35 @@ export class AdminFailedPayoutRetryService {
 
     const updated = await this.payouts.findById(payout.id);
     if (!updated) throw new PayoutNotFoundError();
+    return { ok: true, payout: updated };
+  }
+
+  /** Sends the lines of a part-sent payout that have no transfer, and settles the payout. */
+  private async retryUnsent(
+    actorUserId: string,
+    payoutId: string,
+  ): Promise<FailedPayoutRetryOutcome> {
+    const requested = await this.sender.request({ payoutId, actorUserId, retry: true });
+    if (!requested.ok) {
+      if (requested.reason === "payout_state_changed") {
+        throw new PayoutStatusTransitionError("payout_state_changed");
+      }
+      return { ok: false, reason: requested.reason, message: requested.message };
+    }
+    const execution = await this.sender.execute(payoutId);
+    const updated = await this.payouts.findById(payoutId);
+    if (!updated) throw new PayoutNotFoundError();
+    if (execution.state === "waiting") {
+      return {
+        ok: false,
+        reason: "outcome_unknown",
+        message:
+          "We couldn't confirm every transfer with Stripe. Check the payout in Stripe, and don't pay it another way until it's settled.",
+      };
+    }
+    if (execution.state === "settled" && updated.status === "failed") {
+      return { ok: false, reason: "partly_sent", message: execution.message };
+    }
     return { ok: true, payout: updated };
   }
 }

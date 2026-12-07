@@ -140,15 +140,28 @@ describe("sendNowFailureNotice", () => {
     });
   });
 
-  it.each(["several_sales", "needs_second_person", "paid_outside_stripe", "no_source_payment"])(
-    "says nothing was sent for %s, which is refused before any transfer",
-    (code) => {
-      expect(sendNowFailureNotice(code, "Words.")).toMatchObject({
-        title: "The payout was not sent",
-        final: false,
-      });
-    },
-  );
+  it.each([
+    "several_sales",
+    "needs_second_person",
+    "paid_outside_stripe",
+    "no_source_payment",
+    "charge_too_small",
+    "unapproved_extra",
+    "nothing_to_send",
+    "legacy_transfer",
+  ])("says nothing was sent for %s, which is refused before any transfer", (code) => {
+    expect(sendNowFailureNotice(code, "Words.")).toMatchObject({
+      title: "The payout was not sent",
+      final: false,
+    });
+  });
+
+  it("never says nothing was sent for a payout that was sent in part", () => {
+    expect(sendNowFailureNotice("partly_sent", "£300.00 of £480.00 sent")).toMatchObject({
+      title: "Check the payout before doing anything else",
+      final: true,
+    });
+  });
 
   it("says a payout that was sent or changed meanwhile has changed", () => {
     expect(sendNowFailureNotice("payout_state_changed", "Refresh and check it.")).toMatchObject({

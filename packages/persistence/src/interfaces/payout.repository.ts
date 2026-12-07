@@ -246,6 +246,11 @@ export interface IPayoutReadRepository {
   findLineLocation(lineId: string): Promise<PayoutLineLocationRow | null>;
   /** The payout as the freeze rule reads it, its row locked until the transaction ends. */
   findPayoutFreezeFacts(payoutId: string): Promise<PayoutFreezeRow | null>;
+  /**
+   * Whether the payout has a Stripe transfer written by the one-transfer-per-sale send (not the
+   * single legacy row a payout paid before it carries).
+   */
+  hasLineTransfers(payoutId: string): Promise<boolean>;
   /** The payout's money movements, for the double-pay guard. */
   listDisbursementsOfPayout(payoutId: string): Promise<PayoutDisbursementRow[]>;
   /** How much Stripe has taken back of the payout's transfers, in pence (zero when none). */

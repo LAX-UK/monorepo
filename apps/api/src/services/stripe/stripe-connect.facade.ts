@@ -1,3 +1,4 @@
+import type { PayoutTransferConfirmation } from "@auction/finance-runtime";
 import type {
   IConnectTransferRepository,
   ITransactionRunner,
@@ -51,6 +52,7 @@ export class StripeConnectFacade implements IStripeConnectService {
     domainEventSink?: IDomainEventSink,
     redis?: Redis,
     bankChange?: Pick<ConnectBankChangeHandler, "handle">,
+    transferConfirmation?: Pick<PayoutTransferConfirmation, "recordTransferCreated">,
   ) {
     const factory = stripeFactory;
     const lifecyclePromoter = new ConnectLifecyclePromoter(
@@ -83,6 +85,7 @@ export class StripeConnectFacade implements IStripeConnectService {
       connectTransferRepository,
       payoutRepository,
       domainEventSink,
+      transferConfirmation,
     );
   }
 

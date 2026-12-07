@@ -1,3 +1,4 @@
+import type { PayoutTransferConfirmation } from "@auction/finance-runtime";
 import type { ITransactionRunner } from "@auction/persistence/interfaces";
 import type Stripe from "stripe";
 import { tryClaimProcessedStripeEvent } from "../../../lib/stripe-processed-event.js";
@@ -31,6 +32,7 @@ export class ConnectTransferWebhookService {
   constructor(
     private readonly transactionRunner: ITransactionRunner,
     private readonly payoutService: IPayoutMaintenanceService,
+    private readonly confirmation?: Pick<PayoutTransferConfirmation, "recordTransferCreated">,
     private readonly listReversals?: TransferReversalLister,
   ) {}
 
@@ -67,6 +69,19 @@ export class ConnectTransferWebhookService {
           transferAmountMinor: transfer.amount,
           reversals,
           stripeEventId: event.id,
+        });
+        return { processed: outcome.known };
+      }
+
+      // A transfer of the one-transfer-per-sale send is told apart by the kind it carries. It is
+      // confirmed against its own disbursement and never marks the whole payout paid by itself.
+      if (transfer.metadata?.transferKind !== undefined) {
+        if (!this.confirmation) return { processed: false };
+        const outcome = await this.confirmation.recordTransferCreated({
+          stripeTransferId: transfer.id,
+          disbursementId: transfer.metadata.disbursementId ?? null,
+          amountMinor: transfer.amount,
+          occurredAt: transfer.created ? new Date(transfer.created * 1000) : new Date(),
         });
         return { processed: outcome.known };
       }

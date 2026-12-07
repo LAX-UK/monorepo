@@ -29,6 +29,9 @@ export type TransferStepResult =
   | { kind: "unknown"; cause: "blocked" | "outcome_unknown"; message: string }
   | { kind: "lookup_failed"; message: string };
 
+/** Runs a Stripe request, trying again after a dropped connection with the same idempotency key. */
+export type StripeRetry = <T>(run: () => Promise<T>) => Promise<T>;
+
 export type TransferStepInput = {
   disbursement: SendDisbursement;
   legalEntityId: string;
@@ -50,12 +53,13 @@ const errorMessageOf = (error: unknown): string =>
 export async function runTransferStep(
   stripe: Stripe,
   input: TransferStepInput,
+  retry: StripeRetry = executeWithStripeRetries,
 ): Promise<TransferStepResult> {
   const { disbursement } = input;
   const transferGroup = payoutTransferGroup(disbursement.payoutId);
   let decision: Awaited<ReturnType<typeof decideLineTransfer>>;
   try {
-    decision = await executeWithStripeRetries(() =>
+    decision = await retry(() =>
       decideLineTransfer(stripe, {
         transferGroup,
         payoutId: disbursement.payoutId,
@@ -89,7 +93,7 @@ export async function runTransferStep(
     return { kind: "unknown", cause: "blocked", message: "transfer_blocked: no_idempotency_key" };
   }
   try {
-    const transfer = await executeWithStripeRetries(() =>
+    const transfer = await retry(() =>
       createConnectTransfer(stripe, {
         amountMinor: disbursement.amountMinor,
         currency: input.currency,
@@ -124,6 +128,7 @@ export async function runTransferStep(
 export async function lookUpUnknownTransfer(
   stripe: Stripe,
   input: TransferStepInput,
+  retry: StripeRetry = executeWithStripeRetries,
 ): Promise<
   | { kind: "found"; transferId: string }
   | { kind: "not_found" }
@@ -131,7 +136,7 @@ export async function lookUpUnknownTransfer(
 > {
   const { disbursement } = input;
   try {
-    const decision = await executeWithStripeRetries(() =>
+    const decision = await retry(() =>
       decideLineTransfer(stripe, {
         transferGroup: payoutTransferGroup(disbursement.payoutId),
         payoutId: disbursement.payoutId,

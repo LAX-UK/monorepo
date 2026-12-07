@@ -33,6 +33,7 @@ function setup(options: {
     updateStatusIfCurrent: vi.fn().mockResolvedValue({ ...payout, status: "in_transit" }),
     listLines: vi.fn().mockResolvedValue(options.lines ?? [{ kind: "sale", paymentId: "pay-1" }]),
     hasLinePaidOutsideStripe: vi.fn().mockResolvedValue(false),
+    hasLineTransfers: async () => false,
   };
   const service = new ConnectTransferInitiationService(
     silentLog as never,

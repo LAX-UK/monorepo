@@ -1319,6 +1319,14 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     };
   }
 
+  async hasLineTransfers(payoutId: string): Promise<boolean> {
+    const rows = await this.rows(sql`
+      SELECT 1 FROM payout_disbursement
+       WHERE payout_id = ${payoutId}::uuid AND method = 'stripe' AND NOT legacy AND voided_at IS NULL
+       LIMIT 1`);
+    return rows.length > 0;
+  }
+
   async listDisbursementsOfPayout(payoutId: string): Promise<PayoutDisbursementRow[]> {
     const rows = await this.rows<{
       id: string;

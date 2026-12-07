@@ -1,5 +1,8 @@
 import type { Database } from "@auction/db";
+import { PayoutSendService, PayoutTransferConfirmation } from "@auction/finance-runtime";
 import {
+  DrizzlePayoutRepository,
+  DrizzlePayoutSendRepository,
   DrizzlePrivateSaleDealPayoutStore,
   DrizzleStaffLotSellerProceedsReader,
   DrizzleUnappliedMoneyReader,
@@ -21,6 +24,7 @@ import { OrganisationTeamNotifier } from "../services/organisation-team/organisa
 import { PaymentRefundReconcileService } from "../services/payment/payment-refund-reconcile.service.js";
 import { UnappliedMoneyRecorder } from "../services/payment/unapplied-money.recorder.js";
 import { PayoutService } from "../services/payout.service.js";
+import { apiDomainEventSinkPort } from "../services/payout/finance-payout-bridge.js";
 import { PayoutAdjustmentService } from "../services/payout/payout-adjustment.service.js";
 import { PayoutProblemNotifier } from "../services/payout/payout-problem-notifier.js";
 import { PayoutReversalAlerts } from "../services/payout/payout-reversal-alerts.js";
@@ -38,6 +42,8 @@ export type ContainerPlatformPayoutServices = {
   payoutSettlementService: IPayoutSettlementService;
   payoutMaintenanceService: IPayoutMaintenanceService;
   stripeConnectService: IStripeConnectService;
+  /** Pays a payout through Stripe, one transfer per sale line. */
+  payoutSender: PayoutSendService;
   paymentRefundReconcileService: PaymentRefundReconcileService;
   invoiceAddressingService: InvoiceAddressingService;
 };
@@ -100,6 +106,17 @@ export function createPlatformPayoutServices(
   const payoutAdminService: IPayoutAdminService = payoutServiceInstance;
   const payoutSettlementService: IPayoutSettlementService = payoutServiceInstance;
   const payoutMaintenanceService: IPayoutMaintenanceService = payoutServiceInstance;
+  const payoutEvents = apiDomainEventSinkPort(domainEventSink);
+  const sendRepoForTx = (tx: Database) => new DrizzlePayoutSendRepository(tx);
+  const payoutRepoForTx = (tx: Database) => new DrizzlePayoutRepository(tx);
+  const transferConfirmation = payoutEvents
+    ? new PayoutTransferConfirmation({
+        runner: core.transactionRunner,
+        payoutRepoForTx,
+        sendRepoForTx,
+        events: payoutEvents,
+      })
+    : undefined;
   const stripeConnectService: IStripeConnectService = new StripeConnectFacade(
     env,
     core.transactionRunner,
@@ -122,7 +139,22 @@ export function createPlatformPayoutServices(
         },
       }),
     }),
+    transferConfirmation,
   );
+  if (!payoutEvents) throw new Error("payout_events_not_configured");
+  const payoutSender = new PayoutSendService({
+    log: createBaseLogger(env).child({ component: "payout_send" }),
+    runner: core.transactionRunner,
+    payoutRepo: payoutRepository,
+    payoutRepoForTx,
+    sendRepo: new DrizzlePayoutSendRepository(input.db),
+    sendRepoForTx,
+    connectRepo: connectTransferRepository,
+    accountSync: stripeConnectService,
+    stripeFactory: stripeClientFactory,
+    events: payoutEvents,
+    metrics: { record: recordMoneyPathEvent },
+  });
   const paymentRefundReconcileService = new PaymentRefundReconcileService(
     core.transactionRunner,
     paymentRepo,
@@ -139,6 +171,7 @@ export function createPlatformPayoutServices(
     payoutSettlementService,
     payoutMaintenanceService,
     stripeConnectService,
+    payoutSender,
     paymentRefundReconcileService,
     invoiceAddressingService: input.invoiceAddressingService,
   };
