@@ -271,6 +271,14 @@ The refund did not lower the amount the charge can fund, so the earlier transfer
 - One transfer for a whole multi-sale payout on a single sale's charge is refused, so each sale is sent as its own transfer with its own charge.
 - A transfer can be reversed in parts, each up to what remains, and a full reversal closes it. A reversal larger than the remainder, or any reversal after the full one, is refused, so the recorded reversed amount per transfer must be kept to avoid asking for more.
 
+**As built: the per-line send.** Readings the build settled where this document left a choice:
+- A transfer row is written per line, immediately before that line's Stripe call, never all at the press: a lot held mid-send changes the lines still to send, and a row's amount and line cannot be changed afterwards. The press itself only moves the payout to `sending`, tells the books and writes `payout.send_requested`; the send then runs from the request that pressed pay, and the sweeper finishes a send whose request died.
+- A refused line stays refused for the round that was pressed (`payout.send_requested_at`); only Retry, which starts a new round, sends it again, under attempt + 1. The sweep and the reconcile never do.
+- A transfer whose outcome is unknown is never sent again under a new key. It is looked up by transfer group and the line in its metadata; found, it is recorded; not found, it proves nothing until a full day has passed since it became unknown, when it is recorded as not sent and the payout is settled as it stands for staff to retry.
+- A transfer Stripe holds for a line that cannot be adopted (a different amount, destination, currency, a second transfer, or one made by another attempt) is recorded as unknown on that line, never as the payout's `transfer_blocked`, which stays the whole-net case.
+- If a lot is held mid-send and the new figures say a line already sent was paid more than it is now owed, nothing more is sent and the payout fails with the reason. If less, the difference stays unsent and the payout ends part-sent, to be paid by hand for exactly that amount.
+- When every lot is held, or the figures no longer fund a sale, with nothing sent, the payout ends `failed` with the reason; returning its lines to the next payout is not built.
+
 ## Decision 3. Paid by hand (outside Stripe)
 
 **Action.** On the payout page: **Mark paid outside Stripe** (secondary, or primary for a seller set to Outside Stripe and for a payout that is outside-Stripe only). It opens a side sheet, not a small dialog, because it has several fields. With more than three fields, it shows an error summary at the top on submit plus the message under each field (FRM-4).
