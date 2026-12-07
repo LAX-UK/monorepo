@@ -35,6 +35,7 @@ function parseArgs(argv) {
   let inputShopIdentityImageTag = "";
   let inputShopApiImageTag = "";
   let inputArtImageTag = "";
+  let allowAbsentShopComponents = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--app-id") appId = argv[++i] ?? "";
     if (argv[i] === "--format") format = argv[++i] ?? "github-env";
@@ -45,6 +46,7 @@ function parseArgs(argv) {
     if (argv[i] === "--input-shop-identity-image-tag") inputShopIdentityImageTag = argv[++i] ?? "";
     if (argv[i] === "--input-shop-api-image-tag") inputShopApiImageTag = argv[++i] ?? "";
     if (argv[i] === "--input-art-image-tag") inputArtImageTag = argv[++i] ?? "";
+    if (argv[i] === "--allow-absent-shop-components") allowAbsentShopComponents = true;
   }
   if (!appId) throw new Error("--app-id is required");
   if (format !== "github-env" && format !== "json") {
@@ -60,6 +62,7 @@ function parseArgs(argv) {
     inputShopIdentityImageTag: inputShopIdentityImageTag.trim(),
     inputShopApiImageTag: inputShopApiImageTag.trim(),
     inputArtImageTag: inputArtImageTag.trim(),
+    allowAbsentShopComponents,
   };
 }
 
@@ -87,6 +90,25 @@ function optionalInputOrLive(input, live) {
   return "";
 }
 
+function componentNames(spec) {
+  const names = new Set();
+  for (const kind of ["services", "workers", "jobs"]) {
+    for (const entry of spec?.[kind] ?? []) {
+      if (entry?.name) names.add(entry.name);
+    }
+  }
+  return names;
+}
+
+/**
+ * Like inputOrLive, but a component missing from the live spec resolves to "" when the caller
+ * allows it. A component that is present still needs a SHA, so a rolling tag fails closed.
+ */
+function shaOrAbsent(label, input, live, { present, allowAbsent }) {
+  if (allowAbsent && !present && !SHA.test(input)) return "";
+  return inputOrLive(label, input, live);
+}
+
 /** Prefer explicit CLI/workflow pin over job-level TF_VAR_* before falling back to live App spec. */
 export function coalesceImageSha(...candidates) {
   for (const candidate of candidates) {
@@ -106,9 +128,16 @@ export function resolveLiveTerraformImageTags(
     inputShopIdentityImageTag = "",
     inputShopApiImageTag = "",
     inputArtImageTag = "",
+    allowAbsentShopComponents = false,
   } = {},
 ) {
   const live = readComponentImageTags(spec);
+  const names = componentNames(spec);
+  const shopSide = (name, input) =>
+    shaOrAbsent(name, input, live[name], {
+      present: names.has(name),
+      allowAbsent: allowAbsentShopComponents,
+    });
   const appImageTag = resolveAppImageTag({
     inputTag: inputAppImageTag,
     liveTag: live.web ?? "",
@@ -116,14 +145,10 @@ export function resolveLiveTerraformImageTags(
   return {
     app_image_tag: appImageTag,
     ...perComponentLiveTags(live, inputAppImageTag),
-    shop_identity_image_tag: inputOrLive(
-      "shop-identity",
-      inputShopIdentityImageTag,
-      live["shop-identity"],
-    ),
-    shop_image_tag: inputOrLive("shop", inputShopImageTag, live.shop),
-    shop_api_image_tag: inputOrLive("shop-api", inputShopApiImageTag, live["shop-api"]),
-    shop_admin_image_tag: inputOrLive("shop-admin", inputShopAdminImageTag, live["shop-admin"]),
+    shop_identity_image_tag: shopSide("shop-identity", inputShopIdentityImageTag),
+    shop_image_tag: shopSide("shop", inputShopImageTag),
+    shop_api_image_tag: shopSide("shop-api", inputShopApiImageTag),
+    shop_admin_image_tag: shopSide("shop-admin", inputShopAdminImageTag),
     account_image_tag: inputOrLive(
       "account",
       inputAccountImageTag,
@@ -160,6 +185,7 @@ function main() {
       process.env.TF_VAR_shop_api_image_tag,
     ),
     inputArtImageTag: coalesceImageSha(parsed.inputArtImageTag, process.env.TF_VAR_art_image_tag),
+    allowAbsentShopComponents: parsed.allowAbsentShopComponents,
   });
   const { format } = parsed;
   if (format === "json") {
