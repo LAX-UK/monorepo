@@ -1224,6 +1224,22 @@ export {
   type SendNowRefusalCode,
 } from "./payout-send-now.js";
 export {
+  EXTRA_TRANSFER_KIND,
+  LINE_TRANSFER_KIND,
+  extraTransferKey,
+  lineTransferKey,
+  lineTransferMetadata,
+  payoutTransferGroup,
+  planTransfers,
+  type PlanInput,
+  type PlanRefusalCode,
+  type PlanSale,
+  type PlannedTransfer,
+  type TransferMetadata,
+  type TransferPlan,
+} from "./payout-line-transfer.js";
+export { isBalanceInsufficient, isDefiniteStripeRefusal } from "./payout-stripe-refusal.js";
+export {
   TRANSFER_OUTCOME_UNKNOWN_PREFIX,
   TRANSFER_REFUSED_PREFIX,
   lastTransferOutcomeUnknown,
