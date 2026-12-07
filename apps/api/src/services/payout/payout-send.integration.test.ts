@@ -11,7 +11,7 @@ import {
   DrizzlePayoutSendRepository,
   DrizzleTransactionRunner,
 } from "@auction/persistence/repositories";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   deleteIdentityUserFixtures,
@@ -121,7 +121,11 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   }
 
   const rowsOf = (payoutId: string) =>
-    db.select().from(payoutDisbursement).where(eq(payoutDisbursement.payoutId, payoutId));
+    db
+      .select()
+      .from(payoutDisbursement)
+      .where(eq(payoutDisbursement.payoutId, payoutId))
+      .orderBy(asc(payoutDisbursement.createdAt), asc(payoutDisbursement.attempt));
   const payoutOf = async (payoutId: string) =>
     (await db.select().from(payout).where(eq(payout.id, payoutId)))[0];
 
@@ -510,6 +514,7 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
   const fixtures = new PayoutSendFixtures(db, userId, run);
 
   beforeAll(async () => {
+    await fixtures.closeStrays();
     await seedIdentityUserFixtures(db, [
       { id: userId, name: "Payout Recover", email: `${userId}@integration.test` },
     ]);
@@ -531,7 +536,11 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
     return stripe;
   };
   const rowsOf = (payoutId: string) =>
-    db.select().from(payoutDisbursement).where(eq(payoutDisbursement.payoutId, payoutId));
+    db
+      .select()
+      .from(payoutDisbursement)
+      .where(eq(payoutDisbursement.payoutId, payoutId))
+      .orderBy(asc(payoutDisbursement.createdAt), asc(payoutDisbursement.attempt));
   const payoutOf = async (payoutId: string) =>
     (await db.select().from(payout).where(eq(payout.id, payoutId)))[0];
   const ageSend = async (payoutId: string, hours: number) => {
