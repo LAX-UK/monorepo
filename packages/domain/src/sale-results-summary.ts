@@ -89,6 +89,9 @@ export type SaleResultsSummary =
        * Up to four sold lots, highest price including premium first (ties by lot number). For a
        * sale run on ATG the lots carry no price and are listed by lot number. Withdrawn, unsold
        * and still-open lots are never listed.
+       *
+       * Only list reads (the sales list) fill this. The sale detail read returns `[]` by design,
+       * which does not mean nothing sold: use `soldCount` for that.
        */
       topLots: SaleResultTopLot[];
       /** The sale was sold on ATG ("Sold at LAX Auctions"): its lots show no LAX price. */
@@ -192,17 +195,19 @@ export function summariseSaleResults<L extends SaleResultLot>(input: {
     }
     sold += 1;
     if (lot.external) {
-      if (lot.listable) soldCandidates.push({ lot, priceMinor: null });
+      soldCandidates.push({ lot, priceMinor: null });
       continue;
     }
     const priceMinor = parseMoneyToMinorUnits(input.withPremium(lot));
     totalMinor += priceMinor;
-    if (lot.listable) soldCandidates.push({ lot, priceMinor });
+    soldCandidates.push({ lot, priceMinor });
   }
 
   if (pending > 0) return { state: "finalising", pendingLotCount: pending };
-  const ranked = soldCandidates.sort(compareTopCandidates).slice(0, TOP_RESULT_LOTS_PER_SALE);
+  // The top price is ranked over every sold lot; only the listed lots are limited to public ones.
+  const ranked = soldCandidates.sort(compareTopCandidates);
   const best = ranked[0];
+  const listed = ranked.filter((c) => c.lot.listable).slice(0, TOP_RESULT_LOTS_PER_SALE);
   return {
     state: "final",
     lotCount: sold + unsold,
@@ -213,7 +218,7 @@ export function summariseSaleResults<L extends SaleResultLot>(input: {
       best?.priceMinor != null
         ? { lotId: best.lot.id, priceWithPremium: minorUnitsToMoneyString(best.priceMinor) }
         : null,
-    topLots: ranked.map(toTopLot),
+    topLots: listed.map(toTopLot),
     soldAtLaxAuctions: sale.externalState !== null,
     endedAt: (endedAt ?? sale.endTime).toISOString(),
   };

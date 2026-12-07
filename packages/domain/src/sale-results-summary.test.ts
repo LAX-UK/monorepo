@@ -275,6 +275,17 @@ describe("summariseSaleResults top lots", () => {
     expect(topIds(lots)).toEqual(["sold"]);
   });
 
+  it("ranks the top price over every sold lot, listed or not", () => {
+    const result = summarise([
+      priced("hidden", "900.00", 1, { listable: false }),
+      priced("shown", "100.00", 2),
+    ]);
+    expect(result).toMatchObject({
+      topLot: { lotId: "hidden", priceWithPremium: "1080.00" },
+      topLots: [{ lotId: "shown" }],
+    });
+  });
+
   it("leaves a lot that is not publicly listed out of the list but still counts it sold", () => {
     const result = summarise([
       priced("a", "100.00", 1),

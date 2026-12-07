@@ -363,7 +363,11 @@ describe("SaleListReadService sold preview lots", () => {
       { list: vi.fn(async () => [ended]) } as never,
       lotRepo as never,
       { resolveManyUnique: vi.fn(async () => new Map()) } as never,
-      { lookupByKeys: vi.fn(async () => new Map()), buildGalleryImages: vi.fn() } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(),
+        buildGalleryImagesWithLookup: vi.fn(),
+      } as never,
       null,
       null,
       null,

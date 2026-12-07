@@ -110,7 +110,7 @@ async function buildGalleryFromBatch(
   resolvedUrls: readonly string[],
   assetLookup: Map<string, MediaAssetRecord>,
 ): Promise<GalleryImage[] | undefined> {
-  if (!enricher || assetLookup.size === 0) return undefined;
+  if (!enricher) return undefined;
   return enricher.buildGalleryImagesWithLookup(keys, resolvedUrls, assetLookup);
 }
 
@@ -164,10 +164,9 @@ export async function presentLotsImages<
       const keys = row.images;
       if (!resolver && !enricher) return row;
       const images = resolver ? applyResolvedKeys(keys, resolvedMap) : keys;
-      const imageAssets =
-        enricher && assetLookup.size > 0
-          ? await buildGalleryFromBatch(enricher, keys, images, assetLookup)
-          : await enrichImageAssets(enricher, keys, images);
+      const imageAssets = enricher
+        ? await buildGalleryFromBatch(enricher, keys, images, assetLookup)
+        : await enrichImageAssets(enricher, keys, images);
       return imageAssets ? { ...row, images, imageAssets } : { ...row, images };
     }),
   );
@@ -335,10 +334,9 @@ export async function presentSalesWithLotsImages<
     rows.map(async ({ sale, lots, extras }) => {
       const coverKeys = sale.coverImages;
       const coverImages = resolver ? applyResolvedKeys(coverKeys, resolvedMap) : coverKeys;
-      const coverImageAssets =
-        enricher && assetLookup.size > 0
-          ? await buildGalleryFromBatch(enricher, coverKeys, coverImages, assetLookup)
-          : await enrichImageAssets(enricher, coverKeys, coverImages);
+      const coverImageAssets = enricher
+        ? await buildGalleryFromBatch(enricher, coverKeys, coverImages, assetLookup)
+        : await enrichImageAssets(enricher, coverKeys, coverImages);
 
       const dayRefs = sale.dayImages ?? [];
       let dayImageAssets: SaleDayMedia[] | undefined;
@@ -347,7 +345,7 @@ export async function presentSalesWithLotsImages<
         const imageKeys = imageRefs.map((r) => r.key);
         const rawDayAssets =
           imageKeys.length > 0
-            ? enricher && assetLookup.size > 0
+            ? enricher
               ? await buildGalleryFromBatch(
                   enricher,
                   imageKeys,
@@ -370,10 +368,9 @@ export async function presentSalesWithLotsImages<
       const presentCarrier = async <T extends ImageCarrier>(row: T): Promise<T> => {
         const keys = row.images;
         const images = resolver ? applyResolvedKeys(keys, resolvedMap) : keys;
-        const imageAssets =
-          enricher && assetLookup.size > 0
-            ? await buildGalleryFromBatch(enricher, keys, images, assetLookup)
-            : await enrichImageAssets(enricher, keys, images);
+        const imageAssets = enricher
+          ? await buildGalleryFromBatch(enricher, keys, images, assetLookup)
+          : await enrichImageAssets(enricher, keys, images);
         return imageAssets ? { ...row, images, imageAssets } : { ...row, images };
       };
       const presentedLots = await Promise.all(lots.map(presentCarrier));
