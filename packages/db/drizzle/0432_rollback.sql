@@ -30,8 +30,8 @@ DO $$ BEGIN
 END $$;
 
 DROP INDEX IF EXISTS "payout_disbursement_extra_live_uidx";
-ALTER TABLE "payout_disbursement" DROP COLUMN IF EXISTS "stripe_confirmed_at";
-ALTER TABLE "payout" DROP COLUMN IF EXISTS "send_requested_at";
+ALTER TABLE IF EXISTS "payout_disbursement" DROP COLUMN IF EXISTS "stripe_confirmed_at";
+ALTER TABLE IF EXISTS "payout" DROP COLUMN IF EXISTS "send_requested_at";
 
 DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1815566400000;
 
