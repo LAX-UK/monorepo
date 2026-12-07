@@ -5,6 +5,7 @@ import {
   PENDING_STALE_AFTER_MS,
   type PlanRefusalCode,
   type PlannedTransfer,
+  STRIPE_TRANSFER_REQUEST_TIMEOUT_MS,
   type TransferPlan,
   evaluateStripePay,
   extraTransferKey,
@@ -36,6 +37,7 @@ import { recomputePayoutTotals } from "../payout-open.js";
 import type { IConnectAccountReadinessSync } from "../types.js";
 import {
   EXTRA_TARGET,
+  LIVE_STATUSES,
   type SendContext,
   chargesToCheck,
   hasLegacyTransfer,
@@ -212,7 +214,9 @@ export class PayoutSendService {
     for (const chargeId of chargeIds) {
       let charge: Stripe.Charge;
       try {
-        charge = await stripe.charges.retrieve(chargeId);
+        charge = await stripe.charges.retrieve(chargeId, undefined, {
+          timeout: STRIPE_TRANSFER_REQUEST_TIMEOUT_MS,
+        });
       } catch (error) {
         if (!(error instanceof StripeSdk.errors.StripeError)) throw error;
         this.deps.log.warn(
@@ -622,12 +626,14 @@ export class PayoutSendService {
       if (!current || current.status !== "pending") return { kind: "resolved" } as const;
       const facts = await r.findPaymentOpenFacts(paymentId);
       if (!facts.disputeOpen && !facts.refundOpen) return { kind: "clear" } as const;
+      // Its request may still be in flight, so the row is unknown and stays live: the lot cannot
+      // rejoin a payout, and nobody can pay it by hand, until Stripe says what became of it.
       const settled = await s.settleDisbursement(row.id, ["pending"], {
-        status: "failed",
+        status: "outcome_unknown",
         failureReason: transferFailureReason({
-          outcomeUnknown: false,
-          errorCode: "not_sent",
-          errorMessage: "Not sent: the lot was held before the transfer was made",
+          outcomeUnknown: true,
+          errorCode: "held_unconfirmed",
+          errorMessage: "The lot was held while its transfer was not yet confirmed",
         }),
       });
       if (!settled) return { kind: "resolved" } as const;
@@ -987,10 +993,14 @@ export class PayoutSendService {
       await r.lockOpenPayoutSlot(seen.payout.legalEntityId);
       const locked = await r.findByIdForUpdate(seen.payout.id);
       if (!locked || locked.status !== "sending") return { state: "not_sending" };
-      // Transfers of lots that left the payout (held, or never sent) are no part of what it sent.
+      // Refused transfers of lots that left the payout (held) are no part of what it sent. One that
+      // exists or may exist still counts: the payout stays `sending` while it is unknown, and a
+      // transfer that turns out to exist for a held lot shows as money paid beyond what is owed.
       const onPayout = new Set((await r.listLines(locked.id)).map((line) => line.id));
       const rows = (await s.listStripeDisbursements(locked.id)).filter(
-        (row) => !row.legacy && (row.lineId === null || onPayout.has(row.lineId)),
+        (row) =>
+          !row.legacy &&
+          (row.lineId === null || onPayout.has(row.lineId) || LIVE_STATUSES.has(row.status)),
       );
       const outcome = settleSendOutcome({
         netMinor: minorOfAmount(locked.netAmount),

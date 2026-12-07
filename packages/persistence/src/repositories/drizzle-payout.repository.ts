@@ -375,6 +375,15 @@ function frozenAtFor(status: PayoutStatus): { frozenAt: Date | null | SQL } {
  * payout that has it went through the per-line send, so the single-transfer path never sends it,
  * whatever state it ended in (including a failure that wrote no transfer at all).
  */
+/**
+ * A sale line whose Stripe transfer exists, is being made or may exist, on any payout: such a lot is
+ * never put on a payout again, whatever its state says, or the seller could be paid twice.
+ */
+const lineHasLiveTransferSql = (lineId: SQL) => sql`EXISTS (
+  SELECT 1 FROM payout_disbursement d
+   WHERE d.line_id = ${lineId} AND d.method = 'stripe' AND NOT d.legacy
+     AND d.status IN ('pending', 'created', 'outcome_unknown'))`;
+
 function sendClockFor(status: PayoutStatus): { sendRequestedAt?: Date | null | SQL } {
   // Only on entering `sending`: writing `sending` again (a note on the payout) leaves the clock be.
   return status === "sending"
@@ -1222,6 +1231,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     const sales = await this.rows<{ payment_id: string | null }>(sql`
       SELECT l.payment_id FROM payout_line l
        WHERE l.held_legal_entity_id = ${legalEntityId} AND l.payout_id IS NULL AND l.kind = 'sale'
+         AND NOT ${lineHasLiveTransferSql(sql`l.id`)}
          AND (l.payment_id IS NULL
               OR (NOT ${paymentInLiveDispute(sql`l.payment_id`)}
                   AND NOT ${paymentRefundInFlight(sql`l.payment_id`)}))`);
@@ -1243,6 +1253,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
                    held_legal_entity_id = NULL
              WHERE held_legal_entity_id = ${legalEntityId} AND payout_id IS NULL
                AND kind = 'sale' AND payment_id IS NULL
+               AND NOT ${lineHasLiveTransferSql(sql`payout_line.id`)}
             RETURNING id`)
         ).length;
       }
@@ -1429,6 +1440,14 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
        WHERE held_legal_entity_id = ${input.legalEntityId} AND payout_id IS NULL
          AND payment_id = ${input.paymentId}::uuid
        ORDER BY (kind = 'sale') DESC, created_at, id`);
+    // A lot with a transfer that exists or may exist never rejoins, with the lines that net with it.
+    for (const line of lines) {
+      if (line.kind !== "sale") continue;
+      const [live] = await this.rows(
+        sql`SELECT 1 AS live WHERE ${lineHasLiveTransferSql(sql`${line.id}::uuid`)}`,
+      );
+      if (live) return [];
+    }
     const joined: string[] = [];
     for (const line of lines) {
       const into =

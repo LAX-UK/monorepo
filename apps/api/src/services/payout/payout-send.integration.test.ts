@@ -601,21 +601,22 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
       sourceChargeId: first?.chargeId,
     });
     await db.execute(
-      sql`UPDATE payout_disbursement SET created_at = now() - interval '10 minutes' WHERE payout_id = ${seeded.payoutId}::uuid`,
+      sql`UPDATE payout_disbursement SET created_at = now() - interval '20 minutes' WHERE payout_id = ${seeded.payoutId}::uuid`,
     );
     await fixtures.openRefundOn(first as never);
 
     const done = await service.execute(seeded.payoutId);
 
-    expect(done).toMatchObject({ state: "settled", payout: { status: "in_transit" } });
-    expect((done as { message: string }).message).toContain(
-      "1 lot held: buyer refund in progress on",
-    );
-    // Only the other lot was paid; the held lot's row is recorded as not sent.
+    // The held lot's row may still exist at Stripe, so the payout waits on it rather than settle.
+    expect(done).toMatchObject({ state: "waiting" });
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("sending");
+    // Only the other lot was paid; the held lot's row is unknown, not failed, and stays live.
     expect(stripe.transfers).toHaveLength(1);
     expect(stripe.transfers[0]?.source_transaction).not.toBe(first?.chargeId);
     const rows = await rowsOf(seeded.payoutId);
-    expect(rows.find((r) => r.lineId === first?.lineId)).toMatchObject({ status: "failed" });
+    expect(rows.find((r) => r.lineId === first?.lineId)).toMatchObject({
+      status: "outcome_unknown",
+    });
   });
 
   it("never holds a lot that already has a transfer, whatever its payment now says", async () => {
@@ -663,6 +664,70 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
     expect(after).toMatchObject({ status: "in_transit", netAmount: "190.00" });
     const rows = await rowsOf(seeded.payoutId);
     expect(rows.filter((r) => r.status === "created")).toHaveLength(2);
+  });
+
+  it("never holds a lot while its create may still be in flight, and keeps its row live when it does", async () => {
+    const seeded = await fixtures.payoutWithSales(2);
+    const stripe = stripeFor(seeded);
+    const { service, repo } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    const [first] = [...seeded.sales].sort((a, b) => (a.lineId < b.lineId ? -1 : 1));
+    // The worker's create for the first lot is in flight: Stripe has not made the transfer yet.
+    let release: () => void = () => {};
+    stripe.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const inFlight = service.execute(seeded.payoutId);
+    await vi.waitFor(async () => {
+      expect(await rowsOf(seeded.payoutId)).toHaveLength(1);
+    });
+    const [row] = await rowsOf(seeded.payoutId);
+    // A buyer refund opens on that lot while the create is in flight.
+    await fixtures.openRefundOn(first as never);
+
+    // The reconcile leaves a row this young alone: its request may well be live.
+    const { recovery } = buildSendService(db, stripe);
+    await recovery.reconcile();
+    expect((await rowsOf(seeded.payoutId))[0]?.status).toBe("pending");
+    expect(
+      await db.select().from(payoutLine).where(eq(payoutLine.heldLegalEntityId, seeded.sellerId)),
+    ).toHaveLength(0);
+
+    // Well past the longest a request can take, with the refund open: the lot is held and the row
+    // stays live as unknown, never failed, so nothing treats the lot as unpaid.
+    await db.execute(
+      sql`UPDATE payout_disbursement SET created_at = now() - interval '20 minutes' WHERE id = ${row?.id}::uuid`,
+    );
+    await service.resumePending(row?.id as string, new Date());
+    const [held] = await rowsOf(seeded.payoutId);
+    expect(held).toMatchObject({ status: "outcome_unknown", lineId: first?.lineId });
+    const heldLines = await db
+      .select()
+      .from(payoutLine)
+      .where(eq(payoutLine.heldLegalEntityId, seeded.sellerId));
+    expect(heldLines.map((l) => l.id)).toEqual([first?.lineId]);
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("sending");
+    // Neither the staff move-back nor the settlement run may put the lot on a payout again.
+    const rejoin = () =>
+      repo.joinHeldLinesOfPayment({
+        legalEntityId: seeded.sellerId,
+        paymentId: first?.paymentId as string,
+        payoutId: seeded.payoutId,
+      });
+    await expect(rejoin()).resolves.toEqual([]);
+    await expect(repo.joinHeldLinesToPayout(seeded.sellerId, seeded.payoutId)).resolves.toBe(0);
+
+    // The in-flight create completes after all: the transfer exists for a lot that was held. It is
+    // recorded, and the payout shows money paid beyond what it now owes rather than settling quietly.
+    release();
+    stripe.gate = null;
+    await inFlight;
+    const recorded = (await rowsOf(seeded.payoutId)).find((r) => r.lineId === first?.lineId);
+    expect(recorded?.status).toBe("created");
+    const after = await payoutOf(seeded.payoutId);
+    expect(after?.status).not.toBe("scheduled");
+    expect(after?.failureReason ?? "").not.toContain("by hand");
+    await expect(rejoin()).resolves.toEqual([]);
   });
 
   it("raises a transfer that turns up for a line recorded as refused, and completes the payout", async () => {
@@ -1040,7 +1105,7 @@ describe.skipIf(!HAS_DB)("The send run as the worker's database role (integratio
       sourceChargeId: sale?.chargeId,
     });
     await db.execute(
-      sql`UPDATE payout_disbursement SET created_at = now() - interval '10 minutes' WHERE payout_id = ${seeded.payoutId}::uuid`,
+      sql`UPDATE payout_disbursement SET created_at = now() - interval '20 minutes' WHERE payout_id = ${seeded.payoutId}::uuid`,
     );
     await fixtures.openRefundOn(sale as never);
 
@@ -1060,6 +1125,6 @@ describe.skipIf(!HAS_DB)("The send run as the worker's database role (integratio
       .select()
       .from(payoutDisbursement)
       .where(eq(payoutDisbursement.payoutId, seeded.payoutId));
-    expect(row?.status).toBe("failed");
+    expect(row?.status).toBe("outcome_unknown");
   });
 });

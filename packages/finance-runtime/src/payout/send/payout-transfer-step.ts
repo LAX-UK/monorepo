@@ -13,6 +13,7 @@ import {
 import type Stripe from "stripe";
 import StripeSdk from "stripe";
 import { executeWithStripeRetries } from "../../stripe/stripe-retries.js";
+import { boundedTransferClient } from "./bounded-transfer-client.js";
 
 /**
  * What asking Stripe for one transfer came to. Exactly one of:
@@ -56,11 +57,12 @@ export async function runTransferStep(
   retry: StripeRetry = executeWithStripeRetries,
 ): Promise<TransferStepResult> {
   const { disbursement } = input;
+  const client = boundedTransferClient(stripe);
   const transferGroup = payoutTransferGroup(disbursement.payoutId);
   let decision: Awaited<ReturnType<typeof decideLineTransfer>>;
   try {
     decision = await retry(() =>
-      decideLineTransfer(stripe, {
+      decideLineTransfer(client, {
         transferGroup,
         payoutId: disbursement.payoutId,
         destinationAccountId: input.destinationAccountId,
@@ -94,7 +96,7 @@ export async function runTransferStep(
   }
   try {
     const transfer = await retry(() =>
-      createConnectTransfer(stripe, {
+      createConnectTransfer(client, {
         amountMinor: disbursement.amountMinor,
         currency: input.currency,
         destinationAccountId: input.destinationAccountId,
@@ -144,9 +146,10 @@ export async function lookUpUnknownTransfer(
   retry: StripeRetry = executeWithStripeRetries,
 ): Promise<UnknownTransferLookup> {
   const { disbursement } = input;
+  const client = boundedTransferClient(stripe);
   try {
     const decision = await retry(() =>
-      decideLineTransfer(stripe, {
+      decideLineTransfer(client, {
         transferGroup: payoutTransferGroup(disbursement.payoutId),
         payoutId: disbursement.payoutId,
         destinationAccountId: input.destinationAccountId,

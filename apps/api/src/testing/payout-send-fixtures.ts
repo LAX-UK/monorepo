@@ -51,6 +51,8 @@ export class FakeStripe {
     "ok";
   /** A slow Stripe, so a second caller has time to reach a lock. */
   delayMs = 0;
+  /** While set, a create request is held in flight: Stripe has not made the transfer yet. */
+  gate: Promise<void> | null = null;
 
   readonly client = {
     charges: {
@@ -80,6 +82,7 @@ export class FakeStripe {
         options: { idempotencyKey: string },
       ) => {
         if (this.delayMs) await new Promise((resolve) => setTimeout(resolve, this.delayMs));
+        if (this.gate) await this.gate;
         this.creates.push({ key: options.idempotencyKey, params });
         const seen = this.byKey.get(options.idempotencyKey);
         if (seen) return seen;

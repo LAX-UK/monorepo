@@ -1244,8 +1244,11 @@ export {
 } from "./payout-line-transfer.js";
 export { isBalanceInsufficient, isDefiniteStripeRefusal } from "./payout-stripe-refusal.js";
 export {
+  LONGEST_TRANSFER_STEP_MS,
   PENDING_STALE_AFTER_MS,
   SEND_STALLED_AFTER_MS,
+  STRIPE_TRANSFER_REQUEST_TIMEOUT_MS,
+  requeueDue,
   UNKNOWN_ALERT_AFTER_MS,
   UNKNOWN_NEEDS_ATTENTION_AFTER_MS,
   judgeUnresolvedTransfer,
