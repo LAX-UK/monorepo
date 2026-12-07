@@ -82,6 +82,30 @@ describe("AtgLotSyncer", () => {
     expect(gateway.ops()).not.toContain("updateLot");
   });
 
+  it("renames a lot that has bids when only the artist is added to the title", async () => {
+    const sale = testSale({ lots: [testLot()] });
+    await syncer.syncLots(sale, AUCTION_ID, true);
+    const link = store.lotLinks.get("lot-1");
+    if (!link) throw new Error("lot not linked");
+    store.lotLinks.set("lot-1", { ...link, numberOfBids: 3 });
+    gateway.calls.length = 0;
+    const retitling = new AtgLotSyncer({
+      gateway,
+      store,
+      imageInspector: images,
+      config: { ...testAtgConfig, artistPlacement: "title_and_description" },
+      now: () => NOW,
+    });
+
+    const { summary, failures } = await retitling.syncLots(sale, AUCTION_ID, false);
+
+    expect(failures).toEqual([]);
+    expect(summary).toMatchObject({ updated: 1, failed: 0 });
+    const update = gateway.calls.find((call) => call.op === "updateLot");
+    expect(update?.arg).toMatchObject({ Title: "Jane Painter - Untitled (Blue)" });
+    expect(store.lotLinks.get("lot-1")?.lockedFieldsHash).toBe(link.lockedFieldsHash);
+  });
+
   it("names the image that ATG can't take before writing the lot", async () => {
     images.facts.set("https://media.example/a.jpg", {
       contentType: "image/png",
