@@ -131,8 +131,8 @@ function StripTile({ tile }: { tile: ResultsStripTile }) {
 function Strip({ strip }: { strip: ResultsStripVM }) {
   if (strip.tiles.length === 0) return null;
   return (
-    <div className="min-w-0 xl:w-[36rem] xl:shrink-0">
-      <ul data-results-strip="" className="m-0 grid list-none grid-cols-4 gap-2 p-0 xl:gap-4">
+    <div className="min-w-0 md:max-w-[36rem] xl:w-[36rem] xl:shrink-0">
+      <ul data-results-strip="" className="m-0 grid list-none grid-cols-4 gap-2 p-0 md:gap-4">
         {strip.tiles.map((tile) => (
           <StripTile key={tile.lotId} tile={tile} />
         ))}
