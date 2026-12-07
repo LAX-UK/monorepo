@@ -172,4 +172,64 @@ describe("resolveLiveTerraformImageTags", () => {
     });
     assert.equal(tags.ws_image_tag, "");
   });
+
+  describe("allowAbsentShopComponents", () => {
+    const appOnly = {
+      services: [
+        { name: "web", image: { tag: sha("a") } },
+        { name: "account", image: { tag: sha("7") } },
+      ],
+    };
+
+    it("fails closed for absent shop components by default", () => {
+      assert.throws(() => resolveLiveTerraformImageTags(appOnly), /shop-identity image tag/);
+    });
+
+    it("resolves absent shop components to empty tags when allowed", () => {
+      const tags = resolveLiveTerraformImageTags(appOnly, {
+        allowAbsentShopComponents: true,
+      });
+      assert.equal(tags.shop_image_tag, "");
+      assert.equal(tags.shop_identity_image_tag, "");
+      assert.equal(tags.shop_api_image_tag, "");
+      assert.equal(tags.shop_admin_image_tag, "");
+      assert.equal(tags.art_image_tag, "");
+      assert.equal(tags.account_image_tag, sha("7"));
+    });
+
+    it("still fails closed for a present shop component on a rolling tag", () => {
+      const spec = {
+        services: [...appOnly.services, { name: "shop-api", image: { tag: "prod" } }],
+      };
+      assert.throws(
+        () =>
+          resolveLiveTerraformImageTags(spec, {
+            allowAbsentShopComponents: true,
+          }),
+        /shop-api image tag .*"prod"/,
+      );
+    });
+
+    it("keeps live SHAs for present shop components", () => {
+      const tags = resolveLiveTerraformImageTags(
+        {
+          services: [...appOnly.services, { name: "shop", image: { tag: sha("c") } }],
+        },
+        { allowAbsentShopComponents: true },
+      );
+      assert.equal(tags.shop_image_tag, sha("c"));
+      assert.equal(tags.shop_api_image_tag, "");
+    });
+
+    it("still requires account when absent", () => {
+      assert.throws(
+        () =>
+          resolveLiveTerraformImageTags(
+            { services: [{ name: "web", image: { tag: sha("a") } }] },
+            { allowAbsentShopComponents: true },
+          ),
+        /account image tag/,
+      );
+    });
+  });
 });

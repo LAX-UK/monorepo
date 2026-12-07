@@ -140,7 +140,8 @@ jobs:
             # their release (the contract terraform-apply-prod verifies), so it pins only those five
             # (web, api, ws, worker, migrate) via app_image_tag. shop, shop-api, shop-admin,
             # shop-identity, account and art release separately and keep the SHA in the live spec;
-            # the resolver still fails closed if one of them is on a rolling tag.
+            # the resolver still fails closed if one of them is on a rolling tag. A shop-side
+            # component that is not in the live spec at all resolves to an empty tag.
             body="$(mktemp)"
             status="$(curl -sS -o "$body" -w '%{http_code}' --retry 3 --max-time 20 \
               https://lax.bid/api/health/ready || echo 000)"
@@ -158,7 +159,7 @@ jobs:
               exit 1
             fi
             node scripts/ci/resolve-live-app-image-tags.mjs --app-id "$APP_ID" \
-              --input-app-image-tag "$sha" >> "$GITHUB_ENV"
+              --input-app-image-tag "$sha" --allow-absent-shop-components >> "$GITHUB_ENV"
           else
             node scripts/ci/resolve-live-app-image-tags.mjs --app-id "$APP_ID" >> "$GITHUB_ENV"
           fi
