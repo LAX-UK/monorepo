@@ -176,6 +176,19 @@ export class DrizzlePayoutSendRepository implements IPayoutSendRepository {
     return new Set(rows.map((row) => row.line_id));
   }
 
+  async listUnresolvedDisbursements(
+    pendingBefore: Date,
+    limit: number,
+  ): Promise<SendDisbursement[]> {
+    const rows = await this.rows<Row>(sql`
+      SELECT ${COLUMNS} FROM payout_disbursement
+       WHERE method = 'stripe' AND voided_at IS NULL AND NOT legacy
+         AND (status = 'outcome_unknown' OR (status = 'pending' AND created_at < ${pendingBefore}))
+       ORDER BY created_at, id
+       LIMIT ${limit}`);
+    return rows.map(toDisbursement);
+  }
+
   async listStalledSendingPayouts(olderThan: Date, limit: number): Promise<string[]> {
     const rows = await this.rows<{ id: string }>(sql`
       SELECT p.id FROM payout p

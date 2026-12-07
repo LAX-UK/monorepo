@@ -5,6 +5,7 @@ import {
   type TransferPlan,
   evaluateStripePay,
   extraTransferKey,
+  judgeUnresolvedTransfer,
   lineTransferKey,
   minorOfAmount,
   planTransfers,
@@ -114,6 +115,14 @@ const NO_ACCOUNT = "This seller has no Stripe account to send money to.";
 const NOT_READY =
   "The seller's Stripe set-up isn't finished, so they can't receive a transfer yet.";
 const UNREACHABLE = "Stripe didn't answer; nothing was sent. Try again.";
+
+/** What asking Stripe again about one unknown transfer changed. */
+export type ReconcileResult = {
+  change: "adopted" | "expired" | "unchanged";
+  /** A person should be told: it has been unresolved too long, or cannot be looked up. */
+  alert: boolean;
+  payoutId: string | null;
+};
 
 class ChargeLookupFailed extends Error {}
 
@@ -469,11 +478,11 @@ export class PayoutSendService {
       if (row.status === "pending") {
         const result = await runTransferStep(stripe, input, this.deps.retry);
         if (result.kind === "lookup_failed") return "unreachable";
-        await this.record(ctx, row, result);
+        await this.record(ctx.payout.legalEntityId, row, result);
       } else if (row.status === "outcome_unknown") {
         const found = await lookUpUnknownTransfer(stripe, input, this.deps.retry);
         if (found.kind === "found") {
-          await this.record(ctx, row, {
+          await this.record(ctx.payout.legalEntityId, row, {
             kind: "created",
             transferId: found.transferId,
             adopted: true,
@@ -530,7 +539,7 @@ export class PayoutSendService {
       currency: ctx.payout.currency,
     });
     if (result.kind === "lookup_failed") return "stop";
-    await this.record(ctx, row, result);
+    await this.record(ctx.payout.legalEntityId, row, result);
     return "sent";
   }
 
@@ -620,7 +629,7 @@ export class PayoutSendService {
 
   /** Step (c): records Stripe's answer for one transfer, once, whoever else records it too. */
   private async record(
-    ctx: SendContext,
+    legalEntityId: string,
     row: SendDisbursement,
     result: Exclude<Awaited<ReturnType<typeof runTransferStep>>, { kind: "lookup_failed" }>,
   ): Promise<void> {
@@ -639,12 +648,12 @@ export class PayoutSendService {
           : { status: "outcome_unknown", failureReason: result.message };
     let settled: SendDisbursement | null;
     try {
-      settled = await this.settleRow(ctx, row, patch, result);
+      settled = await this.settleRow(legalEntityId, row, patch, result);
     } catch (error) {
       // The transfer's ID is already held by another row: it is not ours to take; a person looks.
       if (!isUniqueViolation(error)) throw error;
       settled = await this.settleRow(
-        ctx,
+        legalEntityId,
         row,
         { status: "outcome_unknown", failureReason: "transfer_blocked: transfer_linked_elsewhere" },
         { kind: "unknown", cause: "blocked", message: "transfer_linked_elsewhere" },
@@ -654,7 +663,7 @@ export class PayoutSendService {
   }
 
   private async settleRow(
-    ctx: SendContext,
+    legalEntityId: string,
     row: SendDisbursement,
     patch: SettleDisbursementPatch,
     result: Exclude<Awaited<ReturnType<typeof runTransferStep>>, { kind: "lookup_failed" }>,
@@ -665,7 +674,7 @@ export class PayoutSendService {
       const settled = await s.settleDisbursement(row.id, ["pending", "outcome_unknown"], patch);
       if (!settled) return null;
       const base = {
-        legalEntityId: ctx.payout.legalEntityId,
+        legalEntityId: legalEntityId,
         disbursementId: row.id,
         lineId: row.lineId,
         amountMinor: row.amountMinor,
@@ -678,7 +687,7 @@ export class PayoutSendService {
           eventType,
           payload: { ...base, ...payload },
           actorUserId: null,
-          actingLegalEntityId: ctx.payout.legalEntityId,
+          actingLegalEntityId: legalEntityId,
         });
       if (result.kind === "created") {
         await publish("payout.disbursement_created", {
@@ -695,6 +704,63 @@ export class PayoutSendService {
       }
       return settled;
     });
+  }
+
+  // --- reconciling a transfer whose outcome is unknown -----------------------------------------------
+
+  /**
+   * Asks Stripe again about one transfer whose outcome was unknown. Found: it is recorded as
+   * created. Not found for a full period: it is recorded as not sent, so the line can be sent again
+   * under a new key. Anything else changes nothing; `alert` says a person should be told.
+   */
+  async reconcileTransfer(disbursementId: string, now: Date): Promise<ReconcileResult> {
+    const stripe = this.stripe;
+    if (!stripe) return { change: "unchanged", alert: false, payoutId: null };
+    const row = await this.deps.sendRepo.findDisbursement(disbursementId);
+    if (!row || row.status !== "outcome_unknown") {
+      return { change: "unchanged", alert: false, payoutId: row?.payoutId ?? null };
+    }
+    const payout = await this.deps.payoutRepo.findById(row.payoutId);
+    const entity = payout
+      ? await this.deps.connectRepo.findLegalEntityById(payout.legalEntityId)
+      : null;
+    if (!payout || !entity?.stripeConnectAccountId) {
+      return { change: "unchanged", alert: true, payoutId: row.payoutId };
+    }
+    const lookup = await lookUpUnknownTransfer(
+      stripe,
+      {
+        disbursement: row,
+        legalEntityId: payout.legalEntityId,
+        destinationAccountId: entity.stripeConnectAccountId,
+        currency: payout.currency,
+      },
+      this.deps.retry,
+    );
+    const judgement = judgeUnresolvedTransfer({
+      status: "outcome_unknown",
+      writtenAt: row.createdAt,
+      lookup: lookup.kind,
+      now,
+    });
+    if (judgement.adopt && lookup.kind === "found") {
+      await this.record(payout.legalEntityId, row, {
+        kind: "created",
+        transferId: lookup.transferId,
+        adopted: true,
+      });
+      return { change: "adopted", alert: false, payoutId: row.payoutId };
+    }
+    if (judgement.expire) {
+      await this.record(payout.legalEntityId, row, {
+        kind: "refused",
+        code: "not_found_after_24h",
+        message: "Stripe holds no transfer for this line a full day after it was asked for",
+        balanceInsufficient: false,
+      });
+      return { change: "expired", alert: false, payoutId: row.payoutId };
+    }
+    return { change: "unchanged", alert: judgement.alert, payoutId: row.payoutId };
   }
 
   // --- settling the payout -------------------------------------------------------------------------

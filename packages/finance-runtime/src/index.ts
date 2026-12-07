@@ -274,11 +274,19 @@ export {
 export {
   PayoutSendService,
   type PayoutSendDeps,
+  type ReconcileResult,
   type SendExecution,
   type SendRefusalReason,
   type SendRequest,
   type SendRequestResult,
 } from "./payout/send/payout-send.service.js";
+export {
+  PayoutSendRecovery,
+  type IPayoutSendAlerts,
+  type PayoutSendRecoveryDeps,
+  type ReconcileSummary,
+  type SweepSummary,
+} from "./payout/send/payout-send-recovery.service.js";
 export {
   PayoutTransferConfirmation,
   TransferConfirmationMismatch,

@@ -1240,6 +1240,17 @@ export {
 } from "./payout-line-transfer.js";
 export { isBalanceInsufficient, isDefiniteStripeRefusal } from "./payout-stripe-refusal.js";
 export {
+  PENDING_STALE_AFTER_MS,
+  SEND_STALLED_AFTER_MS,
+  UNKNOWN_ALERT_AFTER_MS,
+  UNKNOWN_EXPIRES_AFTER_MS,
+  judgeUnresolvedTransfer,
+  sendHasStalled,
+  type UnresolvedJudgement,
+  type UnresolvedLookup,
+  type UnresolvedTransferFacts,
+} from "./payout-send-recovery.js";
+export {
   settleSendOutcome,
   type SendOutcome,
   type SendOutcomeInput,

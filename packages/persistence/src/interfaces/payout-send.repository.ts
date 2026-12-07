@@ -84,6 +84,11 @@ export interface IPayoutSendRepository {
   findLotLabelsOfPayments(paymentIds: ReadonlyArray<string>): Promise<Map<string, string>>;
   /** The lines of the payout a second person has approved (an extra payment's approval). */
   listApprovedLineIds(payoutId: string): Promise<Set<string>>;
+  /**
+   * The transfers nobody has answered: `outcome_unknown` ones, and `pending` ones written before the
+   * given time (their job died), across every payout, oldest first.
+   */
+  listUnresolvedDisbursements(pendingBefore: Date, limit: number): Promise<SendDisbursement[]>;
   /** Payouts in `sending` whose send has not moved since the given time, oldest first. */
   listStalledSendingPayouts(olderThan: Date, limit: number): Promise<string[]>;
 }
