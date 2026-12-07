@@ -109,6 +109,23 @@ Use the telephone line selector when a confirmed/in-progress booking exists for 
 | `paddle_not_registered` | Registration not approved | Approve registration first |
 | `rate_limited` | Too many assign/check-in attempts | Wait and retry |
 
+## Room session left open
+
+**Symptom.** An email "This room session is still open" (to staff who hold `auction.manage` and the ops inbox), and a banner "This room session is still open" on the clerk console and on the sale page in Bid admin.
+
+**What it means.** The sale's room session is **live** or **paused**, the sale's planned end time has passed, and nothing has happened in the room (no opened, advanced, hammer, no-sale, pause, resume or close event) for 2 hours or more. While a session is live or paused the timed close skips the sale's lots, so any lot still open stays open until the session is closed. Nothing closes the session for you.
+
+**What to do.**
+
+1. Open the clerk console (**Admin → Saleroom → [sale]**) or the sale page and check whether the room really is finished.
+2. If it is, use **Close session** in the banner (the same button and confirmation as in the console's session controls). Lots still open then end on the next lifecycle tick, within seconds.
+3. If the room is still running, carry on: the banner goes away once anything happens in the room, and nothing is closed.
+4. If the lots should not end (the sale was extended), move the sale's end time first in **Edit sale**, then leave the session open.
+
+**How often.** The worker's `saleroom-session-open-sweep` looks every 15 minutes and sends at most one alert per session per UTC day while the session stays open. The alert is a domain event `saleroom.session_left_open`, visible in the audit log. A sweep that fails shows in **Failed jobs** (`saleroom-session-open-sweep`) and its heartbeat goes stale; the next run tries again.
+
+**Not alerted.** Pending and ended sessions, sessions whose sale has not reached its planned end, and sessions with an event in the last 2 hours.
+
 ## Bid feed lag
 
 1. Check Redis/WebSocket bridge health.
