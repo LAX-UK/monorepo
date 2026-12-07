@@ -89,6 +89,9 @@ import {
   WORKER_NOTIFICATION_OUTBOX_TABLES,
   WORKER_PAYMENT_MAINTENANCE_TABLES,
   WORKER_PAYMENT_REFUND_TABLES,
+  WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS,
+  WORKER_PAYOUT_DISBURSEMENT_TABLE,
+  WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
   WORKER_PRODUCT_PROFILE_TABLES,
   WORKER_PROVISIONING_TABLES,
   WORKER_QR_CODE_SCAN_PURGE_DELETE_TABLES,
@@ -1114,6 +1117,8 @@ describe("migrate-roles invariants", () => {
     for (const never of ["payout_id", "line_id", "method", "amount_minor", "recorded_by_user_id"]) {
       expect([...API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).not.toContain(never);
     }
+    // Stripe's confirmation of a transfer is the one column its event adds.
+    expect([...API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).toContain("stripe_confirmed_at");
     for (const never of ["payout_id", "method", "approved_net_minor", "requested_by_user_id"]) {
       expect([...API_PAYOUT_APPROVAL_UPDATE_COLUMNS]).not.toContain(never);
     }
@@ -1122,6 +1127,30 @@ describe("migrate-roles invariants", () => {
     );
     expect(source).toMatch(
       /API_PAYOUT_STATEMENT_TABLES as readonly string\[\]\)\.includes\(tableName\)\) \{\s+await grantIfExists\(client, "api_app", tableName, "INSERT, SELECT"\);/,
+    );
+  });
+
+  it("lets the worker add a payout's transfers and record Stripe's answer, nothing else on them", async () => {
+    expect(WORKER_PAYOUT_DISBURSEMENT_TABLE).toBe("payout_disbursement");
+    expect([...WORKER_READ_TABLES]).toContain(WORKER_PAYOUT_DISBURSEMENT_TABLE);
+    expect([...WORKER_FULL_TABLES]).not.toContain(WORKER_PAYOUT_DISBURSEMENT_TABLE);
+    for (const never of ["payout_id", "line_id", "method", "amount_minor", "idempotency_key"]) {
+      expect([...WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).not.toContain(never);
+    }
+    // Everything it may change is also something the Bid API may change: the two write alike.
+    for (const column of WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS) {
+      expect([...API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).toContain(column);
+    }
+    const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    // Adding a transfer names its columns: it can never be added as already created or voided.
+    for (const never of ["reversed_amount_minor", "stripe_transfer_id", "voided_at", "legacy"]) {
+      expect([...WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS]).not.toContain(never);
+    }
+    expect(source).toMatch(
+      /grantColumnPrivilegeIfExists\(\s*client,\s*"worker_app",\s*WORKER_PAYOUT_DISBURSEMENT_TABLE,\s*"insert",\s*WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS,?\s*\)/,
+    );
+    expect(source).toMatch(
+      /grantIfExists\(\s*client,\s*"worker_app",\s*WORKER_PAYOUT_LINE_DELETE_TABLE,\s*"SELECT, DELETE",?\s*\)/,
     );
   });
 

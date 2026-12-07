@@ -75,6 +75,7 @@ function setup(options: Setup = {}) {
       payoutRepoForTx: (root, tx) => ({
         ...base.payoutRepoForTx?.(root, tx),
         hasLinePaidOutsideStripe: async () => options.paidOutsideStripe ?? false,
+        hasLineTransfers: async () => false,
       }),
     },
   );

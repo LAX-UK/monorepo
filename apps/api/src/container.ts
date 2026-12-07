@@ -770,6 +770,7 @@ export function createContainer(env: Env): Container {
     organizationOnboardingFlowService: platform.organizationOnboardingFlowService,
     artistRegistryService: platform.artistRegistryService,
     stripeConnectService: platform.stripeConnectService,
+    payoutSender: platform.payoutSender,
     memberManagementService: platform.memberManagementService,
     pendingInvitationsReader: repos.pendingInvitationsReader,
     invitationLifecycleService: platform.invitationLifecycleService,

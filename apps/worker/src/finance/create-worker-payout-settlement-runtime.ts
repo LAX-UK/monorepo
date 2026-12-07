@@ -2,13 +2,16 @@ import type { Database } from "@auction/db";
 import {
   type FinanceRuntimeEnv,
   type PayoutSettlementRuntime,
+  UnappliedMoneyRecorder,
   createPayoutSettlementRuntime,
 } from "@auction/finance-runtime";
 import {
   DrizzleConnectTransferRepository,
   DrizzleLegalEntityConnectRepository,
   DrizzlePayoutRepository,
+  DrizzlePayoutSendRepository,
   DrizzleTransactionRunner,
+  DrizzleUnappliedMoneyReader,
 } from "@auction/persistence/repositories";
 import type pino from "pino";
 import type { IWorkerDomainEventSink } from "../interfaces/worker-domain-event-sink.js";
@@ -33,6 +36,14 @@ export function createWorkerPayoutSettlementRuntime(input: {
     domainEventSink: workerFinanceDomainEventSinkPort(input.domainEventSink),
     domainEventPublisher: workerDomainEventPublisher(input.domainEventSink),
     metrics: workerMoneyPathMetrics,
+    payoutSend: {
+      sendRepo: new DrizzlePayoutSendRepository(input.db),
+      unappliedMoney: new UnappliedMoneyRecorder(
+        new DrizzleUnappliedMoneyReader(input.db),
+        workerFinanceDomainEventSinkPort(input.domainEventSink),
+        workerMoneyPathMetrics,
+      ),
+    },
   });
 }
 

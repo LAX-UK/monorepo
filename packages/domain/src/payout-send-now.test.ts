@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { PAID_OUTSIDE_STRIPE_MESSAGE } from "./payout-messages.js";
 import {
-  PAID_OUTSIDE_STRIPE_REASON,
   PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR,
   PAY_BY_HAND_ADVICE,
   type SendNowFacts,
@@ -62,18 +62,15 @@ describe("evaluateSendNow", () => {
     expect(refusalOf(input)?.code).toBe("outcome_unconfirmed");
   });
 
-  it("refuses a payout with more than one sale and says how many", () => {
+  it("allows a payout with several sales: each is paid by its own transfer", () => {
     const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "480.00" },
       lines: [
         { kind: "sale", amount: "300.00", paymentId: "pay-1" },
-        { kind: "sale", amount: "180.00", paymentId: "pay-1" },
+        { kind: "sale", amount: "180.00", paymentId: "pay-2" },
       ],
     });
-    expect(refusalOf(input)).toEqual({
-      code: "several_sales",
-      message:
-        "Send now pays one sale at a time. This payout has 2 sales. Pay it by bank transfer, then use Mark paid with the bank reference so it can't be paid again.",
-    });
+    expect(refusalOf(input)).toBeNull();
   });
 
   it("refuses a payout with no sale", () => {
@@ -110,7 +107,7 @@ describe("evaluateSendNow", () => {
   it("refuses a sale the buyer paid outside Stripe with the existing reason", () => {
     expect(refusalOf(facts({ paidOutsideStripe: true }))).toEqual({
       code: "paid_outside_stripe",
-      message: PAID_OUTSIDE_STRIPE_REASON,
+      message: PAID_OUTSIDE_STRIPE_MESSAGE,
     });
   });
 
@@ -178,15 +175,27 @@ describe("evaluateSendNow", () => {
     expect(refusalOf(input)?.code).toBe("stripe_setup_incomplete");
   });
 
-  it("names the several-sales rule before the threshold when both apply", () => {
+  it("names the threshold rule for a large payout with several sales", () => {
     const input = facts({
       payout: { status: "scheduled", failureReason: null, netAmount: "20000.00" },
       lines: [
         { kind: "sale", amount: "10000.00", paymentId: "pay-1" },
-        { kind: "sale", amount: "10000.00", paymentId: "pay-1" },
+        { kind: "sale", amount: "10000.00", paymentId: "pay-2" },
       ],
     });
-    expect(refusalOf(input)?.code).toBe("several_sales");
+    expect(refusalOf(input)?.code).toBe("needs_second_person");
+  });
+
+  it("allows a positive adjustment once a second person has approved it", () => {
+    const input = facts({
+      payout: { status: "scheduled", failureReason: null, netAmount: "730.00" },
+      lines: [
+        { kind: "sale", amount: "480.00", paymentId: "pay-1" },
+        { id: "adj-1", kind: "adjustment", amount: "250.00", paymentId: null },
+      ],
+      approvedLineIds: new Set(["adj-1"]),
+    });
+    expect(refusalOf(input)).toBeNull();
   });
 
   it("allows a sale whose seller repaid the refund they owed: the repayment cancels the debt", () => {

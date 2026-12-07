@@ -106,6 +106,17 @@ describe("evaluateMoveToNextPayout", () => {
     }
   });
 
+  it.each(["pending", "outcome_unknown"] as const)(
+    "never moves a line whose latest transfer is %s: it may exist at Stripe",
+    (status) => {
+      const open: PayoutDisbursement = { ...created("a"), status };
+      expect(evaluateMoveToNextPayout(facts({ disbursements: [open] }))).toMatchObject({
+        ok: false,
+        refusal: { code: "transfer_created" },
+      });
+    },
+  );
+
   it("never moves a line whose transfer was created", () => {
     expect(evaluateMoveToNextPayout(facts({ disbursements: [created("a")] }))).toMatchObject({
       ok: false,

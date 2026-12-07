@@ -10,11 +10,11 @@ Stripe allows **one scope per destination** ([Connect webhooks](https://docs.str
 |-------------|-------|-----|--------|
 | Veriff decision | **Veriff Customer Portal** | `https://api.yourdomain.com/webhooks/veriff/decision` | Session decision (required for IDV) |
 | Veriff event (optional) | **Veriff Customer Portal** | `https://api.yourdomain.com/webhooks/veriff/event` | Session progress (`started`, `submitted`) |
-| Connect accounts | **Connected accounts** | `/webhooks/stripe/connect` | `account.updated`, `capability.updated`, `account.external_account.created`, `account.external_account.updated` (payout bank changes: Activity and the required notice to owners, admins and finance) |
-| Transfers | **Your account** | `/webhooks/stripe/transfers` | `transfer.created`, `transfer.updated`, `transfer.reversed` |
+| Connect accounts | **Connected accounts** | `/webhooks/stripe/connect` | `account.updated`, `capability.updated`, `account.external_account.created`, `account.external_account.updated` (payout bank changes: Activity and the required notice to owners, admins and finance), `payout.failed` (the seller's own bank returned a payout from their Stripe account: recorded on the seller and raised to finance with the ops inbox copied) |
+| Transfers | **Your account** | `/webhooks/stripe/transfers` | `transfer.created`, `transfer.updated`, `transfer.reversed` (a seller payout is paid one transfer per sale: each `transfer.created` confirms its own transfer, and the payout is paid once every one is confirmed) |
 | Payments | **Your account** | `/webhooks/stripe/payments` | `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.partially_funded`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.dispute.*`, `charge.refunded`, `charge.refund.updated` (optional: see "Refunds that finish later" below), `payment_intent.requires_action`, `cash_balance.funds_available`, `customer_cash_balance_transaction.created` (without the last two, a transfer applied to the wrong invoice is not reported) |
 
-Optional: `radar.early_fraud_warning.created` (Payments), `payout.failed` (Connected accounts).
+Optional: `radar.early_fraud_warning.created` (Payments).
 - [ ] **Connect accounts destination** also subscribes to `account.application.deauthorized` (seller revokes platform access).
 
 - [ ] **Connect → Platform profile** (Live and Test): complete integration questionnaire; acknowledge **platform manages losses** for connected accounts (required because accounts are created with `controller.losses.payments=application`). Settings → Connect → [Platform profile](https://dashboard.stripe.com/settings/connect/platform-profile).

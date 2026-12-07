@@ -192,6 +192,7 @@ function useInlinePayoutLock(service: StripeConnectService): void {
       findByIdForUpdate: root.findById,
       hasLineInUnallocatedDispute: async () => false,
       hasLinePaidOutsideStripe: async () => false,
+      hasLineTransfers: async () => false,
     }),
   };
 }

@@ -1213,6 +1213,10 @@ export {
   type ActivityKind,
 } from "./organisation-activity.js";
 export {
+  OUTCOME_UNKNOWN_MESSAGE,
+  PAID_OUTSIDE_STRIPE_MESSAGE,
+} from "./payout-messages.js";
+export {
   PAID_OUTSIDE_STRIPE_REASON,
   PAY_BY_HAND_ADVICE,
   PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_LABEL,
@@ -1223,6 +1227,43 @@ export {
   type SendNowRefusal,
   type SendNowRefusalCode,
 } from "./payout-send-now.js";
+export {
+  EXTRA_TRANSFER_KIND,
+  LINE_TRANSFER_KIND,
+  extraTransferKey,
+  lineTransferKey,
+  lineTransferMetadata,
+  payoutTransferGroup,
+  planTransfers,
+  type PlanInput,
+  type PlanRefusalCode,
+  type PlanSale,
+  type PlannedTransfer,
+  type TransferMetadata,
+  type TransferPlan,
+} from "./payout-line-transfer.js";
+export { isBalanceInsufficient, isDefiniteStripeRefusal } from "./payout-stripe-refusal.js";
+export {
+  LONGEST_TRANSFER_STEP_MS,
+  PENDING_STALE_AFTER_MS,
+  SEND_STALLED_AFTER_MS,
+  STRIPE_TRANSFER_REQUEST_TIMEOUT_MS,
+  requeueDue,
+  UNKNOWN_ALERT_AFTER_MS,
+  UNKNOWN_NEEDS_ATTENTION_AFTER_MS,
+  judgeUnresolvedTransfer,
+  sendHasStalled,
+  type UnresolvedJudgement,
+  type UnresolvedLookup,
+  type UnresolvedTransferFacts,
+} from "./payout-send-recovery.js";
+export {
+  latestAttemptPerTarget,
+  settleSendOutcome,
+  type SendOutcome,
+  type SendOutcomeInput,
+  type SendTransferFact,
+} from "./payout-send-outcome.js";
 export {
   TRANSFER_OUTCOME_UNKNOWN_PREFIX,
   TRANSFER_REFUSED_PREFIX,

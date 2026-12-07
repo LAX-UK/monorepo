@@ -246,6 +246,12 @@ export interface IPayoutReadRepository {
   findLineLocation(lineId: string): Promise<PayoutLineLocationRow | null>;
   /** The payout as the freeze rule reads it, its row locked until the transaction ends. */
   findPayoutFreezeFacts(payoutId: string): Promise<PayoutFreezeRow | null>;
+  /**
+   * Whether the payout went through the one-transfer-per-sale send: pay was pressed on it, or it
+   * has a transfer that send wrote (not the single legacy row a payout paid before it carries).
+   * The single-transfer path refuses such a payout in every state.
+   */
+  hasLineTransfers(payoutId: string): Promise<boolean>;
   /** The payout's money movements, for the double-pay guard. */
   listDisbursementsOfPayout(payoutId: string): Promise<PayoutDisbursementRow[]>;
   /** How much Stripe has taken back of the payout's transfers, in pence (zero when none). */
@@ -378,6 +384,8 @@ export interface IPayoutWriteRepository {
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
+      /** How a payout that is now paid was paid. */
+      paidMethod?: "stripe" | "outside_stripe" | "none";
     },
   ): Promise<Payout>;
   /** Compare-and-set status transition; returns null when `expectedStatus` no longer matches. */
@@ -389,6 +397,8 @@ export interface IPayoutWriteRepository {
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
+      /** How a payout that is now paid was paid. */
+      paidMethod?: "stripe" | "outside_stripe" | "none";
     },
   ): Promise<Payout | null>;
   /** Update Stripe Connect reconciliation fields and recompute net amount when

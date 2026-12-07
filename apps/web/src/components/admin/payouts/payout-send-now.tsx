@@ -4,13 +4,13 @@ import { adminSendPayoutNowResultAction } from "@/lib/actions/admin/admin-payout
 import {
   SEND_NOW_CHECKING,
   SEND_NOW_LABEL,
-  SEND_NOW_METHOD,
   SEND_NOW_WARNING,
   type SendNowPreview,
   type SendNowState,
   sendNowClosedReason,
   sendNowConfirmLabel,
   sendNowFailureNotice,
+  sendNowMethod,
   sendNowSuccessMessage,
   sendNowTitle,
 } from "@/lib/admin/finance/payout-send-now";
@@ -215,7 +215,7 @@ export function usePayoutSendNow() {
                   items={[
                     { label: "Seller", value: payout.seller },
                     { label: "Amount", value: amount, numeric: true },
-                    { label: "Method", value: SEND_NOW_METHOD },
+                    { label: "Method", value: sendNowMethod(pending.preview.transfers) },
                     { label: "To", value: pending.preview.destination },
                   ]}
                 />

@@ -206,7 +206,9 @@ export function PayoutQuickView({
               title={
                 row.status === "transfer_blocked"
                   ? "Stripe already holds a transfer for this payout"
-                  : "The Stripe transfer failed"
+                  : row.failureReason.includes("partial_send")
+                    ? "Part of this payout was not sent"
+                    : "The Stripe transfer failed"
               }
               className="mb-4"
             >

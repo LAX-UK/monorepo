@@ -344,6 +344,41 @@ export const API_PAYOUT_RECORD_TABLES = [
 ] as const;
 export const API_PAYOUT_FREE_UPDATE_TABLES = ["payout_seller_preference"] as const;
 /**
+ * The worker finishes a send that stopped and settles transfers nobody answered, so it writes the
+ * Stripe transfers of a payout: it adds one (before Stripe is asked) and records Stripe's answer.
+ * Only the columns an answer changes may be updated; what was paid, to whom and for how much are
+ * never rewritten, and no row is ever deleted. The rest of the money records stay read-only.
+ */
+export const WORKER_PAYOUT_DISBURSEMENT_TABLE = "payout_disbursement" as const;
+/**
+ * What the worker writes when it adds a transfer (before Stripe is asked): where it goes, for how
+ * much and under what key. The ID, currency, status clock and time come from defaults; nothing else
+ * can be written, so a transfer is never added as already created or voided.
+ */
+export const WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS = [
+  "payout_id",
+  "method",
+  "status",
+  "line_id",
+  "amount_minor",
+  "attempt",
+  "idempotency_key",
+  "source_charge_id",
+] as const;
+/**
+ * Holding a lot merges its lines with a line already held for the same payment, which removes the
+ * merged-in line. The worker's hourly preparation and the send both do it, so it may delete payout
+ * lines (and nothing else of the payout record).
+ */
+export const WORKER_PAYOUT_LINE_DELETE_TABLE = "payout_line" as const;
+export const WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS = [
+  "status",
+  "stripe_transfer_id",
+  "failure_reason",
+  "stripe_confirmed_at",
+  "updated_at",
+] as const;
+/**
  * What a money movement may change after it is written: how Stripe's answer came out (status,
  * transfer, source charge, failure, how much was reversed), a correction of a payment by hand
  * (date, method, reference, account, proof, note), confirming a legacy row, and voiding a payment
@@ -354,6 +389,7 @@ export const API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS = [
   "stripe_transfer_id",
   "source_charge_id",
   "failure_reason",
+  "stripe_confirmed_at",
   "reversed_amount_minor",
   "paid_on",
   "outside_method",
@@ -963,6 +999,11 @@ export const WORKER_READ_TABLES = [
   "delivery_quote",
   "dispute_case",
   "dispute_case_candidate",
+  /**
+   * A buyer refund Stripe has not finished (migration 0376). Whether a lot may still be paid, or a
+   * held lot may join a payout, reads it. Read only: the API's refund watch writes it.
+   */
+  "stripe_refund_watch",
   /** Payout money records and statements: read only until the worker's own writer is added. */
   ...API_PAYOUT_RECORD_TABLES,
   ...API_PAYOUT_STATEMENT_TABLES,
@@ -2429,6 +2470,25 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         for (const tableName of WORKER_PAYOUT_SETTLEMENT_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
         }
+        await grantColumnPrivilegeIfExists(
+          client,
+          "worker_app",
+          WORKER_PAYOUT_DISBURSEMENT_TABLE,
+          "insert",
+          WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS,
+        );
+        await grantIfExists(
+          client,
+          "worker_app",
+          WORKER_PAYOUT_LINE_DELETE_TABLE,
+          "SELECT, DELETE",
+        );
+        await grantColumnUpdateIfExists(
+          client,
+          "worker_app",
+          WORKER_PAYOUT_DISBURSEMENT_TABLE,
+          WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
+        );
         await grantColumnUpdateIfExists(
           client,
           "worker_app",

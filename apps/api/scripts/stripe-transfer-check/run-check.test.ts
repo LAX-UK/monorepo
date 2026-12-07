@@ -159,12 +159,14 @@ describe("runCheck", () => {
     expect(new Set(sales.slice(0, 3).map((r) => r.sourceCharge)).size).toBe(3);
   });
 
-  it("uses idempotency keys that differ between runs and never repeat inside one", async () => {
+  it("uses idempotency keys that differ between runs and repeat inside one only to replay a request", async () => {
     const first = new FakePort();
     const second = new FakePort();
     await runCheck(options(first, "run-a"));
     await runCheck(options(second, "run-b"));
-    expect(new Set(first.keys).size).toBe(first.keys.length);
+    // The one repeat is the lost-answer scenario asking again under the first request's key.
+    const repeated = first.keys.filter((key, i) => first.keys.indexOf(key) !== i);
+    expect(repeated).toEqual([expect.stringContaining("lost-response-then-lookup.first-ask")]);
     expect(first.keys.some((k) => second.keys.includes(k))).toBe(false);
   });
 

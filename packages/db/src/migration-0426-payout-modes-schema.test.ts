@@ -135,8 +135,12 @@ describe("migration 0426 payout modes schema", () => {
   });
 
   it("matches the Drizzle schema column for column", () => {
+    // Columns a later migration adds to these tables (0432: Stripe's confirmation of a transfer).
+    const addedLater = new Set(["stripe_confirmed_at"]);
     const declared = (table: Parameters<typeof getTableColumns>[0]) =>
-      Object.values(getTableColumns(table)).map((c) => c.name);
+      Object.values(getTableColumns(table))
+        .map((c) => c.name)
+        .filter((name) => !addedLater.has(name));
     for (const column of declared(payout)) {
       if (["paid_method", "closed_note"].includes(column)) {
         expect(statements).toContain(`"${column}"`);

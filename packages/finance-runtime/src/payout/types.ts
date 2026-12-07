@@ -111,6 +111,7 @@ export type InitiateTransferResult =
         | "internal_misconfiguration"
         | "payout_not_found"
         | "payout_already_processed"
+        | "payout_has_line_transfers"
         | "payout_changed"
         | "entity_not_found"
         | "no_connect_account"

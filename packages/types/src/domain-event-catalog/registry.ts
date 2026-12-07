@@ -301,6 +301,9 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payment_group.settlement_refused",
   "payout.bill_due",
   "payout.clawback_required",
+  "payout.disbursement_created",
+  "payout.disbursement_failed",
+  "payout.disbursement_outcome_unknown",
   "payout.disbursement_reversed",
   "payout.line_deferred",
   "payout.line_returned",
@@ -308,6 +311,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "payout.prepared",
   "payout.recovery_recorded",
   "payout.reversed",
+  "payout.seller_bank_payout_failed",
+  "payout.send_requested",
   "payout.settlement_created",
   "payout.transfer_block_resolved",
   "payout.transfer_blocked",
@@ -759,6 +764,11 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   },
   "payment.requires_manual_review": { consumers: ["notification_fanout"] },
   "payout.clawback_required": { consumers: ["notification_fanout"] },
+  /**
+   * Pay was pressed (or the send was queued again): the worker sends the payout's transfers. The
+   * request that pressed pay has already returned.
+   */
+  "payout.send_requested": { consumers: ["payout_send"] },
   "payout.transfer_blocked": { consumers: ["notification_fanout"] },
   "payout.transfer_failed": { consumers: ["payout_transfer_failed_notify"] },
   "payout.transfer_initiated": { consumers: ["notification_fanout"] },

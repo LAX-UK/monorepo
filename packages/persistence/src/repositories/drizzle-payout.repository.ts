@@ -370,6 +370,37 @@ function frozenAtFor(status: PayoutStatus): { frozenAt: Date | null | SQL } {
   };
 }
 
+/**
+ * The time pay was last pressed: set each time the payout enters `sending`, and kept afterwards. A
+ * payout that has it went through the per-line send, so the single-transfer path never sends it,
+ * whatever state it ended in (including a failure that wrote no transfer at all).
+ */
+/**
+ * A sale line whose Stripe transfer exists, is being made or may exist, on any payout: such a lot is
+ * never put on a payout again, whatever its state says, or the seller could be paid twice.
+ */
+const lineHasLiveTransferSql = (lineId: SQL) => sql`EXISTS (
+  SELECT 1 FROM payout_disbursement d
+   WHERE d.line_id = ${lineId} AND d.method = 'stripe' AND NOT d.legacy
+     AND d.status IN ('pending', 'created', 'outcome_unknown'))`;
+
+function sendClockFor(status: PayoutStatus): {
+  sendRequestedAt?: Date | null | SQL;
+  sendRequeuedAt?: Date | null | SQL;
+  sendRequeueCount?: number | SQL;
+  sendNeedsAttentionAt?: Date | null | SQL;
+} {
+  // Only on entering `sending`: writing `sending` again leaves the clock and the sweep's notes be.
+  return status === "sending"
+    ? {
+        sendRequestedAt: sql`CASE WHEN ${payout.status} = 'sending' THEN ${payout.sendRequestedAt} ELSE now() END`,
+        sendRequeuedAt: sql`CASE WHEN ${payout.status} = 'sending' THEN ${payout.sendRequeuedAt} ELSE NULL END`,
+        sendRequeueCount: sql`CASE WHEN ${payout.status} = 'sending' THEN ${payout.sendRequeueCount} ELSE 0 END`,
+        sendNeedsAttentionAt: sql`CASE WHEN ${payout.status} = 'sending' THEN ${payout.sendNeedsAttentionAt} ELSE NULL END`,
+      }
+    : {};
+}
+
 export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProcessorReader {
   constructor(private readonly db: Database) {}
 
@@ -502,8 +533,8 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
             clawbackPending: sql<number>`count(*) filter (where ${payout.status} = 'clawback_pending')::int`,
             transferBlocked: sql<number>`count(*) filter (where ${payout.status} = 'transfer_blocked')::int`,
             totalNet: sql<string>`coalesce(sum(${payout.netAmount})::text, '0')`,
-            inFlightCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'in_transit'))::int`,
-            missingTransferRefCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'in_transit') and (${payout.stripeTransferId} is null or btrim(${payout.stripeTransferId}) = ''))::int`,
+            inFlightCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'sending', 'in_transit'))::int`,
+            missingTransferRefCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'sending', 'in_transit') and (${payout.stripeTransferId} is null or btrim(${payout.stripeTransferId}) = '') and not exists (select 1 from payout_disbursement d where d.payout_id = ${payout.id} and d.method = 'stripe' and not d.legacy))::int`,
             withFailureReasonCount: sql<number>`count(*) filter (where ${payout.failureReason} is not null and btrim(${payout.failureReason}) <> '')::int`,
             withStatementErrorCount: sql<number>`count(*) filter (where ${payout.statementGenerationError} is not null and btrim(${payout.statementGenerationError}) <> '')::int`,
             clawbackCount: sql<number>`count(*) filter (where ${payout.status} = 'clawback_pending')::int`,
@@ -524,8 +555,8 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
             clawbackPending: sql<number>`count(*) filter (where ${payout.status} = 'clawback_pending')::int`,
             transferBlocked: sql<number>`count(*) filter (where ${payout.status} = 'transfer_blocked')::int`,
             totalNet: sql<string>`coalesce(sum(${payout.netAmount})::text, '0')`,
-            inFlightCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'in_transit'))::int`,
-            missingTransferRefCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'in_transit') and (${payout.stripeTransferId} is null or btrim(${payout.stripeTransferId}) = ''))::int`,
+            inFlightCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'sending', 'in_transit'))::int`,
+            missingTransferRefCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'sending', 'in_transit') and (${payout.stripeTransferId} is null or btrim(${payout.stripeTransferId}) = '') and not exists (select 1 from payout_disbursement d where d.payout_id = ${payout.id} and d.method = 'stripe' and not d.legacy))::int`,
             withFailureReasonCount: sql<number>`count(*) filter (where ${payout.failureReason} is not null and btrim(${payout.failureReason}) <> '')::int`,
             withStatementErrorCount: sql<number>`count(*) filter (where ${payout.statementGenerationError} is not null and btrim(${payout.statementGenerationError}) <> '')::int`,
             clawbackCount: sql<number>`count(*) filter (where ${payout.status} = 'clawback_pending')::int`,
@@ -923,6 +954,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
+      paidMethod?: "stripe" | "outside_stripe" | "none";
     },
   ): Promise<Payout> {
     const updateValues: {
@@ -931,7 +963,17 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
-    } = { status: patch.status as PayoutStatus, ...frozenAtFor(patch.status as PayoutStatus) };
+      paidMethod?: "stripe" | "outside_stripe" | "none";
+      sendRequestedAt?: Date | null | SQL;
+      sendRequeuedAt?: Date | null | SQL;
+      sendRequeueCount?: number | SQL;
+      sendNeedsAttentionAt?: Date | null | SQL;
+    } = {
+      status: patch.status as PayoutStatus,
+      ...frozenAtFor(patch.status as PayoutStatus),
+      ...sendClockFor(patch.status as PayoutStatus),
+    };
+    if (patch.paidMethod !== undefined) updateValues.paidMethod = patch.paidMethod;
     if (patch.stripeTransferId !== undefined) {
       updateValues.stripeTransferId = patch.stripeTransferId;
     }
@@ -958,6 +1000,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
+      paidMethod?: "stripe" | "outside_stripe" | "none";
     },
   ): Promise<Payout | null> {
     const updateValues: {
@@ -966,7 +1009,17 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       stripeTransferId?: string | null;
       processedAt?: Date | null;
       failureReason?: string | null;
-    } = { status: patch.status as PayoutStatus, ...frozenAtFor(patch.status as PayoutStatus) };
+      paidMethod?: "stripe" | "outside_stripe" | "none";
+      sendRequestedAt?: Date | null | SQL;
+      sendRequeuedAt?: Date | null | SQL;
+      sendRequeueCount?: number | SQL;
+      sendNeedsAttentionAt?: Date | null | SQL;
+    } = {
+      status: patch.status as PayoutStatus,
+      ...frozenAtFor(patch.status as PayoutStatus),
+      ...sendClockFor(patch.status as PayoutStatus),
+    };
+    if (patch.paidMethod !== undefined) updateValues.paidMethod = patch.paidMethod;
     if (patch.stripeTransferId !== undefined) {
       updateValues.stripeTransferId = patch.stripeTransferId;
     }
@@ -1192,6 +1245,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     const sales = await this.rows<{ payment_id: string | null }>(sql`
       SELECT l.payment_id FROM payout_line l
        WHERE l.held_legal_entity_id = ${legalEntityId} AND l.payout_id IS NULL AND l.kind = 'sale'
+         AND NOT ${lineHasLiveTransferSql(sql`l.id`)}
          AND (l.payment_id IS NULL
               OR (NOT ${paymentInLiveDispute(sql`l.payment_id`)}
                   AND NOT ${paymentRefundInFlight(sql`l.payment_id`)}))`);
@@ -1213,6 +1267,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
                    held_legal_entity_id = NULL
              WHERE held_legal_entity_id = ${legalEntityId} AND payout_id IS NULL
                AND kind = 'sale' AND payment_id IS NULL
+               AND NOT ${lineHasLiveTransferSql(sql`payout_line.id`)}
             RETURNING id`)
         ).length;
       }
@@ -1290,6 +1345,16 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       outsideStripeApproved: row.outsideApproved === true,
       netAmount: String(row.row.netAmount),
     };
+  }
+
+  async hasLineTransfers(payoutId: string): Promise<boolean> {
+    const rows = await this.rows(sql`
+      SELECT 1 FROM payout WHERE id = ${payoutId}::uuid AND send_requested_at IS NOT NULL
+      UNION ALL
+      SELECT 1 FROM payout_disbursement
+       WHERE payout_id = ${payoutId}::uuid AND method = 'stripe' AND NOT legacy AND voided_at IS NULL
+       LIMIT 1`);
+    return rows.length > 0;
   }
 
   async listDisbursementsOfPayout(payoutId: string): Promise<PayoutDisbursementRow[]> {
@@ -1389,6 +1454,14 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
        WHERE held_legal_entity_id = ${input.legalEntityId} AND payout_id IS NULL
          AND payment_id = ${input.paymentId}::uuid
        ORDER BY (kind = 'sale') DESC, created_at, id`);
+    // A lot with a transfer that exists or may exist never rejoins, with the lines that net with it.
+    for (const line of lines) {
+      if (line.kind !== "sale") continue;
+      const [live] = await this.rows(
+        sql`SELECT 1 AS live WHERE ${lineHasLiveTransferSql(sql`${line.id}::uuid`)}`,
+      );
+      if (live) return [];
+    }
     const joined: string[] = [];
     for (const line of lines) {
       const into =

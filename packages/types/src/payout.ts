@@ -1,6 +1,8 @@
 /** Payout Status */
 export const payoutStatuses = [
   "scheduled",
+  /** Staff pressed pay: Stripe transfers, one per sale line, are being created. */
+  "sending",
   "in_transit",
   "paid",
   "failed",

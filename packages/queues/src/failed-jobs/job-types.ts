@@ -4,6 +4,9 @@ import {
   LOT_LIFECYCLE_QUEUE_NAME,
   MARKETING_EVENTS_QUEUE_NAME,
   PAYOUT_PREPARATION_QUEUE_NAME,
+  PAYOUT_SEND_QUEUE_NAME,
+  PAYOUT_SEND_RECONCILE_QUEUE_NAME,
+  PAYOUT_SEND_SWEEP_QUEUE_NAME,
   PAYOUT_SETTLEMENT_QUEUE_NAME,
   PAYOUT_STATEMENTS_QUEUE_NAME,
   SUBJECT_DATA_EXPORT_QUEUE_NAME,
@@ -63,6 +66,27 @@ const JOB_TYPES: Readonly<Record<string, FailedJobTypeInfo>> = {
     label: "Payout preparation",
     sourceLabel: `${BACKGROUND_JOB} · Payouts`,
     retryEffect: "Runs the hourly payout preparation again. It moves no money.",
+    mayRepeat: true,
+  },
+  [PAYOUT_SEND_QUEUE_NAME]: {
+    label: "Payout send",
+    sourceLabel: `${BACKGROUND_JOB} · Payouts`,
+    retryEffect:
+      "Sends the payout's transfers again. A transfer already made is found, never made twice.",
+    mayRepeat: true,
+  },
+  [PAYOUT_SEND_SWEEP_QUEUE_NAME]: {
+    label: "Payout send sweep",
+    sourceLabel: `${BACKGROUND_JOB} · Payouts`,
+    retryEffect:
+      "Looks again at payouts whose send stopped. It only finishes sends already begun, and never pays a line twice.",
+    mayRepeat: true,
+  },
+  [PAYOUT_SEND_RECONCILE_QUEUE_NAME]: {
+    label: "Payout transfer check",
+    sourceLabel: `${BACKGROUND_JOB} · Payouts`,
+    retryEffect:
+      "Asks Stripe again about transfers whose outcome was not confirmed. It never creates a transfer under a new key.",
     mayRepeat: true,
   },
   [PAYOUT_STATEMENTS_QUEUE_NAME]: {

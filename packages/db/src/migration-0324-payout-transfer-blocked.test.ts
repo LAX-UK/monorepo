@@ -33,7 +33,10 @@ describe("migration 0324 payout transfer blocked", () => {
     expect(migration).toMatch(/NOT VALID;/);
     expect(migration).toMatch(/VALIDATE CONSTRAINT "payout_status_check"/);
     expect(migration).not.toMatch(/DROP (TABLE|COLUMN)/);
-    expect([...listed(migration)].sort()).toEqual([...payoutStatuses].sort());
+    // The app's statuses as they were then: `sending` is stored since, and a later migration adds it.
+    expect([...listed(migration)].sort()).toEqual(
+      payoutStatuses.filter((status) => status !== "sending").sort(),
+    );
     expect(payoutStatuses).toContain("transfer_blocked");
   });
 
@@ -43,8 +46,8 @@ describe("migration 0324 payout transfer blocked", () => {
         /'([a-z_]+)'/g,
       ),
     ].map((m) => m[1]);
-    // The stored statuses the app knows, and the two a later migration adds (sending, void).
-    expect([...schemaList].sort()).toEqual([...payoutStatuses, "sending", "void"].sort());
+    // The stored statuses the app knows, and the one a later migration adds that it does not (void).
+    expect([...schemaList].sort()).toEqual([...payoutStatuses, "void"].sort());
   });
 
   it("rolls back by moving blocked rows to failed, with the reason prefixed, before narrowing", () => {

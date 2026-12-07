@@ -12,6 +12,7 @@ import type { IAccountDeletionEligibilityReader } from "../interfaces/account-de
  */
 export const PAYOUT_STATUSES_BLOCKING_DELETION = [
   "scheduled",
+  "sending",
   "in_transit",
   "clawback_pending",
   "transfer_blocked",

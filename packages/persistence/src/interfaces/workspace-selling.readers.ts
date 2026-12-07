@@ -24,6 +24,7 @@ type PaymentStatus =
   | "cancelled";
 type PayoutStatus =
   | "scheduled"
+  | "sending"
   | "in_transit"
   | "paid"
   | "failed"

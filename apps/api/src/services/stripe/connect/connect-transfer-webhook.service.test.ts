@@ -52,6 +52,78 @@ describe("ConnectTransferWebhookService", () => {
     expect(reconcileStripeTransfer).not.toHaveBeenCalled();
   });
 
+  describe("transfer.created for a transfer of the one-transfer-per-sale send", () => {
+    const created = (metadata: Record<string, string>) =>
+      ({
+        id: "evt_created",
+        type: "transfer.created",
+        data: { object: { id: "tr_1", amount: 9_500, created: 1_800_000_000, metadata } },
+      }) as never;
+    const lineMetadata = { payoutId: "p1", transferKind: "line", disbursementId: "d1" };
+
+    it("is confirmed against its own disbursement and never reconciles the whole payout", async () => {
+      const reconcileStripeTransfer = vi.fn();
+      const recordTransferCreated = vi.fn().mockResolvedValue({ known: true });
+      const svc = new ConnectTransferWebhookService(
+        transactionRunnerFromDb(makeTransactionDb()),
+        { reconcileStripeTransfer } as unknown as IPayoutService,
+        { recordTransferCreated } as never,
+      );
+
+      const result = await svc.handleTransferEvent(created(lineMetadata));
+
+      expect(result).toEqual({ processed: true });
+      expect(recordTransferCreated).toHaveBeenCalledWith({
+        stripeTransferId: "tr_1",
+        disbursementId: "d1",
+        amountMinor: 9_500,
+        occurredAt: new Date(1_800_000_000 * 1000),
+      });
+      expect(reconcileStripeTransfer).not.toHaveBeenCalled();
+    });
+
+    it("fails, rolling back its claim, when no disbursement is known for it, so Stripe sends it again", async () => {
+      const reconcileStripeTransfer = vi.fn();
+      const svc = new ConnectTransferWebhookService(
+        transactionRunnerFromDb(makeTransactionDb()),
+        { reconcileStripeTransfer } as unknown as IPayoutService,
+        { recordTransferCreated: vi.fn().mockResolvedValue({ known: false }) } as never,
+      );
+
+      await expect(svc.handleTransferEvent(created(lineMetadata))).rejects.toThrow(
+        "payout_transfer_not_known:tr_1",
+      );
+      expect(reconcileStripeTransfer).not.toHaveBeenCalled();
+    });
+
+    it("fails, and never marks the payout paid, where confirmation is not wired", async () => {
+      const reconcileStripeTransfer = vi.fn();
+      const svc = new ConnectTransferWebhookService(transactionRunnerFromDb(makeTransactionDb()), {
+        reconcileStripeTransfer,
+      } as unknown as IPayoutService);
+
+      await expect(svc.handleTransferEvent(created(lineMetadata))).rejects.toThrow(
+        "payout_transfer_confirmation_not_configured",
+      );
+      expect(reconcileStripeTransfer).not.toHaveBeenCalled();
+    });
+
+    it("still reconciles a transfer of the single-transfer path as before", async () => {
+      const reconcileStripeTransfer = vi.fn().mockResolvedValue({ id: "p1" });
+      const recordTransferCreated = vi.fn();
+      const svc = new ConnectTransferWebhookService(
+        transactionRunnerFromDb(makeTransactionDb()),
+        { reconcileStripeTransfer } as unknown as IPayoutService,
+        { recordTransferCreated } as never,
+      );
+
+      await svc.handleTransferEvent(created({ payoutId: "p1" }));
+
+      expect(reconcileStripeTransfer).toHaveBeenCalledTimes(1);
+      expect(recordTransferCreated).not.toHaveBeenCalled();
+    });
+  });
+
   describe("transfer.reversed", () => {
     const record = () => vi.fn().mockResolvedValue({ known: true, recorded: 1 });
     const reversedEvent = (transfer: Record<string, unknown>) =>
@@ -104,6 +176,7 @@ describe("ConnectTransferWebhookService", () => {
       const svc = new ConnectTransferWebhookService(
         transactionRunnerFromDb(makeTransactionDb()),
         { recordTransferReversals } as unknown as IPayoutService,
+        undefined,
         listReversals,
       );
 

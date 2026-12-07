@@ -1,3 +1,4 @@
+import type { PayoutTransferConfirmation } from "@auction/finance-runtime";
 import type {
   IConnectTransferRepository,
   ITransactionRunner,
@@ -24,6 +25,7 @@ import { ConnectAccountService } from "./connect/connect-account.service.js";
 import type { ConnectBankChangeHandler } from "./connect/connect-bank-change.handler.js";
 import { ConnectLifecyclePromoter } from "./connect/connect-lifecycle-promoter.js";
 import { ConnectLinkService } from "./connect/connect-link.service.js";
+import type { ConnectPayoutFailedHandler } from "./connect/connect-payout-failed.handler.js";
 import {
   type ConnectClientConfig,
   ConnectSessionService,
@@ -51,6 +53,8 @@ export class StripeConnectFacade implements IStripeConnectService {
     domainEventSink?: IDomainEventSink,
     redis?: Redis,
     bankChange?: Pick<ConnectBankChangeHandler, "handle">,
+    transferConfirmation?: Pick<PayoutTransferConfirmation, "recordTransferCreated">,
+    payoutFailed?: Pick<ConnectPayoutFailedHandler, "handle">,
   ) {
     const factory = stripeFactory;
     const lifecyclePromoter = new ConnectLifecyclePromoter(
@@ -73,6 +77,7 @@ export class StripeConnectFacade implements IStripeConnectService {
       factory,
       this.accountService,
       bankChange,
+      payoutFailed,
     );
     this.transferService = new ConnectTransferService(
       env,
@@ -83,6 +88,7 @@ export class StripeConnectFacade implements IStripeConnectService {
       connectTransferRepository,
       payoutRepository,
       domainEventSink,
+      transferConfirmation,
     );
   }
 
