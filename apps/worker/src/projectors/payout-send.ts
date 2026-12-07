@@ -17,8 +17,8 @@ const BATCH = 50;
  * A job added twice is harmless, since a send is safe to run again at any time.
  *
  * While the payout switch is on the events are left unread, so the request is kept and goes out when
- * the switch is off again. Where Stripe is not connected the run fails loudly (the projector is
- * recorded as failing) and takes nothing.
+ * the switch is off again. Where Stripe is not connected the run logs an error and takes nothing,
+ * so the requests wait without holding up the other projectors.
  */
 export async function processPayoutSend(options: {
   ctx: ProjectorRunContext;
@@ -33,8 +33,10 @@ export async function processPayoutSend(options: {
     return;
   }
   if (gate === "stripe_not_configured") {
+    // Log and return rather than throw: the registry runs projectors in sequence, so a throw here
+    // would stop every projector after this one on a worker that simply has no Stripe key.
     log.error("payout_send_stripe_not_configured: requests are not taken");
-    throw new Error("payout_send_stripe_not_configured");
+    return;
   }
   await ctx.transactionRunner.runInTransaction(async (tx) => {
     const events = await ctx.domainEventReader.listLockedForProjector(

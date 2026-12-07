@@ -75,12 +75,10 @@ describe("processPayoutSend", () => {
     expect(s.logs.warn).toHaveBeenCalled();
   });
 
-  it("refuses loudly where Stripe is not connected, and takes nothing", async () => {
+  it("logs an error where Stripe is not connected, takes nothing and does not throw", async () => {
     const s = setup([{ id: 11, aggregateId: "p1" }], { gate: "stripe_not_configured" });
 
-    await expect(processPayoutSend({ ctx: s.ctx, log: s.log })).rejects.toThrow(
-      "payout_send_stripe_not_configured",
-    );
+    await expect(processPayoutSend({ ctx: s.ctx, log: s.log })).resolves.toBeUndefined();
 
     expect(s.logs.error).toHaveBeenCalled();
     expect(s.listLockedForProjector).not.toHaveBeenCalled();
