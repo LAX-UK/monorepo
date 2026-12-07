@@ -17,7 +17,34 @@ export type SendContext = {
   lotLabelOfPayment: ReadonlyMap<string, string>;
   approvedLineIds: ReadonlySet<string>;
   accountId: string | null;
+  /** When pay was last pressed: transfers written since then belong to this round of the send. */
+  sendRequestedAt: Date | null;
 };
+
+/** The target a transfer pays: its sale line, or the extra-payments transfer. */
+export const EXTRA_TARGET = "extra";
+
+export const targetOf = (row: Pick<SendDisbursement, "lineId">): string =>
+  row.lineId ?? EXTRA_TARGET;
+
+/**
+ * Targets a transfer was refused for in this round of the send. A refusal is final until a person
+ * presses Retry, which starts a new round: the sweep and the reconcile never send such a line again.
+ */
+export function refusedThisRound(ctx: SendContext): Set<string> {
+  const refused = new Set<string>();
+  if (!ctx.sendRequestedAt) return refused;
+  const latest = new Map<string, SendDisbursement>();
+  for (const row of ctx.disbursements) {
+    if (row.legacy) continue;
+    const seen = latest.get(targetOf(row));
+    if (!seen || row.attempt > seen.attempt) latest.set(targetOf(row), row);
+  }
+  for (const [target, row] of latest) {
+    if (row.status === "failed" && row.createdAt >= ctx.sendRequestedAt) refused.add(target);
+  }
+  return refused;
+}
 
 export const LIVE_STATUSES: ReadonlySet<SendDisbursement["status"]> = new Set([
   "pending",
