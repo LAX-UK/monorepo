@@ -1882,5 +1882,6 @@ export {
   saleroomSessionAlertDay,
   saleroomSessionLeftOpen,
   type SaleroomSessionLeftOpen,
+  type SaleroomSessionLeftOpenPayload,
   type SaleroomSessionOpenFacts,
 } from "./saleroom-session-left-open.js";

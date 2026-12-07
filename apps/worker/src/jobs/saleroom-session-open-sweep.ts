@@ -39,7 +39,7 @@ export async function runSaleroomSessionOpenSweepJob(options: {
     idleBefore: new Date(at.getTime() - SALEROOM_SESSION_IDLE_MS),
     limit: SWEEP_BATCH,
   });
-  const today = new Date(`${saleroomSessionAlertDay(at)}T00:00:00.000Z`);
+  const today = saleroomSessionAlertDay(at);
   for (const candidate of candidates) {
     // The query only narrows the list: the domain rule is what decides.
     const leftOpen = saleroomSessionLeftOpen({

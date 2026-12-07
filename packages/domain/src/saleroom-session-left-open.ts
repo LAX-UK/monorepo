@@ -57,4 +57,15 @@ export function saleroomSessionAlertDay(now: Date): string {
 
 /** The aggregate and event a left-open alert is recorded as, so every reader names them alike. */
 export const SALEROOM_SESSION_LEFT_OPEN_EVENT = "saleroom.session_left_open";
+/** What staff are told about one session left open: ids, times and the alert day only. */
+export type SaleroomSessionLeftOpenPayload = {
+  saleId: string;
+  saleTitle: string;
+  status: "live" | "paused";
+  idleHours: number;
+  saleEndTime: string;
+  /** The UTC day the sweep raised it for (`saleroomSessionAlertDay`): what makes it once a day. */
+  alertDay: string;
+};
+
 export const SALEROOM_SESSION_AGGREGATE = "saleroom_session";

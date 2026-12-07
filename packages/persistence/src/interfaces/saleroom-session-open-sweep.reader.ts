@@ -27,6 +27,6 @@ export interface ISaleroomSessionOpenSweepReader {
   }): Promise<SaleroomSessionOpenCandidate[]>;
   /** Takes a lock held to the end of `tx`, so two sweeps at once take turns on one session. */
   lockSession(sessionId: string, tx?: Database): Promise<void>;
-  /** Whether an alert for the session was already recorded at or after `since`. */
-  alertedSince(sessionId: string, since: Date, tx?: Database): Promise<boolean>;
+  /** Whether an alert for the session was already recorded for `alertDay` (UTC, YYYY-MM-DD). */
+  alertedOn(sessionId: string, alertDay: string, tx?: Database): Promise<boolean>;
 }

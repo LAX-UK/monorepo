@@ -10,13 +10,13 @@ const candidate = {
   saleEndTime: new Date("2026-12-07T09:00:00Z"),
 };
 const leftOpen = { idleHours: 4, saleEndTime: candidate.saleEndTime };
-const since = new Date("2026-12-07T00:00:00Z");
+const alertDay = "2026-12-07";
 
 function setup(alreadyAlerted: boolean) {
   const publish = vi.fn().mockResolvedValue(undefined);
   const reader = {
     lockSession: vi.fn().mockResolvedValue(undefined),
-    alertedSince: vi.fn().mockResolvedValue(alreadyAlerted),
+    alertedOn: vi.fn().mockResolvedValue(alreadyAlerted),
   };
   const tx = {};
   const alerts = new DomainEventSaleroomSessionOpenAlerts(
@@ -30,9 +30,9 @@ function setup(alreadyAlerted: boolean) {
 describe("DomainEventSaleroomSessionOpenAlerts", () => {
   it("records one event for the session, under its lock", async () => {
     const { alerts, publish, reader, tx } = setup(false);
-    expect(await alerts.raise(candidate, leftOpen, since)).toBe(true);
+    expect(await alerts.raise(candidate, leftOpen, alertDay)).toBe(true);
     expect(reader.lockSession).toHaveBeenCalledWith("s1", tx);
-    expect(reader.alertedSince).toHaveBeenCalledWith("s1", since, tx);
+    expect(reader.alertedOn).toHaveBeenCalledWith("s1", alertDay, tx);
     expect(publish).toHaveBeenCalledWith({
       aggregateType: "saleroom_session",
       aggregateId: "s1",
@@ -43,6 +43,7 @@ describe("DomainEventSaleroomSessionOpenAlerts", () => {
         status: "paused",
         idleHours: 4,
         saleEndTime: "2026-12-07T09:00:00.000Z",
+        alertDay: "2026-12-07",
       },
       actorUserId: null,
     });
@@ -50,7 +51,7 @@ describe("DomainEventSaleroomSessionOpenAlerts", () => {
 
   it("records nothing when the session was already alerted today", async () => {
     const { alerts, publish } = setup(true);
-    expect(await alerts.raise(candidate, leftOpen, since)).toBe(false);
+    expect(await alerts.raise(candidate, leftOpen, alertDay)).toBe(false);
     expect(publish).not.toHaveBeenCalled();
   });
 });

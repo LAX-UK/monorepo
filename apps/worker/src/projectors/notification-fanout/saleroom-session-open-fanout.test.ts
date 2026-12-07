@@ -7,6 +7,7 @@ const payload = {
   status: "live" as const,
   idleHours: 3,
   saleEndTime: "2026-12-02T17:00:00.000Z",
+  alertDay: "2026-12-07",
 };
 
 function run(staff: Array<{ id: string; email: string; firstName: string | null }>, ops?: string) {

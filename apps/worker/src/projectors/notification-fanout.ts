@@ -1,11 +1,11 @@
 import {
   SALEROOM_SESSION_LEFT_OPEN_EVENT,
+  type SaleroomSessionLeftOpenPayload,
   type UnappliedMoneyPayload,
   isDemoSeedEvent,
 } from "@auction/domain";
 import type { IEmailService } from "@auction/email";
 import type pino from "pino";
-import type { SaleroomSessionLeftOpenPayload } from "../saleroom/saleroom-session-open-alerts.js";
 import type { ProjectorRunContext } from "./lib/projector.types.js";
 import {
   fanoutOrganisationLimitChanged,

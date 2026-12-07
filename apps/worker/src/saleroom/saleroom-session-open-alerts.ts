@@ -2,6 +2,7 @@ import {
   SALEROOM_SESSION_AGGREGATE,
   SALEROOM_SESSION_LEFT_OPEN_EVENT,
   type SaleroomSessionLeftOpen,
+  type SaleroomSessionLeftOpenPayload,
 } from "@auction/domain";
 import type {
   ISaleroomSessionOpenSweepReader,
@@ -10,25 +11,16 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { IWorkerDomainEventSink } from "../interfaces/worker-domain-event-sink.js";
 
-/** What staff are told about one session left open: ids and times only. */
-export type SaleroomSessionLeftOpenPayload = {
-  saleId: string;
-  saleTitle: string;
-  status: "live" | "paused";
-  idleHours: number;
-  saleEndTime: string;
-};
-
 export interface ISaleroomSessionOpenAlerts {
   /**
-   * Raises the alert for a session unless one was already raised at or after `since`, so a
-   * session left open is raised once a day, however often the sweep looks again. True when this
+   * Raises the alert for a session unless one was already raised for `alertDay` (the sweep's own
+   * UTC day key), so a session left open is raised once a day, however often the sweep looks again. True when this
    * call raised it.
    */
   raise(
     candidate: SaleroomSessionOpenCandidate,
     leftOpen: SaleroomSessionLeftOpen,
-    since: Date,
+    alertDay: string,
   ): Promise<boolean>;
 }
 
@@ -41,24 +33,25 @@ export interface ISaleroomSessionOpenAlerts {
 export class DomainEventSaleroomSessionOpenAlerts implements ISaleroomSessionOpenAlerts {
   constructor(
     private readonly runner: ITransactionRunner,
-    private readonly reader: Pick<ISaleroomSessionOpenSweepReader, "lockSession" | "alertedSince">,
+    private readonly reader: Pick<ISaleroomSessionOpenSweepReader, "lockSession" | "alertedOn">,
     private readonly events: IWorkerDomainEventSink,
   ) {}
 
   raise(
     candidate: SaleroomSessionOpenCandidate,
     leftOpen: SaleroomSessionLeftOpen,
-    since: Date,
+    alertDay: string,
   ): Promise<boolean> {
     return this.runner.runInTransaction(async (tx) => {
       await this.reader.lockSession(candidate.sessionId, tx);
-      if (await this.reader.alertedSince(candidate.sessionId, since, tx)) return false;
+      if (await this.reader.alertedOn(candidate.sessionId, alertDay, tx)) return false;
       const payload: SaleroomSessionLeftOpenPayload = {
         saleId: candidate.saleId,
         saleTitle: candidate.saleTitle,
         status: candidate.status,
         idleHours: leftOpen.idleHours,
         saleEndTime: leftOpen.saleEndTime.toISOString(),
+        alertDay,
       };
       await this.events.withTx(tx).publish({
         aggregateType: SALEROOM_SESSION_AGGREGATE,

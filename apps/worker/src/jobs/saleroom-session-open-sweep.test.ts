@@ -54,7 +54,7 @@ describe("runSaleroomSessionOpenSweepJob", () => {
     expect(t.raise).toHaveBeenCalledWith(
       expect.objectContaining({ sessionId: "s1" }),
       { idleHours: 4, saleEndTime: new Date("2026-12-07T09:00:00Z") },
-      new Date("2026-12-07T00:00:00.000Z"),
+      "2026-12-07",
     );
   });
 

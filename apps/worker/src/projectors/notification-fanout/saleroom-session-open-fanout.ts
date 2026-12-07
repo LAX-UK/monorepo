@@ -1,8 +1,8 @@
 import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
+import type { SaleroomSessionLeftOpenPayload } from "@auction/domain";
 import type { IEmailService } from "@auction/email";
 import { type CapabilityRequirement, adminRoutes } from "@auction/types";
 import type { IStaffOpsRecipientReader } from "../../interfaces/staff-ops-recipient.reader.js";
-import type { SaleroomSessionLeftOpenPayload } from "../../saleroom/saleroom-session-open-alerts.js";
 
 /** Staff who run sales, the people who can close a room session left open. */
 const AUCTION_MANAGE_ACCESS: CapabilityRequirement = "auction.manage";

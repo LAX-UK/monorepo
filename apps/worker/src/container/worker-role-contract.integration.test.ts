@@ -126,7 +126,7 @@ const PROBES: Probes = {
   saleroomSessionOpenSweepReader: (r) => ({
     listCandidates: () => r.listCandidates({ endedBefore: now, idleBefore: earlier, limit: 1 }),
     lockSession: () => r.lockSession(NIL),
-    alertedSince: () => r.alertedSince(NIL, earlier),
+    alertedOn: () => r.alertedOn(NIL, "2026-01-01"),
   }),
   complianceRecipientReader: (r) => ({ listRecipients: () => r.listRecipients() }),
   mediaAssetProcessorRepo: (r) => ({

@@ -1,19 +1,23 @@
 import { createDb } from "@auction/db";
 import { legalEntity, lot, sale, saleroomEvent, saleroomSession } from "@auction/db/schema";
 import {
+  DrizzleLotRepository,
   DrizzleRepositoryFactory,
   DrizzleSaleRepository,
   DrizzleSaleroomSessionLookup,
   DrizzleSaleroomSessionRepository,
 } from "@auction/persistence/repositories";
 import { eq, inArray } from "drizzle-orm";
+import type { Redis } from "ioredis";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
 import { createLotLifecycleTestStack } from "../lot-lifecycle/lot-lifecycle.test-helpers.js";
+import { SaleroomDisplayControlService } from "./saleroom-display-control.service.js";
 import type { SaleroomSessionContext } from "./saleroom-session-context.js";
+import { SaleroomSessionControlService } from "./saleroom-session-control.service.js";
 import { SaleroomSessionReadService } from "./saleroom-session-read.service.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
@@ -107,6 +111,21 @@ describe.skipIf(!HAS_DB)("a room session left open (integration)", () => {
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((row) => row.status);
 
+  // The service behind the Close session button, with the real repositories and lifecycle.
+  const controlService = () => {
+    const ctx: SaleroomSessionContext = {
+      sessionRepo: sessions,
+      redis: { publish: async () => 0 } as unknown as Redis,
+      lotLifecycle: lifecycle,
+      saleRepo: new DrizzleSaleRepository(db),
+      lotRepo: new DrizzleLotRepository(db),
+      lotJobs: null,
+      telephoneBidBookingService: null,
+      displayPublisher: null,
+    };
+    return new SaleroomSessionControlService(ctx, new SaleroomDisplayControlService(ctx));
+  };
+
   const readService = () =>
     new SaleroomSessionReadService({
       sessionRepo: sessions,
@@ -123,7 +142,14 @@ describe.skipIf(!HAS_DB)("a room session left open (integration)", () => {
       idleHours: 23,
     });
 
-    await sessions.markEnded(sessionId, new Date());
+    // Close as the clerk does: the same service call as the button, which also records "closed".
+    const closed = await controlService().closeSession({ saleId, actorUserId: sellerUserId });
+    expect(closed.isOk()).toBe(true);
+    const events = await db
+      .select({ kind: saleroomEvent.kind })
+      .from(saleroomEvent)
+      .where(eq(saleroomEvent.sessionId, sessionId));
+    expect(events.map((e) => e.kind)).toContain("closed");
     await lifecycle.runTransitions(new Date());
     expect(await lotStatuses()).toEqual(["ended", "ended"]);
     expect((await readService().getSessionWithRecentEvents(saleId)).leftOpen).toBeNull();

@@ -56,7 +56,7 @@ export class DrizzleSaleroomSessionOpenSweepReader implements ISaleroomSessionOp
     );
   }
 
-  async alertedSince(sessionId: string, since: Date, tx?: Database): Promise<boolean> {
+  async alertedOn(sessionId: string, alertDay: string, tx?: Database): Promise<boolean> {
     // domain_events_event_type_aggregate_id_idx (0399) seeks on the type and the session.
     const [row] = await (tx ?? this.db)
       .select({ id: domainEvent.id })
@@ -66,7 +66,7 @@ export class DrizzleSaleroomSessionOpenSweepReader implements ISaleroomSessionOp
           eq(domainEvent.eventType, SALEROOM_SESSION_LEFT_OPEN_EVENT),
           eq(domainEvent.aggregateType, SALEROOM_SESSION_AGGREGATE),
           eq(domainEvent.aggregateId, sessionId),
-          sql`${domainEvent.occurredAt} >= ${since}`,
+          sql`${domainEvent.payload}->>'alertDay' = ${alertDay}`,
         ),
       )
       .limit(1);
