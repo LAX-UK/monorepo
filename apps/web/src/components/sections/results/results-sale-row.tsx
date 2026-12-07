@@ -131,8 +131,8 @@ function StripTile({ tile }: { tile: ResultsStripTile }) {
 function Strip({ strip }: { strip: ResultsStripVM }) {
   if (strip.tiles.length === 0) return null;
   return (
-    <div className="min-w-0 lg:w-[36rem] lg:shrink-0">
-      <ul data-results-strip="" className="m-0 grid list-none grid-cols-4 gap-2 p-0 lg:gap-4">
+    <div className="min-w-0 xl:w-[36rem] xl:shrink-0">
+      <ul data-results-strip="" className="m-0 grid list-none grid-cols-4 gap-2 p-0 xl:gap-4">
         {strip.tiles.map((tile) => (
           <StripTile key={tile.lotId} tile={tile} />
         ))}
@@ -203,8 +203,8 @@ function StripRow({ row, strip }: { row: ResultsRowVM; strip: ResultsStripVM }) 
         MARKETING_CARD_LIFT,
       )}
     >
-      <div className="flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:gap-8 lg:p-5">
-        <div className="flex min-w-0 flex-col gap-3 lg:flex-1">
+      <div className="flex flex-col gap-4 p-4 xl:flex-row xl:items-center xl:gap-8 xl:p-5">
+        <div className="flex min-w-0 flex-col gap-3 xl:flex-1">
           <div className="flex min-w-0 flex-col gap-1.5">
             <h3 className="m-0 min-w-0 font-lax-display text-lax-20 font-semibold text-balance text-lax-fg">
               <CardLink href={row.href}>{row.title}</CardLink>
@@ -217,13 +217,13 @@ function StripRow({ row, strip }: { row: ResultsRowVM; strip: ResultsStripVM }) 
         <CardLinkCue
           className={cn(
             buttonVariants({ variant: "secondary" }),
-            "hidden lg:inline-flex lg:shrink-0",
+            "hidden xl:inline-flex xl:shrink-0",
           )}
         >
           {row.actionLabel}
         </CardLinkCue>
       </div>
-      <CardLinkCue className="flex items-center justify-between border-t border-lax-line px-4 py-3 text-lax-14 font-semibold text-lax-fg lg:hidden">
+      <CardLinkCue className="flex items-center justify-between border-t border-lax-line px-4 py-3 text-lax-14 font-semibold text-lax-fg xl:hidden">
         <span>{row.actionLabel}</span>
         <ChevronRight aria-hidden className="size-4" />
       </CardLinkCue>

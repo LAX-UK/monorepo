@@ -172,14 +172,15 @@ describe("ResultsSaleRow price strip (opt-in)", () => {
     expect(screen.getByRole("link", { name: /sold for £1,250,000$/ })).toBeInTheDocument();
   });
 
-  it("goes horizontal at lg, not md, so tablets stack", () => {
+  it("goes horizontal at xl, so tablets and small laptops stack", () => {
     const { container } = render(
       <ul>
         <ResultsSaleRow row={withStrip({ tiles, note: null })} />
       </ul>,
     );
     const html = container.innerHTML;
-    expect(html).toContain("lg:flex-row");
+    expect(html).toContain("xl:flex-row");
+    expect(html).not.toContain("lg:flex-row");
     expect(html).not.toContain("md:flex-row");
   });
 

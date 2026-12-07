@@ -86,8 +86,9 @@ round the row. Ended lots offer no Quick look or heart.
 - If the sale's true top lot has no photograph, no tile says "Top lot".
 - A sale run on ATG: Sold but no Total; tiles show pictures without prices, and one note "Sold at
   LAX Auctions" sits under the strip (not on each tile).
-- Desktop (1024px and up, `lg`): one horizontal row; the strip is four tiles about 132px wide with
-  a 16px gap (about 576px). Tablet (768 to 1023px) uses the stacked layout.
+- Desktop (1280px and up, `xl`): one horizontal row; the strip is four tiles about 132px wide with
+  a 16px gap (about 576px). Below 1280px the row stacks: the title and figures need about 360px
+  beside the strip and cue, which only fits from about 1240px.
 - Phone: title, figures, a 4-column tile strip with 8px gaps, then a "See results" line with a top
   border and chevron. A seven-figure price steps down to 12px in a narrow tile and truncates as a
   last resort; the full price stays in the link's accessible name. No sideways scrolling.
