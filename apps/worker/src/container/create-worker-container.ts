@@ -86,6 +86,7 @@ import { UnsoldFollowUpOpener } from "../projectors/unsold-follow-up.js";
 import { DrizzleLaxAuctionsMergeAccountReader } from "../repositories/drizzle-lax-auctions-merge-account.reader.js";
 import { DrizzleWebPublicCacheReader } from "../repositories/drizzle-web-public-cache.reader.js";
 import { RetentionHoldAlerts } from "../retention/kyc-retention-hold-alert.js";
+import { DomainEventSaleroomSessionOpenAlerts } from "../saleroom/saleroom-session-open-alerts.js";
 import { ShopIdentityProjectionService } from "../services/shop-identity-projection.service.js";
 import { registerAccountingWorkers } from "../workers/register-accounting-workers.js";
 import { registerAlertWorkers } from "../workers/register-alert-workers.js";
@@ -100,6 +101,7 @@ import { registerMediaWorkers } from "../workers/register-media-workers.js";
 import { registerPayoutWorkers } from "../workers/register-payout-workers.js";
 import { registerPurgeWorkers } from "../workers/register-purge-workers.js";
 import { registerReofferWorkers } from "../workers/register-reoffer-workers.js";
+import { registerSaleroomWorkers } from "../workers/register-saleroom-workers.js";
 import { registerSubjectExportWorker } from "../workers/register-subject-export-worker.js";
 import { registerWebhookWorker } from "../workers/register-webhook-worker.js";
 import { registerZohoCatalogueWorker } from "../workers/register-zoho-catalogue-worker.js";
@@ -147,6 +149,7 @@ export type WorkerContainer = {
   complianceWorkers: ReturnType<typeof registerComplianceWorkers>;
   collectionWorkers: ReturnType<typeof registerCollectionWorkers>;
   reofferWorkers: ReturnType<typeof registerReofferWorkers>;
+  saleroomWorkers: ReturnType<typeof registerSaleroomWorkers>;
   purgeWorkers: ReturnType<typeof registerPurgeWorkers>;
   alertWorkers: ReturnType<typeof registerAlertWorkers>;
   accountingWorkers: ReturnType<typeof registerAccountingWorkers>;
@@ -584,6 +587,14 @@ export function createWorkerContainer(): WorkerContainer {
       ? (lotId) => workerFinanceServices.ensureLotInvoice(lotId)
       : null,
   });
+  const saleroomWorkers = registerSaleroomWorkers(deps, {
+    reader: repositories.saleroomSessionOpenSweepReader,
+    alerts: new DomainEventSaleroomSessionOpenAlerts(
+      repositories.transactionRunner,
+      repositories.saleroomSessionOpenSweepReader,
+      repositories.domainEventSink,
+    ),
+  });
   const purgeWorkers = registerPurgeWorkers(deps, {
     retentionHoldAlerts: new RetentionHoldAlerts({
       emailService: emailWorkers.emailOutboxService,
@@ -662,6 +673,7 @@ export function createWorkerContainer(): WorkerContainer {
       ...complianceWorkers.errorHandlers,
       ...collectionWorkers.errorHandlers,
       ...reofferWorkers.errorHandlers,
+      ...saleroomWorkers.errorHandlers,
       ...purgeWorkers.errorHandlers,
       ...alertWorkers.errorHandlers,
       ...accountingWorkers.errorHandlers,
@@ -707,6 +719,7 @@ export function createWorkerContainer(): WorkerContainer {
     ...(isMarketingEventsEnabled(env) ? [heartbeat("marketing-events")] : []),
     heartbeat("collection-reminders"),
     heartbeat("reoffer-sweep"),
+    heartbeat("saleroom-session-open-sweep"),
     heartbeat("payout-statements"),
     heartbeat("payout-preparation"),
     heartbeat("payout-send"),
@@ -892,6 +905,7 @@ export function createWorkerContainer(): WorkerContainer {
     complianceWorkers,
     collectionWorkers,
     reofferWorkers,
+    saleroomWorkers,
     purgeWorkers,
     alertWorkers,
     accountingWorkers,
@@ -939,6 +953,7 @@ export async function shutdownWorkerContainer(
         container.complianceWorkers.close(),
         container.collectionWorkers.close(),
         container.reofferWorkers.close(),
+        container.saleroomWorkers.close(),
         container.purgeWorkers.close(),
         container.alertWorkers.close(),
         container.accountingWorkers.close(),

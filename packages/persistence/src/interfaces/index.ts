@@ -1800,3 +1800,7 @@ export type {
 } from "./reoffer-sweep.js";
 
 export type { ILotSellerNoticeRecipientReader } from "./lot-seller-notice-recipient.reader.js";
+export type {
+  ISaleroomSessionOpenSweepReader,
+  SaleroomSessionOpenCandidate,
+} from "./saleroom-session-open-sweep.reader.js";

@@ -18,13 +18,16 @@ describe("mapAdminSaleroomSnapshotToSessionStatus", () => {
         updatedAt: "",
       },
       events: [],
+      leftOpen: null,
     });
 
     expect(status).toEqual({ status: "live", currentLotId: "lot-9" });
   });
 
   it("returns none when session is missing", () => {
-    expect(mapAdminSaleroomSnapshotToSessionStatus({ session: null, events: [] })).toEqual({
+    expect(
+      mapAdminSaleroomSnapshotToSessionStatus({ session: null, events: [], leftOpen: null }),
+    ).toEqual({
       status: "none",
       currentLotId: null,
     });

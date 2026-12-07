@@ -1270,9 +1270,10 @@ describe("migrate-roles invariants", () => {
     expect([...WORKER_NOTIFICATION_OUTBOX_TABLES]).toContain("notification_outbox");
   });
 
-  it("WORKER_LIFECYCLE_READ_TABLES includes watchlist and saleroom_session", () => {
+  it("WORKER_LIFECYCLE_READ_TABLES includes watchlist, saleroom_session and saleroom_event", () => {
     expect([...WORKER_LIFECYCLE_READ_TABLES]).toContain("watchlist");
     expect([...WORKER_LIFECYCLE_READ_TABLES]).toContain("saleroom_session");
+    expect([...WORKER_LIFECYCLE_READ_TABLES]).toContain("saleroom_event");
   });
 });
 

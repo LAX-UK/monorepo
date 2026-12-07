@@ -1874,3 +1874,13 @@ export {
   recordLaxAuctionsJoined,
   recordLaxAuctionsSignIn,
 } from "./lax-auctions-use.js";
+export {
+  SALEROOM_SESSION_AGGREGATE,
+  SALEROOM_SESSION_IDLE_MS,
+  SALEROOM_SESSION_LEFT_OPEN_EVENT,
+  isSaleroomSessionLeftOpen,
+  saleroomSessionAlertDay,
+  saleroomSessionLeftOpen,
+  type SaleroomSessionLeftOpen,
+  type SaleroomSessionOpenFacts,
+} from "./saleroom-session-left-open.js";

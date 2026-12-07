@@ -23,11 +23,15 @@ import {
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { getAdminExpectedGuests } from "@/lib/data/http/admin-expected-guests.server";
 import { getAdminSaleAttention } from "@/lib/data/http/admin-sale-attention.server";
-import { getAdminTelephoneBookings } from "@/lib/data/http/admin.server";
+import { getAdminSaleroomSession, getAdminTelephoneBookings } from "@/lib/data/http/admin.server";
 import { getAtgSaleSellingSummary } from "@/lib/data/http/atg.server";
 import { getServerSaleDocuments } from "@/lib/data/http/sale-documents.server";
 import { buildSaleOverviewAttentionRows } from "@/lib/data/view-models/sale-overview.vm";
-import { SALES_ACCESS, SALE_CATALOG_READ_ACCESS } from "@/lib/navigation/staff-nav-access";
+import {
+  SALEROOM_ACCESS,
+  SALES_ACCESS,
+  SALE_CATALOG_READ_ACCESS,
+} from "@/lib/navigation/staff-nav-access";
 import { loadListRecordPager } from "@auction/staff-ui";
 import { type UserRole, userHasAccessTo } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
@@ -44,12 +48,19 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
   const canManageSales = userHasAccessTo(user.role as UserRole, user.staffRoles, SALES_ACCESS);
   const bundle = await loadAdminSaleDetail(id);
   const isSaleroom = isSaleroomDeliveryMode(bundle.sale.deliveryMode);
+  // The session read and the Close session command need the saleroom capability.
+  const canOperateSaleroom = userHasAccessTo(
+    user.role as UserRole,
+    user.staffRoles,
+    SALEROOM_ACCESS,
+  );
   const [
     registrationCount,
     pendingRegistrationCount,
     documents,
     connectRequiredByLotId,
     pendingTelephoneBookings,
+    roomSession,
     attention,
     selling,
     pager,
@@ -61,6 +72,9 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
     isSaleroom && canManageSales
       ? getAdminTelephoneBookings(id, "requested").catch(() => [])
       : Promise.resolve([]),
+    isSaleroom && canOperateSaleroom
+      ? getAdminSaleroomSession(id).catch(() => null)
+      : Promise.resolve(null),
     getAdminSaleAttention(id).catch(() => null),
     canManageSales ? getAtgSaleSellingSummary(bundle.sale) : Promise.resolve(null),
     // Opened from the sales list: Previous and Next through that list.
@@ -136,6 +150,7 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       atg={atg}
       stateStatus={saleHeaderStatus(bundle.staff, storedSaleOf(bundle.sale), now)}
       pager={pager}
+      roomSessionLeftOpen={roomSession?.leftOpen ?? null}
       linkedEventSlug={linkedEvent?.eventSlug ?? null}
       linkedEventTitle={linkedEvent?.eventTitle ?? null}
     >

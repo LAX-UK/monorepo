@@ -1457,6 +1457,7 @@ describe("worker_app role contract (static cutover gate)", () => {
     expect(WORKER_ABSENTEE_BID_TABLES).toEqual(["absentee_bid"]);
     expect(WORKER_BID_PLACEMENT_TABLES).toEqual(["bid"]);
     expect(WORKER_LIFECYCLE_READ_TABLES).toContain("watchlist");
+    expect(WORKER_LIFECYCLE_READ_TABLES).toContain("saleroom_event");
     expect(WORKER_LIFECYCLE_SNAPSHOT_TABLES).toEqual(["lot_lifecycle_snapshot"]);
     expect(WORKER_FAILED_JOBS_TABLES).toEqual(["failed_jobs"]);
   });

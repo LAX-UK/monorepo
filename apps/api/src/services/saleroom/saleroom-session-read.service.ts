@@ -1,3 +1,4 @@
+import { saleroomSessionLeftOpen } from "@auction/domain";
 import type {
   ISaleroomSessionReadService,
   PublicSaleroomSessionStatus,
@@ -9,7 +10,10 @@ import { nextAdvanceableLotId } from "./next-advanceable-lot-id.js";
 import type { SaleroomSessionContext } from "./saleroom-session-context.js";
 
 export class SaleroomSessionReadService implements ISaleroomSessionReadService {
-  constructor(private readonly ctx: SaleroomSessionContext) {}
+  constructor(
+    private readonly ctx: SaleroomSessionContext,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   async getPublicSessionStatus(saleId: string): Promise<PublicSaleroomSessionStatus> {
     const session = await this.ctx.sessionRepo.findBySaleId(saleId);
@@ -56,10 +60,26 @@ export class SaleroomSessionReadService implements ISaleroomSessionReadService {
   async getSessionWithRecentEvents(saleId: string): Promise<SaleroomSessionSnapshot> {
     const session = await this.ctx.sessionRepo.findBySaleId(saleId);
     if (!session) {
-      return { session: null, events: [] };
+      return { session: null, events: [], leftOpen: null };
     }
     const events = await this.ctx.sessionRepo.listRecentEvents(session.id);
-    return { session, events };
+    return { session, events, leftOpen: await this.leftOpen(session, events[0]?.occurredAt) };
+  }
+
+  /** The one domain rule, read for this session; the sale is only fetched while it is open. */
+  private async leftOpen(
+    session: NonNullable<SaleroomSessionSnapshot["session"]>,
+    newestEventAt: Date | undefined,
+  ): Promise<SaleroomSessionSnapshot["leftOpen"]> {
+    if (session.status !== "live" && session.status !== "paused") return null;
+    const sale = await this.ctx.saleRepo.findById(session.saleId);
+    if (!sale) return null;
+    return saleroomSessionLeftOpen({
+      status: session.status,
+      lastActivityAt: newestEventAt ?? session.startedAt ?? session.createdAt,
+      saleEndTime: sale.endTime,
+      now: this.now(),
+    });
   }
 
   async getLotSnapshot(saleId: string, lotId: string): Promise<SaleroomLotSnapshot | null> {
