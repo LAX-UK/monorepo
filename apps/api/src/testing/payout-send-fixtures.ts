@@ -9,12 +9,6 @@ import {
   payoutLine,
   stripeRefundWatch,
 } from "@auction/db/schema";
-import { PayoutSendService, PayoutTransferConfirmation } from "@auction/finance-runtime";
-import {
-  DrizzlePayoutRepository,
-  DrizzlePayoutSendRepository,
-  DrizzleTransactionRunner,
-} from "@auction/persistence/repositories";
 import { eq, inArray } from "drizzle-orm";
 import Stripe from "stripe";
 
@@ -263,51 +257,4 @@ export class PayoutSendFixtures {
       .delete(legalEntity)
       .where(inArray(legalEntity.id, [...this.sellerIds, ...this.buyerIds]));
   }
-}
-
-export type RecordedEvent = { eventType: string; aggregateId: string; payload: unknown };
-
-/** The send service on a real database and a fake Stripe, with the events it wrote. */
-export function buildSendService(db: Database, stripe: FakeStripe) {
-  const runner = new DrizzleTransactionRunner(db);
-  const events: RecordedEvent[] = [];
-  const sink = {
-    withTx: () => ({
-      publish: async (event: RecordedEvent) => {
-        events.push(event);
-      },
-    }),
-  };
-  const sendRepoForTx = (tx: Database) => new DrizzlePayoutSendRepository(tx);
-  const payoutRepoForTx = (tx: Database) => new DrizzlePayoutRepository(tx);
-  const service = new PayoutSendService({
-    log: { warn: () => {}, error: () => {}, info: () => {} } as never,
-    runner,
-    payoutRepo: new DrizzlePayoutRepository(db),
-    payoutRepoForTx,
-    sendRepo: new DrizzlePayoutSendRepository(db),
-    sendRepoForTx,
-    connectRepo: {
-      findLegalEntityById: async () => ({
-        stripeConnectAccountId: "acct_fake4821",
-        stripeConnectPayoutsEnabled: true,
-        stripeConnectRequirementsCurrentlyDue: [],
-        stripeConnectRequirementsErrors: [],
-        stripeConnectDisabledReason: null,
-      }),
-      findStripeChargeIdByPaymentId: async () => null,
-    } as never,
-    accountSync: { syncAccountFromStripe: async () => ({ ready: true }) } as never,
-    stripeFactory: { get: () => stripe.client as never },
-    events: sink as never,
-    // The fake answers at once; waiting between repeats would only slow the tests.
-    retry: (run) => run(),
-  });
-  const confirmation = new PayoutTransferConfirmation({
-    runner,
-    payoutRepoForTx,
-    sendRepoForTx,
-    events: sink as never,
-  });
-  return { service, confirmation, events, runner, repo: new DrizzlePayoutRepository(db) };
 }

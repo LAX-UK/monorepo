@@ -1,20 +1,68 @@
 import { randomUUID } from "node:crypto";
-import { createDb } from "@auction/db";
+import { type Database, createDb } from "@auction/db";
 import { payout, payoutDisbursement, payoutLine } from "@auction/db/schema";
-import { DrizzlePayoutRepository } from "@auction/persistence/repositories";
+import { PayoutSendService, PayoutTransferConfirmation } from "@auction/finance-runtime";
+import {
+  DrizzlePayoutRepository,
+  DrizzlePayoutSendRepository,
+  DrizzleTransactionRunner,
+} from "@auction/persistence/repositories";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
-import {
-  FakeStripe,
-  PayoutSendFixtures,
-  buildSendService,
-} from "../../testing/payout-send-fixtures.js";
+import { FakeStripe, PayoutSendFixtures } from "../../testing/payout-send-fixtures.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
+
+export type RecordedEvent = { eventType: string; aggregateId: string; payload: unknown };
+
+/** The send service on a real database and a fake Stripe, with the events it wrote. */
+function buildSendService(db: Database, stripe: FakeStripe) {
+  const runner = new DrizzleTransactionRunner(db);
+  const events: RecordedEvent[] = [];
+  const sink = {
+    withTx: () => ({
+      publish: async (event: RecordedEvent) => {
+        events.push(event);
+      },
+    }),
+  };
+  const sendRepoForTx = (tx: Database) => new DrizzlePayoutSendRepository(tx);
+  const payoutRepoForTx = (tx: Database) => new DrizzlePayoutRepository(tx);
+  const service = new PayoutSendService({
+    log: { warn: () => {}, error: () => {}, info: () => {} } as never,
+    runner,
+    payoutRepo: new DrizzlePayoutRepository(db),
+    payoutRepoForTx,
+    sendRepo: new DrizzlePayoutSendRepository(db),
+    sendRepoForTx,
+    connectRepo: {
+      findLegalEntityById: async () => ({
+        stripeConnectAccountId: "acct_fake4821",
+        stripeConnectPayoutsEnabled: true,
+        stripeConnectRequirementsCurrentlyDue: [],
+        stripeConnectRequirementsErrors: [],
+        stripeConnectDisabledReason: null,
+      }),
+      findStripeChargeIdByPaymentId: async () => null,
+    } as never,
+    accountSync: { syncAccountFromStripe: async () => ({ ready: true }) } as never,
+    stripeFactory: { get: () => stripe.client as never },
+    events: sink as never,
+    // The fake answers at once; waiting between repeats would only slow the tests.
+    retry: (run) => run(),
+  });
+  const confirmation = new PayoutTransferConfirmation({
+    runner,
+    payoutRepoForTx,
+    sendRepoForTx,
+    events: sink as never,
+  });
+  return { service, confirmation, events, runner, repo: new DrizzlePayoutRepository(db) };
+}
 
 /**
  * Paying a payout through Stripe, one transfer per sale line, on a real database and a fake Stripe:
