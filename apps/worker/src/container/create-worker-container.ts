@@ -770,6 +770,9 @@ export function createWorkerContainer(): WorkerContainer {
         name: env.COLLECTION_ORGANIZER_NAME,
       },
       payoutTransferFailedNotifyReader: repositories.payoutTransferFailedNotifyReader,
+      ...(workerFinanceServices?.payoutSend
+        ? { payoutSend: workerFinanceServices.payoutSend }
+        : {}),
       clearArtistBlocksRepo: repositories.clearArtistBlocksRepo,
       zohoCampaignsOptOutLiftRepo: repositories.zohoCampaignsOptOutLiftRepo,
       ensurePersonalLegalEntity: repositories.ensurePersonalLegalEntity,

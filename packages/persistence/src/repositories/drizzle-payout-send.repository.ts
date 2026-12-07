@@ -14,6 +14,7 @@ type Row = {
   line_id: string | null;
   status: SendDisbursementStatus;
   amount_minor: string;
+  currency: string;
   attempt: number;
   idempotency_key: string | null;
   stripe_transfer_id: string | null;
@@ -25,7 +26,7 @@ type Row = {
   updated_at: Date | string;
 };
 
-const COLUMNS = sql`id, payout_id, line_id, status, amount_minor::text AS amount_minor, attempt,
+const COLUMNS = sql`id, payout_id, line_id, status, amount_minor::text AS amount_minor, currency, attempt,
   idempotency_key, stripe_transfer_id, source_charge_id, failure_reason, legacy,
   stripe_confirmed_at, created_at, updated_at`;
 
@@ -35,6 +36,7 @@ const toDisbursement = (row: Row): SendDisbursement => ({
   lineId: row.line_id,
   status: row.status,
   amountMinor: Number(row.amount_minor),
+  currency: row.currency,
   attempt: row.attempt,
   idempotencyKey: row.idempotency_key,
   stripeTransferId: row.stripe_transfer_id,

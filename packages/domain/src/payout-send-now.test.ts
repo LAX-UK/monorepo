@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { PAID_OUTSIDE_STRIPE_MESSAGE } from "./payout-messages.js";
 import {
-  PAID_OUTSIDE_STRIPE_REASON,
   PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR,
   PAY_BY_HAND_ADVICE,
   type SendNowFacts,
@@ -107,7 +107,7 @@ describe("evaluateSendNow", () => {
   it("refuses a sale the buyer paid outside Stripe with the existing reason", () => {
     expect(refusalOf(facts({ paidOutsideStripe: true }))).toEqual({
       code: "paid_outside_stripe",
-      message: PAID_OUTSIDE_STRIPE_REASON,
+      message: PAID_OUTSIDE_STRIPE_MESSAGE,
     });
   });
 

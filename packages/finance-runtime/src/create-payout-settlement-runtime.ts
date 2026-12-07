@@ -26,6 +26,7 @@ import {
 } from "./payout/payout-preparation-run.js";
 import { UnappliedMoneyPayoutSendAlerts } from "./payout/send/payout-send-alerts.js";
 import { PayoutSendRecovery } from "./payout/send/payout-send-recovery.service.js";
+import { PayoutSendRequeue } from "./payout/send/payout-send-requeue.js";
 import { PayoutSendService } from "./payout/send/payout-send.service.js";
 import type {
   BulkSettlementTransferPort,
@@ -66,6 +67,8 @@ export type PayoutSettlementRuntime = {
   payoutAdjustments: PayoutAdjustmentService;
   /** Finishes sends that stopped and settles transfers nobody answered; null where not wired. */
   sendRecovery: PayoutSendRecovery | null;
+  /** Sends a payout's transfers; the worker runs it for each `payout.send_requested`. Null where not wired. */
+  send: PayoutSendService | null;
   /** The hourly step that adds what has cleared to each seller's open payout; sends nothing. */
   runPreparation: () => Promise<PayoutPreparationSummary>;
   runBulkSettlementWithTransfers: (opts?: {
@@ -112,34 +115,45 @@ export function createPayoutSettlementRuntime(
     { runner: input.transactionRunner, events: input.domainEventSink },
   );
 
-  const sendRecovery = input.payoutSend
-    ? new PayoutSendRecovery({
-        send: new PayoutSendService({
-          log: input.log.child({ component: "payout_send" }),
-          runner: input.transactionRunner,
-          payoutRepo: input.payoutRepo,
-          payoutRepoForTx: (tx: Database) => payoutRepoForTx(input.payoutRepo, tx),
-          sendRepo: input.payoutSend.sendRepo,
-          sendRepoForTx: payoutSendRepoForTx,
-          connectRepo: input.connectTransferRepo,
-          accountSync,
-          stripeFactory,
-          events: input.domainEventSink,
-          ...(input.metrics ? { metrics: input.metrics } : {}),
-        }),
-        sendRepo: input.payoutSend.sendRepo,
+  let send: PayoutSendService | null = null;
+  let sendRecovery: PayoutSendRecovery | null = null;
+  if (input.payoutSend) {
+    const alerts = new UnappliedMoneyPayoutSendAlerts(
+      input.transactionRunner,
+      input.payoutSend.unappliedMoney,
+    );
+    send = new PayoutSendService({
+      log: input.log.child({ component: "payout_send" }),
+      runner: input.transactionRunner,
+      payoutRepo: input.payoutRepo,
+      payoutRepoForTx: (tx: Database) => payoutRepoForTx(input.payoutRepo, tx),
+      sendRepo: input.payoutSend.sendRepo,
+      sendRepoForTx: payoutSendRepoForTx,
+      connectRepo: input.connectTransferRepo,
+      accountSync,
+      stripeFactory,
+      events: input.domainEventSink,
+      ...(input.metrics ? { metrics: input.metrics } : {}),
+    });
+    sendRecovery = new PayoutSendRecovery({
+      send,
+      sendRepo: input.payoutSend.sendRepo,
+      payoutRepo: input.payoutRepo,
+      requeue: new PayoutSendRequeue({
+        runner: input.transactionRunner,
         payoutRepo: input.payoutRepo,
-        alerts: new UnappliedMoneyPayoutSendAlerts(
-          input.transactionRunner,
-          input.payoutSend.unappliedMoney,
-        ),
-        log: input.log.child({ component: "payout_send_recovery" }),
-      })
-    : null;
+        payoutRepoForTx: (tx: Database) => payoutRepoForTx(input.payoutRepo, tx),
+        events: input.domainEventSink,
+      }),
+      alerts,
+      log: input.log.child({ component: "payout_send_recovery" }),
+    });
+  }
 
   return {
     deps,
     transferInitiation,
+    send,
     sendRecovery,
     payoutAdjustments,
     runPreparation: () =>

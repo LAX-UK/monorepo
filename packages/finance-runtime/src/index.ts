@@ -275,15 +275,19 @@ export {
   PayoutSendService,
   type PayoutSendDeps,
   type ReconcileResult,
+  type ResumeResult,
   type SendExecution,
   type SendRefusalReason,
   type SendRequest,
   type SendRequestResult,
 } from "./payout/send/payout-send.service.js";
 export { UnappliedMoneyPayoutSendAlerts } from "./payout/send/payout-send-alerts.js";
+export { PayoutSendRequeue } from "./payout/send/payout-send-requeue.js";
 export {
   PayoutSendRecovery,
+  SEND_REQUEUED_PREFIX,
   type IPayoutSendAlerts,
+  type IPayoutSendRequeue,
   type PayoutSendRecoveryDeps,
   type ReconcileSummary,
   type SweepSummary,

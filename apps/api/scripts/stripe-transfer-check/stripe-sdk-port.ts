@@ -185,7 +185,7 @@ export class StripeSdkTransferCheckPort implements TransferCheckPort {
         amount: request.amount,
         currency: CURRENCY,
         destination: request.destination,
-        source_transaction: request.sourceCharge,
+        ...(request.sourceCharge ? { source_transaction: request.sourceCharge } : {}),
         transfer_group: request.transferGroup,
         metadata: this.metadata,
       },

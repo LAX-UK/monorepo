@@ -89,6 +89,7 @@ import {
   WORKER_NOTIFICATION_OUTBOX_TABLES,
   WORKER_PAYMENT_MAINTENANCE_TABLES,
   WORKER_PAYMENT_REFUND_TABLES,
+  WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS,
   WORKER_PAYOUT_DISBURSEMENT_TABLE,
   WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS,
   WORKER_PRODUCT_PROFILE_TABLES,
@@ -1141,8 +1142,15 @@ describe("migrate-roles invariants", () => {
       expect([...API_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS]).toContain(column);
     }
     const source = await readFile(join(__dirname, "migrate-roles.ts"), "utf8");
+    // Adding a transfer names its columns: it can never be added as already created or voided.
+    for (const never of ["reversed_amount_minor", "stripe_transfer_id", "voided_at", "legacy"]) {
+      expect([...WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS]).not.toContain(never);
+    }
     expect(source).toMatch(
-      /grantIfExists\(client, "worker_app", WORKER_PAYOUT_DISBURSEMENT_TABLE, "INSERT"\)/,
+      /grantColumnPrivilegeIfExists\(\s*client,\s*"worker_app",\s*WORKER_PAYOUT_DISBURSEMENT_TABLE,\s*"insert",\s*WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS,?\s*\)/,
+    );
+    expect(source).toMatch(
+      /grantIfExists\(\s*client,\s*"worker_app",\s*WORKER_PAYOUT_LINE_DELETE_TABLE,\s*"SELECT, DELETE",?\s*\)/,
     );
   });
 

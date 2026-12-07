@@ -66,6 +66,8 @@ const SITUATION: Record<UnappliedMoneyReason, string> = {
     "A seller's payout has been sending for longer than a send takes, and sending it again did not finish it. Some transfers may already exist. Open the payout and check it against Stripe before doing anything else.",
   payout_outcome_unknown:
     "A transfer to a seller was asked for, but Stripe's answer was never confirmed and the transfer cannot be found. It may have been made. Check the payout in Stripe before paying it again.",
+  payout_late_transfer:
+    "Stripe made a transfer to a seller that LAX had recorded as refused or never sent. The money has gone to the seller. If the lot was paid by another transfer too, the seller may have been paid twice: check the payout in Stripe.",
   seller_bank_payout_failed:
     "A seller's own bank returned a payout from their Stripe account. The money is back in their Stripe balance. Check their bank details with them.",
 };

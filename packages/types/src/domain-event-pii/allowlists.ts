@@ -297,7 +297,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "amountMinor",
     "cause",
   ]),
-  "payout.send_requested": new Set(["legalEntityId", "netAmount", "currency", "retry"]),
+  "payout.send_requested": new Set(["legalEntityId", "netAmount", "currency", "retry", "requeued"]),
   /** A seller's own bank returned a payout: which Stripe payout, how much, and Stripe's code. */
   "payout.seller_bank_payout_failed": new Set([
     "legalEntityId",

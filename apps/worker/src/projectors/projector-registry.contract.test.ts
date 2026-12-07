@@ -34,6 +34,7 @@ const EXPECTED_PROJECTOR_ORDER = [
   ZOHO_PROJECTOR,
   "shop_identity_projection",
   "admin_impersonation_notify",
+  "payout_send",
   "payout_transfer_failed_notify",
   NOTIFICATION_FANOUT_PROJECTOR,
   "payment_refund_notify",
@@ -222,10 +223,19 @@ describe("createDefaultProjectorRegistry", () => {
     expect(on).toContain(WEB_PUBLIC_CACHE_PROJECTOR);
   });
 
+  it("runs the payout send only where the worker can send a payout", () => {
+    expect(registry.listEnabledProjectorNames(baseCtx())).not.toContain("payout_send");
+    expect(
+      registry.listEnabledProjectorNames(baseCtx({ payoutSend: { execute: async () => ({}) } })),
+    ).toContain("payout_send");
+  });
+
   it("skips email projectors when emailService or supportContactEmail is missing", () => {
     const enabled = registry.listEnabledProjectorNames(baseCtx());
     expect(enabled).not.toContain("admin_impersonation_notify");
     expect(enabled).not.toContain("payout_transfer_failed_notify");
+    // Sending a payout needs the worker's finance services, not email.
+    expect(enabled).not.toContain("payout_send");
     expect(enabled).not.toContain(NOTIFICATION_FANOUT_PROJECTOR);
     expect(enabled).not.toContain("payment_refund_notify");
     expect(enabled).not.toContain("lot_voided_anti_shilling_admin_notify");

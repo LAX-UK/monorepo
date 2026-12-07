@@ -1,4 +1,10 @@
-import { type PlanInput, type PlanSale, minorOfAmount, payoutLineBreakdown } from "@auction/domain";
+import {
+  type PlanInput,
+  type PlanSale,
+  latestAttemptPerTarget,
+  minorOfAmount,
+  payoutLineBreakdown,
+} from "@auction/domain";
 import type { SendDisbursement } from "@auction/persistence/interfaces";
 import type { Payout, PayoutLine } from "@auction/types";
 
@@ -34,14 +40,9 @@ export const targetOf = (row: Pick<SendDisbursement, "lineId">): string =>
 export function refusedThisRound(ctx: SendContext): Set<string> {
   const refused = new Set<string>();
   if (!ctx.sendRequestedAt) return refused;
-  const latest = new Map<string, SendDisbursement>();
-  for (const row of ctx.disbursements) {
-    if (row.legacy) continue;
-    const seen = latest.get(targetOf(row));
-    if (!seen || row.attempt > seen.attempt) latest.set(targetOf(row), row);
-  }
-  for (const [target, row] of latest) {
-    if (row.status === "failed" && row.createdAt >= ctx.sendRequestedAt) refused.add(target);
+  const since = ctx.sendRequestedAt;
+  for (const row of latestAttemptPerTarget(ctx.disbursements.filter((d) => !d.legacy))) {
+    if (row.status === "failed" && row.createdAt >= since) refused.add(targetOf(row));
   }
   return refused;
 }

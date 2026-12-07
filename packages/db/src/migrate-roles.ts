@@ -350,6 +350,27 @@ export const API_PAYOUT_FREE_UPDATE_TABLES = ["payout_seller_preference"] as con
  * never rewritten, and no row is ever deleted. The rest of the money records stay read-only.
  */
 export const WORKER_PAYOUT_DISBURSEMENT_TABLE = "payout_disbursement" as const;
+/**
+ * What the worker writes when it adds a transfer (before Stripe is asked): where it goes, for how
+ * much and under what key. The ID, currency, status clock and time come from defaults; nothing else
+ * can be written, so a transfer is never added as already created or voided.
+ */
+export const WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS = [
+  "payout_id",
+  "method",
+  "status",
+  "line_id",
+  "amount_minor",
+  "attempt",
+  "idempotency_key",
+  "source_charge_id",
+] as const;
+/**
+ * Holding a lot merges its lines with a line already held for the same payment, which removes the
+ * merged-in line. The worker's hourly preparation and the send both do it, so it may delete payout
+ * lines (and nothing else of the payout record).
+ */
+export const WORKER_PAYOUT_LINE_DELETE_TABLE = "payout_line" as const;
 export const WORKER_PAYOUT_DISBURSEMENT_UPDATE_COLUMNS = [
   "status",
   "stripe_transfer_id",
@@ -2449,7 +2470,19 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         for (const tableName of WORKER_PAYOUT_SETTLEMENT_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
         }
-        await grantIfExists(client, "worker_app", WORKER_PAYOUT_DISBURSEMENT_TABLE, "INSERT");
+        await grantColumnPrivilegeIfExists(
+          client,
+          "worker_app",
+          WORKER_PAYOUT_DISBURSEMENT_TABLE,
+          "insert",
+          WORKER_PAYOUT_DISBURSEMENT_INSERT_COLUMNS,
+        );
+        await grantIfExists(
+          client,
+          "worker_app",
+          WORKER_PAYOUT_LINE_DELETE_TABLE,
+          "SELECT, DELETE",
+        );
         await grantColumnUpdateIfExists(
           client,
           "worker_app",

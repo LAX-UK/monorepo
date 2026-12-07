@@ -36,8 +36,6 @@ type Options = {
   entity?: Record<string, unknown> | null;
   /** What the send service answers to the press. */
   requested?: unknown;
-  /** How the send ends. */
-  execution?: unknown;
   /** The payout as read back once it has been sent. */
   after?: Record<string, unknown>;
   approved?: string[];
@@ -54,9 +52,6 @@ function setup(options: Options = {}) {
       findById.mockResolvedValue(options.after ?? { ...scheduled, status: "in_transit" });
     return result;
   });
-  const execute = vi
-    .fn()
-    .mockResolvedValue(options.execution ?? { state: "settled", message: "£480.00 sent" });
   const publish = vi.fn().mockResolvedValue(undefined);
   const store = options.store ?? new InMemoryIdempotencyStore();
   const users = {
@@ -71,20 +66,19 @@ function setup(options: Options = {}) {
     {
       findById: vi.fn().mockResolvedValue("entity" in options ? options.entity : readyEntity),
     } as never,
-    { request, execute } as never,
+    { request } as never,
     { publish, withTx: vi.fn() },
     store,
     users as never,
     { listApprovedLineIds: vi.fn().mockResolvedValue(new Set(options.approved ?? [])) },
   );
-  return { service, request, execute, publish, store, findById };
+  return { service, request, publish, store, findById };
 }
 
 const press = { expectedNetAmount: "480.00" };
 
 function expectNothingSent(result: ReturnType<typeof setup>) {
   expect(result.request).not.toHaveBeenCalled();
-  expect(result.execute).not.toHaveBeenCalled();
   expect(result.publish).not.toHaveBeenCalled();
 }
 
@@ -97,6 +91,7 @@ describe("AdminPayoutSendNowService.preview", () => {
       netAmount: "480.00",
       currency: "GBP",
       destination: "Stripe account ending 4821",
+      transfers: 1,
     });
   });
 
@@ -150,12 +145,14 @@ describe("AdminPayoutSendNowService.preview", () => {
 });
 
 describe("AdminPayoutSendNowService.send", () => {
-  it("records the request against the actor, presses pay with the confirmed net, then sends", async () => {
-    const { service, request, execute, publish } = setup();
+  it("records the request against the actor and presses pay with the confirmed net, then answers at once", async () => {
+    const { service, request, publish } = setup();
 
     const outcome = await service.send(ACTOR, PAYOUT_ID, { ...press, note: "Cleared today" });
 
     expect(outcome).toMatchObject({ ok: true, payout: { status: "in_transit" } });
+    // The worker sends from the event the press wrote: nothing is sent in this request.
+    expect(request).toHaveBeenCalledOnce();
     expect(publish).toHaveBeenCalledWith(
       expect.objectContaining({
         aggregateId: PAYOUT_ID,
@@ -171,10 +168,6 @@ describe("AdminPayoutSendNowService.send", () => {
       retry: false,
       note: "Cleared today",
     });
-    expect(execute).toHaveBeenCalledWith(PAYOUT_ID);
-    expect(request.mock.invocationCallOrder[0]).toBeLessThan(
-      execute.mock.invocationCallOrder[0] as number,
-    );
   });
 
   it("is not found for an unknown payout, and sends nothing", async () => {
@@ -277,17 +270,17 @@ describe("AdminPayoutSendNowService.send", () => {
     const store = new InMemoryIdempotencyStore();
     const first = setup({ store });
     const second = setup({ store });
-    // The first press holds the claim while its send is still running.
+    // The first press holds the claim while its press is still being written.
     let release: () => void = () => undefined;
-    first.execute.mockImplementation(
+    first.request.mockImplementation(
       () =>
         new Promise((resolve) => {
-          release = () => resolve({ state: "settled", message: "sent" });
+          release = () => resolve({ ok: true, payout: scheduled });
         }),
     );
 
     const pending = first.service.send(ACTOR, PAYOUT_ID, press);
-    await vi.waitFor(() => expect(first.execute).toHaveBeenCalled());
+    await vi.waitFor(() => expect(first.request).toHaveBeenCalled());
     const outcome = await second.service.send(OTHER, PAYOUT_ID, press);
     release();
     await pending;
@@ -332,7 +325,6 @@ describe("AdminPayoutSendNowService.send", () => {
     const outcome = await result.service.send(ACTOR, PAYOUT_ID, press);
 
     expect(outcome).toEqual({ ok: false, reason: expected, message: "Why it was refused." });
-    expect(result.execute).not.toHaveBeenCalled();
   });
 
   it("releases the claim after a refusal, so the person can try again", async () => {
@@ -348,44 +340,10 @@ describe("AdminPayoutSendNowService.send", () => {
   });
 });
 
-describe("AdminPayoutSendNowService.send when money may have moved", () => {
-  it("says what was sent when some transfers were refused, and never that nothing was sent", async () => {
-    const result = setup({
-      after: { ...scheduled, status: "failed" },
-      execution: { state: "settled", message: "£300.00 of £480.00 sent · 1 transfer not sent" },
-    });
-
-    const outcome = await result.service.send(ACTOR, PAYOUT_ID, press);
-
-    expect(outcome).toEqual({
-      ok: false,
-      reason: "partly_sent",
-      message: "£300.00 of £480.00 sent · 1 transfer not sent",
-    });
-  });
-
-  it("says Stripe could not confirm every transfer while one is still unconfirmed", async () => {
-    const result = setup({
-      after: { ...scheduled, status: "sending" },
-      execution: { state: "waiting", reason: "transfers_in_flight" },
-    });
-
-    const outcome = await result.service.send(ACTOR, PAYOUT_ID, press);
-
-    expect(outcome).toEqual({
-      ok: false,
-      reason: "outcome_unknown",
-      message:
-        "We couldn't confirm every transfer with Stripe. Check the payout in Stripe, and don't pay it another way until it's settled.",
-    });
-  });
-
+describe("AdminPayoutSendNowService.send after the press", () => {
   it("keeps the claim after the press was accepted, so a second press is told who sent it", async () => {
     const store = new InMemoryIdempotencyStore();
-    await setup({
-      store,
-      execution: { state: "waiting", reason: "stripe_unreachable" },
-    }).service.send(ACTOR, PAYOUT_ID, press);
+    await setup({ store }).service.send(ACTOR, PAYOUT_ID, press);
     const late = setup({ store, payout: { ...scheduled, status: "sending" } });
 
     await expect(late.service.send(OTHER, PAYOUT_ID, press)).resolves.toMatchObject({

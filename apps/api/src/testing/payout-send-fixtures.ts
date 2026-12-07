@@ -9,7 +9,7 @@ import {
   payoutLine,
   stripeRefundWatch,
 } from "@auction/db/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import Stripe from "stripe";
 
 /** One transfer as the fake Stripe holds it. */
@@ -25,7 +25,14 @@ export type FakeTransfer = {
 };
 
 /** What the fake Stripe does with a create request. */
-export type CreateBehaviour = "ok" | "refuse" | "lose_response" | "drop_request" | "balance_short";
+export type CreateBehaviour =
+  | "ok"
+  | "refuse"
+  | "lose_response"
+  | "drop_request"
+  | "balance_short"
+  /** Another request under the same key is still running. */
+  | "in_use";
 
 /**
  * An in-memory Stripe: it lists transfers by group, makes a transfer once per idempotency key,
@@ -90,6 +97,14 @@ export class FakeStripe {
               "Transfers using this transaction as a source must not exceed the source amount",
           } as never);
         }
+        if (behaviour === "in_use") {
+          throw new Stripe.errors.StripeInvalidRequestError({
+            type: "invalid_request_error",
+            code: "idempotency_key_in_use",
+            statusCode: 400,
+            message: "There is currently another in-progress request using this Idempotency Key",
+          } as never);
+        }
         if (behaviour === "balance_short") {
           throw new Stripe.errors.StripeInvalidRequestError({
             type: "invalid_request_error",
@@ -140,6 +155,8 @@ export class PayoutSendFixtures {
     readonly db: Database,
     readonly userId: string,
     readonly run: string,
+    /** A second person, who approves what the first asks for. */
+    readonly approverId: string = userId,
   ) {}
 
   /**
@@ -233,6 +250,42 @@ export class PayoutSendFixtures {
     return { payoutId, sellerId, sales };
   }
 
+  /**
+   * An extra payment to the seller that a second person approved: a positive adjustment line, with
+   * the payout's figures worked again from its lines (the sales' hammer, the fee on them, the extra).
+   */
+  async addApprovedAdjustment(seeded: SeededPayout, pounds: number): Promise<string> {
+    const { db } = this;
+    const [line] = await db
+      .insert(payoutLine)
+      .values({
+        payoutId: seeded.payoutId,
+        paymentId: null,
+        amount: pounds.toFixed(2),
+        kind: "adjustment",
+        createdByUserId: this.userId,
+        note: "Extra payment",
+      })
+      .returning({ id: payoutLine.id });
+    const gross = seeded.sales.length * SALE_GROSS_POUNDS + pounds;
+    const fee = seeded.sales.length * SALE_FEE_POUNDS;
+    await db
+      .update(payout)
+      .set({
+        grossAmount: gross.toFixed(2),
+        platformFee: fee.toFixed(2),
+        netAmount: (gross - fee).toFixed(2),
+      })
+      .where(eq(payout.id, seeded.payoutId));
+    const lineId = line?.id as string;
+    await db.execute(sql`
+      INSERT INTO payout_approval (payout_id, kind, line_id, requested_by_user_id, approved_by_user_id,
+                                   approved_at, approved_on)
+      VALUES (${seeded.payoutId}::uuid, 'adjustment', ${lineId}::uuid, ${this.userId},
+              ${this.approverId}, now(), current_date)`);
+    return lineId;
+  }
+
   /** A buyer refund Stripe has not finished, so the payment's sale cannot be paid yet. */
   async openRefundOn(sale: SeededSale): Promise<void> {
     await this.db.insert(stripeRefundWatch).values({
@@ -288,6 +341,9 @@ export class PayoutSendFixtures {
       .delete(stripeRefundWatch)
       .where(inArray(stripeRefundWatch.stripeChargeId, this.chargeIds));
     // Held lines belong to no payout: remove them with their seller.
+    for (const id of this.payoutIds) {
+      await db.execute(sql`DELETE FROM payout_approval WHERE payout_id = ${id}::uuid`);
+    }
     await db.delete(payoutLine).where(inArray(payoutLine.heldLegalEntityId, this.sellerIds));
     for (const id of this.payoutIds) {
       await db.delete(payoutLine).where(eq(payoutLine.payoutId, id));

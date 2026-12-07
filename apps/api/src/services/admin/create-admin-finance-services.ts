@@ -46,7 +46,11 @@ export type CreateAdminFinanceServicesInput = {
   payoutService: IPayoutAdminService;
   payoutRepository: Pick<
     IPayoutRepository,
-    "findById" | "findByStripeTransferId" | "listLines" | "hasLinePaidOutsideStripe"
+    | "findById"
+    | "findByStripeTransferId"
+    | "listLines"
+    | "hasLinePaidOutsideStripe"
+    | "hasLineTransfers"
   >;
   legalEntityRepository: Pick<ILegalEntityRepository, "findById">;
   /** Pays a payout through Stripe, one transfer per sale line. */
@@ -93,7 +97,6 @@ export function createAdminFinanceServices(
         input.payoutRepository,
         input.stripeConnectService,
         input.domainEventSink,
-        input.payoutSendRepository,
         input.payoutSender,
       ),
       new AdminBlockedPayoutResolutionService(

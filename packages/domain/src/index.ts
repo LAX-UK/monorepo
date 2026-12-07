@@ -1213,6 +1213,10 @@ export {
   type ActivityKind,
 } from "./organisation-activity.js";
 export {
+  OUTCOME_UNKNOWN_MESSAGE,
+  PAID_OUTSIDE_STRIPE_MESSAGE,
+} from "./payout-messages.js";
+export {
   PAID_OUTSIDE_STRIPE_REASON,
   PAY_BY_HAND_ADVICE,
   PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_LABEL,
@@ -1243,7 +1247,7 @@ export {
   PENDING_STALE_AFTER_MS,
   SEND_STALLED_AFTER_MS,
   UNKNOWN_ALERT_AFTER_MS,
-  UNKNOWN_EXPIRES_AFTER_MS,
+  UNKNOWN_NEEDS_ATTENTION_AFTER_MS,
   judgeUnresolvedTransfer,
   sendHasStalled,
   type UnresolvedJudgement,
@@ -1251,6 +1255,7 @@ export {
   type UnresolvedTransferFacts,
 } from "./payout-send-recovery.js";
 export {
+  latestAttemptPerTarget,
   settleSendOutcome,
   type SendOutcome,
   type SendOutcomeInput,

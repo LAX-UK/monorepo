@@ -371,14 +371,17 @@ function frozenAtFor(status: PayoutStatus): { frozenAt: Date | null | SQL } {
 }
 
 /**
- * The time pay was pressed belongs to `sending`: it is set when the payout enters it and cleared
- * on leaving it, and a move between two other statuses leaves it as it was.
+ * The time pay was last pressed: set each time the payout enters `sending`, and kept afterwards. A
+ * payout that has it went through the per-line send, so the single-transfer path never sends it,
+ * whatever state it ended in (including a failure that wrote no transfer at all).
  */
 function sendClockFor(status: PayoutStatus): { sendRequestedAt?: Date | null | SQL } {
-  if (status === "sending") return { sendRequestedAt: sql`now()` };
-  return {
-    sendRequestedAt: sql`CASE WHEN ${payout.status} = 'sending' THEN NULL ELSE ${payout.sendRequestedAt} END`,
-  };
+  // Only on entering `sending`: writing `sending` again (a note on the payout) leaves the clock be.
+  return status === "sending"
+    ? {
+        sendRequestedAt: sql`CASE WHEN ${payout.status} = 'sending' THEN ${payout.sendRequestedAt} ELSE now() END`,
+      }
+    : {};
 }
 
 export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProcessorReader {
@@ -1321,6 +1324,8 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
 
   async hasLineTransfers(payoutId: string): Promise<boolean> {
     const rows = await this.rows(sql`
+      SELECT 1 FROM payout WHERE id = ${payoutId}::uuid AND send_requested_at IS NOT NULL
+      UNION ALL
       SELECT 1 FROM payout_disbursement
        WHERE payout_id = ${payoutId}::uuid AND method = 'stripe' AND NOT legacy AND voided_at IS NULL
        LIMIT 1`);

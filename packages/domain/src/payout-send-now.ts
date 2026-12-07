@@ -8,6 +8,7 @@ import {
   requiresSecondPerson,
 } from "./payout-amounts.js";
 import { stripeDestinationProblem } from "./payout-destination.js";
+import { PAID_OUTSIDE_STRIPE_MESSAGE } from "./payout-messages.js";
 import { recoveryBeyondDebt } from "./payout-reversals.js";
 import { lastTransferOutcomeUnknown } from "./payout-transfer-attempt.js";
 
@@ -102,7 +103,7 @@ export function evaluateSendNow(facts: SendNowFacts): SendNowDecision {
     );
   }
   if (facts.paidOutsideStripe) {
-    return refuse("paid_outside_stripe", PAID_OUTSIDE_STRIPE_REASON);
+    return refuse("paid_outside_stripe", PAID_OUTSIDE_STRIPE_MESSAGE);
   }
   // The transfer is funded by the sale's own buyer payment: a sale that has none (a private-sale
   // deal) cannot be paid from one.

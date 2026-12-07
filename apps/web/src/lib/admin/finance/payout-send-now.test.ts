@@ -30,6 +30,7 @@ describe("sendNowPreviewSchema", () => {
         netAmount: "480.00",
         currency: "GBP",
         destination: "Stripe account ending 4821",
+        transfers: 3,
       }),
     ).toMatchObject({ eligible: true });
     expect(
@@ -46,7 +47,7 @@ describe("sendNowPreviewSchema", () => {
 describe("sendNowClosedReason", () => {
   const open: SendNowState = {
     status: "ready",
-    preview: { eligible: true, netAmount: "1.00", currency: "GBP", destination: "d" },
+    preview: { eligible: true, netAmount: "1.00", currency: "GBP", destination: "d", transfers: 1 },
   };
 
   it("is the API's reason when closed, and nothing when open, loading or not applicable", () => {

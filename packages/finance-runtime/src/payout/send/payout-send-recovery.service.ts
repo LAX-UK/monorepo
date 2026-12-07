@@ -4,34 +4,75 @@ import type { PayoutSendService } from "./payout-send.service.js";
 
 /** Who is told when a send is stuck. Written so the same stuck payout is raised once a day. */
 export interface IPayoutSendAlerts {
-  /** A payout has stayed in `sending` for longer than a send takes. */
-  stalled(input: { payoutId: string; amountMinor: number; since: Date }): Promise<void>;
-  /** A transfer's outcome is still unknown, or it cannot be looked up. */
+  /** A payout has stayed in `sending` for longer than a send takes, even after it was queued again. */
+  stalled(input: {
+    payoutId: string;
+    amountMinor: number;
+    currency: string;
+    since: Date;
+  }): Promise<void>;
+  /** A transfer's outcome is still unknown (after an hour, and again after a day), or cannot be looked up. */
   outcomeUnknown(input: {
     payoutId: string;
     disbursementId: string;
     amountMinor: number;
+    currency: string;
     since: Date;
+    /** Unknown for a day: the payout needs attention. */
+    overdue: boolean;
+  }): Promise<void>;
+  /**
+   * Stripe reported a transfer for a line that was not live: one we recorded as refused or never
+   * sent. `conflict`: another transfer is live for the line, so the late one was not recorded and
+   * finance decides what to do with the money.
+   */
+  lateTransfer(input: {
+    payoutId: string;
+    disbursementId: string;
+    stripeTransferId: string;
+    amountMinor: number;
+    currency: string;
+    conflict: boolean;
   }): Promise<void>;
 }
 
+/** Puts a payout's send back on the worker's queue (through the outbox), once per stall. */
+export interface IPayoutSendRequeue {
+  /**
+   * Writes `payout.send_requested` again; false when the payout is not `sending`. `mark`: notes on
+   * the payout that the stall was queued again (the sweep does, so it queues once and then raises).
+   */
+  requeue(payoutId: string, options: { mark: boolean }): Promise<boolean>;
+}
+
+/** What a payout in `sending` carries once its send was queued again, so it is queued only once. */
+export const SEND_REQUEUED_PREFIX = "send_requeued:";
+
 export type PayoutSendRecoveryDeps = {
-  send: Pick<PayoutSendService, "execute" | "reconcileTransfer" | "settleAsIs">;
+  send: Pick<PayoutSendService, "reconcileTransfer" | "resumePending">;
   sendRepo: Pick<
     IPayoutSendRepository,
-    "listStalledSendingPayouts" | "listUnresolvedDisbursements"
+    "listStalledSendingPayouts" | "listUnresolvedDisbursements" | "findSendRequestedAt"
   >;
   payoutRepo: Pick<IPayoutRepository, "findById">;
+  requeue: IPayoutSendRequeue;
   alerts: IPayoutSendAlerts;
   log: { warn(fields: Record<string, unknown>, message: string): void };
 };
 
-export type SweepSummary = { found: number; settled: number; stillSending: number; failed: number };
+export type SweepSummary = {
+  found: number;
+  requeued: number;
+  alerted: number;
+  settled: number;
+  failed: number;
+};
 export type ReconcileSummary = {
   checked: number;
   adopted: number;
-  expired: number;
+  resumed: number;
   alerted: number;
+  overdue: number;
   failed: number;
 };
 
@@ -39,45 +80,51 @@ const SWEEP_BATCH = 50;
 const RECONCILE_BATCH = 100;
 
 /**
- * Finishes sends that stopped, and settles transfers nobody answered. It creates no transfer of
- * its own: every transfer it causes goes through `PayoutSendService`, which looks at what Stripe
- * already holds before it creates anything and writes each one under its own key.
+ * Finishes sends that stopped, and settles transfers nobody answered. It sends nothing itself:
+ * every transfer it causes is made by the send, which the worker runs from the `payout.send_requested`
+ * event, and which looks at what Stripe already holds before it creates anything.
  *
- * - `sweep`: a payout in `sending` that nothing has touched for fifteen minutes is sent again
- *   (what is done is kept, what is pending is resumed, what is left is sent). One that is still
- *   `sending` afterwards is raised.
- * - `reconcile`: every transfer whose outcome is unknown, or that was written and never asked for,
- *   is looked up in Stripe. A transfer found is recorded. One that Stripe has not shown for a full
- *   day is recorded as not sent. One still open after an hour, or that cannot be looked up, is
- *   raised. The payouts it touched are then settled.
+ * - `sweep`: a payout in `sending` that nothing has touched for fifteen minutes is queued again,
+ *   once, through the outbox. One that stalls again after that is raised.
+ * - `reconcile`: each transfer whose outcome is unknown, or that was written and never asked for,
+ *   is looked up in Stripe and resumed (re-checking its lot first when it is old). A transfer found
+ *   is recorded. One still unknown after an hour is raised, and after a day raised again with its
+ *   payout marked as needing attention; it is never treated as not sent. A payout whose transfer
+ *   was resolved is queued again, so the send can go on with the rest.
  */
 export class PayoutSendRecovery {
   constructor(private readonly deps: PayoutSendRecoveryDeps) {}
 
   async sweep(now: Date = new Date()): Promise<SweepSummary> {
-    const { send, sendRepo, payoutRepo, alerts, log } = this.deps;
+    const { sendRepo, payoutRepo, requeue, alerts, log } = this.deps;
     const ids = await sendRepo.listStalledSendingPayouts(
       new Date(now.getTime() - SEND_STALLED_AFTER_MS),
       SWEEP_BATCH,
     );
-    const summary: SweepSummary = { found: ids.length, settled: 0, stillSending: 0, failed: 0 };
+    const summary: SweepSummary = {
+      found: ids.length,
+      requeued: 0,
+      alerted: 0,
+      settled: 0,
+      failed: 0,
+    };
     for (const payoutId of ids) {
       try {
-        const result = await send.execute(payoutId);
-        if (result.state !== "waiting") {
-          summary.settled += 1;
-          continue;
-        }
         const payout = await payoutRepo.findById(payoutId);
         if (payout?.status !== "sending") {
           summary.settled += 1;
           continue;
         }
-        summary.stillSending += 1;
+        if (!(payout.failureReason ?? "").startsWith(SEND_REQUEUED_PREFIX)) {
+          if (await requeue.requeue(payoutId, { mark: true })) summary.requeued += 1;
+          continue;
+        }
+        summary.alerted += 1;
         await alerts.stalled({
           payoutId,
           amountMinor: minorOfAmount(payout.netAmount),
-          since: payout.createdAt,
+          currency: payout.currency,
+          since: (await sendRepo.findSendRequestedAt(payoutId)) ?? payout.createdAt,
         });
       } catch (error) {
         // One payout's failure never stops the rest; it is tried again on the next pass.
@@ -89,7 +136,7 @@ export class PayoutSendRecovery {
   }
 
   async reconcile(now: Date = new Date()): Promise<ReconcileSummary> {
-    const { send, sendRepo, alerts, log } = this.deps;
+    const { send, sendRepo, requeue, alerts, log } = this.deps;
     const rows = await sendRepo.listUnresolvedDisbursements(
       new Date(now.getTime() - PENDING_STALE_AFTER_MS),
       RECONCILE_BATCH,
@@ -97,35 +144,37 @@ export class PayoutSendRecovery {
     const summary: ReconcileSummary = {
       checked: rows.length,
       adopted: 0,
-      expired: 0,
+      resumed: 0,
       alerted: 0,
+      overdue: 0,
       failed: 0,
     };
-    // Found transfers let their payout go on sending the rest. A transfer given up on does not: the
-    // payout is settled as it stands, so staff decide whether the line is sent again.
     const touched = new Set<string>();
-    const givenUp = new Set<string>();
     for (const row of rows) {
-      // A transfer written and never asked for belongs to a job that died: the send resumes it.
-      if (row.status === "pending") {
-        touched.add(row.payoutId);
-        continue;
-      }
       try {
-        const result = await send.reconcileTransfer(row.id, now);
-        if (result.change === "adopted") summary.adopted += 1;
-        if (result.change === "expired") {
-          summary.expired += 1;
-          givenUp.add(row.payoutId);
+        if (row.status === "pending") {
+          const result = await send.resumePending(row.id, now);
+          if (result.change !== "unchanged") {
+            summary.resumed += 1;
+            touched.add(row.payoutId);
+          }
+          continue;
         }
-        if (result.change === "adopted") touched.add(row.payoutId);
+        const result = await send.reconcileTransfer(row.id, now);
+        if (result.change === "adopted") {
+          summary.adopted += 1;
+          touched.add(row.payoutId);
+        }
+        if (result.overdue) summary.overdue += 1;
         if (result.alert) {
           summary.alerted += 1;
           await alerts.outcomeUnknown({
             payoutId: row.payoutId,
             disbursementId: row.id,
             amountMinor: row.amountMinor,
+            currency: row.currency,
             since: row.updatedAt,
+            overdue: result.overdue,
           });
         }
       } catch (error) {
@@ -133,20 +182,12 @@ export class PayoutSendRecovery {
         summary.failed += 1;
       }
     }
-    for (const payoutId of givenUp) {
-      try {
-        await send.settleAsIs(payoutId);
-      } catch (error) {
-        log.warn({ payoutId, error: String(error) }, "payout_send_reconcile_settle_failed");
-        summary.failed += 1;
-      }
-    }
+    // The send, not this step, goes on with what is left of a payout whose transfer was resolved.
     for (const payoutId of touched) {
-      if (givenUp.has(payoutId)) continue;
       try {
-        await send.execute(payoutId);
+        await requeue.requeue(payoutId, { mark: false });
       } catch (error) {
-        log.warn({ payoutId, error: String(error) }, "payout_send_reconcile_settle_failed");
+        log.warn({ payoutId, error: String(error) }, "payout_send_reconcile_requeue_failed");
         summary.failed += 1;
       }
     }

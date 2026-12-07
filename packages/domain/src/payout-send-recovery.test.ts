@@ -3,7 +3,7 @@ import {
   PENDING_STALE_AFTER_MS,
   SEND_STALLED_AFTER_MS,
   UNKNOWN_ALERT_AFTER_MS,
-  UNKNOWN_EXPIRES_AFTER_MS,
+  UNKNOWN_NEEDS_ATTENTION_AFTER_MS,
   judgeUnresolvedTransfer,
   sendHasStalled,
 } from "./payout-send-recovery.js";
@@ -15,74 +15,57 @@ describe("judgeUnresolvedTransfer", () => {
   it("adopts a transfer Stripe holds, however old", () => {
     expect(
       judgeUnresolvedTransfer({
-        status: "outcome_unknown",
-        unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS * 3),
+        unresolvedSince: ago(UNKNOWN_NEEDS_ATTENTION_AFTER_MS * 3),
         lookup: "found",
         now: NOW,
       }),
-    ).toEqual({ adopt: true, expire: false, alert: false });
+    ).toEqual({ adopt: true, alert: false, needsAttention: false });
   });
 
-  it("does nothing, and says nothing, about a young transfer Stripe does not show yet", () => {
+  it("says nothing about a young transfer Stripe does not show yet", () => {
     expect(
       judgeUnresolvedTransfer({
-        status: "outcome_unknown",
         unresolvedSince: ago(UNKNOWN_ALERT_AFTER_MS - 1),
         lookup: "not_found",
         now: NOW,
       }),
-    ).toEqual({ adopt: false, expire: false, alert: false });
+    ).toEqual({ adopt: false, alert: false, needsAttention: false });
   });
 
   it("raises an unknown transfer after an hour", () => {
     expect(
       judgeUnresolvedTransfer({
-        status: "outcome_unknown",
         unresolvedSince: ago(UNKNOWN_ALERT_AFTER_MS),
         lookup: "not_found",
         now: NOW,
       }),
-    ).toEqual({ adopt: false, expire: false, alert: true });
+    ).toEqual({ adopt: false, alert: true, needsAttention: false });
   });
 
-  it("gives up only after a full period of Stripe showing nothing", () => {
-    const base = { status: "outcome_unknown", lookup: "not_found", now: NOW } as const;
+  it("marks the payout as needing attention after a day, and still never gives up on the transfer", () => {
+    const base = { lookup: "not_found", now: NOW } as const;
     expect(
-      judgeUnresolvedTransfer({ ...base, unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS - 1) })
-        .expire,
+      judgeUnresolvedTransfer({
+        ...base,
+        unresolvedSince: ago(UNKNOWN_NEEDS_ATTENTION_AFTER_MS - 1),
+      }).needsAttention,
     ).toBe(false);
-    expect(
-      judgeUnresolvedTransfer({ ...base, unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS) }),
-    ).toEqual({
-      adopt: false,
-      expire: true,
-      alert: false,
+    const day = judgeUnresolvedTransfer({
+      ...base,
+      unresolvedSince: ago(UNKNOWN_NEEDS_ATTENTION_AFTER_MS * 10),
     });
+    expect(day).toEqual({ adopt: false, alert: true, needsAttention: true });
+    expect(day).not.toHaveProperty("expire");
   });
 
   it.each(["blocked", "lookup_failed"] as const)(
-    "never gives up on a transfer whose lookup was %s",
+    "treats a %s lookup like one that found nothing",
     (lookup) => {
-      const out = judgeUnresolvedTransfer({
-        status: "outcome_unknown",
-        unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS * 5),
-        lookup,
-        now: NOW,
-      });
-      expect(out).toEqual({ adopt: false, expire: false, alert: true });
+      expect(
+        judgeUnresolvedTransfer({ unresolvedSince: ago(UNKNOWN_ALERT_AFTER_MS), lookup, now: NOW }),
+      ).toEqual({ adopt: false, alert: true, needsAttention: false });
     },
   );
-
-  it("never gives up on a transfer that is still pending: its own key resumes it", () => {
-    expect(
-      judgeUnresolvedTransfer({
-        status: "pending",
-        unresolvedSince: ago(UNKNOWN_EXPIRES_AFTER_MS * 5),
-        lookup: "not_found",
-        now: NOW,
-      }).expire,
-    ).toBe(false);
-  });
 });
 
 describe("sendHasStalled", () => {

@@ -227,7 +227,11 @@ export type CreateAdminRouteServicesInput = {
   payoutService: IPayoutAdminService;
   payoutRepository: Pick<
     IPayoutRepository,
-    "findById" | "findByStripeTransferId" | "listLines" | "hasLinePaidOutsideStripe"
+    | "findById"
+    | "findByStripeTransferId"
+    | "listLines"
+    | "hasLinePaidOutsideStripe"
+    | "hasLineTransfers"
   >;
   payoutSettlementService: IPayoutSettlementService;
   payoutStatementApplication: IPayoutStatementApplicationService;

@@ -58,6 +58,8 @@ export type ProjectorRunContext = {
   adminImpersonationNotifyReader: IAdminImpersonationNotifyReader;
   paymentRefundNotifyReader: IPaymentRefundNotifyReader;
   payoutTransferFailedNotifyReader: IPayoutTransferFailedNotifyReader;
+  /** Sends a payout's transfers; present where the worker can reach Stripe and the payout tables. */
+  payoutSend?: { execute(payoutId: string): Promise<unknown> } | undefined;
   clearArtistBlocksRepo: IClearArtistBlocksRepository;
   zohoCampaignsOptOutLiftRepo: IZohoCampaignsOptOutLiftRepository;
   ensurePersonalLegalEntity: IEnsurePersonalLegalEntityService;

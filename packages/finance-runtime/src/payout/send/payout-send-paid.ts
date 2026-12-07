@@ -1,3 +1,4 @@
+import { latestAttemptPerTarget } from "@auction/domain";
 import type { IPayoutRepository, IPayoutSendRepository } from "@auction/persistence/interfaces";
 import type { Payout } from "@auction/types";
 import type { BillDuePublisher } from "../payout-bill-due.js";
@@ -22,13 +23,7 @@ export async function settlePaidIfConfirmed(input: {
   const payout = await r.findById(payoutId);
   if (!payout || payout.status !== "in_transit") return null;
   const rows = (await s.listStripeDisbursements(payoutId)).filter((row) => !row.legacy);
-  const latest = new Map<string, (typeof rows)[number]>();
-  for (const row of rows) {
-    const key = row.lineId ?? "extra";
-    const seen = latest.get(key);
-    if (!seen || row.attempt > seen.attempt) latest.set(key, row);
-  }
-  const current = [...latest.values()];
+  const current = latestAttemptPerTarget(rows);
   if (current.length === 0) return null;
   if (!current.every((row) => row.status === "created" && row.stripeConfirmedAt !== null)) {
     return null;

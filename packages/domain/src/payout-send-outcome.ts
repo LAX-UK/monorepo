@@ -46,18 +46,24 @@ export type SendOutcome = {
   message: string;
 };
 
-function latestPerTarget(transfers: ReadonlyArray<SendTransferFact>): SendTransferFact[] {
-  const latest = new Map<string, SendTransferFact>();
-  for (const transfer of transfers) {
-    const key = transfer.lineId ?? "extra";
+/**
+ * The latest attempt of each target (a sale line, or the extra-payments transfer). The one place
+ * that decides which attempt of a line counts: a refused first attempt is replaced by its retry.
+ */
+export function latestAttemptPerTarget<T extends { lineId: string | null; attempt: number }>(
+  rows: ReadonlyArray<T>,
+): T[] {
+  const latest = new Map<string, T>();
+  for (const row of rows) {
+    const key = row.lineId ?? "extra";
     const seen = latest.get(key);
-    if (!seen || transfer.attempt > seen.attempt) latest.set(key, transfer);
+    if (!seen || row.attempt > seen.attempt) latest.set(key, row);
   }
   return [...latest.values()];
 }
 
 export function settleSendOutcome(input: SendOutcomeInput): SendOutcome {
-  const current = latestPerTarget(input.transfers);
+  const current = latestAttemptPerTarget(input.transfers);
   const sentMinor = current
     .filter((transfer) => transfer.status === "created")
     .reduce((sum, transfer) => sum + transfer.amountMinor, 0);
@@ -76,11 +82,21 @@ export function settleSendOutcome(input: SendOutcomeInput): SendOutcome {
     return { ...base, status: "failed", message: `${sentOf}. ${input.planRefusal}` };
   }
   if (refused.length > 0 || input.unsentCount > 0) {
-    const unsent = refused.length + input.unsentCount;
+    const parts = [sentOf];
+    if (refused.length > 0) {
+      parts.push(`${refused.length} ${refused.length === 1 ? "transfer" : "transfers"} refused`);
+    }
+    if (input.unsentCount > 0) {
+      parts.push(`${input.unsentCount} not sent`);
+    }
+    return { ...base, status: "failed", message: parts.join(" · ") };
+  }
+  if (sentMinor > input.netMinor) {
+    // More went out than the payout now owes: paying anything by hand would add to it.
     return {
       ...base,
       status: "failed",
-      message: `${sentOf} · ${unsent} ${unsent === 1 ? "transfer" : "transfers"} not sent`,
+      message: `${poundsLabel(sentMinor)} was sent, which is more than the ${poundsLabel(input.netMinor)} this payout now owes. Check the payout in Stripe before doing anything else.`,
     };
   }
   if (sentMinor !== input.netMinor) {

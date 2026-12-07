@@ -31,6 +31,7 @@ import {
 import { processLotVoidedAntiShillingAdminNotify } from "./lot-voided-anti-shilling-admin-notify.js";
 import { NOTIFICATION_FANOUT_PROJECTOR, processNotificationFanout } from "./notification-fanout.js";
 import { processPaymentRefundNotify } from "./payment-refund-notify.js";
+import { PAYOUT_SEND_PROJECTOR, processPayoutSend } from "./payout-send.js";
 import { processPayoutTransferFailedNotify } from "./payout-transfer-failed-notify.js";
 import {
   SHOP_IDENTITY_PROJECTION_PROJECTOR,
@@ -124,6 +125,16 @@ export function createDefaultProjectorRegistry(): ProjectorRegistry {
         await processAdminImpersonationNotify({
           ...emailProjectorArgs(ctx),
         });
+      },
+    },
+    {
+      name: PAYOUT_SEND_PROJECTOR,
+      isEnabled(ctx) {
+        return ctx.payoutSend != null;
+      },
+      async run(ctx) {
+        await ctx.projectorStateRepo.ensureCursor(PAYOUT_SEND_PROJECTOR);
+        await processPayoutSend({ ctx, log: ctx.log });
       },
     },
     {

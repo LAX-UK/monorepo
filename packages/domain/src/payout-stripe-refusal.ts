@@ -17,17 +17,15 @@ const NOT_DEFINITE_STATUS: ReadonlySet<number> = new Set([408, 409, 429]);
 
 export function isDefiniteStripeRefusal(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
-  const { type, statusCode } = error as StripeErrorShape;
-  // A key clash is Stripe saying a request with this key already ran or is running: not a refusal
-  // of the transfer. It carries a 4xx status, so it is excluded before the status is read.
+  const { type, statusCode, code } = error as StripeErrorShape;
+  // Said before the type is read: a request already running under this key, a timeout, a clash or a
+  // rate limit says nothing about whether the transfer exists, whatever type Stripe gives the error
+  // (an in-use key arrives as an invalid-request error).
+  if (code === "idempotency_key_in_use") return false;
+  if (typeof statusCode === "number" && NOT_DEFINITE_STATUS.has(statusCode)) return false;
   if (type === "StripeIdempotencyError") return false;
   if (type === "StripeInvalidRequestError") return true;
-  return (
-    typeof statusCode === "number" &&
-    statusCode >= 400 &&
-    statusCode < 500 &&
-    !NOT_DEFINITE_STATUS.has(statusCode)
-  );
+  return typeof statusCode === "number" && statusCode >= 400 && statusCode < 500;
 }
 
 export function isBalanceInsufficient(error: unknown): boolean {

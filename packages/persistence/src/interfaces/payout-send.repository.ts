@@ -16,6 +16,7 @@ export type SendDisbursement = {
   lineId: string | null;
   status: SendDisbursementStatus;
   amountMinor: number;
+  currency: string;
   attempt: number;
   idempotencyKey: string | null;
   stripeTransferId: string | null;

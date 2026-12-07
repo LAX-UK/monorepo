@@ -41,6 +41,7 @@ export type DomainEventConsumer =
   | "unsold_choice_deadline"
   | "payment_refund_notify"
   | "payout_transfer_failed_notify"
+  | "payout_send"
   | "lot_voided_anti_shilling"
   | "web_public_cache"
   | "audit";

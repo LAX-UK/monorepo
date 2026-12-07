@@ -56,6 +56,8 @@ export type WorkerFinanceServices = {
   handlers: IFinanceCronHandlers;
   accountingReplay: ReturnType<typeof createXeroAccountingStack>["accountingReplayCronService"];
   xeroStack: ReturnType<typeof createXeroAccountingStack>;
+  /** Sends a payout's transfers for each `payout.send_requested`; null where Stripe is not wired. */
+  payoutSend: { execute(payoutId: string): Promise<unknown> } | null;
   ensureLotInvoice: (
     lotId: string,
   ) => Promise<import("@auction/finance-runtime").EnsureLotInvoiceResult>;
@@ -248,6 +250,7 @@ export function createWorkerFinanceServices(
     handlers,
     accountingReplay: xeroStack.accountingReplayCronService,
     xeroStack,
+    payoutSend: payoutSettlement.runtime.send,
     ensureLotInvoice: (lotId) => lotInvoiceInitiation.ensureForLot(lotId),
   };
 }

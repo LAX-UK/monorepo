@@ -1,5 +1,5 @@
 import type { PayoutSendService } from "@auction/finance-runtime";
-import type { IPayoutRepository, IPayoutSendRepository } from "@auction/persistence/interfaces";
+import type { IPayoutRepository } from "@auction/persistence/interfaces";
 import type { Payout } from "@auction/types";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import { PayoutNotFoundError, PayoutStatusTransitionError } from "../interfaces/payout.js";
@@ -22,11 +22,10 @@ export const FAILED_PAYOUT_RETRY_TOO_SOON_MESSAGE =
  */
 export class AdminFailedPayoutRetryService {
   constructor(
-    private readonly payouts: Pick<IPayoutRepository, "findById">,
+    private readonly payouts: Pick<IPayoutRepository, "findById" | "hasLineTransfers">,
     private readonly transfers: Pick<IConnectTransferInitiator, "initiateTransfer">,
     private readonly events: IDomainEventSink,
-    private readonly lineTransfers: Pick<IPayoutSendRepository, "listStripeDisbursements">,
-    private readonly sender: Pick<PayoutSendService, "request" | "execute">,
+    private readonly sender: Pick<PayoutSendService, "request">,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -68,11 +67,12 @@ export class AdminFailedPayoutRetryService {
       actingLegalEntityId: payout.legalEntityId,
     });
 
-    // A payout paid one transfer per sale sends only what is left, under new keys.
-    const perLine = (await this.lineTransfers.listStripeDisbursements(payout.id)).some(
-      (row) => !row.legacy,
-    );
-    if (perLine) return await this.retryUnsent(actorUserId, payout.id);
+    // A payout that went through the per-line send (pay was pressed on it, even if it failed before
+    // any transfer was written) is retried only by that send: it sends what is left, under new keys.
+    // Only a payout from before it, or one that carries a legacy transfer, takes the old path.
+    if (await this.payouts.hasLineTransfers(payout.id)) {
+      return await this.retryUnsent(actorUserId, payout);
+    }
 
     const result = await this.transfers.initiateTransfer(payout.id, { retryFailed: true });
     if (!result.ok) {
@@ -92,31 +92,23 @@ export class AdminFailedPayoutRetryService {
   }
 
   /** Sends the lines of a part-sent payout that have no transfer, and settles the payout. */
-  private async retryUnsent(
-    actorUserId: string,
-    payoutId: string,
-  ): Promise<FailedPayoutRetryOutcome> {
-    const requested = await this.sender.request({ payoutId, actorUserId, retry: true });
+  private async retryUnsent(actorUserId: string, seen: Payout): Promise<FailedPayoutRetryOutcome> {
+    const payoutId = seen.id;
+    const requested = await this.sender.request({
+      payoutId,
+      actorUserId,
+      retry: true,
+      expectedNetAmount: seen.netAmount,
+    });
     if (!requested.ok) {
       if (requested.reason === "payout_state_changed") {
         throw new PayoutStatusTransitionError("payout_state_changed");
       }
       return { ok: false, reason: requested.reason, message: requested.message };
     }
-    const execution = await this.sender.execute(payoutId);
+    // The press moved the payout to `sending` and wrote the event the worker sends from.
     const updated = await this.payouts.findById(payoutId);
     if (!updated) throw new PayoutNotFoundError();
-    if (execution.state === "waiting") {
-      return {
-        ok: false,
-        reason: "outcome_unknown",
-        message:
-          "We couldn't confirm every transfer with Stripe. Check the payout in Stripe, and don't pay it another way until it's settled.",
-      };
-    }
-    if (execution.state === "settled" && updated.status === "failed") {
-      return { ok: false, reason: "partly_sent", message: execution.message };
-    }
     return { ok: true, payout: updated };
   }
 }

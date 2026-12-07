@@ -1,5 +1,9 @@
 import type { Database } from "@auction/db";
-import { PayoutSendService, PayoutTransferConfirmation } from "@auction/finance-runtime";
+import {
+  PayoutSendService,
+  PayoutTransferConfirmation,
+  UnappliedMoneyPayoutSendAlerts,
+} from "@auction/finance-runtime";
 import {
   DrizzlePayoutRepository,
   DrizzlePayoutSendRepository,
@@ -115,6 +119,7 @@ export function createPlatformPayoutServices(
         payoutRepoForTx,
         sendRepoForTx,
         events: payoutEvents,
+        alerts: new UnappliedMoneyPayoutSendAlerts(core.transactionRunner, unappliedMoney),
       })
     : undefined;
   const stripeConnectService: IStripeConnectService = new StripeConnectFacade(

@@ -80,7 +80,11 @@ export type PlanInput = {
 
 export type PlannedTransfer = { lineId: string; amountMinor: number; chargeId: string };
 
-export type PlanRefusalCode = AllocationRefusal["code"] | "sent_more_than_owed";
+export type PlanRefusalCode =
+  | AllocationRefusal["code"]
+  | "sent_more_than_owed"
+  /** The payout's stored figures are not what its lines come to. */
+  | "totals_differ";
 
 export type TransferPlan =
   | {

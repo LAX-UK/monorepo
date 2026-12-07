@@ -76,14 +76,17 @@ export class ConnectTransferWebhookService {
       // A transfer of the one-transfer-per-sale send is told apart by the kind it carries. It is
       // confirmed against its own disbursement and never marks the whole payout paid by itself.
       if (transfer.metadata?.transferKind !== undefined) {
-        if (!this.confirmation) return { processed: false };
+        // Nothing is claimed for a transfer nobody here can place yet: the claim rolls back, so
+        // Stripe sends the event again once the transfer's disbursement is recorded.
+        if (!this.confirmation) throw new Error("payout_transfer_confirmation_not_configured");
         const outcome = await this.confirmation.recordTransferCreated({
           stripeTransferId: transfer.id,
           disbursementId: transfer.metadata.disbursementId ?? null,
           amountMinor: transfer.amount,
           occurredAt: transfer.created ? new Date(transfer.created * 1000) : new Date(),
         });
-        return { processed: outcome.known };
+        if (!outcome.known) throw new Error(`payout_transfer_not_known:${transfer.id}`);
+        return { processed: true };
       }
 
       const reconciled = await this.payoutService.reconcileStripeTransfer({

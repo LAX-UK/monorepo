@@ -3,9 +3,11 @@ import { type Database, createDb } from "@auction/db";
 import { payout, payoutDisbursement, payoutLine } from "@auction/db/schema";
 import {
   PayoutSendRecovery,
+  PayoutSendRequeue,
   PayoutSendService,
   PayoutTransferConfirmation,
 } from "@auction/finance-runtime";
+import type { ITransactionRunner } from "@auction/persistence/interfaces";
 import {
   DrizzlePayoutRepository,
   DrizzlePayoutSendRepository,
@@ -23,9 +25,23 @@ const HAS_DB = Boolean(process.env.DATABASE_URL);
 
 export type RecordedEvent = { eventType: string; aggregateId: string; payload: unknown };
 
-/** The send service on a real database and a fake Stripe, with the events it wrote. */
-function buildSendService(db: Database, stripe: FakeStripe) {
-  const runner = new DrizzleTransactionRunner(db);
+/** A transaction that runs as a database role, so what that role may do is what the test proves. */
+function roleRunner(db: Database, role: string): ITransactionRunner {
+  return {
+    runInTransaction: (fn) =>
+      db.transaction(async (tx) => {
+        await tx.execute(sql`select set_config('role', ${role}, true)`);
+        return fn(tx as never);
+      }),
+  } as ITransactionRunner;
+}
+
+/**
+ * The send service on a real database and a fake Stripe, with the events it wrote. `asRole` runs
+ * every transaction as that database role (the worker's, to prove it may do what the send does).
+ */
+function buildSendService(db: Database, stripe: FakeStripe, options: { asRole?: string } = {}) {
+  const runner = options.asRole ? roleRunner(db, options.asRole) : new DrizzleTransactionRunner(db);
   const events: RecordedEvent[] = [];
   const sink = {
     withTx: () => ({
@@ -36,6 +52,11 @@ function buildSendService(db: Database, stripe: FakeStripe) {
   };
   const sendRepoForTx = (tx: Database) => new DrizzlePayoutSendRepository(tx);
   const payoutRepoForTx = (tx: Database) => new DrizzlePayoutRepository(tx);
+  const alerts = {
+    stalled: vi.fn(async () => {}),
+    outcomeUnknown: vi.fn(async () => {}),
+    lateTransfer: vi.fn(async () => {}),
+  };
   const service = new PayoutSendService({
     log: { warn: () => {}, error: () => {}, info: () => {} } as never,
     runner,
@@ -64,12 +85,18 @@ function buildSendService(db: Database, stripe: FakeStripe) {
     payoutRepoForTx,
     sendRepoForTx,
     events: sink as never,
+    alerts,
   });
-  const alerts = { stalled: vi.fn(async () => {}), outcomeUnknown: vi.fn(async () => {}) };
   const recovery = new PayoutSendRecovery({
     send: service,
     sendRepo: new DrizzlePayoutSendRepository(db),
     payoutRepo: new DrizzlePayoutRepository(db),
+    requeue: new PayoutSendRequeue({
+      runner,
+      payoutRepo: new DrizzlePayoutRepository(db),
+      payoutRepoForTx,
+      events: sink as never,
+    }),
     alerts,
     log: { warn: () => {} },
   });
@@ -96,11 +123,13 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   const db = createDb(process.env.DATABASE_URL!);
   const run = randomUUID().slice(0, 8);
   const userId = `payout-send-${run}`;
-  const fixtures = new PayoutSendFixtures(db, userId, run);
+  const approverId = `payout-approver-${run}`;
+  const fixtures = new PayoutSendFixtures(db, userId, run, approverId);
 
   beforeAll(async () => {
     await seedIdentityUserFixtures(db, [
       { id: userId, name: "Payout Send", email: `${userId}@integration.test` },
+      { id: approverId, name: "Payout Approver", email: `${approverId}@integration.test` },
     ]);
   });
 
@@ -110,7 +139,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
 
   afterAll(async () => {
     await fixtures.cleanup();
-    await deleteIdentityUserFixtures(db, [userId]);
+    await deleteIdentityUserFixtures(db, [userId, approverId]);
   });
 
   function stripeFor(seeded: { sales: Array<{ chargeId: string }> }): FakeStripe {
@@ -330,7 +359,7 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
 
     expect(first).toMatchObject({ state: "settled", payout: { status: "failed" } });
     expect((first as { message: string }).message).toBe(
-      "£190.00 of £285.00 sent · 1 transfer not sent",
+      "£190.00 of £285.00 sent · 1 transfer refused",
     );
     expect(stripe.transfers).toHaveLength(2);
 
@@ -499,12 +528,254 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
     expect(done).toMatchObject({ state: "settled" });
     expect(stripe.transfers).toHaveLength(2);
   });
+  it("retries a payout that failed before any transfer was written through the send, never the single-transfer path", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    const { service, repo } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    // After the press the lot's charge is refunded: it can no longer fund what is owed.
+    const chargeId = seeded.sales[0]?.chargeId as string;
+    stripe.charges.set(chargeId, { amount: 10_000, refunded: 9_000 });
+
+    const done = await service.execute(seeded.payoutId);
+
+    expect(done).toMatchObject({ state: "settled", payout: { status: "failed" } });
+    expect(await rowsOf(seeded.payoutId)).toHaveLength(0);
+    // It carries the mark of the send, though it wrote no transfer: the old path refuses it.
+    await expect(repo.hasLineTransfers(seeded.payoutId)).resolves.toBe(true);
+
+    stripe.charges.set(chargeId, { amount: 10_000, refunded: 0 });
+    const retry = await service.request({
+      payoutId: seeded.payoutId,
+      actorUserId: userId,
+      retry: true,
+      expectedNetAmount: "95.00",
+    });
+    expect(retry).toMatchObject({ ok: true, transfers: 1 });
+    await service.execute(seeded.payoutId);
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("in_transit");
+    expect(stripe.transfers).toHaveLength(1);
+  });
+
+  it("never treats a key already in use as a refusal when it resumes a transfer", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    stripe.behave = () => "in_use";
+    const { service } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    const sale = seeded.sales[0];
+    await db.insert(payoutDisbursement).values({
+      payoutId: seeded.payoutId,
+      method: "stripe",
+      status: "pending",
+      lineId: sale?.lineId,
+      amountMinor: 9_500,
+      attempt: 1,
+      idempotencyKey: `payout:${seeded.payoutId}:line:${sale?.lineId}:9500:1`,
+      sourceChargeId: sale?.chargeId,
+    });
+
+    await service.execute(seeded.payoutId);
+
+    const rows = await rowsOf(seeded.payoutId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "outcome_unknown", attempt: 1 });
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("sending");
+  });
+
+  it("re-checks a transfer written and never asked for, and holds the lot rather than send it", async () => {
+    const seeded = await fixtures.payoutWithSales(2);
+    const stripe = stripeFor(seeded);
+    const { service } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    const [first] = [...seeded.sales].sort((a, b) => (a.lineId < b.lineId ? -1 : 1));
+    // Its job died ten minutes ago, and a buyer refund has begun on the lot since.
+    await db.insert(payoutDisbursement).values({
+      payoutId: seeded.payoutId,
+      method: "stripe",
+      status: "pending",
+      lineId: first?.lineId,
+      amountMinor: 9_500,
+      attempt: 1,
+      idempotencyKey: `payout:${seeded.payoutId}:line:${first?.lineId}:9500:1`,
+      sourceChargeId: first?.chargeId,
+    });
+    await db.execute(
+      sql`UPDATE payout_disbursement SET created_at = now() - interval '10 minutes' WHERE payout_id = ${seeded.payoutId}::uuid`,
+    );
+    await fixtures.openRefundOn(first as never);
+
+    const done = await service.execute(seeded.payoutId);
+
+    expect(done).toMatchObject({ state: "settled", payout: { status: "in_transit" } });
+    expect((done as { message: string }).message).toContain(
+      "1 lot held: buyer refund in progress on",
+    );
+    // Only the other lot was paid; the held lot's row is recorded as not sent.
+    expect(stripe.transfers).toHaveLength(1);
+    expect(stripe.transfers[0]?.source_transaction).not.toBe(first?.chargeId);
+    const rows = await rowsOf(seeded.payoutId);
+    expect(rows.find((r) => r.lineId === first?.lineId)).toMatchObject({ status: "failed" });
+  });
+
+  it("never holds a lot that already has a transfer, whatever its payment now says", async () => {
+    const seeded = await fixtures.payoutWithSales(2);
+    const stripe = stripeFor(seeded);
+    const [sent, waiting] = [...seeded.sales].sort((a, b) => (a.lineId < b.lineId ? -1 : 1));
+    stripe.behave = (params) =>
+      params.metadata.lineId === waiting?.lineId ? "drop_request" : "ok";
+    const { service } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    await fixtures.openRefundOn(sent as never);
+
+    await service.execute(seeded.payoutId);
+
+    const held = await db
+      .select()
+      .from(payoutLine)
+      .where(eq(payoutLine.heldLegalEntityId, seeded.sellerId));
+    expect(held).toHaveLength(0);
+    const onPayout = await db
+      .select()
+      .from(payoutLine)
+      .where(eq(payoutLine.payoutId, seeded.payoutId));
+    expect(onPayout).toHaveLength(2);
+    expect((await payoutOf(seeded.payoutId))?.netAmount).toBe("190.00");
+  });
+
+  it("writes no stale amount when two sends race and a lot is held between them", async () => {
+    const seeded = await fixtures.payoutWithSales(3);
+    const stripe = stripeFor(seeded);
+    stripe.delayMs = 15;
+    const { service } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    const [held] = [...seeded.sales].sort((a, b) => (a.lineId < b.lineId ? -1 : 1));
+    await fixtures.openRefundOn(held as never);
+
+    await Promise.all([service.execute(seeded.payoutId), service.execute(seeded.payoutId)]);
+
+    // Two lots paid, each exactly what it is owed; the held lot's charge was never used.
+    expect(stripe.transfers).toHaveLength(2);
+    expect(stripe.transfers.every((t) => t.amount === 9_500)).toBe(true);
+    expect(stripe.transfers.map((t) => t.source_transaction)).not.toContain(held?.chargeId);
+    const after = await payoutOf(seeded.payoutId);
+    expect(after).toMatchObject({ status: "in_transit", netAmount: "190.00" });
+    const rows = await rowsOf(seeded.payoutId);
+    expect(rows.filter((r) => r.status === "created")).toHaveLength(2);
+  });
+
+  it("raises a transfer that turns up for a line recorded as refused, and completes the payout", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    stripe.behave = () => "refuse";
+    const { service, confirmation, alerts } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("failed");
+    const [refused] = await rowsOf(seeded.payoutId);
+
+    // Stripe made it after all.
+    const outcome = await confirmation.recordTransferCreated({
+      stripeTransferId: `tr_late_${run}_a`,
+      disbursementId: refused?.id ?? null,
+      amountMinor: 9_500,
+      occurredAt: new Date(),
+    });
+
+    expect(outcome).toMatchObject({ known: true, late: { conflict: false } });
+    expect((await rowsOf(seeded.payoutId))[0]?.status).toBe("created");
+    // Every transfer is now created and confirmed, so the payout is paid.
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("paid");
+    expect(alerts.lateTransfer).toHaveBeenCalledWith(
+      expect.objectContaining({ payoutId: seeded.payoutId, conflict: false, currency: "GBP" }),
+    );
+  });
+
+  it("records a late transfer as a conflict, without throwing, when another transfer is live for the line", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    let refuse = true;
+    stripe.behave = () => (refuse ? "refuse" : "ok");
+    const { service, confirmation, alerts } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    refuse = false;
+    await service.request({
+      payoutId: seeded.payoutId,
+      actorUserId: userId,
+      retry: true,
+      expectedNetAmount: "95.00",
+    });
+    await service.execute(seeded.payoutId);
+    const [first] = await rowsOf(seeded.payoutId);
+    expect(first).toMatchObject({ attempt: 1, status: "failed" });
+
+    const outcome = await confirmation.recordTransferCreated({
+      stripeTransferId: `tr_late_${run}_b`,
+      disbursementId: first?.id ?? null,
+      amountMinor: 9_500,
+      occurredAt: new Date(),
+    });
+
+    expect(outcome).toMatchObject({ known: true, late: { conflict: true } });
+    // The late transfer is not recorded against the payout; finance is told.
+    expect((await rowsOf(seeded.payoutId))[0]?.status).toBe("failed");
+    expect(alerts.lateTransfer).toHaveBeenCalledWith(
+      expect.objectContaining({ conflict: true, stripeTransferId: `tr_late_${run}_b` }),
+    );
+  });
+
+  it("sends the approved extra payment once, and retries it alone when the platform balance is short", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    await fixtures.addApprovedAdjustment(seeded, 50);
+    stripe.behave = (params) => (params.metadata.transferKind === "extra" ? "balance_short" : "ok");
+    const { service, events } = buildSendService(db, stripe);
+    const press = await service.request({
+      payoutId: seeded.payoutId,
+      actorUserId: userId,
+      retry: false,
+      expectedNetAmount: "145.00",
+    });
+    expect(press).toMatchObject({ ok: true, transfers: 1, extraMinor: 5_000 });
+
+    const first = await service.execute(seeded.payoutId);
+
+    expect(first).toMatchObject({ state: "settled", payout: { status: "failed" } });
+    expect((first as { message: string }).message).toBe(
+      "£95.00 of £145.00 sent · 1 transfer refused",
+    );
+    const failed = (await rowsOf(seeded.payoutId)).find((r) => r.lineId === null);
+    expect(failed).toMatchObject({ status: "failed", amountMinor: 5_000 });
+    expect(failed?.failureReason).toContain("balance_insufficient");
+    expect(events.find((e) => e.eventType === "payout.disbursement_failed")?.payload).toMatchObject(
+      { balanceInsufficient: true },
+    );
+
+    stripe.behave = () => "ok";
+    const retry = await service.request({
+      payoutId: seeded.payoutId,
+      actorUserId: userId,
+      retry: true,
+      expectedNetAmount: "145.00",
+    });
+    expect(retry).toMatchObject({ ok: true, transfers: 0, extraMinor: 5_000 });
+    await service.execute(seeded.payoutId);
+
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("in_transit");
+    const extras = stripe.transfers.filter((t) => t.metadata.transferKind === "extra");
+    expect(extras).toHaveLength(1);
+    // The extra payment is the one transfer with no source charge.
+    expect(extras[0]?.source_transaction).toBeUndefined();
+    expect(stripe.transfers.filter((t) => t.metadata.transferKind === "line")).toHaveLength(1);
+  });
 });
 
 /**
- * Finishing a send that stopped. The sweep resumes a payout nothing has touched, the reconcile asks
- * Stripe again about transfers nobody answered, and neither ever sends a line under a new key while
- * its transfer may exist.
+ * Finishing a send that stopped. The sweep queues a payout nothing has touched again, once, through
+ * the outbox; the reconcile asks Stripe again about transfers nobody answered and never gives up on
+ * one; neither creates a transfer, the send the worker runs does.
  */
 describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () => {
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
@@ -552,46 +823,45 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
     );
   };
 
-  it("sends again a payout whose send died after the press, and not one touched a moment ago", async () => {
+  it("queues a payout whose send died through the outbox, once, and leaves one touched a moment ago", async () => {
     const fresh = await fixtures.payoutWithSales(1);
     const stale = await fixtures.payoutWithSales(2);
     const stripe = new FakeStripe();
     for (const sale of [...fresh.sales, ...stale.sales]) {
       stripe.charges.set(sale.chargeId, { amount: 10_000, refunded: 0 });
     }
-    const { service, recovery } = buildSendService(db, stripe);
+    const { service, recovery, events, alerts } = buildSendService(db, stripe);
     await service.request({ payoutId: fresh.payoutId, actorUserId: userId, retry: false });
     await service.request({ payoutId: stale.payoutId, actorUserId: userId, retry: false });
-    // Both pressed and neither sent: the process died. Only one has been waiting a while.
+    // Both pressed and neither sent: the job died. Only one has been waiting a while.
     await ageSend(stale.payoutId, 1);
+    events.length = 0;
 
     const summary = await recovery.sweep();
 
     expect(summary.failed).toBe(0);
-    expect((await payoutOf(stale.payoutId))?.status).toBe("in_transit");
-    expect((await payoutOf(fresh.payoutId))?.status).toBe("sending");
-    expect(stripe.transfers).toHaveLength(2);
-  });
+    // The sweep sends nothing: it writes the event the worker's send runs from.
+    expect(stripe.transfers).toHaveLength(0);
+    const queued = events.filter((e) => e.eventType === "payout.send_requested");
+    expect(queued.map((e) => e.aggregateId)).toContain(stale.payoutId);
+    expect(queued.map((e) => e.aggregateId)).not.toContain(fresh.payoutId);
+    expect((await payoutOf(stale.payoutId))?.failureReason).toMatch(/^send_requeued:/);
 
-  it("raises a payout the sweep could not finish, and sends nothing new for it", async () => {
-    const seeded = await fixtures.payoutWithSales(1);
-    const stripe = stripeFor(seeded);
-    stripe.behave = () => "drop_request";
-    const { service, recovery, alerts } = buildSendService(db, stripe);
-    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
-    await service.execute(seeded.payoutId);
-    await ageSend(seeded.payoutId, 1);
-
-    const summary = await recovery.sweep();
-
-    expect(summary.stillSending).toBeGreaterThanOrEqual(1);
+    // Stalls again: it is raised, not queued a second time.
+    events.length = 0;
+    await ageSend(stale.payoutId, 2);
+    await recovery.sweep();
+    expect(events.filter((e) => e.aggregateId === stale.payoutId)).toHaveLength(0);
     expect(alerts.stalled).toHaveBeenCalledWith(
-      expect.objectContaining({ payoutId: seeded.payoutId }),
+      expect.objectContaining({ payoutId: stale.payoutId, currency: "GBP", amountMinor: 19_000 }),
     );
-    expect(await rowsOf(seeded.payoutId)).toHaveLength(1);
+
+    // The worker's send, run from the event, finishes it.
+    await service.execute(stale.payoutId);
+    expect((await payoutOf(stale.payoutId))?.status).toBe("in_transit");
   });
 
-  it("records a transfer Stripe made but never answered for, and settles the payout", async () => {
+  it("records a transfer Stripe made but never answered for, and queues the send to go on", async () => {
     const seeded = await fixtures.payoutWithSales(2);
     const stripe = stripeFor(seeded);
     let lost = false;
@@ -600,18 +870,22 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
       lost = true;
       return "lose_response";
     };
-    const { service, recovery } = buildSendService(db, stripe);
+    const { service, recovery, events } = buildSendService(db, stripe);
     await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
     await service.execute(seeded.payoutId);
     expect((await payoutOf(seeded.payoutId))?.status).toBe("sending");
+    events.length = 0;
 
     const summary = await recovery.reconcile();
 
     expect(summary.adopted).toBeGreaterThanOrEqual(1);
     expect(summary.failed).toBe(0);
+    expect((await rowsOf(seeded.payoutId)).map((r) => r.status)).toEqual(["created", "created"]);
+    expect(events.map((e) => e.eventType)).toContain("payout.send_requested");
+    // The send the event starts settles it; the reconcile did not.
+    await service.execute(seeded.payoutId);
     expect((await payoutOf(seeded.payoutId))?.status).toBe("in_transit");
     expect(stripe.transfers).toHaveLength(2);
-    expect((await rowsOf(seeded.payoutId)).map((r) => r.status)).toEqual(["created", "created"]);
   });
 
   it("raises a transfer still unknown after an hour, and leaves it for a person", async () => {
@@ -626,48 +900,40 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
     await recovery.reconcile();
 
     expect(alerts.outcomeUnknown).toHaveBeenCalledWith(
-      expect.objectContaining({ payoutId: seeded.payoutId, amountMinor: 9_500 }),
+      expect.objectContaining({
+        payoutId: seeded.payoutId,
+        amountMinor: 9_500,
+        currency: "GBP",
+        overdue: false,
+      }),
     );
     expect((await rowsOf(seeded.payoutId))[0]?.status).toBe("outcome_unknown");
   });
 
-  it("gives up on a transfer Stripe has not shown for a full day, then a retry sends the line again under a new key", async () => {
+  it("never gives up on a transfer unknown for a day: it raises it again and marks the payout, which stays sending", async () => {
     const seeded = await fixtures.payoutWithSales(1);
     const stripe = stripeFor(seeded);
-    let drop = true;
-    stripe.behave = () => (drop ? "drop_request" : "ok");
-    const { service, recovery } = buildSendService(db, stripe);
+    stripe.behave = () => "drop_request";
+    const { service, recovery, alerts } = buildSendService(db, stripe);
     await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
     await service.execute(seeded.payoutId);
-    await ageSend(seeded.payoutId, 25);
-    drop = false;
+    await ageSend(seeded.payoutId, 30);
 
-    const summary = await recovery.reconcile();
+    await recovery.reconcile();
+    await recovery.reconcile();
 
-    expect(summary.expired).toBeGreaterThanOrEqual(1);
-    const [first] = await rowsOf(seeded.payoutId);
-    expect(first).toMatchObject({ status: "failed", attempt: 1 });
-    expect(first?.failureReason).toContain("not_found_after_24h");
-    // Settling the payout after the give-up left it failed, with the line free to be sent again.
-    expect((await payoutOf(seeded.payoutId))?.status).toBe("failed");
-
-    await db.execute(
-      sql`UPDATE payout SET processed_at = now() - interval '1 hour' WHERE id = ${seeded.payoutId}::uuid`,
+    expect(alerts.outcomeUnknown).toHaveBeenCalledWith(
+      expect.objectContaining({ payoutId: seeded.payoutId, overdue: true }),
     );
-    const retry = await service.request({
-      payoutId: seeded.payoutId,
-      actorUserId: userId,
-      retry: true,
-    });
-    expect(retry).toMatchObject({ ok: true, transfers: 1 });
-    await service.execute(seeded.payoutId);
-
     const rows = await rowsOf(seeded.payoutId);
-    expect(rows.map((r) => [r.attempt, r.status])).toEqual([
-      [1, "failed"],
-      [2, "created"],
-    ]);
-    expect(rows[1]?.idempotencyKey).not.toBe(rows[0]?.idempotencyKey);
+    // Still unknown, never "not sent": a person checks it with Stripe (a later action does that).
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "outcome_unknown", attempt: 1 });
+    const after = await payoutOf(seeded.payoutId);
+    expect(after?.status).toBe("sending");
+    expect(after?.failureReason).toContain("stripe_transfer_outcome_unknown");
+    // The send's clock is untouched by the note.
+    expect(after?.sendRequestedAt).not.toBeNull();
   });
 
   it("never gives up on a transfer whose lookup could not be made", async () => {
@@ -690,5 +956,110 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
 
     expect(summary.alerted).toBeGreaterThanOrEqual(1);
     expect((await rowsOf(seeded.payoutId))[0]?.status).toBe("outcome_unknown");
+  });
+});
+
+/**
+ * What the worker may do. The send runs in the worker, so its writes (adding a transfer, recording
+ * Stripe's answer, holding a lot, settling the payout, queuing the send again) are run as the
+ * worker's database role, against real rows, to prove each of them is granted.
+ */
+describe.skipIf(!HAS_DB)("The send run as the worker's database role (integration)", () => {
+  // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
+  const db = createDb(process.env.DATABASE_URL!);
+  const run = randomUUID().slice(0, 8);
+  const userId = `payout-worker-${run}`;
+  const fixtures = new PayoutSendFixtures(db, userId, run);
+
+  beforeAll(async () => {
+    await fixtures.closeStrays();
+    await seedIdentityUserFixtures(db, [
+      { id: userId, name: "Payout Worker", email: `${userId}@integration.test` },
+    ]);
+  });
+
+  afterEach(async () => {
+    await fixtures.quiet();
+  });
+
+  afterAll(async () => {
+    await fixtures.cleanup();
+    await deleteIdentityUserFixtures(db, [userId]);
+  });
+
+  it("sends, holds a lot, settles the payout and queues the send again, all as worker_app", async () => {
+    const seeded = await fixtures.payoutWithSales(3);
+    const stripe = new FakeStripe();
+    for (const sale of seeded.sales)
+      stripe.charges.set(sale.chargeId, { amount: 10_000, refunded: 0 });
+    // Pressed by the API; sent by the worker.
+    const api = buildSendService(db, stripe);
+    await api.service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    const [held] = [...seeded.sales].sort((a, b) => (a.lineId < b.lineId ? -1 : 1));
+    await fixtures.openRefundOn(held as never);
+
+    const worker = buildSendService(db, stripe, { asRole: "worker_app" });
+    const done = await worker.service.execute(seeded.payoutId);
+
+    expect(done).toMatchObject({ state: "settled", payout: { status: "in_transit" } });
+    expect(stripe.transfers).toHaveLength(2);
+    const heldLines = await db
+      .select()
+      .from(payoutLine)
+      .where(eq(payoutLine.heldLegalEntityId, seeded.sellerId));
+    expect(heldLines.map((l) => l.id)).toEqual([held?.lineId]);
+    // The same role may queue a stalled send again and look at what is unresolved.
+    const second = await fixtures.payoutWithSales(1);
+    stripe.charges.set(second.sales[0]?.chargeId as string, { amount: 10_000, refunded: 0 });
+    await api.service.request({ payoutId: second.payoutId, actorUserId: userId, retry: false });
+    await db.execute(
+      sql`UPDATE payout SET send_requested_at = now() - interval '1 hour' WHERE id = ${second.payoutId}::uuid`,
+    );
+    const swept = await worker.recovery.sweep();
+    expect(swept.failed).toBe(0);
+    expect(swept.requeued).toBeGreaterThanOrEqual(1);
+    const reconciled = await worker.recovery.reconcile();
+    expect(reconciled.failed).toBe(0);
+  });
+
+  it("resumes a transfer nobody answered, and re-checks its lot, as worker_app", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = new FakeStripe();
+    stripe.charges.set(seeded.sales[0]?.chargeId as string, { amount: 10_000, refunded: 0 });
+    const api = buildSendService(db, stripe);
+    await api.service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    const sale = seeded.sales[0];
+    await db.insert(payoutDisbursement).values({
+      payoutId: seeded.payoutId,
+      method: "stripe",
+      status: "pending",
+      lineId: sale?.lineId,
+      amountMinor: 9_500,
+      attempt: 1,
+      idempotencyKey: `payout:${seeded.payoutId}:line:${sale?.lineId}:9500:1`,
+      sourceChargeId: sale?.chargeId,
+    });
+    await db.execute(
+      sql`UPDATE payout_disbursement SET created_at = now() - interval '10 minutes' WHERE payout_id = ${seeded.payoutId}::uuid`,
+    );
+    await fixtures.openRefundOn(sale as never);
+
+    const worker = buildSendService(db, stripe, { asRole: "worker_app" });
+    await worker.service.resumePending(
+      (
+        await db
+          .select()
+          .from(payoutDisbursement)
+          .where(eq(payoutDisbursement.payoutId, seeded.payoutId))
+      )[0]?.id as string,
+      new Date(),
+    );
+
+    expect(stripe.creates).toHaveLength(0);
+    const [row] = await db
+      .select()
+      .from(payoutDisbursement)
+      .where(eq(payoutDisbursement.payoutId, seeded.payoutId));
+    expect(row?.status).toBe("failed");
   });
 });

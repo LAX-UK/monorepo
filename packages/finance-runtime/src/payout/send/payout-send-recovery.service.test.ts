@@ -1,47 +1,57 @@
 import { describe, expect, it, vi } from "vitest";
-import { PayoutSendRecovery } from "./payout-send-recovery.service.js";
+import { PayoutSendRecovery, SEND_REQUEUED_PREFIX } from "./payout-send-recovery.service.js";
 
 const NOW = new Date("2026-12-07T12:00:00Z");
 
-function setup(
-  options: {
-    stalled?: string[];
-    unresolved?: Array<Record<string, unknown>>;
-    execute?: unknown;
-    reconcile?: unknown;
-    status?: string;
-  } = {},
-) {
-  const execute = vi.fn().mockResolvedValue(options.execute ?? { state: "settled" });
-  const settleAsIs = vi.fn().mockResolvedValue({ state: "settled" });
+type Setup = {
+  stalled?: string[];
+  unresolved?: Array<Record<string, unknown>>;
+  reconcile?: unknown;
+  resume?: unknown;
+  payout?: Record<string, unknown>;
+};
+
+function setup(options: Setup = {}) {
   const reconcileTransfer = vi
     .fn()
-    .mockResolvedValue(options.reconcile ?? { change: "unchanged", alert: false, payoutId: "p1" });
+    .mockResolvedValue(
+      options.reconcile ?? { change: "unchanged", alert: false, overdue: false, payoutId: "p1" },
+    );
+  const resumePending = vi.fn().mockResolvedValue(options.resume ?? { change: "unchanged" });
   const listStalledSendingPayouts = vi.fn().mockResolvedValue(options.stalled ?? []);
   const listUnresolvedDisbursements = vi.fn().mockResolvedValue(options.unresolved ?? []);
-  const alerts = { stalled: vi.fn(), outcomeUnknown: vi.fn() };
+  const requeue = { requeue: vi.fn().mockResolvedValue(true) };
+  const alerts = { stalled: vi.fn(), outcomeUnknown: vi.fn(), lateTransfer: vi.fn() };
   const log = { warn: vi.fn() };
   const recovery = new PayoutSendRecovery({
-    send: { execute, reconcileTransfer, settleAsIs },
-    sendRepo: { listStalledSendingPayouts, listUnresolvedDisbursements },
+    send: { reconcileTransfer, resumePending },
+    sendRepo: {
+      listStalledSendingPayouts,
+      listUnresolvedDisbursements,
+      findSendRequestedAt: vi.fn().mockResolvedValue(new Date("2026-12-07T09:00:00Z")),
+    },
     payoutRepo: {
       findById: vi.fn().mockResolvedValue({
         id: "p1",
-        status: options.status ?? "sending",
+        status: "sending",
         netAmount: "285.00",
-        createdAt: new Date("2026-12-07T09:00:00Z"),
+        currency: "GBP",
+        failureReason: null,
+        createdAt: new Date("2026-12-06T09:00:00Z"),
+        ...options.payout,
       }),
     } as never,
+    requeue,
     alerts,
     log,
   });
   return {
     recovery,
-    execute,
-    settleAsIs,
     reconcileTransfer,
+    resumePending,
     listStalledSendingPayouts,
     listUnresolvedDisbursements,
+    requeue,
     alerts,
     log,
   };
@@ -52,6 +62,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   payoutId: "p1",
   status: "outcome_unknown",
   amountMinor: 9_500,
+  currency: "GBP",
   createdAt: new Date("2026-12-07T06:00:00Z"),
   updatedAt: new Date("2026-12-07T08:00:00Z"),
   ...over,
@@ -64,43 +75,42 @@ describe("PayoutSendRecovery.sweep", () => {
     expect(listStalledSendingPayouts).toHaveBeenCalledWith(new Date("2026-12-07T11:45:00Z"), 50);
   });
 
-  it("sends a stalled payout again, and raises nothing once it settles", async () => {
-    const { recovery, execute, alerts } = setup({ stalled: ["p1"] });
-    await expect(recovery.sweep(NOW)).resolves.toEqual({
-      found: 1,
-      settled: 1,
-      stillSending: 0,
-      failed: 0,
-    });
-    expect(execute).toHaveBeenCalledWith("p1");
+  it("queues a stalled payout again through the outbox, once, marking the stall", async () => {
+    const { recovery, requeue, alerts } = setup({ stalled: ["p1"] });
+    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ found: 1, requeued: 1, alerted: 0 });
+    expect(requeue.requeue).toHaveBeenCalledWith("p1", { mark: true });
     expect(alerts.stalled).not.toHaveBeenCalled();
   });
 
-  it("raises a payout that is still sending after being sent again", async () => {
-    const { recovery, alerts } = setup({
+  it("raises a payout that stalls again after it was queued again, in its own currency", async () => {
+    const { recovery, requeue, alerts } = setup({
       stalled: ["p1"],
-      execute: { state: "waiting", reason: "stripe_unreachable" },
+      payout: { failureReason: `${SEND_REQUEUED_PREFIX} queued again after it stalled` },
     });
-    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ stillSending: 1 });
-    expect(alerts.stalled).toHaveBeenCalledWith(
-      expect.objectContaining({ payoutId: "p1", amountMinor: 28_500 }),
-    );
+    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ requeued: 0, alerted: 1 });
+    expect(requeue.requeue).not.toHaveBeenCalled();
+    expect(alerts.stalled).toHaveBeenCalledWith({
+      payoutId: "p1",
+      amountMinor: 28_500,
+      currency: "GBP",
+      since: new Date("2026-12-07T09:00:00Z"),
+    });
   });
 
-  it("does not raise a payout another pass settled meanwhile", async () => {
-    const { recovery, alerts } = setup({
+  it("leaves a payout another pass settled meanwhile", async () => {
+    const { recovery, requeue, alerts } = setup({
       stalled: ["p1"],
-      execute: { state: "waiting", reason: "x" },
-      status: "in_transit",
+      payout: { status: "in_transit" },
     });
-    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ settled: 1, stillSending: 0 });
+    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ settled: 1 });
+    expect(requeue.requeue).not.toHaveBeenCalled();
     expect(alerts.stalled).not.toHaveBeenCalled();
   });
 
   it("goes on to the next payout when one fails, and says so", async () => {
-    const { recovery, execute, log } = setup({ stalled: ["p1", "p2"] });
-    execute.mockRejectedValueOnce(new Error("boom")).mockResolvedValue({ state: "settled" });
-    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ failed: 1, settled: 1 });
+    const { recovery, requeue, log } = setup({ stalled: ["p1", "p2"] });
+    requeue.requeue.mockRejectedValueOnce(new Error("boom")).mockResolvedValue(true);
+    await expect(recovery.sweep(NOW)).resolves.toMatchObject({ failed: 1, requeued: 1 });
     expect(log.warn).toHaveBeenCalledWith(
       expect.objectContaining({ payoutId: "p1" }),
       "payout_send_sweep_failed",
@@ -115,54 +125,42 @@ describe("PayoutSendRecovery.reconcile", () => {
     expect(listUnresolvedDisbursements).toHaveBeenCalledWith(new Date("2026-12-07T11:55:00Z"), 100);
   });
 
-  it("settles the payouts whose transfers it adopted or gave up on, and nothing else", async () => {
-    const { recovery, execute, reconcileTransfer } = setup({
-      unresolved: [row({ id: "d1", payoutId: "p1" }), row({ id: "d2", payoutId: "p2" })],
+  it("goes on with a payout once one of its transfers is found", async () => {
+    const { recovery, requeue } = setup({
+      unresolved: [row()],
+      reconcile: { change: "adopted", alert: false, overdue: false, payoutId: "p1" },
     });
-    reconcileTransfer
-      .mockResolvedValueOnce({ change: "adopted", alert: false, payoutId: "p1" })
-      .mockResolvedValueOnce({ change: "unchanged", alert: false, payoutId: "p2" });
-
-    await expect(recovery.reconcile(NOW)).resolves.toMatchObject({
-      checked: 2,
-      adopted: 1,
-      expired: 0,
-    });
-    expect(execute).toHaveBeenCalledTimes(1);
-    expect(execute).toHaveBeenCalledWith("p1");
+    await expect(recovery.reconcile(NOW)).resolves.toMatchObject({ adopted: 1 });
+    expect(requeue.requeue).toHaveBeenCalledWith("p1", { mark: false });
   });
 
-  it("settles the payout as it stands when a transfer was given up on, sending nothing", async () => {
-    const { recovery, execute, settleAsIs } = setup({
+  it("raises a transfer unknown for an hour, and marks it overdue after a day, never giving up on it", async () => {
+    const { recovery, alerts, requeue } = setup({
       unresolved: [row()],
-      reconcile: { change: "expired", alert: false, payoutId: "p1" },
+      reconcile: { change: "unchanged", alert: true, overdue: true, payoutId: "p1" },
     });
-    await expect(recovery.reconcile(NOW)).resolves.toMatchObject({ expired: 1 });
-    expect(settleAsIs).toHaveBeenCalledWith("p1");
-    expect(execute).not.toHaveBeenCalled();
-  });
-
-  it("raises a transfer still unresolved, with its amount and since when", async () => {
-    const { recovery, alerts } = setup({
-      unresolved: [row()],
-      reconcile: { change: "unchanged", alert: true, payoutId: "p1" },
-    });
-    await expect(recovery.reconcile(NOW)).resolves.toMatchObject({ alerted: 1 });
+    await expect(recovery.reconcile(NOW)).resolves.toMatchObject({ alerted: 1, overdue: 1 });
     expect(alerts.outcomeUnknown).toHaveBeenCalledWith({
       payoutId: "p1",
       disbursementId: "d1",
       amountMinor: 9_500,
+      currency: "GBP",
       since: new Date("2026-12-07T08:00:00Z"),
+      overdue: true,
     });
+    // Nothing found, so nothing is queued and nothing is treated as not sent.
+    expect(requeue.requeue).not.toHaveBeenCalled();
   });
 
-  it("leaves a pending transfer to the send, which resumes it under its own key", async () => {
-    const { recovery, execute, reconcileTransfer } = setup({
+  it("resumes a transfer written and never asked for through the send's own resume, not the whole payout", async () => {
+    const { recovery, resumePending, reconcileTransfer, requeue } = setup({
       unresolved: [row({ status: "pending" })],
+      resume: { change: "sent" },
     });
-    await recovery.reconcile(NOW);
+    await expect(recovery.reconcile(NOW)).resolves.toMatchObject({ resumed: 1 });
+    expect(resumePending).toHaveBeenCalledWith("d1", NOW);
     expect(reconcileTransfer).not.toHaveBeenCalled();
-    expect(execute).toHaveBeenCalledWith("p1");
+    expect(requeue.requeue).toHaveBeenCalledWith("p1", { mark: false });
   });
 
   it("goes on after one transfer fails", async () => {
@@ -171,7 +169,7 @@ describe("PayoutSendRecovery.reconcile", () => {
     });
     reconcileTransfer
       .mockRejectedValueOnce(new Error("boom"))
-      .mockResolvedValue({ change: "unchanged", alert: false, payoutId: "p1" });
+      .mockResolvedValue({ change: "unchanged", alert: false, overdue: false, payoutId: "p1" });
     await expect(recovery.reconcile(NOW)).resolves.toMatchObject({ failed: 1, checked: 2 });
     expect(log.warn).toHaveBeenCalled();
   });

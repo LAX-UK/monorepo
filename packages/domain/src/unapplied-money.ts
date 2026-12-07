@@ -130,6 +130,12 @@ export const UNAPPLIED_MONEY_REASONS = [
    * Stripe balance. Check the bank details with the seller.
    */
   "seller_bank_payout_failed",
+  /**
+   * Stripe reported a transfer to a seller that LAX had recorded as refused or never sent. The money
+   * has gone to the seller. Where another transfer is live for the same lot it was not recorded
+   * against the payout, and finance decides what to do about the second one.
+   */
+  "payout_late_transfer",
 ] as const;
 
 export type UnappliedMoneyReason = (typeof UNAPPLIED_MONEY_REASONS)[number];

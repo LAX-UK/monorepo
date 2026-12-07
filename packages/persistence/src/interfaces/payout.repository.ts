@@ -247,8 +247,9 @@ export interface IPayoutReadRepository {
   /** The payout as the freeze rule reads it, its row locked until the transaction ends. */
   findPayoutFreezeFacts(payoutId: string): Promise<PayoutFreezeRow | null>;
   /**
-   * Whether the payout has a Stripe transfer written by the one-transfer-per-sale send (not the
-   * single legacy row a payout paid before it carries).
+   * Whether the payout went through the one-transfer-per-sale send: pay was pressed on it, or it
+   * has a transfer that send wrote (not the single legacy row a payout paid before it carries).
+   * The single-transfer path refuses such a payout in every state.
    */
   hasLineTransfers(payoutId: string): Promise<boolean>;
   /** The payout's money movements, for the double-pay guard. */

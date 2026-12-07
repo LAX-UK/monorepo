@@ -764,6 +764,11 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   },
   "payment.requires_manual_review": { consumers: ["notification_fanout"] },
   "payout.clawback_required": { consumers: ["notification_fanout"] },
+  /**
+   * Pay was pressed (or the send was queued again): the worker sends the payout's transfers. The
+   * request that pressed pay has already returned.
+   */
+  "payout.send_requested": { consumers: ["payout_send"] },
   "payout.transfer_blocked": { consumers: ["notification_fanout"] },
   "payout.transfer_failed": { consumers: ["payout_transfer_failed_notify"] },
   "payout.transfer_initiated": { consumers: ["notification_fanout"] },

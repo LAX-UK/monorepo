@@ -15,7 +15,7 @@ const failed = {
 const AFTER_COOL_OFF = new Date("2026-11-08T10:05:00Z");
 
 function setup(
-  options: { found?: unknown; transfer?: unknown; now?: Date; disbursements?: unknown[] } = {},
+  options: { found?: unknown; transfer?: unknown; now?: Date; perLine?: boolean } = {},
 ) {
   const findById = vi
     .fn()
@@ -26,16 +26,14 @@ function setup(
     .mockResolvedValue(options.transfer ?? { ok: true, stripeTransferId: "tr_1" });
   const publish = vi.fn().mockResolvedValue(undefined);
   const request = vi.fn().mockResolvedValue({ ok: true });
-  const execute = vi.fn().mockResolvedValue({ state: "settled", message: "sent" });
   const service = new AdminFailedPayoutRetryService(
-    { findById } as never,
+    { findById, hasLineTransfers: vi.fn().mockResolvedValue(options.perLine ?? false) } as never,
     { initiateTransfer },
     { publish, withTx: vi.fn() },
-    { listStripeDisbursements: vi.fn().mockResolvedValue(options.disbursements ?? []) },
-    { request, execute },
+    { request },
     () => options.now ?? AFTER_COOL_OFF,
   );
-  return { service, initiateTransfer, publish, request, execute };
+  return { service, initiateTransfer, publish, request };
 }
 
 const REASON = "Seller fixed their bank details";
@@ -115,10 +113,8 @@ describe("AdminFailedPayoutRetryService", () => {
   });
 
   describe("a payout paid one transfer per sale", () => {
-    const perLine = [{ legacy: false }];
-
     it("sends only what is left through the send service, never the whole net again", async () => {
-      const { service, initiateTransfer, request, execute } = setup({ disbursements: perLine });
+      const { service, initiateTransfer, request } = setup({ perLine: true });
 
       const outcome = await service.retry("staff-1", "payout-1", REASON);
 
@@ -127,47 +123,42 @@ describe("AdminFailedPayoutRetryService", () => {
         payoutId: "payout-1",
         actorUserId: "staff-1",
         retry: true,
+        expectedNetAmount: failed.netAmount,
       });
-      expect(execute).toHaveBeenCalledWith("payout-1");
       expect(initiateTransfer).not.toHaveBeenCalled();
     });
 
-    it("still uses the single transfer for a payout whose only row is the legacy one", async () => {
-      const { service, initiateTransfer, request } = setup({ disbursements: [{ legacy: true }] });
+    it("sends a payout that failed before any transfer was written through the send service too", async () => {
+      // A refused figure, no account or nothing to pay fails the payout with no transfer row at all.
+      const { service, initiateTransfer, request } = setup({ perLine: true });
+      await service.retry("staff-1", "payout-1", REASON);
+      expect(request).toHaveBeenCalledOnce();
+      expect(initiateTransfer).not.toHaveBeenCalled();
+    });
+
+    it("still uses the single transfer for a payout from before the send, or with a legacy transfer", async () => {
+      const { service, initiateTransfer, request } = setup();
       await service.retry("staff-1", "payout-1", REASON);
       expect(initiateTransfer).toHaveBeenCalledTimes(1);
       expect(request).not.toHaveBeenCalled();
     });
 
-    it("returns why the send service turned the retry away, sending nothing", async () => {
-      const { service, execute, request } = setup({ disbursements: perLine });
+    it("returns why the send service turned the retry away", async () => {
+      const { service, request } = setup({ perLine: true });
       request.mockResolvedValueOnce({ ok: false, reason: "guard_refused", message: "In flight" });
       await expect(service.retry("staff-1", "payout-1", REASON)).resolves.toEqual({
         ok: false,
         reason: "guard_refused",
         message: "In flight",
       });
-      expect(execute).not.toHaveBeenCalled();
     });
 
-    it("does not report success when a transfer is still unconfirmed", async () => {
-      const { service, execute } = setup({ disbursements: perLine });
-      execute.mockResolvedValueOnce({ state: "waiting", reason: "transfers_in_flight" });
+    it("answers at once with the payout as it now stands: the worker sends it", async () => {
+      const { service } = setup({ perLine: true });
       await expect(service.retry("staff-1", "payout-1", REASON)).resolves.toMatchObject({
-        ok: false,
-        reason: "outcome_unknown",
+        ok: true,
+        payout: { status: "in_transit" },
       });
-    });
-
-    it("says the payout is still part-sent when a transfer is refused again", async () => {
-      const { service } = setup({ disbursements: perLine });
-      // The payout is read back as failed after the send.
-      const findById = (service as unknown as { payouts: { findById: ReturnType<typeof vi.fn> } })
-        .payouts.findById;
-      findById.mockReset();
-      findById.mockResolvedValueOnce(failed).mockResolvedValue({ ...failed, status: "failed" });
-      const outcome = await service.retry("staff-1", "payout-1", REASON);
-      expect(outcome).toMatchObject({ ok: false, reason: "partly_sent" });
     });
   });
 

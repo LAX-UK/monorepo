@@ -9,6 +9,8 @@ export const sendNowPreviewSchema = z.discriminatedUnion("eligible", [
     currency: z.string(),
     /** "Stripe account ending 4821"; the account id itself never reaches the browser. */
     destination: z.string(),
+    /** How many transfers pay it: one per sale. */
+    transfers: z.number().int().positive(),
   }),
   z.object({ eligible: z.literal(false), code: z.string(), message: z.string() }),
 ]);
@@ -25,7 +27,10 @@ export const SEND_NOW_CHECKING = "Checking whether this payout can be sent…";
 export const SEND_NOW_UNREACHABLE =
   "We couldn't check whether this payout can be sent. Close the panel and open it again.";
 
-export const SEND_NOW_METHOD = "Stripe · one transfer per sale, each from its buyer's payment";
+/** "3 transfers, each from its buyer's payment". */
+export function sendNowMethod(transfers: number): string {
+  return `${transfers} ${transfers === 1 ? "transfer" : "transfers"}, each from its buyer's payment`;
+}
 export const SEND_NOW_WARNING = "Money that has left can only come back by reversing a transfer.";
 
 export function sendNowTitle(net: string, seller: string): string {

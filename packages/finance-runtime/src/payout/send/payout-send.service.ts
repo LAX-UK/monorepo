@@ -1,5 +1,8 @@
 import type { Database } from "@auction/db";
 import {
+  OUTCOME_UNKNOWN_MESSAGE,
+  PAID_OUTSIDE_STRIPE_MESSAGE,
+  PENDING_STALE_AFTER_MS,
   type PlanRefusalCode,
   type PlannedTransfer,
   type TransferPlan,
@@ -121,11 +124,16 @@ const UNREACHABLE = "Stripe didn't answer; nothing was sent. Try again.";
 
 /** What asking Stripe again about one unknown transfer changed. */
 export type ReconcileResult = {
-  change: "adopted" | "expired" | "unchanged";
-  /** A person should be told: it has been unresolved too long, or cannot be looked up. */
+  change: "adopted" | "unchanged";
+  /** A person should be told: it has been unresolved for an hour, or cannot be looked up. */
   alert: boolean;
+  /** Unknown for a day: its payout is marked as needing attention and stays `sending`. */
+  overdue: boolean;
   payoutId: string | null;
 };
+
+/** What resuming one transfer nobody answered changed. */
+export type ResumeResult = { change: "adopted" | "sent" | "held" | "unchanged" };
 
 class ChargeLookupFailed extends Error {}
 
@@ -245,7 +253,7 @@ export class PayoutSendService {
       return {
         ok: false,
         refusal: {
-          code: "nothing_to_pay",
+          code: "totals_differ",
           message:
             "This payout's figures don't add up to what its lines come to. Check it before paying.",
         },
@@ -321,7 +329,11 @@ export class PayoutSendService {
         message: "There is nothing left to send on this payout.",
       };
     }
-    const unsentLineIds = plan.toSend.map((transfer) => transfer.lineId);
+    // The extra payment counts as something left to send, so a retry of only that is allowed.
+    const unsentLineIds = [
+      ...plan.toSend.map((transfer) => transfer.lineId),
+      ...(plan.extraToSendMinor > 0 ? [EXTRA_TARGET] : []),
+    ];
     return await this.moveToSending(input, ctx, startStatus, unsentLineIds, plan);
   }
 
@@ -357,7 +369,7 @@ export class PayoutSendService {
         return {
           ok: false,
           reason: "paid_outside_stripe",
-          message: "Buyer paid outside Stripe — pay this seller by bank transfer",
+          message: PAID_OUTSIDE_STRIPE_MESSAGE,
         };
       }
       const freeze = await r.findPayoutFreezeFacts(locked.id);
@@ -428,23 +440,27 @@ export class PayoutSendService {
   // --- sending -------------------------------------------------------------------------------
 
   /**
-   * Sends every transfer the payout still needs, then settles it. Safe to call again at any time,
-   * by anyone: a transfer already written is resumed under its own key, one that exists is found
-   * and kept, and nothing is created twice.
+   * Sends every transfer the payout still needs, then settles it. Run by the worker when pay is
+   * pressed (the `payout.send_requested` event) and again when it is re-queued. Safe to call again
+   * at any time, by anyone: a transfer already written is resumed under its own key, one that exists
+   * is found and kept, and nothing is created twice.
    */
   async execute(payoutId: string): Promise<SendExecution> {
     const stripe = this.stripe;
     if (!stripe) return { state: "waiting", reason: "stripe_not_configured" };
+    // Lots held mid-send, in the words staff read ("dispute opened on lot 27").
+    const heldNotes: string[] = [];
     // A line held mid-send changes the figures of the lines not yet sent: plan again. Each pass
     // either sends everything or holds a lot, so the number of passes is bounded by the lines.
     for (let pass = 0; pass < 200; pass += 1) {
       const ctx = await this.readContext(payoutId);
       if (!ctx || ctx.payout.status !== "sending") return { state: "not_sending" };
       if (!ctx.accountId) {
-        return await this.settle(ctx, { planRefusal: NO_ACCOUNT, planned: [] });
+        return await this.settle(ctx, { planRefusal: NO_ACCOUNT, planned: [], heldNotes });
       }
-      const resolved = await this.resolveWhatIsInFlight(stripe, ctx);
+      const resolved = await this.resolveWhatIsInFlight(stripe, ctx, heldNotes);
       if (resolved === "unreachable") return { state: "waiting", reason: "stripe_unreachable" };
+      if (resolved === "replan") continue;
       let plan: TransferPlan;
       try {
         plan = await this.planFor(stripe, ctx, { freeRefused: false });
@@ -454,21 +470,27 @@ export class PayoutSendService {
         throw error;
       }
       if (!plan.ok) {
-        return await this.settle(ctx, { planRefusal: plan.refusal.message, planned: [] });
+        return await this.settle(ctx, {
+          planRefusal: plan.refusal.message,
+          planned: [],
+          heldNotes,
+        });
       }
-      let held = false;
+      let replan = false;
       for (const transfer of plan.toSend) {
-        const outcome = await this.sendLine(stripe, ctx, transfer);
-        if (outcome === "held") {
-          held = true;
+        const step = await this.sendLine(stripe, ctx, transfer);
+        if (step.outcome === "held") {
+          if (step.note) heldNotes.push(step.note);
+          replan = true;
           break;
         }
-        if (outcome === "stop") return { state: "waiting", reason: "stopped" };
+        if (step.outcome === "stop") return { state: "waiting", reason: "stopped" };
       }
-      if (held) continue;
+      if (replan) continue;
       if (plan.extraToSendMinor > 0) {
-        const outcome = await this.sendExtra(stripe, ctx, plan.extraToSendMinor);
-        if (outcome === "stop") return { state: "waiting", reason: "stopped" };
+        const step = await this.sendExtra(stripe, ctx, plan.extraToSendMinor);
+        if (step.outcome === "held") continue;
+        if (step.outcome === "stop") return { state: "waiting", reason: "stopped" };
       }
       const after = await this.readContext(payoutId);
       if (!after || after.payout.status !== "sending") return { state: "not_sending" };
@@ -478,34 +500,37 @@ export class PayoutSendService {
         ...plan.toSend.map((transfer) => transfer.lineId),
         ...(plan.extraToSendMinor > 0 ? [EXTRA_TARGET] : []),
       ];
-      return await this.settle(after, { planRefusal: null, planned });
+      return await this.settle(after, { planRefusal: null, planned, heldNotes });
     }
     return { state: "waiting", reason: "too_many_passes" };
   }
 
   /**
    * Looks again at what Stripe holds for a transfer that was written but not answered. A row left
-   * `pending` by a pass that died is sent under its own key; one whose outcome was unknown is only
-   * looked up: finding the transfer settles it, finding nothing proves nothing.
+   * `pending` by a pass that died is resumed under its own key (after a re-check of its lot when it
+   * is old); one whose outcome was unknown is only looked up: finding the transfer settles it,
+   * finding nothing proves nothing.
    */
   private async resolveWhatIsInFlight(
     stripe: Stripe,
     ctx: SendContext,
-  ): Promise<"done" | "unreachable"> {
+    heldNotes: string[],
+  ): Promise<"done" | "unreachable" | "replan"> {
     if (!ctx.accountId) return "done";
     for (const row of liveTransfers(ctx.disbursements)) {
-      const input = {
-        disbursement: row,
-        legalEntityId: ctx.payout.legalEntityId,
-        destinationAccountId: ctx.accountId,
-        currency: ctx.payout.currency,
-      };
       if (row.status === "pending") {
-        const result = await runTransferStep(stripe, input, this.deps.retry);
-        if (result.kind === "lookup_failed") return "unreachable";
-        await this.record(ctx.payout.legalEntityId, row, result);
+        const result = await this.resumePendingRow(stripe, ctx, row, new Date());
+        if (result.kind === "unreachable") return "unreachable";
+        if (result.kind === "held") {
+          if (result.note) heldNotes.push(result.note);
+          return "replan";
+        }
       } else if (row.status === "outcome_unknown") {
-        const found = await lookUpUnknownTransfer(stripe, input, this.deps.retry);
+        const found = await lookUpUnknownTransfer(
+          stripe,
+          this.stepInput(ctx, row),
+          this.deps.retry,
+        );
         if (found.kind === "found") {
           await this.record(ctx.payout.legalEntityId, row, {
             kind: "created",
@@ -518,37 +543,177 @@ export class PayoutSendService {
     return "done";
   }
 
+  private stepInput(ctx: Pick<SendContext, "payout" | "accountId">, row: SendDisbursement) {
+    return {
+      disbursement: row,
+      legalEntityId: ctx.payout.legalEntityId,
+      destinationAccountId: ctx.accountId as string,
+      currency: ctx.payout.currency,
+    };
+  }
+
+  /**
+   * A transfer written and never answered. Stripe is asked what it holds; a transfer found is
+   * recorded. When it holds nothing and the row is five minutes old or more (its job died, so the
+   * lot may have changed meanwhile) the lot is checked again under the payment, the seller's slot and
+   * the payout before the transfer is created: with a dispute or buyer refund open, the row is
+   * settled as not sent and the lot is held for the next payout instead.
+   */
+  private async resumePendingRow(
+    stripe: Stripe,
+    ctx: SendContext,
+    row: SendDisbursement,
+    now: Date,
+  ): Promise<
+    | { kind: "adopted" | "sent" | "unchanged" | "unreachable" }
+    | { kind: "held"; note: string | null }
+  > {
+    if (!ctx.accountId) return { kind: "unchanged" };
+    const input = this.stepInput(ctx, row);
+    const lookup = await lookUpUnknownTransfer(stripe, input, this.deps.retry);
+    if (lookup.kind === "lookup_failed") return { kind: "unreachable" };
+    if (lookup.kind === "found") {
+      await this.record(ctx.payout.legalEntityId, row, {
+        kind: "created",
+        transferId: lookup.transferId,
+        adopted: true,
+      });
+      return { kind: "adopted" };
+    }
+    if (lookup.kind === "blocked") {
+      await this.record(ctx.payout.legalEntityId, row, {
+        kind: "unknown",
+        cause: "blocked",
+        message: lookup.message,
+      });
+      return { kind: "unchanged" };
+    }
+    const old = now.getTime() - row.createdAt.getTime() >= PENDING_STALE_AFTER_MS;
+    const paymentId = ctx.lines.find((line) => line.id === row.lineId)?.paymentId ?? null;
+    if (old && paymentId) {
+      const held = await this.holdUnsentRow(ctx, row, paymentId);
+      if (held.kind === "held") return held;
+      if (held.kind === "resolved") return { kind: "unchanged" };
+    }
+    const result = await runTransferStep(stripe, input, this.deps.retry);
+    if (result.kind === "lookup_failed") return { kind: "unreachable" };
+    await this.record(ctx.payout.legalEntityId, row, result);
+    return { kind: "sent" };
+  }
+
+  /**
+   * Under the payment, the seller's slot and the payout row: when the lot has a dispute or buyer
+   * refund open, settles the never-asked-for row as not sent and holds the lot. `resolved`: another
+   * pass already answered the row.
+   */
+  private async holdUnsentRow(
+    ctx: SendContext,
+    row: SendDisbursement,
+    paymentId: string,
+  ): Promise<{ kind: "clear" | "resolved" } | { kind: "held"; note: string | null }> {
+    return await this.deps.runner.runInTransaction(async (tx) => {
+      const r = this.deps.payoutRepoForTx(tx);
+      const s = this.deps.sendRepoForTx(tx);
+      await r.lockPayment(paymentId);
+      await r.lockOpenPayoutSlot(ctx.payout.legalEntityId);
+      const locked = await r.findByIdForUpdate(ctx.payout.id);
+      if (!locked || locked.status !== "sending") return { kind: "resolved" } as const;
+      const current = await s.findDisbursement(row.id);
+      if (!current || current.status !== "pending") return { kind: "resolved" } as const;
+      const facts = await r.findPaymentOpenFacts(paymentId);
+      if (!facts.disputeOpen && !facts.refundOpen) return { kind: "clear" } as const;
+      const settled = await s.settleDisbursement(row.id, ["pending"], {
+        status: "failed",
+        failureReason: transferFailureReason({
+          outcomeUnknown: false,
+          errorCode: "not_sent",
+          errorMessage: "Not sent: the lot was held before the transfer was made",
+        }),
+      });
+      if (!settled) return { kind: "resolved" } as const;
+      const note = await this.holdLot(tx, r, ctx, paymentId, row.lineId, locked, facts);
+      return { kind: "held", note } as const;
+    });
+  }
+
+  /** Holds the lot's lines for the seller's next payout and says so; the figures are worked again. */
+  private async holdLot(
+    tx: Database,
+    r: IPayoutRepository,
+    ctx: Pick<SendContext, "payout" | "lotLabelOfPayment">,
+    paymentId: string,
+    lineId: string | null,
+    locked: Payout,
+    facts: { disputeOpen: boolean; refundOpen: boolean },
+  ): Promise<string | null> {
+    const payoutId = ctx.payout.id;
+    const label = ctx.lotLabelOfPayment.get(paymentId) ?? "a lot";
+    const note = facts.disputeOpen
+      ? `dispute opened on ${label}`
+      : `buyer refund in progress on ${label}`;
+    const lineIds = await r.holdLinesOfPayment({
+      payoutId,
+      paymentId,
+      legalEntityId: ctx.payout.legalEntityId,
+      cause: facts.disputeOpen ? "dispute" : "refund",
+      reason: facts.disputeOpen
+        ? "A dispute opened on this lot while the payout was being paid"
+        : "A buyer refund is in progress on this lot",
+    });
+    if (lineIds.length === 0) return null;
+    const after = await recomputePayoutTotals(r, payoutId);
+    await this.deps.events.withTx(tx).publish({
+      aggregateType: "payout",
+      aggregateId: payoutId,
+      eventType: "payout.line_deferred",
+      payload: {
+        lineId,
+        paymentId,
+        movedLineIds: lineIds,
+        reason: note,
+        netBefore: locked.netAmount,
+        netAfter: after.netAmount,
+        system: true,
+      },
+      actorUserId: null,
+      actingLegalEntityId: ctx.payout.legalEntityId,
+    });
+    this.metrics.record("payout_send_line_held");
+    return note;
+  }
+
   private async sendLine(
     stripe: Stripe,
     ctx: SendContext,
     transfer: PlannedTransfer,
-  ): Promise<"sent" | "held" | "skipped" | "stop"> {
+  ): Promise<{ outcome: "sent" | "held" | "skipped" | "stop"; note?: string | null }> {
     const line = ctx.lines.find((candidate) => candidate.id === transfer.lineId);
-    if (!line?.paymentId) return "skipped";
+    if (!line?.paymentId) return { outcome: "skipped" };
     const prepared = await this.writePending(ctx, {
       lineId: transfer.lineId,
       paymentId: line.paymentId,
       amountMinor: transfer.amountMinor,
       chargeId: transfer.chargeId,
     });
-    if (prepared.kind !== "row") return prepared.kind;
-    return await this.askStripe(stripe, ctx, prepared.row);
+    if (prepared.kind === "held") return { outcome: "held", note: prepared.note };
+    if (prepared.kind !== "row") return { outcome: prepared.kind };
+    return { outcome: await this.askStripe(stripe, ctx, prepared.row) };
   }
 
   private async sendExtra(
     stripe: Stripe,
     ctx: SendContext,
     amountMinor: number,
-  ): Promise<"sent" | "skipped" | "stop"> {
+  ): Promise<{ outcome: "sent" | "held" | "skipped" | "stop" }> {
     const prepared = await this.writePending(ctx, {
       lineId: null,
       paymentId: null,
       amountMinor,
       chargeId: null,
     });
-    if (prepared.kind === "held") return "skipped";
-    if (prepared.kind !== "row") return prepared.kind;
-    return await this.askStripe(stripe, ctx, prepared.row);
+    if (prepared.kind === "held") return { outcome: "held" };
+    if (prepared.kind !== "row") return { outcome: prepared.kind };
+    return { outcome: await this.askStripe(stripe, ctx, prepared.row) };
   }
 
   private async askStripe(
@@ -557,16 +722,7 @@ export class PayoutSendService {
     row: SendDisbursement,
   ): Promise<"sent" | "stop"> {
     if (!ctx.accountId) return "stop";
-    const result = await runTransferStep(
-      stripe,
-      {
-        disbursement: row,
-        legalEntityId: ctx.payout.legalEntityId,
-        destinationAccountId: ctx.accountId,
-        currency: ctx.payout.currency,
-      },
-      this.deps.retry,
-    );
+    const result = await runTransferStep(stripe, this.stepInput(ctx, row), this.deps.retry);
     if (result.kind === "lookup_failed") return "stop";
     await this.record(ctx.payout.legalEntityId, row, result);
     return "sent";
@@ -574,8 +730,13 @@ export class PayoutSendService {
 
   /**
    * Step (a): under the payment, the seller's slot and the payout row, checks the line once more
-   * and writes the transfer as `pending`. A line whose payment has a dispute or buyer refund open
-   * since the press is held for the next payout instead.
+   * and writes the transfer as `pending`:
+   * - a line that already has a live transfer is left alone, never held, whatever its lot now says;
+   * - when the payout's figures are no longer the ones this send planned from (a lot was held or
+   *   moved meanwhile) nothing is written: the send plans again;
+   * - a line whose payment has a dispute or buyer refund open since the press is held for the next
+   *   payout instead;
+   * - the extra payment is written only while every approval it was planned from still stands.
    */
   private async writePending(
     ctx: SendContext,
@@ -585,7 +746,11 @@ export class PayoutSendService {
       amountMinor: number;
       chargeId: string | null;
     },
-  ): Promise<{ kind: "row"; row: SendDisbursement } | { kind: "held" | "skipped" | "stop" }> {
+  ): Promise<
+    | { kind: "row"; row: SendDisbursement }
+    | { kind: "held"; note: string | null }
+    | { kind: "skipped" | "stop" }
+  > {
     return await this.deps.runner.runInTransaction(async (tx) => {
       const r = this.deps.payoutRepoForTx(tx);
       const s = this.deps.sendRepoForTx(tx);
@@ -595,45 +760,32 @@ export class PayoutSendService {
       await r.lockOpenPayoutSlot(ctx.payout.legalEntityId);
       const locked = await r.findByIdForUpdate(payoutId);
       if (!locked || locked.status !== "sending") return { kind: "stop" } as const;
+      const rows = await s.listStripeDisbursements(payoutId);
+      const mine = rows.filter((row) => !row.legacy && row.lineId === target.lineId);
+      if (mine.some((row) => row.status !== "failed")) return { kind: "skipped" } as const;
+      if (minorOfAmount(locked.netAmount) !== minorOfAmount(ctx.payout.netAmount)) {
+        return { kind: "held", note: null } as const;
+      }
       if (target.paymentId) {
         const facts = await r.findPaymentOpenFacts(target.paymentId);
         if (facts.disputeOpen || facts.refundOpen) {
-          const reason = facts.disputeOpen
-            ? "A dispute opened on this lot while the payout was being paid"
-            : "A buyer refund is in progress on this lot";
-          const lineIds = await r.holdLinesOfPayment({
-            payoutId,
-            paymentId: target.paymentId,
-            legalEntityId: ctx.payout.legalEntityId,
-            cause: facts.disputeOpen ? "dispute" : "refund",
-            reason,
-          });
-          if (lineIds.length === 0) return { kind: "skipped" } as const;
-          const after = await recomputePayoutTotals(r, payoutId);
-          await this.deps.events.withTx(tx).publish({
-            aggregateType: "payout",
-            aggregateId: payoutId,
-            eventType: "payout.line_deferred",
-            payload: {
-              lineId: target.lineId,
-              paymentId: target.paymentId,
-              movedLineIds: lineIds,
-              reason,
-              netBefore: locked.netAmount,
-              netAfter: after.netAmount,
-              system: true,
-            },
-            actorUserId: null,
-            actingLegalEntityId: ctx.payout.legalEntityId,
-          });
-          this.metrics.record("payout_send_line_held");
-          return { kind: "held" } as const;
+          const note = await this.holdLot(
+            tx,
+            r,
+            ctx,
+            target.paymentId,
+            target.lineId,
+            locked,
+            facts,
+          );
+          return note === null ? ({ kind: "skipped" } as const) : ({ kind: "held", note } as const);
+        }
+      } else {
+        const approved = await s.listApprovedLineIds(payoutId);
+        for (const id of ctx.approvedLineIds) {
+          if (!approved.has(id)) return { kind: "held", note: null } as const;
         }
       }
-      const rows = await s.listStripeDisbursements(payoutId);
-      const mine = rows.filter((row) => !row.legacy && row.lineId === target.lineId);
-      const live = mine.find((row) => row.status !== "failed");
-      if (live) return { kind: "skipped" } as const;
       const attempt = mine.reduce((max, row) => Math.max(max, row.attempt), 0) + 1;
       const idempotencyKey = target.lineId
         ? lineTransferKey({
@@ -735,50 +887,34 @@ export class PayoutSendService {
     });
   }
 
-  /**
-   * Settles the payout from its transfers as they stand, sending nothing. Used after a transfer was
-   * given up on: the payout then ends `failed` with what was sent, and staff send the rest.
-   */
-  async settleAsIs(payoutId: string): Promise<SendExecution> {
-    const ctx = await this.readContext(payoutId);
-    if (!ctx || ctx.payout.status !== "sending") return { state: "not_sending" };
-    return await this.settle(ctx, { planRefusal: null, planned: [] });
-  }
-
-  // --- reconciling a transfer whose outcome is unknown -----------------------------------------------
+  // --- reconciling transfers nobody answered -------------------------------------------------------
 
   /**
    * Asks Stripe again about one transfer whose outcome was unknown. Found: it is recorded as
-   * created. Not found for a full period: it is recorded as not sent, so the line can be sent again
-   * under a new key. Anything else changes nothing; `alert` says a person should be told.
+   * created. Nothing found proves nothing, so the transfer is never given up on: after an hour it is
+   * raised (`alert`), and after a day it is raised again and its payout is marked as needing
+   * attention, staying `sending` with the transfer unknown until a person checks it with Stripe.
    */
   async reconcileTransfer(disbursementId: string, now: Date): Promise<ReconcileResult> {
     const stripe = this.stripe;
-    if (!stripe) return { change: "unchanged", alert: false, payoutId: null };
+    if (!stripe) return { change: "unchanged", alert: false, overdue: false, payoutId: null };
     const row = await this.deps.sendRepo.findDisbursement(disbursementId);
     if (!row || row.status !== "outcome_unknown") {
-      return { change: "unchanged", alert: false, payoutId: row?.payoutId ?? null };
+      return { change: "unchanged", alert: false, overdue: false, payoutId: row?.payoutId ?? null };
     }
     const payout = await this.deps.payoutRepo.findById(row.payoutId);
     const entity = payout
       ? await this.deps.connectRepo.findLegalEntityById(payout.legalEntityId)
       : null;
     if (!payout || !entity?.stripeConnectAccountId) {
-      return { change: "unchanged", alert: true, payoutId: row.payoutId };
+      return { change: "unchanged", alert: true, overdue: false, payoutId: row.payoutId };
     }
     const lookup = await lookUpUnknownTransfer(
       stripe,
-      {
-        disbursement: row,
-        legalEntityId: payout.legalEntityId,
-        destinationAccountId: entity.stripeConnectAccountId,
-        currency: payout.currency,
-      },
+      this.stepInput({ payout, accountId: entity.stripeConnectAccountId }, row),
       this.deps.retry,
     );
     const judgement = judgeUnresolvedTransfer({
-      status: "outcome_unknown",
-      // Unknown since the answer was lost, which is when the row last changed, not when it was written.
       unresolvedSince: row.updatedAt,
       lookup: lookup.kind,
       now,
@@ -789,18 +925,52 @@ export class PayoutSendService {
         transferId: lookup.transferId,
         adopted: true,
       });
-      return { change: "adopted", alert: false, payoutId: row.payoutId };
+      return { change: "adopted", alert: false, overdue: false, payoutId: row.payoutId };
     }
-    if (judgement.expire) {
-      await this.record(payout.legalEntityId, row, {
-        kind: "refused",
-        code: "not_found_after_24h",
-        message: "Stripe holds no transfer for this line a full day after it was asked for",
-        balanceInsufficient: false,
+    if (judgement.needsAttention) await this.markNeedsAttention(payout);
+    return {
+      change: "unchanged",
+      alert: judgement.alert,
+      overdue: judgement.needsAttention,
+      payoutId: row.payoutId,
+    };
+  }
+
+  /** Notes on a payout still `sending` that a transfer has been unknown for a day. */
+  private async markNeedsAttention(payout: Payout): Promise<void> {
+    const reason = transferFailureReason({
+      outcomeUnknown: true,
+      errorCode: "unconfirmed_for_a_day",
+      errorMessage: OUTCOME_UNKNOWN_MESSAGE,
+    });
+    if (payout.failureReason === reason) return;
+    await this.deps.runner.runInTransaction(async (tx) => {
+      const r = this.deps.payoutRepoForTx(tx);
+      // Writing `sending` again leaves the send's clock alone.
+      await r.updateStatusIfCurrent(payout.id, "sending", {
+        status: "sending",
+        failureReason: reason,
       });
-      return { change: "expired", alert: false, payoutId: row.payoutId };
-    }
-    return { change: "unchanged", alert: judgement.alert, payoutId: row.payoutId };
+    });
+  }
+
+  /**
+   * A transfer written and never answered, resumed by the reconcile step: looked up in Stripe,
+   * re-checked against its lot when old, and created under its own key when Stripe holds nothing.
+   * Only rows the reconcile owns (pending or unknown) are touched; the payout's other lines are the
+   * send's.
+   */
+  async resumePending(disbursementId: string, now: Date): Promise<ResumeResult> {
+    const stripe = this.stripe;
+    if (!stripe) return { change: "unchanged" };
+    const row = await this.deps.sendRepo.findDisbursement(disbursementId);
+    if (!row || row.status !== "pending") return { change: "unchanged" };
+    const ctx = await this.readContext(row.payoutId);
+    if (!ctx || ctx.payout.status !== "sending" || !ctx.accountId) return { change: "unchanged" };
+    const result = await this.resumePendingRow(stripe, ctx, row, now);
+    return result.kind === "unreachable" || result.kind === "unchanged"
+      ? { change: "unchanged" }
+      : { change: result.kind };
   }
 
   // --- settling the payout -------------------------------------------------------------------------
@@ -808,7 +978,7 @@ export class PayoutSendService {
   /** The last transaction: the payout takes the status its transfers give it. */
   private async settle(
     seen: SendContext,
-    input: { planRefusal: string | null; planned: string[] },
+    input: { planRefusal: string | null; planned: string[]; heldNotes: string[] },
   ): Promise<SendExecution> {
     const { runner } = this.deps;
     const result = await runner.runInTransaction(async (tx): Promise<SendExecution> => {
@@ -817,7 +987,11 @@ export class PayoutSendService {
       await r.lockOpenPayoutSlot(seen.payout.legalEntityId);
       const locked = await r.findByIdForUpdate(seen.payout.id);
       if (!locked || locked.status !== "sending") return { state: "not_sending" };
-      const rows = (await s.listStripeDisbursements(locked.id)).filter((row) => !row.legacy);
+      // Transfers of lots that left the payout (held, or never sent) are no part of what it sent.
+      const onPayout = new Set((await r.listLines(locked.id)).map((line) => line.id));
+      const rows = (await s.listStripeDisbursements(locked.id)).filter(
+        (row) => !row.legacy && (row.lineId === null || onPayout.has(row.lineId)),
+      );
       const outcome = settleSendOutcome({
         netMinor: minorOfAmount(locked.netAmount),
         transfers: rows.map((row) => ({
@@ -836,6 +1010,11 @@ export class PayoutSendService {
         return { state: "waiting", reason: "transfers_in_flight" };
       }
       const events = this.deps.events.withTx(tx);
+      const heldWords =
+        input.heldNotes.length === 0
+          ? ""
+          : ` · ${input.heldNotes.length} ${input.heldNotes.length === 1 ? "lot" : "lots"} held: ${input.heldNotes.join("; ")}`;
+      const message = `${outcome.message}${heldWords}`;
       if (outcome.status === "failed") {
         const moved = await r.updateStatusIfCurrent(locked.id, "sending", {
           status: "failed",
@@ -843,7 +1022,7 @@ export class PayoutSendService {
           failureReason: transferFailureReason({
             outcomeUnknown: false,
             errorCode: outcome.firstFailureCode ?? "partial_send",
-            errorMessage: outcome.message,
+            errorMessage: message,
           }),
         });
         if (!moved) return { state: "not_sending" };
@@ -854,14 +1033,14 @@ export class PayoutSendService {
           payload: {
             legalEntityId: moved.legalEntityId,
             stripeErrorCode: outcome.firstFailureCode ?? "partial_send",
-            stripeErrorMessage: outcome.message,
+            stripeErrorMessage: message,
             amountCents: minorOfAmount(moved.netAmount),
             currency: moved.currency,
           },
           actorUserId: null,
           actingLegalEntityId: moved.legalEntityId,
         });
-        return { state: "settled", payout: moved, message: outcome.message };
+        return { state: "settled", payout: moved, message };
       }
       const moved = await r.updateStatusIfCurrent(locked.id, "sending", {
         status: "in_transit",
@@ -885,7 +1064,7 @@ export class PayoutSendService {
       });
       // Stripe may have confirmed every transfer before the payout got here.
       const paid = await settlePaidIfConfirmed({ r, s, events, payoutId: moved.id });
-      return { state: "settled", payout: paid ?? moved, message: outcome.message };
+      return { state: "settled", payout: paid ?? moved, message };
     });
     return result;
   }

@@ -23,7 +23,7 @@ import {
 import { PayoutNotFoundError } from "../interfaces/payout.js";
 
 /** What Send now needs of the send service: press pay, then send. */
-export type IPayoutSender = Pick<PayoutSendService, "request" | "execute">;
+export type IPayoutSender = Pick<PayoutSendService, "request">;
 
 /** What the dialog and the Send now button are told about one payout. */
 export type SendNowPreview =
@@ -34,6 +34,8 @@ export type SendNowPreview =
       currency: string;
       /** "Stripe account ending 4821"; the account id itself never leaves the API. */
       destination: string;
+      /** How many transfers pay it: one per sale, each from its buyer's payment. */
+      transfers: number;
     }
   | { eligible: false; code: SendNowRefusalCode; message: string };
 
@@ -49,7 +51,6 @@ export type SendNowRefusalReason =
   | "internal_misconfiguration"
   | "outcome_unknown"
   | "source_lookup_failed"
-  | "partly_sent"
   | "charge_too_small"
   | "unapproved_extra"
   | "nothing_to_send"
@@ -94,13 +95,6 @@ const REQUEST_REASONS: Record<string, SendNowRefusalReason> = {
   totals_differ: "internal_misconfiguration",
   sent_more_than_owed: "internal_misconfiguration",
   guard_refused: "already_in_flight",
-};
-
-/** Stripe did not say whether a transfer exists. */
-const OUTCOME_UNKNOWN = {
-  reason: "outcome_unknown" as const,
-  message:
-    "We couldn't confirm every transfer with Stripe. Check the payout in Stripe, and don't pay it another way until it's settled.",
 };
 
 /** "Already being paid by Sam Reid."; the name is the one the claim recorded, when it has one. */
@@ -169,7 +163,9 @@ export class AdminPayoutSendNowService {
   /** The shared rule over the facts read now; on success, the seller's Stripe account too. */
   private async decide(
     payout: Payout,
-  ): Promise<{ ok: true; accountId: string } | { ok: false; refusal: SendNowRefusal }> {
+  ): Promise<
+    { ok: true; accountId: string; sales: number } | { ok: false; refusal: SendNowRefusal }
+  > {
     const [lines, paidOutsideStripe, entity, approvedLineIds] = await Promise.all([
       this.payouts.listLines(payout.id),
       this.payouts.hasLinePaidOutsideStripe(payout.id),
@@ -185,7 +181,9 @@ export class AdminPayoutSendNowService {
     });
     const accountId = entity?.stripeConnectAccountId;
     // `evaluateSendNow` refuses a seller with no account, so a pass always has one.
-    return decision.ok && accountId ? { ok: true, accountId } : refusalOf(decision);
+    return decision.ok && accountId
+      ? { ok: true, accountId, sales: lines.filter((line) => line.kind === "sale").length }
+      : refusalOf(decision);
   }
 
   /** Whether the payout can be sent now, and what the confirm dialog shows about where it goes. */
@@ -199,6 +197,7 @@ export class AdminPayoutSendNowService {
       netAmount: payout.netAmount,
       currency: payout.currency,
       destination: destinationLabel(decision.accountId),
+      transfers: decision.sales,
     };
   }
 
@@ -255,15 +254,11 @@ export class AdminPayoutSendNowService {
         await this.recordRefusal(actorUserId, payout, refusal);
         return { ok: false, ...refusal };
       }
-      // Pay is pressed: from here the payout is `sending`, and whatever happens it is not paid again.
+      // Pay is pressed: the payout is `sending` and the worker sends it from the event the press
+      // wrote. This returns at once; whatever happens next it is not paid again.
       sent = true;
-      const execution = await this.sender.execute(payout.id);
       const updated = await this.payouts.findById(payout.id);
       if (!updated) throw new PayoutNotFoundError();
-      if (execution.state === "settled" && updated.status === "failed") {
-        return { ok: false, reason: "partly_sent", message: execution.message };
-      }
-      if (execution.state === "waiting") return { ok: false, ...OUTCOME_UNKNOWN };
       return { ok: true, payout: updated };
     } finally {
       // After a send the claim stays until it expires, so a press just after it is told who sent.

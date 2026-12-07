@@ -20,6 +20,31 @@ describe("isDefiniteStripeRefusal", () => {
     expect(isDefiniteStripeRefusal({ type: "StripeAPIError", statusCode })).toBe(false);
   });
 
+  it("is not definite for a key already in use, whatever type or status it carries", () => {
+    expect(
+      isDefiniteStripeRefusal({
+        type: "StripeInvalidRequestError",
+        code: "idempotency_key_in_use",
+        statusCode: 400,
+      }),
+    ).toBe(false);
+    expect(
+      isDefiniteStripeRefusal({
+        type: "StripeInvalidRequestError",
+        code: "idempotency_key_in_use",
+      }),
+    ).toBe(false);
+  });
+
+  it.each([408, 409, 429])(
+    "is not definite at status %s even for an invalid request",
+    (statusCode) => {
+      expect(isDefiniteStripeRefusal({ type: "StripeInvalidRequestError", statusCode })).toBe(
+        false,
+      );
+    },
+  );
+
   it("is not definite for a key clash even though it carries a 400", () => {
     expect(isDefiniteStripeRefusal({ type: "StripeIdempotencyError", statusCode: 400 })).toBe(
       false,
