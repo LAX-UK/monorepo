@@ -27,12 +27,6 @@ export type LiveNowVM = {
 
 export const ALL_LIVE_SALES_LINK = { href: "/sales?tab=live", label: "All live sales" } as const;
 
-/** The tab's accessible name: "Works on Paper, closes in 2 days". */
-export function liveTabName(tab: Pick<LiveNowTab, "title" | "close">): string {
-  if (!tab.close) return tab.title;
-  return `${tab.title}, ${tab.close.text.charAt(0).toLowerCase()}${tab.close.text.slice(1)}`;
-}
-
 /**
  * The hang of one live sale, for its tab. Works the cover already shows are left out, so no
  * work appears twice. `null` when fewer than two works with photographs remain.

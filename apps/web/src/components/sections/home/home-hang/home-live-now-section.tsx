@@ -1,6 +1,6 @@
 "use client";
 
-import { type LiveNowVM, liveTabName } from "@/lib/hang/live-now";
+import type { LiveNowVM } from "@/lib/hang/live-now";
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import { defaultLiveTab } from "@auction/domain";
 import { MarketingHang } from "@auction/marketing-ui/hang/marketing-hang";
@@ -63,7 +63,7 @@ export function HomeLiveNowSection({
           id: tab.saleId,
           label: tab.title,
           detail: tab.close ? <SaleCloseLine close={tab.close} /> : undefined,
-          name: liveTabName(tab),
+          name: tab.title,
           panel: (
             <MarketingHang
               title={tab.title}

@@ -6,6 +6,12 @@ import {
   timeLeftShowsSeconds,
 } from "../lot-page/time-left.js";
 
+const SECOND_MS = 1000;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+/** A date far out is looked at again at least this often. */
+const DATE_RECHECK_MS = 6 * HOUR_MS;
+
 /**
  * The rule for a sale's close, free of any date formatting so a client bundle can run it with the
  * date text it was given. `saleCloseLine` is the form every other caller uses.
@@ -94,4 +100,48 @@ export function saleCloseLineWith(
     ticksEverySecond,
     tone: band.tone,
   };
+}
+
+/**
+ * What a surface needs to word a sale's close itself, with the visitor's clock. Plain data, so a
+ * server component can hand it to the client piece that keeps the line current.
+ */
+export type SaleCloseSpec = Omit<SaleCloseLineInput, "firstCloseAt" | "now"> & {
+  /** When the first lot closes, ISO 8601. */
+  firstCloseAt: string;
+};
+
+/**
+ * The line for a spec at `nowMs`, by the one rule, run without the date formatter: a date keeps
+ * `dateText`, the text the server drew with it.
+ */
+export function saleCloseLineAt(
+  spec: SaleCloseSpec,
+  nowMs: number,
+  dateText: string,
+): SaleCloseLine | null {
+  const line = saleCloseLineWith(
+    { ...spec, firstCloseAt: new Date(spec.firstCloseAt), now: new Date(nowMs) },
+    () => "",
+  );
+  return line?.kind === "date" ? { ...line, text: dateText } : line;
+}
+
+/**
+ * Milliseconds until the line for `spec` can next read differently, or `null` when it never will
+ * (in the room, lots closing now, a past ATG date). Aligned to the close time, so minutes turn
+ * over and seconds start exactly where the words change.
+ */
+export function saleCloseWakeMs(spec: SaleCloseSpec, nowMs: number): number | null {
+  const line = saleCloseLineAt(spec, nowMs, "");
+  if (!line || line.kind === "inRoom" || line.kind === "closingNow") return null;
+  const msLeft = Date.parse(spec.firstCloseAt) - nowMs;
+  if (line.kind === "date") {
+    // Beyond a week a sale run on ATG stays a date; otherwise the date becomes a count.
+    return spec.external ? null : Math.min(msLeft - TIME_LEFT_DATE_BEYOND_MS, DATE_RECHECK_MS);
+  }
+  const step = line.ticksEverySecond ? SECOND_MS : MINUTE_MS;
+  const toNextStep = msLeft % step || step;
+  // Seconds begin when one hour is left: never sleep past that moment.
+  return line.ticksEverySecond ? toNextStep : Math.min(toNextStep, msLeft - HOUR_MS + 1);
 }

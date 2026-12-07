@@ -45,10 +45,13 @@ afterEach(() => {
 describe("HomeLiveNowSection", () => {
   it("opens a visitor on the lead sale and links to all live sales", () => {
     render(<HomeLiveNowSection liveNow={liveNow} signedIn={false} />);
-    expect(screen.getByRole("tab", { name: "Sale a, closes in 2 days" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    const tab = screen.getByRole("tab", { name: "Sale a" });
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    // The ticking close line describes the tab; it is not part of its name.
+    expect(tab.getAttribute("aria-describedby")).toBeTruthy();
+    const detail = document.getElementById(tab.getAttribute("aria-describedby") ?? "");
+    expect(detail).not.toBeNull();
+    expect(detail).not.toHaveAttribute("aria-live");
     expect(screen.getAllByRole("tab")).toHaveLength(3);
     expect(screen.getAllByRole("link", { name: "All live sales" })[0]).toHaveAttribute(
       "href",

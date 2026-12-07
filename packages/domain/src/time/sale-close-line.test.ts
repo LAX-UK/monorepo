@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { type SaleCloseSpec, saleCloseLineAt, saleCloseWakeMs } from "./sale-close-line-rule.js";
 import { type SaleCloseLineInput, saleCloseLine } from "./sale-close-line.js";
 
 const MINUTE = 60_000;
@@ -158,5 +159,64 @@ describe("saleCloseLine: run on ATG", () => {
     expect(line({ in: -DAY, external: true })).toBeNull();
     const withRoom = line({ in: 2 * DAY, external: true, inRoomNow: true, deliveryMode: "hybrid" });
     expect(withRoom?.kind).toBe("date");
+  });
+});
+
+describe("saleCloseWakeMs", () => {
+  const spec = (inMs: number, extra: Partial<SaleCloseSpec> = {}): SaleCloseSpec => ({
+    firstCloseAt: at(inMs).toISOString(),
+    zone: "Europe/London",
+    deliveryMode: "online",
+    inRoomNow: false,
+    external: false,
+    ...extra,
+  });
+
+  it("wakes at the next minute turn counted from the close, not from the clock", () => {
+    expect(saleCloseWakeMs(spec(5 * HOUR + 12 * MINUTE + 20_000), NOW.getTime())).toBe(20_000);
+    expect(saleCloseWakeMs(spec(5 * HOUR + 12 * MINUTE), NOW.getTime())).toBe(MINUTE);
+  });
+
+  it("wakes when the final hour starts, so the seconds begin on time", () => {
+    expect(saleCloseWakeMs(spec(HOUR + 1), NOW.getTime())).toBe(1);
+    expect(saleCloseWakeMs(spec(HOUR + 30_000), NOW.getTime())).toBe(30_000);
+  });
+
+  it("wakes each second in the final hour, aligned to the close", () => {
+    expect(saleCloseWakeMs(spec(42 * MINUTE + 8_400), NOW.getTime())).toBe(400);
+    expect(saleCloseWakeMs(spec(42 * MINUTE), NOW.getTime())).toBe(1_000);
+  });
+
+  it("wakes the moment the close passes, then never", () => {
+    expect(saleCloseWakeMs(spec(500), NOW.getTime())).toBe(500);
+    expect(saleCloseWakeMs(spec(-DAY), NOW.getTime())).toBeNull();
+  });
+
+  it("waits out a date, then looks again no later than six hours on", () => {
+    expect(saleCloseWakeMs(spec(7 * DAY + 2 * HOUR), NOW.getTime())).toBe(2 * HOUR);
+    expect(saleCloseWakeMs(spec(30 * DAY), NOW.getTime())).toBe(6 * HOUR);
+  });
+
+  it("never wakes for the room, or for a sale run on ATG", () => {
+    const room = spec(2 * DAY, { deliveryMode: "hybrid", inRoomNow: true });
+    expect(saleCloseWakeMs(room, NOW.getTime())).toBeNull();
+    expect(saleCloseWakeMs(spec(30 * DAY, { external: true }), NOW.getTime())).toBeNull();
+    expect(saleCloseWakeMs(spec(42 * MINUTE, { external: true }), NOW.getTime())).toBeNull();
+  });
+});
+
+describe("saleCloseLineAt", () => {
+  it("keeps the server's date text and counts once the date becomes a count", () => {
+    const spec: SaleCloseSpec = {
+      firstCloseAt: at(7 * DAY + 1).toISOString(),
+      zone: "Europe/London",
+      deliveryMode: "online",
+      inRoomNow: false,
+      external: false,
+    };
+    expect(
+      saleCloseLineAt(spec, NOW.getTime(), "Lots close from Mon 14 Dec, 12:00 GMT")?.text,
+    ).toBe("Lots close from Mon 14 Dec, 12:00 GMT");
+    expect(saleCloseLineAt(spec, NOW.getTime() + 1, "ignored")?.text).toBe("Closes in 7 days");
   });
 });

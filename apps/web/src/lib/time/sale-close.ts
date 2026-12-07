@@ -1,22 +1,8 @@
 import { LONDON_TIME_ZONE } from "@auction/datetime";
-import { type SaleCloseLine, saleCloseLine } from "@auction/domain";
+import { type SaleCloseLine, type SaleCloseSpec, saleCloseLine } from "@auction/domain";
 import type { Sale } from "@auction/types";
 
-/**
- * What a surface needs to word a sale's close itself, with the visitor's clock. Plain data, so a
- * server component can hand it to the client piece that keeps the line current.
- */
-export type SaleCloseSpec = {
-  /** When the first lot closes, ISO 8601. */
-  firstCloseAt: string;
-  /** The zone the sale quotes its times in. */
-  zone: string;
-  deliveryMode: Sale["deliveryMode"];
-  /** The saleroom session is live or paused. */
-  inRoomNow: boolean;
-  /** Run on ATG: a date only. */
-  external: boolean;
-};
+export type { SaleCloseSpec };
 
 /** The line the server drew, with the spec the client redraws it from. */
 export type SaleCloseView = {

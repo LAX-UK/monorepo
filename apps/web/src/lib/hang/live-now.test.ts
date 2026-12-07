@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hangLot, hangSale } from "./hang-fixtures";
 import type { HangSale } from "./home-hang";
-import { ALL_LIVE_SALES_LINK, buildLiveNow, liveTabName } from "./live-now";
+import { ALL_LIVE_SALES_LINK, buildLiveNow } from "./live-now";
 
 const NOW = new Date("2026-11-01T12:00:00.000Z");
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -77,25 +77,25 @@ describe("buildLiveNow", () => {
   });
 });
 
-describe("tab labels", () => {
+describe("tab close lines", () => {
   const label = (closesInMs: number) => {
     const vm = build([liveSale("a", closesInMs), liveSale("b", 30 * DAY)], "a");
     const tab = vm?.tabs[0];
-    return tab ? liveTabName(tab) : null;
+    return tab?.close?.text ?? null;
   };
 
   it("tells days and hours within a week and a date one millisecond beyond it", () => {
-    expect(label(2 * DAY + 3 * 3_600_000)).toBe("Sale a, closes in 2 days 3 hours");
-    expect(label(WEEK_MS)).toBe("Sale a, closes in 7 days");
-    expect(label(WEEK_MS + 1)).toBe("Sale a, lots close from Sun 8 Nov, 12:00 GMT");
+    expect(label(2 * DAY + 3 * 3_600_000)).toBe("Closes in 2 days 3 hours");
+    expect(label(WEEK_MS)).toBe("Closes in 7 days");
+    expect(label(WEEK_MS + 1)).toBe("Lots close from Sun 8 Nov, 12:00 GMT");
   });
 
   it("counts seconds in the final hour", () => {
-    expect(label(42 * 60_000 + 8_000)).toBe("Sale a, closes in 42 minutes 8 seconds");
+    expect(label(42 * 60_000 + 8_000)).toBe("Closes in 42 minutes 8 seconds");
   });
 
   it("says lots are closing now once the first close has passed, never closes now", () => {
-    expect(label(-21 * DAY)).toBe("Sale a, lots closing now");
+    expect(label(-21 * DAY)).toBe("Lots closing now");
   });
 
   it("says a hybrid sale with its room running is in the room now", () => {
@@ -104,7 +104,6 @@ describe("tab labels", () => {
     const vm = build([room, liveSale("b", 30 * DAY)], "a");
     const tab = vm?.tabs[0];
     expect(tab?.close).toMatchObject({ text: "In the room now", icon: "room" });
-    expect(tab ? liveTabName(tab) : null).toBe("Sale a, in the room now");
   });
 
   it("gives a sale run on ATG a date only", () => {

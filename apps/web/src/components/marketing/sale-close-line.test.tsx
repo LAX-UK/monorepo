@@ -39,9 +39,9 @@ describe("SaleCloseLine", () => {
 
   it("redraws from the clock, with seconds and an urgent tone in the final hour", () => {
     const view = sale(42 * MINUTE + 8_000);
-    clock.nowMs = NOW.getTime() + 8_000;
+    clock.nowMs = NOW.getTime() + 38_000;
     const { container } = renderLine(view);
-    expect(screen.getByText("Closes in 42 minutes")).toBeInTheDocument();
+    expect(screen.getByText("Closes in 41 minutes 30 seconds")).toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute("data-urgent", "true");
   });
 

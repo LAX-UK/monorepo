@@ -6,7 +6,7 @@ import {
   formatWeekday,
 } from "@auction/datetime";
 
-import { saleCloseLine } from "@auction/domain";
+import { type SaleCloseSpec, saleCloseLine } from "@auction/domain";
 import { formatCoverClock } from "@auction/marketing-ui/cover/cover-clock";
 import type { CoverTimeTick } from "@auction/marketing-ui/cover/cover-types";
 import type { SaleDeliveryMode } from "@auction/types";
@@ -87,18 +87,20 @@ export function coverTimeLine(input: {
 }): CoverTimeText | null {
   const { status, start, end, now, external } = input;
   if (status === "active" && end) {
-    const close = saleCloseLine({
-      firstCloseAt: end,
-      now,
+    const spec: SaleCloseSpec = {
+      firstCloseAt: end.toISOString(),
       zone: input.timeZone ?? LONDON_TIME_ZONE,
       deliveryMode: input.deliveryMode ?? "online",
       inRoomNow: input.inRoomNow === true,
       external: external === true,
-    });
+    };
+    const close = saleCloseLine({ ...spec, firstCloseAt: end, now });
     if (!close) return null;
-    return close.ticksEverySecond
-      ? { time: close.text, timeTick: { endsAt: end.toISOString(), template: "Closes in {words}" } }
-      : { time: close.text };
+    // The line is kept current on the page unless it is final: in the room, or lots closing now.
+    const final = close.kind === "inRoom" || close.kind === "closingNow";
+    return final || spec.external
+      ? { time: close.text }
+      : { time: close.text, timeTick: { close: spec } };
   }
   if (status === "scheduled" && start) {
     return counting(`Opens ${coverMoment(start, now)}`, start, now, "in");

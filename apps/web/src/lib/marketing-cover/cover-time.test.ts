@@ -28,13 +28,13 @@ describe("coverTimeLeft", () => {
 describe("coverTimeLine", () => {
   it("names a live sale's close and the time left", () => {
     const end = new Date(now.getTime() + 2 * DAY + 5 * HOUR);
-    expect(coverTimeLine({ status: "active", start: null, end, now })).toEqual({
+    expect(coverTimeLine({ status: "active", start: null, end, now })).toMatchObject({
       time: "Closes in 2 days 5 hours",
     });
   });
   it("tells the close as a date beyond a week", () => {
     const end = new Date("2026-11-17T18:00:00Z");
-    expect(coverTimeLine({ status: "active", start: null, end, now })).toEqual({
+    expect(coverTimeLine({ status: "active", start: null, end, now })).toMatchObject({
       time: "Lots close from Tue 17 Nov, 18:00 GMT",
     });
   });
@@ -99,21 +99,29 @@ describe("coverTimeLine", () => {
     const line = coverTimeLine({ status: "active", start: null, end, now });
     expect(line?.time).toBe("Closes in 42 minutes 18 seconds");
     expect(line?.timeTick).toEqual({
-      endsAt: end.toISOString(),
-      template: "Closes in {words}",
+      close: {
+        firstCloseAt: end.toISOString(),
+        zone: expect.any(String),
+        deliveryMode: expect.anything(),
+        inRoomNow: false,
+        external: false,
+      },
     });
   });
 
   it("counts down to an opening in the final hour too", () => {
     const start = new Date(now.getTime() + 5 * MIN);
-    expect(
-      coverTimeLine({ status: "scheduled", start, end: null, now })?.timeTick?.template,
-    ).toContain("· in {time}");
+    expect(coverTimeLine({ status: "scheduled", start, end: null, now })?.timeTick).toEqual({
+      endsAt: start.toISOString(),
+      template: expect.stringContaining("· in {time}"),
+    });
   });
 
-  it("does not count above the final hour", () => {
+  it("carries the close spec above the final hour so the line can move into it", () => {
     const end = new Date(now.getTime() + 2 * HOUR);
-    expect(coverTimeLine({ status: "active", start: null, end, now })?.timeTick).toBeUndefined();
+    expect(coverTimeLine({ status: "active", start: null, end, now })?.timeTick).toEqual({
+      close: expect.objectContaining({ firstCloseAt: end.toISOString() }),
+    });
   });
   it("is null without the date it needs", () => {
     expect(coverTimeLine({ status: "active", start: null, end: null, now })).toBeNull();

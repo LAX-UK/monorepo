@@ -124,7 +124,9 @@ describe("home cover by state", () => {
 
   it("live: counts the final hour second by second", () => {
     const { cover } = build([sale("a", { endTime: hours(0.5) })], { a: [lot("l1")] });
-    expect(cover.slides[0]?.timeTick?.template).toBe("Closes in {words}");
+    expect(cover.slides[0]?.timeTick).toEqual({
+      close: expect.objectContaining({ inRoomNow: false }),
+    });
   });
 
   it("live: a hybrid sale whose room is running says so, however long ago its close was due", () => {

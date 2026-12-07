@@ -50,6 +50,7 @@ export function Tabs({
   const tabRefs = React.useRef(new Map<string, HTMLButtonElement>());
   const tabId = (id: string) => `${base}-tab-${id}`;
   const panelId = (id: string) => `${base}-panel-${id}`;
+  const detailId = (id: string) => `${base}-detail-${id}`;
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     const at = items.findIndex((item) => item.id === value);
@@ -100,6 +101,7 @@ export function Tabs({
                     aria-selected={active}
                     aria-controls={panelId(item.id)}
                     aria-label={item.name}
+                    aria-describedby={item.detail ? detailId(item.id) : undefined}
                     tabIndex={active ? 0 : -1}
                     onClick={() => onValueChange(item.id)}
                     className={cn(
@@ -120,7 +122,10 @@ export function Tabs({
                       {item.label}
                     </span>
                     {item.detail ? (
-                      <span className="max-w-full truncate text-[12px] leading-4 text-lax-muted tabular-nums md:text-[13px]">
+                      <span
+                        id={detailId(item.id)}
+                        className="max-w-full truncate text-[12px] leading-4 text-lax-muted tabular-nums md:text-[13px]"
+                      >
                         {item.detail}
                       </span>
                     ) : null}
