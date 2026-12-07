@@ -7,6 +7,7 @@ import type {
   IFailedJobPayloadPurge,
   INotificationWriteRepository,
   IQrCodeScanPersister,
+  ISaleroomSessionOpenSweepReader,
   IStaffRoleAssignmentReader,
   ITransactionRunner,
 } from "@auction/persistence/interfaces";
@@ -28,6 +29,7 @@ import {
   DrizzleNotificationPreferenceRepository,
   DrizzleNotificationWriteRepository,
   DrizzleQrCodeScanPersister,
+  DrizzleSaleroomSessionOpenSweepReader,
   DrizzleStaffRoleAssignmentReader,
 } from "@auction/persistence/repositories";
 import {
@@ -141,6 +143,7 @@ export type WorkerRepositories = {
   kycRetentionStores: readonly IKycRetentionSubjectStore[];
   alertRetentionStores: readonly AlertRetentionStore[];
   staffOpsRecipientReader: IStaffOpsRecipientReader;
+  saleroomSessionOpenSweepReader: ISaleroomSessionOpenSweepReader;
   complianceRecipientReader: IComplianceRecipientReader;
   mediaAssetProcessorRepo: IMediaAssetProcessorRepository;
   coverAnalysisJobRepo: ICoverAnalysisJobRepository;
@@ -208,6 +211,7 @@ export function createWorkerRepositories(
     ],
     alertRetentionStores: createBidAlertRetentionStores(db),
     staffOpsRecipientReader: new DrizzleStaffOpsRecipientReader(db),
+    saleroomSessionOpenSweepReader: new DrizzleSaleroomSessionOpenSweepReader(db),
     complianceRecipientReader: new DrizzleComplianceRecipientReader(db),
     mediaAssetProcessorRepo: new DrizzleMediaAssetProcessorRepository(db),
     coverAnalysisJobRepo: new DrizzleCoverAnalysisJobRepository(db),

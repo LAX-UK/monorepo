@@ -1,4 +1,9 @@
-import { type UnappliedMoneyPayload, isDemoSeedEvent } from "@auction/domain";
+import {
+  SALEROOM_SESSION_LEFT_OPEN_EVENT,
+  type SaleroomSessionLeftOpenPayload,
+  type UnappliedMoneyPayload,
+  isDemoSeedEvent,
+} from "@auction/domain";
 import type { IEmailService } from "@auction/email";
 import type pino from "pino";
 import type { ProjectorRunContext } from "./lib/projector.types.js";
@@ -36,6 +41,7 @@ import { fanoutPaymentFailed } from "./notification-fanout/payment-failed-fanout
 import { fanoutPayoutInitiated } from "./notification-fanout/payout-fanout.js";
 import { fanoutProxyCancelled } from "./notification-fanout/proxy-fanout.js";
 import { fanoutSaleCancelled } from "./notification-fanout/sale-cancelled-fanout.js";
+import { fanoutSaleroomSessionLeftOpen } from "./notification-fanout/saleroom-session-open-fanout.js";
 import { fanoutPayoutTransferBlocked } from "./notification-fanout/transfer-blocked-fanout.js";
 import {
   alertFromUnappliedMoney,
@@ -258,6 +264,17 @@ export async function processNotificationFanout(options: {
           laxAdminUrl: ctx.laxAdminUrl,
           eventId: row.id,
           alert: alertFromUnappliedMoney(row.payload as UnappliedMoneyPayload),
+        });
+      }
+      if (row.eventType === SALEROOM_SESSION_LEFT_OPEN_EVENT) {
+        await fanoutSaleroomSessionLeftOpen({
+          staffOpsRecipientReader: ctx.staffOpsRecipientReader,
+          emailService,
+          adminEmailAddress: ctx.adminEmailAddress,
+          webOrigin: ctx.webOrigin,
+          eventId: row.id,
+          sessionId: row.aggregateId,
+          payload: row.payload as SaleroomSessionLeftOpenPayload,
         });
       }
       if (row.eventType === "payout.clawback_required") {

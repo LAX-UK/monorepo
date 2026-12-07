@@ -65,3 +65,81 @@ describe("SaleroomSessionReadService.getPublicSessionStatus", () => {
     expect(status).toEqual({ status: "ended", currentLotId: null });
   });
 });
+
+describe("SaleroomSessionReadService.getSessionWithRecentEvents leftOpen", () => {
+  const NOW = new Date("2026-12-07T12:00:00Z");
+
+  function snapshotService(input: {
+    status: "pending" | "live" | "paused" | "ended";
+    newestEventAt: Date | null;
+    saleEndTime: Date;
+  }) {
+    const findById = vi.fn().mockResolvedValue({ id: "sale-1", endTime: input.saleEndTime });
+    const ctx = {
+      sessionRepo: {
+        findBySaleId: vi.fn().mockResolvedValue({
+          id: "session-1",
+          saleId: "sale-1",
+          status: input.status,
+          startedAt: new Date("2026-12-07T07:00:00Z"),
+          createdAt: new Date("2026-12-01T00:00:00Z"),
+        }),
+        listRecentEvents: vi
+          .fn()
+          .mockResolvedValue(input.newestEventAt ? [{ occurredAt: input.newestEventAt }] : []),
+      },
+      saleRepo: { findById },
+    } as unknown as SaleroomSessionContext;
+    return { service: new SaleroomSessionReadService(ctx, () => NOW), findById };
+  }
+
+  it("states how long the room has been quiet and when the sale was due to end", async () => {
+    const { service } = snapshotService({
+      status: "live",
+      newestEventAt: new Date("2026-12-07T08:30:00Z"),
+      saleEndTime: new Date("2026-12-07T09:00:00Z"),
+    });
+    const snapshot = await service.getSessionWithRecentEvents("sale-1");
+    expect(snapshot.leftOpen).toEqual({
+      idleHours: 3,
+      saleEndTime: new Date("2026-12-07T09:00:00Z"),
+    });
+  });
+
+  it("is null while the room is active", async () => {
+    const { service } = snapshotService({
+      status: "live",
+      newestEventAt: new Date("2026-12-07T11:30:00Z"),
+      saleEndTime: new Date("2026-12-07T09:00:00Z"),
+    });
+    expect((await service.getSessionWithRecentEvents("sale-1")).leftOpen).toBeNull();
+  });
+
+  it("is null for an ended session, without reading the sale", async () => {
+    const { service, findById } = snapshotService({
+      status: "ended",
+      newestEventAt: null,
+      saleEndTime: new Date("2026-12-07T09:00:00Z"),
+    });
+    expect((await service.getSessionWithRecentEvents("sale-1")).leftOpen).toBeNull();
+    expect(findById).not.toHaveBeenCalled();
+  });
+
+  it("measures from the session start when it has no events", async () => {
+    const { service } = snapshotService({
+      status: "paused",
+      newestEventAt: null,
+      saleEndTime: new Date("2026-12-07T09:00:00Z"),
+    });
+    expect((await service.getSessionWithRecentEvents("sale-1")).leftOpen?.idleHours).toBe(5);
+  });
+
+  it("has no session and no alert when none exists", async () => {
+    const { service } = createReadService();
+    expect(await service.getSessionWithRecentEvents("sale-1")).toEqual({
+      session: null,
+      events: [],
+      leftOpen: null,
+    });
+  });
+});

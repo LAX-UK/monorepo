@@ -11,6 +11,8 @@ export const PAYMENT_REMINDERS_QUEUE_NAME = "payment-reminders" as const;
 export const WATCHED_LOT_REMINDERS_QUEUE_NAME = "watched-lot-reminders" as const;
 export const COLLECTION_REMINDERS_QUEUE_NAME = "collection-reminders" as const;
 export const REOFFER_SWEEP_QUEUE_NAME = "reoffer-sweep" as const;
+/** Alerts staff when a saleroom session is left open after its sale should have ended. */
+export const SALEROOM_SESSION_OPEN_SWEEP_QUEUE_NAME = "saleroom-session-open-sweep" as const;
 export const STAFF_ROLE_EXPIRY_QUEUE_NAME = "staff-role-expiry" as const;
 /** Daily check for settled private sales whose artwork the register does not show as sold. */
 export const PRIVATE_SALE_SETTLEMENT_FOLLOW_UPS_QUEUE_NAME =
