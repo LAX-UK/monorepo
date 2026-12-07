@@ -200,6 +200,77 @@ The note is optional on a routine pay of one ready payout. A reason is required 
 
 **First build step:** confirm in Stripe test mode how a transfer with a source charge behaves when its amount exceeds that charge, and when it is partly refunded. Record the result in this document before the per-line transfer PR starts.
 
+**How the check runs.** The manual workflow "Stripe test-mode transfer check" (`.github/workflows/stripe-test-mode-transfer-check.yml`) runs `apps/api/scripts/stripe-test-mode-transfer-check.ts` against the test environment's Stripe key; only that step sees the key. The script refuses any key that is not a test-mode secret key and fails closed unless Stripe itself says the account is in test mode. It creates a throwaway connected account, waits for its transfers capability to be active, and creates test charges (funds available at once, plus one with a plain test card whose funds are pending). Everything it creates is tagged with the run. Each step is recorded as success, or error type, code and message, with the platform and connected-account balance movement and, for transfers, the transfer group, source charge and destination payment. Setup steps (account, charge, refund) and the control transfer for exactly the charge must succeed or the run fails; a refused probe is an answer, not a failure. Scenarios: a transfer for exactly the charge, for more than the charge, and two transfers on one charge that together exceed it; a partly refunded charge (more than what is left, between what is left and the original, exactly what is left); a transfer for the whole charge, then a partial refund, then two transfers on the same charge; a transfer sourced from a charge whose funds are still pending; three sales sent as three transfers each with its own source charge, and one transfer for the whole payout on the first sale's charge; a transfer reversed in two parts, with the over-reversal and reversal-after-full cases. It then lists every transfer sent to the account, takes back what is left on each, and deletes the account; a failed cleanup step fails the run. The JSON result is in the job log and a table per scenario is in the job summary. The items under the test plan's Stripe line that need a seller payout (a refused line then retry, a lost response then reconcile, `balance_insufficient` on the adjustment transfer, a connected account's `payout.failed`) are not part of this check; they are covered with the per-line transfer PR.
+
+**Result.** From the first run of the check against Stripe's test mode: 38 steps, 29 accepted, 9 refused. Every setup step and the control transfer succeeded, and cleanup took back all that was left and deleted the account. Charges were £100.00 unless stated. Every refusal is a `StripeInvalidRequestError` with no error code, so the message is the only thing to match on, and the build must not depend on its wording.
+
+**Transfer for the exact charge (control).**
+
+| Step | Outcome |
+|---|---|
+| £100.00 transfer, source charge £100.00 | Accepted |
+
+**Transfer above its charge.**
+
+| Step | Outcome |
+|---|---|
+| £100.01 transfer, source charge £100.00 | Refused: "Transfers using this transaction as a source must not exceed the source amount of £100.00." |
+
+**Two transfers over one charge.**
+
+| Step | Outcome |
+|---|---|
+| £60.00 transfer, source charge £100.00 | Accepted |
+| Second £60.00 transfer on the same charge | Refused: "Transfers using this transaction as a source must not exceed the source amount of £100.00. (There is already a transfer using this source, amounting to £60.00.)" |
+
+**Transfer after a partial refund.** A £30.00 refund on a £100.00 charge, then one transfer on it.
+
+| Transfer | Outcome |
+|---|---|
+| £70.01 (over what is left) | Refused: "Transfers using this transaction as a source must not exceed the source amount of £70.00. (Source available amount change could be linked to partial/complete refunds of the charge.)" |
+| £90.00 (between what is left and the original) | Refused with the same message |
+| £70.00 (exactly what is left) | Accepted |
+
+**Transfer, then a partial refund, then two transfers on the same charge.** £50.00 charge, a £50.00 transfer, then a £30.00 refund.
+
+| Step | Outcome |
+|---|---|
+| £50.00 transfer for the whole charge | Accepted |
+| £30.00 refund | Accepted |
+| £30.00 transfer on the same charge | Refused: "Transfers using this transaction as a source must not exceed the source amount of £50.00. (There is already a transfer using this source, amounting to £50.00.)" |
+| £20.00 transfer on the same charge | Refused with the same message |
+
+The refund did not lower the amount the charge can fund, so the earlier transfer still counts in full and nothing more can be sent on that charge. The refund itself was accepted: it comes out of the platform balance, not out of the connected account.
+
+**Transfer sourced from a charge with pending funds.** £100.00 charge with a plain test card whose funds were still pending.
+
+| Step | Outcome |
+|---|---|
+| £100.00 transfer, source charge pending | Accepted. The connected account received £100.00 as pending. |
+
+**Multi-sale payout.** Three sales of £50.00, £75.00 and £120.00.
+
+| Step | Outcome |
+|---|---|
+| Three transfers, each with its own source charge | All accepted |
+| One £245.00 transfer for the whole payout on the first sale's charge | Refused: "Transfers using this transaction as a source must not exceed the source amount of £50.00. (There is already a transfer using this source, amounting to £50.00.)" |
+
+**Partial reversal, then a second reversal.** £100.00 transfer.
+
+| Step | Outcome |
+|---|---|
+| Reverse £30.00 | Accepted. The transfer reads back as £30.00 reversed, not fully reversed. |
+| Reverse £70.01 | Refused: "This transfer only has (£70.00) remaining to reverse. We cannot reverse (£70.01)." |
+| Reverse £70.00 | Accepted. The transfer reads back as £100.00 reversed and fully reversed. |
+| Reverse £0.01 more | Refused: "The transfer is already fully reversed." (Stripe prefixes it with the transfer id.) |
+
+**What this means for the build.**
+- A line's limit is its charge minus refunds minus earlier transfers on that charge, as in the per-line rule. Stripe enforces the same limit (above the charge, after a refund, and across two transfers), so a line that passes our check is not refused for amount.
+- A transfer already sent on a charge is never reduced by a later refund, and a refund after a full transfer leaves nothing more to send on that charge. The refund is recovered by reversing part of that transfer, not by sending less later.
+- Pending funds do not block a transfer with a source charge, so a sale is not held back until its money is available.
+- One transfer for a whole multi-sale payout on a single sale's charge is refused, so each sale is sent as its own transfer with its own charge.
+- A transfer can be reversed in parts, each up to what remains, and a full reversal closes it. A reversal larger than the remainder, or any reversal after the full one, is refused, so the recorded reversed amount per transfer must be kept to avoid asking for more.
+
 ## Decision 3. Paid by hand (outside Stripe)
 
 **Action.** On the payout page: **Mark paid outside Stripe** (secondary, or primary for a seller set to Outside Stripe and for a payout that is outside-Stripe only). It opens a side sheet, not a small dialog, because it has several fields. With more than three fields, it shows an error summary at the top on submit plus the message under each field (FRM-4).

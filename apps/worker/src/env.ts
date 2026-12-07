@@ -97,7 +97,7 @@ export const envSchema = z
     ATG_DEFAULT_CATEGORY: z.preprocess(emptyToUndefined, z.string().optional()),
     ATG_ARTIST_PLACEMENT: z.preprocess(
       emptyToUndefined,
-      z.enum(["title_prefix", "description"]).default("description"),
+      z.enum(["title_prefix", "description", "title_and_description"]).default("description"),
     ),
     /** Must stay under the 5-minute worker readiness heartbeat window. */
     ATG_POLL_INTERVAL_MS: z.coerce.number().int().min(30_000).max(240_000).default(120_000),

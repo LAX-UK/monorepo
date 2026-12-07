@@ -56,6 +56,19 @@ describe("loadAtgRuntimeConfig", () => {
     expect(config?.pollIntervalMs).toBe(120_000);
   });
 
+  it("accepts the title_and_description artist placement", () => {
+    stubEnv({ ...ATG_ENV, ATG_ARTIST_PLACEMENT: "title_and_description" });
+    expect(loadAtgRuntimeConfig(loadWorkerEnv())?.sync.artistPlacement).toBe(
+      "title_and_description",
+    );
+  });
+
+  it("rejects an unknown artist placement", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    stubEnv({ ...ATG_ENV, ATG_ARTIST_PLACEMENT: "somewhere" });
+    expect(() => loadWorkerEnv()).toThrow("Invalid worker environment variables");
+  });
+
   it("fails fast when enabled without credentials", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     stubEnv({ ...ATG_ENV, ATG_API_PASSWORD: "" });

@@ -225,6 +225,64 @@ describe("mapLotToLotFields", () => {
     expect(fields.LongDescription.startsWith("x")).toBe(true);
   });
 
+  it("adds the artist to the title and keeps the description unchanged for title_and_description", () => {
+    const base = mapLotToLotFields(testLot(), testSale(), 1, testAtgConfig);
+    const fields = mapLotToLotFields(testLot(), testSale(), 1, {
+      ...testAtgConfig,
+      artistPlacement: "title_and_description",
+    });
+
+    expect(fields.Title).toBe("Jane Painter - Untitled (Blue)");
+    expect(fields.LongDescription).toBe(base.LongDescription);
+  });
+
+  it("keeps the plain title when the lot has no artist, for title_and_description", () => {
+    const fields = mapLotToLotFields(testLot({ artistName: null }), testSale(), 1, {
+      ...testAtgConfig,
+      artistPlacement: "title_and_description",
+    });
+
+    expect(fields.Title).toBe("Untitled (Blue)");
+  });
+
+  it("keeps the bid-locked hash the same whether the artist is only in the description or also in the title", () => {
+    const inDescription = mapLotToLotFields(testLot(), testSale(), 1, testAtgConfig);
+    const inBoth = mapLotToLotFields(testLot(), testSale(), 1, {
+      ...testAtgConfig,
+      artistPlacement: "title_and_description",
+    });
+
+    expect(inBoth.Title).not.toBe(inDescription.Title);
+    expect(bidLockedFieldsHash(inBoth)).toBe(bidLockedFieldsHash(inDescription));
+  });
+
+  it("clips a long artist name and title to the title limit for title_and_description", () => {
+    const fields = mapLotToLotFields(
+      testLot({ artistName: "A".repeat(90), title: "Untitled (Blue)" }),
+      testSale(),
+      1,
+      { ...testAtgConfig, artistPlacement: "title_and_description" },
+    );
+
+    expect(fields.Title).toHaveLength(100);
+    expect(fields.Title.startsWith("A".repeat(90))).toBe(true);
+    expect(fields.Title.endsWith("…")).toBe(true);
+  });
+
+  it.each(["title_prefix", "title_and_description"] as const)(
+    "does not repeat the artist when the title already names them, for %s",
+    (artistPlacement) => {
+      const fields = mapLotToLotFields(
+        testLot({ title: "Portrait by JANE PAINTER" }),
+        testSale(),
+        1,
+        { ...testAtgConfig, artistPlacement },
+      );
+
+      expect(fields.Title).toBe("Portrait by JANE PAINTER");
+    },
+  );
+
   it("truncates LongDescription at 8000 chars", () => {
     const fields = mapLotToLotFields(
       testLot({ description: "y".repeat(9000) }),

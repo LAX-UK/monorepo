@@ -1,0 +1,41 @@
+name: Stripe test-mode transfer check
+
+# Records how Stripe test mode treats a transfer that names a charge as its source: above the
+# charge, after a partial refund, one transfer per sale, and a transfer reversed in two parts.
+# Manual only. The script refuses any key that is not a test-mode secret key and needs no
+# database. The JSON result is in the job log; a table per scenario is in the job summary.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: stripe-test-mode-transfer-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Transfer check
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Only the API and what it depends on; the check needs nothing else.
+      - run: pnpm install --frozen-lockfile --filter "@auction/api..."
+      - name: Run the transfer check
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        run: pnpm --filter @auction/api check:stripe-transfers --markdown-file "$RUNNER_TEMP/transfer-check.md"
+      - name: Show the summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/transfer-check.md" ]; then
+            cat "$RUNNER_TEMP/transfer-check.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
