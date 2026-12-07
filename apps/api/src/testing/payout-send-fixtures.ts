@@ -33,6 +33,8 @@ export type CreateBehaviour = "ok" | "refuse" | "lose_response" | "drop_request"
  * process.
  */
 export class FakeStripe {
+  /** Transfer IDs are unique across the table, so each fake Stripe names its own. */
+  private readonly idPrefix = `tr_fake_${randomUUID().slice(0, 8)}`;
   readonly transfers: FakeTransfer[] = [];
   readonly creates: Array<{ key: string; params: Record<string, unknown> }> = [];
   private readonly byKey = new Map<string, FakeTransfer>();
@@ -97,7 +99,7 @@ export class FakeStripe {
         }
         const transfer: FakeTransfer = {
           ...params,
-          id: `tr_fake_${this.transfers.length + 1}`,
+          id: `${this.idPrefix}_${this.transfers.length + 1}`,
           amount_reversed: 0,
         };
         this.transfers.push(transfer);

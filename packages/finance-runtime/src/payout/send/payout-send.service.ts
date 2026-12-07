@@ -548,12 +548,16 @@ export class PayoutSendService {
     row: SendDisbursement,
   ): Promise<"sent" | "stop"> {
     if (!ctx.accountId) return "stop";
-    const result = await runTransferStep(stripe, {
-      disbursement: row,
-      legalEntityId: ctx.payout.legalEntityId,
-      destinationAccountId: ctx.accountId,
-      currency: ctx.payout.currency,
-    });
+    const result = await runTransferStep(
+      stripe,
+      {
+        disbursement: row,
+        legalEntityId: ctx.payout.legalEntityId,
+        destinationAccountId: ctx.accountId,
+        currency: ctx.payout.currency,
+      },
+      this.deps.retry,
+    );
     if (result.kind === "lookup_failed") return "stop";
     await this.record(ctx, row, result);
     return "sent";

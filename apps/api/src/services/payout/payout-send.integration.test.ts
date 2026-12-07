@@ -7,7 +7,7 @@ import {
   DrizzlePayoutSendRepository,
   DrizzleTransactionRunner,
 } from "@auction/persistence/repositories";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   deleteIdentityUserFixtures,
@@ -97,7 +97,11 @@ describe.skipIf(!HAS_DB)("Pay a payout with Stripe (integration)", () => {
   }
 
   const rowsOf = (payoutId: string) =>
-    db.select().from(payoutDisbursement).where(eq(payoutDisbursement.payoutId, payoutId));
+    db
+      .select()
+      .from(payoutDisbursement)
+      .where(eq(payoutDisbursement.payoutId, payoutId))
+      .orderBy(asc(payoutDisbursement.createdAt), asc(payoutDisbursement.attempt));
   const payoutOf = async (payoutId: string) =>
     (await db.select().from(payout).where(eq(payout.id, payoutId)))[0];
 
