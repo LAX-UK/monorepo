@@ -82,6 +82,8 @@ describe("SaleListReadService results summaries", () => {
       currency: "GBP",
       totalWithPremium: "12000.00",
       topLot: null,
+      topLots: [],
+      soldAtLaxAuctions: false,
       endedAt: "2026-10-31T18:00:00.000Z",
     };
     const summarise = vi.fn(async () => new Map([["s-ended", summary]]));

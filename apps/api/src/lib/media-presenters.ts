@@ -145,7 +145,9 @@ export async function presentLotImages<T extends ReadableLot>(
   return imageAssets ? { ...row, images, imageAssets } : { ...row, images };
 }
 
-export async function presentLotsImages<T extends ReadableLot>(
+export async function presentLotsImages<
+  T extends { images: string[]; imageAssets?: GalleryImage[] },
+>(
   resolver: IMediaUrlResolver | undefined,
   rows: T[],
   enricher?: IMediaAssetEnricher,

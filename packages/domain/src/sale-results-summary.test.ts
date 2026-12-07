@@ -3,6 +3,7 @@ import {
   EXTERNAL_RESULTS_SETTLING_MS,
   type SaleResultLot,
   type SaleResultsSaleContext,
+  TOP_RESULT_LOTS_PER_SALE,
   saleHasResultsPhase,
   summariseSaleResults,
 } from "./sale-results-summary.js";
@@ -19,6 +20,9 @@ const sale: SaleResultsSaleContext = {
 
 function lot(overrides: Partial<SaleResultLot> & { id: string }): SaleResultLot {
   return {
+    lotNumber: null,
+    title: `Lot ${overrides.id}`,
+    images: [],
     status: "ended",
     currentPrice: "100.00",
     hasWinner: true,
@@ -59,13 +63,18 @@ describe("summariseSaleResults", () => {
       lot({ id: "b", currentPrice: "500.00" }),
       lot({ id: "c", hasWinner: false, currentPrice: "50.00" }),
     ]);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       state: "final",
       lotCount: 3,
       soldCount: 2,
       currency: "GBP",
       totalWithPremium: "720.00",
       topLot: { lotId: "b", priceWithPremium: "600.00" },
+      topLots: [
+        { lotId: "b", price: { amountMinor: 60000, currency: "GBP" } },
+        { lotId: "a", price: { amountMinor: 12000, currency: "GBP" } },
+      ],
+      soldAtLaxAuctions: false,
       endedAt: SALE_END.toISOString(),
     });
   });
@@ -193,5 +202,107 @@ describe("summariseSaleResults for an externally run sale", () => {
       endTime: old,
     });
     expect(result).toMatchObject({ state: "final", lotCount: 1, soldCount: 0 });
+  });
+});
+
+describe("summariseSaleResults top lots", () => {
+  const priced = (id: string, price: string, lotNumber: number | null, more = {}) =>
+    lot({ id, currentPrice: price, lotNumber, ...more });
+  const topIds = (lots: SaleResultLot[], ctx: Partial<SaleResultsSaleContext> = {}) => {
+    const result = summarise(lots, ctx);
+    return result?.state === "final" ? result.topLots.map((l) => l.lotId) : null;
+  };
+
+  it("lists at most four sold lots, highest price including premium first", () => {
+    const lots = [
+      priced("a", "100.00", 1),
+      priced("b", "900.00", 2),
+      priced("c", "500.00", 3),
+      priced("d", "700.00", 4),
+      priced("e", "300.00", 5),
+      priced("f", "800.00", 6),
+    ];
+    expect(TOP_RESULT_LOTS_PER_SALE).toBe(4);
+    expect(topIds(lots)).toEqual(["b", "f", "d", "c"]);
+  });
+
+  it("carries the lot number, title, primary picture and premium-inclusive price", () => {
+    const result = summarise([
+      priced("a", "1000.00", 7, { title: "Estuary, Evening", images: ["k1", "k2"] }),
+    ]);
+    expect(result).toMatchObject({
+      topLots: [
+        {
+          lotId: "a",
+          lotNumber: 7,
+          title: "Estuary, Evening",
+          images: ["k1"],
+          price: { amountMinor: 120000, currency: "GBP" },
+        },
+      ],
+    });
+  });
+
+  it("breaks a tie by the lower lot number, whatever the input order", () => {
+    const lots = [priced("x", "500.00", 9), priced("y", "500.00", 2), priced("z", "500.00", 5)];
+    expect(topIds(lots)).toEqual(["y", "z", "x"]);
+    expect(topIds([...lots].reverse())).toEqual(["y", "z", "x"]);
+  });
+
+  it("puts a tie with no lot number after numbered lots", () => {
+    const lots = [priced("n", "500.00", null), priced("m", "500.00", 3)];
+    expect(topIds(lots)).toEqual(["m", "n"]);
+  });
+
+  it("makes the top lot the first listed lot", () => {
+    const result = summarise([priced("a", "500.00", 4), priced("b", "500.00", 1)]);
+    expect(result).toMatchObject({ topLot: { lotId: "b", priceWithPremium: "600.00" } });
+  });
+
+  it("lists fewer than four when fewer sold, and none when nothing sold", () => {
+    expect(topIds([priced("a", "100.00", 1), priced("b", "200.00", 2)])).toEqual(["b", "a"]);
+    expect(topIds([lot({ id: "u", hasWinner: false })])).toEqual([]);
+  });
+
+  it("leaves out unsold, withdrawn and result-pending lots", () => {
+    const lots = [
+      priced("sold", "100.00", 1),
+      priced("unsold", "900.00", 2, { hasWinner: false }),
+      priced("withdrawn", "900.00", 3, { status: "cancelled" }),
+      priced("pending", "900.00", 4, { resultPending: true }),
+    ];
+    expect(topIds(lots)).toEqual(["sold"]);
+  });
+
+  it("lists lots with no picture and an empty image list", () => {
+    const result = summarise([priced("a", "100.00", 1)]);
+    expect(result).toMatchObject({ topLots: [{ lotId: "a", images: [] }] });
+  });
+
+  it("lists a sale run on ATG without prices, by lot number, and marks it", () => {
+    const ext = (id: string, lotNumber: number, sold: boolean) =>
+      lot({
+        id,
+        lotNumber,
+        currentPrice: "9999.00",
+        status: "draft",
+        external: true,
+        externalSold: sold,
+        hasWinner: false,
+      });
+    const result = summarise([ext("c", 3, true), ext("a", 1, true), ext("u", 2, false)], {
+      status: "draft",
+      externalState: "ended",
+      externalResultsLanded: true,
+    });
+    expect(result).toMatchObject({
+      soldAtLaxAuctions: true,
+      totalWithPremium: null,
+      topLot: null,
+      topLots: [
+        { lotId: "a", price: null },
+        { lotId: "c", price: null },
+      ],
+    });
   });
 });

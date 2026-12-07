@@ -1395,9 +1395,11 @@ export {
 } from "./sale-home.js";
 export {
   EXTERNAL_RESULTS_SETTLING_MS,
+  TOP_RESULT_LOTS_PER_SALE,
   saleHasResultsPhase,
   summariseSaleResults,
   type SaleResultLot,
+  type SaleResultTopLot,
   type SaleResultsSaleContext,
   type SaleResultsSummary,
 } from "./sale-results-summary.js";

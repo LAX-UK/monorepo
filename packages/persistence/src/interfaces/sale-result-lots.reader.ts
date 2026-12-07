@@ -4,6 +4,10 @@ import type { LotStatus } from "@auction/types";
 export type SaleResultLotRow = {
   id: string;
   saleId: string;
+  lotNumber: number | null;
+  title: string;
+  /** The lot's pictures, as stored. */
+  images: string[];
   status: LotStatus;
   currentPrice: string;
   /** The lot's own premium; `null` when it uses the sale's. */

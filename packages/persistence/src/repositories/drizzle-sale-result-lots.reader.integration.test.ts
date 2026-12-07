@@ -100,6 +100,12 @@ describe.skipIf(!HAS_DB)("sale results and withdrawn lots (integration)", () => 
             [ids.voided, "voided", false],
           ].sort(),
         );
+        // The fields the top-lots list is built from come in the same read.
+        expect(bySale.find((r) => r.id === ids.sold)).toMatchObject({
+          lotNumber: 1,
+          title: "Lot 1",
+          images: [],
+        });
         expect(await new DrizzleSaleResultLotsReader(conn).listBySaleIds([])).toEqual(new Map());
 
         const lots = new DrizzleLotRepository(conn);

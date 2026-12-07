@@ -1,4 +1,4 @@
-import type { LotStatus } from "@auction/types";
+import type { GalleryImage, LotStatus } from "@auction/types";
 import { minorUnitsToMoneyString, parseMoneyToMinorUnits } from "./money-compare.js";
 
 /**
@@ -10,9 +10,16 @@ export const EXTERNAL_RESULTS_SETTLING_MS = 24 * 60 * 60 * 1000;
 /** The platform's currency; a sale's lots are all charged in it. */
 const RESULTS_CURRENCY = "GBP";
 
+/** How many of a sale's best-selling lots its results summary lists. */
+export const TOP_RESULT_LOTS_PER_SALE = 4;
+
 /** The lot facts a results summary reads. The caller supplies the premium rule. */
 export type SaleResultLot = {
   id: string;
+  lotNumber: number | null;
+  title: string;
+  /** The lot's pictures, as stored; only the first is read, for the top-lots list. */
+  images: string[];
   status: LotStatus;
   /** Hammer price, major units. */
   currentPrice: string;
@@ -42,6 +49,21 @@ export type SaleResultsSaleContext = {
   externalResultsLanded: boolean;
 };
 
+/** One of a sale's best-selling lots, as the home page and the results rows list it. */
+export type SaleResultTopLot = {
+  lotId: string;
+  lotNumber: number | null;
+  title: string;
+  /** The primary picture only (empty when the lot has none), in the shape lot previews use. */
+  images: string[];
+  imageAssets?: GalleryImage[];
+  /**
+   * Hammer plus buyer's premium in minor units. Null for a lot of a sale run on ATG: LAX holds
+   * no price for those.
+   */
+  price: { amountMinor: number; currency: string } | null;
+};
+
 export type SaleResultsSummary =
   | {
       /** Lots are still closing or waiting for an external result: show no figures yet. */
@@ -60,6 +82,14 @@ export type SaleResultsSummary =
       totalWithPremium: string | null;
       /** The sold lot with the highest price including premium; null for a sale run on ATG. */
       topLot: { lotId: string; priceWithPremium: string } | null;
+      /**
+       * Up to four sold lots, highest price including premium first (ties by lot number). For a
+       * sale run on ATG the lots carry no price and are listed by lot number. Withdrawn, unsold
+       * and still-open lots are never listed.
+       */
+      topLots: SaleResultTopLot[];
+      /** The sale was sold on ATG ("Sold at LAX Auctions"): its lots show no LAX price. */
+      soldAtLaxAuctions: boolean;
       /** When the last lot closed. */
       endedAt: string;
     };
@@ -68,6 +98,30 @@ type Outcome = "pending" | "sold" | "unsold" | "excluded";
 
 function lotCloseTime(lot: SaleResultLot): Date {
   return lot.extendedUntil && lot.extendedUntil > lot.endTime ? lot.extendedUntil : lot.endTime;
+}
+
+type TopCandidate = { lot: SaleResultLot; priceMinor: bigint | null };
+
+/** Highest price first, then the lower lot number; lots with no number or price come last. */
+function compareTopCandidates(a: TopCandidate, b: TopCandidate): number {
+  const aPrice = a.priceMinor ?? -1n;
+  const bPrice = b.priceMinor ?? -1n;
+  if (aPrice !== bPrice) return aPrice > bPrice ? -1 : 1;
+  const aNumber = a.lot.lotNumber ?? Number.POSITIVE_INFINITY;
+  const bNumber = b.lot.lotNumber ?? Number.POSITIVE_INFINITY;
+  if (aNumber !== bNumber) return aNumber < bNumber ? -1 : 1;
+  return a.lot.id < b.lot.id ? -1 : a.lot.id > b.lot.id ? 1 : 0;
+}
+
+function toTopLot({ lot, priceMinor }: TopCandidate): SaleResultTopLot {
+  return {
+    lotId: lot.id,
+    lotNumber: lot.lotNumber,
+    title: lot.title,
+    images: lot.images.slice(0, 1),
+    price:
+      priceMinor === null ? null : { amountMinor: Number(priceMinor), currency: RESULTS_CURRENCY },
+  };
 }
 
 /** Whether the sale has reached the point where its results are worth showing. */
@@ -117,8 +171,7 @@ export function summariseSaleResults<L extends SaleResultLot>(input: {
   let unsold = 0;
   let sold = 0;
   let totalMinor = 0n;
-  let topMinor = -1n;
-  let top: { lotId: string; priceWithPremium: string } | null = null;
+  const soldCandidates: TopCandidate[] = [];
   let endedAt: Date | null = null;
 
   for (const lot of lots) {
@@ -135,23 +188,30 @@ export function summariseSaleResults<L extends SaleResultLot>(input: {
       continue;
     }
     sold += 1;
-    if (lot.external) continue;
+    if (lot.external) {
+      soldCandidates.push({ lot, priceMinor: null });
+      continue;
+    }
     const priceMinor = parseMoneyToMinorUnits(input.withPremium(lot));
     totalMinor += priceMinor;
-    if (priceMinor > topMinor) {
-      topMinor = priceMinor;
-      top = { lotId: lot.id, priceWithPremium: minorUnitsToMoneyString(priceMinor) };
-    }
+    soldCandidates.push({ lot, priceMinor });
   }
 
   if (pending > 0) return { state: "finalising", pendingLotCount: pending };
+  const ranked = soldCandidates.sort(compareTopCandidates).slice(0, TOP_RESULT_LOTS_PER_SALE);
+  const best = ranked[0];
   return {
     state: "final",
     lotCount: sold + unsold,
     soldCount: sold,
     currency: RESULTS_CURRENCY,
     totalWithPremium: sale.externalState ? null : minorUnitsToMoneyString(totalMinor),
-    topLot: top,
+    topLot:
+      best?.priceMinor != null
+        ? { lotId: best.lot.id, priceWithPremium: minorUnitsToMoneyString(best.priceMinor) }
+        : null,
+    topLots: ranked.map(toTopLot),
+    soldAtLaxAuctions: sale.externalState !== null,
     endedAt: (endedAt ?? sale.endTime).toISOString(),
   };
 }

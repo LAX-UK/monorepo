@@ -302,6 +302,9 @@ export function createLotCatalogServices(
     repos.saleResultLotsReader,
     saleChannelReader,
     repos.invoicedSalePriceReader,
+    undefined,
+    catalogueMediaUrlResolver,
+    mediaAssetEnricher,
   );
   const saleStaffStateFacts = new SaleStaffStateFactsService(
     repos.saleroomPausedReader,

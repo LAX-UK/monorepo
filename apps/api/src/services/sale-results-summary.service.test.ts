@@ -1,6 +1,7 @@
 import type { InvoicedSalePrice, SaleResultLotRow } from "@auction/persistence/interfaces";
 import type { Sale } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
+import type { IMediaUrlResolver } from "./interfaces/media-url-resolver.js";
 import { SaleResultsSummaryService } from "./sale-results-summary.service.js";
 
 const NOW = new Date("2026-11-01T12:00:00Z");
@@ -18,6 +19,9 @@ const sale = (overrides: Partial<Sale> = {}) =>
 const row = (id: string, overrides: Partial<SaleResultLotRow> = {}): SaleResultLotRow => ({
   id,
   saleId: "s1",
+  lotNumber: null,
+  title: `Title ${id}`,
+  images: [],
   status: "ended",
   currentPrice: "1000.00",
   buyerPremiumRate: "0.25",
@@ -32,6 +36,7 @@ function service(
   rowsBySale: Record<string, SaleResultLotRow[]>,
   atg: Record<string, "sold" | "not_sold" | "open"> = {},
   invoiced: Record<string, InvoicedSalePrice> = {},
+  media?: IMediaUrlResolver,
 ) {
   const lots = {
     listBySaleIds: vi.fn(
@@ -57,7 +62,7 @@ function service(
     ),
   };
   return {
-    svc: new SaleResultsSummaryService(lots, channel, invoices, () => NOW),
+    svc: new SaleResultsSummaryService(lots, channel, invoices, () => NOW, media),
     lots,
     channel,
     invoices,
@@ -70,7 +75,7 @@ describe("SaleResultsSummaryService", () => {
       s1: [row("a"), row("b", { currentPrice: "4000.00" }), row("c", { hasWinner: false })],
     });
     const summaries = await svc.summarise([sale()]);
-    expect(summaries.get("s1")).toEqual({
+    expect(summaries.get("s1")).toMatchObject({
       state: "final",
       lotCount: 3,
       soldCount: 2,
@@ -121,6 +126,87 @@ describe("SaleResultsSummaryService", () => {
     });
     expect(invoices.findInvoicedSalePrices).toHaveBeenCalledTimes(1);
     expect(invoices.findInvoicedSalePrices).toHaveBeenCalledWith(["a", "b", "c"]);
+  });
+
+  it("lists the top lots with the same premium-inclusive prices as the total, in minor units", async () => {
+    const tiers = [
+      { hammerThresholdMinor: 0, rate: "0.15" },
+      { hammerThresholdMinor: 50_000_000, rate: "0.10" },
+    ];
+    const { svc } = service(
+      {
+        s1: [
+          row("big", { lotNumber: 3, currentPrice: "600000.00", buyerPremiumRate: null }),
+          row("own", { lotNumber: 1, currentPrice: "1000.00" }),
+          row("band", { lotNumber: 2, currentPrice: "2000.00", buyerPremiumRate: null }),
+          row("invoiced", { lotNumber: 4, currentPrice: "1500.00", buyerPremiumRate: null }),
+          row("unsold", { lotNumber: 5, hasWinner: false, currentPrice: "9000000.00" }),
+        ],
+      },
+      {},
+      { invoiced: { hammerPence: 150_000, premiumPence: 15_000, pricingPolicyId: "tiered:x" } },
+    );
+    const summary = (await svc.summarise([sale({ buyerPremiumTiers: tiers })])).get("s1");
+    expect(summary).toMatchObject({ state: "final", totalWithPremium: "690200.00" });
+    if (summary?.state !== "final") throw new Error("expected a final summary");
+    expect(summary.topLots.map((l) => [l.lotId, l.price?.amountMinor])).toEqual([
+      ["big", 68_500_000],
+      ["band", 230_000],
+      ["invoiced", 165_000],
+      ["own", 125_000],
+    ]);
+    expect(summary.topLot?.lotId).toBe("big");
+  });
+
+  it("presents each top lot's primary picture with every sale's keys resolved in one call", async () => {
+    const resolveManyUnique = vi.fn(
+      async (keys: string[]) => new Map(keys.map((k) => [k, `https://cdn.test/${k}`])),
+    );
+    const media = { resolveManyUnique } as unknown as IMediaUrlResolver;
+    const { svc } = service(
+      {
+        s1: [row("a", { images: ["a1", "a2"] }), row("b")],
+        s2: [row("c", { saleId: "s2", images: ["c1"] })],
+      },
+      {},
+      {},
+      media,
+    );
+    const summaries = await svc.summarise([sale(), sale({ id: "s2" })]);
+    const images = (id: string) => {
+      const s = summaries.get(id);
+      return s?.state === "final" ? s.topLots.map((l) => [l.lotId, l.images]) : null;
+    };
+    expect(images("s1")).toEqual([
+      ["a", ["https://cdn.test/a1"]],
+      ["b", []],
+    ]);
+    expect(images("s2")).toEqual([["c", ["https://cdn.test/c1"]]]);
+    expect(resolveManyUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists the lots of an ATG sale with no price and marks it sold at LAX Auctions", async () => {
+    const draft = { status: "draft" as const, hasWinner: false, currentPrice: "4500.00" };
+    const { svc } = service(
+      {
+        s1: [
+          row("b", { ...draft, lotNumber: 2 }),
+          row("a", { ...draft, lotNumber: 1 }),
+          row("u", { ...draft, lotNumber: 3 }),
+        ],
+      },
+      { a: "sold", b: "sold", u: "not_sold" },
+    );
+    const summaries = await svc.summarise([
+      sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }),
+    ]);
+    expect(summaries.get("s1")).toMatchObject({
+      soldAtLaxAuctions: true,
+      topLots: [
+        { lotId: "a", price: null },
+        { lotId: "b", price: null },
+      ],
+    });
   });
 
   it("is finalising while a lot is still in a soft-close extension", async () => {

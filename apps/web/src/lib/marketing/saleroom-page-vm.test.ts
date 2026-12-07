@@ -292,6 +292,8 @@ describe("sale page states", () => {
         currency: "GBP",
         totalWithPremium: "250000.00",
         topLot: { lotId: "lot-2", priceWithPremium: "42000.00" },
+        topLots: [],
+        soldAtLaxAuctions: false,
         endedAt: "2026-01-10T18:00:00.000Z",
       },
     });

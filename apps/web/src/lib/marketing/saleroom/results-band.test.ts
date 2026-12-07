@@ -14,6 +14,8 @@ const final = (over: Record<string, unknown> = {}) =>
     currency: "GBP",
     totalWithPremium: "1240000.00",
     topLot: { lotId: "b", priceWithPremium: "182500.00" },
+    topLots: [],
+    soldAtLaxAuctions: false,
     endedAt: "2026-10-31T18:00:00.000Z",
     ...over,
   }) as never;

@@ -1,6 +1,7 @@
 import { atgPublicSale } from "@/lib/catalog/atg-catalog-display";
+import { parseGalleryImages } from "@/lib/data/http/gallery-image.schema";
 import { parseLot, parseSale } from "@/lib/data/http/parse";
-import type { SaleResultsSummary } from "@auction/domain";
+import type { SaleResultTopLot, SaleResultsSummary } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 
 /** Public catalogue sales list row: sale metadata + preview lots + total lot count. */
@@ -31,6 +32,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+/** One of the summary's top lots; a row with no id is dropped rather than guessed. */
+function parseTopLot(raw: unknown): SaleResultTopLot | null {
+  if (!isRecord(raw) || typeof raw.lotId !== "string" || raw.lotId === "") return null;
+  const price = isRecord(raw.price) ? raw.price : null;
+  const imageAssets = parseGalleryImages(raw.imageAssets);
+  return {
+    lotId: raw.lotId,
+    lotNumber: typeof raw.lotNumber === "number" ? raw.lotNumber : null,
+    title: typeof raw.title === "string" ? raw.title : "",
+    images: Array.isArray(raw.images)
+      ? raw.images.filter((src): src is string => typeof src === "string")
+      : [],
+    ...(imageAssets ? { imageAssets } : {}),
+    // Null stays null: a lot of a sale run on ATG has no LAX price.
+    price:
+      price && typeof price.amountMinor === "number"
+        ? {
+            amountMinor: price.amountMinor,
+            currency: typeof price.currency === "string" ? price.currency : "GBP",
+          }
+        : null,
+  };
+}
+
 /** Read the API's `resultsSummary`; anything that is not a known shape is treated as absent. */
 export function parseResultsSummary(raw: unknown): SaleResultsSummary | null {
   if (!isRecord(raw)) return null;
@@ -49,6 +74,11 @@ export function parseResultsSummary(raw: unknown): SaleResultsSummary | null {
     topLot: top
       ? { lotId: String(top.lotId ?? ""), priceWithPremium: String(top.priceWithPremium ?? "0") }
       : null,
+    // Older payloads carry neither field: no lots listed, and not an ATG sale.
+    topLots: Array.isArray(raw.topLots)
+      ? raw.topLots.map(parseTopLot).filter((lot): lot is SaleResultTopLot => lot !== null)
+      : [],
+    soldAtLaxAuctions: raw.soldAtLaxAuctions === true,
     endedAt: String(raw.endedAt ?? ""),
   };
 }
