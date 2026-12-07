@@ -224,7 +224,7 @@ before and after values. There is no "White Label only" choice: ATG says auction
 to both sites and has not given a wire value for anything else.
 
 **Lot → lot.** `LotNumber` (required; lots without a number fail with a visible error),
-`Title` (max 100, artist prefix when `ATG_ARTIST_PLACEMENT=title_prefix`), `LongDescription`
+`Title` (max 100, artist prefix when `ATG_ARTIST_PLACEMENT` is `title_prefix` or `title_and_description`), `LongDescription`
 (artist, title, medium, dimensions, then description; max 8000), `CategoryName`, `Quantity` 1,
 `SequenceNumber` (lot order), `LowEstimate` / `HighEstimate` (skipped when the estimate is in
 another currency or inverted), `OpeningPrice`, `Reserve`, `BuyItNowPrice` (only when > 0),
@@ -336,7 +336,7 @@ Until the response is confirmed to carry the dates, the columns stay empty.
 | `ATG_PLATFORM_CODE` | worker | — | Required when enabled. Production White Label value: `SR`. |
 | `ATG_INCREMENT_SET_ID` | worker | — | UUID. Required when enabled. |
 | `ATG_DEFAULT_CATEGORY` | worker | — | Required when enabled. |
-| `ATG_ARTIST_PLACEMENT` | worker | `description` | Or `title_prefix`. |
+| `ATG_ARTIST_PLACEMENT` | worker | `description` | Or `title_prefix` (artist moves from the description to the title), or `title_and_description` (artist added to the title, description unchanged, so the description ATG locks after a bid is not edited). Changing the variable pushes nothing by itself: staff press "Push changes" on the sale's ATG tab. A push re-sends each lot's full fields, including end times, so push well before the closing window. ATG's acceptance of a title change on a lot that already has bids is unconfirmed. A lot whose title already contains the artist's name is not prefixed again. |
 | `ATG_POLL_INTERVAL_MS` | worker | `120000` | 30000–240000 (queue readiness goes stale after 5 minutes). |
 | `ATG_WHITE_LABEL_BASE_URL` | api, web | — (web: `https://auctions.lax.bid`) | Link shown on the ATG tab and on public ATG sale and lot pages. Production: `https://auctions.lax.bid` once the hostname is live (see below). |
 | `ATG_SSO_LINKS_ENABLED` | web | `false` | `true` makes the Register and Bid buttons on LAX Auctions sales and lots open our authorise address first (tenant = the White Label host, callback `/External/Callback`, return path = the sale page), so a visitor arrives signed in. Leave off until LAX Auctions accepts our sign-in token. The sale page itself is the staff-entered "LAX Auctions sale link" on the sale's ATG tab (`white_label_url`); without it the buttons open the White Label home. The White Label host (`ATG_WHITE_LABEL_BASE_URL`) must equal `ATG_SSO_TENANT_ID`; a sale link is accepted only on that host. |

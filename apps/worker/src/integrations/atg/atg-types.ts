@@ -20,7 +20,11 @@ export type AtgSyncConfig = {
   clientId: string | null;
   incrementSetId: string;
   defaultCategory: string;
-  artistPlacement: "title_prefix" | "description";
+  /**
+   * Where the artist's name goes on ATG. `title_and_description` adds it to the title and keeps the
+   * description unchanged, so switching to it never edits a description ATG has locked after a bid.
+   */
+  artistPlacement: "title_prefix" | "description" | "title_and_description";
   currency: string;
   countryCode: string;
   /** Public media origin used to turn stored image keys into URLs ATG can fetch. */

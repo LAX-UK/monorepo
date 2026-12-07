@@ -193,6 +193,7 @@ jobs:
       TF_VAR_atg_platform_code: ${{ vars.ATG_PLATFORM_CODE }}
       TF_VAR_atg_increment_set_id: ${{ vars.ATG_INCREMENT_SET_ID }}
       TF_VAR_atg_default_category: ${{ vars.ATG_DEFAULT_CATEGORY }}
+      TF_VAR_atg_artist_placement: ${{ vars.ATG_ARTIST_PLACEMENT || 'description' }}
       TF_VAR_atg_white_label_base_url: ${{ vars.ATG_WHITE_LABEL_BASE_URL }}
       # --- Prebuilt-image deploys (DOCR). Set APP_DEPLOY_SOURCE_TEST repo variable to "image". ---
       # (The DOCR registry itself is account-level and created only by the prod
