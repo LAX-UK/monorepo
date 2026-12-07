@@ -16,7 +16,7 @@ export function HomeResultsBandSection({ band }: { band: HomeResultsBand }) {
     >
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {band.rows.map((row) => (
-          <ResultsSaleRow key={row.id} row={row} strip={row.strip ?? { tiles: [] }} />
+          <ResultsSaleRow key={row.id} row={row} />
         ))}
       </ul>
     </MarketingSection>

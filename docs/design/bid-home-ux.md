@@ -64,26 +64,36 @@ Evidence: Heydon Pickering (Inclusive Components, "Cards") and Adrian Roselli ("
 
 ### Recent results rows
 
-Up to 3 sales that ended in the results window, final results with at least one lot sold, newest
-first. A sale with pending results or nothing sold is left out; if none qualify the section is
-hidden. Between seasons the subtitle stays "The last twelve months at LAX Bid"; Notable results
-keeps its lot cards. Heading "Recent results", subtitle "Prices include buyer's premium", link
-"All results".
+Up to 3 sales that ended within the last 90 days (`recentResultsDays`), final results with at least
+one lot sold, newest first. A sale with pending results or nothing sold is left out; if none
+qualify the section is hidden. Between seasons the window is the full twelve months and the
+subtitle is "The last twelve months at LAX Bid"; otherwise the subtitle is "Prices include buyer's
+premium". Heading "Recent results", link "All results".
 
-Each row is `ResultsSaleRow` (the Results page row) with its opt-in `strip` prop: sale title, the
+Each row is `ResultsSaleRow` (the Results page row) with its optional `row.strip`: sale title, the
 ended line and the Sold and Total figures on the left; the sale's top lots (max 4, from
-`resultsSummary.topLots`) as small square tiles on the one mat in the middle, picture whole, "Top
-lot" over the first and "Lot 2" etc. over the others, the price under each tile; a secondary "See
-results" cue on the right. The whole row opens the sale's results (`CardLink`); each tile opens its
-lot and is its own tab stop ("Lot 4, Estuary, Evening, sold for £8,750"). Hover lifts the row and
-underlines its title; focus draws a 2px ring round the row. Ended lots offer no Quick look or heart.
+`resultsSummary.topLots`) as small square tiles on the one mat in the middle, picture whole, then
+the label under the picture, then the price (14px semibold, tabular, one line); a secondary "See
+results" cue on the right. The label is "Top lot" only on the lot the summary names as the sale's
+top lot (matched by id, not list position); every other tile reads "Lot N" (or the shortened title
+when a lot has no number). ATG sales have no prices and no ranking, so every tile shows its lot
+number. The whole row opens the sale's results (`CardLink`); each tile, label and price included,
+is one link to its lot and its own tab stop, with the lot title on hover ("Lot 4, Estuary,
+Evening, sold for £8,750"). Hover lifts the row and underlines its title; focus draws a 2px ring
+round the row. Ended lots offer no Quick look or heart.
 
 - Fewer than 4 sold lots: only the tiles that exist. No photographs: no strip, a text row.
-- A sale run on ATG: Sold but no Total; tiles show pictures without prices, captioned "Sold at LAX
-  Auctions".
-- Phone (under 768px): title, figures, a 4-column tile strip with prices, then a "See results" line
-  with a top border and chevron. No sideways scrolling.
-- The Results page row is unchanged: it passes no `strip`.
+- If the sale's true top lot has no photograph, no tile says "Top lot".
+- A sale run on ATG: Sold but no Total; tiles show pictures without prices, and one note "Sold at
+  LAX Auctions" sits under the strip (not on each tile).
+- Desktop (1024px and up, `lg`): one horizontal row; the strip is four tiles about 132px wide with
+  a 16px gap (about 576px). Tablet (768 to 1023px) uses the stacked layout.
+- Phone: title, figures, a 4-column tile strip with 8px gaps, then a "See results" line with a top
+  border and chevron. A seven-figure price steps down to 12px in a narrow tile and truncates as a
+  last resort; the full price stays in the link's accessible name. No sideways scrolling.
+- Between seasons a sold lot may appear both in Notable results and in a Recent results tile.
+  Accepted.
+- The Results page row is unchanged: it sets no `strip`.
 
 ## 3. Images
 

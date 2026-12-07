@@ -1,5 +1,5 @@
 import { hangSale } from "@/lib/hang/hang-fixtures";
-import { ATG_SOLD_CAPTION, buildResultsBand } from "@/lib/home-sections/results-band";
+import { ATG_SOLD_NOTE, buildResultsBand } from "@/lib/home-sections/results-band";
 import { buildResultsRows } from "@/lib/marketing/results-page.vm";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import type { SaleResultTopLot, SaleResultsSummary } from "@auction/domain";
@@ -93,19 +93,81 @@ describe("buildResultsBand", () => {
     expect(r?.strip?.tiles).toEqual([]);
   });
 
-  it("shows an ATG sale's Sold but no Total, pictures without prices, captioned", () => {
+  it("shows an ATG sale's Sold but no Total, no prices, 'Lot N' on every tile and one note", () => {
     const atg = final({
       totalWithPremium: null,
       soldAtLaxAuctions: true,
-      topLots: [lot(0, { price: null }), lot(1, { price: null })],
+      topLot: { lotId: "lot-0", priceWithPremium: "0.00" },
+      topLots: [lot(1, { price: null }), lot(2, { price: null }), lot(3, { price: null })],
     });
     const [r] = band([row("atg", atg)])?.rows ?? [];
     expect(r?.figures).toEqual({ state: "final", sold: "6 of 8", total: null });
-    for (const t of r?.strip?.tiles ?? []) {
+    const tiles = r?.strip?.tiles ?? [];
+    expect(tiles.map((t) => t.label)).toEqual(["Lot 1", "Lot 2", "Lot 3"]);
+    for (const t of tiles) {
       expect(t.price).toBeNull();
-      expect(t.caption).toBe(ATG_SOLD_CAPTION);
       expect(t.name).toContain("sold at LAX Auctions");
     }
+    expect(r?.strip?.note).toBe(ATG_SOLD_NOTE);
+  });
+
+  it("labels 'Top lot' by identity, wherever the top lot sits in the list", () => {
+    const [r] =
+      band([row("ok", final({ topLot: { lotId: "lot-2", priceWithPremium: "9.00" } }))])?.rows ??
+      [];
+    expect((r?.strip?.tiles ?? []).map((t) => t.label)).toEqual([
+      "Lot 0",
+      "Lot 1",
+      "Top lot",
+      "Lot 3",
+    ]);
+    expect(r?.strip?.note).toBeNull();
+  });
+
+  it("has no 'Top lot' tile when the true top lot is not listable", () => {
+    const [r] =
+      band([
+        row(
+          "ok",
+          final({
+            topLot: { lotId: "lot-9", priceWithPremium: "9.00" },
+            topLots: [lot(0), lot(1, { images: [] }), lot(2)],
+          }),
+        ),
+      ])?.rows ?? [];
+    expect((r?.strip?.tiles ?? []).map((t) => t.label)).toEqual(["Lot 0", "Lot 2"]);
+  });
+
+  it("names a sold lot with no price 'sold' and no number by its title", () => {
+    const [r] =
+      band([
+        row(
+          "ok",
+          final({
+            topLots: [
+              lot(0, { price: null }),
+              lot(1, { lotNumber: null, title: "A very long untitled study of the harbour" }),
+            ],
+          }),
+        ),
+      ])?.rows ?? [];
+    const [priceless, numberless] = r?.strip?.tiles ?? [];
+    expect(priceless?.price).toBeNull();
+    expect(priceless?.name).toMatch(/, sold$/);
+    expect(numberless?.label).toMatch(/^A very long untitled.*…$/);
+    expect(numberless?.name).toBe("A very long untitled study of the harbour, sold for £7,750");
+  });
+
+  it("formats a seven-figure price whole, from minor units", () => {
+    const [r] =
+      band([
+        row(
+          "ok",
+          final({ topLots: [lot(0, { price: { amountMinor: 125000000, currency: "GBP" } })] }),
+        ),
+      ])?.rows ?? [];
+    expect(r?.strip?.tiles[0]?.price).toBe("£1,250,000");
+    expect(r?.strip?.tiles[0]?.name).toBe("Lot 0, Work 0, sold for £1,250,000");
   });
 
   it("leaves the Results page rows without a strip", () => {

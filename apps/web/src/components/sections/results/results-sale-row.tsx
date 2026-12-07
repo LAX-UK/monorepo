@@ -1,6 +1,6 @@
 import { BidResponsiveImg } from "@/components/media/bid-responsive-img";
 import { MediaImage } from "@/components/ui/media-image";
-import { MARKETING_CARD_LIFT } from "@/lib/marketing/chrome";
+import { FOCUS_RING, MARKETING_CARD_LIFT } from "@/lib/marketing/chrome";
 import type {
   ResultsCover,
   ResultsFigures,
@@ -87,17 +87,24 @@ function Figures({ figures }: { figures: ResultsFigures }) {
   );
 }
 
-const TILE_RING =
-  "block rounded-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
-/** A top lot: its label, the picture whole on the mat, and its price (or the ATG caption) under it. */
+/**
+ * A top lot as one link: the picture whole on the mat, its label under it ("Top lot" or "Lot 2"),
+ * then its price. The link's name carries all three, so the label is part of what is announced.
+ * `@container` lets a narrow phone tile step the price down a size (a seven-figure price must
+ * stay inside its tile; truncation is the last resort, the full price stays in the name).
+ */
 function StripTile({ tile }: { tile: ResultsStripTile }) {
   return (
-    <li className="min-w-0">
-      <p className="mb-1 truncate text-lax-12 text-lax-muted">{tile.label}</p>
-      <CardLinkRaised className="[&_:is(a,button)]:min-h-0 [&_:is(a,button)]:min-w-0">
-        <Link href={tile.href} aria-label={tile.name} className={TILE_RING}>
+    <li className="@container min-w-0">
+      <CardLinkRaised>
+        <Link
+          href={tile.href}
+          title={tile.title}
+          aria-label={tile.name}
+          className={cn("block rounded-sm", FOCUS_RING)}
+        >
           <LotPreviewThumb>
+            {/* The summary carries only the lot's primary picture (images[0]); bidCardSrcSet sizes it. */}
             <BidResponsiveImg
               src={tile.imageUrl}
               srcSet={bidCardSrcSet(tile.imageUrl)}
@@ -108,12 +115,11 @@ function StripTile({ tile }: { tile: ResultsStripTile }) {
               className="size-full object-contain"
             />
           </LotPreviewThumb>
+          <span className="mt-1.5 block truncate text-lax-12 text-lax-muted">{tile.label}</span>
           {tile.price ? (
-            <span className="mt-1.5 block text-lax-16 font-semibold text-lax-fg tabular-nums">
+            <span className="block truncate text-lax-12 font-semibold whitespace-nowrap text-lax-fg tabular-nums @min-[6.5rem]:text-lax-14">
               {tile.price}
             </span>
-          ) : tile.caption ? (
-            <span className="mt-1.5 block text-lax-12 text-lax-muted">{tile.caption}</span>
           ) : null}
         </Link>
       </CardLinkRaised>
@@ -125,31 +131,30 @@ function StripTile({ tile }: { tile: ResultsStripTile }) {
 function Strip({ strip }: { strip: ResultsStripVM }) {
   if (strip.tiles.length === 0) return null;
   return (
-    <ul
-      data-results-strip=""
-      className="m-0 grid list-none grid-cols-4 gap-2 p-0 md:w-[22rem] md:shrink-0 md:gap-3"
-    >
-      {strip.tiles.map((tile) => (
-        <StripTile key={tile.lotId} tile={tile} />
-      ))}
-    </ul>
+    <div className="min-w-0 lg:w-[36rem] lg:shrink-0">
+      <ul data-results-strip="" className="m-0 grid list-none grid-cols-4 gap-2 p-0 lg:gap-4">
+        {strip.tiles.map((tile) => (
+          <StripTile key={tile.lotId} tile={tile} />
+        ))}
+      </ul>
+      {strip.note ? <p className="m-0 mt-2 text-lax-12 text-lax-muted">{strip.note}</p> : null}
+    </div>
   );
 }
 
 /**
  * `priority` is for the first row of the page: its first cover is what the page paints largest.
  *
- * `strip` is opt-in (home's Recent results): it swaps the covers for the sale's top lots as
- * priced tiles, makes the whole row one link (the title, `CardLink`) with a quieter action, and
+ * `row.strip` is opt-in (home's Recent results sets it, the Results page never does): it swaps the
+ * covers for the sale's top lots as priced tiles, makes the whole row one link (the title, `CardLink`) with a quieter action, and
  * lifts on hover. Without it the row is the Results page's, unchanged.
  */
 export function ResultsSaleRow({
   row,
   priority = false,
-  strip,
-}: { row: ResultsRowVM; priority?: boolean; strip?: ResultsStripVM }) {
+}: { row: ResultsRowVM; priority?: boolean }) {
   const finalising = row.figures.state === "finalising";
-  if (strip) return <StripRow row={row} strip={strip} />;
+  if (row.strip) return <StripRow row={row} strip={row.strip} />;
   return (
     <li className="min-w-0 rounded-lax-card border border-lax-line bg-lax-surface p-4 md:p-5">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-8">
@@ -198,8 +203,8 @@ function StripRow({ row, strip }: { row: ResultsRowVM; strip: ResultsStripVM }) 
         MARKETING_CARD_LIFT,
       )}
     >
-      <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:gap-8 md:p-5">
-        <div className="flex min-w-0 flex-col gap-3 md:flex-1">
+      <div className="flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:gap-8 lg:p-5">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-1">
           <div className="flex min-w-0 flex-col gap-1.5">
             <h3 className="m-0 min-w-0 font-lax-display text-lax-20 font-semibold text-balance text-lax-fg">
               <CardLink href={row.href}>{row.title}</CardLink>
@@ -212,13 +217,13 @@ function StripRow({ row, strip }: { row: ResultsRowVM; strip: ResultsStripVM }) 
         <CardLinkCue
           className={cn(
             buttonVariants({ variant: "secondary" }),
-            "hidden md:inline-flex md:shrink-0",
+            "hidden lg:inline-flex lg:shrink-0",
           )}
         >
           {row.actionLabel}
         </CardLinkCue>
       </div>
-      <CardLinkCue className="flex items-center justify-between border-t border-lax-line px-4 py-3 text-lax-14 font-semibold text-lax-fg md:hidden">
+      <CardLinkCue className="flex items-center justify-between border-t border-lax-line px-4 py-3 text-lax-14 font-semibold text-lax-fg lg:hidden">
         <span>{row.actionLabel}</span>
         <ChevronRight aria-hidden className="size-4" />
       </CardLinkCue>
