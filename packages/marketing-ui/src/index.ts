@@ -478,6 +478,7 @@ export {
 export {
   LOT_PREVIEW_STRIP_SIZES,
   LotPreviewStrip,
+  LotPreviewThumb,
   lotPreviewStripLimit,
   type LotPreviewStripItem,
   type LotPreviewStripProps,

@@ -91,3 +91,71 @@ describe("ResultsSaleRow", () => {
     expect(screen.queryByText("Total with premium")).toBeNull();
   });
 });
+
+describe("ResultsSaleRow price strip (opt-in)", () => {
+  const tiles = [
+    {
+      lotId: "l4",
+      href: "/lot/estuary-evening/l4",
+      label: "Top lot",
+      imageUrl: "/4.jpg",
+      price: "£8,750",
+      caption: null,
+      name: "Lot 4, Estuary, Evening, sold for £8,750",
+    },
+    {
+      lotId: "l2",
+      href: "/lot/two/l2",
+      label: "Lot 2",
+      imageUrl: "/2.jpg",
+      price: null,
+      caption: "Sold at LAX Auctions",
+      name: "Lot 2, Two, sold at LAX Auctions",
+    },
+  ];
+
+  it("is absent by default: no strip, covers and the primary action stay", () => {
+    const { container } = render(
+      <ul>
+        <ResultsSaleRow row={base} />
+      </ul>,
+    );
+    expect(container.querySelector("[data-results-strip]")).toBeNull();
+    expect(screen.getAllByTestId("cover")).toHaveLength(2);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+  });
+
+  it("with a strip: one row link, each tile its own named link, secondary cue", () => {
+    const { container } = render(
+      <ul>
+        <ResultsSaleRow row={base} strip={{ tiles }} />
+      </ul>,
+    );
+    expect(screen.queryByTestId("cover")).toBeNull();
+    const links = screen.getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      base.href,
+      "/lot/estuary-evening/l4",
+      "/lot/two/l2",
+    ]);
+    expect(
+      screen.getByRole("link", { name: "Lot 4, Estuary, Evening, sold for £8,750" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("£8,750")).toBeInTheDocument();
+    expect(screen.getByText("Sold at LAX Auctions")).toBeInTheDocument();
+    expect(screen.getByText("Top lot")).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-results-strip] > li")).toHaveLength(2);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("with an empty strip the row is text only", () => {
+    const { container } = render(
+      <ul>
+        <ResultsSaleRow row={base} strip={{ tiles: [] }} />
+      </ul>,
+    );
+    expect(container.querySelector("[data-results-strip]")).toBeNull();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByText("18 of 24")).toBeInTheDocument();
+  });
+});

@@ -1,4 +1,5 @@
 import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
+import type { ResultsRowVM } from "@/lib/marketing/results-page.vm";
 import type { DepartmentDisplayStyle, HomeSectionId, HomeSellingSource } from "@auction/domain";
 import type { LotStatus } from "@auction/types";
 
@@ -86,21 +87,11 @@ export type HomeComingUp = {
   seeAll: HomeLink;
 };
 
-export type HomeResultsFacts = {
-  saleTitle: string;
-  /** "Ended Thu 15 Oct · online". */
-  endedLabel: string;
-  sold: { value: string; note: string };
-  /** Null for a sale run on ATG: no money total is shown. */
-  total: { value: string; note: string } | null;
-  topLot: { value: string; note: string | null } | null;
-};
-
 export type HomeResultsBand = {
   subtitle: string;
   seeAll: HomeLink;
-  facts: HomeResultsFacts;
-  lots: HomeLotCard[];
+  /** Up to three sales, newest first; each carries its price strip. */
+  rows: ResultsRowVM[];
 };
 
 export type HomeDepartment = {

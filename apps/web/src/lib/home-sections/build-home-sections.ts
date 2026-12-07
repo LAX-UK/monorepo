@@ -65,21 +65,15 @@ function railBuilder<K extends LotRailKind>(kind: K): Builder<K> {
   };
 }
 
-const resultsBand: Builder<"recentResults"> = (source) => {
-  const row = rowOf(source, source.state.resultsBandSaleIds[0]);
-  return buildResultsBand({
-    row,
-    lots: source.placed.results,
-    saleLots: row ? (source.lotsBySale.get(row.sale.id) ?? []) : [],
-    artistNames: source.artistNames,
+const resultsBand: Builder<"recentResults"> = (source) =>
+  buildResultsBand({
+    rows: source.state.resultsBandSaleIds.flatMap((id) => rowOf(source, id) ?? []),
     subtitle:
       source.state.state === "betweenSeasons"
         ? "The last twelve months at LAX Bid"
         : "Prices include buyer’s premium",
     now: source.now,
-    treatments: source.treatments ?? {},
   });
-};
 
 const notableResults: Builder<"notableResults"> = (source) =>
   buildNotableResults({

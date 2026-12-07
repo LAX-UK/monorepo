@@ -25,8 +25,8 @@ export type HomePageLotsInput = {
   notableRow?: number;
   /** The last sale's sold lots, best first, for the results band. */
   resultsLots?: readonly Lot[];
-  resultsLimit: number;
-  resultsMin: number;
+  resultsLimit?: number;
+  resultsMin?: number;
   /** The lots the hero shows or credits. They are placed first, so nothing below repeats them. */
   heroLots?: readonly Lot[];
 };
@@ -71,8 +71,8 @@ function place({
   notableLimit = 0,
   notableMin = 1,
   resultsLots = [],
-  resultsLimit,
-  resultsMin,
+  resultsLimit = 0,
+  resultsMin = 1,
   heroLots = [],
 }: HomePageLotsInput): PlacedLots {
   const slots = allocateHomeLots<Lot>([

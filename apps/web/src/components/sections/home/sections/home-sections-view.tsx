@@ -43,7 +43,7 @@ const RENDERERS: { [K in HomeSectionId]: Render<K> } = {
     <HomeComingUpSection comingUp={comingUp} signedIn={watch.isAuthenticated} />
   ),
   notableResults: (rail, _state, watch) => <HomeNotableResultsSection rail={rail} watch={watch} />,
-  recentResults: (band, _state, watch) => <HomeResultsBandSection band={band} watch={watch} />,
+  recentResults: (band) => <HomeResultsBandSection band={band} />,
   departments: (departments) => <HomeDepartmentsSection departments={departments} />,
   artists: (artists) => <HomeArtistsSection artists={artists} />,
   selling: (selling) => <HomeSellingBand selling={selling} />,

@@ -24,7 +24,7 @@ These come from earlier owner decisions and every PR keeps them:
 | Live now / hang | Tabs for 2–3 live sales, or the hang (up to 12 works) | Each work | Keep |
 | Coming up (`home-sale-card.tsx`) | 1 sale is a feature card, 2–3 sales a row. Each has a 3:2 cover, date, title, meta, the action (Preview, View sale or Consign a work) and Remind me | Title text and the action only | H1, H2, H6 |
 | Lot rails | `HomeLotGrid` / `MarketingWorkCard`, 4–8 lots in the one frame | Picture (a hidden duplicate link) and title | H3 |
-| Recent results | Figures strip, then the 4 top sold lots | As lot cards | Keep, plus H3 |
+| Recent results | Up to 3 sale result rows (see below) | Whole row, and each top-lot tile | Rows replace the figures strip and lot cards |
 | Departments | Up to 12 tiles. The staff image first, then the latest sold lot. Departments with open lots come first | Picture (hidden duplicate) and name | H3, H8 |
 | Artists | Up to 4, portrait first | Picture and name | H3, H9 |
 | Selling, Alerts, Press | As approved | Buttons and headline | Keep; press gets H3 |
@@ -61,6 +61,29 @@ Evidence: Heydon Pickering (Inclusive Components, "Cards") and Adrian Roselli ("
   - Keyboard focus draws `FOCUS_RING` around the whole card using `:has(:focus-visible)`.
   - Controls above the layer are at least 44×44px, with 8px clear space around them.
 - **H5 — accepted trade-off.** Card text cannot be selected by dragging. Lot pages keep their text selectable.
+
+### Recent results rows
+
+Up to 3 sales that ended in the results window, final results with at least one lot sold, newest
+first. A sale with pending results or nothing sold is left out; if none qualify the section is
+hidden. Between seasons the subtitle stays "The last twelve months at LAX Bid"; Notable results
+keeps its lot cards. Heading "Recent results", subtitle "Prices include buyer's premium", link
+"All results".
+
+Each row is `ResultsSaleRow` (the Results page row) with its opt-in `strip` prop: sale title, the
+ended line and the Sold and Total figures on the left; the sale's top lots (max 4, from
+`resultsSummary.topLots`) as small square tiles on the one mat in the middle, picture whole, "Top
+lot" over the first and "Lot 2" etc. over the others, the price under each tile; a secondary "See
+results" cue on the right. The whole row opens the sale's results (`CardLink`); each tile opens its
+lot and is its own tab stop ("Lot 4, Estuary, Evening, sold for £8,750"). Hover lifts the row and
+underlines its title; focus draws a 2px ring round the row. Ended lots offer no Quick look or heart.
+
+- Fewer than 4 sold lots: only the tiles that exist. No photographs: no strip, a text row.
+- A sale run on ATG: Sold but no Total; tiles show pictures without prices, captioned "Sold at LAX
+  Auctions".
+- Phone (under 768px): title, figures, a 4-column tile strip with prices, then a "See results" line
+  with a top border and chevron. No sideways scrolling.
+- The Results page row is unchanged: it passes no `strip`.
 
 ## 3. Images
 

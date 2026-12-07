@@ -35,6 +35,24 @@ export type ResultsFigures =
       total: string | null;
     };
 
+/** One top lot of a sale, as a small captioned tile (home's results rows only). */
+export type ResultsStripTile = {
+  lotId: string;
+  href: string;
+  /** "Top lot" over the first, then "Lot 2". */
+  label: string;
+  imageUrl: string;
+  /** "£8,750"; null for a lot of a sale run on ATG, which has no LAX price. */
+  price: string | null;
+  /** Under the picture when there is no price: "Sold at LAX Auctions". */
+  caption: string | null;
+  /** The tile link's name: "Lot 4, Estuary, Evening, sold for £8,750". */
+  name: string;
+};
+
+/** The optional price strip of a row. Empty `tiles`: the row is text only. */
+export type ResultsStripVM = { tiles: ResultsStripTile[] };
+
 export type ResultsRowVM = {
   id: string;
   href: string;
@@ -46,6 +64,8 @@ export type ResultsRowVM = {
   actionLabel: "See results" | "View the sale";
   /** ISO instant the sale closed; the list is ordered by it. */
   endedAtIso: string;
+  /** Set only where a row shows its top lots (home); the Results page leaves it unset. */
+  strip?: ResultsStripVM;
 };
 
 function endedAt(row: SaleListRow): Date | null {

@@ -124,9 +124,6 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   const leadSale = allSales.find((sale) => sale.id === homeState.leadSaleId);
   const now = new Date();
 
-  const resultsSaleId = homeState.sections.includes("recentResults")
-    ? homeState.resultsBandSaleIds[0]
-    : undefined;
   // The selling band shows works sold in the newest sale with results.
   const sellingSaleId = homeState.sections.includes("selling")
     ? homeState.resultsBandSaleIds[0]
@@ -141,7 +138,6 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     ...coverSaleIds(homeState, allSales),
     ...hangSaleIds(homeState),
     ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
-    ...(resultsSaleId ? [resultsSaleId] : []),
     ...(sellingSaleId ? [sellingSaleId] : []),
   ]);
   // The Coming up cards' preview strips read their sales' lots in the same parallel read.
@@ -187,9 +183,6 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     notableLimit: HOME_SECTION_LIMITS.notableResults.max,
     notableMin: HOME_SECTION_LIMITS.notableResults.min,
     notableRow: HOME_SECTION_LIMITS.notableResults.row,
-    resultsLots: soldOrder(resultsSaleId ? (lotsBySale.get(resultsSaleId) ?? []) : []),
-    resultsLimit: HOME_SECTION_LIMITS.resultsLots.max,
-    resultsMin: HOME_SECTION_LIMITS.resultsLots.min,
   });
   const hang = buildHomeHang(hangPlan, allocated.hang, now);
   const liveNow = buildLiveNow(
@@ -200,16 +193,9 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     now,
   );
 
-  const summary = rows.find((row) => row.sale.id === resultsSaleId)?.resultsSummary;
-  const topLot = summary?.state === "final" ? summary.topLot : null;
-  const topLotArtistId = topLot
-    ? lotsBySale.get(resultsSaleId ?? "")?.find((lot) => lot.id === topLot.lotId)?.artistId
-    : undefined;
   const artistNames = await cachedResolveArtistNames([
     ...allocated.rail.map((lot) => lot.artistId),
     ...allocated.notable.map((lot) => lot.artistId),
-    ...allocated.results.map((lot) => lot.artistId),
-    topLotArtistId,
   ]);
 
   const sectionsSource: HomeSectionsSource = {

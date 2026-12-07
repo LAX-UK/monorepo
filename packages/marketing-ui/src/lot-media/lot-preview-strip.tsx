@@ -36,6 +36,31 @@ export function lotPreviewStripLimit(variant: "row" | "feature"): number {
 /** The strip's pictures sit in the one frame every lot card uses (its ground and inset), at 1:1. */
 const STRIP_FRAME_STYLE = "wall";
 
+/**
+ * One square tile of the strip: the picture whole on the one mat, `alt=""` is the caller's. Shared
+ * by the strip and by rows that caption and link their tiles (home's sale results).
+ */
+export function LotPreviewThumb({
+  children,
+  className,
+}: { children: ReactNode; className?: string | undefined }) {
+  const { inset } = lotCardMediaFrame(STRIP_FRAME_STYLE);
+  return (
+    <div
+      data-lot-preview-thumb=""
+      className={cn(
+        lotCardMediaGroundClass(STRIP_FRAME_STYLE),
+        "lax-card-media relative aspect-square overflow-hidden rounded-sm",
+        className,
+      )}
+    >
+      <div className={cn("absolute inset-0 [&_img]:!object-contain [&_img]:size-full", inset)}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function LotPreviewStrip({
   items,
   moreCount = 0,
@@ -46,11 +71,6 @@ export function LotPreviewStrip({
   const shown = items.slice(0, lotPreviewStripLimit(variant));
   if (shown.length === 0) return null;
   const tile = !feature && moreCount > 0;
-  const box = cn(
-    lotCardMediaGroundClass(STRIP_FRAME_STYLE),
-    "lax-card-media relative aspect-square overflow-hidden rounded-sm",
-  );
-  const { inset } = lotCardMediaFrame(STRIP_FRAME_STYLE);
   return (
     <div
       data-lot-preview-strip={variant}
@@ -68,16 +88,13 @@ export function LotPreviewStrip({
       )}
     >
       {shown.map((item, index) => (
-        <div
+        <LotPreviewThumb
           key={item.id}
-          data-lot-preview-thumb=""
           // A feature card's fifth picture waits for 768px, where its row has the room.
-          className={cn(box, feature && index === FEATURE_ITEMS - 1 && "hidden md:block")}
+          className={feature && index === FEATURE_ITEMS - 1 ? "hidden md:block" : undefined}
         >
-          <div className={cn("absolute inset-0 [&_img]:!object-contain [&_img]:size-full", inset)}>
-            {item.picture}
-          </div>
-        </div>
+          {item.picture}
+        </LotPreviewThumb>
       ))}
       {tile ? (
         <div

@@ -133,7 +133,7 @@ describe("the selling band and the results band", () => {
     expect(input.state.state).toBe("betweenSeasons");
     expect(input.state.resultsBandSaleIds).toEqual(["autumn"]);
     const sections = buildHomeSections(input);
-    expect(sections.recentResults?.facts.saleTitle).toBe("autumn");
+    expect(sections.recentResults?.rows.map((r) => r.title)).toEqual(["autumn"]);
     expect(sections.selling).toMatchObject({
       source: "sold",
       imageUrls: ["/img/a2.jpg", "/img/a1.jpg"],
