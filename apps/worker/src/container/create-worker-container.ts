@@ -22,6 +22,7 @@ import { DrizzleWebhookEventRepository } from "@auction/persistence/repositories
 import {
   DEAD_LETTER_QUEUE_NAME,
   LOT_LIFECYCLE_QUEUE_NAME,
+  PAYOUT_SEND_QUEUE_NAME,
   QUEUE_REGISTRY,
   type QueueName,
   ZOHO_CATALOGUE_SYNC_QUEUE_NAME,
@@ -43,6 +44,7 @@ import { type WorkerEnv, loadWorkerEnv } from "../env.js";
 import { createWorkerFinanceCronHandlers } from "../finance/create-worker-finance-cron.js";
 import { createWorkerFinanceServices } from "../finance/create-worker-finance-services.js";
 import type { FinanceCronDispatchContext } from "../finance/finance-cron-dispatch.js";
+import { createPayoutSendJob } from "../finance/payout-send-job.js";
 import { createCrmSyncService } from "../integrations/crm/create-crm-sync-stack.js";
 import {
   createXeroLiveExecutorPortsFromStack,
@@ -155,6 +157,8 @@ export type WorkerContainer = {
   zohoListingWorkers: ReturnType<typeof registerZohoListingWorker>;
   zohoCatalogueWorkers: ReturnType<typeof registerZohoCatalogueWorker>;
   deadLetterQueue: Queue;
+  /** Where payout send requests are queued, one job for each. */
+  payoutSendQueue: Queue;
   /** Live catalogue sync only: where LAX-side changes queue a re-check of holds. */
   zohoCatalogueRecheckQueue: Queue | null;
   projectorRunner: ReturnType<typeof createProjectorRunner>;
@@ -296,6 +300,14 @@ export function createWorkerContainer(): WorkerContainer {
           financeServices: workerFinanceServices,
         })
       : null;
+  // Payout sends run on their own queue: the projector feeds it, the worker below sends from it.
+  const payoutSendJob = workerFinanceServices?.payoutSend
+    ? createPayoutSendJob({
+        send: workerFinanceServices.payoutSend,
+        paused: () => env.DISABLE_PAYOUT_SETTLEMENT,
+      })
+    : undefined;
+  const payoutSendQueue = new Queue(PAYOUT_SEND_QUEUE_NAME, queueOpts(PAYOUT_SEND_QUEUE_NAME));
   const financeCronDispatch: FinanceCronDispatchContext = {
     env,
     log,
@@ -398,6 +410,7 @@ export function createWorkerContainer(): WorkerContainer {
     heartbeat,
     reportWorkerJobFailure,
     financeCronDispatch,
+    payoutSendJob,
     lifecycleExecutor,
   };
 
@@ -696,6 +709,7 @@ export function createWorkerContainer(): WorkerContainer {
     heartbeat("reoffer-sweep"),
     heartbeat("payout-statements"),
     heartbeat("payout-preparation"),
+    heartbeat("payout-send"),
     heartbeat("payout-send-sweep"),
     heartbeat("payout-send-reconcile"),
     heartbeat("legal-entity-archive"),
@@ -770,8 +784,21 @@ export function createWorkerContainer(): WorkerContainer {
         name: env.COLLECTION_ORGANIZER_NAME,
       },
       payoutTransferFailedNotifyReader: repositories.payoutTransferFailedNotifyReader,
-      ...(workerFinanceServices?.payoutSend
-        ? { payoutSend: workerFinanceServices.payoutSend }
+      ...(payoutSendJob
+        ? {
+            payoutSendFeed: {
+              gate: () => payoutSendJob.gate(),
+              // One job for each request, named by its event so a later request for the same
+              // payout is never dropped as a duplicate of one still on the queue.
+              enqueue: async ({ payoutId, eventId }) => {
+                await payoutSendQueue.add(
+                  "payout-send",
+                  { payoutId, eventId },
+                  { jobId: `payout-send-${eventId}` },
+                );
+              },
+            },
+          }
         : {}),
       clearArtistBlocksRepo: repositories.clearArtistBlocksRepo,
       zohoCampaignsOptOutLiftRepo: repositories.zohoCampaignsOptOutLiftRepo,
@@ -875,6 +902,7 @@ export function createWorkerContainer(): WorkerContainer {
     atgSyncWorkers,
     subjectExportWorkers,
     deadLetterQueue,
+    payoutSendQueue,
     zohoCatalogueRecheckQueue,
     projectorRunner,
     lotLifecycleConsumer,
@@ -922,6 +950,7 @@ export async function shutdownWorkerContainer(
         container.subjectExportWorkers.close(),
         container.lotLifecycleConsumer?.close(),
         container.deadLetterQueue.close(),
+        container.payoutSendQueue.close(),
         container.zohoCatalogueRecheckQueue?.close(),
         container.projectorRunner.stop(),
       ]),

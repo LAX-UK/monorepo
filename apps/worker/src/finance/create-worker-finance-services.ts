@@ -6,6 +6,7 @@ import {
   type BulkSettlementWithTransfersResult,
   type FinanceRuntimeEnv,
   PaymentRefundReconcileService,
+  type PayoutSendService,
   createXeroAccountingStack,
   ensureSoldLotInvoices,
 } from "@auction/finance-runtime";
@@ -56,8 +57,8 @@ export type WorkerFinanceServices = {
   handlers: IFinanceCronHandlers;
   accountingReplay: ReturnType<typeof createXeroAccountingStack>["accountingReplayCronService"];
   xeroStack: ReturnType<typeof createXeroAccountingStack>;
-  /** Sends a payout's transfers for each `payout.send_requested`; null where Stripe is not wired. */
-  payoutSend: { execute(payoutId: string): Promise<unknown> } | null;
+  /** Sends a payout's transfers (the `payout-send` job); null where the payout runtime is not wired. */
+  payoutSend: Pick<PayoutSendService, "execute" | "isConfigured"> | null;
   ensureLotInvoice: (
     lotId: string,
   ) => Promise<import("@auction/finance-runtime").EnsureLotInvoiceResult>;

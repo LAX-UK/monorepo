@@ -130,7 +130,7 @@ export function createDefaultProjectorRegistry(): ProjectorRegistry {
     {
       name: PAYOUT_SEND_PROJECTOR,
       isEnabled(ctx) {
-        return ctx.payoutSend != null;
+        return ctx.payoutSendFeed != null;
       },
       async run(ctx) {
         await ctx.projectorStateRepo.ensureCursor(PAYOUT_SEND_PROJECTOR);

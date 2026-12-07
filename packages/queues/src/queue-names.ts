@@ -49,6 +49,12 @@ export const PAYOUT_SEND_SWEEP_QUEUE_NAME = "payout-send-sweep" as const;
  * and records those it finds. Its own queue, for the same reason.
  */
 export const PAYOUT_SEND_RECONCILE_QUEUE_NAME = "payout-send-reconcile" as const;
+/**
+ * Sends one payout's transfers: one job for each `payout.send_requested`, fed from the outbox by the
+ * `payout_send` projector. Its own queue, so a payout whose send keeps failing never holds up the
+ * others, and a worker from before it existed never takes its jobs.
+ */
+export const PAYOUT_SEND_QUEUE_NAME = "payout-send" as const;
 export const PAYOUT_STATEMENTS_QUEUE_NAME = "payout-statements" as const;
 export const LEGAL_ENTITY_ARCHIVE_QUEUE_NAME = "legal-entity-archive" as const;
 export const DATA_EXPORT_QUEUE_NAME = "data-export" as const;

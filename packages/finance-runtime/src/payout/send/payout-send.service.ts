@@ -165,6 +165,11 @@ export class PayoutSendService {
     this.metrics = deps.metrics ?? noMoneyPathMetrics;
   }
 
+  /** Whether Stripe is connected here: a worker without it must not take a request to send. */
+  isConfigured(): boolean {
+    return this.stripe !== null;
+  }
+
   private get stripe(): Stripe | null {
     return this.deps.stripeFactory.get();
   }
@@ -464,9 +469,12 @@ export class PayoutSendService {
    * at any time, by anyone: a transfer already written is resumed under its own key, one that exists
    * is found and kept, and nothing is created twice.
    */
-  async execute(payoutId: string): Promise<SendExecution> {
+  async execute(payoutId: string, options: { deadline?: number } = {}): Promise<SendExecution> {
     const stripe = this.stripe;
     if (!stripe) return { state: "waiting", reason: "stripe_not_configured" };
+    // The job's time budget, looked at between lines and never in the middle of a Stripe call: when
+    // it is up the send stops where it is, and the sweep or the next request goes on from there.
+    const outOfTime = () => options.deadline !== undefined && Date.now() >= options.deadline;
     // Lots held mid-send, in the words staff read ("dispute opened on lot 27").
     const heldNotes: string[] = [];
     // A line held mid-send changes the figures of the lines not yet sent: plan again. Each pass
@@ -497,6 +505,7 @@ export class PayoutSendService {
       }
       let replan = false;
       for (const transfer of plan.toSend) {
+        if (outOfTime()) return { state: "waiting", reason: "time_budget" };
         const step = await this.sendLine(stripe, ctx, transfer);
         if (step.outcome === "held") {
           if (step.note) heldNotes.push(step.note);
@@ -507,6 +516,7 @@ export class PayoutSendService {
       }
       if (replan) continue;
       if (plan.extraToSendMinor > 0) {
+        if (outOfTime()) return { state: "waiting", reason: "time_budget" };
         const step = await this.sendExtra(stripe, ctx, plan.extraToSendMinor);
         if (step.outcome === "held") continue;
         if (step.outcome === "stop") return { state: "waiting", reason: "stopped" };

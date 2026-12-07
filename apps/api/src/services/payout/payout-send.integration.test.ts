@@ -6,12 +6,14 @@ import {
   PayoutSendRequeue,
   PayoutSendService,
   PayoutTransferConfirmation,
+  UnappliedMoneyPayoutSendAlerts,
+  UnappliedMoneyRecorder,
 } from "@auction/finance-runtime";
-import type { ITransactionRunner } from "@auction/persistence/interfaces";
 import {
   DrizzlePayoutRepository,
   DrizzlePayoutSendRepository,
   DrizzleTransactionRunner,
+  DrizzleUnappliedMoneyReader,
 } from "@auction/persistence/repositories";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -20,49 +22,70 @@ import {
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
 import { FakeStripe, PayoutSendFixtures } from "../../testing/payout-send-fixtures.js";
+import { DomainEventPublisher } from "../domain-event.publisher.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 
 export type RecordedEvent = { eventType: string; aggregateId: string; payload: unknown };
 
-/** A transaction that runs as a database role, so what that role may do is what the test proves. */
-function roleRunner(db: Database, role: string): ITransactionRunner {
-  return {
-    runInTransaction: (fn) =>
-      db.transaction(async (tx) => {
-        await tx.execute(sql`select set_config('role', ${role}, true)`);
-        return fn(tx as never);
-      }),
-  } as ITransactionRunner;
+/** One connection pool per role, so what a role may do is what the test proves, end to end. */
+const roleDbs = new Map<string, Database>();
+function roleDb(role: string): Database {
+  const existing = roleDbs.get(role);
+  if (existing) return existing;
+  // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
+  const url = process.env.DATABASE_URL!;
+  const made = createDb(`${url}${url.includes("?") ? "&" : "?"}options=-c%20role%3D${role}`);
+  roleDbs.set(role, made);
+  return made;
 }
 
 /**
- * The send service on a real database and a fake Stripe, with the events it wrote. `asRole` runs
- * every transaction as that database role (the worker's, to prove it may do what the send does).
+ * The send service on a real database and a fake Stripe, with the events it wrote. `asRole` builds
+ * every part of it on connections that run as that database role (the worker's), with the real
+ * event publisher (its contract checked), the real unapplied-money recorder behind the alerts and
+ * real reads, so every read and write the send makes is proved against the role's grants.
  */
 function buildSendService(db: Database, stripe: FakeStripe, options: { asRole?: string } = {}) {
-  const runner = options.asRole ? roleRunner(db, options.asRole) : new DrizzleTransactionRunner(db);
+  const conn = options.asRole ? roleDb(options.asRole) : db;
+  const runner = new DrizzleTransactionRunner(conn);
   const events: RecordedEvent[] = [];
-  const sink = {
-    withTx: () => ({
-      publish: async (event: RecordedEvent) => {
-        events.push(event);
-      },
-    }),
-  };
+  const publisher = new DomainEventPublisher({ publishValidateMode: "enforce" });
+  const sink = options.asRole
+    ? {
+        withTx: (tx: Database) => ({
+          publish: async (event: RecordedEvent) => {
+            events.push(event);
+            const input = event as unknown as Record<string, unknown>;
+            await publisher.publish(tx, { ...input, producer: "apps/worker" } as never);
+          },
+        }),
+      }
+    : {
+        withTx: () => ({
+          publish: async (event: RecordedEvent) => {
+            events.push(event);
+          },
+        }),
+      };
   const sendRepoForTx = (tx: Database) => new DrizzlePayoutSendRepository(tx);
   const payoutRepoForTx = (tx: Database) => new DrizzlePayoutRepository(tx);
-  const alerts = {
-    stalled: vi.fn(async () => {}),
-    outcomeUnknown: vi.fn(async () => {}),
-    lateTransfer: vi.fn(async () => {}),
-  };
+  const alerts = options.asRole
+    ? new UnappliedMoneyPayoutSendAlerts(
+        runner,
+        new UnappliedMoneyRecorder(new DrizzleUnappliedMoneyReader(conn), sink as never),
+      )
+    : {
+        stalled: vi.fn(async () => {}),
+        outcomeUnknown: vi.fn(async () => {}),
+        lateTransfer: vi.fn(async () => {}),
+      };
   const service = new PayoutSendService({
     log: { warn: () => {}, error: () => {}, info: () => {} } as never,
     runner,
-    payoutRepo: new DrizzlePayoutRepository(db),
+    payoutRepo: new DrizzlePayoutRepository(conn),
     payoutRepoForTx,
-    sendRepo: new DrizzlePayoutSendRepository(db),
+    sendRepo: new DrizzlePayoutSendRepository(conn),
     sendRepoForTx,
     connectRepo: {
       findLegalEntityById: async () => ({
@@ -85,30 +108,35 @@ function buildSendService(db: Database, stripe: FakeStripe, options: { asRole?: 
     payoutRepoForTx,
     sendRepoForTx,
     events: sink as never,
-    alerts,
+    alerts: alerts as never,
   });
   const recovery = new PayoutSendRecovery({
     send: service,
-    sendRepo: new DrizzlePayoutSendRepository(db),
-    payoutRepo: new DrizzlePayoutRepository(db),
+    sendRepo: new DrizzlePayoutSendRepository(conn),
+    payoutRepo: new DrizzlePayoutRepository(conn),
     requeue: new PayoutSendRequeue({
       runner,
-      payoutRepo: new DrizzlePayoutRepository(db),
+      payoutRepo: new DrizzlePayoutRepository(conn),
       payoutRepoForTx,
       sendRepoForTx,
       events: sink as never,
     }),
-    alerts,
+    alerts: alerts as never,
     log: { warn: () => {} },
   });
   return {
     service,
     confirmation,
     recovery,
-    alerts,
+    alerts: alerts as unknown as {
+      stalled: ReturnType<typeof vi.fn>;
+      outcomeUnknown: ReturnType<typeof vi.fn>;
+      lateTransfer: ReturnType<typeof vi.fn>;
+    },
+    realAlerts: alerts,
     events,
     runner,
-    repo: new DrizzlePayoutRepository(db),
+    repo: new DrizzlePayoutRepository(conn),
   };
 }
 
@@ -1129,7 +1157,19 @@ describe.skipIf(!HAS_DB)("The send run as the worker's database role (integratio
     await deleteIdentityUserFixtures(db, [userId]);
   });
 
-  it("sends, holds a lot, settles the payout and queues the send again, all as worker_app", async () => {
+  const workerEventsFor = async (payoutId: string) =>
+    (
+      await db.execute(
+        sql`SELECT event_type FROM domain_events WHERE aggregate_id = ${payoutId} AND producer = 'apps/worker' ORDER BY id`,
+      )
+    ).rows.map((row) => String((row as { event_type: string }).event_type));
+
+  it("is a connection that really runs as worker_app", async () => {
+    const who = await roleDb("worker_app").execute(sql`select current_user as name`);
+    expect((who.rows[0] as { name: string }).name).toBe("worker_app");
+  });
+
+  it("reads, sends, holds a lot, settles and queues again, with real events, as worker_app", async () => {
     const seeded = await fixtures.payoutWithSales(3);
     const stripe = new FakeStripe();
     for (const sale of seeded.sales)
@@ -1150,18 +1190,123 @@ describe.skipIf(!HAS_DB)("The send run as the worker's database role (integratio
       .from(payoutLine)
       .where(eq(payoutLine.heldLegalEntityId, seeded.sellerId));
     expect(heldLines.map((l) => l.id)).toEqual([held?.lineId]);
-    // The same role may queue a stalled send again and look at what is unresolved.
+    // Every event the send wrote is in domain_event, written by the worker's role through the real
+    // publisher with its contract enforced.
+    const written = await workerEventsFor(seeded.payoutId);
+    expect(written).toEqual(
+      expect.arrayContaining([
+        "payout.line_deferred",
+        "payout.disbursement_created",
+        "payout.transfer_initiated",
+      ]),
+    );
+
+    // The same role queues a stalled send again, raises it with the real recorder, and looks at
+    // what is unresolved.
     const second = await fixtures.payoutWithSales(1);
     stripe.charges.set(second.sales[0]?.chargeId as string, { amount: 10_000, refunded: 0 });
     await api.service.request({ payoutId: second.payoutId, actorUserId: userId, retry: false });
     await db.execute(
-      sql`UPDATE payout SET send_requested_at = now() - interval '1 hour' WHERE id = ${second.payoutId}::uuid`,
+      sql`UPDATE payout SET send_requested_at = now() - interval '1 hour', send_requeue_count = 1 WHERE id = ${second.payoutId}::uuid`,
     );
     const swept = await worker.recovery.sweep();
     expect(swept.failed).toBe(0);
     expect(swept.requeued).toBeGreaterThanOrEqual(1);
+    expect(swept.alerted).toBeGreaterThanOrEqual(1);
+    expect(await workerEventsFor(second.payoutId)).toContain("payout.send_requested");
     const reconciled = await worker.recovery.reconcile();
     expect(reconciled.failed).toBe(0);
+    // The alert is a finance task: an unapplied-money event the worker wrote.
+    const tasks = await db.execute(
+      sql`SELECT count(*)::int AS n FROM domain_events WHERE event_type = 'payment.unapplied_money_received' AND producer = 'apps/worker' AND payload->>'reason' = 'payout_send_stalled'`,
+    );
+    expect((tasks.rows[0] as { n: number }).n).toBeGreaterThanOrEqual(1);
+  });
+
+  it("records a late transfer and raises it, and records an unknown outcome and raises it, as worker_app", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = new FakeStripe();
+    stripe.charges.set(seeded.sales[0]?.chargeId as string, { amount: 10_000, refunded: 0 });
+    stripe.behave = () => "refuse";
+    const api = buildSendService(db, stripe);
+    await api.service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    const worker = buildSendService(db, stripe, { asRole: "worker_app" });
+    await worker.service.execute(seeded.payoutId);
+    const [refused] = await db
+      .select()
+      .from(payoutDisbursement)
+      .where(eq(payoutDisbursement.payoutId, seeded.payoutId));
+
+    const late = await worker.confirmation.recordTransferCreated({
+      stripeTransferId: `tr_late_${run}_w`,
+      disbursementId: refused?.id ?? null,
+      amountMinor: 9_500,
+      occurredAt: new Date(),
+    });
+    expect(late).toMatchObject({ known: true });
+
+    await worker.realAlerts.outcomeUnknown({
+      payoutId: seeded.payoutId,
+      disbursementId: refused?.id as string,
+      amountMinor: 9_500,
+      currency: "GBP",
+      since: new Date(),
+      overdue: true,
+    });
+    const reasons = await db.execute(
+      sql`SELECT payload->>'reason' AS reason FROM domain_events WHERE event_type = 'payment.unapplied_money_received' AND producer = 'apps/worker' AND payload->>'reason' IN ('payout_late_transfer', 'payout_outcome_unknown')`,
+    );
+    const seen = reasons.rows.map((row) => (row as { reason: string }).reason);
+    expect(seen).toEqual(
+      expect.arrayContaining(["payout_late_transfer", "payout_outcome_unknown"]),
+    );
+  });
+
+  it("merges a held line into the one the seller already holds, which deletes a payout line, as worker_app", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const sale = seeded.sales[0];
+    // A refund line on the payout for the lot, and one already held for the seller for the same lot.
+    await db.insert(payoutLine).values({
+      payoutId: seeded.payoutId,
+      paymentId: sale?.paymentId as string,
+      amount: "-10.00",
+      kind: "refund",
+    });
+    await db.insert(payoutLine).values({
+      payoutId: null,
+      paymentId: sale?.paymentId as string,
+      amount: "-5.00",
+      kind: "refund",
+      heldAt: new Date(),
+      heldReason: "earlier",
+      heldCause: "refund",
+      heldLegalEntityId: seeded.sellerId,
+    });
+    const before = await db
+      .select()
+      .from(payoutLine)
+      .where(eq(payoutLine.paymentId, sale?.paymentId as string));
+    expect(before).toHaveLength(3);
+
+    const worker = buildSendService(db, new FakeStripe(), { asRole: "worker_app" });
+    const moved = await worker.runner.runInTransaction((tx) =>
+      new DrizzlePayoutRepository(tx).holdLinesOfPayment({
+        payoutId: seeded.payoutId,
+        paymentId: sale?.paymentId as string,
+        legalEntityId: seeded.sellerId,
+        cause: "refund",
+        reason: "A buyer refund is in progress on this lot",
+      }),
+    );
+
+    expect(moved).toHaveLength(2);
+    const after = await db
+      .select()
+      .from(payoutLine)
+      .where(eq(payoutLine.paymentId, sale?.paymentId as string));
+    // The refund line that was on the payout was added into the held one and removed.
+    expect(after).toHaveLength(2);
+    expect(after.every((line) => line.payoutId === null)).toBe(true);
   });
 
   it("resumes a transfer nobody answered, and re-checks its lot, as worker_app", async () => {

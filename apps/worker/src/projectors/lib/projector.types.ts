@@ -47,6 +47,12 @@ import type { ShopIdentityProjectionService } from "../../services/shop-identity
 
 export type { Db, ProjectorDbConnection };
 
+/** Where the `payout_send` projector hands a request to: one job for each `payout.send_requested`. */
+export type PayoutSendFeed = {
+  gate(): import("../../finance/payout-send-job.js").PayoutSendGate;
+  enqueue(input: { payoutId: string; eventId: number }): Promise<void>;
+};
+
 export type ProjectorRunContext = {
   projectorStateRepo: IProjectorStateRepository;
   domainEventReader: IDomainEventProjectorReader;
@@ -58,8 +64,8 @@ export type ProjectorRunContext = {
   adminImpersonationNotifyReader: IAdminImpersonationNotifyReader;
   paymentRefundNotifyReader: IPaymentRefundNotifyReader;
   payoutTransferFailedNotifyReader: IPayoutTransferFailedNotifyReader;
-  /** Sends a payout's transfers; present where the worker can reach Stripe and the payout tables. */
-  payoutSend?: { execute(payoutId: string): Promise<unknown> } | undefined;
+  /** Hands payout send requests to the send queue; present where the worker can send payouts. */
+  payoutSendFeed?: PayoutSendFeed | undefined;
   clearArtistBlocksRepo: IClearArtistBlocksRepository;
   zohoCampaignsOptOutLiftRepo: IZohoCampaignsOptOutLiftRepository;
   ensurePersonalLegalEntity: IEnsurePersonalLegalEntityService;

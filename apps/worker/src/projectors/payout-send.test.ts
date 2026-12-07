@@ -1,64 +1,96 @@
 import { describe, expect, it, vi } from "vitest";
 import { PAYOUT_SEND_PROJECTOR, processPayoutSend } from "./payout-send.js";
 
-function setup(rows: Array<{ id: number; aggregateId: string }>, execute = vi.fn()) {
-  const advanceCursor = vi.fn();
-  const listAfterCursor = vi.fn().mockResolvedValue(rows);
-  const log = { info: vi.fn(), error: vi.fn() };
+function setup(
+  rows: Array<{ id: number; aggregateId: string }>,
+  feed: { gate?: string; enqueue?: ReturnType<typeof vi.fn> } = {},
+) {
+  const advanceCursorLiteralName = vi.fn();
+  const listLockedForProjector = vi.fn().mockResolvedValue(rows);
+  const enqueue = feed.enqueue ?? vi.fn().mockResolvedValue(undefined);
+  const tx = { tx: true };
+  const runInTransaction = vi.fn(async (fn: (tx: unknown) => Promise<void>) => await fn(tx));
+  const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const ctx = {
-    projectorStateRepo: { getCursor: vi.fn().mockResolvedValue(10), advanceCursor },
-    domainEventReader: { listAfterCursor },
-    payoutSend: { execute },
+    transactionRunner: { runInTransaction },
+    projectorStateRepo: { advanceCursorLiteralName },
+    domainEventReader: { listLockedForProjector },
+    payoutSendFeed: { gate: () => feed.gate ?? "ready", enqueue },
   };
-  return { ctx: ctx as never, log: log as never, advanceCursor, listAfterCursor, execute };
+  return {
+    ctx: ctx as never,
+    log: log as never,
+    logs: log,
+    enqueue,
+    advanceCursorLiteralName,
+    listLockedForProjector,
+    tx,
+  };
 }
 
 describe("processPayoutSend", () => {
-  it("sends each payout whose pay was pressed, from its event, and moves on", async () => {
-    const execute = vi.fn().mockResolvedValue({ state: "settled" });
-    const { ctx, log, advanceCursor, listAfterCursor } = setup(
-      [
-        { id: 11, aggregateId: "p1" },
-        { id: 12, aggregateId: "p2" },
-      ],
-      execute,
-    );
+  it("hands each request to the send queue and moves the cursor in the same transaction", async () => {
+    const s = setup([
+      { id: 11, aggregateId: "p1" },
+      { id: 12, aggregateId: "p2" },
+    ]);
 
-    await processPayoutSend({ ctx, log });
+    await processPayoutSend({ ctx: s.ctx, log: s.log });
 
-    expect(listAfterCursor).toHaveBeenCalledWith(10, {
+    expect(s.listLockedForProjector).toHaveBeenCalledWith(PAYOUT_SEND_PROJECTOR, 50, s.tx, {
       eventTypes: ["payout.send_requested"],
-      limit: 20,
     });
-    expect(execute.mock.calls.map((call) => call[0])).toEqual(["p1", "p2"]);
-    expect(advanceCursor).toHaveBeenCalledWith(PAYOUT_SEND_PROJECTOR, 12);
+    expect(s.enqueue.mock.calls.map((call) => call[0])).toEqual([
+      { payoutId: "p1", eventId: 11 },
+      { payoutId: "p2", eventId: 12 },
+    ]);
+    expect(s.advanceCursorLiteralName).toHaveBeenCalledWith(PAYOUT_SEND_PROJECTOR, 12, s.tx);
   });
 
-  it("stops at a payout whose send failed, keeping the cursor behind it so it is tried again", async () => {
-    const execute = vi
+  it("leaves the cursor where it is when the queue cannot be reached, so the requests are read again", async () => {
+    const enqueue = vi
       .fn()
-      .mockResolvedValueOnce({ state: "settled" })
-      .mockRejectedValueOnce(new Error("db down"));
-    const { ctx, log, advanceCursor } = setup(
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("redis"));
+    const s = setup(
       [
         { id: 11, aggregateId: "p1" },
         { id: 12, aggregateId: "p2" },
-        { id: 13, aggregateId: "p3" },
       ],
-      execute,
+      { enqueue },
     );
 
-    await processPayoutSend({ ctx, log });
+    await expect(processPayoutSend({ ctx: s.ctx, log: s.log })).rejects.toThrow("redis");
 
-    expect(execute).toHaveBeenCalledTimes(2);
-    expect(advanceCursor).toHaveBeenCalledWith(PAYOUT_SEND_PROJECTOR, 11);
+    expect(s.advanceCursorLiteralName).not.toHaveBeenCalled();
   });
 
-  it("does nothing where the worker cannot send", async () => {
-    const { ctx, log, advanceCursor, listAfterCursor } = setup([{ id: 11, aggregateId: "p1" }]);
-    (ctx as { payoutSend?: unknown }).payoutSend = undefined;
-    await processPayoutSend({ ctx, log });
-    expect(listAfterCursor).not.toHaveBeenCalled();
-    expect(advanceCursor).not.toHaveBeenCalled();
+  it("reads nothing while the payout switch is on, so requests wait for it to be off", async () => {
+    const s = setup([{ id: 11, aggregateId: "p1" }], { gate: "paused" });
+
+    await processPayoutSend({ ctx: s.ctx, log: s.log });
+
+    expect(s.listLockedForProjector).not.toHaveBeenCalled();
+    expect(s.advanceCursorLiteralName).not.toHaveBeenCalled();
+    expect(s.logs.warn).toHaveBeenCalled();
+  });
+
+  it("refuses loudly where Stripe is not connected, and takes nothing", async () => {
+    const s = setup([{ id: 11, aggregateId: "p1" }], { gate: "stripe_not_configured" });
+
+    await expect(processPayoutSend({ ctx: s.ctx, log: s.log })).rejects.toThrow(
+      "payout_send_stripe_not_configured",
+    );
+
+    expect(s.logs.error).toHaveBeenCalled();
+    expect(s.listLockedForProjector).not.toHaveBeenCalled();
+    expect(s.advanceCursorLiteralName).not.toHaveBeenCalled();
+  });
+
+  it("does nothing where the worker has no send", async () => {
+    const s = setup([{ id: 11, aggregateId: "p1" }]);
+    (s.ctx as { payoutSendFeed?: unknown }).payoutSendFeed = undefined;
+    await processPayoutSend({ ctx: s.ctx, log: s.log });
+    expect(s.listLockedForProjector).not.toHaveBeenCalled();
   });
 });

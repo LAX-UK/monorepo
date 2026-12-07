@@ -226,7 +226,9 @@ describe("createDefaultProjectorRegistry", () => {
   it("runs the payout send only where the worker can send a payout", () => {
     expect(registry.listEnabledProjectorNames(baseCtx())).not.toContain("payout_send");
     expect(
-      registry.listEnabledProjectorNames(baseCtx({ payoutSend: { execute: async () => ({}) } })),
+      registry.listEnabledProjectorNames(
+        baseCtx({ payoutSendFeed: { gate: () => "ready", enqueue: async () => {} } }),
+      ),
     ).toContain("payout_send");
   });
 

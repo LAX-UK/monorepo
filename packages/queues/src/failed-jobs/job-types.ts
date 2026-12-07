@@ -4,6 +4,7 @@ import {
   LOT_LIFECYCLE_QUEUE_NAME,
   MARKETING_EVENTS_QUEUE_NAME,
   PAYOUT_PREPARATION_QUEUE_NAME,
+  PAYOUT_SEND_QUEUE_NAME,
   PAYOUT_SEND_RECONCILE_QUEUE_NAME,
   PAYOUT_SEND_SWEEP_QUEUE_NAME,
   PAYOUT_SETTLEMENT_QUEUE_NAME,
@@ -65,6 +66,13 @@ const JOB_TYPES: Readonly<Record<string, FailedJobTypeInfo>> = {
     label: "Payout preparation",
     sourceLabel: `${BACKGROUND_JOB} · Payouts`,
     retryEffect: "Runs the hourly payout preparation again. It moves no money.",
+    mayRepeat: true,
+  },
+  [PAYOUT_SEND_QUEUE_NAME]: {
+    label: "Payout send",
+    sourceLabel: `${BACKGROUND_JOB} · Payouts`,
+    retryEffect:
+      "Sends the payout's transfers again. A transfer already made is found, never made twice.",
     mayRepeat: true,
   },
   [PAYOUT_SEND_SWEEP_QUEUE_NAME]: {

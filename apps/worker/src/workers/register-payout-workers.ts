@@ -1,5 +1,6 @@
 import {
   PAYOUT_PREPARATION_QUEUE_NAME,
+  PAYOUT_SEND_QUEUE_NAME,
   PAYOUT_SEND_RECONCILE_QUEUE_NAME,
   PAYOUT_SEND_SWEEP_QUEUE_NAME,
   PAYOUT_SETTLEMENT_QUEUE_NAME,
@@ -26,6 +27,18 @@ const BULK_PAYOUT_SETTLEMENT_JOB_ID = "weekly-bulk-payout-settlement-mon-0900-ut
 const PAYOUT_PREPARATION_CRON_PATTERN = "10 * * * *";
 const PAYOUT_PREPARATION_JOB_NAME = "payout-preparation";
 const PAYOUT_PREPARATION_JOB_ID = "hourly-payout-preparation";
+
+/**
+ * How long one payout's send may run before it stops between two lines (never in the middle of a
+ * Stripe call) and leaves the rest to the sweep or the next request. The lock on the job outlasts
+ * the budget plus the longest a single transfer step can take, so a send in progress is never taken
+ * for a stalled one and run twice at once.
+ */
+export const PAYOUT_SEND_JOB_BUDGET_MS = 4 * 60_000;
+export const PAYOUT_SEND_LOCK_DURATION_MS = 10 * 60_000;
+const PAYOUT_SEND_CONCURRENCY = 2;
+
+export type PayoutSendJobData = { payoutId: string; eventId: number };
 
 /** Every five minutes: finishes a payout whose send stopped, and settles unanswered transfers. */
 const PAYOUT_SEND_RECOVERY_CRON_PATTERN = "*/5 * * * *";
@@ -104,6 +117,19 @@ async function runPayoutSendRecoveryJob(
     if (result.failed > 0) throw new Error(`${name}_failed_for_${result.failed}_items`);
     await heartbeat(name);
   });
+}
+
+/**
+ * One payout's send. A job that fails (the switch is on, Stripe is not connected, the database is
+ * down) is tried again after a wait and then shown in Failed jobs; it never holds up another payout's
+ * job, and the sweep goes on queuing the send until it can finish.
+ */
+async function runPayoutSendJob(deps: WorkerBootstrapDeps, data: PayoutSendJobData): Promise<void> {
+  const { log, heartbeat, payoutSendJob } = deps;
+  if (!payoutSendJob) throw new Error("payout_send_not_available_on_this_worker");
+  const result = await payoutSendJob.run(data.payoutId, PAYOUT_SEND_JOB_BUDGET_MS);
+  log.info({ payoutId: data.payoutId, eventId: data.eventId, result }, "payout_send_finished");
+  await heartbeat("payout-send");
 }
 
 export type PayoutWorkersHandle = {
@@ -233,6 +259,19 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
     },
   );
 
+  // One job for each press, on a queue of its own, fed from the outbox by the `payout_send` projector.
+  const payoutSendWorker = new Worker<PayoutSendJobData>(
+    PAYOUT_SEND_QUEUE_NAME,
+    async (job) => {
+      await runPayoutSendJob(deps, job.data);
+    },
+    {
+      ...bullConnection,
+      concurrency: PAYOUT_SEND_CONCURRENCY,
+      lockDuration: PAYOUT_SEND_LOCK_DURATION_MS,
+    },
+  );
+
   // Their own queues, never the settlement queue: a worker from before them must not take their
   // jobs for the weekly run.
   const payoutSendSweepQueue = new Queue(
@@ -282,6 +321,7 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
 
   const errorHandlers: WorkerErrorHandlerEntry[] = [
     { worker: payoutPreparationWorker, queue: PAYOUT_PREPARATION_QUEUE_NAME },
+    { worker: payoutSendWorker, queue: PAYOUT_SEND_QUEUE_NAME },
     { worker: payoutSendSweepWorker, queue: PAYOUT_SEND_SWEEP_QUEUE_NAME },
     { worker: payoutSendReconcileWorker, queue: PAYOUT_SEND_RECONCILE_QUEUE_NAME },
     { worker: payoutStatementWorker, queue: PAYOUT_STATEMENTS_QUEUE_NAME },
@@ -292,6 +332,7 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
 
   const dlqHandlers: DlqHandlerEntry[] = [
     { name: PAYOUT_PREPARATION_QUEUE_NAME, worker: payoutPreparationWorker },
+    { name: PAYOUT_SEND_QUEUE_NAME, worker: payoutSendWorker },
     { name: PAYOUT_SEND_SWEEP_QUEUE_NAME, worker: payoutSendSweepWorker },
     { name: PAYOUT_SEND_RECONCILE_QUEUE_NAME, worker: payoutSendReconcileWorker },
     { name: PAYOUT_STATEMENTS_QUEUE_NAME, worker: payoutStatementWorker },
@@ -303,6 +344,7 @@ export function registerPayoutWorkers(deps: WorkerBootstrapDeps): PayoutWorkersH
   const closables = [
     payoutPreparationWorker,
     payoutPreparationQueue,
+    payoutSendWorker,
     payoutSendSweepWorker,
     payoutSendSweepQueue,
     payoutSendReconcileWorker,
