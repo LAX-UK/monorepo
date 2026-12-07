@@ -123,6 +123,11 @@ const PROBES: Probes = {
       ]),
     ),
   staffOpsRecipientReader: (r) => ({ listRecipients: () => r.listRecipients() }),
+  saleroomSessionOpenSweepReader: (r) => ({
+    listCandidates: () => r.listCandidates({ endedBefore: now, idleBefore: earlier, limit: 1 }),
+    lockSession: () => r.lockSession(NIL),
+    alertedOn: () => r.alertedOn(NIL, "2026-01-01"),
+  }),
   complianceRecipientReader: (r) => ({ listRecipients: () => r.listRecipients() }),
   mediaAssetProcessorRepo: (r) => ({
     upsertProcessed: () =>

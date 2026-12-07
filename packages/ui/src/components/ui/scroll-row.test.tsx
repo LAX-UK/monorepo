@@ -44,4 +44,17 @@ describe("ScrollRow", () => {
     expect(row).toHaveAttribute("aria-label", "Pages");
     expect(row).toHaveClass("overflow-x-auto", "scroll-px-8");
   });
+
+  it("adds room for the focus ring, cancelled by the margin, only when asked", () => {
+    const { container } = render(
+      <>
+        <ScrollRow ringRoom data-testid="with">
+          x
+        </ScrollRow>
+        <ScrollRow data-testid="without">y</ScrollRow>
+      </>,
+    );
+    expect(container.querySelector("[data-testid=with]")).toHaveClass("-m-[4px]", "p-[4px]");
+    expect(container.querySelector("[data-testid=without]")).not.toHaveClass("p-[4px]");
+  });
 });

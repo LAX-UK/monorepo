@@ -5,8 +5,9 @@ import type { Lot } from "@auction/types";
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { resyncFromServer } = vi.hoisted(() => ({
+const { resyncFromServer, feed } = vi.hoisted(() => ({
   resyncFromServer: vi.fn(async () => true),
+  feed: { events: [] as unknown[], status: null as string | null },
 }));
 
 vi.mock("@/features/saleroom/components/saleroom-live-shell", () => ({
@@ -28,16 +29,19 @@ vi.mock("@/features/saleroom/components/saleroom-live-shell", () => ({
   }) =>
     children({
       session: {
-        status: initial.status,
+        status: feed.status ?? initial.status,
         currentLotId: initial.currentLotId,
         connectionStatus: "connected",
       },
       activityLog: [],
-      liveFeed: [],
+      liveFeed: feed.events,
       resyncFromServer,
     }),
 }));
 
+vi.mock("@/features/saleroom/components/room-session-open-banner", () => ({
+  RoomSessionOpenBanner: () => <div data-testid="left-open-banner" />,
+}));
 vi.mock("@/features/saleroom/components/clerk-console/clerk-session-toolbar", () => ({
   ClerkSessionToolbar: () => <div data-testid="session-toolbar" />,
 }));
@@ -153,8 +157,45 @@ function sessionSnapshot(
       updatedAt: "2026-06-17T09:00:00.000Z",
     },
     events: [],
+    leftOpen: null,
   };
 }
+
+describe("SaleroomClerkConsole left-open banner", () => {
+  const leftOpen = { idleHours: 3, saleEndTime: "2026-06-17T17:00:00.000Z" };
+  const renderConsole = () => (
+    <SaleroomClerkConsole
+      saleId="sale-1"
+      saleTitle="Evening sale"
+      initial={{ ...sessionSnapshot("live", "lot-1"), leftOpen }}
+      lots={lots}
+    />
+  );
+
+  it("shows the banner until a room event arrives, then hides it", () => {
+    feed.events = [];
+    feed.status = null;
+    const { rerender } = render(renderConsole());
+    expect(screen.getByTestId("left-open-banner")).toBeInTheDocument();
+
+    feed.events = [{ type: "lot_advanced" }];
+    rerender(renderConsole());
+    expect(screen.queryByTestId("left-open-banner")).toBeNull();
+    feed.events = [];
+  });
+
+  it("hides the banner when the session status changes", () => {
+    feed.events = [];
+    feed.status = null;
+    const { rerender } = render(renderConsole());
+    expect(screen.getByTestId("left-open-banner")).toBeInTheDocument();
+
+    feed.status = "paused";
+    rerender(renderConsole());
+    expect(screen.queryByTestId("left-open-banner")).toBeNull();
+    feed.status = null;
+  });
+});
 
 describe("SaleroomClerkConsole phase layout", () => {
   it("shows setup session toolbar before the session is live", () => {

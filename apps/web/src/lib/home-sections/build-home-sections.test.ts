@@ -114,6 +114,8 @@ describe("the selling band and the results band", () => {
       currency: "GBP",
       totalWithPremium: "5000",
       topLot: null,
+      topLots: [],
+      soldAtLaxAuctions: false,
       endedAt: sale.endTime.toISOString(),
     },
   });

@@ -67,6 +67,8 @@ const endedSale = (
     currency: "GBP",
     totalWithPremium: "100000.00",
     topLot: null,
+    topLots: [],
+    soldAtLaxAuctions: false,
     endedAt: endTime,
   },
 });

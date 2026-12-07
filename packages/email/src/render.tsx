@@ -269,6 +269,9 @@ import SaleCancelledNoticeEmail, {
 import SaleRegistrationDecisionNoticeEmail, {
   subject as saleRegistrationDecisionNoticeSubject,
 } from "./templates/sale-registration-decision-notice.js";
+import SaleroomSessionOpenAdminNoticeEmail, {
+  subject as saleroomSessionOpenAdminNoticeSubject,
+} from "./templates/saleroom-session-open-admin-notice.js";
 import ShopArtworkEnquiryAlertEmail, {
   subject as shopArtworkEnquiryAlertSubject,
 } from "./templates/shop-artwork-enquiry-alert.js";
@@ -759,6 +762,10 @@ const renderers: { [T in TemplateName]: TemplateRenderer<T> } = {
   "legal-entity-docs-requested-notice": {
     subject: legalEntityDocsRequestedSubject,
     component: (vars) => <LegalEntityDocsRequestedNoticeEmail {...vars} />,
+  },
+  "saleroom-session-open-admin-notice": {
+    subject: saleroomSessionOpenAdminNoticeSubject,
+    component: (vars) => <SaleroomSessionOpenAdminNoticeEmail {...vars} />,
   },
   "lot-voided-anti-shilling-admin": {
     subject: lotVoidedAntiShillingAdminSubject,

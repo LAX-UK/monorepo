@@ -13,6 +13,7 @@ import {
   pushPaletteRecent,
   togglePalettePinned,
 } from "@/components/layout/palette/palette-cookie-client";
+import { RoomSessionOpenBanner } from "@/features/saleroom/components/room-session-open-banner";
 import { adminUpdateSaleTitleFieldAction } from "@/lib/actions/admin/field-updates";
 import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
 import {
@@ -35,6 +36,7 @@ import {
   saleEditLink,
 } from "@/lib/admin/sales/sale-detail-page.vm";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
+import type { AdminSaleroomLeftOpen } from "@/lib/data/http/admin-saleroom.types";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
 import { SALEROOM_ACCESS, SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
@@ -81,6 +83,8 @@ type Props = {
   selling?: AtgSaleSellingSummary | null;
   /** What the ATG actions depend on while ATG owns the sale, for every role that can see it. */
   atg?: SaleAtgActionFacts | null;
+  /** Set while the sale's room session is still open after it should have ended. */
+  roomSessionLeftOpen?: AdminSaleroomLeftOpen | null;
   linkedEventSlug?: string | null;
   linkedEventTitle?: string | null;
   /** Previous and Next through the list the sale was opened from. */
@@ -107,6 +111,7 @@ export function SaleDetailShell({
   overviewAttentionCount = 0,
   selling = null,
   atg = null,
+  roomSessionLeftOpen = null,
   stateStatus = null,
   linkedEventSlug = null,
   linkedEventTitle = null,
@@ -333,21 +338,28 @@ export function SaleDetailShell({
         overflow={<OverflowMenu label="More sale actions" Link={NextLink} actions={overflow} />}
         editRequires={SALES_ACCESS}
         notice={
-          notice ? (
-            <Notice
-              tone={notice.tone}
-              title={notice.title}
-              alert={notice.tone === "danger"}
-              actions={
-                notice.action ? (
-                  <StaffButton asChild size="sm" variant="secondary">
-                    <Link href={notice.action.href}>{notice.action.label}</Link>
-                  </StaffButton>
-                ) : null
-              }
-            >
-              {notice.body}
-            </Notice>
+          roomSessionLeftOpen || notice ? (
+            <>
+              {roomSessionLeftOpen ? (
+                <RoomSessionOpenBanner saleId={saleId} leftOpen={roomSessionLeftOpen} />
+              ) : null}
+              {notice ? (
+                <Notice
+                  tone={notice.tone}
+                  title={notice.title}
+                  alert={notice.tone === "danger"}
+                  actions={
+                    notice.action ? (
+                      <StaffButton asChild size="sm" variant="secondary">
+                        <Link href={notice.action.href}>{notice.action.label}</Link>
+                      </StaffButton>
+                    ) : null
+                  }
+                >
+                  {notice.body}
+                </Notice>
+              ) : null}
+            </>
           ) : null
         }
         tabs={<SaleDetailSectionNav saleId={saleId} groups={navGroups} />}

@@ -74,6 +74,7 @@ describe.skipIf(!HAS_DB)("sale results and withdrawn lots (integration)", () => 
           // A withdrawn lot keeps a high price so only the pinning keeps it last on price sorts.
           currentPrice: status === "cancelled" ? "999" : "250",
           status,
+          ...(status === "ended" && winnerId ? { images: ["k1", "k2"] } : {}),
           ...(winnerId ? { winnerId } : {}),
           startTime: start,
           endTime: end,
@@ -100,6 +101,12 @@ describe.skipIf(!HAS_DB)("sale results and withdrawn lots (integration)", () => 
             [ids.voided, "voided", false],
           ].sort(),
         );
+        // The fields the top-lots list is built from come in the same read.
+        expect(bySale.find((r) => r.id === ids.sold)).toMatchObject({
+          lotNumber: 1,
+          title: "Lot 1",
+          images: ["k1", "k2"],
+        });
         expect(await new DrizzleSaleResultLotsReader(conn).listBySaleIds([])).toEqual(new Map());
 
         const lots = new DrizzleLotRepository(conn);

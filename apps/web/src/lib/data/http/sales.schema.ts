@@ -2,7 +2,7 @@ import { atgPublicSale } from "@/lib/catalog/atg-catalog-display";
 import { lotSchema } from "@/lib/data/http/lot.schema";
 import { isWithdrawnLotRow, toObjectRecord } from "@/lib/data/http/object-guards";
 import { saleSchema } from "@/lib/data/http/sale.schema";
-import { parseSaleListRowApiPayload } from "@/lib/sale-list-row";
+import { parseResultsSummary, parseSaleListRowApiPayload } from "@/lib/sale-list-row";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import type { SaleResultsSummary } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
@@ -80,19 +80,6 @@ const viewerStateSchema = z
   .object({ isFollowing: z.unknown().optional() })
   .transform((v): SaleViewerState => ({ isFollowing: Boolean(v.isFollowing) }));
 
-const resultsSummarySchema = z.discriminatedUnion("state", [
-  z.object({ state: z.literal("finalising"), pendingLotCount: z.coerce.number() }),
-  z.object({
-    state: z.literal("final"),
-    lotCount: z.coerce.number(),
-    soldCount: z.coerce.number(),
-    currency: z.string(),
-    totalWithPremium: z.string().nullable(),
-    topLot: z.object({ lotId: z.string(), priceWithPremium: z.string() }).nullable(),
-    endedAt: z.string(),
-  }),
-]);
-
 export const saleShellDataSchema = z
   .object({
     sale: z.unknown(),
@@ -101,8 +88,7 @@ export const saleShellDataSchema = z
   })
   .transform((data): SaleShell => {
     const sale = atgPublicSale(saleSchema.parse(data.sale));
-    const parsed = resultsSummarySchema.safeParse(data.resultsSummary);
-    const resultsSummary = parsed.success ? parsed.data : null;
+    const resultsSummary = parseResultsSummary(data.resultsSummary);
     return data.viewer ? { sale, viewer: data.viewer, resultsSummary } : { sale, resultsSummary };
   }) as z.ZodType<SaleShell>;
 

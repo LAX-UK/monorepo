@@ -114,6 +114,7 @@ export const SUPPORTED_EVENT_TYPES = [
   "payment.cancelled",
   "sale.cancelled",
   "payment.unapplied_money_received",
+  "saleroom.session_left_open",
 ] as const;
 
 export function formatReason(reason: string): string {

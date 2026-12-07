@@ -8,6 +8,7 @@ import {
   PROCESS_NOTIFICATION_OUTBOX_QUEUE_NAME,
   PURGE_DELETED_SUBMISSION_DRAFTS_QUEUE_NAME,
   REOFFER_SWEEP_QUEUE_NAME,
+  SALEROOM_SESSION_OPEN_SWEEP_QUEUE_NAME,
   SHOP_STOCK_RECONCILIATION_QUEUE_NAME,
   STAFF_ROLE_EXPIRY_QUEUE_NAME,
   STALE_SUBMISSION_DRAFT_REMINDERS_QUEUE_NAME,
@@ -184,6 +185,25 @@ export const PLATFORM_CRON_QUEUE_REGISTRY = {
     },
     description:
       "After a buyer default: lapse unanswered seller requests, end offers that ran out, send each reminder once and raise a missed invoice (every 15 minutes)",
+  },
+  [SALEROOM_SESSION_OPEN_SWEEP_QUEUE_NAME]: {
+    producers: ["worker"],
+    consumer: "worker",
+    criticality: "background",
+    pauseOrder: null,
+    heartbeatKey: "saleroom-session-open-sweep",
+    dlq: false,
+    showInUi: false,
+    allowUiRetries: false,
+    repeatable: true,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: "exponential", delay: 60_000 },
+      removeOnComplete: 50,
+      removeOnFail: 50,
+    },
+    description:
+      "Alert staff, once a day per session, when a live or paused saleroom session has had no activity for 2 hours after its sale should have ended; never closes the session (every 15 minutes)",
   },
   [STAFF_ROLE_EXPIRY_QUEUE_NAME]: {
     producers: ["worker"],

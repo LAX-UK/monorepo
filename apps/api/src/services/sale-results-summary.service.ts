@@ -14,7 +14,7 @@ import type {
   SaleResultLotRow,
 } from "@auction/persistence/interfaces";
 import type { AtgLotPublicResult, Sale } from "@auction/types";
-import { resolveBuyerPremium } from "@auction/validators";
+import { isPublicCatalogLot, resolveBuyerPremium } from "@auction/validators";
 
 /** What list and detail reads need to attach results to sales. */
 export interface ISaleResultsSummaryService {
@@ -49,9 +49,13 @@ function toResultLot(
   row: SaleResultLotRow,
   external: boolean,
   soldExternally: ReadonlySet<string>,
+  sale: Sale,
 ): SaleResultLot & { premiumRate: string | null } {
   return {
     id: row.id,
+    lotNumber: row.lotNumber,
+    title: row.title,
+    images: row.images,
     status: row.status,
     currentPrice: row.currentPrice,
     hasWinner: row.hasWinner,
@@ -60,6 +64,8 @@ function toResultLot(
     extendedUntil: row.extendedUntil,
     external,
     externalSold: external && soldExternally.has(row.id),
+    // The same rule the sale's lot previews use, so a lot withdrawn on LAX is never listed.
+    listable: isPublicCatalogLot({ status: row.status, saleId: row.saleId }, sale),
     premiumRate: row.buyerPremiumRate,
   };
 }
@@ -92,7 +98,7 @@ export class SaleResultsSummaryService implements ISaleResultsSummaryService {
       const rows = (rowsBySale.get(sale.id) ?? []).filter(
         (row) => state === null || atg.has(row.id),
       );
-      const lots = rows.map((row) => toResultLot(row, state !== null, sold));
+      const lots = rows.map((row) => toResultLot(row, state !== null, sold, sale));
       const summary = summariseSaleResults({
         sale: {
           status: sale.status,

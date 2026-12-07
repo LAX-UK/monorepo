@@ -1363,8 +1363,15 @@ export const WORKER_REOFFER_READ_COLUMNS = [
 /** Lot lifecycle notification staging (won/lost) drained by notification outbox cron. */
 export const WORKER_NOTIFICATION_OUTBOX_TABLES = ["notification_outbox"] as const;
 
-/** Watchlist reads for lifecycle starting / ending-soon notifications. */
-export const WORKER_LIFECYCLE_READ_TABLES = ["watchlist", "saleroom_session"] as const;
+/**
+ * Watchlist reads for lifecycle starting / ending-soon notifications, and the saleroom session
+ * and its events, which the left-open sweep reads to tell a session nobody closed.
+ */
+export const WORKER_LIFECYCLE_READ_TABLES = [
+  "watchlist",
+  "saleroom_session",
+  "saleroom_event",
+] as const;
 
 /** Worker lifecycle journal upserts during activate/end/bid early-close. */
 export const WORKER_LIFECYCLE_SNAPSHOT_TABLES = ["lot_lifecycle_snapshot"] as const;

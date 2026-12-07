@@ -26,6 +26,8 @@ const finalSummary: SaleResultsSummary = {
   currency: "GBP",
   totalWithPremium: "186400.00",
   topLot: { lotId: "lot-9", priceWithPremium: "42000.00" },
+  topLots: [],
+  soldAtLaxAuctions: false,
   endedAt: "2026-10-31T18:00:00.000Z",
 };
 
