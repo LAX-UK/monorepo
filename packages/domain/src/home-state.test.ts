@@ -231,6 +231,26 @@ describe("results band: the newest sale with something sold", () => {
     expect(resolve([sold("a", 100 * DAY, 0)]).resultsBandSaleIds).toEqual([]);
   });
 
+  it("lists the recent results sales: ended within 90 days, at least one sold, newest first", () => {
+    const r = resolve([
+      sold("new", 10 * DAY, 3),
+      sold("nothing", 20 * DAY, 0),
+      sold("settling", 30 * DAY, null),
+      sold("edge", 90 * DAY, 2),
+      sold("old", 90 * DAY + 1, 5),
+      sold("year", 200 * DAY, 7),
+    ]);
+    expect(r.recentResultsSaleIds).toEqual(["new", "edge"]);
+    expect(r.resultsBandSaleIds).toEqual(["new", "edge", "old", "year"]);
+  });
+
+  it("has no recent results sales between seasons when every sale is older than 90 days", () => {
+    const r = resolve([sold("a", 100 * DAY, 4), sold("b", 200 * DAY, 2)]);
+    expect(r.state).toBe("betweenSeasons");
+    expect(r.recentResultsSaleIds).toEqual([]);
+    expect(r.resultsBandSaleIds).toEqual(["a", "b"]);
+  });
+
   it("leads between seasons with the newest sale that sold, else the newest at all", () => {
     expect(resolve([sold("a", 100 * DAY, 0), sold("b", 150 * DAY, 2)]).leadSaleId).toBe("b");
     expect(resolve([sold("a", 100 * DAY, 0)]).leadSaleId).toBe("a");

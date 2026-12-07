@@ -203,7 +203,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     now,
     rows,
     lotsBySale,
-    placed: { rail: allocated.rail, notable: allocated.notable, results: allocated.results },
+    placed: { rail: allocated.rail, notable: allocated.notable },
     claimedLotIds: claimedLotIds(allocated, cover.lots),
     comingUpLots,
     artistNames,

@@ -133,6 +133,12 @@ export type HomeStateResult = {
    * a sale with results to show.
    */
   resultsBandSaleIds: readonly string[];
+  /**
+   * The subset of `resultsBandSaleIds` that ended within `recentResultsDays` (90), newest first:
+   * the sales the Recent results rows draw from. Between seasons the page uses the full
+   * `resultsBandSaleIds` list instead.
+   */
+  recentResultsSaleIds: readonly string[];
   viewerSwaps: HomeViewerSwaps;
 };
 
@@ -251,6 +257,7 @@ export function resolveHomeState(input: HomeStateInput): HomeStateResult {
     liveSaleIds: bySoonestClose(live).map((s) => s.id),
     comingUpSaleIds: scheduled.map((s) => s.id),
     resultsBandSaleIds: bandWithResults.map((s) => s.id),
+    recentResultsSaleIds: recent.filter(homeSaleHasSoldLots).map((s) => s.id),
     viewerSwaps: resolveHomeViewerSwaps(input.viewer),
   };
 }
