@@ -1,99 +1,177 @@
-import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
-import { buildResultsBand } from "@/lib/home-sections/results-band";
+import { hangSale } from "@/lib/hang/hang-fixtures";
+import { ATG_SOLD_NOTE, buildResultsBand } from "@/lib/home-sections/results-band";
+import { buildResultsRows } from "@/lib/marketing/results-page.vm";
 import type { SaleListRow } from "@/lib/sale-list-row";
-import type { SaleResultsSummary } from "@auction/domain";
+import type { SaleResultTopLot, SaleResultsSummary } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 
-const now = new Date("2026-11-02T12:00:00.000Z");
-const sold = (id: string, price: string) =>
-  hangLot({ id, status: "ended", winnerId: "u", currentPrice: price, artistId: `a-${id}` });
+const now = new Date("2026-11-12T12:00:00.000Z");
 
-function row(summary: SaleResultsSummary | null): SaleListRow {
-  return {
-    sale: hangSale({
-      id: "s",
-      title: "September Modern British",
-      status: "ended",
-      endTime: new Date("2026-10-15T20:00:00.000Z"),
-    }),
-    lots: [],
-    lotCount: 24,
-    resultsSummary: summary,
-  };
-}
-
-const final: SaleResultsSummary = {
-  state: "final",
-  lotCount: 24,
-  soldCount: 18,
-  currency: "GBP",
-  totalWithPremium: "186400.00",
-  topLot: { lotId: "top", priceWithPremium: "32500.00" },
-  topLots: [],
-  soldAtLaxAuctions: false,
-  endedAt: "2026-10-15T20:00:00.000Z",
-};
-
-const input = (over: Partial<Parameters<typeof buildResultsBand>[0]> = {}) => ({
-  row: row(final),
-  lots: [sold("a", "1000.00"), sold("b", "2000.00"), sold("c", "900.00"), sold("d", "800.00")],
-  saleLots: [sold("top", "26000.00")],
-  artistNames: {
-    "a-top": "Elise Marlowe",
-    "a-a": "Henry Lisle",
-    "a-b": "Jonah Feld",
-    "a-c": "x",
-    "a-d": "y",
-  },
-  subtitle: "Prices include buyer’s premium",
-  now,
+const lot = (n: number, over: Partial<SaleResultTopLot> = {}): SaleResultTopLot => ({
+  lotId: `lot-${n}`,
+  lotNumber: n,
+  title: `Work ${n}`,
+  images: [`/img/${n}.jpg`],
+  price: { amountMinor: 875000 - n * 100000, currency: "GBP" },
   ...over,
 });
 
+const final = (over: Partial<Extract<SaleResultsSummary, { state: "final" }>> = {}) =>
+  ({
+    state: "final",
+    lotCount: 8,
+    soldCount: 6,
+    currency: "GBP",
+    totalWithPremium: "42000.00",
+    topLot: { lotId: "lot-0", priceWithPremium: "8750.00" },
+    topLots: [lot(0), lot(1), lot(2), lot(3)],
+    soldAtLaxAuctions: false,
+    endedAt: "2026-11-09T20:00:00.000Z",
+    ...over,
+  }) satisfies SaleResultsSummary;
+
+function row(id: string, summary: SaleResultsSummary | null, endTime = "2026-11-09T20:00:00.000Z") {
+  return {
+    sale: hangSale({ id, title: `Sale ${id}`, status: "ended", endTime: new Date(endTime) }),
+    lots: [],
+    lotCount: 8,
+    resultsSummary: summary,
+  } satisfies SaleListRow;
+}
+
+const band = (rows: SaleListRow[]) =>
+  buildResultsBand({ rows, subtitle: "Prices include buyer’s premium", now });
+
 describe("buildResultsBand", () => {
-  it("states the figures of the last sale, with the top lot's artist", () => {
-    const band = buildResultsBand(input());
-    expect(band?.facts).toEqual({
-      saleTitle: "September Modern British",
-      endedLabel: "Ended Thu 15 Oct · online",
-      sold: { value: "18 of 24", note: "75% of lots" },
-      total: { value: "£186,400", note: "with buyer’s premium" },
-      topLot: { value: "£32,500", note: "Elise Marlowe" },
+  it("shows at most three sales, in the order given (newest first)", () => {
+    const rows = ["a", "b", "c", "d"].map((id, i) =>
+      row(
+        id,
+        final({ endedAt: `2026-11-0${9 - i}T20:00:00.000Z` }),
+        `2026-11-0${9 - i}T20:00:00.000Z`,
+      ),
+    );
+    expect(band(rows)?.rows.map((r) => r.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("leaves out pending and nothing-sold sales, and is hidden when none qualify", () => {
+    const rows = [
+      row("pending", { state: "finalising", pendingLotCount: 2 }),
+      row("none", final({ soldCount: 0 })),
+      row("absent", null),
+      row("ok", final()),
+    ];
+    expect(band(rows)?.rows.map((r) => r.id)).toEqual(["ok"]);
+    expect(band(rows.slice(0, 3))).toBeNull();
+  });
+
+  it("carries the heading link and subtitle", () => {
+    const b = band([row("ok", final())]);
+    expect(b?.subtitle).toBe("Prices include buyer’s premium");
+    expect(b?.seeAll.label).toBe("All results");
+  });
+
+  it("builds tiles: Top lot, then lot numbers, whole-money prices, accessible names", () => {
+    const [r] = band([row("ok", final())])?.rows ?? [];
+    expect(r?.figures).toEqual({ state: "final", sold: "6 of 8", total: "£42,000" });
+    expect(r?.endedLabel).toBe("Ended Mon 9 Nov · online");
+    const tiles = r?.strip?.tiles ?? [];
+    expect(tiles.map((t) => t.label)).toEqual(["Top lot", "Lot 1", "Lot 2", "Lot 3"]);
+    expect(tiles[0]?.price).toBe("£8,750");
+    expect(tiles[0]?.name).toBe("Lot 0, Work 0, sold for £8,750");
+    expect(tiles[0]?.href).toBe("/lot/work-0/lot-0");
+  });
+
+  it("shows only the tiles that exist when fewer than four lots", () => {
+    const [r] = band([row("ok", final({ topLots: [lot(0), lot(1)] }))])?.rows ?? [];
+    expect(r?.strip?.tiles).toHaveLength(2);
+  });
+
+  it("drops the strip when no lot has a photograph", () => {
+    const noPics = [lot(0, { images: [] }), lot(1, { images: [] })];
+    const [r] = band([row("ok", final({ topLots: noPics }))])?.rows ?? [];
+    expect(r?.strip?.tiles).toEqual([]);
+  });
+
+  it("shows an ATG sale's Sold but no Total, no prices, 'Lot N' on every tile and one note", () => {
+    const atg = final({
+      totalWithPremium: null,
+      soldAtLaxAuctions: true,
+      topLot: { lotId: "lot-0", priceWithPremium: "0.00" },
+      topLots: [lot(1, { price: null }), lot(2, { price: null }), lot(3, { price: null })],
     });
-    expect(band?.lots).toHaveLength(4);
+    const [r] = band([row("atg", atg)])?.rows ?? [];
+    expect(r?.figures).toEqual({ state: "final", sold: "6 of 8", total: null });
+    const tiles = r?.strip?.tiles ?? [];
+    expect(tiles.map((t) => t.label)).toEqual(["Lot 1", "Lot 2", "Lot 3"]);
+    for (const t of tiles) {
+      expect(t.price).toBeNull();
+      expect(t.name).toContain("sold at LAX Auctions");
+    }
+    expect(r?.strip?.note).toBe(ATG_SOLD_NOTE);
   });
 
-  it("is hidden while the figures are not final", () => {
-    expect(
-      buildResultsBand(input({ row: row({ state: "finalising", pendingLotCount: 3 }) })),
-    ).toBeNull();
-    expect(buildResultsBand(input({ row: row(null) }))).toBeNull();
-    expect(buildResultsBand(input({ row: undefined }))).toBeNull();
+  it("labels 'Top lot' by identity, wherever the top lot sits in the list", () => {
+    const [r] =
+      band([row("ok", final({ topLot: { lotId: "lot-2", priceWithPremium: "9.00" } }))])?.rows ??
+      [];
+    expect((r?.strip?.tiles ?? []).map((t) => t.label)).toEqual([
+      "Lot 0",
+      "Lot 1",
+      "Top lot",
+      "Lot 3",
+    ]);
+    expect(r?.strip?.note).toBeNull();
   });
 
-  it("is hidden when nothing sold, so no bare zero appears", () => {
-    expect(buildResultsBand(input({ row: row({ ...final, soldCount: 0 }) }))).toBeNull();
+  it("has no 'Top lot' tile when the true top lot is not listable", () => {
+    const [r] =
+      band([
+        row(
+          "ok",
+          final({
+            topLot: { lotId: "lot-9", priceWithPremium: "9.00" },
+            topLots: [lot(0), lot(1, { images: [] }), lot(2)],
+          }),
+        ),
+      ])?.rows ?? [];
+    expect((r?.strip?.tiles ?? []).map((t) => t.label)).toEqual(["Lot 0", "Lot 2"]);
   });
 
-  it("shows the figures alone when fewer than four lots remain to show", () => {
-    const band = buildResultsBand(input({ lots: [sold("a", "1000.00"), sold("b", "900.00")] }));
-    expect(band?.lots).toEqual([]);
-    expect(band?.facts.total?.value).toBe("£186,400");
+  it("names a sold lot with no price 'sold' and no number by its title", () => {
+    const [r] =
+      band([
+        row(
+          "ok",
+          final({
+            topLots: [
+              lot(0, { price: null }),
+              lot(1, { lotNumber: null, title: "A very long untitled study of the harbour" }),
+            ],
+          }),
+        ),
+      ])?.rows ?? [];
+    const [priceless, numberless] = r?.strip?.tiles ?? [];
+    expect(priceless?.price).toBeNull();
+    expect(priceless?.name).toMatch(/, sold$/);
+    expect(numberless?.label).toMatch(/^A very long untitled.*…$/);
+    expect(numberless?.name).toBe("A very long untitled study of the harbour, sold for £7,750");
   });
 
-  it("leaves the artist out when the top lot was not read", () => {
-    expect(buildResultsBand(input({ saleLots: [] }))?.facts.topLot?.note).toBeNull();
+  it("formats a seven-figure price whole, from minor units", () => {
+    const [r] =
+      band([
+        row(
+          "ok",
+          final({ topLots: [lot(0, { price: { amountMinor: 125000000, currency: "GBP" } })] }),
+        ),
+      ])?.rows ?? [];
+    expect(r?.strip?.tiles[0]?.price).toBe("£1,250,000");
+    expect(r?.strip?.tiles[0]?.name).toBe("Lot 0, Work 0, sold for £1,250,000");
   });
 
-  it("gives sold lots no watch toggle", () => {
-    expect(buildResultsBand(input())?.lots.every((lot) => !lot.watchable)).toBe(true);
-  });
-
-  it("leaves the money total and top lot out for a sale run on ATG, keeping the sold count", () => {
-    const atg = { ...final, totalWithPremium: null, topLot: null };
-    const band = buildResultsBand(input({ row: row(atg) }));
-    expect(band?.facts.total).toBeNull();
-    expect(band?.facts.topLot).toBeNull();
-    expect(band?.facts.sold.value).toBe("18 of 24");
+  it("leaves the Results page rows without a strip", () => {
+    const rows = buildResultsRows([row("ok", final())], now);
+    expect(rows[0]).not.toHaveProperty("strip");
   });
 });

@@ -24,7 +24,7 @@ These come from earlier owner decisions and every PR keeps them:
 | Live now / hang | Tabs for 2–3 live sales, or the hang (up to 12 works) | Each work | Keep |
 | Coming up (`home-sale-card.tsx`) | 1 sale is a feature card, 2–3 sales a row. Each has a 3:2 cover, date, title, meta, the action (Preview, View sale or Consign a work) and Remind me | Title text and the action only | H1, H2, H6 |
 | Lot rails | `HomeLotGrid` / `MarketingWorkCard`, 4–8 lots in the one frame | Picture (a hidden duplicate link) and title | H3 |
-| Recent results | Figures strip, then the 4 top sold lots | As lot cards | Keep, plus H3 |
+| Recent results | Up to 3 sale result rows (see below) | Whole row, and each top-lot tile | Rows replace the figures strip and lot cards |
 | Departments | Up to 12 tiles. The staff image first, then the latest sold lot. Departments with open lots come first | Picture (hidden duplicate) and name | H3, H8 |
 | Artists | Up to 4, portrait first | Picture and name | H3, H9 |
 | Selling, Alerts, Press | As approved | Buttons and headline | Keep; press gets H3 |
@@ -61,6 +61,40 @@ Evidence: Heydon Pickering (Inclusive Components, "Cards") and Adrian Roselli ("
   - Keyboard focus draws `FOCUS_RING` around the whole card using `:has(:focus-visible)`.
   - Controls above the layer are at least 44×44px, with 8px clear space around them.
 - **H5 — accepted trade-off.** Card text cannot be selected by dragging. Lot pages keep their text selectable.
+
+### Recent results rows
+
+Up to 3 sales that ended within the last 90 days (`recentResultsDays`), final results with at least
+one lot sold, newest first. A sale with pending results or nothing sold is left out; if none
+qualify the section is hidden. Between seasons the window is the full twelve months and the
+subtitle is "The last twelve months at LAX Bid"; otherwise the subtitle is "Prices include buyer's
+premium". Heading "Recent results", link "All results".
+
+Each row is `ResultsSaleRow` (the Results page row) with its optional `row.strip`: sale title, the
+ended line and the Sold and Total figures on the left; the sale's top lots (max 4, from
+`resultsSummary.topLots`) as small square tiles on the one mat in the middle, picture whole, then
+the label under the picture, then the price (14px semibold, tabular, one line); a secondary "See
+results" cue on the right. The label is "Top lot" only on the lot the summary names as the sale's
+top lot (matched by id, not list position); every other tile reads "Lot N" (or the shortened title
+when a lot has no number). ATG sales have no prices and no ranking, so every tile shows its lot
+number. The whole row opens the sale's results (`CardLink`); each tile, label and price included,
+is one link to its lot and its own tab stop, with the lot title on hover ("Lot 4, Estuary,
+Evening, sold for £8,750"). Hover lifts the row and underlines its title; focus draws a 2px ring
+round the row. Ended lots offer no Quick look or heart.
+
+- Fewer than 4 sold lots: only the tiles that exist. No photographs: no strip, a text row.
+- If the sale's true top lot has no photograph, no tile says "Top lot".
+- A sale run on ATG: Sold but no Total; tiles show pictures without prices, and one note "Sold at
+  LAX Auctions" sits under the strip (not on each tile).
+- Desktop (1280px and up, `xl`): one horizontal row; the strip is four tiles about 132px wide with
+  a 16px gap (about 576px). Below 1280px the row stacks, and from 768px the strip keeps its desktop size (tiles about 132px, 16px gap) instead of stretching: the title and figures need about 360px
+  beside the strip and cue, which only fits from about 1240px.
+- Phone: title, figures, a 4-column tile strip with 8px gaps, then a "See results" line with a top
+  border and chevron. A seven-figure price steps down to 12px in a narrow tile and truncates as a
+  last resort; the full price stays in the link's accessible name. No sideways scrolling.
+- Between seasons a sold lot may appear both in Notable results and in a Recent results tile.
+  Accepted.
+- The Results page row is unchanged: it sets no `strip`.
 
 ## 3. Images
 

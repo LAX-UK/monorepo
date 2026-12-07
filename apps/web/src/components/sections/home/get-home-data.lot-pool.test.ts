@@ -40,7 +40,7 @@ const baseLot = (overrides: Partial<Lot> = {}): Lot => ({
 const lots = (n: number, prefix = "lot") =>
   Array.from({ length: n }, (_, i) => baseLot({ id: `${prefix}-${i}` }));
 const ids = (xs: Lot[]) => xs.map((l) => l.id);
-const sizes = { railLimit: 8, railMin: 4, railRow: 4, resultsLimit: 4, resultsMin: 2 };
+const sizes = { railLimit: 8, railMin: 4, railRow: 4 };
 
 describe("allocateHomePageLots", () => {
   it("reserves the hero's lots first, so nothing below repeats them", () => {
@@ -92,33 +92,13 @@ describe("allocateHomePageLots", () => {
 
   it("hides the rail, and releases its lots, when fewer than the minimum remain", () => {
     const pool = lots(4);
-    const { rail, results } = allocateHomePageLots({
+    const { rail } = allocateHomePageLots({
       ...sizes,
       hangLots: pool.slice(0, 2),
       hangLimit: 12,
       railLots: pool,
-      resultsLots: pool,
     });
     expect(rail).toEqual([]);
-    expect(ids(results)).toEqual(["lot-2", "lot-3"]);
-  });
-
-  it("gives the results band lots the rail did not use, up to its limit", () => {
-    const rail = lots(8, "rail");
-    const sold = lots(10, "sold");
-    const placed = allocateHomePageLots({
-      ...sizes,
-      railLots: rail,
-      resultsLots: [...rail, ...sold],
-    });
-    expect(ids(placed.results)).toEqual(["sold-0", "sold-1", "sold-2", "sold-3"]);
-  });
-
-  it("rounds the rail down to whole rows and gives the rest to the results band", () => {
-    const pool = lots(6);
-    const { rail, results } = allocateHomePageLots({ ...sizes, railLots: pool, resultsLots: pool });
-    expect(ids(rail)).toEqual(["lot-0", "lot-1", "lot-2", "lot-3"]);
-    expect(ids(results)).toEqual(["lot-4", "lot-5"]);
   });
 
   it("respects the hang limit", () => {
@@ -127,7 +107,7 @@ describe("allocateHomePageLots", () => {
   });
 
   it("is empty when the page has no candidates", () => {
-    expect(allocateHomePageLots(sizes)).toEqual({ hang: [], rail: [], notable: [], results: [] });
+    expect(allocateHomePageLots(sizes)).toEqual({ hang: [], rail: [], notable: [] });
   });
 });
 
@@ -147,32 +127,6 @@ describe("homePinnedSaleIds", () => {
 
 describe("notable results in the lot pool", () => {
   const notableSizes = { notableLimit: 8, notableMin: 4, notableRow: 4 };
-
-  it("leaves the results band its lots, so the best of the last sale are not in both", () => {
-    const pool = lots(30, "n");
-    const { notable, results } = allocateHomePageLots({
-      ...sizes,
-      ...notableSizes,
-      notableLots: pool.slice(0, 12),
-      resultsLots: pool.slice(0, 10),
-      resultsMin: 4,
-    });
-    expect(ids(results)).toEqual(["n-0", "n-1", "n-2", "n-3"]);
-    expect(ids(notable)).toEqual(["n-4", "n-5", "n-6", "n-7", "n-8", "n-9", "n-10", "n-11"]);
-  });
-
-  it("keeps nothing back for a results band that cannot fill its four cards", () => {
-    const pool = lots(10, "n");
-    const { notable, results } = allocateHomePageLots({
-      ...sizes,
-      ...notableSizes,
-      notableLots: pool,
-      resultsLots: pool.slice(0, 2),
-      resultsMin: 4,
-    });
-    expect(results).toEqual([]);
-    expect(ids(notable)).toHaveLength(8);
-  });
 
   it("claims nothing with fewer than four, and never repeats a lot of the rail or hero", () => {
     const pool = lots(8, "n");
@@ -195,7 +149,7 @@ describe("notable results in the lot pool", () => {
 
 describe("claimedLotIds", () => {
   it("claims the cover's lots and every slot the allocation filled, the notable results too", () => {
-    const pool = lots(14);
+    const pool = lots(12);
     const hero = [pool[0] as Lot];
     const placed = allocateHomePageLots({
       ...sizes,
@@ -203,8 +157,7 @@ describe("claimedLotIds", () => {
       hangLots: pool.slice(1, 4),
       hangLimit: 3,
       railLots: pool.slice(4, 8),
-      resultsLots: pool.slice(8, 10),
-      notableLots: pool.slice(10, 14),
+      notableLots: pool.slice(8, 12),
       notableLimit: 4,
       notableMin: 4,
       notableRow: 4,

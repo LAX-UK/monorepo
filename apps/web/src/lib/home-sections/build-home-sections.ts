@@ -29,7 +29,7 @@ export type HomeSectionsSource = {
   /** Lots read for each sale the page draws from. */
   lotsBySale: ReadonlyMap<string, readonly Lot[]>;
   /** The lots the lot-bearing sections were given, after each lot was placed once. */
-  placed: { rail: readonly Lot[]; notable: readonly Lot[]; results: readonly Lot[] };
+  placed: { rail: readonly Lot[]; notable: readonly Lot[] };
   /** Ids of every lot the page placed (the cover and each allocated slot), so no card repeats one. */
   claimedLotIds?: ReadonlySet<string>;
   /** Lots read for the coming-up sales, for their preview strips (never read per card). */
@@ -66,18 +66,17 @@ function railBuilder<K extends LotRailKind>(kind: K): Builder<K> {
 }
 
 const resultsBand: Builder<"recentResults"> = (source) => {
-  const row = rowOf(source, source.state.resultsBandSaleIds[0]);
+  const betweenSeasons = source.state.state === "betweenSeasons";
   return buildResultsBand({
-    row,
-    lots: source.placed.results,
-    saleLots: row ? (source.lotsBySale.get(row.sale.id) ?? []) : [],
-    artistNames: source.artistNames,
-    subtitle:
-      source.state.state === "betweenSeasons"
-        ? "The last twelve months at LAX Bid"
-        : "Prices include buyer’s premium",
+    // Between seasons the band reaches back the full twelve months; otherwise 90 days.
+    rows: (betweenSeasons
+      ? source.state.resultsBandSaleIds
+      : source.state.recentResultsSaleIds
+    ).flatMap((id) => rowOf(source, id) ?? []),
+    subtitle: betweenSeasons
+      ? "The last twelve months at LAX Bid"
+      : "Prices include buyer’s premium",
     now: source.now,
-    treatments: source.treatments ?? {},
   });
 };
 

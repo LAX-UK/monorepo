@@ -23,10 +23,6 @@ export type HomePageLotsInput = {
   notableMin?: number;
   /** The notable row shows whole rows, like the rail. */
   notableRow?: number;
-  /** The last sale's sold lots, best first, for the results band. */
-  resultsLots?: readonly Lot[];
-  resultsLimit: number;
-  resultsMin: number;
   /** The lots the hero shows or credits. They are placed first, so nothing below repeats them. */
   heroLots?: readonly Lot[];
 };
@@ -46,8 +42,7 @@ export function homePinnedSaleIds(
 
 /**
  * Every lot appears once on the page, by priority: the hero, the hang under it, the sale rail,
- * the results band, then the notable results. The band comes first so it keeps its four lot
- * cards (spec section 1); the notable results take the year's best of what is left.
+ * then the notable results, which take the year's best of what is left.
  */
 export function allocateHomePageLots(input: HomePageLotsInput): PlacedLots {
   const placed = place(input);
@@ -59,7 +54,7 @@ export function allocateHomePageLots(input: HomePageLotsInput): PlacedLots {
   return place({ ...input, railLimit: rail, notableLimit: notable });
 }
 
-export type PlacedLots = { hang: Lot[]; rail: Lot[]; notable: Lot[]; results: Lot[] };
+export type PlacedLots = { hang: Lot[]; rail: Lot[]; notable: Lot[] };
 
 function place({
   hangLots = [],
@@ -70,23 +65,18 @@ function place({
   notableLots = [],
   notableLimit = 0,
   notableMin = 1,
-  resultsLots = [],
-  resultsLimit,
-  resultsMin,
   heroLots = [],
 }: HomePageLotsInput): PlacedLots {
   const slots = allocateHomeLots<Lot>([
     { key: "hero", candidates: heroLots, limit: heroLots.length },
     { key: "hang", candidates: hangLots, limit: hangLimit, min: HOME_HANG_MIN_WORKS },
     { key: "rail", candidates: railLots, limit: railLimit, min: railMin },
-    { key: "results", candidates: resultsLots, limit: resultsLimit, min: resultsMin },
     { key: "notable", candidates: notableLots, limit: notableLimit, min: notableMin },
   ]);
   return {
     hang: slots.hang ?? [],
     rail: slots.rail ?? [],
     notable: slots.notable ?? [],
-    results: slots.results ?? [],
   };
 }
 

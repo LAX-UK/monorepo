@@ -29,7 +29,7 @@ function source(
     now,
     rows: sales.map((sale) => saleListRow(sale, [], 8)),
     lotsBySale: new Map(),
-    placed: { rail: [], notable: [], results: [] },
+    placed: { rail: [], notable: [] },
     artistNames: {},
     categories: [],
     artists: [],
@@ -57,7 +57,7 @@ describe("buildHomeSections", () => {
     const input = source({
       sales: [live, next],
       lotsBySale: new Map([["live", lots]]),
-      placed: { rail: lots, notable: [], results: [] },
+      placed: { rail: lots, notable: [] },
     });
     const sections = buildHomeSections(input);
     expect(input.state.state).toBe("live");
@@ -133,12 +133,33 @@ describe("the selling band and the results band", () => {
     expect(input.state.state).toBe("betweenSeasons");
     expect(input.state.resultsBandSaleIds).toEqual(["autumn"]);
     const sections = buildHomeSections(input);
-    expect(sections.recentResults?.facts.saleTitle).toBe("autumn");
+    expect(sections.recentResults?.rows.map((r) => r.title)).toEqual(["autumn"]);
     expect(sections.selling).toMatchObject({
       source: "sold",
       imageUrls: ["/img/a2.jpg", "/img/a1.jpg"],
       caption: null,
     });
+  });
+
+  it("outside between seasons the results rows are the last 90 days, not the full year", () => {
+    const live = hangSale({ id: "live", status: "active" });
+    const recent = endedSale("recent", "2026-09-03T20:00:00.000Z");
+    const older = endedSale("older", "2026-04-16T20:00:00.000Z");
+    const input = source({ sales: [live, recent, older], soldCounts: { recent: 3, older: 5 } });
+    input.rows = [saleListRow(live, [], 8), finalRow(recent, 3), finalRow(older, 5)];
+    expect(input.state.state).toBe("live");
+    expect(input.state.resultsBandSaleIds).toEqual(["recent", "older"]);
+    const band = buildHomeSections(input).recentResults;
+    expect(band?.rows.map((r) => r.title)).toEqual(["recent"]);
+    expect(band?.subtitle).toBe("Prices include buyer’s premium");
+  });
+
+  it("between seasons keeps the twelve-month list and its subtitle", () => {
+    const input = source({ sales: [winter, autumn], soldCounts: { winter: 2, autumn: 2 } });
+    input.rows = [finalRow(winter, 2), finalRow(autumn, 2)];
+    const band = buildHomeSections(input).recentResults;
+    expect(band?.rows.map((r) => r.title)).toEqual(["winter", "autumn"]);
+    expect(band?.subtitle).toBe("The last twelve months at LAX Bid");
   });
 
   it("tops the selling pictures up from the next newest sale with sold works", () => {
@@ -244,7 +265,7 @@ describe("buildHomeSections: Coming up strips", () => {
     const input = source({
       sales: [live, next],
       lotsBySale: new Map([["live", railLots]]),
-      placed: { rail: railLots, notable: [], results: [] },
+      placed: { rail: railLots, notable: [] },
       claimedLotIds: new Set(["next0"]),
       comingUpLots: new Map([["next", lotsOf("next", 5)]]),
     });
@@ -380,7 +401,7 @@ describe("notable results", () => {
       images: [`/img/n${n}.jpg`],
     });
   const between = (notable: ReturnType<typeof sold>[]) =>
-    source({ sales: [sale], soldCounts: { past: 9 }, placed: { rail: [], notable, results: [] } });
+    source({ sales: [sale], soldCounts: { past: 9 }, placed: { rail: [], notable } });
 
   it("leads between seasons, ahead of the recent results", () => {
     const input = between([1, 2, 3, 4].map((n) => sold(n, `${n}00`)));

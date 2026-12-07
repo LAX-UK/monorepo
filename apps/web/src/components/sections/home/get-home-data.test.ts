@@ -149,16 +149,12 @@ describe("getHomeData between seasons", () => {
     );
   });
 
-  it("keeps Recent results its four lots, shows eight notable, and repeats no lot", async () => {
+  it("shows eight notable lots and repeats no lot", async () => {
     const { sections, hang } = await getHomeData();
     const notable = sections.notableResults?.lots.map((lot) => lot.id) ?? [];
-    const recent = sections.recentResults?.lots.map((lot) => lot.id) ?? [];
-    expect(recent).toHaveLength(4);
     expect(notable).toHaveLength(8);
     const hung = hang?.works.map((work) => work.lotId) ?? [];
-    expect(new Set([...notable, ...recent, ...hung]).size).toBe(
-      notable.length + recent.length + hung.length,
-    );
+    expect(new Set([...notable, ...hung]).size).toBe(notable.length + hung.length);
   });
 
   it("allows two paintings, even in two categories each, while other departments have results", async () => {

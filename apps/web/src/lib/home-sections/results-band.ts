@@ -1,84 +1,91 @@
-import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
 import { formatWholeMoney } from "@/lib/format-currency";
-import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
-import { type ArtistNames, homeLotCard } from "@/lib/home-sections/lot-card";
 import type { HomeResultsBand } from "@/lib/home-sections/types";
 import { RECENT_RESULTS_HREF } from "@/lib/marketing/recent-results-link";
+import {
+  type ResultsRowVM,
+  type ResultsStripTile,
+  type ResultsStripVM,
+  buildResultsRows,
+} from "@/lib/marketing/results-page.vm";
 import type { SaleListRow } from "@/lib/sale-list-row";
-import { LONDON_TIME_ZONE, formatDayMonth, formatWeekday, toDate } from "@auction/datetime";
-import type { LotMediaTreatmentIndex } from "@auction/domain";
-import type { Lot, SaleDeliveryMode } from "@auction/types";
+import { lotPath } from "@/lib/seo/url";
+import { type SaleResultTopLot, minorUnitsToMoneyString } from "@auction/domain";
 
-const DELIVERY: Record<SaleDeliveryMode, string> = {
-  online: "online",
-  hybrid: "online and in the room",
-  onsite: "in the room",
-};
+/** The most sales the home band shows. */
+export const HOME_RESULTS_ROWS_MAX = 3;
 
-function endedLabel(row: SaleListRow, now: Date): string {
-  const ended = toDate(row.sale.endTime);
-  const mode = DELIVERY[row.sale.deliveryMode];
-  const when = ended
-    ? ` ${formatWeekday(ended, LONDON_TIME_ZONE)} ${formatDayMonth(ended, LONDON_TIME_ZONE, now)}`
-    : "";
-  return `Ended${when}${mode ? ` · ${mode}` : ""}`;
+/** The one note under an ATG sale's strip: LAX holds no price for those lots. */
+export const ATG_SOLD_NOTE = "Sold at LAX Auctions";
+
+const LABEL_TITLE_MAX = 24;
+
+function truncated(title: string): string {
+  return title.length > LABEL_TITLE_MAX
+    ? `${title.slice(0, LABEL_TITLE_MAX - 1).trimEnd()}…`
+    : title;
 }
 
 /**
- * The last sale's headline figures and its top sold lots. Hidden until the figures are final and
- * something sold: a results band never shows a pending sale or a bare zero.
+ * One tile. "Top lot" goes to the lot the summary names as the top lot, wherever it sits in the
+ * list; a sale whose top lot is not listed (no picture) has no such tile, and an ATG sale (lots
+ * ordered by number, no prices) reads "Lot N" on every tile.
+ */
+function tileOf(lot: SaleResultTopLot, topLotId: string | undefined, atg: boolean) {
+  // The first picture only: the summary carries just the primary one, drawn with bidCardSrcSet.
+  const imageUrl = lot.images[0];
+  if (!imageUrl) return null;
+  const price =
+    !atg && lot.price
+      ? formatWholeMoney(minorUnitsToMoneyString(BigInt(lot.price.amountMinor)), lot.price.currency)
+      : null;
+  const hasNumber = lot.lotNumber != null;
+  const number = hasNumber ? `Lot ${lot.lotNumber}` : "";
+  const sale = atg ? "sold at LAX Auctions" : price ? `sold for ${price}` : "sold";
+  const label = lot.lotId === topLotId ? "Top lot" : hasNumber ? number : truncated(lot.title);
+  return {
+    lotId: lot.lotId,
+    href: lotPath({ id: lot.lotId, title: lot.title }),
+    title: lot.title,
+    label,
+    imageUrl,
+    price,
+    name: [number, lot.title, sale].filter(Boolean).join(", "),
+  } satisfies ResultsStripTile;
+}
+
+/** The strip: the sale's top lots that have a picture, in the order the API lists them. */
+export function resultsStrip(row: SaleListRow): ResultsStripVM {
+  const summary = row.resultsSummary;
+  if (summary?.state !== "final") return { tiles: [], note: null };
+  const atg = summary.soldAtLaxAuctions;
+  const topLotId = summary.topLot?.lotId;
+  const tiles = summary.topLots.flatMap((lot) => tileOf(lot, topLotId, atg) ?? []);
+  return { tiles, note: atg && tiles.length > 0 ? ATG_SOLD_NOTE : null };
+}
+
+/**
+ * Up to three sale result rows, newest first: final results with at least one lot sold. A sale
+ * with pending results or nothing sold is left out; none qualifying hides the section.
  */
 export function buildResultsBand(input: {
-  row: SaleListRow | undefined;
-  /** Sold lots to show, already placed so that nothing repeats elsewhere on the page. */
-  lots: readonly Lot[];
-  /** Every lot read for the sale, to name the artist of its top lot. */
-  saleLots: readonly Lot[];
-  artistNames: ArtistNames;
+  /** The sales of the results window, as the home state ordered them. */
+  rows: readonly SaleListRow[];
   subtitle: string;
   now: Date;
-  treatments?: LotMediaTreatmentIndex;
 }): HomeResultsBand | null {
-  const { row } = input;
-  const summary = row?.resultsSummary;
-  if (!row || summary?.state !== "final" || summary.soldCount === 0) return null;
-
-  const sale = atgDisplaySale(row.sale, input.now);
-  const share = Math.round((summary.soldCount / Math.max(summary.lotCount, 1)) * 100);
-  const topLot = summary.topLot;
-  const topLotArtist = topLot
-    ? input.saleLots.find((lot) => lot.id === topLot.lotId)?.artistId
-    : undefined;
-  const lots = input.lots.slice(0, HOME_SECTION_LIMITS.resultsLots.max);
-
+  const sold = input.rows.filter(
+    (row) => row.resultsSummary?.state === "final" && row.resultsSummary.soldCount > 0,
+  );
+  const built = buildResultsRows(sold, input.now).slice(0, HOME_RESULTS_ROWS_MAX);
+  if (built.length === 0) return null;
+  const byId = new Map(sold.map((row) => [row.sale.id, row]));
+  const rows: ResultsRowVM[] = built.map((vm) => {
+    const row = byId.get(vm.id);
+    return { ...vm, strip: row ? resultsStrip(row) : { tiles: [], note: null } };
+  });
   return {
     subtitle: input.subtitle,
     seeAll: { href: RECENT_RESULTS_HREF, label: "All results" },
-    facts: {
-      saleTitle: sale.title,
-      endedLabel: endedLabel(row, input.now),
-      sold: {
-        value: `${summary.soldCount} of ${summary.lotCount}`,
-        note: `${share}% of lots`,
-      },
-      total: summary.totalWithPremium
-        ? {
-            value: formatWholeMoney(summary.totalWithPremium, summary.currency),
-            note: "with buyer’s premium",
-          }
-        : null,
-      topLot: topLot
-        ? {
-            value: formatWholeMoney(topLot.priceWithPremium, summary.currency),
-            note: (topLotArtist ? input.artistNames[topLotArtist] : undefined) ?? null,
-          }
-        : null,
-    },
-    lots:
-      lots.length >= HOME_SECTION_LIMITS.resultsLots.min
-        ? lots.map((lot) =>
-            homeLotCard(lot, row.sale, input.artistNames, input.now, input.treatments),
-          )
-        : [],
+    rows,
   };
 }
