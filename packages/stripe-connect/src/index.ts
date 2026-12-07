@@ -38,3 +38,10 @@ export {
   isStripeTestModeKey,
   stripeTestModeKeyIssues,
 } from "./stripe-key-environment.js";
+export {
+  type LineTransferBlockReason,
+  type LineTransferDecision,
+  type LineTransferDecisionInput,
+  decideLineTransfer,
+  lineTransferBlockMessage,
+} from "./connect-line-transfer-decision.js";

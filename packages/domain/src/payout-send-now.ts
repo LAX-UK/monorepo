@@ -12,7 +12,7 @@ import { recoveryBeyondDebt } from "./payout-reversals.js";
 import { lastTransferOutcomeUnknown } from "./payout-transfer-attempt.js";
 
 /**
- * Sending one payout from the dashboard pays a single sale through one Stripe transfer. A payout
+ * Sending one payout from the dashboard pays each sale through its own Stripe transfer. A payout
  * at or above this net needs a second person's approval, so it is paid by hand instead. A named
  * constant until the payout settings carry the figure.
  */
@@ -39,7 +39,9 @@ export type SendNowRefusalCode =
 
 export type SendNowFacts = {
   payout: Pick<Payout, "status" | "failureReason" | "netAmount">;
-  lines: ReadonlyArray<Pick<PayoutLine, "kind" | "amount" | "paymentId">>;
+  lines: ReadonlyArray<Pick<PayoutLine, "kind" | "amount" | "paymentId"> & { id?: string }>;
+  /** Positive adjustment lines a second person has approved (their line ids). */
+  approvedLineIds?: ReadonlySet<string>;
   /** A sale on the payout was paid by the buyer outside Stripe. */
   paidOutsideStripe: boolean;
   /** The seller's Stripe account: whether one exists and can receive transfers now. */
@@ -73,8 +75,8 @@ function netMinor(payout: Pick<Payout, "netAmount">): number {
 }
 
 /**
- * Whether a payout can be sent from the dashboard now: exactly one sale, a net below the approval
- * threshold, a buyer who paid through Stripe, no adjustment waiting for a second person, and a
+ * Whether a payout can be sent from the dashboard now: at least one sale (each is paid by its own
+ * transfer), a net below the approval threshold, a buyer who paid through Stripe, no adjustment waiting for a second person, and a
  * seller who can receive a transfer. Pure: the caller reads the facts, so the API, the preview
  * and the tests share one rule.
  */
@@ -92,12 +94,6 @@ export function evaluateSendNow(facts: SendNowFacts): SendNowDecision {
   const sales = lines.filter((line) => line.kind === "sale").length;
   if (sales === 0) {
     return refuse("no_sale", "This payout has no sale to pay.");
-  }
-  if (sales > 1) {
-    return refuse(
-      "several_sales",
-      `Send now pays one sale at a time. This payout has ${sales} sales. ${PAY_BY_HAND_ADVICE}`,
-    );
   }
   if (requiresSecondPerson(netMinor(payout), PAYOUT_SEND_NOW_APPROVAL_THRESHOLD_MINOR)) {
     return refuse(
@@ -118,7 +114,11 @@ export function evaluateSendNow(facts: SendNowFacts): SendNowDecision {
   }
   // Money added to the payout that no buyer paid for is sent from the platform's own balance, so
   // it needs a second person: a positive adjustment, or any other positive line that is not a sale.
-  const adjustment = positiveLineMinor(lines, "adjustment");
+  const approved = facts.approvedLineIds;
+  const adjustment = positiveLineMinor(
+    lines.filter((line) => line.kind !== "adjustment" || !line.id || !approved?.has(line.id)),
+    "adjustment",
+  );
   if (adjustment > 0) {
     return refuse(
       "adjustment_needs_approval",
