@@ -27,6 +27,15 @@ describe("presentPayoutFailureReason", () => {
     expect(out.code).toBe("weird_new_code: boom");
   });
 
+  it("shows what a part-sent payout sent and held, in the send's own words", () => {
+    const out = presentPayoutFailureReason(
+      "stripe_transfer_failed: partial_send - £1,900.00 of £2,850.00 sent · 1 transfer refused · 1 lot held: dispute opened on lot 27",
+    );
+    expect(out.text).toBe(
+      "£1,900.00 of £2,850.00 sent · 1 transfer refused · 1 lot held: dispute opened on lot 27",
+    );
+  });
+
   it("does not treat object prototype keys as known codes", () => {
     expect(presentPayoutFailureReason("constructor").text).toBe(PAYOUT_FAILURE_REASON_FALLBACK);
   });
