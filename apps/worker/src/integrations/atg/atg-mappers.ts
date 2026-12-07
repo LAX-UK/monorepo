@@ -183,14 +183,16 @@ function lotEstimate(
 function lotTitle(lot: AtgLotSnapshot, config: AtgSyncConfig): string {
   const title = lot.title.trim();
   const artist = lot.artistName?.trim();
-  const full = config.artistPlacement === "title_prefix" && artist ? `${artist} - ${title}` : title;
+  const inTitle =
+    config.artistPlacement === "title_prefix" || config.artistPlacement === "title_and_description";
+  const full = inTitle && artist ? `${artist} - ${title}` : title;
   return clip(full, TITLE_MAX);
 }
 
 function lotLongDescription(lot: AtgLotSnapshot, config: AtgSyncConfig): string {
   const artist = lot.artistName?.trim();
   const lines = [
-    config.artistPlacement === "description" && artist ? artist : null,
+    config.artistPlacement !== "title_prefix" && artist ? artist : null,
     lot.title.trim(),
     lot.medium?.trim() || null,
     lot.dimensions?.trim() || null,

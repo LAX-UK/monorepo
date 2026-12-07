@@ -225,6 +225,26 @@ describe("mapLotToLotFields", () => {
     expect(fields.LongDescription.startsWith("x")).toBe(true);
   });
 
+  it("adds the artist to the title and keeps the description unchanged for title_and_description", () => {
+    const base = mapLotToLotFields(testLot(), testSale(), 1, testAtgConfig);
+    const fields = mapLotToLotFields(testLot(), testSale(), 1, {
+      ...testAtgConfig,
+      artistPlacement: "title_and_description",
+    });
+
+    expect(fields.Title).toBe("Jane Painter - Untitled (Blue)");
+    expect(fields.LongDescription).toBe(base.LongDescription);
+  });
+
+  it("keeps the plain title when the lot has no artist, for title_and_description", () => {
+    const fields = mapLotToLotFields(testLot({ artistName: null }), testSale(), 1, {
+      ...testAtgConfig,
+      artistPlacement: "title_and_description",
+    });
+
+    expect(fields.Title).toBe("Untitled (Blue)");
+  });
+
   it("truncates LongDescription at 8000 chars", () => {
     const fields = mapLotToLotFields(
       testLot({ description: "y".repeat(9000) }),
