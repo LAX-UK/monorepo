@@ -25,6 +25,7 @@ export const SOLD_STAGE_BADGE: Record<SoldLot["stage"], Badge> = {
 /** A payout's state, in the seller's words. */
 export const PAYOUT_STATUS_BADGE: Record<PayoutStatus, Badge> = {
   scheduled: { label: "Scheduled", tone: "neutral", shape: "ring" },
+  sending: { label: "On its way", tone: "info", shape: "dot" },
   in_transit: { label: "On its way", tone: "info", shape: "dot" },
   paid: { label: "Paid", tone: "success", shape: "check" },
   failed: { label: "Delayed", tone: "warning", shape: "alert" },

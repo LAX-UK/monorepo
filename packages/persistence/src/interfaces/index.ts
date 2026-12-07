@@ -757,6 +757,13 @@ export type {
   TransferReversalFacts,
 } from "./payout-recovery.repository.js";
 export type {
+  IPayoutSendRepository,
+  NewPendingDisbursement,
+  SendDisbursement,
+  SendDisbursementStatus,
+  SettleDisbursementPatch,
+} from "./payout-send.repository.js";
+export type {
   ISaleSellerTermsStore,
   StoredInvoiceLine,
   StoredSellerTerms,

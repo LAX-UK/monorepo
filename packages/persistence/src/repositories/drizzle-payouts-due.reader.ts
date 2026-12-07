@@ -4,7 +4,7 @@ import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { IPayoutsDueReader, PayoutsDueRow } from "../interfaces/index.js";
 
 /** Payouts that are settled but not yet in the organisation's bank account. */
-const DUE_STATUSES = ["scheduled", "in_transit"];
+const DUE_STATUSES = ["scheduled", "sending", "in_transit"];
 
 /** The organisation's payouts still to arrive, with net totals per currency. */
 export class DrizzlePayoutsDueReader implements IPayoutsDueReader {

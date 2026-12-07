@@ -160,6 +160,7 @@ export { DrizzleCollectionSettingsRepository } from "./drizzle-collection-settin
 export { DrizzleCollectionStorageRepository } from "./drizzle-collection-storage.repository.js";
 export { DrizzlePayoutRepository } from "./drizzle-payout.repository.js";
 export { DrizzlePayoutRecoveryRepository } from "./drizzle-payout-recovery.repository.js";
+export { DrizzlePayoutSendRepository } from "./drizzle-payout-send.repository.js";
 export {
   DrizzlePayoutClearingSettingsReader,
   PAYOUT_CLEARING_SETTING_KEYS,

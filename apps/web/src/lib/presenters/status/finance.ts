@@ -30,6 +30,7 @@ export function paymentStatusToBadgeVariant(status: PaymentStatus): StatusBadgeV
 
 export const payoutStatusLabel: Record<PayoutStatus, string> = {
   scheduled: "Scheduled",
+  sending: "Sending",
   in_transit: "In transit",
   paid: "Paid",
   failed: "Failed",
@@ -77,6 +78,7 @@ export function payoutStatusToBadgeVariant(status: PayoutStatus | string): Statu
   switch (status) {
     case "paid":
       return "success";
+    case "sending":
     case "in_transit":
       return "info";
     case "scheduled":

@@ -1,0 +1,91 @@
+/**
+ * What sending a payout through Stripe reads and writes beside the payout ledger (migrations 0426
+ * and 0432): the Stripe transfers of a payout (one `payout_disbursement` per sale line, plus at
+ * most one for approved extra payments), the charges that fund them, and the approvals that allow
+ * extra payments. A payout's lines, totals and status stay on `IPayoutRepository`; this port holds
+ * the money movements, so the two change for different reasons.
+ */
+
+export type SendDisbursementStatus = "pending" | "created" | "failed" | "outcome_unknown";
+
+/** One Stripe transfer of a payout, as the send reads it. */
+export type SendDisbursement = {
+  id: string;
+  payoutId: string;
+  /** The sale line it pays; `null` for the extra-payments transfer and for a legacy whole-net row. */
+  lineId: string | null;
+  status: SendDisbursementStatus;
+  amountMinor: number;
+  attempt: number;
+  idempotencyKey: string | null;
+  stripeTransferId: string | null;
+  sourceChargeId: string | null;
+  failureReason: string | null;
+  /** A payout paid before per-line transfers existed: one row for its whole net. */
+  legacy: boolean;
+  stripeConfirmedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type NewPendingDisbursement = {
+  payoutId: string;
+  lineId: string | null;
+  amountMinor: number;
+  attempt: number;
+  idempotencyKey: string;
+  sourceChargeId: string | null;
+};
+
+/** What Stripe's answer changes on a transfer: only these, and only from a state it may leave. */
+export type SettleDisbursementPatch = {
+  status: SendDisbursementStatus;
+  stripeTransferId?: string | null;
+  failureReason?: string | null;
+  /** Stripe's `transfer.created` event confirmed the transfer. */
+  confirmedAt?: Date | null;
+};
+
+export interface IPayoutSendRepository {
+  /** Every Stripe transfer of the payout (including legacy rows), oldest first. */
+  listStripeDisbursements(payoutId: string): Promise<SendDisbursement[]>;
+  /** One transfer by its ID. */
+  findDisbursement(disbursementId: string): Promise<SendDisbursement | null>;
+  /** One transfer by Stripe's transfer ID. */
+  findDisbursementByTransferId(stripeTransferId: string): Promise<SendDisbursement | null>;
+  /**
+   * Writes the transfer as `pending` before Stripe is asked. The row for this idempotency key is
+   * returned when it already exists, so a job that died after writing it resumes the same row, and
+   * the same key. Returns null when another live transfer already holds the line.
+   */
+  insertPendingDisbursement(input: NewPendingDisbursement): Promise<SendDisbursement | null>;
+  /**
+   * Records Stripe's answer for a transfer that is still `from` one of the given states; returns
+   * null when it has already moved on (another writer, or the webhook, recorded it first).
+   */
+  settleDisbursement(
+    disbursementId: string,
+    from: ReadonlyArray<SendDisbursementStatus>,
+    patch: SettleDisbursementPatch,
+  ): Promise<SendDisbursement | null>;
+  /** Stamps the time Stripe confirmed an already created transfer; false when it already was. */
+  confirmDisbursement(disbursementId: string, at: Date): Promise<boolean>;
+  /**
+   * What the live transfers (created, pending or of unknown outcome) already make from each
+   * charge, across every payout, in pence.
+   */
+  sumLiveTransfersByCharge(chargeIds: ReadonlyArray<string>): Promise<Map<string, number>>;
+  /**
+   * The Stripe charge that funds each payment: the payment's own, or its payment group's. A payment
+   * with none is not in the map, which makes its sale payable outside Stripe only.
+   */
+  findChargeIdsOfPayments(paymentIds: ReadonlyArray<string>): Promise<Map<string, string>>;
+  /** The lot number of each payment's lot, for the words staff read. */
+  findLotLabelsOfPayments(paymentIds: ReadonlyArray<string>): Promise<Map<string, string>>;
+  /** The lines of the payout a second person has approved (an extra payment's approval). */
+  listApprovedLineIds(payoutId: string): Promise<Set<string>>;
+  /** Sets the time pay was pressed, or clears it. */
+  setSendRequestedAt(payoutId: string, at: Date | null): Promise<void>;
+  /** Payouts in `sending` whose send has not moved since the given time, oldest first. */
+  listStalledSendingPayouts(olderThan: Date, limit: number): Promise<string[]>;
+}
