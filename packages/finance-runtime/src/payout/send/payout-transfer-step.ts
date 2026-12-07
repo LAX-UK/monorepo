@@ -124,16 +124,25 @@ export async function runTransferStep(
   }
 }
 
-/** What a lookup alone finds for a transfer whose outcome is unknown: adopt it, or nothing is proved. */
+/**
+ * What a lookup alone finds for a transfer whose outcome is unknown:
+ * - `found`: Stripe holds it; adopt it;
+ * - `not_found`: Stripe's whole list for the payout holds nothing for the line (proves nothing on
+ *   its own: the request may still be in flight, so only a settled period turns it into a refusal);
+ * - `blocked`: Stripe holds something that cannot be adopted;
+ * - `lookup_failed`: Stripe could not be asked, so nothing is known.
+ */
+export type UnknownTransferLookup =
+  | { kind: "found"; transferId: string }
+  | { kind: "not_found" }
+  | { kind: "blocked"; message: string }
+  | { kind: "lookup_failed" };
+
 export async function lookUpUnknownTransfer(
   stripe: Stripe,
   input: TransferStepInput,
   retry: StripeRetry = executeWithStripeRetries,
-): Promise<
-  | { kind: "found"; transferId: string }
-  | { kind: "not_found" }
-  | { kind: "blocked"; message: string }
-> {
+): Promise<UnknownTransferLookup> {
   const { disbursement } = input;
   try {
     const decision = await retry(() =>
@@ -156,11 +165,12 @@ export async function lookUpUnknownTransfer(
       }
       return { kind: "found", transferId: decision.transfer.id };
     }
-    if (decision.kind === "block")
+    if (decision.kind === "block") {
       return { kind: "blocked", message: lineTransferBlockMessage(decision) };
+    }
     return { kind: "not_found" };
   } catch (error) {
     if (!(error instanceof StripeSdk.errors.StripeError)) throw error;
-    return { kind: "not_found" };
+    return { kind: "lookup_failed" };
   }
 }
