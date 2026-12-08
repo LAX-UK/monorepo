@@ -75,3 +75,18 @@ export function StaffPicture({
     </span>
   );
 }
+
+/**
+ * The staff hatch for a bespoke frame (a crop preview, a focal editor) that draws its own `<img>`
+ * and so cannot use `StaffPicture`. Same placeholder, same rule: no label, never an icon.
+ * `accessibleName` is read as given; omit it when the surrounding text already names the frame.
+ */
+export function StaffPicturePlaceholder({ accessibleName }: { accessibleName?: string }) {
+  return accessibleName ? (
+    <MediaPlaceholder accessibleName={accessibleName} />
+  ) : (
+    <MediaPlaceholder decorative />
+  );
+}
+
+export { useImageFailed };

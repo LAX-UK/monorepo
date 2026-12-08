@@ -96,7 +96,7 @@ describe("ResponsiveImg when the picture cannot load", () => {
   it("is decorative when the picture has no alt text", async () => {
     const { container } = render(<ResponsiveImg src="https://cdn/a.jpg" alt="" />);
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
-    await waitFor(() => expect(container.querySelector("pattern")).toBeTruthy());
+    await waitFor(() => expect(container.querySelector("svg pattern")).not.toBeNull());
     expect(screen.queryByRole("img")).toBeNull();
     expect(container.querySelector("[aria-hidden=true]")).toBeTruthy();
   });
@@ -213,7 +213,7 @@ describe("ResponsiveImg when the resized file failed before hydration", () => {
       fireEvent.load(img);
       expect(container.querySelector("img")).toBe(img);
       expect(onError).not.toHaveBeenCalled();
-      expect(container.querySelector("pattern")).toBeNull();
+      expect(container.querySelector("svg pattern")).toBeNull();
     } finally {
       browser.restore();
     }

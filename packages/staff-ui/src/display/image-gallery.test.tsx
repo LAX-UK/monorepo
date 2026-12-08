@@ -21,7 +21,7 @@ describe("ImageGallery", () => {
   it("shows the hatch with no label, not an icon, for a work with no image", () => {
     const { container } = render(<ImageGallery items={ITEMS} label="Works" />);
     // The tile's button names the work, so the hatch itself is decorative.
-    expect(container.querySelectorAll("pattern")).toHaveLength(1);
+    expect(container.querySelectorAll("svg pattern")).toHaveLength(1);
     expect(screen.queryByRole("img", { name: /placeholder/ })).toBeNull();
     expect(container.querySelector("svg.lucide")).toBeNull();
     expect(screen.queryByText("Lost", { selector: "span.absolute" })).toBeNull();
@@ -30,7 +30,7 @@ describe("ImageGallery", () => {
   it("shows the same hatch for an image that cannot load", () => {
     const { container } = render(<ImageGallery items={ITEMS.slice(0, 1)} label="Works" />);
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
-    expect(container.querySelector("pattern")).toBeTruthy();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
     expect(container.querySelector("img[src]")).toBeNull();
   });
 

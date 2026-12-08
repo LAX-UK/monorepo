@@ -146,8 +146,7 @@ export function ArtistBrowseCard({
                 <ArtistPortraitFrame
                   src={artist.portraitUrl}
                   alt={isBrand ? "" : altText}
-                  label="Artist portrait"
-                  {...(isBrand ? { monogram: marketingArtistInitials(artist.displayName) } : {})}
+                  monogram={marketingArtistInitials(artist.displayName)}
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   imgClassName="lax-card-zoom"
                 />

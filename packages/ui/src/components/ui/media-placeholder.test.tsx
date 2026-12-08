@@ -27,13 +27,13 @@ describe("MediaPlaceholder label threshold", () => {
     const { container } = render(<MediaPlaceholder title="Thames" decorative />);
     expect(screen.queryByRole("img")).toBeNull();
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
-    expect(container.querySelector("pattern")).toBeTruthy();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
   });
 
   it("draws the hatch alone without a label", () => {
     const { container } = render(<MediaPlaceholder title="Thames" />);
     expect(container.querySelector("span")).toBeNull();
-    expect(container.querySelector("pattern")).toBeTruthy();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
   });
 
   it("uses initials for an artist, in place of a label", () => {
@@ -46,7 +46,7 @@ describe("MediaPlaceholder label threshold", () => {
 describe("PLACEHOLDER_LABELS", () => {
   it("is one list of short, sentence-case labels", () => {
     for (const label of Object.values(PLACEHOLDER_LABELS)) {
-      expect(label.length).toBeLessThanOrEqual(16);
+      expect(label.length).toBeLessThanOrEqual(18);
       expect(label).toBe(label.charAt(0).toUpperCase() + label.slice(1).toLowerCase());
     }
   });

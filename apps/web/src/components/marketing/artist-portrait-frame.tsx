@@ -11,8 +11,9 @@ import { cn } from "@auction/ui/lib/utils";
 type Props = {
   src: string | null | undefined;
   alt: string;
-  label: string;
-  /** Initials shown over the hatch when there is no portrait; replaces `label`. */
+  /** Names the hatch when there is no monogram. */
+  label?: string;
+  /** Initials shown over the hatch when there is no portrait or it fails; people and brands alike. */
   monogram?: string;
   sizes: string;
   imgClassName?: string;
@@ -32,7 +33,7 @@ export function ArtistPortraitFrame({ src, alt, label, monogram, sizes, imgClass
         <AdaptiveFrameImage
           src={src}
           alt={alt}
-          label={label}
+          {...(label ? { label } : {})}
           {...(monogram ? { monogram } : {})}
           objectFit="cover"
           sizes={sizes}

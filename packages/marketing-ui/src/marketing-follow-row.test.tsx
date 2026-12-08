@@ -23,7 +23,7 @@ describe("MarketingFollowRow", () => {
   it("falls back to initials on the hatch and omits an empty caption", () => {
     const { container } = render(<MarketingFollowRow name="Ada Lane" href="/a" />);
     expect(screen.getByText("AL")).toBeInTheDocument();
-    expect(container.querySelector("pattern")).toBeTruthy();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
     expect(container.querySelector("p")).toBeNull();
   });
 

@@ -11,6 +11,7 @@ import {
   MARKETING_PROSE_LINK,
 } from "@/lib/marketing/chrome";
 import { MarketingCardReveal } from "@auction/marketing-ui/motion/index";
+import { PLACEHOLDER_LABELS } from "@auction/ui/components/media-placeholder-labels";
 import { DisplayHeading } from "@auction/ui/components/typography";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
@@ -36,7 +37,7 @@ function DayMediaCard({ item }: { item: PressDayMediaSaleVM }) {
         <MediaImage
           src={item.coverImageUrl}
           alt={`Auction day photo from ${item.title}`}
-          label="Auction day photos"
+          label={PLACEHOLDER_LABELS.auctionDayPhotos}
           sizes="(max-width: 1024px) 100vw, 33vw"
           imgClassName={cn("object-cover", MARKETING_CARD_MEDIA_HOVER)}
         />

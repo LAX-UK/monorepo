@@ -7,7 +7,7 @@ const data = { displayName: "Ada", kindLabel: "Painter", shortBio: "", portraitU
 
 describe("ArtistPreview portrait", () => {
   it("shows the hatch, not text, with no portrait", () => {
-    const { container } = render(<ArtistPreview data={data} scenario="catalogue-only" />);
+    const { container } = render(<ArtistPreview data={data} scenario="historical" />);
     expect(screen.getByRole("img", { name: "No picture yet" })).toBeInTheDocument();
     expect(screen.queryByText("No portrait")).toBeNull();
     expect(container.querySelector("img[src]")).toBeNull();
@@ -17,7 +17,7 @@ describe("ArtistPreview portrait", () => {
     const { container } = render(
       <ArtistPreview
         data={{ ...data, portraitUrl: "https://x.test/a.jpg" }}
-        scenario="catalogue-only"
+        scenario="historical"
       />,
     );
     fireEvent.error(container.querySelector("img") as HTMLImageElement);

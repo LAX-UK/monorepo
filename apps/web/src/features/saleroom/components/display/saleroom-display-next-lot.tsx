@@ -1,8 +1,8 @@
 "use client";
 
-import { MediaPlaceholder } from "@/components/ui/media-placeholder";
 import { formatDisplayEstimate } from "@/features/saleroom/lib/display-bid-ticks";
 import type { SaleroomDisplayNextLot } from "@auction/types";
+import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import { PLACEHOLDER_LABELS } from "@auction/ui/components/media-placeholder-labels";
 import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 

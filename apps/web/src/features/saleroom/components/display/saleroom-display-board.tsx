@@ -16,7 +16,7 @@ import {
 import { PLATFORM_DEFAULT_CURRENCY } from "@/lib/money/currency";
 import { formatMoney } from "@/lib/ui/format";
 
-import { MediaPlaceholder } from "@/components/ui/media-placeholder";
+import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import { PLACEHOLDER_LABELS } from "@auction/ui/components/media-placeholder-labels";
 import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import type { ReactNode } from "react";
@@ -49,7 +49,7 @@ function LotProgressChip({
   );
 }
 
-export function LotImage({ imageUrl, title }: { imageUrl: string | null; title: string }) {
+function LotImage({ imageUrl, title }: { imageUrl: string | null; title: string }) {
   const { failed, ref, onError } = useImageFailed(imageUrl);
 
   if (!imageUrl || failed) {

@@ -16,10 +16,8 @@ import {
 import type { CoverView } from "@/lib/admin/sale-cover/cover-view";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import { BAND_STOPS, COVER_BOXES, RADIAL_RADIUS, RADIAL_STOPS } from "@auction/domain";
-import { cn } from "@auction/staff-ui";
+import { StaffPicturePlaceholder, cn, useImageFailed } from "@auction/staff-ui";
 import type { CoverTextTone, SaleCoverSlotName } from "@auction/types";
-import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
-import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 
 type Props = {
   slots: Partial<Record<SaleCoverSlotName, SlotDraft>>;
@@ -67,7 +65,7 @@ function CropFrame({
       style={{ aspectRatio: `${preview.width} / ${preview.height}` }}
       data-testid={`preview-${preview.box}`}
     >
-      {!src || failed ? <MediaPlaceholder decorative /> : null}
+      {!src || failed ? <StaffPicturePlaceholder /> : null}
       {src && !failed ? (
         <img
           ref={ref}
@@ -130,7 +128,7 @@ function LegacyFrame({
       data-testid="preview-legacy"
     >
       {!src || failed ? (
-        <MediaPlaceholder decorative />
+        <StaffPicturePlaceholder />
       ) : (
         <img
           ref={ref}

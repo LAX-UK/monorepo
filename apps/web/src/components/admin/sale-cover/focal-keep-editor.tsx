@@ -1,10 +1,8 @@
 "use client";
 
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
-import { StaffButton, cn } from "@auction/staff-ui";
+import { StaffButton, StaffPicturePlaceholder, cn, useImageFailed } from "@auction/staff-ui";
 import type { UnitPoint, UnitRect } from "@auction/types";
-import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
-import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import { useId, useRef, useState } from "react";
 
 type Props = {
@@ -191,7 +189,7 @@ export function FocalKeepEditor({
               className="pointer-events-none absolute inset-0 size-full"
             />
           ) : (
-            <MediaPlaceholder decorative />
+            <StaffPicturePlaceholder accessibleName="Picture unavailable" />
           )}
           {shownKeep ? (
             <span

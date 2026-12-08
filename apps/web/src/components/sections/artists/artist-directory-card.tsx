@@ -75,8 +75,7 @@ export function ArtistDirectoryCard({
                 <ArtistPortraitFrame
                   src={portraitSrc}
                   alt={isBrand ? "" : `Portrait of ${artist.displayName}`}
-                  label="Artist portrait"
-                  {...(isBrand ? { monogram: marketingArtistInitials(artist.displayName) } : {})}
+                  monogram={marketingArtistInitials(artist.displayName)}
                   sizes={
                     isCompact ? "200px" : "(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
                   }

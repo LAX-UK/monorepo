@@ -6,7 +6,7 @@ describe("ArtistAvatarFrame", () => {
   it("draws the hatch in a circle with the artist's initials when there is no portrait", () => {
     const { container } = render(<ArtistAvatarFrame name="Ada Lane" className="size-14" />);
     expect(screen.getByText("AL")).toBeInTheDocument();
-    expect(container.querySelector("pattern")).toBeTruthy();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
     expect(screen.getByRole("img", { hidden: true }).className).toContain("rounded-full");
     expect(container.firstElementChild?.className).toContain("size-14");
   });
@@ -16,7 +16,7 @@ describe("ArtistAvatarFrame", () => {
       <ArtistAvatarFrame name="Ada Lane" portrait={<span>portrait</span>} />,
     );
     expect(screen.getByText("portrait")).toBeInTheDocument();
-    expect(container.querySelector("pattern")).toBeNull();
+    expect(container.querySelector("svg pattern")).toBeNull();
   });
 
   it("is decorative: the artist's name is carried by the link beside it", () => {

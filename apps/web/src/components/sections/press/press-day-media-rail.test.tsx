@@ -25,7 +25,8 @@ describe("PressDayMediaRail cover", () => {
       <PressDayMediaRail items={[{ ...item, coverImageUrl: "/gone.jpg" }]} variant="grid" />,
     );
     const img = container.querySelector("img");
-    if (img) fireEvent.error(img);
+    expect(img).not.toBeNull();
+    fireEvent.error(img as HTMLImageElement);
     expect(container.querySelector("svg pattern")).not.toBeNull();
     expect(container.querySelector("img[src]")).toBeNull();
   });
