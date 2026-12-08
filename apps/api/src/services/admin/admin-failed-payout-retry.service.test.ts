@@ -26,14 +26,16 @@ function setup(
     .mockResolvedValue(options.transfer ?? { ok: true, stripeTransferId: "tr_1" });
   const publish = vi.fn().mockResolvedValue(undefined);
   const request = vi.fn().mockResolvedValue({ ok: true });
+  const log = { info: vi.fn(), error: vi.fn() };
   const service = new AdminFailedPayoutRetryService(
     { findById, hasLineTransfers: vi.fn().mockResolvedValue(options.perLine ?? false) } as never,
     { initiateTransfer },
     { publish, withTx: vi.fn() },
     { request },
     () => options.now ?? AFTER_COOL_OFF,
+    log,
   );
-  return { service, initiateTransfer, publish, request };
+  return { service, initiateTransfer, publish, request, log };
 }
 
 const REASON = "Seller fixed their bank details";
@@ -163,14 +165,66 @@ describe("AdminFailedPayoutRetryService", () => {
       expect(request).not.toHaveBeenCalled();
     });
 
-    it("returns why the send service turned the retry away", async () => {
-      const { service, request } = setup({ perLine: true });
+    it("returns why the send service turned the retry away, records no retry, and logs the refusal", async () => {
+      const { service, request, publish, log } = setup({ perLine: true });
       request.mockResolvedValueOnce({ ok: false, reason: "guard_refused", message: "In flight" });
       await expect(service.retry("staff-1", "payout-1", REASON)).resolves.toEqual({
         ok: false,
         reason: "guard_refused",
         message: "In flight",
       });
+      expect(publish).not.toHaveBeenCalled();
+      expect(log.info).toHaveBeenCalledWith(
+        expect.objectContaining({ payoutId: "payout-1", refusal: "guard_refused" }),
+        "payout_transfer_retry_refused",
+      );
+    });
+
+    it("records the retry request only after the send has accepted it, with where the payout stood", async () => {
+      const { service, request, publish } = setup({
+        found: {
+          ...failed,
+          status: "sending",
+          processedAt: null,
+          sendNeedsAttentionAt: new Date("2026-12-08T10:00:00Z"),
+        },
+        perLine: true,
+      });
+      await service.retry("staff-1", "payout-1", REASON);
+      expect(publish).toHaveBeenCalledTimes(1);
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "payout.transfer_retry_requested",
+          payload: expect.objectContaining({
+            previousStatus: "sending",
+            sendNeedsAttentionSince: "2026-12-08T10:00:00.000Z",
+            reason: REASON,
+          }),
+        }),
+      );
+      expect(request.mock.invocationCallOrder[0]).toBeLessThan(
+        publish.mock.invocationCallOrder[0] as number,
+      );
+    });
+
+    it("still answers that the retry was accepted when recording it fails", async () => {
+      const { service, publish, log } = setup({ perLine: true });
+      publish.mockRejectedValueOnce(new Error("outbox down"));
+      await expect(service.retry("staff-1", "payout-1", REASON)).resolves.toMatchObject({
+        ok: true,
+      });
+      expect(log.error).toHaveBeenCalled();
+    });
+
+    it("never sends a payout still sending that has no line transfer record through the single transfer", async () => {
+      const { service, initiateTransfer, publish } = setup({
+        found: { ...failed, status: "sending", processedAt: null },
+      });
+      await expect(service.retry("staff-1", "payout-1", REASON)).rejects.toMatchObject({
+        code: "payout_state_changed",
+      });
+      expect(initiateTransfer).not.toHaveBeenCalled();
+      expect(publish).not.toHaveBeenCalled();
     });
 
     it("answers at once with the payout as it now stands: the worker sends it", async () => {

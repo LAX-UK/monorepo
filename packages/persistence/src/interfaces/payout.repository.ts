@@ -150,6 +150,8 @@ export type ListPayoutsFilter = {
   status?: Payout["status"];
   /** A payout reference (PO-YYYY-XXXXXXXX), the start of a payout id, or a seller name. */
   search?: string;
+  /** Only payouts still `sending` that the reconcile flagged: a transfer unknown for a day. */
+  needsAttention?: boolean;
   limit?: number;
   offset?: number;
 };
@@ -442,6 +444,8 @@ export type AdminPayoutListSummary = {
   clawbackPending: number;
   /** Payouts held because Stripe already has a transfer staff must resolve. */
   transferBlocked: number;
+  /** Payouts still `sending` flagged because a transfer has been unknown for a day. */
+  needsAttention: number;
   totalNet: string;
   readiness: {
     inFlightCount: number;

@@ -21,6 +21,7 @@ export class AdminPayoutListQueryService {
       ...(filter.legalEntityId !== undefined ? { legalEntityId: filter.legalEntityId } : {}),
       ...(filter.status !== undefined ? { status: filter.status } : {}),
       ...(filter.search ? { search: filter.search } : {}),
+      ...(filter.needsAttention ? { needsAttention: true } : {}),
     };
     const [rows, total, summary] = await Promise.all([
       this.payouts.list({

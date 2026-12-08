@@ -176,6 +176,7 @@ export function createAdminPayoutRoutes(
       ...(q.legalEntityId !== undefined ? { legalEntityId: q.legalEntityId } : {}),
       ...(q.status !== undefined ? { status: q.status } : {}),
       ...(q.search ? { search: q.search } : {}),
+      ...(q.needsAttention ? { needsAttention: true } : {}),
       limit: q.limit,
       offset: q.offset,
     });

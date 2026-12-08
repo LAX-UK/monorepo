@@ -1,6 +1,7 @@
 import type { PayoutSendService } from "@auction/finance-runtime";
 import type { IPayoutRepository } from "@auction/persistence/interfaces";
 import type { Payout } from "@auction/types";
+import type { AppLogger } from "../../lib/logger.js";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import { PayoutNotFoundError, PayoutStatusTransitionError } from "../interfaces/payout.js";
 import type { IConnectTransferInitiator } from "../interfaces/stripe-connect.js";
@@ -27,6 +28,7 @@ export class AdminFailedPayoutRetryService {
     private readonly events: IDomainEventSink,
     private readonly sender: Pick<PayoutSendService, "request">,
     private readonly now: () => Date = () => new Date(),
+    private readonly log?: Pick<AppLogger, "info" | "error">,
   ) {}
 
   async retry(
@@ -55,31 +57,19 @@ export class AdminFailedPayoutRetryService {
       };
     }
 
-    await this.events.publish({
-      aggregateType: "payout",
-      aggregateId: payout.id,
-      eventType: "payout.transfer_retry_requested",
-      payload: {
-        legalEntityId: payout.legalEntityId,
-        netAmount: payout.netAmount,
-        currency: payout.currency,
-        previousFailureReason: payout.failureReason,
-        previousStatus: payout.status,
-        ...(payout.sendNeedsAttentionAt
-          ? { sendNeedsAttentionSince: payout.sendNeedsAttentionAt.toISOString() }
-          : {}),
-        reason,
-      },
-      actorUserId,
-      actingLegalEntityId: payout.legalEntityId,
-    });
-
     // A payout that went through the per-line send (pay was pressed on it, even if it failed before
     // any transfer was written) is retried only by that send: it sends what is left, under new keys.
-    // Only a payout from before it, or one that carries a legacy transfer, takes the old path.
+    // The request is recorded once the send accepts it; a refusal is logged, not recorded as a
+    // retry. Only a payout from before it, or one that carries a legacy transfer, takes the old
+    // path, which moves money in one call and so is recorded before it.
     if (await this.payouts.hasLineTransfers(payout.id)) {
-      return await this.retryUnsent(actorUserId, payout);
+      return await this.retryUnsent(actorUserId, payout, reason);
     }
+
+    // Only the per-line send ever leaves a payout in `sending`; one that somehow has no line
+    // transfer record is not sent by the single-transfer path.
+    if (payout.status === "sending") throw new PayoutStatusTransitionError("payout_state_changed");
+    await this.publishRetryRequested(actorUserId, payout, reason);
 
     const result = await this.transfers.initiateTransfer(payout.id, { retryFailed: true });
     if (!result.ok) {
@@ -99,7 +89,11 @@ export class AdminFailedPayoutRetryService {
   }
 
   /** Sends the lines of a part-sent payout that have no transfer, and settles the payout. */
-  private async retryUnsent(actorUserId: string, seen: Payout): Promise<FailedPayoutRetryOutcome> {
+  private async retryUnsent(
+    actorUserId: string,
+    seen: Payout,
+    reason: string,
+  ): Promise<FailedPayoutRetryOutcome> {
     const payoutId = seen.id;
     const requested = await this.sender.request({
       payoutId,
@@ -111,11 +105,56 @@ export class AdminFailedPayoutRetryService {
       if (requested.reason === "payout_state_changed") {
         throw new PayoutStatusTransitionError("payout_state_changed");
       }
+      this.log?.info(
+        {
+          payoutId,
+          actorUserId,
+          previousStatus: seen.status,
+          refusal: requested.reason,
+          message: requested.message,
+        },
+        "payout_transfer_retry_refused",
+      );
       return { ok: false, reason: requested.reason, message: requested.message };
     }
     // The press moved the payout to `sending` and wrote the event the worker sends from.
+    // The send is already queued, so a failure to record the request must not read as a refusal.
+    try {
+      await this.publishRetryRequested(actorUserId, seen, reason);
+    } catch (error) {
+      this.log?.error(
+        { payoutId, actorUserId, err: error instanceof Error ? error.message : String(error) },
+        "payout_transfer_retry_record_failed",
+      );
+    }
     const updated = await this.payouts.findById(payoutId);
     if (!updated) throw new PayoutNotFoundError();
     return { ok: true, payout: updated };
+  }
+
+  /** Records who asked for a retry, and why, with where the payout stood when they did. */
+  private async publishRetryRequested(
+    actorUserId: string,
+    payout: Payout,
+    reason: string,
+  ): Promise<void> {
+    await this.events.publish({
+      aggregateType: "payout",
+      aggregateId: payout.id,
+      eventType: "payout.transfer_retry_requested",
+      payload: {
+        legalEntityId: payout.legalEntityId,
+        netAmount: payout.netAmount,
+        currency: payout.currency,
+        previousFailureReason: payout.failureReason,
+        previousStatus: payout.status,
+        ...(payout.sendNeedsAttentionAt
+          ? { sendNeedsAttentionSince: payout.sendNeedsAttentionAt.toISOString() }
+          : {}),
+        reason,
+      },
+      actorUserId,
+      actingLegalEntityId: payout.legalEntityId,
+    });
   }
 }

@@ -98,6 +98,8 @@ export function createAdminFinanceServices(
         input.stripeConnectService,
         input.domainEventSink,
         input.payoutSender,
+        undefined,
+        createBaseLogger(input.env).child({ module: "admin-payout-retry" }),
       ),
       new AdminBlockedPayoutResolutionService(
         input.payoutService,

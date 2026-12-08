@@ -1106,68 +1106,169 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
     expect(stripe.transfers).toHaveLength(0);
   });
 
-  it("retries a payout flagged Needs attention once: clears the flag, resets the backoff, queues one send", async () => {
+  /** The payout as the staff list reads it: the same read the retry button is decided from. */
+  const listed = async (payoutId: string, repo: { list: (f: never) => Promise<unknown[]> }) => {
+    const rows = (await repo.list({ search: payoutId, limit: 5 } as never)) as Array<{
+      id: string;
+      sendNeedsAttentionAt?: Date | null;
+      sendWaitingOnStripe?: boolean;
+      sendStalled?: boolean;
+      sendUnsentMinor?: number;
+    }>;
+    return rows.find((row) => row.id === payoutId);
+  };
+  const sendRequestedEvents = (events: RecordedEvent[], payoutId: string) =>
+    events.filter((e) => e.aggregateId === payoutId && e.eventType === "payout.send_requested");
+  /** Each sale pays the seller £95.00, so a payout of `sales` sales has that times its net. */
+  const retryOf = (service: PayoutSendService, payoutId: string, sales = 1) =>
+    service.request({
+      payoutId,
+      actorUserId: userId,
+      retry: true,
+      expectedNetAmount: `${95 * sales}.00`,
+    });
+
+  it("offers no retry for a payout the reconcile flagged (a transfer unknown for a day), and the server refuses it", async () => {
     const seeded = await fixtures.payoutWithSales(1);
     const stripe = stripeFor(seeded);
-    const { service, events } = buildSendService(db, stripe);
+    stripe.behave = () => "drop_request";
+    const { service, recovery, events, repo } = buildSendService(db, stripe);
     await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    await ageSend(seeded.payoutId, 30);
+    // The real path to the flag: the reconcile finds the transfer unknown for over a day.
+    await recovery.reconcile();
+    await recovery.sweep();
+    events.length = 0;
+
+    const row = await listed(seeded.payoutId, repo);
+    // The two facts the staff list is decided from: the flagged payout is waiting on Stripe, so
+    // it is not offered Retry, whatever else is true of it.
+    expect(row?.sendNeedsAttentionAt).toBeInstanceOf(Date);
+    expect(row?.sendWaitingOnStripe).toBe(true);
+    expect(row?.sendStalled).toBe(true);
+    const flagged = await repo.list({ needsAttention: true, search: seeded.payoutId });
+    expect(flagged.map((p) => p.id)).toEqual([seeded.payoutId]);
+
+    const retry = await retryOf(service, seeded.payoutId);
+
+    expect(retry).toMatchObject({ ok: false, reason: "guard_refused" });
+    expect(retry.ok === false && retry.message).toContain("waiting on Stripe");
+    const after = await payoutOf(seeded.payoutId);
+    expect(after?.status).toBe("sending");
+    expect(after?.sendNeedsAttentionAt).not.toBeNull();
+    expect(sendRequestedEvents(events, seeded.payoutId)).toHaveLength(0);
+    const rows = await rowsOf(seeded.payoutId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "outcome_unknown" });
+    expect(stripe.transfers).toHaveLength(0);
+  });
+
+  it("retries a stalled send with nothing waiting once: re-queues it, clears the backoff and flag, and never re-sends a paid line", async () => {
+    const seeded = await fixtures.payoutWithSales(2);
+    const stripe = stripeFor(seeded);
+    const { service, events, repo } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    expect(stripe.transfers).toHaveLength(2);
+    // The worker died after the first line: the second has nothing written, the payout is still
+    // sending, and nothing has touched it for an hour (the sweep has queued it a few times).
+    const [kept, dropped] = await rowsOf(seeded.payoutId);
+    await db.delete(payoutDisbursement).where(eq(payoutDisbursement.id, dropped?.id as string));
     await db.execute(
-      sql`UPDATE payout SET send_needs_attention_at = now(), send_requeue_count = 5, send_requeued_at = now() WHERE id = ${seeded.payoutId}::uuid`,
+      sql`UPDATE payout SET status = 'sending', send_requeue_count = 3,
+                 send_needs_attention_at = now() - interval '2 hours'
+           WHERE id = ${seeded.payoutId}::uuid`,
+    );
+    await ageSend(seeded.payoutId, 1);
+    await db.execute(
+      sql`UPDATE payout SET send_requeued_at = now() - interval '1 hour' WHERE id = ${seeded.payoutId}::uuid`,
     );
     events.length = 0;
 
-    const retry = await service.request({
-      payoutId: seeded.payoutId,
-      actorUserId: userId,
-      retry: true,
-      expectedNetAmount: "95.00",
-    });
+    const row = await listed(seeded.payoutId, repo);
+    expect(row).toMatchObject({ sendWaitingOnStripe: false, sendStalled: true });
+    // What a retry would send: the net, less the line that already has a transfer.
+    expect(row?.sendUnsentMinor).toBe(19_000 - Number(kept?.amountMinor));
+    expect(row?.sendUnsentMinor).toBe(9_500);
+
+    const retry = await retryOf(service, seeded.payoutId, 2);
 
     expect(retry).toMatchObject({ ok: true, transfers: 1 });
-    const [after] = await db.select().from(payout).where(eq(payout.id, seeded.payoutId));
+    const after = await payoutOf(seeded.payoutId);
     expect(after?.status).toBe("sending");
     expect(after?.sendNeedsAttentionAt).toBeNull();
     expect(after?.sendRequeueCount).toBe(0);
     expect(after?.sendRequeuedAt).toBeNull();
-    expect(
-      events.filter(
-        (e) => e.aggregateId === seeded.payoutId && e.eventType === "payout.send_requested",
-      ),
-    ).toHaveLength(1);
+    expect(sendRequestedEvents(events, seeded.payoutId)).toHaveLength(1);
 
-    // The send that follows pays the line once, however often it runs.
+    // The send that follows pays only the missing line, however often it runs.
     await service.execute(seeded.payoutId);
     await service.execute(seeded.payoutId);
+    expect(stripe.transfers).toHaveLength(3);
+    const keptKey = kept?.idempotencyKey as string;
+    expect(stripe.creates.filter((c) => c.key === keptKey)).toHaveLength(1);
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("in_transit");
+  });
+
+  it("refuses a retry while a worker is mid-send, and sends nothing twice when it finishes", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    let release: () => void = () => {};
+    stripe.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { service, events } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    events.length = 0;
+
+    // A fresh send nobody has touched for a moment is not stalled, so a retry is refused.
+    const early = await retryOf(service, seeded.payoutId);
+    expect(early).toMatchObject({ ok: false, reason: "guard_refused" });
+    expect(early.ok === false && early.message).toContain("still being sent");
+
+    const working = service.execute(seeded.payoutId);
+    for (let i = 0; i < 100 && (await rowsOf(seeded.payoutId)).length === 0; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    expect(await rowsOf(seeded.payoutId)).toHaveLength(1);
+    // Even when it looks old, a transfer written and not yet answered is waiting on Stripe.
+    await ageSend(seeded.payoutId, 1);
+
+    const mid = await retryOf(service, seeded.payoutId);
+    expect(mid).toMatchObject({ ok: false, reason: "guard_refused" });
+    expect(mid.ok === false && mid.message).toContain("waiting on Stripe");
+    expect(sendRequestedEvents(events, seeded.payoutId)).toHaveLength(0);
+
+    release();
+    await working;
     expect(stripe.transfers).toHaveLength(1);
     expect((await payoutOf(seeded.payoutId))?.status).toBe("in_transit");
   });
 
-  it("refuses to retry a Needs attention payout while a line has a live transfer, and leaves the flag", async () => {
+  it("accepts one of two simultaneous retries of a stalled send, and refuses the other", async () => {
     const seeded = await fixtures.payoutWithSales(1);
     const stripe = stripeFor(seeded);
-    stripe.behave = () => "drop_request";
-    const { service, events } = buildSendService(db, stripe);
-    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
-    await service.execute(seeded.payoutId);
-    await db.execute(
-      sql`UPDATE payout SET send_needs_attention_at = now(), send_requeue_count = 5 WHERE id = ${seeded.payoutId}::uuid`,
+    const first = buildSendService(db, stripe);
+    const second = buildSendService(db, stripe);
+    await first.service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    // The press queued a send nobody has run: nothing written, untouched for an hour.
+    await ageSend(seeded.payoutId, 1);
+    first.events.length = 0;
+
+    const [a, b] = await Promise.all([
+      retryOf(first.service, seeded.payoutId),
+      retryOf(second.service, seeded.payoutId),
+    ]);
+
+    expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+    const refused = [a, b].find((r) => !r.ok);
+    expect(refused).toMatchObject({ ok: false, reason: "guard_refused" });
+    expect(sendRequestedEvents([...first.events, ...second.events], seeded.payoutId)).toHaveLength(
+      1,
     );
-    events.length = 0;
-
-    const retry = await service.request({
-      payoutId: seeded.payoutId,
-      actorUserId: userId,
-      retry: true,
-      expectedNetAmount: "95.00",
-    });
-
-    expect(retry).toMatchObject({ ok: false, reason: "guard_refused" });
-    expect(retry.ok === false && retry.message).toContain("Check with Stripe");
-    const [after] = await db.select().from(payout).where(eq(payout.id, seeded.payoutId));
-    expect(after?.sendNeedsAttentionAt).not.toBeNull();
-    expect(after?.sendRequeueCount).toBe(5);
-    expect(events.filter((e) => e.eventType === "payout.send_requested")).toHaveLength(0);
-    expect(stripe.transfers).toHaveLength(0);
+    await first.service.execute(seeded.payoutId);
+    expect(stripe.transfers).toHaveLength(1);
   });
 
   it("never gives up on a transfer whose lookup could not be made", async () => {

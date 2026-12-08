@@ -7,6 +7,7 @@ import type {
   SendDisbursementStatus,
   SettleDisbursementPatch,
 } from "../interfaces/payout-send.repository.js";
+import { sendLastActivitySql, sendStalledSql } from "./payout-send-activity.sql.js";
 
 type Row = {
   id: string;
@@ -205,10 +206,7 @@ export class DrizzlePayoutSendRepository implements IPayoutSendRepository {
     const rows = await this.rows<{ id: string; count: number; at: Date | string }>(sql`
       SELECT s.id, s.count, s.at FROM (
         SELECT p.id, p.send_requeue_count AS count,
-               GREATEST(
-                 COALESCE(p.send_requeued_at, p.send_requested_at, p.frozen_at, p.created_at),
-                 COALESCE((SELECT max(d.updated_at) FROM payout_disbursement d
-                            WHERE d.payout_id = p.id), '-infinity'::timestamptz)) AS at
+               ${sendLastActivitySql(sql`p`)} AS at
           FROM payout p WHERE p.status = 'sending') s
        WHERE s.at < ${olderThan}
        ORDER BY s.at
@@ -218,6 +216,12 @@ export class DrizzlePayoutSendRepository implements IPayoutSendRepository {
       requeueCount: Number(row.count),
       lastActivityAt: new Date(row.at),
     }));
+  }
+
+  async isSendStalled(payoutId: string): Promise<boolean> {
+    const [row] = await this.rows<{ stalled: boolean }>(sql`
+      SELECT ${sendStalledSql(sql`p`)} AS stalled FROM payout p WHERE p.id = ${payoutId}::uuid`);
+    return row?.stalled === true;
   }
 
   async markSendRequeued(payoutId: string): Promise<void> {
