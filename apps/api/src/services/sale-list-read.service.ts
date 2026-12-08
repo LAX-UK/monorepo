@@ -86,6 +86,12 @@ export class SaleListReadService implements ISaleListReadService {
     return (await this.staffStateFacts.forSales([sale], ownerships)).get(sale.id);
   }
 
+  /** The sale with `inRoomNow` set when its saleroom session is running, as a list row carries it. */
+  async withRoomSession<T extends Sale>(sale: T): Promise<T> {
+    const [tagged] = await withRoomSessions(this.roomSessions, [sale]);
+    return tagged ?? sale;
+  }
+
   async listForPublicApi(
     filter: Parameters<ISaleRepository["list"]>[0],
     viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },

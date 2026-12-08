@@ -37,12 +37,18 @@ function build(input: {
   rows?: unknown[];
   detail?: unknown;
   summaries?: Map<string, SaleResultsSummary>;
+  /** Sale ids whose saleroom session is running. */
+  inRoom?: string[];
 }) {
   const summarise = vi.fn(async () => input.summaries ?? new Map<string, SaleResultsSummary>());
   const saleResults: ISaleResultsSummaryService = { summarise };
   const listForPublicApi = vi.fn(async () => ({ data: input.rows ?? [] }));
   const http = new CatalogSaleReadHttpApplicationService(
-    { listForPublicApi } as never,
+    {
+      listForPublicApi,
+      withRoomSession: async (sale: { id: string }) =>
+        input.inRoom?.includes(sale.id) ? { ...sale, inRoomNow: true } : sale,
+    } as never,
     new CachedCatalogueListService(memoryCache(), 20),
     {} as never,
     {} as never,
@@ -138,6 +144,17 @@ describe("GET /sales/:id", () => {
     expect(Object.keys(data).sort()).toEqual(["lots", "resultsSummary", "sale", "viewer"]);
     expect(data.resultsSummary).toEqual(finalSummary);
     expect(summarise).toHaveBeenCalledWith([endedSale]);
+  });
+
+  it("tags the sale running in the room, as the sales list does", async () => {
+    const running = { ...endedSale, status: "active", deliveryMode: "hybrid" } as Sale;
+    const { http } = build({
+      detail: { data: { sale: running, lots: [], viewer: { isFollowing: false } } },
+      inRoom: ["s1"],
+    });
+    const res = await http.getSaleDetail({ saleId: "s1", viewer: {} });
+    const data = (res.body as { data: { sale: Sale } }).data;
+    expect(data.sale.inRoomNow).toBe(true);
   });
 
   it("carries a null summary before the sale has results", async () => {

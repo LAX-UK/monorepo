@@ -164,11 +164,14 @@ export class CatalogSaleReadHttpApplicationService
     );
     if (!detail) return { status: 404, body: { error: "Not found" } };
     const summaries = await this.saleResults.summarise([detail.data.sale]);
+    // The sale page words its close as the sales list does, so it needs the same room tag.
+    const sale = await this.saleListReadService.withRoomSession(detail.data.sale);
     return {
       status: 200,
       body: {
         data: {
           ...detail.data,
+          sale,
           // The top lots' pictures are presented with the sales list; the sale page lists none.
           resultsSummary: withTopLots(summaries.get(detail.data.sale.id) ?? null, []),
         },
