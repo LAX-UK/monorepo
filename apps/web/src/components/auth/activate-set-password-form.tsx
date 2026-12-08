@@ -20,7 +20,7 @@ export function ActivateSetPasswordForm({
   if (initializing) {
     return (
       <output
-        className="block animate-pulse text-center font-footer-links text-sm text-on-surface-variant"
+        className="block text-center font-footer-links text-sm text-on-surface-variant"
         aria-live="polite"
       >
         Loading…
