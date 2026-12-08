@@ -36,25 +36,6 @@ beforeAll(() => {
 });
 
 describe("MediaImage", () => {
-  it("keeps the monogram placeholder after a failed load by default", () => {
-    render(<MediaImage src="/gone.jpg" alt="Portrait of Ada Cole" monogram="AC" />);
-    fireEvent.error(screen.getByAltText("Portrait of Ada Cole"));
-
-    expect(screen.queryByAltText("Portrait of Ada Cole")).not.toBeInTheDocument();
-    expect(screen.getByText("AC")).toBeInTheDocument();
-  });
-
-  it("shows nothing after a failed load with whenFailed hide", () => {
-    const { container } = render(
-      <MediaImage src="/gone.jpg" alt="Portrait of Ada Cole" monogram="AC" whenFailed="hide" />,
-    );
-    expect(screen.getByText("AC")).toBeInTheDocument();
-    fireEvent.error(screen.getByAltText("Portrait of Ada Cole"));
-
-    expect(container.querySelector("img")).toBeNull();
-    expect(screen.queryByText("AC")).not.toBeInTheDocument();
-  });
-
   it("shows initials, not a label, on the placeholder of an artist without a portrait", () => {
     render(
       <MediaImage src={null} alt="Portrait of Ada Cole" label="Artist portrait" monogram="AC" />,

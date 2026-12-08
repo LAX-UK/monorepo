@@ -62,7 +62,7 @@ describe("MarketingArtistHero", () => {
     // No <img> inside: the slot is hidden and the two-column grid never applies.
     expect(screen.getByTestId("frame").parentElement).toHaveClass("hidden", "has-[img]:block");
     const section = container.querySelector("section");
-    expect(section?.className).toContain("md:has-[img]:grid-cols-");
+    expect(section?.className).toContain("md:has-[[data-artist-portrait]_img]:grid-cols-");
     expect(section?.className).not.toMatch(/(^|\s)md:grid-cols-/);
   });
 });

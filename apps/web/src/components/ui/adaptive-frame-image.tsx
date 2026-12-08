@@ -13,8 +13,6 @@ type Props = {
   label?: string;
   /** Initials for an artist without a portrait; replaces `label`. */
   monogram?: string;
-  /** `hide` leaves nothing in the frame when the picture fails, instead of the placeholder. */
-  whenFailed?: "placeholder" | "hide";
   className?: string;
   imgClassName?: string;
   priority?: boolean;
@@ -28,7 +26,6 @@ export function AdaptiveFrameImage({
   sizes,
   label = "Artwork",
   monogram,
-  whenFailed,
   className,
   imgClassName,
   priority = false,
@@ -41,7 +38,6 @@ export function AdaptiveFrameImage({
       alt={alt}
       label={label}
       {...(monogram ? { monogram } : {})}
-      {...(whenFailed ? { whenFailed } : {})}
       sizes={sizes}
       className={className}
       imgRef={imgRef}

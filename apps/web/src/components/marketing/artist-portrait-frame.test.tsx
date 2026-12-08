@@ -38,12 +38,4 @@ describe("ArtistPortraitFrame", () => {
     expect(screen.queryByAltText(props.alt)).not.toBeInTheDocument();
     expect(screen.getByText("AC")).toBeInTheDocument();
   });
-
-  it("removes the picture and the monogram with whenFailed hide, for the detail hero", () => {
-    const { container } = render(<ArtistPortraitFrame {...props} whenFailed="hide" />);
-    fireEvent.error(screen.getByAltText(props.alt));
-
-    expect(container.querySelector("img")).toBeNull();
-    expect(screen.queryByText("AC")).not.toBeInTheDocument();
-  });
 });
