@@ -4,7 +4,6 @@ import { AppRouteError } from "@/components/app/app-route-error";
 import { AccountsUnavailable } from "@/components/layout/account-switcher/accounts-unavailable";
 import { useAccountHomeLink } from "@/components/layout/account-switcher/use-account-home-link";
 import { isAccountsUnavailableError } from "@/lib/legal-entity/accounts-unavailable-error";
-import { ROUTE_ERROR_PRESETS } from "@/lib/ui/empty-state-copy";
 
 type DashboardRouteErrorProps = {
   error: Error & { digest?: string };
@@ -17,11 +16,7 @@ type DashboardRouteErrorProps = {
  * of the account in use (Home inside an organisation). A page that could not read the
  * person's accounts gets the accounts retry state; the shell around it stays as it was.
  */
-export default function DashboardRouteError({
-  error,
-  reset,
-  title = ROUTE_ERROR_PRESETS.dashboard.title,
-}: DashboardRouteErrorProps) {
+export default function DashboardRouteError({ error, reset, title }: DashboardRouteErrorProps) {
   const home = useAccountHomeLink();
   if (isAccountsUnavailableError(error)) {
     return <AccountsUnavailable retry={{ kind: "refresh", reset }} />;
@@ -30,7 +25,7 @@ export default function DashboardRouteError({
     <AppRouteError
       error={error}
       reset={reset}
-      title={title}
+      {...(title ? { title } : {})}
       homeHref={home.href}
       homeLabel={home.label}
     />
