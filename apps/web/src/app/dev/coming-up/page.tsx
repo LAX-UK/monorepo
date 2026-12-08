@@ -13,79 +13,52 @@ export const metadata: Metadata = metadataForPrivate(
   "Every Coming up scenario on fixture data.",
 );
 
-const COVER = {
-  src: "/demo/flow-field-no-7.jpg",
-  alt: "",
-  focal: { x: 0.5, y: 0.5 },
-};
+const TITLES = [
+  "Winter Evening Sale",
+  "Modern & Contemporary",
+  "Prints & Multiples",
+  "Books, Manuscripts, Coins & Medals",
+];
+const DATES = [
+  ["24 Dec", "Thu · 10:00 GMT", "2026-12-24T10:00:00.000Z"],
+  ["12 Jan", "Tue · 18:00 GMT", "2027-01-12T18:00:00.000Z"],
+  ["25 Jan", "Mon · 10:00 GMT · 2027", "2027-01-25T10:00:00.000Z"],
+  ["9 Mar", "Tue · 19:00 GMT · 2027", "2027-03-09T19:00:00.000Z"],
+] as const;
 
 function sale(n: number, over: Partial<HomeComingUpRow> = {}): HomeComingUpRow {
+  const [dateMain, dateSub, startsAt] = DATES[n - 1] ?? DATES[0];
   return {
     id: `sale-${n}`,
     href: `/sales/fixture-sale-${n}`,
-    dateMain: `${9 + n} Nov`,
-    dateSub: "Tue · 18:00 GMT",
-    title: ["Winter Evening Sale", "Modern & Contemporary", "Prints & Multiples"][n - 1] ?? "Sale",
+    dateMain,
+    dateSub,
+    startsAt,
+    time: null,
+    title: TITLES[n - 1] ?? "Sale",
     meta: "In the room, London · 6 lots",
-    typeLabel: "In the room, London",
-    lotsLabel: "6 lots",
-    image: COVER,
-    time: { text: "Opens Tue 10 Nov, 18:00 GMT · in 4 days" },
-    action: { href: `/sales/fixture-sale-${n}`, label: "Preview" },
+    consign: null,
     ...over,
   };
 }
 
 const consign = (n: number): Partial<HomeComingUpRow> => ({
-  lotsLabel: null,
-  meta: "Online",
-  action: { href: "/sell", label: "Consign a work" },
+  meta: "Online · consignments close 15 Jan 2027",
+  consign: { href: "/sell", label: "Consign a work" },
   id: `sale-${n}`,
 });
 
-const SEE_ALL = { href: "/auctions", label: "See all" };
+const SEE_ALL = { href: "/sales", label: "Auction calendar" };
 
 function section(rows: HomeComingUpRow[]): HomeComingUp {
-  return { rows, layout: rows.length === 1 ? "feature" : "row", seeAll: SEE_ALL };
+  return { rows, seeAll: SEE_ALL };
 }
-
-/** One section per Coming up state the design proves. `?only=<id>` shows a single one. */
-const SCENARIOS: { id: string; label: string; comingUp: HomeComingUp }[] = [
-  { id: "1", label: "One sale", comingUp: section([sale(1)]) },
-  { id: "2", label: "Two sales", comingUp: section([sale(1), sale(2)]) },
-  { id: "3", label: "Three sales", comingUp: section([sale(1), sale(2), sale(3)]) },
-  { id: "consign", label: "Before its catalogue", comingUp: section([sale(1, consign(1))]) },
-  {
-    id: "preview-consign",
-    label: "Preview and Consign a work",
-    comingUp: section([sale(1), sale(2, consign(2)), sale(3)]),
-  },
-  {
-    id: "nocover",
-    label: "No cover",
-    comingUp: section([sale(1, { image: null })]),
-  },
-  {
-    id: "nocover3",
-    label: "Three, one without a cover",
-    comingUp: section([sale(1), sale(2, { image: null }), sale(3)]),
-  },
-  {
-    id: "long-title",
-    label: "A 60-character title",
-    comingUp: section([
-      sale(1, { title: "The Collection of a Distinguished Private Gentleman, Part Two" }),
-      sale(2),
-    ]),
-  },
-];
 
 const PICTURES = {
   painting: "/demo/lot-painting.svg",
   watch: "/demo/lot-watch.svg",
   car: "/demo/lot-car.svg",
   handbag: "/demo/lot-handbag.svg",
-  cover: "/demo/flow-field-no-7.jpg",
 } as const;
 
 /** Lots of one sale, one per entry: the department and picture each has, estimate falling. */
@@ -105,73 +78,67 @@ function lotsFor(saleId: string, kinds: readonly (keyof typeof PICTURES | null)[
   );
 }
 
-/** A card with its strip built by the page's own rule, from fixture lots. */
+/** A row with its strip built by the page's own rule, from fixture lots. */
 function withStrip(
   n: number,
-  layout: "feature" | "row",
   kinds: readonly (keyof typeof PICTURES | null)[],
   lotCount = kinds.length,
 ): HomeComingUpRow {
   const id = `sale-${n}`;
   return sale(n, {
     meta: `In the room, London · ${lotCount} lots`,
-    lotsLabel: `${lotCount} lots`,
     strip: buildLotStrip({
       sale: hangSale({ id, status: "scheduled" }),
       lots: lotsFor(id, kinds),
       lotCount,
-      layout,
       claimed: new Set(),
       departmentOf: (lot) => lot.categoryId,
     }),
   });
 }
 
-// Five different pictures first, so a feature card never shows one picture twice.
-const MIXED = ["painting", "watch", "car", "handbag", "cover", "watch"] as const;
-// A sale of only cars: the department cap lifts and the strip still shows.
-const ONLY_CARS = ["car", "car", "car", "car", "car", "car"] as const;
+const MIXED = ["painting", "watch", "car", "handbag", "watch", "car"] as const;
 
-SCENARIOS.push(
+/** One section per Coming up state the design proves. `?only=<id>` shows a single one. */
+const SCENARIOS: { id: string; label: string; comingUp: HomeComingUp }[] = [
+  { id: "1", label: "One sale", comingUp: section([withStrip(1, MIXED, 40)]) },
   {
-    id: "strip1",
-    label: "One sale with a strip",
-    comingUp: section([withStrip(1, "feature", MIXED, 40)]),
+    id: "2",
+    label: "Two sales",
+    comingUp: section([withStrip(1, MIXED, 40), withStrip(3, MIXED, 12)]),
   },
   {
-    id: "strip2",
-    label: "Two sales with strips",
+    id: "4",
+    label: "Four sales",
     comingUp: section([
-      withStrip(1, "row", MIXED, 40),
-      withStrip(2, "row", ["painting", "watch", "car", "handbag"], 4),
-    ]),
-  },
-  {
-    id: "strip3",
-    label: "Three sales with strips",
-    comingUp: section([
-      withStrip(1, "row", MIXED, 40),
-      withStrip(2, "row", MIXED, 12),
-      withStrip(3, "row", ONLY_CARS, 6),
-    ]),
-  },
-  {
-    id: "mixed",
-    label: "A mixed sale: painting, watch, car, handbag",
-    comingUp: section([
-      withStrip(1, "row", ["painting", "watch", "car", "handbag"], 24),
-      withStrip(2, "row", ["painting", "watch", "car", "handbag"], 4),
+      withStrip(1, MIXED, 40),
+      withStrip(2, MIXED, 12),
+      withStrip(3, MIXED, 6),
+      withStrip(4, MIXED, 8),
     ]),
   },
   {
     id: "under4",
     label: "Under four photographs: no strip",
     comingUp: section([
-      withStrip(1, "row", ["painting", "watch", "car", null, null], 5),
-      withStrip(2, "row", MIXED, 6),
+      withStrip(1, ["painting", "watch", "car", null, null], 5),
+      withStrip(2, MIXED, 6),
     ]),
   },
-);
+  {
+    id: "consign",
+    label: "Before its catalogue",
+    comingUp: section([sale(1, consign(1)), sale(2, { time: { text: "Opens in 3 days" } })]),
+  },
+  {
+    id: "long-title",
+    label: "A 60-character title",
+    comingUp: section([
+      withStrip(1, MIXED, 40),
+      sale(3, { title: "The Collection of a Distinguished Private Gentleman, Part Two" }),
+    ]),
+  },
+];
 
 type Props = { searchParams: Promise<{ only?: string; signedIn?: string }> };
 

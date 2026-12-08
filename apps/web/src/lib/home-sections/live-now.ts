@@ -114,7 +114,6 @@ export function buildLiveNow(
                 sale,
                 lots: entry.lots,
                 lotCount: entry.lotCount,
-                layout: "row",
                 claimed: pool.claimed ?? new Set(),
                 departmentOf: pool.departmentOf ?? ((lot) => lot.categoryId),
                 linkLots: true,

@@ -9,7 +9,7 @@ export const HOME_SECTION_LIMITS = {
   lotPool: { max: 8, min: 4, row: 4, perDepartment: 3, sales: 4 },
   /** The past year's best prices: one row of four, or two, at most two from a department. */
   notableResults: { max: 8, min: 4, row: 4, perDepartment: 2 },
-  comingUp: { max: 3, min: 1 },
+  comingUp: { max: 4, min: 1 },
   departments: { max: 14, min: 3 },
   artists: { max: 4, min: 3 },
   alertThumbnails: { max: 3 },
