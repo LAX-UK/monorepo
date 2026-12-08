@@ -180,11 +180,6 @@
   object-fit: contain;
 }
 
-.shop-order-thumb__placeholder {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
 .shop-orders-table {
   width: 100%;
   border: 1px solid var(--color-border-hairline);

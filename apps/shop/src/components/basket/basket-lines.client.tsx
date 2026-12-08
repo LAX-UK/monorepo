@@ -11,6 +11,7 @@ import { FramingSwatch } from "@/components/artwork/artwork-framing-group.client
 import { BasketChangeFramingSheet } from "@/components/basket/basket-change-framing-sheet.client";
 import { BasketSummary } from "@/components/basket/basket-summary";
 import { ShopQuantityStepper } from "@/components/commerce/shop-quantity-stepper";
+import { ShopMediaImage } from "@/components/media/shop-media-image";
 import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import { ShopNotice } from "@/components/shop-notice";
 import { FRAMING_COPY } from "@/content/framing-copy";
@@ -25,7 +26,6 @@ import { MarketingTrashIcon } from "@auction/marketing-ui";
 import type { BasketLine } from "@auction/shop-contracts";
 import { formatGbpPence } from "@auction/shop-portal/vm";
 import { cn } from "@auction/ui";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
@@ -48,9 +48,15 @@ function errorMessage(error: unknown): string {
 }
 
 function BasketLineThumbnail({ vm }: { vm: BasketLineVm }) {
-  const image = vm.imageUrl ? (
-    <Image src={vm.imageUrl} alt={vm.imageAlt} fill sizes="(min-width: 40rem) 7rem, 5rem" />
-  ) : null;
+  const image = (
+    <ShopMediaImage
+      src={vm.imageUrl}
+      alt={vm.imageAlt}
+      sizes="(min-width: 40rem) 7rem, 5rem"
+      className="absolute inset-0"
+      imgClassName="object-contain"
+    />
+  );
   // The title link carries the name; the picture repeats it, so it is skipped by keyboard and
   // screen reader.
   return vm.href ? (
