@@ -218,7 +218,7 @@ describe("DeliveriesList", () => {
     renderList();
     const row = within(screen.getByRole("grid", { name: "Deliveries" })).getAllByRole("row")[1];
     expect(
-      within(row as HTMLElement).getByRole("img", { name: "No photo yet" }),
+      within(row as HTMLElement).getByRole("img", { name: "No photo yet placeholder" }),
     ).toBeInTheDocument();
   });
 

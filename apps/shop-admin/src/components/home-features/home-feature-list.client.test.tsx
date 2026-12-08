@@ -235,7 +235,7 @@ describe("HomeFeatureList", () => {
       "https://test-art.lax.bid/art/seed/artist-elias.webp",
       "https://test-shop.lax.bid/shop/home/artist-juno.webp",
     ]);
-    expect(screen.getByRole("img", { name: "No portrait" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "No portrait placeholder" })).toBeInTheDocument();
   });
 
   it("is read-only without actions: no handles, no search, no save", () => {
