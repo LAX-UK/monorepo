@@ -17,13 +17,13 @@ export type AccountsRetry =
 
 type Props = { retry: AccountsRetry };
 
-export const ACCOUNTS_UNAVAILABLE_TITLE = "We couldn't load your accounts";
+export const ACCOUNTS_UNAVAILABLE_TITLE = "We couldn’t load your accounts";
 
 const DESCRIPTION =
-  "Nothing has changed: you're still using the account you chose. Try again in a moment.";
+  "Nothing has changed: you’re still using the account you chose. Try again in a moment.";
 
 const SUPPORT_HREF = `mailto:${SITE_SUPPORT_EMAIL}?subject=${encodeURIComponent(
-  "I can't load my accounts on LAX Bid",
+  "I can’t load my accounts on LAX Bid",
 )}`;
 
 function RefreshButton({ reset }: { reset?: (() => void) | undefined }) {
@@ -55,7 +55,7 @@ function RefreshButton({ reset }: { reset?: (() => void) | undefined }) {
 }
 
 /**
- * "We couldn't load your accounts": shown in place of a page when the person's accounts could
+ * "We couldn’t load your accounts": shown in place of a page when the person's accounts could
  * not be read. It never names an account, because it does not know which one is in use, and it
  * says plainly that nothing was changed for them.
  */

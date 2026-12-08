@@ -49,7 +49,8 @@ export function AccountTile({ account, size = "md", className }: Props) {
 export function AccountTilePlate({ account }: Pick<Props, "account">) {
   return (
     <div className="grid size-full place-items-center bg-lax-paper">
-      <AccountTile account={account} />
+      {/* Drawn larger, as the plate's one picture; the tile itself keeps its switcher size. */}
+      <AccountTile account={account} className="scale-[2.5]" />
     </div>
   );
 }
