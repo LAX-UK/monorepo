@@ -100,14 +100,15 @@ export function HomeSaleCard(props: Props | LiveProps) {
         CARD_LINK_CARD,
         MARKETING_CARD_LIFT,
         feature ? "flex-col md:flex-row" : "h-full flex-col",
-        // Without a cover the card is compact, so no half of it is left empty.
-        feature && !row.image && "md:max-w-[44rem]",
+        // Without a cover (or one that failed to load) the card is compact, so no half of it is left empty.
+        feature && "md:max-w-[44rem] md:has-[>.lax-card-media_img]:max-w-none",
       )}
     >
       {row.image ? (
         <MarketingCardMedia
           className={cn(
-            "shrink-0 bg-surface-container",
+            // A cover that fails draws nothing, and the empty block collapses with it.
+            "hidden shrink-0 bg-surface-container has-[img]:block",
             feature ? "aspect-[3/2] md:aspect-auto md:w-[46%] md:min-h-[320px]" : "aspect-[3/2]",
           )}
         >
@@ -204,13 +205,15 @@ function LiveSaleCard({ live, columns, signedIn, canParticipate }: LiveProps) {
     <article
       data-sale-card="live"
       className={cn(
-        "flex h-full flex-col overflow-hidden rounded-lax-card border border-border-hairline bg-surface",
+        "group/card flex h-full flex-col overflow-hidden rounded-lax-card border border-border-hairline bg-surface",
         CARD_LINK_CARD,
         MARKETING_CARD_LIFT,
       )}
     >
       {image ? (
-        <MarketingCardMedia className="relative hidden aspect-[3/2] shrink-0 bg-surface-container md:block">
+        // The cover shows from 768px, and only while its picture is there: one that fails leaves
+        // the plain surface, and the Live badge stays in the body.
+        <MarketingCardMedia className="relative hidden aspect-[3/2] shrink-0 bg-surface-container md:has-[img]:block">
           <Picture image={image} className="" sizes={LIVE_PICTURE_SIZES[columns]} />
           <SaleLifecycleBadge status="active" onImage className="absolute left-3 top-3 z-10" />
         </MarketingCardMedia>
@@ -218,7 +221,10 @@ function LiveSaleCard({ live, columns, signedIn, canParticipate }: LiveProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-4 p-5">
         <SaleLifecycleBadge
           status="active"
-          className={cn("self-start", image ? "md:hidden" : null)}
+          className={cn(
+            "self-start",
+            image ? "md:group-has-[>.lax-card-media_img]/card:hidden" : null,
+          )}
         />
         {close ? (
           <p className="m-0 font-body text-lax-13 leading-5 text-on-surface-variant">
