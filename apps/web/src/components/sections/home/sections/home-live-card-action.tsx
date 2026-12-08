@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelExternalTextLink } from "@/components/marketing/atg-panel-extras";
 import {
   type LiveCardBidding,
   type LiveCardViewer,
@@ -43,6 +44,11 @@ export function HomeLiveCardAction({ saleId, title, bidding, signedIn, canPartic
         <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
         {action.label}
       </p>
+    );
+  }
+  if (bidding.kind === "atg") {
+    return (
+      <PanelExternalTextLink href={action.href} label={action.label} context={` for ${title}`} />
     );
   }
   return (
