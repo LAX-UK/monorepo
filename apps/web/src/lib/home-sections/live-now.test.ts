@@ -194,7 +194,8 @@ describe("liveNowShows", () => {
 
   it("agrees with buildLiveNow", () => {
     const sales = [liveSale("a", DAY), liveSale("b", 2 * DAY), liveSale("c", 3 * DAY)];
-    for (const live of [["a"], ["a", "b"], ["a", "b", "c"], ["a", "x"]]) {
+    // "x" never loaded: the three-card cap counts only the sales that did.
+    for (const live of [["a"], ["a", "b"], ["a", "b", "c"], ["a", "x"], ["a", "x", "b", "c"]]) {
       const state = { liveSaleIds: live };
       expect(liveNowShows(state, sales)).toBe(buildLiveNow(state, sales, NOW) !== null);
     }

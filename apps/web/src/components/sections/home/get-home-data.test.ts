@@ -172,3 +172,62 @@ describe("getHomeData between seasons", () => {
     expect(names).not.toContain("Motor cars");
   });
 });
+
+describe("getHomeData with two live sales", () => {
+  const liveRow = (id: string, closes: string, lotCount: number): SaleListRow =>
+    saleListRow(
+      hangSale({
+        id,
+        title: id,
+        status: "active",
+        startTime: new Date("2026-11-23T12:00:00.000Z"),
+        endTime: new Date(closes),
+      }),
+      [],
+      lotCount,
+    );
+  const liveLot = (saleId: string, i: number): Lot =>
+    hangLot({
+      id: `${saleId}-${i}`,
+      saleId,
+      status: "active",
+      lotNumber: i + 1,
+      images: [`/${saleId}-${i}.jpg`],
+      categoryId: "id-paintings",
+      categoryIds: ["id-paintings"],
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-24T12:00:00.000Z"));
+    categories = DEPARTMENTS.map((d) => category(d.slug));
+    // A small lead sale: six lots, closing first.
+    const rows = [
+      liveRow("lead", "2026-11-25T12:00:00.000Z", 6),
+      liveRow("other", "2026-11-26T12:00:00.000Z", 7),
+    ];
+    const lots: Record<string, Lot[]> = {
+      lead: Array.from({ length: 6 }, (_, i) => liveLot("lead", i)),
+      other: Array.from({ length: 7 }, (_, i) => liveLot("other", i)),
+    };
+    fetchHomeSales.mockReset().mockImplementation(async (q) => (q.status === "ended" ? [] : rows));
+    fetchHomeLots.mockReset().mockImplementation(async (q) => lots[q.saleId ?? ""] ?? []);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("draws no hang, so the lead sale's lots fill the rail", async () => {
+    const data = await getHomeData();
+    expect(data.liveNow?.cards).toHaveLength(2);
+    expect(data.hang).toBeNull();
+    expect(data.sections.inThisSale?.lots.length ?? 0).toBeGreaterThanOrEqual(4);
+  });
+
+  it("shows each lot once across the rail and the live cards' strips", async () => {
+    const data = await getHomeData();
+    const ids = [
+      ...(data.sections.inThisSale?.lots ?? []).map((lot) => lot.id),
+      ...(data.liveNow?.cards ?? []).flatMap((card) => card.strip?.lots.map((lot) => lot.id) ?? []),
+    ];
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});

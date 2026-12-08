@@ -90,9 +90,9 @@ export function buildLiveNow(
   now: Date,
   pool: LiveNowPool = {},
 ): LiveNowVM | null {
-  if (!liveNowShows(state, loaded)) return null;
-  const byId = new Map(loaded.map((entry) => [entry.sale.id, entry]));
   const cardIds = liveCardIds(state, loaded);
+  if (cardIds.length < 2) return null;
+  const byId = new Map(loaded.map((entry) => [entry.sale.id, entry]));
   const cards = cardIds.flatMap((id): HomeLiveCard[] => {
     const entry = byId.get(id);
     if (!entry) return [];
@@ -124,7 +124,6 @@ export function buildLiveNow(
       },
     ];
   });
-  if (cards.length < 2) return null;
   const total = state.liveSaleIds.length;
   return {
     cards,
