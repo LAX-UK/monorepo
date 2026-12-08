@@ -33,7 +33,8 @@ export function resolveSaleroomHeroLiveTrailing(
   if (hero.external) return hero.external.lotsLabel ?? "";
 
   if (hero.isLive && typeof hero.liveLotsCount === "number" && hero.liveLotsCount > 0) {
-    return hero.liveLotsCount === 1 ? "· 1 lot" : `· ${hero.liveLotsCount} lots`;
+    // Active lots are the ones open for bids now, which is not the sale's "Total lots": say so.
+    return hero.liveLotsCount === 1 ? "· 1 lot active" : `· ${hero.liveLotsCount} lots active`;
   }
 
   return "";

@@ -211,7 +211,12 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
   const basePath = salePath(bundle.sale);
   const shareUrl = `${base}${basePath}`;
 
-  const liveLotsCount = lotsPage.items.filter((l) => l.status === "active").length;
+  // Lots open for bids now. Counted only when the page holds every lot of the sale: from one page
+  // of a longer catalogue the count would be that page's, and disagree with the sale's total.
+  const holdsWholeCatalogue = lotsPage.items.length + lotsPage.withdrawn.length >= lotsPage.total;
+  const liveLotsCount = holdsWholeCatalogue
+    ? lotsPage.items.filter((l) => l.status === "active").length
+    : 0;
   const allLotsLoaded = query.isCatalogLoadAll && lotsPage.items.length >= lotsPage.total;
   const estimatedTotalLabel = allLotsLoaded
     ? aggregateSaleEstimateTotal(lotsPage.items, {

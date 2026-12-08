@@ -12,7 +12,7 @@ describe("saleroom-hero-copy", () => {
         { isLive: true, liveLotsCount: 1, itemsLabel: "120 lots" },
         { liveSession: null, catalogLotRefs: [] },
       ),
-    ).toBe("· 1 lot");
+    ).toBe("· 1 lot active");
   });
 
   it("shows an ATG sale's count of lots, never a live count, in every phase", () => {
@@ -42,7 +42,7 @@ describe("saleroom-hero-copy", () => {
         { isLive: true, liveLotsCount: 3, itemsLabel: "120 lots" },
         { liveSession: null, catalogLotRefs: [] },
       ),
-    ).toBe("· 3 lots");
+    ).toBe("· 3 lots active");
   });
 
   it("shows on-block hybrid copy when session is live", () => {
