@@ -10,7 +10,10 @@ function SpotlightCard({ artist, solo }: { artist: ArtHubSpotlightVm; solo: bool
       className={cn(
         "lax-card group flex flex-col gap-5",
         CARD_LINK_CARD,
-        solo && artist.imageUrl && "md:grid md:grid-cols-2 md:items-center md:gap-12",
+        // A lone artist sits beside their introduction only while the portrait shows; a portrait
+        // that fails drops its img, so the card stacks like one with no portrait.
+        solo &&
+          "md:has-[img]:grid md:has-[img]:grid-cols-2 md:has-[img]:items-center md:has-[img]:gap-12",
       )}
       data-testid="art-hub-spotlight-card"
     >
