@@ -460,6 +460,35 @@ describe("SaleroomLiveProvider — socket event passthrough", () => {
     expect(queryClient.getQueryData(saleroomKeys.status("sale-1"))).toEqual(named);
   });
 
+  it("keeps an event when a status read started before it returns afterwards", async () => {
+    mockFetchSaleroomStatus.mockResolvedValue(LIVE_LOT1);
+    const { queryClient, Wrapper } = wrapperWithClient("sale-1", LIVE_LOT1);
+    renderHook(() => useSaleroomLive(), { wrapper: Wrapper });
+    await advanceAndFlush(100);
+
+    // The advance starts a read that answers late, with the room as it was before the hammer.
+    let answerStale!: (v: PublicSaleroomSessionStatus) => void;
+    mockFetchSaleroomStatus.mockImplementation(
+      () =>
+        new Promise<PublicSaleroomSessionStatus>((r) => {
+          answerStale = r;
+        }),
+    );
+    await act(async () => {
+      triggerSaleroomEvent({ kind: "advanced_to_lot", saleId: "sale-1", lotId: "lot-1" });
+    });
+    await act(async () => {
+      triggerSaleroomEvent({ kind: "hammer", saleId: "sale-1", lotId: "lot-1" });
+    });
+    const afterHammer = queryClient.getQueryData(saleroomKeys.status("sale-1"));
+    await act(async () => {
+      answerStale(LIVE_LOT1);
+    });
+    await advanceAndFlush(100);
+
+    expect(queryClient.getQueryData(saleroomKeys.status("sale-1"))).toEqual(afterHammer);
+  });
+
   it("ignores saleroomEvent for a different saleId", async () => {
     mockFetchSaleroomStatus.mockResolvedValue(INITIAL_NONE);
 

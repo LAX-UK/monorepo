@@ -134,6 +134,8 @@ export function SaleroomLiveProvider({ saleId, initial, children }: Props) {
     const onSaleroom = (raw: unknown) => {
       const event = raw as SaleroomRealtimePayload;
       if (!event || typeof event.kind !== "string" || event.saleId !== saleId) return;
+      // A status read started before this event must not land after it and undo it.
+      void queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<PublicSaleroomSessionStatus>(queryKey, (prev) =>
         applySaleroomEvent(prev ?? initialRef.current, event),
       );
