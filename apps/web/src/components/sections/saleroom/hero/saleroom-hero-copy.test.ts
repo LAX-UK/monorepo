@@ -12,7 +12,7 @@ describe("saleroom-hero-copy", () => {
         { isLive: true, liveLotsCount: 1, itemsLabel: "120 lots" },
         { liveSession: null, catalogLotRefs: [] },
       ),
-    ).toBe("· 1 lot");
+    ).toBe("· 1 open lot");
   });
 
   it("shows an ATG sale's count of lots, never a live count, in every phase", () => {
@@ -42,7 +42,7 @@ describe("saleroom-hero-copy", () => {
         { isLive: true, liveLotsCount: 3, itemsLabel: "120 lots" },
         { liveSession: null, catalogLotRefs: [] },
       ),
-    ).toBe("· 3 lots");
+    ).toBe("· 3 open lots");
   });
 
   it("shows on-block hybrid copy when session is live", () => {
@@ -57,7 +57,39 @@ describe("saleroom-hero-copy", () => {
           ],
         },
       ),
-    ).toBe("· Lot 2 on the block · 2 lots");
+    ).toBe("· Lot 2 on the block · 12 lots");
+  });
+
+  it("names the lot on the block from the room's read when it is not on the page", () => {
+    expect(
+      resolveSaleroomHeroLiveTrailing(
+        { isLive: true, liveLotsCount: 2, itemsLabel: "120 lots" },
+        {
+          liveSession: {
+            status: "live",
+            currentLotId: "lot-77",
+            currentLot: { id: "lot-77", lotNumber: 77, title: "Lot 77" },
+          },
+          catalogLotRefs: [{ id: "lot-1", lotNumber: 1, title: "Lot A" }],
+        },
+      ),
+    ).toBe("· Lot 77 on the block · 120 lots");
+  });
+
+  it("ignores a stale named lot once the room has moved on", () => {
+    expect(
+      resolveSaleroomHeroLiveTrailing(
+        { isLive: true, liveLotsCount: 2, itemsLabel: "120 lots" },
+        {
+          liveSession: {
+            status: "live",
+            currentLotId: "lot-2",
+            currentLot: { id: "lot-1", lotNumber: 1, title: "Lot A" },
+          },
+          catalogLotRefs: [{ id: "lot-2", lotNumber: 2, title: "Lot B" }],
+        },
+      ),
+    ).toBe("· Lot 2 on the block · 120 lots");
   });
 
   it("resolves countdown end from sale status", () => {

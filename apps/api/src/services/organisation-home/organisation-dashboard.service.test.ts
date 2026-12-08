@@ -29,6 +29,7 @@ function fakeReaders() {
           startsAt: new Date("2027-01-20T10:00:00Z"),
           endsAt: new Date("2027-01-27T10:00:00Z"),
           timeZone: "Europe/London",
+          deliveryMode: "online" as "online" | "onsite" | "hybrid",
           live: false,
           images: [],
           currency: "GBP",
@@ -58,6 +59,7 @@ function fakeReaders() {
         ],
       ),
     },
+    saleroomRunning: { findRunningSaleIds: vi.fn(async () => new Set<string>()) },
   } satisfies OrganisationDashboardReaders;
 }
 
@@ -84,6 +86,47 @@ function calls(readers: ReturnType<typeof fakeReaders>) {
     payoutsDue: readers.payoutsDue.listDue.mock.calls.length,
   };
 }
+
+describe("OrganisationDashboardService: sales in the room", () => {
+  const member = {
+    userId: "member-1",
+    legalEntityId: ENTITY,
+    role: "owner" as LegalEntityMemberRole,
+    isImpersonation: false,
+  };
+
+  function withSales(running: string[]) {
+    const readers = fakeReaders();
+    const row = readers.upcomingSaleWorks.list.getMockImplementation() as () => Promise<
+      Awaited<ReturnType<typeof readers.upcomingSaleWorks.list>>
+    >;
+    readers.upcomingSaleWorks.list.mockImplementation(async () => {
+      const [base] = await row();
+      if (!base) return [];
+      return [
+        { ...base, saleId: "hybrid-live", live: true, deliveryMode: "hybrid" },
+        { ...base, saleId: "online-live", live: true, deliveryMode: "online" },
+        { ...base, saleId: "hybrid-soon", live: false, deliveryMode: "hybrid" },
+      ];
+    });
+    const findRunningSaleIds = vi.fn(async () => new Set(running));
+    const service = new OrganisationDashboardService({
+      readers: { ...readers, saleroomRunning: { findRunningSaleIds } },
+      now: () => NOW,
+    });
+    return { service, findRunningSaleIds };
+  }
+
+  it("tags a live room or hybrid sale whose session runs, asking only about those", async () => {
+    const { service, findRunningSaleIds } = withSales(["hybrid-live"]);
+    const figures = await service.figures(member);
+    expect(findRunningSaleIds).toHaveBeenCalledWith(["hybrid-live"]);
+    const byId = new Map(figures.upcomingSales?.map((sale) => [sale.id, sale]));
+    expect(byId.get("hybrid-live")?.inRoomNow).toBe(true);
+    expect(byId.get("online-live")?.inRoomNow).toBeUndefined();
+    expect(byId.get("hybrid-soon")?.inRoomNow).toBeUndefined();
+  });
+});
 
 describe("OrganisationDashboardService", () => {
   it("reads each figure group an owner uses exactly once, and nothing else", async () => {

@@ -1,12 +1,10 @@
 "use client";
 
 import { DashboardListPage } from "@/components/dashboard/dashboard-list-page";
+import { AccountLoadError } from "@/components/dashboard/primitives/account-load-error";
 import { Button } from "@auction/ui/lax/button";
 import { EmptyState, type EmptyStateProps } from "@auction/ui/lax/empty-state";
-import { Notice } from "@auction/ui/lax/notice";
 import { Skeleton } from "@auction/ui/lax/skeleton";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 
 /** The card every list state sits in, so the page keeps its shape whatever the list holds. */
 const CARD = "overflow-hidden rounded-lax-card border border-lax-line bg-lax-surface";
@@ -44,22 +42,16 @@ export function ListNoResults({ query, onClear }: { query: string; onClear: () =
  * page keeps working.
  */
 export function ListLoadError({ onRetry }: { onRetry?: () => void }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const retry = onRetry ?? (() => startTransition(() => router.refresh()));
   return (
-    <Notice
-      tone="danger"
-      alert
-      title="We couldn't load this list."
-      actions={
-        <Button onClick={retry} loading={pending}>
-          Try again
-        </Button>
-      }
-    >
-      Nothing is lost. Try again in a moment.
-    </Notice>
+    <div className={CARD}>
+      <AccountLoadError
+        variant="quiet"
+        headingLevel="h2"
+        title="We couldn’t load this list"
+        description="Nothing is lost. Try again in a moment."
+        {...(onRetry ? { onRetry } : {})}
+      />
+    </div>
   );
 }
 

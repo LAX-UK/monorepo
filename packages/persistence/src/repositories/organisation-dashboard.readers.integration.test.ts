@@ -160,6 +160,7 @@ async function seed(tx: Database) {
       id: SALE_UPCOMING,
       title: "Modern British",
       status: "scheduled",
+      deliveryMode: "online",
       startTime: new Date("2026-11-20T10:00:00Z"),
       endTime: new Date("2026-11-21T18:00:00Z"),
       createdByLegalEntityId: ORG,
@@ -343,6 +344,7 @@ describe.skipIf(!HAS_DB)("organisation dashboard read models (integration)", () 
           startsAt: new Date("2026-11-20T10:00:00Z"),
           endsAt: new Date("2026-11-21T18:00:00Z"),
           timeZone: "Europe/London",
+          deliveryMode: "online",
           live: false,
           // One image per work: the first photograph of each.
           images: ["https://img.test/b-1.jpg"],
@@ -358,6 +360,7 @@ describe.skipIf(!HAS_DB)("organisation dashboard read models (integration)", () 
           startsAt: new Date("2026-11-20T10:00:00Z"),
           endsAt: new Date("2026-11-21T18:00:00Z"),
           timeZone: "Europe/London",
+          deliveryMode: "online",
           live: false,
           images: ["https://img.test/a-1.jpg"],
           currency: "GBP",
@@ -380,6 +383,46 @@ describe.skipIf(!HAS_DB)("organisation dashboard read models (integration)", () 
       expect(own.map((row) => [row.currency, row.works])).toEqual([["GBP", 1]]);
 
       expect(await reader.list({ legalEntityId: ORG }, new Date("2026-12-01"), 50)).toEqual([]);
+    });
+  });
+
+  it("keeps a live sale listed after its first close, and drops a scheduled one that is past", async () => {
+    await inRollback(async (db) => {
+      const LIVE_SALE = "da5b0000-0000-4000-8000-0000000000a3";
+      const LIVE_LOT = "da5b0000-0000-4000-8000-000000000120";
+      await db.insert(sale).values({
+        id: LIVE_SALE,
+        title: "Overrunning Sale",
+        status: "active",
+        startTime: new Date("2026-10-27T10:00:00Z"),
+        // Its first close passed an hour before NOW; lots are still open.
+        endTime: new Date("2026-10-28T11:00:00Z"),
+        createdByLegalEntityId: ORG,
+      });
+      await db.insert(lot).values({
+        id: LIVE_LOT,
+        sellerLegalEntityId: ORG,
+        saleId: LIVE_SALE,
+        title: LIVE_LOT,
+        auctionType: "english",
+        startingPrice: "100",
+        currentPrice: "100",
+        startTime: new Date("2026-10-27T10:00:00Z"),
+        endTime: new Date("2026-10-28T11:30:00Z"),
+        status: "active",
+        images: [],
+        marketingDetails: {},
+      });
+      const reader = new DrizzleUpcomingSaleWorksReader(db);
+      const rows = await reader.list({ legalEntityId: ORG }, NOW, 50);
+      const live = rows.filter((row) => row.saleId === LIVE_SALE);
+      expect(live.map((row) => [row.live, row.works])).toEqual([[true, 1]]);
+
+      // Once the scheduled sale's own end passes, it is gone; the live one stays.
+      const later = await reader.list({ legalEntityId: ORG }, new Date("2026-12-01"), 50);
+      expect(
+        later.map((row) => row.saleId).filter((id) => id === LIVE_SALE || id === SALE_UPCOMING),
+      ).toEqual([LIVE_SALE]);
     });
   });
 

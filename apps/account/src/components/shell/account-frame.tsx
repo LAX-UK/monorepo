@@ -11,6 +11,7 @@ import {
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import {
   EssentialCookiesDialog,
+  FOOTER_LEGAL,
   LaxFamilyBar,
   LaxLockup,
   MarketingBottomBarSpace,
@@ -164,7 +165,7 @@ export function AccountFooter({ support }: { support: SupportLinksVm | null }) {
             href={support.privacyPolicy}
             className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-on-surface"
           >
-            Privacy
+            {FOOTER_LEGAL.privacy}
           </a>
           <a
             href={support.helpCentre}

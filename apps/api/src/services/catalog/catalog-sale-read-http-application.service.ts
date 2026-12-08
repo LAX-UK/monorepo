@@ -6,6 +6,7 @@ import {
   requirementCapabilities,
   roleHasCapability,
 } from "@auction/types";
+import { isPublicCatalogSale } from "@auction/validators";
 import { canReadSaleAdminDetail } from "../../lib/catalogue-auth.js";
 import { missingCapabilityBody } from "../../lib/forbidden-response.js";
 import { withTopLots } from "../../lib/results-summary-top-lots.js";
@@ -147,7 +148,11 @@ export class CatalogSaleReadHttpApplicationService
 
   async getSaleroomStatus(input: { saleId: string }): Promise<CatalogHttpJson> {
     const data = await this.saleroomService.getPublicSessionStatus(input.saleId);
-    return { status: 200, body: { data } };
+    if (!data.currentLot) return { status: 200, body: { data } };
+    // The on-block lot is named only for a sale the public catalogue shows, as the sale read does.
+    const sale = await this.saleService.getByIdForPublicCatalog(input.saleId);
+    if (sale && isPublicCatalogSale(sale)) return { status: 200, body: { data } };
+    return { status: 200, body: { data: { ...data, currentLot: null } } };
   }
 
   async getSaleDetail(input: {
@@ -164,11 +169,14 @@ export class CatalogSaleReadHttpApplicationService
     );
     if (!detail) return { status: 404, body: { error: "Not found" } };
     const summaries = await this.saleResults.summarise([detail.data.sale]);
+    // The sale page words its close as the sales list does, so it needs the same room tag.
+    const sale = await this.saleListReadService.withRoomSession(detail.data.sale);
     return {
       status: 200,
       body: {
         data: {
           ...detail.data,
+          sale,
           // The top lots' pictures are presented with the sales list; the sale page lists none.
           resultsSummary: withTopLots(summaries.get(detail.data.sale.id) ?? null, []),
         },

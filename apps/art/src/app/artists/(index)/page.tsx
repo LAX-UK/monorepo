@@ -64,7 +64,7 @@ export default async function ArtistsIndexPage({ searchParams }: ArtistsPageProp
                 ? `No artists under ${query.letter.toUpperCase()}`
                 : "No artists match these filters"
             }
-            description="Try another letter or search, or browse the full directory."
+            description="Try another letter or search, or browse every artist."
             actions={<ArtStatusStateLink href="/artists">Show all artists</ArtStatusStateLink>}
           />
         ) : (

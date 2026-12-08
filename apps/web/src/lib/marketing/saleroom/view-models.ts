@@ -52,10 +52,9 @@ export type SaleHeroVM = {
   leftColumnLabel: "Preview opens" | null;
   /** Sidebar label for `biddingStartsShort` — scheduled sales only. */
   rightColumnLabel: "Bidding starts" | null;
-  /** Optional precomputed count of lots that are currently live within this
-   * sale. When present and the sale is live, the hero kicker reads
-   * "· {liveLotsCount} lots"; when omitted, the existing
-   * "· {itemsLabel}" copy is preserved.
+  /** The sale's count of lots open for bidding now, counted by the API for the whole sale. When
+   * present and the sale is live, the hero kicker reads "· {n} open lots"; when omitted (count
+   * unknown, never zero) the kicker says nothing of it.
    */
   liveLotsCount?: number;
   /** Optional aggregated estimate total for the sale (e.g. "£8.4M"). When

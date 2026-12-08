@@ -1,9 +1,5 @@
 "use client";
 
-import { createCatalogListRouteError } from "@/components/admin/catalog/create-catalog-list-route-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createCatalogListRouteError({
-  title: "Audit log",
-  listLabel: "Audit log",
-  listHref: "/admin/audit",
-});
+export default createAdminRouteError({ label: "Audit log" });

@@ -7,6 +7,8 @@ const support = {
   contact: "https://lax.bid/contact",
   terms: "https://lax.bid/terms",
   privacyPolicy: "https://lax.bid/privacy",
+  legalIndex: "https://lax.bid/legal",
+  cookies: "https://lax.bid/cookies",
 };
 
 describe("SignInSplit", () => {

@@ -536,6 +536,9 @@ importers:
 
   apps/event:
     dependencies:
+      '@auction/branding':
+        specifier: workspace:*
+        version: link:../../packages/branding
       '@auction/datetime':
         specifier: workspace:*
         version: link:../../packages/datetime

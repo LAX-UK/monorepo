@@ -2,6 +2,7 @@ import { BRAND, EVENT_ORIGIN, eventAssetPath } from "./config.js";
 import { formatEventDateTimeLondon } from "./event-date-format.js";
 import { isRsvpApiError } from "./rsvp-api-error.js";
 import { type OnsiteEventPublicListItem, fetchUpcomingEventsWithRetry } from "./rsvp-api.js";
+import { SITE_NAME } from "./site-name.js";
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -36,7 +37,7 @@ function renderLoading(mount: HTMLElement): void {
   mount.replaceChildren();
   mount.classList.add("event-hub--loading");
   const shell = el("div", "event-hub");
-  shell.append(el("p", "event-hub__eyebrow", "LAX — London Auction Exchange"));
+  shell.append(el("p", "event-hub__eyebrow", SITE_NAME));
   shell.append(el("h1", "event-hub__title", "Upcoming events"));
   const grid = el("div", "event-hub__grid");
   for (let i = 0; i < 3; i += 1) {
@@ -54,7 +55,7 @@ function renderError(mount: HTMLElement, onRetry: () => void, message?: string):
   mount.classList.remove("event-hub--loading");
   const shell = el("div", "event-hub event-hub--status");
   shell.setAttribute("role", "alert");
-  shell.append(el("p", "event-hub__eyebrow", "LAX — London Auction Exchange"));
+  shell.append(el("p", "event-hub__eyebrow", SITE_NAME));
   shell.append(el("h1", "event-hub__title", "Upcoming events"));
   shell.append(
     el(
@@ -74,7 +75,7 @@ function renderEmpty(mount: HTMLElement): void {
   mount.replaceChildren();
   mount.classList.remove("event-hub--loading");
   const shell = el("div", "event-hub event-hub--status");
-  shell.append(el("p", "event-hub__eyebrow", "LAX — London Auction Exchange"));
+  shell.append(el("p", "event-hub__eyebrow", SITE_NAME));
   shell.append(el("h1", "event-hub__title", "Upcoming events"));
   shell.append(
     el(
@@ -90,7 +91,7 @@ function renderEmpty(mount: HTMLElement): void {
   logoLink.rel = "noopener noreferrer";
   const logo = el("img", "event-hub__brand-logo") as HTMLImageElement;
   logo.src = BRAND.laxWordmark;
-  logo.alt = "LAX — London Auction Exchange";
+  logo.alt = SITE_NAME;
   logoLink.append(logo);
   footer.append(logoLink);
   shell.append(footer);
@@ -174,7 +175,7 @@ function renderSuccess(mount: HTMLElement, events: OnsiteEventPublicListItem[]):
   logoLink.rel = "noopener noreferrer";
   const logo = el("img", "event-hub__brand-logo") as HTMLImageElement;
   logo.src = BRAND.laxWordmark;
-  logo.alt = "LAX — London Auction Exchange";
+  logo.alt = SITE_NAME;
   logoLink.append(logo);
   footer.append(logoLink);
   shell.append(footer);

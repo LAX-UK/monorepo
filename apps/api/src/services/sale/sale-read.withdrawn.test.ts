@@ -154,3 +154,30 @@ describe("public sale lots of a sold, invoiced lot", () => {
     expect(reader.findInvoicedSalePrices).toHaveBeenCalledWith(["a"]);
   });
 });
+
+describe("public sale detail open lot count", () => {
+  const rows = [
+    lot("a", 1, "active"),
+    lot("b", 2, "active"),
+    lot("c", 3, "ended"),
+    lot("d", 4, "cancelled"),
+  ];
+
+  it("counts the active lots among those loaded for a live sale", async () => {
+    const detail = await getSaleDetailForPublicApi(
+      deps(sale({ status: "active" }), rows),
+      "s1",
+      undefined,
+    );
+    expect(detail?.data.openLotCount).toBe(2);
+  });
+
+  it("leaves the count out for a sale that is not live, rather than saying zero", async () => {
+    const detail = await getSaleDetailForPublicApi(
+      deps(sale({ status: "ended" }), rows),
+      "s1",
+      undefined,
+    );
+    expect(detail?.data).not.toHaveProperty("openLotCount");
+  });
+});

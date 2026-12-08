@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import type { IEmailService } from "@auction/email";
 import type { IUserInvitationRepository, InvitationRow } from "@auction/persistence/interfaces";
 import type { IUserRepository } from "@auction/persistence/interfaces";
@@ -158,6 +159,19 @@ describe("InvitationService.create", () => {
     expect(deps.email.enqueue).toHaveBeenCalledWith(
       expect.objectContaining({ to: "new@example.com", template: "access-invite" }),
     );
+  });
+
+  it("names Bid by its product name in the grants row of a client invite", async () => {
+    const res = await deps.svc.create({
+      actorUserId: "actor-1",
+      email: "client-invite@example.com",
+      targetRole: "client",
+    });
+    expect(res.isOk()).toBe(true);
+    const call = vi.mocked(deps.email.enqueue).mock.calls[0]?.[0] as {
+      vars: { grants: { platform: string; role: string }[] };
+    };
+    expect(call.vars.grants).toEqual([{ platform: LAX_PRODUCT_NAMES.bid, role: "Client account" }]);
   });
 
   it("stores one grant per platform and derives the Bid base role", async () => {

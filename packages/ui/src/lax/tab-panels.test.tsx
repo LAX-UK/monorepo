@@ -46,6 +46,18 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "Sale B" })).not.toHaveAttribute("aria-describedby");
   });
 
+  it("does not describe a tab that has no name by its own detail", () => {
+    render(
+      <Tabs
+        label="Sales"
+        value="a"
+        onValueChange={() => {}}
+        items={[{ id: "a", label: "Sale A", detail: "Closes in 2 days", panel: <p>A</p> }]}
+      />,
+    );
+    expect(screen.getByRole("tab")).not.toHaveAttribute("aria-describedby");
+  });
+
   it("keeps every panel mounted but exposes only the active one", () => {
     render(<Harness />);
     const inertPanels = () =>

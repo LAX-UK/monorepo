@@ -29,6 +29,8 @@ const figuresSchema = z.object({
         startsAt: date,
         endsAt: date,
         timeZone: z.string().default(LONDON_TIME_ZONE),
+        deliveryMode: z.enum(["online", "onsite", "hybrid"]).default("online"),
+        inRoomNow: z.boolean().optional(),
         live: z.boolean(),
         works: z.number(),
         images: z.array(z.string()),

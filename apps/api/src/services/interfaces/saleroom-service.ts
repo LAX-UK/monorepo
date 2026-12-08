@@ -27,6 +27,8 @@ export type PublicSaleroomSessionStatus = {
   currentLotId: string | null;
   /** Next advanceable lot in run order; present when session is live/paused. */
   nextLotId?: string | null;
+  /** The lot on the block, named for the public page; present when session is live/paused. */
+  currentLot?: { id: string; lotNumber: number | null; title: string } | null;
 };
 
 export type SaleroomSessionStatusRow = PublicSaleroomSessionStatus & {

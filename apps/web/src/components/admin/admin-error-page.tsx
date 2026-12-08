@@ -1,46 +1,33 @@
 "use client";
 
-import { useReportRouteError } from "@/lib/observability/use-report-route-error";
-import { ErrorState, StaffButton } from "@auction/staff-ui";
+import { adminRouteErrorMessage } from "@/lib/admin/admin-route-error-message";
+import { reportRouteError } from "@/lib/observability/use-report-route-error";
+import { RouteErrorState, type StaffLinkComponent } from "@auction/staff-ui";
 import Link from "next/link";
 
+const NextLink: StaffLinkComponent = Link;
+
 type Props = {
-  title?: string;
-  message?: string;
-  reset?: () => void;
-  homeHref?: string;
-  homeLabel?: string;
-  error?: Error & { digest?: string };
+  error: Error & { digest?: string };
+  reset: () => void;
+  /** The nav label of the page that failed: the title reads "Payments could not load". */
+  label?: string;
 };
 
-/** A staff route that failed to load: what failed, Try again, and a way back. */
-export function AdminErrorPage({
-  title = "This page could not load",
-  message = "Something went wrong loading this page. Try again, or go back to Overview.",
-  reset,
-  homeHref = "/admin",
-  homeLabel = "Back to Overview",
-  error,
-}: Props) {
-  useReportRouteError(error);
-
+/**
+ * A Bid admin route that failed to load: the staff kit's route error, with the nav label as the
+ * title, "Back to overview" to /admin, Try again, and the error reported once.
+ */
+export function AdminErrorPage({ error, reset, label }: Props) {
   return (
-    <ErrorState
-      title={title}
-      description={message}
-      headingLevel="h2"
-      action={
-        <>
-          <StaffButton asChild>
-            <Link href={homeHref}>{homeLabel}</Link>
-          </StaffButton>
-          {reset ? (
-            <StaffButton variant="primary" onClick={reset}>
-              Try again
-            </StaffButton>
-          ) : null}
-        </>
-      }
+    <RouteErrorState
+      error={error}
+      reset={reset}
+      backHref="/admin"
+      Link={NextLink}
+      report={reportRouteError}
+      {...(label ? { label } : {})}
+      description={adminRouteErrorMessage(error)}
     />
   );
 }

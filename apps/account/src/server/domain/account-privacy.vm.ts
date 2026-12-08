@@ -1,4 +1,5 @@
 import { legalOperatorSentence } from "@auction/branding";
+import { FOOTER_LEGAL } from "@auction/marketing-ui";
 import type { AccountLinksVm } from "./account-links";
 import { ACCOUNT_ROUTES, type SettingsGroupVm } from "./account-settings.vm";
 import { DATA_EXPORT_ROUTE } from "./data-export-routes";
@@ -43,8 +44,8 @@ export function buildPrivacyGroups(
       label: "Policies",
       footer: legalOperatorSentence("account"),
       rows: [
-        { title: "Privacy policy", href: links.support.privacyPolicy },
-        { title: "Terms of use", href: links.support.terms },
+        { title: FOOTER_LEGAL.privacy, href: links.support.privacyPolicy },
+        { title: FOOTER_LEGAL.terms, href: links.support.terms },
       ],
     });
   }

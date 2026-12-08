@@ -19,6 +19,10 @@ export type UpcomingSaleFigure = {
   endsAt: Date;
   /** The zone the sale quotes its times in. */
   timeZone: string;
+  /** "online", "onsite" or "hybrid": a room or hybrid sale can run in the room. */
+  deliveryMode: "online" | "onsite" | "hybrid";
+  /** The sale's saleroom session is live or paused. */
+  inRoomNow?: boolean;
   /** Open for bidding now. */
   live: boolean;
   works: number;
@@ -522,6 +526,7 @@ export type UpcomingSaleRow = {
   startsAt: Date;
   endsAt: Date;
   timeZone: string;
+  deliveryMode: "online" | "onsite" | "hybrid";
   live: boolean;
   images: readonly string[];
   currency: string;
@@ -545,6 +550,7 @@ export function upcomingSaleFigures(rows: readonly UpcomingSaleRow[]): UpcomingS
       startsAt: row.startsAt,
       endsAt: row.endsAt,
       timeZone: row.timeZone,
+      deliveryMode: row.deliveryMode,
       live: row.live,
       works: 0,
       images: [],

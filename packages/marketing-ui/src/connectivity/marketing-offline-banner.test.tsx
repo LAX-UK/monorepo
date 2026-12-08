@@ -101,10 +101,10 @@ describe("MarketingOfflineBanner", () => {
     expect(banner).toHaveAttribute("aria-live", "polite");
     expect(banner).toHaveAttribute("data-testid", "browser-offline-banner");
     expect(banner).toHaveTextContent(
-      "You are offline. Some features may be unavailable until your connection returns.",
+      "You’re offline. Some features may be unavailable until your connection returns.",
     );
     expect(MARKETING_OFFLINE_BANNER_MESSAGE).toBe(
-      "You are offline. Some features may be unavailable until your connection returns.",
+      "You’re offline. Some features may be unavailable until your connection returns.",
     );
 
     await comeBack();

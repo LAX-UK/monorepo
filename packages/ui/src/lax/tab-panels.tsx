@@ -101,7 +101,9 @@ export function Tabs({
                     aria-selected={active}
                     aria-controls={panelId(item.id)}
                     aria-label={item.name}
-                    aria-describedby={item.detail ? detailId(item.id) : undefined}
+                    // Without a name the tab is named by its content, detail included: describing it by the
+                    // same text would only say it twice.
+                    aria-describedby={item.name && item.detail ? detailId(item.id) : undefined}
                     tabIndex={active ? 0 : -1}
                     onClick={() => onValueChange(item.id)}
                     className={cn(

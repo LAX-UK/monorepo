@@ -54,6 +54,10 @@ const ACCOUNTING_NAME_MIRROR = "packages/accounting-domain/src/document.ts";
 export const COMPANY_NAME = /London Auction Xchange|London Art Exchange (Ltd|Limited)\b/i;
 /** The gallery is written "lax.art". */
 export const RETIRED_PRODUCT_NAME = /\bLAX Art\b(?! Exchange)/;
+/** "London Auction Exchange" is no company; Bid is London Auction Xchange. */
+export const WRONG_COMPANY_NAME = /London Auction Exchange/i;
+/** Static HTML that cannot import @auction/branding but must still carry the right name. */
+export const LEGAL_NAME_FILES = ["apps/event/index.html"];
 const COMMENT_LINE = /^\s*(\/\/|\*|\/\*)/;
 
 /** True for files the guard does not read (tests, verbatim policies, the identity mirror). */
@@ -104,6 +108,14 @@ function findViolations(pattern) {
   return violations;
 }
 
+function findFileViolations(pattern) {
+  return LEGAL_NAME_FILES.flatMap((rel) =>
+    findNameHits(readFileSync(join(repoRoot, rel), "utf8"), pattern).map(
+      (hit) => `${rel}:${hit.line}: ${hit.text.trim()}`,
+    ),
+  );
+}
+
 function main() {
   const company = findViolations(COMPANY_NAME);
   const product = findViolations(RETIRED_PRODUCT_NAME);
@@ -117,7 +129,13 @@ function main() {
       `Write the gallery as lax.art; use LAX_PRODUCT_NAMES:\n  ${product.join("\n  ")}`,
     );
   }
-  if (company.length > 0 || product.length > 0) process.exit(1);
+  const wrong = [...findViolations(WRONG_COMPANY_NAME), ...findFileViolations(WRONG_COMPANY_NAME)];
+  if (wrong.length > 0) {
+    console.error(
+      `"London Auction Exchange" is not a company; Bid is London Auction Xchange:\n  ${wrong.join("\n  ")}`,
+    );
+  }
+  if (company.length > 0 || product.length > 0 || wrong.length > 0) process.exit(1);
   console.log("legal names: ok");
 }
 

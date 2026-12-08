@@ -1,9 +1,5 @@
 "use client";
 
-import { createFinanceRouteError } from "@/components/admin/finance/create-finance-route-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createFinanceRouteError({
-  title: "Settlement run",
-  backHref: "/admin/payouts",
-  backLabel: "Back to payouts",
-});
+export default createAdminRouteError({ label: "Settlement run" });
