@@ -1,5 +1,5 @@
 import { isPublicCatalogLot, isPublicCatalogSale } from "@/lib/catalog/public-catalog-visibility";
-import type { HomeComingUpLayout, HomeLotStrip } from "@/lib/home-sections/types";
+import type { HomeLotStrip } from "@/lib/home-sections/types";
 import { lotPath } from "@/lib/seo/url";
 import type { Lot, Sale } from "@auction/types";
 
@@ -12,7 +12,8 @@ function stripLotLabel(lot: Lot): string {
 export const STRIP_MIN_LOTS = 4;
 /** At most this many from one department while other departments still have lots to give. */
 export const STRIP_PER_DEPARTMENT = 2;
-const STRIP_SHOWN = { row: 4, feature: 5 } as const;
+/** A strip shows four pictures and a "+N" tile for the rest. */
+const STRIP_SHOWN = 4;
 
 /** Lots a sale card may preview: on sale or coming up, never sold, withdrawn or draft. */
 const PREVIEW_STATUSES: ReadonlySet<Lot["status"]> = new Set(["active", "scheduled"]);
@@ -79,7 +80,6 @@ export type StripInput = {
   lots: readonly Lot[];
   /** All the sale's lots, not just those read. */
   lotCount: number;
-  layout: HomeComingUpLayout;
   /** Lots the cover, hang and rails already took: each lot appears once on the page. */
   claimed: ReadonlySet<string>;
   /** Names a lot's department (`departmentKeyOf`), so the cap counts departments, not categories. */
@@ -89,13 +89,12 @@ export type StripInput = {
 /**
  * The lot preview strip of one sale card, or null. It shows only when the catalogue is out (the
  * sale is public) and at least four public lots with a photo are left after the lot pool took
- * its lots. A row card shows four and a "+N" tile for the rest; a feature card shows five.
+ * its lots. It shows four pictures and a "+N" tile for the rest.
  */
 export function buildLotStrip({
   sale,
   lots,
   lotCount,
-  layout,
   claimed,
   departmentOf,
   linkLots = false,
@@ -113,7 +112,7 @@ export function buildLotStrip({
   if (candidates.length < STRIP_MIN_LOTS) return null;
   const chosen = capByDepartment(
     stripOrder(candidates, sale.featuredLotIds ?? []),
-    STRIP_SHOWN[layout],
+    STRIP_SHOWN,
     STRIP_PER_DEPARTMENT,
     departmentOf,
   );
@@ -127,6 +126,6 @@ export function buildLotStrip({
           : { id: lot.id, src },
       ];
     }),
-    moreCount: layout === "row" ? Math.max(0, lotCount - STRIP_SHOWN.row) : 0,
+    moreCount: Math.max(0, lotCount - STRIP_SHOWN),
   };
 }

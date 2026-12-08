@@ -1,5 +1,5 @@
 import { MarketingSection } from "@/components/marketing/marketing-section";
-import { HomeSaleCard } from "@/components/sections/home/sections/home-sale-card";
+import { HomeLiveSaleCard } from "@/components/sections/home/sections/home-live-sale-card";
 import { cardRowColumns, cardRowCount } from "@/lib/home-sections/card-row";
 import type { LiveNowVM } from "@/lib/home-sections/live-now";
 import { cn } from "@auction/ui/lib/utils";
@@ -31,7 +31,7 @@ export function HomeLiveNowSection({
       >
         {liveNow.cards.map((card) => (
           <li key={card.id} className="min-w-0">
-            <HomeSaleCard
+            <HomeLiveSaleCard
               live={card}
               columns={count}
               signedIn={signedIn}
