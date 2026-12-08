@@ -9,7 +9,10 @@ import { formatArtistLifespan } from "@/lib/artists/lifespan-presenter";
 import type { ArtistProfileLinkContext } from "@/lib/marketing/catalog-links";
 import { artistProfileHref } from "@/lib/marketing/catalog-links";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { MARKETING_ARTIST_GRID_CLASS } from "@auction/marketing-ui/marketing-artist-card";
+import {
+  MARKETING_ARTIST_GRID_CLASS,
+  marketingArtistInitials,
+} from "@auction/marketing-ui/marketing-artist-card";
 import type { PublicArtistDirectoryRow } from "@auction/types";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { cn } from "@auction/ui/lib/utils";
@@ -242,7 +245,7 @@ export function ArtistBrowseList({
                 <MediaImage
                   src={a.portraitUrl}
                   alt={`Portrait of ${a.displayName}`}
-                  label={a.displayName.slice(0, 1).toUpperCase()}
+                  monogram={marketingArtistInitials(a.displayName)}
                   shape="circle"
                   sizes="48px"
                 />

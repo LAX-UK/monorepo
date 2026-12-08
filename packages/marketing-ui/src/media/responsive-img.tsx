@@ -1,8 +1,18 @@
 "use client";
 
-import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import { useBrokenImageRef, useImageFailed } from "@auction/ui/hooks/use-image-failed";
-import { type ImgHTMLAttributes, useState } from "react";
+import { cn } from "@auction/ui/lib/utils";
+import { type CSSProperties, type ImgHTMLAttributes, Suspense, lazy, useState } from "react";
+
+/**
+ * The hatch is drawn only for a picture that failed, which is rare, so its code stays out of the
+ * pages that merely use `ResponsiveImg` until then.
+ */
+const MediaPlaceholder = lazy(() =>
+  import("@auction/ui/components/media-placeholder").then((module) => ({
+    default: module.MediaPlaceholder,
+  })),
+);
 
 /** What a picture that cannot load becomes: the hatched placeholder, or nothing at all. */
 export type ResponsiveImgFailure = "placeholder" | "hide";
@@ -22,13 +32,32 @@ export type ResponsiveImgProps = Omit<
   onError?: (() => void) | undefined;
   /**
    * What takes the picture's place when it cannot load, so the browser's broken-image icon never
-   * shows. `placeholder` draws the hatch in the same box (the picture's own `className`); use it
-   * where the surface shows the hatch with no picture. `hide` draws nothing, for a surface that
-   * stands on its plain background without one. Defaults to `placeholder`, or to `hide` when the
-   * caller passes `onError` and so decides what happens next.
+   * shows. `placeholder` draws the hatch in the same box (the picture's own `className`, `style`,
+   * `id` and `data-*`); use it where the surface shows the hatch with no picture. `hide` draws
+   * nothing, for a surface that stands on its plain background without one. Defaults to
+   * `placeholder`, or to `hide` when the caller passes `onError` and so decides what happens next.
    */
   whenFailed?: ResponsiveImgFailure | undefined;
 };
+
+/** What a stand-in box keeps from the picture it replaces. */
+function frameAttributes(
+  rest: Record<string, unknown>,
+  width: unknown,
+  height: unknown,
+): Record<string, unknown> & { style?: CSSProperties } {
+  const kept: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(rest)) {
+    if (key === "id" || key.startsWith("data-")) kept[key] = value;
+  }
+  const style: CSSProperties = {
+    ...(typeof width === "number" && typeof height === "number" && width > 0 && height > 0
+      ? { aspectRatio: `${width} / ${height}` }
+      : {}),
+    ...(rest.style as CSSProperties | undefined),
+  };
+  return { ...kept, style };
+}
 
 /**
  * A plain `<img>` that names resized files. If the image route refuses them (a host it does not
@@ -47,12 +76,13 @@ export function ResponsiveImg({
   className,
   ...rest
 }: ResponsiveImgProps) {
-  const [original, setOriginal] = useState(false);
+  // The retry belongs to the address: a new `src` starts again from the resized files.
+  const [originalFor, setOriginalFor] = useState<string | null>(null);
   const { failed, onError: markFailed } = useImageFailed(src);
-  const resized = !original && srcSet ? srcSet : undefined;
+  const resized = originalFor !== src && srcSet ? srcSet : undefined;
   const handleBroken = () => {
     if (resized) {
-      setOriginal(true);
+      setOriginalFor(src);
       onFallback?.(src);
       return;
     }
@@ -64,7 +94,19 @@ export function ResponsiveImg({
   if (failed) {
     const mode = whenFailed ?? (onError ? "hide" : "placeholder");
     if (mode === "hide") return null;
-    return <MediaPlaceholder fill={false} title={alt} {...(className ? { className } : {})} />;
+    return (
+      <span
+        {...frameAttributes(rest, rest.width, rest.height)}
+        className={cn(
+          "relative block overflow-hidden bg-surface-container dark:bg-surface-container-low",
+          className,
+        )}
+      >
+        <Suspense fallback={null}>
+          <MediaPlaceholder fill decorative={alt === ""} title={alt} />
+        </Suspense>
+      </span>
+    );
   }
   return (
     <img

@@ -1,23 +1,26 @@
 "use client";
 
-import { type RefCallback, useCallback, useState } from "react";
+import { type RefCallback, useCallback, useRef, useState } from "react";
 
 /**
- * A ref for a plain `<img>` that reports a picture which is already broken when the ref attaches.
+ * A ref for a plain `<img>` that reports a picture which is already broken when it attaches.
  *
  * `onError` alone is not enough: a picture that fails while the server-rendered page is still
  * hydrating fires its error event before React listens, and a plain `<img>` is not re-requested
- * afterwards (`next/image` is). A finished load with no width is a failed one, so check once on
- * attach. The check also runs again when `onBroken` changes, which is how a changed address gets
- * a fresh look.
+ * afterwards (`next/image` is). A finished load with no width is a failed one, so look once, when
+ * the element attaches.
+ *
+ * The returned ref is stable and calls the latest `onBroken`. It must be: a ref that changes on
+ * every render would look again at every commit, and a browser that has only just been told to
+ * load a different file still reports the old, broken one for a moment, so a picture that is
+ * about to load would be marked failed. Later failures arrive through `onError`.
  */
 export function useBrokenImageRef(onBroken: () => void): RefCallback<HTMLImageElement> {
-  return useCallback(
-    (img: HTMLImageElement | null) => {
-      if (img?.complete && img.naturalWidth === 0) onBroken();
-    },
-    [onBroken],
-  );
+  const latest = useRef(onBroken);
+  latest.current = onBroken;
+  return useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth === 0) latest.current();
+  }, []);
 }
 
 export type ImageFailure = {

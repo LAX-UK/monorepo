@@ -20,7 +20,9 @@ describe("ImageGallery", () => {
 
   it("shows the hatch with no label, not an icon, for a work with no image", () => {
     const { container } = render(<ImageGallery items={ITEMS} label="Works" />);
-    expect(screen.getByRole("img", { name: "Lost placeholder" })).toBeInTheDocument();
+    // The tile's button names the work, so the hatch itself is decorative.
+    expect(container.querySelectorAll("pattern")).toHaveLength(1);
+    expect(screen.queryByRole("img", { name: /placeholder/ })).toBeNull();
     expect(container.querySelector("svg.lucide")).toBeNull();
     expect(screen.queryByText("Lost", { selector: "span.absolute" })).toBeNull();
   });
@@ -28,8 +30,22 @@ describe("ImageGallery", () => {
   it("shows the same hatch for an image that cannot load", () => {
     const { container } = render(<ImageGallery items={ITEMS.slice(0, 1)} label="Works" />);
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
-    expect(screen.getByRole("img", { name: "Morning tide placeholder" })).toBeInTheDocument();
+    expect(container.querySelector("pattern")).toBeTruthy();
     expect(container.querySelector("img[src]")).toBeNull();
+  });
+
+  it("reads out a missing picture in the viewer, and loads a real one at once", () => {
+    render(<ImageGallery items={ITEMS} label="Works" />);
+    fireEvent.click(screen.getByRole("button", { name: "View Lost, 3 of 3" }));
+    expect(
+      within(screen.getByRole("dialog")).getByRole("img", { name: "No picture yet" }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Previous" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Previous" }));
+    const viewerImage = within(screen.getByRole("dialog")).getByRole("img", {
+      name: "Morning tide",
+    });
+    expect(viewerImage).toHaveAttribute("loading", "eager");
   });
 
   it("opens a viewer that steps through the set and wraps around", () => {

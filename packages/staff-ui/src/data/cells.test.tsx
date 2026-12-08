@@ -74,14 +74,14 @@ describe("PrimaryCell", () => {
         Blue Interior
       </PrimaryCell>,
     );
-    expect(screen.getByRole("img", { name: "No photos yet placeholder" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "No photos yet" })).toBeInTheDocument();
   });
 
   it("shows the hatch, not the crossed-out icon, in the same 32px box", () => {
     const { container } = render(
       <PrimaryCell thumbnail={{ src: null }}>Blue Interior</PrimaryCell>,
     );
-    const placeholder = screen.getByRole("img", { name: "No picture yet placeholder" });
+    const placeholder = screen.getByRole("img", { name: "No picture yet" });
     expect(container.querySelector("svg.lucide")).toBeNull();
     expect(container.querySelector("pattern")).toBeTruthy();
     expect(placeholder.parentElement).toHaveClass("size-8", "rounded-staff-xs", "border");
@@ -96,7 +96,7 @@ describe("PrimaryCell", () => {
     );
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
     expect(container.querySelector("img[src]")).toBeNull();
-    expect(screen.getByRole("img", { name: "No picture yet placeholder" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "No picture yet" })).toBeInTheDocument();
   });
 
   it("marks an unread row with a dot, a semibold title and Unread first in its name", () => {

@@ -14,8 +14,18 @@ export type MediaPlaceholderProps = {
    * frame, and take the place of a text label.
    */
   monogram?: string | undefined;
-  /** The work's title; read to assistive tech when there is no label. */
+  /** The work's title; read to assistive tech as "<title> placeholder" when there is no label. */
   title?: string | undefined;
+  /**
+   * Read to assistive tech exactly as given, in place of "<label or title> placeholder": for a
+   * state staff need to hear, such as "No picture yet".
+   */
+  accessibleName?: string | undefined;
+  /**
+   * Hidden from assistive tech, for a placeholder beside text that already names the thing (a
+   * thumbnail in a titled row). Looks the same.
+   */
+  decorative?: boolean | undefined;
   tone?: "light" | "dark" | "auto" | undefined;
   /** Intrinsic aspect ratio, matching the mockup helper's [width, height]. */
   aspect?: readonly [number, number] | undefined;
@@ -56,10 +66,20 @@ const LABEL_CLASS = {
   auto: "text-on-surface-variant",
 } as const;
 
+/**
+ * The hatched placeholder every product uses for a picture that is missing or cannot load. Its
+ * look is shared and never restyled per surface.
+ *
+ * A placeholder with a label or monogram is an inline-size container (that is how the label hides
+ * under 120px and the monogram scales), so its width cannot come from its content: give it a
+ * definite width (`fill`, `w-full` or an explicit size), never a shrink-to-fit parent.
+ */
 export function MediaPlaceholder({
   label,
   monogram,
   title,
+  accessibleName,
+  decorative = false,
   tone = "auto",
   aspect,
   fill,
@@ -75,9 +95,14 @@ export function MediaPlaceholder({
 
   return (
     <div
-      role="img"
+      {...(decorative
+        ? { "aria-hidden": true }
+        : {
+            role: "img",
+            "aria-label":
+              accessibleName ?? (spoken ? `${spoken} placeholder` : "Image placeholder"),
+          })}
       {...(tone === "dark" ? { "data-lax-scheme": "dark" } : {})}
-      aria-label={spoken ? `${spoken} placeholder` : "Image placeholder"}
       className={cn(
         "overflow-hidden",
         shouldFill ? "absolute inset-0 h-full w-full" : "relative w-full",

@@ -21,6 +21,7 @@ export function RecordThumbnail({
       src={src}
       alt=""
       title={title}
+      decorative
       className={cn(
         "size-14 shrink-0 rounded-staff-sm border border-staff-line bg-staff-sunken",
         className,

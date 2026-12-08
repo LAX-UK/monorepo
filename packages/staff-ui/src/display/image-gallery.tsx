@@ -27,11 +27,14 @@ export type ImageGalleryItem = {
  */
 function Picture({
   item,
+  viewer,
   frameClassName,
   missingClassName,
   imgClassName,
 }: {
   item: ImageGalleryItem;
+  /** The large picture in the viewer: loaded at once, and its gap is read out. */
+  viewer?: boolean;
   frameClassName: string;
   missingClassName?: string;
   imgClassName: string;
@@ -40,6 +43,9 @@ function Picture({
     <StaffPicture
       src={item.src}
       alt={item.alt}
+      // A tile's button already names the work; the viewer's picture is the only thing to hear.
+      decorative={!viewer}
+      {...(viewer ? { missingName: "No picture yet", loading: "eager" as const } : {})}
       className={frameClassName}
       imgClassName={imgClassName}
       {...(missingClassName ? { missingClassName } : {})}
@@ -165,6 +171,7 @@ export function ImageGallery({
         {current ? (
           <div className="flex items-center justify-center rounded-staff-md bg-staff-sunken">
             <Picture
+              viewer
               item={current}
               frameClassName="w-full"
               missingClassName="aspect-[4/3] max-h-[65dvh]"

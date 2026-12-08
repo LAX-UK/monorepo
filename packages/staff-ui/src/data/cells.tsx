@@ -43,14 +43,14 @@ export function isEmptyCellValue(value: React.ReactNode): boolean {
 /**
  * A record's picture at row size: 32px, radius xs, with a hairline. A record with no picture yet,
  * or one that cannot load, shows the shared hatch with no label in the same box, so the column
- * still lines up and the gap is visible. `label` is what assistive tech hears for the hatch.
+ * still lines up and the gap is visible. `label` is what assistive tech hears for the hatch, exactly as given.
  */
 export function CellThumbnail({ src, label }: { src: string | null; label?: string }) {
   return (
     <StaffPicture
       src={src}
       alt=""
-      title={label ?? "No picture yet"}
+      missingName={label ?? "No picture yet"}
       width={32}
       height={32}
       className="size-8 shrink-0 rounded-staff-xs border border-staff-line bg-staff-sunken"

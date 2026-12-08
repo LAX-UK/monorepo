@@ -18,6 +18,9 @@ export function StaffPicture({
   src,
   alt,
   title,
+  missingName,
+  decorative = false,
+  loading = "lazy",
   className,
   imgClassName,
   missingClassName,
@@ -27,8 +30,17 @@ export function StaffPicture({
   src: string | null | undefined;
   /** For the picture itself; empty when the surrounding text already names it. */
   alt: string;
-  /** What the placeholder is read as; defaults to `alt`. */
+  /** What the placeholder is read as, "<title> placeholder"; defaults to `alt`. */
   title?: string;
+  /**
+   * The state staff need to hear when there is nothing to show, read exactly as given ("No
+   * picture yet"). Wins over `title`.
+   */
+  missingName?: string;
+  /** Hide the placeholder from assistive tech: the row or card beside it already names the record. */
+  decorative?: boolean;
+  /** `eager` for the one main picture of a panel or viewer; `lazy` (default) for rows and tiles. */
+  loading?: "lazy" | "eager";
   /** The frame: size, radius, border and fill. */
   className?: string;
   /** The picture inside the frame; it fills it. */
@@ -43,13 +55,17 @@ export function StaffPicture({
   return (
     <span className={cn("relative block overflow-hidden", className, missing && missingClassName)}>
       {missing ? (
-        <MediaPlaceholder title={title ?? alt} />
+        <MediaPlaceholder
+          title={title ?? alt}
+          decorative={decorative}
+          {...(missingName ? { accessibleName: missingName } : {})}
+        />
       ) : (
         <img
           ref={ref}
           src={src}
           alt={alt}
-          loading="lazy"
+          loading={loading}
           width={width}
           height={height}
           onError={onError}

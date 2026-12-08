@@ -18,6 +18,18 @@ describe("MediaPlaceholder label threshold", () => {
     expect(screen.getByRole("img").className).toContain("[container-type:inline-size]");
   });
 
+  it("can be read exactly as given, for a state staff need to hear", () => {
+    render(<MediaPlaceholder title="Thames" accessibleName="No picture yet" />);
+    expect(screen.getByRole("img", { name: "No picture yet" })).toBeTruthy();
+  });
+
+  it("can be decorative, with the same look", () => {
+    const { container } = render(<MediaPlaceholder title="Thames" decorative />);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector("pattern")).toBeTruthy();
+  });
+
   it("draws the hatch alone without a label", () => {
     const { container } = render(<MediaPlaceholder title="Thames" />);
     expect(container.querySelector("span")).toBeNull();

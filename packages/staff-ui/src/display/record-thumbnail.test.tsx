@@ -9,14 +9,16 @@ describe("RecordThumbnail", () => {
   });
 
   it("uses the hatched placeholder without a picture", () => {
-    render(<RecordThumbnail src={null} title="Thames at low tide" />);
-    expect(screen.getByRole("img", { name: "Thames at low tide placeholder" })).toBeTruthy();
+    const { container } = render(<RecordThumbnail src={null} title="Thames at low tide" />);
+    // The title beside it names the record, so the hatch is decorative.
+    expect(container.querySelector("pattern")).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("falls back to the placeholder when the picture cannot load", () => {
     const { container } = render(<RecordThumbnail src="/gone.jpg" title="Thames" />);
     fireEvent.error(container.querySelector("img") as HTMLImageElement);
-    expect(screen.getByRole("img", { name: "Thames placeholder" })).toBeTruthy();
+    expect(container.querySelector("pattern")).toBeTruthy();
     expect(container.querySelector("img")).toBeNull();
   });
 });

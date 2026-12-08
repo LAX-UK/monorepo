@@ -57,6 +57,22 @@ describe("useImageFailed", () => {
 });
 
 describe("useBrokenImageRef", () => {
+  it("returns the same ref on every render, and calls the latest handler", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { result, rerender } = renderHook(({ fn }) => useBrokenImageRef(fn), {
+      initialProps: { fn: first },
+    });
+    const ref = result.current;
+    rerender({ fn: second });
+    expect(result.current).toBe(ref);
+    const img = document.createElement("img");
+    setLoadState(img, true, 0);
+    result.current(img);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
   it("calls back only for an image that finished without a width", () => {
     const onBroken = vi.fn();
     const { result } = renderHook(() => useBrokenImageRef(onBroken));

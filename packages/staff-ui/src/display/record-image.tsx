@@ -20,6 +20,8 @@ export function RecordImage({
     <StaffPicture
       src={src}
       alt={alt}
+      missingName="No picture yet"
+      loading="eager"
       className={cn(
         "aspect-[4/3] w-full rounded-staff-md border border-staff-line bg-staff-sunken",
         className,
