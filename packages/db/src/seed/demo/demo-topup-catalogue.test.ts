@@ -1,7 +1,7 @@
 import { invoiceDueAt } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 import { assertDemoTopUpTarget } from "../runners/demo-topup-cli.js";
-import { buildDemoCatalogue } from "./demo-topup-catalogue.js";
+import { ART, buildDemoCatalogue } from "./demo-topup-catalogue.js";
 
 const NOW = Date.UTC(2026, 9, 30, 10, 0, 0);
 const actors = {
@@ -67,6 +67,15 @@ describe("demo top-up catalogue", () => {
     for (const lot of catalogue.lots.filter((l) => l.status === "active")) {
       expect(lot.endTime.getTime()).toBeGreaterThan(NOW);
     }
+  });
+
+  it("gives the harbour and the blue abstract photographs that fit them,", () => {
+    const image = (title: string) => catalogue.lots.find((l) => l.title === title)?.image;
+    const sheep = ART[0];
+    expect(image("Harbour at First Light")).toBe(ART[1]);
+    expect(image("Blue Abstract No. 3")).toBe(ART[3]);
+    expect(image("Harbour at First Light")).not.toBe(sheep);
+    expect(image("Blue Abstract No. 3")).not.toBe(sheep);
   });
 
   it("has at most one winning bid per lot, matching the lot's price", () => {

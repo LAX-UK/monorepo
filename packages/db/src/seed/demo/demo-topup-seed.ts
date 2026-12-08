@@ -445,8 +445,13 @@ export async function writeCatalogue(db: Db, catalogue: DemoCatalogue, base: Bas
       })
       .onConflictDoUpdate({
         target: schema.lot.id,
-        // Fills a missing artist on a lot from an earlier run; one set since is left alone.
-        set: { ...dates, artistId: sql`coalesce(${schema.lot.artistId}, excluded.artist_id)` },
+        // Fills a missing artist on a lot from an earlier run; one set since is left alone. The
+        // photograph follows the seed, so a corrected picture reaches lots seeded before.
+        set: {
+          ...dates,
+          images: sql`excluded.images`,
+          artistId: sql`coalesce(${schema.lot.artistId}, excluded.artist_id)`,
+        },
       });
     const categoryId = category(lot.categorySlug);
     if (categoryId) {
