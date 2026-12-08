@@ -36,6 +36,9 @@ export type HomeLotCard = {
   line: LotCardLineModel;
 };
 
+/** The lots section drawn from several sales; its link to more is optional. */
+export type HomeLotPool = Omit<HomeLotRail, "seeAll"> & { seeAll?: HomeLink };
+
 export type HomeLotRail = {
   heading: string;
   subtitle: string;
@@ -140,8 +143,8 @@ export type HomeAlertThumbnail = { src: string };
 export type HomeAlerts = { thumbnails: HomeAlertThumbnail[] };
 
 export type HomeSections = {
-  bidNow?: HomeLotRail;
-  highlights?: HomeLotRail;
+  bidNow?: HomeLotPool;
+  highlights?: HomeLotPool;
   topLotsOfSale?: HomeLotRail;
   comingUp?: HomeComingUp;
   notableResults?: HomeLotRail;

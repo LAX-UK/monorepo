@@ -170,17 +170,21 @@ const comingUp: Builder<"comingUp"> = (source) =>
     departmentOf: departmentKeyOf(source.categories),
   });
 
-/** The lots the Coming up strips show: the Departments tiles must not repeat their pictures. */
-function stripLotIds(source: HomeSectionsSource): ReadonlySet<string> {
+/**
+ * The lots the lots section and the Coming up strips show: the Departments tiles must not repeat
+ * their pictures.
+ */
+function shownLotIds(source: HomeSectionsSource): ReadonlySet<string> {
   const rows = source.state.sections.includes("comingUp") ? (comingUp(source)?.rows ?? []) : [];
-  return new Set(rows.flatMap((row) => row.strip?.lots.map((lot) => lot.id) ?? []));
+  const stripIds = rows.flatMap((row) => row.strip?.lots.map((lot) => lot.id) ?? []);
+  return new Set([...stripIds, ...source.placed.rail.map((lot) => lot.id)]);
 }
 
 const departments: Builder<"departments"> = (source) => {
-  const stripIds = stripLotIds(source);
+  const shown = shownLotIds(source);
   return buildDepartments(
     source.categories,
-    [...source.lotsBySale.values()].flat().filter((lot) => !stripIds.has(lot.id)),
+    [...source.lotsBySale.values()].flat().filter((lot) => !shown.has(lot.id)),
   );
 };
 

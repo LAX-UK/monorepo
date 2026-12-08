@@ -1,6 +1,6 @@
 import { MarketingSection } from "@/components/marketing/marketing-section";
 import { visibleHomeSections } from "@/lib/home-sections/build-home-sections";
-import type { HomeLotRail, HomeSections } from "@/lib/home-sections/types";
+import type { HomeLotPool, HomeSections } from "@/lib/home-sections/types";
 import type { CoverAlertsOutcome } from "@/lib/marketing-cover/cover-alerts-outcome";
 import type { HomeSectionId, HomeState, HomeStateResult } from "@auction/domain";
 import type { ReactNode } from "react";
@@ -22,7 +22,7 @@ type Render<K extends HomeSectionId> = (
 ) => ReactNode;
 
 function lotRail(id: string) {
-  return (rail: HomeLotRail, _state: HomeState, watch: HomeLotWatch): ReactNode => (
+  return (rail: HomeLotPool, _state: HomeState, watch: HomeLotWatch): ReactNode => (
     <MarketingSection
       id={`home-${id}`}
       heading={rail.heading}

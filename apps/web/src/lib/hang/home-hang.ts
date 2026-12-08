@@ -5,6 +5,7 @@ import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { lotPath, salePath } from "@/lib/seo/url";
 import { LONDON_TIME_ZONE, formatDayMonth } from "@auction/datetime";
 import type { HomeStateResult } from "@auction/domain";
+import { HANG_MAX_WORKS } from "@auction/marketing-ui/hang/hang-layout";
 import type { Lot, Sale } from "@auction/types";
 
 /** A sale with the lots fetched for it. */
@@ -32,6 +33,12 @@ export type HomeHangVM = {
 /** The parts of the home state that decide what hangs. */
 export type HomeHangState = Pick<HomeStateResult, "state" | "leadSaleId" | "resultsBandSaleIds">;
 
+/**
+ * How many candidates the wall is offered: more than it hangs, so the lots the cover took first
+ * are made up from the next best and the wall still hangs its full dozen.
+ */
+const HANG_CANDIDATES = HANG_MAX_WORKS * 2;
+
 /** Ended sales mixed on the wall between seasons. */
 const BAND_SALES = 2;
 
@@ -44,9 +51,9 @@ export function hangSaleIds(state: HomeHangState): string[] {
   return state.leadSaleId ? [state.leadSaleId] : [];
 }
 
-/** "In this sale" for a sale that is live or opening; "Recently sold" once results are in. */
+/** "In this sale" while a sale is live; "Recently sold" once results are in. */
 export function hangKind(state: HomeHangState["state"]): HomeHangVM["kind"] {
-  return state === "live" || state === "upcoming" ? "inSale" : "recentlySold";
+  return state === "live" ? "inSale" : "recentlySold";
 }
 
 /** What can hang, in hanging order, before the page gives each lot to one place. */
@@ -75,7 +82,7 @@ export function planHomeHang(state: HomeHangState, loaded: readonly HangSale[]):
   if (kind === "inSale") {
     const entry = wanted[0];
     if (!entry) return null;
-    const candidates = pickHangLots(entry.lots, entry.sale.featuredLotIds ?? []);
+    const candidates = pickHangLots(entry.lots, entry.sale.featuredLotIds ?? [], HANG_CANDIDATES);
     return { kind, sales: [entry], mixed: false, candidates };
   }
 
@@ -121,14 +128,13 @@ function saleOfLot(plan: HangPlan): Map<string, HangSale> {
 function inThisSaleCopy(entry: HangSale, shown: number) {
   const total = Math.max(entry.lotCount, shown);
   const totalLabel = lotsLabel(total);
-  const live = entry.sale.status === "active";
   return {
     title: "In this sale",
     summary: shown === total ? totalLabel : `${shown} of ${totalLabel}`,
     scaleNote: true,
     seeAll: {
       href: salePath(entry.sale),
-      label: live ? `See all ${totalLabel}` : `Preview all ${totalLabel}`,
+      label: `See all ${totalLabel}`,
       tileNote: entry.sale.title,
     },
   };
