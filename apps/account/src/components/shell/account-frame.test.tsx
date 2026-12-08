@@ -56,6 +56,8 @@ const support = {
   contact: "https://lax.bid/contact",
   terms: "https://lax.bid/terms",
   privacyPolicy: "https://lax.bid/privacy",
+  legalIndex: "https://lax.bid/legal",
+  cookies: "https://lax.bid/cookies",
 };
 const viewer = {
   displayName: "Ada Lovelace",
@@ -148,6 +150,16 @@ describe("AccountFrame signed in", () => {
     expect(footer).toContain('href="https://lax.bid/privacy"');
     expect(footer).toContain('href="https://lax.bid/faq"');
     expect(footer).toContain('href="https://lax.bid/terms"');
+    expect(footer).toContain('href="https://lax.bid/legal"');
+    expect(footer).toContain('href="https://lax.bid/cookies"');
+    for (const name of [
+      "Legal and policies",
+      "Terms",
+      "Privacy notice",
+      "Cookie policy",
+      "Cookie settings",
+    ])
+      expect(footer).toContain(name);
     expect(footer).toContain("LAX Account is provided by London Auction Xchange LTD");
   });
 });

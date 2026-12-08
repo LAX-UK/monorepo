@@ -382,7 +382,7 @@ describe("split frame", () => {
     expect(textOf(html)).toContain(
       "LAX Account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
     );
-    expect(html).toContain('<a href="http://localhost:3000/privacy">Privacy</a>');
+    expect(html).toContain('<a href="http://localhost:3000/privacy">Privacy notice</a>');
     expect(html).toContain('<a href="http://localhost:3000/faq">Help</a>');
   });
 

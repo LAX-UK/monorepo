@@ -2,8 +2,8 @@ import type { SupportLinksVm } from "@/server/domain/account-links";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import {
   COOKIE_SETTINGS_HASH,
-  FOOTER_LEGAL,
   type MarketingFooterColumn,
+  buildFooterLegalColumn,
 } from "@auction/marketing-ui";
 
 /**
@@ -25,26 +25,24 @@ export function buildAccountFooterColumns(
   }
 
   if (support) {
-    columns.push(
-      {
-        id: "help",
-        title: "Help",
-        links: [
-          { label: "Help centre", href: support.helpCentre },
-          { label: "Contact us", href: support.contact },
-        ],
-      },
-      {
-        id: "legal",
-        title: FOOTER_LEGAL.columnTitle,
-        links: [
-          { label: FOOTER_LEGAL.terms, href: support.terms },
-          { label: FOOTER_LEGAL.privacy, href: support.privacyPolicy },
-          // Account sets no optional cookies; the link opens the shared dialog that says so.
-          { label: FOOTER_LEGAL.cookiePreferences, href: COOKIE_SETTINGS_HASH },
-        ],
-      },
-    );
+    columns.push({
+      id: "help",
+      title: "Help",
+      links: [
+        { label: "Help centre", href: support.helpCentre },
+        { label: "Contact us", href: support.contact },
+      ],
+    });
+    // Account's policies are LAX Bid's documents. Account sets no optional cookies; the
+    // settings link opens the shared dialog that says so.
+    const legal = buildFooterLegalColumn("bid", {
+      index: support.legalIndex,
+      terms: support.terms,
+      privacy: support.privacyPolicy,
+      cookies: support.cookies,
+      cookiePreferences: COOKIE_SETTINGS_HASH,
+    });
+    if (legal) columns.push(legal);
   }
 
   return columns;

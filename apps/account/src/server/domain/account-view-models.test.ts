@@ -64,6 +64,8 @@ describe("buildAccountLinks", () => {
         contact: "https://test.lax.bid/contact",
         terms: "https://test.lax.bid/terms",
         privacyPolicy: "https://test.lax.bid/privacy",
+        legalIndex: "https://test.lax.bid/legal",
+        cookies: "https://test.lax.bid/cookies",
       },
     });
   });
