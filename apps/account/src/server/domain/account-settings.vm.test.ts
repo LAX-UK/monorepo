@@ -97,7 +97,7 @@ describe("buildPrivacyGroups", () => {
     expect(groups.map((g) => g.rows.map((r) => r.title))).toEqual([
       ["Email alerts"],
       ["Download your data", "Delete your account"],
-      ["Privacy policy", "Terms of use"],
+      ["Privacy notice", "Terms"],
     ]);
     expect(groups[0]?.rows[0]?.href).toBe("/account/alerts");
     expect(groups[1]?.rows.map((r) => r.href)).toEqual([

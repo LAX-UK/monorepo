@@ -63,6 +63,12 @@ describe("hosted auth copy", () => {
     const { HOSTED_COPY } = await import("../../auth/src/hosted-auth/copy.js");
     expect(HOSTED_COPY.accountOperators).toBe(legalOperatorSentence("account"));
   });
+
+  it("names the privacy document as the shared footer does", async () => {
+    const { HOSTED_COPY } = await import("../../auth/src/hosted-auth/copy.js");
+    const { FOOTER_LEGAL } = await import("../../marketing-ui/src/footer-legal-column.js");
+    expect(HOSTED_COPY.footer.privacy).toBe(FOOTER_LEGAL.privacy);
+  });
 });
 
 describe("hosted auth fonts", () => {
