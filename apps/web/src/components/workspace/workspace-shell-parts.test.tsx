@@ -172,6 +172,6 @@ describe("WorkspaceSearch", () => {
     );
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "Hockney" } });
-    expect(await screen.findByText("Search isn't available right now")).toBeInTheDocument();
+    expect(await screen.findByText("Search isn’t available right now")).toBeInTheDocument();
   });
 });

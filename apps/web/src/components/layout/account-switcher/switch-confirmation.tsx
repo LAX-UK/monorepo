@@ -8,7 +8,7 @@ import { EmptyState } from "@auction/ui/lax/empty-state";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { AccountTile } from "./account-tile";
+import { AccountTilePlate } from "./account-tile";
 
 type Props = {
   confirmation: SwitchConfirmationVm;
@@ -31,7 +31,7 @@ export function SwitchConfirmation({ confirmation, accountId, next, reason = nul
       layout="page"
       headingLevel="h1"
       illustration="plinth"
-      plate={<AccountTile account={confirmation.tile} />}
+      plate={<AccountTilePlate account={confirmation.tile} />}
       title={confirmation.title}
       description={confirmation.description}
       actions={
@@ -42,7 +42,7 @@ export function SwitchConfirmation({ confirmation, accountId, next, reason = nul
             if (submitting) event.preventDefault();
             else setSubmitting(true);
           }}
-          className="flex w-full flex-col items-center gap-3 sm:flex-row sm:justify-center"
+          className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center"
         >
           <input type="hidden" name="to" value={accountId} />
           <input type="hidden" name="next" value={next} />

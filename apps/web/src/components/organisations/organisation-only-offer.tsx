@@ -38,7 +38,7 @@ export function OrganisationOnlyOffer({ page }: { page: OrganisationOnlyPage }) 
       title={view.title}
       description={view.description}
       actions={
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {action.kind === "switch" ? (
             <ButtonLink variant="primary" Link={AccountSwitchLink} href={hopUrl(action.href)}>
               {action.label}

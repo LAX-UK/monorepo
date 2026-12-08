@@ -43,12 +43,15 @@ export function ListNoResults({ query, onClear }: { query: string; onClear: () =
  */
 export function ListLoadError({ onRetry }: { onRetry?: () => void }) {
   return (
-    <AccountLoadError
-      headingLevel="h2"
-      title="We couldn’t load this list"
-      description="Nothing is lost. Try again in a moment."
-      {...(onRetry ? { onRetry } : {})}
-    />
+    <div className={CARD}>
+      <AccountLoadError
+        variant="quiet"
+        headingLevel="h2"
+        title="We couldn’t load this list"
+        description="Nothing is lost. Try again in a moment."
+        {...(onRetry ? { onRetry } : {})}
+      />
+    </div>
   );
 }
 

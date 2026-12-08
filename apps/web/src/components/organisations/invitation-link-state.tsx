@@ -1,6 +1,6 @@
 "use client";
 
-import { AccountTile } from "@/components/layout/account-switcher/account-tile";
+import { AccountTilePlate } from "@/components/layout/account-switcher/account-tile";
 import { hopUrl } from "@/lib/navigation/hop-href";
 import type { InvitationLinkView } from "@/lib/organisations/invitation-link.vm";
 import { Alert, AlertDescription } from "@auction/ui/components/alert";
@@ -52,7 +52,9 @@ export function InvitationLinkState({ view, acceptAction }: Props) {
     view.art.kind === "tile"
       ? {
           name: "plinth" as const,
-          tile: <AccountTile account={{ kind: "organisation", initials: view.art.initials }} />,
+          tile: (
+            <AccountTilePlate account={{ kind: "organisation", initials: view.art.initials }} />
+          ),
         }
       : { name: view.art.name, tile: undefined };
   return (

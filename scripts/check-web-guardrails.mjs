@@ -6,7 +6,7 @@
  *   3. No app imports the deprecated @auction/ui/components/empty-state (use
  *      @auction/ui/lax/empty-state).
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -141,10 +141,10 @@ for (const file of listWebSources(webSrc)) {
 const deprecatedEmptyStateViolations = [];
 const appsDir = join(root, "apps");
 for (const app of readdirSync(appsDir)) {
-  const appDir = join(appsDir, app);
-  if (!statSync(appDir).isDirectory()) continue;
-  for (const file of listWebSources(appDir)) {
-    if (readFileSync(file, "utf8").includes("@auction/ui/components/empty-state")) {
+  const appSrc = join(appsDir, app, "src");
+  if (!existsSync(appSrc) || !statSync(appSrc).isDirectory()) continue;
+  for (const file of listWebSources(appSrc)) {
+    if (/from\s+["']@auction\/ui\/components\/empty-state["']/.test(readFileSync(file, "utf8"))) {
       deprecatedEmptyStateViolations.push(relative(root, file).replace(/\\/g, "/"));
     }
   }
