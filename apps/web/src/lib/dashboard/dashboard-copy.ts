@@ -137,52 +137,52 @@ export const DASHBOARD_EMPTY = {
 /** What each account page says when its list does not load: on our side, and what is still safe. */
 export const ACCOUNT_LOAD_ERROR = {
   bids: {
-    title: "We couldn't load your bids",
+    title: "We couldn’t load your bids",
     description: "This is on our side. Your bids are safe and still active in the sale.",
   },
   purchases: {
-    title: "We couldn't load your purchases",
+    title: "We couldn’t load your purchases",
     description: "This is on our side. Your purchases, payments and invoices are safe.",
   },
   pay: {
-    title: "We couldn't load this payment",
+    title: "We couldn’t load this payment",
     description: "This is on our side. Nothing was charged, and your invoices are safe.",
   },
   collect: {
-    title: "We couldn't load collections",
+    title: "We couldn’t load collections",
     description: "This is on our side. Your lots are safe and any booked time still stands.",
   },
   purchase: {
-    title: "We couldn't load this purchase",
+    title: "We couldn’t load this purchase",
     description: "This is on our side. Your purchase, payment and invoice are safe.",
   },
   watching: {
-    title: "We couldn't load the lots you’re watching",
+    title: "We couldn’t load the lots you’re watching",
     description:
       "This is on our side. The lots you’re watching are saved and reminders still go out.",
   },
   consignments: {
-    title: "We couldn't load your consignments",
+    title: "We couldn’t load your consignments",
     description: "This is on our side. Your consignments are safe with your specialist.",
   },
   payouts: {
-    title: "We couldn't load your sales and payouts",
+    title: "We couldn’t load your sales and payouts",
     description: "This is on our side. Payouts still go to your bank account as scheduled.",
   },
   works: {
-    title: "We couldn't load your organisation's collection",
+    title: "We couldn’t load your organisation’s collection",
     description: "This is on our side. Your works, invoices and payments are safe.",
   },
   consignment: {
-    title: "We couldn't load this consignment",
+    title: "We couldn’t load this consignment",
     description: "This is on our side. Your consignment is safe with your specialist.",
   },
   notifications: {
-    title: "We couldn't load your notifications",
+    title: "We couldn’t load your notifications",
     description: "This is on our side. Outbid and payment alerts still reach your email.",
   },
   settings: {
-    title: "We couldn't load your settings",
+    title: "We couldn’t load your settings",
     description: "This is on our side. Your saved choices have not changed.",
   },
 } as const;
