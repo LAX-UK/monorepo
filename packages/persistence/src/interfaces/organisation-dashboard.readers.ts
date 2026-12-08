@@ -31,6 +31,8 @@ export type UpcomingSaleWorksRow = {
   title: string;
   startsAt: Date;
   endsAt: Date;
+  /** The zone the sale quotes its times in. */
+  timeZone: string;
   /** The sale is open for bidding now, not only scheduled. */
   live: boolean;
   currency: string;

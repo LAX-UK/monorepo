@@ -22,7 +22,17 @@ const liveNow: LiveNowVM = {
   tabs: ["a", "b", "c"].map((id) => ({
     saleId: id,
     title: `Sale ${id}`,
-    closes: "Closes in 2 days",
+    close: {
+      text: "Closes in 2 days",
+      icon: "clock" as const,
+      spec: {
+        firstCloseAt: "2026-11-03T12:00:00.000Z",
+        zone: "Europe/London",
+        deliveryMode: "online" as const,
+        inRoomNow: false,
+        external: false,
+      },
+    },
     hang: hang(id),
   })),
 };
@@ -35,10 +45,13 @@ afterEach(() => {
 describe("HomeLiveNowSection", () => {
   it("opens a visitor on the lead sale and links to all live sales", () => {
     render(<HomeLiveNowSection liveNow={liveNow} signedIn={false} />);
-    expect(screen.getByRole("tab", { name: "Sale a, closes in 2 days" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    const tab = screen.getByRole("tab", { name: "Sale a" });
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    // The ticking close line describes the tab; it is not part of its name.
+    expect(tab.getAttribute("aria-describedby")).toBeTruthy();
+    const detail = document.getElementById(tab.getAttribute("aria-describedby") ?? "");
+    expect(detail).not.toBeNull();
+    expect(detail).not.toHaveAttribute("aria-live");
     expect(screen.getAllByRole("tab")).toHaveLength(3);
     expect(screen.getAllByRole("link", { name: "All live sales" })[0]).toHaveAttribute(
       "href",

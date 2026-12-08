@@ -597,6 +597,40 @@ describe("SaleListReadService staff state", () => {
   });
 });
 
+describe("SaleListReadService room sessions", () => {
+  it("tags a hybrid sale whose room is running and leaves the others alone", async () => {
+    const hybrid = { ...sale("s-hybrid"), deliveryMode: "hybrid" } as Sale;
+    const online = { ...sale("s-online"), deliveryMode: "online" } as Sale;
+    const saleRepo = { list: vi.fn(async () => [hybrid, online]) };
+    const lotRepo = {
+      countLotsBySaleIds: vi.fn(async () => new Map<string, number>()),
+      findPreviewLotsBySaleIds: vi.fn(async () => []),
+    };
+    const roomSessions = { findRunningSaleIds: vi.fn(async () => new Set(["s-hybrid"])) };
+    const svc = new SaleListReadService(
+      saleRepo as never,
+      lotRepo as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(async () => []),
+        buildGalleryImagesWithLookup: vi.fn(async () => []),
+      } as never,
+      null,
+      null,
+      null,
+      null,
+      null,
+      roomSessions,
+    );
+
+    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 });
+
+    expect(roomSessions.findRunningSaleIds).toHaveBeenCalledWith(["s-hybrid"]);
+    expect(data.map((row) => row.sale.inRoomNow)).toEqual([true, undefined]);
+  });
+});
+
 describe("SaleListReadService top lot pictures", () => {
   const topLot = (lotId: string, key: string) => ({
     lotId,

@@ -73,9 +73,20 @@ describe("hangLabelModel", () => {
       eyebrow: "Lot 1",
       title: "Harbour at First Light",
       price: { qualifier: "Current bid", value: "£4,200" },
-      notes: ["Closes 3 Nov 21:00"],
+      notes: ["Closes in 2 days 9 hours"],
       live: { lotId: "lot-1", currency: "GBP" },
     });
+  });
+
+  it("tells the date for a live lot closing beyond a week", () => {
+    const model = hangLabelModel(hangLot({ endTime: new Date("2026-11-20T21:00:00.000Z") }), ctx);
+    expect(model.notes).toEqual(["Closes 20 Nov 21:00"]);
+  });
+
+  it("tells no date for a live lot whose planned close has passed, never Closes now", () => {
+    const model = hangLabelModel(hangLot({ endTime: new Date("2026-10-31T10:00:00.000Z") }), ctx);
+    expect(model.notes).toEqual([]);
+    expect(model.live).toBeDefined();
   });
 
   it("says Starting bid until a bid is placed", () => {

@@ -109,6 +109,7 @@ export type {
 
 export type { ISaleroomLiveSessionCounter } from "./saleroom-live-session-counter.js";
 export type { ISaleroomPausedReader } from "./saleroom-paused-reader.js";
+export type { ISaleroomRunningReader } from "./saleroom-running-reader.js";
 
 export type {
   IUserEmailVerifiedPublisher,

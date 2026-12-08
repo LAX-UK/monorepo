@@ -34,6 +34,7 @@ export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader 
         title: sale.title,
         startsAt: sale.startTime,
         endsAt: sale.endTime,
+        timeZone: sale.timeZone,
         saleStatus: sale.status,
         images: sql<
           string[]
@@ -55,7 +56,15 @@ export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader 
           gt(sale.endTime, now),
         ),
       )
-      .groupBy(sale.id, sale.title, sale.startTime, sale.endTime, sale.status, lotCurrencySql)
+      .groupBy(
+        sale.id,
+        sale.title,
+        sale.startTime,
+        sale.endTime,
+        sale.timeZone,
+        sale.status,
+        lotCurrencySql,
+      )
       .orderBy(asc(sale.startTime), asc(sale.id))
       .limit(limit);
     return rows.map((row) => ({
@@ -63,6 +72,7 @@ export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader 
       title: row.title,
       startsAt: row.startsAt,
       endsAt: row.endsAt,
+      timeZone: row.timeZone,
       live: row.saleStatus === "active",
       images: row.images,
       currency: row.currency,

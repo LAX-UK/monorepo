@@ -17,6 +17,7 @@ const FIGURES: DashboardFigures = {
       title: "Modern British",
       startsAt: new Date("2026-11-20T10:00:00Z"),
       endsAt: new Date("2026-11-27T10:00:00Z"),
+      timeZone: "Europe/London",
       live: false,
       works: 2,
       images: ["https://img.test/a.jpg"],
@@ -181,6 +182,20 @@ describe("sections", () => {
       timing: "Closes in 1 day 9 hours",
       dateTime: "2026-11-03T21:14:00.000Z",
     });
+  });
+
+  it("says lots are closing now once a live sale's first close has passed", () => {
+    const sale = view("owner", {
+      ...FIGURES,
+      upcomingSales: [
+        {
+          ...(FIGURES.upcomingSales?.[0] as NonNullable<DashboardFigures["upcomingSales"]>[number]),
+          live: true,
+          endsAt: new Date("2026-10-20T10:00:00Z"),
+        },
+      ],
+    }).upcomingSales[0];
+    expect(sale?.timing).toBe("Lots closing now");
   });
 
   it("counts a consignor's works as theirs, and the organisation's as works", () => {
