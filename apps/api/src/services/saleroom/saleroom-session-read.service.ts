@@ -32,9 +32,13 @@ export class SaleroomSessionReadService implements ISaleroomSessionReadService {
     }
 
     const lots = await this.ctx.lotRepo.findRunOrderRefsBySaleId(saleId);
+    const onBlock = currentLotId ? lots.find((lot) => lot.id === currentLotId) : undefined;
     return {
       ...base,
       nextLotId: nextAdvanceableLotId(lots, currentLotId),
+      currentLot: onBlock
+        ? { id: onBlock.id, lotNumber: onBlock.lotNumber ?? null, title: onBlock.title }
+        : null,
     };
   }
 

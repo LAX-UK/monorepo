@@ -1,4 +1,5 @@
 import type { SaleHeroVM } from "@/components/sections/saleroom/view-models";
+import { formatOpenLotsLabel } from "@/lib/saleroom/open-lots-label";
 import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-status";
 import {
   isSaleroomSessionActive,
@@ -23,18 +24,22 @@ export function resolveSaleroomHeroLiveTrailing(
   // The lot on the block, while the floor is live (a paused floor names none).
   const onBlockId =
     liveSession && isSaleroomSessionLive(liveSession.status) ? liveSession.currentLotId : null;
-  const onBlockLot = onBlockId == null ? undefined : catalogLotRefs.find((l) => l.id === onBlockId);
+  // Named by the room's own read, so a long catalogue's later page still finds it; the page's
+  // lots are only a fallback. The count is the sale's, not the page's.
+  const named = liveSession?.currentLot?.id === onBlockId ? liveSession?.currentLot : null;
+  const onBlockLot =
+    onBlockId == null ? undefined : (named ?? catalogLotRefs.find((l) => l.id === onBlockId));
   if (onBlockLot) {
     const lotNum = onBlockLot.lotNumber != null ? `Lot ${onBlockLot.lotNumber}` : onBlockLot.title;
-    return `· ${lotNum} on the block · ${catalogLotRefs.length} lots`;
+    return `· ${lotNum} on the block · ${hero.itemsLabel}`;
   }
 
   // An ATG-run sale keeps its count of lots in every phase; the lots close on LAX Auctions.
   if (hero.external) return hero.external.lotsLabel ?? "";
 
   if (hero.isLive && typeof hero.liveLotsCount === "number" && hero.liveLotsCount > 0) {
-    // Active lots are the ones open for bids now, which is not the sale's "Total lots": say so.
-    return hero.liveLotsCount === 1 ? "· 1 lot active" : `· ${hero.liveLotsCount} lots active`;
+    // Open lots are the ones open for bids now, which is not the sale's "Total lots": say so.
+    return `· ${formatOpenLotsLabel(hero.liveLotsCount)}`;
   }
 
   return "";
