@@ -6,6 +6,7 @@ import {
   requirementCapabilities,
   roleHasCapability,
 } from "@auction/types";
+import { isPublicCatalogSale } from "@auction/validators";
 import { canReadSaleAdminDetail } from "../../lib/catalogue-auth.js";
 import { missingCapabilityBody } from "../../lib/forbidden-response.js";
 import { withTopLots } from "../../lib/results-summary-top-lots.js";
@@ -147,7 +148,11 @@ export class CatalogSaleReadHttpApplicationService
 
   async getSaleroomStatus(input: { saleId: string }): Promise<CatalogHttpJson> {
     const data = await this.saleroomService.getPublicSessionStatus(input.saleId);
-    return { status: 200, body: { data } };
+    if (!data.currentLot) return { status: 200, body: { data } };
+    // The on-block lot is named only for a sale the public catalogue shows, as the sale read does.
+    const sale = await this.saleService.getByIdForPublicCatalog(input.saleId);
+    if (sale && isPublicCatalogSale(sale)) return { status: 200, body: { data } };
+    return { status: 200, body: { data: { ...data, currentLot: null } } };
   }
 
   async getSaleDetail(input: {

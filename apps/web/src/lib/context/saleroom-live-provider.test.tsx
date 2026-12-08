@@ -410,9 +410,12 @@ describe("SaleroomLiveProvider — socket event passthrough", () => {
 
     await advanceAndFlush(100);
 
+    // The advance re-reads the room status, which now names the lot on the block.
+    mockFetchSaleroomStatus.mockResolvedValue(LIVE_LOT1);
     await act(async () => {
       triggerSaleroomEvent({ kind: "advanced_to_lot", saleId: "sale-1", lotId: "lot-1" });
     });
+    await advanceAndFlush(100);
 
     expect(result.current?.currentLotId).toBe("lot-1");
     expect(result.current?.isLotOnBlock("lot-1")).toBe(true);
@@ -427,11 +430,34 @@ describe("SaleroomLiveProvider — socket event passthrough", () => {
 
     await advanceAndFlush(100);
 
+    // The advance re-reads the room status, which now names the lot on the block.
+    mockFetchSaleroomStatus.mockResolvedValue(LIVE_LOT1);
     await act(async () => {
       triggerSaleroomEvent({ kind: "advanced_to_lot", saleId: "sale-1", lotId: "lot-1" });
     });
+    await advanceAndFlush(100);
 
     expect(queryClient.getQueryData(saleroomKeys.status("sale-1"))).toEqual(LIVE_LOT1);
+  });
+
+  it("names the new lot on the block after an advance to a lot off the current page", async () => {
+    const named = {
+      status: "live" as const,
+      currentLotId: "lot-250",
+      currentLot: { id: "lot-250", lotNumber: 250, title: "A late lot" },
+    };
+    mockFetchSaleroomStatus.mockResolvedValue(INITIAL_NONE);
+    const { queryClient, Wrapper } = wrapperWithClient("sale-1", INITIAL_NONE);
+    renderHook(() => useSaleroomLive(), { wrapper: Wrapper });
+    await advanceAndFlush(100);
+
+    mockFetchSaleroomStatus.mockResolvedValue(named);
+    await act(async () => {
+      triggerSaleroomEvent({ kind: "advanced_to_lot", saleId: "sale-1", lotId: "lot-250" });
+    });
+    await advanceAndFlush(100);
+
+    expect(queryClient.getQueryData(saleroomKeys.status("sale-1"))).toEqual(named);
   });
 
   it("ignores saleroomEvent for a different saleId", async () => {

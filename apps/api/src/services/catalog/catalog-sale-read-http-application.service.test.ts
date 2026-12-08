@@ -215,3 +215,43 @@ describe("GET /sales/:id/catalog-admin", () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe("GET /sales/:id/saleroom/status", () => {
+  const room = {
+    status: "live",
+    currentLotId: "lot-1",
+    nextLotId: "lot-2",
+    currentLot: { id: "lot-1", lotNumber: 7, title: "A bronze" },
+  };
+
+  function statusHttp(sale: Partial<Sale> | null) {
+    return new CatalogSaleReadHttpApplicationService(
+      {} as never,
+      new CachedCatalogueListService(memoryCache(), 20),
+      {} as never,
+      {} as never,
+      { getByIdForPublicCatalog: vi.fn(async () => sale) } as never,
+      { getPublicSessionStatus: vi.fn(async () => room) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+  }
+
+  it("names the on-block lot for a sale the public catalogue shows", async () => {
+    const res = await statusHttp({ id: "s1", status: "active" }).getSaleroomStatus({
+      saleId: "s1",
+    });
+    expect((res.body as { data: typeof room }).data.currentLot?.title).toBe("A bronze");
+  });
+
+  it("leaves the lot unnamed for a test sale", async () => {
+    const res = await statusHttp({ id: "s1", status: "active", isTest: true }).getSaleroomStatus({
+      saleId: "s1",
+    });
+    const data = (res.body as { data: { currentLot: unknown; status: string } }).data;
+    expect(data.currentLot).toBeNull();
+    expect(data.status).toBe("live");
+  });
+});

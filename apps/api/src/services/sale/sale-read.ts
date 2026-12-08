@@ -63,7 +63,7 @@ export async function getSaleDetailForPublicApi(
     sale: Sale;
     lots: (ReadableAnyLot | WithdrawnLotView)[];
     viewer: { isFollowing: boolean };
-    /** Lots open for bidding now, counted in the database; set for a live sale only. */
+    /** Lots open for bidding now, counted from the sale's loaded lots; set for a live sale only. */
     openLotCount?: number;
   };
 } | null> {
@@ -104,7 +104,7 @@ export async function getSaleDetailForPublicApi(
   // The sale page says how many lots are open, whatever page of the catalogue it holds.
   const openLotCount =
     !cancelledNotice && saleWithPlatform.status === "active"
-      ? await deps.lotRepo.countMatching({ saleId, status: "active" })
+      ? bundle.lots.filter((lot) => lot.status === "active").length
       : undefined;
   return {
     data: {

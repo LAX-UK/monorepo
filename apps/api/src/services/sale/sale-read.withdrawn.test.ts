@@ -156,24 +156,28 @@ describe("public sale lots of a sold, invoiced lot", () => {
 });
 
 describe("public sale detail open lot count", () => {
-  const withCount = (parent: Sale, count: number) => {
-    const d = deps(parent, [lot("a", 1, "active")]);
-    const countMatching = vi.fn().mockResolvedValue(count);
-    (d.lotRepo as unknown as { countMatching: typeof countMatching }).countMatching = countMatching;
-    return { d, countMatching };
-  };
+  const rows = [
+    lot("a", 1, "active"),
+    lot("b", 2, "active"),
+    lot("c", 3, "ended"),
+    lot("d", 4, "cancelled"),
+  ];
 
-  it("counts the lots open for bidding in the database for a live sale", async () => {
-    const { d, countMatching } = withCount(sale({ status: "active" }), 120);
-    const detail = await getSaleDetailForPublicApi(d, "s1", undefined);
-    expect(detail?.data.openLotCount).toBe(120);
-    expect(countMatching).toHaveBeenCalledWith({ saleId: "s1", status: "active" });
+  it("counts the active lots among those loaded for a live sale", async () => {
+    const detail = await getSaleDetailForPublicApi(
+      deps(sale({ status: "active" }), rows),
+      "s1",
+      undefined,
+    );
+    expect(detail?.data.openLotCount).toBe(2);
   });
 
   it("leaves the count out for a sale that is not live, rather than saying zero", async () => {
-    const { d, countMatching } = withCount(sale({ status: "ended" }), 0);
-    const detail = await getSaleDetailForPublicApi(d, "s1", undefined);
+    const detail = await getSaleDetailForPublicApi(
+      deps(sale({ status: "ended" }), rows),
+      "s1",
+      undefined,
+    );
     expect(detail?.data).not.toHaveProperty("openLotCount");
-    expect(countMatching).not.toHaveBeenCalled();
   });
 });

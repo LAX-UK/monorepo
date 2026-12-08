@@ -141,6 +141,10 @@ export function SaleroomLiveProvider({ saleId, initial, children }: Props) {
         setEndedLotPatches({});
         return;
       }
+      // Events carry ids only; re-read the status so the new lot on the block is named.
+      if (event.kind === "advanced_to_lot") {
+        void hydrateFromServer({ silent: true });
+      }
       const patch = extractSaleroomEndedLotPatch(event);
       if (patch && event.lotId) {
         setEndedLotPatches((prev) => ({ ...prev, [event.lotId as string]: patch }));

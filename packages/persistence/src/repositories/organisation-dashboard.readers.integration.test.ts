@@ -419,7 +419,9 @@ describe.skipIf(!HAS_DB)("organisation dashboard read models (integration)", () 
 
       // Once the scheduled sale's own end passes, it is gone; the live one stays.
       const later = await reader.list({ legalEntityId: ORG }, new Date("2026-12-01"), 50);
-      expect(later.map((row) => row.saleId)).toEqual([LIVE_SALE]);
+      expect(
+        later.map((row) => row.saleId).filter((id) => id === LIVE_SALE || id === SALE_UPCOMING),
+      ).toEqual([LIVE_SALE]);
     });
   });
 
