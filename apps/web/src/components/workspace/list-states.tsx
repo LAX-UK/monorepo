@@ -47,7 +47,7 @@ export function ListLoadError({ onRetry }: { onRetry?: () => void }) {
       headingLevel="h2"
       title="We couldn’t load this list"
       description="Nothing is lost. Try again in a moment."
-      onRetry={onRetry}
+      {...(onRetry ? { onRetry } : {})}
     />
   );
 }

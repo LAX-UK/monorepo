@@ -1,13 +1,26 @@
-import { EMPTY_HOSTED_AUTH_CAPABILITIES } from "@auction/auth";
+import type { HostedAuthCapabilities } from "@auction/auth";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { createBrowserErrorPageMiddleware } from "./browser-error-page.js";
+
+const CAPABILITIES: HostedAuthCapabilities = {
+  googleEnabled: false,
+  appleEnabled: false,
+  phoneEnabled: false,
+  turnstileSiteKey: null,
+  shopOrigin: "http://localhost:3020",
+  artOrigin: "http://localhost:3050",
+  shopAdminOrigin: "http://localhost:3030",
+  bidOrigin: "http://localhost:3000",
+  emailFirst: true,
+  requireEmailVerification: true,
+};
 
 /** The same wiring as createAuthApp: a JSON not-found handler under the error-page middleware. */
 function app() {
   const hono = new Hono();
   hono.notFound((c) => c.json({ error: "not_found" }, 404));
-  hono.use("*", createBrowserErrorPageMiddleware(EMPTY_HOSTED_AUTH_CAPABILITIES));
+  hono.use("*", createBrowserErrorPageMiddleware(CAPABILITIES));
   return hono;
 }
 
