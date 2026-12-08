@@ -1,3 +1,4 @@
+import { LAX_AUCTIONS } from "@/lib/catalog/atg-public-copy";
 import { describe, expect, it } from "vitest";
 import {
   type SaleFormatExplainerContext,
@@ -129,6 +130,18 @@ describe("saleFormatExplainerAriaLabel", () => {
   });
 });
 
+const atgSale = (overrides: Partial<Parameters<typeof saleFormatExplainerContextFromSale>[0]>) => ({
+  deliveryMode: "online" as const,
+  endTime: new Date("2026-12-13"),
+  streamUrl: null,
+  allowOnlineBidsBeforeGoLive: false,
+  status: "draft" as const,
+  sellingPlatform: "atg" as const,
+  atgDistribution: "public_marketplace" as const,
+  atgAuctionState: "live" as const,
+  ...overrides,
+});
+
 describe("saleFormatExplainerContextFromSale", () => {
   it("maps sale fields to context shape", () => {
     const sale = {
@@ -136,11 +149,57 @@ describe("saleFormatExplainerContextFromSale", () => {
       endTime: new Date("2026-07-01"),
       streamUrl: "https://stream.example.com",
       allowOnlineBidsBeforeGoLive: false,
+      status: "scheduled" as const,
     };
     const ctx: SaleFormatExplainerContext = saleFormatExplainerContextFromSale(sale);
     expect(ctx.deliveryMode).toBe("hybrid");
     expect(ctx.saleEndTime).toEqual(sale.endTime);
     expect(ctx.streamUrl).toBe(sale.streamUrl);
     expect(ctx.allowOnlineBidsBeforeGoLive).toBe(false);
+    expect(ctx.platform).toBe("lax");
+  });
+
+  it("reads a sale run on the partner platform as an online ATG sale, whatever its LAX format", () => {
+    const ctx = saleFormatExplainerContextFromSale(atgSale({ deliveryMode: "hybrid" }));
+    expect(ctx.platform).toBe("atg");
+    expect(ctx.deliveryMode).toBe("online");
+  });
+
+  it("keeps an ATG sale that is not public on the LAX words", () => {
+    const ctx = saleFormatExplainerContextFromSale(atgSale({ atgDistribution: "private_test" }));
+    expect(ctx.platform).toBe("lax");
+  });
+});
+
+describe("format by platform", () => {
+  const LAX_OWN_RULES = [/maximum bid/i, /30[- ]second/i, /extend/i, /approv/i, /final 2 minutes/i];
+  const modes = ["online", "onsite", "hybrid"] as const;
+
+  it.each(modes)("LAX %s keeps its own text", (deliveryMode) => {
+    const lax = resolveSaleFormatExplainer({ deliveryMode, platform: "lax" });
+    expect(lax).toEqual(resolveSaleFormatExplainer({ deliveryMode }));
+  });
+
+  it.each(modes)("ATG overrides the %s format with the partner text", (deliveryMode) => {
+    const vm = resolveSaleFormatExplainer({ deliveryMode, platform: "atg" });
+    expect(vm.mode).toBe("online");
+    expect(vm.description).toContain(LAX_AUCTIONS);
+  });
+
+  it("ATG text carries none of the LAX own-rules phrases", () => {
+    const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
+    const text = [
+      vm.tagline,
+      vm.description,
+      ...vm.steps.flatMap((s) => [s.title, s.description]),
+      ...vm.footnotes,
+    ].join(" ");
+    for (const phrase of LAX_OWN_RULES) expect(text).not.toMatch(phrase);
+  });
+
+  it("ATG text names the platform only through the shared constant", () => {
+    const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
+    const text = [vm.tagline, vm.description, ...vm.steps.map((s) => s.description)].join(" ");
+    expect(text.replaceAll(LAX_AUCTIONS, "")).not.toMatch(/\bATG\b/);
   });
 });
