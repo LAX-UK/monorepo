@@ -177,8 +177,11 @@ describe("planComingUpStripReads", () => {
   });
 
   it("reads at most the section's maximum, and never a sale the page already reads", () => {
-    expect(planComingUpStripReads(state, [])).toEqual(["a", "b", "c"]);
-    expect(planComingUpStripReads(state, new Set(["b"]))).toEqual(["a", "c"]);
+    expect(planComingUpStripReads(state, [])).toEqual(["a", "b", "c", "d"]);
+    expect(planComingUpStripReads(state, new Set(["b"]))).toEqual(["a", "c", "d"]);
+    expect(
+      planComingUpStripReads({ ...state, comingUpSaleIds: ["a", "b", "c", "d", "e"] }, []),
+    ).toEqual(["a", "b", "c", "d"]);
   });
 
   it("reads a sale once", () => {

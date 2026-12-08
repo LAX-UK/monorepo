@@ -21,7 +21,6 @@ const input = (lots: Lot[], over: Record<string, unknown> = {}) => ({
   sale,
   lots,
   lotCount: lots.length,
-  layout: "row" as const,
   claimed: new Set<string>(),
   departmentOf: (l: Lot) => l.categoryId,
   ...over,
@@ -29,7 +28,7 @@ const input = (lots: Lot[], over: Record<string, unknown> = {}) => ({
 const ids = (s: ReturnType<typeof buildLotStrip>) => s?.lots.map((l) => l.id);
 
 describe("buildLotStrip", () => {
-  it("shows four lots on a row card", () => {
+  it("shows four lots on a card", () => {
     const lots = [1, 2, 3, 4].map((n) => lot(n, { categoryId: `d${n}` }));
     expect(ids(buildLotStrip(input(lots)))).toHaveLength(4);
   });
@@ -134,18 +133,9 @@ describe("buildLotStrip", () => {
     expect(buildLotStrip(input(lots))).toBeNull();
   });
 
-  it("adds a +N tile for the lots beyond the four on a row card", () => {
+  it("adds a +N tile for the lots beyond the four on a card", () => {
     const lots = [1, 2, 3, 4, 5].map((n) => lot(n, { categoryId: `d${n}` }));
     expect(buildLotStrip(input(lots, { lotCount: 30 }))?.moreCount).toBe(26);
     expect(buildLotStrip(input(lots.slice(0, 4), { lotCount: 4 }))?.moreCount).toBe(0);
-  });
-
-  it("shows five on a feature card and no tile", () => {
-    const lots = [1, 2, 3, 4, 5, 6].map((n) => lot(n, { categoryId: `d${n}` }));
-    const strip = buildLotStrip(input(lots, { layout: "feature", lotCount: 30 }));
-    expect(strip?.lots).toHaveLength(5);
-    expect(strip?.moreCount).toBe(0);
-    const four = buildLotStrip(input(lots.slice(0, 4), { layout: "feature" }));
-    expect(four?.lots).toHaveLength(4);
   });
 });

@@ -38,7 +38,6 @@ const SOLD = { status: "ended" as const, winnerId: "u1" };
 describe("hangKind", () => {
   it.each([
     ["live", "inSale"],
-    ["upcoming", "inSale"],
     ["justEnded", "recentlySold"],
     ["recentResults", "recentlySold"],
     ["betweenSeasons", "recentlySold"],
@@ -73,14 +72,6 @@ describe("in this sale", () => {
       seeAll: { label: "See all 8 lots" },
     });
     expect(hang?.works).toHaveLength(8);
-  });
-
-  it("offers a preview of an upcoming sale", () => {
-    const entry = saleWith(6, { status: "scheduled" }, { status: "scheduled" });
-    const plan = planHomeHang(state({ state: "upcoming" }), [entry]);
-    const hang = buildHomeHang(plan, plan?.candidates ?? [], NOW);
-    expect(hang?.title).toBe("In this sale");
-    expect(hang?.seeAll.label).toBe("Preview all 6 lots");
   });
 
   it("leads with the lead sale's featured lots in staff order, then its top lots", () => {

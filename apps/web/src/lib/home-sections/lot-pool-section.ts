@@ -1,5 +1,5 @@
 import { type ArtistNames, homeLotCard } from "@/lib/home-sections/lot-card";
-import type { HomeLink, HomeLotRail } from "@/lib/home-sections/types";
+import type { HomeLink, HomeLotPool } from "@/lib/home-sections/types";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import type { LotMediaTreatmentIndex } from "@auction/domain";
 import type { Lot } from "@auction/types";
@@ -12,7 +12,8 @@ export const LIVE_LOTS_HREF = "/sales?tab=live";
 type PoolCopy = {
   heading: string;
   subtitle: string;
-  seeAll: (source: { liveLotCount: number }) => HomeLink;
+  /** The link to more lots, or none. Given the count lazily: only the live section needs it. */
+  seeAll: ((liveLotCount: () => number) => HomeLink) | null;
 };
 
 /** What each lots section says. One table, so the states cannot drift apart. */
@@ -20,15 +21,16 @@ const POOL_COPY: Record<LotPoolKind, PoolCopy> = {
   bidNow: {
     heading: "Bid now",
     subtitle: "From every sale open for bidding, closing soonest first",
-    seeAll: ({ liveLotCount }) => ({
+    seeAll: (liveLotCount) => ({
       href: LIVE_LOTS_HREF,
-      label: `All live lots (${liveLotCount})`,
+      label: `All live lots (${liveLotCount()})`,
     }),
   },
   highlights: {
     heading: "Highlights from coming sales",
-    subtitle: "From every coming sale with its catalogue out, opening soonest first",
-    seeAll: () => ({ href: "/sales", label: "Auction calendar" }),
+    subtitle: "From the next sales, opening soonest first",
+    // The Coming up section below already links to the auction calendar.
+    seeAll: null,
   },
 };
 
@@ -44,8 +46,8 @@ export function buildLotPoolSection(input: {
   liveSaleIds: readonly string[];
   artistNames: ArtistNames;
   now: Date;
-  treatments?: LotMediaTreatmentIndex;
-}): HomeLotRail | null {
+  treatments: LotMediaTreatmentIndex;
+}): HomeLotPool | null {
   if (input.lots.length === 0) return null;
   const saleOf = (lot: Lot) => input.rows.find((row) => row.sale.id === lot.saleId)?.sale ?? null;
   const cardOf = (lot: Lot) => {
@@ -53,15 +55,19 @@ export function buildLotPoolSection(input: {
     const card = homeLotCard(lot, sale, input.artistNames, input.now, input.treatments);
     return sale ? { ...card, saleTitle: sale.title } : card;
   };
-  const liveLotCount = input.liveSaleIds.reduce(
-    (total, id) => total + (input.rows.find((row) => row.sale.id === id)?.lotCount ?? 0),
-    0,
-  );
+  const liveLotCount = () =>
+    Math.max(
+      input.lots.length,
+      input.liveSaleIds.reduce(
+        (total, id) => total + (input.rows.find((row) => row.sale.id === id)?.lotCount ?? 0),
+        0,
+      ),
+    );
   const copy = POOL_COPY[input.kind];
   return {
     heading: copy.heading,
     subtitle: copy.subtitle,
-    seeAll: copy.seeAll({ liveLotCount: Math.max(liveLotCount, input.lots.length) }),
+    ...(copy.seeAll ? { seeAll: copy.seeAll(liveLotCount) } : {}),
     lots: input.lots.map(cardOf),
   };
 }

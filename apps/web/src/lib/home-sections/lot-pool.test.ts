@@ -100,6 +100,28 @@ describe("pickLotPool", () => {
     expect(Object.values(bySale(ids)).every((n) => n <= 3)).toBe(true);
   });
 
+  it("shares the eight evenly between two departments once the cap gives way", () => {
+    const sale = saleWith("a", 20, (i) => (i < 10 ? "art" : "watches"));
+    const ids = pick([sale]);
+    const departments = sale.lots.filter((lot) => ids.includes(lot.id)).map(departmentOf);
+    expect(departments.filter((d) => d === "art")).toHaveLength(4);
+    expect(departments.filter((d) => d === "watches")).toHaveLength(4);
+  });
+
+  it("shows the live lots of an ATG-run sale, which stay drafts on LAX", () => {
+    const sale = saleWith("atg", 4, "art", {
+      status: "active",
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+    });
+    const lots = sale.lots.map((lot) => ({
+      ...lot,
+      status: "draft" as const,
+      atgSaleState: "live" as const,
+    }));
+    expect(pick([{ ...sale, lots }])).toHaveLength(4);
+  });
+
   it("lets the cap yield when one department is all that is left, so a row is not cut short", () => {
     expect(pick([saleWith("a", 6, "art"), saleWith("b", 7, "art")])).toHaveLength(8);
   });

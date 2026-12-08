@@ -307,7 +307,7 @@ describe("buildHomeSections: Coming up strips", () => {
         marketingDetails: { estimate: { low, high: "99999", currency: "GBP" } },
       });
     // Three paintings whose first category is a style, then lower-ranked lots of other departments.
-    // One coming-up sale is a feature card, so five pictures show: the third painting must not.
+    // A calendar row shows four pictures: the third painting must not be one of them.
     const lots = [
       lot(1, ["id-impressionism", "id-paintings"], "9000"),
       lot(2, ["id-old-masters", "id-paintings"], "8000"),
@@ -324,7 +324,7 @@ describe("buildHomeSections: Coming up strips", () => {
       ),
     });
     const strip = buildHomeSections(input).comingUp?.rows[0]?.strip;
-    expect(strip?.lots.map((l) => l.id)).toEqual(["next1", "next2", "next4", "next5", "next6"]);
+    expect(strip?.lots.map((l) => l.id)).toEqual(["next1", "next2", "next4", "next5"]);
   });
 });
 

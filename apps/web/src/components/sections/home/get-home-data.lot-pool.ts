@@ -1,6 +1,7 @@
 import type { HangSale } from "@/lib/hang/home-hang";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import { liveNowShows } from "@/lib/home-sections/live-now";
+import type { HomeStateResult } from "@auction/domain";
 import { allocateHomeLots } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 
@@ -126,7 +127,8 @@ export function planComingUpStripReads(
 
 /**
  * The sales the lots section draws from, in the order it takes from them: live sales by soonest
- * close, or coming sales by soonest opening. Empty when the state has no lots section.
+ * close, or coming sales by soonest opening. Empty when the state has no lots section. Only the
+ * first few are read (`lotPool.sales`): each is one more lot read, and eight lots need no more.
  */
 export function lotPoolSaleIds(state: {
   sections: readonly string[];
@@ -145,7 +147,7 @@ export function lotPoolSaleIds(state: {
  * that is not drawn holds no lots back from the page.
  */
 export function hangIsDrawn(
-  state: { state: string; liveSaleIds: readonly string[] },
+  state: Pick<HomeStateResult, "state" | "liveSaleIds">,
   loaded: readonly HangSale[],
 ): boolean {
   return state.state !== "upcoming" && !liveNowShows(state, loaded);

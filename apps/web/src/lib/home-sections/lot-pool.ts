@@ -16,21 +16,31 @@ export type LotPoolInput = {
 
 /**
  * Takes one lot from each queue in turn, round after round, until `limit` lots are taken or the
- * queues are empty. `capped` says a lot's department already has its share: such a lot is passed
- * over while any queue still holds a lot of another department, and taken in turn once none does.
+ * queues are empty. A lot whose department already has `perDepartment` lots is passed over while
+ * any queue still holds a lot of a department under its share. Once none does, the cap gives way
+ * and each turn takes the lot from the department with the fewest lots so far, so two
+ * departments left over share the rest evenly.
  */
 function takeInTurn(
   queues: Lot[][],
   limit: number,
-  capped: (lot: Lot, taken: readonly Lot[]) => boolean,
+  perDepartment: number,
+  departmentOf: (lot: Lot) => string,
 ): Lot[] {
   const taken: Lot[] = [];
-  const free = (lot: Lot) => !capped(lot, taken);
+  const takenFrom = (lot: Lot) =>
+    taken.filter((other) => departmentOf(other) === departmentOf(lot)).length;
+  const underShare = (lot: Lot) => takenFrom(lot) < perDepartment;
+  const fewestSoFar = (queue: readonly Lot[]) =>
+    queue.reduce(
+      (best, lot, index) => (takenFrom(lot) < takenFrom(queue[best] as Lot) ? index : best),
+      0,
+    );
   while (taken.length < limit && queues.some((queue) => queue.length > 0)) {
     for (const queue of queues) {
       if (taken.length >= limit) break;
-      const othersHaveFree = queues.some((other) => other.some(free));
-      const index = othersHaveFree ? queue.findIndex(free) : 0;
+      const someoneUnderShare = queues.some((other) => other.some(underShare));
+      const index = someoneUnderShare ? queue.findIndex(underShare) : fewestSoFar(queue);
       const [lot] = index < 0 ? [] : queue.splice(index, 1);
       if (lot) taken.push(lot);
     }
@@ -52,12 +62,7 @@ export function pickLotPool({ sales, claimed, departmentOf }: LotPoolInput): Lot
       sale.featuredLotIds ?? [],
     ),
   );
-  const taken = takeInTurn(
-    queues,
-    max,
-    (lot, chosen) =>
-      chosen.filter((other) => departmentOf(other) === departmentOf(lot)).length >= perDepartment,
-  );
+  const taken = takeInTurn(queues, max, perDepartment, departmentOf);
   const whole = Math.floor(taken.length / row) * row;
   return whole >= min ? taken.slice(0, whole) : [];
 }

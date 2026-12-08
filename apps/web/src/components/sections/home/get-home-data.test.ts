@@ -249,14 +249,22 @@ describe("getHomeData lots section", () => {
     coverLots = [];
   });
 
-  it("two live sales (6 and 7 lots): no hang, eight lots from both sales, each lot once", async () => {
+  it("two live sales (6 and 7 lots), three coming: no hang, eight lots from both, strips kept", async () => {
     serve(
       [
         liveRow("lead", "2026-11-25T12:00:00.000Z", 6),
         liveRow("other", "2026-11-26T12:00:00.000Z", 7),
-        comingRow("next", "2026-12-24T10:00:00.000Z", 6),
+        comingRow("n1", "2026-12-24T10:00:00.000Z", 6),
+        comingRow("n2", "2027-01-25T10:00:00.000Z", 7),
+        comingRow("n3", "2027-02-25T10:00:00.000Z", 8),
       ],
-      { lead: openLots("lead", 6), other: openLots("other", 7), next: openLots("next", 6) },
+      {
+        lead: openLots("lead", 6),
+        other: openLots("other", 7),
+        n1: openLots("n1", 6),
+        n2: openLots("n2", 7),
+        n3: openLots("n3", 8),
+      },
     );
     const data = await getHomeData();
     expect(data.liveNow?.cards).toHaveLength(2);
@@ -270,6 +278,10 @@ describe("getHomeData lots section", () => {
       href: "/sales?tab=live",
       label: "All live lots (13)",
     });
+    // The coming sales are untouched: each row keeps its strip.
+    const rows = data.sections.comingUp?.rows ?? [];
+    expect(rows).toHaveLength(3);
+    expect(rows.every((row) => (row.strip?.lots.length ?? 0) >= 4)).toBe(true);
     expectEachLotOnce(data);
   });
 
@@ -287,19 +299,36 @@ describe("getHomeData lots section", () => {
     expect(section).toHaveLength(8);
     expect(new Set(section.map((id) => id.split("-")[0]))).toEqual(new Set(["a", "b", "c"]));
     expect(section[0]?.startsWith("a")).toBe(true);
-    expect(data.sections.bidNow?.seeAll.label).toBe("All live lots (120)");
+    expect(data.sections.bidNow?.seeAll?.label).toBe("All live lots (120)");
     expectEachLotOnce(data);
   });
 
-  it("one large live sale: the hang takes its dozen, then eight more", async () => {
-    serve([liveRow("atg", "2026-11-25T12:00:00.000Z", 200, { sellingPlatform: "atg" })], {
-      atg: openLots("atg", 100),
-    });
+  it("one ATG-run sale of 200 lots: the hang takes twelve, then eight more", async () => {
+    // An ATG-run sale is a LAX draft: its lots are drafts too, tagged with ATG's state.
+    const atgLots = openLots("atg", 100).map((lot) => ({
+      ...lot,
+      status: "draft" as const,
+      atgSaleState: "live" as const,
+    }));
+    serve(
+      [
+        liveRow("atg", "2026-11-25T12:00:00.000Z", 200, {
+          status: "draft",
+          sellingPlatform: "atg",
+          atgDistribution: "public_marketplace",
+        }),
+      ],
+      { atg: atgLots },
+    );
     const data = await getHomeData();
+    expect(data.homeState.state).toBe("live");
     const { hang, section } = pageIds(data);
-    expect(hang.length).toBeGreaterThanOrEqual(10);
-    expect(hang.length).toBeLessThanOrEqual(12);
+    expect(hang).toHaveLength(12);
     expect(section).toHaveLength(8);
+    // Bidding is on LAX Auctions: the cards carry no ticking clock.
+    expect(
+      data.sections.bidNow?.lots.every((lot) => lot.atgSaleState === "live" && !lot.watchable),
+    ).toBe(true);
     expectEachLotOnce(data);
   });
 
@@ -336,6 +365,8 @@ describe("getHomeData lots section", () => {
     expect(section.slice(0, 2)).toEqual(["x-1", "y-0"]);
     expect(section.filter((id) => id.startsWith("x"))).toHaveLength(4);
     expect(data.sections.highlights?.heading).toBe("Highlights from coming sales");
+    expect(data.sections.highlights?.subtitle).toBe("From the next sales, opening soonest first");
+    expect(data.sections.highlights?.seeAll).toBeUndefined();
     // Under four lots are left for each sale's strip, so the rows show without one.
     expect(strips).toEqual([]);
     expectEachLotOnce(data);
@@ -357,6 +388,65 @@ describe("getHomeData lots section", () => {
     );
     const data = await getHomeData();
     expect(data.sections.highlights).toBeUndefined();
+    expect(pageIds(data).strips).toEqual([]);
+  });
+
+  it("just ended with two coming sales: the results hang, then eight highlights", async () => {
+    const endedAt = "2026-11-24T02:00:00.000Z";
+    const ended: SaleListRow = {
+      ...saleListRow(
+        hangSale({
+          id: "done",
+          title: "done",
+          status: "ended",
+          startTime: new Date("2026-11-22T12:00:00.000Z"),
+          endTime: new Date(endedAt),
+        }),
+        [],
+        10,
+      ),
+      resultsSummary: {
+        state: "final",
+        lotCount: 10,
+        soldCount: 10,
+        currency: "GBP",
+        totalWithPremium: "100000.00",
+        topLot: null,
+        topLots: [],
+        soldAtLaxAuctions: false,
+        endedAt,
+      },
+    };
+    const sold: Lot[] = Array.from({ length: 10 }, (_, i) =>
+      hangLot({
+        id: `done-${i}`,
+        saleId: "done",
+        status: "ended",
+        hasWinner: true,
+        currentPrice: String(1000 + i),
+        images: [`/done-${i}.jpg`],
+        imageAssets: [{ src: `/done-${i}.jpg`, width: 1200, height: 1600 }],
+        categoryId: "id-paintings",
+        categoryIds: ["id-paintings"],
+      }),
+    );
+    const coming = [
+      comingRow("x", "2026-12-24T10:00:00.000Z", 6),
+      comingRow("y", "2027-01-25T10:00:00.000Z", 6),
+    ];
+    const lots: Record<string, Lot[]> = { done: sold, x: openLots("x", 6), y: openLots("y", 6) };
+    fetchHomeSales
+      .mockReset()
+      .mockImplementation(async (q) => (q.status === "ended" ? [ended] : coming));
+    fetchHomeLots.mockReset().mockImplementation(async (q) => lots[q.saleId ?? ""] ?? []);
+    coverLots = sold.slice(0, 1);
+    const data = await getHomeData();
+    expect(data.homeState.state).toBe("justEnded");
+    expect(data.hang?.kind).toBe("recentlySold");
+    const { section } = pageIds(data);
+    expect(section).toHaveLength(8);
+    expect(data.sections.highlights?.lots.every((lot) => /^[xy]-/.test(lot.id))).toBe(true);
+    expectEachLotOnce(data);
   });
 
   it("mixed departments: at most three of one in the eight", async () => {

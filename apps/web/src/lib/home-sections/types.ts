@@ -38,6 +38,9 @@ export type HomeLotCard = {
   line: LotCardLineModel;
 };
 
+/** The lots section drawn from several sales; its link to more is optional. */
+export type HomeLotPool = Omit<HomeLotRail, "seeAll"> & { seeAll?: HomeLink };
+
 export type HomeLotRail = {
   heading: string;
   subtitle: string;
@@ -48,7 +51,7 @@ export type HomeLotRail = {
 /** A sale's staff-chosen cover as a card shows it: the file and the point that stays in frame. */
 export type HomeCardImage = { src: string; alt: string; focal: { x: number; y: number } };
 
-/** The line under the date: static text, counting every second in the final hour. */
+/** What the date block does not say: how long to go; counts every second in the final hour. */
 export type HomeComingUpTime = { text: string; tick?: { endsAt: string; template: string } };
 
 /** One lot picture in a card's preview strip. */
@@ -63,35 +66,29 @@ export type HomeStripLot = {
 /** A sale card's lot preview strip (spec H6): the pictures, and how many more lots there are. */
 export type HomeLotStrip = { lots: HomeStripLot[]; moreCount: number };
 
+/** One sale in the Coming up calendar. */
 export type HomeComingUpRow = {
   id: string;
   href: string;
-  /** "10 Nov", or "Mar 2027" for a sale that is far off. */
+  /** "24 Dec": the day and month, always. */
   dateMain: string;
-  /** "Tue · 18:00 GMT", or "Opens Tue 9 Mar". */
+  /** "Thu · 10:00 GMT", with the year after it ("Mon · 10:00 GMT · 2027") when it is not this year. */
   dateSub: string;
+  /** The start as an ISO instant, for the date's `<time>`. */
+  startsAt: string;
   title: string;
   /** "In the room, London · 6 lots". */
   meta: string;
-  /** How the sale is held: "Online", "In the room, London". */
-  typeLabel: string;
-  /** "6 lots"; null while the catalogue is empty. */
-  lotsLabel: string | null;
-  /** The sale's cover; null when staff set none, and the card then stands on plain surface. */
-  image: HomeCardImage | null;
-  /** "Opens Tue 10 Nov, 18:00 GMT · in 2 days"; null when the sale has no start. */
+  /** How long to go: nothing beyond a week; days and hours within it; seconds in the final hour. */
   time: HomeComingUpTime | null;
-  action: HomeLink;
+  /** Where "Consign a work" leads, for a sale with no lots yet and a consignment deadline ahead. */
+  consign: HomeLink | null;
   /** A few of the sale's lots; null unless the catalogue is out and enough lots have a photo. */
   strip?: HomeLotStrip | null;
 };
 
-/** One sale is a wide feature card; two or three are a row of cards. */
-export type HomeComingUpLayout = "feature" | "row";
-
 export type HomeComingUp = {
   rows: HomeComingUpRow[];
-  layout: HomeComingUpLayout;
   seeAll: HomeLink;
 };
 
@@ -148,8 +145,8 @@ export type HomeAlertThumbnail = { src: string };
 export type HomeAlerts = { thumbnails: HomeAlertThumbnail[] };
 
 export type HomeSections = {
-  bidNow?: HomeLotRail;
-  highlights?: HomeLotRail;
+  bidNow?: HomeLotPool;
+  highlights?: HomeLotPool;
   /** Where the "For you" row sits: it draws itself, so there is nothing to carry. */
   forYou?: true;
   topLotsOfSale?: HomeLotRail;
