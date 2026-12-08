@@ -53,10 +53,13 @@ export class FakeStripe {
   delayMs = 0;
   /** While set, a create request is held in flight: Stripe has not made the transfer yet. */
   gate: Promise<void> | null = null;
+  /** While set, a charge lookup is held: the send is still planning, nothing is written yet. */
+  planGate: Promise<void> | null = null;
 
   readonly client = {
     charges: {
       retrieve: async (id: string) => {
+        if (this.planGate) await this.planGate;
         const charge = this.charges.get(id);
         if (!charge) {
           throw new Stripe.errors.StripeInvalidRequestError({

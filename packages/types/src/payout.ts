@@ -13,6 +13,11 @@ export const payoutStatuses = [
 ] as const;
 export type PayoutStatus = (typeof payoutStatuses)[number];
 
+/** Whether a value read from outside (a URL, an API body) is one of the payout statuses. */
+export function isPayoutStatus(value: unknown): value is PayoutStatus {
+  return typeof value === "string" && (payoutStatuses as readonly string[]).includes(value);
+}
+
 /** Payout Line Kind */
 export const payoutLineKinds = [
   "sale",
@@ -60,6 +65,27 @@ export type Payout = {
   /** populated when PDF generation fails after max retries. */
   statementGenerationError: string | null;
   createdAt: Date;
+  /**
+   * When a transfer on a `sending` payout had been unknown for a day and the reconcile marked the
+   * payout for staff; `null` when nothing is flagged. Only ever set while the status is `sending`.
+   * It is not a stalled send: it means a transfer may exist at Stripe that nobody has confirmed.
+   */
+  sendNeedsAttentionAt?: Date | null;
+  /**
+   * List reads only: a non-legacy line transfer of the payout is pending or of unknown outcome, so
+   * a retry must wait for Stripe's answer.
+   */
+  sendWaitingOnStripe?: boolean;
+  /**
+   * List reads only: the payout is `sending` and its send is not moving (nothing has touched it for
+   * 15 minutes; a requeue by the sweep counts as activity), so staff may start it again.
+   */
+  sendStalled?: boolean;
+  /**
+   * List reads only: the pence of the payout's net that no live Stripe transfer covers, which is
+   * what a retry would send (the retry works it out again under the payout's lock).
+   */
+  sendUnsentMinor?: number;
   /** The seller's display name; filled by list reads, so a list never looks it up per row. */
   legalEntityName?: string | null;
   /**

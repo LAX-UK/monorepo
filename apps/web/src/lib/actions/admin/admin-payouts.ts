@@ -216,10 +216,11 @@ export async function adminRetryPayoutTransferResultAction(
       body: JSON.stringify({ confirmed: true, reason }),
     });
     if (res.status === 409) {
-      const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+      const body = (await res.json().catch(() => ({}))) as { error?: unknown; message?: unknown };
       const reason = typeof body.error === "string" ? body.error : "";
+      const message = typeof body.message === "string" && body.message ? body.message : "";
       return actionFailure(
-        RETRY_REFUSALS[reason] ?? "The transfer could not be retried.",
+        RETRY_REFUSALS[reason] ?? (message || "The transfer could not be retried."),
         undefined,
         409,
       );

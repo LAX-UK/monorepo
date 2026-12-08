@@ -22,6 +22,8 @@ export type AdminPayoutListSummary = {
   reversed: number;
   clawbackPending: number;
   transferBlocked: number;
+  /** Sending payouts flagged because a transfer has been unknown for a day. */
+  needsAttention: number;
   totalNet: string;
   readiness: {
     inFlightCount: number;
@@ -40,6 +42,8 @@ export type AdminPayoutsPageParams = {
   offset: number;
   status?: PayoutStatus;
   legalEntityId?: string;
+  /** Only sending payouts the reconcile flagged (a transfer unknown for a day). */
+  needsAttention?: boolean;
   /** A payout reference (PO-YYYY-XXXXXXXX), the start of a payout id, or a seller name. */
   search?: string;
 };
@@ -79,6 +83,7 @@ const EMPTY_SUMMARY: AdminPayoutListSummary = {
   reversed: 0,
   clawbackPending: 0,
   transferBlocked: 0,
+  needsAttention: 0,
   totalNet: "0",
   readiness: {
     inFlightCount: 0,
@@ -113,6 +118,8 @@ const summarySchema = z.object({
   clawbackPending: z.coerce.number(),
   /** Absent from an API that predates the blocked status. */
   transferBlocked: z.coerce.number().optional().default(0),
+  /** Absent from an API that predates the flag. */
+  needsAttention: z.coerce.number().optional().default(0),
   totalNet: z.coerce.string(),
   readiness: readinessSchema,
 });
@@ -124,6 +131,7 @@ export function buildAdminPayoutsSearchParams(params: AdminPayoutsPageParams): U
   });
   if (params.status) qs.set("status", params.status);
   if (params.legalEntityId) qs.set("legalEntityId", params.legalEntityId);
+  if (params.needsAttention) qs.set("needsAttention", "true");
   if (params.search) qs.set("search", params.search);
   return qs;
 }

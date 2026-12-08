@@ -1,6 +1,7 @@
 "use client";
 
 import { PayoutFailureReason } from "@/components/admin/payouts/payout-failure-reason";
+import { PayoutNeedsAttentionBadge } from "@/components/admin/payouts/payout-needs-attention-badge";
 import {
   SendNowButton,
   SendNowClosedNotice,
@@ -88,12 +89,15 @@ export function PayoutQuickView({
       title={row ? `Payout for ${row.period}` : "Payout"}
       status={
         row ? (
-          <StatusBadge
-            tone={row.statusPresentation.tone}
-            live={row.statusPresentation.live ?? false}
-          >
-            {row.statusPresentation.label}
-          </StatusBadge>
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <StatusBadge
+              tone={row.statusPresentation.tone}
+              live={row.statusPresentation.live ?? false}
+            >
+              {row.statusPresentation.label}
+            </StatusBadge>
+            <PayoutNeedsAttentionBadge row={row} />
+          </span>
         ) : null
       }
       summary={
@@ -174,7 +178,7 @@ export function PayoutQuickView({
             ) : null}
             {canProcess && row.canRetryTransfer ? (
               <StaffButton variant="primary" onClick={() => onRetryTransfer(row)}>
-                Retry transfer
+                Retry unsent
               </StaffButton>
             ) : null}
             {sendNow ? (
@@ -224,6 +228,17 @@ export function PayoutQuickView({
               No transfer will be sent. Check the transfers in Stripe, then adopt the one that pays
               this seller or release the payout for a retry. See the runbook "Payout transfer
               blocked".
+            </Notice>
+          ) : null}
+          {row.needsAttention ? (
+            <Notice tone="warning" title="Outcome unknown" className="mb-4">
+              We couldn&apos;t confirm one transfer with Stripe. We&apos;re checking every few
+              minutes; don&apos;t pay this another way until it&apos;s settled.
+              {row.needsAttentionSince
+                ? ` It has been unknown since ${row.needsAttentionSince}.`
+                : ""}{" "}
+              No further transfer is made for that lot until Stripe confirms it. It cannot be
+              retried.
             </Notice>
           ) : null}
           {row.status === "clawback_pending" ? (

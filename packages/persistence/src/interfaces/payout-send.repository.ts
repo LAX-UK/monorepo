@@ -101,6 +101,12 @@ export interface IPayoutSendRepository {
     olderThan: Date,
     limit: number,
   ): Promise<Array<{ id: string; requeueCount: number; lastActivityAt: Date }>>;
+  /**
+   * Whether the payout is `sending` and its send is not moving: nothing has touched it for
+   * `SEND_STALLED_AFTER_MS` (a fresh requeue counts as activity). The sweep and the staff list read
+   * the same rule.
+   */
+  isSendStalled(payoutId: string): Promise<boolean>;
   /** Notes that the sweep queued the send again (idempotent per call; counts every call). */
   markSendRequeued(payoutId: string): Promise<void>;
   /** Marks that a transfer has been unknown for a day, once, while the payout is `sending`. */

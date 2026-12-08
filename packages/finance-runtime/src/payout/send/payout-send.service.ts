@@ -5,7 +5,6 @@ import {
   type PlanRefusalCode,
   type PlannedTransfer,
   STRIPE_TRANSFER_REQUEST_TIMEOUT_MS,
-  TRANSFER_IN_FLIGHT_MESSAGE,
   type TransferPlan,
   evaluateStripePay,
   extraTransferKey,
@@ -116,6 +115,12 @@ export type SendExecution =
   | { state: "waiting"; reason: string }
   | { state: "not_sending" };
 
+/** A retry of a stuck send never sends while a transfer is pending or unknown: wait for Stripe. */
+const RETRY_WAITING_ON_STRIPE_MESSAGE =
+  "A transfer on this payout is still waiting on Stripe, so nothing was sent. It is checked every few minutes; try again once it is settled.";
+/** A retry of a send a worker may still be running: it must be stalled before staff restart it. */
+const RETRY_SEND_IN_PROGRESS_MESSAGE =
+  "This payout is still being sent. Wait a few minutes; if it hasn't finished by then, try again.";
 const STATE_CHANGED =
   "This payout was sent or changed while you were looking. Refresh and check it.";
 const FIGURES_CHANGED =
@@ -309,8 +314,15 @@ export class PayoutSendService {
     if (ctx.payout.status !== startStatus) {
       return { ok: false, reason: "payout_state_changed", message: STATE_CHANGED };
     }
-    if (startStatus === "sending" && waitingOnAStripeAnswer(ctx.disbursements)) {
-      return { ok: false, reason: "guard_refused", message: TRANSFER_IN_FLIGHT_MESSAGE };
+    if (startStatus === "sending") {
+      // A cheap early refusal before Stripe is asked anything; moveToSending decides it again
+      // under the payout's lock, which is the check that holds.
+      if (waitingOnAStripeAnswer(ctx.disbursements)) {
+        return { ok: false, reason: "guard_refused", message: RETRY_WAITING_ON_STRIPE_MESSAGE };
+      }
+      if (!(await this.deps.sendRepo.isSendStalled(ctx.payout.id))) {
+        return { ok: false, reason: "guard_refused", message: RETRY_SEND_IN_PROGRESS_MESSAGE };
+      }
     }
     if (
       input.expectedNetAmount !== undefined &&
@@ -394,6 +406,18 @@ export class PayoutSendService {
       }
       const freeze = await r.findPayoutFreezeFacts(locked.id);
       const rows = await s.listStripeDisbursements(locked.id);
+      // A send already `sending` is restarted only when it has stalled and nothing is waiting on
+      // Stripe. Read under the lock, so a worker's transfer written a moment ago, or a press that
+      // just restarted the send (which makes it fresh again), is seen: two presses at once give one
+      // accepted and one refused.
+      if (startStatus === "sending") {
+        if (waitingOnAStripeAnswer(rows)) {
+          return { ok: false, reason: "guard_refused", message: RETRY_WAITING_ON_STRIPE_MESSAGE };
+        }
+        if (!(await s.isSendStalled(locked.id))) {
+          return { ok: false, reason: "guard_refused", message: RETRY_SEND_IN_PROGRESS_MESSAGE };
+        }
+      }
       const guard = evaluateStripePay({
         // A send being retried is judged as the failed payout it would otherwise be: the guard still
         // refuses it while any transfer is pending or unknown.
@@ -410,7 +434,15 @@ export class PayoutSendService {
         outsideStripeApproved: freeze?.outsideStripeApproved ?? false,
       });
       if (!guard.ok) {
-        return { ok: false, reason: "guard_refused", message: guard.refusal.message };
+        // The guard words a transfer in flight for a payout being paid; a restart says what to do.
+        const waiting =
+          startStatus === "sending" &&
+          (guard.refusal.code === "outcome_unknown" || guard.refusal.code === "transfer_in_flight");
+        return {
+          ok: false,
+          reason: "guard_refused",
+          message: waiting ? RETRY_WAITING_ON_STRIPE_MESSAGE : guard.refusal.message,
+        };
       }
       const moved = await r.updateStatusIfCurrent(locked.id, startStatus, {
         status: "sending",
@@ -433,6 +465,7 @@ export class PayoutSendService {
           netAmount: moved.netAmount,
           currency: moved.currency,
           retry: input.retry,
+          ...(startStatus === "sending" ? { restartedSend: true } : {}),
           ...(input.note ? { note: input.note } : {}),
         },
         actorUserId: input.actorUserId,

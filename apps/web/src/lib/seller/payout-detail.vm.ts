@@ -9,8 +9,7 @@ import {
   payoutLineLabel,
   payoutLineNoteVisible,
 } from "@auction/domain";
-import type { PayoutStatus } from "@auction/types";
-import { payoutStatuses } from "@auction/types";
+import { type PayoutStatus, isPayoutStatus } from "@auction/types";
 import {
   SELLER_COMMISSION_COPY,
   type SellerSaleFiguresVm,
@@ -151,10 +150,6 @@ export function payoutLinesVm(
     },
     notes,
   };
-}
-
-function isPayoutStatus(status: string): status is PayoutStatus {
-  return (payoutStatuses as readonly string[]).includes(status);
 }
 
 /** One payout as its page reads: the amount, where it is, and each lot with its split. */

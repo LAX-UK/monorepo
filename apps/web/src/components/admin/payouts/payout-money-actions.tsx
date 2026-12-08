@@ -113,7 +113,7 @@ export function usePayoutMoneyActions({
       if (canProcess && payout.canRetryTransfer) {
         actions.push({
           id: "retry",
-          label: "Retry transfer",
+          label: "Retry unsent",
           onSelect: () => open("retry", payout),
         });
       }
@@ -301,11 +301,15 @@ export function usePayoutMoneyActions({
         }}
         title={
           pending
-            ? `Retry the ${pending.payout.net} transfer to ${pending.payout.seller}?`
-            : "Retry transfer"
+            ? `Retry ${pending.payout.retryAmount} to ${pending.payout.seller}?`
+            : "Retry unsent"
         }
-        description="Sends the Stripe transfer again. If Stripe accepts it the payout moves to in transit; if not, it stays failed with the new reason. Retrying the same failure twice cannot send the money twice."
-        confirmLabel={pending ? `Retry ${pending.payout.net} transfer` : "Retry transfer"}
+        description={
+          pending?.payout.status === "sending"
+            ? "This send has stopped moving. It sends again only the lines that have no transfer at Stripe; a line already sent is never sent twice. It is refused if a transfer is still waiting on Stripe, or if the send has started moving again."
+            : "Sends the transfers that have not gone out. A line that already has a transfer at Stripe is never sent twice. If Stripe accepts them the payout moves to in transit; if not, it stays failed with the new reason."
+        }
+        confirmLabel={pending ? `Retry ${pending.payout.retryAmount}` : "Retry unsent"}
         loading={busy}
         reason={{
           label: "Reason for the retry",
@@ -317,8 +321,8 @@ export function usePayoutMoneyActions({
           const { payout, idempotencyKey } = pending;
           run(
             () => adminRetryPayoutTransferResultAction(payout.id, { reason, idempotencyKey }),
-            `retry the ${payout.net} transfer to ${payout.seller}`,
-            `Sent the ${payout.net} transfer to ${payout.seller} again`,
+            `retry the ${payout.retryAmount} unsent to ${payout.seller}`,
+            `Retry of ${payout.retryAmount} to ${payout.seller} started`,
           );
         }}
       >

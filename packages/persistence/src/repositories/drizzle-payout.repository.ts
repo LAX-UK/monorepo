@@ -56,6 +56,11 @@ import type {
 } from "../interfaces/payout.repository.js";
 import { queryCreatedAtDailyCounts } from "./created-at-daily-count.query.js";
 import { SETTLED_OUTSIDE_EVENT } from "./drizzle-staff-seller-proceeds.reader.js";
+import {
+  sendStalledSql,
+  sendUnsentMinorSql,
+  sendWaitingOnStripeSql,
+} from "./payout-send-activity.sql.js";
 import { SALE_LINE_TERMS_COLUMNS, saleLinePaymentFacts } from "./sale-line-facts.js";
 import { sellerTermsSnapshotFromRow } from "./seller-terms-row.js";
 
@@ -100,6 +105,7 @@ function rowToPayout(row: PayoutRow): Payout {
     statementUrl: row.statementUrl ?? null,
     statementGenerationError: row.statementGenerationError ?? null,
     createdAt: row.createdAt,
+    sendNeedsAttentionAt: row.sendNeedsAttentionAt ?? null,
     sellerTermsTotals: sellerTermsTotalsOf(row),
   };
 }
@@ -323,6 +329,9 @@ function listWhere(filter: Omit<ListPayoutsFilter, "limit" | "offset">): SQL | u
   const conditions = [
     filter.legalEntityId ? eq(payout.legalEntityId, filter.legalEntityId) : undefined,
     filter.status ? eq(payout.status, filter.status) : undefined,
+    filter.needsAttention
+      ? sql`${payout.status} = 'sending' AND ${payout.sendNeedsAttentionAt} IS NOT NULL`
+      : undefined,
     searchCondition,
   ].filter((c): c is NonNullable<typeof c> => c !== undefined);
   return conditions.length > 0 ? and(...conditions) : undefined;
@@ -494,8 +503,15 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     const offset = filter.offset ?? 0;
 
     // The seller's name comes with the row, so a list page never looks sellers up one by one.
+    const payoutRef = sql`"payout"`;
     const base = this.db
-      .select({ payout, legalEntityName: legalEntity.displayName })
+      .select({
+        payout,
+        legalEntityName: legalEntity.displayName,
+        waitingOnStripe: sql<boolean>`${sendWaitingOnStripeSql(payoutRef)}`,
+        stalled: sql<boolean>`${sendStalledSql(payoutRef)}`,
+        unsentMinor: sql<number>`${sendUnsentMinorSql(payoutRef)}`,
+      })
       .from(payout)
       .leftJoin(legalEntity, eq(legalEntity.id, payout.legalEntityId));
     const rows = await (where ? base.where(where) : base)
@@ -505,6 +521,9 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     return rows.map((row) => ({
       ...rowToPayout(row.payout),
       legalEntityName: row.legalEntityName?.trim() || null,
+      sendWaitingOnStripe: row.waitingOnStripe === true,
+      sendStalled: row.stalled === true,
+      sendUnsentMinor: Number(row.unsentMinor),
     }));
   }
 
@@ -532,6 +551,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
             reversed: sql<number>`count(*) filter (where ${payout.status} = 'reversed')::int`,
             clawbackPending: sql<number>`count(*) filter (where ${payout.status} = 'clawback_pending')::int`,
             transferBlocked: sql<number>`count(*) filter (where ${payout.status} = 'transfer_blocked')::int`,
+            needsAttention: sql<number>`count(*) filter (where ${payout.status} = 'sending' and ${payout.sendNeedsAttentionAt} is not null)::int`,
             totalNet: sql<string>`coalesce(sum(${payout.netAmount})::text, '0')`,
             inFlightCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'sending', 'in_transit'))::int`,
             missingTransferRefCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'sending', 'in_transit') and (${payout.stripeTransferId} is null or btrim(${payout.stripeTransferId}) = '') and not exists (select 1 from payout_disbursement d where d.payout_id = ${payout.id} and d.method = 'stripe' and not d.legacy))::int`,
@@ -554,6 +574,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
             reversed: sql<number>`count(*) filter (where ${payout.status} = 'reversed')::int`,
             clawbackPending: sql<number>`count(*) filter (where ${payout.status} = 'clawback_pending')::int`,
             transferBlocked: sql<number>`count(*) filter (where ${payout.status} = 'transfer_blocked')::int`,
+            needsAttention: sql<number>`count(*) filter (where ${payout.status} = 'sending' and ${payout.sendNeedsAttentionAt} is not null)::int`,
             totalNet: sql<string>`coalesce(sum(${payout.netAmount})::text, '0')`,
             inFlightCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'sending', 'in_transit'))::int`,
             missingTransferRefCount: sql<number>`count(*) filter (where ${payout.status} in ('scheduled', 'sending', 'in_transit') and (${payout.stripeTransferId} is null or btrim(${payout.stripeTransferId}) = '') and not exists (select 1 from payout_disbursement d where d.payout_id = ${payout.id} and d.method = 'stripe' and not d.legacy))::int`,
@@ -575,6 +596,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       reversed: 0,
       clawbackPending: 0,
       transferBlocked: 0,
+      needsAttention: 0,
       totalNet: "0",
       inFlightCount: 0,
       missingTransferRefCount: 0,
@@ -595,6 +617,7 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
       reversed: stats.reversed,
       clawbackPending: stats.clawbackPending,
       transferBlocked: stats.transferBlocked,
+      needsAttention: stats.needsAttention,
       totalNet: stats.totalNet,
       readiness: {
         inFlightCount: stats.inFlightCount,
