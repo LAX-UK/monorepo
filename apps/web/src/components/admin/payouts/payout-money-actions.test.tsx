@@ -59,7 +59,10 @@ const payout: PayoutsStaffRow = {
   canReverse: false,
   needsAttention: false,
   needsAttentionSince: null,
+  waitingOnStripe: false,
+  stalled: false,
   canRetryTransfer: false,
+  retryAmount: "£4,500.00",
   canResolveBlocked: false,
 };
 
@@ -287,22 +290,22 @@ describe("usePayoutMoneyActions", () => {
 
   it("offers a retry only for a failed payout, and only to someone who can process", () => {
     const { unmount } = render(<Harness row={payout} />);
-    expect(screen.queryByRole("button", { name: "Retry transfer" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry unsent" })).not.toBeInTheDocument();
     unmount();
     const failed = render(<Harness row={failedPayout} canProcess={false} />);
-    expect(screen.queryByRole("button", { name: "Retry transfer" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry unsent" })).not.toBeInTheDocument();
     failed.unmount();
     render(<Harness row={failedPayout} />);
-    expect(screen.getByRole("button", { name: "Retry transfer" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Retry unsent" })).toBeEnabled();
   });
 
   it("confirms a retry with the amount, the seller and why it failed", async () => {
     retryAction.mockResolvedValue({ ok: true });
     render(<Harness row={failedPayout} />);
-    fireEvent.click(screen.getByRole("button", { name: "Retry transfer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry unsent" }));
 
     expect(
-      screen.getByRole("heading", { name: "Retry the £4,500.00 transfer to Gallery One?" }),
+      screen.getByRole("heading", { name: "Retry £4,500.00 to Gallery One?" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/account_closed/)).toBeInTheDocument();
     expect(retryAction).not.toHaveBeenCalled();
@@ -310,7 +313,7 @@ describe("usePayoutMoneyActions", () => {
     fireEvent.change(screen.getByLabelText("Reason for the retry"), {
       target: { value: REASON },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Retry £4,500.00 transfer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry £4,500.00" }));
     await waitFor(() =>
       expect(retryAction).toHaveBeenCalledWith(
         "payout_1",
@@ -318,42 +321,45 @@ describe("usePayoutMoneyActions", () => {
       ),
     );
     await waitFor(() =>
-      expect(notifySuccess).toHaveBeenCalledWith(
-        "Sent the £4,500.00 transfer to Gallery One again",
-      ),
+      expect(notifySuccess).toHaveBeenCalledWith("Retry of £4,500.00 to Gallery One started"),
     );
     expect(refresh).toHaveBeenCalled();
   });
 
-  const stuckPayout = {
+  const stalledPayout = {
     ...payout,
     status: "sending" as const,
     statusPresentation: { label: "Sending", tone: "info" as const },
     canMarkPaid: false,
     canAdjust: false,
-    needsAttention: true,
-    needsAttentionSince: "8 Dec 2026",
+    stalled: true,
     canRetryTransfer: true,
+    retryAmount: "£943.00",
   };
 
-  it("offers a retry for a send that needs attention, and says it sends only unpaid lines", () => {
-    render(<Harness row={stuckPayout} />);
-    fireEvent.click(screen.getByRole("button", { name: "Retry transfer" }));
-    expect(screen.getByText(/only the lines not yet paid/)).toBeInTheDocument();
+  it("offers Retry unsent for a stalled send, with the unsent amount, and says it never re-sends a line", () => {
+    render(<Harness row={stalledPayout} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry unsent" }));
+    expect(
+      screen.getByRole("heading", { name: "Retry £943.00 to Gallery One?" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/only the lines that have no transfer at Stripe/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry £943.00" })).toBeInTheDocument();
   });
 
-  it("offers no retry for a send that is still on its way", () => {
-    render(
-      <Harness
-        row={{
-          ...stuckPayout,
-          needsAttention: false,
-          needsAttentionSince: null,
-          canRetryTransfer: false,
-        }}
-      />,
-    );
-    expect(screen.queryByRole("button", { name: "Retry transfer" })).not.toBeInTheDocument();
+  it("offers no retry for a flagged payout or a send that is still on its way", () => {
+    const flagged = {
+      ...stalledPayout,
+      needsAttention: true,
+      needsAttentionSince: "Tue 8 Dec, 10:00 GMT",
+      waitingOnStripe: true,
+      canRetryTransfer: false,
+    };
+    const flaggedView = render(<Harness row={flagged} />);
+    expect(screen.queryByRole("button", { name: "Retry unsent" })).not.toBeInTheDocument();
+    flaggedView.unmount();
+    render(<Harness row={{ ...stalledPayout, stalled: false, canRetryTransfer: false }} />);
+    expect(screen.queryByRole("button", { name: "Retry unsent" })).not.toBeInTheDocument();
   });
 
   it("keeps the dialog open with the reason when the retry is refused", async () => {
@@ -362,16 +368,16 @@ describe("usePayoutMoneyActions", () => {
       error: "The seller's Stripe account cannot receive transfers yet.",
     });
     render(<Harness row={failedPayout} />);
-    fireEvent.click(screen.getByRole("button", { name: "Retry transfer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry unsent" }));
     fireEvent.change(screen.getByLabelText("Reason for the retry"), {
       target: { value: REASON },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Retry £4,500.00 transfer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry £4,500.00" }));
 
     expect(
       await screen.findByText("The seller's Stripe account cannot receive transfers yet."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Retry £4,500.00 transfer" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry £4,500.00" })).toBeInTheDocument();
   });
 
   describe("a blocked payout", () => {

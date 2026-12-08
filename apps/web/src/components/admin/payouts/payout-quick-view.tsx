@@ -178,7 +178,7 @@ export function PayoutQuickView({
             ) : null}
             {canProcess && row.canRetryTransfer ? (
               <StaffButton variant="primary" onClick={() => onRetryTransfer(row)}>
-                Retry transfer
+                Retry unsent
               </StaffButton>
             ) : null}
             {sendNow ? (
@@ -228,6 +228,16 @@ export function PayoutQuickView({
               No transfer will be sent. Check the transfers in Stripe, then adopt the one that pays
               this seller or release the payout for a retry. See the runbook "Payout transfer
               blocked".
+            </Notice>
+          ) : null}
+          {row.needsAttention ? (
+            <Notice tone="warning" title="Outcome unknown" className="mb-4">
+              We couldn&apos;t confirm one transfer with Stripe. We&apos;re checking every few
+              minutes; don&apos;t pay this another way until it&apos;s settled.
+              {row.needsAttentionSince
+                ? ` It has been unknown since ${row.needsAttentionSince}.`
+                : ""}{" "}
+              Nothing more is sent on this payout meanwhile, and it cannot be retried.
             </Notice>
           ) : null}
           {row.status === "clawback_pending" ? (

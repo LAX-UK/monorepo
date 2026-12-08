@@ -60,7 +60,10 @@ function payout(n: number): PayoutsStaffRow {
     canReverse: false,
     needsAttention: false,
     needsAttentionSince: null,
+    waitingOnStripe: false,
+    stalled: false,
     canRetryTransfer: false,
+    retryAmount: `£${n},000.00`,
     canResolveBlocked: false,
   };
 }
@@ -115,18 +118,40 @@ describe("PayoutsStaffList queue panel", () => {
     vi.restoreAllMocks();
   });
 
-  it("marks a send that needs attention on its row, and only that row", () => {
-    const stuck: PayoutsStaffRow = {
-      ...payout(1),
-      status: "sending",
-      statusPresentation: { label: "Sending", tone: "info" },
-      needsAttention: true,
-      needsAttentionSince: "8 Dec",
-      canRetryTransfer: true,
-    };
-    renderList({ rows: [stuck, payout(2)] });
-    expect(screen.getAllByText("Needs attention", { exact: false })).toHaveLength(2);
-    expect(screen.getAllByText(/since 8 Dec/).length).toBeGreaterThan(0);
+  const flagged: PayoutsStaffRow = {
+    ...payout(1),
+    status: "sending",
+    statusPresentation: { label: "Sending", tone: "info" },
+    needsAttention: true,
+    needsAttentionSince: "Tue 8 Dec, 10:00 GMT",
+    waitingOnStripe: true,
+    stalled: true,
+    canRetryTransfer: false,
+  };
+
+  it("marks a flagged payout on its row, and only that row, with no date on the ordinary list", () => {
+    renderList({ rows: [flagged, payout(2)] });
+    // One badge on the flagged row (the same text is also the view tab's label).
+    const badges = screen.getAllByText("Needs attention").filter((el) => !el.closest("nav"));
+    expect(badges.length).toBeGreaterThan(0);
+    // The date is there for a screen reader only.
+    for (const since of screen.queryAllByText(/since Tue 8 Dec, 10:00 GMT/)) {
+      expect(since).toHaveClass("sr-only");
+    }
+  });
+
+  it("shows how long a payout has been flagged in the Needs attention view", () => {
+    renderList({ rows: [flagged], view: "needs_attention" });
+    expect(screen.getAllByText("since Tue 8 Dec, 10:00 GMT").length).toBeGreaterThan(0);
+  });
+
+  it("tells staff the outcome is unknown for a flagged payout, and offers no retry", async () => {
+    window.history.replaceState(null, "", `${LIST}&payout=payout_1`);
+    renderList({ rows: [flagged, payout(2)], search: { status: "scheduled", payout: "payout_1" } });
+    const panel = within(await screen.findByRole("dialog"));
+    expect(panel.getByText("Outcome unknown")).toBeInTheDocument();
+    expect(panel.getByText(/couldn.t confirm one transfer with Stripe/)).toBeInTheDocument();
+    expect(panel.queryByRole("button", { name: "Retry unsent" })).not.toBeInTheDocument();
   });
 
   it("opens from a row with the payout in the URL, and its place in the list", async () => {

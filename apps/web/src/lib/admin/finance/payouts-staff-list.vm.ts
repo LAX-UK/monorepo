@@ -13,6 +13,7 @@ import {
   decodeSort,
   encodeSort,
   formatStaffDate,
+  formatStaffDateTime,
   formatStaffMoney,
   parsePoundsToPence,
 } from "@auction/staff-ui";
@@ -61,28 +62,47 @@ export type PayoutsStaffRow = {
   canAdjust: boolean;
   /** Reversal is a bookkeeping step for payouts that are paid or on their way. */
   canReverse: boolean;
-  /** The send ran out of automatic re-queues: a payout still `sending` that staff must look at. */
+  /**
+   * The reconcile flagged this `sending` payout: a transfer on it has been unknown for a day, so it
+   * may exist at Stripe. Staff wait for it to be settled; Retry is not offered for it.
+   */
   needsAttention: boolean;
-  /** When it was flagged, as staff dates read ("8 Dec 2026"); null when it is not flagged. */
+  /** When it was flagged, as staff dates read ("Tue 8 Dec, 10:00 GMT"); null when not flagged. */
   needsAttentionSince: string | null;
-  /** A failed transfer, or a send flagged "Needs attention", can be sent again. */
+  /** A transfer on a `sending` payout is pending or of unknown outcome: nothing can be retried yet. */
+  waitingOnStripe: boolean;
+  /** The send of a `sending` payout is not moving (queued again by the sweep, or untouched for 15 minutes). */
+  stalled: boolean;
+  /**
+   * Staff may send what has not gone out: a failed payout, or a `sending` one that has stalled with
+   * no transfer waiting on Stripe. The server decides again under the payout's lock.
+   */
   canRetryTransfer: boolean;
+  /** What a retry sends, "£943.00": the net no live transfer covers; the net when it is not known. */
+  retryAmount: string;
   /** A blocked payout waits on staff: adopt the Stripe transfer or release it for a retry. */
   canResolveBlocked: boolean;
 };
 
-/** Only a payout still `sending` can need attention; the flag is cleared when it settles. */
+/** Only a payout still `sending` can be flagged; the flag is cleared when it settles or restarts. */
 export function payoutNeedsAttention(
   row: Pick<AdminPayoutRow, "status" | "sendNeedsAttentionAt">,
 ): boolean {
   return row.status === "sending" && Boolean(row.sendNeedsAttentionAt);
 }
 
-/** A payout can be retried when its transfer failed, or its send is stuck and flagged. */
+/**
+ * A payout can be retried when its transfer failed, or its send has stalled with no transfer
+ * waiting on Stripe's answer. A flagged payout has a transfer unknown for a day, so it is waiting
+ * on Stripe and is not offered Retry.
+ */
 export function payoutCanRetryTransfer(
-  row: Pick<AdminPayoutRow, "status" | "sendNeedsAttentionAt">,
+  row: Pick<AdminPayoutRow, "status" | "sendStalled" | "sendWaitingOnStripe">,
 ): boolean {
-  return row.status === "failed" || payoutNeedsAttention(row);
+  return (
+    row.status === "failed" ||
+    (row.status === "sending" && row.sendStalled === true && row.sendWaitingOnStripe !== true)
+  );
 }
 
 export function presentPayoutStatus(status: PayoutStatus): StatusPresentation {
@@ -150,9 +170,15 @@ export function toPayoutsStaffRows(
       canReverse: row.status === "paid" || row.status === "in_transit",
       needsAttention: payoutNeedsAttention(row),
       needsAttentionSince: payoutNeedsAttention(row)
-        ? formatStaffDate(row.sendNeedsAttentionAt as string)
+        ? formatStaffDateTime(row.sendNeedsAttentionAt as string)
         : null,
+      waitingOnStripe: row.status === "sending" && row.sendWaitingOnStripe === true,
+      stalled: row.status === "sending" && row.sendStalled === true,
       canRetryTransfer: payoutCanRetryTransfer(row),
+      retryAmount:
+        typeof row.sendUnsentMinor === "number"
+          ? formatStaffMoney(row.sendUnsentMinor, row.currency)
+          : formatPayoutAmount(row.netAmount, row.currency),
       canResolveBlocked: row.status === "transfer_blocked",
     };
   });
@@ -228,13 +254,15 @@ export function sortPayoutsStaffRows(
 
 /** Views that list something other than payouts: held sales, and sales paid under the old rule. */
 export type PayoutsSpecialView = "held" | "old_rule";
-export type PayoutsViewId = "all" | PayoutStatus | PayoutsSpecialView;
+/** `needs_attention` is the ordinary list, narrowed to the payouts the reconcile flagged. */
+export type PayoutsViewId = "all" | PayoutStatus | PayoutsSpecialView | "needs_attention";
 
 const SPECIAL_VIEWS: readonly PayoutsSpecialView[] = ["held", "old_rule"];
 
 export function activePayoutsView(search: PayoutsListSearch): PayoutsViewId {
   const view = typeof search.view === "string" ? search.view : "";
   if ((SPECIAL_VIEWS as readonly string[]).includes(view)) return view as PayoutsSpecialView;
+  if (view === "needs_attention") return "needs_attention";
   const status = typeof search.status === "string" ? search.status : "";
   return (payoutStatuses as readonly string[]).includes(status) ? (status as PayoutStatus) : "all";
 }
@@ -248,6 +276,11 @@ export function payoutsViews(search: PayoutsListSearch): StaffDataView[] {
       label: presentPayoutStatus(status).label,
       href: payoutsListHref(search, { status, view: null }),
     })),
+    {
+      id: "needs_attention",
+      label: "Needs attention",
+      href: payoutsListHref(search, { status: null, view: "needs_attention" }),
+    },
     {
       id: "held",
       label: "Held sales",
@@ -268,6 +301,7 @@ export function payoutsAttention(
   disputesOpen: number,
 ): AttentionStripItem[] {
   const failed = summary.readiness.failedCount;
+  const flagged = summary.needsAttention;
   const noun = (count: number, one: string, many: string) => (count === 1 ? one : many);
   return [
     {
@@ -276,6 +310,14 @@ export function payoutsAttention(
       label: noun(failed, "payout failed", "payouts failed"),
       href: payoutsListHref(search, { status: "failed" }),
       tone: "danger",
+    },
+    {
+      id: "needs-attention",
+      count: flagged,
+      label: noun(flagged, "payout needs attention", "payouts need attention"),
+      href: payoutsListHref(search, { status: null, view: "needs_attention" }),
+      actionLabel: "Review",
+      tone: "warning",
     },
     {
       id: "transfer-blocked",

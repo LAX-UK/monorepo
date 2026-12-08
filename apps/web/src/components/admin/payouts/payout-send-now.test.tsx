@@ -49,7 +49,10 @@ const payout: PayoutsStaffRow = {
   canReverse: false,
   needsAttention: false,
   needsAttentionSince: null,
+  waitingOnStripe: false,
+  stalled: false,
   canRetryTransfer: false,
+  retryAmount: "£480.00",
   canResolveBlocked: false,
 };
 

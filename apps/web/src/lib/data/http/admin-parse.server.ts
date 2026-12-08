@@ -1,6 +1,6 @@
 import "server-only";
 
-import { type PaymentStatus, type PayoutStatus, payoutStatuses } from "@auction/types";
+import { type PaymentStatus, type PayoutStatus, isPayoutStatus } from "@auction/types";
 
 export type AdminPaymentRow = {
   id: string;
@@ -35,8 +35,14 @@ export type AdminPayoutRow = {
   statementUrl: string | null;
   statementGenerationError: string | null;
   createdAt: string;
-  /** When a `sending` payout was flagged for staff after its automatic re-queues ran out. */
+  /** When the reconcile flagged a `sending` payout: a transfer on it has been unknown for a day. */
   sendNeedsAttentionAt?: string | null;
+  /** A non-legacy line transfer is pending or of unknown outcome: a retry has to wait for Stripe. */
+  sendWaitingOnStripe?: boolean;
+  /** The payout is `sending` and its send is not moving, so staff may start it again. */
+  sendStalled?: boolean;
+  /** Pence of the net that no live transfer covers: what a retry would send. */
+  sendUnsentMinor?: number | null;
   /** The seller's display name, joined by the list read. */
   legalEntityName?: string | null;
   /**
@@ -54,10 +60,6 @@ export function isPaymentStatus(s: string): s is PaymentStatus {
     s === "refunded" ||
     s === "requires_manual_review"
   );
-}
-
-export function isPayoutStatus(s: unknown): s is PayoutStatus {
-  return typeof s === "string" && (payoutStatuses as readonly string[]).includes(s);
 }
 
 export function isXeroSyncStatus(s: unknown): s is NonNullable<AdminPaymentRow["xeroSyncStatus"]> {
@@ -107,6 +109,9 @@ export function parseAdminPayoutRow(raw: unknown): AdminPayoutRow {
       o.statementGenerationError == null ? null : String(o.statementGenerationError),
     createdAt: String(o.createdAt ?? ""),
     sendNeedsAttentionAt: o.sendNeedsAttentionAt == null ? null : String(o.sendNeedsAttentionAt),
+    sendWaitingOnStripe: o.sendWaitingOnStripe === true,
+    sendStalled: o.sendStalled === true,
+    sendUnsentMinor: typeof o.sendUnsentMinor === "number" ? o.sendUnsentMinor : null,
     legalEntityName:
       typeof o.legalEntityName === "string" && o.legalEntityName.trim()
         ? o.legalEntityName.trim()

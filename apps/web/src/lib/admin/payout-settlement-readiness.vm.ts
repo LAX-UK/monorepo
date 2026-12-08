@@ -15,8 +15,13 @@ export type SettlementReadinessSummary = {
 export function summarizeSettlementReadiness(
   payouts: AdminPayoutRow[],
 ): SettlementReadinessSummary {
-  const inFlight = payouts.filter((p) => p.status === "scheduled" || p.status === "in_transit");
-  const missingTransferRef = inFlight.filter((p) => !p.stripeTransferId?.trim());
+  const inFlight = payouts.filter(
+    (p) => p.status === "scheduled" || p.status === "sending" || p.status === "in_transit",
+  );
+  // A sending payout carries one transfer per line, so it has no payout-level transfer id to miss.
+  const missingTransferRef = inFlight.filter(
+    (p) => p.status !== "sending" && !p.stripeTransferId?.trim(),
+  );
   const withFailureReason = payouts.filter((p) => p.failureReason);
   const withStatementError = payouts.filter((p) => p.statementGenerationError);
   const clawback = payouts.filter((p) => p.status === "clawback_pending");

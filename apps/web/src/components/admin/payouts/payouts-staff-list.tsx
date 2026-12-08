@@ -88,7 +88,9 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
   const money = usePayoutMoneyActions(capabilities);
   const sendNow = usePayoutSendNow();
   const q = typeof search.q === "string" ? search.q : "";
-  const filtered = Boolean(search.status || search.legalEntityId || q);
+  const filtered = Boolean(
+    search.status || search.legalEntityId || q || props.view === "needs_attention",
+  );
 
   const columns = useMemo<DataColumn<PayoutsStaffRow>[]>(
     () => [
@@ -131,7 +133,7 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
             >
               {row.statusPresentation.label}
             </StatusBadge>
-            <PayoutNeedsAttentionBadge row={row} />
+            <PayoutNeedsAttentionBadge row={row} showSince={props.view === "needs_attention"} />
           </span>
         ),
       },
@@ -188,7 +190,7 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
         cell: (row) => <StaffDate value={row.paidAt} />,
       },
     ],
-    [panelHref],
+    [panelHref, props.view],
   );
 
   const activeFilters = payoutsFilterChips(search, props.sellerFilterName).map((chip) => ({
@@ -251,10 +253,17 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
               }
             : null
         }
-        empty={{
-          title: "No payouts yet",
-          description: "Payouts appear here when a settlement is run for a seller.",
-        }}
+        empty={
+          props.view === "needs_attention"
+            ? {
+                title: "Nothing needs attention",
+                description: "No payout is waiting on a transfer Stripe hasn't confirmed.",
+              }
+            : {
+                title: "No payouts yet",
+                description: "Payouts appear here when a settlement is run for a seller.",
+              }
+        }
         noResults={{ noun: "payouts" }}
         table={{
           label: "Payouts",
