@@ -59,6 +59,7 @@ function fakeReaders() {
         ],
       ),
     },
+    saleroomRunning: { findRunningSaleIds: vi.fn(async () => new Set<string>()) },
   } satisfies OrganisationDashboardReaders;
 }
 

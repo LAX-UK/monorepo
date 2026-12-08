@@ -216,7 +216,10 @@ describe("sections", () => {
 
   it("keeps an online sale, or a room sale with no session, to the close rule", () => {
     const endsAt = new Date("2026-10-20T10:00:00Z");
-    expect(timingOf({ endsAt, deliveryMode: "online", inRoomNow: true })).toBe("Lots closing now");
+    // The service only flags a room session for a hybrid or onsite sale, so an online sale never
+    // arrives with `inRoomNow` set.
+    expect(timingOf({ endsAt, deliveryMode: "online" })).toBe("Lots closing now");
+    expect(timingOf({ endsAt, deliveryMode: "onsite" })).toBe("Lots closing now");
     expect(timingOf({ endsAt, deliveryMode: "hybrid" })).toBe("Lots closing now");
   });
 

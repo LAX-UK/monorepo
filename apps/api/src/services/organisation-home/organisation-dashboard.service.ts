@@ -22,6 +22,7 @@ import type {
   ISoldWorksReader,
   IUpcomingSaleWorksReader,
 } from "@auction/persistence/interfaces";
+import { isSaleroomDeliveryMode } from "@auction/validators";
 import type { IOrganisationDashboardService } from "../interfaces/organisation-dashboard-service.js";
 import type { OrganisationMemberActor } from "../interfaces/organisation-membership-service.js";
 
@@ -31,8 +32,8 @@ export type OrganisationDashboardReaders = {
   upcomingSaleWorks: IUpcomingSaleWorksReader;
   soldWorks: ISoldWorksReader;
   payoutsDue: IPayoutsDueReader;
-  /** Tells a sale running in the room from one whose close has stalled. Unset: no tag. */
-  saleroomRunning?: ISaleroomRunningReader;
+  /** Tells a sale running in the room from one whose close has stalled. */
+  saleroomRunning: ISaleroomRunningReader;
 };
 
 export type OrganisationDashboardDeps = {
@@ -103,9 +104,9 @@ export class OrganisationDashboardService implements IOrganisationDashboardServi
         );
         // Only a live room or hybrid sale can be running in the room.
         const candidates = sales
-          .filter((sale) => sale.live && sale.deliveryMode !== "online")
+          .filter((sale) => sale.live && isSaleroomDeliveryMode(sale.deliveryMode))
           .map((sale) => sale.id);
-        if (!readers.saleroomRunning || candidates.length === 0) return sales;
+        if (candidates.length === 0) return sales;
         const running = await readers.saleroomRunning.findRunningSaleIds(candidates);
         return sales.map((sale) => (running.has(sale.id) ? { ...sale, inRoomNow: true } : sale));
       },

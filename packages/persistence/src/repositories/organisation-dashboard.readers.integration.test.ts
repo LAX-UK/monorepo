@@ -385,6 +385,44 @@ describe.skipIf(!HAS_DB)("organisation dashboard read models (integration)", () 
     });
   });
 
+  it("keeps a live sale listed after its first close, and drops a scheduled one that is past", async () => {
+    await inRollback(async (db) => {
+      const LIVE_SALE = "da5b0000-0000-4000-8000-0000000000a3";
+      const LIVE_LOT = "da5b0000-0000-4000-8000-000000000120";
+      await db.insert(sale).values({
+        id: LIVE_SALE,
+        title: "Overrunning Sale",
+        status: "active",
+        startTime: new Date("2026-10-27T10:00:00Z"),
+        // Its first close passed an hour before NOW; lots are still open.
+        endTime: new Date("2026-10-28T11:00:00Z"),
+        createdByLegalEntityId: ORG,
+      });
+      await db.insert(lot).values({
+        id: LIVE_LOT,
+        sellerLegalEntityId: ORG,
+        saleId: LIVE_SALE,
+        title: LIVE_LOT,
+        auctionType: "english",
+        startingPrice: "100",
+        currentPrice: "100",
+        startTime: new Date("2026-10-27T10:00:00Z"),
+        endTime: new Date("2026-10-28T11:30:00Z"),
+        status: "active",
+        images: [],
+        marketingDetails: {},
+      });
+      const reader = new DrizzleUpcomingSaleWorksReader(db);
+      const rows = await reader.list({ legalEntityId: ORG }, NOW, 50);
+      const live = rows.filter((row) => row.saleId === LIVE_SALE);
+      expect(live.map((row) => [row.live, row.works])).toEqual([[true, 1]]);
+
+      // Once the scheduled sale's own end passes, it is gone; the live one stays.
+      const later = await reader.list({ legalEntityId: ORG }, new Date("2026-12-01"), 50);
+      expect(later.map((row) => row.saleId)).toEqual([LIVE_SALE]);
+    });
+  });
+
   it("totals this year's sales per currency, leaving last year's out", async () => {
     await inRollback(async (db) => {
       const rows = await new DrizzleSoldWorksReader(db).soldBetween(
