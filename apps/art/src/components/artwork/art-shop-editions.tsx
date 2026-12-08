@@ -1,5 +1,6 @@
 import { ArtMediaImage } from "@/components/media/art-media-image";
 import type { ShopEditionLinkVm } from "@/lib/artwork/shop-editions.vm";
+import { marketingArtistInitials } from "@auction/marketing-ui";
 
 /**
  * "Editions available in LAX Shop": the limited editions made from this original, each linking to
@@ -32,6 +33,7 @@ export function ArtShopEditions({ editions }: { editions: readonly ShopEditionLi
                 <ArtMediaImage
                   src={edition.imageUrl}
                   alt=""
+                  monogram={marketingArtistInitials(edition.artistName)}
                   aspect={[1, 1]}
                   sizes="4rem"
                   className="absolute inset-0 size-full"

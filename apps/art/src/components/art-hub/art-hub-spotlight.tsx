@@ -34,14 +34,13 @@ function SpotlightCard({ artist, solo }: { artist: ArtHubSpotlightVm; solo: bool
         </MarketingCardMedia>
       ) : (
         // No portrait: the initials on the established hatch at avatar size, never a giant tile.
-        <div className="relative size-24 shrink-0 overflow-hidden rounded-full bg-surface-container-low">
-          <MediaPlaceholder fill />
-          <span
-            aria-hidden
-            className="absolute inset-0 flex items-center justify-center font-headline text-2xl font-medium tracking-tight text-on-surface-variant"
-          >
-            {marketingArtistInitials(artist.name)}
-          </span>
+        <div className="relative size-24 shrink-0">
+          <MediaPlaceholder
+            fill
+            shape="circle"
+            monogram={marketingArtistInitials(artist.name)}
+            decorative
+          />
         </div>
       )}
       <div className="flex flex-col gap-3">

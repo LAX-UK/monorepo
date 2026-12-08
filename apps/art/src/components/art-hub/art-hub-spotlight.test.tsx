@@ -37,3 +37,12 @@ describe("ArtHubSpotlight card link", () => {
     expect(html()).not.toContain("Portrait of Flora Powers");
   });
 });
+
+describe("ArtHubSpotlight without a portrait", () => {
+  it("shows the initials on the round hatch", () => {
+    const out = renderToStaticMarkup(<ArtHubSpotlight artists={[{ ...artist, imageUrl: null }]} />);
+    expect(out).toContain("rounded-full");
+    expect(out).toContain(">FP<");
+    expect(out).toContain("Image placeholder pattern");
+  });
+});
