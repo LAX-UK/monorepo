@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ArtworkThumbnail } from "./artwork-thumbnail";
 import { StaffCatalogueImageProvider } from "./staff-catalogue-image-provider.client";
 
 const origins = { shop: "https://test-shop.lax.bid", art: "https://test-art.lax.bid" };
 
-function thumbnailSrc(url: string | null): string | null {
-  const { container } = render(
+function renderThumbnail(url: string | null) {
+  return render(
     <StaffCatalogueImageProvider origins={origins}>
       <ArtworkThumbnail url={url} />
     </StaffCatalogueImageProvider>,
   );
+}
+
+function thumbnailSrc(url: string | null): string | null {
+  const { container } = renderThumbnail(url);
   return container.querySelector("img")?.getAttribute("src") ?? null;
 }
 
@@ -33,7 +37,19 @@ describe("ArtworkThumbnail", () => {
     expect(thumbnailSrc(url)).toBe(url);
   });
 
-  it("shows the placeholder when there is no image", () => {
+  it("shows the hatched placeholder when there is no image", () => {
     expect(thumbnailSrc(null)).toBeNull();
+    const { container } = renderThumbnail(null);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
+  });
+
+  it("shows the hatched placeholder when the image fails to load", () => {
+    const { container } = renderThumbnail("/shop/home/missing.webp");
+    const img = container.querySelector("img");
+    expect(img).not.toBeNull();
+    if (img) fireEvent.error(img);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
   });
 });
