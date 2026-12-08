@@ -10,14 +10,8 @@ import { Suspense, lazy } from "react";
  * client navigation before it has, the same line is drawn from the server's words, so nothing
  * blanks or moves when the clock takes over.
  */
-function StaticCloseLine({ close }: { close: SaleCloseView }) {
-  return (
-    <SaleCloseLineView
-      text={close.text}
-      icon={close.icon}
-      urgent={close.tone && close.tone !== "calm" ? { tone: close.tone } : null}
-    />
-  );
+export function StaticCloseLine({ close }: { close: SaleCloseView }) {
+  return <SaleCloseLineView text={close.text} icon={close.icon} tone={close.tone ?? "calm"} />;
 }
 
 // If the code cannot be fetched (offline, a stale deploy), the page keeps the server's line.

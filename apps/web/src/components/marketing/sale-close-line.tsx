@@ -21,12 +21,11 @@ export function SaleCloseLine({
 }) {
   const line = useSaleCloseLine(close.spec, close.text);
   // Before the clock is known the server's tone stands, so the line is not calm and then urgent.
-  const tone = line?.tone ?? close.tone ?? "calm";
   return (
     <SaleCloseLineView
       text={line?.text ?? close.text}
       icon={line?.icon ?? close.icon}
-      urgent={tone === "calm" ? null : { tone }}
+      tone={line?.tone ?? close.tone ?? "calm"}
       className={className}
       showIcon={showIcon}
     />

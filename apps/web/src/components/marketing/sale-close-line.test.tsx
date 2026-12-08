@@ -53,6 +53,13 @@ describe("SaleCloseLine", () => {
     expect(container.firstElementChild).toHaveAttribute("data-urgent", "true");
   });
 
+  it("is urgent on the first paint at a time with seconds, before the clock is known", () => {
+    const view = sale(42 * MINUTE + 8_000);
+    expect(view?.tone).toBe("soon");
+    const { container } = renderLine(view);
+    expect(container.firstElementChild).toHaveAttribute("data-urgent", "true");
+  });
+
   it("is calm on the first paint outside the final hour", () => {
     const { container } = renderLine(sale(2 * DAY));
     expect(container.firstElementChild).not.toHaveAttribute("data-urgent");
