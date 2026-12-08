@@ -88,5 +88,3 @@ export function StaffPicturePlaceholder({ accessibleName }: { accessibleName?: s
     <MediaPlaceholder decorative />
   );
 }
-
-export { useImageFailed };

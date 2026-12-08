@@ -101,11 +101,8 @@ export type {
 } from "./display/settlement-breakdown.js";
 export { Notice } from "@auction/ui/lax";
 export { RecordImage } from "./display/record-image.js";
-export {
-  StaffPicture,
-  StaffPicturePlaceholder,
-  useImageFailed,
-} from "./display/staff-picture.js";
+export { StaffPicture, StaffPicturePlaceholder } from "./display/staff-picture.js";
+export { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 export { RecordThumbnail } from "./display/record-thumbnail.js";
 export { ImageGallery, type ImageGalleryItem } from "./display/image-gallery.js";
 export { StatGrid } from "./display/stat-grid.js";
