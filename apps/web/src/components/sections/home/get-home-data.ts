@@ -29,7 +29,7 @@ import {
 } from "@/lib/home-sections/build-home-sections";
 import { departmentKeyOf } from "@/lib/home-sections/departments";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
-import { buildLiveNow } from "@/lib/home-sections/live-now";
+import { buildLiveNow, liveNowShows } from "@/lib/home-sections/live-now";
 import { catalogueOrder, notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
@@ -157,7 +157,8 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   );
   const allLots = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
   const lotsBySale = new Map([...allLots].filter(([id]) => pageSaleIds.has(id)));
-  const hangPlan = planHomeHang(homeState, loaded);
+  // With a row of live cards the hang is not drawn, so it holds no lots back from the page.
+  const hangPlan = liveNowShows(homeState, loaded) ? null : planHomeHang(homeState, loaded);
   // A failed read must not look like a quiet season: the cover then says nothing about any sale.
   const cover = salesLoaded
     ? await getHomeCover({ state: homeState, sales: rows, lotsBySale, now })
