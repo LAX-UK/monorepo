@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ListSkeleton } from "./list-states";
+import { ListLoadError, ListSkeleton } from "./list-states";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -15,5 +15,17 @@ describe("ListSkeleton", () => {
     render(<ListSkeleton label="Loading" />);
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy();
+  });
+});
+
+describe("ListLoadError", () => {
+  it("says the list did not load, as a level-2 heading, with a way to retry", () => {
+    const onRetry = vi.fn();
+    render(<ListLoadError onRetry={onRetry} />);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "We couldn’t load this list" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

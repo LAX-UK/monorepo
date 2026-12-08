@@ -203,6 +203,20 @@ describe("auth HTTP app composition", () => {
     expect(await xhr.json()).toHaveProperty("error");
   });
 
+  it("answers a browser navigation to an unknown path with the hosted 404 page, others with JSON", async () => {
+    const app = buildApp(null);
+    const url = "https://auth.test/no-such-page";
+    const nav = await app.request(url, {
+      headers: { accept: "text/html,application/xhtml+xml", "sec-fetch-mode": "navigate" },
+    });
+    expect(nav.status).toBe(404);
+    expect(nav.headers.get("content-type")).toContain("text/html");
+    expect(await nav.text()).toContain("We can’t find that page");
+    const api = await app.request(url, { headers: { accept: "application/json" } });
+    expect(api.status).toBe(404);
+    expect(await api.json()).toEqual({ error: "not_found" });
+  });
+
   it("serves vendored LAX favicons for hosted auth HTML", async () => {
     const app = buildApp();
     const response = await app.request("https://auth.test/hosted-auth/favicons/favicon-32x32.png");

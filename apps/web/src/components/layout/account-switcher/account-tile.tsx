@@ -41,3 +41,16 @@ export function AccountTile({ account, size = "md", className }: Props) {
     </span>
   );
 }
+
+/**
+ * An account's tile on the empty state's warm-paper plate, for a page whose picture is the
+ * account itself (a switch or an invitation), so it sits on the same plate as the drawings.
+ */
+export function AccountTilePlate({ account }: Pick<Props, "account">) {
+  return (
+    <div className="grid size-full place-items-center bg-lax-paper">
+      {/* Drawn larger, as the plate's one picture; the tile itself keeps its switcher size. */}
+      <AccountTile account={account} className="scale-[2.5]" />
+    </div>
+  );
+}

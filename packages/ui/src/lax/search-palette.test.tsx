@@ -100,7 +100,7 @@ describe("SearchPalette", () => {
   it("says when nothing matches, and announces it", () => {
     render(<Harness groups={[]} query="Hockney" />);
     openPalette();
-    expect(screen.getByText('No results for "Hockney"')).toBeInTheDocument();
+    expect(screen.getByText("No results for “Hockney”")).toBeInTheDocument();
     expect(screen.getByText("No results for Hockney")).toHaveAttribute("aria-live", "polite");
     expect(screen.getByRole("combobox")).not.toHaveAttribute("aria-activedescendant");
   });

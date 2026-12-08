@@ -45,7 +45,7 @@ test.describe("organisation account stability @roles", () => {
       const path = PAGES[(move + 1) % PAGES.length] ?? "/home";
       await moveTo(page, path);
       await expectActingAs(page, approved, "Owner");
-      await expect(page.getByText("We couldn't load your accounts")).toHaveCount(0);
+      await expect(page.getByText("We couldn’t load your accounts")).toHaveCount(0);
       // Still the same document and the same account switcher: nothing reloaded or remounted.
       expect(await page.evaluate(() => (window as Marked).__shellMarker)).toBe("kept");
       await expect(page.getByTestId("account-switcher")).toHaveAttribute("data-kept", "yes");

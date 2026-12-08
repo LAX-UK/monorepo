@@ -4,7 +4,7 @@ import { MarketingConnectivityBanner } from "./marketing-connectivity-banner.js"
 import { useBrowserOnline } from "./use-browser-online.js";
 
 export const MARKETING_OFFLINE_BANNER_MESSAGE =
-  "You are offline. Some features may be unavailable until your connection returns.";
+  "You’re offline. Some features may be unavailable until your connection returns.";
 
 export type MarketingOfflineBannerProps = {
   /** The product's same-origin health route, such as `/health/live`. It must need no session. */

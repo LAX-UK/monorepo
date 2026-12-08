@@ -260,14 +260,20 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
         <MarketingEmptyState
           variant="marketing"
           title="No artists match these filters"
-          description="Try a broader search or clear your filters."
+          description="Try another letter or search, or browse every artist."
           action={
             <>
-              <ButtonLink Link={Link} variant="primary" href={preset.canonicalPath}>
-                Clear filters
-              </ButtonLink>
-              <ButtonLink Link={Link} variant="secondary" href="/artists">
-                Browse all artists
+              {preset.canonicalPath !== "/artists" ? (
+                <ButtonLink Link={Link} variant="primary" href={preset.canonicalPath}>
+                  Clear filters
+                </ButtonLink>
+              ) : null}
+              <ButtonLink
+                Link={Link}
+                variant={preset.canonicalPath !== "/artists" ? "secondary" : "primary"}
+                href="/artists"
+              >
+                Show all artists
               </ButtonLink>
             </>
           }

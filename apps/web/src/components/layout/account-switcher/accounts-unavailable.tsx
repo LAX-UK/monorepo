@@ -1,8 +1,8 @@
 "use client";
 
 import { SITE_SUPPORT_EMAIL } from "@/lib/brand";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { Button } from "@auction/ui/lax/button";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { Loader2, RotateCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -17,13 +17,13 @@ export type AccountsRetry =
 
 type Props = { retry: AccountsRetry };
 
-export const ACCOUNTS_UNAVAILABLE_TITLE = "We couldn't load your accounts";
+export const ACCOUNTS_UNAVAILABLE_TITLE = "We couldn’t load your accounts";
 
 const DESCRIPTION =
-  "Nothing has changed: you're still using the account you chose. Try again in a moment.";
+  "Nothing has changed: you’re still using the account you chose. Try again in a moment.";
 
 const SUPPORT_HREF = `mailto:${SITE_SUPPORT_EMAIL}?subject=${encodeURIComponent(
-  "I can't load my accounts on LAX Bid",
+  "I can’t load my accounts on LAX Bid",
 )}`;
 
 function RefreshButton({ reset }: { reset?: (() => void) | undefined }) {
@@ -55,21 +55,20 @@ function RefreshButton({ reset }: { reset?: (() => void) | undefined }) {
 }
 
 /**
- * "We couldn't load your accounts": shown in place of a page when the person's accounts could
+ * "We couldn’t load your accounts": shown in place of a page when the person's accounts could
  * not be read. It never names an account, because it does not know which one is in use, and it
  * says plainly that nothing was changed for them.
  */
 export function AccountsUnavailable({ retry }: Props) {
   return (
     <EmptyState
-      size="page"
-      variant="plain"
+      layout="page"
+      variant="error"
       headingLevel="h1"
       illustration="askew"
-      role="alert"
       title={ACCOUNTS_UNAVAILABLE_TITLE}
       description={DESCRIPTION}
-      action={
+      actions={
         <>
           {retry.kind === "refresh" ? (
             <RefreshButton reset={retry.reset} />

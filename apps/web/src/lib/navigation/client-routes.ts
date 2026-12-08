@@ -39,7 +39,7 @@ export const CLIENT_ROUTES = {
   accountSwitch: "/switch-account",
   /** Asks before a link from another site changes the account. */
   accountSwitchConfirm: "/switch-account/confirm",
-  /** "We couldn't load your accounts", with a way to try again. */
+  /** "We couldn’t load your accounts", with a way to try again. */
   accountsUnavailable: "/switch-account/unavailable",
   /** Puts the browser back in the account the person used last; see `account-link.ts`. */
   accountRestore: "/restore-account",
