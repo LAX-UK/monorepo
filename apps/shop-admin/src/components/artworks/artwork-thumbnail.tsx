@@ -1,8 +1,7 @@
 "use client";
 
 import { useStaffCatalogueImage } from "@/components/artworks/staff-catalogue-image-provider.client";
-import { cn } from "@auction/staff-ui";
-import { ImageOff } from "@auction/staff-ui/icons";
+import { StaffPicture, cn } from "@auction/staff-ui";
 
 const SIZE = {
   sm: "size-10",
@@ -11,7 +10,7 @@ const SIZE = {
 } as const;
 
 /**
- * An artwork's primary image on staff pages, or a quiet placeholder when it has none yet. The
+ * An artwork's primary image on staff pages, or the shared hatched placeholder when it has none or it cannot load. The
  * image is decorative here: the title beside it names the work.
  */
 export function ArtworkThumbnail({
@@ -25,18 +24,16 @@ export function ArtworkThumbnail({
 }) {
   const src = useStaffCatalogueImage()(url);
   return (
-    <span
+    <StaffPicture
+      src={src}
+      alt=""
+      decorative
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden rounded-staff-sm border border-staff-line-subtle bg-staff-sunken",
+        "shrink-0 rounded-staff-sm border border-staff-line-subtle bg-staff-sunken",
         SIZE[size],
         className,
       )}
-    >
-      {src ? (
-        <img src={src} alt="" loading="lazy" className="size-full object-cover" />
-      ) : (
-        <ImageOff aria-hidden className="size-4 text-staff-subtle" strokeWidth={1.75} />
-      )}
-    </span>
+      imgClassName="object-cover"
+    />
   );
 }
