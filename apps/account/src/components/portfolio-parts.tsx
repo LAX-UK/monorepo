@@ -1,7 +1,6 @@
 import { formatCurrencyTotals } from "@/lib/format-money";
 import { PRODUCT_LABELS, STATUS_LABELS, STATUS_STYLES } from "@/server/domain/portfolio-labels";
 import type { CurrencyTotal, LaxPortfolioItemStatus, LaxProductId } from "@auction/lax-ecosystem";
-import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { ProductName } from "./product-name";
 
@@ -34,22 +33,4 @@ export function CurrencyAmounts({ totals }: { totals: readonly CurrencyTotal[] }
   return <span className="tabular-nums">{formatCurrencyTotals(totals)}</span>;
 }
 
-/**
- * The work's image, or the established hatched placeholder when there is none. Both are hidden from
- * assistive technology because the title is always printed beside them.
- */
-export function WorkThumbnail({
-  src,
-  className,
-}: {
-  src: string | null;
-  className: string;
-}) {
-  return src ? (
-    <img src={src} alt="" loading="lazy" className={`${className} rounded-lg object-cover`} />
-  ) : (
-    <span aria-hidden="true" className={`${className} relative block overflow-hidden rounded-lg`}>
-      <MediaPlaceholder fill />
-    </span>
-  );
-}
+export { WorkThumbnail } from "./work-thumbnail.client";
