@@ -142,8 +142,7 @@ export function SaleroomLotCard({
       </article>
     );
 
-    if (!lot.imageUrl) return rowImage;
-
+    // Always inside the frame, as the tile is: the row's image box needs it even with no picture.
     return (
       <AdaptiveMediaFrame src={lot.imageUrl} objectFit="cover" slots={LOT_CARD_GRID_SLOTS}>
         {rowImage}

@@ -24,7 +24,7 @@ function Thumb({ item }: { item: UploadItem }) {
   return (
     <span
       aria-hidden
-      className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-lax-badge bg-lax-sunken text-lax-muted"
+      className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-lax-badge bg-lax-sunken text-lax-muted"
     >
       {item.previewUrl && failed ? (
         <MediaPlaceholder decorative />
