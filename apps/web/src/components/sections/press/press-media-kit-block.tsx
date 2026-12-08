@@ -1,13 +1,10 @@
 import { MarketingSectionHeader } from "@/components/marketing/marketing-section-header";
-import {
-  SITE_BUSINESS_ADDRESS_INLINE,
-  SITE_NAME,
-  SITE_PRESS_EMAIL,
-  legalEntityFor,
-} from "@/lib/brand";
+import { SITE_NAME, SITE_PRESS_EMAIL, legalEntityFor } from "@/lib/brand";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { DisplayHeading } from "@auction/ui/components/typography";
 import Link from "next/link";
+
+const bidEntity = legalEntityFor("bid");
 
 export function PressMediaKitBlock() {
   return (
@@ -35,8 +32,7 @@ export function PressMediaKitBlock() {
         and institutions through transparent online and saleroom auctions.
       </p>
       <p className="mt-3 max-w-2xl font-body text-sm text-on-surface-variant">
-        Registered office: {legalEntityFor("bid").name}, {SITE_BUSINESS_ADDRESS_INLINE} Press
-        enquiries:{" "}
+        Registered office: {bidEntity.name}, {bidEntity.registeredAddress.inline}. Press enquiries:{" "}
         <a href={`mailto:${SITE_PRESS_EMAIL}`} className={MARKETING_PROSE_LINK}>
           {SITE_PRESS_EMAIL}
         </a>

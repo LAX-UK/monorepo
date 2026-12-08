@@ -5,7 +5,7 @@ import { SITE_SEO_NAME, legalOperatorSentence } from "@/lib/brand";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { policyHubPageJsonLd } from "@/lib/seo/jsonld";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
-import { FOOTER_LEGAL } from "@auction/marketing-ui";
+import { FOOTER_LEGAL } from "@auction/marketing-ui/footer-legal-column";
 import type { Metadata } from "next";
 import Link from "next/link";
 

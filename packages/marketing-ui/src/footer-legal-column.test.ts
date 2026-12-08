@@ -47,3 +47,11 @@ describe("buildFooterLegalColumn", () => {
     }
   });
 });
+
+describe("hosted sign-in footer", () => {
+  it("names the privacy document as the shared footer does", async () => {
+    // packages/auth cannot depend on marketing-ui, so the sign-in copy is checked from here.
+    const { HOSTED_COPY } = await import("../../auth/src/hosted-auth/copy.js");
+    expect(HOSTED_COPY.footer.privacy).toBe(FOOTER_LEGAL.privacy);
+  });
+});

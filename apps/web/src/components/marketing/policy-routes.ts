@@ -1,4 +1,4 @@
-import { FOOTER_LEGAL } from "@auction/marketing-ui";
+import { FOOTER_LEGAL } from "@auction/marketing-ui/footer-legal-column";
 
 export type PolicyRoute = {
   href: string;
