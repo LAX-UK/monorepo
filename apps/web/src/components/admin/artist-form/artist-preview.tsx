@@ -20,13 +20,7 @@ export function ArtistPreview({ data, scenario }: Props) {
     <FormSection title="Preview" description="How the profile reads so far.">
       <div className="flex gap-4 rounded-staff-lg border border-staff-line bg-staff-surface p-4">
         <div className="w-24 shrink-0">
-          {portraitSrc ? (
-            <RecordImage src={portraitSrc} alt="" className="aspect-square" />
-          ) : (
-            <div className="flex aspect-square items-center justify-center rounded-staff-md border border-staff-line bg-staff-sunken text-staff-xs text-staff-muted">
-              No portrait
-            </div>
-          )}
+          <RecordImage src={portraitSrc ?? null} alt="" className="aspect-square" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="truncate font-staff-display text-staff-lg font-semibold text-staff-fg">

@@ -1,9 +1,9 @@
 "use client";
 
-import { MediaImage } from "@/components/ui/media-image";
 import { moveEntry } from "@/lib/admin/sale-cover/cover-draft";
 import { type CoverLotOption, lotLabel } from "@/lib/admin/sale-cover/cover-view";
-import { EnumSelect, Section, SortableList } from "@auction/staff-ui";
+import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
+import { EnumSelect, Section, SortableList, StaffPicture } from "@auction/staff-ui";
 import { SALE_FEATURED_LOTS_MAX } from "@auction/types";
 import { useMemo } from "react";
 
@@ -109,17 +109,13 @@ function FeaturedLotRow({ row, isCover }: { row: Row; isCover: boolean }) {
     .join(" · ");
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span className="size-10 shrink-0 overflow-hidden rounded-staff-xs bg-staff-sunken">
-        {photo ? (
-          <MediaImage
-            src={photo}
-            alt=""
-            label="Lot"
-            imgClassName="size-full object-cover"
-            sizes="40px"
-          />
-        ) : null}
-      </span>
+      <StaffPicture
+        src={photo ? resolveMediaSrc(photo) : null}
+        alt=""
+        decorative
+        className="size-10 shrink-0 rounded-staff-xs bg-staff-sunken"
+        imgClassName="object-cover"
+      />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-staff-sm font-medium text-staff-fg">
           {lotLabel(row.lot)}
