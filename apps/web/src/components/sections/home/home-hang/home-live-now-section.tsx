@@ -19,13 +19,20 @@ import { useEngagedSales } from "./use-engaged-sales";
  * client navigation before it has, the same line is drawn from the server's words, so nothing
  * blanks or moves when the clock takes over.
  */
+function StaticCloseLine({ close }: { close: SaleCloseView }) {
+  return <SaleCloseLineView text={close.text} icon={close.icon} />;
+}
+
+// If the code cannot be fetched (offline, a stale deploy), the page keeps the server's line.
 const TickingCloseLine = lazy(() =>
-  import("@/components/marketing/sale-close-line").then((m) => ({ default: m.SaleCloseLine })),
+  import("@/components/marketing/sale-close-line")
+    .then((m) => ({ default: m.SaleCloseLine }))
+    .catch(() => ({ default: StaticCloseLine })),
 );
 
 function CloseDetail({ close }: { close: SaleCloseView }) {
   return (
-    <Suspense fallback={<SaleCloseLineView text={close.text} icon={close.icon} />}>
+    <Suspense fallback={<StaticCloseLine close={close} />}>
       <TickingCloseLine close={close} />
     </Suspense>
   );
