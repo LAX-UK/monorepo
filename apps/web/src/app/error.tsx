@@ -1,9 +1,6 @@
 "use client";
 
 import { AppRouteError } from "@/components/app/app-route-error";
-import { ROUTE_ERROR_PRESETS } from "@/lib/ui/empty-state-copy";
-
-const preset = ROUTE_ERROR_PRESETS.root;
 
 export default function ErrorPage({
   error,
@@ -14,13 +11,7 @@ export default function ErrorPage({
 }) {
   return (
     <main id="main-content" className="min-h-[60vh]">
-      <AppRouteError
-        error={error}
-        reset={reset}
-        title={preset.title}
-        homeHref={preset.homeHref}
-        homeLabel={preset.homeLabel}
-      />
+      <AppRouteError error={error} reset={reset} />
     </main>
   );
 }

@@ -1,35 +1,45 @@
 import { AppRouteError } from "@/components/app/app-route-error";
+import { SessionLookupTransientError } from "@/lib/auth/session-lookup-error";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const reportRouteError = vi.fn();
 
 vi.mock("@/lib/observability/use-report-route-error", () => ({
-  useReportRouteError: vi.fn(),
+  reportRouteError: (error: Error) => reportRouteError(error),
 }));
 
 describe("AppRouteError", () => {
-  it("renders alert region with retry and home actions", () => {
-    render(
-      <AppRouteError
-        error={new Error("boom")}
-        reset={() => {}}
-        homeHref="/home"
-        homeLabel="Open overview"
-      />,
-    );
+  beforeEach(() => reportRouteError.mockClear());
 
-    expect(screen.getByRole("alert")).toBeTruthy();
+  it("renders the shared error state with retry and the default way home", () => {
+    render(<AppRouteError error={new Error("boom")} reset={() => {}} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open overview" })).toHaveAttribute("href", "/home");
-    expect(document.querySelector("svg[aria-hidden]")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go to the LAX Bid home page" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.body.textContent).not.toContain("Please");
   });
 
-  it("applies fixed site header offset when siteHeaderOffset is set", () => {
-    const { container } = render(
-      <AppRouteError error={new Error("boom")} reset={() => {}} siteHeaderOffset />,
+  it("uses the given home link and reports the error once", () => {
+    const error = new Error("boom");
+    render(
+      <AppRouteError error={error} reset={() => {}} homeHref="/home" homeLabel="Open overview" />,
     );
 
-    const section = container.querySelector("section");
-    expect(section?.className).toContain("pt-[var(--header-height)]");
-    expect(section?.className).toContain("min-h-[calc(100dvh-var(--header-height))]");
+    expect(screen.getByRole("link", { name: "Open overview" })).toHaveAttribute("href", "/home");
+    expect(reportRouteError).toHaveBeenCalledTimes(1);
+    expect(reportRouteError).toHaveBeenCalledWith(error);
+  });
+
+  it("names a session lookup failure", () => {
+    render(<AppRouteError error={new SessionLookupTransientError()} reset={() => {}} />);
+
+    expect(screen.getByRole("heading", { name: "We couldn’t confirm your session" })).toBeTruthy();
+    expect(screen.getByText("Your sign-in is still saved. Try again in a moment.")).toBeTruthy();
   });
 });

@@ -17,7 +17,7 @@ export function reportRouteError(error: Error & { digest?: string }): void {
   });
 }
 
-/** Report a Next.js route error boundary failure to the console and Sentry. */
+/** Reports a route error boundary failure once per error, from an effect. */
 export function useReportRouteError(error: (Error & { digest?: string }) | undefined): void {
   useEffect(() => {
     if (!error) return;

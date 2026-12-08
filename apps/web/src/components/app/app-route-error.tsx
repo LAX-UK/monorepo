@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  EmptyStateIllustration,
-  type EmptyStateIllustrationKey,
-} from "@/components/illustrations/empty-state-illustrations";
-import { DisplayHeading } from "@/components/ui/typography";
 import { isSessionLookupTransientError } from "@/lib/auth/session-lookup-error";
-import { useReportRouteError } from "@/lib/observability/use-report-route-error";
-import { Button } from "@auction/ui/lax/button";
-import { cn } from "@auction/ui/lib/utils";
+import { reportRouteError } from "@/lib/observability/use-report-route-error";
+import { RouteErrorState } from "@auction/ui/lax/route-error-state";
 import Link from "next/link";
 
 export type AppRouteErrorProps = {
@@ -17,55 +11,36 @@ export type AppRouteErrorProps = {
   title?: string;
   homeHref?: string;
   homeLabel?: string;
-  illustration?: EmptyStateIllustrationKey;
-  /** When true, pad below the fixed marketing site header. */
-  siteHeaderOffset?: boolean;
+  /** Replaces the standard sentence, for a failure the page can explain. */
+  description?: string;
 };
 
-/** Shared client error boundary UI with Sentry reporting. */
+/** Shared client error boundary UI (the kit's route error state) with Sentry reporting. */
 export function AppRouteError({
   error,
   reset,
-  title = "Something went wrong",
-  homeHref = "/",
-  homeLabel = "Back to gallery",
-  illustration = "error",
-  siteHeaderOffset = false,
+  title,
+  homeHref,
+  homeLabel,
+  description: descriptionOverride,
 }: AppRouteErrorProps) {
-  useReportRouteError(error);
-
   const sessionUnavailable = isSessionLookupTransientError(error);
   const resolvedTitle = sessionUnavailable ? "We couldn’t confirm your session" : title;
-  const fallbackDetail =
-    process.env.NODE_ENV === "development" ? error.message : "Please try again in a moment.";
-  const message = sessionUnavailable
+  const description = sessionUnavailable
     ? "Your sign-in is still saved. Try again in a moment."
-    : fallbackDetail;
+    : (descriptionOverride ?? (process.env.NODE_ENV === "development" ? error.message : undefined));
 
   return (
-    <section
-      className={cn(
-        "mx-auto flex w-full max-w-xl flex-col items-center justify-center px-6 py-24 text-center",
-        siteHeaderOffset && "min-h-[calc(100dvh-var(--header-height))] pt-[var(--header-height)]",
-      )}
-      role="alert"
-    >
-      <EmptyStateIllustration name={illustration} size="page" className="mb-8" />
-      <DisplayHeading as="h1" className="mb-4 text-3xl">
-        {resolvedTitle}
-      </DisplayHeading>
-      <p className="mb-8 font-body text-sm text-on-surface-variant">{message}</p>
-      <div className="flex flex-wrap justify-center gap-3">
-        <Button type="button" variant="primary" size="lg" onClick={() => reset()}>
-          Try again
-        </Button>
-        <Link
-          href={homeHref}
-          className="inline-flex items-center justify-center rounded-md border border-outline-variant/30 bg-transparent px-10 py-4 font-label text-xs font-medium text-on-surface transition-colors hover:bg-surface-container-low"
-        >
-          {homeLabel}
-        </Link>
-      </div>
-    </section>
+    <RouteErrorState
+      product="bid"
+      error={error}
+      reset={reset}
+      report={reportRouteError}
+      Link={Link}
+      {...(resolvedTitle ? { title: resolvedTitle } : {})}
+      {...(description ? { description } : {})}
+      {...(homeHref ? { homeHref } : {})}
+      {...(homeLabel ? { homeLabel } : {})}
+    />
   );
 }

@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./product-names": {
+      "types": "./dist/product-names.d.ts",
+      "default": "./dist/product-names.js"
+    },
     "./og-fonts": {
       "types": "./dist/og-fonts.d.ts",
       "default": "./dist/og-fonts.js"
