@@ -1069,6 +1069,8 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
     // The sweep goes on retrying it.
     await recovery.sweep();
     expect(events.filter((e) => e.aggregateId === seeded.payoutId)).toHaveLength(1);
+    // The requeue counts as activity, so the send is stalled again only once that has aged too.
+    await ageSend(seeded.payoutId, 1);
 
     // Staff may retry it too: it starts a new round and the send then goes through.
     stripe.client.charges.retrieve = real;
@@ -1139,6 +1141,8 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
     // The real path to the flag: the reconcile finds the transfer unknown for over a day.
     await recovery.reconcile();
     await recovery.sweep();
+    // Age the sweep's requeue so the payout is stalled as well: flagged still wins.
+    await ageSend(seeded.payoutId, 30);
     events.length = 0;
 
     const row = await listed(seeded.payoutId, repo);
