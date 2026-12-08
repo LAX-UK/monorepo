@@ -42,6 +42,8 @@ export function createAuthApp(options: CreateAuthAppOptions): Hono {
     Sentry.captureException(err);
     return c.json({ error: "Internal server error" }, 500);
   });
+  // A JSON 404 so the browser-error-page middleware below can dress it for a navigation.
+  app.notFound((c) => c.json({ error: "not_found" }, 404));
   const clientIp = createClientIpResolver(
     options.oidc.env.AUTH_TRUSTED_PROXY_CIDRS,
     options.oidc.env.AUTH_TRUSTED_CLOUDFLARE_PROXY_CIDRS,
