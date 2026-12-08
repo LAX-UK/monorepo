@@ -12,7 +12,7 @@ export type SaleCloseView = {
    * The tone of the line as the server drew it, so the first paint is already urgent in the final
    * hour and does not turn urgent when the ticking code takes over.
    */
-  tone: SaleCloseLine["tone"];
+  tone?: SaleCloseLine["tone"];
   spec: SaleCloseSpec;
 };
 

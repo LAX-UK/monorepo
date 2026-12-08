@@ -15,7 +15,7 @@ function StaticCloseLine({ close }: { close: SaleCloseView }) {
     <SaleCloseLineView
       text={close.text}
       icon={close.icon}
-      urgent={close.tone === "calm" ? null : { tone: close.tone }}
+      urgent={close.tone && close.tone !== "calm" ? { tone: close.tone } : null}
     />
   );
 }
