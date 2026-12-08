@@ -89,6 +89,10 @@
       "types": "./dist/cover/cover-sources.d.ts",
       "default": "./dist/cover/cover-sources.js"
     },
+    "./cover/use-sale-close-line": {
+      "types": "./dist/cover/use-sale-close-line.d.ts",
+      "default": "./dist/cover/use-sale-close-line.js"
+    },
     "./cover/cover-time-line": {
       "types": "./dist/cover/cover-time-line.d.ts",
       "default": "./dist/cover/cover-time-line.js"

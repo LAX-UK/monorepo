@@ -121,7 +121,7 @@ describe("toBidCoverSlide", () => {
     const slide = toBidCoverSlide(sale(), context);
     expect(slide.badge).toBe("Live");
     expect(slide.badgeLive).toBe(true);
-    expect(slide.time).toBe("Lots close from Tue 3 Nov, 21:00 GMT · 2 days 5 hours left");
+    expect(slide.time).toBe("Closes in 2 days 5 hours");
     expect(slide.media.map((m) => m.kind)).toEqual(["photo", "plate"]);
     expect(slide.credit).toEqual({
       text: "Lot 4 · Estuary, Evening (detail) · current bid £7,000",

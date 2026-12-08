@@ -27,3 +27,12 @@ describe("public sale reads of an ATG-run sale", () => {
     expect(shell.sale.deliveryMode).toBe("hybrid");
   });
 });
+
+describe("public sale reads of a sale running in the room", () => {
+  it("keep the room flag, and leave it off when the API does not send it", () => {
+    const running = saleShellDataSchema.parse({ sale: sale({ inRoomNow: true }) });
+    const quiet = saleShellDataSchema.parse({ sale: sale({}) });
+    expect(running.sale.inRoomNow).toBe(true);
+    expect(quiet.sale.inRoomNow).toBeUndefined();
+  });
+});

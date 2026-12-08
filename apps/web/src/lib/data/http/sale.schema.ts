@@ -232,6 +232,7 @@ const saleRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).transf
     ...(isSellingPlatform(row.sellingPlatform) ? { sellingPlatform: row.sellingPlatform } : {}),
     ...(isAtgState(row.atgAuctionState) ? { atgAuctionState: row.atgAuctionState } : {}),
     ...(isAtgDistribution(row.atgDistribution) ? { atgDistribution: row.atgDistribution } : {}),
+    ...(row.inRoomNow === true ? { inRoomNow: true } : {}),
     ...(typeof row.atgBiddingClosed === "boolean"
       ? { atgBiddingClosed: row.atgBiddingClosed }
       : {}),

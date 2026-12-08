@@ -138,7 +138,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
       "live",
       duringSale,
       liveSale,
-      /Closes from Sun 13 Dec, 19:00 GMT\. The current bid and exact closing time are on LAX Auctions\./,
+      /Lots close from Sun 13 Dec, 19:00 GMT\. The current bid and exact closing time are on LAX Auctions\./,
       "Bid on LAX Auctions",
     ],
     [

@@ -316,6 +316,58 @@ describe("the final-hour clock", () => {
     }
   });
 
+  describe("a sale's close", () => {
+    const close = {
+      firstCloseAt: "2026-11-01T21:00:00Z",
+      zone: "Europe/London",
+      deliveryMode: "online" as const,
+      inRoomNow: false,
+      external: false,
+    };
+
+    function renderClose(startAt: string) {
+      vi.useFakeTimers();
+      useFakeTimeClock();
+      vi.setSystemTime(new Date(startAt));
+      const hour = fixture(BID_COVER_FIXTURES, "hour").slides[0];
+      if (!hour) throw new Error("fixture");
+      const slide = { ...hour, time: "Closes in 2 hours", timeTick: { close } };
+      render(<MarketingCover slides={[slide]} label="Featured sales" />);
+    }
+
+    it("starts counting seconds as the final hour begins, from the domain rule", () => {
+      try {
+        renderClose("2026-11-01T19:59:30Z");
+        expect(screen.getByText(/^Closes in 1 hour/)).toBeInTheDocument();
+        act(() => {
+          vi.advanceTimersByTime(31_000);
+        });
+        expect(screen.getByText("Closes in 59 minutes 59 seconds")).toBeInTheDocument();
+        act(() => {
+          vi.advanceTimersByTime(2_000);
+        });
+        expect(screen.getByText("Closes in 59 minutes 57 seconds")).toBeInTheDocument();
+      } finally {
+        replaceDefaultClockStore(null);
+        vi.useRealTimers();
+      }
+    });
+
+    it("moves on to lots closing now when the close passes, never closes now", () => {
+      try {
+        renderClose("2026-11-01T20:59:58Z");
+        act(() => {
+          vi.advanceTimersByTime(4_000);
+        });
+        expect(screen.getByText("Lots closing now")).toBeInTheDocument();
+        expect(screen.queryByText(/closes in 0/i)).toBeNull();
+      } finally {
+        replaceDefaultClockStore(null);
+        vi.useRealTimers();
+      }
+    });
+  });
+
   it("stops at zero and is not a live region", () => {
     vi.useFakeTimers();
     useFakeTimeClock();

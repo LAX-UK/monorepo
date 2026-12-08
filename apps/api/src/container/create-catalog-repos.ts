@@ -56,6 +56,7 @@ import type {
   ISaleroomLiveSessionCounter,
   ISaleroomOnBlockReader,
   ISaleroomPausedReader,
+  ISaleroomRunningReader,
   ISaleroomSessionLookup,
   ISubmissionDocumentRepository,
   ITelephoneBidBookingRepository,
@@ -113,6 +114,7 @@ import {
   DrizzleSaleroomLiveSessionCounter,
   DrizzleSaleroomOnBlockReader,
   DrizzleSaleroomPausedReader,
+  DrizzleSaleroomRunningReader,
   DrizzleSaleroomSessionLookup,
   DrizzleSubmissionDocumentRepository,
   DrizzleTelephoneBidBookingRepository,
@@ -191,6 +193,7 @@ export type CatalogRepositories = {
   platformCatalogLegalEntityReader: IPlatformCatalogLegalEntityReader;
   saleroomLiveSessionCounter: ISaleroomLiveSessionCounter;
   saleroomPausedReader: ISaleroomPausedReader;
+  saleroomRunningReader: ISaleroomRunningReader;
   absenteeBidRepository: IAbsenteeBidRepository;
 };
 
@@ -254,6 +257,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
   const platformCatalogLegalEntityReader = new DrizzlePlatformCatalogLegalEntityReader(db);
   const saleroomLiveSessionCounter = new DrizzleSaleroomLiveSessionCounter(db);
   const saleroomPausedReader = new DrizzleSaleroomPausedReader(db);
+  const saleroomRunningReader = new DrizzleSaleroomRunningReader(db);
   const absenteeBidRepository = new DrizzleAbsenteeBidRepository(db);
 
   return {
@@ -316,6 +320,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
     platformCatalogLegalEntityReader,
     saleroomLiveSessionCounter,
     saleroomPausedReader,
+    saleroomRunningReader,
     absenteeBidRepository,
   };
 }

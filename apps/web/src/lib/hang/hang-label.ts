@@ -1,4 +1,5 @@
 import { atgLotLine } from "@/lib/catalog/atg-lot-line";
+import { COUNTDOWN_DATE_BEYOND_MS, formatCountdownForDisplay } from "@/lib/format-countdown";
 import { lotChargeCurrency } from "@/lib/format-currency";
 import { formatHangMoney } from "@/lib/hang/hang-money";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -71,9 +72,21 @@ function endedLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceAnd
   return { price: { value }, notes: [], live: undefined };
 }
 
+/**
+ * When a lot closes, by the same time rule as a sale's close: "Closes in 2 days 3 hours" within a
+ * week, a date beyond it. A close that has passed is not "Closes 17 Nov": the lot is still open,
+ * and nothing is told.
+ */
+function closeNotes(endTime: Date, now: Date): string[] {
+  const msLeft = endTime.getTime() - now.getTime();
+  if (msLeft <= 0) return [];
+  if (msLeft <= COUNTDOWN_DATE_BEYOND_MS) return [`Closes in ${formatCountdownForDisplay(msLeft)}`];
+  return [`Closes ${formatMoment(endTime, LONDON_TIME_ZONE, now, { inSentence: true })}`];
+}
+
 function biddingLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceAndNotes {
   const live = { lotId: lot.id, currency };
-  const closes = `Closes ${formatMoment(lot.endTime, LONDON_TIME_ZONE, ctx.now, { inSentence: true })}`;
+  const closes = closeNotes(lot.endTime, ctx.now);
   if (lot.status === "active") {
     return {
       price: {
@@ -83,7 +96,7 @@ function biddingLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceA
           currency,
         ),
       },
-      notes: [closes],
+      notes: closes,
       live,
     };
   }

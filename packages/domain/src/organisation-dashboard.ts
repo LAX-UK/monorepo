@@ -17,6 +17,8 @@ export type UpcomingSaleFigure = {
   title: string;
   startsAt: Date;
   endsAt: Date;
+  /** The zone the sale quotes its times in. */
+  timeZone: string;
   /** Open for bidding now. */
   live: boolean;
   works: number;
@@ -519,6 +521,7 @@ export type UpcomingSaleRow = {
   title: string;
   startsAt: Date;
   endsAt: Date;
+  timeZone: string;
   live: boolean;
   images: readonly string[];
   currency: string;
@@ -541,6 +544,7 @@ export function upcomingSaleFigures(rows: readonly UpcomingSaleRow[]): UpcomingS
       title: row.title,
       startsAt: row.startsAt,
       endsAt: row.endsAt,
+      timeZone: row.timeZone,
       live: row.live,
       works: 0,
       images: [],
