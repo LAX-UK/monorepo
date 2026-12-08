@@ -1,5 +1,8 @@
 import type { LaxBrandProduct } from "./brand-identity.js";
+import { LAX_PRODUCT_NAMES } from "./product-names.js";
 import type { PostalAddressInput } from "./structured-data.js";
+
+export { LAX_PRODUCT_NAMES };
 
 /**
  * The companies behind the LAX products. Each product names its own operator in footers,
@@ -79,14 +82,6 @@ const PRODUCT_OPERATORS: Readonly<Record<LaxBrandProduct, readonly LegalEntityId
 
 /** A product with a single operating company. */
 export type LaxOperatedProduct = Exclude<LaxBrandProduct, "account">;
-
-/** How each product is written. The gallery is always "lax.art", never "LAX Art". */
-export const LAX_PRODUCT_NAMES: Readonly<Record<LaxBrandProduct, string>> = {
-  bid: "LAX Bid",
-  shop: "LAX Shop",
-  art: "lax.art",
-  account: "LAX Account",
-};
 
 /** The company that operates a product. */
 export function legalEntityFor(product: LaxOperatedProduct): LegalEntity {
