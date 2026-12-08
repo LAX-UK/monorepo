@@ -17,6 +17,7 @@ const actors = {
 };
 const catalogue = buildDemoCatalogue(NOW, actors);
 const DAY = 86_400_000;
+const imageOf = (title: string) => catalogue.lots.find((l) => l.title === title)?.image;
 
 describe("demo top-up invoices", () => {
   it("stores an invoice for every payment, with lines that add up to its total", () => {
@@ -69,13 +70,23 @@ describe("demo top-up catalogue", () => {
     }
   });
 
-  it("gives the harbour and the blue abstract photographs that fit them,", () => {
-    const image = (title: string) => catalogue.lots.find((l) => l.title === title)?.image;
-    const sheep = ART[0];
-    expect(image("Harbour at First Light")).toBe(ART[1]);
-    expect(image("Blue Abstract No. 3")).toBe(ART[3]);
-    expect(image("Harbour at First Light")).not.toBe(sheep);
-    expect(image("Blue Abstract No. 3")).not.toBe(sheep);
+  it("gives the harbour and the blue abstract photographs that fit them", () => {
+    expect(imageOf("Harbour at First Light")).toBe(ART[1]);
+    expect(imageOf("Blue Abstract No. 3")).toBe(ART[3]);
+  });
+
+  it("keeps the rotation photograph on lots with no chosen one", () => {
+    expect(imageOf("Estuary, Evening")).toBe(ART[3]);
+    expect(imageOf("Head of a Young Man")).toBe(ART[8]);
+  });
+
+  it("never shows one photograph on two lots of the same sale", () => {
+    const seen = new Set<string>();
+    for (const lot of catalogue.lots) {
+      const key = `${lot.saleId}:${lot.image}`;
+      expect(seen.has(key), `${lot.title} repeats a photograph in its sale`).toBe(false);
+      seen.add(key);
+    }
   });
 
   it("has at most one winning bid per lot, matching the lot's price", () => {

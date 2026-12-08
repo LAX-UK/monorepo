@@ -351,6 +351,7 @@ const LOT_SPECS: Record<SaleKey, LotSpec[]> = {
       dimensions: "70 × 90 cm",
       estimate: [5000, 7000],
       seller: "lax",
+      image: ART[2],
       bids: [
         ["collector", 5500],
         ["rival", 6000],
@@ -363,6 +364,7 @@ const LOT_SPECS: Record<SaleKey, LotSpec[]> = {
       dimensions: "40 × 50 cm",
       estimate: [2500, 3500],
       seller: "northbank",
+      image: ART[4],
       bids: [["rival", 2400]],
     },
     {
@@ -384,6 +386,7 @@ const LOT_SPECS: Record<SaleKey, LotSpec[]> = {
       dimensions: "50 × 65 cm",
       estimate: [1200, 1800],
       seller: "lax",
+      image: ART[6],
     },
     {
       title: "The Long Field",
@@ -401,6 +404,7 @@ const LOT_SPECS: Record<SaleKey, LotSpec[]> = {
       dimensions: "38 × 46 cm",
       estimate: [900, 1400],
       seller: "lax",
+      image: ART[0],
     },
     {
       title: "Abstract in Cobalt",
