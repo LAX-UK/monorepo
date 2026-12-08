@@ -20,20 +20,21 @@ const TITLES = [
   "Books, Manuscripts, Coins & Medals",
 ];
 const DATES = [
-  ["24 Dec", "Thu · 10:00 GMT", null],
-  ["12 Jan", "Tue · 18:00 GMT", null],
-  ["25 Jan", "Mon · 10:00 GMT", "2027"],
-  ["9 Mar", "Tue · 19:00 GMT", "2027"],
+  ["24 Dec", "Thu · 10:00 GMT", "2026-12-24T10:00:00.000Z"],
+  ["12 Jan", "Tue · 18:00 GMT", "2027-01-12T18:00:00.000Z"],
+  ["25 Jan", "Mon · 10:00 GMT · 2027", "2027-01-25T10:00:00.000Z"],
+  ["9 Mar", "Tue · 19:00 GMT · 2027", "2027-03-09T19:00:00.000Z"],
 ] as const;
 
 function sale(n: number, over: Partial<HomeComingUpRow> = {}): HomeComingUpRow {
-  const [dateMain, dateSub, dateYear] = DATES[n - 1] ?? DATES[0];
+  const [dateMain, dateSub, startsAt] = DATES[n - 1] ?? DATES[0];
   return {
     id: `sale-${n}`,
     href: `/sales/fixture-sale-${n}`,
     dateMain,
     dateSub,
-    dateYear,
+    startsAt,
+    time: null,
     title: TITLES[n - 1] ?? "Sale",
     meta: "In the room, London · 6 lots",
     consign: null,
@@ -90,7 +91,6 @@ function withStrip(
       sale: hangSale({ id, status: "scheduled" }),
       lots: lotsFor(id, kinds),
       lotCount,
-      layout: "row",
       claimed: new Set(),
       departmentOf: (lot) => lot.categoryId,
     }),
@@ -128,7 +128,7 @@ const SCENARIOS: { id: string; label: string; comingUp: HomeComingUp }[] = [
   {
     id: "consign",
     label: "Before its catalogue",
-    comingUp: section([sale(1, consign(1)), sale(2)]),
+    comingUp: section([sale(1, consign(1)), sale(2, { time: { text: "Opens in 3 days" } })]),
   },
   {
     id: "long-title",

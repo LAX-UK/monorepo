@@ -52,6 +52,15 @@ test.describe("Coming up row link @optin", () => {
     });
   }
 
+  test("a click on a lot picture in the strip opens the sale", async ({ page }) => {
+    await page.goto("/dev/coming-up?only=2");
+    await clickAt(
+      page,
+      await pointOf(page, "[data-coming-up-row] >> nth=0 >> [data-lot-preview-thumb]"),
+    );
+    await expect(page).toHaveURL(/\/sales\/fixture-sale-1$/, { timeout: NAVIGATION_TIMEOUT });
+  });
+
   test("Consign a work opens the consign page, not the sale", async ({ page }) => {
     await page
       .locator("[data-coming-up-row] >> nth=0")

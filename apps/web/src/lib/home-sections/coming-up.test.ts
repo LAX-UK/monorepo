@@ -20,7 +20,7 @@ describe("buildComingUp", () => {
     expect(buildComingUp(rows, ["near"], now)?.rows[0]).toMatchObject({
       dateMain: "10 Nov",
       dateSub: "Tue · 18:00 GMT",
-      dateYear: null,
+      startsAt: "2026-11-10T18:00:00.000Z",
       title: "Winter evening sale",
       meta: "In the room, London · 6 lots",
       consign: null,
@@ -33,9 +33,9 @@ describe("buildComingUp", () => {
       scheduled("jan", { startTime: new Date("2027-01-25T10:00:00.000Z") }),
     ];
     const list = buildComingUp(rows, ["dec", "jan"], now);
-    expect(list?.rows.map((r) => [r.dateMain, r.dateYear])).toEqual([
-      ["24 Dec", null],
-      ["25 Jan", "2027"],
+    expect(list?.rows.map((r) => [r.dateMain, r.dateSub])).toEqual([
+      ["24 Dec", "Thu · 10:00 GMT"],
+      ["25 Jan", "Mon · 10:00 GMT · 2027"],
     ]);
   });
 
@@ -43,7 +43,7 @@ describe("buildComingUp", () => {
     const summer = [scheduled("s", { startTime: new Date("2027-06-10T09:00:00.000Z") })];
     expect(buildComingUp(summer, ["s"], now)?.rows[0]).toMatchObject({
       dateMain: "10 Jun",
-      dateSub: "Thu · 10:00 BST",
+      dateSub: "Thu · 10:00 BST · 2027",
     });
   });
 
@@ -69,6 +69,37 @@ describe("buildComingUp", () => {
     );
     const list = buildComingUp(rows, ["a", "x", "b", "c", "d", "e", "f"], now);
     expect(list?.rows.map((row) => row.id)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("counts down in the final hour and words the time left within a week", () => {
+    const rows = [scheduled("soon", { startTime: new Date("2026-11-01T12:30:00.000Z") })];
+    const row = buildComingUp(rows, ["soon"], now)?.rows[0];
+    expect(row?.time?.tick?.template).toBe("Opens in {time}");
+    const week = [scheduled("w", { startTime: new Date("2026-11-04T12:00:00.000Z") })];
+    const near = buildComingUp(week, ["w"], now)?.rows[0];
+    expect(near?.time?.text).toBe("Opens in 3 days");
+    expect(near?.time?.tick).toBeUndefined();
+  });
+
+  it("says Live now once the start has passed and nothing beyond a week", () => {
+    const started = [scheduled("p", { startTime: new Date("2026-11-01T11:00:00.000Z") })];
+    expect(buildComingUp(started, ["p"], now)?.rows[0]?.time).toEqual({ text: "Live now" });
+    const far = [scheduled("f", { startTime: new Date("2026-12-01T12:00:00.000Z") })];
+    expect(buildComingUp(far, ["f"], now)?.rows[0]?.time).toBeNull();
+  });
+
+  it("gives each row its own sale's date and time line", () => {
+    const rows = [
+      scheduled("a", { startTime: new Date("2026-11-03T12:00:00.000Z") }),
+      scheduled("b", { startTime: new Date("2026-11-04T18:00:00.000Z") }),
+      scheduled("c", { startTime: new Date("2027-03-09T19:00:00.000Z") }),
+    ];
+    const list = buildComingUp(rows, ["a", "b", "c"], now);
+    expect(list?.rows.map((r) => [r.id, r.dateMain, r.time?.text ?? null])).toEqual([
+      ["a", "3 Nov", "Opens in 2 days"],
+      ["b", "4 Nov", "Opens in 3 days 6 hours"],
+      ["c", "9 Mar", null],
+    ]);
   });
 
   it("is hidden with no sale to show", () => {

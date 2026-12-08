@@ -69,7 +69,7 @@ function Picture({
  * On a phone it is compact, with no cover picture: the strip carries the pictures. A sale with no
  * cover stands on the plain surface at every width.
  */
-export function HomeSaleCard({ live, columns, signedIn, canParticipate }: Props) {
+export function HomeLiveSaleCard({ live, columns, signedIn, canParticipate }: Props) {
   const { image, strip, close } = live;
   return (
     <article

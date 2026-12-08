@@ -22,7 +22,8 @@ const row: HomeComingUpRow = {
   href: "/sales/winter",
   dateMain: "24 Dec",
   dateSub: "Thu · 10:00 GMT",
-  dateYear: null,
+  startsAt: "2026-12-24T10:00:00.000Z",
+  time: null,
   title: "Design, Watches & Clocks",
   meta: "Online and in the room · 6 lots",
   consign: null,
@@ -42,12 +43,23 @@ describe("HomeComingUpRowItem", () => {
     expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Design, Watches & Clocks");
   });
 
-  it("keeps the date on one line and adds the year only when given", () => {
-    const { container, rerender } = render(<HomeComingUpRowItem row={row} signedIn={false} />);
+  it("keeps the date on one line, in a <time> that names the start", () => {
+    const { container } = render(<HomeComingUpRowItem row={row} signedIn={false} />);
     expect(container.querySelector("p")).toHaveClass("whitespace-nowrap");
-    expect(screen.queryByText("2027")).toBeNull();
-    rerender(<HomeComingUpRowItem row={{ ...row, dateYear: "2027" }} signedIn={false} />);
-    expect(screen.getByText("2027")).toBeTruthy();
+    expect(container.querySelector("time")?.getAttribute("datetime")).toBe(
+      "2026-12-24T10:00:00.000Z",
+    );
+  });
+
+  it("says how long to go under the meta line, when there is something to say", () => {
+    const { rerender } = render(<HomeComingUpRowItem row={row} signedIn={false} />);
+    expect(screen.queryByText(/Opens in/)).toBeNull();
+    rerender(
+      <HomeComingUpRowItem row={{ ...row, time: { text: "Opens in 3 days" } }} signedIn={false} />,
+    );
+    const meta = screen.getByText("Online and in the room · 6 lots");
+    const time = screen.getByText("Opens in 3 days");
+    expect(meta.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("has one link, the title, stretched over the whole row", () => {
@@ -89,6 +101,9 @@ describe("HomeComingUpRowItem", () => {
     expect(consign.getAttribute("href")).toBe("/sell");
     expect(consign.textContent).toContain("for Design, Watches & Clocks");
     expect(consign.parentElement).toHaveClass("relative", "z-10");
+    // It sits with the sale's text, so Remind me is alone in the last column and lines up.
+    const meta = screen.getByText("Online and in the room · 6 lots");
+    expect(meta.compareDocumentPosition(consign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   describe("lot strip", () => {

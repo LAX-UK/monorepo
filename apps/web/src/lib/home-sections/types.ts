@@ -46,7 +46,9 @@ export type HomeLotRail = {
 /** A sale's staff-chosen cover as a card shows it: the file and the point that stays in frame. */
 export type HomeCardImage = { src: string; alt: string; focal: { x: number; y: number } };
 
-/** The line under the date: static text, counting every second in the final hour. */
+/** What the date block does not say: how long to go; counts every second in the final hour. */
+export type HomeComingUpTime = { text: string; tick?: { endsAt: string; template: string } };
+
 /** One lot picture in a card's preview strip. */
 export type HomeStripLot = {
   id: string;
@@ -65,21 +67,20 @@ export type HomeComingUpRow = {
   href: string;
   /** "24 Dec": the day and month, always. */
   dateMain: string;
-  /** "Thu · 10:00 GMT". */
+  /** "Thu · 10:00 GMT", with the year after it ("Mon · 10:00 GMT · 2027") when it is not this year. */
   dateSub: string;
-  /** "2027", only when the sale is not this year. */
-  dateYear: string | null;
+  /** The start as an ISO instant, for the date's `<time>`. */
+  startsAt: string;
   title: string;
   /** "In the room, London · 6 lots". */
   meta: string;
+  /** How long to go: nothing beyond a week; days and hours within it; seconds in the final hour. */
+  time: HomeComingUpTime | null;
   /** Where "Consign a work" leads, for a sale with no lots yet and a consignment deadline ahead. */
   consign: HomeLink | null;
   /** A few of the sale's lots; null unless the catalogue is out and enough lots have a photo. */
   strip?: HomeLotStrip | null;
 };
-
-/** How a sale's lot strip is laid out: a calendar row's is the card row's (four and "+N"). */
-export type HomeComingUpLayout = "feature" | "row";
 
 export type HomeComingUp = {
   rows: HomeComingUpRow[];

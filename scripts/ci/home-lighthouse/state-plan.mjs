@@ -53,3 +53,14 @@ export function planHomeState(state, saleIds, now) {
     };
   });
 }
+
+/**
+ * The status a moved sale's lots take so they match their sale: a coming sale's lots are open to
+ * preview (`scheduled`), an ended sale's are `ended`. An active sale's lots keep the seed's own
+ * statuses, which carry their close times. Withdrawn, voided and draft lots are never moved.
+ */
+const LOT_STATUS_BY_SALE_STATUS = { scheduled: "scheduled", ended: "ended" };
+
+export function lotStatusFor(saleStatus) {
+  return LOT_STATUS_BY_SALE_STATUS[saleStatus] ?? null;
+}

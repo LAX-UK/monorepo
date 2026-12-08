@@ -2,11 +2,11 @@ import type { HomeLiveCard } from "@/lib/home-sections/live-now";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { HomeSaleCard } from "./home-sale-card";
+import { HomeLiveSaleCard } from "./home-live-sale-card";
 
 afterEach(cleanup);
 
-describe("HomeSaleCard, live state", () => {
+describe("HomeLiveSaleCard, live state", () => {
   const live: HomeLiveCard = {
     id: "s1",
     href: "/sales/winter",
@@ -37,7 +37,7 @@ describe("HomeSaleCard, live state", () => {
   };
   const renderLive = (card: HomeLiveCard = live, over: { canParticipate?: boolean } = {}) =>
     render(
-      <HomeSaleCard
+      <HomeLiveSaleCard
         live={card}
         columns={2}
         signedIn={false}
@@ -160,7 +160,9 @@ describe("HomeSaleCard, live state", () => {
     expect(screen.queryByRole("link", { name: /Register to bid|Bid on LAX/ })).toBeNull();
     expect(room.container.textContent).toContain("View lots");
     room.unmount();
-    const staff = render(<HomeSaleCard live={live} columns={2} signedIn canParticipate={false} />);
+    const staff = render(
+      <HomeLiveSaleCard live={live} columns={2} signedIn canParticipate={false} />,
+    );
     expect(screen.queryByRole("link", { name: /Register to bid|Bid on LAX/ })).toBeNull();
     expect(staff.container.textContent).toContain("View lots");
   });
