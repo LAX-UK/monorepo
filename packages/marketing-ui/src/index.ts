@@ -57,7 +57,11 @@ export {
 } from "./media/default-media-src-resolver.js";
 export { MediaImage, type MediaImageProps } from "./media/media-image.js";
 export { NEXT_IMAGE_QUALITY, nextImageSrcSet } from "./media/next-image-src-set.js";
-export { ResponsiveImg, type ResponsiveImgProps } from "./media/responsive-img.js";
+export {
+  ResponsiveImg,
+  type ResponsiveImgFailure,
+  type ResponsiveImgProps,
+} from "./media/responsive-img.js";
 export { MediaImageServer, type MediaImageServerProps } from "./media/media-image.server.js";
 export {
   CARD_LINK_CARD,
@@ -152,6 +156,7 @@ export {
   type LaxAvatarPerson,
   type LaxAvatarSize,
 } from "./lax-avatar.js";
+export { ArtistAvatarFrame } from "./artist-avatar-frame.js";
 export { accountMenuLabel } from "./account-display-name.js";
 export {
   MarketingAttentionStrip,

@@ -101,6 +101,7 @@ export type {
 } from "./display/settlement-breakdown.js";
 export { Notice } from "@auction/ui/lax";
 export { RecordImage } from "./display/record-image.js";
+export { StaffPicture } from "./display/staff-picture.js";
 export { RecordThumbnail } from "./display/record-thumbnail.js";
 export { ImageGallery, type ImageGalleryItem } from "./display/image-gallery.js";
 export { StatGrid } from "./display/stat-grid.js";

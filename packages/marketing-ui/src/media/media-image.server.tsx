@@ -3,12 +3,12 @@ import {
   type MediaPlaceholderProps,
 } from "@auction/ui/components/media-placeholder";
 import { cn } from "@auction/ui/lib/utils";
-import Image from "next/image";
 import {
   type MediaSrcResolver,
   defaultMediaSrcResolver,
   isRewrittenMediaSrc,
 } from "./default-media-src-resolver.js";
+import { MediaImageServerFill } from "./media-image-server-fill.js";
 
 export type MediaImageServerProps = {
   src: string | null | undefined;
@@ -30,7 +30,11 @@ export type MediaImageServerProps = {
   resolveSrc?: MediaSrcResolver | undefined;
 };
 
-/** Server-rendered catalogue image (no client hydration). */
+/**
+ * Server-rendered catalogue image: the frame is rendered on the server. Only the picture is a
+ * small client island, so a file that cannot load shows the hatched placeholder, the same as a
+ * missing one, instead of the browser's broken-image icon.
+ */
 export function MediaImageServer({
   src,
   alt,
@@ -83,17 +87,21 @@ export function MediaImageServer({
         hasAspect ? { aspectRatio: `${intrinsicAspect[0]} / ${intrinsicAspect[1]}` } : undefined
       }
     >
-      <Image
+      <MediaImageServerFill
         src={normalizedSrc}
         alt={alt}
-        fill
         unoptimized={isRewrittenMediaSrc(src, normalizedSrc)}
         sizes={sizes}
         priority={priority}
-        {...(useBlurPlaceholder && blurDataURL
-          ? { placeholder: "blur" as const, blurDataURL }
-          : {})}
+        blurDataURL={useBlurPlaceholder ? blurDataURL : undefined}
         className={cn("object-cover", imgClassName)}
+        fallback={{
+          tone,
+          shape,
+          ...(label !== undefined ? { label } : {}),
+          ...((placeholderTitle ?? alt) ? { title: placeholderTitle ?? alt } : {}),
+          ...(placeholderClassName !== undefined ? { className: placeholderClassName } : {}),
+        }}
       />
     </div>
   );

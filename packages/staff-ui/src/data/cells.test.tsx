@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -74,7 +74,29 @@ describe("PrimaryCell", () => {
         Blue Interior
       </PrimaryCell>,
     );
-    expect(screen.getByRole("img", { name: "No photos yet" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "No photos yet placeholder" })).toBeInTheDocument();
+  });
+
+  it("shows the hatch, not the crossed-out icon, in the same 32px box", () => {
+    const { container } = render(
+      <PrimaryCell thumbnail={{ src: null }}>Blue Interior</PrimaryCell>,
+    );
+    const placeholder = screen.getByRole("img", { name: "No picture yet placeholder" });
+    expect(container.querySelector("svg.lucide")).toBeNull();
+    expect(container.querySelector("pattern")).toBeTruthy();
+    expect(placeholder.parentElement).toHaveClass("size-8", "rounded-staff-xs", "border");
+    expect(placeholder.parentElement).not.toHaveClass("border-dashed");
+    // No label span over the hatch: the only text is the SVG's own title.
+    expect(placeholder.querySelector("span")).toBeNull();
+  });
+
+  it("swaps a picture that cannot load for the same hatch", () => {
+    const { container } = render(
+      <PrimaryCell thumbnail={{ src: "/gone.jpg" }}>Blue Interior</PrimaryCell>,
+    );
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(container.querySelector("img[src]")).toBeNull();
+    expect(screen.getByRole("img", { name: "No picture yet placeholder" })).toBeInTheDocument();
   });
 
   it("marks an unread row with a dot, a semibold title and Unread first in its name", () => {

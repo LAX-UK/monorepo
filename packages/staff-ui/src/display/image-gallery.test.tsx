@@ -18,9 +18,18 @@ describe("ImageGallery", () => {
     expect(screen.getByRole("button", { name: "View Low water, 2 of 3" })).toBeInTheDocument();
   });
 
-  it("says when an image cannot be shown instead of breaking", () => {
-    render(<ImageGallery items={ITEMS} label="Works" />);
-    expect(screen.getByText("Image not available")).toBeInTheDocument();
+  it("shows the hatch with no label, not an icon, for a work with no image", () => {
+    const { container } = render(<ImageGallery items={ITEMS} label="Works" />);
+    expect(screen.getByRole("img", { name: "Lost placeholder" })).toBeInTheDocument();
+    expect(container.querySelector("svg.lucide")).toBeNull();
+    expect(screen.queryByText("Lost", { selector: "span.absolute" })).toBeNull();
+  });
+
+  it("shows the same hatch for an image that cannot load", () => {
+    const { container } = render(<ImageGallery items={ITEMS.slice(0, 1)} label="Works" />);
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(screen.getByRole("img", { name: "Morning tide placeholder" })).toBeInTheDocument();
+    expect(container.querySelector("img[src]")).toBeNull();
   });
 
   it("opens a viewer that steps through the set and wraps around", () => {

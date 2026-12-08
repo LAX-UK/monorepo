@@ -2,7 +2,12 @@ import { useId } from "react";
 import { cn } from "../../lib/utils.js";
 
 export type MediaPlaceholderProps = {
-  /** Short label, e.g. "Lot artwork", "Auction cover", or initials. */
+  /**
+   * Short label from `PLACEHOLDER_LABELS`, e.g. "Lot artwork". It shows only when the frame is
+   * 120px wide or more; a narrower frame (a thumbnail, a round avatar) shows the hatch alone, and
+   * the label is still read to assistive tech. Never put initials or a name here: an artist
+   * without a portrait uses `monogram`.
+   */
   label?: string | undefined;
   /**
    * Initials shown large over the hatch, for an artist without a portrait. They scale with the
@@ -77,7 +82,7 @@ export function MediaPlaceholder({
         "overflow-hidden",
         shouldFill ? "absolute inset-0 h-full w-full" : "relative w-full",
         shape === "circle" && "rounded-full",
-        normalizedMonogram && "[container-type:inline-size]",
+        (normalizedMonogram || normalizedLabel) && "[container-type:inline-size]",
         loading && "lax-skeleton",
         SURFACE_CLASS[tone],
         className,
@@ -124,7 +129,8 @@ export function MediaPlaceholder({
       {normalizedLabel ? (
         <span
           className={cn(
-            "absolute inset-0 flex items-center justify-center px-2 text-center font-label text-xs tracking-normal",
+            // `@min-[120px]` is PLACEHOLDER_LABEL_MIN_WIDTH_PX: no script, the frame decides.
+            "absolute inset-0 hidden items-center justify-center px-2 text-center font-label text-xs tracking-normal @min-[120px]:flex",
             LABEL_CLASS[tone],
           )}
         >

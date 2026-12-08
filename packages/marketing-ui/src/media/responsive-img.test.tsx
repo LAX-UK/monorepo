@@ -50,3 +50,82 @@ describe("ResponsiveImg", () => {
     expect(onError).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ResponsiveImg when the picture cannot load", () => {
+  const failTwice = (img: HTMLElement) => {
+    fireEvent.error(img);
+    fireEvent.error(img);
+  };
+
+  it("draws the hatched placeholder in the picture's own box by default", () => {
+    render(
+      <ResponsiveImg
+        src="https://cdn/a.jpg"
+        alt="Harbour"
+        srcSet={SET}
+        className="aspect-[4/3] w-full"
+      />,
+    );
+    failTwice(screen.getByRole("img", { name: "Harbour" }));
+    const placeholder = screen.getByRole("img", { name: "Harbour placeholder" });
+    expect(placeholder.className).toContain("aspect-[4/3]");
+    expect(placeholder.className).toContain("relative");
+    expect(document.querySelector("img[src]")).toBeNull();
+  });
+
+  it("draws nothing when asked to hide", () => {
+    const { container } = render(
+      <ResponsiveImg src="https://cdn/a.jpg" alt="" whenFailed="hide" />,
+    );
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("leaves the decision to a caller that passes its own onError", () => {
+    const onError = vi.fn();
+    const { container } = render(
+      <ResponsiveImg src="https://cdn/a.jpg" alt="" onError={onError} />,
+    );
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("lets a caller with its own onError still ask for the placeholder", () => {
+    const onError = vi.fn();
+    render(
+      <ResponsiveImg
+        src="https://cdn/a.jpg"
+        alt="Harbour"
+        onError={onError}
+        whenFailed="placeholder"
+      />,
+    );
+    fireEvent.error(screen.getByRole("img", { name: "Harbour" }));
+    expect(screen.getByRole("img", { name: "Harbour placeholder" })).toBeTruthy();
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("catches a picture that failed before hydration, retrying the original first", () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "complete");
+    Object.defineProperty(HTMLImageElement.prototype, "complete", {
+      configurable: true,
+      get: () => true,
+    });
+    const onFallback = vi.fn();
+    try {
+      render(
+        <ResponsiveImg
+          src="https://cdn/a.jpg"
+          alt="Harbour"
+          srcSet={SET}
+          onFallback={onFallback}
+        />,
+      );
+      expect(onFallback).toHaveBeenCalledWith("https://cdn/a.jpg");
+      expect(screen.getByRole("img", { name: "Harbour placeholder" })).toBeTruthy();
+    } finally {
+      if (original) Object.defineProperty(HTMLImageElement.prototype, "complete", original);
+    }
+  });
+});

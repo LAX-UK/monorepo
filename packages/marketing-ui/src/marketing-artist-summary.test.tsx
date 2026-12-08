@@ -34,11 +34,12 @@ describe("MarketingArtistSummary", () => {
     expect(screen.getByText("British · b. 1984 · Painter")).toBeInTheDocument();
   });
 
-  it("falls back to initials without a portrait and omits an empty bio", () => {
+  it("falls back to initials on the hatch without a portrait and omits an empty bio", () => {
     const { container } = render(
       <MarketingArtistSummary title="About the artist" name="Ada Lane" href="/artists/ada-lane" />,
     );
     expect(screen.getByText("AL")).toBeInTheDocument();
+    expect(container.querySelector("pattern")).toBeTruthy();
     expect(container.querySelector("p")).toBeNull();
   });
 

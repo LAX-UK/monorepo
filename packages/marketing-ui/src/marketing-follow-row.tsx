@@ -2,11 +2,12 @@ import { FOCUS_RING } from "@auction/branding";
 import { cn } from "@auction/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ArtistAvatarFrame } from "./artist-avatar-frame.js";
 
 export type MarketingFollowRowProps = {
   name: string;
   href: string;
-  /** Round portrait frame content; initials are shown when omitted. */
+  /** Round portrait frame content; the hatch with initials is shown when omitted. */
   avatar?: ReactNode;
   /** Nationality and years, or any short descriptor under the name. */
   caption?: string | null;
@@ -14,15 +15,6 @@ export type MarketingFollowRowProps = {
   action?: ReactNode;
   className?: string;
 };
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 /** One followed artist on a single line: avatar, linked name, caption and an action (Figma 867:15613). */
 export function MarketingFollowRow({
@@ -40,12 +32,7 @@ export function MarketingFollowRow({
         className,
       )}
     >
-      <span
-        aria-hidden
-        className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-container font-label text-base font-semibold text-on-surface-variant md:size-16"
-      >
-        {avatar ?? initials(name)}
-      </span>
+      <ArtistAvatarFrame name={name} portrait={avatar} className="size-14 md:size-16" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <Link
           href={href}
