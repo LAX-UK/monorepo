@@ -1,5 +1,5 @@
 "use client";
 
-import { createLegalEntityDetailRouteError } from "@/components/admin/legal-entities/create-legal-entity-detail-route-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createLegalEntityDetailRouteError();
+export default createAdminRouteError({ label: "Legal entity" });

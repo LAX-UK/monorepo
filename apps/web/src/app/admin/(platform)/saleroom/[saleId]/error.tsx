@@ -1,9 +1,5 @@
 "use client";
 
-import { createStaffPageError } from "@/components/admin/staff/create-staff-page-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createStaffPageError({
-  title: "Clerk console",
-  backHref: "/admin/saleroom",
-  backLabel: "Back to the saleroom",
-});
+export default createAdminRouteError({ label: "Clerk console" });
