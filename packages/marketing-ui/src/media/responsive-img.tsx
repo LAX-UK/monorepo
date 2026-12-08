@@ -1,18 +1,9 @@
 "use client";
 
+import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
 import { useBrokenImageRef, useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import { cn } from "@auction/ui/lib/utils";
-import { type CSSProperties, type ImgHTMLAttributes, Suspense, lazy, useState } from "react";
-
-/**
- * The hatch is drawn only for a picture that failed, which is rare, so its code stays out of the
- * pages that merely use `ResponsiveImg` until then.
- */
-const MediaPlaceholder = lazy(() =>
-  import("@auction/ui/components/media-placeholder").then((module) => ({
-    default: module.MediaPlaceholder,
-  })),
-);
+import { type CSSProperties, type ImgHTMLAttributes, useState } from "react";
 
 /** What a picture that cannot load becomes: the hatched placeholder, or nothing at all. */
 export type ResponsiveImgFailure = "placeholder" | "hide";
@@ -97,14 +88,9 @@ export function ResponsiveImg({
     return (
       <span
         {...frameAttributes(rest, rest.width, rest.height)}
-        className={cn(
-          "relative block overflow-hidden bg-surface-container dark:bg-surface-container-low",
-          className,
-        )}
+        className={cn("relative block overflow-hidden", className)}
       >
-        <Suspense fallback={null}>
-          <MediaPlaceholder fill decorative={alt === ""} title={alt} />
-        </Suspense>
+        <MediaPlaceholder fill decorative={alt === ""} title={alt} />
       </span>
     );
   }
