@@ -18,6 +18,7 @@ const FIGURES: DashboardFigures = {
       startsAt: new Date("2026-11-20T10:00:00Z"),
       endsAt: new Date("2026-11-27T10:00:00Z"),
       timeZone: "Europe/London",
+      deliveryMode: "online",
       live: false,
       works: 2,
       images: ["https://img.test/a.jpg"],
@@ -196,6 +197,31 @@ describe("sections", () => {
       ],
     }).upcomingSales[0];
     expect(sale?.timing).toBe("Lots closing now");
+  });
+
+  const liveSale = (extra: Record<string, unknown>) => ({
+    ...(FIGURES.upcomingSales?.[0] as NonNullable<DashboardFigures["upcomingSales"]>[number]),
+    live: true,
+    ...extra,
+  });
+  const timingOf = (extra: Record<string, unknown>) =>
+    view("owner", { ...FIGURES, upcomingSales: [liveSale(extra) as never] }).upcomingSales[0]
+      ?.timing;
+
+  it("says a live hybrid or room sale is in the room while its session runs", () => {
+    const endsAt = new Date("2026-10-20T10:00:00Z");
+    expect(timingOf({ endsAt, deliveryMode: "hybrid", inRoomNow: true })).toBe("In the room now");
+    expect(timingOf({ endsAt, deliveryMode: "onsite", inRoomNow: true })).toBe("In the room now");
+  });
+
+  it("keeps an online sale, or a room sale with no session, to the close rule", () => {
+    const endsAt = new Date("2026-10-20T10:00:00Z");
+    expect(timingOf({ endsAt, deliveryMode: "online", inRoomNow: true })).toBe("Lots closing now");
+    expect(timingOf({ endsAt, deliveryMode: "hybrid" })).toBe("Lots closing now");
+  });
+
+  it("counts the final hour to the minute: the dashboard does not tick", () => {
+    expect(timingOf({ endsAt: new Date("2026-11-02T12:42:08Z") })).toBe("Closes in 42 minutes");
   });
 
   it("counts a consignor's works as theirs, and the organisation's as works", () => {

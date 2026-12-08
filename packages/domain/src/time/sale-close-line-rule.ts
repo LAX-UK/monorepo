@@ -32,6 +32,12 @@ export type SaleCloseLineInput = {
   inRoomNow: boolean;
   /** Run on ATG: a date only, never a count, and nothing once it has passed. */
   external: boolean;
+  /**
+   * Whether the surface redraws itself as time passes. A surface that draws once (a dashboard, a
+   * label) sets `false`, so the final hour reads in minutes and never shows a seconds value that
+   * would stand still. Default `true`.
+   */
+  ticking?: boolean;
 };
 
 type Base = {
@@ -73,7 +79,7 @@ export function saleCloseLineWith(
   input: SaleCloseLineInput,
   momentText: (firstCloseAt: Date, now: Date, zone: string) => string,
 ): SaleCloseLine | null {
-  const { firstCloseAt, now, zone, deliveryMode, inRoomNow, external } = input;
+  const { firstCloseAt, now, zone, deliveryMode, inRoomNow, external, ticking = true } = input;
   const msLeft = firstCloseAt.getTime() - now.getTime();
   const date = (): SaleCloseLine => ({
     kind: "date",
@@ -90,7 +96,7 @@ export function saleCloseLineWith(
   if (msLeft > TIME_LEFT_DATE_BEYOND_MS) return date();
 
   const band = timeLeftBand(msLeft);
-  const ticksEverySecond = timeLeftShowsSeconds(msLeft);
+  const ticksEverySecond = ticking && timeLeftShowsSeconds(msLeft);
   return {
     kind: "countdown",
     msLeft,
@@ -106,7 +112,7 @@ export function saleCloseLineWith(
  * What a surface needs to word a sale's close itself, with the visitor's clock. Plain data, so a
  * server component can hand it to the client piece that keeps the line current.
  */
-export type SaleCloseSpec = Omit<SaleCloseLineInput, "firstCloseAt" | "now"> & {
+export type SaleCloseSpec = Omit<SaleCloseLineInput, "firstCloseAt" | "now" | "ticking"> & {
   /** When the first lot closes, ISO 8601. */
   firstCloseAt: string;
 };

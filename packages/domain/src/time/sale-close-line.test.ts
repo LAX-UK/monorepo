@@ -21,6 +21,21 @@ function line(overrides: Partial<SaleCloseLineInput> & { in?: number }) {
   });
 }
 
+describe("saleCloseLine: a surface that does not tick", () => {
+  it("counts the final hour in minutes, never a seconds value that would freeze", () => {
+    expect(line({ in: 42 * MINUTE + 8_000, ticking: false })).toMatchObject({
+      kind: "countdown",
+      text: "Closes in 42 minutes",
+      ticksEverySecond: false,
+      urgent: true,
+    });
+  });
+
+  it("words everything else as a ticking surface does", () => {
+    expect(line({ in: 2 * DAY, ticking: false })?.text).toBe(line({ in: 2 * DAY })?.text);
+  });
+});
+
 describe("saleCloseLine: dates and counts", () => {
   it("tells the date and the zone more than seven days out", () => {
     expect(line({ firstCloseAt: new Date("2026-12-17T18:00:00Z") })).toMatchObject({

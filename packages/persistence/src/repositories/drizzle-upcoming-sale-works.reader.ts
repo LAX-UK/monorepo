@@ -35,6 +35,7 @@ export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader 
         startsAt: sale.startTime,
         endsAt: sale.endTime,
         timeZone: sale.timeZone,
+        deliveryMode: sale.deliveryMode,
         saleStatus: sale.status,
         images: sql<
           string[]
@@ -62,6 +63,7 @@ export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader 
         sale.startTime,
         sale.endTime,
         sale.timeZone,
+        sale.deliveryMode,
         sale.status,
         lotCurrencySql,
       )
@@ -73,6 +75,7 @@ export class DrizzleUpcomingSaleWorksReader implements IUpcomingSaleWorksReader 
       startsAt: row.startsAt,
       endsAt: row.endsAt,
       timeZone: row.timeZone,
+      deliveryMode: row.deliveryMode,
       live: row.saleStatus === "active",
       images: row.images,
       currency: row.currency,
