@@ -41,7 +41,7 @@ describe("ArtworkThumbnail", () => {
     expect(thumbnailSrc(null)).toBeNull();
     const { container } = renderThumbnail(null);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.textContent).toContain("Image placeholder pattern");
+    expect(container.querySelector("svg pattern")).not.toBeNull();
   });
 
   it("shows the hatched placeholder when the image fails to load", () => {
@@ -50,6 +50,6 @@ describe("ArtworkThumbnail", () => {
     expect(img).not.toBeNull();
     if (img) fireEvent.error(img);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.textContent).toContain("Image placeholder pattern");
+    expect(container.querySelector("svg pattern")).not.toBeNull();
   });
 });

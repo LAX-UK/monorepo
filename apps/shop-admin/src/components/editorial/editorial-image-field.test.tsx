@@ -29,7 +29,7 @@ describe("EditorialImageField", () => {
   it("shows the hatched placeholder when the stored image has no address", () => {
     const { container } = renderField("media/key-without-address");
     expect(container.querySelector("img")).toBeNull();
-    expect(container.textContent).toContain("Image placeholder pattern");
+    expect(container.querySelector("svg pattern")).not.toBeNull();
     expect(container.textContent).toContain("Image set");
   });
 
@@ -39,6 +39,6 @@ describe("EditorialImageField", () => {
     expect(img).not.toBeNull();
     if (img) fireEvent.error(img);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.textContent).toContain("Image placeholder pattern");
+    expect(container.querySelector("svg pattern")).not.toBeNull();
   });
 });
