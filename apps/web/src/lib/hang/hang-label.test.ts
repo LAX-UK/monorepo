@@ -80,7 +80,22 @@ describe("hangLabelModel", () => {
 
   it("tells the date for a live lot closing beyond a week", () => {
     const model = hangLabelModel(hangLot({ endTime: new Date("2026-11-20T21:00:00.000Z") }), ctx);
-    expect(model.notes).toEqual(["Closes 20 Nov 21:00"]);
+    expect(model.notes).toEqual(["Closes Fri 20 Nov, 21:00 GMT"]);
+  });
+
+  it("tells the date in the sale's own time zone", () => {
+    const sale = { ...hangSale(), timeZone: "America/New_York" };
+    const model = hangLabelModel(hangLot({ endTime: new Date("2026-11-20T21:00:00.000Z") }), {
+      sale,
+      now: NOW,
+    });
+    expect(model.notes).toEqual(["Closes Fri 20 Nov, 16:00 EST"]);
+  });
+
+  it("counts a lot in its final hour to the minute: a label does not tick", () => {
+    const model = hangLabelModel(hangLot({ endTime: new Date("2026-11-01T12:42:08.000Z") }), ctx);
+    expect(model.notes).toEqual(["Closes in 42 minutes"]);
+    expect(model.notes[0]).not.toMatch(/second/);
   });
 
   it("tells no date for a live lot whose planned close has passed, never Closes now", () => {
