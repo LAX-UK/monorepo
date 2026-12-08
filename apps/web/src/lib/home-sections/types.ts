@@ -47,8 +47,6 @@ export type HomeLotRail = {
 export type HomeCardImage = { src: string; alt: string; focal: { x: number; y: number } };
 
 /** The line under the date: static text, counting every second in the final hour. */
-export type HomeComingUpTime = { text: string; tick?: { endsAt: string; template: string } };
-
 /** One lot picture in a card's preview strip. */
 export type HomeStripLot = {
   id: string;
@@ -61,35 +59,30 @@ export type HomeStripLot = {
 /** A sale card's lot preview strip (spec H6): the pictures, and how many more lots there are. */
 export type HomeLotStrip = { lots: HomeStripLot[]; moreCount: number };
 
+/** One sale in the Coming up calendar. */
 export type HomeComingUpRow = {
   id: string;
   href: string;
-  /** "10 Nov", or "Mar 2027" for a sale that is far off. */
+  /** "24 Dec": the day and month, always. */
   dateMain: string;
-  /** "Tue · 18:00 GMT", or "Opens Tue 9 Mar". */
+  /** "Thu · 10:00 GMT". */
   dateSub: string;
+  /** "2027", only when the sale is not this year. */
+  dateYear: string | null;
   title: string;
   /** "In the room, London · 6 lots". */
   meta: string;
-  /** How the sale is held: "Online", "In the room, London". */
-  typeLabel: string;
-  /** "6 lots"; null while the catalogue is empty. */
-  lotsLabel: string | null;
-  /** The sale's cover; null when staff set none, and the card then stands on plain surface. */
-  image: HomeCardImage | null;
-  /** "Opens Tue 10 Nov, 18:00 GMT · in 2 days"; null when the sale has no start. */
-  time: HomeComingUpTime | null;
-  action: HomeLink;
+  /** Where "Consign a work" leads, for a sale with no lots yet and a consignment deadline ahead. */
+  consign: HomeLink | null;
   /** A few of the sale's lots; null unless the catalogue is out and enough lots have a photo. */
   strip?: HomeLotStrip | null;
 };
 
-/** One sale is a wide feature card; two or three are a row of cards. */
+/** How a sale's lot strip is laid out: a calendar row's is the card row's (four and "+N"). */
 export type HomeComingUpLayout = "feature" | "row";
 
 export type HomeComingUp = {
   rows: HomeComingUpRow[];
-  layout: HomeComingUpLayout;
   seeAll: HomeLink;
 };
 

@@ -5,7 +5,7 @@ const skipReason =
   "Set PLAYWRIGHT_E2E=1 and serve apps/web with COVER_FIXTURE_REVIEW=1 (a production build " +
   "answers 404 on /dev/coming-up without it).";
 
-const SALE = "/sales/fixture-sale-1";
+const SALE = "/sales/fixture-sale-2";
 /** A development server compiles the sale page on the first visit. */
 const NAVIGATION_TIMEOUT = 30_000;
 
@@ -26,24 +26,23 @@ async function clickAt(page: Page, point: { x: number; y: number }) {
   await page.mouse.click(point.x, point.y);
 }
 
-test.describe("Coming up card link @optin", () => {
+test.describe("Coming up row link @optin", () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!e2eEnabled, skipReason);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const res = await page.goto("/dev/coming-up?only=preview-consign");
+    const res = await page.goto("/dev/coming-up?only=consign");
     expect(res?.ok(), "the fixture page is served").toBeTruthy();
   });
 
-  const FIRST = "[data-sale-card] >> nth=0";
+  // The second row is the plain one; the first offers Consign a work.
+  const ROW = "[data-coming-up-row] >> nth=1";
 
   const TARGETS: { name: string; point: (page: Page) => Promise<{ x: number; y: number }> }[] = [
-    { name: "the Preview button", point: (p) => pointOf(p, `${FIRST} >> text=Preview`) },
-    { name: "the cover", point: (p) => pointOf(p, `${FIRST} >> .lax-card-media`) },
-    { name: "the meta text", point: (p) => pointOf(p, `${FIRST} >> text=In the room, London`) },
-    // Inside the text column, clear of every child.
-    { name: "the card padding", point: (p) => pointOf(p, `${FIRST} >> div.p-5`, 6) },
-    { name: "the title", point: (p) => pointOf(p, `${FIRST} >> a`) },
+    { name: "the date", point: (p) => pointOf(p, `${ROW} >> text=Tue · 18:00 GMT`) },
+    { name: "the meta text", point: (p) => pointOf(p, `${ROW} >> text=In the room, London`) },
+    { name: "the row padding", point: (p) => pointOf(p, ROW, 6) },
+    { name: "the title", point: (p) => pointOf(p, `${ROW} >> a`) },
   ];
 
   for (const target of TARGETS) {
@@ -53,27 +52,9 @@ test.describe("Coming up card link @optin", () => {
     });
   }
 
-  test("a middle-click on the Preview button opens the sale in a new tab", async ({
-    page,
-    context,
-  }) => {
-    const point = await pointOf(page, `${FIRST} >> text=Preview`);
-    const popup = context.waitForEvent("page");
-    await page.mouse.click(point.x, point.y, { button: "middle" });
-    const tab = await popup;
-    await tab.waitForURL(new RegExp(`${SALE}$`), { timeout: NAVIGATION_TIMEOUT });
-    expect(page.url()).toContain("/dev/coming-up");
-  });
-
-  test("Preview is as tall as Remind me beside it", async ({ page }) => {
-    const cue = await page.locator(`${FIRST} >> text=Preview`).boundingBox();
-    const remind = await page.locator(`${FIRST} >> text=Remind me`).boundingBox();
-    expect(cue?.height).toBe(remind?.height);
-  });
-
   test("Consign a work opens the consign page, not the sale", async ({ page }) => {
     await page
-      .locator("[data-sale-card] >> nth=1")
+      .locator("[data-coming-up-row] >> nth=0")
       .getByRole("link", { name: /Consign/ })
       .click();
     await page.waitForURL(/\/sell/, { timeout: NAVIGATION_TIMEOUT });
@@ -82,15 +63,15 @@ test.describe("Coming up card link @optin", () => {
 
   test("Remind me, signed out, leads to sign in and does not open the sale", async ({ page }) => {
     const login = page.waitForRequest(/\/api\/auth\/login/);
-    await page.locator(`${FIRST} >> text=Remind me`).click();
+    await page.locator(`${ROW} >> text=Remind me`).click();
     const request = new URL((await login).url());
     expect(request.searchParams.get("next")).toBe(SALE);
     expect(request.pathname).not.toBe(SALE);
   });
 
   test("Remind me, signed in, is a button that does not open the sale", async ({ page }) => {
-    await page.goto("/dev/coming-up?only=preview-consign&signedIn=1");
-    const remind = page.locator("[data-sale-card] >> nth=0").getByRole("button", {
+    await page.goto("/dev/coming-up?only=consign&signedIn=1");
+    const remind = page.locator("[data-coming-up-row] >> nth=1").getByRole("button", {
       name: /Remind me/,
     });
     await remind.click();
