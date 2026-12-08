@@ -1,7 +1,9 @@
 import {
   allocateHomePageLots,
   claimedLotIds,
+  hangIsDrawn,
   homePinnedSaleIds,
+  lotPoolSaleIds,
   planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type { Lot } from "@auction/types";
@@ -187,5 +189,50 @@ describe("planComingUpStripReads", () => {
       "a",
       "b",
     ]);
+  });
+});
+
+describe("allocateHomePageLots with a pool drawn after the hang", () => {
+  it("hands the pool the ids the hero and the hang took, and keeps its lots out of the notable results", () => {
+    const pool = lots(14);
+    let seen: string[] = [];
+    const placed = allocateHomePageLots({
+      ...sizes,
+      heroLots: [pool[0] as Lot],
+      hangLots: pool.slice(1, 4),
+      hangLimit: 12,
+      railLots: (claimed) => {
+        seen = [...claimed].sort();
+        return pool.filter((lot) => !claimed.has(lot.id)).slice(0, 4);
+      },
+    });
+    expect(seen).toEqual(["lot-0", "lot-1", "lot-2", "lot-3"]);
+    expect(ids(placed.rail)).toEqual(["lot-4", "lot-5", "lot-6", "lot-7"]);
+  });
+});
+
+describe("lotPoolSaleIds", () => {
+  const state = {
+    sections: ["bidNow"],
+    liveSaleIds: ["l1", "l2", "l3", "l4", "l5"],
+    comingUpSaleIds: ["c1", "c2"],
+  };
+
+  it("draws the live state from the soonest-closing sales, at most four", () => {
+    expect(lotPoolSaleIds(state)).toEqual(["l1", "l2", "l3", "l4"]);
+  });
+
+  it("draws highlights from the coming sales", () => {
+    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] })).toEqual(["c1", "c2"]);
+  });
+
+  it("reads nothing in a state without a lots section", () => {
+    expect(lotPoolSaleIds({ ...state, sections: ["selling"] })).toEqual([]);
+  });
+});
+
+describe("hangIsDrawn", () => {
+  it("is drawn for one live sale", () => {
+    expect(hangIsDrawn({ state: "live", liveSaleIds: ["a"] }, [])).toBe(true);
   });
 });

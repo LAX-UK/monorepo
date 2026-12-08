@@ -1,4 +1,7 @@
+import type { HangSale } from "@/lib/hang/home-hang";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
+import { liveNowShows } from "@/lib/home-sections/live-now";
+import type { HomeStateResult } from "@auction/domain";
 import { allocateHomeLots } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 
@@ -10,8 +13,11 @@ export type HomePageLotsInput = {
    */
   hangLots?: readonly Lot[];
   hangLimit?: number;
-  /** The lead sale's lots in the order the rail should show them. */
-  railLots?: readonly Lot[];
+  /**
+   * The lots the rail takes, in order. A function is given the ids the hero and the hang took, so
+   * a pool drawn from several sales leaves them out before it counts departments and rows.
+   */
+  railLots?: readonly Lot[] | ((claimed: ReadonlySet<string>) => readonly Lot[]);
   railLimit: number;
   /** Fewest lots that make a rail; fewer and it stays empty and claims nothing. */
   railMin: number;
@@ -56,21 +62,36 @@ export function allocateHomePageLots(input: HomePageLotsInput): PlacedLots {
 
 export type PlacedLots = { hang: Lot[]; rail: Lot[]; notable: Lot[] };
 
-function place({
+/** The rail's candidates once the hero and the hang have taken theirs. */
+function railCandidates({
+  heroLots = [],
   hangLots = [],
   hangLimit = 0,
   railLots = [],
-  railLimit,
-  railMin,
-  notableLots = [],
-  notableLimit = 0,
-  notableMin = 1,
-  heroLots = [],
-}: HomePageLotsInput): PlacedLots {
+}: HomePageLotsInput): readonly Lot[] {
+  if (typeof railLots !== "function") return railLots;
+  const early = allocateHomeLots<Lot>([
+    { key: "hero", candidates: heroLots, limit: heroLots.length },
+    { key: "hang", candidates: hangLots, limit: hangLimit, min: HOME_HANG_MIN_WORKS },
+  ]);
+  return railLots(new Set(Object.values(early).flatMap((lots) => lots.map((lot) => lot.id))));
+}
+
+function place(input: HomePageLotsInput): PlacedLots {
+  const {
+    hangLots = [],
+    hangLimit = 0,
+    railLimit,
+    railMin,
+    notableLots = [],
+    notableLimit = 0,
+    notableMin = 1,
+    heroLots = [],
+  } = input;
   const slots = allocateHomeLots<Lot>([
     { key: "hero", candidates: heroLots, limit: heroLots.length },
     { key: "hang", candidates: hangLots, limit: hangLimit, min: HOME_HANG_MIN_WORKS },
-    { key: "rail", candidates: railLots, limit: railLimit, min: railMin },
+    { key: "rail", candidates: railCandidates(input), limit: railLimit, min: railMin },
     { key: "notable", candidates: notableLots, limit: notableLimit, min: notableMin },
   ]);
   return {
@@ -102,4 +123,31 @@ export function planComingUpStripReads(
   return [...new Set(state.comingUpSaleIds.slice(0, HOME_SECTION_LIMITS.comingUp.max))].filter(
     (id) => !read.has(id),
   );
+}
+
+/**
+ * The sales the lots section draws from, in the order it takes from them: live sales by soonest
+ * close, or coming sales by soonest opening. Empty when the state has no lots section. Only the
+ * first few are read (`lotPool.sales`): each is one more lot read, and eight lots need no more.
+ */
+export function lotPoolSaleIds(state: {
+  sections: readonly string[];
+  liveSaleIds: readonly string[];
+  comingUpSaleIds: readonly string[];
+}): string[] {
+  const { sales } = HOME_SECTION_LIMITS.lotPool;
+  if (state.sections.includes("bidNow")) return state.liveSaleIds.slice(0, sales);
+  if (state.sections.includes("highlights")) return state.comingUpSaleIds.slice(0, sales);
+  return [];
+}
+
+/**
+ * Whether the page draws the hang under the cover: not with a row of live cards. A hang that is
+ * not drawn holds no lots back from the page.
+ */
+export function hangIsDrawn(
+  state: Pick<HomeStateResult, "state" | "liveSaleIds">,
+  loaded: readonly HangSale[],
+): boolean {
+  return !liveNowShows(state, loaded);
 }

@@ -33,8 +33,8 @@ export const homeStates = [
 export type HomeState = (typeof homeStates)[number];
 
 export type HomeSectionId =
-  | "inThisSale"
-  | "highlightsFromNextSale"
+  | "bidNow"
+  | "highlights"
   | "topLotsOfSale"
   | "comingUp"
   | "notableResults"
@@ -47,16 +47,9 @@ export type HomeSectionId =
 
 /** The sections below the hero for each state, in page order. */
 export const HOME_SECTION_ORDER: Readonly<Record<HomeState, readonly HomeSectionId[]>> = {
-  live: ["inThisSale", "comingUp", "recentResults", "departments", "selling", "alerts"],
-  justEnded: ["comingUp", "departments", "artists", "selling", "alerts"],
-  upcoming: [
-    "highlightsFromNextSale",
-    "comingUp",
-    "departments",
-    "recentResults",
-    "selling",
-    "alerts",
-  ],
+  live: ["bidNow", "comingUp", "recentResults", "departments", "selling", "alerts"],
+  justEnded: ["highlights", "comingUp", "departments", "artists", "selling", "alerts"],
+  upcoming: ["highlights", "comingUp", "departments", "recentResults", "selling", "alerts"],
   recentResults: ["topLotsOfSale", "selling", "departments", "artists", "alerts"],
   betweenSeasons: [
     "notableResults",

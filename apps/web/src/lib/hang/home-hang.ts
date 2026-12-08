@@ -5,6 +5,7 @@ import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { lotPath, salePath } from "@/lib/seo/url";
 import { LONDON_TIME_ZONE, formatDayMonth } from "@auction/datetime";
 import type { HomeStateResult } from "@auction/domain";
+import { HANG_MAX_WORKS } from "@auction/marketing-ui/hang/hang-layout";
 import type { Lot, Sale } from "@auction/types";
 
 /** A sale with the lots fetched for it. */
@@ -18,7 +19,7 @@ export type HomeHangWork = {
 };
 
 export type HomeHangVM = {
-  /** "In this sale" while a sale is live or upcoming; "Recently sold" otherwise. */
+  /** "In this sale" while a sale is live; "Recently sold" otherwise. */
   kind: "inSale" | "recentlySold";
   title: string;
   /** Text before the scale note: "8 lots", or "September Modern British · 4 lots sold". */
@@ -32,21 +33,29 @@ export type HomeHangVM = {
 /** The parts of the home state that decide what hangs. */
 export type HomeHangState = Pick<HomeStateResult, "state" | "leadSaleId" | "resultsBandSaleIds">;
 
+/**
+ * How many candidates the wall is offered: more than it hangs. The page gives each lot to one
+ * place and the cover takes its lots first, so spare candidates make up the dozen when the cover
+ * took some of the best (the page caps the wall at `HANG_MAX_WORKS`).
+ */
+const HANG_CANDIDATES = HANG_MAX_WORKS * 2;
+
 /** Ended sales mixed on the wall between seasons. */
 const BAND_SALES = 2;
 
 /**
  * Which sales' lots the hang needs for this home state: the lead sale when a sale is live,
- * upcoming, just ended or in recent results; the last two ended sales between seasons.
+ * just ended or in recent results; the last two ended sales between seasons. (An upcoming sale
+ * has no hang: the page leads with its lots section.)
  */
 export function hangSaleIds(state: HomeHangState): string[] {
   if (state.state === "betweenSeasons") return state.resultsBandSaleIds.slice(0, BAND_SALES);
   return state.leadSaleId ? [state.leadSaleId] : [];
 }
 
-/** "In this sale" for a sale that is live or opening; "Recently sold" once results are in. */
+/** "In this sale" while a sale is live; "Recently sold" once results are in. */
 export function hangKind(state: HomeHangState["state"]): HomeHangVM["kind"] {
-  return state === "live" || state === "upcoming" ? "inSale" : "recentlySold";
+  return state === "live" ? "inSale" : "recentlySold";
 }
 
 /** What can hang, in hanging order, before the page gives each lot to one place. */
@@ -68,6 +77,8 @@ export function soldLots(entry: HangSale): Lot[] {
  * walls take sold lots only. `null` when there is nothing to hang.
  */
 export function planHomeHang(state: HomeHangState, loaded: readonly HangSale[]): HangPlan | null {
+  // A sale that is only coming up leads with its lots section, not a hang.
+  if (state.state === "upcoming") return null;
   const kind = hangKind(state.state);
   const byId = new Map(loaded.map((entry) => [entry.sale.id, entry]));
   const wanted = hangSaleIds(state).flatMap((id) => byId.get(id) ?? []);
@@ -75,7 +86,7 @@ export function planHomeHang(state: HomeHangState, loaded: readonly HangSale[]):
   if (kind === "inSale") {
     const entry = wanted[0];
     if (!entry) return null;
-    const candidates = pickHangLots(entry.lots, entry.sale.featuredLotIds ?? []);
+    const candidates = pickHangLots(entry.lots, entry.sale.featuredLotIds ?? [], HANG_CANDIDATES);
     return { kind, sales: [entry], mixed: false, candidates };
   }
 
@@ -121,14 +132,13 @@ function saleOfLot(plan: HangPlan): Map<string, HangSale> {
 function inThisSaleCopy(entry: HangSale, shown: number) {
   const total = Math.max(entry.lotCount, shown);
   const totalLabel = lotsLabel(total);
-  const live = entry.sale.status === "active";
   return {
     title: "In this sale",
     summary: shown === total ? totalLabel : `${shown} of ${totalLabel}`,
     scaleNote: true,
     seeAll: {
       href: salePath(entry.sale),
-      label: live ? `See all ${totalLabel}` : `Preview all ${totalLabel}`,
+      label: `See all ${totalLabel}`,
       tileNote: entry.sale.title,
     },
   };
@@ -154,7 +164,7 @@ function recentlySoldCopy(plan: HangPlan) {
 
 /**
  * The hang section for the lots the page gave it. The title follows the home state: "In this
- * sale" while live or upcoming, "Recently sold" otherwise. `null` when fewer than two works
+ * sale" while live, "Recently sold" otherwise. `null` when fewer than two works
  * with photographs remain.
  */
 export function buildHomeHang(

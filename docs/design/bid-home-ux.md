@@ -196,9 +196,9 @@ With two or more live sales, "Live now" is a row of live sale cards. It replaces
 
 | State | Order after the cover and live/hang |
 |---|---|
-| live | forYou · inThisSale · comingUp (+strip) · recentResults · departments · selling · alerts |
-| justEnded | forYou · comingUp (+strip) · departments · artists · selling · alerts |
-| upcoming | forYou · highlightsFromNextSale · comingUp (+strip) · **departments** · recentResults · selling · alerts |
+| live | forYou · bidNow · comingUp (+strip) · recentResults · departments · selling · alerts |
+| justEnded | forYou · highlights · comingUp (+strip) · departments · artists · selling · alerts |
+| upcoming | forYou · highlights · comingUp (+strip) · **departments** · recentResults · selling · alerts |
 | recentResults | forYou · topLotsOfSale · selling · departments · artists · alerts |
 | betweenSeasons | **notableResults** · recentResults · selling · departments · artists · fromLaxAndPress |
 

@@ -2,6 +2,11 @@
 export const HOME_SECTION_LIMITS = {
   /** Rails show whole rows of four. */
   lotRail: { max: 8, min: 4, row: 4 },
+  /**
+   * The lots section, drawn from several sales: whole rows of four, at most three from a
+   * department while others have lots, lots read from the first few sales.
+   */
+  lotPool: { max: 8, min: 4, row: 4, perDepartment: 3, sales: 4 },
   /** The past year's best prices: one row of four, or two, at most two from a department. */
   notableResults: { max: 8, min: 4, row: 4, perDepartment: 2 },
   comingUp: { max: 4, min: 1 },
