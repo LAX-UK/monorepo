@@ -1,15 +1,8 @@
 import { ArtSectionHeader } from "@/components/layout/art-section";
-import { ArtMediaImage } from "@/components/media/art-media-image";
 import { ART_HUB_HEADINGS, type ArtHubSpotlightVm } from "@/lib/editorial/art-hub.vm";
-import {
-  CARD_LINK_CARD,
-  CardLink,
-  MarketingArrowRightIcon,
-  MarketingCardMedia,
-  marketingArtistInitials,
-} from "@auction/marketing-ui";
+import { CARD_LINK_CARD, CardLink, MarketingArrowRightIcon } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
-import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
+import { SpotlightInitials, SpotlightPortrait } from "./art-hub-spotlight-portrait.client";
 
 function SpotlightCard({ artist, solo }: { artist: ArtHubSpotlightVm; solo: boolean }) {
   return (
@@ -17,32 +10,17 @@ function SpotlightCard({ artist, solo }: { artist: ArtHubSpotlightVm; solo: bool
       className={cn(
         "lax-card group flex flex-col gap-5",
         CARD_LINK_CARD,
-        solo && artist.imageUrl && "md:grid md:grid-cols-2 md:items-center md:gap-12",
+        // A lone artist sits beside their introduction only while the portrait shows; a portrait
+        // that fails drops its img, so the card stacks like one with no portrait.
+        solo &&
+          "md:has-[img]:grid md:has-[img]:grid-cols-2 md:has-[img]:items-center md:has-[img]:gap-12",
       )}
       data-testid="art-hub-spotlight-card"
     >
       {artist.imageUrl ? (
-        <MarketingCardMedia className="aspect-square bg-surface-container-low">
-          <ArtMediaImage
-            src={artist.imageUrl}
-            alt=""
-            monogram={marketingArtistInitials(artist.name)}
-            sizes="(min-width: 48rem) 50vw, 100vw"
-            className="absolute inset-0 size-full"
-            imgClassName="object-cover"
-          />
-        </MarketingCardMedia>
+        <SpotlightPortrait name={artist.name} src={artist.imageUrl} />
       ) : (
-        // No portrait: the initials on the established hatch at avatar size, never a giant tile.
-        <div className="relative size-24 shrink-0 overflow-hidden rounded-full bg-surface-container-low">
-          <MediaPlaceholder fill />
-          <span
-            aria-hidden
-            className="absolute inset-0 flex items-center justify-center font-headline text-2xl font-medium tracking-tight text-on-surface-variant"
-          >
-            {marketingArtistInitials(artist.name)}
-          </span>
-        </div>
+        <SpotlightInitials name={artist.name} />
       )}
       <div className="flex flex-col gap-3">
         <h3 className="font-headline text-2xl font-medium leading-tight text-on-surface md:text-[2rem]">

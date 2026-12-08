@@ -21,11 +21,29 @@ import type { MyArtistApplication } from "@auction/shop-contracts";
 import { ARTIST_APPLICATION_LIMITS, type ArtistApplicationWorkKind } from "@auction/shop-domain";
 import { FileUploadTrigger, RadioGroup, RadioGroupItem, cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
+import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
+import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import { FieldRow } from "@auction/ui/lax/field-row";
 import { ProgressBar } from "@auction/ui/lax/progress-bar";
 import { type DragEvent, useId, useState } from "react";
 import { ApplicationTextField } from "./application-fields";
 import { useApplicationUploads } from "./use-application-uploads.client";
+
+/** The uploaded picture; the hatch (no label) before one is added or when it cannot load. */
+function WorkPicture({ src, alt }: { src: string | null | undefined; alt: string }) {
+  const { failed, ref, onError } = useImageFailed(src);
+  if (!src || failed) return <MediaPlaceholder fill decorative />;
+  return (
+    <img
+      ref={ref}
+      src={src}
+      alt={alt}
+      onError={onError}
+      className="absolute inset-0 size-full object-contain p-2"
+      loading="lazy"
+    />
+  );
+}
 
 const { minWorks, maxWorks } = ARTIST_APPLICATION_LIMITS;
 
@@ -70,14 +88,10 @@ function WorkFields({
     >
       <div className="flex flex-col gap-3">
         <div className="relative aspect-square overflow-hidden bg-surface-container-low">
-          {work.imageUrl ? (
-            <img
-              src={work.imageUrl}
-              alt={work.title.trim() ? work.title : `Image of work ${n}`}
-              className="absolute inset-0 size-full object-contain p-2"
-              loading="lazy"
-            />
-          ) : null}
+          <WorkPicture
+            src={work.imageUrl}
+            alt={work.title.trim() ? work.title : `Image of work ${n}`}
+          />
         </div>
         <Button
           type="button"
