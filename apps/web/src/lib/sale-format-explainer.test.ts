@@ -169,6 +169,13 @@ describe("saleFormatExplainerContextFromSale", () => {
     const ctx = saleFormatExplainerContextFromSale(atgSale({ atgDistribution: "private_test" }));
     expect(ctx.platform).toBe("lax");
   });
+
+  it("keeps a test ATG sale on the LAX words", () => {
+    // isTest is not in the context's field list; the full sale object carries it at run time.
+    const testSale = { ...atgSale({}), isTest: true };
+    const ctx = saleFormatExplainerContextFromSale(testSale);
+    expect(ctx.platform).toBe("lax");
+  });
 });
 
 describe("format by platform", () => {
@@ -186,6 +193,11 @@ describe("format by platform", () => {
     expect(vm.description).toContain(LAX_AUCTIONS);
   });
 
+  it("ATG text says results are shown here after the sale", () => {
+    const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
+    expect(vm.description).toMatch(/results after the sale/);
+  });
+
   it("ATG text carries none of the LAX own-rules phrases", () => {
     const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
     const text = [
@@ -199,7 +211,15 @@ describe("format by platform", () => {
 
   it("ATG text names the platform only through the shared constant", () => {
     const vm = resolveSaleFormatExplainer({ deliveryMode: "online", platform: "atg" });
-    const text = [vm.tagline, vm.description, ...vm.steps.map((s) => s.description)].join(" ");
-    expect(text.replaceAll(LAX_AUCTIONS, "")).not.toMatch(/\bATG\b/);
+    const text = [
+      vm.title,
+      vm.tagline,
+      vm.description,
+      ...vm.steps.flatMap((s) => [s.title, s.description]),
+      ...vm.footnotes,
+    ].join(" ");
+    expect(text.replaceAll(LAX_AUCTIONS, "")).not.toMatch(
+      /\bATG\b|the-saleroom|auctions\.lax\.bid/i,
+    );
   });
 });

@@ -1,5 +1,5 @@
 import { atgPublicSale, isAtgReadOnlyCatalogSale } from "@/lib/catalog/atg-catalog-display";
-import { LAX_AUCTIONS } from "@/lib/catalog/atg-public-copy";
+import { ATG_FORMAT_HELP } from "@/lib/catalog/atg-public-copy";
 import {
   type ParticipationStepKey,
   getOnlineCloseStepDescription,
@@ -45,25 +45,12 @@ const STREAM_AVAILABLE =
 const STREAM_UNAVAILABLE =
   "A live stream is not listed for this sale. Check back closer to the session or contact the saleroom.";
 
-/**
- * The help text for a sale run on the partner platform. Bidding, closing times and results are
- * there, so none of LAX's own rules (maximum bids, the late-bid extension, buyer approval) appear,
- * and nothing is promised about the partner's approval, payment or collection.
- */
+/** A sale run on the partner platform: the format stays online, the wording comes from the ATG copy. */
 const ATG_EXPLAINER: Omit<SaleFormatExplainerViewModel, "mode"> = {
   title: "Online auction",
-  tagline: `Bidding is on ${LAX_AUCTIONS}`,
-  description: `This sale is run on ${LAX_AUCTIONS}, our partner auction platform. Bidding, closing times and results are on their site. This page shows the catalogue, starting bids and estimates.`,
-  steps: [
-    {
-      title: "Register and bid",
-      description: `Use the bid button to go to ${LAX_AUCTIONS}, where you register for this sale and place your bids.`,
-    },
-    {
-      title: "Closing times",
-      description: `Each lot closes at the time shown on ${LAX_AUCTIONS}.`,
-    },
-  ],
+  tagline: ATG_FORMAT_HELP.tagline,
+  description: ATG_FORMAT_HELP.description,
+  steps: ATG_FORMAT_HELP.steps.map((step) => ({ ...step })),
   footnotes: [],
   iconName: "Laptop",
 };
