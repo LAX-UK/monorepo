@@ -20,6 +20,11 @@ export type MediaImageProps = {
   label?: string | undefined;
   /** Initials for an artist without a portrait; shown instead of `label`. */
   monogram?: string | undefined;
+  /**
+   * What a picture that fails to load shows: `placeholder` (default) keeps the hatch and
+   * monogram; `hide` shows nothing, so the surface looks as it does with no picture.
+   */
+  whenFailed?: "placeholder" | "hide" | undefined;
   /** The work's title for the placeholder mat; defaults to `alt`. */
   placeholderTitle?: string | undefined;
   tone?: MediaPlaceholderProps["tone"] | undefined;
@@ -47,6 +52,7 @@ export function MediaImage({
   alt,
   label,
   monogram,
+  whenFailed = "placeholder",
   placeholderTitle,
   tone = "auto",
   aspect,
@@ -84,7 +90,9 @@ export function MediaImage({
     setStatus(normalizedSrc ? "loading" : "error");
   }, [normalizedSrc]);
 
-  const showPlaceholder = !normalizedSrc || (status !== "loaded" && !useBlurPlaceholder);
+  const failedHidden = whenFailed === "hide" && normalizedSrc != null && status === "error";
+  const showPlaceholder =
+    !failedHidden && (!normalizedSrc || (status !== "loaded" && !useBlurPlaceholder));
   const isCircle = shape === "circle";
 
   return (

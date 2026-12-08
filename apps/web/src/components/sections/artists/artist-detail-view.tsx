@@ -138,6 +138,7 @@ export function ArtistDetailView({ vm, jsonLdText }: ArtistDetailViewProps) {
               src={portraitSrc}
               alt={`Portrait of ${vm.artistName}`}
               monogram={marketingArtistInitials(vm.artistName)}
+              whenFailed="hide"
               sizes="(max-width: 768px) 18rem, 40vw"
             />
           ) : null

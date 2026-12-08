@@ -18,7 +18,9 @@ export type MarketingArtistHeroProps = {
   crossLinks?: ReactNode;
   /**
    * Portrait image filling its frame (absolutely positioned, `object-cover`). The column is
-   * left out entirely when there is no portrait, so the page never shows an empty frame.
+   * left out entirely when there is no portrait, and collapses when the `<img>` inside it is
+   * removed because it failed to load (`has-[img]`), so the page never shows an empty frame.
+   * It must contain an `<img>`.
    */
   portrait?: ReactNode;
   /** `compact` for product views of an artist (Shop editions); `default` for full profiles. */
@@ -98,8 +100,8 @@ export function MarketingArtistHero({
         "grid gap-8 md:items-center md:gap-12 lg:gap-16",
         portrait
           ? compact
-            ? "md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
-            : "md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+            ? "md:has-[img]:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]"
+            : "md:has-[img]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
           : undefined,
         className,
       )}
@@ -107,7 +109,7 @@ export function MarketingArtistHero({
       {portrait ? (
         <div
           className={cn(
-            "relative aspect-[4/5] w-full overflow-hidden bg-surface-container-low",
+            "relative hidden aspect-[4/5] w-full overflow-hidden bg-surface-container-low has-[img]:block",
             compact ? "max-w-[14rem] md:max-w-[20rem]" : "max-w-[18rem] md:max-w-none",
           )}
         >
