@@ -42,6 +42,18 @@ describe("HomeSectionsView", () => {
     expect(container.querySelector('[data-home-section="alerts"]')).not.toBeNull();
   });
 
+  it("adds no bottom space for a page whose only section is the For you row", () => {
+    visible.mockReturnValue(["forYou"]);
+    const { container } = render(
+      <HomeSectionsView
+        homeState={homeState("live")}
+        sections={{ forYou: true } as unknown as HomeSections}
+        watch={watch}
+      />,
+    );
+    expect(container.querySelector("[data-home-state]")?.className).toBe("");
+  });
+
   it("places the For you row where the state's order puts it", () => {
     visible.mockReturnValue(["alerts", "forYou"]);
     const { container } = render(

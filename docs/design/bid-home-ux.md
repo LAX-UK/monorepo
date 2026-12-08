@@ -196,11 +196,16 @@ With two or more live sales, "Live now" is a row of live sale cards. It replaces
 
 | State | Order after the cover and live/hang |
 |---|---|
-| live | forYou · bidNow · comingUp (+strip) · recentResults · departments · selling · alerts |
-| justEnded | forYou · highlights · comingUp (+strip) · departments · artists · selling · alerts |
-| upcoming | forYou · highlights · comingUp (+strip) · **departments** · recentResults · selling · alerts |
+| live | bidNow · forYou · comingUp (+strip) · recentResults · departments · selling · alerts |
+| justEnded | highlights · forYou · comingUp (+strip) · departments · artists · selling · alerts |
+| upcoming | highlights · forYou · comingUp (+strip) · **departments** · recentResults · selling · alerts |
 | recentResults | forYou · topLotsOfSale · selling · departments · artists · alerts |
-| betweenSeasons | **notableResults** · recentResults · selling · departments · artists · fromLaxAndPress |
+| betweenSeasons | forYou · **notableResults** · recentResults · selling · departments · artists · fromLaxAndPress |
+
+The order is `HOME_SECTION_ORDER` in `@auction/domain`. The lots section (bidNow or highlights) is
+drawn from several sales and names each lot's sale when the lots come from more than one. While a
+sale is only coming up the page draws no hang: the lots section and the Coming up strips show its
+lots. A section with nothing to show is removed, never emptied.
 
 ## 7. Edge cases each PR proves with screenshots
 

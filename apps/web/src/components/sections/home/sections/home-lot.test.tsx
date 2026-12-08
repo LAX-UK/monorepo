@@ -44,12 +44,34 @@ describe("HomeLot watch heart", () => {
 
 describe("HomeLot sale line", () => {
   it("names the sale under the price when the section mixes sales", () => {
-    render(<HomeLot lot={card({ saleTitle: "Winter Evening Sale" })} watch={watch} />);
+    render(<HomeLot lot={card({ saleTitle: "Winter Evening Sale" })} watch={watch} showSale />);
     expect(screen.getByText("Winter Evening Sale")).toBeInTheDocument();
   });
 
-  it("draws no line when the lot carries none", () => {
-    render(<HomeLot lot={card()} watch={watch} />);
+  it("leaves the sale out when the section draws from one sale", () => {
+    render(<HomeLot lot={card({ saleTitle: "Winter Evening Sale" })} watch={watch} />);
     expect(screen.queryByText("Winter Evening Sale")).toBeNull();
+  });
+
+  it("draws no line when the lot carries none", () => {
+    render(<HomeLot lot={card()} watch={watch} showSale />);
+    expect(screen.queryByText("Winter Evening Sale")).toBeNull();
+  });
+});
+
+describe("HomeLot room line", () => {
+  it("says a room sale's lot is in the room, and now while the sale is on", () => {
+    render(<HomeLot lot={card({ inRoomOnly: true, status: "active" })} watch={watch} />);
+    expect(screen.getByText("In the room now")).toBeInTheDocument();
+  });
+
+  it("says just 'In the room' before the sale opens", () => {
+    render(<HomeLot lot={card({ inRoomOnly: true, status: "scheduled" })} watch={watch} />);
+    expect(screen.getByText("In the room")).toBeInTheDocument();
+  });
+
+  it("says nothing of the room for an online lot", () => {
+    render(<HomeLot lot={card()} watch={watch} />);
+    expect(screen.queryByText(/In the room/)).toBeNull();
   });
 });

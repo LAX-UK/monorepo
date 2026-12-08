@@ -38,6 +38,7 @@ export function HomeLotsSection({
         watch={watch}
         className={LOTS_GRID_CLASS}
         sizes={LOTS_SIZES}
+        showSale={new Set(rail.lots.map((lot) => lot.saleTitle)).size > 1}
       />
       {rail.seeAll ? (
         <div className="mt-8 lg:hidden">

@@ -11,6 +11,7 @@ export function HomeLotGrid({
   watch,
   className,
   sizes,
+  showSale = false,
 }: {
   lots: readonly HomeLotCard[];
   label: string;
@@ -19,11 +20,19 @@ export function HomeLotGrid({
   className?: string;
   /** The pictures' `sizes`, for a grid whose columns differ from the rails'. */
   sizes?: string;
+  /** Names each lot's sale under it. */
+  showSale?: boolean;
 }) {
   return (
     <MarketingWorkGrid aria-label={label} {...(className ? { className } : {})}>
       {lots.map((lot) => (
-        <HomeLot key={lot.id} lot={lot} watch={watch} {...(sizes ? { sizes } : {})} />
+        <HomeLot
+          key={lot.id}
+          lot={lot}
+          watch={watch}
+          showSale={showSale}
+          {...(sizes ? { sizes } : {})}
+        />
       ))}
     </MarketingWorkGrid>
   );

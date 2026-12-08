@@ -111,7 +111,7 @@ describe("section order", () => {
     ]);
   });
 
-  it("leads the live state with the lots section and the just-ended state with highlights", () => {
+  it("puts the lots section before For you when live and leads the just-ended state with highlights", () => {
     expect(HOME_SECTION_ORDER.live.slice(0, 2)).toEqual(["bidNow", "forYou"]);
     expect(HOME_SECTION_ORDER.justEnded[0]).toBe("highlights");
   });

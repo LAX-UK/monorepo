@@ -331,6 +331,25 @@ describe("getHomeData lots section", () => {
     expectEachLotOnce(data);
   });
 
+  it("a live room sale beside an online one: its lots read as in the room, with no clock", async () => {
+    serve(
+      [
+        liveRow("web", "2026-11-25T12:00:00.000Z", 10),
+        liveRow("room", "2026-11-26T12:00:00.000Z", 10, { deliveryMode: "onsite" }),
+      ],
+      { web: openLots("web", 10), room: openLots("room", 10) },
+    );
+    const data = await getHomeData();
+    const lots = data.sections.bidNow?.lots ?? [];
+    const room = lots.filter((lot) => lot.id.startsWith("room"));
+    const web = lots.filter((lot) => lot.id.startsWith("web"));
+    expect(room.length).toBeGreaterThan(0);
+    expect(room.every((lot) => lot.inRoomOnly === true)).toBe(true);
+    expect(room.every((lot) => lot.line.time === "none")).toBe(true);
+    expect(web.length).toBeGreaterThan(0);
+    expect(web.every((lot) => lot.inRoomOnly === undefined)).toBe(true);
+  });
+
   it("one live sale of six lots: the cover and the hang take them, so the section is removed", async () => {
     serve([liveRow("only", "2026-11-25T12:00:00.000Z", 6)], { only: openLots("only", 6) });
     const data = await getHomeData();
