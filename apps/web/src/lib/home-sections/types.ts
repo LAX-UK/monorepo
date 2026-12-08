@@ -28,6 +28,8 @@ export type HomeLotCard = {
   timeZone?: string;
   /** Set when the lot's sale is in-room only: it takes no web bid, so the card offers none. */
   inRoomOnly?: true;
+  /** The lot's sale, named under the card when lots from several sales share a section. */
+  saleTitle?: string;
   /** "Lot 4": the card's "Lot N" line, which carries the save heart. */
   lotLabel: string;
   /** "Estimate £4,000 – £6,000"; null when staff set none. */
@@ -148,6 +150,8 @@ export type HomeAlerts = { thumbnails: HomeAlertThumbnail[] };
 export type HomeSections = {
   bidNow?: HomeLotRail;
   highlights?: HomeLotRail;
+  /** Where the "For you" row sits: it draws itself, so there is nothing to carry. */
+  forYou?: true;
   topLotsOfSale?: HomeLotRail;
   comingUp?: HomeComingUp;
   notableResults?: HomeLotRail;

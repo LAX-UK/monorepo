@@ -63,6 +63,11 @@ export function HomeLot({
       meta={
         <>
           <LotCardFigures estimate={lot.estimate} model={lot.line} />
+          {lot.saleTitle ? (
+            <p className="m-0 line-clamp-1 font-body text-xs leading-4 text-brand-500 dark:text-on-surface-variant">
+              {lot.saleTitle}
+            </p>
+          ) : null}
           <LotCardBidderState lotId={lot.id} lotHref={lot.href} lotTitle={lot.title} />
         </>
       }

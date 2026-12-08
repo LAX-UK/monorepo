@@ -10,6 +10,7 @@ vi.mock("./home-alerts-band", () => ({ HomeAlertsBand: () => <div data-testid="a
 vi.mock("./home-artists", () => ({ HomeArtistsSection: () => null }));
 vi.mock("./home-coming-up", () => ({ HomeComingUpSection: () => null }));
 vi.mock("./home-departments", () => ({ HomeDepartmentsSection: () => null }));
+vi.mock("./home-for-you", () => ({ HomeForYou: () => <div data-testid="for-you" /> }));
 vi.mock("./home-lot-grid", () => ({ HomeLotGrid: () => null }));
 vi.mock("./home-press", () => ({ HomePressSection: () => null }));
 vi.mock("./home-results-band", () => ({ HomeResultsBandSection: () => null }));
@@ -39,6 +40,22 @@ describe("HomeSectionsView", () => {
       "justEnded",
     );
     expect(container.querySelector('[data-home-section="alerts"]')).not.toBeNull();
+  });
+
+  it("places the For you row where the state's order puts it", () => {
+    visible.mockReturnValue(["alerts", "forYou"]);
+    const { container } = render(
+      <HomeSectionsView
+        homeState={homeState("live")}
+        sections={{ forYou: true, alerts: { thumbnails: [] } } as unknown as HomeSections}
+        watch={watch}
+      />,
+    );
+    const order = [...container.querySelectorAll("[data-home-section]")].map((el) =>
+      el.getAttribute("data-home-section"),
+    );
+    expect(order).toEqual(["alerts", "forYou"]);
+    expect(container.querySelector('[data-testid="for-you"]')).not.toBeNull();
   });
 
   it("draws nothing when no section has content", () => {

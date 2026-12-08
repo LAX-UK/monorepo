@@ -8,7 +8,9 @@ import { HomeAlertsBand } from "./home-alerts-band";
 import { HomeArtistsSection } from "./home-artists";
 import { HomeComingUpSection } from "./home-coming-up";
 import { HomeDepartmentsSection } from "./home-departments";
+import { HomeForYou } from "./home-for-you";
 import { HomeLotGrid, type HomeLotWatch } from "./home-lot-grid";
+import { HomeLotsSection } from "./home-lots-section";
 import { HomeNotableResultsSection } from "./home-notable-results";
 import { HomePressSection } from "./home-press";
 import { HomeResultsBandSection } from "./home-results-band";
@@ -36,8 +38,13 @@ function lotRail(id: string) {
 
 /** One renderer per section, so a new section is a new entry here and in the builders. */
 const RENDERERS: { [K in HomeSectionId]: Render<K> } = {
-  bidNow: lotRail("bid-now"),
-  highlights: lotRail("highlights"),
+  bidNow: (rail, _state, watch) => <HomeLotsSection id="home-bid-now" rail={rail} watch={watch} />,
+  highlights: (rail, _state, watch) => (
+    <HomeLotsSection id="home-highlights" rail={rail} watch={watch} />
+  ),
+  forYou: (_forYou, _state, watch) => (
+    <HomeForYou watchedLotIds={watch.watchedLotIds} canParticipate={watch.canParticipate} />
+  ),
   topLotsOfSale: lotRail("top-lots"),
   comingUp: (comingUp, _state, watch) => (
     <HomeComingUpSection comingUp={comingUp} signedIn={watch.isAuthenticated} />

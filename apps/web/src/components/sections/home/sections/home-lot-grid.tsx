@@ -9,15 +9,21 @@ export function HomeLotGrid({
   lots,
   label,
   watch,
+  className,
+  sizes,
 }: {
   lots: readonly HomeLotCard[];
   label: string;
   watch: HomeLotWatch;
+  /** Overrides the grid's columns for a section that sets its own. */
+  className?: string;
+  /** The pictures' `sizes`, for a grid whose columns differ from the rails'. */
+  sizes?: string;
 }) {
   return (
-    <MarketingWorkGrid aria-label={label}>
+    <MarketingWorkGrid aria-label={label} {...(className ? { className } : {})}>
       {lots.map((lot) => (
-        <HomeLot key={lot.id} lot={lot} watch={watch} />
+        <HomeLot key={lot.id} lot={lot} watch={watch} {...(sizes ? { sizes } : {})} />
       ))}
     </MarketingWorkGrid>
   );

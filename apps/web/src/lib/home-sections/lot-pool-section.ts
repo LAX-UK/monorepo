@@ -48,6 +48,11 @@ export function buildLotPoolSection(input: {
 }): HomeLotRail | null {
   if (input.lots.length === 0) return null;
   const saleOf = (lot: Lot) => input.rows.find((row) => row.sale.id === lot.saleId)?.sale ?? null;
+  const cardOf = (lot: Lot) => {
+    const sale = saleOf(lot);
+    const card = homeLotCard(lot, sale, input.artistNames, input.now, input.treatments);
+    return sale ? { ...card, saleTitle: sale.title } : card;
+  };
   const liveLotCount = input.liveSaleIds.reduce(
     (total, id) => total + (input.rows.find((row) => row.sale.id === id)?.lotCount ?? 0),
     0,
@@ -57,8 +62,6 @@ export function buildLotPoolSection(input: {
     heading: copy.heading,
     subtitle: copy.subtitle,
     seeAll: copy.seeAll({ liveLotCount: Math.max(liveLotCount, input.lots.length) }),
-    lots: input.lots.map((lot) =>
-      homeLotCard(lot, saleOf(lot), input.artistNames, input.now, input.treatments),
-    ),
+    lots: input.lots.map(cardOf),
   };
 }
