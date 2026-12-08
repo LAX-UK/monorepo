@@ -25,6 +25,7 @@ import { recordSeededPaymentsCaptured } from "../shared/seed-payment-captured.js
 import { SEED_BUYER_PREMIUM_TERMS } from "../shared/terms.js";
 import { DEMO_ARTIST_LIST } from "./demo-artists.js";
 import {
+  ART,
   type DemoActors,
   type DemoCatalogue,
   SELLER_COMMISSION_RATE,
@@ -42,6 +43,11 @@ import {
 export type Db = PgDatabase<NodePgQueryResultHKT, typeof schema>;
 
 const DAY = 86_400_000;
+/** The seed's own lot photographs, as a Postgres array: a lot showing only these has not been edited. */
+const seedPhotographs = sql`ARRAY[${sql.join(
+  ART.map((url) => sql`${url}`),
+  sql`, `,
+)}]::text[]`;
 const money = (pounds: number) => pounds.toFixed(2);
 
 /**
@@ -445,8 +451,14 @@ export async function writeCatalogue(db: Db, catalogue: DemoCatalogue, base: Bas
       })
       .onConflictDoUpdate({
         target: schema.lot.id,
-        // Fills a missing artist on a lot from an earlier run; one set since is left alone.
-        set: { ...dates, artistId: sql`coalesce(${schema.lot.artistId}, excluded.artist_id)` },
+        // Fills a missing artist on a lot from an earlier run; one set since is left alone. A
+        // photograph from the seed's own set is corrected to the seed's choice; one staff
+        // replaced is kept.
+        set: {
+          ...dates,
+          images: sql`case when ${schema.lot.images} <@ ${seedPhotographs} then excluded.images else ${schema.lot.images} end`,
+          artistId: sql`coalesce(${schema.lot.artistId}, excluded.artist_id)`,
+        },
       });
     const categoryId = category(lot.categorySlug);
     if (categoryId) {

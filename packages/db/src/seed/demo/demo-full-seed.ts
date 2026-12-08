@@ -96,7 +96,9 @@ export async function runDemoFull(
     catalogue,
   );
 
-  // Lot pictures on rows from earlier runs, and a large cover on the top-up's upcoming sale.
+  // Lot pictures on rows from earlier runs. The top-up corrects only a picture from its own set
+  // and keeps one staff replaced; this full seed restores the catalogue's picture on every row,
+  // including one outside that set, such as an earlier mirrored copy. The cover below is separate.
   for (const lot of catalogue.lots) {
     await db
       .update(schema.lot)
