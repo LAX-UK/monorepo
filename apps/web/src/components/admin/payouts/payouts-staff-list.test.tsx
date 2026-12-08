@@ -58,6 +58,8 @@ function payout(n: number): PayoutsStaffRow {
     canMarkPaid: true,
     canAdjust: true,
     canReverse: false,
+    needsAttention: false,
+    needsAttentionSince: null,
     canRetryTransfer: false,
     canResolveBlocked: false,
   };
@@ -111,6 +113,20 @@ describe("PayoutsStaffList queue panel", () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("marks a send that needs attention on its row, and only that row", () => {
+    const stuck: PayoutsStaffRow = {
+      ...payout(1),
+      status: "sending",
+      statusPresentation: { label: "Sending", tone: "info" },
+      needsAttention: true,
+      needsAttentionSince: "8 Dec",
+      canRetryTransfer: true,
+    };
+    renderList({ rows: [stuck, payout(2)] });
+    expect(screen.getAllByText("Needs attention", { exact: false })).toHaveLength(2);
+    expect(screen.getAllByText(/since 8 Dec/).length).toBeGreaterThan(0);
   });
 
   it("opens from a row with the payout in the URL, and its place in the list", async () => {

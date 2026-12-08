@@ -7,6 +7,8 @@ import {
   activePayoutsView,
   formatPayoutAmount,
   parseSignedPounds,
+  payoutCanRetryTransfer,
+  payoutNeedsAttention,
   payoutPanelHref,
   payoutPeriod,
   payoutsAttention,
@@ -297,5 +299,50 @@ describe("payoutPeriod", () => {
       sortPayoutsStaffRows(rows, { columnId: "paid", direction }).map((item) => item.id);
     expect(ids("desc")).toEqual(["c", "a", "b"]);
     expect(ids("asc")).toEqual(["a", "c", "b"]);
+  });
+});
+
+describe("payout retry and needs-attention rules", () => {
+  const base = { status: "sending" as const, sendNeedsAttentionAt: null as string | null };
+
+  it("retries a failed payout, flagged or not", () => {
+    expect(payoutCanRetryTransfer({ status: "failed", sendNeedsAttentionAt: null })).toBe(true);
+  });
+
+  it("retries a sending payout only when it is flagged", () => {
+    expect(payoutCanRetryTransfer(base)).toBe(false);
+    expect(payoutCanRetryTransfer({ ...base, sendNeedsAttentionAt: "2026-12-08T10:00:00Z" })).toBe(
+      true,
+    );
+    expect(payoutNeedsAttention({ ...base, sendNeedsAttentionAt: "2026-12-08T10:00:00Z" })).toBe(
+      true,
+    );
+  });
+
+  it("never retries or flags a payout in any other state", () => {
+    for (const status of [
+      "scheduled",
+      "in_transit",
+      "paid",
+      "reversed",
+      "clawback_pending",
+      "transfer_blocked",
+    ] as const) {
+      const flagged = { status, sendNeedsAttentionAt: "2026-12-08T10:00:00Z" };
+      expect(payoutCanRetryTransfer(flagged)).toBe(false);
+      expect(payoutNeedsAttention(flagged)).toBe(false);
+    }
+  });
+
+  it("maps a flagged sending row to a Needs attention row with a dated since", () => {
+    const [stuck] = toPayoutsStaffRows([
+      { ...row, status: "sending", sendNeedsAttentionAt: "2026-12-08T10:00:00.000Z" },
+    ]);
+    expect(stuck).toMatchObject({
+      needsAttention: true,
+      needsAttentionSince: "Tue 8 Dec",
+      canRetryTransfer: true,
+      canMarkPaid: false,
+    });
   });
 });

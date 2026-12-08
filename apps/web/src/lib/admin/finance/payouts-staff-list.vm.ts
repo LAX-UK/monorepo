@@ -61,11 +61,29 @@ export type PayoutsStaffRow = {
   canAdjust: boolean;
   /** Reversal is a bookkeeping step for payouts that are paid or on their way. */
   canReverse: boolean;
-  /** A failed transfer can be sent again. */
+  /** The send ran out of automatic re-queues: a payout still `sending` that staff must look at. */
+  needsAttention: boolean;
+  /** When it was flagged, as staff dates read ("8 Dec 2026"); null when it is not flagged. */
+  needsAttentionSince: string | null;
+  /** A failed transfer, or a send flagged "Needs attention", can be sent again. */
   canRetryTransfer: boolean;
   /** A blocked payout waits on staff: adopt the Stripe transfer or release it for a retry. */
   canResolveBlocked: boolean;
 };
+
+/** Only a payout still `sending` can need attention; the flag is cleared when it settles. */
+export function payoutNeedsAttention(
+  row: Pick<AdminPayoutRow, "status" | "sendNeedsAttentionAt">,
+): boolean {
+  return row.status === "sending" && Boolean(row.sendNeedsAttentionAt);
+}
+
+/** A payout can be retried when its transfer failed, or its send is stuck and flagged. */
+export function payoutCanRetryTransfer(
+  row: Pick<AdminPayoutRow, "status" | "sendNeedsAttentionAt">,
+): boolean {
+  return row.status === "failed" || payoutNeedsAttention(row);
+}
 
 export function presentPayoutStatus(status: PayoutStatus): StatusPresentation {
   return staffStatus("payout", status);
@@ -130,7 +148,11 @@ export function toPayoutsStaffRows(
       // A line on a payout whose transfer has started, or may have, would not change the money sent.
       canAdjust: payoutTakesLines(row),
       canReverse: row.status === "paid" || row.status === "in_transit",
-      canRetryTransfer: row.status === "failed",
+      needsAttention: payoutNeedsAttention(row),
+      needsAttentionSince: payoutNeedsAttention(row)
+        ? formatStaffDate(row.sendNeedsAttentionAt as string)
+        : null,
+      canRetryTransfer: payoutCanRetryTransfer(row),
       canResolveBlocked: row.status === "transfer_blocked",
     };
   });

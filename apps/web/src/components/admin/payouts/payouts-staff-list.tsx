@@ -1,6 +1,7 @@
 "use client";
 
 import { usePayoutMoneyActions } from "@/components/admin/payouts/payout-money-actions";
+import { PayoutNeedsAttentionBadge } from "@/components/admin/payouts/payout-needs-attention-badge";
 import { PayoutQuickView } from "@/components/admin/payouts/payout-quick-view";
 import { usePayoutSendNow } from "@/components/admin/payouts/payout-send-now";
 import { useStaffListNavigation } from "@/components/admin/staff/use-staff-list-navigation";
@@ -123,12 +124,15 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
         mobile: "badge",
         truncate: false,
         cell: (row) => (
-          <StatusBadge
-            tone={row.statusPresentation.tone}
-            live={row.statusPresentation.live ?? false}
-          >
-            {row.statusPresentation.label}
-          </StatusBadge>
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <StatusBadge
+              tone={row.statusPresentation.tone}
+              live={row.statusPresentation.live ?? false}
+            >
+              {row.statusPresentation.label}
+            </StatusBadge>
+            <PayoutNeedsAttentionBadge row={row} />
+          </span>
         ),
       },
       {

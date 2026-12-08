@@ -64,6 +64,10 @@ export class AdminFailedPayoutRetryService {
         netAmount: payout.netAmount,
         currency: payout.currency,
         previousFailureReason: payout.failureReason,
+        previousStatus: payout.status,
+        ...(payout.sendNeedsAttentionAt
+          ? { sendNeedsAttentionSince: payout.sendNeedsAttentionAt.toISOString() }
+          : {}),
         reason,
       },
       actorUserId,

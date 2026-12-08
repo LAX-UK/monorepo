@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { PaymentStatus, PayoutStatus } from "@auction/types";
+import { type PaymentStatus, type PayoutStatus, payoutStatuses } from "@auction/types";
 
 export type AdminPaymentRow = {
   id: string;
@@ -35,6 +35,8 @@ export type AdminPayoutRow = {
   statementUrl: string | null;
   statementGenerationError: string | null;
   createdAt: string;
+  /** When a `sending` payout was flagged for staff after its automatic re-queues ran out. */
+  sendNeedsAttentionAt?: string | null;
   /** The seller's display name, joined by the list read. */
   legalEntityName?: string | null;
   /**
@@ -55,15 +57,7 @@ export function isPaymentStatus(s: string): s is PaymentStatus {
 }
 
 export function isPayoutStatus(s: unknown): s is PayoutStatus {
-  return (
-    s === "scheduled" ||
-    s === "in_transit" ||
-    s === "paid" ||
-    s === "failed" ||
-    s === "reversed" ||
-    s === "clawback_pending" ||
-    s === "transfer_blocked"
-  );
+  return typeof s === "string" && (payoutStatuses as readonly string[]).includes(s);
 }
 
 export function isXeroSyncStatus(s: unknown): s is NonNullable<AdminPaymentRow["xeroSyncStatus"]> {
@@ -112,6 +106,7 @@ export function parseAdminPayoutRow(raw: unknown): AdminPayoutRow {
     statementGenerationError:
       o.statementGenerationError == null ? null : String(o.statementGenerationError),
     createdAt: String(o.createdAt ?? ""),
+    sendNeedsAttentionAt: o.sendNeedsAttentionAt == null ? null : String(o.sendNeedsAttentionAt),
     legalEntityName:
       typeof o.legalEntityName === "string" && o.legalEntityName.trim()
         ? o.legalEntityName.trim()

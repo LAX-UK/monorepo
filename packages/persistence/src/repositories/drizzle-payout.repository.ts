@@ -100,6 +100,7 @@ function rowToPayout(row: PayoutRow): Payout {
     statementUrl: row.statementUrl ?? null,
     statementGenerationError: row.statementGenerationError ?? null,
     createdAt: row.createdAt,
+    sendNeedsAttentionAt: row.sendNeedsAttentionAt ?? null,
     sellerTermsTotals: sellerTermsTotalsOf(row),
   };
 }

@@ -5,7 +5,6 @@ import {
   type PlanRefusalCode,
   type PlannedTransfer,
   STRIPE_TRANSFER_REQUEST_TIMEOUT_MS,
-  TRANSFER_IN_FLIGHT_MESSAGE,
   type TransferPlan,
   evaluateStripePay,
   extraTransferKey,
@@ -116,6 +115,9 @@ export type SendExecution =
   | { state: "waiting"; reason: string }
   | { state: "not_sending" };
 
+/** A retry of a stuck send never sends while a transfer is pending or unknown: check it first. */
+const RETRY_WAITING_ON_STRIPE_MESSAGE =
+  "A transfer on this payout is still waiting on Stripe, so nothing was sent. Check with Stripe first, then try again.";
 const STATE_CHANGED =
   "This payout was sent or changed while you were looking. Refresh and check it.";
 const FIGURES_CHANGED =
@@ -310,7 +312,7 @@ export class PayoutSendService {
       return { ok: false, reason: "payout_state_changed", message: STATE_CHANGED };
     }
     if (startStatus === "sending" && waitingOnAStripeAnswer(ctx.disbursements)) {
-      return { ok: false, reason: "guard_refused", message: TRANSFER_IN_FLIGHT_MESSAGE };
+      return { ok: false, reason: "guard_refused", message: RETRY_WAITING_ON_STRIPE_MESSAGE };
     }
     if (
       input.expectedNetAmount !== undefined &&
@@ -433,6 +435,7 @@ export class PayoutSendService {
           netAmount: moved.netAmount,
           currency: moved.currency,
           retry: input.retry,
+          ...(startStatus === "sending" ? { restartedSend: true } : {}),
           ...(input.note ? { note: input.note } : {}),
         },
         actorUserId: input.actorUserId,

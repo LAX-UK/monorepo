@@ -47,6 +47,8 @@ const payout: PayoutsStaffRow = {
   canMarkPaid: true,
   canAdjust: true,
   canReverse: false,
+  needsAttention: false,
+  needsAttentionSince: null,
   canRetryTransfer: false,
   canResolveBlocked: false,
 };

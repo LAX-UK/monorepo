@@ -57,6 +57,8 @@ const payout: PayoutsStaffRow = {
   canMarkPaid: true,
   canAdjust: true,
   canReverse: false,
+  needsAttention: false,
+  needsAttentionSince: null,
   canRetryTransfer: false,
   canResolveBlocked: false,
 };
@@ -321,6 +323,37 @@ describe("usePayoutMoneyActions", () => {
       ),
     );
     expect(refresh).toHaveBeenCalled();
+  });
+
+  const stuckPayout = {
+    ...payout,
+    status: "sending" as const,
+    statusPresentation: { label: "Sending", tone: "info" as const },
+    canMarkPaid: false,
+    canAdjust: false,
+    needsAttention: true,
+    needsAttentionSince: "8 Dec 2026",
+    canRetryTransfer: true,
+  };
+
+  it("offers a retry for a send that needs attention, and says it sends only unpaid lines", () => {
+    render(<Harness row={stuckPayout} />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry transfer" }));
+    expect(screen.getByText(/only the lines not yet paid/)).toBeInTheDocument();
+  });
+
+  it("offers no retry for a send that is still on its way", () => {
+    render(
+      <Harness
+        row={{
+          ...stuckPayout,
+          needsAttention: false,
+          needsAttentionSince: null,
+          canRetryTransfer: false,
+        }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Retry transfer" })).not.toBeInTheDocument();
   });
 
   it("keeps the dialog open with the reason when the retry is refused", async () => {

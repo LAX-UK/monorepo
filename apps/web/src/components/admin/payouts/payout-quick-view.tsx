@@ -1,6 +1,7 @@
 "use client";
 
 import { PayoutFailureReason } from "@/components/admin/payouts/payout-failure-reason";
+import { PayoutNeedsAttentionBadge } from "@/components/admin/payouts/payout-needs-attention-badge";
 import {
   SendNowButton,
   SendNowClosedNotice,
@@ -88,12 +89,15 @@ export function PayoutQuickView({
       title={row ? `Payout for ${row.period}` : "Payout"}
       status={
         row ? (
-          <StatusBadge
-            tone={row.statusPresentation.tone}
-            live={row.statusPresentation.live ?? false}
-          >
-            {row.statusPresentation.label}
-          </StatusBadge>
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <StatusBadge
+              tone={row.statusPresentation.tone}
+              live={row.statusPresentation.live ?? false}
+            >
+              {row.statusPresentation.label}
+            </StatusBadge>
+            <PayoutNeedsAttentionBadge row={row} />
+          </span>
         ) : null
       }
       summary={

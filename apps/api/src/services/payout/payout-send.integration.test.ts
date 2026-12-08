@@ -1106,6 +1106,70 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
     expect(stripe.transfers).toHaveLength(0);
   });
 
+  it("retries a payout flagged Needs attention once: clears the flag, resets the backoff, queues one send", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    const { service, events } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await db.execute(
+      sql`UPDATE payout SET send_needs_attention_at = now(), send_requeue_count = 5, send_requeued_at = now() WHERE id = ${seeded.payoutId}::uuid`,
+    );
+    events.length = 0;
+
+    const retry = await service.request({
+      payoutId: seeded.payoutId,
+      actorUserId: userId,
+      retry: true,
+      expectedNetAmount: "95.00",
+    });
+
+    expect(retry).toMatchObject({ ok: true, transfers: 1 });
+    const [after] = await db.select().from(payout).where(eq(payout.id, seeded.payoutId));
+    expect(after?.status).toBe("sending");
+    expect(after?.sendNeedsAttentionAt).toBeNull();
+    expect(after?.sendRequeueCount).toBe(0);
+    expect(after?.sendRequeuedAt).toBeNull();
+    expect(
+      events.filter(
+        (e) => e.aggregateId === seeded.payoutId && e.eventType === "payout.send_requested",
+      ),
+    ).toHaveLength(1);
+
+    // The send that follows pays the line once, however often it runs.
+    await service.execute(seeded.payoutId);
+    await service.execute(seeded.payoutId);
+    expect(stripe.transfers).toHaveLength(1);
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("in_transit");
+  });
+
+  it("refuses to retry a Needs attention payout while a line has a live transfer, and leaves the flag", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    stripe.behave = () => "drop_request";
+    const { service, events } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await service.execute(seeded.payoutId);
+    await db.execute(
+      sql`UPDATE payout SET send_needs_attention_at = now(), send_requeue_count = 5 WHERE id = ${seeded.payoutId}::uuid`,
+    );
+    events.length = 0;
+
+    const retry = await service.request({
+      payoutId: seeded.payoutId,
+      actorUserId: userId,
+      retry: true,
+      expectedNetAmount: "95.00",
+    });
+
+    expect(retry).toMatchObject({ ok: false, reason: "guard_refused" });
+    expect(retry.ok === false && retry.message).toContain("Check with Stripe");
+    const [after] = await db.select().from(payout).where(eq(payout.id, seeded.payoutId));
+    expect(after?.sendNeedsAttentionAt).not.toBeNull();
+    expect(after?.sendRequeueCount).toBe(5);
+    expect(events.filter((e) => e.eventType === "payout.send_requested")).toHaveLength(0);
+    expect(stripe.transfers).toHaveLength(0);
+  });
+
   it("never gives up on a transfer whose lookup could not be made", async () => {
     const seeded = await fixtures.payoutWithSales(1);
     const stripe = stripeFor(seeded);

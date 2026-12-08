@@ -60,6 +60,11 @@ export type Payout = {
   /** populated when PDF generation fails after max retries. */
   statementGenerationError: string | null;
   createdAt: Date;
+  /**
+   * When a payout stuck in `sending` ran out of automatic re-queues and was flagged for staff;
+   * `null` when nothing is flagged. Only ever set while the status is `sending`.
+   */
+  sendNeedsAttentionAt?: Date | null;
   /** The seller's display name; filled by list reads, so a list never looks it up per row. */
   legalEntityName?: string | null;
   /**

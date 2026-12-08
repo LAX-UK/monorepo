@@ -304,7 +304,11 @@ export function usePayoutMoneyActions({
             ? `Retry the ${pending.payout.net} transfer to ${pending.payout.seller}?`
             : "Retry transfer"
         }
-        description="Sends the Stripe transfer again. If Stripe accepts it the payout moves to in transit; if not, it stays failed with the new reason. Retrying the same failure twice cannot send the money twice."
+        description={
+          pending?.payout.needsAttention
+            ? "Sends again only the lines not yet paid. A line that already has a transfer at Stripe is never sent twice, and if any transfer is still live or its outcome is unknown the retry is refused: check it with Stripe first."
+            : "Sends the Stripe transfer again. If Stripe accepts it the payout moves to in transit; if not, it stays failed with the new reason. Retrying the same failure twice cannot send the money twice."
+        }
         confirmLabel={pending ? `Retry ${pending.payout.net} transfer` : "Retry transfer"}
         loading={busy}
         reason={{
