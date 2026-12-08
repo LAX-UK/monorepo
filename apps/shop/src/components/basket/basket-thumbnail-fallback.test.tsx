@@ -78,7 +78,7 @@ describe("basket line thumbnail", () => {
     const { container } = show({ ...line, imageUrl: null });
     const mat = container.querySelector(".shop-basket__thumb");
     expect(mat?.querySelector("img")).toBeNull();
-    expect(mat?.querySelector("svg")).not.toBeNull();
+    expect(mat?.querySelector("svg pattern")).not.toBeNull();
   });
 
   it("shows the hatch on the mat when the picture fails", () => {
@@ -88,6 +88,6 @@ describe("basket line thumbnail", () => {
     expect(img).not.toBeNull();
     fireEvent.error(img as HTMLImageElement);
     expect(mat?.querySelector("img")).toBeNull();
-    expect(mat?.querySelector("svg")).not.toBeNull();
+    expect(mat?.querySelector("svg pattern")).not.toBeNull();
   });
 });

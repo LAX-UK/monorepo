@@ -71,7 +71,7 @@ describe("checkout summary thumbnail", () => {
     const { container } = show({ ...line, imageUrl: null });
     const box = container.querySelector(".shop-checkout__summary-thumb");
     expect(box?.querySelector("img")).toBeNull();
-    expect(box?.querySelector("svg")).not.toBeNull();
+    expect(box?.querySelector("svg pattern")).not.toBeNull();
   });
 
   it("shows the hatch on the box when the picture fails", () => {
@@ -81,6 +81,6 @@ describe("checkout summary thumbnail", () => {
     expect(img).not.toBeNull();
     fireEvent.error(img as HTMLImageElement);
     expect(box?.querySelector("img")).toBeNull();
-    expect(box?.querySelector("svg")).not.toBeNull();
+    expect(box?.querySelector("svg pattern")).not.toBeNull();
   });
 });

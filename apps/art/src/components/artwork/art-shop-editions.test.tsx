@@ -42,7 +42,7 @@ describe("ArtShopEditions thumbnail", () => {
       <ArtShopEditions editions={[{ ...(edition as object), imageUrl: null } as never]} />,
     );
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("svg")).not.toBeNull();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
     expect(screen.getByText("EK")).toBeTruthy();
   });
 
@@ -52,6 +52,6 @@ describe("ArtShopEditions thumbnail", () => {
     expect(img).not.toBeNull();
     fireEvent.error(img as HTMLImageElement);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("svg")).not.toBeNull();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
   });
 });

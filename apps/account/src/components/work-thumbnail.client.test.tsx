@@ -9,7 +9,7 @@ describe("WorkThumbnail", () => {
   it("shows the hatch when there is no picture", () => {
     const { container } = render(<WorkThumbnail src={null} className="size-12" />);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("svg")).not.toBeNull();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
   });
 
   it("shows the hatch, not a broken picture, when the picture fails", () => {
@@ -18,6 +18,6 @@ describe("WorkThumbnail", () => {
     expect(img).not.toBeNull();
     fireEvent.error(img as HTMLImageElement);
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("svg")).not.toBeNull();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
   });
 });

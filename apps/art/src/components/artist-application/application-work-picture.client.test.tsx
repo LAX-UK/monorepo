@@ -39,7 +39,7 @@ describe("application work picture", () => {
     const { container } = show(null);
     const frame = container.querySelector("li .aspect-square");
     expect(frame?.querySelector("img")).toBeNull();
-    expect(frame?.querySelector("svg")).not.toBeNull();
+    expect(frame?.querySelector("svg pattern")).not.toBeNull();
   });
 
   it("shows the hatch, not a broken picture, when the preview fails", () => {
@@ -49,6 +49,6 @@ describe("application work picture", () => {
     expect(img).not.toBeNull();
     fireEvent.error(img as HTMLImageElement);
     expect(frame?.querySelector("img")).toBeNull();
-    expect(frame?.querySelector("svg")).not.toBeNull();
+    expect(frame?.querySelector("svg pattern")).not.toBeNull();
   });
 });

@@ -14,8 +14,9 @@ import {
 import { ButtonLink, EmptyState } from "@auction/ui/lax";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import { CARD, CARD_PADDING, CARD_TITLE } from "./account-ui";
-import { CurrencyAmounts, WorkThumbnail } from "./portfolio-parts";
+import { CurrencyAmounts } from "./portfolio-parts";
 import { ProductText } from "./product-name";
+import { WorkThumbnail } from "./work-thumbnail.client";
 
 function Section({
   id,

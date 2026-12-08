@@ -1,10 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ArtHubSpotlight } from "./art-hub-spotlight";
-
-vi.mock("@/components/media/art-media-image", () => ({
-  ArtMediaImage: ({ alt }: { alt: string }) => <img alt={alt} />,
-}));
 
 const artist = {
   slug: "flora-powers",

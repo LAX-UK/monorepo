@@ -32,5 +32,3 @@ export function CurrencyAmounts({ totals }: { totals: readonly CurrencyTotal[] }
   if (totals.length === 0) return <span className="text-on-surface-variant">None recorded</span>;
   return <span className="tabular-nums">{formatCurrencyTotals(totals)}</span>;
 }
-
-export { WorkThumbnail } from "./work-thumbnail.client";
