@@ -11,8 +11,8 @@ import type { SaleListRow } from "@/lib/sale-list-row";
 import { lotPath } from "@/lib/seo/url";
 import { type SaleResultTopLot, minorUnitsToMoneyString } from "@auction/domain";
 
-/** The most sales the home band shows. */
-export const HOME_RESULTS_ROWS_MAX = 3;
+/** The home band shows the latest sale only; the rest are a click away on Results. */
+export const HOME_RESULTS_ROWS_MAX = 1;
 
 /** The one note under an ATG sale's strip: LAX holds no price for those lots. */
 export const ATG_SOLD_NOTE = "Sold at LAX Auctions";

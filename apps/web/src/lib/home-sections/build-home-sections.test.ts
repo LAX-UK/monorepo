@@ -154,11 +154,11 @@ describe("the selling band and the results band", () => {
     expect(band?.subtitle).toBe("Prices include buyer’s premium");
   });
 
-  it("between seasons keeps the twelve-month list and its subtitle", () => {
+  it("between seasons shows the latest sale of the twelve months, with its subtitle", () => {
     const input = source({ sales: [winter, autumn], soldCounts: { winter: 2, autumn: 2 } });
     input.rows = [finalRow(winter, 2), finalRow(autumn, 2)];
     const band = buildHomeSections(input).recentResults;
-    expect(band?.rows.map((r) => r.title)).toEqual(["winter", "autumn"]);
+    expect(band?.rows.map((r) => r.title)).toEqual(["winter"]);
     expect(band?.subtitle).toBe("The last twelve months at LAX Bid");
   });
 
