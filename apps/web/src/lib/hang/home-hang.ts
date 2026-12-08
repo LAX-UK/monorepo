@@ -19,7 +19,7 @@ export type HomeHangWork = {
 };
 
 export type HomeHangVM = {
-  /** "In this sale" while a sale is live or upcoming; "Recently sold" otherwise. */
+  /** "In this sale" while a sale is live; "Recently sold" otherwise. */
   kind: "inSale" | "recentlySold";
   title: string;
   /** Text before the scale note: "8 lots", or "September Modern British · 4 lots sold". */
@@ -34,8 +34,9 @@ export type HomeHangVM = {
 export type HomeHangState = Pick<HomeStateResult, "state" | "leadSaleId" | "resultsBandSaleIds">;
 
 /**
- * How many candidates the wall is offered: more than it hangs, so the lots the cover took first
- * are made up from the next best and the wall still hangs its full dozen.
+ * How many candidates the wall is offered: more than it hangs. The page gives each lot to one
+ * place and the cover takes its lots first, so spare candidates make up the dozen when the cover
+ * took some of the best (the page caps the wall at `HANG_MAX_WORKS`).
  */
 const HANG_CANDIDATES = HANG_MAX_WORKS * 2;
 
@@ -44,7 +45,8 @@ const BAND_SALES = 2;
 
 /**
  * Which sales' lots the hang needs for this home state: the lead sale when a sale is live,
- * upcoming, just ended or in recent results; the last two ended sales between seasons.
+ * just ended or in recent results; the last two ended sales between seasons. (An upcoming sale
+ * has no hang: the page leads with its lots section.)
  */
 export function hangSaleIds(state: HomeHangState): string[] {
   if (state.state === "betweenSeasons") return state.resultsBandSaleIds.slice(0, BAND_SALES);
@@ -75,6 +77,8 @@ export function soldLots(entry: HangSale): Lot[] {
  * walls take sold lots only. `null` when there is nothing to hang.
  */
 export function planHomeHang(state: HomeHangState, loaded: readonly HangSale[]): HangPlan | null {
+  // A sale that is only coming up leads with its lots section, not a hang.
+  if (state.state === "upcoming") return null;
   const kind = hangKind(state.state);
   const byId = new Map(loaded.map((entry) => [entry.sale.id, entry]));
   const wanted = hangSaleIds(state).flatMap((id) => byId.get(id) ?? []);
@@ -160,7 +164,7 @@ function recentlySoldCopy(plan: HangPlan) {
 
 /**
  * The hang section for the lots the page gave it. The title follows the home state: "In this
- * sale" while live or upcoming, "Recently sold" otherwise. `null` when fewer than two works
+ * sale" while live, "Recently sold" otherwise. `null` when fewer than two works
  * with photographs remain.
  */
 export function buildHomeHang(

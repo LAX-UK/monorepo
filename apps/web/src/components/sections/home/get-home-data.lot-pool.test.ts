@@ -232,8 +232,7 @@ describe("lotPoolSaleIds", () => {
 });
 
 describe("hangIsDrawn", () => {
-  it("is drawn for one live sale, and not while sales are only coming up", () => {
+  it("is drawn for one live sale", () => {
     expect(hangIsDrawn({ state: "live", liveSaleIds: ["a"] }, [])).toBe(true);
-    expect(hangIsDrawn({ state: "upcoming", liveSaleIds: [] }, [])).toBe(false);
   });
 });

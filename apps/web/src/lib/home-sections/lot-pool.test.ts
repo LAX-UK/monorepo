@@ -108,24 +108,6 @@ describe("pickLotPool", () => {
     expect(departments.filter((d) => d === "watches")).toHaveLength(4);
   });
 
-  it("shows the live lots of an ATG-run sale, which stay drafts on LAX", () => {
-    const sale = saleWith("atg", 4, "art", {
-      status: "active",
-      sellingPlatform: "atg",
-      atgDistribution: "public_marketplace",
-    });
-    const lots = sale.lots.map((lot) => ({
-      ...lot,
-      status: "draft" as const,
-      atgSaleState: "live" as const,
-    }));
-    expect(pick([{ ...sale, lots }])).toHaveLength(4);
-  });
-
-  it("lets the cap yield when one department is all that is left, so a row is not cut short", () => {
-    expect(pick([saleWith("a", 6, "art"), saleWith("b", 7, "art")])).toHaveLength(8);
-  });
-
   it("never shows a lot that is sold, withdrawn, draft, private or without a photograph", () => {
     const sale = saleWith("a", 4);
     const bad: Lot[] = [

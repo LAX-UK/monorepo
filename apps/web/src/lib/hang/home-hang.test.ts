@@ -74,6 +74,11 @@ describe("in this sale", () => {
     expect(hang?.works).toHaveLength(8);
   });
 
+  it("hangs nothing while a sale is only coming up", () => {
+    const entry = saleWith(6, { status: "scheduled" }, { status: "scheduled" });
+    expect(planHomeHang(state({ state: "upcoming" }), [entry])).toBeNull();
+  });
+
   it("leads with the lead sale's featured lots in staff order, then its top lots", () => {
     const entry = saleWith(5, { featuredLotIds: ["sale-1-l2", "sale-1-l4"] });
     expect(planHomeHang(state(), [entry])?.candidates.map((l) => l.id)).toEqual([

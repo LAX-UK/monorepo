@@ -5,7 +5,7 @@ import { MarketingHang } from "@auction/marketing-ui/hang/marketing-hang";
 import { toHangProps } from "./to-hang-props";
 
 /**
- * The hang under the home hero: "In this sale" while a sale is live or upcoming, "Recently sold"
+ * The hang under the home hero: "In this sale" while a sale is live, "Recently sold"
  * between sales. The meta line says whether the wall is to scale, so a wall of works with missing
  * sizes is honest about it.
  */

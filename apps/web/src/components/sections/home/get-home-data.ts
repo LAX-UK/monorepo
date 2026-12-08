@@ -34,7 +34,6 @@ import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import { buildLiveNow } from "@/lib/home-sections/live-now";
 import { notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { pickLotPool } from "@/lib/home-sections/lot-pool";
-import { isOpenLot } from "@/lib/home-sections/previewable-lot";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import type { SaleListRow } from "@/lib/sale-list-row";
@@ -66,7 +65,7 @@ function homeSaleFacts(row: SaleListRow): HomeSaleFacts {
 }
 
 function showable(lots: readonly Lot[] | undefined): Lot[] {
-  return (lots ?? []).filter((lot) => HOME_LOT_STATUSES.has(lot.status) || isOpenLot(lot));
+  return (lots ?? []).filter((lot) => HOME_LOT_STATUSES.has(lot.status));
 }
 
 export const getHomeData = cache(async (): Promise<HomePageData> => {
