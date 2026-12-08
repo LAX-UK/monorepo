@@ -2,9 +2,9 @@
  * Brand Identity v1.0 literals for issuer-hosted credential chrome.
  *
  * Identity extractability forbids importing `@auction/branding` from this
- * package. Keep hex, type, and company name in lockstep with
- * `packages/branding` — `packages/branding/tests/tokens.test.ts` reads this
- * file and fails the branding suite on drift.
+ * package. Keep hex and type in lockstep with `packages/branding` —
+ * `packages/branding/tests/hosted-auth-palette.test.ts` and
+ * `hosted-auth-assets.test.ts` import this file and fail the branding suite on drift.
  */
 export const HOSTED_AUTH_TOKENS = {
   obsidian: "#000000",
@@ -69,7 +69,6 @@ export const HOSTED_AUTH_TOKENS = {
   darkDisabledBg: "#141616",
   disabledBorder: "#e5e5e3",
   darkDisabledBorder: "#2b2e2e",
-  companyName: "London Art Exchange",
   /** Titles only. */
   fontHeading: '"Montserrat", "Outfit", Helvetica, Arial, "Helvetica Neue", sans-serif',
   /** Interface and body text. */
