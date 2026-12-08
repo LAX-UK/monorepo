@@ -332,6 +332,17 @@ describe("HomeSaleCard, live state", () => {
     );
   });
 
+  it("removes the failed cover's img and leaves nothing in its place, so has-[img] can collapse", () => {
+    const { container } = renderLive();
+    const cover = container.querySelector(".lax-card-media") as HTMLElement;
+    expect(cover.querySelector("img")).toBeTruthy();
+    fireEvent.error(cover.querySelector("img") as HTMLImageElement);
+    fireEvent.error(cover.querySelector("img") as HTMLImageElement);
+    expect(cover.querySelector("img")).toBeNull();
+    // No hatched placeholder stands in for it (only the badge remains in the cover).
+    expect(cover.querySelector("[data-media-placeholder], svg")).toBeNull();
+  });
+
   it("offers View lots alone for an in-room sale and for staff", () => {
     const room = renderLive({ ...live, bidding: { kind: "in-room" } });
     expect(screen.queryByRole("link", { name: /Register to bid|Bid on LAX/ })).toBeNull();

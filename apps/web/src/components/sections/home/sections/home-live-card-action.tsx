@@ -1,6 +1,5 @@
 "use client";
 
-import { PanelExternalTextLink } from "@/components/marketing/atg-panel-extras";
 import {
   type LiveCardBidding,
   type LiveCardViewer,
@@ -46,13 +45,12 @@ export function HomeLiveCardAction({ saleId, title, bidding, signedIn, canPartic
       </p>
     );
   }
-  if (bidding.kind === "atg") {
-    return (
-      <PanelExternalTextLink href={action.href} label={action.label} context={` for ${title}`} />
-    );
-  }
   return (
-    <TextLink href={action.href} Link={Link} className="inline-flex items-center">
+    <TextLink
+      href={action.href}
+      {...(action.external ? { external: true } : { Link })}
+      className="inline-flex w-fit items-center gap-1.5"
+    >
       {action.label}
       <span className="sr-only"> for {title}</span>
     </TextLink>

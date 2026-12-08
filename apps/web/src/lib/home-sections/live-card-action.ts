@@ -15,7 +15,7 @@ export type LiveCardViewer = BidCoverViewer | "staff";
 
 /** The card's second action beside "View lots": a link or a quiet status line. */
 export type LiveCardAction =
-  | { kind: "link"; label: string; href: string }
+  | { kind: "link"; label: string; href: string; external?: true }
   | { kind: "status"; label: string };
 
 export const LIVE_CARD_REGISTER_LABEL = "Register to bid";
@@ -33,7 +33,8 @@ export function liveCardAction(
   viewer: LiveCardViewer,
 ): LiveCardAction | null {
   if (viewer === "staff") return null;
-  if (bidding.kind === "atg") return { kind: "link", label: ATG_BID_LABEL, href: bidding.href };
+  if (bidding.kind === "atg")
+    return { kind: "link", label: ATG_BID_LABEL, href: bidding.href, external: true };
   if (bidding.kind === "in-room") return null;
   switch (viewer) {
     case "declined":

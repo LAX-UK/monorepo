@@ -20,6 +20,7 @@ const bidOnAtg: LiveCardAction = {
   kind: "link",
   label: "Bid on LAX Auctions",
   href: "https://auctions.example/s",
+  external: true,
 };
 
 describe("liveCardAction", () => {

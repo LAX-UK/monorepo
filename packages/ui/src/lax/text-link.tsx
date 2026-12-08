@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ExternalLinkIcon } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
 import { type LinkComponent, PlainLink } from "./link.js";
@@ -11,6 +11,8 @@ export type TextLinkProps = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 
   /** Adds the 16px chevron that marks a list's "View all". */
   chevron?: boolean;
   prefetch?: boolean;
+  /** Opens in a new tab: adds the external icon and a spoken note, and sets `target` and `rel`. */
+  external?: boolean;
 };
 
 /**
@@ -24,6 +26,7 @@ export function TextLink({
   className,
   children,
   prefetch,
+  external = false,
   ...anchor
 }: TextLinkProps) {
   const Component = Link as React.ElementType;
@@ -32,9 +35,16 @@ export function TextLink({
       href={href}
       className={cn(textLinkClass, className)}
       {...(prefetch === undefined ? {} : { prefetch })}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       {...anchor}
     >
       {children}
+      {external ? (
+        <>
+          <ExternalLinkIcon className="size-3.5 shrink-0" aria-hidden />
+          <span className="sr-only"> (opens in a new tab)</span>
+        </>
+      ) : null}
       {chevron ? <ChevronRight aria-hidden /> : null}
     </Component>
   );
