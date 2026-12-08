@@ -36,3 +36,14 @@ describe("public sale reads of a sale running in the room", () => {
     expect(quiet.sale.inRoomNow).toBeUndefined();
   });
 });
+
+describe("public sale reads: the count of open lots", () => {
+  it("keeps the API's count, and leaves it out when absent or malformed (never zero)", () => {
+    const counted = saleShellDataSchema.parse({ sale: sale({}), openLotCount: 61 });
+    const absent = saleShellDataSchema.parse({ sale: sale({}) });
+    const bad = saleShellDataSchema.parse({ sale: sale({}), openLotCount: "many" });
+    expect(counted.openLotCount).toBe(61);
+    expect(absent).not.toHaveProperty("openLotCount");
+    expect(bad).not.toHaveProperty("openLotCount");
+  });
+});

@@ -63,6 +63,8 @@ export async function getSaleDetailForPublicApi(
     sale: Sale;
     lots: (ReadableAnyLot | WithdrawnLotView)[];
     viewer: { isFollowing: boolean };
+    /** Lots open for bidding now, counted in the database; set for a live sale only. */
+    openLotCount?: number;
   };
 } | null> {
   const bundle = await getByIdWithLots(deps, saleId);
@@ -99,7 +101,19 @@ export async function getSaleDetailForPublicApi(
     : priced
         .filter((lot) => isPublicCatalogueLot(lot, saleWithPlatform))
         .map((lot) => presentCatalogueRowForViewer(lot, viewer?.role, viewer?.staffRoles));
-  return { data: { sale, lots: visibleLots, viewer: { isFollowing } } };
+  // The sale page says how many lots are open, whatever page of the catalogue it holds.
+  const openLotCount =
+    !cancelledNotice && saleWithPlatform.status === "active"
+      ? await deps.lotRepo.countMatching({ saleId, status: "active" })
+      : undefined;
+  return {
+    data: {
+      sale,
+      lots: visibleLots,
+      viewer: { isFollowing },
+      ...(openLotCount !== undefined ? { openLotCount } : {}),
+    },
+  };
 }
 
 export async function list(

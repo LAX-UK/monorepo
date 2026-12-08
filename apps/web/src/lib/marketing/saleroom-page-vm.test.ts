@@ -179,13 +179,18 @@ function build(input: {
   withdrawn?: SaleLotsPage["withdrawn"];
   total?: number;
   resultsSummary?: SaleShell["resultsSummary"];
+  openLotCount?: number;
   now?: Date;
 }) {
   const sale = { ...baseSale, ...input.sale };
   const lots = input.lots ?? [baseLot];
   const withdrawn = input.withdrawn ?? [];
   return buildSaleroomPageVM({
-    shell: { sale, resultsSummary: input.resultsSummary ?? null },
+    shell: {
+      sale,
+      resultsSummary: input.resultsSummary ?? null,
+      ...(input.openLotCount !== undefined ? { openLotCount: input.openLotCount } : {}),
+    },
     lotsPage: {
       items: lots,
       withdrawn,
@@ -374,17 +379,22 @@ describe("sale hero lot counts", () => {
   const lotsIn = (statuses: Lot["status"][]): Lot[] =>
     statuses.map((status, i) => ({ ...baseLot, id: `lot-${i + 1}`, lotNumber: i + 1, status }));
 
-  it("counts the lots open for bids now apart from the total, which includes withdrawn rows", () => {
+  it("takes the lots open for bids from the API, apart from the total, which includes withdrawn rows", () => {
     const vm = build({
-      lots: lotsIn(["active", "active", "active", "active", "ended"]),
+      lots: lotsIn(["active", "ended"]),
       withdrawn: [{ id: "w6", lotNumber: 6, title: "Winter orchard" }],
+      openLotCount: 4,
     });
     expect(vm.heroVM.liveLotsCount).toBe(4);
-    expect(vm.heroVM.lotCount).toBe(6);
-    expect(vm.heroVM.itemsLabel).toBe("6 lots");
+    expect(vm.heroVM.lotCount).toBe(3);
   });
 
-  it("states no live count from one page of a longer catalogue", () => {
+  it("shows the API's count when the page holds part of a long catalogue", () => {
+    const vm = build({ lots: lotsIn(["active", "active"]), total: 90, openLotCount: 61 });
+    expect(vm.heroVM.liveLotsCount).toBe(61);
+  });
+
+  it("omits the count when the API gave none: unknown is never shown as zero", () => {
     const vm = build({ lots: lotsIn(["active", "active"]), total: 90 });
     expect(vm.heroVM.liveLotsCount).toBeUndefined();
     expect(vm.liveLotsCount).toBe(0);

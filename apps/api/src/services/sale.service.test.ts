@@ -1644,6 +1644,7 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
     } as unknown as ISaleRepository;
     const lotRepo: ILotRepository = {
       findBySaleId: vi.fn().mockResolvedValue([]),
+      countMatching: vi.fn().mockResolvedValue(0),
     } as unknown as ILotRepository;
     const follow = { isFollowing: vi.fn().mockResolvedValue(true) };
     const svc = new SaleService(
