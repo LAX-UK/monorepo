@@ -11,6 +11,8 @@ export const PLACEHOLDER_LABELS = {
   artwork: "Artwork",
   /** A sale's cover on Bid. */
   saleCover: "Auction cover",
+  /** A sale's auction-day photography on Bid. */
+  auctionDayPhotos: "Auction day photos",
   /** A room display with no picture for the lot (always on the dark tone). */
   roomDisplay: "No image",
 } as const;

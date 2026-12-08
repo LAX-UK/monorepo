@@ -83,7 +83,7 @@ describe("PrimaryCell", () => {
     );
     const placeholder = screen.getByRole("img", { name: "No picture yet" });
     expect(container.querySelector("svg.lucide")).toBeNull();
-    expect(container.querySelector("pattern")).toBeTruthy();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
     expect(placeholder.parentElement).toHaveClass("size-8", "rounded-staff-xs", "border");
     expect(placeholder.parentElement).not.toHaveClass("border-dashed");
     // No label span over the hatch: the only text is the SVG's own title.

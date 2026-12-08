@@ -39,7 +39,7 @@ describe("MarketingArtistSummary", () => {
       <MarketingArtistSummary title="About the artist" name="Ada Lane" href="/artists/ada-lane" />,
     );
     expect(screen.getByText("AL")).toBeInTheDocument();
-    expect(container.querySelector("pattern")).toBeTruthy();
+    expect(container.querySelector("svg pattern")).not.toBeNull();
     expect(container.querySelector("p")).toBeNull();
   });
 

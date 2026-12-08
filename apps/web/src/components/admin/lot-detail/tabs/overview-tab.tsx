@@ -145,8 +145,8 @@ export function LotOverviewTab({
           </StaffButton>
         }
       >
-        {auction.images.length > 0 ? (
-          <RecordImage src={auction.images[0] ?? ""} alt={imageAlts[0] ?? auction.title} />
+        {auction.images[0] ? (
+          <RecordImage src={auction.images[0]} alt={imageAlts[0] ?? auction.title} />
         ) : (
           <EmptyState
             size="compact"

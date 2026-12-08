@@ -1,6 +1,8 @@
 "use client";
 
 import type { UploadItem } from "@/lib/private-sales/enquiry-uploads";
+import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
+import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import { Button } from "@auction/ui/lax/button";
 import { FilePickerButton } from "@auction/ui/lax/file-picker-button";
 import { ProgressBar } from "@auction/ui/lax/progress-bar";
@@ -18,13 +20,22 @@ function sizeLabel(bytes: number): string {
 
 function Thumb({ item }: { item: UploadItem }) {
   const Icon = item.kind === "document" ? FileText : ImageIcon;
+  const { failed, ref, onError } = useImageFailed(item.previewUrl);
   return (
     <span
       aria-hidden
-      className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-lax-badge bg-lax-sunken text-lax-muted"
+      className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-lax-badge bg-lax-sunken text-lax-muted"
     >
-      {item.previewUrl ? (
-        <img src={item.previewUrl} alt="" className="size-full object-cover" />
+      {item.previewUrl && failed ? (
+        <MediaPlaceholder decorative />
+      ) : item.previewUrl ? (
+        <img
+          ref={ref}
+          src={item.previewUrl}
+          alt=""
+          onError={onError}
+          className="size-full object-cover"
+        />
       ) : (
         <Icon className="size-4" strokeWidth={1.75} />
       )}

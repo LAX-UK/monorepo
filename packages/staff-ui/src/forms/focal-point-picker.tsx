@@ -1,5 +1,7 @@
 "use client";
 
+import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
+import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import { useField } from "@auction/ui/lax";
 import * as React from "react";
 import { cn } from "../lib/cn.js";
@@ -51,6 +53,7 @@ export function FocalPointPicker({
   className,
 }: FocalPointPickerProps) {
   const surface = React.useRef<HTMLDivElement>(null);
+  const { failed, ref: imgRef, onError: onImgError } = useImageFailed(src);
   const [dragging, setDragging] = React.useState(false);
   const aspect = ratio && ratio > 0 ? ratio : FALLBACK_RATIO;
   const field = useField();
@@ -100,18 +103,24 @@ export function FocalPointPicker({
         className,
       )}
     >
-      <img
-        src={src}
-        alt=""
-        draggable={false}
-        onLoad={(event) => {
-          const { naturalWidth, naturalHeight } = event.currentTarget;
-          if (naturalWidth > 0 && naturalHeight > 0) {
-            onImageSize?.({ width: naturalWidth, height: naturalHeight });
-          }
-        }}
-        className="pointer-events-none absolute inset-0 size-full object-cover"
-      />
+      {failed ? (
+        <MediaPlaceholder decorative />
+      ) : (
+        <img
+          ref={imgRef}
+          src={src}
+          alt=""
+          draggable={false}
+          onError={onImgError}
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            if (naturalWidth > 0 && naturalHeight > 0) {
+              onImageSize?.({ width: naturalWidth, height: naturalHeight });
+            }
+          }}
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+        />
+      )}
       <span id={hintId} className="sr-only">
         Use the arrow keys to move it, Shift for larger steps, Home to centre.
       </span>

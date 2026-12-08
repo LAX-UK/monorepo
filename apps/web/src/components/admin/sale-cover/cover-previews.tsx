@@ -16,7 +16,7 @@ import {
 import type { CoverView } from "@/lib/admin/sale-cover/cover-view";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import { BAND_STOPS, COVER_BOXES, RADIAL_RADIUS, RADIAL_STOPS } from "@auction/domain";
-import { cn } from "@auction/staff-ui";
+import { StaffPicturePlaceholder, cn, useImageFailed } from "@auction/staff-ui";
 import type { CoverTextTone, SaleCoverSlotName } from "@auction/types";
 
 type Props = {
@@ -58,17 +58,21 @@ function CropFrame({
   reading: ToneReading;
 }) {
   const { crop } = preview;
+  const { failed, ref, onError } = useImageFailed(src);
   return (
     <div
       className="relative overflow-hidden rounded-staff-sm bg-staff-sunken ring-1 ring-staff-line ring-inset"
       style={{ aspectRatio: `${preview.width} / ${preview.height}` }}
       data-testid={`preview-${preview.box}`}
     >
-      {src ? (
+      {!src || failed ? <StaffPicturePlaceholder /> : null}
+      {src && !failed ? (
         <img
+          ref={ref}
           src={src}
           alt=""
           draggable={false}
+          onError={onError}
           className="absolute max-w-none"
           style={{
             width: `${100 / crop.width}%`,
@@ -116,13 +120,24 @@ function LegacyFrame({
   height,
 }: { pictureKey: string; width: number; height: number }) {
   const src = resolveMediaSrc(pictureKey);
+  const { failed, ref, onError } = useImageFailed(src);
   return (
     <div
       className="relative overflow-hidden rounded-staff-sm bg-staff-sunken ring-1 ring-staff-line ring-inset"
       style={{ aspectRatio: `${width} / ${height}` }}
       data-testid="preview-legacy"
     >
-      {src ? <img src={src} alt="" className="absolute inset-0 size-full object-cover" /> : null}
+      {!src || failed ? (
+        <StaffPicturePlaceholder />
+      ) : (
+        <img
+          ref={ref}
+          src={src}
+          alt=""
+          onError={onError}
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { artistKindMeta } from "@/lib/artists/kind-presenter";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
 import type { ArtistDetailPageData } from "@/lib/marketing/load-artist-detail-page";
 import { SELL_A_WORK_LABEL } from "@/lib/marketing/sell-flow-copy";
+import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-card";
 import {
   MarketingArtistFacts,
   marketingArtistFacts,
@@ -136,7 +137,7 @@ export function ArtistDetailView({ vm, jsonLdText }: ArtistDetailViewProps) {
             <ArtistPortraitFrame
               src={portraitSrc}
               alt={`Portrait of ${vm.artistName}`}
-              label="Artist portrait"
+              monogram={marketingArtistInitials(vm.artistName)}
               sizes="(max-width: 768px) 18rem, 40vw"
             />
           ) : null

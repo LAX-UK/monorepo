@@ -1,7 +1,7 @@
 "use client";
 
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
-import { StaffButton, cn } from "@auction/staff-ui";
+import { StaffButton, StaffPicturePlaceholder, cn, useImageFailed } from "@auction/staff-ui";
 import type { UnitPoint, UnitRect } from "@auction/types";
 import { useId, useRef, useState } from "react";
 
@@ -59,6 +59,7 @@ export function FocalKeepEditor({
   const [target, setTarget] = useState<Target>("focal");
   const [drag, setDrag] = useState<{ from: UnitPoint; to: UnitPoint; moved: boolean } | null>(null);
   const src = resolveMediaSrc(pictureKey);
+  const { failed, ref: imgRef, onError: onImgError } = useImageFailed(src);
   const ratio = size ? size.width / size.height : FALLBACK_RATIO;
   const shownKeep = drag?.moved ? rectBetween(drag.from, drag.to) : keep;
 
@@ -178,17 +179,17 @@ export function FocalKeepEditor({
             width: `min(100%, ${Math.round(EDITOR_MAX_HEIGHT_PX * ratio)}px)`,
           }}
         >
-          {src ? (
+          {src && !failed ? (
             <img
+              ref={imgRef}
               src={src}
               alt=""
               draggable={false}
+              onError={onImgError}
               className="pointer-events-none absolute inset-0 size-full"
             />
           ) : (
-            <span className="absolute inset-0 grid place-items-center text-staff-sm text-staff-muted">
-              Picture unavailable
-            </span>
+            <StaffPicturePlaceholder accessibleName="Picture unavailable" />
           )}
           {shownKeep ? (
             <span

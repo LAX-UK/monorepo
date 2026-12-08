@@ -1,6 +1,7 @@
 "use client";
 
 import { salePath } from "@/lib/seo/url";
+import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
 
@@ -19,6 +20,7 @@ export function SaleroomDisplayStandby({
   headline,
   subline,
 }: Props) {
+  const cover = useImageFailed(coverImageUrl);
   const [catalogUrl, setCatalogUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,14 +32,16 @@ export function SaleroomDisplayStandby({
 
   return (
     <div className="relative flex w-full max-w-4xl flex-col items-center text-center">
-      {coverImageUrl ? (
+      {coverImageUrl && !cover.failed ? (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-3xl opacity-30"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            ref={cover.ref}
             src={coverImageUrl}
+            onError={cover.onError}
             alt=""
             className="h-full w-full scale-110 object-cover blur-2xl"
           />

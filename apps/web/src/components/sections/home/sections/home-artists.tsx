@@ -2,7 +2,10 @@ import { ArtistPortraitFrame } from "@/components/marketing/artist-portrait-fram
 import { MarketingSection } from "@/components/marketing/marketing-section";
 import { MediaImage } from "@/components/ui/media-image";
 import type { HomeArtistCard } from "@/lib/home-sections/types";
-import { MarketingArtistCard } from "@auction/marketing-ui/marketing-artist-card";
+import {
+  MarketingArtistCard,
+  marketingArtistInitials,
+} from "@auction/marketing-ui/marketing-artist-card";
 
 /** Artists the house holds work by, as the shared artist card: a work first, else the portrait. */
 export function HomeArtistsSection({ artists }: { artists: readonly HomeArtistCard[] }) {
@@ -39,7 +42,7 @@ export function HomeArtistsSection({ artists }: { artists: readonly HomeArtistCa
                         <ArtistPortraitFrame
                           src={artist.portraitUrl}
                           alt={`Portrait of ${artist.name}`}
-                          label="Artist portrait"
+                          monogram={marketingArtistInitials(artist.name)}
                           sizes="(max-width: 768px) 50vw, 25vw"
                         />
                       ),

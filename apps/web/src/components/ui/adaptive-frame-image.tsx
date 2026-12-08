@@ -11,6 +11,8 @@ type Props = {
   objectFit: ObjectFitMode;
   sizes?: string;
   label?: string;
+  /** Initials for an artist without a portrait; replaces `label`. */
+  monogram?: string;
   className?: string;
   imgClassName?: string;
   priority?: boolean;
@@ -23,6 +25,7 @@ export function AdaptiveFrameImage({
   objectFit,
   sizes,
   label = "Artwork",
+  monogram,
   className,
   imgClassName,
   priority = false,
@@ -34,6 +37,7 @@ export function AdaptiveFrameImage({
       src={src}
       alt={alt}
       label={label}
+      {...(monogram ? { monogram } : {})}
       sizes={sizes}
       className={className}
       imgRef={imgRef}

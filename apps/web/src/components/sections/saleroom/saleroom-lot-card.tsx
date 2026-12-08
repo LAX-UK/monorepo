@@ -16,6 +16,7 @@ import {
 import { saleroomOnBlockBadge, saleroomOnBlockRingClass } from "@/lib/lot/lot-lifecycle";
 import { LOT_CARD_GRID_SLOTS, LOT_CARD_TIMER_SLOTS } from "@/lib/media/overlay-slot-presets";
 import { lotCardMediaFrame } from "@auction/marketing-ui/lot-media/lot-card-media-frame";
+import { PLACEHOLDER_LABELS } from "@auction/ui/components/media-placeholder-labels";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -80,6 +81,7 @@ export function SaleroomLotCard({
               <AdaptiveFrameImage
                 src={lot.imageUrl}
                 alt={lot.imageAlt}
+                label={PLACEHOLDER_LABELS.lot}
                 objectFit="cover"
                 sizes={ROW_IMAGE_SIZES}
                 className="size-full"
@@ -140,8 +142,7 @@ export function SaleroomLotCard({
       </article>
     );
 
-    if (!lot.imageUrl) return rowImage;
-
+    // Always inside the frame, as the tile is: the row's image box needs it even with no picture.
     return (
       <AdaptiveMediaFrame src={lot.imageUrl} objectFit="cover" slots={LOT_CARD_GRID_SLOTS}>
         {rowImage}
@@ -158,7 +159,13 @@ export function SaleroomLotCard({
       mediaStyle={lot.displayStyle}
       MediaBox={AdaptiveMediaFrameContainer}
       media={
-        <AdaptiveFrameImage src={lot.imageUrl} alt={lot.imageAlt} objectFit={fit} sizes={sizes} />
+        <AdaptiveFrameImage
+          src={lot.imageUrl}
+          alt={lot.imageAlt}
+          label={PLACEHOLDER_LABELS.lot}
+          objectFit={fit}
+          sizes={sizes}
+        />
       }
       status={
         lot.pending || lot.cardLine.external ? null : (

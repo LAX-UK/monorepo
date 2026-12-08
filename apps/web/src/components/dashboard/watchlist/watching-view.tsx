@@ -33,6 +33,7 @@ import {
 import { matchesEveryWord } from "@/lib/workspace/list-search";
 import type { ArtistAlertCriteria } from "@auction/domain";
 import { lotCardMediaFrame } from "@auction/marketing-ui/lot-media/lot-card-media-frame";
+import { marketingArtistInitials } from "@auction/marketing-ui/marketing-artist-card";
 import { InlineActionMenu } from "@auction/ui/components/inline-action-menu";
 import { RecordList, RecordRow, RecordRowMedia } from "@auction/ui/components/record-row";
 import { Button } from "@auction/ui/lax/button";
@@ -41,7 +42,7 @@ import { ListToolbar, ShowingCount, SortMenu } from "@auction/ui/lax/list-toolba
 import { StatusBadge } from "@auction/ui/lax/status-badge";
 import type { TabNavItem } from "@auction/ui/lax/tabs";
 import { cn } from "@auction/ui/lib/utils";
-import { Lock, UserRound } from "lucide-react";
+import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -428,11 +429,13 @@ function ArtistsList({
             linkAs={Link}
             leading={
               <RecordRowMedia className="grid place-items-center rounded-full after:rounded-full">
-                {artist.portraitUrl ? (
-                  <MediaImage src={artist.portraitUrl} alt="" sizes="48px" />
-                ) : (
-                  <UserRound aria-hidden className="size-5 text-lax-muted" strokeWidth={1.5} />
-                )}
+                <MediaImage
+                  src={artist.portraitUrl}
+                  alt=""
+                  shape="circle"
+                  monogram={marketingArtistInitials(artist.name)}
+                  sizes="48px"
+                />
               </RecordRowMedia>
             }
             title={artist.name}

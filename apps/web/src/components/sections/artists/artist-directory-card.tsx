@@ -5,7 +5,10 @@ import { artistCardCaption } from "@/lib/artists/artist-card-caption";
 import { artistKindMeta } from "@/lib/artists/kind-presenter";
 import type { ArtistProfileLinkContext } from "@/lib/marketing/catalog-links";
 import { artistProfileHref } from "@/lib/marketing/catalog-links";
-import { MarketingArtistCard } from "@auction/marketing-ui/marketing-artist-card";
+import {
+  MarketingArtistCard,
+  marketingArtistInitials,
+} from "@auction/marketing-ui/marketing-artist-card";
 import { marketingArtistFactsLine } from "@auction/marketing-ui/marketing-artist-facts";
 import type { PublicArtistDirectoryRow } from "@auction/types";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
@@ -72,7 +75,7 @@ export function ArtistDirectoryCard({
                 <ArtistPortraitFrame
                   src={portraitSrc}
                   alt={isBrand ? "" : `Portrait of ${artist.displayName}`}
-                  label={isBrand ? artist.displayName : "Artist portrait"}
+                  monogram={marketingArtistInitials(artist.displayName)}
                   sizes={
                     isCompact ? "200px" : "(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
                   }
