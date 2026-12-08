@@ -1,4 +1,5 @@
 import { DEFAULT_EVENT_SLUG, resolveEventSlug } from "./config.js";
+import { SITE_NAME } from "./site-name.js";
 
 function escapeIcsText(s: string): string {
   return s.replaceAll("\\", "\\\\").replaceAll("\n", "\\n").replaceAll(",", "\\,");
@@ -33,7 +34,7 @@ export function downloadOpeningEventCalendar(segment = "full_evening"): void {
     `DTSTART:${formatIcsUtc(start)}`,
     `DTEND:${formatIcsUtc(end)}`,
     `SUMMARY:${escapeIcsText("LAX 001: The First Hammer")}`,
-    `DESCRIPTION:${escapeIcsText("London Auction Exchange opening — Brunswick Art Gallery, London.")}`,
+    `DESCRIPTION:${escapeIcsText(`${SITE_NAME} opening — Brunswick Art Gallery, London.`)}`,
     `LOCATION:${escapeIcsText("Brunswick Art Gallery & Centre, London")}`,
     "END:VEVENT",
     "END:VCALENDAR",

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   COMPANY_NAME,
+  LEGAL_NAME_FILES,
   RETIRED_PRODUCT_NAME,
+  WRONG_COMPANY_NAME,
   findNameHits,
   isExempt,
 } from "./check-legal-names.mjs";
@@ -36,4 +38,15 @@ test("exempts tests, verbatim policies and the identity mirror", () => {
   assert.equal(isExempt("packages/accounting-domain/src/document.ts"), true);
   assert.equal(isExempt("packages/accounting-domain/src/lifecycle.ts"), false);
   assert.equal(isExempt("apps/web/src/footer.tsx"), false);
+});
+
+test("flags the non-existent London Auction Exchange name in any casing", () => {
+  assert.equal(findNameHits("LAX — London Auction Exchange", WRONG_COMPANY_NAME).length, 1);
+  assert.equal(findNameHits("london auction exchange", WRONG_COMPANY_NAME).length, 1);
+  assert.deepEqual(findNameHits("LAX — London Auction Xchange", WRONG_COMPANY_NAME), []);
+  assert.deepEqual(findNameHits("London Art Exchange", WRONG_COMPANY_NAME), []);
+});
+
+test("scans the event site's static HTML", () => {
+  assert.ok(LEGAL_NAME_FILES.includes("apps/event/index.html"));
 });
