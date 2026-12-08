@@ -3,8 +3,8 @@
 import { HOP_REASON_PARAM, type HopReason } from "@/lib/navigation/account-link";
 import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
 import type { SwitchConfirmation as SwitchConfirmationVm } from "@/lib/navigation/switch-confirmation.vm";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { Button } from "@auction/ui/lax/button";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -28,13 +28,13 @@ export function SwitchConfirmation({ confirmation, accountId, next, reason = nul
   const [submitting, setSubmitting] = useState(false);
   return (
     <EmptyState
-      size="page"
-      variant="plain"
+      layout="page"
       headingLevel="h1"
-      illustration={<AccountTile account={confirmation.tile} />}
+      illustration="plinth"
+      plate={<AccountTile account={confirmation.tile} />}
       title={confirmation.title}
       description={confirmation.description}
-      action={
+      actions={
         <form
           method="post"
           action={CLIENT_ROUTES.accountSwitch}

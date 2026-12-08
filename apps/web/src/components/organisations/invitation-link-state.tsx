@@ -4,8 +4,8 @@ import { AccountTile } from "@/components/layout/account-switcher/account-tile";
 import { hopUrl } from "@/lib/navigation/hop-href";
 import type { InvitationLinkView } from "@/lib/organisations/invitation-link.vm";
 import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { Button } from "@auction/ui/lax/button";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { AlertCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -49,11 +49,12 @@ function AcceptForm({ label, action }: { label: string; action: string }) {
  */
 export function InvitationLinkState({ view, acceptAction }: Props) {
   const art =
-    view.art.kind === "tile" ? (
-      <AccountTile account={{ kind: "organisation", initials: view.art.initials }} />
-    ) : (
-      view.art.name
-    );
+    view.art.kind === "tile"
+      ? {
+          name: "plinth" as const,
+          tile: <AccountTile account={{ kind: "organisation", initials: view.art.initials }} />,
+        }
+      : { name: view.art.name, tile: undefined };
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col">
       {view.retryNotice ? (
@@ -63,13 +64,13 @@ export function InvitationLinkState({ view, acceptAction }: Props) {
         </Alert>
       ) : null}
       <EmptyState
-        size="page"
-        variant="plain"
+        layout="page"
         headingLevel="h1"
-        illustration={art}
+        illustration={art.name}
+        plate={art.tile}
         title={view.title}
         description={view.description}
-        action={
+        actions={
           <>
             {view.accept ? <AcceptForm label={view.accept.label} action={acceptAction} /> : null}
             {view.primary ? (

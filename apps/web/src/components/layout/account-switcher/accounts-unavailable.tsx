@@ -1,8 +1,8 @@
 "use client";
 
 import { SITE_SUPPORT_EMAIL } from "@/lib/brand";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { Button } from "@auction/ui/lax/button";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { Loader2, RotateCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -62,14 +62,13 @@ function RefreshButton({ reset }: { reset?: (() => void) | undefined }) {
 export function AccountsUnavailable({ retry }: Props) {
   return (
     <EmptyState
-      size="page"
-      variant="plain"
+      layout="page"
+      variant="error"
       headingLevel="h1"
       illustration="askew"
-      role="alert"
       title={ACCOUNTS_UNAVAILABLE_TITLE}
       description={DESCRIPTION}
-      action={
+      actions={
         <>
           {retry.kind === "refresh" ? (
             <RefreshButton reset={retry.reset} />
