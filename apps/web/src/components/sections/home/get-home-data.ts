@@ -4,7 +4,9 @@ import { getHomeCover, neutralHomeCover } from "@/components/sections/home/get-h
 import {
   allocateHomePageLots,
   claimedLotIds,
+  hangIsDrawn,
   homePinnedSaleIds,
+  lotPoolSaleIds,
   planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type {
@@ -29,8 +31,9 @@ import {
 } from "@/lib/home-sections/build-home-sections";
 import { departmentKeyOf } from "@/lib/home-sections/departments";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
-import { buildLiveNow, liveNowShows } from "@/lib/home-sections/live-now";
-import { catalogueOrder, notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
+import { buildLiveNow } from "@/lib/home-sections/live-now";
+import { notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
+import { pickLotPool } from "@/lib/home-sections/lot-pool";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";
 import type { SaleListRow } from "@/lib/sale-list-row";
@@ -63,19 +66,6 @@ function homeSaleFacts(row: SaleListRow): HomeSaleFacts {
 
 function showable(lots: readonly Lot[] | undefined): Lot[] {
   return (lots ?? []).filter((lot) => HOME_LOT_STATUSES.has(lot.status));
-}
-
-/** The lead sale's lots in the order its rail reads, for the sections that have a rail. */
-function railCandidates(
-  state: { state: string; sections: readonly string[] },
-  lots: readonly Lot[],
-  featuredLotIds: readonly string[],
-): Lot[] {
-  if (state.sections.includes("topLotsOfSale")) return soldOrder(lots);
-  if (state.sections.includes("inThisSale") || state.sections.includes("highlightsFromNextSale")) {
-    return catalogueOrder(lots, featuredLotIds);
-  }
-  return [];
 }
 
 export const getHomeData = cache(async (): Promise<HomePageData> => {
@@ -121,7 +111,6 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     now: new Date(),
     pinnedSaleIds: homePinnedSaleIds(allSales),
   });
-  const leadSale = allSales.find((sale) => sale.id === homeState.leadSaleId);
   const now = new Date();
 
   // The selling band shows works sold in the newest sale with results.
@@ -140,46 +129,57 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     ...liveCardSaleIds(homeState.liveSaleIds),
     ...(sellingSaleId ? [sellingSaleId] : []),
   ]);
-  // The Coming up cards' preview strips read their sales' lots in the same parallel read.
-  const stripSaleIds = planComingUpStripReads(homeState, [...pageSaleIds, ...notableSaleIds]);
-  const loadedAll = await getHomeHangSales(
-    [...new Set([...pageSaleIds, ...notableSaleIds, ...stripSaleIds])],
-    rows,
-  );
+  // The lots section draws from several sales; the Coming up cards' preview strips read theirs.
+  // Both are read in the same parallel read as the rest.
+  const poolSaleIds = lotPoolSaleIds(homeState);
+  const readForPage = new Set([...pageSaleIds, ...notableSaleIds]);
+  const stripSaleIds = planComingUpStripReads(homeState, [...readForPage, ...poolSaleIds]);
+  const sideSaleIds = new Set([
+    ...stripSaleIds,
+    ...poolSaleIds.filter((id) => !readForPage.has(id)),
+  ]);
+  const loadedAll = await getHomeHangSales([...readForPage, ...sideSaleIds], rows);
   const extras = await extrasRead;
-  // The sales read only for the strips or the notable results stay out of the maps the other
+  // The sales read only for the strips or the lots section stay out of the maps the other
   // sections draw from, so the departments' pictures and the cover see the same sales as before.
-  const loaded = loadedAll.filter((entry) => !stripSaleIds.includes(entry.sale.id));
-  const comingUpLots = new Map(
+  const loaded = loadedAll.filter((entry) => !sideSaleIds.has(entry.sale.id));
+  const sideLots = new Map(
     loadedAll
-      .filter((entry) => stripSaleIds.includes(entry.sale.id))
+      .filter((entry) => sideSaleIds.has(entry.sale.id))
       .map((entry) => [entry.sale.id, showable(entry.lots)]),
   );
   const allLots = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
   const lotsBySale = new Map([...allLots].filter(([id]) => pageSaleIds.has(id)));
   // With a row of live cards the hang is not drawn, so it holds no lots back from the page.
-  const hangPlan = liveNowShows(homeState, loaded) ? null : planHomeHang(homeState, loaded);
+  const hangPlan = hangIsDrawn(homeState, loaded) ? planHomeHang(homeState, loaded) : null;
   // A failed read must not look like a quiet season: the cover then says nothing about any sale.
   const cover = salesLoaded
     ? await getHomeCover({ state: homeState, sales: rows, lotsBySale, now })
     : neutralHomeCover();
 
+  const departmentOf = departmentKeyOf(extras.categories);
+  const poolSales = poolSaleIds.flatMap((id) => {
+    const sale = rows.find((row) => row.sale.id === id)?.sale;
+    const lots = allLots.get(id) ?? sideLots.get(id);
+    return sale && lots ? [{ sale, lots }] : [];
+  });
+  const leadLots = homeState.leadSaleId ? (lotsBySale.get(homeState.leadSaleId) ?? []) : [];
+
   const allocated = allocateHomePageLots({
     heroLots: cover.lots,
     hangLots: hangPlan?.candidates ?? [],
     hangLimit: HANG_MAX_WORKS,
-    railLots: railCandidates(
-      homeState,
-      homeState.leadSaleId ? (lotsBySale.get(homeState.leadSaleId) ?? []) : [],
-      leadSale?.featuredLotIds ?? [],
-    ),
+    // Results states rank their own sale's sold lots; the others pool lots from several sales.
+    railLots: homeState.sections.includes("topLotsOfSale")
+      ? soldOrder(leadLots)
+      : (claimed) => pickLotPool({ sales: poolSales, claimed, departmentOf }),
     railLimit: HOME_SECTION_LIMITS.lotRail.max,
     railMin: HOME_SECTION_LIMITS.lotRail.min,
     railRow: HOME_SECTION_LIMITS.lotRail.row,
     notableLots: notableOrder(
       notableSaleIds.flatMap((id) => allLots.get(id) ?? []),
       HOME_SECTION_LIMITS.notableResults.perDepartment,
-      departmentKeyOf(extras.categories),
+      departmentOf,
     ),
     notableLimit: HOME_SECTION_LIMITS.notableResults.max,
     notableMin: HOME_SECTION_LIMITS.notableResults.min,
@@ -189,7 +189,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   const liveNow = buildLiveNow(homeState, loaded, now, {
     // With a row of live cards there is no hang, so only the cover and the rail hold lots back.
     claimed: new Set([...cover.lots, ...allocated.rail].map((lot) => lot.id)),
-    departmentOf: departmentKeyOf(extras.categories),
+    departmentOf,
   });
 
   const artistNames = await cachedResolveArtistNames([
@@ -204,7 +204,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     lotsBySale,
     placed: { rail: allocated.rail, notable: allocated.notable },
     claimedLotIds: claimedLotIds(allocated, cover.lots),
-    comingUpLots,
+    comingUpLots: sideLots,
     artistNames,
     ...extras,
   };
@@ -215,7 +215,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
       : sectionsSource,
   );
 
-  const rail = sections.inThisSale ?? sections.highlightsFromNextSale ?? sections.topLotsOfSale;
+  const rail = sections.bidNow ?? sections.highlights ?? sections.topLotsOfSale;
   const jsonLdListFallback: HomeJsonLdListEntry[] =
     rail?.lots.map((lot) => ({ title: lot.title, href: lot.href })) ?? [];
   const upcomingSales = salesRows.slice(0, HOME_UPCOMING_LIMIT).map((row) => row.sale);

@@ -4,6 +4,7 @@ import { buildComingUp } from "@/lib/home-sections/coming-up";
 import { buildDepartments, departmentKeyOf } from "@/lib/home-sections/departments";
 import type { ArtistNames } from "@/lib/home-sections/lot-card";
 import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
+import { type LotPoolKind, buildLotPoolSection } from "@/lib/home-sections/lot-pool-section";
 import { type LotRailKind, buildLotRail } from "@/lib/home-sections/lot-rail";
 import { buildNotableResults } from "@/lib/home-sections/notable-results";
 import { buildPress } from "@/lib/home-sections/press";
@@ -32,7 +33,7 @@ export type HomeSectionsSource = {
   placed: { rail: readonly Lot[]; notable: readonly Lot[] };
   /** Ids of every lot the page placed (the cover and each allocated slot), so no card repeats one. */
   claimedLotIds?: ReadonlySet<string>;
-  /** Lots read for the coming-up sales, for their preview strips (never read per card). */
+  /** Lots read only for the Coming up strips and the lots section (never read per card). */
   comingUpLots?: ReadonlyMap<string, readonly Lot[]>;
   artistNames: ArtistNames;
   categories: readonly Category[];
@@ -63,6 +64,19 @@ function railBuilder<K extends LotRailKind>(kind: K): Builder<K> {
       treatments: source.treatments ?? {},
     });
   };
+}
+
+function poolBuilder<K extends LotPoolKind>(kind: K): Builder<K> {
+  return (source) =>
+    buildLotPoolSection({
+      kind,
+      lots: source.placed.rail,
+      rows: source.rows,
+      liveSaleIds: source.state.liveSaleIds,
+      artistNames: source.artistNames,
+      now: source.now,
+      treatments: source.treatments ?? {},
+    });
 }
 
 const resultsBand: Builder<"recentResults"> = (source) => {
@@ -172,8 +186,8 @@ const departments: Builder<"departments"> = (source) => {
 
 /** One builder per section: a section is added here, not in an if-chain. */
 const BUILDERS: { [K in HomeSectionId]: Builder<K> } = {
-  inThisSale: railBuilder("inThisSale"),
-  highlightsFromNextSale: railBuilder("highlightsFromNextSale"),
+  bidNow: poolBuilder("bidNow"),
+  highlights: poolBuilder("highlights"),
   topLotsOfSale: railBuilder("topLotsOfSale"),
   comingUp,
   notableResults,

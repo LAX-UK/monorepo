@@ -62,12 +62,12 @@ describe("buildHomeSections", () => {
     const sections = buildHomeSections(input);
     expect(input.state.state).toBe("live");
     expect(visibleHomeSections(input.state, sections)).toEqual([
-      "inThisSale",
+      "bidNow",
       "comingUp",
       "selling",
       "alerts",
     ]);
-    expect(sections.inThisSale?.lots).toHaveLength(4);
+    expect(sections.bidNow?.lots).toHaveLength(4);
     expect(sections.topLotsOfSale).toBeUndefined();
   });
 

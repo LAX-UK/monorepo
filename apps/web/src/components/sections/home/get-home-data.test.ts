@@ -1,7 +1,7 @@
 import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
 import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
 import { DEPARTMENTS } from "@auction/domain";
-import type { Category, Lot } from "@auction/types";
+import type { Category, Lot, Sale } from "@auction/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -18,8 +18,10 @@ let categories: Category[] = [];
 vi.mock("@/components/sections/home/get-home-extras", () => ({
   getHomeExtras: async () => ({ categories, artists: [], press: [], treatments: {} }),
 }));
+/** The lots the cover credits: the first lot of the lead sale, set by the scenario. */
+let coverLots: Lot[] = [];
 vi.mock("@/components/sections/home/get-home-cover", () => ({
-  getHomeCover: async () => ({ lots: [] }),
+  getHomeCover: async () => ({ lots: coverLots }),
   neutralHomeCover: () => ({ lots: [] }),
 }));
 vi.mock("@/lib/data/artist-names.server", () => ({ cachedResolveArtistNames: async () => ({}) }));
@@ -173,61 +175,217 @@ describe("getHomeData between seasons", () => {
   });
 });
 
-describe("getHomeData with two live sales", () => {
-  const liveRow = (id: string, closes: string, lotCount: number): SaleListRow =>
-    saleListRow(
-      hangSale({
-        id,
-        title: id,
-        status: "active",
-        startTime: new Date("2026-11-23T12:00:00.000Z"),
-        endTime: new Date(closes),
-      }),
-      [],
-      lotCount,
-    );
-  const liveLot = (saleId: string, i: number): Lot =>
+const liveRow = (id: string, closes: string, lotCount: number, over: Partial<Sale> = {}) =>
+  saleListRow(
+    hangSale({
+      id,
+      title: id,
+      status: "active",
+      startTime: new Date("2026-11-23T12:00:00.000Z"),
+      endTime: new Date(closes),
+      ...over,
+    }),
+    [],
+    lotCount,
+  );
+
+const comingRow = (id: string, opens: string, lotCount: number) =>
+  saleListRow(
+    hangSale({
+      id,
+      title: id,
+      status: "scheduled",
+      startTime: new Date(opens),
+      endTime: new Date(new Date(opens).getTime() + 86_400_000),
+    }),
+    [],
+    lotCount,
+  );
+
+/** `count` open lots with photographs; `slug` names their department. */
+const openLots = (saleId: string, count: number, slug = "paintings"): Lot[] =>
+  Array.from({ length: count }, (_, i) =>
     hangLot({
       id: `${saleId}-${i}`,
       saleId,
       status: "active",
       lotNumber: i + 1,
       images: [`/${saleId}-${i}.jpg`],
-      categoryId: "id-paintings",
-      categoryIds: ["id-paintings"],
-    });
+      categoryId: `id-${slug}`,
+      categoryIds: [`id-${slug}`],
+    }),
+  );
+
+/** The scenarios of the lots section: what the cover, the hang and the section take. */
+describe("getHomeData lots section", () => {
+  const pageIds = (data: Awaited<ReturnType<typeof getHomeData>>) => ({
+    hang: data.hang?.works.map((work) => work.lotId) ?? [],
+    section: (data.sections.bidNow ?? data.sections.highlights)?.lots.map((lot) => lot.id) ?? [],
+    strips: [
+      ...(data.liveNow?.cards ?? []).flatMap((card) => card.strip?.lots.map((lot) => lot.id) ?? []),
+      ...(data.sections.comingUp?.rows ?? []).flatMap(
+        (row) => row.strip?.lots.map((lot) => lot.id) ?? [],
+      ),
+    ],
+  });
+  const expectEachLotOnce = (data: Awaited<ReturnType<typeof getHomeData>>) => {
+    const { hang, section, strips } = pageIds(data);
+    const all = [...coverLots.map((lot) => lot.id), ...hang, ...section, ...strips];
+    expect(new Set(all).size).toBe(all.length);
+  };
+  const serve = (rows: SaleListRow[], lots: Record<string, Lot[]>) => {
+    fetchHomeSales.mockReset().mockImplementation(async (q) => (q.status === "ended" ? [] : rows));
+    fetchHomeLots.mockReset().mockImplementation(async (q) => lots[q.saleId ?? ""] ?? []);
+    coverLots = (rows[0] ? (lots[rows[0].sale.id] ?? []) : []).slice(0, 1);
+  };
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-24T12:00:00.000Z"));
     categories = DEPARTMENTS.map((d) => category(d.slug));
-    // A small lead sale: six lots, closing first.
-    const rows = [
-      liveRow("lead", "2026-11-25T12:00:00.000Z", 6),
-      liveRow("other", "2026-11-26T12:00:00.000Z", 7),
-    ];
-    const lots: Record<string, Lot[]> = {
-      lead: Array.from({ length: 6 }, (_, i) => liveLot("lead", i)),
-      other: Array.from({ length: 7 }, (_, i) => liveLot("other", i)),
-    };
-    fetchHomeSales.mockReset().mockImplementation(async (q) => (q.status === "ended" ? [] : rows));
-    fetchHomeLots.mockReset().mockImplementation(async (q) => lots[q.saleId ?? ""] ?? []);
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    coverLots = [];
+  });
 
-  it("draws no hang, so the lead sale's lots fill the rail", async () => {
+  it("two live sales (6 and 7 lots): no hang, eight lots from both sales, each lot once", async () => {
+    serve(
+      [
+        liveRow("lead", "2026-11-25T12:00:00.000Z", 6),
+        liveRow("other", "2026-11-26T12:00:00.000Z", 7),
+        comingRow("next", "2026-12-24T10:00:00.000Z", 6),
+      ],
+      { lead: openLots("lead", 6), other: openLots("other", 7), next: openLots("next", 6) },
+    );
     const data = await getHomeData();
     expect(data.liveNow?.cards).toHaveLength(2);
     expect(data.hang).toBeNull();
-    expect(data.sections.inThisSale?.lots.length ?? 0).toBeGreaterThanOrEqual(4);
+    const { section } = pageIds(data);
+    expect(section).toHaveLength(8);
+    expect(section.filter((id) => id.startsWith("lead"))).toHaveLength(4);
+    expect(section.filter((id) => id.startsWith("other"))).toHaveLength(4);
+    expect(section).not.toContain("lead-0");
+    expect(data.sections.bidNow?.seeAll).toEqual({
+      href: "/sales?tab=live",
+      label: "All live lots (13)",
+    });
+    expectEachLotOnce(data);
   });
 
-  it("shows each lot once across the rail and the live cards' strips", async () => {
+  it("three live sales of forty lots: eight lots across the three, soonest close first", async () => {
+    serve(
+      [
+        liveRow("a", "2026-11-25T12:00:00.000Z", 40),
+        liveRow("b", "2026-11-26T12:00:00.000Z", 40),
+        liveRow("c", "2026-11-27T12:00:00.000Z", 40),
+      ],
+      { a: openLots("a", 40), b: openLots("b", 40), c: openLots("c", 40) },
+    );
     const data = await getHomeData();
-    const ids = [
-      ...(data.sections.inThisSale?.lots ?? []).map((lot) => lot.id),
-      ...(data.liveNow?.cards ?? []).flatMap((card) => card.strip?.lots.map((lot) => lot.id) ?? []),
+    const { section } = pageIds(data);
+    expect(section).toHaveLength(8);
+    expect(new Set(section.map((id) => id.split("-")[0]))).toEqual(new Set(["a", "b", "c"]));
+    expect(section[0]?.startsWith("a")).toBe(true);
+    expect(data.sections.bidNow?.seeAll.label).toBe("All live lots (120)");
+    expectEachLotOnce(data);
+  });
+
+  it("one large live sale: the hang takes its dozen, then eight more", async () => {
+    serve([liveRow("atg", "2026-11-25T12:00:00.000Z", 200, { sellingPlatform: "atg" })], {
+      atg: openLots("atg", 100),
+    });
+    const data = await getHomeData();
+    const { hang, section } = pageIds(data);
+    expect(hang.length).toBeGreaterThanOrEqual(10);
+    expect(hang.length).toBeLessThanOrEqual(12);
+    expect(section).toHaveLength(8);
+    expectEachLotOnce(data);
+  });
+
+  it("one live sale of six lots: the cover and the hang take them, so the section is removed", async () => {
+    serve([liveRow("only", "2026-11-25T12:00:00.000Z", 6)], { only: openLots("only", 6) });
+    const data = await getHomeData();
+    const { hang } = pageIds(data);
+    expect(hang).toHaveLength(5);
+    expect(data.sections.bidNow).toBeUndefined();
+  });
+
+  it("one live sale of three lots with nothing coming: the section is removed", async () => {
+    serve([liveRow("tiny", "2026-11-25T12:00:00.000Z", 3)], { tiny: openLots("tiny", 3) });
+    const data = await getHomeData();
+    expect(pageIds(data).hang).toHaveLength(2);
+    expect(data.sections.bidNow).toBeUndefined();
+    expect(data.sections.comingUp).toBeUndefined();
+  });
+
+  it("two coming sales of six lots: no hang, eight highlights from both, opening soonest first", async () => {
+    serve(
+      [
+        comingRow("x", "2026-12-24T10:00:00.000Z", 6),
+        comingRow("y", "2027-01-25T10:00:00.000Z", 6),
+      ],
+      { x: openLots("x", 6), y: openLots("y", 6) },
+    );
+    const data = await getHomeData();
+    expect(data.homeState.state).toBe("upcoming");
+    expect(data.hang).toBeNull();
+    const { section, strips } = pageIds(data);
+    expect(section).toHaveLength(8);
+    // The cover took x-0.
+    expect(section.slice(0, 2)).toEqual(["x-1", "y-0"]);
+    expect(section.filter((id) => id.startsWith("x"))).toHaveLength(4);
+    expect(data.sections.highlights?.heading).toBe("Highlights from coming sales");
+    // Under four lots are left for each sale's strip, so the rows show without one.
+    expect(strips).toEqual([]);
+    expectEachLotOnce(data);
+  });
+
+  it("coming sales with only one to three photographed lots: no section", async () => {
+    serve(
+      [
+        comingRow("x", "2026-12-24T10:00:00.000Z", 5),
+        comingRow("y", "2027-01-25T10:00:00.000Z", 5),
+      ],
+      {
+        x: [
+          ...openLots("x", 2),
+          hangLot({ id: "x-bare", saleId: "x", status: "active", images: [] }),
+        ],
+        y: openLots("y", 1),
+      },
+    );
+    const data = await getHomeData();
+    expect(data.sections.highlights).toBeUndefined();
+  });
+
+  it("mixed departments: at most three of one in the eight", async () => {
+    const mixed = [
+      ...openLots("m", 10, "paintings"),
+      ...openLots("m", 10, "watches-clocks").map((lot, i) => ({
+        ...lot,
+        id: `m-w${i}`,
+        lotNumber: 11 + i,
+      })),
+      ...openLots("m", 10, "books-manuscripts").map((lot, i) => ({
+        ...lot,
+        id: `m-b${i}`,
+        lotNumber: 21 + i,
+      })),
     ];
-    expect(new Set(ids).size).toBe(ids.length);
+    serve(
+      [liveRow("m", "2026-11-25T12:00:00.000Z", 30), liveRow("n", "2026-11-26T12:00:00.000Z", 4)],
+      {
+        m: mixed,
+        n: openLots("n", 4, "paintings"),
+      },
+    );
+    const data = await getHomeData();
+    // Two live sales draw no hang: paintings from both sales share one cap of three.
+    const { section } = pageIds(data);
+    expect(section).toHaveLength(8);
+    const slugOf = (id: string) => (id.startsWith("m-w") ? "w" : id.startsWith("m-b") ? "b" : "p");
+    const count = (slug: string) => section.filter((id) => slugOf(id) === slug).length;
+    expect([count("p"), count("w"), count("b")]).toEqual([3, 3, 2]);
   });
 });

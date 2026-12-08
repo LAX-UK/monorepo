@@ -101,13 +101,18 @@ describe("just ended (72h)", () => {
 describe("section order", () => {
   it("puts departments after coming up in the upcoming state", () => {
     expect(HOME_SECTION_ORDER.upcoming).toEqual([
-      "highlightsFromNextSale",
+      "highlights",
       "comingUp",
       "departments",
       "recentResults",
       "selling",
       "alerts",
     ]);
+  });
+
+  it("leads the live state with the lots section and the just-ended state with highlights", () => {
+    expect(HOME_SECTION_ORDER.live[0]).toBe("bidNow");
+    expect(HOME_SECTION_ORDER.justEnded[0]).toBe("highlights");
   });
 
   it("leads the quiet season with notable results, right after the cover", () => {
@@ -323,7 +328,7 @@ describe("pruneEmptyHomeSections", () => {
   it("drops empty sections and keeps the order", () => {
     expect(
       pruneEmptyHomeSections(HOME_SECTION_ORDER.live, (s) => s !== "comingUp" && s !== "alerts"),
-    ).toEqual(["inThisSale", "recentResults", "departments", "selling"]);
+    ).toEqual(["bidNow", "recentResults", "departments", "selling"]);
   });
 });
 

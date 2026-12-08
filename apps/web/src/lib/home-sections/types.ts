@@ -146,8 +146,8 @@ export type HomeAlertThumbnail = { src: string };
 export type HomeAlerts = { thumbnails: HomeAlertThumbnail[] };
 
 export type HomeSections = {
-  inThisSale?: HomeLotRail;
-  highlightsFromNextSale?: HomeLotRail;
+  bidNow?: HomeLotRail;
+  highlights?: HomeLotRail;
   topLotsOfSale?: HomeLotRail;
   comingUp?: HomeComingUp;
   notableResults?: HomeLotRail;

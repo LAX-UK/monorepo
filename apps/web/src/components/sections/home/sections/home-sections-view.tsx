@@ -36,8 +36,8 @@ function lotRail(id: string) {
 
 /** One renderer per section, so a new section is a new entry here and in the builders. */
 const RENDERERS: { [K in HomeSectionId]: Render<K> } = {
-  inThisSale: lotRail("in-this-sale"),
-  highlightsFromNextSale: lotRail("next-sale"),
+  bidNow: lotRail("bid-now"),
+  highlights: lotRail("highlights"),
   topLotsOfSale: lotRail("top-lots"),
   comingUp: (comingUp, _state, watch) => (
     <HomeComingUpSection comingUp={comingUp} signedIn={watch.isAuthenticated} />
