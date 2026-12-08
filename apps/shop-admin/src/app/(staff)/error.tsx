@@ -1,30 +1,25 @@
 "use client";
 
-import { ErrorState, StaffButton } from "@auction/staff-ui";
+import { RouteErrorState, type StaffLinkComponent } from "@auction/staff-ui";
+import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 
+const NextLink: StaffLinkComponent = Link;
+
 export default function StaffError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
   return (
-    <div className="rounded-staff-lg border border-staff-line bg-staff-surface">
-      <ErrorState
-        title="Something went wrong"
-        description="This page could not be shown. Try again, or go back to the overview and sign in again if it keeps happening."
-        action={
-          <>
-            <StaffButton variant="secondary" onClick={() => reset()}>
-              Retry
-            </StaffButton>
-            <StaffButton asChild variant="secondary">
-              <Link href="/overview">Back to overview</Link>
-            </StaffButton>
-          </>
-        }
-      />
-    </div>
+    <RouteErrorState
+      error={error}
+      reset={reset}
+      backHref="/overview"
+      Link={NextLink}
+      report={Sentry.captureException}
+    />
   );
 }
