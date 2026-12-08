@@ -1,4 +1,5 @@
 import { MarketingSection } from "@/components/marketing/marketing-section";
+import { cardRowColumns } from "@/lib/home-sections/card-row";
 import type { HomeComingUp } from "@/lib/home-sections/types";
 import { cn } from "@auction/ui/lib/utils";
 import { HomeSaleCard } from "./home-sale-card";
@@ -20,7 +21,7 @@ export function HomeComingUpSection({
       <ul
         className={cn(
           "m-0 grid list-none gap-4 p-0 md:gap-6",
-          !feature && (comingUp.rows.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"),
+          !feature && cardRowColumns(comingUp.rows.length),
         )}
       >
         {comingUp.rows.map((row) => (

@@ -1,6 +1,6 @@
 import { FOCUS_RING } from "@auction/branding";
 import { cn } from "@auction/ui";
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, Fragment, type ReactNode } from "react";
 import { CardLinkRaised } from "../card-link.js";
 import { lotCardMediaFrame, lotCardMediaGroundClass } from "./lot-card-media-frame.js";
 
@@ -112,9 +112,10 @@ export function LotPreviewStrip({
             {item.picture}
           </LotPreviewThumb>
         );
-        if (!Link || !item.link) return <div key={item.id}>{thumb}</div>;
+        // An unlinked tile is the thumb itself, a direct grid item.
+        if (!Link || !item.link) return <Fragment key={item.id}>{thumb}</Fragment>;
         return (
-          <CardLinkRaised key={item.id} className="[&_a]:min-h-0 [&_a]:min-w-0">
+          <CardLinkRaised key={item.id}>
             <Link
               href={item.link.href}
               aria-label={item.link.label}
@@ -128,7 +129,7 @@ export function LotPreviewStrip({
       {tile ? (
         <div
           data-lot-preview-more=""
-          aria-hidden="true"
+          aria-hidden={interactive ? "true" : undefined}
           className="flex aspect-square items-center justify-center rounded-sm bg-surface-container font-body text-[13px] font-medium tabular-nums leading-none text-on-surface-variant"
         >
           +{moreCount}

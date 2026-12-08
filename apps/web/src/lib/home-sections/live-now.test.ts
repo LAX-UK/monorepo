@@ -1,15 +1,21 @@
+import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
+import type { HangSale } from "@/lib/hang/home-hang";
+import type { Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { hangLot, hangSale } from "./hang-fixtures";
-import type { HangSale } from "./home-hang";
 import { buildLiveNow } from "./live-now";
 
 const NOW = new Date("2026-11-01T12:00:00.000Z");
 const DAY = 86_400_000;
 
-type Opts = { lots?: number; photos?: number; cover?: boolean; inRoomNow?: boolean };
+type Opts = {
+  lots?: number;
+  photos?: number;
+  cover?: boolean;
+  sale?: Partial<Sale>;
+};
 
 function liveSale(id: string, closesInMs: number, opts: Opts = {}): HangSale {
-  const { lots = 8, photos = lots, cover = true, inRoomNow } = opts;
+  const { lots = 8, photos = lots, cover = true, sale: overrides = {} } = opts;
   const sale = hangSale({
     id,
     title: `Sale ${id}`,
@@ -19,12 +25,23 @@ function liveSale(id: string, closesInMs: number, opts: Opts = {}): HangSale {
     ...(cover
       ? {
           coverSlotAssets: {
-            default: { src: `/c-${id}.jpg`, alt: "", focal: { x: 0.5, y: 0.5 } },
+            default: {
+              src: `/c-${id}.jpg`,
+              width: 3000,
+              height: 2000,
+              focal: { x: 0.5, y: 0.5 },
+              zoom: 1,
+              alt: "",
+              side: "left",
+              analysisStatus: "ready",
+              colours: null,
+              scrim: {},
+            },
           },
         }
       : {}),
-    ...(inRoomNow ? { inRoomNow: true, deliveryMode: "hybrid" } : {}),
-  } as never);
+    ...overrides,
+  });
   return {
     sale,
     lotCount: lots,
@@ -78,7 +95,10 @@ describe("buildLiveNow", () => {
   });
 
   it("words the close by the one rule, and the room while it runs there", () => {
-    const vm = build([liveSale("a", 2 * DAY), liveSale("b", 3 * DAY, { inRoomNow: true })]);
+    const vm = build([
+      liveSale("a", 2 * DAY),
+      liveSale("b", 3 * DAY, { sale: { inRoomNow: true, deliveryMode: "hybrid" } }),
+    ]);
     expect(vm?.cards[0]?.close?.text).toBe("Closes in 2 days");
     expect(vm?.cards[1]?.close?.text).toBe("In the room now");
   });
@@ -88,7 +108,7 @@ describe("buildLiveNow", () => {
     expect(vm?.cards[0]?.meta).toBe("Online · 12 lots");
   });
 
-  it("draws a strip of linked tiles from three photographed lots, with a +N for the rest", () => {
+  it("draws a strip of linked tiles from four photographed lots, with a +N for the rest", () => {
     const vm = build([liveSale("a", DAY, { lots: 12 }), liveSale("b", 2 * DAY)]);
     const strip = vm?.cards[0]?.strip;
     expect(strip?.lots).toHaveLength(4);
@@ -97,13 +117,13 @@ describe("buildLiveNow", () => {
     expect(strip?.lots[0]?.label).toMatch(/^Lot \d+, Work/);
   });
 
-  it("hides the strip under three photographed lots but keeps the card", () => {
-    const vm = build([liveSale("a", DAY, { lots: 10, photos: 2 }), liveSale("b", 2 * DAY)]);
+  it("hides the strip under four photographed lots but keeps the card", () => {
+    const vm = build([liveSale("a", DAY, { lots: 10, photos: 3 }), liveSale("b", 2 * DAY)]);
     expect(vm?.cards[0]?.id).toBe("a");
     expect(vm?.cards[0]?.strip).toBeNull();
-    const three = build([liveSale("a", DAY, { lots: 10, photos: 3 }), liveSale("b", 2 * DAY)]);
-    expect(three?.cards[0]?.strip?.lots).toHaveLength(3);
-    expect(three?.cards[0]?.strip?.moreCount).toBe(0);
+    const four = build([liveSale("a", DAY, { lots: 10, photos: 4 }), liveSale("b", 2 * DAY)]);
+    expect(four?.cards[0]?.strip?.lots).toHaveLength(4);
+    expect(four?.cards[0]?.strip?.moreCount).toBe(6);
   });
 
   it("leaves out lots the cover or a rail already placed", () => {
@@ -111,6 +131,40 @@ describe("buildLiveNow", () => {
       claimed: new Set(["a-l0", "a-l1"]),
     });
     expect(vm?.cards[0]?.strip).toBeNull();
+  });
+
+  it("sends registration to the sale page's register section, never to account creation", () => {
+    const vm = build([liveSale("a", DAY), liveSale("b", 2 * DAY)]);
+    expect(vm?.cards[0]?.bidding).toEqual({
+      kind: "web",
+      registerHref: `${vm?.cards[0]?.href}#register-to-bid`,
+    });
+    expect(vm?.cards[0]?.href).toMatch(/^\/sales\//);
+  });
+
+  it("marks a sale held in the room alone, and one run on ATG", () => {
+    const vm = build([
+      liveSale("a", DAY, { sale: { deliveryMode: "onsite" } }),
+      liveSale("b", 2 * DAY, { sale: { sellingPlatform: "atg" } }),
+    ]);
+    expect(vm?.cards[0]?.bidding).toEqual({ kind: "in-room" });
+    expect(vm?.cards[1]?.bidding.kind).toBe("atg");
+  });
+
+  it("words how the sale is held as the Coming up cards do", () => {
+    const vm = build([
+      liveSale("a", DAY, { lots: 5, sale: { deliveryMode: "hybrid" } }),
+      liveSale("b", 2 * DAY),
+    ]);
+    expect(vm?.cards[0]?.meta).toBe("Online and in the room · 5 lots");
+  });
+
+  it("caps at three of the sales that loaded: one that did not takes no place", () => {
+    const sales = [1, 2, 3, 4].map((n) => liveSale(`s${n}`, n * DAY));
+    const loaded = sales.filter((entry) => entry.sale.id !== "s1");
+    const vm = buildLiveNow({ liveSaleIds: ids(sales) }, loaded, NOW);
+    expect(vm?.cards.map((c) => c.id)).toEqual(["s2", "s3", "s4"]);
+    expect(vm?.allLive?.label).toBe("All live sales (4)");
   });
 
   it("stands a sale with no cover on the plain surface", () => {

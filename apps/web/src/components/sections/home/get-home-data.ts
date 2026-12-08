@@ -22,7 +22,6 @@ import { cachedResolveArtistNames } from "@/lib/data/artist-names.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
 import { buildHomeHang, hangSaleIds, planHomeHang } from "@/lib/hang/home-hang";
-import { buildLiveNow } from "@/lib/hang/live-now";
 import {
   type HomeSectionsSource,
   buildHomeSections,
@@ -30,6 +29,7 @@ import {
 } from "@/lib/home-sections/build-home-sections";
 import { departmentKeyOf } from "@/lib/home-sections/departments";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
+import { buildLiveNow } from "@/lib/home-sections/live-now";
 import { catalogueOrder, notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
 import { resolveViewerParticipation } from "@/lib/presenters/viewer-participation";

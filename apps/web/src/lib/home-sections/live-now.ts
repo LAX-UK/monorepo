@@ -1,24 +1,22 @@
+import { atgBidHref } from "@/lib/catalog/atg-bid-link";
 import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
 import type { HangSale } from "@/lib/hang/home-hang";
 import { deliveryLine } from "@/lib/home-sections/coming-up";
+import type { LiveCardBidding } from "@/lib/home-sections/live-card-action";
 import { buildLotStrip } from "@/lib/home-sections/lot-strip";
 import type { HomeCardImage, HomeLink, HomeLotStrip } from "@/lib/home-sections/types";
-import { HOME_COVER_LINKS } from "@/lib/marketing-cover/home-cover-links";
 import { formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
 import { type SaleCloseView, saleCloseView } from "@/lib/time/sale-close";
 import { type HomeStateResult, liveCardSaleIds } from "@auction/domain";
-import type { Lot } from "@auction/types";
-
-/** A live sale needs this many photographed lots before its card shows a strip. */
-export const LIVE_STRIP_MIN_LOTS = 3;
+import type { Lot, Sale } from "@auction/types";
 
 /** One live sale as a card of the "Live now" row. */
 export type HomeLiveCard = {
   id: string;
   href: string;
   title: string;
-  /** "Online · 12 lots", "In the room and online · 40 lots". */
+  /** "Online · 12 lots", "Online and in the room · 40 lots". */
   meta: string;
   /** The sale's cover; null when staff set none, and the card then stands on the plain surface. */
   image: HomeCardImage | null;
@@ -27,11 +25,10 @@ export type HomeLiveCard = {
    * has nothing to say.
    */
   close: SaleCloseView | null;
-  /** The sale's open lots as linked tiles; `null` under three photographed lots. */
+  /** The sale's open lots as linked tiles; `null` under four photographed lots. */
   strip: HomeLotStrip | null;
-  /** Run on ATG: bidding and registration happen on LAX Auctions, so no register prompt. */
-  external: boolean;
-  registerHref: string;
+  /** How the sale takes bids: what the card's second action can be. */
+  bidding: LiveCardBidding;
 };
 
 export type LiveNowVM = {
@@ -50,6 +47,13 @@ export type LiveNowPool = {
   departmentOf?: (lot: Lot) => string;
 };
 
+/** Where a live sale takes its bids: LAX Auctions, the room alone, or the sale page's registration. */
+function biddingOf(sale: Sale): LiveCardBidding {
+  if (sale.sellingPlatform === "atg") return { kind: "atg", href: atgBidHref(sale) };
+  if (sale.deliveryMode === "onsite") return { kind: "in-room" };
+  return { kind: "web", registerHref: `${salePath(sale)}#register-to-bid` };
+}
+
 /**
  * The "Live now" row for two or more live sales: a card per sale, soonest close first, at most
  * three, the sale on the cover included and not marked differently. With four or more live sales
@@ -64,7 +68,9 @@ export function buildLiveNow(
 ): LiveNowVM | null {
   if (state.liveSaleIds.length < 2) return null;
   const byId = new Map(loaded.map((entry) => [entry.sale.id, entry]));
-  const cards = liveCardSaleIds(state.liveSaleIds).flatMap((id): HomeLiveCard[] => {
+  // A sale that did not load has no card and takes no place: the cap counts drawable sales only.
+  const cardIds = liveCardSaleIds(state.liveSaleIds.filter((id) => byId.has(id)));
+  const cards = cardIds.flatMap((id): HomeLiveCard[] => {
     const entry = byId.get(id);
     if (!entry) return [];
     const sale = atgDisplaySale(entry.sale, now);
@@ -88,12 +94,10 @@ export function buildLiveNow(
                 layout: "row",
                 claimed: pool.claimed ?? new Set(),
                 departmentOf: pool.departmentOf ?? ((lot) => lot.categoryId),
-                minLots: LIVE_STRIP_MIN_LOTS,
                 linkLots: true,
               })
             : null,
-        external: sale.sellingPlatform === "atg",
-        registerHref: HOME_COVER_LINKS.register,
+        bidding: biddingOf(sale),
       },
     ];
   });

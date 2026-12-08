@@ -14,6 +14,9 @@ export type AtgSalePill = { label: string; dot: boolean };
 /** The one name visitors know the ATG-run saleroom by. Every public string says this, never "ATG". */
 export const LAX_AUCTIONS = "LAX Auctions";
 
+/** The main button of a live sale or lot run on LAX Auctions. */
+export const ATG_BID_LABEL = `Bid on ${LAX_AUCTIONS}`;
+
 export const ATG_SALE_PILL: Readonly<Record<"live" | "closing" | "finished", AtgSalePill>> = {
   live: { label: `Live on ${LAX_AUCTIONS}`, dot: true },
   closing: { label: "Closing now", dot: true },
@@ -116,7 +119,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
         title: `Lots close one by one from ${formatAtgMoment(sale.endTime, now)}`,
         detail: null,
         text: `Bids, closing times and results are on ${LAX_AUCTIONS}. ${SIGN_IN_LINE} No new account needed.`,
-        button: `Bid on ${LAX_AUCTIONS}`,
+        button: ATG_BID_LABEL,
         ariaLabel: BIDDING_ARIA,
         emphasis: "primary",
       };
@@ -260,7 +263,7 @@ function lotPanelCopy(
     title: null,
     detail: null,
     text: `Lots close from ${formatAtgMoment(sale.endTime, now)}. The current bid and exact closing time are on ${LAX_AUCTIONS}.`,
-    button: `Bid on ${LAX_AUCTIONS}`,
+    button: ATG_BID_LABEL,
     ariaLabel: BIDDING_ARIA,
     emphasis: "primary",
   };

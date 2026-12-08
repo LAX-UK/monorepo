@@ -72,8 +72,6 @@ function capByDepartment(
 }
 
 export type StripInput = {
-  /** Fewest photographed lots that make a strip; a coming-up card needs four, a live card three. */
-  minLots?: number;
   /** Each tile carries its lot's page and name, for a strip whose tiles are their own links. */
   linkLots?: boolean;
   sale: Sale;
@@ -100,7 +98,6 @@ export function buildLotStrip({
   layout,
   claimed,
   departmentOf,
-  minLots = STRIP_MIN_LOTS,
   linkLots = false,
 }: StripInput): HomeLotStrip | null {
   // The catalogue is out once the sale is open to the public, scheduled or live.
@@ -113,7 +110,7 @@ export function buildLotStrip({
       Boolean(lot.images[0]) &&
       !claimed.has(lot.id),
   );
-  if (candidates.length < minLots) return null;
+  if (candidates.length < STRIP_MIN_LOTS) return null;
   const chosen = capByDepartment(
     stripOrder(candidates, sale.featuredLotIds ?? []),
     STRIP_SHOWN[layout],
@@ -130,10 +127,6 @@ export function buildLotStrip({
           : { id: lot.id, src },
       ];
     }),
-    // The "+N" tile counts lots past the four a row shows; a shorter strip has no such tile.
-    moreCount:
-      layout === "row" && chosen.length >= STRIP_SHOWN.row
-        ? Math.max(0, lotCount - STRIP_SHOWN.row)
-        : 0,
+    moreCount: layout === "row" ? Math.max(0, lotCount - STRIP_SHOWN.row) : 0,
   };
 }
