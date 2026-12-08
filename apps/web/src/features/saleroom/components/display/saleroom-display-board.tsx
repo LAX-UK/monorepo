@@ -16,8 +16,10 @@ import {
 import { PLATFORM_DEFAULT_CURRENCY } from "@/lib/money/currency";
 import { formatMoney } from "@/lib/ui/format";
 
+import { MediaPlaceholder } from "@/components/ui/media-placeholder";
+import { PLACEHOLDER_LABELS } from "@auction/ui/components/media-placeholder-labels";
+import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 import type { ReactNode } from "react";
-import { useState } from "react";
 
 type Props = DisplayBoardVM;
 
@@ -47,20 +49,21 @@ function LotProgressChip({
   );
 }
 
-function LotImage({ imageUrl, title }: { imageUrl: string; title: string }) {
-  const [failed, setFailed] = useState(false);
+export function LotImage({ imageUrl, title }: { imageUrl: string | null; title: string }) {
+  const { failed, ref, onError } = useImageFailed(imageUrl);
 
-  if (failed) {
-    return <div className="flex h-full items-center justify-center text-white/30">No image</div>;
+  if (!imageUrl || failed) {
+    return <MediaPlaceholder tone="dark" label={PLACEHOLDER_LABELS.roomDisplay} title={title} />;
   }
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={ref}
       src={imageUrl}
       alt={title}
       className="h-full w-full object-cover"
-      onError={() => setFailed(true)}
+      onError={onError}
     />
   );
 }
@@ -135,13 +138,7 @@ export function SaleroomDisplayBoard({
           <div className="grid w-full max-w-7xl grid-cols-1 items-start gap-10 lg:grid-cols-2">
             <div className="space-y-4">
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl ring-1 ring-white/10">
-                {lot.imageUrl ? (
-                  <LotImage imageUrl={lot.imageUrl} title={lot.title} />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-white/30">
-                    No image
-                  </div>
-                )}
+                <LotImage imageUrl={lot.imageUrl ?? null} title={lot.title} />
               </div>
               {showNextLot && snapshot.nextLot ? (
                 <SaleroomDisplayNextLotCard nextLot={snapshot.nextLot} variant="compact" />

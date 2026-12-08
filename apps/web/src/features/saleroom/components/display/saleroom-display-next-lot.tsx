@@ -1,8 +1,10 @@
 "use client";
 
+import { MediaPlaceholder } from "@/components/ui/media-placeholder";
 import { formatDisplayEstimate } from "@/features/saleroom/lib/display-bid-ticks";
 import type { SaleroomDisplayNextLot } from "@auction/types";
-import { useState } from "react";
+import { PLACEHOLDER_LABELS } from "@auction/ui/components/media-placeholder-labels";
+import { useImageFailed } from "@auction/ui/hooks/use-image-failed";
 
 type Props = {
   nextLot: SaleroomDisplayNextLot;
@@ -10,22 +12,21 @@ type Props = {
   variant?: "compact" | "default";
 };
 
-function NextLotImage({ imageUrl, title }: { imageUrl: string; title: string }) {
-  const [failed, setFailed] = useState(false);
+function NextLotImage({ imageUrl, title }: { imageUrl: string | null; title: string }) {
+  const { failed, ref, onError } = useImageFailed(imageUrl);
 
-  if (failed) {
-    return (
-      <div className="flex h-full items-center justify-center text-xs text-white/30">No image</div>
-    );
+  if (!imageUrl || failed) {
+    return <MediaPlaceholder tone="dark" label={PLACEHOLDER_LABELS.roomDisplay} title={title} />;
   }
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={ref}
       src={imageUrl}
       alt={title}
       className="h-full w-full object-cover"
-      onError={() => setFailed(true)}
+      onError={onError}
     />
   );
 }
@@ -51,13 +52,7 @@ export function SaleroomDisplayNextLotCard({ nextLot, variant = "default" }: Pro
               : "relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-800"
           }
         >
-          {nextLot.imageUrl ? (
-            <NextLotImage imageUrl={nextLot.imageUrl} title={nextLot.title} />
-          ) : (
-            <div className="flex h-full items-center justify-center text-xs text-white/30">
-              No image
-            </div>
-          )}
+          <NextLotImage imageUrl={nextLot.imageUrl ?? null} title={nextLot.title} />
         </div>
         <div className="min-w-0 flex-1">
           <p className={compact ? "text-xs text-white/45" : "text-sm text-white/50"}>
