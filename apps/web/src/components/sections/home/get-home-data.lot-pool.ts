@@ -142,13 +142,12 @@ export function lotPoolSaleIds(state: {
 }
 
 /**
- * Whether the page draws the hang under the cover. Not with a row of live cards, and not while a
- * sale is only coming up: that page leads with its lots section, drawn from every sale. A hang
- * that is not drawn holds no lots back from the page.
+ * Whether the page draws the hang under the cover: not with a row of live cards. A hang that is
+ * not drawn holds no lots back from the page.
  */
 export function hangIsDrawn(
   state: Pick<HomeStateResult, "state" | "liveSaleIds">,
   loaded: readonly HangSale[],
 ): boolean {
-  return state.state !== "upcoming" && !liveNowShows(state, loaded);
+  return !liveNowShows(state, loaded);
 }

@@ -304,10 +304,9 @@ describe("getHomeData lots section", () => {
   });
 
   it("one ATG-run sale of 200 lots: the hang takes twelve, then eight more", async () => {
-    // An ATG-run sale is a LAX draft: its lots are drafts too, tagged with ATG's state.
+    // An ATG-run sale is a LAX draft; its lots reach the page shown as open and tagged live.
     const atgLots = openLots("atg", 100).map((lot) => ({
       ...lot,
-      status: "draft" as const,
       atgSaleState: "live" as const,
     }));
     serve(

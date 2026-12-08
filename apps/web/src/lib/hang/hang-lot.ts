@@ -1,4 +1,3 @@
-import { isLiveAtgDraftLot } from "@/lib/catalog/is-atg-run-lot";
 import { isPublicLotStatus } from "@/lib/catalog/public-catalog-visibility";
 import { longSideCmFromDimensions } from "@/lib/hang/dimensions";
 import { resolveHangLongSide } from "@auction/marketing-ui/hang/hang-layout";
@@ -37,7 +36,6 @@ type HangLotSource = Pick<
   | "framedWidthCm"
   | "framedHeightCm"
   | "status"
-  | "atgSaleState"
 >;
 
 /**
@@ -47,7 +45,7 @@ type HangLotSource = Pick<
  * salon mode instead of drawing a wrong shape to scale.
  */
 export function hangLotPhoto(lot: HangLotSource): HangLotPhoto | null {
-  if (!isPublicLotStatus(lot.status) && !isLiveAtgDraftLot(lot)) return null;
+  if (!isPublicLotStatus(lot.status)) return null;
   const imageSrc = lot.images[0];
   if (!imageSrc) return null;
 
