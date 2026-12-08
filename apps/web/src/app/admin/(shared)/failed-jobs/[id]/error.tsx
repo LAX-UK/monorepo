@@ -2,8 +2,4 @@
 
 import { createCatalogListRouteError } from "@/components/admin/catalog/create-catalog-list-route-error";
 
-export default createCatalogListRouteError({
-  title: "Failed job",
-  listHref: "/admin/failed-jobs",
-  listLabel: "Back to failed jobs",
-});
+export default createCatalogListRouteError({ label: "Failed job" });

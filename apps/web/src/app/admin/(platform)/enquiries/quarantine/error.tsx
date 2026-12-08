@@ -2,8 +2,4 @@
 
 import { createCatalogListRouteError } from "@/components/admin/catalog/create-catalog-list-route-error";
 
-export default createCatalogListRouteError({
-  title: "Held email",
-  listHref: "/admin/enquiries",
-  listLabel: "Back to enquiries",
-});
+export default createCatalogListRouteError({ label: "Held email" });

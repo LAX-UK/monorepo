@@ -2,8 +2,4 @@
 
 import { createFinanceRouteError } from "@/components/admin/finance/create-finance-route-error";
 
-export default createFinanceRouteError({
-  title: "Settlement run",
-  backHref: "/admin/payouts",
-  backLabel: "Back to payouts",
-});
+export default createFinanceRouteError({ label: "Payouts" });

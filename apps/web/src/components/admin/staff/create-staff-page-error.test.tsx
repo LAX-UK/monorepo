@@ -9,7 +9,10 @@ vi.mock("next/link", () => ({
     <a href={href}>{children}</a>
   ),
 }));
-vi.mock("@/lib/observability/use-report-route-error", () => ({ useReportRouteError: () => {} }));
+vi.mock("@/lib/observability/use-report-route-error", () => ({
+  reportRouteError: () => {},
+  useReportRouteError: () => {},
+}));
 
 function staleActionError(): Error {
   const error = new Error('Server Action "7f3a" was not found on the server.');
@@ -34,7 +37,7 @@ describe("clerk console error boundary", () => {
     const reset = vi.fn();
 
     render(<ClerkConsoleError error={new Error("boom")} reset={reset} />);
-    expect(screen.getByText("Clerk console did not load")).toBeInTheDocument();
+    expect(screen.getByText("Clerk console could not load")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(reset).toHaveBeenCalledTimes(1);
@@ -42,18 +45,16 @@ describe("clerk console error boundary", () => {
 });
 
 describe("createStaffPageError", () => {
-  it("keeps the page title with what failed, Try again and a way back", () => {
+  it("names the page by its nav label, with Back to overview and Try again", () => {
     const InboxError = createStaffPageError({
-      title: "Inbox",
-      backHref: "/admin",
-      backLabel: "Back to overview",
+      label: "Inbox",
     });
     const reset = vi.fn();
 
     render(<InboxError error={new Error("boom")} reset={reset} />);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(screen.getByText("Inbox did not load")).toBeInTheDocument();
+    expect(screen.getByText("Inbox could not load")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to overview" })).toHaveAttribute(
       "href",
       "/admin",

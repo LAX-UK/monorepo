@@ -1,0 +1,28 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import PlatformLoading from "./(platform)/loading";
+import HomePageLoading from "./(platform)/settings/home-page/loading";
+import SecurityLoading from "./(platform)/settings/security/loading";
+import UnlinkedLoading from "./(platform)/settings/unlinked-originals/loading";
+import KitLoading from "./(shared)/kit/loading";
+import NoAccessLoading from "./(shared)/no-access/loading";
+
+describe("Bid admin loading screens", () => {
+  it("the fallback shows no title at all, so it is never wrong", () => {
+    render(<PlatformLoading />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(document.body.textContent).not.toContain("Loading…");
+  });
+
+  it.each([
+    ["Home page", HomePageLoading],
+    ["Security", SecurityLoading],
+    ["Unlinked originals", UnlinkedLoading],
+    ["LAX system components", KitLoading],
+    ["No access", NoAccessLoading],
+  ])("%s has its own real title", (title, Loading) => {
+    render(<Loading />);
+    expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("Loading…");
+  });
+});
