@@ -4,10 +4,9 @@ import {
   HOME_STATE_WINDOWS,
   type HomeSaleFacts,
   type HomeViewer,
-  defaultLiveTab,
   homeSaleHasSoldLots,
   homeStates,
-  liveTabSaleIds,
+  liveCardSaleIds,
   pruneEmptyHomeSections,
   resolveHomeState,
   resolveHomeViewerSwaps,
@@ -351,21 +350,8 @@ describe("live sales for the Live now tabs", () => {
     expect(resolve([scheduled("s", DAY)]).liveSaleIds).toEqual([]);
   });
 
-  it("gives at most three tabs, soonest close first", () => {
-    expect(liveTabSaleIds(["a", "b", "c", "d"], "a")).toEqual(["a", "b", "c"]);
-  });
-
-  it("keeps a late-closing lead by giving it the last tab", () => {
-    expect(liveTabSaleIds(["a", "b", "c", "d"], "d")).toEqual(["a", "b", "d"]);
-  });
-
-  it("opens a visitor on the lead sale", () => {
-    expect(defaultLiveTab(["a", "b"], "b")).toBe("b");
-  });
-
-  it("opens a registered bidder on the sale they are in, else the lead", () => {
-    expect(defaultLiveTab(["a", "b", "c"], "a", new Set(["c"]))).toBe("c");
-    expect(defaultLiveTab(["a", "b", "c"], "a", new Set(["x"]))).toBe("a");
-    expect(defaultLiveTab(["a", "b", "c"], "a", new Set(["b", "c"]))).toBe("b");
+  it("gives at most three cards, soonest close first", () => {
+    expect(liveCardSaleIds(["a", "b", "c", "d"])).toEqual(["a", "b", "c"]);
+    expect(liveCardSaleIds(["a", "b"])).toEqual(["a", "b"]);
   });
 });

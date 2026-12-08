@@ -50,7 +50,13 @@ export type HomeCardImage = { src: string; alt: string; focal: { x: number; y: n
 export type HomeComingUpTime = { text: string; tick?: { endsAt: string; template: string } };
 
 /** One lot picture in a card's preview strip. */
-export type HomeStripLot = { id: string; src: string };
+export type HomeStripLot = {
+  id: string;
+  src: string;
+  /** The lot's page and name, when the tile is its own link (a live sale's strip). */
+  href?: string;
+  label?: string;
+};
 
 /** A sale card's lot preview strip (spec H6): the pictures, and how many more lots there are. */
 export type HomeLotStrip = { lots: HomeStripLot[]; moreCount: number };

@@ -25,7 +25,7 @@ const HOUR_MS = 60 * 60 * 1000;
 
 export const CONSIGN_HREF = "/sell";
 
-function deliveryLine(sale: Sale): string {
+export function deliveryLine(sale: Sale): string {
   if (sale.deliveryMode === "online") return "Online";
   const place = sale.locationCity?.trim();
   if (sale.deliveryMode === "hybrid") return "Online and in the room";

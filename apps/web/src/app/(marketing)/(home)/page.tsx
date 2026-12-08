@@ -86,7 +86,11 @@ async function MarketingHomeContent({ alerts }: { alerts: string | undefined }) 
       ) : null}
       <HomeCover slides={cover.slides} leadSale={cover.leadSale} signedIn={isAuthenticated} />
       {liveNow ? (
-        <HomeLiveNowSection liveNow={liveNow} signedIn={isAuthenticated} />
+        <HomeLiveNowSection
+          liveNow={liveNow}
+          signedIn={isAuthenticated}
+          canParticipate={canParticipate}
+        />
       ) : (
         <HomeHangSection hang={hang} />
       )}

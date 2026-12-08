@@ -1,6 +1,12 @@
 import { isPublicCatalogLot, isPublicCatalogSale } from "@/lib/catalog/public-catalog-visibility";
 import type { HomeComingUpLayout, HomeLotStrip } from "@/lib/home-sections/types";
+import { lotPath } from "@/lib/seo/url";
 import type { Lot, Sale } from "@auction/types";
+
+/** A tile's accessible name: "Lot 12, Harbour at First Light", or the title alone with no number. */
+function stripLotLabel(lot: Lot): string {
+  return lot.lotNumber != null ? `Lot ${lot.lotNumber}, ${lot.title}` : lot.title;
+}
 
 /** A strip is worth drawing from four pictures; fewer and the card shows none, never a gap. */
 export const STRIP_MIN_LOTS = 4;
@@ -66,6 +72,8 @@ function capByDepartment(
 }
 
 export type StripInput = {
+  /** Each tile carries its lot's page and name, for a strip whose tiles are their own links. */
+  linkLots?: boolean;
   sale: Sale;
   /** The sale's lots, as read for the page. */
   lots: readonly Lot[];
@@ -90,6 +98,7 @@ export function buildLotStrip({
   layout,
   claimed,
   departmentOf,
+  linkLots = false,
 }: StripInput): HomeLotStrip | null {
   // The catalogue is out once the sale is open to the public, scheduled or live.
   if (sale.status !== "scheduled" && sale.status !== "active") return null;
@@ -111,7 +120,12 @@ export function buildLotStrip({
   return {
     lots: chosen.flatMap((lot) => {
       const src = lot.images[0];
-      return src ? [{ id: lot.id, src }] : [];
+      if (!src) return [];
+      return [
+        linkLots
+          ? { id: lot.id, src, href: lotPath(lot), label: stripLotLabel(lot) }
+          : { id: lot.id, src },
+      ];
     }),
     moreCount: layout === "row" ? Math.max(0, lotCount - STRIP_SHOWN.row) : 0,
   };

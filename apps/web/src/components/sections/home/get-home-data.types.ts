@@ -1,5 +1,5 @@
 import type { HomeHangVM } from "@/lib/hang/home-hang";
-import type { LiveNowVM } from "@/lib/hang/live-now";
+import type { LiveNowVM } from "@/lib/home-sections/live-now";
 import type { HomeSections } from "@/lib/home-sections/types";
 import type { HomeCover } from "@/lib/marketing-cover/home-cover";
 import type { HomeStateResult } from "@auction/domain";
