@@ -57,6 +57,17 @@ describe("HomeSaleCard", () => {
     expect(card.container.querySelector("img")?.getAttribute("sizes")).toContain("33vw");
   });
 
+  it("collapses a cover that fails to load, as a sale with no cover does", () => {
+    const { container } = render(<HomeSaleCard row={row} variant="feature" signedIn />);
+    const cover = container.querySelector(".lax-card-media") as HTMLElement;
+    fireEvent.error(cover.querySelector("img") as HTMLImageElement);
+    fireEvent.error(cover.querySelector("img") as HTMLImageElement);
+    expect(cover.querySelector("img")).toBeNull();
+    expect(cover.className).toContain("hidden");
+    expect(cover.className).toContain("has-[img]:block");
+    expect(container.querySelector("article")?.className).toContain("md:max-w-[44rem]");
+  });
+
   it("has no picture and stays compact when the sale has no cover", () => {
     const { container } = render(
       <HomeSaleCard row={{ ...row, image: null }} variant="feature" signedIn />,
@@ -260,11 +271,11 @@ describe("HomeSaleCard, live state", () => {
     const { container } = renderLive();
     const cover = container.querySelector(".lax-card-media") as HTMLElement;
     // The cover, and the badge on it, show from 768px.
-    expect(cover).toHaveClass("hidden", "md:block");
+    expect(cover).toHaveClass("hidden", "md:has-[img]:block");
     expect(cover.textContent).toContain("Live");
     const body = screen.getAllByText("Live").find((el) => !cover.contains(el));
     // The body's badge is what a phone shows, and it hides when the cover takes it.
-    expect(body?.closest("[class~='md:hidden']")).not.toBeNull();
+    expect(body?.closest("[class*='md:group-has-']")).not.toBeNull();
   });
 
   it("keeps the Live badge in the body at every width when there is no cover", () => {
@@ -291,6 +302,45 @@ describe("HomeSaleCard, live state", () => {
       "href",
       "https://auctions.example/s",
     );
+  });
+
+  it("opens LAX Auctions in a new tab, with the external icon and a spoken note", () => {
+    const { container } = renderLive({
+      ...live,
+      bidding: { kind: "atg", href: "https://auctions.example/s" },
+    });
+    const link = screen.getByRole("link", { name: /Bid on LAX Auctions/ });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(link.textContent).toContain("(opens in a new tab)");
+    expect(link.textContent).toContain("for Winter Evening Sale");
+    expect(container.querySelector("a[href='https://auctions.example/s'] svg")).toBeTruthy();
+  });
+
+  it("collapses a cover that fails to load to the no-cover card", () => {
+    const { container } = renderLive();
+    const cover = container.querySelector(".lax-card-media") as HTMLElement;
+    fireEvent.error(cover.querySelector("img") as HTMLImageElement); // resized files refused
+    fireEvent.error(cover.querySelector("img") as HTMLImageElement); // original refused too
+    expect(cover.querySelector("img")).toBeNull();
+    // The empty cover is hidden unless a picture is in it, and the body's badge no longer yields to it.
+    expect(cover.className).toContain("md:has-[img]:block");
+    expect(cover.className).not.toContain("md:block");
+    const bodyBadge = screen.getAllByText("Live").find((el) => !cover.contains(el));
+    expect(bodyBadge?.closest("[class*='group-has']")?.className).toContain(
+      "md:group-has-[>.lax-card-media_img]/card:hidden",
+    );
+  });
+
+  it("removes the failed cover's img and leaves nothing in its place, so has-[img] can collapse", () => {
+    const { container } = renderLive();
+    const cover = container.querySelector(".lax-card-media") as HTMLElement;
+    expect(cover.querySelector("img")).toBeTruthy();
+    fireEvent.error(cover.querySelector("img") as HTMLImageElement);
+    fireEvent.error(cover.querySelector("img") as HTMLImageElement);
+    expect(cover.querySelector("img")).toBeNull();
+    // No hatched placeholder stands in for it (only the badge remains in the cover).
+    expect(cover.querySelector("[data-media-placeholder], svg")).toBeNull();
   });
 
   it("offers View lots alone for an in-room sale and for staff", () => {

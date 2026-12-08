@@ -46,7 +46,11 @@ export function HomeLiveCardAction({ saleId, title, bidding, signedIn, canPartic
     );
   }
   return (
-    <TextLink href={action.href} Link={Link} className="inline-flex items-center">
+    <TextLink
+      href={action.href}
+      {...(action.external ? { external: true } : { Link })}
+      className="inline-flex w-fit items-center gap-1.5"
+    >
       {action.label}
       <span className="sr-only"> for {title}</span>
     </TextLink>

@@ -33,7 +33,11 @@ export function PanelSaleroomLink({ href }: { href: string }) {
 }
 
 /** A link to LAX Auctions that is not the panel's main action: text, in a new tab. */
-export function PanelExternalTextLink({ href, label }: { href: string; label: string }) {
+export function PanelExternalTextLink({
+  href,
+  label,
+  context,
+}: { href: string; label: string; context?: string }) {
   return (
     <a
       href={href}
@@ -42,6 +46,7 @@ export function PanelExternalTextLink({ href, label }: { href: string; label: st
       className={`inline-flex w-fit items-center gap-1.5 ${TEXT_LINK}`}
     >
       {label}
+      {context ? <span className="sr-only">{context}</span> : null}
       <ExternalLinkIcon className="size-3.5" aria-hidden />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
