@@ -93,7 +93,7 @@ test.describe("Pay page @roles", () => {
 
     await test.step("the Pay page loads and states the invoice", async () => {
       await page.goto(`/purchases/pay?lots=${personalLot}`);
-      await expect(page.getByText("We couldn't load this payment")).toHaveCount(0);
+      await expect(page.getByText(/couldn.t load this payment/)).toHaveCount(0);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         "Pay for Quiet Pier, won on a personal account",
       );
@@ -113,7 +113,7 @@ test.describe("Pay page @roles", () => {
         const left = !new RegExp(`/purchases/pay\\?lots=${personalLot}$`).test(page.url());
         expect(left || (await paused.isVisible())).toBe(true);
       }).toPass({ timeout: 30_000 });
-      await expect(page.getByText("We couldn't load this payment")).toHaveCount(0);
+      await expect(page.getByText(/couldn.t load this payment/)).toHaveCount(0);
     });
 
     await person.close();
