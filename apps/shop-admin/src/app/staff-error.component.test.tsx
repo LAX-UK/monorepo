@@ -2,8 +2,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { captureException } = vi.hoisted(() => ({ captureException: vi.fn() }));
-vi.mock("@sentry/nextjs", () => ({ captureException }));
+const { captureException, setTag } = vi.hoisted(() => ({
+  captureException: vi.fn(),
+  setTag: vi.fn(),
+}));
+vi.mock("@sentry/nextjs", () => ({
+  captureException,
+  withScope: (run: (scope: { setTag: typeof setTag }) => void) => run({ setTag }),
+}));
 
 import StaffError from "./(staff)/error";
 
@@ -32,5 +38,17 @@ describe("(staff)/error.tsx", () => {
     expect(captureException).toHaveBeenCalledTimes(1);
     expect(captureException).toHaveBeenCalledWith(error);
     expect(document.body.textContent).not.toContain("Retry");
+  });
+
+  it("tags the report with the Next.js digest when there is one", () => {
+    const error = Object.assign(new Error("boom"), { digest: "abc123" });
+    render(<StaffError error={error} reset={vi.fn()} />);
+    expect(setTag).toHaveBeenCalledWith("next.digest", "abc123");
+    expect(captureException).toHaveBeenCalledWith(error);
+  });
+
+  it("sets no digest tag when the error has none", () => {
+    render(<StaffError error={new Error("boom")} reset={vi.fn()} />);
+    expect(setTag).not.toHaveBeenCalled();
   });
 });

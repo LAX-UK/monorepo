@@ -1,5 +1,5 @@
 import ClerkConsoleError from "@/app/admin/(platform)/saleroom/[saleId]/error";
-import { createStaffPageError } from "@/components/admin/staff/create-staff-page-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 import { createStaffTabError } from "@/components/admin/staff/create-staff-tab-error";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -44,9 +44,9 @@ describe("clerk console error boundary", () => {
   });
 });
 
-describe("createStaffPageError", () => {
+describe("createAdminRouteError", () => {
   it("names the page by its nav label, with Back to overview and Try again", () => {
-    const InboxError = createStaffPageError({
+    const InboxError = createAdminRouteError({
       label: "Inbox",
     });
     const reset = vi.fn();
