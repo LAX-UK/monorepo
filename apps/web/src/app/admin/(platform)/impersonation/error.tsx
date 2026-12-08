@@ -1,5 +1,5 @@
 "use client";
 
-import { createAdminSegmentRouteError } from "@/components/admin/create-admin-segment-route-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createAdminSegmentRouteError({ label: "Support session" });
+export default createAdminRouteError({ label: "Support session" });

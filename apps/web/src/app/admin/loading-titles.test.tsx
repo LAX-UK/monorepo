@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import PlatformLoading from "./(platform)/loading";
@@ -5,7 +6,6 @@ import HomePageLoading from "./(platform)/settings/home-page/loading";
 import SecurityLoading from "./(platform)/settings/security/loading";
 import UnlinkedLoading from "./(platform)/settings/unlinked-originals/loading";
 import KitLoading from "./(shared)/kit/loading";
-import NoAccessLoading from "./(shared)/no-access/loading";
 
 describe("Bid admin loading screens", () => {
   it("the fallback shows no title at all, so it is never wrong", () => {
@@ -19,10 +19,13 @@ describe("Bid admin loading screens", () => {
     ["Security", SecurityLoading],
     ["Unlinked originals", UnlinkedLoading],
     ["LAX system components", KitLoading],
-    ["No access", NoAccessLoading],
   ])("%s has its own real title", (title, Loading) => {
     render(<Loading />);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("Loading…");
+  });
+
+  it("the no-access page has no loading file, so the neutral fallback is used", () => {
+    expect(existsSync(new URL("./(shared)/no-access/loading.tsx", import.meta.url))).toBe(false);
   });
 });

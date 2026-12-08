@@ -28,6 +28,3 @@ export function createAdminRouteError(config: AdminRouteErrorConfig = {}) {
     );
   };
 }
-
-/** Factory for admin segment error boundaries (platform hub, impersonation). */
-export const createAdminSegmentRouteError = createAdminRouteError;

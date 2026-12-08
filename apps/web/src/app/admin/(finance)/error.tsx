@@ -1,5 +1,5 @@
 "use client";
 
-import { createFinanceRouteError } from "@/components/admin/finance/create-finance-route-error";
+import { createAdminRouteError } from "@/components/admin/create-admin-segment-route-error";
 
-export default createFinanceRouteError({ label: "Finance overview" });
+export default createAdminRouteError({ label: "Finance overview" });
