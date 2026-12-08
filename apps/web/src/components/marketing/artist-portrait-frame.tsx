@@ -12,13 +12,15 @@ type Props = {
   src: string | null | undefined;
   alt: string;
   label: string;
+  /** Initials shown over the hatch when there is no portrait; replaces `label`. */
+  monogram?: string;
   sizes: string;
   imgClassName?: string;
 };
 
 /** Portrait media with adaptive overlay tone for on-image follow hearts.
  *  Must fill a `relative` + sized parent (e.g. `aspect-[4/5]` on artist cards). */
-export function ArtistPortraitFrame({ src, alt, label, sizes, imgClassName }: Props) {
+export function ArtistPortraitFrame({ src, alt, label, monogram, sizes, imgClassName }: Props) {
   return (
     <AdaptiveMediaFrame
       src={src}
@@ -31,6 +33,7 @@ export function ArtistPortraitFrame({ src, alt, label, sizes, imgClassName }: Pr
           src={src}
           alt={alt}
           label={label}
+          {...(monogram ? { monogram } : {})}
           objectFit="cover"
           sizes={sizes}
           className="size-full"
