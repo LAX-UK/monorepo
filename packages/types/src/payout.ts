@@ -77,8 +77,8 @@ export type Payout = {
    */
   sendWaitingOnStripe?: boolean;
   /**
-   * List reads only: the payout is `sending` and its send is not moving (the sweep has queued it
-   * again, or nothing has touched it for 15 minutes), so staff may start it again.
+   * List reads only: the payout is `sending` and its send is not moving (nothing has touched it for
+   * 15 minutes; a requeue by the sweep counts as activity), so staff may start it again.
    */
   sendStalled?: boolean;
   /**

@@ -126,6 +126,7 @@ describe("AdminFailedPayoutRetryService", () => {
         actorUserId: "staff-1",
         retry: true,
         expectedNetAmount: failed.netAmount,
+        note: expect.any(String),
       });
       expect(initiateTransfer).not.toHaveBeenCalled();
     });
@@ -146,6 +147,7 @@ describe("AdminFailedPayoutRetryService", () => {
         actorUserId: "staff-1",
         retry: true,
         expectedNetAmount: "480.00",
+        note: expect.any(String),
       });
       expect(initiateTransfer).not.toHaveBeenCalled();
     });

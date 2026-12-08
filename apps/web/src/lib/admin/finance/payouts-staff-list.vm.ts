@@ -71,7 +71,7 @@ export type PayoutsStaffRow = {
   needsAttentionSince: string | null;
   /** A transfer on a `sending` payout is pending or of unknown outcome: nothing can be retried yet. */
   waitingOnStripe: boolean;
-  /** The send of a `sending` payout is not moving (queued again by the sweep, or untouched for 15 minutes). */
+  /** The send of a `sending` payout is not moving (untouched for 15 minutes; a requeue by the sweep counts as activity). */
   stalled: boolean;
   /**
    * Staff may send what has not gone out: a failed payout, or a `sending` one that has stalled with

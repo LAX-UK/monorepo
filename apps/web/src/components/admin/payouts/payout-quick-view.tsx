@@ -237,7 +237,8 @@ export function PayoutQuickView({
               {row.needsAttentionSince
                 ? ` It has been unknown since ${row.needsAttentionSince}.`
                 : ""}{" "}
-              Nothing more is sent on this payout meanwhile, and it cannot be retried.
+              No further transfer is made for that lot until Stripe confirms it. It cannot be
+              retried.
             </Notice>
           ) : null}
           {row.status === "clawback_pending" ? (

@@ -1169,14 +1169,20 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
     const stripe = stripeFor(seeded);
     const { service, events, repo } = buildSendService(db, stripe);
     await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
-    await service.execute(seeded.payoutId);
-    expect(stripe.transfers).toHaveLength(2);
-    // The worker died after the first line: the second has nothing written, the payout is still
-    // sending, and nothing has touched it for an hour (the sweep has queued it a few times).
-    const [kept, dropped] = await rowsOf(seeded.payoutId);
-    await db.delete(payoutDisbursement).where(eq(payoutDisbursement.id, dropped?.id as string));
+    // The job ran out of time after the first line: line 1 has its transfer, line 2 has nothing
+    // written, and the payout is still sending.
+    // A slow Stripe against a short budget: the budget is up by the time line 1 is answered.
+    stripe.delayMs = 3_500;
+    const stopped = await service.execute(seeded.payoutId, { deadline: Date.now() + 3_000 });
+    stripe.delayMs = 0;
+    expect(stopped).toMatchObject({ state: "waiting", reason: "time_budget" });
+    expect(stripe.transfers).toHaveLength(1);
+    const [kept] = await rowsOf(seeded.payoutId);
+    expect(kept?.status).toBe("created");
+    // The sweep has queued it a few times and a transfer was flagged long ago; nothing has touched
+    // the send for an hour.
     await db.execute(
-      sql`UPDATE payout SET status = 'sending', send_requeue_count = 3,
+      sql`UPDATE payout SET send_requeue_count = 3,
                  send_needs_attention_at = now() - interval '2 hours'
            WHERE id = ${seeded.payoutId}::uuid`,
     );
@@ -1205,9 +1211,42 @@ describe.skipIf(!HAS_DB)("Finish a payout send that stopped (integration)", () =
     // The send that follows pays only the missing line, however often it runs.
     await service.execute(seeded.payoutId);
     await service.execute(seeded.payoutId);
-    expect(stripe.transfers).toHaveLength(3);
+    expect(stripe.transfers).toHaveLength(2);
     const keptKey = kept?.idempotencyKey as string;
     expect(stripe.creates.filter((c) => c.key === keptKey)).toHaveLength(1);
+    expect((await payoutOf(seeded.payoutId))?.status).toBe("in_transit");
+  });
+
+  it("refuses a retry right after the sweep queued the send again, while the worker is still planning", async () => {
+    const seeded = await fixtures.payoutWithSales(1);
+    const stripe = stripeFor(seeded);
+    const { service, events, repo } = buildSendService(db, stripe);
+    await service.request({ payoutId: seeded.payoutId, actorUserId: userId, retry: false });
+    await ageSend(seeded.payoutId, 1);
+    // The sweep queues it again: the requeue is activity, so the send is no longer stalled.
+    await new DrizzlePayoutSendRepository(db).markSendRequeued(seeded.payoutId);
+    expect((await payoutOf(seeded.payoutId))?.sendRequeueCount).toBe(1);
+    let release: () => void = () => {};
+    stripe.planGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    events.length = 0;
+
+    // The worker picks it up and is planning; nothing is written yet.
+    const working = service.execute(seeded.payoutId);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(await rowsOf(seeded.payoutId)).toHaveLength(0);
+
+    expect(await listed(seeded.payoutId, repo)).toMatchObject({ sendStalled: false });
+    const refused = await retryOf(service, seeded.payoutId);
+    expect(refused).toMatchObject({ ok: false, reason: "guard_refused" });
+    expect(refused.ok === false && refused.message).toContain("still being sent");
+    expect(sendRequestedEvents(events, seeded.payoutId)).toHaveLength(0);
+    expect((await payoutOf(seeded.payoutId))?.sendRequeueCount).toBe(1);
+
+    release();
+    await working;
+    expect(stripe.transfers).toHaveLength(1);
     expect((await payoutOf(seeded.payoutId))?.status).toBe("in_transit");
   });
 

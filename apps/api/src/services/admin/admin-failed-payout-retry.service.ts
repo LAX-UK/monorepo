@@ -100,6 +100,9 @@ export class AdminFailedPayoutRetryService {
       actorUserId,
       retry: true,
       expectedNetAmount: seen.netAmount,
+      // Stored on the `payout.send_requested` event in the same transaction as the press. The
+      // `payout.transfer_retry_requested` audit event below still records the previous state.
+      note: reason,
     });
     if (!requested.ok) {
       if (requested.reason === "payout_state_changed") {

@@ -7,7 +7,11 @@ import type {
   SendDisbursementStatus,
   SettleDisbursementPatch,
 } from "../interfaces/payout-send.repository.js";
-import { sendLastActivitySql, sendStalledSql } from "./payout-send-activity.sql.js";
+import {
+  sendIdleBeforeSql,
+  sendLastActivitySql,
+  sendStalledSql,
+} from "./payout-send-activity.sql.js";
 
 type Row = {
   id: string;
@@ -207,8 +211,7 @@ export class DrizzlePayoutSendRepository implements IPayoutSendRepository {
       SELECT s.id, s.count, s.at FROM (
         SELECT p.id, p.send_requeue_count AS count,
                ${sendLastActivitySql(sql`p`)} AS at
-          FROM payout p WHERE p.status = 'sending') s
-       WHERE s.at < ${olderThan}
+          FROM payout p WHERE ${sendIdleBeforeSql(sql`p`, sql`${olderThan}`)}) s
        ORDER BY s.at
        LIMIT ${limit}`);
     return rows.map((row) => ({

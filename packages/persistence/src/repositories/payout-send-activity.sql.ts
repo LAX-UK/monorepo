@@ -15,13 +15,24 @@ export function sendLastActivitySql(payoutRef: SQL): SQL {
 }
 
 /**
- * A payout in `sending` whose send is not moving: the sweep has queued it again, or nothing has
- * touched it for `SEND_STALLED_AFTER_MS`. A send a worker is working on right now is not stalled.
+ * The one stalled rule: a payout in `sending` whose last activity is older than `cutoff`. The sweep
+ * (with the cutoff it was given) and the staff list and retry (with `SEND_STALLED_AFTER_MS` before
+ * now) both read it, so a send the sweep has just queued again (a fresh `send_requeued_at`) is
+ * active, not stalled.
+ */
+export function sendIdleBeforeSql(payoutRef: SQL, cutoff: SQL): SQL {
+  return sql`(${payoutRef}.status = 'sending' AND ${sendLastActivitySql(payoutRef)} < ${cutoff})`;
+}
+
+/**
+ * A payout in `sending` whose send is not moving: nothing has touched it for `SEND_STALLED_AFTER_MS`.
+ * A send a worker is working on right now, or one the sweep has just queued again, is not stalled.
  */
 export function sendStalledSql(payoutRef: SQL): SQL {
-  return sql`(${payoutRef}.status = 'sending' AND (
-    ${payoutRef}.send_requeue_count > 0
-    OR ${sendLastActivitySql(payoutRef)} < now() - (${SEND_STALLED_AFTER_MS}::double precision * interval '1 millisecond')))`;
+  return sendIdleBeforeSql(
+    payoutRef,
+    sql`now() - (${SEND_STALLED_AFTER_MS}::double precision * interval '1 millisecond')`,
+  );
 }
 
 /**
