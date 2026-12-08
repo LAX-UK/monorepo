@@ -90,7 +90,7 @@ export type HomeComingUp = {
 export type HomeResultsBand = {
   subtitle: string;
   seeAll: HomeLink;
-  /** Up to three sales, newest first; each carries its price strip. */
+  /** The latest sale only (see HOME_RESULTS_ROWS_MAX); it carries its price strip. */
   rows: ResultsRowVM[];
 };
 

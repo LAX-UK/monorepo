@@ -64,7 +64,7 @@ export function resultsStrip(row: SaleListRow): ResultsStripVM {
 }
 
 /**
- * Up to three sale result rows, newest first: final results with at least one lot sold. A sale
+ * The latest sale's result row: final results with at least one lot sold. A sale
  * with pending results or nothing sold is left out; none qualifying hides the section.
  */
 export function buildResultsBand(input: {
