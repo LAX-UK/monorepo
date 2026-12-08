@@ -87,4 +87,30 @@ describe("LotPreviewStrip", () => {
     expect(lotPreviewStripLimit("row")).toBe(4);
     expect(lotPreviewStripLimit("feature")).toBe(5);
   });
+
+  it("makes a tile its own link, and no longer hides the strip, when given a Link", () => {
+    const Link = ({
+      href,
+      children,
+      ...rest
+    }: { href: string; children: React.ReactNode } & Record<string, unknown>) => (
+      <a href={href} {...rest}>
+        {children}
+      </a>
+    );
+    const linked = items(4).map((item) => ({
+      ...item,
+      link: { href: `/lot/${item.id}`, label: `Lot ${item.id}` },
+    }));
+    const { container, getAllByRole } = render(
+      <LotPreviewStrip variant="row" items={linked} Link={Link} />,
+    );
+    expect(container.firstElementChild).not.toHaveAttribute("aria-hidden");
+    expect(getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual([
+      "Lot l0",
+      "Lot l1",
+      "Lot l2",
+      "Lot l3",
+    ]);
+  });
 });

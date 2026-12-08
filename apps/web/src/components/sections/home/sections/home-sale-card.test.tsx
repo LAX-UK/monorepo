@@ -181,3 +181,79 @@ describe("HomeSaleCard lot preview strip", () => {
     expect(container.querySelectorAll("[data-lot-preview-thumb]")).toHaveLength(5);
   });
 });
+
+describe("HomeSaleCard, live state", () => {
+  const live = {
+    id: "s1",
+    href: "/sales/winter",
+    title: "Winter Evening Sale",
+    meta: "Online · 12 lots",
+    image: { src: "/c.jpg", alt: "", focal: { x: 0.5, y: 0.5 } },
+    close: {
+      text: "Closes in 2 days",
+      icon: "clock" as const,
+      spec: {
+        firstCloseAt: "2026-11-03T12:00:00.000Z",
+        zone: "Europe/London",
+        deliveryMode: "online" as const,
+        inRoomNow: false,
+        external: false,
+      },
+    },
+    strip: {
+      lots: [1, 2, 3, 4].map((n) => ({
+        id: `l${n}`,
+        src: `/l${n}.jpg`,
+        href: `/lots/l${n}`,
+        label: `Lot ${n}, Work ${n}`,
+      })),
+      moreCount: 8,
+    },
+    external: false,
+    registerHref: "/register",
+  };
+
+  it("names the sale by its one link and offers View lots, Register to bid and tile links", () => {
+    render(<HomeSaleCard live={live} signedIn={false} />);
+    expect(screen.getByRole("link", { name: "Winter Evening Sale" })).toHaveAttribute(
+      "href",
+      "/sales/winter",
+    );
+    expect(screen.getByText("View lots")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Register to bid/ })).toHaveAttribute(
+      "href",
+      "/register",
+    );
+    expect(screen.getByRole("link", { name: "Lot 2, Work 2" })).toHaveAttribute("href", "/lots/l2");
+    expect(screen.getByText("Closes in 2 days")).toBeTruthy();
+    expect(screen.getByText("Online · 12 lots")).toBeTruthy();
+  });
+
+  it("has no Quick look, heart or bid totals", () => {
+    render(<HomeSaleCard live={live} signedIn={false} />);
+    expect(screen.queryByRole("button", { name: /quick look|watch|save/i })).toBeNull();
+    expect(screen.queryByText(/£/)).toBeNull();
+  });
+
+  it("is compact on a phone: the cover is hidden below 768px, and the badge moves into the body", () => {
+    const { container } = render(<HomeSaleCard live={live} signedIn={false} />);
+    expect(
+      container.querySelector("img[src*='c.jpg'], img[srcset]")?.closest(".hidden"),
+    ).not.toBeNull();
+    expect(container.querySelector("[data-sale-card='live']")).not.toBeNull();
+  });
+
+  it("has no cover and no strip on the plain surface", () => {
+    const { container } = render(
+      <HomeSaleCard live={{ ...live, image: null, strip: null }} signedIn={false} />,
+    );
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    expect(container.querySelector("[data-lot-preview-strip]")).toBeNull();
+    expect(screen.getByRole("link", { name: "Winter Evening Sale" })).toBeTruthy();
+  });
+
+  it("offers no register prompt for a sale run on ATG", () => {
+    render(<HomeSaleCard live={{ ...live, external: true }} signedIn={false} />);
+    expect(screen.queryByRole("link", { name: /Register to bid/ })).toBeNull();
+  });
+});

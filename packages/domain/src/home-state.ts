@@ -114,8 +114,8 @@ export type HomeStateInput = {
   windows?: HomeStateWindows;
 };
 
-/** Most live sales that get a tab in the "Live now" section; the rest sit behind a link. */
-export const HOME_LIVE_TABS_MAX = 3;
+/** Most live sales that get a card in the "Live now" row; the rest sit behind a link. */
+export const HOME_LIVE_CARDS_MAX = 3;
 
 export type HomeStateResult = {
   state: HomeState;
@@ -174,33 +174,12 @@ function pickLive(live: HomeSaleFacts[], pinned: ReadonlySet<string>): HomeSaleF
   return sorted.find((s) => pinned.has(s.id)) ?? sorted[0] ?? null;
 }
 
-/**
- * The live sales that get a tab: the soonest closing, at most `max`. The lead always has a tab,
- * taking the last place when it closes later than the others. Order is soonest close first.
- */
-export function liveTabSaleIds(
+/** The live sales that get a card: the soonest closing, at most `max`. */
+export function liveCardSaleIds(
   liveSaleIds: readonly string[],
-  leadSaleId: string | null,
-  max: number = HOME_LIVE_TABS_MAX,
+  max: number = HOME_LIVE_CARDS_MAX,
 ): string[] {
-  const first = liveSaleIds.slice(0, max);
-  if (!leadSaleId || first.includes(leadSaleId) || !liveSaleIds.includes(leadSaleId)) return first;
-  return [...first.slice(0, max - 1), leadSaleId];
-}
-
-/**
- * The tab open first. A visitor sees the lead sale. A signed-in bidder sees the first tab, in
- * tab order, for a sale they are registered or bidding in; with none, the lead.
- */
-export function defaultLiveTab(
-  tabSaleIds: readonly string[],
-  leadSaleId: string | null,
-  engagedSaleIds: ReadonlySet<string> = new Set(),
-): string | null {
-  const engaged = tabSaleIds.find((id) => engagedSaleIds.has(id));
-  if (engaged) return engaged;
-  if (leadSaleId && tabSaleIds.includes(leadSaleId)) return leadSaleId;
-  return tabSaleIds[0] ?? null;
+  return liveSaleIds.slice(0, max);
 }
 
 /** Whether an ended sale has sold lots to show; a sale whose count is unknown is kept. */

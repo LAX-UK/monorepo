@@ -1310,13 +1310,12 @@ export {
   type HomeSellingSource,
 } from "./home-selling-images.js";
 export {
-  HOME_LIVE_TABS_MAX,
+  HOME_LIVE_CARDS_MAX,
   HOME_SECTION_ORDER,
   HOME_STATE_WINDOWS,
-  defaultLiveTab,
   homeStates,
   homeSaleHasSoldLots,
-  liveTabSaleIds,
+  liveCardSaleIds,
   pruneEmptyHomeSections,
   resolveHomeState,
   resolveHomeViewerSwaps,

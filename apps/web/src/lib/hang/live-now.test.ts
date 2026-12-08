@@ -1,115 +1,125 @@
 import { describe, expect, it } from "vitest";
 import { hangLot, hangSale } from "./hang-fixtures";
 import type { HangSale } from "./home-hang";
-import { ALL_LIVE_SALES_LINK, buildLiveNow } from "./live-now";
+import { buildLiveNow } from "./live-now";
 
 const NOW = new Date("2026-11-01T12:00:00.000Z");
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY = 86_400_000;
 
-function liveSale(id: string, closesInMs: number, lots = 3): HangSale {
+type Opts = { lots?: number; photos?: number; cover?: boolean; inRoomNow?: boolean };
+
+function liveSale(id: string, closesInMs: number, opts: Opts = {}): HangSale {
+  const { lots = 8, photos = lots, cover = true, inRoomNow } = opts;
   const sale = hangSale({
     id,
     title: `Sale ${id}`,
     status: "active",
-    startTime: new Date(NOW.getTime() - 86_400_000),
+    startTime: new Date(NOW.getTime() - DAY),
     endTime: new Date(NOW.getTime() + closesInMs),
-  });
+    ...(cover
+      ? {
+          coverSlotAssets: {
+            default: { src: `/c-${id}.jpg`, alt: "", focal: { x: 0.5, y: 0.5 } },
+          },
+        }
+      : {}),
+    ...(inRoomNow ? { inRoomNow: true, deliveryMode: "hybrid" } : {}),
+  } as never);
   return {
     sale,
     lotCount: lots,
     lots: Array.from({ length: lots }, (_, i) =>
-      hangLot({ id: `${id}-l${i}`, saleId: id, lotNumber: i + 1, title: `Work ${i}` }),
+      hangLot({
+        id: `${id}-l${i}`,
+        saleId: id,
+        lotNumber: i + 1,
+        title: `Work ${i}`,
+        images: i < photos ? [`/${id}-${i}.jpg`] : [],
+      }),
     ),
   };
 }
 
-const DAY = 86_400_000;
-const state = (liveSaleIds: string[], leadSaleId: string) => ({ liveSaleIds, leadSaleId });
-
-function build(sales: HangSale[], lead: string, hero: string[] = []) {
-  const ids = sales
+const ids = (sales: HangSale[]) =>
+  sales
     .map((s) => s.sale)
     .sort((a, b) => a.endTime.getTime() - b.endTime.getTime())
     .map((s) => s.id);
-  return buildLiveNow(state(ids, lead), sales, fakeHang(lead), new Set(hero), NOW);
-}
-
-function fakeHang(saleId: string) {
-  return {
-    kind: "inSale" as const,
-    title: "In this sale",
-    summary: "3 lots",
-    scaleNote: true,
-    seeAll: { href: `/sales/${saleId}`, label: "See all 3 lots" },
-    works: [],
-  };
-}
+const build = (sales: HangSale[], pool = {}) =>
+  buildLiveNow({ liveSaleIds: ids(sales) }, sales, NOW, pool);
 
 describe("buildLiveNow", () => {
   it("is absent with one live sale, so the page keeps its single hang", () => {
-    expect(
-      buildLiveNow(state(["a"], "a"), [liveSale("a", DAY)], fakeHang("a"), new Set(), NOW),
-    ).toBeNull();
+    expect(buildLiveNow({ liveSaleIds: ["a"] }, [liveSale("a", DAY)], NOW)).toBeNull();
   });
 
-  it("makes a tab per live sale, soonest close first, opening on the lead", () => {
-    const vm = build([liveSale("b", 2 * DAY), liveSale("a", DAY)], "b");
-    expect(vm?.tabs.map((tab) => tab.saleId)).toEqual(["a", "b"]);
-    expect(vm?.defaultSaleId).toBe("b");
-    expect(vm?.allLive).toEqual(ALL_LIVE_SALES_LINK);
-    expect(ALL_LIVE_SALES_LINK.href).toBe("/sales?tab=live");
+  it("makes a card per live sale, soonest close first", () => {
+    const vm = build([liveSale("b", 2 * DAY), liveSale("a", DAY)]);
+    expect(vm?.cards.map((c) => c.id)).toEqual(["a", "b"]);
+    expect(vm?.allLive).toBeNull();
   });
 
-  it("caps the tabs at three and keeps the lead among them", () => {
-    const sales = [
-      liveSale("a", DAY),
-      liveSale("b", 2 * DAY),
-      liveSale("c", 3 * DAY),
-      liveSale("d", 4 * DAY),
-    ];
-    expect(build(sales, "a")?.tabs.map((t) => t.saleId)).toEqual(["a", "b", "c"]);
-    expect(build(sales, "d")?.tabs.map((t) => t.saleId)).toEqual(["a", "b", "d"]);
+  it("caps the row at three cards and links to all live sales with four or more", () => {
+    const vm = build([1, 2, 3, 4, 5].map((n) => liveSale(`s${n}`, n * DAY)));
+    expect(vm?.cards.map((c) => c.id)).toEqual(["s1", "s2", "s3"]);
+    expect(vm?.allLive).toEqual({ href: "/sales?tab=live", label: "All live sales (5)" });
   });
 
-  it("leaves out works the cover already shows", () => {
-    const vm = build([liveSale("a", DAY), liveSale("b", 2 * DAY)], "a", ["b-l0", "b-l1", "b-l2"]);
-    expect(vm).toBeNull();
-  });
-});
-
-describe("tab close lines", () => {
-  const label = (closesInMs: number) => {
-    const vm = build([liveSale("a", closesInMs), liveSale("b", 30 * DAY)], "a");
-    const tab = vm?.tabs[0];
-    return tab?.close?.text ?? null;
-  };
-
-  it("tells days and hours within a week and a date one millisecond beyond it", () => {
-    expect(label(2 * DAY + 3 * 3_600_000)).toBe("Closes in 2 days 3 hours");
-    expect(label(WEEK_MS)).toBe("Closes in 7 days");
-    expect(label(WEEK_MS + 1)).toBe("Lots close from Sun 8 Nov, 12:00 GMT");
+  it("has no link with three live sales or fewer", () => {
+    const vm = build([1, 2, 3].map((n) => liveSale(`s${n}`, n * DAY)));
+    expect(vm?.cards).toHaveLength(3);
+    expect(vm?.allLive).toBeNull();
   });
 
-  it("counts seconds in the final hour", () => {
-    expect(label(42 * 60_000 + 8_000)).toBe("Closes in 42 minutes 8 seconds");
+  it("gives the sale on the cover its card like any other", () => {
+    // The cover's lead is not a concept of the row: the soonest-closing sales are the cards.
+    const vm = build([liveSale("lead", 3 * DAY), liveSale("a", DAY), liveSale("b", 2 * DAY)]);
+    expect(vm?.cards.map((c) => c.id)).toEqual(["a", "b", "lead"]);
   });
 
-  it("says lots are closing now once the first close has passed, never closes now", () => {
-    expect(label(-21 * DAY)).toBe("Lots closing now");
+  it("words the close by the one rule, and the room while it runs there", () => {
+    const vm = build([liveSale("a", 2 * DAY), liveSale("b", 3 * DAY, { inRoomNow: true })]);
+    expect(vm?.cards[0]?.close?.text).toBe("Closes in 2 days");
+    expect(vm?.cards[1]?.close?.text).toBe("In the room now");
   });
 
-  it("says a hybrid sale with its room running is in the room now", () => {
-    const room = liveSale("a", -21 * DAY);
-    room.sale = { ...room.sale, deliveryMode: "hybrid", inRoomNow: true };
-    const vm = build([room, liveSale("b", 30 * DAY)], "a");
-    const tab = vm?.tabs[0];
-    expect(tab?.close).toMatchObject({ text: "In the room now", icon: "room" });
+  it("says how the sale is held and how many lots it has", () => {
+    const vm = build([liveSale("a", DAY, { lots: 12 }), liveSale("b", 2 * DAY)]);
+    expect(vm?.cards[0]?.meta).toBe("Online · 12 lots");
   });
 
-  it("gives a sale run on ATG a date only", () => {
-    const atg = liveSale("a", 42 * 60_000);
-    atg.sale = { ...atg.sale, sellingPlatform: "atg" };
-    const tab = build([atg, liveSale("b", 30 * DAY)], "a")?.tabs[0];
-    expect(tab?.close?.text).toBe("Lots close from Sun 1 Nov, 12:42 GMT");
+  it("draws a strip of linked tiles from three photographed lots, with a +N for the rest", () => {
+    const vm = build([liveSale("a", DAY, { lots: 12 }), liveSale("b", 2 * DAY)]);
+    const strip = vm?.cards[0]?.strip;
+    expect(strip?.lots).toHaveLength(4);
+    expect(strip?.moreCount).toBe(8);
+    expect(strip?.lots[0]?.href).toMatch(/^\/lot\//);
+    expect(strip?.lots[0]?.label).toMatch(/^Lot \d+, Work/);
+  });
+
+  it("hides the strip under three photographed lots but keeps the card", () => {
+    const vm = build([liveSale("a", DAY, { lots: 10, photos: 2 }), liveSale("b", 2 * DAY)]);
+    expect(vm?.cards[0]?.id).toBe("a");
+    expect(vm?.cards[0]?.strip).toBeNull();
+    const three = build([liveSale("a", DAY, { lots: 10, photos: 3 }), liveSale("b", 2 * DAY)]);
+    expect(three?.cards[0]?.strip?.lots).toHaveLength(3);
+    expect(three?.cards[0]?.strip?.moreCount).toBe(0);
+  });
+
+  it("leaves out lots the cover or a rail already placed", () => {
+    const vm = build([liveSale("a", DAY, { lots: 4 }), liveSale("b", 2 * DAY)], {
+      claimed: new Set(["a-l0", "a-l1"]),
+    });
+    expect(vm?.cards[0]?.strip).toBeNull();
+  });
+
+  it("stands a sale with no cover on the plain surface", () => {
+    const vm = build([liveSale("a", DAY, { cover: false }), liveSale("b", 2 * DAY)]);
+    expect(vm?.cards[0]?.image).toBeNull();
+    expect(vm?.cards[1]?.image?.src).toBe("/c-b.jpg");
+  });
+
+  it("is absent when fewer than two sales can be drawn", () => {
+    expect(buildLiveNow({ liveSaleIds: ["a", "b"] }, [liveSale("a", DAY)], NOW)).toBeNull();
   });
 });
