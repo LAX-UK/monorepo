@@ -11,7 +11,13 @@ import { Suspense, lazy } from "react";
  * blanks or moves when the clock takes over.
  */
 function StaticCloseLine({ close }: { close: SaleCloseView }) {
-  return <SaleCloseLineView text={close.text} icon={close.icon} />;
+  return (
+    <SaleCloseLineView
+      text={close.text}
+      icon={close.icon}
+      urgent={close.tone === "calm" ? null : { tone: close.tone }}
+    />
+  );
 }
 
 // If the code cannot be fetched (offline, a stale deploy), the page keeps the server's line.

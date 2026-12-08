@@ -8,6 +8,11 @@ export type { SaleCloseSpec };
 export type SaleCloseView = {
   text: string;
   icon: SaleCloseLine["icon"];
+  /**
+   * The tone of the line as the server drew it, so the first paint is already urgent in the final
+   * hour and does not turn urgent when the ticking code takes over.
+   */
+  tone: SaleCloseLine["tone"];
   spec: SaleCloseSpec;
 };
 
@@ -34,5 +39,5 @@ export function lineForSpec(spec: SaleCloseSpec, now: Date): SaleCloseLine | nul
 export function saleCloseView(sale: CloseSale, now: Date): SaleCloseView | null {
   const spec = saleCloseSpec(sale);
   const line = lineForSpec(spec, now);
-  return line ? { text: line.text, icon: line.icon, spec } : null;
+  return line ? { text: line.text, icon: line.icon, tone: line.tone, spec } : null;
 }
