@@ -47,6 +47,7 @@ describe("SaleroomSessionReadService.getPublicSessionStatus", () => {
       status: "live",
       currentLotId: "lot-1",
       nextLotId: "lot-2",
+      currentLot: { id: "lot-1", lotNumber: 1, title: "Lot 1" },
     });
   });
 

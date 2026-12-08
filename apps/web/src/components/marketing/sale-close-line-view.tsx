@@ -15,23 +15,24 @@ const ICONS = { clock: Clock, room: Gavel } as const;
 export function SaleCloseLineView({
   text,
   icon,
-  urgent = null,
+  tone = "calm",
   className,
   showIcon = true,
 }: {
   text: string;
   icon: SaleCloseView["icon"];
-  /** The tone to take in the final hour; `null` for the calm default. */
-  urgent?: Pick<SaleCloseLine, "tone"> | null;
+  /** The close line's tone; anything but calm is urgent, as a lot card is in the final hour. */
+  tone?: SaleCloseLine["tone"];
   className?: string | undefined;
   showIcon?: boolean;
 }) {
   const Icon = ICONS[icon];
+  const urgent = tone !== "calm";
   return (
     <span
       className={cn(
         "inline-flex min-w-0 items-center gap-1.5 tabular-nums",
-        urgent ? cn("font-medium", countdownToneClass(urgent.tone)) : null,
+        urgent ? cn("font-medium", countdownToneClass(tone)) : null,
         className,
       )}
       data-urgent={urgent ? "true" : undefined}

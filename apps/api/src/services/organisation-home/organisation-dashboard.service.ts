@@ -18,9 +18,11 @@ import type {
   CurrencyCountRow,
   IConsignmentStatusCountsReader,
   IPayoutsDueReader,
+  ISaleroomRunningReader,
   ISoldWorksReader,
   IUpcomingSaleWorksReader,
 } from "@auction/persistence/interfaces";
+import { isSaleroomDeliveryMode } from "@auction/validators";
 import type { IOrganisationDashboardService } from "../interfaces/organisation-dashboard-service.js";
 import type { OrganisationMemberActor } from "../interfaces/organisation-membership-service.js";
 
@@ -30,6 +32,8 @@ export type OrganisationDashboardReaders = {
   upcomingSaleWorks: IUpcomingSaleWorksReader;
   soldWorks: ISoldWorksReader;
   payoutsDue: IPayoutsDueReader;
+  /** Tells a sale running in the room from one whose close has stalled. */
+  saleroomRunning: ISaleroomRunningReader;
 };
 
 export type OrganisationDashboardDeps = {
@@ -90,14 +94,22 @@ export class OrganisationDashboardService implements IOrganisationDashboardServi
         consignmentProgressCounts(
           await readers.consignmentStatus.count(consignmentScope(ctx, "consignmentProgress")),
         ),
-      upcomingSales: async (ctx) =>
-        upcomingSaleFigures(
+      upcomingSales: async (ctx) => {
+        const sales = upcomingSaleFigures(
           await readers.upcomingSaleWorks.list(
             consignmentScope(ctx, "upcomingSales"),
             ctx.now,
             UPCOMING_ROWS_LIMIT,
           ),
-        ),
+        );
+        // Only a live room or hybrid sale can be running in the room.
+        const candidates = sales
+          .filter((sale) => sale.live && isSaleroomDeliveryMode(sale.deliveryMode))
+          .map((sale) => sale.id);
+        if (candidates.length === 0) return sales;
+        const running = await readers.saleroomRunning.findRunningSaleIds(candidates);
+        return sales.map((sale) => (running.has(sale.id) ? { ...sale, inRoomNow: true } : sale));
+      },
       soldThisYear: async (ctx) => {
         const year = londonCalendarYear(ctx.now);
         const rows = await readers.soldWorks.soldBetween(

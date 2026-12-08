@@ -19,6 +19,8 @@ export type SaleShell = {
   viewer?: SaleViewerState;
   /** Server-computed results of an ended sale; null while the sale has none yet. */
   resultsSummary: SaleResultsSummary | null;
+  /** Lots open for bidding now, counted by the API; absent when unknown (never read as zero). */
+  openLotCount?: number;
 };
 
 /** What the catalogue shows of a withdrawn lot: its number and title, nothing else. */
@@ -85,11 +87,22 @@ export const saleShellDataSchema = z
     sale: z.unknown(),
     viewer: viewerStateSchema.optional(),
     resultsSummary: z.unknown().optional(),
+    openLotCount: z.unknown().optional(),
   })
   .transform((data): SaleShell => {
     const sale = atgPublicSale(saleSchema.parse(data.sale));
     const resultsSummary = parseResultsSummary(data.resultsSummary);
-    return data.viewer ? { sale, viewer: data.viewer, resultsSummary } : { sale, resultsSummary };
+    const count = data.openLotCount;
+    const openLotCount =
+      typeof count === "number" && Number.isInteger(count) && count >= 0
+        ? { openLotCount: count }
+        : {};
+    return {
+      sale,
+      ...(data.viewer ? { viewer: data.viewer } : {}),
+      resultsSummary,
+      ...openLotCount,
+    };
   }) as z.ZodType<SaleShell>;
 
 function toWithdrawnRow(value: unknown): WithdrawnCatalogueRow | null {

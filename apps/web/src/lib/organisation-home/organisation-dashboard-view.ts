@@ -222,9 +222,11 @@ export function dashboardTileView(tile: DashboardTile, ctx: Ctx): DashboardTileV
 }
 
 /**
- * A live sale says when it closes, by the one close-line rule; one still to open says when it
- * opens, by the one time rule. The figures carry no delivery mode, so a live sale is worded as
- * online: a room sale in progress reads "Lots closing now", never "Closes now".
+ * A live sale says when it closes, by the one close-line rule, with its delivery mode and room
+ * session, so a room sale in progress reads "In the room now" as on the public pages; one still to
+ * open says when it opens, by the one time rule. The dashboard is drawn once and does not tick, so
+ * the line counts to the minute and never shows seconds that would stand still. Only drafts can
+ * be run on ATG, and the dashboard lists scheduled and live sales, so none is external here.
  */
 function saleTiming(
   sale: UpcomingSaleFigure,
@@ -235,9 +237,10 @@ function saleTiming(
       firstCloseAt: sale.endsAt,
       now,
       zone: sale.timeZone,
-      deliveryMode: "online",
-      inRoomNow: false,
+      deliveryMode: sale.deliveryMode,
+      inRoomNow: sale.inRoomNow === true,
       external: false,
+      ticking: false,
     });
     return { timing: close?.text ?? "", dateTime: sale.endsAt.toISOString() };
   }

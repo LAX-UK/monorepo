@@ -211,7 +211,10 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
   const basePath = salePath(bundle.sale);
   const shareUrl = `${base}${basePath}`;
 
-  const liveLotsCount = lotsPage.items.filter((l) => l.status === "active").length;
+  // Lots open for bids now, as the API counted them for the whole sale. Unknown reads as none, and
+  // none is never shown. The public sale page is cached (PUBLIC_PAGE_REVALIDATE_SECONDS), so the
+  // count shown in the hero and the mobile summary bar can lag by up to that window.
+  const liveLotsCount = shell.openLotCount ?? 0;
   const allLotsLoaded = query.isCatalogLoadAll && lotsPage.items.length >= lotsPage.total;
   const estimatedTotalLabel = allLotsLoaded
     ? aggregateSaleEstimateTotal(lotsPage.items, {

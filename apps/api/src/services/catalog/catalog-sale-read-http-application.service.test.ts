@@ -37,12 +37,18 @@ function build(input: {
   rows?: unknown[];
   detail?: unknown;
   summaries?: Map<string, SaleResultsSummary>;
+  /** Sale ids whose saleroom session is running. */
+  inRoom?: string[];
 }) {
   const summarise = vi.fn(async () => input.summaries ?? new Map<string, SaleResultsSummary>());
   const saleResults: ISaleResultsSummaryService = { summarise };
   const listForPublicApi = vi.fn(async () => ({ data: input.rows ?? [] }));
   const http = new CatalogSaleReadHttpApplicationService(
-    { listForPublicApi } as never,
+    {
+      listForPublicApi,
+      withRoomSession: async (sale: { id: string }) =>
+        input.inRoom?.includes(sale.id) ? { ...sale, inRoomNow: true } : sale,
+    } as never,
     new CachedCatalogueListService(memoryCache(), 20),
     {} as never,
     {} as never,
@@ -140,6 +146,17 @@ describe("GET /sales/:id", () => {
     expect(summarise).toHaveBeenCalledWith([endedSale]);
   });
 
+  it("tags the sale running in the room, as the sales list does", async () => {
+    const running = { ...endedSale, status: "active", deliveryMode: "hybrid" } as Sale;
+    const { http } = build({
+      detail: { data: { sale: running, lots: [], viewer: { isFollowing: false } } },
+      inRoom: ["s1"],
+    });
+    const res = await http.getSaleDetail({ saleId: "s1", viewer: {} });
+    const data = (res.body as { data: { sale: Sale } }).data;
+    expect(data.sale.inRoomNow).toBe(true);
+  });
+
   it("carries a null summary before the sale has results", async () => {
     const { http } = build({ detail });
     const res = await http.getSaleDetail({ saleId: "s1", viewer: {} });
@@ -196,5 +213,45 @@ describe("GET /sales/:id/catalog-admin", () => {
       viewer: { role: "client" },
     });
     expect(res.status).toBe(403);
+  });
+});
+
+describe("GET /sales/:id/saleroom/status", () => {
+  const room = {
+    status: "live",
+    currentLotId: "lot-1",
+    nextLotId: "lot-2",
+    currentLot: { id: "lot-1", lotNumber: 7, title: "A bronze" },
+  };
+
+  function statusHttp(sale: Partial<Sale> | null) {
+    return new CatalogSaleReadHttpApplicationService(
+      {} as never,
+      new CachedCatalogueListService(memoryCache(), 20),
+      {} as never,
+      {} as never,
+      { getByIdForPublicCatalog: vi.fn(async () => sale) } as never,
+      { getPublicSessionStatus: vi.fn(async () => room) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+  }
+
+  it("names the on-block lot for a sale the public catalogue shows", async () => {
+    const res = await statusHttp({ id: "s1", status: "active" }).getSaleroomStatus({
+      saleId: "s1",
+    });
+    expect((res.body as { data: typeof room }).data.currentLot?.title).toBe("A bronze");
+  });
+
+  it("leaves the lot unnamed for a test sale", async () => {
+    const res = await statusHttp({ id: "s1", status: "active", isTest: true }).getSaleroomStatus({
+      saleId: "s1",
+    });
+    const data = (res.body as { data: { currentLot: unknown; status: string } }).data;
+    expect(data.currentLot).toBeNull();
+    expect(data.status).toBe("live");
   });
 });

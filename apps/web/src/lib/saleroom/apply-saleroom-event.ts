@@ -30,6 +30,15 @@ export function isOutcomeForCurrentLot(
   return event.lotId === currentLotId;
 }
 
+/** The named lot is kept only while it is still the one on the block; events carry ids only. */
+function withBlockLot(
+  prev: PublicSaleroomSessionStatus,
+  currentLotId: string | null,
+): PublicSaleroomSessionStatus {
+  const { currentLot, ...rest } = prev;
+  return currentLotId !== null && currentLot?.id === currentLotId ? { ...rest, currentLot } : rest;
+}
+
 export function applySaleroomEvent(
   prev: PublicSaleroomSessionStatus,
   event: SaleroomRealtimePayload,
@@ -55,20 +64,26 @@ export function applySaleroomEvent(
       };
     case "closed":
       return { status: "ended", currentLotId: null, nextLotId: null };
-    case "advanced_to_lot":
+    case "advanced_to_lot": {
+      const currentLotId = event.lotId ?? null;
       return {
-        ...prev,
+        ...withBlockLot(prev, currentLotId),
         status: prev.status === "none" ? "live" : prev.status,
-        currentLotId: event.lotId ?? null,
+        currentLotId,
         nextLotId: applyNextLotId(prev, event) ?? null,
       };
+    }
     case "hammer":
-    case "no_sale":
+    case "no_sale": {
+      const currentLotId = isOutcomeForCurrentLot(prev.currentLotId, event)
+        ? null
+        : prev.currentLotId;
       return {
-        ...prev,
-        currentLotId: isOutcomeForCurrentLot(prev.currentLotId, event) ? null : prev.currentLotId,
+        ...withBlockLot(prev, currentLotId),
+        currentLotId,
         nextLotId: applyNextLotId(prev, event) ?? null,
       };
+    }
     default:
       return prev;
   }

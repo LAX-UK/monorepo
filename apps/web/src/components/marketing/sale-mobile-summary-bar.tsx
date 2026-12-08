@@ -15,6 +15,7 @@ import {
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import type { SalePrimaryViewerAction } from "@/lib/sale/sale-primary-viewer-action";
 import { useActiveSaleCountdownEndIso } from "@/lib/sale/use-active-sale-countdown-end-iso";
+import { formatOpenLotsLabel } from "@/lib/saleroom/open-lots-label";
 import {
   type SaleroomLotRef,
   resolveSaleroomMobileSummaryBarMode,
@@ -55,7 +56,7 @@ type Props = {
   status: "draft" | "scheduled" | "active" | "ended" | "cancelled" | "voided";
   saleTitle: string;
   deliveryMode?: SaleDeliveryMode;
-  /** Optional live lots count — when present and live, surfaces a "{n} lots active" caption. */
+  /** Optional live lots count — when present and live, surfaces a "{n} open lots" caption. */
   liveLotsCount?: number;
   /** External directions URL for onsite sales. */
   directionsUrl?: string | null;
@@ -231,7 +232,9 @@ export function SaleMobileSummaryBar({
             Saleroom live · {saleroomMode.progressLabel}
           </p>
         ) : !isUpcoming && !noLaxClock && typeof liveLotsCount === "number" && liveLotsCount > 0 ? (
-          <p className="m-0 text-lax-13 leading-5 text-lax-muted">{liveLotsCount} lots active</p>
+          <p className="m-0 text-lax-13 leading-5 text-lax-muted">
+            {formatOpenLotsLabel(liveLotsCount)}
+          </p>
         ) : null}
       </div>
       {renderCta()}

@@ -101,7 +101,7 @@ function mountSales(user: Viewer) {
     ) => listSaleLotsPageForPublicApi(deps, ...args),
   } as unknown as ISaleService;
   const saleReadHttp = new CatalogSaleReadHttpApplicationService(
-    {} as never,
+    { withRoomSession: async (row: unknown) => row } as never,
     {} as never,
     {} as never,
     {} as never,

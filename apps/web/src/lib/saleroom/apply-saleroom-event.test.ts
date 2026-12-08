@@ -43,6 +43,28 @@ describe("applySaleroomEvent", () => {
     });
   });
 
+  it("drops the named lot when the room advances to a lot not on the current page", () => {
+    const next = applySaleroomEvent(
+      {
+        status: "live",
+        currentLotId: "lot-1",
+        currentLot: { id: "lot-1", lotNumber: 1, title: "First" },
+      },
+      event("advanced_to_lot", { lotId: "lot-250" }),
+    );
+    expect(next.currentLotId).toBe("lot-250");
+    expect(next.currentLot).toBeUndefined();
+  });
+
+  it("keeps the named lot when the advance names the lot already on the block", () => {
+    const currentLot = { id: "lot-1", lotNumber: 1, title: "First" };
+    const next = applySaleroomEvent(
+      { status: "live", currentLotId: "lot-1", currentLot },
+      event("advanced_to_lot", { lotId: "lot-1" }),
+    );
+    expect(next.currentLot).toEqual(currentLot);
+  });
+
   it("clears nextLotId on closed", () => {
     expect(
       applySaleroomEvent(
