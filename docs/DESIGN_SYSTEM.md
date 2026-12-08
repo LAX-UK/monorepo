@@ -63,6 +63,15 @@ LAX products share identity, branding, and ecosystem contracts; each product kee
 | Missing catalogue media | `@auction/ui` `MediaPlaceholder` (diagonal hatch) via `@auction/marketing-ui` `MediaImage` / Shop wrappers |
 | Entity status chips | `@auction/ui` kit `StatusBadge` (LAX Bid, LAX Account; `DotStatusPill` stays for Shop and lax.art) + semantic tokens (`success`, `info`, `warning`, `danger`, `live-red`); registries emit **tones**, not ad hoc Tailwind colours |
 
+**Image placeholders (every product).** The hatch (`MediaPlaceholder`) is the one look for a picture that is missing or cannot load; its styling is never changed per surface.
+
+- A picture that fails to load looks like that surface with no picture at all, never the browser's broken-image icon. `useImageFailed` (`@auction/ui/hooks/use-image-failed`) catches the failure on a plain `<img>`, including one that failed before hydration; `MediaImage` (`next/image`) already does. `ResponsiveImg` takes `whenFailed`: `placeholder` (default) or `hide`, for a surface that stands on its plain background without a picture.
+- The short label shows only when the frame is 120px wide or more (a container query, no script). Narrower frames show the hatch alone, and the label is still read to assistive tech. Labels come from one list, `PLACEHOLDER_LABELS`: "Lot artwork" on Bid, "Artwork" on Shop and lax.art, "Auction cover" for covers.
+- Never put initials or a name in `label`. An artist without a portrait gets `monogram` (initials on the hatch, in a circle for a round frame, `ArtistAvatarFrame` for rows and summaries). Shop artist cards stay plain initials.
+- People (`LaxAvatar`, `PersonAvatar`, `StaffAvatar`, organisations) show initials, never the hatch; a photo that fails falls back to them.
+- Staff lists and records (`CellThumbnail`, `RecordThumbnail`, `RecordImage`, `ImageGallery`, all on `StaffPicture`) show the hatch with no label in their existing box.
+- No size prop: the frame decides the size.
+
 **Explicit non-goals:** one shared header across Bid and Shop; importing `apps/web` into Shop (see `scripts/check-layers.mjs`). Bid migration onto `@auction/marketing-ui` is deferred; Shop adopts the package first.
 
 New products (e.g. Artist Growth) add a row to `@auction/lax-ecosystem` product directory and their own Figma-owned layout—they do not fork Bid or Shop repos.

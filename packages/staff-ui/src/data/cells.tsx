@@ -2,8 +2,9 @@
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/components/tooltip";
 import type { LinkComponent } from "@auction/ui/lax";
-import { Cog, ImageOff } from "lucide-react";
+import { Cog } from "lucide-react";
 import type * as React from "react";
+import { StaffPicture } from "../display/staff-picture.js";
 import { cn } from "../lib/cn.js";
 import {
   formatStaffDate,
@@ -40,30 +41,21 @@ export function isEmptyCellValue(value: React.ReactNode): boolean {
 }
 
 /**
- * A record's picture at row size: 32px, radius xs, with a hairline. A record with no picture yet
- * shows a dashed placeholder, so the column still lines up and the gap is visible.
+ * A record's picture at row size: 32px, radius xs, with a hairline. A record with no picture yet,
+ * or one that cannot load, shows the shared hatch with no label in the same box, so the column
+ * still lines up and the gap is visible. `label` is what assistive tech hears for the hatch, exactly as given.
  */
 export function CellThumbnail({ src, label }: { src: string | null; label?: string }) {
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt=""
-        width={32}
-        height={32}
-        loading="lazy"
-        className="size-8 shrink-0 rounded-staff-xs border border-staff-line bg-staff-sunken object-cover"
-      />
-    );
-  }
   return (
-    <span
-      role="img"
-      aria-label={label ?? "No picture yet"}
-      className="flex size-8 shrink-0 items-center justify-center rounded-staff-xs border border-dashed border-staff-line-strong text-staff-subtle [&_svg]:size-3.5"
-    >
-      <ImageOff aria-hidden />
-    </span>
+    <StaffPicture
+      src={src}
+      alt=""
+      missingName={label ?? "No picture yet"}
+      width={32}
+      height={32}
+      className="size-8 shrink-0 rounded-staff-xs border border-staff-line bg-staff-sunken"
+      imgClassName="object-cover"
+    />
   );
 }
 

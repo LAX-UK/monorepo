@@ -20,9 +20,10 @@ describe("MarketingFollowRow", () => {
     expect(screen.getByRole("button", { name: "Following" })).toBeInTheDocument();
   });
 
-  it("falls back to initials and omits an empty caption", () => {
+  it("falls back to initials on the hatch and omits an empty caption", () => {
     const { container } = render(<MarketingFollowRow name="Ada Lane" href="/a" />);
     expect(screen.getByText("AL")).toBeInTheDocument();
+    expect(container.querySelector("pattern")).toBeTruthy();
     expect(container.querySelector("p")).toBeNull();
   });
 

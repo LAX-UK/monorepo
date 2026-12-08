@@ -207,6 +207,15 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   see it yet, filled = they can, tick = sold). The words come from the artwork register contract;
   the kit only draws the chip and facts it is given. `SourcedField` and `SourceMark` show a value
   another system owns ("From Zoho"): read-only, full contrast, changed at its source.
+- **Pictures**: `CellThumbnail` (32px, in a list row, or through `PrimaryCell thumbnail`),
+  `RecordThumbnail` (56px, beside a title), `RecordImage` (4:3 in a panel) and `ImageGallery`
+  (square tiles and a viewer) are all built on `StaffPicture`, which keeps one rule: a record with
+  no picture (`src: null`) and a picture that cannot load, including one that failed before the
+  page hydrated, show the same shared hatch (`MediaPlaceholder`) with no label, in the same box,
+  never a crossed-out icon, an empty box or the browser's broken-image glyph. Staff frames carry
+  no label, so `title` or `alt` is what assistive tech hears. Pass `src: null`, not `""`. The
+  hatch's look belongs to `MediaPlaceholder`; do not restyle it here. People are the exception:
+  `StaffAvatar` shows initials.
 - **Panels**: `DetailPanel` (side sheet, full screen below 640px with the footer in view; asks
   before closing over unsaved changes; `queue` and `fullPage` for work queues), `useQueuePanel`,
   `StaffDialog`,

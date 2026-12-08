@@ -1,14 +1,15 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 import { cn } from "../lib/cn.js";
 import { StaffDialog } from "../panels/staff-dialog.js";
 import { StaffButton } from "../primitives/button.js";
+import { StaffPicture } from "./staff-picture.js";
 
 export type ImageGalleryItem = {
   id: string;
-  /** Null when the image cannot be shown; the tile says so instead of breaking. */
+  /** Null when there is no image; the tile shows the hatch, as it does when the file cannot load. */
   src: string | null;
   /** Names the picture for screen readers, usually the work's title. */
   alt: string;
@@ -20,17 +21,35 @@ export type ImageGalleryItem = {
   badge?: string;
 };
 
-function Picture({ item, className }: { item: ImageGalleryItem; className: string }) {
-  if (!item.src) {
-    return (
-      <span className={cn("flex items-center justify-center text-staff-subtle", className)}>
-        <ImageOff aria-hidden className="size-6" />
-        <span className="sr-only">Image not available</span>
-      </span>
-    );
-  }
+/**
+ * The tile fills its square with the hatch, no label; the viewer, which has no fixed height, gives
+ * the hatch a 4:3 frame. A loaded picture is letterboxed on the sunken fill as before.
+ */
+function Picture({
+  item,
+  viewer,
+  frameClassName,
+  missingClassName,
+  imgClassName,
+}: {
+  item: ImageGalleryItem;
+  /** The large picture in the viewer: loaded at once, and its gap is read out. */
+  viewer?: boolean;
+  frameClassName: string;
+  missingClassName?: string;
+  imgClassName: string;
+}) {
   return (
-    <img src={item.src} alt={item.alt} loading="lazy" className={cn("object-contain", className)} />
+    <StaffPicture
+      src={item.src}
+      alt={item.alt}
+      // A tile's button already names the work; the viewer's picture is the only thing to hear.
+      decorative={!viewer}
+      {...(viewer ? { missingName: "No picture yet", loading: "eager" as const } : {})}
+      className={frameClassName}
+      imgClassName={imgClassName}
+      {...(missingClassName ? { missingClassName } : {})}
+    />
   );
 }
 
@@ -87,7 +106,11 @@ export function ImageGallery({
               aria-label={`View ${item.title}, ${index + 1} of ${total}`}
             >
               <span className="relative block aspect-square w-full overflow-hidden rounded-staff-md border border-staff-line bg-staff-sunken transition-[border-color] duration-150 group-hover:border-staff-line-hover">
-                <Picture item={item} className="absolute inset-0 size-full p-2" />
+                <Picture
+                  item={item}
+                  frameClassName="absolute inset-0 size-full"
+                  imgClassName="object-contain p-2"
+                />
                 {item.badge ? (
                   <span className="absolute top-2 left-2 rounded-staff-xs border border-staff-line bg-staff-raised px-1.5 py-0.5 text-staff-xs font-medium text-staff-fg">
                     {item.badge}
@@ -147,7 +170,13 @@ export function ImageGallery({
       >
         {current ? (
           <div className="flex items-center justify-center rounded-staff-md bg-staff-sunken">
-            <Picture item={current} className="max-h-[65dvh] w-full" />
+            <Picture
+              viewer
+              item={current}
+              frameClassName="w-full"
+              missingClassName="aspect-[4/3] max-h-[65dvh]"
+              imgClassName="max-h-[65dvh] object-contain"
+            />
           </div>
         ) : null}
       </StaffDialog>

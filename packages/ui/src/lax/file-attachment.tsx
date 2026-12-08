@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, FileText, ImageIcon } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useImageFailed } from "../hooks/use-image-failed.js";
 import { cn } from "../lib/utils.js";
 
 export type FileAttachmentProps = {
@@ -38,11 +38,7 @@ export function FileAttachment({
 }: FileAttachmentProps) {
   const Icon = kind === "pdf" ? FileText : ImageIcon;
   // A preview that cannot load falls back to the icon rather than a broken image.
-  const [previewFailed, setPreviewFailed] = useState(false);
-  // A preview that failed before the page hydrated never fires onError again: check it on mount.
-  const checkPreview = useCallback((img: HTMLImageElement | null) => {
-    if (img?.complete && img.naturalWidth === 0) setPreviewFailed(true);
-  }, []);
+  const preview = useImageFailed(thumbnailUrl);
   const meta = [TYPE_WORD[kind], size, note].filter(Boolean).join(" · ");
   return (
     <div
@@ -55,13 +51,13 @@ export function FileAttachment({
         aria-hidden
         className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lax-control bg-lax-sunken text-lax-muted"
       >
-        {kind === "image" && thumbnailUrl && !previewFailed ? (
+        {kind === "image" && thumbnailUrl && !preview.failed ? (
           <img
-            ref={checkPreview}
+            ref={preview.ref}
             src={thumbnailUrl}
             alt=""
             className="size-full object-cover"
-            onError={() => setPreviewFailed(true)}
+            onError={preview.onError}
           />
         ) : (
           <Icon className="size-4" strokeWidth={1.75} />

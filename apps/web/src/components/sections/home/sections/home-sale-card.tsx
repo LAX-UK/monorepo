@@ -47,6 +47,8 @@ function Picture({
       srcSet={bidCardSrcSet(image.src)}
       sizes={PICTURE_SIZES[variant]}
       alt=""
+      // A cover that cannot load leaves the card on its plain surface, as a sale with no cover does.
+      whenFailed="hide"
       loading="lazy"
       decoding="async"
       className={cn("absolute inset-0 size-full object-cover", className)}

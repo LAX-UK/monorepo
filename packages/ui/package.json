@@ -451,6 +451,14 @@
       "types": "./dist/components/ui/toc-nav.d.ts",
       "default": "./dist/components/ui/toc-nav.js"
     },
+    "./hooks/use-image-failed": {
+      "types": "./dist/hooks/use-image-failed.d.ts",
+      "default": "./dist/hooks/use-image-failed.js"
+    },
+    "./components/media-placeholder-labels": {
+      "types": "./dist/components/ui/media-placeholder-labels.d.ts",
+      "default": "./dist/components/ui/media-placeholder-labels.js"
+    },
     "./hooks/use-focus-on-mount": {
       "types": "./dist/hooks/use-focus-on-mount.d.ts",
       "default": "./dist/hooks/use-focus-on-mount.js"
