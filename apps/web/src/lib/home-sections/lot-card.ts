@@ -5,6 +5,7 @@ import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotOutcomeFields } from "@/lib/lot/lot-outcome";
 import { lotPath } from "@/lib/seo/url";
+import { LONDON_TIME_ZONE } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
 import type { Lot, Sale, WithSaleZone } from "@auction/types";
 
@@ -21,7 +22,11 @@ export function homeLotCard(
   now: Date,
   treatments: LotMediaTreatmentIndex = {},
 ): HomeLotCard {
-  const label = hangLabelModel(lot, { sale, now });
+  const label = hangLabelModel(lot, {
+    sale,
+    timeZone: lot.timeZone ?? LONDON_TIME_ZONE,
+    now,
+  });
   return {
     id: lot.id,
     href: lotPath(lot),

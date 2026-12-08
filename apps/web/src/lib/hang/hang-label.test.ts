@@ -4,7 +4,7 @@ import { hangLabelModel, soldPriceWithPremium } from "./hang-label";
 import { formatHangMoney } from "./hang-money";
 
 const NOW = new Date("2026-11-01T12:00:00.000Z");
-const ctx = { sale: hangSale(), now: NOW };
+const ctx = { sale: hangSale(), timeZone: hangSale().timeZone, now: NOW };
 
 describe("formatHangMoney", () => {
   it("drops pennies that are not there, and keeps those that are", () => {
@@ -83,10 +83,22 @@ describe("hangLabelModel", () => {
     expect(model.notes).toEqual(["Closes Fri 20 Nov, 21:00 GMT"]);
   });
 
+  it("writes when an upcoming lot opens in the same style and the sale's zone as a close", () => {
+    const sale = { ...hangSale(), timeZone: "America/New_York" };
+    const lot = hangLot({
+      status: "scheduled",
+      startTime: new Date("2026-11-20T21:00:00.000Z"),
+      endTime: new Date("2026-11-21T21:00:00.000Z"),
+    });
+    const opens = hangLabelModel(lot, { sale, timeZone: sale.timeZone, now: NOW }).notes[0];
+    expect(opens).toBe("Opens Fri 20 Nov, 16:00 EST");
+  });
+
   it("tells the date in the sale's own time zone", () => {
     const sale = { ...hangSale(), timeZone: "America/New_York" };
     const model = hangLabelModel(hangLot({ endTime: new Date("2026-11-20T21:00:00.000Z") }), {
       sale,
+      timeZone: sale.timeZone,
       now: NOW,
     });
     expect(model.notes).toEqual(["Closes Fri 20 Nov, 16:00 EST"]);

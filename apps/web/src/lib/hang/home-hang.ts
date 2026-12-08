@@ -105,7 +105,12 @@ export function toWork(
 ): HomeHangWork | null {
   const photo = hangLotPhoto(lot);
   if (!photo) return null;
-  const label = hangLabelModel(lot, { sale, now, shownFramed: photo.shownFramed });
+  const label = hangLabelModel(lot, {
+    sale,
+    timeZone: sale.timeZone,
+    now,
+    shownFramed: photo.shownFramed,
+  });
   return { lotId: lot.id, href: lotPath(lot), photo, label: { ...label, ...override } };
 }
 
