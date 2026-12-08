@@ -28,9 +28,7 @@ export function AppRouteError({
   const resolvedTitle = sessionUnavailable ? "We couldn’t confirm your session" : title;
   const description = sessionUnavailable
     ? "Your sign-in is still saved. Try again in a moment."
-    : process.env.NODE_ENV === "development"
-      ? error.message
-      : descriptionOverride;
+    : (descriptionOverride ?? (process.env.NODE_ENV === "development" ? error.message : undefined));
 
   return (
     <RouteErrorState
