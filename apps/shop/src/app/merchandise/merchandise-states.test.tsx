@@ -2,6 +2,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+
 import MerchandiseLoading from "./(index)/loading";
 import MerchandiseError from "./error";
 
@@ -20,21 +22,21 @@ afterEach(cleanup);
 describe("merchandise error", () => {
   it("is the catalogue error state, with Try again and a way back to the shop", () => {
     const reset = vi.fn();
-    render(<MerchandiseError reset={reset} />);
+    render(<MerchandiseError error={new Error("boom")} reset={reset} />);
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { level: 1, name: "Merchandise isn’t available right now" }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reset).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("link", { name: "Browse artworks" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to the LAX Shop home page" })).toHaveAttribute(
       "href",
-      "/artworks",
+      "/",
     );
   });
 
   it("has no axe violations", async () => {
-    const { container } = render(<MerchandiseError reset={vi.fn()} />);
+    const { container } = render(<MerchandiseError error={new Error("boom")} reset={vi.fn()} />);
     expect(await axeViolations(container)).toEqual([]);
   });
 });
