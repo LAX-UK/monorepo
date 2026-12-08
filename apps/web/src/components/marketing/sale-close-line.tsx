@@ -1,19 +1,14 @@
 "use client";
 
-import { countdownToneClass } from "@/lib/presenters/countdown-tone";
 import type { SaleCloseView } from "@/lib/time/sale-close";
 import { useSaleCloseLine } from "@auction/marketing-ui/cover/use-sale-close-line";
-import { cn } from "@auction/ui/lib/utils";
-import { Clock, Gavel } from "lucide-react";
-
-const ICONS = { clock: Clock, room: Gavel } as const;
+import { SaleCloseLineView } from "./sale-close-line-view";
 
 /**
  * A sale's close line, kept current with the shared clock: days and hours, then minutes and
- * seconds in the final hour, where it takes the urgent tone of a lot card. It starts from the
- * text the server drew, so hydration matches, and tells the same state the server would. The
- * icon is the clock, or the room while the sale runs there. The words carry the meaning; the
- * tone only adds to them.
+ * seconds in the final hour. It starts from the text the server drew, so hydration matches, and
+ * tells the same state the server would. The icon is the clock, or the room while the sale runs
+ * there.
  */
 export function SaleCloseLine({
   close,
@@ -25,26 +20,13 @@ export function SaleCloseLine({
   showIcon?: boolean;
 }) {
   const line = useSaleCloseLine(close.spec, close.text);
-  const text = line?.text ?? close.text;
-  const icon = line?.icon ?? close.icon;
-  const urgent = line?.urgent === true;
-  const Icon = ICONS[icon];
-
   return (
-    <span
-      className={cn(
-        "inline-flex min-w-0 items-center gap-1.5 tabular-nums",
-        urgent && line ? cn("font-medium", countdownToneClass(line.tone)) : null,
-        className,
-      )}
-      data-urgent={urgent ? "true" : undefined}
-    >
-      {showIcon ? (
-        <Icon aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.75} />
-      ) : null}
-      <span className="truncate" suppressHydrationWarning>
-        {text}
-      </span>
-    </span>
+    <SaleCloseLineView
+      text={line?.text ?? close.text}
+      icon={line?.icon ?? close.icon}
+      urgent={line?.urgent ? line : null}
+      className={className}
+      showIcon={showIcon}
+    />
   );
 }

@@ -28,6 +28,7 @@ function fakeReaders() {
           title: "Modern British",
           startsAt: new Date("2027-01-20T10:00:00Z"),
           endsAt: new Date("2027-01-27T10:00:00Z"),
+          timeZone: "Europe/London",
           live: false,
           images: [],
           currency: "GBP",

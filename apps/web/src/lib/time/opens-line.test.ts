@@ -79,8 +79,8 @@ describe("closingChipText", () => {
   });
 
   it("tells the date past 7 days", () => {
-    expect(text(7 * 24 * H + H)).toBe("Closes Mon 16 Nov");
-    expect(text(9 * 24 * H)).toBe("Closes Mon 16 Nov");
+    expect(text(7 * 24 * H + H)).toBe("Lots close from Mon 16 Nov");
+    expect(text(9 * 24 * H)).toBe("Lots close from Mon 16 Nov");
   });
 
   it("shows seconds only in the final hour", () => {

@@ -2,7 +2,6 @@ import { CLIENT_ROUTES, teamHref } from "@/lib/navigation/client-routes";
 import { organisationFirstRunCopy } from "@/lib/presenters/organisation-state/organisation-state-copy";
 import { opensLine } from "@/lib/time/opens-line";
 import { formatDateInline, formatKpiMoney, formatMoney } from "@/lib/ui/format";
-import { LONDON_TIME_ZONE } from "@auction/datetime";
 import {
   CONSIGNMENT_PROGRESS_STAGES,
   type DashboardTile,
@@ -235,14 +234,14 @@ function saleTiming(
     const close = saleCloseLine({
       firstCloseAt: sale.endsAt,
       now,
-      zone: LONDON_TIME_ZONE,
+      zone: sale.timeZone,
       deliveryMode: "online",
       inRoomNow: false,
       external: false,
     });
     return { timing: close?.text ?? "", dateTime: sale.endsAt.toISOString() };
   }
-  const { label, value } = opensLine(sale.startsAt, now);
+  const { label, value } = opensLine(sale.startsAt, now, "Opens", sale.timeZone);
   return { timing: `${label} ${value}`, dateTime: sale.startsAt.toISOString() };
 }
 

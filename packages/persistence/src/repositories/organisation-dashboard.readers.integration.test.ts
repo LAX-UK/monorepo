@@ -342,6 +342,7 @@ describe.skipIf(!HAS_DB)("organisation dashboard read models (integration)", () 
           title: "Modern British",
           startsAt: new Date("2026-11-20T10:00:00Z"),
           endsAt: new Date("2026-11-21T18:00:00Z"),
+          timeZone: "Europe/London",
           live: false,
           // One image per work: the first photograph of each.
           images: ["https://img.test/b-1.jpg"],
@@ -356,6 +357,7 @@ describe.skipIf(!HAS_DB)("organisation dashboard read models (integration)", () 
           title: "Modern British",
           startsAt: new Date("2026-11-20T10:00:00Z"),
           endsAt: new Date("2026-11-21T18:00:00Z"),
+          timeZone: "Europe/London",
           live: false,
           images: ["https://img.test/a-1.jpg"],
           currency: "GBP",

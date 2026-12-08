@@ -259,7 +259,7 @@ function lotPanelCopy(
     label: `Live on ${LAX_AUCTIONS}`,
     title: null,
     detail: null,
-    text: `Closes from ${formatAtgMoment(sale.endTime, now)}. The current bid and exact closing time are on ${LAX_AUCTIONS}.`,
+    text: `Lots close from ${formatAtgMoment(sale.endTime, now)}. The current bid and exact closing time are on ${LAX_AUCTIONS}.`,
     button: `Bid on ${LAX_AUCTIONS}`,
     ariaLabel: BIDDING_ARIA,
     emphasis: "primary",

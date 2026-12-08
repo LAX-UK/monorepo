@@ -66,6 +66,8 @@ export type SaleHeroVM = {
   /** Masked registered bidder count when API provides it. */
   registeredBidderCount?: number;
   deliveryMode: Sale["deliveryMode"];
+  /** The sale's saleroom session is live or paused. */
+  inRoomNow?: boolean;
 };
 
 export type SaleLotCardVM = {

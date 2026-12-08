@@ -17,6 +17,7 @@ const FIGURES: DashboardFigures = {
       title: "Modern British",
       startsAt: new Date("2026-11-20T10:00:00Z"),
       endsAt: new Date("2026-11-27T10:00:00Z"),
+      timeZone: "Europe/London",
       live: false,
       works: 2,
       images: ["https://img.test/a.jpg"],

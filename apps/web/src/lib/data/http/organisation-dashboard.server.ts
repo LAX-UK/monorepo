@@ -2,6 +2,7 @@ import "server-only";
 
 import { authedServerFetch } from "@/lib/data/http/authed-fetch.server";
 import { X_LEGAL_ENTITY_ID_HEADER } from "@/lib/legal-entity/client-acting-context";
+import { LONDON_TIME_ZONE } from "@auction/datetime";
 import type { DashboardFigures } from "@auction/domain";
 import { z } from "zod";
 
@@ -27,6 +28,7 @@ const figuresSchema = z.object({
         title: z.string(),
         startsAt: date,
         endsAt: date,
+        timeZone: z.string().default(LONDON_TIME_ZONE),
         live: z.boolean(),
         works: z.number(),
         images: z.array(z.string()),

@@ -194,6 +194,7 @@ export function mapSaleToHeroVM(
       ? { registeredBidderCount: opts.registeredBidderCount }
       : {}),
     deliveryMode: sale.deliveryMode,
+    ...(sale.inRoomNow ? { inRoomNow: true } : {}),
   };
 }
 

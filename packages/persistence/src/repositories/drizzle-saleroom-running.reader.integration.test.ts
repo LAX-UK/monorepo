@@ -12,10 +12,12 @@ const ids = {
   paused: id(10),
   live: id(11),
   noRoom: id(12),
+  pending: id(13),
+  ended: id(14),
 } as const;
 
 describe.skipIf(!HAS_DB)("DrizzleSaleroomRunningReader (integration)", () => {
-  it("finds the sales whose room is live or paused, in one read", async () => {
+  it("finds the sales whose room is live or paused, not one pending, ended or absent, in one read", async () => {
     const databaseUrl = process.env.DATABASE_URL;
     if (!databaseUrl) throw new Error("DATABASE_URL required");
     const db = createDb(databaseUrl);
@@ -45,7 +47,7 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomRunningReader (integration)", () => {
           updatedAt: t,
         });
         await tx.insert(sale).values(
-          [ids.paused, ids.live, ids.noRoom].map((saleId) => ({
+          [ids.paused, ids.live, ids.noRoom, ids.pending, ids.ended].map((saleId) => ({
             id: saleId,
             title: "Sale",
             startTime: start,
@@ -56,12 +58,20 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomRunningReader (integration)", () => {
         await tx.insert(saleroomSession).values([
           { saleId: ids.paused, status: "paused" },
           { saleId: ids.live, status: "live" },
+          { saleId: ids.pending, status: "pending" },
+          { saleId: ids.ended, status: "ended" },
         ]);
 
         const reader = new DrizzleSaleroomRunningReader(tx as unknown as Database);
-        expect(await reader.findRunningSaleIds([ids.paused, ids.live, ids.noRoom])).toEqual(
-          new Set([ids.paused, ids.live]),
-        );
+        expect(
+          await reader.findRunningSaleIds([
+            ids.paused,
+            ids.live,
+            ids.noRoom,
+            ids.pending,
+            ids.ended,
+          ]),
+        ).toEqual(new Set([ids.paused, ids.live]));
         expect(await reader.findRunningSaleIds([])).toEqual(new Set());
         throw rollback;
       });
