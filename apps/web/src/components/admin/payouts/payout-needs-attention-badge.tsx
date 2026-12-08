@@ -21,7 +21,9 @@ export function PayoutNeedsAttentionBadge({
         Needs attention
         {since && !showSince ? <span className="sr-only"> since {since}</span> : null}
       </StatusBadge>
-      {since && showSince ? <span className="text-xs text-staff-muted">since {since}</span> : null}
+      {since && showSince ? (
+        <span className="basis-full text-xs text-staff-muted">since {since}</span>
+      ) : null}
     </>
   );
 }
