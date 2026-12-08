@@ -160,6 +160,7 @@ async function seed(tx: Database) {
       id: SALE_UPCOMING,
       title: "Modern British",
       status: "scheduled",
+      deliveryMode: "online",
       startTime: new Date("2026-11-20T10:00:00Z"),
       endTime: new Date("2026-11-21T18:00:00Z"),
       createdByLegalEntityId: ORG,
