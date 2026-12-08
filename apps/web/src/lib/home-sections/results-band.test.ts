@@ -43,7 +43,7 @@ const band = (rows: SaleListRow[]) =>
   buildResultsBand({ rows, subtitle: "Prices include buyer’s premium", now });
 
 describe("buildResultsBand", () => {
-  it("shows at most three sales, in the order given (newest first)", () => {
+  it("shows only the most recent sale, whatever order the rows come in", () => {
     const rows = ["a", "b", "c", "d"].map((id, i) =>
       row(
         id,
@@ -51,7 +51,8 @@ describe("buildResultsBand", () => {
         `2026-11-0${9 - i}T20:00:00.000Z`,
       ),
     );
-    expect(band(rows)?.rows.map((r) => r.id)).toEqual(["a", "b", "c"]);
+    expect(band(rows)?.rows.map((r) => r.id)).toEqual(["a"]);
+    expect(band([...rows].reverse())?.rows.map((r) => r.id)).toEqual(["a"]);
   });
 
   it("leaves out pending and nothing-sold sales, and is hidden when none qualify", () => {

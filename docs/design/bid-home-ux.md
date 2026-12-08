@@ -24,7 +24,7 @@ These come from earlier owner decisions and every PR keeps them:
 | Live now / hang | Tabs for 2–3 live sales, or the hang (up to 12 works) | Each work | Keep |
 | Coming up (`home-sale-card.tsx`) | 1 sale is a feature card, 2–3 sales a row. Each has a 3:2 cover, date, title, meta, the action (Preview, View sale or Consign a work) and Remind me | Title text and the action only | H1, H2, H6 |
 | Lot rails | `HomeLotGrid` / `MarketingWorkCard`, 4–8 lots in the one frame | Picture (a hidden duplicate link) and title | H3 |
-| Recent results | Up to 3 sale result rows (see below) | Whole row, and each top-lot tile | Rows replace the figures strip and lot cards |
+| Recent results | One sale result row: the latest (see below) | Whole row, and each top-lot tile | Rows replace the figures strip and lot cards |
 | Departments | Up to 12 tiles. The staff image first, then the latest sold lot. Departments with open lots come first | Picture (hidden duplicate) and name | H3, H8 |
 | Artists | Up to 4, portrait first | Picture and name | H3, H9 |
 | Selling, Alerts, Press | As approved | Buttons and headline | Keep; press gets H3 |
@@ -64,8 +64,9 @@ Evidence: Heydon Pickering (Inclusive Components, "Cards") and Adrian Roselli ("
 
 ### Recent results rows
 
-Up to 3 sales that ended within the last 90 days (`recentResultsDays`), final results with at least
-one lot sold, newest first. A sale with pending results or nothing sold is left out; if none
+The most recent sale that ended within the last 90 days (`recentResultsDays`), with final results
+and at least one lot sold. One row keeps the home page light; every other sale is on Results
+through "All results". A sale with pending results or nothing sold is left out; if none
 qualify the section is hidden. Between seasons the window is the full twelve months and the
 subtitle is "The last twelve months at LAX Bid"; otherwise the subtitle is "Prices include buyer's
 premium". Heading "Recent results", link "All results".
