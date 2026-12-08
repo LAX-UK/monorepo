@@ -77,4 +77,11 @@ describe("HomeLotsSection", () => {
     const sizes = new Set([...container.querySelectorAll("img")].map((img) => img.dataset.sizes));
     expect([...sizes]).toEqual(["(max-width: 1023px) 50vw, 25vw"]);
   });
+
+  it("draws no link or button when the section has none", () => {
+    const { seeAll: _seeAll, ...withoutLink } = rail(4);
+    render(<HomeLotsSection id="home-highlights" rail={withoutLink} watch={watch} />);
+    expect(screen.queryByRole("link", { name: /All live lots/ })).toBeNull();
+    expect(screen.getAllByRole("link", { name: /Lot title/ })).toHaveLength(4);
+  });
 });

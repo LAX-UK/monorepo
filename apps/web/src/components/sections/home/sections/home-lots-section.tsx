@@ -1,6 +1,6 @@
 import { MarketingSection } from "@/components/marketing/marketing-section";
 import { HomeLotGrid, type HomeLotWatch } from "@/components/sections/home/sections/home-lot-grid";
-import type { HomeLotRail } from "@/lib/home-sections/types";
+import type { HomeLotPool } from "@/lib/home-sections/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import Link from "next/link";
 
@@ -13,7 +13,7 @@ const LOTS_SIZES = "(max-width: 1023px) 50vw, 25vw";
 
 /**
  * The lots section: lots drawn from several sales, as the one lot card with the sale named under
- * it. The link to all lots sits beside the heading on a desktop and under the cards below it.
+ * it. When there is a link to more lots it sits beside the heading on a desktop and under the cards below it.
  */
 export function HomeLotsSection({
   id,
@@ -21,7 +21,7 @@ export function HomeLotsSection({
   watch,
 }: {
   id: string;
-  rail: HomeLotRail;
+  rail: HomeLotPool;
   watch: HomeLotWatch;
 }) {
   return (
@@ -29,7 +29,7 @@ export function HomeLotsSection({
       id={id}
       heading={rail.heading}
       subtitle={rail.subtitle}
-      action={rail.seeAll}
+      {...(rail.seeAll ? { action: rail.seeAll } : {})}
       actionClassName="max-lg:hidden"
     >
       <HomeLotGrid
@@ -39,17 +39,19 @@ export function HomeLotsSection({
         className={LOTS_GRID_CLASS}
         sizes={LOTS_SIZES}
       />
-      <div className="mt-8 lg:hidden">
-        <ButtonLink
-          Link={Link}
-          href={rail.seeAll.href}
-          variant="secondary"
-          size="lg"
-          className="w-full"
-        >
-          {rail.seeAll.label}
-        </ButtonLink>
-      </div>
+      {rail.seeAll ? (
+        <div className="mt-8 lg:hidden">
+          <ButtonLink
+            Link={Link}
+            href={rail.seeAll.href}
+            variant="secondary"
+            size="lg"
+            className="w-full"
+          >
+            {rail.seeAll.label}
+          </ButtonLink>
+        </div>
+      ) : null}
     </MarketingSection>
   );
 }

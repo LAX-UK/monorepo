@@ -31,4 +31,13 @@ describe("homeLotCard", () => {
     expect(card.watchable).toBe(false);
     expect(card.line).toMatchObject({ label: "Bidding", value: "On LAX Auctions", external: true });
   });
+
+  it("never ticks a clock on a lot run on ATG", () => {
+    const card = homeLotCard(lot({ atgSaleState: "live", atgClosed: false }), null, {}, now);
+    expect(card.line).toMatchObject({ time: "none", startsAt: null, endsAt: null });
+  });
+
+  it("carries the in-room tag, so the card offers no web bid, as on the sale page", () => {
+    expect(homeLotCard(lot({ inRoomOnly: true }), null, {}, now).inRoomOnly).toBe(true);
+  });
 });
