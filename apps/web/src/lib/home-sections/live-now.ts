@@ -55,6 +55,30 @@ function biddingOf(sale: Sale): LiveCardBidding {
 }
 
 /**
+ * The live sales that get a card in the "Live now" row: at most three, soonest close first, only
+ * those that loaded. A sale that did not load has no card and takes no place in the cap.
+ */
+function liveCardIds(
+  state: Pick<HomeStateResult, "liveSaleIds">,
+  loaded: readonly HangSale[],
+): string[] {
+  if (state.liveSaleIds.length < 2) return [];
+  const loadedIds = new Set(loaded.map((entry) => entry.sale.id));
+  return liveCardSaleIds(state.liveSaleIds.filter((id) => loadedIds.has(id)));
+}
+
+/**
+ * Whether the page draws the "Live now" row. When it does, the "In this sale" hang is not drawn, so
+ * the hang must not hold lots back from the rest of the page.
+ */
+export function liveNowShows(
+  state: Pick<HomeStateResult, "liveSaleIds">,
+  loaded: readonly HangSale[],
+): boolean {
+  return liveCardIds(state, loaded).length >= 2;
+}
+
+/**
  * The "Live now" row for two or more live sales: a card per sale, soonest close first, at most
  * three, the sale on the cover included and not marked differently. With four or more live sales
  * the heading links to all of them. `null` when fewer than two cards can be drawn, so the page
@@ -66,10 +90,9 @@ export function buildLiveNow(
   now: Date,
   pool: LiveNowPool = {},
 ): LiveNowVM | null {
-  if (state.liveSaleIds.length < 2) return null;
+  if (!liveNowShows(state, loaded)) return null;
   const byId = new Map(loaded.map((entry) => [entry.sale.id, entry]));
-  // A sale that did not load has no card and takes no place: the cap counts drawable sales only.
-  const cardIds = liveCardSaleIds(state.liveSaleIds.filter((id) => byId.has(id)));
+  const cardIds = liveCardIds(state, loaded);
   const cards = cardIds.flatMap((id): HomeLiveCard[] => {
     const entry = byId.get(id);
     if (!entry) return [];

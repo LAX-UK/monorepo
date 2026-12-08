@@ -2,7 +2,7 @@ import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
 import type { HangSale } from "@/lib/hang/home-hang";
 import type { Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { buildLiveNow } from "./live-now";
+import { buildLiveNow, liveNowShows } from "./live-now";
 
 const NOW = new Date("2026-11-01T12:00:00.000Z");
 const DAY = 86_400_000;
@@ -175,5 +175,28 @@ describe("buildLiveNow", () => {
 
   it("is absent when fewer than two sales can be drawn", () => {
     expect(buildLiveNow({ liveSaleIds: ["a", "b"] }, [liveSale("a", DAY)], NOW)).toBeNull();
+  });
+});
+
+describe("liveNowShows", () => {
+  it("is true when two live sales loaded, so the hidden hang holds no lots back", () => {
+    const sales = [liveSale("a", DAY), liveSale("b", 2 * DAY)];
+    expect(liveNowShows({ liveSaleIds: ["a", "b"] }, sales)).toBe(true);
+  });
+
+  it("is false with one live sale, where the hang is drawn", () => {
+    expect(liveNowShows({ liveSaleIds: ["a"] }, [liveSale("a", DAY)])).toBe(false);
+  });
+
+  it("counts only sales that loaded", () => {
+    expect(liveNowShows({ liveSaleIds: ["a", "b"] }, [liveSale("a", DAY)])).toBe(false);
+  });
+
+  it("agrees with buildLiveNow", () => {
+    const sales = [liveSale("a", DAY), liveSale("b", 2 * DAY), liveSale("c", 3 * DAY)];
+    for (const live of [["a"], ["a", "b"], ["a", "b", "c"], ["a", "x"]]) {
+      const state = { liveSaleIds: live };
+      expect(liveNowShows(state, sales)).toBe(buildLiveNow(state, sales, NOW) !== null);
+    }
   });
 });
