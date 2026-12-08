@@ -3,6 +3,7 @@ import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import {
   COOKIE_SETTINGS_HASH,
   FOOTER_LEGAL,
+  LEGAL_DOCUMENT_NAMES,
   type MarketingFooterColumn,
 } from "@auction/marketing-ui";
 
@@ -38,8 +39,10 @@ export function buildAccountFooterColumns(
         id: "legal",
         title: FOOTER_LEGAL.columnTitle,
         links: [
+          { label: FOOTER_LEGAL.index, href: support.legalIndex },
           { label: FOOTER_LEGAL.terms, href: support.terms },
           { label: FOOTER_LEGAL.privacy, href: support.privacyPolicy },
+          { label: LEGAL_DOCUMENT_NAMES["london-auction-xchange"].cookies, href: support.cookies },
           // Account sets no optional cookies; the link opens the shared dialog that says so.
           { label: FOOTER_LEGAL.cookiePreferences, href: COOKIE_SETTINGS_HASH },
         ],

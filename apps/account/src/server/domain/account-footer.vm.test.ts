@@ -16,6 +16,8 @@ const support = {
   contact: "https://lax.bid/contact",
   terms: "https://lax.bid/terms",
   privacyPolicy: "https://lax.bid/privacy",
+  legalIndex: "https://lax.bid/legal",
+  cookies: "https://lax.bid/cookies",
 };
 
 describe("buildAccountFooterColumns", () => {
@@ -26,8 +28,10 @@ describe("buildAccountFooterColumns", () => {
     expect(labels).toEqual(expect.arrayContaining(["lax.bid", "LAX Shop", "lax.art"]));
     expect(labels).not.toContain("LAX Account");
     expect(columns[2]?.links).toEqual([
+      { label: "Legal and policies", href: "https://lax.bid/legal" },
       { label: "Terms", href: "https://lax.bid/terms" },
       { label: "Privacy notice", href: "https://lax.bid/privacy" },
+      { label: "Cookie policy", href: "https://lax.bid/cookies" },
       { label: "Cookie settings", href: "#cookie-settings" },
     ]);
   });

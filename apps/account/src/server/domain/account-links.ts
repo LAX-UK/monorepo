@@ -20,6 +20,9 @@ export type SupportLinksVm = {
   contact: string;
   terms: string;
   privacyPolicy: string;
+  /** The index of every policy. */
+  legalIndex: string;
+  cookies: string;
 };
 
 export type AccountLinksVm = {
@@ -58,6 +61,8 @@ export function buildAccountLinks(
           contact: bid("/contact"),
           terms: bid("/terms"),
           privacyPolicy: bid("/privacy"),
+          legalIndex: bid("/legal"),
+          cookies: bid("/cookies"),
         }
       : null,
   };
