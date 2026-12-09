@@ -71,6 +71,7 @@ import {
   VENUES_ACCESS,
   VENUES_READ_ACCESS,
   WITHDRAWAL_DECISION_ACCESS,
+  canAccessFinanceAdminRoutes,
   canAccessPlatformAdminRoutes,
   normalizeUserRoleOrClient,
   roleHasCapability,
@@ -122,6 +123,22 @@ export const requirePlatformShell = createMiddleware<{
   const role = normalizeUserRoleOrClient(c.get("userRole"));
   const staff = c.get("userStaffRoles");
   if (!canAccessPlatformAdminRoutes(role, staff)) {
+    return c.json({ error: "Forbidden" }, 403);
+  }
+  await next();
+});
+
+/**
+ * Admin shell gate: a staff session that reaches the platform shell or the finance shell.
+ * Staff with no active roles reach neither. For per-person screens that the service narrows
+ * further (for example saved list views) and that must work from both shells.
+ */
+export const requireAdminShell = createMiddleware<{
+  Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles | undefined };
+}>(async (c, next) => {
+  const role = normalizeUserRoleOrClient(c.get("userRole"));
+  const staff = c.get("userStaffRoles");
+  if (!canAccessPlatformAdminRoutes(role, staff) && !canAccessFinanceAdminRoutes(role, staff)) {
     return c.json({ error: "Forbidden" }, 403);
   }
   await next();
