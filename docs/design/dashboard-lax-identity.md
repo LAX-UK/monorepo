@@ -112,6 +112,10 @@ Each move names the element, the file, before and after, the products it reaches
     - LAX Admin reads "LAX | Admin", because the mark already says LAX.
   - The accessible names stay "Bid admin" and "LAX Admin".
   - Switcher menu rows: the tile goes, and the name is set the same way.
+  - In the collapsed rail the mark sits centred in the 56px column. The mockup below shows it before centring.
+
+![Collapsed rail: today and with the mark, light and dark (2x)](assets/dashboard-lax-identity/collapsed-rail.png)
+
 - **Products:** Bid admin and LAX Admin.
 - **Risk:** low to medium. It touches the header of every staff page.
   - `staff-ui` gains a dependency on `@auction/branding`, but only on `lockup/lax-mark.ts`, which exists for pages that draw only the mark and ships no lockup table.
@@ -127,19 +131,19 @@ Each move names the element, the file, before and after, the products it reaches
 
 - **Element:** the header of the four dashboard pages only, not every page.
 - **Before:**
-  - Bid admin: "Good day, Dana" (or "Overview" when the greeting widget is off).
+  - Bid admin: "Good day, {first name}" (or "Overview" when the greeting widget is off).
   - LAX Admin: "Overview".
   - Account: "Welcome, Charlotte".
   - Bid client: "Home".
 - **After:** one line above the title: today's date, "Wednesday 9 December".
   - Type: Outfit 12/16 in staff and 13/16 on client pages, weight 500, muted colour, letter-spacing 0.02em, sentence case. It is the same quiet label the lax.art hero uses ("Exhibition").
-  - The date is in the person's time zone (the `lax_tz` cookie, London when unknown) and is formatted by `@auction/datetime`. It is drawn on the server, with no time of day, so it never ticks and cannot mismatch on hydration.
-  - LAX Admin's title becomes "Good day, Ruth", the same greeting and the same fallback ("Overview" with no name) as Bid admin, so the two staff tools match.
+  - The date is the London calendar day, formatted by `@auction/datetime`. London is the business day that deadlines already follow. It also needs no time-zone cookie: LAX Account and LAX Admin do not read `lax_tz` today. The date is drawn on the server, with no time of day, so it never ticks and cannot mismatch on hydration.
+  - LAX Admin's title becomes "Good day, {first name}" ("Good day, Ruth" in the mockup), with the same greeting and the same fallback ("Overview" with no name) as Bid admin, so the two staff tools match.
   - Account keeps "Welcome, Charlotte" and Bid client keeps "Home": both are approved titles.
 - **One pattern:** a small kit piece, `DashboardEyebrow` in `@auction/ui/lax`. It reads the density layer for its size, and every dashboard header renders it above its `h1`.
 - **Products:** all four dashboards.
 - **Risk:** low.
-  - The date is a new date style, a masthead date, beside the approved "Thu 12 Nov, 04:49 GMT" timestamp style. It goes into `@auction/datetime` as its own named format, so the timestamp style is not bent.
+  - The long date ("Wednesday 9 December") is a second date style beside the approved one-date-style rule ("Thu 12 Nov, 04:49 GMT" everywhere). It would be its own named format in `@auction/datetime`, used only for this masthead. Open question 3 asks whether to allow it; the alternative is the approved short style, "Wed 9 Dec".
   - The Bid admin greeting stays a widget the person can turn off. The date shows either way.
 - **Recommendation: A**, the date only.
 - **Alternatives:**
@@ -154,8 +158,13 @@ Each move names the element, the file, before and after, the products it reaches
   - Font and figures: Montserrat (`font-lax-display`) semibold, tabular lining figures, letter-spacing -0.01em.
   - Size: the staff Overview's metric strip steps from 20px to 24px. Record pages keep 20px, and client pages keep 28px.
   - Outfit stays for every other number: tables, chips, rows, money in lists.
-  - This is the voice the public sites already use for display figures: the countdown panel, hammer prices in results and calendar dates.
-- **Products:** Bid admin, Bid client and LAX Admin wherever a metric cell appears. Account is unchanged because it is already Montserrat.
+  - This is the voice the public sites already use for display figures: the countdown panel's closing time, hammer prices on past-sale cards and calendar dates.
+- **Products and reach:** the metric cell is shared, so the face changes wherever it appears, not only on dashboards:
+  - Bid admin and LAX Admin: dashboard metric strips, the metric strips above staff lists (`list-page.tsx`) and the record-page `StatGrid`.
+  - Bid client: At a glance.
+  - Account: unchanged, because it is already Montserrat.
+  - The 24px step applies to the Overview strip only.
+  - Bid client's "Consignments by stage" counts are their own component, not metric cells, so they stay Outfit beside a Montserrat At a glance. Open question 7 asks whether they follow.
 - **Standard change:** staff standard CRF-12 changes from "page titles (Montserrat, the only Montserrat in the tools)" to "page titles and headline figures in metric cells". The 24px figure falls under the existing "no text above 20px except on the dashboard's KPI values".
 - **Risk:** low.
   - Montserrat figures are slightly wider. The cell already steps a long figure down in a narrow cell; check "£261,900.00" at 375px.
@@ -180,6 +189,7 @@ Each move names the element, the file, before and after, the products it reaches
 ![The same, dark](assets/dashboard-lax-identity/illustrations-dark.png)
 
 - **Products:** every product, because the drawing set is shared and a shared pattern changes everywhere or nowhere. That covers both staff tools, Bid, Shop, lax.art and LAX Account.
+- **Precedent:** Bid's press cards already pair a line drawing with the same 45° hatch (`press-type-placeholders.tsx`). They keep their own drawings and are not changed here.
 - **Risk:** medium. It changes a shared visual, so it needs explicit approval rather than riding along with dashboard work.
   - The image placeholder component and its look are not touched. The hatch in a drawing is clearly illustration, not a picture frame.
 - **Recommendation: A**: picture surfaces plus the two shade faces.
@@ -199,7 +209,7 @@ Each move names the element, the file, before and after, the products it reaches
   - Ink on paper is the LAX look.
   - It matches LAX Account's approved charts, which use one ink series with no accent and no teal.
   - It removes a colour-only signal, which WCAG 1.4.1 does not allow.
-- **Products:** Bid admin, and any client or LAX Admin dashboard that shows a sparkline.
+- **Products and reach:** the sparkline is shared, so it changes wherever it appears: the Bid admin Overview, the metric strips above staff lists, and any client or LAX Admin page that shows a sparkline.
 - **Standard change:** DSH-2's "a sparkline, coloured by the metric's tone" becomes "a sparkline in ink; tone on the change chip, icon and top bar".
 - **Risk:** low. A glance at the strip shows less colour. Flagged metrics keep their top bar.
 - **Recommendation: A** as described.
@@ -301,10 +311,12 @@ Each question has a default that applies unless the owner chooses otherwise.
 
 1. **LAX Admin greeting.** Should LAX Admin say "Good day, Ruth" like Bid admin? Default: yes, so the two staff tools match.
 2. **LAX Account title.** Should it keep "Welcome, Charlotte", or change to "Good day, Charlotte" to match staff? Default: keep "Welcome". It is approved, and it is a client voice rather than a staff one.
-3. **Masthead content.** Should the line show the date only, or the date plus role or organisation? Default: the date only.
-4. **Staff phone bar.** Should it show the mark and the product name, with a narrower search pill, or the mark only? Default: mark and name, so a phone always says which tool you are in.
-5. **Hatch reach (DI4).** Should the hatch go on picture surfaces plus the plinth and parcel shade, or on picture surfaces only? Default: picture surfaces plus the shade faces.
-6. **Staff KPI size.** Should the Overview metric figures step to 24px, or stay at 20px with only the face changing? Default: 24px.
+3. **Masthead date style.** Should the masthead use the long form "Wednesday 9 December" as a named exception to the one date style, or the approved short form "Wed 9 Dec"? Default: the long form, for the masthead only. It is a heading, not a timestamp.
+4. **Masthead content.** Should the line show the date only, or the date plus role or organisation? Default: the date only.
+5. **Staff phone bar.** Should it show the mark and the product name, with a narrower search pill, or the mark only? Default: mark and name, so a phone always says which tool you are in.
+6. **Hatch reach (DI4).** Should the hatch go on picture surfaces plus the plinth and parcel shade, or on picture surfaces only? Default: picture surfaces plus the shade faces.
+7. **Bid client "Consignments by stage".** Should its counts follow the Montserrat figures? Default: no. They are small stage counts in a row, closer to a table than to headline figures.
+8. **Staff KPI size.** Should the Overview metric figures step to 24px, or stay at 20px with only the face changing? Default: 24px.
 
 ## PR plan
 
