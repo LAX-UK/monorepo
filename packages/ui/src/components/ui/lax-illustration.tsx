@@ -1,5 +1,6 @@
-import type * as React from "react";
+import * as React from "react";
 import { cn } from "../../lib/utils.js";
+import { HatchPattern, type HatchSpec } from "./hatch-pattern.js";
 
 /**
  * The LAX illustration set: quiet line drawings of art-world objects for empty, error, no-access
@@ -11,7 +12,9 @@ import { cn } from "../../lib/utils.js";
  *   - One stroke weight (1.5px on screen at every size, via non-scaling strokes), square ends and
  *     mitred corners, after the straight geometry of the LAX lockups.
  *   - Lines take `currentColor`; supporting lines (baseline, perforations) use the faint tone.
- *   - No fills, no raster, no text. Each drawing is decorative and hidden from assistive tech;
+ *   - No fills, no raster, no text, except one hatched face at most (`hatch`): a picture surface
+ *     or a shaded side, filled with the shared LAX hatch. Lock, ledger, gavel and ticket have none.
+ *     Each drawing is decorative and hidden from assistive tech;
  *     the state's title carries the meaning.
  */
 export type LaxIllustrationName =
@@ -38,7 +41,17 @@ export type LaxIllustrationName =
 
 export type LaxIllustrationSize = "page" | "panel" | "compact";
 
-type Group = { d: readonly string[]; faint?: true; transform?: string };
+type Group = {
+  d: readonly string[];
+  faint?: true;
+  transform?: string;
+  /** One face of this group filled with the hatch, drawn under the lines. */
+  hatch?: string;
+};
+
+/** About 4px between lines at staff (compact) size; the line is the drawing's own weight. */
+const ILLUSTRATION_HATCH: HatchSpec = { spacing: 7, lineWidth: 1.5 };
+const HATCH_OPACITY = 0.55;
 
 const BASELINE: Group = { d: ["M24 108H136"], faint: true };
 
@@ -46,11 +59,15 @@ const NAIL = "M81.5 16a1.5 1.5 0 1 1-3 0a1.5 1.5 0 1 1 3 0";
 
 const DRAWINGS: Record<LaxIllustrationName, readonly Group[]> = {
   frame: [
-    { d: [NAIL, "M60 34L80 16L100 34", "M50 34H110V100H50Z", "M60 44H100V90H60Z"] },
+    {
+      d: [NAIL, "M60 34L80 16L100 34", "M50 34H110V100H50Z", "M60 44H100V90H60Z"],
+      hatch: "M60 44H100V90H60Z",
+    },
     BASELINE,
   ],
   easel: [
     {
+      hatch: "M58 30H102V76H58Z",
       d: [
         "M58 30H102V76H58Z",
         "M52 76H108",
@@ -63,7 +80,10 @@ const DRAWINGS: Record<LaxIllustrationName, readonly Group[]> = {
     BASELINE,
   ],
   plinth: [
-    { d: ["M56 52L68 44H112L100 52Z", "M56 52H100V108H56Z", "M100 52L112 44V100L100 108"] },
+    {
+      d: ["M56 52L68 44H112L100 52Z", "M56 52H100V108H56Z", "M100 52L112 44V100L100 108"],
+      hatch: "M100 52L112 44V100L100 108Z",
+    },
     BASELINE,
   ],
   gavel: [
@@ -76,6 +96,7 @@ const DRAWINGS: Record<LaxIllustrationName, readonly Group[]> = {
   ],
   parcel: [
     {
+      hatch: "M96 58L114 44V94L96 108Z",
       d: [
         "M44 58H96V108H44Z",
         "M44 58L62 44H114L96 58",
@@ -104,6 +125,7 @@ const DRAWINGS: Record<LaxIllustrationName, readonly Group[]> = {
   ],
   search: [
     {
+      hatch: "M46 34H90V80H46Z",
       d: [
         "M36 24H100V90H36Z",
         "M46 34H90V80H46Z",
@@ -144,11 +166,18 @@ const DRAWINGS: Record<LaxIllustrationName, readonly Group[]> = {
     { d: [NAIL] },
     {
       d: ["M60 34L80 16L100 34", "M50 34H110V100H50Z", "M60 44H100V90H60Z"],
+      hatch: "M60 44H100V90H60Z",
       transform: "rotate(7 80 16)",
     },
     BASELINE,
   ],
 };
+
+const HATCHED: ReadonlySet<LaxIllustrationName> = new Set(
+  (Object.keys(DRAWINGS) as LaxIllustrationName[]).filter((name) =>
+    DRAWINGS[name].some((group) => group.hatch),
+  ),
+);
 
 /** Rendered widths; height follows the 4:3 grid. Compact sits in tables and staff panels. */
 const SIZE_CLASS: Record<LaxIllustrationSize, string> = {
@@ -173,6 +202,7 @@ export function LaxIllustration({
   className,
   ...props
 }: LaxIllustrationProps) {
+  const hatchId = `lax-hatch-${React.useId().replace(/:/g, "")}`;
   return (
     <svg
       viewBox="0 0 160 120"
@@ -193,12 +223,21 @@ export function LaxIllustration({
       {...props}
     >
       <style>{MOTION_CSS}</style>
+      {HATCHED.has(name) ? (
+        // The drawing strokes by default; the hatch is fill only, so the tile edges stay unstroked.
+        <defs stroke="none">
+          <HatchPattern id={hatchId} {...ILLUSTRATION_HATCH} />
+        </defs>
+      ) : null}
       {DRAWINGS[name].map((group) => (
         <g
           key={group.d[0]}
           {...(group.transform ? { transform: group.transform } : {})}
           {...(group.faint ? { opacity: 0.4 } : {})}
         >
+          {group.hatch ? (
+            <path d={group.hatch} fill={`url(#${hatchId})`} stroke="none" opacity={HATCH_OPACITY} />
+          ) : null}
           {group.d.map((d) => (
             <path key={d} d={d} vectorEffect="non-scaling-stroke" />
           ))}
