@@ -30,7 +30,7 @@ This reference contrasts how **online**, **hybrid**, and **onsite** sales behave
 - **Saleroom session:** Yes — `/admin/saleroom/[saleId]`. Staff go live, advance lots, hammer / no-sale, pause, close.
 - **On-block gating:** Default — online bids require session `live`, `currentLotId === lotId`, lot `active`. Set `allowOnlineBidsBeforeGoLive=true` on the sale to allow web bids before go-live (legacy open mode).
 - **Anti-snipe:** Disabled while saleroom session is `live` or `paused` — clerk hammer drives close.
-- **Lot close:** Clerk hammer / no-sale per lot. Timed auto-close is **skipped** while the saleroom session is live or paused (even if `endTime` has passed). Closing the session finalizes remaining active lots.
+- **Lot close:** Clerk hammer / no-sale per lot. Room sales never close lots by the clock: timed close is skipped before the room opens as well as while the session is live or paused, even if `endTime` has passed. Lots are still activated at the sale start so absentee and online bids can be placed first. Closing the session finalizes remaining active lots. A sale past its planned end with open lots and no running room raises a staff alert (see [Room sale past its planned end](runbooks/saleroom-clerk.md#room-sale-past-its-planned-end)).
 - **Advance behavior:** `advanceToLot` sets the on-block lot and auto-activates `scheduled` lots when needed.
 - **Check-in / paddle:** Yes — walk-ins checked in at **Admin → Sale → Registrations**.
 - **Telephone bookings:** Yes — request on lot page; clerk starts lines from console.
@@ -46,7 +46,7 @@ This reference contrasts how **online**, **hybrid**, and **onsite** sales behave
 - **Lot timing:** Inherits sale window (same as hybrid).
 - **Saleroom session:** Yes — same clerk console as hybrid.
 - **On-block gating:** Operator paths only; no online channel to gate.
-- **Anti-snipe / lot close:** Same saleroom-driven rules as hybrid (timed close skipped during live/paused session).
+- **Anti-snipe / lot close:** Same saleroom-driven rules as hybrid: lots never close by the clock, only in the room (see [Room sale past its planned end](runbooks/saleroom-clerk.md#room-sale-past-its-planned-end)).
 - **Check-in / paddle / telephone / display:** Same as hybrid.
 - **Stream URL / location:** Both enabled.
 

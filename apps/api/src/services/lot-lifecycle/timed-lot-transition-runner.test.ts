@@ -356,6 +356,29 @@ describe("TimedLotTransitionRunner", () => {
     expect(lots.updateStatus).not.toHaveBeenCalled();
   });
 
+  it("consumes an end job for a room lot whose end was moved later, without deferring", async () => {
+    const now = new Date("2026-12-01T10:00:00Z");
+    const lot = baseLot({ status: "active", endTime: new Date(now.getTime() + 120_000) });
+    const lots = {
+      findById: vi.fn().mockResolvedValue(lot),
+      findByIdForUpdate: vi.fn().mockResolvedValue(lot),
+      updateStatus: vi.fn(),
+      setWinner: vi.fn(),
+    } as unknown as ILotRepository;
+    const saleroomSessionLookup = {
+      shouldSkipAntiSnipeForLot: vi.fn(),
+      shouldEnforceOnBlockGateForLot: vi.fn(),
+      isLotClosedByRoomOnly: vi.fn().mockResolvedValue(true),
+    };
+    const { timedRunner } = createTimedRunnerStack({
+      repos: createFactory(lots, {} as unknown as IBidRepository),
+      saleroomSessionLookup,
+    });
+
+    expect(await timedRunner.processEndJob("a1", now)).toEqual({});
+    expect(lots.updateStatus).not.toHaveBeenCalled();
+  });
+
   describe("processEndJob", () => {
     const stack = (lot: ReturnType<typeof baseLot> | null) => {
       const lots = {

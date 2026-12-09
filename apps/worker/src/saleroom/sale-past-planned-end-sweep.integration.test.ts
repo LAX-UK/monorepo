@@ -64,7 +64,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
     async function saleWith(input: {
       deliveryMode: "online" | "onsite" | "hybrid";
       saleStatus?: "active" | "ended";
-      lotStatus: "active" | "ended";
+      lotStatus: "active" | "ended" | "scheduled";
       session?: "pending" | "live";
       saleEndTime?: Date;
     }): Promise<string> {
@@ -116,6 +116,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
     let online: string;
     let allClosed: string;
     let notDueYet: string;
+    let scheduledDue: string;
 
     beforeAll(async () => {
       await owner.insert(user).values({
@@ -158,6 +159,8 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         lotStatus: "active",
         saleEndTime: at("2026-12-07T18:00:00Z"),
       });
+      // A lot that should have started by now counts as open even if it was never activated.
+      scheduledDue = await saleWith({ deliveryMode: "onsite", lotStatus: "scheduled" });
     });
 
     afterAll(async () => {
@@ -179,6 +182,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect(await alertsFor(online)).toHaveLength(0);
       expect(await alertsFor(allClosed)).toHaveLength(0);
       expect(await alertsFor(notDueYet)).toHaveLength(0);
+      expect(await alertsFor(scheduledDue)).toHaveLength(1);
     });
 
     it("raises the alert once per sale, however often or late the sweep looks again", async () => {
@@ -187,6 +191,38 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       await sweep(at("2026-12-09T12:00:00Z"));
       expect(await alertsFor(neverOpened)).toHaveLength(1);
       expect(await alertsFor(pendingRoom)).toHaveLength(1);
+    });
+
+    it("alerts again when the planned end moves, and once more only for that new end", async () => {
+      await owner
+        .update(sale)
+        .set({ endTime: at("2026-12-07T10:00:00Z") })
+        .where(eq(sale.id, neverOpened));
+      await sweep(NOW);
+      await sweep(new Date(NOW.getTime() + 15 * 60_000));
+      expect(await alertsFor(neverOpened)).toHaveLength(2);
+    });
+
+    it("alerts a new overrun even when 100 or more older ones were already alerted", async () => {
+      for (let i = 0; i < 101; i += 1) {
+        await saleWith({
+          deliveryMode: "onsite",
+          lotStatus: "active",
+          saleEndTime: at("2026-12-06T09:00:00Z"),
+        });
+      }
+      // Alert every older overrun first, so the batch of 100 is full of sales already alerted.
+      for (let i = 0; i < 5; i += 1) {
+        if ((await sweep(NOW)).alerted === 0) break;
+      }
+      const fresh = await saleWith({
+        deliveryMode: "hybrid",
+        lotStatus: "active",
+        saleEndTime: at("2026-12-07T11:00:00Z"),
+      });
+      const result = await sweep(NOW);
+      expect(result.alerted).toBe(1);
+      expect(await alertsFor(fresh)).toHaveLength(1);
     });
 
     it("never closes a lot or ends the sale", async () => {

@@ -12,14 +12,14 @@ import type {
 import type { IWorkerDomainEventSink } from "../interfaces/worker-domain-event-sink.js";
 
 export interface ISalePastPlannedEndAlerts {
-  /** Raises the alert for a sale unless it was raised before: once per sale. True when this call raised it. */
+  /** Raises the alert for a sale unless it was raised before for the same planned end. True when this call raised it. */
   raise(candidate: SalePastPlannedEndCandidate, pastEnd: SalePastPlannedEnd): Promise<boolean>;
 }
 
 /**
  * Records the alert as a domain event, which the notification fan-out turns into emails to the
  * ops inbox and to staff who manage auctions. The check for an earlier alert and the write take
- * one lock per sale, so two sweeps at once raise it once.
+ * one lock per sale and planned end, so two sweeps at once raise it once.
  */
 export class DomainEventSalePastPlannedEndAlerts implements ISalePastPlannedEndAlerts {
   constructor(
@@ -30,8 +30,8 @@ export class DomainEventSalePastPlannedEndAlerts implements ISalePastPlannedEndA
 
   raise(candidate: SalePastPlannedEndCandidate, pastEnd: SalePastPlannedEnd): Promise<boolean> {
     return this.runner.runInTransaction(async (tx) => {
-      await this.reader.lockSale(candidate.saleId, tx);
-      if (await this.reader.alerted(candidate.saleId, tx)) return false;
+      await this.reader.lockSale(candidate.saleId, candidate.saleEndTime, tx);
+      if (await this.reader.alerted(candidate.saleId, candidate.saleEndTime, tx)) return false;
       const payload: SalePastPlannedEndPayload = {
         saleId: candidate.saleId,
         saleTitle: candidate.saleTitle,

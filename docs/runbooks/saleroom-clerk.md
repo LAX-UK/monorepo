@@ -132,11 +132,11 @@ Use the telephone line selector when a confirmed/in-progress booking exists for 
 
 **Symptom.** An email "<Sale> is past its planned end with lots still open" (to staff who hold `auction.manage` and the ops inbox).
 
-**What it means.** Onsite and hybrid sales never close lots by the clock; only the room does (hammer, no sale, End sale, or Close session once every lot is done). Lots are still activated at the sale start so absentee and online bids can be placed before the room opens. When the planned end passes with lots still open and no live or paused session, nothing closes them, so staff are told.
+**What it means.** Onsite and hybrid sales never close lots by the clock; only the room does (hammer, no sale, End sale, or Close session once every lot is done). Lots are still activated at the sale start so absentee and online bids can be placed before the room opens. Open lots are active lots, and scheduled lots already due to start. When the planned end passes with lots still open and no live or paused session, nothing closes them, so staff are told.
 
 **What to do.** Open the clerk console (**Admin → Saleroom → [sale]**) and run the room, or use **End sale** if the room is finished. If the sale was only running late, move the end time in **Edit sale**.
 
-**How often.** The same 15-minute `saleroom-session-open-sweep` raises it once per sale, as the domain event `saleroom.sale_past_planned_end`. A live or paused session is covered by the left-open alert above instead.
+**How often.** The same 15-minute `saleroom-session-open-sweep` raises it once per planned end time (moving the end time makes it a new overrun), as the domain event `saleroom.sale_past_planned_end`. A live or paused session is covered by the left-open alert above instead.
 
 ## Bid feed lag
 

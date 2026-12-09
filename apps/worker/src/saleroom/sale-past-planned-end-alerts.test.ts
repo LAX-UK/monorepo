@@ -28,8 +28,8 @@ describe("DomainEventSalePastPlannedEndAlerts", () => {
   it("records one event for the sale, under its lock", async () => {
     const { alerts, publish, reader, tx } = setup(false);
     expect(await alerts.raise(candidate, pastEnd)).toBe(true);
-    expect(reader.lockSale).toHaveBeenCalledWith("sale1", tx);
-    expect(reader.alerted).toHaveBeenCalledWith("sale1", tx);
+    expect(reader.lockSale).toHaveBeenCalledWith("sale1", candidate.saleEndTime, tx);
+    expect(reader.alerted).toHaveBeenCalledWith("sale1", candidate.saleEndTime, tx);
     expect(publish).toHaveBeenCalledWith({
       aggregateType: "sale",
       aggregateId: "sale1",

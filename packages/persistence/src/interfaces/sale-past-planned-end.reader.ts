@@ -15,14 +15,19 @@ export type SalePastPlannedEndCandidate = {
 export interface ISalePastPlannedEndReader {
   /**
    * Onsite and hybrid sales not yet ended or cancelled, whose planned end is at or before
-   * `endedBefore`, with at least one open lot and no live or paused room session (a running room
-   * is covered by the left-open alert). Oldest end first. Bounded by `limit`.
+   * `endedBefore`, with at least one open lot (active, or scheduled and already due to start) and
+   * no live or paused room session (a running room is covered by the left-open alert). Sales
+   * already alerted for their current planned end are left out, so they never fill the batch.
+   * Oldest end first. Bounded by `limit`.
    */
   listCandidates(input: { endedBefore: Date; limit: number }): Promise<
     SalePastPlannedEndCandidate[]
   >;
-  /** Takes a lock held to the end of `tx`, so two sweeps at once take turns on one sale. */
-  lockSale(saleId: string, tx?: Database): Promise<void>;
-  /** Whether the alert was already recorded for the sale: it is raised once per sale. */
-  alerted(saleId: string, tx?: Database): Promise<boolean>;
+  /** Takes a lock held to the end of `tx`, so two sweeps at once take turns on one planned end. */
+  lockSale(saleId: string, saleEndTime: Date, tx?: Database): Promise<void>;
+  /**
+   * Whether an alert was already recorded for the sale at this planned end. Moving the end time
+   * makes it a new overrun, so it is alerted again.
+   */
+  alerted(saleId: string, saleEndTime: Date, tx?: Database): Promise<boolean>;
 }

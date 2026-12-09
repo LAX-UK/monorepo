@@ -28,7 +28,7 @@ export default function SalePastPlannedEndAdminNoticeEmail(
       <TextBlock>Hello {recipientFirstName ?? "team"},</TextBlock>
       <TextBlock>
         {saleTitle} is past its planned end and still has {lots}. Room sales do not close lots on a
-        timer, so they stay open until the room closes them. Nothing has been closed for you.
+        timer, so they stay open until the room closes them. Nothing has been closed automatically.
       </TextBlock>
       <FactCard
         rows={[

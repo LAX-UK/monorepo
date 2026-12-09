@@ -130,8 +130,8 @@ const PROBES: Probes = {
   }),
   salePastPlannedEndReader: (r) => ({
     listCandidates: () => r.listCandidates({ endedBefore: now, limit: 1 }),
-    lockSale: () => r.lockSale(NIL),
-    alerted: () => r.alerted(NIL),
+    lockSale: () => r.lockSale(NIL, now),
+    alerted: () => r.alerted(NIL, now),
   }),
   complianceRecipientReader: (r) => ({ listRecipients: () => r.listRecipients() }),
   mediaAssetProcessorRepo: (r) => ({

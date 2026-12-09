@@ -1,8 +1,21 @@
 import type { Database } from "@auction/db";
 import { lotNotDeleted } from "@auction/db";
-import { lot, payment } from "@auction/db/schema";
-import type { Lot } from "@auction/types";
-import { and, eq, gt, inArray, isNotNull, lte, notExists, sql } from "drizzle-orm";
+import { lot, payment, sale } from "@auction/db/schema";
+import { type Lot, saleDeliveryModes } from "@auction/types";
+import { saleModeEndsManually } from "@auction/validators";
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  notExists,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { mapLotsWithCategories } from "./lot-category-queries.js";
 
 export async function findScheduledLotsToActivate(db: Database, asOf: Date): Promise<Lot[]> {
@@ -13,12 +26,31 @@ export async function findScheduledLotsToActivate(db: Database, asOf: Date): Pro
   return mapLotsWithCategories(db, rows);
 }
 
+/** Delivery modes whose lots only the room closes: they never come up for a timed close. */
+const ROOM_CLOSED_DELIVERY_MODES = saleDeliveryModes.filter(saleModeEndsManually);
+
+/**
+ * Active lots past their end that the clock may close: lots of online sales and lots with no sale.
+ * Lots of room sales are left out here so they are not re-read on every tick; the runner still
+ * checks each lot as a second guard.
+ */
 export async function findActiveLotsPastEnd(db: Database, asOf: Date): Promise<Lot[]> {
   const rows = await db
-    .select()
+    .select({ lot })
     .from(lot)
-    .where(and(eq(lot.status, "active"), lte(lot.endTime, asOf), lotNotDeleted()));
-  return mapLotsWithCategories(db, rows);
+    .leftJoin(sale, eq(sale.id, lot.saleId))
+    .where(
+      and(
+        eq(lot.status, "active"),
+        lte(lot.endTime, asOf),
+        lotNotDeleted(),
+        or(isNull(sale.id), notInArray(sale.deliveryMode, ROOM_CLOSED_DELIVERY_MODES)),
+      ),
+    );
+  return mapLotsWithCategories(
+    db,
+    rows.map((row) => row.lot),
+  );
 }
 
 export async function findActiveLotsByEndTimeBetween(
