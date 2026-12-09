@@ -42,6 +42,12 @@ describe("Account root layout", () => {
     expect(html).toContain('data-testid="density-provider" data-density="client"');
   });
 
+  it("describes Account without naming products, so it needs no runtime configuration", () => {
+    expect(metadata.description).toBe(
+      "One LAX Account for every LAX product. Manage your details, password and two-step verification.",
+    );
+  });
+
   it("links favicons that ship in public/, so the head links do not 404", () => {
     const icons = metadata.icons as { icon: Array<{ url: string }>; apple: string };
     const urls = [...icons.icon.map((entry) => entry.url), icons.apple, "/favicon.ico"];

@@ -14,6 +14,19 @@ const { SignedInDevicesList } = await import("./signed-in-devices-list.client");
 
 afterEach(cleanup);
 
+const CONFIRM = {
+  title: "Sign out?",
+  body: "That device will be signed out of LAX Account and LAX Bid.",
+  confirmLabel: "Sign out",
+  loadingLabel: "Signing out…",
+};
+
+const OTHERS_CONFIRM = {
+  ...CONFIRM,
+  title: "Sign out everywhere else?",
+  confirmLabel: "Sign out everywhere else",
+};
+
 const row = (id: string, isCurrent = false): SessionRowVm => ({
   id,
   deviceLabel: `Chrome on macOS ${id}`,
@@ -21,11 +34,21 @@ const row = (id: string, isCurrent = false): SessionRowVm => ({
   activity: "Last active 2 hours ago · United Kingdom",
   signedIn: "Signed in Mon 9 Nov · LAX Bid",
   isCurrent,
+  signOutConfirm: CONFIRM,
 });
 
 function renderList(otherCount: number) {
   const others = Array.from({ length: otherCount }, (_, i) => row(`d${i + 1}`));
-  render(<SignedInDevicesList sessions={{ current: row("now", true), others }} returnTo="/x" />);
+  render(
+    <SignedInDevicesList
+      sessions={{
+        current: row("now", true),
+        others,
+        signOutOthersConfirm: others.length > 0 ? OTHERS_CONFIRM : null,
+      }}
+      returnTo="/x"
+    />,
+  );
 }
 
 describe("SignedInDevicesList", () => {

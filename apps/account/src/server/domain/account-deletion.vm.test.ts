@@ -2,6 +2,8 @@ import type { AccountDeletionStatus } from "@auction/identity-contracts";
 import { describe, expect, it } from "vitest";
 import { buildDeletionPageVm } from "./account-deletion.vm";
 
+const build = buildDeletionPageVm;
+
 const BID_BLOCKER = {
   code: "account_deletion_pending_payments",
   message: "You have a payment still to make. Pay it before deleting your account.",
@@ -21,13 +23,24 @@ const status = (patch: Partial<AccountDeletionStatus>): AccountDeletionStatus =>
 });
 
 describe("buildDeletionPageVm", () => {
+  it("names the products Identity reported on in the sign-in consequence", () => {
+    const both = buildDeletionPageVm(status({}));
+    expect(both.kind === "eligible" && both.consequences).toContain(
+      "You won't be able to sign in to LAX Bid, LAX Shop or lax.art with this account again.",
+    );
+    const bidOnly = buildDeletionPageVm(status({ products: [clear("bid")] }));
+    expect(bidOnly.kind === "eligible" && bidOnly.consequences).toContain(
+      "You won't be able to sign in to LAX Bid with this account again.",
+    );
+  });
+
   it("says nothing is known when Identity could not be asked", () => {
-    expect(buildDeletionPageVm(null)).toEqual({ kind: "unavailable" });
+    expect(build(null)).toEqual({ kind: "unavailable" });
   });
 
   describe("when every product is clear", () => {
     it("asks for the confirmation phrase and spells out what happens", () => {
-      const vm = buildDeletionPageVm(status({}));
+      const vm = build(status({}));
       expect(vm).toMatchObject({ kind: "eligible", phrase: "DELETE MY ACCOUNT" });
       if (vm.kind !== "eligible") throw new Error("expected eligible");
       expect(vm.consequences.join(" ")).toMatch(/30 days you can cancel/);
@@ -40,7 +53,7 @@ describe("buildDeletionPageVm", () => {
     });
 
     it("keeps the copy in British English and sentence case", () => {
-      const vm = buildDeletionPageVm(status({}));
+      const vm = build(status({}));
       if (vm.kind !== "eligible") throw new Error("expected eligible");
       for (const line of vm.consequences) {
         expect(line).toMatch(/^[A-Z]/);
@@ -52,7 +65,7 @@ describe("buildDeletionPageVm", () => {
 
   describe("when something is in the way", () => {
     it("groups the blockers by product, with their links", () => {
-      const vm = buildDeletionPageVm(
+      const vm = build(
         status({
           products: [
             { product: "bid", state: "blocked", blockers: [BID_BLOCKER] },
@@ -71,7 +84,7 @@ describe("buildDeletionPageVm", () => {
     });
 
     it("leaves out products with nothing in the way", () => {
-      const vm = buildDeletionPageVm(
+      const vm = build(
         status({
           products: [{ product: "bid", state: "blocked", blockers: [BID_BLOCKER] }, clear("shop")],
         }),
@@ -80,7 +93,7 @@ describe("buildDeletionPageVm", () => {
     });
 
     it("also names a product that could not be asked", () => {
-      const vm = buildDeletionPageVm(
+      const vm = build(
         status({
           products: [
             { product: "bid", state: "blocked", blockers: [BID_BLOCKER] },
@@ -93,7 +106,7 @@ describe("buildDeletionPageVm", () => {
   });
 
   it("asks the person to try again when a product could not be asked and nothing else is in the way", () => {
-    const vm = buildDeletionPageVm(
+    const vm = build(
       status({ products: [clear("bid"), { product: "shop", state: "unavailable", blockers: [] }] }),
     );
     expect(vm).toEqual({ kind: "check_failed", unreachable: ["LAX Shop and lax.art"] });
@@ -101,7 +114,7 @@ describe("buildDeletionPageVm", () => {
 
   it("never offers deletion when any product is silent", () => {
     for (const down of ["bid", "shop"] as const) {
-      const vm = buildDeletionPageVm(
+      const vm = build(
         status({
           products: (["bid", "shop"] as const).map((product) =>
             product === down
@@ -116,7 +129,7 @@ describe("buildDeletionPageVm", () => {
 
   describe("when deletion has already been requested", () => {
     it("gives the date it was asked for and the date it will happen, thirty days on", () => {
-      expect(buildDeletionPageVm(status({ requestedAt: "2026-10-23T12:00:00.000Z" }))).toEqual({
+      expect(build(status({ requestedAt: "2026-10-23T12:00:00.000Z" }))).toEqual({
         kind: "requested",
         requestedOn: "Fri 23 Oct 2026",
         deleteOn: "Sun 22 Nov 2026",
@@ -124,16 +137,14 @@ describe("buildDeletionPageVm", () => {
     });
 
     it("shows the date in UTC, so it cannot differ by where the server runs", () => {
-      expect(
-        buildDeletionPageVm(status({ requestedAt: "2026-12-31T23:30:00.000Z" })),
-      ).toMatchObject({
+      expect(build(status({ requestedAt: "2026-12-31T23:30:00.000Z" }))).toMatchObject({
         requestedOn: "Thu 31 Dec 2026",
         deleteOn: "Sat 30 Jan 2027",
       });
     });
 
     it("takes priority over blockers, since the only action left is to cancel", () => {
-      const vm = buildDeletionPageVm(
+      const vm = build(
         status({
           requestedAt: "2026-10-23T12:00:00.000Z",
           products: [{ product: "bid", state: "blocked", blockers: [BID_BLOCKER] }, clear("shop")],
@@ -150,7 +161,7 @@ describe("buildDeletionPageVm", () => {
     });
 
     it("explains why, lists what is open, and says it is checked daily", () => {
-      expect(buildDeletionPageVm(held)).toEqual({
+      expect(build(held)).toEqual({
         kind: "held",
         requestedOn: "Fri 23 Oct 2026",
         title: "Your account deletion is on hold",

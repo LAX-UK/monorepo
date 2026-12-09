@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildAccountProducts } from "./account-products.vm";
+import { buildAccountProducts as build, productsInCardOrder } from "./account-products.vm";
+
+const ALL = ["bid", "shop", "art"] as const;
+const buildAccountProducts = (config: Parameters<typeof build>[0]) => build(config, ALL);
 
 describe("buildAccountProducts", () => {
   it("lists lax.art, LAX Shop and LAX Bid in family order with their configured URLs", () => {
@@ -20,5 +23,15 @@ describe("buildAccountProducts", () => {
       "art",
     ]);
     expect(buildAccountProducts({})).toEqual([]);
+  });
+
+  it("leaves out a product that is not offered, even when its URL is configured", () => {
+    const config = { bidPublicUrl: "https://lax.bid", shopPublicUrl: "https://shop.lax.bid" };
+    expect(build(config, ["bid"]).map((p) => p.id)).toEqual(["bid"]);
+  });
+
+  it("orders names the way the cards are ordered", () => {
+    expect(productsInCardOrder(["bid", "shop", "art"])).toEqual(["art", "shop", "bid"]);
+    expect(productsInCardOrder(["bid"])).toEqual(["bid"]);
   });
 });

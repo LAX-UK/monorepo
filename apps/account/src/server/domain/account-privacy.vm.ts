@@ -12,6 +12,8 @@ import { DEFAULT_DATA_EXPORT_SUBTITLE } from "./data-export.vm";
  */
 export function buildPrivacyGroups(
   links: Pick<AccountLinksVm, "support">,
+  /** The offered products, e.g. "LAX Bid and LAX Shop" (see offeredProductNames). */
+  products: string,
   /** Where the person's data download stands, as a line (see buildDataExportRowSubtitle). */
   dataExportSubtitle: string = DEFAULT_DATA_EXPORT_SUBTITLE,
 ): SettingsGroupVm[] {
@@ -22,7 +24,7 @@ export function buildPrivacyGroups(
       rows: [
         {
           title: "Email alerts",
-          subtitle: "Alerts from LAX Bid, LAX Shop and lax.art",
+          subtitle: `Alerts from ${products}`,
           href: ACCOUNT_ROUTES.alerts,
         },
       ],
@@ -32,7 +34,7 @@ export function buildPrivacyGroups(
     id: "your-data",
     label: "Your data",
     footer:
-      "Deleting your account permanently removes it and your personal data, in line with applicable law. We check LAX Bid, LAX Shop and lax.art first, and you can cancel for 30 days.",
+      "Deleting your account permanently removes it and your personal data, in line with applicable law. We check your LAX products first, and you can cancel for 30 days.",
     rows: [
       { title: "Download your data", subtitle: dataExportSubtitle, href: DATA_EXPORT_ROUTE },
       { title: "Delete your account", href: ACCOUNT_ROUTES.deleteAccount },

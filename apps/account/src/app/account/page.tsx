@@ -64,7 +64,7 @@ export default async function AccountOverviewPage() {
   });
 
   const organisationsHref = buildOrganisationsLink(config);
-  const products = buildAccountProducts(config);
+  const products = buildAccountProducts(config, getLaxAccountContainer().offered.products);
 
   return (
     <AccountShell width="wide" viewer={toAccountViewer(overview)}>

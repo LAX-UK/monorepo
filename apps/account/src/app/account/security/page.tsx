@@ -20,6 +20,7 @@ import {
   buildSignInMethodsSection,
   signInMethodFacts,
 } from "@/server/domain/account-sign-in-methods.vm";
+import { signedInProductNames } from "@/server/domain/offered-products";
 import {
   ACCOUNT_SIGN_IN_METHOD_PROVIDER_PARAM,
   ACCOUNT_SIGN_IN_METHOD_RETURN_PARAM,
@@ -48,7 +49,9 @@ export default async function SecurityPage({ searchParams }: SecurityPageProps) 
     return <AccountUnavailable retryHref={ACCOUNT_ROUTES.security} />;
   if (session.status !== "ok") redirect(`/api/auth/login?returnTo=${ACCOUNT_ROUTES.security}`);
   const { overview, liveSecurity, liveSessions, liveSignInMethods } = session;
-  const links = buildAccountLinks(getLaxAccountContainer().config, { email: overview.email });
+  const { config, offered } = getLaxAccountContainer();
+  const links = buildAccountLinks(config, { email: overview.email });
+  const signedOutOf = signedInProductNames(offered.products);
   const facts = readAccountSecurityFacts(overview, liveSecurity);
   const backupCodes = buildBackupCodesSection(facts);
 
@@ -59,7 +62,7 @@ export default async function SecurityPage({ searchParams }: SecurityPageProps) 
         description="Your sign-in methods, password, two-step verification and devices."
       />
       <SignInMethodsSection
-        section={buildSignInMethodsSection(liveSignInMethods)}
+        section={buildSignInMethodsSection(liveSignInMethods, signedOutOf)}
         flash={buildSignInMethodFlash(
           returned,
           returnedProvider,
@@ -80,7 +83,7 @@ export default async function SecurityPage({ searchParams }: SecurityPageProps) 
         <BackupCodesSection section={backupCodes} pagePath={ACCOUNT_ROUTES.security} />
       ) : null}
       <SignedInDevicesSection
-        section={buildDevicesSection(liveSessions, new Date())}
+        section={buildDevicesSection(liveSessions, new Date(), signedOutOf)}
         pagePath={ACCOUNT_ROUTES.security}
         reauthHref={buildReauthHref(ACCOUNT_ROUTES.security)}
       />

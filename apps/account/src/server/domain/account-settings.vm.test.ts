@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildAccountLinks } from "./account-links";
 import { buildPrivacyGroups } from "./account-privacy.vm";
+
+const groupsFor = (links: Parameters<typeof buildPrivacyGroups>[0], subtitle?: string) =>
+  buildPrivacyGroups(links, "LAX Bid, LAX Shop and lax.art", subtitle);
 import {
   ACCOUNT_ROUTES,
   accountInitials,
@@ -31,7 +34,7 @@ describe("buildTwoStepRow", () => {
 
   it("points Security's one quiet delete link at the Privacy section that holds it", () => {
     expect(ACCOUNT_ROUTES.deleteAccountOnPrivacy).toBe("/account/privacy#group-your-data");
-    const rows = buildPrivacyGroups(withBid).flatMap((group) => group.rows);
+    const rows = groupsFor(withBid).flatMap((group) => group.rows);
     expect(rows.map((row) => row.title)).toContain("Delete your account");
   });
 
@@ -93,7 +96,7 @@ describe("accountInitials", () => {
 
 describe("buildPrivacyGroups", () => {
   it("links alerts, downloading and deleting to Account, and policies to Bid", () => {
-    const groups = buildPrivacyGroups(withBid);
+    const groups = groupsFor(withBid);
     expect(groups.map((g) => g.rows.map((r) => r.title))).toEqual([
       ["Email alerts"],
       ["Download your data", "Delete your account"],
@@ -107,19 +110,19 @@ describe("buildPrivacyGroups", () => {
   });
 
   it("puts the download row first and gives it the state's line", () => {
-    const [row] = buildPrivacyGroups(withBid, "Ready until 9 Nov")[1]?.rows ?? [];
+    const [row] = groupsFor(withBid, "Ready until 9 Nov")[1]?.rows ?? [];
     expect(row).toEqual({
       title: "Download your data",
       subtitle: "Ready until 9 Nov",
       href: "/account/privacy/download",
     });
-    expect(buildPrivacyGroups(withBid)[1]?.rows[0]?.subtitle).toBe(
+    expect(groupsFor(withBid)[1]?.rows[0]?.subtitle).toBe(
       "A copy of the information LAX holds about you",
     );
   });
 
   it("still offers alerts, downloading and deleting without Bid, since Account owns them", () => {
-    const groups = buildPrivacyGroups(withoutBid);
+    const groups = groupsFor(withoutBid);
     expect(groups.map((g) => g.id)).toEqual(["notifications", "your-data"]);
     expect(groups[1]?.rows.map((r) => r.href)).toEqual([
       "/account/privacy/download",
@@ -128,8 +131,15 @@ describe("buildPrivacyGroups", () => {
   });
 
   it("tells people what deletion checks and that they can cancel", () => {
-    const footer = buildPrivacyGroups(withoutBid)[1]?.footer ?? "";
-    expect(footer).toMatch(/LAX Bid, LAX Shop and lax\.art/);
+    const footer = groupsFor(withoutBid)[1]?.footer ?? "";
+    expect(footer).toMatch(/We check your LAX products first/);
     expect(footer).toMatch(/cancel for 30 days/);
+  });
+});
+
+describe("privacy copy follows the offered products", () => {
+  it("names only the offered products in the alerts row", () => {
+    const groups = buildPrivacyGroups(withBid, "LAX Bid");
+    expect(groups[0]?.rows[0]?.subtitle).toBe("Alerts from LAX Bid");
   });
 });

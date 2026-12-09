@@ -61,11 +61,14 @@ function parseShop(body: unknown): AlertSourceRead | null {
 
 /**
  * Calls each product's alert routes as the signed-in person, with a token that carries only the
- * alert scopes and is issued for that product alone. Every failure (no URL configured, token
+ * alert scopes and is issued for that product alone. A product the environment does not offer is
+ * `not_offered`. Every failure of an offered one (no URL configured, token
  * refused, timeout, error status, body off-contract) becomes `unavailable` for that product;
  * nothing is logged beyond the product and a reason, and never a token or a body.
  */
 export function createProductAlertPreferencesGateway(deps: {
+  /** The sources this environment offers; any other reads as `not_offered`, without a call. */
+  offered: readonly AlertSourceId[];
   apiUrls: Partial<Record<AlertSourceId, string>>;
   tokens: ResourceTokenProvider;
   fetchImpl?: typeof fetch;
@@ -117,6 +120,8 @@ export function createProductAlertPreferencesGateway(deps: {
   }
 
   async function readOne(source: AlertSourceId, handle: SessionHandle): Promise<AlertSourceRead> {
+    if (!deps.offered.includes(source)) return { status: "not_offered" };
+    // An offered source with no URL is a misconfiguration, so it is reported as an outage.
     if (!deps.apiUrls[source]) {
       console.warn("account_alerts_source_unconfigured", { source });
       return { status: "unavailable" };
@@ -154,7 +159,9 @@ export function createProductAlertPreferencesGateway(deps: {
 
     async setTopic(handle, change): Promise<AlertSwitchResult> {
       const source = sourceOf(change.topic);
-      if (!deps.apiUrls[source]) return { status: "unavailable" };
+      if (!deps.offered.includes(source) || !deps.apiUrls[source]) {
+        return { status: "unavailable" };
+      }
       try {
         return await withDeadline(writeTimeoutMs, async (signal) => {
           const response = await call(
