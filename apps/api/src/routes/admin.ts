@@ -9,6 +9,7 @@ import {
   requireFinanceAccess,
   requirePlatformShell,
   requireSaleroomOperate,
+  requireStaffSession,
 } from "../middleware/require-capability.js";
 import { createRequireRecentStaffAuth } from "../middleware/require-recent-staff-auth.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
@@ -167,7 +168,6 @@ export function createAdminRoutes(
   attachAdminLaxAdminRolesRoutes(platform, container.admin.laxAdminRoles, guards);
   attachAdminTwoFactorResetRoutes(platform, container.admin.twoFactorReset, guards);
   attachAdminStaffEmailChangeRoutes(platform, container.admin.staffEmailChange, guards);
-  attachAdminSavedViewRoutes(platform, container.admin.savedViews);
 
   attachAdminLegalEntityLifecycleRoutes(platform, container.admin.legalEntityLifecycle, guards);
   attachAdminLegalEntityBuyerAgentRoutes(platform, container.admin.buyerAgentAuthorisations);
@@ -206,6 +206,12 @@ export function createAdminRoutes(
   finance.use("/metrics/finance-issues", requireFinanceAccess);
   finance.use("/payments/:id/xero-sync", requireFinanceAccess);
   finance.use("/integrations/xero/*", requireFinanceAccess);
+
+  // Saved list views: any staff member keeps their own views for the lists they can open (the
+  // service checks each list), including finance-only staff who fail the platform shell.
+  finance.use("/saved-views", requireStaffSession);
+  finance.use("/saved-views/*", requireStaffSession);
+  attachAdminSavedViewRoutes(finance, container.admin.savedViews);
 
   // Payments are a finance screen: finance fails the platform shell, so these mount here.
   // Each route carries its own capability guard.

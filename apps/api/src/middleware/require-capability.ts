@@ -127,6 +127,20 @@ export const requirePlatformShell = createMiddleware<{
   await next();
 });
 
+/**
+ * Any signed-in staff member, whatever their roles. For per-person screens that are narrowed
+ * further by the service (for example saved list views), so they work from both the platform
+ * and the finance shell.
+ */
+export const requireStaffSession = createMiddleware<{
+  Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles | undefined };
+}>(async (c, next) => {
+  if (normalizeUserRoleOrClient(c.get("userRole")) !== "staff") {
+    return c.json({ error: "Forbidden" }, 403);
+  }
+  await next();
+});
+
 export const requireFinanceAccess = createRequireCapability("finance.read");
 export const requireUserInvite = createRequireCapability("user.invite");
 export const requireArtistRead = createRequireCapability("artist.read");
