@@ -99,22 +99,28 @@ const LONG_VALUE_LENGTH = 12;
 /**
  * The figure's size step. Montserrat figures are wide (about 6.65px per px of size for
  * "£261,900.00"), so every step starts small and grows only when its cell has room for the
- * figure plus the cell's padding: staff cells (32px) and client cells (48px) have their own
- * thresholds, so the figure is never wider than the room it sits in, even two across at 375px.
- * `display` (24px) is for the staff Overview strip only; record pages and lists keep `default`
- * (20px). Client pages (density `client`) grow on to 28px.
+ * figure plus the padding the cell actually has, so the figure is never wider than its room, even
+ * two across at 375px. Staff cells pad 16px a side. Client cells pad 16px on phones and 24px from
+ * 640px up, and their steps follow it. `display` (24px) is for the staff Overview strip only;
+ * record pages and lists keep `default` (20px). Client pages grow on to 28px.
  */
 export type MetricFigureSize = "default" | "display";
 
 const CLIENT = "in-data-[lax-density=client]";
 
-/** Staff cells: 20px from 10.5rem (133px of figure + 32px padding). */
+/** Staff cells (32px padding): 20px from 10.5rem, which is 133px of figure plus the padding. */
 const staffFigure = "text-lax-16 @min-[10.5rem]:text-lax-20";
 /**
- * Client cells (48px padding): 16px until 11.5rem, then 20px, 24px from 13rem and 28px from
- * 14.75rem. The first rule undoes the staff 20px for cells between 10.5rem and 11.5rem.
+ * Client cells on phones (32px padding): the staff 20px, then 24px from 12rem and 28px from
+ * 13.5rem.
  */
-const clientFigure = `${CLIENT}:@min-[10.5rem]:text-lax-16 ${CLIENT}:@min-[11.5rem]:text-lax-20 ${CLIENT}:@min-[13rem]:text-lax-24 ${CLIENT}:@min-[14.75rem]:text-lax-28`;
+const clientPhoneFigure = `${CLIENT}:max-sm:@min-[12rem]:text-lax-24 ${CLIENT}:max-sm:@min-[13.5rem]:text-lax-28`;
+/**
+ * Client cells from 640px (48px padding): 16px until 11.5rem, then 20px, 24px from 13rem and 28px
+ * from 14.75rem. The first rule undoes the staff 20px for cells between 10.5rem and 11.5rem.
+ */
+const clientWideFigure = `${CLIENT}:sm:@min-[10.5rem]:text-lax-16 ${CLIENT}:sm:@min-[11.5rem]:text-lax-20 ${CLIENT}:sm:@min-[13rem]:text-lax-24 ${CLIENT}:sm:@min-[14.75rem]:text-lax-28`;
+const clientFigure = `${clientPhoneFigure} ${clientWideFigure}`;
 
 const figureSize: Record<MetricFigureSize, string> = {
   default: `${staffFigure} ${clientFigure}`,
@@ -213,7 +219,7 @@ export function MetricCell({
       <dl
         className={cn(
           "h-full content-start gap-x-3 px-4 py-3",
-          "in-data-[lax-density=client]:px-6 in-data-[lax-density=client]:py-5",
+          "in-data-[lax-density=client]:px-6 in-data-[lax-density=client]:max-sm:px-4 in-data-[lax-density=client]:py-5",
           comparison || trend
             ? // Narrow: the change and trend follow the value, on its line when they fit and on
               // the next when they do not. Wide: they take a column of their own on the right.

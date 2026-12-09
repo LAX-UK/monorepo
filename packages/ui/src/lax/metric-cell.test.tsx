@@ -75,7 +75,7 @@ describe("MetricCell figure", () => {
     ]);
   });
 
-  it("gives client cells their own steps, allowing for 48px of padding", () => {
+  it("gives client cells steps that follow the padding they have", () => {
     for (const size of ["default", "display"] as const) {
       const { container, unmount } = render(
         <MetricCell size={size} item={{ id: "lots", label: "Lots", value: "£11,000.00" }} />,
@@ -84,13 +84,22 @@ describe("MetricCell figure", () => {
         .filter((token) => token.startsWith("in-data-[lax-density=client]"))
         .map((token) => token.replace("in-data-[lax-density=client]:", ""));
       expect(client).toEqual([
-        "@min-[10.5rem]:text-lax-16",
-        "@min-[11.5rem]:text-lax-20",
-        "@min-[13rem]:text-lax-24",
-        "@min-[14.75rem]:text-lax-28",
+        "max-sm:@min-[12rem]:text-lax-24",
+        "max-sm:@min-[13.5rem]:text-lax-28",
+        "sm:@min-[10.5rem]:text-lax-16",
+        "sm:@min-[11.5rem]:text-lax-20",
+        "sm:@min-[13rem]:text-lax-24",
+        "sm:@min-[14.75rem]:text-lax-28",
       ]);
       unmount();
     }
+  });
+
+  it("pads client cells 16px on phones and 24px from 640px", () => {
+    const { container } = render(<MetricCell item={{ id: "lots", label: "Lots", value: "12" }} />);
+    const className = container.querySelector("dl")?.className ?? "";
+    expect(className).toContain("in-data-[lax-density=client]:px-6");
+    expect(className).toContain("in-data-[lax-density=client]:max-sm:px-4");
   });
 
   it("keeps the empty-value sentence in the interface face", () => {
