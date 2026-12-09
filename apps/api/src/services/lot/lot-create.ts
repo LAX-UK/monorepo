@@ -10,6 +10,7 @@ import { LotError } from "../../lib/errors.js";
 import { publishSingleLot } from "../../lib/publish-single-lot.js";
 import { publishSingleLotDeps, recordLifecycle, txLot } from "./lot-mutation-context.js";
 import { mapLotNumberConstraintError } from "./lot-number.js";
+import { assertLotFormatAllowedInSale } from "./lot-sale-format.js";
 import { applySaleTimingPolicyToInput } from "./lot-sale-timing.js";
 import type { LotServiceDeps } from "./lot-types.js";
 
@@ -33,6 +34,13 @@ export async function createLot(
     return err(timingResult.error);
   }
   const { input: timedInput, sale: saleForPublish } = timingResult.value;
+  if (saleForPublish) {
+    const format = assertLotFormatAllowedInSale(saleForPublish, null, {
+      auctionType: input.auctionType,
+      saleId: saleForPublish.id,
+    });
+    if (format.isErr()) return err(format.error);
+  }
   const createdSource =
     saleForPublish && saleForPublish.status !== "draft"
       ? ("emergency_add" as const)

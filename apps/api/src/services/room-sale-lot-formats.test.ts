@@ -1,3 +1,4 @@
+import type { Database } from "@auction/db";
 import type {
   IBidRepository,
   ILotRepository,
@@ -8,6 +9,7 @@ import type { CreateLotInput, Lot, Sale, SaleDeliveryMode } from "@auction/types
 import { ROOM_SALE_HAMMER_ONLY_MESSAGE } from "@auction/validators";
 import { describe, expect, it, vi } from "vitest";
 import { LotError } from "../lib/errors.js";
+import { transactionRunnerFromDb } from "../test/transaction-runner-from-db.js";
 import { LotService } from "./lot.service.js";
 import { SaleService } from "./sale.service.js";
 
@@ -83,13 +85,19 @@ function saleService(sale: Sale, lotRepo: Partial<ILotRepository>, saleRepo: obj
   } as never);
 }
 
+function expectRefusal(error: Error) {
+  expect(error).toBeInstanceOf(LotError);
+  expect(error.message).toBe(ROOM_SALE_HAMMER_ONLY_MESSAGE);
+  expect((error as LotError).status).toBe(422);
+}
+
 describe("room sales take no Buy now or Dutch lots", () => {
   describe("creating a lot", () => {
     it.each(["onsite", "hybrid"] as const)("refuses a Buy now lot in a %s sale", async (mode) => {
       const create = vi.fn();
       const r = await lotService(mkSale(mode), { create }).create("seller-1", createInput);
       expect(r.isErr()).toBe(true);
-      if (r.isErr()) expect(r.error.message).toBe(ROOM_SALE_HAMMER_ONLY_MESSAGE);
+      if (r.isErr()) expectRefusal(r.error);
       expect(create).not.toHaveBeenCalled();
     });
 
@@ -129,8 +137,22 @@ describe("room sales take no Buy now or Dutch lots", () => {
         update,
       }).update("staff", lotId, { auctionType: "buy_it_now" }, ["administrator"]);
       expect(r.isErr()).toBe(true);
-      if (r.isErr()) expect(r.error.message).toBe(ROOM_SALE_HAMMER_ONLY_MESSAGE);
+      if (r.isErr()) expectRefusal(r.error);
       expect(update).not.toHaveBeenCalled();
+    });
+
+    it("saves an unrelated edit of a lot that is already in the wrong format", async () => {
+      const lot = mkLot({ saleId, auctionType: "buy_it_now" });
+      const update = vi.fn().mockResolvedValue({ ...lot, title: "Renamed" });
+      const r = await lotService(mkSale("hybrid"), {
+        findById: vi.fn().mockResolvedValue(lot),
+        findBySaleId: vi.fn().mockResolvedValue([lot]),
+        update,
+      }).update("staff", lotId, { title: "Renamed", auctionType: "buy_it_now", saleId }, [
+        "administrator",
+      ]);
+      expect(r.isOk()).toBe(true);
+      expect(update).toHaveBeenCalled();
     });
 
     it("refuses moving a Dutch lot into an onsite sale", async () => {
@@ -142,7 +164,7 @@ describe("room sales take no Buy now or Dutch lots", () => {
         update,
       }).update("staff", lotId, { saleId }, ["administrator"]);
       expect(r.isErr()).toBe(true);
-      if (r.isErr()) expect(r.error.message).toBe(ROOM_SALE_HAMMER_ONLY_MESSAGE);
+      if (r.isErr()) expectRefusal(r.error);
       expect(update).not.toHaveBeenCalled();
     });
   });
@@ -157,7 +179,7 @@ describe("room sales take no Buy now or Dutch lots", () => {
         update,
       }).attachExistingLot("staff", saleId, lotId, ["administrator"]);
       expect(r.isErr()).toBe(true);
-      if (r.isErr()) expect(r.error.message).toBe(ROOM_SALE_HAMMER_ONLY_MESSAGE);
+      if (r.isErr()) expectRefusal(r.error);
       expect(update).not.toHaveBeenCalled();
     });
 
@@ -210,6 +232,31 @@ describe("room sales take no Buy now or Dutch lots", () => {
       ).rejects.toThrow(LotError);
       expect(saleCreate).not.toHaveBeenCalled();
     });
+
+    it("treats an omitted delivery mode as onsite when creating a sale with lots", async () => {
+      const saleCreate = vi.fn();
+      const svc = saleService(mkSale("onsite"), {}, { create: saleCreate });
+      await expect(
+        svc.create("admin-1", {
+          title: "Evening",
+          startTime: start,
+          endTime: end,
+          lots: [
+            {
+              sellerId: "seller-1",
+              title: "T",
+              categoryId,
+              categoryIds: [categoryId],
+              auctionType: "dutch",
+              startingPrice: "1",
+              startTime: start,
+              endTime: end,
+            },
+          ],
+        } as never),
+      ).rejects.toMatchObject({ status: 422, message: ROOM_SALE_HAMMER_ONLY_MESSAGE });
+      expect(saleCreate).not.toHaveBeenCalled();
+    });
   });
 
   describe("changing a sale's delivery mode", () => {
@@ -227,8 +274,67 @@ describe("room sales take no Buy now or Dutch lots", () => {
         { update },
       ).updateDraft("staff", saleId, { deliveryMode: "hybrid" }, ["administrator"]);
       expect(r.isErr()).toBe(true);
-      if (r.isErr()) expect(r.error.message).toContain("2 lots are Buy now or Dutch lots");
+      if (r.isErr()) expect(r.error.message).toContain("2 lots are Buy now or Dutch.");
       expect(update).not.toHaveBeenCalled();
+    });
+
+    it("does not count cancelled, voided or ended lots", async () => {
+      const closed = [
+        mkLot({ id: "c1", saleId, auctionType: "buy_it_now", status: "cancelled" }),
+        mkLot({ id: "c2", saleId, auctionType: "dutch", status: "voided" }),
+        mkLot({ id: "c3", saleId, auctionType: "dutch", status: "ended" }),
+      ];
+      const update = vi.fn().mockResolvedValue(mkSale("hybrid"));
+      const r = await saleService(
+        mkSale("online"),
+        { findBySaleId: vi.fn().mockResolvedValue(closed), update: vi.fn() },
+        { update },
+      ).updateDraft("staff", saleId, { deliveryMode: "hybrid" }, ["administrator"]);
+      expect(r.isOk()).toBe(true);
+    });
+
+    it("refuses with a 422 and the singular wording for one lot", async () => {
+      const r = await saleService(
+        mkSale("online"),
+        { findBySaleId: vi.fn().mockResolvedValue([heldLots[0]]) },
+        { update: vi.fn() },
+      ).updateDraft("staff", saleId, { deliveryMode: "onsite" }, ["administrator"]);
+      expect(r.isErr()).toBe(true);
+      if (r.isErr()) {
+        expect((r.error as LotError).status).toBe(422);
+        expect(r.error.message).toContain("1 lot is Buy now or Dutch.");
+      }
+    });
+
+    it("locks the sale before reading its lots inside the update transaction", async () => {
+      const findByIdForUpdate = vi.fn().mockResolvedValue(mkSale("online"));
+      const findBySaleId = vi.fn().mockResolvedValue(heldLots);
+      const saleRepo = {
+        findById: vi.fn().mockResolvedValue(mkSale("online")),
+        findByIdForUpdate,
+        update: vi.fn(),
+      } as unknown as ISaleRepository;
+      const lotRepo = { findBySaleId, update: vi.fn() } as unknown as ILotRepository;
+      const db = {
+        transaction: vi.fn(async (fn: (tx: Database) => Promise<unknown>) => fn({} as Database)),
+      } as unknown as Database;
+      const svc = new SaleService({
+        saleRepo,
+        lotRepo,
+        jobScheduler: null,
+        resolvePlatformCatalogLegalEntityId: async () => "le-1",
+        salePublishService: {} as never,
+        transactionRunner: transactionRunnerFromDb(db),
+        repoFactory: {
+          forTransaction: () => ({ sale: saleRepo, lot: lotRepo }),
+        } as never,
+      } as never);
+      const r = await svc.updateDraft("staff", saleId, { deliveryMode: "hybrid" }, [
+        "administrator",
+      ]);
+      expect(r.isErr()).toBe(true);
+      const lockedAt = findByIdForUpdate.mock.invocationCallOrder[0] as number;
+      expect(Math.max(...findBySaleId.mock.invocationCallOrder)).toBeGreaterThan(lockedAt);
     });
 
     it("allows the switch when every lot sells at the hammer", async () => {

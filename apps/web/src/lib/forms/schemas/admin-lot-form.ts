@@ -2,13 +2,14 @@ import { type CreateLotInput, lotAuctionTypes } from "@auction/types";
 import type { SaleDeliveryMode } from "@auction/types";
 import { instantFromDatetimeFormString } from "@auction/ui/lib/datetime";
 import {
+  type LotFormatPlacement,
   createLotSchema,
   getSaleModeCapabilities,
+  lotFormatChangeViolation,
   lotTimingViolationAgainstSale,
   mediaReferenceSchema,
   moneyGte,
   moneyLt,
-  saleModeAuctionTypeViolation,
   updateLotSchema,
 } from "@auction/validators";
 import type { z } from "zod";
@@ -254,21 +255,33 @@ export function refineLotTimingForAssignedSale(
   });
 }
 
-/** A lot in a room sale sells at the hammer, so its type must be one the sale mode allows. */
+/**
+ * Onsite and hybrid sales sell at the hammer, so the lot type must be one the sale mode allows.
+ * `initial` is the saved lot (null for a new one): a lot saved in a format that is now refused
+ * can still be edited as long as its type and sale are not changed.
+ */
 export function refineAuctionTypeForAssignedSale(
   values: AdminLotFormValues,
   salesById: ReadonlyMap<string, AdminLotFormSaleTiming>,
+  initial: LotFormatPlacement | null,
   ctx: zod.RefinementCtx,
 ) {
   const sale = values.saleId ? salesById.get(values.saleId) : undefined;
   if (!sale) return;
-  const message = saleModeAuctionTypeViolation(sale.deliveryMode, values.auctionType);
+  const message = lotFormatChangeViolation({
+    mode: sale.deliveryMode,
+    before: initial,
+    next: { auctionType: values.auctionType, saleId: values.saleId ?? null },
+  });
   if (message) ctx.addIssue({ code: zod.ZodIssueCode.custom, message, path: ["auctionType"] });
 }
 
-export function buildAdminLotFormSchema(salesById: ReadonlyMap<string, AdminLotFormSaleTiming>) {
+export function buildAdminLotFormSchema(
+  salesById: ReadonlyMap<string, AdminLotFormSaleTiming>,
+  initial: LotFormatPlacement | null = null,
+) {
   return adminLotFormValuesSchema.superRefine((values, ctx) => {
-    refineAuctionTypeForAssignedSale(values, salesById, ctx);
+    refineAuctionTypeForAssignedSale(values, salesById, initial, ctx);
     refineLotTimingForAssignedSale(values, salesById, ctx);
   });
 }

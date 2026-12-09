@@ -8,6 +8,7 @@ import {
 import {
   LOT_AUCTION_TYPE_DESCRIPTIONS,
   lotAuctionTypeAvailability,
+  lotAuctionTypeRestrictionReason,
 } from "@/lib/admin/lot-catalogue";
 import type { AdminLotFormValues } from "@/lib/forms/schemas/admin-lot-form";
 import { lotAuctionTypeLabel } from "@/lib/presenters/lot-auction-type-presentation";
@@ -22,6 +23,8 @@ type Props = {
   englishOnlyAuctionsLocked: boolean;
   /** Delivery mode of the sale the lot is assigned to; room sales cannot take Buy now or Dutch lots. */
   saleDeliveryMode?: SaleDeliveryMode | null;
+  /** The type the lot is saved with; it stays selectable even if the sale mode now refuses it. */
+  savedAuctionType?: LotAuctionType | null;
   /** Clears catalogue fields that do not apply after an explicit lot-type change. */
   onAuctionTypeChange?: (previous: LotAuctionType, next: LotAuctionType) => void;
 };
@@ -31,6 +34,7 @@ export function LotIdentityStep({
   auctionTypeOptions,
   englishOnlyAuctionsLocked,
   saleDeliveryMode = null,
+  savedAuctionType = null,
   onAuctionTypeChange,
 }: Props) {
   const auctionType = form.watch("auctionType") as LotAuctionType | undefined;
@@ -55,15 +59,14 @@ export function LotIdentityStep({
         description={
           englishOnlyAuctionsLocked
             ? "Only English auctions can be created while English-only mode is on."
-            : auctionType
-              ? LOT_AUCTION_TYPE_DESCRIPTIONS[auctionType]
-              : undefined
+            : (lotAuctionTypeRestrictionReason(saleDeliveryMode) ??
+              (auctionType ? LOT_AUCTION_TYPE_DESCRIPTIONS[auctionType] : undefined))
         }
         options={auctionTypeOptions.map((type) => ({
           value: type,
           label: lotAuctionTypeLabel(type),
           description: LOT_AUCTION_TYPE_DESCRIPTIONS[type],
-          ...lotAuctionTypeAvailability(saleDeliveryMode, type),
+          ...lotAuctionTypeAvailability(saleDeliveryMode, type, savedAuctionType),
         }))}
         {...(onAuctionTypeChange
           ? {

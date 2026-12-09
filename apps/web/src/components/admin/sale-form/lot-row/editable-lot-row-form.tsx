@@ -11,7 +11,10 @@ import {
 } from "@/components/admin/forms/staff-form-fields";
 import { TimesZoneNote } from "@/components/admin/forms/times-zone-note";
 import { categoryPickerOptions } from "@/lib/admin/catalog/category-picker-options";
-import { lotAuctionTypeAvailability } from "@/lib/admin/lot-catalogue";
+import {
+  lotAuctionTypeAvailability,
+  lotAuctionTypeRestrictionReason,
+} from "@/lib/admin/lot-catalogue";
 import {
   artistOption,
   searchArtistOptions,
@@ -179,6 +182,7 @@ export function EditableLotRowForm({
             {...f}
             name="auctionType"
             label="Lot type"
+            description={lotAuctionTypeRestrictionReason(ctx.deliveryMode) ?? undefined}
             disabled={locked || englishOnlyAuctionsLocked}
             options={auctionTypeOptions.map((type) => ({
               value: type,

@@ -149,7 +149,7 @@ describe("EarlyCloseHandler", () => {
       const result = await new EarlyCloseHandler(null, lookup).tryEarlyClose({
         strategy,
         lots,
-        lotRow: mkLot({ auctionType }),
+        lotRow: mkLot({ auctionType, saleId: mode === null ? null : "sale-1" }),
         lastBid: mkBid(),
         buyerLegalEntityId: "buyer-le",
         placedByUserId: "buyer-1",
@@ -177,6 +177,71 @@ describe("EarlyCloseHandler", () => {
     it("still closes a standalone buy-it-now lot early", async () => {
       const { result } = await tryClose(null, "buy_it_now");
       expect(result).not.toBeNull();
+    });
+
+    it("looks the sale up on the bid transaction, only for a bid that would close the lot", async () => {
+      const lookup = { findSaleModeForLot: vi.fn().mockResolvedValue("online") };
+      const tx = {} as Database;
+      const lots = { setWinner: vi.fn(), updateStatus: vi.fn() } as unknown as ILotRepository;
+      const handler = new EarlyCloseHandler(null, lookup);
+      const base = {
+        lots,
+        lastBid: mkBid(),
+        buyerLegalEntityId: "buyer-le",
+        placedByUserId: "buyer-1",
+        tx,
+      };
+      await handler.tryEarlyClose({
+        ...base,
+        strategy: { resolveEarlyClose: () => null } as unknown as ILotStrategy,
+        lotRow: mkLot({ saleId: "sale-1", auctionType: "english" }),
+      });
+      expect(lookup.findSaleModeForLot).not.toHaveBeenCalled();
+
+      await handler.tryEarlyClose({
+        ...base,
+        strategy,
+        lotRow: mkLot({ saleId: "sale-1" }),
+      });
+      expect(lookup.findSaleModeForLot).toHaveBeenCalledWith("lot-1", tx);
+    });
+
+    it("does not look anything up for a standalone lot", async () => {
+      const lookup = { findSaleModeForLot: vi.fn() };
+      const lots = { setWinner: vi.fn(), updateStatus: vi.fn() } as unknown as ILotRepository;
+      await new EarlyCloseHandler(null, lookup).tryEarlyClose({
+        strategy,
+        lots,
+        lotRow: mkLot({ saleId: null }),
+        lastBid: mkBid(),
+        buyerLegalEntityId: "buyer-le",
+        placedByUserId: "buyer-1",
+        tx: {} as Database,
+      });
+      expect(lookup.findSaleModeForLot).not.toHaveBeenCalled();
+    });
+
+    it("lets a failing lookup fail only a bid that would close the lot", async () => {
+      const lookup = { findSaleModeForLot: vi.fn().mockRejectedValue(new Error("db down")) };
+      const lots = { setWinner: vi.fn(), updateStatus: vi.fn() } as unknown as ILotRepository;
+      const handler = new EarlyCloseHandler(null, lookup);
+      const base = {
+        lots,
+        lastBid: mkBid(),
+        buyerLegalEntityId: "buyer-le",
+        placedByUserId: "buyer-1",
+        tx: {} as Database,
+      };
+      await expect(
+        handler.tryEarlyClose({
+          ...base,
+          strategy: { resolveEarlyClose: () => null } as unknown as ILotStrategy,
+          lotRow: mkLot({ saleId: "sale-1", auctionType: "english" }),
+        }),
+      ).resolves.toBeNull();
+      await expect(
+        handler.tryEarlyClose({ ...base, strategy, lotRow: mkLot({ saleId: "sale-1" }) }),
+      ).rejects.toThrow("db down");
     });
   });
 });

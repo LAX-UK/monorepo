@@ -124,8 +124,17 @@ export function AdminLotForm({
     }
     return map;
   }, [sales]);
+  // The lot as saved: an edit is checked against it, so a lot already in a refused format can
+  // still be edited unless its type or sale changes. A new lot has nothing saved.
+  const savedPlacement = useMemo(
+    () =>
+      mode === "edit"
+        ? { auctionType: defaultValues.auctionType, saleId: defaultValues.saleId ?? null }
+        : null,
+    [mode, defaultValues.auctionType, defaultValues.saleId],
+  );
   const formSchema = useMemo(() => {
-    const schema = buildAdminLotFormSchema(salesById);
+    const schema = buildAdminLotFormSchema(salesById, savedPlacement);
     if (!englishOnlyAuctionsLocked) return schema;
     return schema.superRefine((data, ctx) => {
       if (mode === "create" && data.auctionType !== "english") {
@@ -147,7 +156,7 @@ export function AdminLotForm({
         });
       }
     });
-  }, [englishOnlyAuctionsLocked, mode, defaultValues.auctionType, salesById]);
+  }, [englishOnlyAuctionsLocked, mode, defaultValues.auctionType, salesById, savedPlacement]);
 
   const resolver = useMemo(() => zodResolver(formSchema), [formSchema]);
 
@@ -164,6 +173,10 @@ export function AdminLotForm({
   const auctionType = form.watch("auctionType");
   const assignedSaleId = form.watch("saleId");
   const saleDeliveryMode = (assignedSaleId && salesById.get(assignedSaleId)?.deliveryMode) || null;
+  const savedAuctionType =
+    savedPlacement && savedPlacement.saleId === (assignedSaleId || null)
+      ? savedPlacement.auctionType
+      : null;
   const wizardSteps = useMemo(() => buildLotSetupStepperViewModel(mode), [mode]);
   const lotStepFields = useMemo(
     () => buildLotStepFields(auctionType, { includeArtist: showArtistField }),
@@ -291,6 +304,7 @@ export function AdminLotForm({
                   auctionTypeOptions={auctionTypeOptions}
                   englishOnlyAuctionsLocked={englishOnlyAuctionsLocked}
                   saleDeliveryMode={saleDeliveryMode}
+                  savedAuctionType={savedAuctionType}
                 />
               </div>
               <div id="lot-edit-sale" className="scroll-mt-24">
@@ -361,6 +375,7 @@ export function AdminLotForm({
                         auctionTypeOptions={auctionTypeOptions}
                         englishOnlyAuctionsLocked={englishOnlyAuctionsLocked}
                         saleDeliveryMode={saleDeliveryMode}
+                        savedAuctionType={savedAuctionType}
                         onAuctionTypeChange={handleAuctionTypeChange}
                       />
                     ) : null}

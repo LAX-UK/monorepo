@@ -1,6 +1,5 @@
 import { LOT_ADD_BLOCKED_MESSAGE, canAddLotToSale } from "@auction/domain";
 import type { CreateLotInput, Lot, Sale } from "@auction/types";
-import { saleModeAuctionTypeViolation } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { LotError } from "../../lib/errors.js";
 import { mergeSaleTimingIntoPatch, resolveLotTimingForSale } from "../../lib/lot-sale-timing.js";
@@ -25,12 +24,6 @@ export async function applySaleTimingPolicyToInput(
   }
   if (!canAddLotToSale(sale)) {
     return err(new LotError(LOT_ADD_BLOCKED_MESSAGE));
-  }
-  const formatViolation = input.auctionType
-    ? saleModeAuctionTypeViolation(sale.deliveryMode, input.auctionType)
-    : null;
-  if (formatViolation) {
-    return err(new LotError(formatViolation, 422));
   }
   const resolved = resolveLotTimingForSale(sale, input.startTime, input.endTime);
   if (!resolved.ok) {
@@ -61,16 +54,6 @@ export async function applySaleTimingPolicyToLot(
   const sale = await deps.saleRepo.findById(saleId);
   if (!sale) {
     return err(new LotError("Sale not found", 404));
-  }
-  // Only a changed type or sale is checked, so an existing lot can still be edited otherwise.
-  const formatChanged =
-    (patch.auctionType !== undefined && patch.auctionType !== lot.auctionType) ||
-    saleId !== lot.saleId;
-  const formatViolation = formatChanged
-    ? saleModeAuctionTypeViolation(sale.deliveryMode, patch.auctionType ?? lot.auctionType)
-    : null;
-  if (formatViolation) {
-    return err(new LotError(formatViolation, 422));
   }
   const lotStart = patch.startTime ?? lot.startTime;
   const lotEnd = patch.endTime ?? lot.endTime;

@@ -7,7 +7,10 @@ import {
 } from "@/components/admin/sale-lots-tab/lot-window-fields";
 import { searchAdminLegalEntitiesBrowseAction } from "@/lib/actions/admin-legal-entities-browse";
 import { adminAddLotToSaleResultAction } from "@/lib/actions/admin-sales";
-import { lotAuctionTypeAvailability } from "@/lib/admin/lot-catalogue";
+import {
+  lotAuctionTypeAvailability,
+  lotAuctionTypeRestrictionReason,
+} from "@/lib/admin/lot-catalogue";
 import { deliveryModeExplanation } from "@/lib/admin/sale-setup/field-copy";
 import { formatSaleSetupActionError } from "@/lib/admin/sale-setup/format-sale-setup-action-error";
 import {
@@ -372,6 +375,7 @@ export function EmergencyAddLotDialog({
           <Field
             id={fieldId("auctionType")}
             label="Auction type"
+            description={lotAuctionTypeRestrictionReason(deliveryMode) ?? undefined}
             error={errors.auctionType}
             disabled={busy}
           >

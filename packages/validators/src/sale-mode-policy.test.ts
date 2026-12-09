@@ -4,6 +4,7 @@ import {
   getSaleModeCapabilities,
   isSaleroomDeliveryMode,
   isSaleroomGatedForOnlineBids,
+  lotFormatChangeViolation,
   saleModeAllowsAuctionType,
   saleModeAllowsBidding,
   saleModeAllowsOperatorBidding,
@@ -94,12 +95,52 @@ describe("sale-mode-policy", () => {
         { auctionType: "buy_it_now" },
         { auctionType: "dutch" },
       ] as const;
-      expect(saleModeChangeViolation("hybrid", lots)).toContain("2 lots are Buy now or Dutch lots");
+      expect(saleModeChangeViolation("hybrid", lots)).toContain(
+        "2 lots are Buy now or Dutch. Onsite and hybrid sales sell at the hammer, so change those lots to English or sealed first.",
+      );
       expect(saleModeChangeViolation("onsite", [lots[1]])).toContain(
-        "1 lot is a Buy now or Dutch lot",
+        "1 lot is Buy now or Dutch. Onsite and hybrid sales sell at the hammer, so change that lot to English or sealed first.",
       );
       expect(saleModeChangeViolation("hybrid", [lots[0]])).toBeNull();
       expect(saleModeChangeViolation("online", lots)).toBeNull();
+    });
+
+    describe("lotFormatChangeViolation", () => {
+      const wrong = { auctionType: "buy_it_now", saleId: "s1" } as const;
+
+      it("refuses a new lot, or a changed type or sale, in the wrong format", () => {
+        expect(lotFormatChangeViolation({ mode: "hybrid", before: null, next: wrong })).toBe(
+          ROOM_SALE_HAMMER_ONLY_MESSAGE,
+        );
+        expect(
+          lotFormatChangeViolation({
+            mode: "hybrid",
+            before: { auctionType: "english", saleId: "s1" },
+            next: wrong,
+          }),
+        ).toBe(ROOM_SALE_HAMMER_ONLY_MESSAGE);
+        expect(
+          lotFormatChangeViolation({
+            mode: "hybrid",
+            before: { auctionType: "buy_it_now", saleId: null },
+            next: wrong,
+          }),
+        ).toBe(ROOM_SALE_HAMMER_ONLY_MESSAGE);
+      });
+
+      it("lets a lot that is already in the wrong format be edited otherwise", () => {
+        expect(lotFormatChangeViolation({ mode: "hybrid", before: wrong, next: wrong })).toBeNull();
+      });
+
+      it("allows any change into an allowed format", () => {
+        expect(
+          lotFormatChangeViolation({
+            mode: "hybrid",
+            before: wrong,
+            next: { auctionType: "english", saleId: "s1" },
+          }),
+        ).toBeNull();
+      });
     });
   });
 });

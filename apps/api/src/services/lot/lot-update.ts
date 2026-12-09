@@ -20,6 +20,7 @@ import {
 } from "./lot-live-edit.js";
 import { recordLifecycle } from "./lot-mutation-context.js";
 import { mapLotUpdateDbError } from "./lot-number.js";
+import { assertLotFormatAllowedOnUpdate } from "./lot-sale-format.js";
 import { prepareSaleAssignmentPatch } from "./lot-sale-membership.js";
 import { applySaleTimingPolicyToLot } from "./lot-sale-timing.js";
 import type { LotServiceDeps } from "./lot-types.js";
@@ -64,6 +65,10 @@ export async function updateLot(
   const patchResult = await prepareSaleAssignmentPatch(deps, lotId, a, input);
   if (patchResult.isErr()) {
     return err(patchResult.error);
+  }
+  const formatResult = await assertLotFormatAllowedOnUpdate(deps, a, patchResult.value);
+  if (formatResult.isErr()) {
+    return err(formatResult.error);
   }
   const timingPatchResult = await applySaleTimingPolicyToLot(deps, a, patchResult.value);
   if (timingPatchResult.isErr()) {
@@ -215,6 +220,8 @@ async function replanSaleChangeUnderLock(
   const txDeps: LotServiceDeps = { ...deps, lotRepo: repos.lot, saleRepo: repos.sale };
   const assigned = await prepareSaleAssignmentPatch(txDeps, locked.id, locked, input);
   if (assigned.isErr()) throw assigned.error;
+  const format = await assertLotFormatAllowedOnUpdate(txDeps, locked, assigned.value);
+  if (format.isErr()) throw format.error;
   const timed = await applySaleTimingPolicyToLot(txDeps, locked, assigned.value);
   if (timed.isErr()) throw timed.error;
   return timed.value;

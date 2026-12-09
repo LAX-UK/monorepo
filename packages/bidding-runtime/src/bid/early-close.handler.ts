@@ -26,12 +26,15 @@ export class EarlyCloseHandler {
     placedByUserId: string;
     tx: Database;
   }): Promise<EarlyCloseOutcome | null> {
-    // Lots in a room sale sell at the hammer, so a bid never closes one early.
-    if (await this.endsAtTheHammer(params.lotRow.id)) return null;
     const result = params.strategy.resolveEarlyClose?.(params.lotRow, params.lastBid, {
       buyerLegalEntityId: params.buyerLegalEntityId,
     });
     if (!result?.endedEarly) return null;
+    // Lots in an onsite or hybrid sale sell at the hammer, so a bid never closes one early. The
+    // sale is looked up only for a bid that would close the lot (Buy now, Dutch), on the same
+    // transaction as the bid. English bids never look it up, and a failed lookup only affects
+    // a bid that would have closed the lot.
+    if (await this.endsAtTheHammer(params.lotRow, params.tx)) return null;
 
     await params.lots.setWinner(params.lotRow.id, result.winnerUserId, result.winnerLegalEntityId);
     await params.lots.updateStatus(params.lotRow.id, "ended");
@@ -63,9 +66,9 @@ export class EarlyCloseHandler {
     };
   }
 
-  private async endsAtTheHammer(lotId: string): Promise<boolean> {
-    if (!this.saleModeLookup) return false;
-    const mode = await this.saleModeLookup.findSaleModeForLot(lotId);
+  private async endsAtTheHammer(lot: Pick<Lot, "id" | "saleId">, tx: Database): Promise<boolean> {
+    if (!this.saleModeLookup || lot.saleId == null) return false;
+    const mode = await this.saleModeLookup.findSaleModeForLot(lot.id, tx);
     return mode != null && saleModeEndsManually(mode);
   }
 }
