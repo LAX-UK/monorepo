@@ -13,6 +13,10 @@
       "types": "./dist/product-names.d.ts",
       "default": "./dist/product-names.js"
     },
+    "./lax-mark": {
+      "types": "./dist/lockup/lax-mark.d.ts",
+      "default": "./dist/lockup/lax-mark.js"
+    },
     "./og-fonts": {
       "types": "./dist/og-fonts.d.ts",
       "default": "./dist/og-fonts.js"

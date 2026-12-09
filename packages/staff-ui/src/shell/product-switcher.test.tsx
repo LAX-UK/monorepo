@@ -67,3 +67,36 @@ describe("ProductSwitcher with the tools a person can open", () => {
     );
   });
 });
+
+describe("ProductMark", () => {
+  const markHrefs = { "bid-admin": "/bid", "lax-admin": "/" };
+
+  it("sets the tool's name in lowercase beside the LAX mark, and keeps the full accessible name", () => {
+    const [bid] = buildStaffProducts({ current: "bid-admin", accessible: [], hrefs: markHrefs });
+    const { container } = render(
+      <ProductSwitcher current={bid as never} products={[bid as never]} />,
+    );
+
+    expect(screen.getByText("bid admin")).toBeInTheDocument();
+    expect(screen.getByText("Bid admin")).toHaveClass("sr-only");
+    expect(container.querySelectorAll("svg[height='18']")).toHaveLength(1);
+  });
+
+  it("names LAX Admin 'admin', because the mark already says LAX", () => {
+    const [lax] = buildStaffProducts({ current: "lax-admin", accessible: [], hrefs: markHrefs });
+    render(<ProductSwitcher current={lax as never} products={[lax as never]} />);
+
+    expect(screen.getByText("admin")).toBeInTheDocument();
+    expect(screen.getByText("LAX Admin")).toHaveClass("sr-only");
+  });
+
+  it("shows the mark alone, 14px tall, when the rail is collapsed", () => {
+    const [bid] = buildStaffProducts({ current: "bid-admin", accessible: [], hrefs: markHrefs });
+    const { container } = render(
+      <ProductSwitcher current={bid as never} products={[bid as never]} collapsed />,
+    );
+
+    expect(screen.queryByText("bid admin")).not.toBeInTheDocument();
+    expect(container.querySelectorAll("svg[height='14']")).toHaveLength(1);
+  });
+});

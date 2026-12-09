@@ -207,7 +207,7 @@ describe("StaffShell", () => {
     const names = Array.from(column.querySelectorAll("[data-staff-nav-reveal]")).map(
       (el) => el.textContent,
     );
-    expect(names).toEqual(expect.arrayContaining(["LAX Admin", "Shop", "Overview", "Orders", "3"]));
+    expect(names).toEqual(expect.arrayContaining(["admin", "Shop", "Overview", "Orders", "3"]));
   });
 
   it("opens search with ⌘K and Ctrl+K and goes to a page from it", async () => {

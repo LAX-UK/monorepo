@@ -145,7 +145,7 @@
   color-scheme: dark;
 }
 
-/* Product identity: the product tile and the active-nav bar only. Bid's navy in light mode, and
+/* Product identity: the active-nav bar only (the shell mark is the plain LAX mark, not tinted). Bid's navy in light mode, and
    its dark-surface value (PRODUCT_ACCENTS_ON_DARK.bid, #a5b7e9) in dark mode, from the brand
    primitives the app imports. LAX Admin has no accent: it stays ink. The shell sets
    data-staff-product on itself and on every layer it portals (useStaffLayer). */

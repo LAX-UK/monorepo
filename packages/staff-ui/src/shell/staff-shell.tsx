@@ -217,7 +217,7 @@ export function StaffShell({
                     >
                       <Menu aria-hidden />
                     </StaffButton>
-                    <ProductMark product={product} className="lg:hidden" />
+                    <ProductMark product={product} size="bar" className="lg:hidden" />
                     {/* The name is the visible text without its ellipsis, so a speech user can say
                         what they see (Label in Name). */}
                     <button
