@@ -43,7 +43,7 @@ describe("buildHomeSections", () => {
     const empty = source({});
     expect(empty.state.state).toBe("betweenSeasons");
     const sections = buildHomeSections(empty);
-    expect(visibleHomeSections(empty.state, sections)).toEqual(["selling"]);
+    expect(visibleHomeSections(empty.state, sections)).toEqual(["forYou", "selling"]);
   });
 
   it("builds only the sections of the state, in the state's order", () => {
@@ -63,6 +63,7 @@ describe("buildHomeSections", () => {
     expect(input.state.state).toBe("live");
     expect(visibleHomeSections(input.state, sections)).toEqual([
       "bidNow",
+      "forYou",
       "comingUp",
       "selling",
       "alerts",
@@ -406,8 +407,11 @@ describe("notable results", () => {
   it("leads between seasons, ahead of the recent results", () => {
     const input = between([1, 2, 3, 4].map((n) => sold(n, `${n}00`)));
     const sections = buildHomeSections(input);
-    expect(input.state.sections.slice(0, 2)).toEqual(["notableResults", "recentResults"]);
-    expect(visibleHomeSections(input.state, sections)[0]).toBe("notableResults");
+    expect(input.state.sections.slice(0, 2)).toEqual(["forYou", "notableResults"]);
+    expect(visibleHomeSections(input.state, sections).slice(0, 2)).toEqual([
+      "forYou",
+      "notableResults",
+    ]);
   });
 
   it("is hidden with fewer than four lots", () => {

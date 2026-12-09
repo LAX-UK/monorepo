@@ -8,7 +8,9 @@ import { HomeAlertsBand } from "./home-alerts-band";
 import { HomeArtistsSection } from "./home-artists";
 import { HomeComingUpSection } from "./home-coming-up";
 import { HomeDepartmentsSection } from "./home-departments";
+import { HomeForYou } from "./home-for-you";
 import { HomeLotGrid, type HomeLotWatch } from "./home-lot-grid";
+import { HomeLotsSection } from "./home-lots-section";
 import { HomeNotableResultsSection } from "./home-notable-results";
 import { HomePressSection } from "./home-press";
 import { HomeResultsBandSection } from "./home-results-band";
@@ -36,8 +38,13 @@ function lotRail(id: string) {
 
 /** One renderer per section, so a new section is a new entry here and in the builders. */
 const RENDERERS: { [K in HomeSectionId]: Render<K> } = {
-  bidNow: lotRail("bid-now"),
-  highlights: lotRail("highlights"),
+  bidNow: (rail, _state, watch) => <HomeLotsSection id="home-bid-now" rail={rail} watch={watch} />,
+  highlights: (rail, _state, watch) => (
+    <HomeLotsSection id="home-highlights" rail={rail} watch={watch} />
+  ),
+  forYou: (_forYou, _state, watch) => (
+    <HomeForYou watchedLotIds={watch.watchedLotIds} canParticipate={watch.canParticipate} />
+  ),
   topLotsOfSale: lotRail("top-lots"),
   comingUp: (comingUp, _state, watch) => (
     <HomeComingUpSection comingUp={comingUp} signedIn={watch.isAuthenticated} />
@@ -75,9 +82,14 @@ export function HomeSectionsView({
 }) {
   const visible = visibleHomeSections(homeState, sections);
   if (visible.length === 0) return null;
+  // "For you" is drawn in the browser and may draw nothing: it alone gives the page no bottom space.
+  const hasStaticSection = visible.some((id) => id !== "forYou");
   return (
     // data-home-state lets the speed gate (scripts/ci/home-lighthouse) see which state a page is in.
-    <div className="pb-16 md:pb-24" data-home-state={homeState.state}>
+    <div
+      className={hasStaticSection ? "pb-16 md:pb-24" : undefined}
+      data-home-state={homeState.state}
+    >
       {visible.map((id) => {
         const render = RENDERERS[id] as Render<HomeSectionId>;
         return (

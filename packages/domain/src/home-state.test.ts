@@ -102,6 +102,7 @@ describe("section order", () => {
   it("puts departments after coming up in the upcoming state", () => {
     expect(HOME_SECTION_ORDER.upcoming).toEqual([
       "highlights",
+      "forYou",
       "comingUp",
       "departments",
       "recentResults",
@@ -110,13 +111,14 @@ describe("section order", () => {
     ]);
   });
 
-  it("leads the live state with the lots section and the just-ended state with highlights", () => {
-    expect(HOME_SECTION_ORDER.live[0]).toBe("bidNow");
+  it("puts the lots section before For you when live and leads the just-ended state with highlights", () => {
+    expect(HOME_SECTION_ORDER.live.slice(0, 2)).toEqual(["bidNow", "forYou"]);
     expect(HOME_SECTION_ORDER.justEnded[0]).toBe("highlights");
   });
 
   it("leads the quiet season with notable results, right after the cover", () => {
     expect(HOME_SECTION_ORDER.betweenSeasons).toEqual([
+      "forYou",
       "notableResults",
       "recentResults",
       "selling",
@@ -328,7 +330,7 @@ describe("pruneEmptyHomeSections", () => {
   it("drops empty sections and keeps the order", () => {
     expect(
       pruneEmptyHomeSections(HOME_SECTION_ORDER.live, (s) => s !== "comingUp" && s !== "alerts"),
-    ).toEqual(["bidNow", "recentResults", "departments", "selling"]);
+    ).toEqual(["bidNow", "forYou", "recentResults", "departments", "selling"]);
   });
 });
 

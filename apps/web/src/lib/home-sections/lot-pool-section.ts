@@ -2,7 +2,8 @@ import { type ArtistNames, homeLotCard } from "@/lib/home-sections/lot-card";
 import type { HomeLink, HomeLotPool } from "@/lib/home-sections/types";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import type { LotMediaTreatmentIndex } from "@auction/domain";
-import type { Lot } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
+import { saleModeAllowsBidding } from "@auction/validators";
 
 export type LotPoolKind = "bidNow" | "highlights";
 
@@ -35,6 +36,15 @@ const POOL_COPY: Record<LotPoolKind, PoolCopy> = {
 };
 
 /**
+ * The list read tags `inRoomOnly` only when it is not scoped to a sale, and the home reads each
+ * sale's lots by id. The sale itself says whether it takes web bids, so the tag is set from it:
+ * a room sale's lots never show a Bid or a closing clock.
+ */
+function withRoomTag(lot: Lot, sale: Sale | null): Lot {
+  return sale && !saleModeAllowsBidding(sale.deliveryMode) ? { ...lot, inRoomOnly: true } : lot;
+}
+
+/**
  * The lots section drawn from several sales, or `null` when the pool left no lots. Each card is
  * built with its own sale, so prices and close lines read as they do on that sale's page.
  */
@@ -50,6 +60,17 @@ export function buildLotPoolSection(input: {
 }): HomeLotPool | null {
   if (input.lots.length === 0) return null;
   const saleOf = (lot: Lot) => input.rows.find((row) => row.sale.id === lot.saleId)?.sale ?? null;
+  const cardOf = (lot: Lot) => {
+    const sale = saleOf(lot);
+    const card = homeLotCard(
+      withRoomTag(lot, sale),
+      sale,
+      input.artistNames,
+      input.now,
+      input.treatments,
+    );
+    return sale ? { ...card, saleTitle: sale.title } : card;
+  };
   const liveLotCount = () =>
     Math.max(
       input.lots.length,
@@ -63,8 +84,6 @@ export function buildLotPoolSection(input: {
     heading: copy.heading,
     subtitle: copy.subtitle,
     ...(copy.seeAll ? { seeAll: copy.seeAll(liveLotCount) } : {}),
-    lots: input.lots.map((lot) =>
-      homeLotCard(lot, saleOf(lot), input.artistNames, input.now, input.treatments),
-    ),
+    lots: input.lots.map(cardOf),
   };
 }

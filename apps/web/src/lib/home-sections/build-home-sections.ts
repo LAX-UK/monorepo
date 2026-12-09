@@ -192,6 +192,7 @@ const departments: Builder<"departments"> = (source) => {
 const BUILDERS: { [K in HomeSectionId]: Builder<K> } = {
   bidNow: poolBuilder("bidNow"),
   highlights: poolBuilder("highlights"),
+  forYou: () => true,
   topLotsOfSale: railBuilder("topLotsOfSale"),
   comingUp,
   notableResults,

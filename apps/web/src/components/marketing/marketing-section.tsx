@@ -40,6 +40,8 @@ type Props = {
   subtitle?: string | undefined;
   /** The kit "View all" link on the heading's baseline. */
   action?: MarketingSectionAction | undefined;
+  /** Extra classes for the action link, e.g. to show it from a wider screen only. */
+  actionClassName?: string;
   size?: MarketingSectionSize;
   children: ReactNode;
   className?: string;
@@ -54,6 +56,7 @@ export function MarketingSection({
   heading,
   subtitle,
   action,
+  actionClassName,
   size = "page",
   children,
   className,
@@ -74,6 +77,7 @@ export function MarketingSection({
             action ? (
               <MarketingViewAllLink
                 href={action.href}
+                {...(actionClassName ? { className: actionClassName } : {})}
                 {...(action.srSuffix ? { srSuffix: action.srSuffix } : {})}
               >
                 {action.label}
