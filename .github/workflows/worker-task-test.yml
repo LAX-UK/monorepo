@@ -42,8 +42,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build worker dependencies
-        run: pnpm turbo run build --filter=@auction/worker^...
+      # The worker and Shop seed scripts run from source but import workspace packages from their
+      # built output, so both sets of dependencies are built before any database access.
+      - name: Build worker and Shop seed dependencies
+        run: pnpm turbo run build --filter=@auction/worker^... --filter=@auction/shop-api^...
       - uses: ./.github/actions/checkout-infra
         with:
           ref: main
@@ -145,10 +147,6 @@ jobs:
           APP_ENV: test
           SEED_ACCOUNT_PASSWORD: ${{ secrets.SEED_ACCOUNT_PASSWORD }}
         run: pnpm --filter @auction/db db:seed:demo-full
-      # The Shop seed runs from source but imports workspace packages from their built output.
-      - name: Build Shop seed dependencies
-        if: inputs.task == 'demo-full'
-        run: pnpm turbo run build --filter=@auction/shop-api^...
       - name: Demo seed, Shop and lax.art database
         if: inputs.task == 'demo-full'
         env:
