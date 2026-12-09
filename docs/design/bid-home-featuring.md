@@ -22,7 +22,7 @@ Each number matches the section of the same number below.
 | # | Decision | Recommended | Alternatives |
 |---|---|---|---|
 | 1 | Where the preview lives | A "What the home page shows now" section at the top of Settings › Home page, above the selling picture. | A new Bid admin page "Home page preview"; a panel on the Cover tab (shows one sale only, not the page). |
-| 2 | How the preview stays true | Split `getHomeData` into a viewer-free core (`readHomePage` + `composeHomePage`) that the public page and the preview both call. The lot pool returns its reasons from the same pick. A parity test compares lot ids per section. | Re-run the builders separately in an admin route (two code paths that drift); render the public page in an iframe (no origins, no warnings, slow). |
+| 2 | How the preview stays true | Move everything in `getHomeData` that does not depend on the viewer into one async function, `buildHomeComposition(now)`, that the public page and the preview both call. The lot pool returns its reasons from the same pick. A parity test compares lot ids per section. | Re-run the builders separately in an admin route (two code paths that drift); render the public page in an iframe (no origins, no warnings, slow). |
 | 3 | Preview freshness and cost | The same anonymous reads as the public page, through the same 60-second home cache. No session, watchlist or For you reads. It shows "Built at 14:32" and a Refresh button. | Uncached reads on every load (fresher by up to a minute, at the cost of a full home read per visit). |
 | 4 | Lot origin labels | One label per lot from a closed list: featured #n, catalogue order, picked for department balance, top lot by bid, highest estimate, cover photograph, sold price. | Free-text reasons; no labels (staff cannot tell featured from fallback). |
 | 5 | Where "Feature on home" appears | The row menu of the lots list and of the sale's Lots tab, and the lot page's overflow menu. | Lot page only; a bulk action (see Q5). |
@@ -150,17 +150,28 @@ Below the header, one block per part of the page, in page order: the cover, then
 
 ### Data: one composition, two callers (decision 2)
 
-The work is a split of `getHomeData`, with no change to its output.
+`getHomeData` does not read everything first and compose afterwards. The home state decides which sales' lots are read. The cover's plate colours are worked out midway (`getHomeCover`, from each plate lot's blur preview). Artist names and the selling still are read after the lots are allocated. The split therefore keeps that order and moves it whole, rather than separating reads from composition:
 
-- **`readHomePage(now)`** (new, `components/sections/home/read-home-page.ts`): every anonymous read `getHomeData` makes today, through the same fetchers and the same `CATALOGUE_FETCH_POLICIES.home` cache. That covers sales, lots per sale, extras and the selling still. It makes no session or watchlist read. The reads stay public, so the preview can never show a draft sale or an unpublished lot that the public page would not.
-- **`composeHomePage(reads, now)`** (new, `components/sections/home/compose-home-page.ts`): everything `getHomeData` does after the reads. That covers the home state, cover, hang plan, allocation, Also live and `buildHomeSections`. It returns the page parts plus a `trace`.
-- **`getHomeData`**: reads the viewer (session, watched lots), calls the two functions above and returns `HomePageData` exactly as today.
-- **`getHomePagePreview()`** (new, `lib/admin/home-page/home-page-preview.server.ts`, `server-only`): calls `readHomePage` and `composeHomePage`, then `explainHomePage(composition)`, and returns the shape below.
+- **`buildHomeComposition(now)`** (new, `components/sections/home/build-home-composition.ts`, `server-only`): everything `getHomeData` does today except the two viewer reads (session and watched lots), in the same order and through the same fetchers. That covers:
+  - the sales reads;
+  - the home state;
+  - the lots reads;
+  - the extras;
+  - the cover with its plate colours;
+  - the hang plan;
+  - the allocation;
+  - Also live;
+  - the artist names;
+  - `buildHomeSections`, with the staff still when needed.
+
+  It returns the page parts `HomePageData` is made from, plus a `trace` (below). Its reads are the public, anonymous ones, so the preview can never show a draft sale or an unpublished lot that the public page would not.
+- **`getHomeData`**: reads the viewer (session, watched lots) in parallel with `buildHomeComposition(new Date())`, then returns `HomePageData` exactly as today. Its `cache()` wrapper stays.
+- **`getHomePagePreview()`** (new, `lib/admin/home-page/home-page-preview.server.ts`, `server-only`): calls `buildHomeComposition(new Date())`, then `explainHomePage(composition)`, and returns the shape below.
 
 Provenance comes out of the same pick and is never recomputed afterwards:
 
 - `pickLotPool` becomes a wrapper over `pickLotPoolTraced`, which returns `{ lots, reasons }`. `takeInTurn` records, for each lot it takes, whether it took the head of the queue or passed over earlier lots for the department cap. It also records every featured lot it did not take, and why: cap, row trim, or not reached. The public page calls `pickLotPool`, so its output is unchanged.
-- `allocateHomePageLots` already knows which slot claimed each lot. `composeHomePage` keeps that map (`claimedBy: Map<lotId, "hero" | "hang" | "rail" | "notable">`) instead of dropping it.
+- `allocateHomePageLots` already knows which slot claimed each lot. `buildHomeComposition` keeps that map (`claimedBy: Map<lotId, "hero" | "hang" | "rail" | "notable">`) instead of dropping it.
 - The other labels are facts about the placed lots: position in `featuredLotIds`, the cover slot's `lotId`, and the section's fallback rule. `explainHomePage` reads them from the composition. It does not run any builder again.
 
 ```ts
@@ -214,11 +225,11 @@ No API change. The preview is a server function in the web app, called from the 
 
 ### Cost
 
-A page load costs the same anonymous reads as one public home render, served from the same 60-second cache. Most loads cost no API call at all. It makes no session, watchlist, artist-name or For you reads. Artist names are not shown in the preview.
+A preview load makes the same reads as one anonymous home render, through the same 60-second `CATALOGUE_FETCH_POLICIES.home` cache. A load within a minute of a public visit is served mostly from that cache. The artist names come through the same cached resolver. The plate colours are decoded locally from blur previews already in the lot data and cached in memory. A preview load reads no session, no watched lots and no For you data.
 
 ### Files
 
-- New: `components/sections/home/read-home-page.ts`, `components/sections/home/compose-home-page.ts`, `lib/admin/home-page/home-page-preview.ts` (types, `explainHomePage`, origin copy), `lib/admin/home-page/home-page-preview.server.ts`, `components/admin/home-page/home-page-preview.tsx`.
+- New: `components/sections/home/build-home-composition.ts`, `lib/admin/home-page/home-page-preview.ts` (types, `explainHomePage`, origin copy), `lib/admin/home-page/home-page-preview.server.ts`, `components/admin/home-page/home-page-preview.tsx`.
 - Changed:
   - `components/sections/home/get-home-data.ts` (becomes thin);
   - `components/sections/home/get-home-data.lot-pool.ts` (keep the claim map);
@@ -230,8 +241,8 @@ A page load costs the same anonymous reads as one public home render, served fro
 
 - **Parity (the key test):**
   - **Fixtures:** each of the five home states. A live state with 2 and with 3 live sales. A mixed-department pool (paintings, watches, cars, jewellery). A sale with no featured lots. A sale with 1 featured lot. A featured withdrawn lot.
-  - **Check:** for every fixture, the lot ids of every preview block equal, in order, the lot ids the public page renders from `getHomeData` for the same reads and `now`.
-  - **Where:** `compose-home-page.test.ts`.
+  - **Check:** for every fixture, the lot ids of every preview block equal, in order, the lot ids the public page renders from `getHomeData` for the same stubbed reads and `now`.
+  - **Where:** `build-home-composition.test.ts`, with the fetchers stubbed.
 - `pickLotPool(input)` equals `pickLotPoolTraced(input).lots` on the existing `lot-pool.test.ts` cases, plus reason cases: head of queue, passed over for the cap, cap gave way, row trim, sale not reached.
 - `explainHomePage` gives each origin label and each missing reason.
 - Component tests for the preview: every state in the table above. Read-only staff get "View featured lots". The section has no inputs.
@@ -259,6 +270,7 @@ The menu item has no hint line: the kit's `OverflowAction` has none, and the toa
 | Already featured | Menu item "Remove from home". The badge "Featured #n" shows. |
 | Cap reached | "Feature on home" is drawn disabled with a reason (PRM-2, `disabledReason`, still focusable): "12 is the most. Remove one to add another." This is the same sentence as the Cover tab's picker. One shared constant, `FEATURED_LOTS_FULL`, now holds it, and the server's refusal message is changed to it too. |
 | Lot in no sale | No item. |
+| Sale ended or cancelled | No item. Featuring only matters while a sale can be on the home page. The Cover tab still holds the list. |
 | Lot cannot show on the home page now (section 4 issue) | Allowed, exactly as the Cover tab allows it. The success toast adds the reason: "Lot 12 featured in Winter Evening (#5). It will not show on the home page until it has a photo." |
 | In progress | The menu closes and the badge shows at once (optimistic, FBK-3). The row's menu item is busy until the server answers. |
 | Done | A toast with Undo for 10s: "Lot 12 featured in Winter Evening (#5)" or "Lot 12 removed from Winter Evening's featured lots". Undo runs the opposite operation. |
@@ -270,7 +282,7 @@ The menu item has no hint line: the kit's `OverflowAction` has none, and the toa
 
 **Badge (decision 8).**
 
-- The kit `StatusBadge` with the neutral tone and no dot. CRF-8 calls this a tag: it states a fact, not a domain state.
+- The kit `StatusBadge` with the neutral tone and its default neutral cue. CRF-8 calls this a tag: it states a fact, not a domain state. The kit has no `Tag` component yet. If one is added, the badge moves to it.
 - **Text:** "Featured #2".
 - **Desktop:** it sits beside the lot's status badge (2 badges at most).
 - **375 stacked rows:** the status badge keeps the badge slot, and "Featured #2" joins the line under the title as a segment ("Lot 12 · Ada Lovelace · Featured #2").
@@ -314,7 +326,7 @@ export function featuredLotsChange(
 
   It runs `UPDATE sale SET featured_lot_ids = $next WHERE id = $saleId AND featured_lot_ids = $expected`, a compare-and-set. It returns false when no row matched.
 - `add` and `remove` re-read the list and retry once on a false. After that they return 409 `featured_lots_changed`.
-- `replace` takes `expected` from the request and does not retry.
+- `replace` takes `expected` from the request when given, and does not retry.
 - The existing check constraint `sale_featured_lot_ids_max` (at most 12) stays as the backstop.
 
 **Routes** (`apps/api/src/routes/admin/sale-cover.routes.ts`, both with `requireSalesAccess`):
@@ -326,7 +338,7 @@ export function featuredLotsChange(
   - 422 `lot_not_in_sale`;
   - 422 `featured_lots_invalid` (`too_many`, message `FEATURED_LOTS_FULL`);
   - 409 `featured_lots_changed`.
-- `PATCH /admin/sales/:saleId/home` takes an optional `expectedFeaturedLotIds` (`updateSaleHomeBodySchema`). When given, a mismatch returns 409 `featured_lots_changed`. The Cover tab always sends it, so other callers keep working unchanged.
+- `PATCH /admin/sales/:saleId/home` takes an optional `expectedFeaturedLotIds` (`updateSaleHomeBodySchema`), accepted only alongside `featuredLotIds`. When given, a mismatch returns 409 `featured_lots_changed`. The Cover tab sends it whenever it sends `featuredLotIds`. A save that changes only the subtitle or deadline sends neither, so it is never refused for a featured-list change. Other callers keep working unchanged.
 
 **Web:**
 
@@ -337,7 +349,12 @@ export function featuredLotsChange(
 
 - **Sale › Lots tab:** none needed. It already has the `Sale`, with `featuredLotIds`.
 - **Lot page:** the lot detail bundle already carries its sale. The page reads `featuredLotIds` from it, or adds it to the bundle's sale summary if it is not there.
-- **Lots list:** the admin lots list row gains `featuredRank: number | null`, computed in the existing list query as `array_position(sale.featured_lot_ids, lot.id)`. It is `null` when the sale is ended or cancelled. This is one field and needs no new read. It is added to the API row schema, `LotsStaffRow` and `lotActionTarget`.
+- **Lots list:** the admin lots list row gains three values from the existing list query, with no new read:
+  - `featuredRank: number | null`: `array_position(sale.featured_lot_ids, lot.id)`;
+  - `saleFeaturedCount: number`: `cardinality(sale.featured_lot_ids)`, for the disabled-at-cap state and the optimistic "#n";
+  - `saleStatus`: for hiding the action and badge on ended or cancelled sales.
+
+  The row already carries its sale's id and title. All three values are added to the API row schema, `LotsStaffRow` and the target the hook reads.
 
 ### Files
 
@@ -405,7 +422,7 @@ export function lotPoolSaleIds(state: {
 export function pinnedFirst(ordered: readonly string[], pinned: readonly string[]): string[];
 ```
 
-`getHomeData` (or `composeHomePage` once item 1 lands) passes `homePinnedSaleIds(allSales)`, which it already computes. No API or data change.
+`getHomeData` (or `buildHomeComposition` once item 1 lands) passes `homePinnedSaleIds(allSales)`, which it already computes. No API or data change.
 
 **Public copy (decision 11)**, in `POOL_COPY`, `lib/home-sections/lot-pool-section.ts`:
 
@@ -437,7 +454,7 @@ The preview's turns line shows "(pinned 1)" next to each pinned sale.
 ### Files
 
 - `components/sections/home/get-home-data.lot-pool.ts`
-- `components/sections/home/get-home-data.ts`, or `compose-home-page.ts` after item 1
+- `components/sections/home/get-home-data.ts`, or `build-home-composition.ts` after item 1
 - `lib/home-sections/lot-pool-section.ts`
 - `components/admin/sale-cover/home-controls.tsx`
 - `docs/design/bid-home-ux.md`
@@ -465,10 +482,10 @@ One pure function, `featuredLotIssues(sale, lots, featuredLotIds)`, in `lib/home
 | Issue | Predicate | Row line (Cover tab and preview) |
 |---|---|---|
 | `notInSale` | id not among the sale's lots | "No longer in this sale." |
-| `withdrawn` | `lot.status === "withdrawn"` | "Withdrawn. It will not show on the home page." |
-| `closed` | `lot.status === "ended"` while the sale is live or coming up | "Closed. It will not show until the sale's results." |
-| `notPublished` | `!isPublicCatalogLot(lot, sale)` | "Not published yet. It will show once it is." |
-| `noPhoto` | no `images[0]`, so it fails `isPreviewableLot`, `hangLotPhoto` and the strip filter | "No photo. Add one so it can show." |
+| `withdrawn` | `lot.status === "withdrawn"` | "Withdrawn. It will not show on the home page." (every surface) |
+| `closed` | `lot.status === "ended"` while the sale is live or coming up | "Closed. Only the cover and the wall can still show it." (`hangLotPhoto` admits ended lots; `isPreviewableLot` and the strip do not.) |
+| `notPublished` | `!isPublicCatalogLot(lot, sale)` | "Not published yet. It will show once it is." (every surface) |
+| `noPhoto` | no `images[0]`, so it fails `isPreviewableLot`, `hangLotPhoto` and the strip filter | "No photo. Add one so it can show." (every surface) |
 | `notRead` | the lot falls outside the 100 lots the home page reads for the sale (see Q3) | "Too far down the catalogue for the home page to reach." |
 
 **Sale-level lines.** They show as a quiet `Notice` (tone info) above the featured list. At most one shows, first match wins:
@@ -520,7 +537,7 @@ Nothing deletes a staff pick automatically. A stale id stays stored until a pers
 
 - No API change. The Cover tab already has the sale's lots (`CoverLotOption`). The tab's loader adds `status` and the public-visibility fields the predicates need.
 - `featuredLotIssues` takes the `Lot` fields `isPreviewableLot` and `hangLotPhoto` read, so the Cover tab passes those fields only.
-- The `notRead` check needs the lot's place in the home read order. It runs in the preview only, from `composeHomePage`'s reads. In the Cover tab it runs only after Q3's fix, when it can no longer happen. Until then the Cover tab shows no line for it.
+- The `notRead` check needs the lot's place in the home read order. It runs in the preview only, from `buildHomeComposition`'s reads. In the Cover tab it runs only after Q3's fix, when it can no longer happen. Until then the Cover tab shows no line for it.
 
 ### Files
 
@@ -565,23 +582,24 @@ Small PRs, each with the screenshots and tests above and an independent review a
 | PR | Contents | Depends on | Parallel with |
 |---|---|---|---|
 | A | **Shared write path.** `featuredLotsChange`, `setFeaturedLots` compare-and-set, `featureLot` and `unfeatureLot` routes, `expectedFeaturedLotIds`, `FEATURED_LOTS_FULL`, web actions, and the Cover tab's 409 Notice. | none | B, C, D |
-| B | **Pin order in the lot mix.** `pinnedFirst`, the `lotPoolSaleIds` change, the two public subtitles, the `HomeControls` hint, `bid-home-ux.md` §6, and pinned sales added to the sales read (Q6). | none | A, C, D |
-| C | **Home composition split, no visible change.** `readHomePage`, `composeHomePage`, `pickLotPoolTraced`, the claim map, and the parity test. | none (rebases over B: both touch `get-home-data.ts`, so land B first) | A, D |
+| B | **Pin order in the lot mix.** `pinnedFirst`, the `lotPoolSaleIds` change, the two public subtitles, the `HomeControls` hint, `bid-home-ux.md` §6. | none | A, D |
+| C | **Home composition split, no visible change.** `buildHomeComposition`, `pickLotPoolTraced`, the claim map, and the parity test. | B (both touch `get-home-data.ts` and the pool order) | A, D |
 | D | **Warnings in the Cover tab.** `featuredLotIssues`, the Notice and row lines, "Remove lots no longer in this sale", and the public skip tests. | none | A, B, C |
 | E | **Feature from lists and the lot page.** `useFeatureOnHome`, the lots list and sale Lots tab menus and badge, the lot page item and header badge, the `featuredRank` list field. | A | F |
-| F | **Preview.** `explainHomePage`, `getHomePagePreview`, the settings section, its states and the `#featured-lots` anchor. | C, D | E |
+| F | **Preview.** `explainHomePage`, `getHomePagePreview`, the settings section, its states and the `#featured-lots` anchor. | B, C, D | E |
 | G (after Q3) | **Featured lots always read.** The home reads a sale's featured ids alongside its first 100 lots; the `notRead` line is removed. | C | E, F |
 | H (after Q1) | **Lead among pinned live sales by pin order** in `pickLive`. | none | any |
+| I (after Q6) | **Pinned sales always read.** | B | any |
 
-Order: first A, B, C and D (B lands before C). Then E and F. G and H follow if the questions go that way. No migrations: `featured_lot_ids` and `home_pin_order` exist, and the check constraint stays.
+Order: A, B and D start together. C starts once B has merged. Then E (after A) and F (after B, C and D). G and H follow if the questions go that way. No migrations: `featured_lot_ids` and `home_pin_order` exist, and the check constraint stays.
 
 ## Open questions (recommended defaults)
 
 1. **When two live sales are pinned, which leads the hero?** Today it is the pinned sale closing soonest, not pin 1. **Default:** pin 1, so pin order means the same thing in the hero and the lot mix (PR H).
 2. **Public subtitles.** Change "closing soonest first" and "opening soonest first" as in decision 11? **Default:** yes, always. Keep no conditional wording.
-3. **Featured lots past the first 100 lots read.** The home reads 100 lots per sale, newest catalogued first, so in a large sale an older featured lot is never considered. **Default:** also read the featured ids by id, at most 12 more rows per sale (PR G). Until then, show the `notRead` line in the preview.
+3. **Featured lots past the first 100 lots read.** The home reads 100 lots per sale, newest catalogued first, so in a large sale an older featured lot is never considered. The sale page already reads every lot when staff have featured some (`saleroom-page-data.service.ts`). **Default:** do the same kind of thing on the home page, but cheaper: read the featured ids by id, at most 12 more rows per sale (PR G). Until then, show the `notRead` line in the preview.
 4. **Featuring a lot in a draft sale from the lists.** **Default:** allowed, as in the Cover tab. It lets staff prepare before the sale is published. The badge shows.
 5. **A bulk "Feature on home" for selected rows.** **Default:** not now. Order matters, and the Cover tab is the place to order. Revisit if staff ask.
-6. **A pinned sale outside the 12 scheduled or live sales read.** **Default:** add pinned sale ids to the sales read, at most 3 more, so a pin always takes effect. It goes in PR B.
+6. **A pinned sale outside the 12 scheduled or live sales read.** Pins are found on the sales already read (`homePinnedSaleIds(allSales)`), so a pinned sale outside those 12 is not seen. **Default:** add a read of the pinned sales (at most 3) to the home page's sales read. That needs a small public list filter, such as `pinned=1` on `GET /sales`. It is a separate PR, I, after B. Today this matters only with more than 12 scheduled or live sales.
 7. **Preview freshness.** **Default:** use the same 60-second cache as the public page, with "Built at" and Refresh. Saves on the Cover tab and the new actions already clear that cache.
 8. **"Featured #n" after the sale ends.** **Default:** hidden once the sale has ended or been cancelled. Staff can still see the list on the Cover tab.
