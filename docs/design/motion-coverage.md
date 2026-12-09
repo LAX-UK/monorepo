@@ -19,10 +19,15 @@ Nothing in it adds route JavaScript, touches Lenis, animates layout, or changes 
 
 Page transitions stay off for now. View transitions are now stable in React 19.3, and Next.js 16.5 uses them with no configuration, but lax runs Next 15.5.29, where they are an experimental flag that the Next.js docs say is not for production. They wait for a separate Next 16 upgrade (MC10).
 
-Two of the findings are bugs against approved rules, and the first PR fixes them:
+Two findings break approved rules:
 
-- **Focus rings animate.** Every element with `transition-colors` fades its focus outline in over 150ms, because Tailwind's colour transition includes `outline-color`. This was measured on test, on the header links of `/contact`. The approved rule is that focus rings never animate.
-- **Closed FAQ answers are missing from the page HTML.** On test `/sell` there are six closed FAQ items, and the server HTML has an empty `hidden` region for each one. Search engines and find-in-page never see those answers.
+- **Focus rings fade in (fixed in PR 1, MC1).** Tailwind's `transition-colors` includes `outline-color`, so on an element whose text colour differs from the ring colour, the ring fades from the text colour to the ring colour over 150ms. The approved rule is that focus rings never animate. Measured on test by tabbing through each page: lax bid `/contact` 9 of 39 focused elements (light and dark), lax shop home 10 of 40, lax art home 20 of 40. The other products use the same kit classes but were not measured.
+- **Closed FAQ answers are missing from the page HTML (fixed in PR 2, MC3).** On test `/sell` there are six closed FAQ items, and the server HTML has an empty `hidden` region for each one. That page carries no FAQ structured data, so crawlers and find-in-page do not see those answers there. `/faq` carries them in `FAQPage` data.
+
+The moves are of two kinds:
+
+- **Finishing approved work** (motion.md already asks for it): MC1, MC2, MC5, MC6, MC9.
+- **New motion for approval** (motion.md does not cover these families): MC3 (disclosures), MC4 (notices and errors), MC7 (loading screens where none exist) and parts of MC8 (lot page).
 
 ## 1. What shipped (motion phase 1)
 
@@ -53,7 +58,7 @@ Method:
 - Code search over every app and shared package. Tests, specs and e2e are excluded.
 - `T` uses the motion tokens, either directly or through the kit or the Tailwind default.
 - `A` is ad hoc: its own literal timing, or a library's built-in timing.
-- `N` has none: the element switches at once where the rules expect motion.
+- `N` has none: the element switches at once. For families motion.md covers, that is a gap. For families it does not cover (disclosures, notices, form errors), it becomes a gap only if the move here is approved.
 - `rule` means no motion, by an approved rule.
 
 Regex counts are counts of occurrences, not elements. Section 2.3 explains how to read them, and the appendix lists every file.
@@ -74,17 +79,17 @@ Regex counts are counts of occurrences, not elements. Section 2.3 explains how t
 | Staff sidebar names, header surface, mega-menu | T | `staff-ui/src/theme.css:418`, `marketing-header.css:89,137` |
 | **Accordion** | **N** (dead classes) | `components/ui/accordion.tsx:68` uses `animate-accordion-up/down`. No keyframes exist (tw-animate-css is not installed), so it opens at once. Only the chevron moves (`:53`, token). |
 | **Collapsible** | **N** | `components/ui/collapsible.tsx` |
-| **Tab panels** | **N** (planned) | `lax/tab-panels.tsx:148`, `components/ui/tabs.tsx`, `marketing-ui/src/marketing-underline-tabs-panel.tsx` |
+| **Tab panels** | **N** (planned) | `lax/tab-panels.tsx:148`, `components/ui/tabs.tsx`, `marketing-ui/src/marketing-underline-tabs-panel.tsx`. Few in-page panel tabs exist today: lax art's artwork details uses the underline panel, and Bid admin's sale cover has its own. Most tabs (`TabNav` 14 uses, `OverflowTabs`, `SecondaryTabNav`) are route links, so their content change is a page change (MC10). |
 | **Notice, Alert** | **N** | `lax/notice.tsx`, `components/ui/alert.tsx` |
 | **Error summary, field errors** | **N** | `lax/error-summary.tsx`, `lax/field-row.tsx` |
-| **Phone bottom sheet** | **A** (library) | `components/ui/bottom-sheet.tsx:5`. vaul 1.1.2 has a fixed 500ms `cubic-bezier(.32,.72,0,1)`, a permanent `will-change: transform` and no reduced-motion rule. |
+| **Phone bottom sheet** | **A** (library) | `components/ui/bottom-sheet.tsx:5`. vaul 1.1.2 has a fixed 500ms `cubic-bezier(.32,.72,0,1)`, a permanent `will-change: transform` and no reduced-motion rule. It also fires `onAnimationEnd`, the snap-point reset and the background restore on 500ms JavaScript timers. Wrapped by `responsive-picker-shell.tsx` (combobox, date pickers), `wizard-progress.tsx`, marketing-ui `marketing-side-sheet.tsx` and `split-filter-sheet.tsx`. |
 | Carousel | A (library) | `components/ui/carousel.tsx:3`. Embla scrolls in JavaScript (its own `duration: 25`). |
 | Countdown colour | A | `components/ui/countdown.tsx:110-112` times a colour change with the editorial `--motion-duration-lg` (520ms). Editorial tokens are for reveals only. |
 | Staff data table row hover | A | `staff-ui/src/data/data-table.tsx:917` (`duration-100` literal) |
 | Underline tab, read more, product door, footer chevron | A | `marketing-underline-tab.ts:3`, `marketing-read-more.tsx:73`, `product-doors/marketing-product-door.tsx:66,92,109`, `marketing-footer-section.tsx:70` (200ms literals) |
 | Marketing buttons and legal pages CSS | A | `marketing-ui.css:328`, `legal/legal.css:55,304,370,534` (`150ms ease`) |
 | Hosted sign-in (auth domain) | A / N | `packages/auth/src/hosted-auth/styles.ts:452`: one `150ms ease` on the input border. Its other 9 `:hover` rules switch at once, and buttons have no press. |
-| **Focus ring** | **bug** | `lax/theme.css:156-168` draws the ring as an outline. Every `transition-colors` element also transitions `outline-color`, so the ring fades in over 150ms. Measured on test. |
+| **Focus ring** | **bug** | `lax/theme.css:156-168` draws the ring as an outline. A `transition-colors` element also transitions `outline-color`, so where the text colour differs from the ring colour the ring fades from one to the other over 150ms (measured, section 5). |
 
 ### 2.2 Element families by product
 
@@ -97,12 +102,12 @@ Key: T tokens · A ad hoc · N none · rule = no motion by an approved rule · �
 | Menus, popovers, tooltips (kit) | T 115 uses | T 24 | T 11 | T 10 | T 4 | T 18 | T 6 | T 17 |
 | Hand-rolled disclosures (`aria-expanded`) | N 9 | N 3 | N 3 | N 3 | – | N 4 | N 4 | N 2 |
 | Dialogs, sheets | T | T | T (fade) | T | T | T | T | T (fade) |
-| Phone bottom sheet (vaul) | A (quick look, gallery, category picker) | A (wizard) | – | – | – | – | – | – |
-| Tab content | N | N | N (1 slot T) | N | – | – | N | N |
+| Phone bottom sheet (vaul) | A (quick look, gallery, filter sheet, combobox and date pickers) | A (wizard, pickers) | A where kit pickers are used | – | – | – | A (side sheet, filter sheet) | – |
+| Tab content (in-page panels) | route tabs (page change) | route tabs | T (1 slot), rest route tabs | route tabs | – | – | N (artwork details) | route tabs |
 | Tab underline | rule (instant) | rule | rule | rule | – | – | rule | rule |
 | Accordions, `<details>` | N 11 | N 4 | – | – | – | N 2 | N 7 | – |
 | Toasts | T | T | T | T | – | T | T | T |
-| Notices, inline banners | N 58 | N 62 | N 353 | N 24 | N 10 | – | N 8 | N 117 |
+| Notices, inline banners (mostly static; MC4 animates only those raised by an action) | N 58 | N 62 | N 353 | N 24 | N 10 | – | N 8 | N 117 |
 | Form errors, error summary | N 21 | N 7 | N 13 | N 1 | N 5 | N 2 | N 5 | – |
 | Cards, lot cards | T (`lax-card`, 101) | T | rule (tint) | T | – | T (own 4px lift on tokens) | T / editorial | rule |
 | Images | T (`MediaImage`, 42) | T 17 | rule | – | T 3 | T (own) | T (own) | rule |
@@ -110,23 +115,23 @@ Key: T tokens · A ad hoc · N none · rule = no motion by an approved rule · �
 | Filter chips and rows | T 11 | – | – | T | – | N (link groups) | N (link groups) | – |
 | Pagination, load more | T | – | – | – | – | T | – | – |
 | Skeleton, then content | T, content at once (rule) | T | T | T | T | T | T | T |
-| `loading.tsx` per page | 150 / 235 (all of Bid) | (in Bid) | (in Bid) | **0 / 20** | (in Bid) | 10 / 39 | 9 / 44 | **3 / 51** |
+| Pages under a `loading.tsx` | 209 / 235 (all of Bid) | (in Bid) | (in Bid) | **0 / 20** | (in Bid) | 17 / 39 | 12 / 44 | **3 / 51** |
 | Route change | T (lot morph, admin fade) | – | T (fade) | N | N | N | N | N |
 | Header on scroll | T | – | – | – | – | T | T | – |
 | Phone tab bar | T + A (`duration-150`) | T | – | T | – | T | T | – |
 | Account menu, switcher | T menu, A switcher (`duration-150`) | A | – | T | – | T | T | T |
 | Quick look | T dialog, A phone sheet, A thumbs `duration-300`, A meta stagger 60–300ms | – | – | – | – | – | – | – |
-| Countdown | rule (digits), A colour 520ms, A `max-width` slot | – | – | – | – | – | – | – |
+| Countdown | rule (digits), A colour 520ms, A extension tint 1200ms, A `max-width` slot | – | – | – | – | – | – | – |
 | Bid confirmation | T dialog, N state change | – | – | – | – | – | – | – |
 | Live states | T dot; N price change; saleroom rule | – | – | – | – | – | – | – |
 | Row hover | T | T | A (literal 100) + T (150, should be 100) | T | – | – | – | A + T |
-| Focus ring | bug (fades 150ms) | bug | bug | bug | bug | bug | bug | bug |
+| Focus ring | bug (measured: 9 of 39 elements) | same kit classes, not measured | same, not measured | same, not measured | same, not measured | bug (10 of 40) | bug (20 of 40) | same, not measured |
 | Command palette | T | T | T | – | – | – | – | T |
 | Staff tables, side panels | – | – | T (side panel fade), no row motion (rule) | – | – | – | – | T |
 
 ### 2.3 Counts and how to read them
 
-- **Hover states.** We counted class strings that contain `hover:`. In Bid public, 42 of 121 include a transition. At file level, 141 files have hover styles and no transition anywhere in the file (lower bound per product in the table).
+- **Hover states.** We counted class strings that contain `hover:`. In Bid public, 42 of 121 include a transition. At file level, 141 files have hover styles and no transition anywhere in the file. These are candidates, listed per product in the table.
   - Many of these really do switch at once: hover underlines and colour changes on hand-styled links.
   - Some are false hits: `hover:bg-transparent` cancels, or a class merged into a kit Button that already transitions.
   - Each sweep PR checks element by element.
@@ -136,12 +141,12 @@ Key: T tokens · A ad hoc · N none · rule = no motion by an approved rule · �
   - The reduced-motion `0.01ms` and `0s` overrides are legitimate and stay.
 - **Layout animations that break the compositor rule.**
   - `apps/web/src/components/marketing/countdown-fade-slot.tsx` animates `max-width`. It is used in 4 places.
-  - `apps/web/src/components/lot-page/lot-fact.tsx:73` fades `background-color` over a literal 1200ms.
+  - `apps/web/src/components/lot-page/lot-fact.tsx:73` fades `background-color` over a literal 1200ms. This is the danger tint on the closing-time fact when the clock is extended (`lot-countdown-fact.tsx:132`).
 - **Dead motion code (defined, never used).** Bid's `tokens-utilities.css` and `tokens-motion.css` hold:
   - `outbid-shake`, `sold-stamp-in`, `accent-pulse`, `artwork-bid-flash`, `dashboard-fade-in`;
   - `.tick-value`, `.section-enter`, `.quick-look-deck-enter-*`;
   - the kit's `animate-accordion-*` classes.
-- **Wait screens.** Only 3 of LAX Admin's 51 pages have a `loading.tsx`, and none of lax account's 20 do. A slow page there shows nothing until the server answers, so a press can look unanswered.
+- **Wait screens.** Only 3 of LAX Admin's 51 pages sit under a `loading.tsx` (framing, delivery regions, featured editorial), and none of lax account's 20 do. LAX Admin has 2 in-page `<Suspense>` boundaries and lax account has 6. A slow page without either keeps the old page on screen until the server answers, so a press can look unanswered.
 
 ## 3. Best practice we follow
 
@@ -152,7 +157,7 @@ Key: T tokens · A ad hoc · N none · rule = no motion by an approved rule · �
    - "Let people cancel motion."
 
    This is why staff tools stay calm and every move here is feedback, not decoration.
-2. **Tokens with enter slower than exit.** Material's motion system pairs decelerate curves for entering with accelerate curves for leaving, from a duration scale. LAX already does this (`--lax-ease-out` arriving, `--lax-ease-in` leaving, exit shorter than enter).
+2. **Tokens with enter slower than exit.** Material's duration and easing guidance uses a deceleration curve for incoming elements and an acceleration curve for outgoing ones, from a small duration scale. LAX already does this (`--lax-ease-out` arriving, `--lax-ease-in` leaving, exit shorter than enter).
 3. **Compositor only.** Animate `transform` and `opacity`. Lighthouse flags animations that trigger style, layout or paint as non-composited; they can jank and can add to CLS. Layout properties also put work on the main thread, which hurts INP. So no `height`, `max-width` or `grid-template-rows` animation, and the disclosures below fade content in while the height switches at once.
 4. **INP.** A press must paint within 200ms. CSS motion starts on the compositor after the state change paints, so it adds no long task. We add no JavaScript to start or watch animations.
 5. **CLS.** Motion never moves neighbours after first paint. Entry movement is a 4px `transform`, which does not count as a layout shift.
@@ -163,7 +168,7 @@ Key: T tokens · A ad hoc · N none · rule = no motion by an approved rule · �
 7. **Reduced motion.** `prefers-reduced-motion: reduce`, and Bid's in-app switch:
    - public products keep fades of 150ms or less and lose all movement;
    - staff tools and lax account go instant (MO13).
-8. **Lists.** For product lists, Baymard recommends that hovering any part of a list item activates the whole item's hover state, and it prefers "Load more" with lazy loading. We keep the approved rules: hover on the whole card, no animation on list load, sort or filter, and Load more shows progress only.
+8. **Lists.** Baymard's research on product lists favours a hover state that covers the whole item, and "Load more" with lazy loading over pagination. We keep the approved rules: hover on the whole card, no animation on list load, sort or filter, and Load more shows progress only.
 9. **Entry and exit for top-layer elements.**
    - `@starting-style` and `transition-behavior: allow-discrete` have been Baseline since August 2024: Chrome and Edge 117, Firefox 129, Safari 17.4/17.5.
    - The shorthand form `transition: … allow-discrete` is the one to use.
@@ -196,7 +201,7 @@ References:
 
 Every move:
 
-- uses only existing tokens (MC8 asks about one new one);
+- uses only existing tokens (question 3 asks about one new one);
 - adds no route JavaScript;
 - leaves Lenis, the live saleroom and the clerk console alone;
 - carries the MO14 proof (section 7).
@@ -262,24 +267,36 @@ Every move:
 
 ### MC5. Tab content (recommended; finishes the approved spec)
 
-- **Covers:** the kit `Tabs` (tab panels), `TabsContent`, the marketing underline tabs panel and `ReviewSplitPane`. Each gets the existing `data-lax-motion="tabpanel"` marker, so the new panel fades over the enter token. The underline stays instant, and staff tab triggers keep `transition: none`.
+- **Covers:**
+  - The kit `Tabs` (tab panels), `TabsContent`, the marketing underline tabs panel and `ReviewSplitPane`. Each gets the existing `data-lax-motion="tabpanel"` marker, so the new panel fades over the enter token.
+  - Today this reaches lax art's artwork details and any future in-page panel. Route tabs (most tabs) change with the page, and that is MC10.
+  - The underline stays instant, and staff tab triggers keep `transition: none`.
+  - A small PR.
 - **Tokens:** `--lax-motion-enter`.
-- **Per product:** all; staff run at 150ms.
+- **Per product:** lax art today; all products as panels appear. Staff run at 150ms.
 - **Risk:** low. Radix's first-mount guard keeps page load still.
 - **Proof:** tab-switch recording, and no animation on first paint.
 
 ### MC6. Phone bottom sheet on tokens (recommended)
 
-- **Covers:** the vaul bottom sheet (the quick look on phones, gallery "View all", the category picker, the submission wizard). Its open and close run on `--lax-motion-panel` / `--lax-motion-panel-exit` with `--lax-ease-emphasize`, through scoped kit CSS that outranks vaul's built-in 500ms. Drag-to-dismiss stays. Under reduced motion it gets a fade only, which vaul does not do today outside Bid. `will-change` applies only while open.
+- **Covers:**
+  - The vaul bottom sheet everywhere it is wrapped:
+    - lax bid: the quick look on phones, gallery "View all", the category picker, the filter sheet, the submission wizard, and the combobox and date pickers on phones;
+    - lax art: the side sheet and the filter sheet.
+  - Open and close run on `--lax-motion-panel` / `--lax-motion-panel-exit` with `--lax-ease-emphasize`, through scoped kit CSS that outranks vaul's built-in 500ms.
+  - Drag-to-dismiss stays.
+  - Under reduced motion it gets a fade only, which vaul does not do today outside Bid.
+  - `will-change` applies only while open.
+  - Starts with a short spike: vaul's own 500ms JavaScript timers (`onAnimationEnd`, snap reset, background restore) still run after a shorter animation, so callers relying on `onAnimationEnd` are checked first.
 - **Tokens:** `--lax-motion-panel`, `--lax-motion-panel-exit`, `--lax-ease-emphasize`, `--lax-motion-fade`.
-- **Per product:** lax bid public and the client workspace, where vaul is used.
+- **Per product:** lax bid (public, client workspace, kit pickers) and lax art.
 - **Risk:** medium. vaul also sets inline transitions while dragging, so the override must not fight the drag. A device test is needed.
 - **Proof:** a 375 recording open, close and drag; INP on open; reduced motion.
 
 ### MC7. Waiting for a page (recommended)
 
 - **Covers:**
-  - Segment-level `loading.tsx` screens, shaped like their page, for LAX Admin (3 of 51 today) and lax account (0 of 20). They use the kit skeleton with its 150ms delay, so fast pages never flash.
+  - Segment-level `loading.tsx` screens, shaped like their page, for LAX Admin (3 of 51 pages covered today) and lax account (0 of 20). They use the kit skeleton with its 150ms delay, so fast pages never flash.
   - The skeleton-to-content handoff stays instant (approved rule MO12).
   - No route progress bar and no `useLinkStatus` hint, because both need client JavaScript.
 - **Tokens:** `--lax-motion-skeleton-delay`, `--lax-motion-pulse`.
@@ -290,14 +307,17 @@ Every move:
 ### MC8. Lot page feedback (recommended, timed lots only)
 
 - **Covers:**
-  - A new high bid gets one tint that fades out on an opacity layer (compositor), replacing `lot-fact.tsx`'s 1200ms `background-color` fade.
-  - Countdown colour changes use `--lax-motion-hover`, not the editorial 520ms.
-  - `CountdownFadeSlot` stops animating `max-width`: it fades only, and reserves or collapses its space at once.
-  - Inside the bid dialog, the "placed" state fades in over the enter token.
+  - Rule fixes (approved rules):
+    - The clock-extension tint on the closing-time fact fades on an opacity layer (compositor) and a token, instead of `background-color` over a literal 1200ms (`lot-fact.tsx:73`).
+    - `CountdownFadeSlot` (sale status badge, sale agenda, phone summary bar; not the saleroom) stops animating `max-width`. It fades only, and reserves or collapses its space at once.
+  - New motion (needs approval):
+    - Inside the bid dialog, the "placed" state fades in over the enter token.
+    - A new high bid from someone else gets one calm tint on the current bid (question 9).
+  - The countdown colour timing (editorial 520ms) stays as it is, because motion.md says the countdown is unchanged (question 10).
   - Digits never animate.
   - No shake, no stamp.
   - The live saleroom, the display board and the clerk console are untouched (Q5 of motion.md).
-- **Tokens:** `--lax-motion-enter`, `--lax-motion-hover`, plus one tint length (question 3).
+- **Tokens:** `--lax-motion-enter`, plus one highlight length (question 3).
 - **Per product:** lax bid lot page and lot cards.
 - **Risk:** medium, because it touches money UI. The `aria-live` text stays the source of truth.
 - **Proof:** a bid recording at 4x CPU, INP, the reduced-motion static tint, and no layout shift.
@@ -320,7 +340,7 @@ Options:
 
 - **A (recommended).** After a separate, approved Next 16.5 upgrade:
   - replace Bid's hand-rolled `startViewTransition` router (`apps/web/src/lib/view-transition-runtime.ts`, `view-transition-link.tsx`) with React `<ViewTransition>`;
-  - use `default="none"` everywhere, with one content cross-fade on `--lax-motion-page` (140 out / 200 in);
+  - use `default="none"` everywhere, with one content cross-fade on `--lax-motion-page-out` / `--lax-motion-page-in` (140 out / 200 in);
   - keep the header and tab bar anchored, keep the lot image morph, and set `pointer-events: none` on the overlay;
   - nothing under reduced motion;
   - back and forward do not animate, which is browser and React behaviour.
@@ -341,16 +361,19 @@ The demos were captured on test (lax bid, 10 Dec, seed data) with Playwright Chr
 1. **FAQ accordion, `/sell`.**
    - Today the answer appears at once, and only the chevron turns.
    - Proposed (MC3): the answer fades and rises 4px over 200ms, and the height is taken at once.
-   - Shown at 1440 light and dark, and at 375.
+   - Shown at 1440 light and dark, and at 375 light and dark.
 2. **Form errors, `/contact`, empty submit.**
    - Today the summary and field errors appear at once.
    - Proposed (MC4): they fade and rise 4px over 200ms, and the space is reserved from the first frame.
-   - Shown at 1440 light and dark, and at 375.
+   - Shown at 1440 light and dark, and at 375 light and dark.
 3. **Page change, Results to a sale (simulated).**
-   - Two real pages composited at the page-token weights, with the header anchored.
+   - Two real pages blended at hand-picked weights that approximate the page tokens, with the header anchored.
    - This is for the MC10 decision only, not a build.
 4. **Focus ring.**
-   - Measured, not injected. On `/contact`, tabbing through the header links runs an `outline-color` transition of 0.15s on each link.
+   - Measured, not injected. On `/contact`, focusing "About us" fades the ring from the text grey `rgb(91,94,94)` through `rgb(42,44,44)` at 50ms to the ring ink at 150ms.
+   - With the MC1 fix injected (ring colour held at rest), it is the ring ink from the first frame and no transition runs.
+5. **Reduced motion.**
+   - Not captured as frames. Bid's global rule already makes every animation 0.01ms under reduce, so the proposed motion is instant there. lax shop and lax art get the kit's fade only.
 
 ## 6. Open questions (defaults apply if not answered)
 
@@ -370,6 +393,10 @@ The demos were captured on test (lax bid, 10 Dec, seed data) with Playwright Chr
    - Default: **override, keep drag**.
 8. **Hosted sign-in:** copy the motion tokens into its standalone stylesheet, with a drift test?
    - Default: **yes**. It cannot load `lax-system.css`.
+9. **New high bid cue** on timed lot pages and cards: one calm tint on the current bid when someone else outbids?
+   - Default: **yes**, timed lots only. The saleroom, the display board and the clerk console are not touched, and the spoken announcement is unchanged.
+10. **Countdown colour timing** (it uses the editorial 520ms today)?
+    - Default: **leave it**. motion.md keeps the countdown unchanged. Moving it to the hover token would reopen that decision.
 
 ## 7. PR plan
 
@@ -401,7 +428,7 @@ Kit first, then products, two at a time. Every PR carries the MO14 proof:
 
 Full file lists behind the counts in section 2.
 
-### A1. Files with hover styles and no transition at all (hover snaps; lower bound)
+### A1. Files with hover styles and no transition at all (candidates, checked element by element in each sweep)
 
 **lax bid public** (32)
 
