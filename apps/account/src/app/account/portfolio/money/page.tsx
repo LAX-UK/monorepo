@@ -5,6 +5,8 @@ import { AccountUnavailable } from "@/components/account-unavailable";
 import { PortfolioMoney } from "@/components/portfolio-money";
 import { PortfolioNotices } from "@/components/portfolio-notices";
 import { loadMoneyEntries } from "@/server/application/load-portfolio-data";
+import { getLaxAccountContainer } from "@/server/container";
+import { offeredProductNames } from "@/server/domain/offered-products";
 import { buildSourceNotices } from "@/server/domain/portfolio-composition";
 import { buildMoneyPage } from "@/server/domain/portfolio-money-page.vm";
 import { type PortfolioSearchParams, parseMoneyQuery } from "@/server/domain/portfolio-query";
@@ -30,12 +32,13 @@ export default async function PortfolioMoneyPage({
 
   const filter = parseMoneyQuery(params);
   const page = buildMoneyPage(loaded.rows, filter, loaded.complete);
+  const products = offeredProductNames(getLaxAccountContainer().config);
 
   return (
     <AccountShell width="wide">
       <AccountPageHeader
         title="Money"
-        description="Payments, payouts and refunds across LAX Bid, LAX Shop and lax.art."
+        description={`Payments, payouts and refunds across ${products}.`}
       />
       <PortfolioNotices
         notices={buildSourceNotices(loaded, "money")}
@@ -47,7 +50,7 @@ export default async function PortfolioMoneyPage({
           className={EMPTY_STATE}
           headingLevel="h2"
           title="No money to show yet"
-          description="Payments, payouts and refunds from LAX Bid, LAX Shop and lax.art appear here."
+          description={`Payments, payouts and refunds from ${products} appear here.`}
         />
       ) : page.money.isEmpty ? null : (
         <PortfolioMoney

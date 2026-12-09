@@ -5,6 +5,7 @@ import { startAccountLogin } from "./application/start-account-login";
 import { createVisitorSignInGuard } from "./application/visitor-sign-in-guard";
 import type { LaxAccountConfig } from "./config";
 import { loadLaxAccountConfig } from "./config";
+import { offeredSources } from "./domain/offered-products";
 import { createAccountTokenEndpoint } from "./infrastructure/account-token-endpoint";
 import { createExchangeResourceTokenProvider } from "./infrastructure/exchange-resource-token-provider";
 import { createIssuerAccountIdentityGateway } from "./infrastructure/issuer-account-identity-gateway";
@@ -78,6 +79,7 @@ export function createLaxAccountContainer(config: LaxAccountConfig): LaxAccountC
     identity: createIssuerAccountIdentityGateway(config),
     dataExports: createIssuerDataExportGateway(config),
     portfolio: createProductPortfolioGateway({
+      offered: offeredSources(config),
       apiUrls: {
         ...(config.bidApiUrl ? { bid: config.bidApiUrl } : {}),
         ...(config.shopApiUrl ? { shop: config.shopApiUrl } : {}),

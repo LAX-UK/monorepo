@@ -32,9 +32,14 @@ export const PORTFOLIO_SOURCE_DESCRIPTORS: Readonly<
   },
 };
 
-/** What one source answered: its rows, or that it could not answer at all. */
+/**
+ * What one source answered: its rows, that it could not answer at all (an outage), or that this
+ * environment does not offer it. `not_offered` is not a failure: it is never reported to the
+ * person and never counted.
+ */
 export type SourceResult<Row> =
   | { status: "ok"; rows: readonly Row[]; partial: boolean }
-  | { status: "unavailable" };
+  | { status: "unavailable" }
+  | { status: "not_offered" };
 
 export type SourceResults<Row> = Record<PortfolioSourceId, SourceResult<Row>>;

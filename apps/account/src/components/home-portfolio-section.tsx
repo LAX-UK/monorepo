@@ -1,9 +1,11 @@
 import { isNewPerson, loadHomePortfolio } from "@/server/application/load-home-portfolio";
+import { getLaxAccountContainer } from "@/server/container";
 import type { AccountProductVm } from "@/server/domain/account-products.vm";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import { buildCollection } from "@/server/domain/collection.vm";
 import { buildNeedsYou } from "@/server/domain/home-needs-you.vm";
 import { unansweredProducts } from "@/server/domain/home-products-status";
+import { offeredProductNames } from "@/server/domain/offered-products";
 import { buildAttentionRows } from "@/server/domain/portfolio-attention.vm";
 import type { ComposedRows } from "@/server/domain/portfolio-composition";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
@@ -77,7 +79,12 @@ function Works({
 export async function HomePortfolioSection({ products }: { products: AccountProductVm[] }) {
   const loaded = await loadHomePortfolio();
   if (isNewPerson(loaded)) {
-    return <HomeNewPerson products={products} />;
+    return (
+      <HomeNewPerson
+        products={products}
+        offeredNames={offeredProductNames(getLaxAccountContainer().config)}
+      />
+    );
   }
   if (loaded.status === "ok" && loaded.rows.length > 0) {
     return <Works composed={loaded} products={products} />;

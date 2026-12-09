@@ -13,6 +13,7 @@ import { resolveProfileContact } from "@/server/domain/account-contact.vm";
 import { buildAccountLinks } from "@/server/domain/account-links";
 import { buildProfileSections } from "@/server/domain/account-profile.vm";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
+import { offeredProductNames } from "@/server/domain/offered-products";
 import { ACCOUNT_NAME_MAX_LENGTH } from "@auction/identity-contracts";
 import { TextLink } from "@auction/ui/lax";
 import { StatusBadge } from "@auction/ui/lax/status-badge";
@@ -36,6 +37,7 @@ export default async function PersonalDetailsPage() {
   if (session.status !== "ok") redirect(`/api/auth/login?returnTo=${ACCOUNT_ROUTES.profile}`);
   const { overview, liveContact, liveAddresses, liveTimeZone } = session;
   const { config } = getLaxAccountContainer();
+  const products = offeredProductNames(config);
   const contact = resolveProfileContact(overview, liveContact);
   const sections = buildProfileSections(
     contact,
@@ -46,12 +48,13 @@ export default async function PersonalDetailsPage() {
     <AccountShell viewer={toAccountViewer(overview)}>
       <AccountPageHeader
         title="Personal details"
-        description="The name, email, phone number and addresses you use across LAX Bid, LAX Shop and lax.art."
+        description={`The name, email, phone number and addresses you use across ${products}.`}
       />
       <AccountSection id="about" title="About me">
         <PersonalNameForm
           initialName={overview.name}
           maxLength={ACCOUNT_NAME_MAX_LENGTH}
+          products={products}
           returnTo={ACCOUNT_ROUTES.profile}
         />
       </AccountSection>
@@ -120,12 +123,13 @@ export default async function PersonalDetailsPage() {
       <AccountSection
         id="addresses"
         title="Addresses"
-        description="Your delivery and billing addresses, shared by LAX Bid, LAX Shop and lax.art."
+        description={`Your delivery and billing addresses, shared by ${products}.`}
       >
         {liveAddresses?.status === "ok" ? (
           <AddressBook
             addresses={liveAddresses.value}
             defaultRecipient={overview.name ?? ""}
+            products={products}
             returnTo={ACCOUNT_ROUTES.profile}
           />
         ) : (

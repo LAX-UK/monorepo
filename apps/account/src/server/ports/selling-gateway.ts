@@ -15,8 +15,9 @@ import type { SessionHandle } from "./portfolio-gateway";
 
 /**
  * What one read of the person's seller records answered. `off` means Shop has the seller tools
- * switched off in this environment, which is a definite "nothing to show"; `unavailable` is any
- * other failure (no URL, token refused, timeout, error status, body off-contract).
+ * switched off, or this environment does not offer Shop at all (no Shop API configured), which is
+ * a definite "nothing to show"; `unavailable` is any other failure (token refused, timeout, error
+ * status, body off-contract).
  */
 export type SellingRead<T> =
   | { status: "ok"; data: T }

@@ -20,6 +20,7 @@ function gateway(
   return {
     fetchImpl,
     gateway: createProductPortfolioGateway({
+      offered: ["bid", "shop"],
       apiUrls,
       tokens,
       fetchImpl: fetchImpl as never,
@@ -155,7 +156,22 @@ describe("createProductPortfolioGateway", () => {
     expect(results.shop).toMatchObject({ status: "ok", partial: false });
   });
 
-  it("reports a product with no configured API as unavailable without calling it", async () => {
+  it("reports a product the environment does not offer as not offered, without calling it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { gateway: g, fetchImpl } = gateway(async () => Response.json({ items: [] }), {
+      offered: ["bid"],
+      apiUrls: { bid: apiUrls.bid },
+    });
+
+    const results = await g.readPortfolio(handle);
+
+    expect(results.shop).toEqual({ status: "not_offered" });
+    expect(results.bid.status).toBe("ok");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("reports an offered product with no configured API as unavailable without calling it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { gateway: g, fetchImpl } = gateway(async () => Response.json({ items: [] }), {
       apiUrls: { shop: apiUrls.shop },

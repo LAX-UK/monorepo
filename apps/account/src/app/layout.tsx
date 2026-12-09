@@ -5,16 +5,20 @@ import { LaxDensityProvider, Toaster, laxDensityAttributes } from "@auction/ui/l
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { THEME_INIT_SNIPPET } from "../lib/theme";
+import { getLaxAccountContainer } from "../server/container";
+import { offeredProductNames } from "../server/domain/offered-products";
 import { montserrat, outfit } from "./fonts";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "LAX Account",
-  description:
-    "One LAX Account for LAX Bid, LAX Shop and lax.art. Manage your details, password and two-step verification.",
-  icons: laxFaviconMetadataIcons(),
-  robots: { index: false, follow: false },
-};
+export function generateMetadata(): Metadata {
+  const products = offeredProductNames(getLaxAccountContainer().config);
+  return {
+    title: "LAX Account",
+    description: `One LAX Account for ${products}. Manage your details, password and two-step verification.`,
+    icons: laxFaviconMetadataIcons(),
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
