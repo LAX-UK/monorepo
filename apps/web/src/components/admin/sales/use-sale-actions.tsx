@@ -35,19 +35,35 @@ export type SaleActionTarget = {
   /** Why publishing is blocked (setup not finished), when it is. */
   publishBlockedReason?: string | null;
   /**
-   * Lots that have not been offered yet (still scheduled), when the surface already knows them.
-   * The End sale box says how many will close as no sale; a list row does not know, so it
+   * Lots that have not been offered yet (see `countLotsNotOffered`), when the surface already
+   * knows them. The End sale box says what becomes of them; a list row does not know, so it
    * leaves the line out.
    */
   lotsNotOffered?: number;
 };
 
-/** The End sale box's line about lots never put on the block; empty when there are none. */
+/**
+ * Lots the room has not offered yet: scheduled, or open for bids (mid-room the lots still to come
+ * are open, not scheduled) but not the one on the block now.
+ */
+export function countLotsNotOffered(
+  lots: readonly { id: string; status: string }[],
+  onBlockLotId: string | null,
+): number {
+  return lots.filter(
+    (lot) => (lot.status === "scheduled" || lot.status === "active") && lot.id !== onBlockLotId,
+  ).length;
+}
+
+/**
+ * The End sale box's line about those lots; empty when there are none. A lot with a bid that
+ * meets its reserve sells to it when the sale ends; the rest close unsold.
+ */
 export function lotsNotOfferedNote(count: number | undefined): string {
   if (!count || count < 1) return "";
   return count === 1
-    ? "1 lot has not been offered yet. It will close as no sale. "
-    : `${formatStaffNumber(count)} lots have not been offered yet. They will close as no sale. `;
+    ? "1 lot has not been offered yet. If it has a bid that meets the reserve it will sell to that bid; otherwise it will close unsold. "
+    : `${formatStaffNumber(count)} lots have not been offered yet. Any with a bid that meets the reserve will sell to that bid; the rest will close unsold. `;
 }
 
 /** Codes the API gives when a sale's lots changed under a publish, or a lot opened before an unpublish. */

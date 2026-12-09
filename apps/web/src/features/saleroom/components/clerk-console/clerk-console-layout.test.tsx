@@ -45,6 +45,8 @@ describe("ClerkConsoleLayout", () => {
       />,
     );
 
+    // No "needs a larger screen" notice: there is no floor left to run.
+    expect(screen.queryByText(/Live clerking needs a screen/)).toBeNull();
     expect(screen.queryByTestId("on-block")).toBeNull();
     expect(screen.getByTestId("runway")).toBeInTheDocument();
     expect(screen.getByTestId("tools")).toBeInTheDocument();

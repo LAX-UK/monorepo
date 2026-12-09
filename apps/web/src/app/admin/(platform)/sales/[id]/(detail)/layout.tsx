@@ -151,6 +151,7 @@ export default async function AdminSaleDetailLayout({ params, children }: Props)
       stateStatus={saleHeaderStatus(bundle.staff, storedSaleOf(bundle.sale), now)}
       pager={pager}
       roomSessionLeftOpen={roomSession?.leftOpen ?? null}
+      roomCurrentLotId={roomSession?.session?.currentLotId ?? null}
       linkedEventSlug={linkedEvent?.eventSlug ?? null}
       linkedEventTitle={linkedEvent?.eventTitle ?? null}
     >

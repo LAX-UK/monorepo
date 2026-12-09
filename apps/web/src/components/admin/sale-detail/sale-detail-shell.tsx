@@ -4,7 +4,11 @@ import { SellingPlatformBadge } from "@/components/admin/atg/selling-platform-ba
 import { AdminQrCodeButton } from "@/components/admin/qr-code/admin-qr-code-button";
 import { SaleDetailReadinessProvider } from "@/components/admin/sale-detail/sale-detail-readiness-context";
 import { SaleDetailSectionNav } from "@/components/admin/sale-detail/sale-detail-section-nav";
-import { type SaleActionTarget, useSaleActions } from "@/components/admin/sales/use-sale-actions";
+import {
+  type SaleActionTarget,
+  countLotsNotOffered,
+  useSaleActions,
+} from "@/components/admin/sales/use-sale-actions";
 import { useSaleAtgActions } from "@/components/admin/sales/use-sale-atg-actions";
 import { ListRecordPager } from "@/components/admin/staff/list-record-pager";
 import { StaffEditableTitle } from "@/components/admin/staff/staff-editable-title";
@@ -85,6 +89,8 @@ type Props = {
   atg?: SaleAtgActionFacts | null;
   /** Set while the sale's room session is still open after it should have ended. */
   roomSessionLeftOpen?: AdminSaleroomLeftOpen | null;
+  /** The lot on the block in the sale's room, when there is one. */
+  roomCurrentLotId?: string | null;
   linkedEventSlug?: string | null;
   linkedEventTitle?: string | null;
   /** Previous and Next through the list the sale was opened from. */
@@ -112,6 +118,7 @@ export function SaleDetailShell({
   selling = null,
   atg = null,
   roomSessionLeftOpen = null,
+  roomCurrentLotId = null,
   stateStatus = null,
   linkedEventSlug = null,
   linkedEventTitle = null,
@@ -174,7 +181,7 @@ export function SaleDetailShell({
     title: sale.title,
     status: sale.status,
     saleroom: isSaleroom,
-    lotsNotOffered: lots.filter((lot) => lot.status === "scheduled").length,
+    lotsNotOffered: countLotsNotOffered(lots, roomCurrentLotId),
     canDelete: bundle.deleteEligibility?.canDelete === true,
     atgRefusal: atg?.refusal ?? null,
     publishBlockedReason: connectRequired

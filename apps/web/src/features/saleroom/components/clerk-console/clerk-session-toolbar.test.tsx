@@ -38,6 +38,12 @@ describe("ClerkSessionToolbar", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("offers only Close for a room still open on a sale that has ended", () => {
+    render(<ClerkSessionToolbar saleId="sale-1" livePhase="concluded" sessionStatus="live" />);
+
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Close session"]);
+  });
+
   it("asks before closing the session, and does nothing if the clerk keeps it open", () => {
     render(<ClerkSessionToolbar saleId="sale-1" livePhase="selling" sessionStatus="live" />);
 

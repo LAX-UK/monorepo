@@ -40,7 +40,7 @@ export function buildClerkConsoleAlertDefinitions(ctx: ClerkAlertContext): Clerk
     alerts.push({
       key: "sale-ended",
       title: "Sale ended",
-      body: "The saleroom is closed and every lot has ended. This page is now a record of the sale.",
+      body: "The saleroom is closed and every lot offered has closed. This page is now a record of the sale.",
       variant: "default",
       priority: 5,
     });
@@ -69,7 +69,7 @@ export function buildClerkConsoleAlertDefinitions(ctx: ClerkAlertContext): Clerk
   if (ctx.livePhase === "concluded") {
     alerts.push({
       key: "concluded",
-      title: "Sale has ended",
+      title: "All lots done",
       body: "All lots are complete — close the saleroom session when you're ready.",
       variant: "default",
       priority: 11,

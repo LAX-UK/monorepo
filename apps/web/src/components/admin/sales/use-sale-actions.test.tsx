@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type SaleActionTarget, useSaleActions } from "./use-sale-actions";
+import { type SaleActionTarget, countLotsNotOffered, useSaleActions } from "./use-sale-actions";
 
 const refresh = vi.fn();
 const cancelAction = vi.fn();
@@ -144,17 +144,19 @@ describe("useSaleActions", () => {
       fireEvent.click(screen.getByRole("button", { name: "End onsite sale…" }));
     }
 
-    it("says how many lots will close as no sale", () => {
+    it("says what becomes of the lots not offered yet", () => {
       openEndDialog({ ...room, lotsNotOffered: 12 });
       expect(
-        screen.getByText(/12 lots have not been offered yet\. They will close as no sale\./),
+        screen.getByText(
+          /12 lots have not been offered yet\. Any with a bid that meets the reserve will sell to that bid; the rest will close unsold\./,
+        ),
       ).toBeInTheDocument();
     });
 
     it("words a single lot in the singular", () => {
       openEndDialog({ ...room, lotsNotOffered: 1 });
       expect(
-        screen.getByText(/1 lot has not been offered yet\. It will close as no sale\./),
+        screen.getByText(/1 lot has not been offered yet\. If it has a bid that meets the reserve/),
       ).toBeInTheDocument();
     });
 
@@ -228,5 +230,23 @@ describe("useSaleActions", () => {
       expect(await screen.findByRole("checkbox", { name: /Announce/ })).toBeChecked();
       expect(screen.getByText(/They get it in the next 08:00 email/)).toBeInTheDocument();
     });
+  });
+});
+
+describe("countLotsNotOffered", () => {
+  const lots = [
+    { id: "a", status: "scheduled" },
+    { id: "b", status: "active" },
+    { id: "c", status: "active" },
+    { id: "d", status: "ended" },
+    { id: "e", status: "draft" },
+  ];
+
+  it("counts scheduled lots and lots open for bids mid-room", () => {
+    expect(countLotsNotOffered(lots, null)).toBe(3);
+  });
+
+  it("leaves out the lot on the block", () => {
+    expect(countLotsNotOffered(lots, "b")).toBe(2);
   });
 });

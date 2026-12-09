@@ -22,9 +22,11 @@ export function ClerkConsoleLayout({ slots, phaseLayout }: Props) {
       {slots.sessionBar}
 
       <div className="flex flex-col gap-6 lg:hidden">
-        <Notice tone="info" title="Live clerking needs a screen at least 1024px wide.">
-          Open this sale on a larger screen to run the floor. You can still follow it here.
-        </Notice>
+        {phaseLayout.readOnly ? null : (
+          <Notice tone="info" title="Live clerking needs a screen at least 1024px wide.">
+            Open this sale on a larger screen to run the floor. You can still follow it here.
+          </Notice>
+        )}
         {slots.phoneView}
       </div>
 

@@ -305,7 +305,10 @@ function ClerkConsoleInner({
               }}
             />
           ),
-          phoneView: (
+          // An ended sale has no current lot to follow: its record is the activity.
+          phoneView: model.phaseLayout.readOnly ? (
+            <SaleroomActivityLog entries={model.session.activityLog} panelVariant="bordered" />
+          ) : (
             <ClerkReadOnlyView
               currentLot={model.lot.currentLot}
               liveBid={model.lot.liveBid}
