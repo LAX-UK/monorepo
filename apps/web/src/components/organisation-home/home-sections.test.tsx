@@ -166,6 +166,15 @@ describe("HomeAtAGlance", () => {
     expect(screen.queryByText("£0.00")).toBeNull();
   });
 
+  it("goes four across only from xl, so a full amount fits its cell at 1024px", () => {
+    const ids = ["sold_this_year", "open_bids", "payouts_due", "bid_limit"] as const;
+    const four = ids.map((id) => tile({ id, label: id }));
+    const { container } = render(<HomeAtAGlance tiles={four} />);
+    const list = container.querySelector("ul");
+    expect(list?.className).toContain("xl:grid-cols-4");
+    expect(list?.className).not.toContain("lg:grid-cols-4");
+  });
+
   it("is left out with no figures", () => {
     const { container } = render(<HomeAtAGlance tiles={[]} />);
     expect(container).toBeEmptyDOMElement();
