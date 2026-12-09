@@ -176,12 +176,14 @@ export function SaleDetailShell({
   const saleActions = useSaleActions({ canManageSales }, { afterDelete, onConnectRequired });
   const atgActions = useSaleAtgActions();
 
+  const onBlockLot = roomCurrentLotId ? lots.find((l) => l.id === roomCurrentLotId) : undefined;
   const target: SaleActionTarget = {
     id: saleId,
     title: sale.title,
     status: sale.status,
     saleroom: isSaleroom,
     lotsNotOffered: countLotsNotOffered(lots, roomCurrentLotId),
+    lotOnBlock: onBlockLot ? { number: onBlockLot.lotNumber ?? null } : null,
     canDelete: bundle.deleteEligibility?.canDelete === true,
     atgRefusal: atg?.refusal ?? null,
     publishBlockedReason: connectRequired

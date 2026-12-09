@@ -40,6 +40,11 @@ export type SaleActionTarget = {
    * leaves the line out.
    */
   lotsNotOffered?: number;
+  /**
+   * The lot on the block now, when the room has one: `number` is its lot number (null when it has
+   * none). The End sale box says it closes unsold too. Absent when no lot is on the block.
+   */
+  lotOnBlock?: { number: string | number | null } | null;
 };
 
 /**
@@ -64,6 +69,13 @@ export function lotsNotOfferedNote(count: number | undefined): string {
   return count === 1
     ? "1 lot has not been offered yet. It will close unsold. "
     : `${formatStaffNumber(count)} lots have not been offered yet. They will close unsold. `;
+}
+
+/** The End sale box's line about the lot on the block; empty when there is none. */
+export function lotOnBlockNote(lotOnBlock: SaleActionTarget["lotOnBlock"]): string {
+  if (!lotOnBlock) return "";
+  const who = lotOnBlock.number == null ? "The lot" : `Lot ${lotOnBlock.number}`;
+  return `${who} is on the block and will also close unsold. `;
 }
 
 /** Codes the API gives when a sale's lots changed under a publish, or a lot opened before an unpublish. */
@@ -147,7 +159,7 @@ export function useSaleActions(
     (sale: SaleActionTarget) =>
       ask({
         title: `End ${sale.title}?`,
-        description: `${lotsNotOfferedNote(sale.lotsNotOffered)}The saleroom closes and every lot still open ends now. Results go to buyers and sellers. This cannot be undone.`,
+        description: `${lotsNotOfferedNote(sale.lotsNotOffered)}${lotOnBlockNote(sale.lotOnBlock)}The saleroom closes and every lot still open ends now. Results go to buyers and sellers. This cannot be undone.`,
         confirmLabel: "End sale",
         tone: "danger",
         reason: {

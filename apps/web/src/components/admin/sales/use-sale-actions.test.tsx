@@ -158,6 +158,19 @@ describe("useSaleActions", () => {
       ).toBeInTheDocument();
     });
 
+    it("names the lot on the block and says it closes unsold too", () => {
+      openEndDialog({ ...room, lotsNotOffered: 2, lotOnBlock: { number: 7 } });
+      expect(screen.getByText(/2 lots have not been offered yet\./)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Lot 7 is on the block and will also close unsold\./),
+      ).toBeInTheDocument();
+    });
+
+    it("leaves the on-block line out when nothing is on the block", () => {
+      openEndDialog({ ...room, lotsNotOffered: 2, lotOnBlock: null });
+      expect(screen.queryByText(/is on the block/)).not.toBeInTheDocument();
+    });
+
     it("leaves the line out when no lot is waiting or the count is not known", () => {
       openEndDialog({ ...room, lotsNotOffered: 0 });
       expect(screen.queryByText(/not been offered yet/)).not.toBeInTheDocument();
