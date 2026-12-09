@@ -1,5 +1,8 @@
 import { useId } from "react";
 import { cn } from "../../lib/utils.js";
+import { HatchPattern, type HatchSpec } from "./hatch-pattern.js";
+
+const PLACEHOLDER_HATCH: HatchSpec = { spacing: 18, lineWidth: 1 };
 
 export type MediaPlaceholderProps = {
   /**
@@ -125,17 +128,7 @@ export function MediaPlaceholder({
           {normalizedLabel ? `${normalizedLabel} placeholder pattern` : "Image placeholder pattern"}
         </title>
         <defs>
-          <pattern
-            id={patternId}
-            patternUnits="userSpaceOnUse"
-            width="18"
-            height="18"
-            patternTransform="rotate(45)"
-            suppressHydrationWarning
-          >
-            <rect width="18" height="18" fill="transparent" />
-            <rect width="1" height="18" fill="currentColor" />
-          </pattern>
+          <HatchPattern id={patternId} {...PLACEHOLDER_HATCH} />
         </defs>
         <rect width="100%" height="100%" fill={`url(#${patternId})`} suppressHydrationWarning />
       </svg>
