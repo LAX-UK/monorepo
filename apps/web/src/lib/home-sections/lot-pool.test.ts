@@ -1,5 +1,5 @@
 import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
-import { type LotPoolSale, pickLotPool } from "@/lib/home-sections/lot-pool";
+import { type LotPoolSale, pickLotPool, pickLotPoolTraced } from "@/lib/home-sections/lot-pool";
 import type { Lot, Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
 
@@ -159,5 +159,68 @@ describe("pickLotPool", () => {
     const ids = pick([saleWith("pin", 3), saleWith("a", 6), saleWith("b", 6)], claimed);
     expect(ids).toHaveLength(8);
     expect(ids.every((id) => !id.startsWith("pin-"))).toBe(true);
+  });
+});
+
+describe("pickLotPoolTraced", () => {
+  const traced = (sales: LotPoolSale[], claimed: string[] = []) =>
+    pickLotPoolTraced({ sales, claimed: new Set(claimed), departmentOf });
+
+  it("returns the lots pickLotPool returns, in the same order", () => {
+    const sales = [
+      saleWith("a", 12, (i) => (i % 2 ? "art" : "watches"), { featuredLotIds: ["a-9"] }),
+      saleWith("b", 7, "books"),
+    ];
+    expect(traced(sales).lots.map((lot) => lot.id)).toEqual(pick(sales));
+  });
+
+  it("says where a featured lot stood in the sale's list", () => {
+    const sale = saleWith("a", 8, "art", { featuredLotIds: ["a-7", "a-5"] });
+    const { trace } = traced([sale]);
+    expect(trace.taken.get("a-7")).toEqual({
+      saleId: "a",
+      featuredRank: 1,
+      passedOverForBalance: false,
+    });
+    expect(trace.taken.get("a-5")?.featuredRank).toBe(2);
+    expect(trace.taken.get("a-1")?.featuredRank).toBeUndefined();
+  });
+
+  it("marks a lot taken after earlier lots were passed over for the department cap", () => {
+    const sale = saleWith("a", 30, (i) => (i < 20 ? "art" : "watches"));
+    const { trace } = traced([sale]);
+    expect(trace.taken.get("a-1")?.passedOverForBalance).toBe(false);
+    expect(trace.taken.get("a-21")?.passedOverForBalance).toBe(true);
+  });
+
+  it("names the featured lots it left out: over the department cap, or not reached", () => {
+    const featured = ["a-1", "a-2", "a-3", "a-4", "a-5"];
+    const sale = saleWith("a", 30, (i) => (i < 10 ? "art" : "watches"), {
+      featuredLotIds: featured,
+    });
+    const { trace } = traced([sale, saleWith("b", 12, "books")]);
+    expect(trace.leftOut.map((entry) => [entry.lotId, entry.reason.kind])).toEqual([
+      ["a-4", "departmentCap"],
+      ["a-5", "departmentCap"],
+    ]);
+    expect(trace.leftOut[0]).toMatchObject({ saleId: "a", featuredRank: 4 });
+  });
+
+  it("names a featured lot dropped to keep whole rows", () => {
+    const a = saleWith("a", 4, "art");
+    const b = saleWith("b", 3, "books", { featuredLotIds: ["b-1", "b-2", "b-3"] });
+    const { trace, lots } = traced([a, b]);
+    // Seven lots are taken; four make the whole row, so b's third featured lot is dropped.
+    expect(lots).toHaveLength(4);
+    expect(trace.taken.has("b-3")).toBe(false);
+    expect(trace.leftOut).toEqual([
+      { saleId: "b", lotId: "b-3", featuredRank: 3, reason: { kind: "rowTrim" } },
+    ]);
+  });
+
+  it("is empty with no reasons when fewer than four lots can show", () => {
+    const { lots, trace } = traced([saleWith("a", 3)]);
+    expect(lots).toEqual([]);
+    expect(trace.taken.size).toBe(0);
   });
 });

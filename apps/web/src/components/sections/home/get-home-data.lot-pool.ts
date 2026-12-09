@@ -110,6 +110,28 @@ export function claimedLotIds(placed: PlacedLots, coverLots: readonly Lot[]): Se
   return new Set([...coverLots, ...Object.values(placed).flat()].map((lot) => lot.id));
 }
 
+/** The place on the page that took a lot. */
+export type HomeLotSlot = "hero" | "hang" | "rail" | "notable";
+
+/**
+ * Which place took each lot the page shows. The hero is placed first, then the hang, the rail and
+ * the notable results, so a lot named twice belongs to the earliest.
+ */
+export function claimedBySlot(
+  placed: PlacedLots,
+  coverLots: readonly Lot[],
+): Map<string, HomeLotSlot> {
+  const claimedBy = new Map<string, HomeLotSlot>();
+  const claim = (slot: HomeLotSlot, lots: readonly Lot[]) => {
+    for (const lot of lots) if (!claimedBy.has(lot.id)) claimedBy.set(lot.id, slot);
+  };
+  claim("hero", coverLots);
+  claim("hang", placed.hang);
+  claim("rail", placed.rail);
+  claim("notable", placed.notable);
+  return claimedBy;
+}
+
 /**
  * The sales whose lots the Coming up strips need read: the first `comingUp.max` coming-up sales,
  * only while the section shows, and none the page already reads (no sale is read twice).
