@@ -1,3 +1,4 @@
+import type { Database } from "@auction/db";
 import type { SaleDeliveryMode } from "@auction/types";
 
 /** Narrow port (ISP) for resolving the parent sale's delivery mode for a lot.
@@ -7,7 +8,8 @@ import type { SaleDeliveryMode } from "@auction/types";
  */
 export interface ISaleModeLookup {
   /** Returns the parent sale's delivery mode for the given lot, or `null` if the
-   * lot is standalone (no sale) or the sale was not found.
+   * lot is standalone (no sale) or the sale was not found. Pass `executor` to read on an
+   * open transaction instead of taking another pool connection.
    */
-  findSaleModeForLot(lotId: string): Promise<SaleDeliveryMode | null>;
+  findSaleModeForLot(lotId: string, executor?: Database): Promise<SaleDeliveryMode | null>;
 }

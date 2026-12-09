@@ -20,6 +20,7 @@ import {
 } from "./lot-live-edit.js";
 import { recordLifecycle } from "./lot-mutation-context.js";
 import { mapLotUpdateDbError } from "./lot-number.js";
+import { assertLotFormatAllowedOnUpdate } from "./lot-sale-format.js";
 import { prepareSaleAssignmentPatch } from "./lot-sale-membership.js";
 import { applySaleTimingPolicyToLot } from "./lot-sale-timing.js";
 import type { LotServiceDeps } from "./lot-types.js";
@@ -64,6 +65,10 @@ export async function updateLot(
   const patchResult = await prepareSaleAssignmentPatch(deps, lotId, a, input);
   if (patchResult.isErr()) {
     return err(patchResult.error);
+  }
+  const formatResult = await assertLotFormatAllowedOnUpdate(deps, a, patchResult.value);
+  if (formatResult.isErr()) {
+    return err(formatResult.error);
   }
   const timingPatchResult = await applySaleTimingPolicyToLot(deps, a, patchResult.value);
   if (timingPatchResult.isErr()) {
@@ -163,6 +168,7 @@ async function saveValidatedEdit(
 ): Promise<Lot> {
   const guard = { onlyIfStatus: before.status };
   const saleChanged = patch.saleId !== undefined && patch.saleId !== before.saleId;
+  const typeChanged = patch.auctionType !== undefined && patch.auctionType !== before.auctionType;
   const recordSaleChange = async (tx: Database, row: Lot) => {
     if (before.saleId) await deps.lotLifecycleRecording?.recordDetached(tx, before, before.saleId);
     if (patch.saleId) {
@@ -179,6 +185,14 @@ async function saveValidatedEdit(
       const repos = deps.repoFactory?.forTransaction(tx);
       if (!repos) throw new Error("lot_service_repo_factory_required");
       if (saleChanged) await lockSalesInIdOrder(repos.sale, [before.saleId, patch.saleId]);
+      // A new type is checked against the sale mode as committed now, under the sale lock, so a
+      // concurrent switch of the sale to onsite or hybrid cannot slip a Buy now or Dutch lot in.
+      if (!saleChanged && typeChanged && before.saleId) {
+        await repos.sale.findByIdForUpdate(before.saleId);
+        const txDeps: LotServiceDeps = { ...deps, lotRepo: repos.lot, saleRepo: repos.sale };
+        const format = await assertLotFormatAllowedOnUpdate(txDeps, before, patch);
+        if (format.isErr()) throw format.error;
+      }
       const locked = await repos.lot.findByIdForUpdate(before.id);
       if (!locked || locked.status !== before.status) throw lotChangedUnderEditError();
       // The sale locks above came from a read taken before them; if the lot moved meanwhile they
@@ -215,6 +229,8 @@ async function replanSaleChangeUnderLock(
   const txDeps: LotServiceDeps = { ...deps, lotRepo: repos.lot, saleRepo: repos.sale };
   const assigned = await prepareSaleAssignmentPatch(txDeps, locked.id, locked, input);
   if (assigned.isErr()) throw assigned.error;
+  const format = await assertLotFormatAllowedOnUpdate(txDeps, locked, assigned.value);
+  if (format.isErr()) throw format.error;
   const timed = await applySaleTimingPolicyToLot(txDeps, locked, assigned.value);
   if (timed.isErr()) throw timed.error;
   return timed.value;

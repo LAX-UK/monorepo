@@ -3,10 +3,12 @@ import type { ILotRepository } from "@auction/persistence/interfaces";
 import type {
   CreateSaleInput,
   Sale,
+  SaleDeliveryMode,
   SaleRescheduledPayload,
   StaffRoles,
   UserRole,
 } from "@auction/types";
+import { isClosedLotStatus } from "@auction/types";
 import {
   HERO_VIDEO_URL_REQUIRED,
   SALE_TIME_ZONE_LOCKED_MESSAGE,
@@ -14,6 +16,7 @@ import {
   getSaleModeCapabilities,
   isSaleTimeZoneLocked,
   isValidHeroPresentationState,
+  saleModeChangeViolation,
 } from "@auction/validators";
 import type { updateSaleSchema } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
@@ -71,6 +74,21 @@ function rescheduleEvent(
   };
 }
 
+type SaleModeSwitch = { saleId: string; to: SaleDeliveryMode };
+
+/** Throws a `LotError` when the lots of the sale cannot go into the mode it is being switched to. */
+async function assertModeSwitchAllowed(
+  modeSwitch: SaleModeSwitch | null,
+  lotRepo: ILotRepository,
+): Promise<void> {
+  if (!modeSwitch) return;
+  const lots = await lotRepo.findBySaleId(modeSwitch.saleId);
+  // Closed lots cannot be edited any more, so they are not something staff could change.
+  const editable = lots.filter((lot) => !isClosedLotStatus(lot.status));
+  const violation = saleModeChangeViolation(modeSwitch.to, editable);
+  if (violation) throw new LotError(violation, 422);
+}
+
 /**
  * Saves a draft sale's edit. A moved start time is recorded as `sale.rescheduled` in the same
  * transaction as the update, so the event exists exactly when the new time does. Without a
@@ -82,11 +100,15 @@ async function saveSaleEdit(
   before: Sale,
   patch: Partial<CreateSaleInput>,
   syncDraftLots: ((lotRepo: ILotRepository) => Promise<void>) | undefined,
+  modeSwitch: SaleModeSwitch | null,
 ): Promise<Sale> {
   if (deps.transactionRunner && deps.repoFactory) {
     const sink = deps.domainEventSink;
     return deps.transactionRunner.runInTransaction(async (tx) => {
       const repos = txRepos(deps, tx);
+      // Sale row lock first, as attach takes it: the lots checked are the ones committed now.
+      if (modeSwitch) await repos.sale.findByIdForUpdate(before.id);
+      await assertModeSwitchAllowed(modeSwitch, repos.lot);
       await syncDraftLots?.(repos.lot);
       const updated = await repos.sale.update(before.id, patch);
       const event = rescheduleEvent(actorUserId, before, updated);
@@ -94,6 +116,7 @@ async function saveSaleEdit(
       return updated;
     });
   }
+  await assertModeSwitchAllowed(modeSwitch, deps.lotRepo);
   await syncDraftLots?.(deps.lotRepo);
   const updated = await deps.saleRepo.update(before.id, patch);
   const event = rescheduleEvent(actorUserId, before, updated);
@@ -243,6 +266,7 @@ export async function updateDraftSale(
     normalized = { ...normalized, pressCoverage };
   }
   const nextDelivery = patch.deliveryMode ?? sale.deliveryMode;
+  const modeSwitch = nextDelivery !== sale.deliveryMode ? { saleId, to: nextDelivery } : null;
   const caps = getSaleModeCapabilities(nextDelivery);
   if (!caps.allowsStreamUrl) {
     normalized.streamUrl = null;
@@ -315,7 +339,13 @@ export async function updateDraftSale(
       };
     }
   }
-  const updated = await saveSaleEdit(deps, actorUserId, sale, normalized, syncDraftLots);
+  let updated: Sale;
+  try {
+    updated = await saveSaleEdit(deps, actorUserId, sale, normalized, syncDraftLots, modeSwitch);
+  } catch (e) {
+    if (e instanceof LotError) return err(e);
+    throw e;
+  }
   await recordTestFlagChange(deps, actorUserId, sale, updated);
   if (patch.coverImages !== undefined) {
     await deps.imageCleanup?.enqueueRemovedMany(sale.coverImages, patch.coverImages);

@@ -7,7 +7,10 @@ import {
 import type { CreateLotInput, Lot, Sale, StaffRoles } from "@auction/types";
 import { normalizeUserRoleOrClient } from "@auction/types";
 import type { CreateNestedLotForSaleInput } from "@auction/validators";
-import { englishOnlyAdminLotAuctionTypeViolation } from "@auction/validators";
+import {
+  englishOnlyAdminLotAuctionTypeViolation,
+  saleModeAuctionTypeViolation,
+} from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import type { LotAttachedToSalePayload } from "../../domain/lot-events.js";
 import { canManageCatalogue } from "../../lib/catalogue-auth.js";
@@ -122,6 +125,8 @@ async function planNewLot(
     requested: row.auctionType,
   });
   if (lockMsg) throw new LotError(lockMsg);
+  const formatMsg = saleModeAuctionTypeViolation(sale.deliveryMode, row.auctionType);
+  if (formatMsg) throw new LotError(formatMsg, 422);
   const lotNumber = resolveLotNumberForEmergencyAdd({
     sale,
     requestedLotNumber: lotFields.lotNumber,
@@ -220,6 +225,8 @@ async function planAttachment(
   if (!lot) throw new LotError("Lot not found", 404);
   if (lot.status !== "draft") throw new LotError("Only draft standalone lots can be attached");
   if (lot.saleId != null) throw new LotError("Lot already belongs to a sale");
+  const formatMsg = saleModeAuctionTypeViolation(sale.deliveryMode, lot.auctionType);
+  if (formatMsg) throw new LotError(formatMsg, 422);
   const resolved = resolveLotTimingForSale(sale, lot.startTime, lot.endTime);
   if (!resolved.ok) throw new LotError(resolved.message, 400);
   const inSale = await findLotsInSale(sale.id);

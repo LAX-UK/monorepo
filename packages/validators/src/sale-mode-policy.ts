@@ -38,6 +38,9 @@ export type SaleBidChannelVisibility = {
   readonly phone: boolean;
 };
 
+/** The mode a sale gets when none is chosen (the column default). */
+export const DEFAULT_SALE_DELIVERY_MODE: SaleDeliveryMode = "onsite";
+
 const SALE_MODE_CAPABILITIES: Record<SaleDeliveryMode, SaleModeCapabilities> = {
   online: {
     allowsBidding: true,
