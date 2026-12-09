@@ -27,6 +27,7 @@ import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
 import { toCatalogLotVMs } from "@/lib/lot/to-catalog-lot-vm";
 import { catalogViewCarryParams } from "@/lib/marketing/catalog-links";
+import { MARKETING_PAGE_MAX_WIDTH } from "@/lib/marketing/chrome";
 import { loadSearchFallback } from "@/lib/marketing/load-search-fallback";
 import {
   parseSearchEnding,
@@ -49,6 +50,7 @@ import { buildLotMediaTreatmentIndex } from "@auction/domain";
 import type { Lot } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { EmptyState } from "@auction/ui/lax/empty-state";
+import { cn } from "@auction/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -332,7 +334,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
             }
             title="Search lots"
             titleSize="section"
-            className="pb-6 pt-0 md:pb-8"
+            className={cn("pb-6 pt-0 md:pb-8", MARKETING_PAGE_MAX_WIDTH)}
             description="Browse lots open for bidding by title, medium, and category. Watch lots to follow them in Watching."
             meta={
               !loadError ? (

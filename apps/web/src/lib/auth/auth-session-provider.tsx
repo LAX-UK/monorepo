@@ -14,11 +14,13 @@ import type { SessionUser } from "@/lib/data/contracts";
 import { fetchBffSessionAnswer } from "@/lib/data/http/auth-session.client";
 import { clearClientActingLegalEntityId } from "@/lib/legal-entity/client-acting-context";
 import { shouldForgetActingAccount } from "@/lib/legal-entity/forget-acting-account";
+import { setSocketTicketsOffered } from "@/lib/socket-auth.client";
 import {
   type ReactNode,
   createContext,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -71,6 +73,11 @@ export function AuthSessionProvider({
       if (showPending) setPending(false);
     }
   }, []);
+
+  // Before any live connection opens: a visitor with no session asks for no ticket.
+  useLayoutEffect(() => {
+    setSocketTicketsOffered(authCookiePresent || user != null);
+  }, [authCookiePresent, user]);
 
   useEffect(() => {
     // The server saw no session at all (it expired, or was signed out elsewhere): drop any
