@@ -65,19 +65,6 @@ function headerSummary(state: ConditionReportCardState): string {
   }
 }
 
-/**
- * States where hiding the report makes sense. A sign-in prompt is not one: there is nothing to
- * put away, and the visitor gets the report back by signing in.
- */
-const HIDEABLE_STATES: ReadonlySet<ConditionReportCardState["kind"]> = new Set([
-  "published",
-  "emailVerificationRequired",
-  "kycRequired",
-  "canRequest",
-  "submitting",
-  "submitError",
-]);
-
 export function LotConditionReportCard({
   state,
   onSubmitRequest,
@@ -97,7 +84,8 @@ export function LotConditionReportCard({
   const offersRequestForm =
     state.kind === "canRequest" || state.kind === "submitting" || state.kind === "submitError";
 
-  const canHide = HIDEABLE_STATES.has(state.kind);
+  // A sign-in prompt has nothing to put away: the visitor gets the report back by signing in.
+  const canHide = state.kind !== "notSignedIn";
 
   if (isDismissed && canHide) {
     return <LotConditionReportRestoreLink onRestore={onRestore} />;

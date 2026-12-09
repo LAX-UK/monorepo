@@ -27,7 +27,7 @@ describe("StatusBadge", () => {
   it("centres its label and any inline countdown on one line", () => {
     render(
       <StatusBadge>
-        Live <time>2h 3m</time>
+        Live<time className="ml-1">2h 3m</time>
       </StatusBadge>,
     );
     const label = screen.getByText("2h 3m").parentElement as HTMLElement;

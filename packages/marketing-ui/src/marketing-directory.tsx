@@ -123,6 +123,8 @@ export type MarketingDirectoryProps = {
   /** `main` when the app layout has no `<main>` of its own. */
   as?: "main" | "div";
   className?: string;
+  /** Drops the content's top gap on phones, for a title band that already carries its own. */
+  compactTopOnPhones?: boolean;
 };
 
 /**
@@ -141,6 +143,7 @@ export function MarketingDirectory({
   jsonLd,
   as: Tag = "div",
   className,
+  compactTopOnPhones = false,
 }: MarketingDirectoryProps) {
   return (
     <Tag
@@ -154,7 +157,13 @@ export function MarketingDirectory({
     >
       {jsonLd}
       {header}
-      <div className={cn(MARKETING_PAGE_SHELL, "pb-8 pt-0 sm:py-10 lg:py-12")}>
+      <div
+        className={cn(
+          MARKETING_PAGE_SHELL,
+          "py-8 sm:py-10 lg:py-12",
+          compactTopOnPhones && "pt-0 sm:pt-10 lg:pt-12",
+        )}
+      >
         <div className={rail ? MARKETING_CATALOG_FILTER_GRID : undefined}>
           {rail ? (
             <div className={MARKETING_CATALOG_FILTER_RAIL_SLOT}>

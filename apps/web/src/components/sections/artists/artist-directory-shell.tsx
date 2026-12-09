@@ -129,6 +129,7 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
     <MarketingDirectory
       as="div"
       className={MARKETING_CATALOG_PT}
+      compactTopOnPhones
       railLabel="Artist directory filters"
       jsonLd={
         <>
