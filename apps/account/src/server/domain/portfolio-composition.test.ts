@@ -16,6 +16,14 @@ describe("composeSources", () => {
     });
   });
 
+  it("leaves a product that is not offered out of the notices and the count", () => {
+    const composed = composeSources<string>({
+      bid: ok(["b1"]),
+      shop: { status: "not_offered" },
+    });
+    expect(composed).toEqual({ rows: ["b1"], unavailable: [], partial: [], complete: true });
+  });
+
   it("keeps the other product's rows when one is down, and is not complete", () => {
     const composed = composeSources<string>({ bid: down, shop: ok(["s1"]) });
     expect(composed.rows).toEqual(["s1"]);

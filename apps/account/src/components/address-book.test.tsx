@@ -31,7 +31,12 @@ const home: AccountAddress = {
 
 const render = (addresses: AccountAddress[]) =>
   renderToStaticMarkup(
-    <AddressBook addresses={addresses} defaultRecipient="Ada" returnTo="/account/profile" />,
+    <AddressBook
+      addresses={addresses}
+      defaultRecipient="Ada"
+      returnTo="/account/profile"
+      products="LAX Bid"
+    />,
   );
 
 describe("AddressBook", () => {

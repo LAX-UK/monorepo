@@ -179,6 +179,7 @@ describe("HomeNewPerson", () => {
           { id: "shop", name: "LAX Shop", invitation: "", href: "https://shop.lax.bid" },
           { id: "bid", name: "LAX Bid", invitation: "", href: "https://lax.bid" },
         ]}
+        offeredNames="LAX Bid, LAX Shop and lax.art"
       />,
     );
     const text = textOf(html);

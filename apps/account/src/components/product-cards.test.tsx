@@ -5,11 +5,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ProductCards } from "./product-cards";
 
-const PRODUCTS = buildAccountProducts({
-  bidPublicUrl: "https://lax.bid",
-  shopPublicUrl: "https://shop.lax.bid",
-  laxArtPublicUrl: "https://lax.art",
-});
+const PRODUCTS = buildAccountProducts(
+  {
+    bidPublicUrl: "https://lax.bid",
+    shopPublicUrl: "https://shop.lax.bid",
+    laxArtPublicUrl: "https://lax.art",
+  },
+  ["bid", "shop", "art"],
+);
 
 const shopEdition = (id: string, status: "owned" | "awaiting_shipment" = "owned") =>
   item({ product: "shop", id, status });

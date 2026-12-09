@@ -11,8 +11,6 @@ import {
   SIGN_OUT_OTHERS_RESUME,
   type SessionRowVm,
   type SessionsVm,
-  buildSignOutDeviceConfirm,
-  buildSignOutOthersConfirm,
   buildSignedOutDeviceMessage,
   buildSignedOutOthersMessage,
   parseDevicesResume,
@@ -127,9 +125,9 @@ export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListP
 
   const confirm =
     target?.kind === "device"
-      ? buildSignOutDeviceConfirm(target.row)
+      ? target.row.signOutConfirm
       : target?.kind === "others"
-        ? buildSignOutOthersConfirm(sessions.others.length)
+        ? sessions.signOutOthersConfirm
         : null;
 
   function close() {

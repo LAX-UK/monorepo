@@ -26,10 +26,11 @@ export default async function AlertsPage() {
   const reads = await loadAlertPreferences();
   if (!reads) redirect(`/api/auth/login?returnTo=${ACCOUNT_ROUTES.alerts}`);
 
-  const { config } = getLaxAccountContainer();
+  const { config, offered } = getLaxAccountContainer();
   const links = buildAccountLinks(config, { email: session.overview.email });
   const page = buildAlertsPage({
     reads,
+    products: offered.products,
     email: session.overview.email,
     emailVerified: session.overview.emailVerified,
     links: {

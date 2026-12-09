@@ -36,6 +36,7 @@ const reads: AlertPreferencesRead = {
 
 const input = (patch: Partial<AlertsPageInput> = {}): AlertsPageInput => ({
   reads,
+  products: ["bid", "shop", "art"],
   email: "mahmoud@example.com",
   emailVerified: true,
   links,
@@ -59,7 +60,7 @@ describe("alerts page", () => {
 
   it("says where the emails go, with the address masked", () => {
     expect(buildAlertsPage(input()).description).toBe(
-      "Alert emails from each LAX product, sent to m•••@example.com. At most one email a day from each.",
+      "Alert emails from LAX Bid, LAX Shop and lax.art, sent to m•••@example.com. At most one email a day from each.",
     );
     expect(buildAlertsPage(input({ email: null })).description).not.toContain("sent to");
     expect(maskAlertEmail("nope")).toBe("•••");
@@ -126,5 +127,36 @@ describe("alerts page", () => {
     expect(alertRefusalMessage("unverified")).toContain("Verify your email");
     expect(alertRefusalMessage("blocked")).toContain("Contact us");
     expect(alertRefusalMessage("no_account")).toContain("Sign in again");
+  });
+
+  describe("when only LAX Bid is offered", () => {
+    const bidOnly = input({
+      products: ["bid"],
+      reads: { bid: reads.bid, shop: { status: "not_offered" } },
+    });
+
+    it("shows only the Bid section, with no unavailable Shop or lax.art card", () => {
+      const page = buildAlertsPage(bidOnly);
+      expect(page.sections.map((section) => section.id)).toEqual(["bid"]);
+      expect(page.sections.some((section) => section.state === "unavailable")).toBe(false);
+    });
+
+    it("names only the offered products", () => {
+      expect(buildAlertsPage(bidOnly).description).toContain(
+        "Alert emails from LAX Bid, sent to m•••@example.com. At most one email a day.",
+      );
+      expect(buildAlertsPage(input()).description).toContain("At most one email a day from each.");
+    });
+  });
+
+  it("still shows an unavailable card for an offered product that fails to answer", () => {
+    const page = buildAlertsPage(
+      input({ reads: { bid: reads.bid, shop: { status: "unavailable" } } }),
+    );
+    expect(page.sections.map((section) => [section.id, section.state])).toEqual([
+      ["bid", "ready"],
+      ["shop", "unavailable"],
+      ["art", "unavailable"],
+    ]);
   });
 });

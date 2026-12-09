@@ -15,7 +15,10 @@ export type AlertSourceId = "bid" | "shop";
 
 export type TopicState = { topic: AlertTopicId; emailOn: boolean };
 
-/** What one product answered: the person's switches, or that it could not answer at all. */
+/**
+ * What one product answered: the person's switches, that it could not answer at all (an outage),
+ * or that this environment does not offer it, which is not a failure and is never shown.
+ */
 export type AlertSourceRead =
   | {
       status: "ok";
@@ -23,7 +26,8 @@ export type AlertSourceRead =
       /** Editions the person asked to hear about when they are available again (Shop only). */
       waitingEditions?: number;
     }
-  | { status: "unavailable" };
+  | { status: "unavailable" }
+  | { status: "not_offered" };
 
 export type AlertPreferencesRead = Record<AlertSourceId, AlertSourceRead>;
 

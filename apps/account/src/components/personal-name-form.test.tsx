@@ -10,7 +10,12 @@ vi.mock("@/server/application/account-identity-actions.server", () => ({
 
 const render = (initialName: string | null) =>
   renderToStaticMarkup(
-    <PersonalNameForm initialName={initialName} maxLength={200} returnTo="/account/profile" />,
+    <PersonalNameForm
+      initialName={initialName}
+      maxLength={200}
+      returnTo="/account/profile"
+      products="LAX Bid, LAX Shop and lax.art"
+    />,
   );
 
 describe("PersonalNameForm", () => {

@@ -3,14 +3,21 @@ import { ButtonLink, EmptyState } from "@auction/ui/lax";
 import { EMPTY_STATE } from "./account-ui";
 
 /** Home for someone with no works yet: where to start, with the three products as the actions. */
-export function HomeNewPerson({ products }: { products: AccountProductVm[] }) {
+export function HomeNewPerson({
+  products,
+  offeredNames,
+}: {
+  products: AccountProductVm[];
+  /** The products offered in this environment, as a phrase: "LAX Bid and LAX Shop". */
+  offeredNames: string;
+}) {
   return (
     <EmptyState
       illustration="easel"
       className={EMPTY_STATE}
       headingLevel="h2"
       title="Start your collection"
-      description="Works you buy on lax.art, LAX Shop and LAX Bid all appear here, with what you paid and their documents."
+      description={`Works you buy on ${offeredNames} appear here, with what you paid and their documents.`}
       actions={
         products.length > 0 ? (
           <>
