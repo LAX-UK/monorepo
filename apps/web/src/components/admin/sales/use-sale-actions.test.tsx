@@ -147,17 +147,28 @@ describe("useSaleActions", () => {
     it("says what becomes of the lots not offered yet", () => {
       openEndDialog({ ...room, lotsNotOffered: 12 });
       expect(
-        screen.getByText(
-          /12 lots have not been offered yet\. Any with a bid that meets the reserve will sell to that bid; the rest will close unsold\./,
-        ),
+        screen.getByText(/12 lots have not been offered yet\. They will close unsold\./),
       ).toBeInTheDocument();
     });
 
     it("words a single lot in the singular", () => {
       openEndDialog({ ...room, lotsNotOffered: 1 });
       expect(
-        screen.getByText(/1 lot has not been offered yet\. If it has a bid that meets the reserve/),
+        screen.getByText(/1 lot has not been offered yet\. It will close unsold\./),
       ).toBeInTheDocument();
+    });
+
+    it("names the lot on the block and says it closes unsold too", () => {
+      openEndDialog({ ...room, lotsNotOffered: 2, lotOnBlock: { number: 7 } });
+      expect(screen.getByText(/2 lots have not been offered yet\./)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Lot 7 is on the block and will also close unsold\./),
+      ).toBeInTheDocument();
+    });
+
+    it("leaves the on-block line out when nothing is on the block", () => {
+      openEndDialog({ ...room, lotsNotOffered: 2, lotOnBlock: null });
+      expect(screen.queryByText(/is on the block/)).not.toBeInTheDocument();
     });
 
     it("leaves the line out when no lot is waiting or the count is not known", () => {

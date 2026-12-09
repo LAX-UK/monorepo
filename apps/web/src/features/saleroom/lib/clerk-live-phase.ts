@@ -19,3 +19,11 @@ export function deriveClerkLivePhase(
   if (progress.betweenLots || currentLotId == null) return "betweenLots";
   return "selling";
 }
+
+/**
+ * Whether the room still has lots to offer, so the clerk cannot close it: Pause is the tool for a
+ * break, and ending the sale from its admin page finishes it early.
+ */
+export function clerkPhaseHasLotsToOffer(phase: ClerkLivePhase): boolean {
+  return phase === "betweenLots" || phase === "selling" || phase === "paused";
+}

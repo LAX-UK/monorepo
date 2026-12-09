@@ -209,12 +209,28 @@ export class SaleroomSessionControlService implements ISaleroomSessionControlSer
   }): Promise<Result<{ sessionId: string }, SaleroomServiceError>> {
     const session = await this.ctx.sessionRepo.findBySaleId(input.saleId);
     if (!session) return err({ message: "Saleroom session not found", status: 404 });
+    // The clerk closes the room once every lot is done. Pause is the tool for a break, and ending the
+    // sale in its admin page finishes it early. A sale that has already ended is the exception: its
+    // room must always be closable, so a leftover open lot closes unsold below instead of blocking.
+    const sale = await this.ctx.saleRepo.findById(input.saleId);
+    if (sale?.status === "active" || sale?.status === "scheduled") {
+      const lots = await this.ctx.lotRepo.findRunOrderRefsBySaleId(input.saleId);
+      if (lots.some((l) => l.status === "scheduled" || l.status === "active")) {
+        return err({
+          message:
+            "This sale still has lots to offer. Use Pause for a break, or end the sale from its admin page to finish early.",
+          status: 409,
+          code: "lots_still_open",
+        });
+      }
+    }
     // The cleanup comes first and every step of it is safe to repeat, so a close that failed part
     // way can be finished by closing again. The session is marked ended last: until then the room
     // still reads as open and the close can be retried, and only the close that changes the row
     // tells anybody, so two closes at once publish once.
     await this.ctx.telephoneBidBookingService?.closeAllOpenForSale(input.saleId);
-    await this.ctx.lotLifecycle.finalizeActiveLotsPastEnd(input.saleId);
+    // A lot opened since the check above closes unsold rather than staying open in a closed room.
+    await this.ctx.lotLifecycle.closeActiveLotsUnsold(input.saleId);
     const { changed } = await this.ctx.sessionRepo.markEnded(session.id, new Date());
     if (!changed) return ok({ sessionId: session.id });
     await this.appendEventAndPublish(

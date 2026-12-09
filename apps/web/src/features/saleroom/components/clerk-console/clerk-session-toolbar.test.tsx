@@ -45,7 +45,7 @@ describe("ClerkSessionToolbar", () => {
   });
 
   it("asks before closing the session, and does nothing if the clerk keeps it open", () => {
-    render(<ClerkSessionToolbar saleId="sale-1" livePhase="selling" sessionStatus="live" />);
+    render(<ClerkSessionToolbar saleId="sale-1" livePhase="concluded" sessionStatus="live" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Close session" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Close the saleroom session?");
@@ -56,7 +56,7 @@ describe("ClerkSessionToolbar", () => {
 
   it("closes the session once confirmed", async () => {
     close.mockResolvedValue({ ok: true, data: undefined });
-    render(<ClerkSessionToolbar saleId="sale-1" livePhase="selling" sessionStatus="live" />);
+    render(<ClerkSessionToolbar saleId="sale-1" livePhase="concluded" sessionStatus="live" />);
 
     fireEvent.click(screen.getByRole("button", { name: "Close session" }));
     fireEvent.click(
@@ -65,6 +65,28 @@ describe("ClerkSessionToolbar", () => {
 
     await waitFor(() => expect(close).toHaveBeenCalledWith({ saleId: "sale-1" }));
   });
+
+  it.each(["betweenLots", "selling", "paused"] as const)(
+    "hides Close session while lots are open (%s) and says what to use instead",
+    (livePhase) => {
+      render(
+        <ClerkSessionToolbar
+          saleId="sale-1"
+          livePhase={livePhase}
+          sessionStatus={livePhase === "paused" ? "paused" : "live"}
+        />,
+      );
+
+      expect(screen.queryByRole("button", { name: "Close session" })).not.toBeInTheDocument();
+      expect(
+        screen.getByText(
+          livePhase === "paused"
+            ? "Resume when the room is ready. To end the sale early, use End sale in the sale's admin page."
+            : "Use Pause for a break. To end the sale early, use End sale in the sale's admin page.",
+        ),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("offers Go live before the sale and Resume while paused", () => {
     const { rerender } = render(
@@ -105,7 +127,6 @@ describe("ClerkSessionToolbar", () => {
     fireEvent.click(within(controls).getByRole("button", { name: "Pause" }));
     await waitFor(() => expect(pause).toHaveBeenCalledWith({ saleId: "sale-1" }));
     expect(within(controls).getByRole("button", { name: /paus/i })).toBeDisabled();
-    expect(within(controls).getByRole("button", { name: "Close session" })).toBeDisabled();
 
     // The server took the pause; the console has not yet heard what state the room is in.
     finishPause({ ok: true, data: undefined });
@@ -114,7 +135,7 @@ describe("ClerkSessionToolbar", () => {
 
     finishConfirm();
     await waitFor(() =>
-      expect(within(controls).getByRole("button", { name: "Close session" })).toBeEnabled(),
+      expect(within(controls).getByRole("button", { name: "Pause" })).toBeEnabled(),
     );
   });
 

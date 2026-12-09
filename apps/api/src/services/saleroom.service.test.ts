@@ -679,7 +679,7 @@ describe("SaleroomService.closeSession", () => {
     const { service, redisPublish } = createService({
       sessionRepo,
       telephoneBidBookingService,
-      lotLifecycle: { finalizeActiveLotsPastEnd: vi.fn() },
+      lotLifecycle: { closeActiveLotsUnsold: vi.fn() },
     });
 
     const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
@@ -702,7 +702,7 @@ describe("SaleroomService.closeSession", () => {
     const { service, redisPublish } = createService({
       sessionRepo,
       telephoneBidBookingService,
-      lotLifecycle: { finalizeActiveLotsPastEnd: vi.fn() },
+      lotLifecycle: { closeActiveLotsUnsold: vi.fn() },
     });
 
     const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
@@ -722,7 +722,7 @@ describe("SaleroomService.closeSession", () => {
     const { service, redisPublish } = createService({
       sessionRepo,
       telephoneBidBookingService: { closeAllOpenForSale },
-      lotLifecycle: { finalizeActiveLotsPastEnd: vi.fn() },
+      lotLifecycle: { closeActiveLotsUnsold: vi.fn() },
     });
     const close = () => service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
 
@@ -748,11 +748,80 @@ describe("SaleroomService.closeSession", () => {
     const { service, redisPublish } = createService({
       sessionRepo,
       telephoneBidBookingService: { closeAllOpenForSale: vi.fn().mockResolvedValue(0) },
-      lotLifecycle: { finalizeActiveLotsPastEnd: vi.fn() },
+      lotLifecycle: { closeActiveLotsUnsold: vi.fn() },
     });
     const input = { saleId: "sale-1", actorUserId: "staff-1" };
     await Promise.all([service.closeSession(input), service.closeSession(input)]);
     expect(redisPublish).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["scheduled", "active"])(
+    "refuses to close the room while a lot is %s, and changes nothing",
+    async (status) => {
+      const sessionRepo = mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(liveSession) });
+      const telephoneBidBookingService = { closeAllOpenForSale: vi.fn() };
+      const lotLifecycle = { closeActiveLotsUnsold: vi.fn() };
+      const { service, redisPublish } = createService({
+        sessionRepo,
+        telephoneBidBookingService,
+        lotLifecycle,
+        lotRepo: {
+          findRunOrderRefsBySaleId: vi.fn().mockResolvedValue([
+            { id: "lot-1", status: "ended" },
+            { id: "lot-2", status },
+          ]),
+        },
+      });
+
+      const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+
+      expect(result.isErr() && result.error).toMatchObject({
+        status: 409,
+        code: "lots_still_open",
+      });
+      expect(lotLifecycle.closeActiveLotsUnsold).not.toHaveBeenCalled();
+      expect(telephoneBidBookingService.closeAllOpenForSale).not.toHaveBeenCalled();
+      expect(sessionRepo.markEnded).not.toHaveBeenCalled();
+      expect(redisPublish).not.toHaveBeenCalled();
+    },
+  );
+
+  it("closes the room of an ended sale even with a leftover open lot, closing it unsold", async () => {
+    const sessionRepo = mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(liveSession) });
+    const lotLifecycle = { closeActiveLotsUnsold: vi.fn() };
+    const { service } = createService({
+      sessionRepo,
+      lotLifecycle,
+      saleRepo: { findById: vi.fn().mockResolvedValue({ id: "sale-1", status: "ended" }) },
+      lotRepo: {
+        findRunOrderRefsBySaleId: vi.fn().mockResolvedValue([{ id: "lot-1", status: "active" }]),
+      },
+    });
+
+    const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+
+    expect(result.isOk()).toBe(true);
+    expect(lotLifecycle.closeActiveLotsUnsold).toHaveBeenCalledWith("sale-1");
+    expect(sessionRepo.markEnded).toHaveBeenCalled();
+  });
+
+  it("closes the room once every lot is done; draft lots do not hold it open", async () => {
+    const sessionRepo = mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(liveSession) });
+    const { service } = createService({
+      sessionRepo,
+      lotLifecycle: { closeActiveLotsUnsold: vi.fn() },
+      lotRepo: {
+        findRunOrderRefsBySaleId: vi.fn().mockResolvedValue([
+          { id: "lot-1", status: "ended" },
+          { id: "lot-2", status: "draft" },
+        ]),
+      },
+    });
+
+    const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+
+    expect(result.isOk()).toBe(true);
+    expect(sessionRepo.markEnded).toHaveBeenCalled();
   });
 
   it("reports a sale with no session as not found", async () => {
