@@ -70,7 +70,7 @@ export function HomeAlsoLiveRow({ row, signedIn, canParticipate }: Props) {
         </h3>
         <p className="m-0 font-body text-lax-13 leading-5 text-on-surface-variant">{row.meta}</p>
         {close ? (
-          <p className="m-0 font-body text-lax-13 leading-5 text-on-surface-variant">
+          <p className="m-0 flex min-w-0 font-body text-lax-13 leading-5 text-on-surface-variant">
             <HomeLiveCloseLine close={close} />
           </p>
         ) : null}
