@@ -7,7 +7,7 @@ const env = (extra: Record<string, string>): NodeJS.ProcessEnv =>
     NODE_ENV: "test",
     OIDC_ISSUER_URL: "https://auth.example.test",
     OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB: "secret",
-    LAX_ACCOUNT_SESSION_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef",
+    LAX_ACCOUNT_SESSION_ENCRYPTION_KEY: "k".repeat(32),
     LAX_BID_API_URL: "https://bid-api.example.test",
     LAX_SHOP_API_URL: "https://shop-api.example.test",
     ...extra,
