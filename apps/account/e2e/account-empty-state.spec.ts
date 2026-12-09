@@ -16,7 +16,7 @@ test.describe("Account for a person with no data @journey", () => {
       page.getByRole("heading", { level: 2, name: "Start your collection" }),
     ).toBeVisible();
     await expect(
-      page.getByText(/Works you buy on lax\.art, LAX Shop and LAX Bid all appear here/),
+      page.getByText(/^Works you buy on .+ appear here, with what you paid and their documents\.$/),
     ).toBeVisible();
     await expect(page.getByText(/can't show your works/i)).toHaveCount(0);
     expect(consoleErrors()).toEqual([]);
