@@ -400,3 +400,4 @@ export * from "./zoho-catalogue-hold/index.js";
 
 export { DrizzleLotSellerNoticeRecipientReader } from "./drizzle-lot-seller-notice-recipient.reader.js";
 export { DrizzleSaleroomSessionOpenSweepReader } from "./drizzle-saleroom-session-open-sweep.reader.js";
+export { DrizzleSalePastPlannedEndReader } from "./drizzle-sale-past-planned-end.reader.js";

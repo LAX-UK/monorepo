@@ -124,4 +124,26 @@ describe("SaleLifecycleService", () => {
 
     expect(sales.updateStatus).toHaveBeenCalledWith("s1", "active");
   });
+
+  it.each(["onsite", "hybrid"] as const)(
+    "does not end a %s sale past its planned end while a lot is still open",
+    async (deliveryMode) => {
+      const pastEnd = new Date(Date.now() - 3_600_000);
+      const sales: ISaleRepository = {
+        findWithStatuses: vi
+          .fn()
+          .mockResolvedValue([sale({ status: "active", deliveryMode, endTime: pastEnd })]),
+        updateStatus: vi.fn(),
+      } as unknown as ISaleRepository;
+      const lots: ILotRepository = {
+        findBySaleIds: vi
+          .fn()
+          .mockResolvedValue([childLot("ended", "l1"), childLot("active", "l2")]),
+      } as unknown as ILotRepository;
+
+      await new SaleLifecycleService(sales, lots).reconcileSaleStatuses();
+
+      expect(sales.updateStatus).not.toHaveBeenCalled();
+    },
+  );
 });

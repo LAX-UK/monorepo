@@ -57,9 +57,10 @@ export class TimedLotTransitionRunner {
     }
   }
 
+  /** Room sales close only at the clerk's word, never by the clock; online sales close on time. */
   private async shouldSkipTimedCloseForLot(lotId: string): Promise<boolean> {
     if (!this.saleroomSessionLookup) return false;
-    return this.saleroomSessionLookup.isLotUnderLiveClerkSession(lotId);
+    return this.saleroomSessionLookup.isLotClosedByRoomOnly(lotId);
   }
 
   async runDutchDecrements(now: Date = new Date()): Promise<void> {
@@ -186,8 +187,10 @@ export class TimedLotTransitionRunner {
     const lots = this.repos.root.lot;
     const a = await lots.findById(lotId);
     if (!a || a.status !== "active") return {};
-    if (a.endTime > now) return { deferUntil: a.endTime };
+    // The room closes these lots, so the job is consumed whatever the end time says: an
+    // anti-snipe extension must not keep a job queued that can never close the lot.
     if (await this.shouldSkipTimedCloseForLot(lotId)) return {};
+    if (a.endTime > now) return { deferUntil: a.endTime };
     await this.finalizeLotEnding(a, now);
     return {};
   }

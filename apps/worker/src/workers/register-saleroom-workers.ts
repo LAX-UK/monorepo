@@ -1,6 +1,10 @@
 import { SALEROOM_SESSION_OPEN_SWEEP_QUEUE_NAME } from "@auction/queues";
 import { Queue, Worker } from "bullmq";
 import {
+  type SalePastPlannedEndSweepResult,
+  runSalePastPlannedEndSweepJob,
+} from "../jobs/sale-past-planned-end-sweep.js";
+import {
   type SaleroomSessionOpenSweepResult,
   runSaleroomSessionOpenSweepJob,
 } from "../jobs/saleroom-session-open-sweep.js";
@@ -16,7 +20,10 @@ export type SaleroomWorkersHandle = {
 export type SaleroomWorkersOptions = Pick<
   Parameters<typeof runSaleroomSessionOpenSweepJob>[0],
   "reader" | "alerts"
->;
+> & {
+  salePastPlannedEndReader: Parameters<typeof runSalePastPlannedEndSweepJob>[0]["reader"];
+  salePastPlannedEndAlerts: Parameters<typeof runSalePastPlannedEndSweepJob>[0]["alerts"];
+};
 
 /** Every 15 minutes: a session left open is found within a quarter of an hour of the 2 hours. */
 const SWEEP_EVERY_MS = 15 * 60 * 1000;
@@ -36,13 +43,21 @@ export function registerSaleroomWorkers(
         SALEROOM_SESSION_OPEN_SWEEP_QUEUE_NAME,
         sentryMonitorSlugs,
         async () => {
-          const result: SaleroomSessionOpenSweepResult = await runSaleroomSessionOpenSweepJob({
-            ...options,
+          const { reader, alerts } = options;
+          const left: SaleroomSessionOpenSweepResult = await runSaleroomSessionOpenSweepJob({
+            reader,
+            alerts,
             log,
           });
-          // Report to Sentry and Failed jobs by failing the job, after every session has been tried.
-          if (result.failed > 0) {
-            throw new Error(`saleroom session open sweep: ${result.failed} alert(s) failed`);
+          const overrun: SalePastPlannedEndSweepResult = await runSalePastPlannedEndSweepJob({
+            reader: options.salePastPlannedEndReader,
+            alerts: options.salePastPlannedEndAlerts,
+            log,
+          });
+          // Report to Sentry and Failed jobs by failing the job, after every alert has been tried.
+          const failed = left.failed + overrun.failed;
+          if (failed > 0) {
+            throw new Error(`saleroom sweeps: ${failed} alert(s) failed`);
           }
           await heartbeat(SALEROOM_SESSION_OPEN_SWEEP_QUEUE_NAME);
         },

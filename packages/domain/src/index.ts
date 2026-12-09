@@ -1900,3 +1900,11 @@ export {
   type SaleroomSessionLeftOpenPayload,
   type SaleroomSessionOpenFacts,
 } from "./saleroom-session-left-open.js";
+export {
+  SALE_AGGREGATE,
+  SALE_PAST_PLANNED_END_EVENT,
+  salePastPlannedEndWithOpenLots,
+  type SalePastPlannedEnd,
+  type SalePastPlannedEndFacts,
+  type SalePastPlannedEndPayload,
+} from "./sale-past-planned-end.js";

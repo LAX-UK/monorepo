@@ -284,6 +284,7 @@ const LABELS: Record<string, string> = {
   "saleroom.display.overlay_set": "Saleroom overlay shown",
   "saleroom.display.overlay_clear": "Saleroom overlay cleared",
   "saleroom.session_left_open": "Saleroom session left open",
+  "saleroom.sale_past_planned_end": "Room sale past its planned end",
 
   "shop.artwork.created": "Artwork created",
   "shop.artwork.updated": "Artwork updated",
