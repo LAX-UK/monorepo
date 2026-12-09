@@ -168,6 +168,7 @@ async function saveValidatedEdit(
 ): Promise<Lot> {
   const guard = { onlyIfStatus: before.status };
   const saleChanged = patch.saleId !== undefined && patch.saleId !== before.saleId;
+  const typeChanged = patch.auctionType !== undefined && patch.auctionType !== before.auctionType;
   const recordSaleChange = async (tx: Database, row: Lot) => {
     if (before.saleId) await deps.lotLifecycleRecording?.recordDetached(tx, before, before.saleId);
     if (patch.saleId) {
@@ -184,6 +185,14 @@ async function saveValidatedEdit(
       const repos = deps.repoFactory?.forTransaction(tx);
       if (!repos) throw new Error("lot_service_repo_factory_required");
       if (saleChanged) await lockSalesInIdOrder(repos.sale, [before.saleId, patch.saleId]);
+      // A new type is checked against the sale mode as committed now, under the sale lock, so a
+      // concurrent switch of the sale to onsite or hybrid cannot slip a Buy now or Dutch lot in.
+      if (!saleChanged && typeChanged && before.saleId) {
+        await repos.sale.findByIdForUpdate(before.saleId);
+        const txDeps: LotServiceDeps = { ...deps, lotRepo: repos.lot, saleRepo: repos.sale };
+        const format = await assertLotFormatAllowedOnUpdate(txDeps, before, patch);
+        if (format.isErr()) throw format.error;
+      }
       const locked = await repos.lot.findByIdForUpdate(before.id);
       if (!locked || locked.status !== before.status) throw lotChangedUnderEditError();
       // The sale locks above came from a read taken before them; if the lot moved meanwhile they

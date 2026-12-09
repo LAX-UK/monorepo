@@ -164,6 +164,14 @@ describe("lot type in a room sale (lot row)", () => {
     if (!parsed.success) expect(parsed.error.issues[0]?.path).toEqual(["auctionType"]);
   });
 
+  it("does not refuse a row already saved in the sale when its type is unchanged", () => {
+    const parsed = safeParseSaleSetupLotRowForApi(
+      { ...row, lotId: "11111111-1111-4111-8111-111111111111" },
+      ctx("hybrid"),
+    );
+    expect(parsed.success).toBe(true);
+  });
+
   it("allows a Dutch lot in an online sale", () => {
     expect(safeParseSaleSetupLotRowForApi(row, ctx("online")).success).toBe(true);
   });

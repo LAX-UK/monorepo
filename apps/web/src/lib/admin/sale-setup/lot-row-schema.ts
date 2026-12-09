@@ -3,8 +3,8 @@ import { instantFromDatetimeFormString } from "@auction/ui/lib/datetime";
 import {
   createNestedLotForSaleSchema,
   getSaleModeCapabilities,
+  lotFormatChangeViolation,
   lotTimingViolationAgainstSale,
-  saleModeAuctionTypeViolation,
 } from "@auction/validators";
 import { z } from "zod";
 
@@ -146,10 +146,13 @@ export function safeParseSaleSetupLotRowForApi(
     };
   }
 
-  const formatViolation = saleModeAuctionTypeViolation(
-    ctx.deliveryMode,
-    formParsed.data.auctionType as LotAuctionType,
-  );
+  // A row already saved in this sale keeps its type; a new or attached lot must fit the mode.
+  const auctionType = formParsed.data.auctionType as LotAuctionType;
+  const formatViolation = lotFormatChangeViolation({
+    mode: ctx.deliveryMode,
+    before: row.lotId ? { auctionType, saleId: null } : null,
+    next: { auctionType, saleId: null },
+  });
   if (formatViolation) {
     return {
       success: false as const,

@@ -187,7 +187,11 @@ export function EditableLotRowForm({
             options={auctionTypeOptions.map((type) => ({
               value: type,
               label: lotAuctionTypeLabel(type),
-              ...lotAuctionTypeAvailability(ctx.deliveryMode, type),
+              ...lotAuctionTypeAvailability(
+                ctx.deliveryMode,
+                type,
+                isSaved ? row.auctionType : null,
+              ),
             }))}
           />
           <StaffMoneyField {...f} name="startingPrice" label="Starting price" disabled={locked} />

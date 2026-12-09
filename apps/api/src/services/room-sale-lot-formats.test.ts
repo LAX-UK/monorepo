@@ -155,6 +155,46 @@ describe("room sales take no Buy now or Dutch lots", () => {
       expect(update).toHaveBeenCalled();
     });
 
+    it("re-checks a type change under the sale lock, so a concurrent mode switch is caught", async () => {
+      const lot = mkLot({ saleId });
+      const order: string[] = [];
+      const txSale = {
+        findByIdForUpdate: vi.fn(async () => {
+          order.push("lock");
+          return mkSale("hybrid");
+        }),
+        findById: vi.fn(async () => {
+          order.push("check");
+          return mkSale("hybrid");
+        }),
+      };
+      const txLot = { findByIdForUpdate: vi.fn().mockResolvedValue(lot), update: vi.fn() };
+      const db = {
+        transaction: vi.fn(async (fn: (tx: Database) => Promise<unknown>) => fn({} as Database)),
+      } as unknown as Database;
+      const svc = new LotService({
+        lotRepo: {
+          findById: vi.fn().mockResolvedValue(lot),
+          findBySaleId: vi.fn().mockResolvedValue([lot]),
+        } as unknown as ILotRepository,
+        // Read before the lock: the sale still looks online.
+        saleRepo: {
+          findById: vi.fn().mockResolvedValue(mkSale("online")),
+        } as unknown as ISaleRepository,
+        bids: {} as IBidRepository,
+        watchlist: {} as IWatchlistRepository,
+        jobScheduler: null,
+        lotNotifications: null,
+        transactionRunner: transactionRunnerFromDb(db),
+        repoFactory: { forTransaction: () => ({ sale: txSale, lot: txLot }) } as never,
+      });
+      const r = await svc.update("staff", lotId, { auctionType: "buy_it_now" }, ["administrator"]);
+      expect(r.isErr()).toBe(true);
+      if (r.isErr()) expectRefusal(r.error);
+      expect(order).toEqual(["lock", "check"]);
+      expect(txLot.update).not.toHaveBeenCalled();
+    });
+
     it("refuses moving a Dutch lot into an onsite sale", async () => {
       const lot = mkLot({ auctionType: "dutch" });
       const update = vi.fn();

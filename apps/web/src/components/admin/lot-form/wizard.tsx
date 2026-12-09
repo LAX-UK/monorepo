@@ -129,7 +129,7 @@ export function AdminLotForm({
   const savedPlacement = useMemo(
     () =>
       mode === "edit"
-        ? { auctionType: defaultValues.auctionType, saleId: defaultValues.saleId ?? null }
+        ? { auctionType: defaultValues.auctionType, saleId: defaultValues.saleId || null }
         : null,
     [mode, defaultValues.auctionType, defaultValues.saleId],
   );
