@@ -4,6 +4,7 @@ import {
   hangIsDrawn,
   homePinnedSaleIds,
   lotPoolSaleIds,
+  pinnedFirst,
   planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type { Lot } from "@auction/types";
@@ -219,20 +220,58 @@ describe("lotPoolSaleIds", () => {
   };
 
   it("draws the live state from the soonest-closing sales, at most four", () => {
-    expect(lotPoolSaleIds(state)).toEqual(["l1", "l2", "l3", "l4"]);
+    expect(lotPoolSaleIds(state, [])).toEqual(["l1", "l2", "l3", "l4"]);
   });
 
   it("draws highlights from the coming sales", () => {
-    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] })).toEqual(["c1", "c2"]);
+    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] }, [])).toEqual(["c1", "c2"]);
   });
 
   it("reads nothing in a state without a lots section", () => {
-    expect(lotPoolSaleIds({ ...state, sections: ["selling"] })).toEqual([]);
+    expect(lotPoolSaleIds({ ...state, sections: ["selling"] }, [])).toEqual([]);
+  });
+
+  it("takes a pinned live sale first even when it closes last, inside the four", () => {
+    const six = { ...state, liveSaleIds: ["l1", "l2", "l3", "l4", "l5", "l6"] };
+    expect(lotPoolSaleIds(six, ["l6"])).toEqual(["l6", "l1", "l2", "l3"]);
+  });
+
+  it("orders several pinned live sales by pin order, then the rest as ordered", () => {
+    expect(lotPoolSaleIds(state, ["l4", "l2"])).toEqual(["l4", "l2", "l1", "l3"]);
+  });
+
+  it("draws highlights pinned-first from the coming sales", () => {
+    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] }, ["c2"])).toEqual(["c2", "c1"]);
+  });
+
+  it("ignores a pinned sale of the other kind in each pool", () => {
+    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] }, ["l3"])).toEqual(["c1", "c2"]);
+    expect(lotPoolSaleIds(state, ["c2"])).toEqual(["l1", "l2", "l3", "l4"]);
   });
 });
 
 describe("hangIsDrawn", () => {
   it("is drawn for one live sale", () => {
     expect(hangIsDrawn({ state: "live", liveSaleIds: ["a"] }, [], ["a"])).toBe(true);
+  });
+});
+
+describe("pinnedFirst", () => {
+  const ordered = ["a", "b", "c", "d"];
+
+  it("keeps the order when nothing is pinned", () => {
+    expect(pinnedFirst(ordered, [])).toEqual(ordered);
+  });
+
+  it("ignores pins that are not in the list", () => {
+    expect(pinnedFirst(ordered, ["x", "y"])).toEqual(ordered);
+  });
+
+  it("puts pins first in pin order, not list order", () => {
+    expect(pinnedFirst(ordered, ["c", "a"])).toEqual(["c", "a", "b", "d"]);
+  });
+
+  it("places an id repeated in either list once", () => {
+    expect(pinnedFirst(["a", "b", "b"], ["b", "b"])).toEqual(["b", "a"]);
   });
 });

@@ -134,4 +134,30 @@ describe("pickLotPool", () => {
     expect(ids.slice(0, 2)).toEqual(["x-1", "y-1"]);
     expect(bySale(ids)).toEqual({ x: 4, y: 4 });
   });
+
+  it("keeps the department cap when a pinned sale of one department takes the first turns", () => {
+    // The pinned sale comes first and is all watches; the other sale has art and cars.
+    const ids = pick([
+      saleWith("pin", 12, "watches"),
+      saleWith("b", 12, (i) => (i % 2 === 0 ? "art" : "cars")),
+    ]);
+    const watches = ids.filter((id) => id.startsWith("pin-"));
+    expect(ids[0]).toBe("pin-1");
+    expect(watches).toHaveLength(3);
+    expect(ids).toHaveLength(8);
+  });
+
+  it("gives full rows from the other sales when a pinned sale has nothing to show", () => {
+    const ids = pick([saleWith("pin", 0), saleWith("a", 6), saleWith("b", 6)]);
+    expect(ids).toHaveLength(8);
+    expect(ids.some((id) => id.startsWith("pin-"))).toBe(false);
+    expect(ids.slice(0, 2)).toEqual(["a-1", "b-1"]);
+  });
+
+  it("gives full rows from the other sales when the cover took every lot of the pinned sale", () => {
+    const claimed = Array.from({ length: 3 }, (_, i) => `pin-${i + 1}`);
+    const ids = pick([saleWith("pin", 3), saleWith("a", 6), saleWith("b", 6)], claimed);
+    expect(ids).toHaveLength(8);
+    expect(ids.every((id) => !id.startsWith("pin-"))).toBe(true);
+  });
 });

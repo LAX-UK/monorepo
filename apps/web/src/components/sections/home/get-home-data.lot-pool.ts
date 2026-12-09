@@ -126,18 +126,39 @@ export function planComingUpStripReads(
 }
 
 /**
- * The sales the lots section draws from, in the order it takes from them: live sales by soonest
- * close, or coming sales by soonest opening. Empty when the state has no lots section. Only the
- * first few are read (`lotPool.sales`): each is one more lot read, and eight lots need no more.
+ * `ordered` with the pinned ids that appear in it first, in pin order, then the rest in their own
+ * order. A pinned id absent from `ordered` (a sale of the other kind) is ignored, and an id
+ * repeated in either list is placed once.
  */
-export function lotPoolSaleIds(state: {
-  sections: readonly string[];
-  liveSaleIds: readonly string[];
-  comingUpSaleIds: readonly string[];
-}): string[] {
+export function pinnedFirst(ordered: readonly string[], pinned: readonly string[]): string[] {
+  const present = new Set(ordered);
+  const lead = [...new Set(pinned)].filter((id) => present.has(id));
+  const led = new Set(lead);
+  return [...lead, ...new Set(ordered.filter((id) => !led.has(id)))];
+}
+
+/**
+ * The sales the lots section draws from, in the order it takes from them: pinned sales of the
+ * section's kind first, in pin order, then the others as ordered (live sales by soonest close,
+ * coming sales by soonest opening). The cut comes after that order, so a pinned sale is never cut.
+ * Empty when the state has no lots section. Only the first few are read (`lotPool.sales`): each is
+ * one more lot read, and eight lots need no more.
+ */
+export function lotPoolSaleIds(
+  state: {
+    sections: readonly string[];
+    liveSaleIds: readonly string[];
+    comingUpSaleIds: readonly string[];
+  },
+  pinnedSaleIds: readonly string[],
+): string[] {
   const { sales } = HOME_SECTION_LIMITS.lotPool;
-  if (state.sections.includes("bidNow")) return state.liveSaleIds.slice(0, sales);
-  if (state.sections.includes("highlights")) return state.comingUpSaleIds.slice(0, sales);
+  if (state.sections.includes("bidNow")) {
+    return pinnedFirst(state.liveSaleIds, pinnedSaleIds).slice(0, sales);
+  }
+  if (state.sections.includes("highlights")) {
+    return pinnedFirst(state.comingUpSaleIds, pinnedSaleIds).slice(0, sales);
+  }
   return [];
 }
 
