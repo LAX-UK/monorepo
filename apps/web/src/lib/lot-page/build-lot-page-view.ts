@@ -1,4 +1,4 @@
-import { LONDON_TIME_ZONE, dayKey, toDate } from "@auction/datetime";
+import { LONDON_TIME_ZONE } from "@auction/datetime";
 import {
   type HybridOtherWays,
   type InRoomAction,
@@ -17,7 +17,7 @@ import {
 } from "@auction/domain";
 import { LOT_ACTION_SURFACE, type LotActionSurface } from "./lot-action-surface";
 import { formatLotMoney } from "./lot-money";
-import { formatLotDay } from "./lot-page-dates";
+import { formatInRoomDay, formatLotDay } from "./lot-page-dates";
 import { LOT_SECTIONS, type LotSections } from "./lot-page-sections";
 import { type LotInfoRow, TIME_ROW_BUILDERS } from "./lot-time-rows";
 import type { LotViewerView } from "./lot-viewer";
@@ -116,13 +116,8 @@ const BADGE_LABEL: Partial<Record<LotLifecycleKind, BadgeLabel>> = {
     startsAt ? `Opens ${formatLotDay(startsAt, now, timeZone)}` : null,
   // The sale day, or "Today" once it is the sale day: the room is where the lot is bid on.
   inRoomUpcoming: ({ startsAt, now, timeZone = LONDON_TIME_ZONE }) => {
-    const start = toDate(startsAt);
-    if (!startsAt || !start) return null;
-    const day =
-      dayKey(start, timeZone) === dayKey(now, timeZone)
-        ? "Today"
-        : formatLotDay(startsAt, now, timeZone);
-    return `In the room · ${day}`;
+    const day = startsAt ? formatInRoomDay(startsAt, now, timeZone) : "";
+    return day ? `In the room · ${day}` : null;
   },
 };
 
