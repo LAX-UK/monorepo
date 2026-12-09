@@ -19,6 +19,13 @@ import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
+/** The quiet card heart, as on the lot card's "Lot N" line: an outline heart with no round chrome,
+ * filled in the product accent when followed, keeping its 44px tap area. */
+const quietShellClass = cn(
+  "inline-flex size-[var(--tap-target-min,44px)] min-h-[var(--tap-target-min,44px)] min-w-[var(--tap-target-min,44px)] shrink-0 items-center justify-center rounded-full border-transparent bg-transparent text-on-surface-variant transition-colors hover:bg-transparent hover:text-on-surface motion-reduce:transition-none",
+  FOCUS_RING,
+);
+
 const inlineShellClass = cn(
   "inline-flex size-[var(--tap-target-min,44px)] min-h-[var(--tap-target-min,44px)] min-w-[var(--tap-target-min,44px)] shrink-0 items-center justify-center rounded-full border border-outline-variant/40 bg-surface-container-high text-on-surface backdrop-blur-none transition-colors hover:bg-surface-container-highest motion-reduce:transition-none",
   FOCUS_RING,
@@ -34,6 +41,10 @@ type Props = {
   loginNextPath: string;
   /** Visual shell: `onImage` = frosted glass; `inline` = solid toolbar; `auto` = derive from frame context. */
   surface?: OverlaySurface;
+  /** `quiet` = the card heart beside the name (no chrome, accent fill when followed). */
+  appearance?: "default" | "quiet";
+  /** Placement from the parent, e.g. offsets that let the tap area reach past a text line. */
+  className?: string;
   /** Adaptive tone slot when using overlay chrome (default bottomRight on portraits). */
   overlaySlot?: SlotName;
   /** Injectable API transport (defaults to cookie-authenticated browser fetch). */
@@ -51,6 +62,8 @@ export function ArtistWatchHeart({
   isAuthenticated,
   loginNextPath,
   surface = "auto",
+  appearance = "default",
+  className,
   overlaySlot = "bottomRight",
   client = defaultArtistWatchlistClient,
   onWatchingChange,
@@ -60,7 +73,8 @@ export function ArtistWatchHeart({
   const [busy, setBusy] = useState(false);
   const inFrame = useOverlayToneContext() != null;
   const overlayTone = useOverlayTone(overlaySlot);
-  const useOverlayChrome = resolveOverlayChrome(surface, "inline", inFrame);
+  const quiet = appearance === "quiet";
+  const useOverlayChrome = !quiet && resolveOverlayChrome(surface, "inline", inFrame);
 
   const onClick = useCallback(
     async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -110,15 +124,21 @@ export function ArtistWatchHeart({
       aria-label={label}
       title={label}
       className={cn(
-        useOverlayChrome
-          ? overlayIconButtonClasses(
-              overlayTone,
-              "min-w-[var(--tap-target-min,44px)] shrink-0 [&_svg]:size-4",
-            )
-          : inlineShellClass,
+        quiet
+          ? quietShellClass
+          : useOverlayChrome
+            ? overlayIconButtonClasses(
+                overlayTone,
+                "min-w-[var(--tap-target-min,44px)] shrink-0 [&_svg]:size-4",
+              )
+            : inlineShellClass,
         useOverlayChrome ? FOCUS_RING : null,
-        watching && "ring-1 ring-error/35 text-error hover:text-error",
+        watching &&
+          (quiet
+            ? "text-product-accent hover:text-product-accent"
+            : "ring-1 ring-error/35 text-error hover:text-error"),
         busy && "opacity-60",
+        className,
       )}
       {...(useOverlayChrome ? overlayToneProps(overlayTone) : {})}
     >

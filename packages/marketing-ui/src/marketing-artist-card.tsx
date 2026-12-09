@@ -31,7 +31,8 @@ export type MarketingArtistCardProps = {
   badges?: ReactNode;
   /** Icon control over the bottom-right of the portrait, e.g. a watch heart. */
   overlayAction?: ReactNode;
-  /** Control beside the name, e.g. a Follow button. */
+  /** Control at the right end of the name line, e.g. the follow heart (kept off the picture, as on
+   * the lot card). */
   action?: ReactNode;
   /** Smaller type and spacing for rails. */
   density?: "default" | "compact";
@@ -123,7 +124,7 @@ export function MarketingArtistCard({
           textOnly ? "" : compact ? "pt-2" : "pt-3 md:pt-4",
         )}
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
             <Name
               className={cn(

@@ -43,7 +43,6 @@ export function ArtistDirectoryCard({
       ? artistKindMeta(artist.kind).badge
       : null;
   const portraitSrc = artist.portraitUrl ?? artist.heroImageUrl;
-  const textOnly = !portraitSrc && !artist.workImageUrl;
 
   const heart = (
     <ArtistWatchHeart
@@ -52,7 +51,9 @@ export function ArtistDirectoryCard({
       initialWatching={watching}
       isAuthenticated={isAuthenticated}
       loginNextPath={href}
-      {...(textOnly ? { surface: "inline" as const } : {})}
+      appearance="quiet"
+      // Centres the 44px tap area on the name's first line (20px compact, 24px, 28px from md).
+      className={isCompact ? "-my-3 -mr-3" : "-my-2.5 -mr-3 md:-my-2"}
     />
   );
 
@@ -109,7 +110,7 @@ export function ArtistDirectoryCard({
             </>
           ) : null
         }
-        {...(textOnly ? { action: heart } : { overlayAction: heart })}
+        action={heart}
       />
     </li>
   );
