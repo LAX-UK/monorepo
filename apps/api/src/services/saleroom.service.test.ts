@@ -669,3 +669,89 @@ describe("SaleroomService.publishClerkPaddleBidSummary", () => {
     );
   });
 });
+
+describe("SaleroomService.closeSession", () => {
+  const liveSession = { id: "session-1", saleId: "sale-1", status: "live", currentLotId: null };
+
+  it("ends the session, closes telephone bookings and publishes the closed event", async () => {
+    const sessionRepo = mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(liveSession) });
+    const telephoneBidBookingService = { closeAllOpenForSale: vi.fn().mockResolvedValue(0) };
+    const { service, redisPublish } = createService({
+      sessionRepo,
+      telephoneBidBookingService,
+      lotLifecycle: { finalizeActiveLotsPastEnd: vi.fn() },
+    });
+
+    const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+
+    expect(result.isOk()).toBe(true);
+    expect(sessionRepo.markEnded).toHaveBeenCalledWith("session-1", expect.any(Date));
+    expect(telephoneBidBookingService.closeAllOpenForSale).toHaveBeenCalledWith("sale-1");
+    expect(redisPublish).toHaveBeenCalledWith(
+      "sale:sale-1:saleroom",
+      expect.stringContaining('"kind":"closed"'),
+    );
+  });
+
+  it("is a no-op for a session that is already ended", async () => {
+    const sessionRepo = mockSessionRepo({
+      findBySaleId: vi.fn().mockResolvedValue({ ...liveSession, status: "ended" }),
+    });
+    const telephoneBidBookingService = { closeAllOpenForSale: vi.fn() };
+    const { service, redisPublish } = createService({ sessionRepo, telephoneBidBookingService });
+
+    const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+
+    expect(result.isOk()).toBe(true);
+    expect(sessionRepo.markEnded).not.toHaveBeenCalled();
+    expect(telephoneBidBookingService.closeAllOpenForSale).not.toHaveBeenCalled();
+    expect(redisPublish).not.toHaveBeenCalled();
+  });
+
+  it("reports a sale with no session as not found", async () => {
+    const { service } = createService({
+      sessionRepo: mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(null) }),
+    });
+    const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+    expect(result.isErr() && result.error.status).toBe(404);
+  });
+});
+
+describe("SaleroomService controls on a sale that has ended", () => {
+  const room = { id: "session-1", saleId: "sale-1", status: "paused", currentLotId: null };
+  const endedSale = { id: "sale-1", status: "ended", deliveryMode: "onsite" };
+  const input = { saleId: "sale-1", actorUserId: "staff-1" };
+
+  async function refusedWith(
+    run: (s: ReturnType<typeof createService>["service"]) => Promise<unknown>,
+  ) {
+    const sessionRepo = mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(room) });
+    const { service, redisPublish } = createService({
+      sessionRepo,
+      saleRepo: { findById: vi.fn().mockResolvedValue(endedSale) },
+    });
+    const result = (await run(service)) as { isErr(): boolean; error: unknown };
+    expect(result.isErr()).toBe(true);
+    expect(result.error).toMatchObject({ status: 409, message: "This sale has ended" });
+    expect(sessionRepo.markPaused).not.toHaveBeenCalled();
+    expect(sessionRepo.markResumed).not.toHaveBeenCalled();
+    expect(sessionRepo.upsertPending).not.toHaveBeenCalled();
+    expect(sessionRepo.setCurrentLot).not.toHaveBeenCalled();
+    expect(redisPublish).not.toHaveBeenCalled();
+  }
+
+  it("refuses Go live with a 409", () => refusedWith((s) => s.goLive(input)));
+  it("refuses Pause with a 409", () => refusedWith((s) => s.pause(input)));
+  it("refuses Resume with a 409", () => refusedWith((s) => s.resume(input)));
+  it("refuses Advance with a 409", () =>
+    refusedWith((s) => s.advanceToLot({ ...input, lotId: "lot-1" })));
+
+  it("says a sale that is not running is not active, rather than ended", async () => {
+    const { service } = createService({
+      sessionRepo: mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(room) }),
+      saleRepo: { findById: vi.fn().mockResolvedValue({ id: "sale-1", status: "scheduled" }) },
+    });
+    const result = await service.resume(input);
+    expect(result.isErr() && result.error.message).toBe("This sale is not active");
+  });
+});

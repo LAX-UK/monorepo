@@ -28,6 +28,7 @@ import type { IMediaAssetEnricher } from "../services/interfaces/media-asset-enr
 import type { IMediaUrlResolver } from "../services/interfaces/media-url-resolver.js";
 import type { IObjectStorage } from "../services/interfaces/object-storage.js";
 import type { IPressArchiveReadService } from "../services/interfaces/press-archive-read.service.js";
+import type { ISaleEndRoomCloser } from "../services/interfaces/sale-end-room-closer.js";
 import type { ISaleService } from "../services/interfaces/sale-service.js";
 import type { ISaleSoftDeleteService } from "../services/interfaces/sale-soft-delete.js";
 import type { ISaleStatusTransitionService } from "../services/interfaces/sale-status-transition.js";
@@ -61,6 +62,7 @@ export type CreateCatalogRouteServicesInput = {
   saleResultsSummaryService: ISaleResultsSummaryService;
   repoFactory: IRepositoryFactory;
   saleroomService: SaleroomServicePort;
+  saleEndRoomCloser: ISaleEndRoomCloser;
   saleBiddersService: SaleBiddersService;
   categoryService: ICategoryService;
   pressArchiveReadService: IPressArchiveReadService;
@@ -115,6 +117,7 @@ export function createCatalogRouteServices(
       input.saleService,
       input.saleSoftDeleteService,
       input.saleStatusTransitionService,
+      input.saleEndRoomCloser,
       input.mediaUrlResolver,
       input.mediaAssetEnricher,
     ),
