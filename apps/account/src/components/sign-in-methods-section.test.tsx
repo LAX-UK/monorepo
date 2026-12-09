@@ -148,22 +148,25 @@ describe("SignInMethodsSection", () => {
 
   describe("with passkeys off in this environment", () => {
     const account = (available: { passkey: boolean }, passkeys: unknown[]) =>
-      buildSignInMethodsSection({
-        status: "ok",
-        value: {
-          hasPassword: true,
-          social: [
-            {
-              provider: "google",
-              linkedAt: "2026-10-01T09:00:00.000Z",
-              providerEmail: "ada@example.com",
-              hidden: false,
-            },
-          ],
-          passkeys: passkeys as never,
-          available: { google: true, apple: false, ...available },
+      buildSignInMethodsSection(
+        {
+          status: "ok",
+          value: {
+            hasPassword: true,
+            social: [
+              {
+                provider: "google",
+                linkedAt: "2026-10-01T09:00:00.000Z",
+                providerEmail: "ada@example.com",
+                hidden: false,
+              },
+            ],
+            passkeys: passkeys as never,
+            available: { google: true, apple: false, ...available },
+          },
         },
-      });
+        "LAX Account and LAX Bid",
+      );
 
     it("draws the Security card exactly as it was before passkeys, whatever the account holds", () => {
       const held = [

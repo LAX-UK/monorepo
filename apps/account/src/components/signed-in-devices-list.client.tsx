@@ -40,6 +40,8 @@ type SignedInDevicesListProps = {
    * the pending sign-out rides along in `resume`.
    */
   returnTo: string;
+  /** Where a sign-out reaches, e.g. "LAX Account and LAX Bid". */
+  signedOutOf: string;
 };
 
 /**
@@ -95,7 +97,7 @@ function DeviceRow({
  * The person's signed-in devices, with a confirmed Sign out per device and for all the others.
  * This device is listed but never offered for sign-out (the header's Sign out does that).
  */
-export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListProps) {
+export function SignedInDevicesList({ sessions, returnTo, signedOutOf }: SignedInDevicesListProps) {
   const router = useRouter();
   const [target, setTarget] = useState<Target | null>(null);
   const [busy, setBusy] = useState(false);
@@ -127,9 +129,9 @@ export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListP
 
   const confirm =
     target?.kind === "device"
-      ? buildSignOutDeviceConfirm(target.row)
+      ? buildSignOutDeviceConfirm(target.row, signedOutOf)
       : target?.kind === "others"
-        ? buildSignOutOthersConfirm(sessions.others.length)
+        ? buildSignOutOthersConfirm(sessions.others.length, signedOutOf)
         : null;
 
   function close() {

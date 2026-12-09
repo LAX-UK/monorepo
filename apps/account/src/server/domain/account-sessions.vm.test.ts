@@ -145,21 +145,38 @@ describe("sign-out results", () => {
 
 describe("sign-out confirmations", () => {
   it("name the device and the consequence", () => {
-    expect(buildSignOutDeviceConfirm({ deviceLabel: "Safari on iPhone" })).toMatchObject({
+    expect(
+      buildSignOutDeviceConfirm(
+        { deviceLabel: "Safari on iPhone" },
+        "LAX Account, LAX Bid, LAX Shop and lax.art",
+      ),
+    ).toMatchObject({
       title: "Sign out Safari on iPhone?",
       confirmLabel: "Sign out",
     });
-    expect(buildSignOutDeviceConfirm({ deviceLabel: "x" }).body).toContain(
-      "will need to sign in again",
+    expect(
+      buildSignOutDeviceConfirm({ deviceLabel: "x" }, "LAX Account, LAX Bid, LAX Shop and lax.art")
+        .body,
+    ).toContain("will need to sign in again");
+  });
+
+  it("name only the products offered here", () => {
+    expect(buildSignOutDeviceConfirm({ deviceLabel: "x" }, "LAX Account and LAX Bid").body).toBe(
+      "That device will be signed out of LAX Account and LAX Bid. Whoever is using it will need to sign in again.",
+    );
+    expect(buildSignOutOthersConfirm(2, "LAX Account and LAX Bid").body).toContain(
+      "signed out of LAX Account and LAX Bid. You'll stay",
     );
   });
 
   it("say how many devices go and that this one stays", () => {
-    const one = buildSignOutOthersConfirm(1);
+    const one = buildSignOutOthersConfirm(1, "LAX Account, LAX Bid, LAX Shop and lax.art");
     expect(one.body).toBe(
       "1 other device will be signed out of LAX Account, LAX Bid, LAX Shop and lax.art. You'll stay signed in on this device.",
     );
-    expect(buildSignOutOthersConfirm(3).body).toContain("3 other devices");
+    expect(
+      buildSignOutOthersConfirm(3, "LAX Account, LAX Bid, LAX Shop and lax.art").body,
+    ).toContain("3 other devices");
     expect(one.confirmLabel).toBe("Sign out everywhere else");
     expect(one.loadingLabel).toBe("Signing out…");
   });

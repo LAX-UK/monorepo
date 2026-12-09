@@ -88,6 +88,7 @@ export function createLaxAccountContainer(config: LaxAccountConfig): LaxAccountC
     }),
     selling: createShopSellingGateway({ apiUrl: config.shopApiUrl, tokens }),
     alerts: createProductAlertPreferencesGateway({
+      offered: offeredSources(config),
       apiUrls: {
         ...(config.bidApiUrl ? { bid: config.bidApiUrl } : {}),
         ...(config.shopApiUrl ? { shop: config.shopApiUrl } : {}),

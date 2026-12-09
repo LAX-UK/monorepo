@@ -96,6 +96,7 @@ function buildItem(
   standing: Standing,
   blockedReason: string | null,
   now: Date,
+  signedOutOf: string,
 ): PasskeyItemVm {
   const left = describeRemainingMethods(
     { hasPassword: standing.hasPassword, passkeys: all.length - 1, providers: standing.providers },
@@ -112,7 +113,7 @@ function buildItem(
       title: `Remove "${passkey.name}"?`,
       body: `You won't be able to sign in with this passkey any more. ${
         left ? `You'll still be able to sign in with ${left}. ` : ""
-      }Every other device will be signed out of LAX Account, LAX Bid, LAX Shop and lax.art, and we'll email you to confirm. If you signed in a while ago, we'll ask you to sign in again first.`,
+      }Every other device will be signed out of ${signedOutOf}, and we'll email you to confirm. If you signed in a while ago, we'll ask you to sign in again first.`,
       note: "The passkey stays saved on the device until you delete it there too.",
       confirmLabel: "Remove passkey",
     },
@@ -131,11 +132,21 @@ export function buildPasskeysRow(input: {
   isLastMethod: boolean;
   onlyMethodReason: string;
   now: Date;
+  /** Where removing a passkey signs other devices out of, e.g. "LAX Account and LAX Bid". */
+  signedOutOf: string;
 }): PasskeysRowVm {
-  const { passkeys, hasPassword, providers, isLastMethod, onlyMethodReason, now } = input;
+  const { passkeys, hasPassword, providers, isLastMethod, onlyMethodReason, now, signedOutOf } =
+    input;
   const standing = { hasPassword, providers };
   const items = passkeys.map((passkey) =>
-    buildItem(passkey, passkeys, standing, isLastMethod ? onlyMethodReason : null, now),
+    buildItem(
+      passkey,
+      passkeys,
+      standing,
+      isLastMethod ? onlyMethodReason : null,
+      now,
+      signedOutOf,
+    ),
   );
   const empty = passkeys.length === 0;
   return {

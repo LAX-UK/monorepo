@@ -5,9 +5,11 @@ import { createProductPortfolioGateway } from "../infrastructure/product-portfol
 import type { ResourceTokenProvider, SessionHandle } from "../ports/portfolio-gateway";
 import {
   offeredProductNames,
+  offeredProductNamesAny,
   offeredProducts,
   offeredSources,
   productNamesSentence,
+  signedInProductNames,
 } from "./offered-products";
 import { buildSourceNotices, composeSources } from "./portfolio-composition";
 
@@ -25,6 +27,13 @@ describe("offered products", () => {
     expect(offeredSources(ALL)).toEqual(["bid", "shop"]);
     expect(offeredProducts(ALL)).toEqual(["bid", "shop", "art"]);
     expect(offeredProductNames(ALL)).toBe("LAX Bid, LAX Shop and lax.art");
+  });
+
+  it("names where a sign-out reaches, and an either-or list, from the same set", () => {
+    expect(signedInProductNames(BID_ONLY)).toBe("LAX Account and LAX Bid");
+    expect(signedInProductNames(ALL)).toBe("LAX Account, LAX Bid, LAX Shop and lax.art");
+    expect(offeredProductNamesAny(BID_ONLY)).toBe("LAX Bid");
+    expect(offeredProductNamesAny(ALL)).toBe("LAX Bid, LAX Shop or lax.art");
   });
 
   it("lists names the way a sentence does", () => {

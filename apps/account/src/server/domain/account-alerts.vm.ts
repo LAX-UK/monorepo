@@ -84,6 +84,8 @@ export function maskAlertEmail(email: string): string {
 
 export type AlertsPageInput = {
   reads: AlertPreferencesRead;
+  /** The offered products, e.g. "LAX Bid and LAX Shop" (see offeredProductNames). */
+  products: string;
   email: string | null;
   emailVerified: boolean;
   links: {
@@ -148,7 +150,7 @@ function section(spec: SectionSpec, input: AlertsPageInput): AlertSectionVm {
 export function buildAlertsPage(input: AlertsPageInput): AlertsPageVm {
   const sentTo = input.email ? `, sent to ${maskAlertEmail(input.email)}` : "";
   return {
-    description: `Alert emails from each LAX product${sentTo}. At most one email a day from each.`,
+    description: `Alert emails from ${input.products}${sentTo}. At most one email a day from each.`,
     notice: input.emailVerified
       ? null
       : {
@@ -156,7 +158,9 @@ export function buildAlertsPage(input: AlertsPageInput): AlertsPageVm {
           body: "Alert emails go only to a verified address. Verify yours to switch alerts on.",
           link: { href: input.links.verifyEmail, label: "Send a new verification email" },
         },
-    sections: ALERT_SECTIONS.map((spec) => section(spec, input)),
+    sections: ALERT_SECTIONS.filter(
+      (spec) => input.reads[spec.source].status !== "not_offered",
+    ).map((spec) => section(spec, input)),
   };
 }
 

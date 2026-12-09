@@ -25,7 +25,13 @@ const row = (id: string, isCurrent = false): SessionRowVm => ({
 
 function renderList(otherCount: number) {
   const others = Array.from({ length: otherCount }, (_, i) => row(`d${i + 1}`));
-  render(<SignedInDevicesList sessions={{ current: row("now", true), others }} returnTo="/x" />);
+  render(
+    <SignedInDevicesList
+      sessions={{ current: row("now", true), others }}
+      returnTo="/x"
+      signedOutOf="LAX Account and LAX Bid"
+    />,
+  );
 }
 
 describe("SignedInDevicesList", () => {

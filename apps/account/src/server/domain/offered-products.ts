@@ -22,14 +22,39 @@ export function offeredProducts(config: OfferedConfig): LaxProductId[] {
   return productsOfSources(offeredSources(config));
 }
 
-/** "LAX Bid", "LAX Bid and LAX Shop", or "LAX Bid, LAX Shop and lax.art". */
-export function productNamesSentence(products: readonly LaxProductId[]): string {
-  const names = products.map((product) => PRODUCT_LABELS[product]);
+function joinNames(names: readonly string[], conjunction: "and" | "or"): string {
   if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${names.slice(0, -1).join(", ")} ${conjunction} ${names[names.length - 1]}`;
+}
+
+/** "LAX Bid", "LAX Bid and LAX Shop", or "LAX Bid, LAX Shop and lax.art". */
+export function productNamesSentence(
+  products: readonly LaxProductId[],
+  conjunction: "and" | "or" = "and",
+): string {
+  return joinNames(
+    products.map((product) => PRODUCT_LABELS[product]),
+    conjunction,
+  );
 }
 
 /** The offered products as a phrase for copy, e.g. "LAX Bid, LAX Shop and lax.art". */
 export function offeredProductNames(config: OfferedConfig): string {
   return productNamesSentence(offeredProducts(config));
+}
+
+/** The offered products as a phrase with "or", e.g. "LAX Bid, LAX Shop or lax.art". */
+export function offeredProductNamesAny(config: OfferedConfig): string {
+  return productNamesSentence(offeredProducts(config), "or");
+}
+
+/**
+ * Where a sign-out reaches: LAX Account and every offered product, e.g. "LAX Account and
+ * LAX Bid". A person is signed in to Account wherever they are signed in to a product.
+ */
+export function signedInProductNames(config: OfferedConfig): string {
+  return joinNames(
+    ["LAX Account", ...offeredProducts(config).map((product) => PRODUCT_LABELS[product])],
+    "and",
+  );
 }

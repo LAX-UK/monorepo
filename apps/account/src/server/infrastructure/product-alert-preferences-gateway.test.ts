@@ -22,6 +22,7 @@ function setup(respond: (url: string, init: RequestInit) => Response | Promise<R
     return respond(String(url), init ?? {});
   }) as unknown as typeof fetch;
   const gateway = createProductAlertPreferencesGateway({
+    offered: ["bid", "shop"],
     apiUrls: { bid: "https://bid-api.test", shop: "https://shop-api.test" },
     tokens,
     fetchImpl,
@@ -108,9 +109,30 @@ describe("createProductAlertPreferencesGateway", () => {
     expect(read.shop.status).toBe("unavailable");
   });
 
-  it("reports a product without a URL as unavailable", async () => {
+  it("reports a product the environment does not offer as not offered, without a call or a warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const tokens: ResourceTokenProvider = { tokenFor: vi.fn(async () => "t") };
-    const gateway = createProductAlertPreferencesGateway({ apiUrls: {}, tokens });
+    const fetchImpl = vi.fn(async () => json({ data: { state: "confirmed", topics: [] } }));
+    const gateway = createProductAlertPreferencesGateway({
+      offered: ["bid"],
+      apiUrls: { bid: "https://bid-api.test" },
+      tokens,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const read = await gateway.read(handle);
+    expect(read.shop).toEqual({ status: "not_offered" });
+    expect(read.bid.status).toBe("ok");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("reports an offered product without a URL as unavailable", async () => {
+    const tokens: ResourceTokenProvider = { tokenFor: vi.fn(async () => "t") };
+    const gateway = createProductAlertPreferencesGateway({
+      offered: ["bid", "shop"],
+      apiUrls: {},
+      tokens,
+    });
     expect(await gateway.read(handle)).toEqual({
       bid: { status: "unavailable" },
       shop: { status: "unavailable" },

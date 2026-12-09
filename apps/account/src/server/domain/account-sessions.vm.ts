@@ -108,19 +108,21 @@ export type SignOutConfirmVm = {
 
 export function buildSignOutDeviceConfirm(
   row: Pick<SessionRowVm, "deviceLabel">,
+  /** Where a sign-out reaches, e.g. "LAX Account and LAX Bid" (see signedInProductNames). */
+  signedOutOf: string,
 ): SignOutConfirmVm {
   return {
     title: `Sign out ${row.deviceLabel}?`,
-    body: "That device will be signed out of LAX Account, LAX Bid, LAX Shop and lax.art. Whoever is using it will need to sign in again.",
+    body: `That device will be signed out of ${signedOutOf}. Whoever is using it will need to sign in again.`,
     confirmLabel: "Sign out",
     loadingLabel: "Signing out…",
   };
 }
 
-export function buildSignOutOthersConfirm(count: number): SignOutConfirmVm {
+export function buildSignOutOthersConfirm(count: number, signedOutOf: string): SignOutConfirmVm {
   return {
     title: "Sign out everywhere else?",
-    body: `${plural(count, "other device")} will be signed out of LAX Account, LAX Bid, LAX Shop and lax.art. You'll stay signed in on this device.`,
+    body: `${plural(count, "other device")} will be signed out of ${signedOutOf}. You'll stay signed in on this device.`,
     confirmLabel: "Sign out everywhere else",
     loadingLabel: "Signing out…",
   };

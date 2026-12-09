@@ -32,6 +32,7 @@ const render = (section: DevicesSectionVm) =>
       section={section}
       pagePath="/account/security"
       reauthHref="/api/auth/login?returnTo=%2Faccount%2Fsecurity&intent=reauth"
+      signedOutOf="LAX Account and LAX Bid"
     />,
   );
 
