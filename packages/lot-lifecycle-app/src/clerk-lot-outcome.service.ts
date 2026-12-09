@@ -55,7 +55,7 @@ export class ClerkLotOutcomeService {
             outcome: "no_sale",
             winnerId: null,
             saleId: row.saleId,
-            trigger: "clerk_no_sale",
+            trigger: options.recordTrigger ?? "clerk_no_sale",
           },
         });
       }
@@ -82,22 +82,18 @@ export class ClerkLotOutcomeService {
     return true;
   }
 
-  /** Finalize all still-active lots on a sale (e.g. when saleroom session closes). */
-  async finalizeActiveLotsPastEnd(
-    saleId: string,
-    now: Date = new Date(),
-    options: ClerkOutcomeOptions = {},
-  ): Promise<number> {
-    const lots = this.repos.root.lot;
-    const saleLots = await lots.findBySaleId(saleId);
+  /**
+   * Closes every still-active lot of a saleroom sale as no sale, whatever bids it holds. A lot
+   * sells in the room at the clerk's hammer; one not hammered by the time the sale or its room
+   * closes goes unsold, even when an online or absentee bid met its reserve. Returns how many it
+   * closed.
+   */
+  async closeActiveLotsUnsold(saleId: string, options: ClerkOutcomeOptions = {}): Promise<number> {
+    const saleLots = await this.repos.root.lot.findBySaleId(saleId);
     let closed = 0;
-    for (const a of saleLots) {
-      if (a.status !== "active") continue;
-      const outcome = await this.runFinalizeLotTransaction(a, now, true, options);
-      if (outcome) {
-        closed += 1;
-        await this.notifications.notifyBiddersAfterLotClose(a, outcome);
-      }
+    for (const lot of saleLots) {
+      if (lot.status !== "active") continue;
+      if (await this.noSaleEndActiveLotFromClerk(lot.id, options)) closed += 1;
     }
     return closed;
   }

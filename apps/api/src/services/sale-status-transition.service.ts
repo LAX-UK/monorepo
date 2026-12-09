@@ -103,7 +103,7 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
       // between is seen as active under that lock: the transaction rolls back and it is settled.
       for (let attempt = 0; attempt < MAX_END_ATTEMPTS; attempt++) {
         if (!this.lotSettlement) throw new Error("sale_status_transition_lot_settlement_required");
-        await this.lotSettlement.finalizeActiveLotsPastEnd(saleId, new Date(), {
+        await this.lotSettlement.closeActiveLotsUnsold(saleId, {
           recordTrigger: "onsite_sale_end",
         });
         try {
@@ -159,7 +159,7 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
       }
     } else {
       if (openLots.some((l) => l.status === "active")) {
-        await this.lotSettlement?.finalizeActiveLotsPastEnd(saleId, new Date(), {
+        await this.lotSettlement?.closeActiveLotsUnsold(saleId, {
           recordTrigger: "onsite_sale_end",
         });
       }

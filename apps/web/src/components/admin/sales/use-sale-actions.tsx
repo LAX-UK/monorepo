@@ -56,14 +56,14 @@ export function countLotsNotOffered(
 }
 
 /**
- * The End sale box's line about those lots; empty when there are none. A lot with a bid that
- * meets its reserve sells to it when the sale ends; the rest close unsold.
+ * The End sale box's line about those lots; empty when there are none. Only the clerk's hammer
+ * sells a lot in the room, so every lot not offered by then closes unsold, whatever bids it holds.
  */
 export function lotsNotOfferedNote(count: number | undefined): string {
   if (!count || count < 1) return "";
   return count === 1
-    ? "1 lot has not been offered yet. If it has a bid that meets the reserve it will sell to that bid; otherwise it will close unsold. "
-    : `${formatStaffNumber(count)} lots have not been offered yet. Any with a bid that meets the reserve will sell to that bid; the rest will close unsold. `;
+    ? "1 lot has not been offered yet. It will close unsold. "
+    : `${formatStaffNumber(count)} lots have not been offered yet. They will close unsold. `;
 }
 
 /** Codes the API gives when a sale's lots changed under a publish, or a lot opened before an unpublish. */

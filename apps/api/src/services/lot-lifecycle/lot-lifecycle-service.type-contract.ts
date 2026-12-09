@@ -22,8 +22,8 @@ type _ClerkNoSale = AssertAssignable<
   (lotId: string) => Promise<boolean>
 >;
 type _FinalizeSale = AssertAssignable<
-  (typeof facade)["finalizeActiveLotsPastEnd"],
-  (saleId: string, now?: Date) => Promise<number>
+  (typeof facade)["closeActiveLotsUnsold"],
+  (saleId: string, options?: { recordTrigger?: "onsite_sale_end" }) => Promise<number>
 >;
 type _ActivateJob = AssertAssignable<
   (typeof facade)["processActivateJob"],

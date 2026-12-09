@@ -147,16 +147,14 @@ describe("useSaleActions", () => {
     it("says what becomes of the lots not offered yet", () => {
       openEndDialog({ ...room, lotsNotOffered: 12 });
       expect(
-        screen.getByText(
-          /12 lots have not been offered yet\. Any with a bid that meets the reserve will sell to that bid; the rest will close unsold\./,
-        ),
+        screen.getByText(/12 lots have not been offered yet\. They will close unsold\./),
       ).toBeInTheDocument();
     });
 
     it("words a single lot in the singular", () => {
       openEndDialog({ ...room, lotsNotOffered: 1 });
       expect(
-        screen.getByText(/1 lot has not been offered yet\. If it has a bid that meets the reserve/),
+        screen.getByText(/1 lot has not been offered yet\. It will close unsold\./),
       ).toBeInTheDocument();
     });
 

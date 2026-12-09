@@ -107,7 +107,7 @@ describe.skipIf(!HAS_DB)("how a sale reaches ended (integration)", () => {
     (await db.select().from(sale).where(eq(sale.id, saleId)))[0]?.status;
   const lotById = async (id: string) => (await db.select().from(lot).where(eq(lot.id, id)))[0];
 
-  it("settles a lot with bids when a saleroom sale is ended by hand, like a normal close", async () => {
+  it("closes a lot with a qualifying bid unsold when a saleroom sale is ended by hand", async () => {
     await db.insert(lot).values([lotRow(biddingLot, "active"), lotRow(bareLot, "active")]);
     await db.insert(lot).values(lotRow(scheduledLot, "scheduled"));
     await db.insert(bid).values({
@@ -135,15 +135,15 @@ describe.skipIf(!HAS_DB)("how a sale reaches ended (integration)", () => {
 
     expect(result.isOk()).toBe(true);
     expect(await saleStatus()).toBe("ended");
-    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: buyerUserId });
-    const winning = await db.select().from(bid).where(eq(bid.lotId, biddingLot));
-    expect(winning).toHaveLength(1);
-    expect(winning[0]?.isWinning).toBe(true);
+    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: null });
+    const bids = await db.select().from(bid).where(eq(bid.lotId, biddingLot));
+    expect(bids).toHaveLength(1);
+    expect(bids[0]?.isWinning).toBe(false);
     expect(await lotById(bareLot)).toMatchObject({ status: "ended", winnerId: null });
     expect(await lotById(scheduledLot)).toMatchObject({ status: "ended", winnerId: null });
   });
 
-  it("ends a sale that holds a draft lot, settling the lots being bid on once and leaving the draft alone", async () => {
+  it("ends a sale that holds a draft lot, closing the lots being bid on unsold and leaving the draft alone", async () => {
     await db.insert(lot).values([lotRow(biddingLot, "active"), lotRow(scheduledLot, "scheduled")]);
     await db.insert(lot).values({ ...lotRow(bareLot, "scheduled"), status: "draft" });
     await db.insert(bid).values({
@@ -159,7 +159,7 @@ describe.skipIf(!HAS_DB)("how a sale reaches ended (integration)", () => {
 
     expect(result.isOk()).toBe(true);
     expect(await saleStatus()).toBe("ended");
-    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: buyerUserId });
+    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: null });
     expect(await lotById(scheduledLot)).toMatchObject({ status: "ended", winnerId: null });
     expect(await lotById(bareLot)).toMatchObject({ status: "draft" });
     expect(published.filter((e) => e === "sale.ended")).toHaveLength(1);
@@ -247,13 +247,13 @@ describe.skipIf(!HAS_DB)("how a sale reaches ended (integration)", () => {
     expect(published.filter((e) => e === "sale.ended")).toHaveLength(1);
     expect(recordedEnded.filter((id) => id === scheduledLot)).toHaveLength(1);
     expect(await saleStatus()).toBe("ended");
-    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: buyerUserId });
+    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: null });
     // The journal shows the sale end closed the lot being bid on, not a clerk's hammer.
     expect(triggers[biddingLot]).toBe("onsite_sale_end");
     expect(recordedEnded.filter((id) => id === biddingLot)).toHaveLength(1);
   });
 
-  it("settles a scheduled lot that goes on the block, and is bid on, while the sale is ending", async () => {
+  it("closes a scheduled lot that goes on the block, and is bid on, unsold while the sale is ending", async () => {
     await db.insert(lot).values(lotRow(scheduledLot, "scheduled"));
     const { service, published } = productionService({
       onSecondLotRead: async () => {
@@ -272,9 +272,9 @@ describe.skipIf(!HAS_DB)("how a sale reaches ended (integration)", () => {
 
     expect(result.isOk()).toBe(true);
     expect(await saleStatus()).toBe("ended");
-    expect(await lotById(scheduledLot)).toMatchObject({ status: "ended", winnerId: buyerUserId });
+    expect(await lotById(scheduledLot)).toMatchObject({ status: "ended", winnerId: null });
     const bids = await db.select().from(bid).where(eq(bid.lotId, scheduledLot));
-    expect(bids[0]?.isWinning).toBe(true);
+    expect(bids[0]?.isWinning).toBe(false);
     expect(published.filter((e) => e === "sale.ended")).toHaveLength(1);
   });
 
@@ -295,5 +295,24 @@ describe.skipIf(!HAS_DB)("how a sale reaches ended (integration)", () => {
     expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: null });
     const bids = await db.select().from(bid).where(eq(bid.lotId, biddingLot));
     expect(bids[0]?.isWinning).toBe(false);
+  });
+
+  it("leaves a lot already hammered in the room as sold when the sale is ended", async () => {
+    await db.insert(lot).values([
+      {
+        ...lotRow(endedLot, "ended"),
+        winnerId: buyerUserId,
+        buyerLegalEntityId: buyerLeId,
+        currentPrice: "150.00",
+      },
+      lotRow(biddingLot, "active"),
+    ]);
+    const { service } = productionService();
+
+    const result = await service.markOnsiteSaleEnded("staff", saleId, undefined, ["administrator"]);
+
+    expect(result.isOk()).toBe(true);
+    expect(await lotById(endedLot)).toMatchObject({ status: "ended", winnerId: buyerUserId });
+    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: null });
   });
 });

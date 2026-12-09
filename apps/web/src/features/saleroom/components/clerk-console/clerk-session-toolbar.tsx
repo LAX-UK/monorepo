@@ -27,9 +27,15 @@ type Props = {
   confirmFromServer?: () => Promise<unknown>;
 };
 
+/** Said in place of Close session while the sale still has lots to offer. */
+const CLOSE_NOT_OFFERED_NOTE =
+  "Use Pause for a break. To end the sale early, use End sale in the sale's admin page.";
+
 /**
- * Takes the room live, pauses and resumes it, and closes it. It is empty once the sale has ended. Once the sale is running the
- * bar stays under the top bar while the page scrolls, so Pause is always in reach.
+ * Takes the room live, pauses and resumes it, and closes it once every lot is done (until then
+ * Pause is the tool for a break, and ending the sale in its admin page finishes it early). It is
+ * empty once the sale has ended. Once the sale is running the bar stays under the top bar while
+ * the page scrolls, so Pause is always in reach.
  */
 export function ClerkSessionToolbar({
   saleId,
@@ -64,6 +70,9 @@ export function ClerkSessionToolbar({
     [confirmFromServer],
   );
   const concluded = livePhase === "concluded";
+  // Every phase of a running room that is not yet concluded still has lots to offer.
+  const lotsStillOpen =
+    livePhase === "betweenLots" || livePhase === "selling" || livePhase === "paused";
 
   // The sale has ended and its room is closed: there is nothing left to control, and the alert
   // above says so. Offering Go live here would only be refused.
@@ -122,20 +131,18 @@ export function ClerkSessionToolbar({
             Pause
           </SaleroomPendingSubmit>
         ) : null}
-        {livePhase !== "setup" ? (
+        {concluded ? (
           <StaffButton
-            variant={concluded ? "primary" : "secondary"}
+            variant="primary"
             size="lg"
             disabled={!canClose}
             onClick={() =>
               confirm.ask({
                 title: "Close the saleroom session?",
-                description: concluded
-                  ? "The sale is finished. Closing ends live updates for bidders and staff."
-                  : "Bidders and staff stop receiving live updates until you go live again.",
+                description: "All lots are done. Closing ends live updates for bidders and staff.",
                 confirmLabel: "Close session",
                 cancelLabel: "Keep session open",
-                tone: concluded ? "default" : "danger",
+                tone: "default",
                 success: "Saleroom session closed",
                 run: async () => {
                   const result = await runControl(() => clerkClose({ saleId }));
@@ -146,6 +153,9 @@ export function ClerkSessionToolbar({
           >
             Close session
           </StaffButton>
+        ) : null}
+        {lotsStillOpen ? (
+          <p className="text-staff-sm text-staff-muted">{CLOSE_NOT_OFFERED_NOTE}</p>
         ) : null}
       </section>
       {confirm.dialog}

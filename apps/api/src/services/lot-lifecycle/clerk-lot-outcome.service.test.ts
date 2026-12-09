@@ -101,6 +101,45 @@ describe("ClerkLotOutcomeService", () => {
     expect(clearWinningBid).toHaveBeenCalledWith("a1");
   });
 
+  describe("closeActiveLotsUnsold", () => {
+    it("closes each active lot as no sale even with a bid that meets its reserve, and leaves the rest", async () => {
+      const active = baseLot({ id: "a1", status: "active", reservePrice: "100.00" });
+      const scheduled = baseLot({ id: "a2", status: "scheduled" });
+      const ended = baseLot({ id: "a3", status: "ended", winnerId: "u1" });
+      const lots = {
+        findBySaleId: vi.fn().mockResolvedValue([active, scheduled, ended]),
+        findById: vi.fn().mockResolvedValue(active),
+        findByIdForUpdate: vi.fn().mockResolvedValue(active),
+        updateStatus: vi.fn(),
+        setWinner: vi.fn(),
+      } as unknown as ILotRepository;
+      const clearWinningBid = vi.fn();
+      const bids = {
+        listForLotSettlement: vi
+          .fn()
+          .mockResolvedValue([bid({ amount: "500.00", buyerLegalEntityId: "le-1" })]),
+        listDistinctBidderIds: vi.fn().mockResolvedValue(["u1"]),
+        listDistinctBidderAccounts: vi
+          .fn()
+          .mockResolvedValue([{ userId: "u1", legalEntityId: null }]),
+        clearWinningBid,
+      } as unknown as IBidRepository;
+      const { clerkOutcomes } = createClerkOutcomeStack({
+        repos: createFactory(lots, bids),
+        notificationOutbox: { stageDispatch: vi.fn().mockResolvedValue(undefined) },
+      });
+
+      await expect(
+        clerkOutcomes.closeActiveLotsUnsold("sale-1", { recordTrigger: "onsite_sale_end" }),
+      ).resolves.toBe(1);
+
+      expect(lots.setWinner).not.toHaveBeenCalled();
+      expect(clearWinningBid).toHaveBeenCalledWith("a1");
+      expect(lots.updateStatus).toHaveBeenCalledTimes(1);
+      expect(lots.updateStatus).toHaveBeenCalledWith("a1", "ended");
+    });
+  });
+
   describe("inOutcomeTransaction", () => {
     /** A factory whose transaction hands out a recognisable tx and records when it is open. */
     function stackWithTrackedTransaction(lotRow: ReturnType<typeof baseLot>, lockedRow = lotRow) {
