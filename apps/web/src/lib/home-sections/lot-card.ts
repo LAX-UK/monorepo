@@ -1,5 +1,6 @@
 import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { hangLabelModel } from "@/lib/hang/hang-label";
+import { homeInRoomLine } from "@/lib/home-sections/in-room-line";
 import type { HomeLotCard } from "@/lib/home-sections/types";
 import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -17,16 +18,16 @@ export type ArtistNames = Readonly<Record<string, string>>;
  */
 export function homeLotCard(
   lot: WithSaleZone<Lot>,
-  sale: Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers"> | null,
+  sale:
+    | (Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers"> & Partial<Pick<Sale, "inRoomNow">>)
+    | null,
   artistNames: ArtistNames,
   now: Date,
   treatments: LotMediaTreatmentIndex = {},
 ): HomeLotCard {
-  const label = hangLabelModel(lot, {
-    sale,
-    timeZone: lot.timeZone ?? LONDON_TIME_ZONE,
-    now,
-  });
+  const timeZone = lot.timeZone ?? LONDON_TIME_ZONE;
+  const label = hangLabelModel(lot, { sale, timeZone, now });
+  const line = lotCardLineModel(lot, now, { premiumSale: sale });
   return {
     id: lot.id,
     href: lotPath(lot),
@@ -40,10 +41,21 @@ export function homeLotCard(
     ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
     // An ended lot's result, read through the shared outcome helper.
     ...(lot.status === "ended" ? lotOutcomeFields(lot) : {}),
-    ...(lot.inRoomOnly ? { inRoomOnly: true as const } : {}),
+    // A room sale takes no web bid, so its card has no clock: it says where the lot is sold.
+    ...(lot.inRoomOnly
+      ? {
+          inRoomOnly: true as const,
+          inRoomLine: homeInRoomLine({
+            inRoomNow: sale?.inRoomNow === true,
+            startsAt: line.startsAt,
+            now,
+            timeZone,
+          }),
+        }
+      : {}),
     ...(lot.timeZone ? { timeZone: lot.timeZone } : {}),
     lotLabel: label.eyebrow,
     estimate: lotEstimateLine(lot),
-    line: lotCardLineModel(lot, now, { premiumSale: sale }),
+    line: lot.inRoomOnly ? { ...line, time: "none", startsAt: null, endsAt: null } : line,
   };
 }

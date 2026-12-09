@@ -60,14 +60,14 @@ describe("HomeLot sale line", () => {
 });
 
 describe("HomeLot room line", () => {
-  it("says a room sale's lot is in the room, and now while the sale is on", () => {
-    render(<HomeLot lot={card({ inRoomOnly: true, status: "active" })} watch={watch} />);
-    expect(screen.getByText("In the room now")).toBeInTheDocument();
-  });
-
-  it("says just 'In the room' before the sale opens", () => {
-    render(<HomeLot lot={card({ inRoomOnly: true, status: "scheduled" })} watch={watch} />);
-    expect(screen.getByText("In the room")).toBeInTheDocument();
+  it("prints the line the card carries for a room sale's lot", () => {
+    render(
+      <HomeLot
+        lot={card({ inRoomOnly: true, inRoomLine: "In the room · Sat 12 Dec" })}
+        watch={watch}
+      />,
+    );
+    expect(screen.getByText("In the room · Sat 12 Dec")).toBeInTheDocument();
   });
 
   it("says nothing of the room for an online lot", () => {

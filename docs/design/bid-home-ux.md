@@ -207,6 +207,13 @@ drawn from several sales and names each lot's sale when the lots come from more 
 sale is only coming up the page draws no hang: the lots section and the Coming up strips show its
 lots. A section with nothing to show is removed, never emptied.
 
+The lots pool is picked round robin across the sales, soonest first, with at most 3 lots per
+department. It is cut to whole rows of 4 up to 8 lots (dropped when fewer than 4 remain) and draws
+from at most 4 sales. A lot of an in-room-only sale (a delivery mode that takes no web bid) has no
+Bid button and no clock. Its card says "In the room now" while the sale's `inRoomNow` flag is set
+(room session live or paused), otherwise "In the room · Sat 12 Dec", the day worded as the lot
+page words it. A hybrid sale's lots keep their Bid button and clock.
+
 ## 7. Edge cases each PR proves with screenshots
 
 - 1, 2 and 3 upcoming sales;

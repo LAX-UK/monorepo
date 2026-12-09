@@ -28,6 +28,8 @@ export type HomeLotCard = {
   timeZone?: string;
   /** Set when the lot's sale is in-room only: it takes no web bid, so the card offers none. */
   inRoomOnly?: true;
+  /** What a room sale's card prints in place of a clock; set together with `inRoomOnly`. */
+  inRoomLine?: string;
   /** The lot's sale, named under the card when lots from several sales share a section. */
   saleTitle?: string;
   /** "Lot 4": the card's "Lot N" line, which carries the save heart. */
