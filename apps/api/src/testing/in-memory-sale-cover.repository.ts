@@ -79,6 +79,17 @@ export class InMemorySaleCoverRepository implements ISaleCoverRepository {
     }
   }
 
+  async setFeaturedLots(
+    saleId: string,
+    next: string[],
+    expected: readonly string[],
+  ): Promise<boolean> {
+    const found = this.sales.get(saleId);
+    if (!found || found.featuredLotIds.join() !== expected.join()) return false;
+    found.featuredLotIds = next;
+    return true;
+  }
+
   async listLotIds(saleId: string): Promise<Set<string>> {
     return new Set(
       [...this.lots].filter(([, lot]) => lot.saleId === saleId).map(([lotId]) => lotId),

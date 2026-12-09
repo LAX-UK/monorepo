@@ -155,6 +155,9 @@ function consignmentInstant(day: string | null): Date | null {
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** Whether two featured lists hold the same lots in the same order. */
+export const sameFeaturedLots = (a: readonly string[], b: readonly string[]) => sameJson(a, b);
+
 /** The pin list after this sale takes or gives up its place; other sales keep their order. */
 function nextPins(view: CoverView, pinned: boolean): string[] | null {
   const current = view.pins.map((pin) => pin.saleId);
@@ -187,6 +190,8 @@ export function planCoverSave(
   if (subtitle !== initial.home.subtitle.trim()) home.subtitle = subtitle === "" ? null : subtitle;
   if (!sameJson(draft.home.featuredLotIds, initial.home.featuredLotIds)) {
     home.featuredLotIds = draft.home.featuredLotIds;
+    // The list the editor started from, so a list changed elsewhere is refused, not overwritten.
+    home.expectedFeaturedLotIds = initial.home.featuredLotIds;
   }
   if (draft.home.consignmentDay !== initial.home.consignmentDay) {
     home.consignmentDeadline = consignmentInstant(draft.home.consignmentDay);

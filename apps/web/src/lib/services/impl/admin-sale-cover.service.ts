@@ -47,6 +47,29 @@ export class AdminSaleCoverService implements IAdminSaleCoverService {
     );
   }
 
+  private featuredLotPath(saleId: string, lotId: string): string {
+    return `/admin/sales/${encodeURIComponent(saleId)}/featured-lots/${encodeURIComponent(lotId)}`;
+  }
+
+  featureLot(
+    saleId: string,
+    lotId: string,
+  ): Promise<ServiceResult<{ featuredLotIds: string[]; rank: number }>> {
+    return this.api.json<{ featuredLotIds: string[]; rank: number }>(
+      this.featuredLotPath(saleId, lotId),
+      { method: "PUT" },
+    );
+  }
+
+  unfeatureLot(
+    saleId: string,
+    lotId: string,
+  ): Promise<ServiceResult<{ featuredLotIds: string[] }>> {
+    return this.api.json<{ featuredLotIds: string[] }>(this.featuredLotPath(saleId, lotId), {
+      method: "DELETE",
+    });
+  }
+
   replacePins(body: ReplaceHomePinsBody): Promise<ServiceResult<Record<string, unknown>>> {
     return this.api.json<Record<string, unknown>>("/admin/home-pins", {
       method: "PUT",

@@ -12,6 +12,7 @@ import {
 } from "@/lib/forms/form-result";
 import { SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
+import type { ServiceResult } from "@/lib/services/http/service-result";
 import { SALE_COVER_SLOT_NAMES } from "@auction/types";
 import {
   replaceHomePinsBodySchema,
@@ -80,9 +81,70 @@ export async function adminSaveSaleCoverAction(
       if (!result.ok) return fail(result, "The home pin was not saved");
     }
 
-    revalidateAdminSaleDetail(id);
-    revalidatePath(`/admin/sales/${id}/cover`);
-    revalidatePath("/");
+    revalidateAfterFeaturedChange(id);
     return actionSuccess();
   });
+}
+
+const featuredLotIdsSchema = z.object({
+  saleId: z.string().trim().min(1),
+  lotId: z.string().trim().min(1),
+});
+
+/** The pages that show a sale's featured lots: the sale, its Cover tab, the lot pages and the home. */
+function revalidateAfterFeaturedChange(saleId: string) {
+  revalidateAdminSaleDetail(saleId);
+  revalidatePath(`/admin/sales/${saleId}/cover`);
+  revalidatePath("/");
+}
+
+async function changeFeaturedLot(
+  name: string,
+  saleId: string,
+  lotId: string,
+  change: (
+    cover: ReturnType<typeof getWriteContainer>["adminSaleCover"],
+    ids: { saleId: string; lotId: string },
+  ) => Promise<ServiceResult<unknown>>,
+): Promise<ActionResult<void>> {
+  return instrumentServerAction(name, async () => {
+    const denied = await denyUnlessAdminCapability(SALES_ACCESS);
+    if (denied) return denied;
+    const parsed = featuredLotIdsSchema.safeParse({ saleId, lotId });
+    if (!parsed.success) return actionFailure("Missing sale or lot");
+    const result = await change(getWriteContainer().adminSaleCover, parsed.data);
+    if (!result.ok) {
+      return actionFailure(
+        result.message,
+        undefined,
+        result.status,
+        result.code,
+        readApiActionErrorMeta(result.body),
+      );
+    }
+    revalidateAfterFeaturedChange(parsed.data.saleId);
+    revalidatePath("/admin/lots");
+    revalidatePath(`/admin/lots/${parsed.data.lotId}`);
+    return actionSuccess();
+  });
+}
+
+/** Features one lot on the home page, last in the order; the same right as the Cover tab. */
+export async function adminFeatureLotAction(
+  saleId: string,
+  lotId: string,
+): Promise<ActionResult<void>> {
+  return changeFeaturedLot("adminFeatureLotAction", saleId, lotId, (cover, ids) =>
+    cover.featureLot(ids.saleId, ids.lotId),
+  );
+}
+
+/** Stops featuring one lot on the home page. */
+export async function adminUnfeatureLotAction(
+  saleId: string,
+  lotId: string,
+): Promise<ActionResult<void>> {
+  return changeFeaturedLot("adminUnfeatureLotAction", saleId, lotId, (cover, ids) =>
+    cover.unfeatureLot(ids.saleId, ids.lotId),
+  );
 }

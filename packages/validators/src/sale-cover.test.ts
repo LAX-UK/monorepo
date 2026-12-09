@@ -89,6 +89,17 @@ describe("home fields", () => {
     expect(updateSaleHomeBodySchema.safeParse({ featuredLotIds: ids }).success).toBe(false);
   });
 
+  it("takes the expected featured lots only with a new list", () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect(
+      updateSaleHomeBodySchema.safeParse({ featuredLotIds: [], expectedFeaturedLotIds: [id] })
+        .success,
+    ).toBe(true);
+    expect(
+      updateSaleHomeBodySchema.safeParse({ subtitle: "x", expectedFeaturedLotIds: [id] }).success,
+    ).toBe(false);
+  });
+
   it("reads the deadline as a date and clears it with null", () => {
     const parsed = updateSaleHomeBodySchema.parse({ consignmentDeadline: "2026-12-01T00:00:00Z" });
     expect(parsed.consignmentDeadline).toBeInstanceOf(Date);

@@ -9,6 +9,7 @@ import {
   draftFromView,
   isPlanEmpty,
   planCoverSave,
+  sameFeaturedLots,
   slotBlockers,
 } from "@/lib/admin/sale-cover/cover-draft";
 import type { CoverLotOption, CoverView } from "@/lib/admin/sale-cover/cover-view";
@@ -35,7 +36,34 @@ export function useCoverDraft({ saleId, view, lots }: Args) {
     setBaseline(draftFromView(view, lots));
   }, [view, lots]);
 
-  const plan = useMemo(() => planCoverSave(view, baseline, draft), [view, baseline, draft]);
+  // The featured list the draft was edited from. It follows the server only when the draft agrees
+  // with it, so a list changed elsewhere is refused at save, never silently overwritten.
+  const [featuredOrigin, setFeaturedOrigin] = useState<string[]>(view.home.featuredLotIds);
+  const [featuredChangedElsewhere, setFeaturedChangedElsewhere] = useState(false);
+  const storedFeatured = view.home.featuredLotIds;
+  const draftFeatured = draft.home.featuredLotIds;
+  useEffect(() => {
+    if (!sameFeaturedLots(storedFeatured, draftFeatured)) {
+      // An untouched draft follows the stored list; an edited one is left for the save to check.
+      if (sameFeaturedLots(draftFeatured, featuredOrigin)) {
+        setDraft((current) => ({
+          ...current,
+          home: { ...current.home, featuredLotIds: storedFeatured },
+        }));
+        setFeaturedOrigin(storedFeatured);
+      }
+      return;
+    }
+    setFeaturedOrigin((current) =>
+      sameFeaturedLots(current, storedFeatured) ? current : storedFeatured,
+    );
+    setFeaturedChangedElsewhere(false);
+  }, [storedFeatured, draftFeatured, featuredOrigin]);
+
+  const plan = useMemo(() => {
+    const origin = { ...baseline, home: { ...baseline.home, featuredLotIds: featuredOrigin } };
+    return planCoverSave(view, origin, draft);
+  }, [view, baseline, draft, featuredOrigin]);
   const dirty = !isPlanEmpty(plan);
 
   const phoneSlotPresent = draft.slots.phone !== undefined;
@@ -82,6 +110,16 @@ export function useCoverDraft({ saleId, view, lots }: Args) {
     setSaveError(null);
   }, [baseline]);
 
+  /** Takes the list as it is stored now and keeps every other change in the draft. */
+  const reloadFeatured = useCallback(() => {
+    setDraft((current) => ({
+      ...current,
+      home: { ...current.home, featuredLotIds: view.home.featuredLotIds },
+    }));
+    setFeaturedOrigin(view.home.featuredLotIds);
+    setFeaturedChangedElsewhere(false);
+  }, [view.home.featuredLotIds]);
+
   const save = useCallback(async () => {
     if (!dirty || blocked || saving) return;
     setSaving(true);
@@ -90,6 +128,8 @@ export function useCoverDraft({ saleId, view, lots }: Args) {
       const result = await adminSaveSaleCoverAction(saleId, plan);
       if (result.ok) {
         notify.success("Cover and home saved");
+      } else if (result.errorCode === "featured_lots_changed") {
+        setFeaturedChangedElsewhere(true);
       } else {
         setSaveError(result.error);
       }
@@ -113,5 +153,7 @@ export function useCoverDraft({ saleId, view, lots }: Args) {
     patchHome,
     discard,
     save,
+    featuredChangedElsewhere,
+    reloadFeatured,
   };
 }
