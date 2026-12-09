@@ -57,6 +57,8 @@ Examples:
 
 The examples apply decision Q4's default ("LAX" on its own also becomes "lax"). If the owner chooses otherwise there, "all of LAX" stays as it is.
 
+The rule covers full product names. Short names that Account sets directly with `ProductName`, such as "Bid" or "Shop" on their own, are question Q10.
+
 ## 2. Inventory
 
 ### How it was counted
@@ -79,6 +81,8 @@ Surfaces are bucketed by path first. Lines with a `title:`, `template:` or `site
 
 ### Counts
 
+The counts are occurrences: a line that names three products counts three.
+
 | Surface | Domain-name → change | Capitalised → lower case | Addresses (stay) | Identifiers (stay) | Related names (Q2) | Comments | Files to change |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1. Family bar, header, footer, product doors | 8 | 25 | 2 | 0 | 2 | 72 | 21 |
@@ -93,9 +97,9 @@ Surfaces are bucketed by path first. Lines with a `title:`, `template:` or `site
 | 10. Docs (`docs/`) | 649 | 537 | 507 | 8 | 558 | 110 | 88 |
 | **Total** | **1,828** | **2,201** | **2,842** | **23** | **1,546** | **1,902** | |
 
-In product code (surfaces 1–7 and 9), **1,198 lines in 485 files** change:
+In product code (surfaces 1–7 and 9), **1,198 occurrences on 1,085 lines in 485 files** change:
 
-| Current form | Lines |
+| Current form | Occurrences |
 | --- | ---: |
 | lax.art | 385 |
 | LAX Bid | 346 |
@@ -106,7 +110,7 @@ In product code (surfaces 1–7 and 9), **1,198 lines in 485 files** change:
 
 Of these, 12 lines are accessible names (`aria-label`, `alt`, `*_ALT`). Many more accessible names change at run time through the constants.
 
-Tests: 1,645 assertion lines in 496 test files name a product the old way and will need updating with the copy they test. The 1,964 test lines that use hosts or seed emails (`https://test.lax.bid`, `collector@lax.bid`) stay.
+Tests: 1,645 occurrences on 1,509 lines in 496 test files name a product the old way. They are updated with the copy they test. About 180 of those test files assert strings that come from the shared table: family bar, doors, footers, tab titles and e2e role names such as `name: "lax.art"`. They change in PR 1. The 1,964 test occurrences of hosts or seed emails (`https://test.lax.bid`, `collector@lax.bid`) stay.
 
 Bare "LAX" (question Q4): about 670 non-test lines in 345 files carry "LAX" on its own in a string. Examples are "One account for all of LAX", "Your LAX products", "Sell with LAX" and "LAX staff". Some of these are reference codes ("LAX-INV-…") and venue names that stay. They are not in the appendix; PR 9 produces that list if the owner chooses Q4 option A.
 
@@ -116,13 +120,13 @@ Bare "LAX" (question Q4): about 670 non-test lines in 345 files carry "LAX" on i
 | --- | --- | --- | --- |
 | `LAX_PRODUCT_NAMES` | `packages/branding/src/product-names.ts` | `bid: "LAX Bid"`, `shop: "LAX Shop"`, `art: "lax.art"`, `account: "LAX Account"` | 23 non-test files: product directory, legal operator sentence, email logo alt and sender name, tab titles (`page-metadata.ts`), footers |
 | `LAX_FAMILY_NAMES` | `packages/branding/src/family-names.ts` | a second table: `bid: "lax.bid"`, `art: "lax.art"`, `shop: "LAX Shop"`, `account: "LAX Account"` | the family bar (`lax-ecosystem/family-links.ts`) and the product doors (`marketing-ui/product-door-brands.ts`) |
-| `ProductName`, `ProductText`, `withProductNames` | `apps/account/src/components/product-name.tsx` | wraps each name in `text-product-{bid,shop,art,account}` with medium weight | 34 call sites in 21 Account components |
+| `ProductName`, `ProductText`, `withProductNames` | `apps/account/src/components/product-name.tsx` | wraps each name in `text-product-{bid,shop,art,account}` with medium weight | 31 call sites in 20 Account components |
 | `--color-product-*` tokens | `apps/account/src/app/globals.css` (light and dark) | navy, aubergine, ink, teal for names | only `ProductName` |
 | `productName()` + `.product-name--*` | `packages/auth/src/hosted-auth/chrome.ts`, `styles.ts` | the hosted sign-in's own coloured name span | "to continue to …", "to bid at …", the "One account for all of LAX" panel |
 | `HOSTED_COPY.products`, `oneAccountProducts` | `packages/auth/src/hosted-auth/copy.ts` | a copy of the names (the issuer may not import branding) | every hosted page |
 | `DEVICE_PRODUCTS` | `apps/auth/src/services/device-product-names.ts` | names for signed-in devices | Account › Security › Signed-in devices |
 | Identity and accounting mirrors | `packages/identity-contracts/src/subject-export.ts`, `account-device-products.ts`, `clients.ts`; `packages/accounting-domain` | copies kept because these packages cannot import branding | data export, device list, invoices |
-| `lint:legal-names` | `scripts/check-legal-names.mjs` | **forbids "LAX Art"** (`RETIRED_PRODUCT_NAME`) and tells authors to write "lax.art" | CI, `ci.yml` line 135 |
+| `lint:legal-names` | `scripts/check-legal-names.mjs` | refuses "LAX Art" (`RETIRED_PRODUCT_NAME`, case-sensitive, so "lax art" passes) and its message tells authors to write "lax.art" | CI, `ci.yml` line 135 |
 | `lint:brand-name` | `scripts/check-brand-name.mjs` | forbids the all-caps wordmark spelling ("LAX" + "." + "BID") in copy | CI |
 
 ### Representative examples per surface
@@ -257,6 +261,7 @@ Each edge case has a recommendation. They become decisions PN1–PN12 below.
 **E9. A name at the start of a sentence or heading** stays lower case, as with other lower-case brands: "lax bid sends you an email when…", "lax shop orders".
 - Writers may reorder a sentence when that reads better, but never capitalise the name.
 - The sentence-case rule is otherwise unchanged.
+- 47 non-test files have first-letter capitalisers (`charAt(0).toUpperCase()`, `capitalize`). Most capitalise enum words, but any that receives a string starting with a product name would print "Lax bid". Each copy PR checks the helpers on its paths, and the guard refuses "Lax bid" in source strings.
 
 **E10. Plain colour.**
 - `ProductName` keeps its job of marking a product name in the markup (`data-product`), so styling or analytics can still find it, but it adds no colour and no weight.
@@ -270,9 +275,14 @@ Each edge case has a recommendation. They become decisions PN1–PN12 below.
 - Subjects, preheaders, bodies, footers, logo alt text and the sender display name ("lax bid <no-reply@…>") all follow the rule.
 - The default sender `EMAIL_FROM = "LAX <no-reply@mail.lax.bid>"` is an environment value. It changes in config, not in this sweep (Q7).
 
-**E14. Stored copies and mirrors.**
-- Nothing here is stored per user. Data-export text, device names and email copy are generated when used, so no data migration is needed.
+**E14. Stored copies and outside copies.**
+- No user data stores these names. Data-export text, device names and email copy are generated when used, so no data migration is needed.
 - The SQL comment in migration `0308` is history and stays.
+- The OIDC client `displayName` values in `identity-contracts/src/clients.ts` ("LAX Bid Web") are identifiers. The hosted sign-in matches on them (`hosted-auth/brand.ts:65`), so they stay.
+- **Web app manifest:** the name and short_name come from the table, so a home-screen install becomes "lax bid". Browsers update installed apps when the manifest changes.
+- **Card statement suffix:** "LAX SHOP" (`shop-api` Stripe checkout) is a card-network descriptor, upper case by convention, and is not product copy. It stays (Q11).
+- **Shop invoice PDF:** the "Author" fallback "LAX Shop" follows the rule.
+- **Zoho:** see E8.
 
 ## 4. Decisions
 
@@ -287,7 +297,7 @@ Each decision has a recommended option. The alternatives are listed so the owner
 
 **PN2. How the colour goes.** Recommended:
 - `ProductName` stays as a semantic wrapper (`<span data-product="bid">`) with no class.
-- `ProductText` and `withProductNames` keep their signatures and stop colouring, so the 34 call sites need no edit in PR 1.
+- `ProductText` and `withProductNames` keep their signatures and stop colouring, so the 31 call sites need no edit in PR 1.
 - The hosted `productName()` drops `.product-name--*`.
 - The `--color-product-{bid,shop,art,account}` name tokens go from Account's CSS and the hosted styles. Lockup colours are separate assets and are untouched.
 - Alternatives:
@@ -315,12 +325,12 @@ Recommended: keep each mirror, change its values, and add or extend a drift test
 
 **PN8. The guard.** Recommended: extend `scripts/ci/verify-client-copy.mjs`'s TypeScript-AST scanner into a product-name rule. It reads JSX text and string or template literals only, and skips imports, keys, types, comments and tests. Its roots are every app and package that renders copy (the `LEGAL_NAME_ROOTS` list plus `packages/auth/src/hosted-auth`). It refuses:
 - a domain-style product name that is not part of an address. The pattern `(?<![\w@./-])(shop\.|account\.)?lax\.(bid|art)(?![\w/-])` lets URLs, hosts and emails through.
-- a capitalised name: `\bLAX (Bid|Shop|Art|Account|Admin|Auctions)\b`.
+- any product name that is not exactly lower case. The case-insensitive match `\blax (bid|shop|art|account|admin|auctions)\b` must equal its lower-case form, so "LAX Bid", "Lax bid" and "LAX bid" are all refused.
 
 The details:
 - **Attribute allowlist:** `href`, `src`, `action`, `placeholder`, and any string that parses as a URL.
 - **Exceptions:** an exceptions table with a reason for each, like `CLIENT_COPY_EXCEPTIONS`.
-- **Same PR:** `check-legal-names.mjs` flips. `RETIRED_PRODUCT_NAME` stops refusing "LAX Art" (the guard now refuses every capitalised form), and its message points at `LAX_PRODUCT_NAMES`.
+- **Same PR:** `check-legal-names.mjs` keeps its company-name rules. Its "LAX Art" rule moves into the new guard, because its message ("write lax.art") is now wrong.
 - **Brand-name lint:** `check-brand-name.mjs` keeps its all-caps wordmark rule.
 - **Alternative:** (b) a regex-only line scanner such as `check-legal-names.mjs`. It is simpler but cannot tell `href` from text, so it would need far more exceptions.
 
@@ -329,7 +339,7 @@ The details:
 - `alternateName` carries the old forms;
 - Art moves to the shared " · " separator.
 
-Alternative: (b) keep Art's " | ". This is a separate, cosmetic call.
+Alternative: (b) keep Art's " | ". This is a separate, cosmetic call. `ci:seo-migration` tests the import of old thelax.art pages and does not assert LAX titles, so it is unaffected. Art's own title tests change in PR 5.
 
 **PN10. Logs, package descriptions and code comments.** Recommended: sweep comments in files a PR already touches, and leave log messages and `package.json` descriptions. They are not user-facing and churn alerting searches.
 - Alternative: (b) sweep everything in one go.
@@ -355,7 +365,7 @@ Alternative: (b) keep Art's " | ". This is a separate, cosmetic call.
 apps/account            product-name.tsx: ProductName = <span data-product>, no class; tokens removed from globals.css
 packages/auth           hosted-auth/copy.ts mirror values; chrome.ts productName() plain; styles.ts .product-name--* and tokens removed
 mirrors                 identity-contracts, accounting-domain, apps/auth DEVICE_PRODUCTS: values + drift tests
-scripts                 product-name guard (AST); check-legal-names flips its "LAX Art" rule
+scripts                 product-name guard (AST); the "LAX Art" rule moves from check-legal-names into it
 ```
 
 - **Single responsibility:** the names live in one table. Styling is no longer part of naming. The guard is one rule with one exceptions table.
@@ -369,7 +379,9 @@ scripts                 product-name guard (AST); check-legal-names flips its "L
 
 ## 6. Before and after
 
-All shots were taken on the test environment on 10 December 2026: the hosted sign-in and Bid signed out, LAX Account signed in as the seeded collector persona. The "after" images were made by changing text and CSS in the browser at capture time. They show the copy and the removed colour, not a build. The email preview is not shot: email previews sit behind staff sign-in. The email changes are listed in section 2 (surface 4).
+All shots were taken on the test environment on 10 December 2026: the hosted sign-in and Bid signed out, LAX Account signed in as the seeded collector persona. The "after" images were made by changing text and CSS in the browser at capture time. They show the copy and the removed colour, not a build. They apply Q4's default, so "LAX" on its own appears as "lax". No email preview was captured. The email changes are listed in section 2 (surface 4).
+
+Note: "One account for all of LAX" is on the hosted sign-in page (`packages/auth`), not on Account Home.
 
 ### Hosted sign-in: "One account for all of LAX"
 
@@ -423,7 +435,7 @@ The PRs are small and land in this order. Each updates its own tests and is chec
 
 | # | PR | Scope | Depends on |
 | --- | --- | --- | --- |
-| 1 | **Shared names, plain colour** | `LAX_PRODUCT_NAMES` lower case; `LAX_FAMILY_NAMES` folded in; `ProductName`/`ProductText` plain; hosted `productName()` plain; `--color-product-*` name tokens removed; mirrors + drift tests; `check-legal-names` stops refusing "LAX Art"; DESIGN_SYSTEM.md rule. The family bar, doors, footers, tab titles, email sender names and alt text all change here through the table. | release cut (Q6) |
+| 1 | **Shared names, plain colour** | `LAX_PRODUCT_NAMES` lower case; `LAX_FAMILY_NAMES` folded in; `ProductName`/`ProductText` plain; hosted `productName()` plain; `--color-product-*` name tokens removed; mirrors + drift tests; DESIGN_SYSTEM.md rule. The family bar, doors, footers, tab titles, manifest names, email sender names and alt text all change here through the table. This PR also updates about 180 test files that assert those strings. Small in code, medium in tests. | release cut (Q6) |
 | 2 | Hosted sign-in copy | `HOSTED_COPY` titles, context lines, one-account panel, errors, passkey and two-step copy | 1 |
 | 3 | LAX Account copy | 21 components and the `server/domain` view models; page titles; descriptions | 1, #1992 |
 | 4 | LAX Bid client and public copy | marketing pages, client workspace, header/footer labels, accessible names, legal pages (product names only) | 1 |
@@ -436,6 +448,8 @@ The PRs are small and land in this order. Each updates its own tests and is chec
 
 PRs 2–7 can run in parallel after PR 1, limited by the usual one heavy and two light agents. PR 10 can land earlier in warn-only mode if the owner wants the check sooner.
 
+**Release rule:** between PR 1 and the last of PRs 2–7, test shows "lax bid" next to "LAX Bid". No main → release cut is made in the middle of the sweep. Either the whole set (PRs 1–7) is on main, or none of it is in the release.
+
 ## 8. Open questions (each with a default)
 
 1. **Q1. "lax art" or keep the gallery's own voice?** The owner chose "lax art" over "lax.art" in text. Default: yes, "lax art" everywhere in text, including inside lax art itself; the logo stays.
@@ -447,6 +461,8 @@ PRs 2–7 can run in parallel after PR 1, limited by the usual one heavy and two
 7. **Q7. The default sender "LAX <no-reply@mail.lax.bid>"** is configuration (API and worker `EMAIL_FROM`, and the deployed environment). Default: change it to "lax <no-reply@mail.lax.bid>" in the environment when PR 7 ships; products with their own sender already get "lax bid" and the others from the table.
 8. **Q8. Zoho picklist.** Renaming `LAX_Listing` options is visible to gallery staff in Zoho. Default: rename in Zoho at the same time as PR 8, and tell the gallery team the new wording ("On lax art", "In a lax bid sale — live now").
 9. **Q9. Search engines.** Default: keep the old forms in schema.org `alternateName`, so searches for "LAX Bid" or "lax.art" still find the sites. Nothing else is needed.
+10. **Q10. Short names.** Account sometimes names a product by its short name alone ("Bid", "Shop") through `ProductName`. Default: use the full lower-case name ("lax bid") wherever the text names the product, and keep "Bid" or "Shop" only where it is an ordinary word or a section name ("Bid admin", "Bid on auctions").
+11. **Q11. Card statement suffix "LAX SHOP".** Default: unchanged. Card networks show descriptors in capitals, and people recognise the charge by it.
 
 ## Appendix A
 

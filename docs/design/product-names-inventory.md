@@ -1,13 +1,13 @@
 # Product names: inventory appendix
 
-Generated from `origin/main` at the commit named in [product-names.md](product-names.md). Every line that names a LAX product in a domain style (`lax.bid`, `lax.art`, `shop.lax.art`, `account.lax.bid`) or as a capitalised name (`LAX Bid`, `LAX Shop`, `LAX Art`, `LAX Account`). Comment lines are counted in the main doc but not listed here.
+Generated from `origin/main` at the commit named in [product-names.md](product-names.md). Every occurrence of a LAX product name in a domain style (`lax.bid`, `lax.art`, `shop.lax.art`, `account.lax.bid`) or as a capitalised name (`LAX Bid`, `LAX Shop`, `LAX Art`, `LAX Account`). Comment lines are counted in the main doc but not listed here.
 
 Where a listed line spells the all-caps wordmark, it is written `LAX[.]BID` here so the brand-name lint does not flag this file.
 
 Kinds: **domain-name** = a domain written as a product name (changes); **case** = a capitalised product name (changes to lower case); **address** = a real URL, host or email address (stays); **identifier** = a storage key, host set or social handle (stays); **related** = LAX Admin / LAX Auctions / LAX Shop Admin (see question Q2).
 
 
-## A1. Family bar, header, footer and product doors (37 lines)
+## A1. Family bar, header, footer and product doors (37 occurrences)
 
 
 **`apps/account/src/components/shell/account-bottom-tab-bar.client.tsx`**
@@ -120,7 +120,7 @@ Kinds: **domain-name** = a domain written as a product name (changes); **case** 
 - L62 · domain-name · `const DEFAULT_INTRO = "One LAX Account for lax.art, LAX Shop and LAX Bid";`
 - L62 · case · `const DEFAULT_INTRO = "One LAX Account for lax.art, LAX Shop and LAX Bid";`
 
-## A2. Running copy (575 lines)
+## A2. Running copy (575 occurrences)
 
 
 **`apps/account/README.md`**
@@ -1486,7 +1486,7 @@ Kinds: **domain-name** = a domain written as a product name (changes); **case** 
 
 - L8 · case · `const PHONE_MANAGED_MESSAGE = "Phone is managed in LAX Account";`
 
-## A3. Page titles and metadata (108 lines)
+## A3. Page titles and metadata (108 occurrences)
 
 
 **`apps/account/src/app/account/alerts/page.tsx`**
@@ -1824,7 +1824,7 @@ Kinds: **domain-name** = a domain written as a product name (changes); **case** 
 - L79 · address · `args["base-url"] ?? (hostMove ? "https://www.thelax.art" : "https://test-art.lax.bid"),`
 - L84 · address · `(hostMove ? "https://lax.art" : hostOverride ? 'https://${hostOverride}' : baseUrl.origin),`
 
-## A4. Emails (138 lines)
+## A4. Emails (138 occurrences)
 
 
 **`packages/branding/src/email-subjects.ts`**
@@ -2142,7 +2142,7 @@ Kinds: **domain-name** = a domain written as a product name (changes); **case** 
 - L14 · case · `preview="Your LAX Account is ready."`
 - L18 · case · `<TextBlock>Your email is verified and your LAX Account is ready to use.</TextBlock>`
 
-## A5. Legal, entity and privacy text (139 lines)
+## A5. Legal, entity and privacy text (139 occurrences)
 
 
 **`apps/account/src/server/domain/account-privacy.vm.ts`**
@@ -2307,7 +2307,7 @@ Kinds: **domain-name** = a domain written as a product name (changes); **case** 
 
 - L129 · domain-name · `'Write the gallery as lax.art; use LAX_PRODUCT_NAMES:\n  ${product.join("\n  ")}',`
 
-## A6. Staff tools (546 lines)
+## A6. Staff tools (546 occurrences)
 
 
 **`apps/shop-admin/src/app/(staff)/editorial/featured/page.tsx`**
@@ -3522,7 +3522,7 @@ Kinds: **domain-name** = a domain written as a product name (changes); **case** 
 
 - L4 · related · `* Theme for a staff app that has no theme system of its own (LAX Admin). The server reads the`
 
-## A7. Hosted sign-in (auth) (63 lines)
+## A7. Hosted sign-in (auth) (63 occurrences)
 
 
 **`apps/auth/src/container/mount-white-label-sign-in.ts`**
@@ -3650,7 +3650,7 @@ Kinds: **domain-name** = a domain written as a product name (changes); **case** 
 
 - L16 · related · `/** LAX Auctions, when single sign-on is on: where "Back to LAX Auctions" goes. */`
 
-## A9. Server messages, scripts and logs (620 lines)
+## A9. Server messages, scripts and logs (620 occurrences)
 
 
 **`apps/account/package.json`**
@@ -5017,7 +5017,7 @@ Kinds: **domain-name** = a domain written as a product name (changes); **case** 
 - L5 · related · `* - LAX Admin: every source file, for any '@auction/ui' import (the package root and its`
 - L19 · related · `message: "imports @auction/ui — build LAX Admin screens with @auction/staff-ui",`
 
-## A8. Tests and e2e (3955 lines, by file)
+## A8. Tests and e2e (3955 occurrences, by file)
 
 | File | Copy assertions that change | Addresses and identifiers that stay | Related names |
 |---|---:|---:|---:|
@@ -5967,7 +5967,7 @@ Kinds: **domain-name** = a domain written as a product name (changes); **case** 
 | `scripts/seo/legacy-thelax.test.mjs` | 1 | 9 | 0 |
 | `scripts/staff-legacy-ui-rule.test.mjs` | 0 | 0 | 2 |
 
-## A10. Docs (2259 lines, by file)
+## A10. Docs (2259 occurrences, by file)
 
 | File | Copy assertions that change | Addresses and identifiers that stay | Related names |
 |---|---:|---:|---:|
