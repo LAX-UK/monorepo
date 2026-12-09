@@ -2,8 +2,7 @@ import type { AccountDeletionStatus } from "@auction/identity-contracts";
 import { describe, expect, it } from "vitest";
 import { buildDeletionPageVm } from "./account-deletion.vm";
 
-const build = (status: Parameters<typeof buildDeletionPageVm>[0]) =>
-  buildDeletionPageVm(status, "LAX Bid, LAX Shop or lax.art");
+const build = buildDeletionPageVm;
 
 const BID_BLOCKER = {
   code: "account_deletion_pending_payments",
@@ -24,9 +23,13 @@ const status = (patch: Partial<AccountDeletionStatus>): AccountDeletionStatus =>
 });
 
 describe("buildDeletionPageVm", () => {
-  it("names only the offered products in the sign-in consequence", () => {
-    const vm = buildDeletionPageVm(status({}), "LAX Bid");
-    expect(vm.kind === "eligible" && vm.consequences).toContain(
+  it("names the products Identity reported on in the sign-in consequence", () => {
+    const both = buildDeletionPageVm(status({}));
+    expect(both.kind === "eligible" && both.consequences).toContain(
+      "You won't be able to sign in to LAX Bid, LAX Shop or lax.art with this account again.",
+    );
+    const bidOnly = buildDeletionPageVm(status({ products: [clear("bid")] }));
+    expect(bidOnly.kind === "eligible" && bidOnly.consequences).toContain(
       "You won't be able to sign in to LAX Bid with this account again.",
     );
   });

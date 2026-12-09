@@ -14,6 +14,19 @@ const PRODUCT_LABELS: Record<DeletionEligibilityProduct, string> = {
   shop: "LAX Shop and lax.art",
 };
 
+/** What a person signs in to in each product Identity reports on. */
+const SIGN_IN_NAMES: Record<DeletionEligibilityProduct, readonly string[]> = {
+  bid: ["LAX Bid"],
+  shop: ["LAX Shop", "lax.art"],
+};
+
+/** The products Identity asked about, as "LAX Bid" or "LAX Bid, LAX Shop or lax.art". */
+function signInNames(reported: AccountDeletionStatus["products"]): string {
+  const names = reported.flatMap((entry) => SIGN_IN_NAMES[entry.product]);
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+}
+
 export type DeletionBlockerGroupVm = {
   product: DeletionEligibilityProduct;
   label: string;
@@ -48,11 +61,7 @@ export type DeletionPageVm =
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function buildDeletionPageVm(
-  status: AccountDeletionStatus | null,
-  /** The offered products joined with "or", e.g. "LAX Bid or LAX Shop" (see offeredProductNamesAny). */
-  products: string,
-): DeletionPageVm {
+export function buildDeletionPageVm(status: AccountDeletionStatus | null): DeletionPageVm {
   if (!status) return { kind: "unavailable" };
   const verdict = accountDeletionVerdict(status);
   const unreachable = status.products
@@ -100,7 +109,7 @@ export function buildDeletionPageVm(
       `We'll schedule your account for deletion. For ${ACCOUNT_DELETION_GRACE_DAYS} days you can cancel and keep everything.`,
       `After ${ACCOUNT_DELETION_GRACE_DAYS} days we permanently erase your name, email address, phone number, saved addresses and profile picture.`,
       "We also delete your password, any linked Google or Apple sign-in, your two-step verification and every device you're signed in on.",
-      `You won't be able to sign in to ${products} with this account again.`,
+      `You won't be able to sign in to ${signInNames(status.products)} with this account again.`,
       "We keep your orders, invoices and payments without your personal details, because the law and our accounting rules require us to.",
     ],
   };

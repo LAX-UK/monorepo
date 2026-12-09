@@ -10,7 +10,7 @@ import { loadPortfolioItems } from "@/server/application/load-portfolio-data";
 import { getLaxAccountContainer } from "@/server/container";
 import { buildAccountProducts } from "@/server/domain/account-products.vm";
 import { unansweredProducts } from "@/server/domain/home-products-status";
-import { offeredProductNames } from "@/server/domain/offered-products";
+import { productNamesSentence } from "@/server/domain/offered-products";
 import { buildSourceNotices } from "@/server/domain/portfolio-composition";
 import { buildPortfolioPage } from "@/server/domain/portfolio-page.vm";
 import { type PortfolioSearchParams, parseHoldingsQuery } from "@/server/domain/portfolio-query";
@@ -55,9 +55,12 @@ export default async function PortfolioPage({
       {page.emptyState ? (
         <PortfolioEmptyState
           kind={page.emptyState}
-          products={buildAccountProducts(getLaxAccountContainer().config)}
+          products={buildAccountProducts(
+            getLaxAccountContainer().config,
+            getLaxAccountContainer().offered.products,
+          )}
           payHref={payHref}
-          offeredNames={offeredProductNames(getLaxAccountContainer().config)}
+          offeredNames={productNamesSentence(getLaxAccountContainer().offered.products)}
         />
       ) : null}
       {isNewCollector || loaded.rows.length === 0 ? null : (

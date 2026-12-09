@@ -159,7 +159,9 @@ export function createProductAlertPreferencesGateway(deps: {
 
     async setTopic(handle, change): Promise<AlertSwitchResult> {
       const source = sourceOf(change.topic);
-      if (!deps.apiUrls[source]) return { status: "unavailable" };
+      if (!deps.offered.includes(source) || !deps.apiUrls[source]) {
+        return { status: "unavailable" };
+      }
       try {
         return await withDeadline(writeTimeoutMs, async (signal) => {
           const response = await call(

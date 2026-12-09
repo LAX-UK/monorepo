@@ -4,42 +4,46 @@ import { PortfolioNotices } from "../../components/portfolio-notices";
 import { createProductPortfolioGateway } from "../infrastructure/product-portfolio-gateway";
 import type { ResourceTokenProvider, SessionHandle } from "../ports/portfolio-gateway";
 import {
-  offeredProductNames,
-  offeredProductNamesAny,
-  offeredProducts,
-  offeredSources,
+  acrossProducts,
   productNamesSentence,
+  resolveOfferedProducts,
+  sharedByProducts,
   signedInProductNames,
 } from "./offered-products";
 import { buildSourceNotices, composeSources } from "./portfolio-composition";
 
-const BID_ONLY = {};
-const ALL = { shopApiUrl: "https://shop-api.internal" };
+const BID_ONLY = resolveOfferedProducts(["bid"]);
+const ALL = resolveOfferedProducts(["bid", "shop", "art"]);
+const SHOP_API = "https://shop-api.internal";
 
 describe("offered products", () => {
-  it("offers LAX Bid alone until a Shop API is configured", () => {
-    expect(offeredSources(BID_ONLY)).toEqual(["bid"]);
-    expect(offeredProducts(BID_ONLY)).toEqual(["bid"]);
-    expect(offeredProductNames(BID_ONLY)).toBe("LAX Bid");
+  it("derives the sources from the offered products", () => {
+    expect(resolveOfferedProducts(["bid"]).sources).toEqual(["bid"]);
+    expect(resolveOfferedProducts(["bid", "shop", "art"]).sources).toEqual(["bid", "shop"]);
+    expect(resolveOfferedProducts(["bid", "art"]).sources).toEqual(["bid", "shop"]);
   });
 
-  it("offers LAX Shop and lax.art together, since they share one API", () => {
-    expect(offeredSources(ALL)).toEqual(["bid", "shop"]);
-    expect(offeredProducts(ALL)).toEqual(["bid", "shop", "art"]);
-    expect(offeredProductNames(ALL)).toBe("LAX Bid, LAX Shop and lax.art");
-  });
-
-  it("names where a sign-out reaches, and an either-or list, from the same set", () => {
-    expect(signedInProductNames(BID_ONLY)).toBe("LAX Account and LAX Bid");
-    expect(signedInProductNames(ALL)).toBe("LAX Account, LAX Bid, LAX Shop and lax.art");
-    expect(offeredProductNamesAny(BID_ONLY)).toBe("LAX Bid");
-    expect(offeredProductNamesAny(ALL)).toBe("LAX Bid, LAX Shop or lax.art");
-  });
-
-  it("lists names the way a sentence does", () => {
+  it("lists names the way a sentence does, for one, two and three products", () => {
     expect(productNamesSentence(["bid"])).toBe("LAX Bid");
     expect(productNamesSentence(["bid", "shop"])).toBe("LAX Bid and LAX Shop");
     expect(productNamesSentence(["bid", "shop", "art"])).toBe("LAX Bid, LAX Shop and lax.art");
+    expect(productNamesSentence(["bid", "shop", "art"], "or")).toBe("LAX Bid, LAX Shop or lax.art");
+  });
+
+  it("says across only for two or more products, and shared by or used by likewise", () => {
+    expect(acrossProducts(["bid"])).toBe("on LAX Bid");
+    expect(acrossProducts(["bid", "shop"])).toBe("across LAX Bid and LAX Shop");
+    expect(sharedByProducts(["bid"])).toBe("used by LAX Bid");
+    expect(sharedByProducts(["bid", "shop", "art"])).toBe(
+      "shared by LAX Bid, LAX Shop and lax.art",
+    );
+  });
+
+  it("names where a sign-out reaches", () => {
+    expect(signedInProductNames(["bid"])).toBe("LAX Account and LAX Bid");
+    expect(signedInProductNames(["bid", "shop", "art"])).toBe(
+      "LAX Account, LAX Bid, LAX Shop and lax.art",
+    );
   });
 });
 
@@ -49,7 +53,7 @@ describe("what a person is told, by environment", () => {
   const tokens: ResourceTokenProvider = { tokenFor: async () => "token" };
   afterEach(() => vi.restoreAllMocks());
 
-  async function notices(config: { shopApiUrl?: string }, shopAnswers: boolean) {
+  async function notices(offered: typeof ALL, shopAnswers: boolean) {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const fetchImpl = vi.fn(async (url: string | URL | Request) =>
       String(url).includes("shop-api") && !shopAnswers
@@ -57,10 +61,10 @@ describe("what a person is told, by environment", () => {
         : Response.json({ entries: [] }),
     );
     const gateway = createProductPortfolioGateway({
-      offered: offeredSources(config),
+      offered: offered.sources,
       apiUrls: {
         bid: "https://bid-api.internal",
-        ...(config.shopApiUrl ? { shop: config.shopApiUrl } : {}),
+        ...(offered.sources.includes("shop") ? { shop: SHOP_API } : {}),
       },
       tokens,
       fetchImpl: fetchImpl as never,

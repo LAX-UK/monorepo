@@ -37,9 +37,12 @@ function session(overrides: Partial<AccountSession> & { id: string }): AccountSe
   };
 }
 
+const sessionsVm = (sessions: Parameters<typeof buildSessionsVm>[0], now: Date) =>
+  buildSessionsVm(sessions, now, "LAX Account, LAX Bid, LAX Shop and lax.art");
+
 describe("buildSessionsVm", () => {
   it("separates this device from the others and describes each", () => {
-    const vm = buildSessionsVm(
+    const vm = sessionsVm(
       [
         session({
           id: "phone",
@@ -59,7 +62,7 @@ describe("buildSessionsVm", () => {
       ],
       NOW,
     );
-    expect(vm.current).toEqual({
+    expect(vm.current).toMatchObject({
       id: "mac",
       deviceLabel: "Chrome on macOS",
       deviceKind: "laptop",
@@ -67,7 +70,7 @@ describe("buildSessionsVm", () => {
       activity: "Active now · United Kingdom",
       signedIn: "Signed in Fri 23 Oct · LAX Account, LAX Bid",
     });
-    expect(vm.others).toEqual([
+    expect(vm.others).toMatchObject([
       {
         id: "phone",
         deviceLabel: "Safari on iPhone",
@@ -80,7 +83,7 @@ describe("buildSessionsVm", () => {
   });
 
   it("lists the most recently active other devices first", () => {
-    const vm = buildSessionsVm(
+    const vm = sessionsVm(
       [
         session({ id: "old", lastActiveAt: ago(9 * DAY) }),
         session({ id: "new", lastActiveAt: ago(HOUR) }),
@@ -93,7 +96,7 @@ describe("buildSessionsVm", () => {
 
   it("says a device is active now for 15 minutes, then how long ago for a week, then the date", () => {
     const activity = (lastActiveAt: string) =>
-      buildSessionsVm([session({ id: "x", lastActiveAt })], NOW).others[0]?.activity;
+      sessionsVm([session({ id: "x", lastActiveAt })], NOW).others[0]?.activity;
     expect(activity(ago(14 * MINUTE))).toBe("Active now");
     expect(activity(ago(16 * MINUTE))).toBe("Last active 16 minutes ago");
     expect(activity(ago(6 * DAY))).toBe("Last active 6 days ago");
@@ -101,13 +104,13 @@ describe("buildSessionsVm", () => {
   });
 
   it("leaves out what is not known instead of wording it as unknown", () => {
-    const row = buildSessionsVm([session({ id: "x", country: null, products: [] })], NOW).others[0];
+    const row = sessionsVm([session({ id: "x", country: null, products: [] })], NOW).others[0];
     expect(row?.activity).toBe("Active now");
     expect(row?.signedIn).toBe("Signed in Fri 23 Oct");
   });
 
   it("names only the four products, in the list's order", () => {
-    const row = buildSessionsVm(
+    const row = sessionsVm(
       [session({ id: "x", products: ["lax-art-web", "lax-shop-admin", "lax-bid-web"] })],
       NOW,
     ).others[0];
@@ -115,7 +118,7 @@ describe("buildSessionsVm", () => {
   });
 
   it("shows the year once a date is not in the current year", () => {
-    const row = buildSessionsVm(
+    const row = sessionsVm(
       [session({ id: "x", createdAt: "2025-12-30T12:00:00.000Z", lastActiveAt: ago(40 * DAY) })],
       NOW,
     ).others[0];
@@ -123,7 +126,7 @@ describe("buildSessionsVm", () => {
   });
 
   it("falls back to an unknown browser and tolerates no current session", () => {
-    const vm = buildSessionsVm([session({ id: "x", userAgent: null })], NOW);
+    const vm = sessionsVm([session({ id: "x", userAgent: null })], NOW);
     expect(vm.current).toBeNull();
     expect(vm.others[0]?.deviceLabel).toBe("Unknown browser");
     expect(vm.others[0]?.deviceKind).toBe("laptop");
@@ -187,6 +190,7 @@ describe("buildDevicesSection", () => {
     const section = buildDevicesSection(
       { status: "ok", value: [session({ id: "a", isCurrent: true })] },
       NOW,
+      "LAX Account and LAX Bid",
     );
     expect(section).toMatchObject({
       status: "list",
@@ -195,14 +199,20 @@ describe("buildDevicesSection", () => {
   });
 
   it("asks to sign in again when the issuer no longer knows this sign-in", () => {
-    expect(buildDevicesSection({ status: "reauth_required" }, NOW)).toEqual({
+    expect(
+      buildDevicesSection({ status: "reauth_required" }, NOW, "LAX Account and LAX Bid"),
+    ).toEqual({
       status: "reauth_required",
     });
   });
 
   it("is unavailable, not empty, when the issuer could not answer or was not asked", () => {
-    expect(buildDevicesSection({ status: "unavailable" }, NOW)).toEqual({ status: "unavailable" });
-    expect(buildDevicesSection(null, NOW)).toEqual({ status: "unavailable" });
+    expect(buildDevicesSection({ status: "unavailable" }, NOW, "LAX Account and LAX Bid")).toEqual({
+      status: "unavailable",
+    });
+    expect(buildDevicesSection(null, NOW, "LAX Account and LAX Bid")).toEqual({
+      status: "unavailable",
+    });
   });
 });
 
@@ -215,7 +225,7 @@ describe("buildReauthHref", () => {
 });
 
 describe("parseDevicesResume", () => {
-  const vm = buildSessionsVm(
+  const vm = sessionsVm(
     [session({ id: "s1", isCurrent: true }), session({ id: "s2" }), session({ id: "s3" })],
     NOW,
   );
@@ -247,5 +257,22 @@ describe("parseDevicesResume", () => {
     const current = vm.current;
     if (!current) throw new Error("expected a current row");
     expect(parseDevicesResume(signOutDeviceResume(current), [...vm.others, current])).toBeNull();
+  });
+});
+
+describe("sign-out confirmations in the sessions view", () => {
+  it("carry the products offered here on every device and for the others", () => {
+    const vm = buildSessionsVm(
+      [session({ id: "a", isCurrent: true }), session({ id: "b" })],
+      NOW,
+      "LAX Account and LAX Bid",
+    );
+    expect(vm.others[0]?.signOutConfirm.body).toContain("signed out of LAX Account and LAX Bid.");
+    expect(vm.signOutOthersConfirm?.body).toContain("signed out of LAX Account and LAX Bid.");
+  });
+
+  it("has no everywhere-else confirmation when there is no other device", () => {
+    const vm = buildSessionsVm([session({ id: "a", isCurrent: true })], NOW, "LAX Account");
+    expect(vm.signOutOthersConfirm).toBeNull();
   });
 });

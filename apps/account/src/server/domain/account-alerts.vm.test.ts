@@ -36,7 +36,7 @@ const reads: AlertPreferencesRead = {
 
 const input = (patch: Partial<AlertsPageInput> = {}): AlertsPageInput => ({
   reads,
-  products: "LAX Bid, LAX Shop and lax.art",
+  products: ["bid", "shop", "art"],
   email: "mahmoud@example.com",
   emailVerified: true,
   links,
@@ -131,7 +131,7 @@ describe("alerts page", () => {
 
   describe("when only LAX Bid is offered", () => {
     const bidOnly = input({
-      products: "LAX Bid",
+      products: ["bid"],
       reads: { bid: reads.bid, shop: { status: "not_offered" } },
     });
 
@@ -142,7 +142,10 @@ describe("alerts page", () => {
     });
 
     it("names only the offered products", () => {
-      expect(buildAlertsPage(bidOnly).description).toContain("Alert emails from LAX Bid");
+      expect(buildAlertsPage(bidOnly).description).toContain(
+        "Alert emails from LAX Bid, sent to m•••@example.com. At most one email a day.",
+      );
+      expect(buildAlertsPage(input()).description).toContain("At most one email a day from each.");
     });
   });
 

@@ -8,8 +8,6 @@ type SignedInDevicesSectionProps = {
   /** The page this section sits on: where to return after signing in again, and where to retry. */
   pagePath: string;
   reauthHref: string;
-  /** Where a sign-out reaches, e.g. "LAX Account and LAX Bid". */
-  signedOutOf: string;
 };
 
 /** "Where you're signed in": the list, or a plain-language reason it cannot be shown. */
@@ -17,7 +15,6 @@ export function SignedInDevicesSection({
   section,
   pagePath,
   reauthHref,
-  signedOutOf,
 }: SignedInDevicesSectionProps) {
   return (
     <AccountSection
@@ -26,11 +23,7 @@ export function SignedInDevicesSection({
       description="Each browser or device signed in to your LAX Account. Sign out any you don't recognise, then change your password."
     >
       {section.status === "list" ? (
-        <SignedInDevicesList
-          sessions={section.sessions}
-          returnTo={pagePath}
-          signedOutOf={signedOutOf}
-        />
+        <SignedInDevicesList sessions={section.sessions} returnTo={pagePath} />
       ) : section.status === "reauth_required" ? (
         <Notice
           tone="warning"

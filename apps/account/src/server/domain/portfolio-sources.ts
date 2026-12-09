@@ -1,4 +1,5 @@
 import type { LaxResourceId } from "@auction/identity-contracts";
+import type { LaxProductId } from "@auction/lax-ecosystem";
 
 /**
  * The product APIs that answer for a person's works and money. LAX Shop and lax.art share one
@@ -6,6 +7,24 @@ import type { LaxResourceId } from "@auction/identity-contracts";
  */
 export const PORTFOLIO_SOURCES = ["bid", "shop"] as const;
 export type PortfolioSourceId = (typeof PORTFOLIO_SOURCES)[number];
+
+/** LAX Shop and lax.art share one API, so one source covers both products. */
+const SOURCE_PRODUCTS: Readonly<Record<PortfolioSourceId, readonly LaxProductId[]>> = {
+  bid: ["bid"],
+  shop: ["shop", "art"],
+};
+
+/** The products behind the given sources, in source order. */
+export function productsOfSources(sources: readonly PortfolioSourceId[]): LaxProductId[] {
+  return sources.flatMap((source) => SOURCE_PRODUCTS[source]);
+}
+
+/** The sources that answer for the given products, in source order. */
+export function sourcesOfProducts(products: readonly LaxProductId[]): PortfolioSourceId[] {
+  return PORTFOLIO_SOURCES.filter((source) =>
+    SOURCE_PRODUCTS[source].some((product) => products.includes(product)),
+  );
+}
 
 export type PortfolioSourceDescriptor = {
   /** How a failure names the source to the person. */

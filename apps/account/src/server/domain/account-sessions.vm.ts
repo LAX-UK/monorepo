@@ -16,12 +16,16 @@ export type SessionRowVm = {
   activity: string;
   /** "Signed in Mon 9 Nov · LAX Account, LAX Bid" */
   signedIn: string;
+  /** What the sign-out dialog for this device says. */
+  signOutConfirm: SignOutConfirmVm;
 };
 
 export type SessionsVm = {
   /** The device the person is using now; listed first and never offered for sign-out. */
   current: SessionRowVm | null;
   others: SessionRowVm[];
+  /** What the "Sign out everywhere else" dialog says; null when there is no other device. */
+  signOutOthersConfirm: SignOutConfirmVm | null;
 };
 
 /** The device list's wording for an agent it cannot name; other screens keep "Unknown device". */
@@ -55,11 +59,12 @@ function joinParts(parts: readonly (string | null | false)[]): string {
   return parts.filter((part): part is string => Boolean(part)).join(" · ");
 }
 
-function toRow(session: AccountSession, now: Date): SessionRowVm {
+function toRow(session: AccountSession, now: Date, signedOutOf: string): SessionRowVm {
   const products = deviceProductNames(session.products);
+  const deviceLabel = formatDeviceLabel(session.userAgent, { unknown: UNKNOWN_BROWSER });
   return {
     id: session.id,
-    deviceLabel: formatDeviceLabel(session.userAgent, { unknown: UNKNOWN_BROWSER }),
+    deviceLabel,
     deviceKind: session.deviceKind,
     isCurrent: session.isCurrent,
     activity: joinParts([
@@ -70,16 +75,28 @@ function toRow(session: AccountSession, now: Date): SessionRowVm {
       `Signed in ${formatWeekdayDayMonth(session.createdAt, now)}`,
       products.length > 0 && products.join(", "),
     ]),
+    signOutConfirm: buildSignOutDeviceConfirm({ deviceLabel }, signedOutOf),
   };
 }
 
-export function buildSessionsVm(sessions: readonly AccountSession[], now: Date): SessionsVm {
+/**
+ * `signedOutOf` is where a sign-out reaches, e.g. "LAX Account and LAX Bid" (see
+ * signedInProductNames), so the dialogs name only the products offered here.
+ */
+export function buildSessionsVm(
+  sessions: readonly AccountSession[],
+  now: Date,
+  signedOutOf: string,
+): SessionsVm {
   const rows = [...sessions]
     .sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt))
-    .map((session) => toRow(session, now));
+    .map((session) => toRow(session, now, signedOutOf));
+  const others = rows.filter((row) => !row.isCurrent);
   return {
     current: rows.find((row) => row.isCurrent) ?? null,
-    others: rows.filter((row) => !row.isCurrent),
+    others,
+    signOutOthersConfirm:
+      others.length > 0 ? buildSignOutOthersConfirm(others.length, signedOutOf) : null,
   };
 }
 

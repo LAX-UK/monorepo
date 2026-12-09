@@ -11,8 +11,6 @@ import {
   SIGN_OUT_OTHERS_RESUME,
   type SessionRowVm,
   type SessionsVm,
-  buildSignOutDeviceConfirm,
-  buildSignOutOthersConfirm,
   buildSignedOutDeviceMessage,
   buildSignedOutOthersMessage,
   parseDevicesResume,
@@ -40,8 +38,6 @@ type SignedInDevicesListProps = {
    * the pending sign-out rides along in `resume`.
    */
   returnTo: string;
-  /** Where a sign-out reaches, e.g. "LAX Account and LAX Bid". */
-  signedOutOf: string;
 };
 
 /**
@@ -97,7 +93,7 @@ function DeviceRow({
  * The person's signed-in devices, with a confirmed Sign out per device and for all the others.
  * This device is listed but never offered for sign-out (the header's Sign out does that).
  */
-export function SignedInDevicesList({ sessions, returnTo, signedOutOf }: SignedInDevicesListProps) {
+export function SignedInDevicesList({ sessions, returnTo }: SignedInDevicesListProps) {
   const router = useRouter();
   const [target, setTarget] = useState<Target | null>(null);
   const [busy, setBusy] = useState(false);
@@ -129,9 +125,9 @@ export function SignedInDevicesList({ sessions, returnTo, signedOutOf }: SignedI
 
   const confirm =
     target?.kind === "device"
-      ? buildSignOutDeviceConfirm(target.row, signedOutOf)
+      ? target.row.signOutConfirm
       : target?.kind === "others"
-        ? buildSignOutOthersConfirm(sessions.others.length, signedOutOf)
+        ? sessions.signOutOthersConfirm
         : null;
 
   function close() {

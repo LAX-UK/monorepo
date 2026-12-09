@@ -49,9 +49,9 @@ export default async function SecurityPage({ searchParams }: SecurityPageProps) 
     return <AccountUnavailable retryHref={ACCOUNT_ROUTES.security} />;
   if (session.status !== "ok") redirect(`/api/auth/login?returnTo=${ACCOUNT_ROUTES.security}`);
   const { overview, liveSecurity, liveSessions, liveSignInMethods } = session;
-  const { config } = getLaxAccountContainer();
+  const { config, offered } = getLaxAccountContainer();
   const links = buildAccountLinks(config, { email: overview.email });
-  const signedOutOf = signedInProductNames(config);
+  const signedOutOf = signedInProductNames(offered.products);
   const facts = readAccountSecurityFacts(overview, liveSecurity);
   const backupCodes = buildBackupCodesSection(facts);
 
@@ -83,10 +83,9 @@ export default async function SecurityPage({ searchParams }: SecurityPageProps) 
         <BackupCodesSection section={backupCodes} pagePath={ACCOUNT_ROUTES.security} />
       ) : null}
       <SignedInDevicesSection
-        section={buildDevicesSection(liveSessions, new Date())}
+        section={buildDevicesSection(liveSessions, new Date(), signedOutOf)}
         pagePath={ACCOUNT_ROUTES.security}
         reauthHref={buildReauthHref(ACCOUNT_ROUTES.security)}
-        signedOutOf={signedOutOf}
       />
       <DeleteAccountLink />
     </AccountShell>

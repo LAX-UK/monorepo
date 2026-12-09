@@ -132,17 +132,14 @@ describe("buildPrivacyGroups", () => {
 
   it("tells people what deletion checks and that they can cancel", () => {
     const footer = groupsFor(withoutBid)[1]?.footer ?? "";
-    expect(footer).toMatch(/LAX Bid, LAX Shop and lax\.art/);
+    expect(footer).toMatch(/We check your LAX products first/);
     expect(footer).toMatch(/cancel for 30 days/);
   });
 });
 
 describe("privacy copy follows the offered products", () => {
-  it("names only the offered products in the alerts row and the deletion footer", () => {
+  it("names only the offered products in the alerts row", () => {
     const groups = buildPrivacyGroups(withBid, "LAX Bid");
     expect(groups[0]?.rows[0]?.subtitle).toBe("Alerts from LAX Bid");
-    expect(groups.find((group) => group.id === "your-data")?.footer).toContain(
-      "We check LAX Bid first",
-    );
   });
 });

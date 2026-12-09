@@ -139,6 +139,21 @@ describe("createProductAlertPreferencesGateway", () => {
     });
   });
 
+  it("does not switch a topic of a product that is not offered", async () => {
+    const tokens: ResourceTokenProvider = { tokenFor: vi.fn(async () => "t") };
+    const fetchImpl = vi.fn(async () => json({}));
+    const gateway = createProductAlertPreferencesGateway({
+      offered: ["bid"],
+      apiUrls: { bid: "https://bid-api.test", shop: "https://shop-api.test" },
+      tokens,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(await gateway.setTopic(handle, { topic: "shop.releases", on: true })).toEqual({
+      status: "unavailable",
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("reports a product that is too slow as unavailable", async () => {
     const { gateway } = setup(() => new Promise<Response>(() => undefined));
     expect((await gateway.read(handle)).bid).toEqual({ status: "unavailable" });

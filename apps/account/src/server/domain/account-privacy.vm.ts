@@ -33,7 +33,8 @@ export function buildPrivacyGroups(
   groups.push({
     id: "your-data",
     label: "Your data",
-    footer: `Deleting your account permanently removes it and your personal data, in line with applicable law. We check ${products} first, and you can cancel for 30 days.`,
+    footer:
+      "Deleting your account permanently removes it and your personal data, in line with applicable law. We check your LAX products first, and you can cancel for 30 days.",
     rows: [
       { title: "Download your data", subtitle: dataExportSubtitle, href: DATA_EXPORT_ROUTE },
       { title: "Delete your account", href: ACCOUNT_ROUTES.deleteAccount },

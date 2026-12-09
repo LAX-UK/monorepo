@@ -9,6 +9,13 @@ vi.mock("@/server/application/account-identity-actions.server", () => ({
   signOutOtherDevicesAction: vi.fn(),
 }));
 
+const CONFIRM = {
+  title: "Sign out?",
+  body: "That device will be signed out of LAX Account and LAX Bid.",
+  confirmLabel: "Sign out",
+  loadingLabel: "Signing out…",
+};
+
 const current = {
   id: "mac",
   deviceLabel: "Chrome on macOS",
@@ -16,6 +23,7 @@ const current = {
   activity: "Active now · United Kingdom",
   signedIn: "Signed in Mon 9 Nov · LAX Account, LAX Bid",
   isCurrent: true,
+  signOutConfirm: CONFIRM,
 };
 const phone = {
   id: "phone",
@@ -24,6 +32,7 @@ const phone = {
   activity: "Last active 2 hours ago · United Kingdom",
   signedIn: "Signed in Sun 1 Nov · LAX Shop, lax.art",
   isCurrent: false,
+  signOutConfirm: CONFIRM,
 };
 
 const render = (section: DevicesSectionVm) =>
@@ -32,13 +41,15 @@ const render = (section: DevicesSectionVm) =>
       section={section}
       pagePath="/account/security"
       reauthHref="/api/auth/login?returnTo=%2Faccount%2Fsecurity&intent=reauth"
-      signedOutOf="LAX Account and LAX Bid"
     />,
   );
 
 describe("SignedInDevicesSection", () => {
   it("labels this device, offers Sign out per other device and for all of them", () => {
-    const html = render({ status: "list", sessions: { current, others: [phone] } });
+    const html = render({
+      status: "list",
+      sessions: { current, others: [phone], signOutOthersConfirm: CONFIRM },
+    });
     expect(html).toContain('id="signed-in-devices"');
     expect(html).toContain("Where you&#x27;re signed in");
     expect(html).toContain("Chrome on macOS");
@@ -52,7 +63,10 @@ describe("SignedInDevicesSection", () => {
   });
 
   it("says so, and offers no bulk sign-out, when this is the only device", () => {
-    const html = render({ status: "list", sessions: { current, others: [] } });
+    const html = render({
+      status: "list",
+      sessions: { current, others: [], signOutOthersConfirm: null },
+    });
     expect(html).toContain("You&#x27;re not signed in anywhere else.");
     expect(html).not.toContain("Sign out everywhere else");
   });

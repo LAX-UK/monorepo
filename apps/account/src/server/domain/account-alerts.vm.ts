@@ -1,3 +1,4 @@
+import type { LaxProductId } from "@auction/lax-ecosystem";
 import type {
   AlertPreferencesRead,
   AlertSourceId,
@@ -5,6 +6,7 @@ import type {
   AlertTopicId,
   TopicState,
 } from "../ports/alert-preferences-gateway";
+import { productNamesSentence } from "./offered-products";
 
 export const ALERTS_FOOTER =
   "Emails about orders, bids, invoices and your account are always sent.";
@@ -84,8 +86,8 @@ export function maskAlertEmail(email: string): string {
 
 export type AlertsPageInput = {
   reads: AlertPreferencesRead;
-  /** The offered products, e.g. "LAX Bid and LAX Shop" (see offeredProductNames). */
-  products: string;
+  /** The products offered in this environment; only their sections are shown. */
+  products: readonly LaxProductId[];
   email: string | null;
   emailVerified: boolean;
   links: {
@@ -150,7 +152,9 @@ function section(spec: SectionSpec, input: AlertsPageInput): AlertSectionVm {
 export function buildAlertsPage(input: AlertsPageInput): AlertsPageVm {
   const sentTo = input.email ? `, sent to ${maskAlertEmail(input.email)}` : "";
   return {
-    description: `Alert emails from ${input.products}${sentTo}. At most one email a day from each.`,
+    description: `Alert emails from ${productNamesSentence(input.products)}${sentTo}. ${
+      input.products.length > 1 ? "At most one email a day from each." : "At most one email a day."
+    }`,
     notice: input.emailVerified
       ? null
       : {
@@ -158,9 +162,9 @@ export function buildAlertsPage(input: AlertsPageInput): AlertsPageVm {
           body: "Alert emails go only to a verified address. Verify yours to switch alerts on.",
           link: { href: input.links.verifyEmail, label: "Send a new verification email" },
         },
-    sections: ALERT_SECTIONS.filter(
-      (spec) => input.reads[spec.source].status !== "not_offered",
-    ).map((spec) => section(spec, input)),
+    sections: ALERT_SECTIONS.filter((spec) => input.products.includes(spec.id)).map((spec) =>
+      section(spec, input),
+    ),
   };
 }
 

@@ -1,25 +1,19 @@
 import type { LaxProductId } from "@auction/lax-ecosystem";
-import type { LaxAccountConfig } from "../config";
-import { productsOfSources } from "./home-products-status";
 import { PRODUCT_LABELS } from "./portfolio-labels";
-import { PORTFOLIO_SOURCES, type PortfolioSourceId } from "./portfolio-sources";
-
-/** What decides whether a product is offered here: whether its API is configured. */
-type OfferedConfig = Pick<LaxAccountConfig, "shopApiUrl">;
+import { type PortfolioSourceId, sourcesOfProducts } from "./portfolio-sources";
 
 /**
- * Which product APIs this environment offers. LAX Bid is always offered, because Account is part
- * of it; LAX Shop and lax.art share one API, so both are offered exactly when it is configured.
- * This is the one place that answers the question: the gateways, the page copy and the Selling
- * menu all follow it.
+ * The products live in this environment (an explicit setting, resolved once in the container),
+ * and the product APIs that answer for them. The gateways, the page copy, the product cards and
+ * the Selling menu all follow this one value.
  */
-export function offeredSources(config: OfferedConfig): PortfolioSourceId[] {
-  return PORTFOLIO_SOURCES.filter((source) => source === "bid" || Boolean(config.shopApiUrl));
-}
+export type OfferedProducts = {
+  products: readonly LaxProductId[];
+  sources: readonly PortfolioSourceId[];
+};
 
-/** The products this environment offers, in the order their names are listed. */
-export function offeredProducts(config: OfferedConfig): LaxProductId[] {
-  return productsOfSources(offeredSources(config));
+export function resolveOfferedProducts(products: readonly LaxProductId[]): OfferedProducts {
+  return { products, sources: sourcesOfProducts(products) };
 }
 
 function joinNames(names: readonly string[], conjunction: "and" | "or"): string {
@@ -38,23 +32,23 @@ export function productNamesSentence(
   );
 }
 
-/** The offered products as a phrase for copy, e.g. "LAX Bid, LAX Shop and lax.art". */
-export function offeredProductNames(config: OfferedConfig): string {
-  return productNamesSentence(offeredProducts(config));
+/**
+ * "across LAX Bid and LAX Shop" for two or more products, "on LAX Bid" for one, so a sentence
+ * never says "across" a single product.
+ */
+export function acrossProducts(products: readonly LaxProductId[]): string {
+  return `${products.length > 1 ? "across" : "on"} ${productNamesSentence(products)}`;
 }
 
-/** The offered products as a phrase with "or", e.g. "LAX Bid, LAX Shop or lax.art". */
-export function offeredProductNamesAny(config: OfferedConfig): string {
-  return productNamesSentence(offeredProducts(config), "or");
+/** "shared by LAX Bid and LAX Shop" for two or more products, "used by LAX Bid" for one. */
+export function sharedByProducts(products: readonly LaxProductId[]): string {
+  return `${products.length > 1 ? "shared by" : "used by"} ${productNamesSentence(products)}`;
 }
 
 /**
  * Where a sign-out reaches: LAX Account and every offered product, e.g. "LAX Account and
  * LAX Bid". A person is signed in to Account wherever they are signed in to a product.
  */
-export function signedInProductNames(config: OfferedConfig): string {
-  return joinNames(
-    ["LAX Account", ...offeredProducts(config).map((product) => PRODUCT_LABELS[product])],
-    "and",
-  );
+export function signedInProductNames(products: readonly LaxProductId[]): string {
+  return joinNames(["LAX Account", ...products.map((product) => PRODUCT_LABELS[product])], "and");
 }

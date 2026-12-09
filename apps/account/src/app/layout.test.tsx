@@ -27,11 +27,7 @@ vi.mock("./fonts", () => ({
 }));
 vi.mock("./globals.css", () => ({}));
 
-vi.mock("../server/container", () => ({
-  getLaxAccountContainer: () => ({ config: { shopApiUrl: undefined } }),
-}));
-
-import RootLayout, { generateMetadata } from "./layout";
+import RootLayout, { metadata } from "./layout";
 
 describe("Account root layout", () => {
   it("lifts phone toasts above the docked tab bar, the same offset Bid, Shop and art use", () => {
@@ -46,14 +42,14 @@ describe("Account root layout", () => {
     expect(html).toContain('data-testid="density-provider" data-density="client"');
   });
 
-  it("describes only the products offered in this environment", () => {
-    expect(generateMetadata().description).toBe(
-      "One LAX Account for LAX Bid. Manage your details, password and two-step verification.",
+  it("describes Account without naming products, so it needs no runtime configuration", () => {
+    expect(metadata.description).toBe(
+      "One LAX Account for every LAX product. Manage your details, password and two-step verification.",
     );
   });
 
   it("links favicons that ship in public/, so the head links do not 404", () => {
-    const icons = generateMetadata().icons as { icon: Array<{ url: string }>; apple: string };
+    const icons = metadata.icons as { icon: Array<{ url: string }>; apple: string };
     const urls = [...icons.icon.map((entry) => entry.url), icons.apple, "/favicon.ico"];
     expect(urls).toContain("/favicons/favicon-32x32.png");
     for (const url of urls) {
