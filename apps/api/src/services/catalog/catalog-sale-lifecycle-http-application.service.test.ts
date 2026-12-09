@@ -7,7 +7,7 @@ import { CatalogSaleLifecycleHttpApplicationService } from "./catalog-sale-lifec
 const sale = { id: "sale-1", title: "Evening sale" } as Sale;
 const endInput = {
   userId: "staff-1",
-  role: "admin" as const,
+  role: "staff" as const,
   saleId: "sale-1",
   reason: "Room finished",
   staffRoles: undefined,
