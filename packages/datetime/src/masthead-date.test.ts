@@ -34,6 +34,17 @@ describe("formatMastheadDate", () => {
     }
   });
 
+  it("changes day exactly at London midnight, in winter and summer", () => {
+    expect(formatMastheadDate(new Date("2026-12-09T23:59:59Z"))).toBe("Wednesday 9 December");
+    expect(formatMastheadDate(new Date("2026-12-10T00:00:00Z"))).toBe("Thursday 10 December");
+    expect(formatMastheadDate(new Date("2026-07-15T22:59:59Z"))).toBe("Wednesday 15 July");
+    expect(formatMastheadDate(new Date("2026-07-15T23:00:00Z"))).toBe("Thursday 16 July");
+  });
+
+  it("is already Monday in London at 23:30 UTC on the spring clock change", () => {
+    expect(formatMastheadDate(new Date("2026-03-29T23:30:00Z"))).toBe("Monday 30 March");
+  });
+
   it("follows the clock change days", () => {
     expect(formatMastheadDate(new Date("2026-03-29T00:30:00Z"))).toBe("Sunday 29 March");
     expect(formatMastheadDate(new Date("2026-10-24T23:30:00Z"))).toBe("Sunday 25 October");

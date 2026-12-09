@@ -4,10 +4,13 @@
  * This is a deliberate, masthead-only exception to the one date style (date-style.ts). It names
  * the business day above a dashboard title and carries no time of day, so it never ticks. Do not
  * use it for any other date: every other line a person reads uses `formatWhen` and its siblings.
+ *
+ * It lives on the `@auction/datetime/masthead` subpath, not the root barrel, and `scripts/datetime-rule.mjs`
+ * bans it outside the dashboard eyebrow.
  */
-import { LONDON_TIME_ZONE } from "./constants.js";
+import { LOCALE, LONDON_TIME_ZONE } from "./constants.js";
 
-const mastheadFormat = new Intl.DateTimeFormat("en-GB", {
+const mastheadFormat = new Intl.DateTimeFormat(LOCALE, {
   timeZone: LONDON_TIME_ZONE,
   weekday: "long",
   day: "numeric",

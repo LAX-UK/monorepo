@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { act } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DashboardEyebrow } from "./dashboard-eyebrow.js";
 
@@ -8,8 +10,8 @@ const WED = new Date("2026-12-09T10:00:00Z");
 describe("DashboardEyebrow", () => {
   it("shows the London day as a paragraph, not a heading", () => {
     render(<DashboardEyebrow date={WED} />);
-    const line = screen.getByText("Wednesday 9 December");
-    expect(line.tagName).toBe("P");
+    const line = screen.getByText("Wednesday 9 December").closest("p");
+    expect(line?.tagName).toBe("P");
     expect(screen.queryByRole("heading")).toBeNull();
   });
 
@@ -20,7 +22,7 @@ describe("DashboardEyebrow", () => {
 
   it("is quiet Outfit: 12/16 staff, 13/16 client, muted, tracked", () => {
     render(<DashboardEyebrow date={WED} />);
-    const { className } = screen.getByText("Wednesday 9 December");
+    const className = screen.getByText("Wednesday 9 December").closest("p")?.className ?? "";
     for (const token of [
       "font-lax",
       "text-lax-12",
@@ -36,15 +38,32 @@ describe("DashboardEyebrow", () => {
     expect(className).not.toMatch(/uppercase|capitalize/);
   });
 
-  it("renders the same markup on the server and the client, with no time of day", () => {
-    const server = renderToStaticMarkup(<DashboardEyebrow date={WED} />);
-    const { container } = render(<DashboardEyebrow date={WED} />);
-    expect(container.innerHTML).toBe(server);
-    expect(server).not.toMatch(/\d:\d\d/);
+  it("hydrates the server markup without a recoverable error, and has no time of day", async () => {
+    const html = renderToString(<DashboardEyebrow date={WED} />);
+    expect(html).not.toMatch(/\d:\d\d/);
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.append(container);
+    const errors: unknown[] = [];
+    await act(async () => {
+      hydrateRoot(container, <DashboardEyebrow date={WED} />, {
+        onRecoverableError: (error) => errors.push(error),
+      });
+    });
+    expect(errors).toEqual([]);
+    expect(container.textContent).toBe("Wednesday 9 December");
+    container.remove();
+  });
+
+  it("marks the London day machine-readably", () => {
+    render(<DashboardEyebrow date={new Date("2026-07-15T23:30:00Z")} />);
+    const time = screen.getByText("Thursday 16 July");
+    expect(time.tagName).toBe("TIME");
+    expect(time.getAttribute("datetime")).toBe("2026-07-16");
   });
 
   it("accepts a class name for placement", () => {
     render(<DashboardEyebrow date={WED} className="mb-1" />);
-    expect(screen.getByText("Wednesday 9 December").className).toContain("mb-1");
+    expect(screen.getByText("Wednesday 9 December").closest("p")?.className).toContain("mb-1");
   });
 });

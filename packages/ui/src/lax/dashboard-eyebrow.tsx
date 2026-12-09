@@ -1,11 +1,13 @@
-import { formatMastheadDate } from "@auction/datetime";
+import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
+import { formatMastheadDate } from "@auction/datetime/masthead";
 import { cn } from "../lib/utils.js";
 
 export type DashboardEyebrowProps = {
   /**
-   * The moment whose London calendar day is shown. Pass a `Date` made on the server (a server
-   * component or loader): the line has no time of day and never ticks, and reading the clock
-   * during client render would risk a hydration mismatch at midnight.
+   * The moment whose London calendar day is shown. Compute `now` once per request in the server
+   * component (or loader) and pass it down; never call `new Date()` in a client file, because the
+   * server and the browser can disagree around midnight and hydration would mismatch. Keep the
+   * page dynamic (not statically cached), or the day would be frozen at build or cache time.
    */
   date: Date;
   className?: string;
@@ -25,7 +27,7 @@ export function DashboardEyebrow({ date, className }: DashboardEyebrowProps) {
         className,
       )}
     >
-      {formatMastheadDate(date)}
+      <time dateTime={dayKey(date, LONDON_TIME_ZONE)}>{formatMastheadDate(date)}</time>
     </p>
   );
 }
