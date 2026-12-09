@@ -4,9 +4,20 @@ type AuthTokenResponse = {
 
 export type SocketHandshakeAuth = Record<string, never> | { ticket: string };
 
+let ticketsOffered = true;
+
+/**
+ * Whether the page has a signed-in session worth asking a ticket for. The root session provider
+ * sets it from what the server saw: a visitor with no session connects to the public live
+ * updates without a ticket, and so never makes a request that can only answer 401.
+ */
+export function setSocketTicketsOffered(offered: boolean): void {
+  ticketsOffered = offered;
+}
+
 /** Socket.IO receives only a one-time, 60-second connection ticket, never an OAuth token. */
 export async function resolveSocketHandshakeAuth(): Promise<SocketHandshakeAuth> {
-  if (typeof window === "undefined") return {};
+  if (typeof window === "undefined" || !ticketsOffered) return {};
   const ticket = await fetchSocketTicket();
   return ticket ? { ticket } : {};
 }

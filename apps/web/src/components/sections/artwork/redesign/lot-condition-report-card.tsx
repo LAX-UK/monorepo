@@ -65,6 +65,19 @@ function headerSummary(state: ConditionReportCardState): string {
   }
 }
 
+/**
+ * States where hiding the report makes sense. A sign-in prompt is not one: there is nothing to
+ * put away, and the visitor gets the report back by signing in.
+ */
+const HIDEABLE_STATES: ReadonlySet<ConditionReportCardState["kind"]> = new Set([
+  "published",
+  "emailVerificationRequired",
+  "kycRequired",
+  "canRequest",
+  "submitting",
+  "submitError",
+]);
+
 export function LotConditionReportCard({
   state,
   onSubmitRequest,
@@ -84,7 +97,9 @@ export function LotConditionReportCard({
   const offersRequestForm =
     state.kind === "canRequest" || state.kind === "submitting" || state.kind === "submitError";
 
-  if (isDismissed) {
+  const canHide = HIDEABLE_STATES.has(state.kind);
+
+  if (isDismissed && canHide) {
     return <LotConditionReportRestoreLink onRestore={onRestore} />;
   }
 
@@ -113,16 +128,18 @@ export function LotConditionReportCard({
             aria-hidden
           />
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-md"
-          onClick={onHide}
-          className="shrink-0 p-1 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-          aria-label="Hide condition report for this lot"
-        >
-          <X className="size-4" aria-hidden />
-        </Button>
+        {canHide ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-md"
+            onClick={onHide}
+            className="shrink-0 p-1 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+            aria-label="Hide condition report for this lot"
+          >
+            <X className="size-4" aria-hidden />
+          </Button>
+        ) : null}
       </div>
 
       {expanded ? (

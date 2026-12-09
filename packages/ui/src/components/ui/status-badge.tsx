@@ -163,7 +163,7 @@ export function StatusBadge({
           liveDot={pulsing}
         />
       )}
-      <span>{children}</span>
+      <span className="inline-flex items-center">{children}</span>
     </span>
   );
 }

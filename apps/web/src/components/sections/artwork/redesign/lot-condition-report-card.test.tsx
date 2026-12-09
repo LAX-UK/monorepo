@@ -97,6 +97,23 @@ describe("LotConditionReportCard", () => {
     expect(preloadForm).not.toHaveBeenCalled();
   });
 
+  it("offers no hide button on the sign-in prompt, and keeps it when a hide was saved", () => {
+    render(
+      <LotConditionReportCard
+        {...baseProps}
+        isDismissed
+        state={{ kind: "notSignedIn", loginNextPath: "/lot/x" }}
+      />,
+    );
+    expect(screen.getByText("Sign in to request a report")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /hide condition report/i })).toBeNull();
+  });
+
+  it("offers the hide button where there is a report or a request to put away", () => {
+    render(<LotConditionReportCard {...baseProps} state={{ kind: "canRequest" }} />);
+    expect(screen.getByRole("button", { name: /hide condition report/i })).toBeInTheDocument();
+  });
+
   it("expands panel and exposes request form, fetched when the panel opens", async () => {
     render(<LotConditionReportCard {...baseProps} state={{ kind: "canRequest" }} />);
     const trigger = screen.getByRole("button", { name: /request a specialist/i });

@@ -147,14 +147,14 @@ export function MarketingDirectory({
       {...(Tag === "main" ? { id: "main-content" } : {})}
       className={cn(
         "bg-page-bg pb-[var(--page-bottom-padding,4rem)] text-on-surface dark:bg-background",
-        Tag === "main" && MARKETING_CATALOG_PT,
+        MARKETING_CATALOG_PT,
         "overflow-x-clip",
         className,
       )}
     >
       {jsonLd}
       {header}
-      <div className={cn(MARKETING_PAGE_SHELL, "py-8 sm:py-10 lg:py-12")}>
+      <div className={cn(MARKETING_PAGE_SHELL, "pb-8 pt-0 sm:py-10 lg:py-12")}>
         <div className={rail ? MARKETING_CATALOG_FILTER_GRID : undefined}>
           {rail ? (
             <div className={MARKETING_CATALOG_FILTER_RAIL_SLOT}>

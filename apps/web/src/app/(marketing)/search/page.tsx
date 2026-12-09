@@ -332,7 +332,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
             }
             title="Search lots"
             titleSize="section"
-            className="pb-6 pt-0 md:pb-8"
+            className="pb-6 pt-0 md:pb-8 max-w-[var(--container-max,1440px)]"
             description="Browse lots open for bidding by title, medium, and category. Watch lots to follow them in Watching."
             meta={
               !loadError ? (
