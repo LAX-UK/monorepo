@@ -3,7 +3,7 @@ import type { Sale } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
 
 /** Only an active room or hybrid sale can be running in the room. */
-function canRunInTheRoom(sale: Pick<Sale, "status" | "deliveryMode">): boolean {
+export function canRunInTheRoom(sale: Pick<Sale, "status" | "deliveryMode">): boolean {
   return sale.status === "active" && isSaleroomDeliveryMode(sale.deliveryMode);
 }
 
