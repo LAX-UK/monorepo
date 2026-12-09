@@ -233,6 +233,6 @@ describe("lotPoolSaleIds", () => {
 
 describe("hangIsDrawn", () => {
   it("is drawn for one live sale", () => {
-    expect(hangIsDrawn({ state: "live", liveSaleIds: ["a"] }, [])).toBe(true);
+    expect(hangIsDrawn({ state: "live", liveSaleIds: ["a"] }, [], ["a"])).toBe(true);
   });
 });

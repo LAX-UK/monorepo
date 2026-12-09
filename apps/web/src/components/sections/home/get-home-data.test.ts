@@ -221,12 +221,9 @@ describe("getHomeData lots section", () => {
   const pageIds = (data: Awaited<ReturnType<typeof getHomeData>>) => ({
     hang: data.hang?.works.map((work) => work.lotId) ?? [],
     section: (data.sections.bidNow ?? data.sections.highlights)?.lots.map((lot) => lot.id) ?? [],
-    strips: [
-      ...(data.liveNow?.cards ?? []).flatMap((card) => card.strip?.lots.map((lot) => lot.id) ?? []),
-      ...(data.sections.comingUp?.rows ?? []).flatMap(
-        (row) => row.strip?.lots.map((lot) => lot.id) ?? [],
-      ),
-    ],
+    strips: (data.sections.comingUp?.rows ?? []).flatMap(
+      (row) => row.strip?.lots.map((lot) => lot.id) ?? [],
+    ),
   });
   const expectEachLotOnce = (data: Awaited<ReturnType<typeof getHomeData>>) => {
     const { hang, section, strips } = pageIds(data);
@@ -249,7 +246,7 @@ describe("getHomeData lots section", () => {
     coverLots = [];
   });
 
-  it("two live sales (6 and 7 lots), three coming: no hang, eight lots from both, strips kept", async () => {
+  it("two live sales (6 and 7 lots), three coming: no hang, one Also live row, eight lots from both, strips kept", async () => {
     serve(
       [
         liveRow("lead", "2026-11-25T12:00:00.000Z", 6),
@@ -267,7 +264,8 @@ describe("getHomeData lots section", () => {
       },
     );
     const data = await getHomeData();
-    expect(data.liveNow?.cards).toHaveLength(2);
+    // The cover leads with the soonest close, so the other sale is the one row.
+    expect(data.alsoLive?.rows.map((row) => row.id)).toEqual(["other"]);
     expect(data.hang).toBeNull();
     const { section } = pageIds(data);
     expect(section).toHaveLength(8);
@@ -300,6 +298,21 @@ describe("getHomeData lots section", () => {
     expect(new Set(section.map((id) => id.split("-")[0]))).toEqual(new Set(["a", "b", "c"]));
     expect(section[0]?.startsWith("a")).toBe(true);
     expect(data.sections.bidNow?.seeAll?.label).toBe("All live lots (120)");
+    // The cover leads with "a"; the rows are the other two, and hold no lots of their own.
+    expect(data.alsoLive?.rows.map((row) => row.id)).toEqual(["b", "c"]);
+    expect(data.alsoLive?.allLive).toBeNull();
+    expect(data.hang).toBeNull();
+    expectEachLotOnce(data);
+  });
+
+  it("four live sales: the cover, two rows, and the heading links to all four", async () => {
+    serve(
+      ["a", "b", "c", "d"].map((id, i) => liveRow(id, `2026-11-${25 + i}T12:00:00.000Z`, 20)),
+      { a: openLots("a", 20), b: openLots("b", 20), c: openLots("c", 20), d: openLots("d", 20) },
+    );
+    const data = await getHomeData();
+    expect(data.alsoLive?.rows.map((row) => row.id)).toEqual(["b", "c"]);
+    expect(data.alsoLive?.allLive?.label).toBe("All live sales (4)");
     expectEachLotOnce(data);
   });
 

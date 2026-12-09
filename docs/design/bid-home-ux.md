@@ -21,7 +21,7 @@ These come from earlier owner decisions and every PR keeps them:
 | Section | Today | What can be clicked | Plan |
 |---|---|---|---|
 | Cover | Up to 3 slides. Slide 1 loads eagerly with `fetchpriority=high` | Buttons and the lot credit | Keep |
-| Live now / hang | 2 or more live sales: a row of live sale cards (see "Live now" below); one live sale: the hang (up to 12 works) | Each work, or each card | LN1–LN9 |
+| Also live / hang | 2 or more live sales: "Also live" lists the sales the cover does not show as compact rows (see "Also live" below); one live sale: the hang (up to 12 works) | Each work, or each row | Also live |
 | Coming up (`home-sale-card.tsx`) | 1 sale is a feature card, 2–3 sales a row. Each has a 3:2 cover, date, title, meta, the action (Preview, View sale or Consign a work) and Remind me | Title text and the action only | H1, H2, H6 |
 | Lot rails | `HomeLotGrid` / `MarketingWorkCard`, 4–8 lots in the one frame | Picture (a hidden duplicate link) and title | H3 |
 | Recent results | One sale result row: the latest (see below) | Whole row, and each top-lot tile | Rows replace the figures strip and lot cards |
@@ -97,26 +97,14 @@ round the row. Ended lots offer no Quick look or heart.
   Accepted.
 - The Results page row is unchanged: it sets no `strip`.
 
-### Live now (approved 7 Dec 2026, option A, LN1–LN9)
+### Also live (approved 8 Dec 2026)
 
-With two or more live sales, "Live now" is a row of live sale cards. It replaces the tabs, which never fitted the page: they hid every sale but one behind a click. One live sale keeps today's "In this sale" hang, unchanged.
+With two or more live sales the cover leads with one, and "Also live" lists the others as compact rows. A row is a single line of content beside a small picture, so the section is short and the first lot card of "Bid now" starts within the second screen on a phone. It replaces the earlier row of tall live sale cards, each with its own lot strip. One live sale shows no "Also live"; the "In this sale" hang stays.
 
-- **LN1 — cards, not tabs.** Two or more live sales are a row of cards, every sale visible at once. The tabs are gone from the home; the kit `Tabs` stays in the kit.
-- **LN2 — one card.** It is the Coming up card (`HomeSaleCard`) in a live state, not a new component. Card spacing, radius and title size follow the Coming up card.
-- **LN3 — what a live card shows,** in this order:
-  - the cover with the neutral Live badge;
-  - the close line, drawn by the shared rule (`saleCloseLine`, `useSaleCloseLine`, `SaleCloseLine`; PR #1939) and never reworded;
-  - the title, two lines at most;
-  - how the sale is held, in the words Coming up uses ("Online", "Online and in the room", "In the room, London") · lot count;
-  - the open-lot strip (`LotPreviewStrip`, square mat, picture whole). Each tile is its own link and tab stop, named "Lot N, title", and at least 44px;
-  - the primary "View lots" (part of the card link) and a second action by viewer and sale (LN9).
-  - No bid totals, Quick look or heart.
-- **LN4 — order and cap.** Soonest close first, at most 3 cards. With 4 or more live sales the section link reads "All live sales (n)" and goes to `/sales?tab=live`; with 3 or fewer there is no link.
-- **LN5 —** the sale on the cover gets its card like any other, not marked differently.
-- **LN6 — close line.** Never "Closes now": "Lots closing now", "In the room now" (from the `inRoomNow` flag), seconds in the final hour, and a date beyond 7 days. All of it comes from the shared rule.
-- **LN7 — thin sales.** A live sale with few or no photos still gets a card. The strip is the Coming up strip's own rule: it needs 4 photographed lots and is hidden under that, and the "+N" tile counts the lots past the four shown. Lots the cover or the rail placed are left out of it. With no cover the card stands on the plain surface, as Coming up does.
-- **LN8 — layout.** Two cards are 2 columns on the Coming up row's grid and spacing. Three cards are 3 columns from 1024px; between 768px and 1024px they are 2, so each strip tile stays at least 44px. Under 768px the cards stack in a compact form with no cover picture (the strip carries the pictures; the Live badge moves into the card body); nothing scrolls sideways.
-- **LN9 — second action.** One decision table (`liveCardAction`), first match wins:
+- **Which sales.** The live sales the cover does not show, soonest close first, at most two. Sales the cover shows (the lead and any pinned slide) are left out.
+- **Heading link.** With more live sales than the cover and the rows hold the heading links to "All live sales (n)", the calendar's Live tab. With three or fewer there is no link.
+- **What a row shows,** in this order: the cover as a small 4:5 picture (76px wide on a phone, 120px from 768px), the neutral Live badge, the title (two lines at most; the row's one link, stretched over the row by `CardLink`), how the sale is held with its lot count (the words Coming up uses), the close line by the shared rule (`SaleCloseLine`, never reworded), the primary "View lots", and a second action by viewer and sale (the table below). A sale held in the room alone shows no clock: its line is "In the room now" or "In the room · Sat 12 Dec", by the same rule as its lot cards (`homeInRoomLine`), and no second action. The cover is shown whole on the mat, never cropped, and a long date wraps rather than being cut. A sale with no cover is the text alone. No lots, bid totals, Quick look or heart.
+- **Second action** (`liveCardAction`), first match wins:
 
   | Viewer and sale | Second action |
   |---|---|
@@ -129,8 +117,12 @@ With two or more live sales, "Live now" is a row of live sale cards. It replaces
   | Anyone else | "Register to bid" text link to the sale page's register section |
 
   The registration is read in the browser after the page renders (`useCoverViewer`), so the cached page is the same for everyone; until it is known the visitor's action shows.
-- **Hover, focus, colour.** The kit card lift and title underline; the whole card opens the sale (`CardLink`); the buttons and strip tiles are their own tab stops, with focus rings that are never clipped. Tokens only, no new colours.
-- **Budget.** The cards are server components. Only the ticking close line and the second action are client code, and both already existed. The tabs' client code is gone.
+- **Sales run on ATG.** The close line and "Bid on LAX Auctions" come from the same helpers as the cover; the row uses no LAX Bid wording of its own.
+- **Layout.** Two rows sit side by side from 768px; one row takes the left half; on a phone they stack. Nothing scrolls sideways at 320px.
+- **All live sales on the cover.** If staff pin every live sale to the cover, there is no "Also live" and the hang is drawn.
+- **Lots.** The rows hold no lots, so the lots a live sale's strip used to take stay in the pool for "Bid now". Each lot still appears once on the page.
+- **Section order (live, 2 or more sales):** Also live, Bid now, For you, Coming up, Recent results, Departments, Selling, Alerts (`HOME_SECTION_ORDER`).
+- **Budget.** The rows are server components. The ticking close line and the second action are the client code the live cards already used; nothing is added.
 
 ## 3. Images
 

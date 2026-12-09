@@ -48,6 +48,15 @@ export function liveCardAction(
   }
 }
 
+/**
+ * Whether the card can ever offer a second action to this viewer. Staff and an in-room sale never
+ * get one, so the row draws no action slot for them; the rest depends on the registration, which
+ * is read in the browser.
+ */
+export function liveCardMayOfferAction(bidding: LiveCardBidding, staff: boolean): boolean {
+  return !staff && bidding.kind !== "in-room";
+}
+
 /** Whether the card needs the viewer's registration: only a signed-in buyer on a web sale has one. */
 export function liveCardReadsViewer(bidding: LiveCardBidding, signedInBuyer: boolean): boolean {
   return bidding.kind === "web" && signedInBuyer;

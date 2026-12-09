@@ -14,10 +14,12 @@ export function SaleCloseLine({
   close,
   className,
   showIcon = true,
+  wrap,
 }: {
   close: SaleCloseView;
   className?: string;
   showIcon?: boolean;
+  wrap?: boolean;
 }) {
   const line = useSaleCloseLine(close.spec, close.text);
   // Before the clock is known the server's tone stands, so the line is not calm and then urgent.
@@ -28,6 +30,7 @@ export function SaleCloseLine({
       tone={line?.tone ?? close.tone ?? "calm"}
       className={className}
       showIcon={showIcon}
+      {...(wrap ? { wrap } : {})}
     />
   );
 }

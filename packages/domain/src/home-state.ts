@@ -117,7 +117,7 @@ export type HomeStateInput = {
   windows?: HomeStateWindows;
 };
 
-/** Most live sales that get a card in the "Live now" row; the rest sit behind a link. */
+/** Most live sales the home page reads (the cover's and the "Also live" rows); the rest sit behind a link. */
 export const HOME_LIVE_CARDS_MAX = 3;
 
 export type HomeStateResult = {
@@ -177,7 +177,7 @@ function pickLive(live: HomeSaleFacts[], pinned: ReadonlySet<string>): HomeSaleF
   return sorted.find((s) => pinned.has(s.id)) ?? sorted[0] ?? null;
 }
 
-/** The live sales that get a card: the soonest closing, at most `max`. */
+/** The live sales the home page reads: the soonest closing, at most `max`. */
 export function liveCardSaleIds(
   liveSaleIds: readonly string[],
   max: number = HOME_LIVE_CARDS_MAX,

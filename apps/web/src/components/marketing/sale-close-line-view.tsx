@@ -18,6 +18,7 @@ export function SaleCloseLineView({
   tone = "calm",
   className,
   showIcon = true,
+  wrap = false,
 }: {
   text: string;
   icon: SaleCloseView["icon"];
@@ -25,22 +26,29 @@ export function SaleCloseLineView({
   tone?: SaleCloseLine["tone"];
   className?: string | undefined;
   showIcon?: boolean;
+  /** Let the words wrap onto a second line instead of being cut with an ellipsis. */
+  wrap?: boolean;
 }) {
   const Icon = ICONS[icon];
   const urgent = tone !== "calm";
   return (
     <span
       className={cn(
-        "inline-flex min-w-0 items-center gap-1.5 tabular-nums",
+        "inline-flex min-w-0 gap-1.5 tabular-nums",
+        wrap ? "items-start" : "items-center",
         urgent ? cn("font-medium", countdownToneClass(tone)) : null,
         className,
       )}
       data-urgent={urgent ? "true" : undefined}
     >
       {showIcon ? (
-        <Icon aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.75} />
+        <Icon
+          aria-hidden="true"
+          className={cn("size-3.5 shrink-0", wrap ? "mt-[3px]" : null)}
+          strokeWidth={1.75}
+        />
       ) : null}
-      <span className="truncate" suppressHydrationWarning>
+      <span className={wrap ? undefined : "truncate"} suppressHydrationWarning>
         {text}
       </span>
     </span>

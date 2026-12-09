@@ -24,6 +24,7 @@ import { cachedResolveArtistNames } from "@/lib/data/artist-names.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
 import { buildHomeHang, hangSaleIds, planHomeHang } from "@/lib/hang/home-hang";
+import { buildAlsoLive } from "@/lib/home-sections/also-live";
 import {
   type HomeSectionsSource,
   buildHomeSections,
@@ -31,7 +32,6 @@ import {
 } from "@/lib/home-sections/build-home-sections";
 import { departmentKeyOf } from "@/lib/home-sections/departments";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
-import { buildLiveNow } from "@/lib/home-sections/live-now";
 import { notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { pickLotPool } from "@/lib/home-sections/lot-pool";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
@@ -123,8 +123,9 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     : [];
   // Read alongside the lots: the departments' categories also name each notable lot's department.
   const extrasRead = getHomeExtras(homeState.sections);
+  const coverIds = coverSaleIds(homeState, allSales);
   const pageSaleIds = new Set([
-    ...coverSaleIds(homeState, allSales),
+    ...coverIds,
     ...hangSaleIds(homeState),
     ...liveCardSaleIds(homeState.liveSaleIds),
     ...(sellingSaleId ? [sellingSaleId] : []),
@@ -150,8 +151,10 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   );
   const allLots = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
   const lotsBySale = new Map([...allLots].filter(([id]) => pageSaleIds.has(id)));
-  // With a row of live cards the hang is not drawn, so it holds no lots back from the page.
-  const hangPlan = hangIsDrawn(homeState, loaded) ? planHomeHang(homeState, loaded) : null;
+  // With "Also live" rows the hang is not drawn, so it holds no lots back from the page.
+  const hangPlan = hangIsDrawn(homeState, loaded, coverIds)
+    ? planHomeHang(homeState, loaded)
+    : null;
   // A failed read must not look like a quiet season: the cover then says nothing about any sale.
   const cover = salesLoaded
     ? await getHomeCover({ state: homeState, sales: rows, lotsBySale, now })
@@ -191,11 +194,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     notableRow: HOME_SECTION_LIMITS.notableResults.row,
   });
   const hang = buildHomeHang(hangPlan, allocated.hang, now);
-  const liveNow = buildLiveNow(homeState, loaded, now, {
-    // With a row of live cards there is no hang, so only the cover and the rail hold lots back.
-    claimed: new Set([...cover.lots, ...allocated.rail].map((lot) => lot.id)),
-    departmentOf,
-  });
+  const alsoLive = buildAlsoLive(homeState, loaded, now, coverIds);
 
   const artistNames = await cachedResolveArtistNames([
     ...allocated.rail.map((lot) => lot.artistId),
@@ -228,7 +227,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   return {
     homeState,
     hang,
-    liveNow,
+    alsoLive,
     cover,
     sections,
     jsonLdListFallback,

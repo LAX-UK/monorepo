@@ -1,7 +1,7 @@
 import { getHomeData } from "@/components/sections/home/get-home-data";
 import { HomeCover } from "@/components/sections/home/home-cover";
+import { HomeAlsoLiveSection } from "@/components/sections/home/home-hang/home-also-live-section";
 import { HomeHangSection } from "@/components/sections/home/home-hang/home-hang-section";
-import { HomeLiveNowSection } from "@/components/sections/home/home-hang/home-live-now-section";
 import { HomeSectionsView } from "@/components/sections/home/sections/home-sections-view";
 import { HOME_PAGE_FRAME } from "@/components/sections/home/skeletons/home-skeleton";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,14 +28,14 @@ globalThis.Date = PinnedDate as DateConstructor;
  */
 export async function renderHome(scenario: string): Promise<{ html: string; sections: string[] }> {
   chooseScenario(scenario);
-  const { homeState, cover, sections, hang, liveNow, isAuthenticated, watchedLotIds } =
+  const { homeState, cover, sections, hang, alsoLive, isAuthenticated, watchedLotIds } =
     await getHomeData();
   const html = renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
       <div className={HOME_PAGE_FRAME}>
         <HomeCover slides={cover.slides} leadSale={cover.leadSale} signedIn={isAuthenticated} />
-        {liveNow ? (
-          <HomeLiveNowSection liveNow={liveNow} signedIn={isAuthenticated} />
+        {alsoLive ? (
+          <HomeAlsoLiveSection alsoLive={alsoLive} signedIn={isAuthenticated} canParticipate />
         ) : (
           <HomeHangSection hang={hang} />
         )}
