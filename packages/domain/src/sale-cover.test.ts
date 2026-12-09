@@ -11,7 +11,12 @@ import {
   slotScrimSettings,
   validateCoverSlot,
 } from "./sale-cover.js";
-import { canPinToHome, featuredLotsRefusal, homePinsRefusal } from "./sale-home.js";
+import {
+  canPinToHome,
+  featuredLotsChange,
+  featuredLotsRefusal,
+  homePinsRefusal,
+} from "./sale-home.js";
 
 const slot = (overrides: Partial<SaleCoverSlot> = {}): SaleCoverSlot => ({
   key: "uploads/cover.jpg",
@@ -261,5 +266,78 @@ describe("home page rules", () => {
     expect(featuredLotsRefusal(["x"], inSale)).toEqual({ code: "not_in_sale", lotId: "x" });
     const many = Array.from({ length: 13 }, (_, i) => `l${i}`);
     expect(featuredLotsRefusal(many, new Set(many))).toEqual({ code: "too_many", max: 12 });
+  });
+});
+
+describe("featuredLotsChange", () => {
+  const inSale = new Set(["l1", "l2", "l3"]);
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `s${i}`);
+
+  it("replace gives the new list, or the same refusals as featuredLotsRefusal", () => {
+    expect(featuredLotsChange(["l1"], { kind: "replace", lotIds: ["l2", "l1"] }, inSale)).toEqual({
+      ok: true,
+      lotIds: ["l2", "l1"],
+    });
+    expect(featuredLotsChange([], { kind: "replace", lotIds: ["l1", "l1"] }, inSale)).toEqual({
+      ok: false,
+      refusal: { code: "duplicate", lotId: "l1" },
+    });
+    expect(featuredLotsChange([], { kind: "replace", lotIds: ["x"] }, inSale)).toEqual({
+      ok: false,
+      refusal: { code: "not_in_sale", lotId: "x" },
+    });
+    const many = ids(13);
+    expect(featuredLotsChange([], { kind: "replace", lotIds: many }, new Set(many))).toEqual({
+      ok: false,
+      refusal: { code: "too_many", max: 12 },
+    });
+  });
+
+  it("add appends one lot of the sale", () => {
+    expect(featuredLotsChange(["l1"], { kind: "add", lotId: "l2" }, inSale)).toEqual({
+      ok: true,
+      lotIds: ["l1", "l2"],
+    });
+  });
+
+  it("add of a featured lot changes nothing", () => {
+    expect(featuredLotsChange(["l1", "l2"], { kind: "add", lotId: "l1" }, inSale)).toEqual({
+      ok: true,
+      lotIds: ["l1", "l2"],
+    });
+  });
+
+  it("add refuses a lot outside the sale and a thirteenth lot", () => {
+    expect(featuredLotsChange([], { kind: "add", lotId: "x" }, inSale)).toEqual({
+      ok: false,
+      refusal: { code: "not_in_sale", lotId: "x" },
+    });
+    expect(featuredLotsChange(ids(12), { kind: "add", lotId: "l1" }, inSale)).toEqual({
+      ok: false,
+      refusal: { code: "too_many", max: 12 },
+    });
+  });
+
+  it("add keeps stale entries and counts them toward the cap", () => {
+    const stale = ids(11);
+    expect(featuredLotsChange(stale, { kind: "add", lotId: "l1" }, inSale)).toEqual({
+      ok: true,
+      lotIds: [...stale, "l1"],
+    });
+    expect(featuredLotsChange([...stale, "l1"], { kind: "add", lotId: "l2" }, inSale)).toEqual({
+      ok: false,
+      refusal: { code: "too_many", max: 12 },
+    });
+  });
+
+  it("remove drops the lot, and does nothing when absent", () => {
+    expect(featuredLotsChange(["l1", "l2"], { kind: "remove", lotId: "l1" }, inSale)).toEqual({
+      ok: true,
+      lotIds: ["l2"],
+    });
+    expect(featuredLotsChange(["l2"], { kind: "remove", lotId: "l1" }, inSale)).toEqual({
+      ok: true,
+      lotIds: ["l2"],
+    });
   });
 });

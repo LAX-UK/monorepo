@@ -116,6 +116,15 @@ describe.skipIf(!HAS_DB)("DrizzleSaleCoverRepository (integration)", () => {
           homePinOrder: null,
         });
 
+        // Featured lots are written only from the list the writer saw.
+        expect(await covers.setFeaturedLots(saleA, [], [lotGone])).toBe(false);
+        expect((await covers.getHome(saleA))?.featuredLotIds).toEqual([lotA]);
+        expect(await covers.setFeaturedLots(saleA, [], [lotA])).toBe(true);
+        expect(await covers.setFeaturedLots(saleA, [lotA], [lotA])).toBe(false);
+        expect(await covers.setFeaturedLots(saleA, [lotA], [])).toBe(true);
+        expect((await covers.getHome(saleA))?.featuredLotIds).toEqual([lotA]);
+        expect(await covers.setFeaturedLots(randomUUID(), [], [])).toBe(false);
+
         // Lots in the sale, without the deleted one.
         expect([...(await covers.listLotIds(saleA))]).toEqual([lotA]);
         expect(await covers.getLotImages(lotA)).toEqual({

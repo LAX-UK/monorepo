@@ -1387,8 +1387,11 @@ export {
 } from "./sale-cover.js";
 export {
   canPinToHome,
+  featuredLotsChange,
   featuredLotsRefusal,
   homePinsRefusal,
+  type FeaturedLotsChange,
+  type FeaturedLotsOutcome,
   type FeaturedLotsRefusal,
   type HomePinsRefusal,
 } from "./sale-home.js";

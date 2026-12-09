@@ -66,11 +66,22 @@ export const updateSaleHomeBodySchema = z
   .object({
     subtitle: z.string().trim().max(SALE_SUBTITLE_MAX_LENGTH).nullable().optional(),
     featuredLotIds: z.array(z.string().uuid()).max(SALE_FEATURED_LOTS_MAX).optional(),
+    /** The list the editor started from; a different stored list refuses the save. */
+    expectedFeaturedLotIds: z.array(z.string().uuid()).max(SALE_FEATURED_LOTS_MAX).optional(),
     consignmentDeadline: z.coerce.date().nullable().optional(),
   })
-  .refine((body) => Object.keys(body).length > 0, "Change at least one field");
+  .refine((body) => Object.keys(body).length > 0, "Change at least one field")
+  .refine(
+    (body) => body.expectedFeaturedLotIds === undefined || body.featuredLotIds !== undefined,
+    "The expected featured lots go with a new list",
+  );
 
 export type UpdateSaleHomeBody = z.infer<typeof updateSaleHomeBodySchema>;
+
+export const saleFeaturedLotParamsSchema = z.object({
+  saleId: z.string().uuid(),
+  lotId: z.string().uuid(),
+});
 
 /** The sales pinned to the home page, first place first. An empty list unpins everything. */
 export const replaceHomePinsBodySchema = z.object({

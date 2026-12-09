@@ -162,6 +162,8 @@ export type AdminCatalogRouteServices = {
     | "setSlot"
     | "clearSlot"
     | "updateHome"
+    | "featureLot"
+    | "unfeatureLot"
     | "replaceHomePins"
     | "homeSellingImage"
     | "setHomeSellingImage"

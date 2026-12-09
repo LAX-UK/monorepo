@@ -45,6 +45,8 @@ export type SaleCoverSlot = {
 export type SaleCoverSlots = Partial<Record<SaleCoverSlotName, SaleCoverSlot>>;
 
 export const SALE_FEATURED_LOTS_MAX = 12;
+/** What staff are told when a sale already features the most lots it can. */
+export const FEATURED_LOTS_FULL = `${SALE_FEATURED_LOTS_MAX} is the most. Remove one to add another.`;
 export const SALE_HOME_PINS_MAX = 3;
 export const SALE_SUBTITLE_MAX_LENGTH = 160;
 

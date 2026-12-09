@@ -4,7 +4,7 @@ import { moveEntry } from "@/lib/admin/sale-cover/cover-draft";
 import { type CoverLotOption, lotLabel } from "@/lib/admin/sale-cover/cover-view";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import { EnumSelect, Section, SortableList, StaffPicture } from "@auction/staff-ui";
-import { SALE_FEATURED_LOTS_MAX } from "@auction/types";
+import { FEATURED_LOTS_FULL, SALE_FEATURED_LOTS_MAX } from "@auction/types";
 import { useMemo } from "react";
 
 type Props = {
@@ -70,11 +70,7 @@ export function FeaturedLotsEditor({ lots, featuredLotIds, coverLotId, canEdit, 
             <EnumSelect
               aria-label="Add a lot"
               value={null}
-              placeholder={
-                full
-                  ? `${SALE_FEATURED_LOTS_MAX} is the most. Remove one to add another.`
-                  : "Add a lot"
-              }
+              placeholder={full ? FEATURED_LOTS_FULL : "Add a lot"}
               disabled={full}
               onValueChange={(lotId) => onChange([...featuredLotIds, lotId])}
               options={addable.map((lot) => ({ value: lot.id, label: lotLabel(lot) }))}

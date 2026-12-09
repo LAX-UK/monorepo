@@ -78,6 +78,21 @@ export class DrizzleSaleCoverRepository implements ISaleCoverRepository {
     await this.db.update(sale).set(set).where(eq(sale.id, saleId));
   }
 
+  async setFeaturedLots(
+    saleId: string,
+    next: string[],
+    expected: readonly string[],
+  ): Promise<boolean> {
+    const updated = await this.db
+      .update(sale)
+      .set({ featuredLotIds: next, updatedAt: new Date() })
+      .where(
+        and(eq(sale.id, saleId), isNull(sale.deletedAt), eq(sale.featuredLotIds, [...expected])),
+      )
+      .returning({ id: sale.id });
+    return updated.length > 0;
+  }
+
   async listLotIds(saleId: string): Promise<Set<string>> {
     const rows = await this.db
       .select({ id: lot.id })

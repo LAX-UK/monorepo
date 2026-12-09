@@ -1,8 +1,10 @@
 import {
   type CoverSlotIssue,
+  type FeaturedLotsChange,
+  type FeaturedLotsRefusal,
   coverAnalysisHash,
   effectiveCoverSide,
-  featuredLotsRefusal,
+  featuredLotsChange,
   homePinsRefusal,
   resolveCoverSlotSources,
   validateCoverSlot,
@@ -21,7 +23,7 @@ import type {
   SaleCoverSlot,
   SaleCoverSlotName,
 } from "@auction/types";
-import { SALE_COVER_SLOT_NAMES } from "@auction/types";
+import { FEATURED_LOTS_FULL, SALE_COVER_SLOT_NAMES } from "@auction/types";
 import type {
   ReplaceHomePinsBody,
   SetSaleCoverSlotBody,
@@ -42,6 +44,7 @@ export type SaleCoverError = {
     | "image_processing"
     | "slot_invalid"
     | "featured_lots_invalid"
+    | "featured_lots_changed"
     | "pins_invalid";
   issues?: CoverSlotIssue[];
 };
@@ -65,6 +68,9 @@ export type AdminCoverView = {
   /** Every sale pinned to the home page, first place first, so staff see the whole order. */
   pins: HomePinnedSale[];
 };
+
+/** The featured lots after a single-lot change, and where the lot now stands. */
+export type FeaturedLotsView = { featuredLotIds: string[]; rank: number };
 
 type Dependencies = {
   covers: ISaleCoverRepository;
@@ -185,26 +191,83 @@ export class SaleCoverService {
     if (!state) return err(notFound());
 
     if (body.featuredLotIds !== undefined) {
-      const lotIds = await this.deps.covers.listLotIds(saleId);
-      const refusal = featuredLotsRefusal(body.featuredLotIds, lotIds);
-      if (refusal) {
-        return err({
-          status: 422,
-          code: "featured_lots_invalid",
-          message: featuredMessage(refusal.code, refusal.code === "too_many" ? refusal.max : 0),
-        });
-      }
+      // A whole new list from the Cover tab: refused, not retried, when the stored list is no
+      // longer the one the editor started from.
+      const replaced = await this.writeFeatured(
+        saleId,
+        { kind: "replace", lotIds: body.featuredLotIds },
+        body.expectedFeaturedLotIds,
+      );
+      if (replaced.isErr()) return err(replaced.error);
     }
 
     await this.deps.covers.updateHome(saleId, {
       ...(body.subtitle !== undefined ? { subtitle: body.subtitle || null } : {}),
-      ...(body.featuredLotIds !== undefined ? { featuredLotIds: body.featuredLotIds } : {}),
       ...(body.consignmentDeadline !== undefined
         ? { consignmentDeadline: body.consignmentDeadline }
         : {}),
     });
     const home = await this.deps.covers.getHome(saleId);
     return home ? ok(home) : err(notFound());
+  }
+
+  /**
+   * Features one lot, last in the order. Featuring a lot already featured changes nothing. A
+   * list changed by someone else meanwhile is read again once; after that the change is refused.
+   */
+  async featureLot(
+    saleId: string,
+    lotId: string,
+  ): Promise<Result<FeaturedLotsView, SaleCoverError>> {
+    const changed = await this.changeFeatured(saleId, { kind: "add", lotId });
+    if (changed.isErr()) return err(changed.error);
+    return ok({
+      featuredLotIds: changed.value,
+      rank: changed.value.indexOf(lotId) + 1,
+    });
+  }
+
+  /** Stops featuring one lot. A lot that is not featured stays as it is. */
+  async unfeatureLot(
+    saleId: string,
+    lotId: string,
+  ): Promise<Result<{ featuredLotIds: string[] }, SaleCoverError>> {
+    const changed = await this.changeFeatured(saleId, { kind: "remove", lotId });
+    if (changed.isErr()) return err(changed.error);
+    return ok({ featuredLotIds: changed.value });
+  }
+
+  /** A one-lot change, read again and retried once when the list moved underneath it. */
+  private async changeFeatured(
+    saleId: string,
+    change: Extract<FeaturedLotsChange, { kind: "add" | "remove" }>,
+  ): Promise<Result<string[], SaleCoverError>> {
+    const first = await this.writeFeatured(saleId, change, undefined);
+    if (first.isOk() || first.error.code !== "featured_lots_changed") return first;
+    return this.writeFeatured(saleId, change, undefined);
+  }
+
+  /**
+   * One compare-and-set write of the featured list: the change is worked out from the stored
+   * list, and stored only if that list is still the one it was worked out from.
+   */
+  private async writeFeatured(
+    saleId: string,
+    change: FeaturedLotsChange,
+    expected: readonly string[] | undefined,
+  ): Promise<Result<string[], SaleCoverError>> {
+    const home = await this.deps.covers.getHome(saleId);
+    if (!home) return err(notFound());
+    const stored = home.featuredLotIds;
+    if (expected !== undefined && !sameList(expected, stored)) return err(changedElsewhere());
+
+    const lotIds =
+      change.kind === "remove" ? new Set<string>() : await this.deps.covers.listLotIds(saleId);
+    const outcome = featuredLotsChange(stored, change, lotIds);
+    if (!outcome.ok) return err(refusedFeatured(outcome.refusal, change.kind));
+
+    const written = await this.deps.covers.setFeaturedLots(saleId, outcome.lotIds, stored);
+    return written ? ok(outcome.lotIds) : err(changedElsewhere());
   }
 
   /** The sales that lead the home page, first place first. An empty list unpins everything. */
@@ -331,10 +394,33 @@ function describeIssues(name: SaleCoverSlotName, issues: CoverSlotIssue[]): stri
     .join(" ");
 }
 
-function featuredMessage(code: "too_many" | "duplicate" | "not_in_sale", max: number): string {
-  if (code === "too_many") return `Feature at most ${max} lots.`;
-  if (code === "duplicate") return "A lot can be featured only once.";
+function changedElsewhere(): SaleCoverError {
+  return {
+    status: 409,
+    code: "featured_lots_changed",
+    message: "The featured lots changed while you were saving. Try again.",
+  };
+}
+
+function sameList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
+function featuredMessage(refusal: FeaturedLotsRefusal): string {
+  if (refusal.code === "too_many") return FEATURED_LOTS_FULL;
+  if (refusal.code === "duplicate") return "A lot can be featured only once.";
   return "Featured lots must belong to this sale.";
+}
+
+/** A lot added on its own that is not in the sale is a lot error; every other refusal is a list error. */
+function refusedFeatured(
+  refusal: FeaturedLotsRefusal,
+  kind: FeaturedLotsChange["kind"],
+): SaleCoverError {
+  if (kind === "add" && refusal.code === "not_in_sale") {
+    return { status: 422, code: "lot_not_in_sale", message: "Choose a lot from this sale." };
+  }
+  return { status: 422, code: "featured_lots_invalid", message: featuredMessage(refusal) };
 }
 
 function pinsMessage(code: "too_many" | "duplicate" | "not_pinnable", max: number): string {

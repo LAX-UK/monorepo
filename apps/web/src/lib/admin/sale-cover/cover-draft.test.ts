@@ -242,7 +242,13 @@ describe("planCoverSave", () => {
     expect(planCoverSave(view, initial, draft).home).toEqual({
       subtitle: "A line of fact",
       featuredLotIds: [LOT_A],
+      expectedFeaturedLotIds: [],
     });
+    const subtitleOnly = planCoverSave(view, initial, {
+      ...initial,
+      home: { ...initial.home, subtitle: "Only this" },
+    });
+    expect(subtitleOnly.home).toEqual({ subtitle: "Only this" });
     const cleared = planCoverSave(
       view,
       { ...initial, home: { ...initial.home, subtitle: "x" } },

@@ -416,7 +416,10 @@ describe("SaleCoverTab", () => {
       expect(rows[0]).toHaveTextContent("Lot 2");
       fireEvent.click(saveButton());
       await waitFor(() => expect(save).toHaveBeenCalled());
-      expect(save.mock.calls[0]?.[1].home).toEqual({ featuredLotIds: [LOTS[1]?.id, LOTS[0]?.id] });
+      expect(save.mock.calls[0]?.[1].home).toEqual({
+        featuredLotIds: [LOTS[1]?.id, LOTS[0]?.id],
+        expectedFeaturedLotIds: [LOTS[0]?.id, LOTS[1]?.id],
+      });
     });
 
     it("removes a lot from the list", () => {
@@ -442,6 +445,41 @@ describe("SaleCoverTab", () => {
       render_({ view: coverView({ home: { ...view.home, featuredLotIds: many } }) });
       expect(screen.getByText("12 of 12")).toBeInTheDocument();
       expect(screen.getByRole("combobox", { name: "Add a lot" })).toBeDisabled();
+    });
+  });
+
+  describe("featured lots changed elsewhere", () => {
+    const view = coverView({
+      home: {
+        subtitle: null,
+        featuredLotIds: [LOTS[0]?.id as string, LOTS[1]?.id as string],
+        consignmentDeadline: null,
+        homePinOrder: null,
+      },
+    });
+
+    it("shows a calm notice instead of an error, and reloads the list but keeps other changes", async () => {
+      save.mockResolvedValue({
+        ok: false,
+        error: "The home settings were not saved: changed",
+        errorCode: "featured_lots_changed",
+      });
+      render_({ view });
+      fireEvent.change(screen.getByRole("textbox", { name: /Subtitle/ }), {
+        target: { value: "A line of fact" },
+      });
+      fireEvent.click(screen.getAllByRole("button", { name: /Remove/ })[0] as HTMLElement);
+      expect(screen.getByText("1 of 12")).toBeInTheDocument();
+      fireEvent.click(saveButton());
+
+      await screen.findByText(/changed elsewhere since you opened this page/);
+      expect(screen.queryByText("Your changes were not saved")).not.toBeInTheDocument();
+      expect(guard()).toBe("true");
+
+      fireEvent.click(screen.getByRole("button", { name: "Reload featured lots" }));
+      expect(screen.getByText("2 of 12")).toBeInTheDocument();
+      expect(screen.queryByText(/changed elsewhere since you opened this page/)).toBeNull();
+      expect(screen.getByRole("textbox", { name: /Subtitle/ })).toHaveValue("A line of fact");
     });
   });
 
