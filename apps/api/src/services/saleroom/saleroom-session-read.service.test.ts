@@ -6,7 +6,6 @@ import { SaleroomSessionReadService } from "./saleroom-session-read.service.js";
 function createReadService(
   overrides: {
     session?: Awaited<ReturnType<ISaleroomSessionRepository["findBySaleId"]>> | null;
-    sale?: { id: string; status: string; deliveryMode: string } | null;
     lots?: Array<{
       id: string;
       lotNumber: number;
@@ -16,15 +15,6 @@ function createReadService(
   } = {},
 ) {
   const ctx = {
-    saleRepo: {
-      findById: vi
-        .fn()
-        .mockResolvedValue(
-          overrides.sale === undefined
-            ? { id: "sale-1", status: "active", deliveryMode: "hybrid" }
-            : overrides.sale,
-        ),
-    },
     sessionRepo: {
       findBySaleId: vi.fn().mockResolvedValue(overrides.session ?? null),
     },
@@ -59,30 +49,6 @@ describe("SaleroomSessionReadService.getPublicSessionStatus", () => {
       nextLotId: "lot-2",
       currentLot: { id: "lot-1", lotNumber: 1, title: "Lot 1" },
     });
-  });
-
-  it.each(["live", "paused"] as const)(
-    "reports no room for a %s session left on a sale that is not active",
-    async (status) => {
-      const { service } = createReadService({
-        session: { id: "session-1", saleId: "sale-1", status, currentLotId: "lot-1" } as never,
-        sale: { id: "sale-1", status: "scheduled", deliveryMode: "hybrid" },
-        lots: [{ id: "lot-1", lotNumber: 1, title: "Lot 1", status: "active" }],
-      });
-
-      expect(await service.getPublicSessionStatus("sale-1")).toEqual({
-        status: "none",
-        currentLotId: null,
-      });
-    },
-  );
-
-  it("keeps a paused session on an active room sale", async () => {
-    const { service } = createReadService({
-      session: { id: "session-1", saleId: "sale-1", status: "paused", currentLotId: null } as never,
-    });
-    const status = await service.getPublicSessionStatus("sale-1");
-    expect(status.status).toBe("paused");
   });
 
   it("omits nextLotId when session is not live or paused", async () => {

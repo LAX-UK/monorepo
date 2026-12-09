@@ -6,7 +6,6 @@ import type {
   SaleroomSessionSnapshot,
   SaleroomSessionStatusRow,
 } from "../interfaces/saleroom-service.js";
-import { canRunInTheRoom } from "../sale-room-session-tag.js";
 import { nextAdvanceableLotId } from "./next-advanceable-lot-id.js";
 import type { SaleroomSessionContext } from "./saleroom-session-context.js";
 
@@ -22,19 +21,15 @@ export class SaleroomSessionReadService implements ISaleroomSessionReadService {
       return { status: "none", currentLotId: null };
     }
 
-    const running = session.status === "live" || session.status === "paused";
-    // A room only runs while its sale can host one; a session left over from before is not shown.
-    if (running && !(await this.saleCanHostRoom(saleId))) {
-      return { status: "none", currentLotId: null };
-    }
-
     const currentLotId = session.currentLotId ?? null;
     const base: PublicSaleroomSessionStatus = {
       status: session.status,
       currentLotId,
     };
 
-    if (!running) return base;
+    if (session.status !== "live" && session.status !== "paused") {
+      return base;
+    }
 
     const lots = await this.ctx.lotRepo.findRunOrderRefsBySaleId(saleId);
     const onBlock = currentLotId ? lots.find((lot) => lot.id === currentLotId) : undefined;
@@ -45,11 +40,6 @@ export class SaleroomSessionReadService implements ISaleroomSessionReadService {
         ? { id: onBlock.id, lotNumber: onBlock.lotNumber ?? null, title: onBlock.title }
         : null,
     };
-  }
-
-  private async saleCanHostRoom(saleId: string): Promise<boolean> {
-    const sale = await this.ctx.saleRepo.findById(saleId);
-    return sale != null && canRunInTheRoom(sale);
   }
 
   async getSessionStatuses(saleIds: readonly string[]): Promise<SaleroomSessionStatusRow[]> {
