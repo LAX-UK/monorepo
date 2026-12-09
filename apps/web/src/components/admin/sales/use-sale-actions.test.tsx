@@ -136,6 +136,37 @@ describe("useSaleActions", () => {
     expect(screen.getByRole("button", { name: "End onsite sale…" })).toBeInTheDocument();
   });
 
+  describe("ending a sale", () => {
+    const room: SaleActionTarget = { ...sale, saleroom: true };
+
+    function openEndDialog(target: SaleActionTarget) {
+      render(<Harness target={target} />);
+      fireEvent.click(screen.getByRole("button", { name: "End onsite sale…" }));
+    }
+
+    it("says how many lots will close as no sale", () => {
+      openEndDialog({ ...room, lotsNotOffered: 12 });
+      expect(
+        screen.getByText(/12 lots have not been offered yet\. They will close as no sale\./),
+      ).toBeInTheDocument();
+    });
+
+    it("words a single lot in the singular", () => {
+      openEndDialog({ ...room, lotsNotOffered: 1 });
+      expect(
+        screen.getByText(/1 lot has not been offered yet\. It will close as no sale\./),
+      ).toBeInTheDocument();
+    });
+
+    it("leaves the line out when no lot is waiting or the count is not known", () => {
+      openEndDialog({ ...room, lotsNotOffered: 0 });
+      expect(screen.queryByText(/not been offered yet/)).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/The saleroom closes and every lot still open ends now/),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe("publishing", () => {
     const draft: SaleActionTarget = { ...sale, status: "draft" };
 

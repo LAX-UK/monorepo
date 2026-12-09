@@ -15,7 +15,7 @@ type Props = {
  * screen of at least 1024px; below that the console says so and shows the room read-only, so a
  * phone can follow a sale but never half-runs one.
  */
-export function ClerkConsoleLayout({ slots }: Props) {
+export function ClerkConsoleLayout({ slots, phaseLayout }: Props) {
   return (
     <div className="flex flex-col gap-6">
       {slots.alerts}
@@ -31,10 +31,14 @@ export function ClerkConsoleLayout({ slots }: Props) {
       <div className="hidden flex-col gap-6 lg:flex">
         {slots.sessionToolbar}
 
-        <div className="grid grid-cols-2 items-start gap-6">
-          {slots.onBlock}
-          {slots.runway}
-        </div>
+        {phaseLayout.readOnly ? (
+          slots.runway
+        ) : (
+          <div className="grid grid-cols-2 items-start gap-6">
+            {slots.onBlock}
+            {slots.runway}
+          </div>
+        )}
 
         {slots.tools}
       </div>

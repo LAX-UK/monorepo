@@ -82,7 +82,13 @@ export function useClerkConsoleModel(input: Input): ClerkConsoleModel {
     (sessionStatus === "live" || sessionStatus === "paused") &&
     nextLot == null &&
     currentLotId == null;
-  const livePhase = deriveClerkLivePhase(sessionStatus, progress, currentLotId, allLotsDone);
+  const livePhase = deriveClerkLivePhase(
+    sessionStatus,
+    progress,
+    currentLotId,
+    allLotsDone,
+    saleStatus === "ended",
+  );
   const phaseLayout = CLERK_PHASE_LAYOUT[livePhase];
   const canHammer = sessionLive && currentLotId != null;
 

@@ -36,7 +36,17 @@ export function buildClerkConsoleAlertDefinitions(ctx: ClerkAlertContext): Clerk
     });
   }
 
-  if (ctx.paddleRosterEmpty) {
+  if (ctx.livePhase === "ended") {
+    alerts.push({
+      key: "sale-ended",
+      title: "Sale ended",
+      body: "The saleroom is closed and every lot has ended. This page is now a record of the sale.",
+      variant: "default",
+      priority: 5,
+    });
+  }
+
+  if (ctx.paddleRosterEmpty && ctx.livePhase !== "ended") {
     alerts.push({
       key: "paddles",
       title: "Check in bidders before going live",

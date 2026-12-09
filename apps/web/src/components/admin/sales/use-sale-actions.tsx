@@ -34,7 +34,21 @@ export type SaleActionTarget = {
   atgRefusal: string | null;
   /** Why publishing is blocked (setup not finished), when it is. */
   publishBlockedReason?: string | null;
+  /**
+   * Lots that have not been offered yet (still scheduled), when the surface already knows them.
+   * The End sale box says how many will close as no sale; a list row does not know, so it
+   * leaves the line out.
+   */
+  lotsNotOffered?: number;
 };
+
+/** The End sale box's line about lots never put on the block; empty when there are none. */
+export function lotsNotOfferedNote(count: number | undefined): string {
+  if (!count || count < 1) return "";
+  return count === 1
+    ? "1 lot has not been offered yet. It will close as no sale. "
+    : `${formatStaffNumber(count)} lots have not been offered yet. They will close as no sale. `;
+}
 
 /** Codes the API gives when a sale's lots changed under a publish, or a lot opened before an unpublish. */
 const SALE_LOTS_CHANGED_CODE = "sale_lots_changed";
@@ -117,8 +131,7 @@ export function useSaleActions(
     (sale: SaleActionTarget) =>
       ask({
         title: `End ${sale.title}?`,
-        description:
-          "The saleroom closes and every lot still open ends now. Results go to buyers and sellers. This cannot be undone.",
+        description: `${lotsNotOfferedNote(sale.lotsNotOffered)}The saleroom closes and every lot still open ends now. Results go to buyers and sellers. This cannot be undone.`,
         confirmLabel: "End sale",
         tone: "danger",
         reason: {

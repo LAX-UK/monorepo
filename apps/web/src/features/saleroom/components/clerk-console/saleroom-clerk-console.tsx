@@ -95,6 +95,9 @@ function ClerkConsoleInner({
   // changed, and the banner no longer holds.
   const initialSessionStatus = useRef(sessionStatusOf(session)).current;
   const roomMoved = liveFeed.length > 0 || sessionStatusOf(session) !== initialSessionStatus;
+  // The room is closed while this page is open (the sale was ended elsewhere): the props still
+  // carry the sale's status from the render, so read the page again to show the sale as ended.
+  const roomClosedHere = sessionStatusOf(session) === "ended" && initialSessionStatus !== "ended";
   const {
     lots: syncedLots,
     hammeredLotIds,
@@ -151,6 +154,10 @@ function ClerkConsoleInner({
       current = false;
     };
   }, [applyLotSnapshot, currentLotId, saleId]);
+
+  useEffect(() => {
+    if (roomClosedHere) router.refresh();
+  }, [roomClosedHere, router]);
 
   useEffect(() => {
     if (!actionError) return;
@@ -266,7 +273,9 @@ function ClerkConsoleInner({
               )}
             />
           ),
-          tools: (
+          tools: model.phaseLayout.readOnly ? (
+            <SaleroomActivityLog entries={model.session.activityLog} panelVariant="bordered" />
+          ) : (
             <ClerkSecondaryToolsRail
               phase={model.session.livePhase}
               phaseLayout={model.phaseLayout}

@@ -30,6 +30,14 @@ describe("ClerkSessionToolbar", () => {
     refresh.mockReset();
   });
 
+  it("offers no controls once the sale has ended", () => {
+    const { container } = render(
+      <ClerkSessionToolbar saleId="sale-1" livePhase="ended" sessionStatus="ended" />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("asks before closing the session, and does nothing if the clerk keeps it open", () => {
     render(<ClerkSessionToolbar saleId="sale-1" livePhase="selling" sessionStatus="live" />);
 

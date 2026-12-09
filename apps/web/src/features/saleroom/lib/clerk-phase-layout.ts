@@ -8,6 +8,7 @@ export const CLERK_PHASE_LAYOUT: Record<ClerkLivePhase, ClerkPhaseLayoutConfig> 
     defaultToolsTab: "display",
     reserveDockSpace: false,
     stickySessionToolbar: false,
+    readOnly: false,
   },
   betweenLots: {
     sessionBarMode: "live",
@@ -15,6 +16,7 @@ export const CLERK_PHASE_LAYOUT: Record<ClerkLivePhase, ClerkPhaseLayoutConfig> 
     defaultToolsTab: "display",
     reserveDockSpace: true,
     stickySessionToolbar: true,
+    readOnly: false,
   },
   selling: {
     sessionBarMode: "live",
@@ -22,6 +24,7 @@ export const CLERK_PHASE_LAYOUT: Record<ClerkLivePhase, ClerkPhaseLayoutConfig> 
     defaultToolsTab: "display",
     reserveDockSpace: true,
     stickySessionToolbar: true,
+    readOnly: false,
   },
   paused: {
     sessionBarMode: "live",
@@ -29,6 +32,15 @@ export const CLERK_PHASE_LAYOUT: Record<ClerkLivePhase, ClerkPhaseLayoutConfig> 
     defaultToolsTab: "display",
     reserveDockSpace: true,
     stickySessionToolbar: true,
+    readOnly: false,
+  },
+  ended: {
+    sessionBarMode: "full",
+    toolsPresentation: "expanded",
+    defaultToolsTab: "activity",
+    reserveDockSpace: false,
+    stickySessionToolbar: false,
+    readOnly: true,
   },
   concluded: {
     sessionBarMode: "live",
@@ -36,6 +48,7 @@ export const CLERK_PHASE_LAYOUT: Record<ClerkLivePhase, ClerkPhaseLayoutConfig> 
     defaultToolsTab: "display",
     reserveDockSpace: true,
     stickySessionToolbar: true,
+    readOnly: false,
   },
 };
 

@@ -174,6 +174,7 @@ export function SaleDetailShell({
     title: sale.title,
     status: sale.status,
     saleroom: isSaleroom,
+    lotsNotOffered: lots.filter((lot) => lot.status === "scheduled").length,
     canDelete: bundle.deleteEligibility?.canDelete === true,
     atgRefusal: atg?.refusal ?? null,
     publishBlockedReason: connectRequired
