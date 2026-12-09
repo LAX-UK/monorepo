@@ -159,15 +159,6 @@ export function ArtistBrowseCard({
                     </StatusBadge>
                   ) : null}
                 </div>
-                <div className="pointer-events-auto absolute bottom-3 right-3 z-10">
-                  <ArtistWatchHeart
-                    artistId={artist.id}
-                    artistName={artist.displayName}
-                    initialWatching={watchSet.has(artist.id)}
-                    isAuthenticated={isAuthenticated}
-                    loginNextPath={href}
-                  />
-                </div>
               </div>
               <div className="space-y-2 p-5">
                 <h2 className="font-headline text-xl font-semibold leading-tight text-on-surface group-hover:text-link">
@@ -190,15 +181,27 @@ export function ArtistBrowseCard({
                 artistName={artist.displayName}
                 className="text-xs"
               />
-              <Link
-                href={href}
-                className={cn(
-                  "rounded-sm font-label text-xs text-on-surface-variant hover:text-link hover:underline",
-                  FOCUS_RING,
-                )}
-              >
-                View profile
-              </Link>
+              <div className="flex items-center gap-1">
+                <Link
+                  href={href}
+                  className={cn(
+                    "rounded-sm font-label text-xs text-on-surface-variant hover:text-link hover:underline",
+                    FOCUS_RING,
+                  )}
+                >
+                  View profile
+                </Link>
+                <span className="-my-3 -mr-3 flex">
+                  <ArtistWatchHeart
+                    artistId={artist.id}
+                    artistName={artist.displayName}
+                    initialWatching={watchSet.has(artist.id)}
+                    isAuthenticated={isAuthenticated}
+                    loginNextPath={href}
+                    appearance="quiet"
+                  />
+                </span>
+              </div>
             </div>
           </li>
         );

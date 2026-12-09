@@ -31,8 +31,14 @@ export type MarketingArtistCardProps = {
   badges?: ReactNode;
   /** Icon control over the bottom-right of the portrait, e.g. a watch heart. */
   overlayAction?: ReactNode;
-  /** Control beside the name, e.g. a Follow button. */
+  /** Control beside the name, e.g. a Follow button or a follow heart (kept off the picture). */
   action?: ReactNode;
+  /**
+   * `stack` (default): a wide action such as a Follow button drops under the name on phones.
+   * `inline`: a small icon action stays at the right end of the name line at every width, as the
+   * save heart does on the lot card's "Lot N" line.
+   */
+  actionPlacement?: "stack" | "inline";
   /** Smaller type and spacing for rails. */
   density?: "default" | "compact";
   className?: string;
@@ -73,6 +79,7 @@ export function MarketingArtistCard({
   badges,
   overlayAction,
   action,
+  actionPlacement = "stack",
   density = "default",
   className,
 }: MarketingArtistCardProps) {
@@ -123,7 +130,12 @@ export function MarketingArtistCard({
           textOnly ? "" : compact ? "pt-2" : "pt-3 md:pt-4",
         )}
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <div
+          className={cn(
+            "flex items-start justify-between",
+            actionPlacement === "inline" ? "gap-3" : "flex-col gap-2 sm:flex-row sm:gap-3",
+          )}
+        >
           <div className="flex min-w-0 flex-col gap-0.5">
             <Name
               className={cn(

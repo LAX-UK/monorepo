@@ -126,4 +126,25 @@ describe("ArtistDirectoryCard", () => {
       expect.stringContaining("/artist/jane-doe/artist-1"),
     );
   });
+
+  it("keeps the follow heart off the picture, at the end of the name line like the lot card", () => {
+    const { container } = render(
+      <ul>
+        <ArtistDirectoryCard
+          artist={{ ...baseArtist, portraitUrl: "https://example.test/p.jpg" }}
+          watching={false}
+          isAuthenticated={false}
+        />
+      </ul>,
+    );
+
+    const heart = screen.getByRole("button", { name: "Follow" });
+    const picture = container.querySelector("img")?.closest("[aria-hidden]");
+    expect(picture).not.toBeNull();
+    expect(picture?.parentElement?.contains(heart)).toBe(false);
+    const name = screen.getByRole("heading", { level: 2, name: "Jane Doe" });
+    const nameRow = heart.closest(".justify-between");
+    expect(nameRow?.contains(name)).toBe(true);
+    expect(nameRow).not.toHaveClass("flex-col");
+  });
 });

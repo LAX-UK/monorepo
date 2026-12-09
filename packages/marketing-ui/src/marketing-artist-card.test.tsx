@@ -38,4 +38,27 @@ describe("MarketingArtistCard card link", () => {
     renderCard();
     expect(screen.queryByRole("img")).toBeNull();
   });
+
+  it("stacks a wide action under the name on phones by default (lax.art Follow button)", () => {
+    renderCard();
+    const row = screen
+      .getByRole("button", { name: "Follow Mara Quill" })
+      .closest(".justify-between");
+    expect(row).toHaveClass("flex-col", "sm:flex-row");
+  });
+
+  it("keeps an inline action on the name line at every width (Bid follow heart)", () => {
+    render(
+      <MarketingArtistCard
+        href="/artist/mara-quill"
+        name="Mara Quill"
+        action={<button type="button">Follow Mara Quill</button>}
+        actionPlacement="inline"
+      />,
+    );
+    const row = screen
+      .getByRole("button", { name: "Follow Mara Quill" })
+      .closest(".justify-between");
+    expect(row).not.toHaveClass("flex-col");
+  });
 });
