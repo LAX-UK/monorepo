@@ -34,7 +34,7 @@ export function ProductMark({
 }: {
   product: StaffProduct;
   size?: ProductMarkSize;
-  className?: string;
+  className?: string | undefined;
 }) {
   const { mark, name } = MARK_SIZES[size];
   return (
