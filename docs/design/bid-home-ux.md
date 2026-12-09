@@ -103,7 +103,20 @@ With two or more live sales the cover leads with one, and "Also live" lists the 
 
 - **Which sales.** The live sales the cover does not show, soonest close first, at most two. Sales the cover shows (the lead and any pinned slide) are left out.
 - **Heading link.** With more live sales than the cover and the rows hold (four or more in all) the heading links to "All live sales (n)", the calendar's Live tab. With three or fewer there is no link.
-- **What a row shows,** in this order: the cover as a small 4:5 picture (76px wide on a phone, 120px from 768px), the neutral Live badge, the title (two lines at most; the row's one link, stretched over the row by `CardLink`), how the sale is held with its lot count (the words Coming up uses), the close line by the shared rule (`SaleCloseLine`, never reworded), the primary "View lots", and a second action by viewer and sale (the table above, `liveCardAction`). A sale with no cover is the text alone. No lots, bid totals, Quick look or heart.
+- **What a row shows,** in this order: the cover as a small 4:5 picture (76px wide on a phone, 120px from 768px), the neutral Live badge, the title (two lines at most; the row's one link, stretched over the row by `CardLink`), how the sale is held with its lot count (the words Coming up uses), the close line by the shared rule (`SaleCloseLine`, never reworded), the primary "View lots", and a second action by viewer and sale (the table below). A sale with no cover is the text alone. No lots, bid totals, Quick look or heart.
+- **Second action** (`liveCardAction`), first match wins:
+
+  | Viewer and sale | Second action |
+  |---|---|
+  | Staff | none |
+  | Sale run on ATG | "Bid on LAX Auctions" link |
+  | In-room-only sale | none |
+  | Registration declined | none |
+  | Registration pending | "Registration pending", a quiet line with a dot |
+  | Registration approved | "You’re registered", a quiet line with a dot |
+  | Anyone else | "Register to bid" text link to the sale page's register section |
+
+  The registration is read in the browser after the page renders (`useCoverViewer`), so the cached page is the same for everyone; until it is known the visitor's action shows.
 - **Sales run on ATG.** The close line and "Bid on LAX Auctions" come from the same helpers as the cover; the row uses no LAX Bid wording of its own.
 - **Layout.** Two rows sit side by side from 768px; one row takes the left half; on a phone they stack. Nothing scrolls sideways at 320px.
 - **Lots.** The rows hold no lots, so the lots a live sale's strip used to take stay in the pool for "Bid now". Each lot still appears once on the page.
