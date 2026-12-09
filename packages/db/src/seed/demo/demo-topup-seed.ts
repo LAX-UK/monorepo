@@ -370,6 +370,23 @@ async function writeArtists(db: Db, wanted: Set<string | null>) {
   if (rows.length > 0) await db.insert(schema.artistProfile).values(rows).onConflictDoNothing();
 }
 
+/**
+ * A room session only runs while its sale is active. When a re-seed sets a sale back to anything
+ * else, the session left over from an earlier run is ended the way closing the room ends it, so
+ * the sale does not keep showing a live room. Nothing is deleted; an ended session is untouched.
+ */
+async function endOpenRoomSessions(db: Db, saleId: string) {
+  await db
+    .update(schema.saleroomSession)
+    .set({ status: "ended", endedAt: new Date(), currentLotId: null, updatedAt: new Date() })
+    .where(
+      and(
+        eq(schema.saleroomSession.saleId, saleId),
+        inArray(schema.saleroomSession.status, ["pending", "live", "paused"]),
+      ),
+    );
+}
+
 export async function writeCatalogue(db: Db, catalogue: DemoCatalogue, base: Base) {
   const category = (slug: string) => base.categoryIdBySlug.get(slug) ?? null;
 
@@ -406,6 +423,7 @@ export async function writeCatalogue(db: Db, catalogue: DemoCatalogue, base: Bas
         ...dates,
       })
       .onConflictDoUpdate({ target: schema.sale.id, set: dates });
+    if (sale.status !== "active") await endOpenRoomSessions(db, sale.id);
     const categoryId = category(sale.categorySlug);
     if (categoryId) {
       const linked = await db
