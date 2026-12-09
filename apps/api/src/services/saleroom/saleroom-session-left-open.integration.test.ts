@@ -132,7 +132,7 @@ describe.skipIf(!HAS_DB)("a room session left open (integration)", () => {
       saleRepo: new DrizzleSaleRepository(db),
     } as unknown as SaleroomSessionContext);
 
-  it("skips the lots while the session is open, and ends them on the next tick once it is closed", async () => {
+  it("skips the lots while the session is open, and the room closes once they are done", async () => {
     const sessionId = await openSession(hoursAgo(23));
 
     await lifecycle.runTransitions(new Date());
@@ -142,7 +142,14 @@ describe.skipIf(!HAS_DB)("a room session left open (integration)", () => {
       idleHours: 23,
     });
 
-    // Close as the clerk does: the same service call as the button, which also records "closed".
+    // The clerk cannot close a room that still has lots to offer.
+    const refused = await controlService().closeSession({ saleId, actorUserId: sellerUserId });
+    expect(refused.isErr() && refused.error.status).toBe(409);
+    expect(await lotStatuses()).toEqual(["active", "active"]);
+
+    // Once every lot is done, Close works as the button does, and also records "closed".
+    await lifecycle.closeActiveLotsUnsold(saleId);
+    expect(await lotStatuses()).toEqual(["ended", "ended"]);
     const closed = await controlService().closeSession({ saleId, actorUserId: sellerUserId });
     expect(closed.isOk()).toBe(true);
     const events = await db
@@ -150,8 +157,6 @@ describe.skipIf(!HAS_DB)("a room session left open (integration)", () => {
       .from(saleroomEvent)
       .where(eq(saleroomEvent.sessionId, sessionId));
     expect(events.map((e) => e.kind)).toContain("closed");
-    await lifecycle.runTransitions(new Date());
-    expect(await lotStatuses()).toEqual(["ended", "ended"]);
     expect((await readService().getSessionWithRecentEvents(saleId)).leftOpen).toBeNull();
   });
 
