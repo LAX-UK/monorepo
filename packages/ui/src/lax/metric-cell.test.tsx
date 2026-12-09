@@ -33,10 +33,13 @@ describe("MetricCell with a long value", () => {
     expect(container.querySelector("dl")?.className).toContain("grid-cols-[minmax(0,1fr)_auto]");
   });
 });
-
 describe("MetricCell figure", () => {
   const figure = (container: HTMLElement) =>
     container.querySelector("dd span.font-semibold") as HTMLElement;
+  const steps = (container: HTMLElement) =>
+    figure(container)
+      .className.split(" ")
+      .filter((token) => /text-lax-\d/.test(token));
 
   it("sets the value in Montserrat semibold with tabular lining figures", () => {
     const { container } = render(
@@ -54,22 +57,40 @@ describe("MetricCell figure", () => {
     }
   });
 
-  it("keeps 20px for staff cells and steps down in a narrow cell", () => {
+  it("keeps staff cells at 20px and steps down in a narrow cell", () => {
     const { container } = render(<MetricCell item={{ id: "lots", label: "Lots", value: "12" }} />);
-    const className = figure(container).className;
-    expect(className).toContain("text-lax-16");
-    expect(className).toContain("@min-[10rem]:text-lax-20");
-    expect(className).not.toMatch(/(^| )@min-\[12rem\]:text-lax-24/);
+    const staff = steps(container).filter((token) => !token.startsWith("in-data"));
+    expect(staff).toEqual(["text-lax-16", "@min-[10.5rem]:text-lax-20"]);
   });
 
-  it("offers a 24px display step that steps down, so a long figure fits at 375px", () => {
+  it("offers a 24px display step from 12rem that still steps down below it", () => {
     const { container } = render(
       <MetricCell size="display" item={{ id: "hammer", label: "Hammer", value: "£261,900.00" }} />,
     );
-    const className = figure(container).className;
-    expect(className).toContain("@min-[12rem]:text-lax-24");
-    expect(className).toContain("@min-[10rem]:text-lax-20");
-    expect(className).toContain("text-lax-16");
+    const staff = steps(container).filter((token) => !token.startsWith("in-data"));
+    expect(staff).toEqual([
+      "text-lax-16",
+      "@min-[10.5rem]:text-lax-20",
+      "@min-[12rem]:text-lax-24",
+    ]);
+  });
+
+  it("gives client cells their own steps, allowing for 48px of padding", () => {
+    for (const size of ["default", "display"] as const) {
+      const { container, unmount } = render(
+        <MetricCell size={size} item={{ id: "lots", label: "Lots", value: "£11,000.00" }} />,
+      );
+      const client = steps(container)
+        .filter((token) => token.startsWith("in-data-[lax-density=client]"))
+        .map((token) => token.replace("in-data-[lax-density=client]:", ""));
+      expect(client).toEqual([
+        "@min-[10.5rem]:text-lax-16",
+        "@min-[11.5rem]:text-lax-20",
+        "@min-[13rem]:text-lax-24",
+        "@min-[14.75rem]:text-lax-28",
+      ]);
+      unmount();
+    }
   });
 
   it("keeps the empty-value sentence in the interface face", () => {
@@ -82,28 +103,58 @@ describe("MetricCell figure", () => {
   });
 });
 
-describe("MetricCell sparkline", () => {
-  it.each(["neutral", "positive", "attention", "critical"] as const)(
-    "draws the %s trend in ink, leaving tone to the chip, icon and bar",
-    (tone) => {
-      const { container } = render(
-        <MetricCell
-          item={{
-            id: tone,
-            label: tone,
-            value: "5",
-            tone,
-            trend,
-            comparison: { text: "4%", direction: "up", tone: "positive" },
-          }}
-        />,
-      );
-      const lines = container.querySelectorAll("svg.text-lax-fg");
-      expect(lines).toHaveLength(2);
-      for (const line of lines) {
-        expect(line.getAttribute("class")).not.toMatch(/success|warning|danger|muted/);
-      }
-      expect(container.querySelector("[data-metric-delta]")?.className).toContain("lax-success");
+describe("MetricCell tone", () => {
+  const cases = [
+    { tone: "neutral", chip: "lax-neutral", icon: "text-lax-muted", bar: null, word: null },
+    { tone: "positive", chip: "lax-success", icon: "text-lax-success-fg", bar: null, word: null },
+    {
+      tone: "attention",
+      chip: "lax-danger",
+      icon: "text-lax-warning-fg",
+      bar: "bg-lax-warning-dot",
+      word: "Needs attention",
     },
-  );
+    {
+      tone: "critical",
+      chip: "lax-neutral",
+      icon: "text-lax-danger-fg",
+      bar: "bg-lax-danger-dot",
+      word: "Critical",
+    },
+  ] as const;
+
+  it.each(cases)("shows $tone on the chip, icon and bar, with the trend in ink", (c) => {
+    const direction = c.chip === "lax-danger" ? "down" : "up";
+    const chipTone = {
+      "lax-neutral": "neutral",
+      "lax-success": "positive",
+      "lax-danger": "negative",
+    }[c.chip] as "neutral" | "positive" | "negative";
+    const { container } = render(
+      <MetricCell
+        item={{
+          id: c.tone,
+          label: c.tone,
+          value: "5",
+          tone: c.tone,
+          icon: <svg data-testid="icon" />,
+          trend,
+          comparison: { text: "4%", direction, tone: chipTone },
+        }}
+      />,
+    );
+    const lines = container.querySelectorAll("svg.text-lax-fg");
+    expect(lines).toHaveLength(2);
+    for (const line of lines) {
+      expect(line.getAttribute("class")).not.toMatch(/success|warning|danger|muted/);
+    }
+    expect(container.querySelector("[data-metric-delta]")?.className).toContain(c.chip);
+    expect(container.querySelector("dt span[aria-hidden]")?.className).toContain(c.icon);
+    const bar = container.querySelector("span.absolute.inset-x-0.top-0");
+    if (c.bar) expect(bar?.className).toContain(c.bar);
+    else expect(bar).toBeNull();
+    const spoken = container.querySelector("dt .sr-only");
+    if (c.word) expect(spoken).toHaveTextContent(c.word);
+    else expect(spoken).toBeNull();
+  });
 });

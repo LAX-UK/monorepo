@@ -43,14 +43,14 @@ export function HomeAtAGlance({ tiles }: { tiles: readonly DashboardTileView[] }
           >
             <MetricCell
               Link={Link}
-              // Phones: 16px padding and a 24/32 figure, so a full amount fits half the width.
+              // Phones: 16px padding, and the kit steps the figure down so a full amount fits half the width.
               className="min-h-28 w-full max-sm:[&>dl]:!px-4 max-sm:[&>dl]:!py-4 lg:min-h-32"
               item={{
                 id: tile.id,
                 label: tile.label,
                 value:
                   tile.figures.length > 0 ? (
-                    <span className="flex flex-col max-sm:text-lax-24">
+                    <span className="flex flex-col">
                       {tile.figures.map((figure) => (
                         <span key={figure}>{figure}</span>
                       ))}

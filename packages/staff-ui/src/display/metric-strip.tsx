@@ -103,7 +103,7 @@ export function MetricStrip({
                   count > 1 && count % 2 === 1 && index === count - 1 && "col-span-2 md:col-span-1",
                 )}
               >
-                <MetricCellSkeleton />
+                <MetricCellSkeleton size={figureSize} />
               </div>
             ))
           : shown.map((item, index) => (

@@ -190,7 +190,13 @@ export {
   SparklineSkeleton,
   metricChange,
 } from "@auction/ui/lax";
-export type { Metric, MetricCellItem, MetricComparison, MetricTone } from "@auction/ui/lax";
+export type {
+  Metric,
+  MetricCellItem,
+  MetricComparison,
+  MetricFigureSize,
+  MetricTone,
+} from "@auction/ui/lax";
 export { ProgressBar, type ProgressTone } from "./display/progress-bar.js";
 export type { AttentionStripItem } from "./display/attention-strip.js";
 

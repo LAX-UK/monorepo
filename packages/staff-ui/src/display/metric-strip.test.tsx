@@ -79,6 +79,27 @@ describe("MetricStrip", () => {
     expect(cells[2]?.querySelector("svg")).toBeNull();
   });
 
+  it("passes figureSize to its cells, so the Overview strip can use the 24px step", () => {
+    const items = [{ id: "a", label: "Lots", value: "7" }];
+    const { container, rerender } = render(
+      <MetricStrip label="Lots summary" period="All lots" items={items} figureSize="display" />,
+    );
+    expect(container.querySelector("dd span.font-semibold")?.className).toContain(
+      "@min-[12rem]:text-lax-24",
+    );
+    rerender(<MetricStrip label="Lots summary" period="All lots" items={items} />);
+    expect(container.querySelector("dd span.font-semibold")?.className).not.toMatch(
+      /(^| )@min-\[12rem\]:text-lax-24/,
+    );
+  });
+
+  it("holds the display size in the loading placeholders", () => {
+    const { container } = render(
+      <MetricStrip label="Summary" period="Last 7 days" items={[]} loading figureSize="display" />,
+    );
+    expect(container.querySelector("[data-metric-cell] .mb-2")).not.toBeNull();
+  });
+
   it("holds the strip's shape with placeholders while loading", () => {
     render(
       <MetricStrip label="Summary" period="Last 7 days" items={[]} loading placeholders={3} />,

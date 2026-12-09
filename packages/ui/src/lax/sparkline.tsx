@@ -35,8 +35,8 @@ export function sparklinePoints(
 
 /**
  * A small line chart of a recent series, for a metric cell: a 1.5px line, a soft fill under it and
- * the latest point marked, all in ink. A metric's tone is spoken by the change chip, the icon and the
- * top bar, never drawn here, so colour is never the only signal. Decorative; the cell states the
+ * the latest point marked, all in ink. A metric's tone is not drawn here: the cell shows it on the
+ * change chip, the icon and the top bar, and says it in words. Decorative; the cell states the
  * number and its change in words.
  * Renders nothing for fewer than two points, so a metric without history keeps its space.
  */
