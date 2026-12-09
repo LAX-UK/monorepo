@@ -43,12 +43,22 @@ export function useCoverDraft({ saleId, view, lots }: Args) {
   const storedFeatured = view.home.featuredLotIds;
   const draftFeatured = draft.home.featuredLotIds;
   useEffect(() => {
-    if (!sameFeaturedLots(storedFeatured, draftFeatured)) return;
+    if (!sameFeaturedLots(storedFeatured, draftFeatured)) {
+      // An untouched draft follows the stored list; an edited one is left for the save to check.
+      if (sameFeaturedLots(draftFeatured, featuredOrigin)) {
+        setDraft((current) => ({
+          ...current,
+          home: { ...current.home, featuredLotIds: storedFeatured },
+        }));
+        setFeaturedOrigin(storedFeatured);
+      }
+      return;
+    }
     setFeaturedOrigin((current) =>
       sameFeaturedLots(current, storedFeatured) ? current : storedFeatured,
     );
     setFeaturedChangedElsewhere(false);
-  }, [storedFeatured, draftFeatured]);
+  }, [storedFeatured, draftFeatured, featuredOrigin]);
 
   const plan = useMemo(() => {
     const origin = { ...baseline, home: { ...baseline.home, featuredLotIds: featuredOrigin } };

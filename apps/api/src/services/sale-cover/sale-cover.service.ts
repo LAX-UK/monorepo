@@ -266,6 +266,9 @@ export class SaleCoverService {
     const outcome = featuredLotsChange(stored, change, lotIds);
     if (!outcome.ok) return err(refusedFeatured(outcome.refusal, change.kind));
 
+    // Nothing to change (a lot already featured or already absent): no write, no timestamp bump.
+    if (sameList(outcome.lotIds, stored)) return ok(outcome.lotIds);
+
     const written = await this.deps.covers.setFeaturedLots(saleId, outcome.lotIds, stored);
     return written ? ok(outcome.lotIds) : err(changedElsewhere());
   }

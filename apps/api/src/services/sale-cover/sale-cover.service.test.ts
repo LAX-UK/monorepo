@@ -44,6 +44,15 @@ function setup(writesToLose: number) {
 }
 
 describe("featured lots under concurrent edits", () => {
+  it("writes nothing when a lot is already featured or already absent", async () => {
+    const { covers, service } = setup(0);
+    await service.featureLot(SALE, LOT_A);
+    covers.attempts = 0;
+    expect((await service.featureLot(SALE, LOT_A)).isOk()).toBe(true);
+    expect((await service.unfeatureLot(SALE, LOT_B)).isOk()).toBe(true);
+    expect(covers.attempts).toBe(0);
+  });
+
   it("reads the list again and retries once when a single-lot change loses the race", async () => {
     const { covers, service } = setup(1);
     const result = await service.featureLot(SALE, LOT_A);
@@ -53,7 +62,7 @@ describe("featured lots under concurrent edits", () => {
 
   it("refuses with 409 after the retry also loses", async () => {
     const { covers, service } = setup(2);
-    const result = await service.unfeatureLot(SALE, LOT_A);
+    const result = await service.featureLot(SALE, LOT_A);
     expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409, code: "featured_lots_changed" });
     expect(covers.attempts).toBe(2);
   });

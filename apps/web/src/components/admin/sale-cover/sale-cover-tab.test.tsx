@@ -483,6 +483,50 @@ describe("SaleCoverTab", () => {
     });
   });
 
+  describe("featured lots following the server", () => {
+    const [lotA, lotB] = [LOTS[0]?.id as string, LOTS[1]?.id as string];
+    const viewWith = (featuredLotIds: string[]) =>
+      coverView({
+        home: { subtitle: null, featuredLotIds, consignmentDeadline: null, homePinOrder: null },
+      });
+    const tab = (view: ReturnType<typeof coverView>) => (
+      <SaleCoverTab
+        saleId={SALE_ID}
+        saleTitle="Spring Evening Sale"
+        saleStatus="active"
+        view={view}
+        lots={LOTS}
+        canEdit
+      />
+    );
+
+    it("moves an untouched draft to the new stored list without marking it changed", () => {
+      const { rerender } = render(tab(viewWith([lotA])));
+      expect(screen.getByText("1 of 12")).toBeInTheDocument();
+      rerender(tab(viewWith([lotA, lotB])));
+      expect(screen.getByText("2 of 12")).toBeInTheDocument();
+      expect(guard()).toBe("false");
+    });
+
+    it("keeps an edited draft when the stored list changes, and clears the notice after Reload", async () => {
+      save.mockResolvedValue({
+        ok: false,
+        error: "changed",
+        errorCode: "featured_lots_changed",
+      });
+      const { rerender } = render(tab(viewWith([lotA, lotB])));
+      fireEvent.click(screen.getAllByRole("button", { name: /Remove/ })[0] as HTMLElement);
+      rerender(tab(viewWith([lotB, lotA])));
+      expect(screen.getByText("1 of 12")).toBeInTheDocument();
+      fireEvent.click(saveButton());
+      await screen.findByText(/changed elsewhere since you opened this page/);
+      fireEvent.click(screen.getByRole("button", { name: "Reload featured lots" }));
+      expect(screen.getByText("2 of 12")).toBeInTheDocument();
+      expect(screen.queryByText(/changed elsewhere since you opened this page/)).toBeNull();
+      expect(guard()).toBe("false");
+    });
+  });
+
   describe("errors and the unsaved guard", () => {
     it("keeps the changes and says what was refused when the save fails", async () => {
       save.mockResolvedValue({

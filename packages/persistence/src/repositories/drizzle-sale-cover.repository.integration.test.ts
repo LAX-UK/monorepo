@@ -84,6 +84,7 @@ describe.skipIf(!HAS_DB)("DrizzleSaleCoverRepository (integration)", () => {
         await tx.insert(lot).values([newLot(lotA, false), newLot(lotGone, true)]);
 
         const covers = new DrizzleSaleCoverRepository(tx as never);
+        const featuredOf = async (id: string) => (await covers.getHome(id))?.featuredLotIds ?? [];
 
         // Slots change one at a time and a new sale has none.
         expect(await covers.getState(saleA)).toMatchObject({
@@ -124,6 +125,24 @@ describe.skipIf(!HAS_DB)("DrizzleSaleCoverRepository (integration)", () => {
         expect(await covers.setFeaturedLots(saleA, [lotA], [])).toBe(true);
         expect((await covers.getHome(saleA))?.featuredLotIds).toEqual([lotA]);
         expect(await covers.setFeaturedLots(randomUUID(), [], [])).toBe(false);
+
+        // Two writers from the same list: exactly one wins.
+        const racers = await Promise.all([
+          covers.setFeaturedLots(saleA, [], [lotA]),
+          covers.setFeaturedLots(saleA, [lotA], [lotA]),
+        ]);
+        expect(racers.filter(Boolean)).toHaveLength(1);
+        await covers.setFeaturedLots(saleA, [lotA], await featuredOf(saleA));
+
+        // The database refuses a list of thirteen.
+        const thirteen = Array.from({ length: 13 }, () => randomUUID());
+        await expect(
+          tx.transaction(async (inner) => {
+            await new DrizzleSaleCoverRepository(inner as never).setFeaturedLots(saleA, thirteen, [
+              lotA,
+            ]);
+          }),
+        ).rejects.toThrow();
 
         // Lots in the sale, without the deleted one.
         expect([...(await covers.listLotIds(saleA))]).toEqual([lotA]);
