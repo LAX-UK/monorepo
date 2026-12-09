@@ -1,6 +1,6 @@
 import type { HangSale } from "@/lib/hang/home-hang";
+import { alsoLiveShows } from "@/lib/home-sections/also-live";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
-import { liveNowShows } from "@/lib/home-sections/live-now";
 import type { HomeStateResult } from "@auction/domain";
 import { allocateHomeLots } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
@@ -142,12 +142,13 @@ export function lotPoolSaleIds(state: {
 }
 
 /**
- * Whether the page draws the hang under the cover: not with a row of live cards. A hang that is
- * not drawn holds no lots back from the page.
+ * Whether the page draws the hang under the cover: not when "Also live" takes its place. A hang
+ * that is not drawn holds no lots back from the page.
  */
 export function hangIsDrawn(
   state: Pick<HomeStateResult, "state" | "liveSaleIds">,
   loaded: readonly HangSale[],
+  coverSaleIds: readonly string[],
 ): boolean {
-  return !liveNowShows(state, loaded);
+  return !alsoLiveShows(state, loaded, coverSaleIds);
 }

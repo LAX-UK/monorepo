@@ -9,6 +9,8 @@ export const HOME_SECTION_LIMITS = {
   lotPool: { max: 8, min: 4, row: 4, perDepartment: 3, sales: 4 },
   /** The past year's best prices: one row of four, or two, at most two from a department. */
   notableResults: { max: 8, min: 4, row: 4, perDepartment: 2 },
+  /** Compact rows for the live sales the cover does not show. */
+  alsoLive: { max: 2 },
   comingUp: { max: 4, min: 1 },
   departments: { max: 14, min: 3 },
   artists: { max: 4, min: 3 },
