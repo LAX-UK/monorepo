@@ -43,8 +43,6 @@ type Props = {
   surface?: OverlaySurface;
   /** `quiet` = the card heart beside the name (no chrome, accent fill when followed). */
   appearance?: "default" | "quiet";
-  /** Placement from the parent, e.g. offsets that let the tap area reach past a text line. */
-  className?: string;
   /** Adaptive tone slot when using overlay chrome (default bottomRight on portraits). */
   overlaySlot?: SlotName;
   /** Injectable API transport (defaults to cookie-authenticated browser fetch). */
@@ -63,7 +61,6 @@ export function ArtistWatchHeart({
   loginNextPath,
   surface = "auto",
   appearance = "default",
-  className,
   overlaySlot = "bottomRight",
   client = defaultArtistWatchlistClient,
   onWatchingChange,
@@ -138,7 +135,6 @@ export function ArtistWatchHeart({
             ? "text-product-accent hover:text-product-accent"
             : "ring-1 ring-error/35 text-error hover:text-error"),
         busy && "opacity-60",
-        className,
       )}
       {...(useOverlayChrome ? overlayToneProps(overlayTone) : {})}
     >

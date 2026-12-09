@@ -142,8 +142,9 @@ describe("ArtistDirectoryCard", () => {
     const picture = container.querySelector("img")?.closest("[aria-hidden]");
     expect(picture).not.toBeNull();
     expect(picture?.parentElement?.contains(heart)).toBe(false);
-    const nameRow = screen.getByRole("heading", { level: 2, name: "Jane Doe" }).parentElement
-      ?.parentElement;
-    expect(nameRow?.contains(heart)).toBe(true);
+    const name = screen.getByRole("heading", { level: 2, name: "Jane Doe" });
+    const nameRow = heart.closest(".justify-between");
+    expect(nameRow?.contains(name)).toBe(true);
+    expect(nameRow).not.toHaveClass("flex-col");
   });
 });

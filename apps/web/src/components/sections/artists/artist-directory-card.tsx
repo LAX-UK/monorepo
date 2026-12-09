@@ -44,17 +44,19 @@ export function ArtistDirectoryCard({
       : null;
   const portraitSrc = artist.portraitUrl ?? artist.heroImageUrl;
 
+  // The flex wrapper's negative margins centre the 44px tap area on the name's first line
+  // (20px compact, 24px, 28px from md) without growing the row, as `.lot-card-save` does.
   const heart = (
-    <ArtistWatchHeart
-      artistId={artist.id}
-      artistName={artist.displayName}
-      initialWatching={watching}
-      isAuthenticated={isAuthenticated}
-      loginNextPath={href}
-      appearance="quiet"
-      // Centres the 44px tap area on the name's first line (20px compact, 24px, 28px from md).
-      className={isCompact ? "-my-3 -mr-3" : "-my-2.5 -mr-3 md:-my-2"}
-    />
+    <span className={cn("flex", isCompact ? "-my-3 -mr-3" : "-my-2.5 -mr-3 md:-my-2")}>
+      <ArtistWatchHeart
+        artistId={artist.id}
+        artistName={artist.displayName}
+        initialWatching={watching}
+        isAuthenticated={isAuthenticated}
+        loginNextPath={href}
+        appearance="quiet"
+      />
+    </span>
   );
 
   return (
@@ -111,6 +113,7 @@ export function ArtistDirectoryCard({
           ) : null
         }
         action={heart}
+        actionPlacement="inline"
       />
     </li>
   );

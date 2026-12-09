@@ -191,15 +191,16 @@ export function ArtistBrowseCard({
                 >
                   View profile
                 </Link>
-                <ArtistWatchHeart
-                  artistId={artist.id}
-                  artistName={artist.displayName}
-                  initialWatching={watchSet.has(artist.id)}
-                  isAuthenticated={isAuthenticated}
-                  loginNextPath={href}
-                  appearance="quiet"
-                  className="-my-3 -mr-3"
-                />
+                <span className="-my-3 -mr-3 flex">
+                  <ArtistWatchHeart
+                    artistId={artist.id}
+                    artistName={artist.displayName}
+                    initialWatching={watchSet.has(artist.id)}
+                    isAuthenticated={isAuthenticated}
+                    loginNextPath={href}
+                    appearance="quiet"
+                  />
+                </span>
               </div>
             </div>
           </li>
