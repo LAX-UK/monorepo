@@ -3,11 +3,18 @@ import {
   MetricCell,
   type MetricCellItem,
   MetricCellSkeleton,
+  type MetricFigureSize,
 } from "@auction/ui/lax";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
 
-export type { Metric, MetricCellItem, MetricComparison, MetricTone } from "@auction/ui/lax";
+export type {
+  Metric,
+  MetricCellItem,
+  MetricComparison,
+  MetricFigureSize,
+  MetricTone,
+} from "@auction/ui/lax";
 
 /** The most metrics a strip shows; more than this is a report, not a summary. */
 export const METRIC_STRIP_MAX = 4;
@@ -31,7 +38,8 @@ export function metricCellDividers(index: number) {
 /**
  * A list's summary: up to four numbers in one bordered row. Each cell has a label (with an
  * optional icon), the value in tabular figures and, when the data exists, the change as a chip
- * and the recent trend as a small line, coloured by the metric's tone. A hint under the value
+ * and the recent trend as a small line in ink (the tone shows on the chip, the icon and a top bar).
+ * A hint under the value
  * carries a short qualifier ("4 on ATG"). The period the numbers
  * cover is stated in a caption above the row.
  */
@@ -42,6 +50,7 @@ export function MetricStrip({
   action,
   loading = false,
   placeholders,
+  figureSize = "default",
   Link,
   className,
 }: {
@@ -58,6 +67,8 @@ export function MetricStrip({
   placeholders?: number;
   /** Needed when metrics carry an `href`. */
   Link?: LinkComponent;
+  /** `display` (24px) is for the Overview strip only; every other strip keeps the default. */
+  figureSize?: MetricFigureSize;
   className?: string;
 }) {
   const shown = items.slice(0, METRIC_STRIP_MAX);
@@ -100,6 +111,7 @@ export function MetricStrip({
                 key={item.id}
                 item={item}
                 Link={Link}
+                size={figureSize}
                 className={cn(
                   metricCellDividers(index),
                   // An odd last cell on phones takes the whole row rather than leaving a hole.

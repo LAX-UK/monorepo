@@ -1270,7 +1270,7 @@ on `:focus-visible` only.**
 | **13/20** | Default UI text: tables, menus, nav |
 | 14/20 | Form values, panel body, section titles |
 | 16/24 | Panel and dialog titles (Outfit, semibold) |
-| 20/28 | Page titles (Montserrat, the only Montserrat in the tools) |
+| 20/28 | Page titles and headline figures in metric cells (Montserrat, the only Montserrat in the tools) |
 
 - **Rule:**
   - Weights are 400, 500 and 600 only.
@@ -1493,6 +1493,8 @@ badge text.**
     period ("vs last 7 days").
   - A tile may carry a compact sparkline of real recent data (one value a day), with its window
     stated in the strip's period line. No other charts on operational pages.
+  - The sparkline is drawn in ink. Tone shows on the change chip, the icon and the top bar, never as
+    the line's colour.
   - Tiles link to the list behind the number.
   - Finance pages may show more tiles. Fulfilment does not need any.
 - **Why:** tiles without a decision attached are decoration and slow the page.
