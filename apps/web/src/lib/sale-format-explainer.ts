@@ -1,3 +1,5 @@
+import { atgPublicSale, isAtgReadOnlyCatalogSale } from "@/lib/catalog/atg-catalog-display";
+import { ATG_FORMAT_HELP } from "@/lib/catalog/atg-public-copy";
 import {
   type ParticipationStepKey,
   getOnlineCloseStepDescription,
@@ -6,8 +8,13 @@ import {
 import type { Sale, SaleDeliveryMode } from "@auction/types";
 import { isSaleroomDeliveryMode, isSaleroomGatedForOnlineBids } from "@auction/validators";
 
+/** Where a sale is bid on: LAX's own bidding, or the partner platform that runs it. */
+export type SaleBiddingPlatform = "lax" | "atg";
+
 export type SaleFormatExplainerContext = {
   deliveryMode: SaleDeliveryMode;
+  /** Omitted means LAX's own bidding. */
+  platform?: SaleBiddingPlatform;
   saleEndTime?: Date | string | null;
   streamUrl?: string | null;
   allowOnlineBidsBeforeGoLive?: boolean;
@@ -37,6 +44,16 @@ const STREAM_AVAILABLE =
 
 const STREAM_UNAVAILABLE =
   "A live stream is not listed for this sale. Check back closer to the session or contact the saleroom.";
+
+/** A sale run on the partner platform: the format stays online, the wording comes from the ATG copy. */
+const ATG_EXPLAINER: Omit<SaleFormatExplainerViewModel, "mode"> = {
+  title: "Online auction",
+  tagline: ATG_FORMAT_HELP.tagline,
+  description: ATG_FORMAT_HELP.description,
+  steps: ATG_FORMAT_HELP.steps.map((step) => ({ ...step })),
+  footnotes: [],
+  iconName: "Laptop",
+};
 
 function hasStreamUrl(streamUrl: string | null | undefined): boolean {
   return typeof streamUrl === "string" && streamUrl.trim().length > 0;
@@ -94,6 +111,10 @@ function shouldIncludeStep(
 export function resolveSaleFormatExplainer(
   ctx: SaleFormatExplainerContext,
 ): SaleFormatExplainerViewModel {
+  if (ctx.platform === "atg") {
+    return { mode: "online", ...ATG_EXPLAINER };
+  }
+
   const base = getSaleTypePresentation(ctx.deliveryMode);
   const resolvedDescription =
     ctx.deliveryMode === "hybrid" ? resolveHybridDescription(ctx) : base.description;
@@ -131,14 +152,26 @@ export function saleFormatExplainerAriaLabel(mode: SaleDeliveryMode): string {
   return `About this ${label} auction format`;
 }
 
-/** Build explainer context from a sale record. */
+/** Build explainer context from a sale record. A sale run on the partner platform reads as online. */
 export function saleFormatExplainerContextFromSale(
-  sale: Pick<Sale, "deliveryMode" | "endTime" | "streamUrl" | "allowOnlineBidsBeforeGoLive">,
+  sale: Pick<
+    Sale,
+    | "deliveryMode"
+    | "endTime"
+    | "streamUrl"
+    | "allowOnlineBidsBeforeGoLive"
+    | "status"
+    | "sellingPlatform"
+    | "atgAuctionState"
+    | "atgDistribution"
+  >,
 ): SaleFormatExplainerContext {
+  const publicSale = atgPublicSale(sale);
   return {
-    deliveryMode: sale.deliveryMode,
-    saleEndTime: sale.endTime,
-    streamUrl: sale.streamUrl,
-    allowOnlineBidsBeforeGoLive: sale.allowOnlineBidsBeforeGoLive,
+    deliveryMode: publicSale.deliveryMode,
+    platform: isAtgReadOnlyCatalogSale(publicSale) ? "atg" : "lax",
+    saleEndTime: publicSale.endTime,
+    streamUrl: publicSale.streamUrl,
+    allowOnlineBidsBeforeGoLive: publicSale.allowOnlineBidsBeforeGoLive,
   };
 }

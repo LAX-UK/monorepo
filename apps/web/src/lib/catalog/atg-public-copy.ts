@@ -81,6 +81,25 @@ export type AtgPanelCopy = {
 };
 
 /** The secondary link under the main button: the same sale on the other site that lists it. */
+/**
+ * The sale format help text for a sale run on the partner platform. It names none of LAX's own
+ * bidding rules and makes no promise about the partner's approval, payment or collection.
+ */
+export const ATG_FORMAT_HELP = {
+  tagline: `Bidding is on ${LAX_AUCTIONS}`,
+  description: `This sale is run on ${LAX_AUCTIONS}, our partner auction platform. Bidding and closing times are on its site. This page shows the catalogue, starting bids and estimates, and results after the sale.`,
+  steps: [
+    {
+      title: "Register and bid",
+      description: `Register for this sale on ${LAX_AUCTIONS} and place your bids there.`,
+    },
+    {
+      title: "Closing times",
+      description: `Each lot closes at the time shown on ${LAX_AUCTIONS}.`,
+    },
+  ],
+} as const;
+
 export const ATG_SALEROOM_LINK_LABEL = "Also on the-saleroom";
 export const ATG_ENQUIRY_BUTTON = "Make an enquiry";
 
