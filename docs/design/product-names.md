@@ -19,6 +19,8 @@ Today the family is written four different ways:
 
 This proposal replaces all of them with one rule, one source of truth in `@auction/branding`, one shared change that removes the colour, a copy sweep per app, and a lint guard so the old forms cannot come back.
 
+Where a product name is a real destination the person may want, it is a plain underlined link to that product (PN13). Examples are the Account page descriptions and the product line on each Money card. Names in headings, buttons, the family bar, legal text, emails and staff tools are never links.
+
 ## What stays exactly as it is
 
 - **Logos and lockups.**
@@ -348,6 +350,52 @@ Alternative: (b) keep Art's " | ". This is a separate, cosmetic call. `ci:seo-mi
 
 **PN12. Docs.** Recommended: update `docs/DESIGN_SYSTEM.md` (the LAX colour rule and LAX top bar sections) and the branding comments in PR 1, so the written rule matches. Older design docs are history and stay.
 
+**PN13. A product name is a link when it is a real destination the person may want.** Recommended:
+
+Link the name:
+- **Running copy that names other products:** the first mention of each product in a block. Examples are Account page descriptions ("Payments, payouts and refunds across [lax bid], [lax shop] and [lax art].") and the Account help and privacy pages.
+- **Account Money business cards:** the product line under each business. Under "London Auction Xchange LTD" it reads [lax bid]; under "London Art Exchange Ltd" it reads [lax shop] · [lax art]. Each name is its own link.
+- **Portfolio:** the product summary line above the holdings ("lax shop 23 · lax bid 7").
+
+Do not link the name:
+- a product's own name on its own site, for example "lax bid" on lax bid pages;
+- headings, page titles, buttons, tabs, badges, or the top family bar (already navigation; its style stays);
+- legal entity text and company names;
+- emails, except an explicit "Go to lax bid" action that already exists;
+- staff tools copy, which stays data-first;
+- a second or later mention of the same product in the same block;
+- a row, card or block that already has its own action to that product ("Open in lax bid", "Open lax shop"). Two links to one place in one unit is clutter, so the name stays plain. This covers the Money ledger's product cell and the "Needs you" rows.
+- each row of a list or table. A product cell repeated in every row (Portfolio holdings, 26 rows on the seeded collector) would be a column of identical links. The rows already link to the work, and the work detail says where it opens. The summary line above carries the link once.
+
+Destination and behaviour:
+- **Destination:** the product's home page at its canonical public URL for the environment, from the same configuration that `account-products.vm.ts` already reads. A product with no configured URL (not offered in that environment, #1992) is plain text, never a dead link.
+- **Same tab:** it is the same family and single sign-on applies.
+- **No external-link icon.**
+- **Accessible name:** the product name. A visually hidden " (opens lax bid)" is added only where the link text alone would be ambiguous in context. None of the places above needs it.
+
+Style:
+- **Kept from the kit link:** a 1px underline at the kit's 4px offset, a 2px line on hover, and the kit focus ring (`lax-focus`).
+- **Colour:** the current text colour, with no accent (PN2). In the muted product line on Money cards the link is muted too, which keeps 4.5:1.
+- **Changed from the kit link:** the link inherits the font size and weight of the sentence and wraps as plain inline text. The kit's `textLinkClass` is 14px, medium weight and `inline-flex`. Inside a 16px description that would change the size of the word and stop it wrapping. So the kit gets a sibling `textLinkInlineClass` with the same underline, hover and focus but no size, weight or display. Also, PN3 removed the medium weight from names, and a medium link would bring it back.
+- **Target size:** links inside a sentence are exempt from WCAG 2.5.8. The stand-alone product line on Money cards is about 18px tall. It meets 2.5.8 through its spacing: the nearest other target is more than 24px away, and "lax shop" and "lax art" are about 60px apart centre to centre.
+
+Implementation:
+- **`ProductLink`:** one shared component in Account, built on the names table, the product URL configuration and the kit link component with `textLinkInlineClass`.
+- **`ProductText` / `withProductNames`:** gain an option, `link: "first"`. With it, the first mention of each product in the text becomes a `ProductLink` and later mentions stay plain. Call sites add one prop.
+- **Tests:**
+  - the first mention is linked and repeats are not;
+  - a product with no URL stays text;
+  - the own-site name is not linked;
+  - no link renders inside another link or button (a render test walks the tree);
+  - the accessible name equals the product name.
+
+Three changes from the rules as proposed, each for a concrete reason:
+1. **The sign-in panel "One account for all of lax" stays plain.** The hosted sign-in is a focused task page in the middle of a sign-in flow. Someone who arrived from lax shop and taps "lax bid" leaves an unfinished sign-in and loses where they were going. The panel is a promise about the account, not navigation. It also sits directly above the three product marks. Alternative: link it (shown below as "linked, not recommended").
+2. **The Account Home empty state stays plain.** Its description ("Works you buy on lax art, lax shop and lax bid all appear here…") sits directly above three buttons, "Open lax art", "Open lax shop" and "Open lax bid". Linking the names would put six links to three places in one card, the case the row rule above already excludes. Alternative: link it (shown below).
+3. **Portfolio links the product once, on the summary line, not in every row or card.** The holdings table repeats the product in every row: 26 rows for the seeded collector, so 26 identical links. Each row already links to its work, and the work detail says where it opens. Group headings that name a product are headings, so they are not linked either (the do-not-link rule for headings).
+
+One further point concerns the Bid footer's "lax products" column. Those names are already links and keep the footer's own link style, like the other footer columns. The inline underline would make one footer column look different from the other six. Only the names change (PN6).
+
 ## 5. Code design
 
 ```
@@ -355,6 +403,7 @@ Alternative: (b) keep Art's " | ". This is a separate, cosmetic call. `ci:seo-mi
   product-names.ts      LAX_PRODUCT_NAMES = { bid: "lax bid", shop: "lax shop", art: "lax art", account: "lax account" }
                         LAX_FAMILY_ORDER (moved here from family-names.ts)
                         productName(product) → string (one lookup; no styling)
+                        productHomeUrl is NOT here: URLs stay in each app's config (Account already has them)
   family-names.ts       removed (re-export LAX_FAMILY_ORDER for one release of imports, then delete)
   page-metadata.ts      unchanged code; titles follow the table
   structured-data.ts    unchanged code; callers pass alternateName
@@ -363,6 +412,8 @@ Alternative: (b) keep Art's " | ". This is a separate, cosmetic call. `ci:seo-mi
 @auction/lax-ecosystem  family-links.ts and product-directory.ts read LAX_PRODUCT_NAMES
 @auction/marketing-ui   product-door-brands.ts reads LAX_PRODUCT_NAMES
 apps/account            product-name.tsx: ProductName = <span data-product>, no class; tokens removed from globals.css
+                        ProductLink (PN13) + ProductText/withProductNames `link: "first"` option
+@auction/ui             textLinkInlineClass: kit underline, hover and focus, inheriting size, weight and colour (PN13)
 packages/auth           hosted-auth/copy.ts mirror values; chrome.ts productName() plain; styles.ts .product-name--* and tokens removed
 mirrors                 identity-contracts, accounting-domain, apps/auth DEVICE_PRODUCTS: values + drift tests
 scripts                 product-name guard (AST); the "LAX Art" rule moves from check-legal-names into it
@@ -411,13 +462,38 @@ The "Needs you" rows, "Works by product", "Your LAX products" and the "Open …"
 | ![Before, light](assets/product-names/account-home-1440-light-before.png) | ![After, light](assets/product-names/account-home-1440-light-after.png) |
 | ![Before, dark](assets/product-names/account-home-1440-dark-before.png) | ![After, dark](assets/product-names/account-home-1440-dark-after.png) |
 
-### LAX Account Money description
+### LAX Account Money (with PN13 links)
+
+The description links its first mention of each product. Each business card's product line links. The ledger's product cell stays plain because each row already has "Open in lax bid".
 
 | Before | After |
 | --- | --- |
 | ![Before, light](assets/product-names/money-desc-1440-light-before.png) | ![After, light](assets/product-names/money-desc-1440-light-after.png) |
 | ![Before, dark](assets/product-names/money-desc-1440-dark-before.png) | ![After, dark](assets/product-names/money-desc-1440-dark-after.png) |
 | ![Before, 375 light](assets/product-names/account-money-375-light-before.png) | ![After, 375 light](assets/product-names/account-money-375-light-after.png) |
+| ![Before, 375 dark](assets/product-names/account-money-375-dark-before.png) | ![After, 375 dark](assets/product-names/account-money-375-dark-after.png) |
+
+Link states, mocked in the browser (first: rest, second: focus ring):
+
+![Link states, light](assets/product-names/money-states-1440-light.png)
+![Link states, dark](assets/product-names/money-states-1440-dark.png)
+
+### LAX Account Home empty state (PN13: stays plain)
+
+Seeded consignor persona with no works.
+
+| Before | After (recommended, plain) | Linked (not recommended) |
+| --- | --- | --- |
+| ![Before, light](assets/product-names/home-empty-1440-light-before.png) | ![After, light](assets/product-names/home-empty-1440-light-after.png) | ![Linked, light](assets/product-names/home-empty-1440-light-linked.png) |
+| ![Before, dark](assets/product-names/home-empty-1440-dark-before.png) | ![After, dark](assets/product-names/home-empty-1440-dark-after.png) | ![Linked, dark](assets/product-names/home-empty-1440-dark-linked.png) |
+| ![Before, 375 light](assets/product-names/home-empty-375-light-before.png) | ![After, 375 light](assets/product-names/home-empty-375-light-after.png) | ![Linked, 375 light](assets/product-names/home-empty-375-light-linked.png) |
+
+### Sign-in panel linked (PN13: not recommended)
+
+| Recommended, plain | Linked, not recommended |
+| --- | --- |
+| ![Plain, light](assets/product-names/oneaccount-1440-light-after.png) | ![Linked, light](assets/product-names/oneaccount-1440-light-linked.png) |
+| ![Plain, dark](assets/product-names/oneaccount-1440-dark-after.png) | ![Linked, dark](assets/product-names/oneaccount-1440-dark-linked.png) |
 
 ### Bid header and footer
 
@@ -435,11 +511,11 @@ The PRs are small and land in this order. Each updates its own tests and is chec
 
 | # | PR | Scope | Depends on |
 | --- | --- | --- | --- |
-| 1 | **Shared names, plain colour** | `LAX_PRODUCT_NAMES` lower case; `LAX_FAMILY_NAMES` folded in; `ProductName`/`ProductText` plain; hosted `productName()` plain; `--color-product-*` name tokens removed; mirrors + drift tests; DESIGN_SYSTEM.md rule. The family bar, doors, footers, tab titles, manifest names, email sender names and alt text all change here through the table. This PR also updates about 180 test files that assert those strings. Small in code, medium in tests. | release cut (Q6) |
+| 1 | **Shared names, plain colour** | `LAX_PRODUCT_NAMES` lower case; `LAX_FAMILY_NAMES` folded in; `ProductName`/`ProductText` plain; hosted `productName()` plain; `--color-product-*` name tokens removed; mirrors + drift tests; DESIGN_SYSTEM.md rule. The family bar, doors, footers, tab titles, manifest names, email sender names and alt text all change here through the table. This PR also updates about 180 test files that assert those strings. Small in code, medium in tests. **PN13 parts:** `textLinkInlineClass` in the kit, `ProductLink`, the `link: "first"` option and its tests; no call site uses it yet. | release cut (Q6) |
 | 2 | Hosted sign-in copy | `HOSTED_COPY` titles, context lines, one-account panel, errors, passkey and two-step copy | 1 |
-| 3 | LAX Account copy | 21 components and the `server/domain` view models; page titles; descriptions | 1, #1992 |
-| 4 | LAX Bid client and public copy | marketing pages, client workspace, header/footer labels, accessible names, legal pages (product names only) | 1 |
-| 5 | LAX Shop and lax art copy | storefront and gallery copy, Art titles and separator, structured data `alternateName` | 1 |
+| 3 | LAX Account copy | 21 components and the `server/domain` view models; page titles; descriptions. **PN13:** turn on `link: "first"` for page descriptions, help and privacy pages, the Money business-card product lines and the Portfolio summary line. | 1, #1992 |
+| 4 | LAX Bid client and public copy | marketing pages, client workspace, header/footer labels, accessible names, legal pages (product names only). **PN13:** links only where Bid copy names another product in running text (Shop or Art), never "lax bid" itself. | 1 |
+| 5 | LAX Shop and lax art copy | storefront and gallery copy, Art titles and separator, structured data `alternateName`. **PN13:** same rule as PR 4. | 1 |
 | 6 | Staff tools copy | Bid admin, LAX Admin, `artwork-register-contracts` labels except the Zoho-written ones, `types/atg.ts`, `staff-state-words.ts`, shop-api staff messages | 1, sale-formats naming PRs |
 | 7 | Emails | subjects, bodies, footers, template labels; snapshot tests | 1 |
 | 8 | Zoho "where it is" values | rename `LAX_Listing` picklist options in the sandbox, then in production Zoho; change the shared labels; worker fixtures | 6, Zoho rename done |
@@ -463,6 +539,8 @@ PRs 2–7 can run in parallel after PR 1, limited by the usual one heavy and two
 9. **Q9. Search engines.** Default: keep the old forms in schema.org `alternateName`, so searches for "LAX Bid" or "lax.art" still find the sites. Nothing else is needed.
 10. **Q10. Short names.** Account sometimes names a product by its short name alone ("Bid", "Shop") through `ProductName`. Default: use the full lower-case name ("lax bid") wherever the text names the product, and keep "Bid" or "Shop" only where it is an ordinary word or a section name ("Bid admin", "Bid on auctions").
 11. **Q11. Card statement suffix "LAX SHOP".** Default: unchanged. Card networks show descriptors in capitals, and people recognise the charge by it.
+12. **Q12. PN13 on the sign-in panel and the Account Home empty state.** Default: plain in both, for the reasons in PN13 (a sign-in in progress; buttons that already open each product). Alternative: link them as first proposed; the "linked" screenshots show it.
+13. **Q13. PN13 in Bid and Shop marketing copy** (for example an About page that mentions lax art). Default: link the first mention of another product in running copy, never the site's own name.
 
 ## Appendix A
 
