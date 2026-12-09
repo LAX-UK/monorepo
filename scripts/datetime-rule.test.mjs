@@ -100,3 +100,13 @@ test("does not mistake Intl types or other Intl formatters for the banned call",
   ].join("\n");
   assert.deepEqual(bannedConstructsIn("apps/web/src/a.ts", text), []);
 });
+
+test("rejects the masthead date format outside the dashboard eyebrow", async () => {
+  const text = await fixture("masthead-date.txt");
+  assert.deepEqual(bannedConstructsIn("apps/web/src/new-file.tsx", text), ["formatMastheadDate"]);
+  assert.deepEqual(bannedConstructsIn("packages/ui/src/lax/other.tsx", text), [
+    "formatMastheadDate",
+  ]);
+  assert.deepEqual(bannedConstructsIn("packages/ui/src/lax/dashboard-eyebrow.tsx", text), []);
+  assert.deepEqual(bannedConstructsIn("packages/datetime/src/masthead-date.ts", text), []);
+});

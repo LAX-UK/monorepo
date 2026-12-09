@@ -495,6 +495,10 @@
       "types": "./dist/lax/count.d.ts",
       "default": "./dist/lax/count.js"
     },
+    "./lax/dashboard-eyebrow": {
+      "types": "./dist/lax/dashboard-eyebrow.d.ts",
+      "default": "./dist/lax/dashboard-eyebrow.js"
+    },
     "./lax/density": {
       "types": "./dist/lax/density.d.ts",
       "default": "./dist/lax/density.js"

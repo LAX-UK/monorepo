@@ -4,7 +4,7 @@
  * zone that is a parameter instead of a constant needs one place to live.
  *
  * Banned outside packages/datetime (and the self-contained Identity closure): `new Intl.DateTimeFormat(...)`, `toLocaleDateString(...)`,
- * `toLocaleTimeString(...)`, `toLocaleString(...)` on a Date (a Date receiver or date options; number formatting is fine), and importing `@date-fns/tz`. Tests are exempt.
+ * `toLocaleTimeString(...)`, `toLocaleString(...)` on a Date (a Date receiver or date options; number formatting is fine), and importing `@date-fns/tz`. `formatMastheadDate` (the dashboard masthead's long date) is banned everywhere but packages/ui/src/lax/dashboard-eyebrow.tsx. Tests are exempt.
  */
 export const DATETIME_PACKAGE_PREFIX = "packages/datetime/";
 
@@ -28,8 +28,13 @@ export const BANNED = {
       String.raw`\.toLocaleString\s*\([^)]*\b(?:timeZone|dateStyle|timeStyle|hour12|hourCycle|weekday|era|timeZoneName)\b`,
     ].join("|"),
   ),
+  // The masthead's long date is a one-place exception to the one date style.
+  formatMastheadDate: /\bformatMastheadDate\b/,
   "@date-fns/tz": /\b(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)["']@date-fns\/tz["']/,
 };
+
+/** The one file allowed to use the masthead date format. */
+export const MASTHEAD_DATE_USERS = ["packages/ui/src/lax/dashboard-eyebrow.tsx"];
 
 const TEST_FILE_RE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEST_DIRECTORY_RE = /(?:^|\/)(?:__tests__|e2e|tests?)\//;
@@ -58,6 +63,7 @@ export function bannedConstructsIn(rel, text) {
   if (!isScanned(rel)) return [];
   const code = withoutComments(text);
   return Object.entries(BANNED)
+    .filter(([name]) => name !== "formatMastheadDate" || !MASTHEAD_DATE_USERS.includes(rel))
     .filter(([, pattern]) => pattern.test(code))
     .map(([name]) => name)
     .sort();

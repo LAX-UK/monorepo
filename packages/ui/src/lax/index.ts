@@ -94,6 +94,8 @@ export { TOAST_DURATION_MS, UNDO_TOAST_DURATION_MS } from "./toast-durations.js"
 export { Skeleton } from "./skeleton.js";
 export { FactList } from "./fact-list.js";
 export type { Fact } from "./fact-list.js";
+export { DashboardEyebrow } from "./dashboard-eyebrow.js";
+export type { DashboardEyebrowProps } from "./dashboard-eyebrow.js";
 export { MetricCell, MetricCellSkeleton, MetricDelta, isLongMetricValue } from "./metric-cell.js";
 export type {
   Metric,
