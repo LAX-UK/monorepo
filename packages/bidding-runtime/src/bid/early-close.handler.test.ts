@@ -1,6 +1,7 @@
 import type { Database } from "@auction/db";
 import type { ILotRepository } from "@auction/persistence/interfaces";
-import type { Bid, Lot } from "@auction/types";
+import type { ISaleModeLookup } from "@auction/persistence/interfaces";
+import type { Bid, Lot, SaleDeliveryMode } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import type { ILotEarlyCloseLifecycleRecorder, ILotStrategy } from "../ports.js";
 import { EarlyCloseHandler } from "./early-close.handler.js";
@@ -128,5 +129,54 @@ describe("EarlyCloseHandler", () => {
     expect(result).toBeNull();
     expect(setWinner).not.toHaveBeenCalled();
     expect(updateStatus).not.toHaveBeenCalled();
+  });
+
+  describe("sale delivery mode", () => {
+    const strategy = {
+      resolveEarlyClose: () => ({
+        endedEarly: true as const,
+        winnerUserId: "buyer-1",
+        winnerLegalEntityId: "buyer-le",
+        hammerPrice: "500.00",
+      }),
+    } as unknown as ILotStrategy;
+
+    async function tryClose(mode: SaleDeliveryMode | null, auctionType: Lot["auctionType"]) {
+      const setWinner = vi.fn();
+      const updateStatus = vi.fn();
+      const lots = { setWinner, updateStatus } as unknown as ILotRepository;
+      const lookup: ISaleModeLookup = { findSaleModeForLot: vi.fn().mockResolvedValue(mode) };
+      const result = await new EarlyCloseHandler(null, lookup).tryEarlyClose({
+        strategy,
+        lots,
+        lotRow: mkLot({ auctionType }),
+        lastBid: mkBid(),
+        buyerLegalEntityId: "buyer-le",
+        placedByUserId: "buyer-1",
+        tx: {} as Database,
+      });
+      return { result, updateStatus };
+    }
+
+    it.each([
+      ["hybrid", "buy_it_now"],
+      ["onsite", "buy_it_now"],
+      ["hybrid", "dutch"],
+    ] as const)("never closes a %s %s lot early", async (mode, auctionType) => {
+      const { result, updateStatus } = await tryClose(mode, auctionType);
+      expect(result).toBeNull();
+      expect(updateStatus).not.toHaveBeenCalled();
+    });
+
+    it("still closes an online buy-it-now lot early", async () => {
+      const { result, updateStatus } = await tryClose("online", "buy_it_now");
+      expect(result).toMatchObject({ endedEarly: true, hammerPrice: "500.00" });
+      expect(updateStatus).toHaveBeenCalledWith("lot-1", "ended");
+    });
+
+    it("still closes a standalone buy-it-now lot early", async () => {
+      const { result } = await tryClose(null, "buy_it_now");
+      expect(result).not.toBeNull();
+    });
   });
 });

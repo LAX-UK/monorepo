@@ -1,6 +1,7 @@
 import type { Database } from "@auction/db";
-import type { ILotRepository } from "@auction/persistence/interfaces";
+import type { ILotRepository, ISaleModeLookup } from "@auction/persistence/interfaces";
 import type { Bid, Lot } from "@auction/types";
+import { saleModeEndsManually } from "@auction/validators";
 import type { ILotEarlyCloseLifecycleRecorder, ILotStrategy } from "../ports.js";
 
 export type EarlyCloseOutcome = {
@@ -11,7 +12,10 @@ export type EarlyCloseOutcome = {
 };
 
 export class EarlyCloseHandler {
-  constructor(private readonly lotLifecycleRecording: ILotEarlyCloseLifecycleRecorder | null) {}
+  constructor(
+    private readonly lotLifecycleRecording: ILotEarlyCloseLifecycleRecorder | null,
+    private readonly saleModeLookup: ISaleModeLookup | null = null,
+  ) {}
 
   async tryEarlyClose(params: {
     strategy: ILotStrategy;
@@ -22,6 +26,8 @@ export class EarlyCloseHandler {
     placedByUserId: string;
     tx: Database;
   }): Promise<EarlyCloseOutcome | null> {
+    // Lots in a room sale sell at the hammer, so a bid never closes one early.
+    if (await this.endsAtTheHammer(params.lotRow.id)) return null;
     const result = params.strategy.resolveEarlyClose?.(params.lotRow, params.lastBid, {
       buyerLegalEntityId: params.buyerLegalEntityId,
     });
@@ -55,5 +61,11 @@ export class EarlyCloseHandler {
       winnerLegalEntityId: result.winnerLegalEntityId,
       hammerPrice: result.hammerPrice,
     };
+  }
+
+  private async endsAtTheHammer(lotId: string): Promise<boolean> {
+    if (!this.saleModeLookup) return false;
+    const mode = await this.saleModeLookup.findSaleModeForLot(lotId);
+    return mode != null && saleModeEndsManually(mode);
   }
 }

@@ -4,6 +4,7 @@ import {
   createNestedLotForSaleSchema,
   getSaleModeCapabilities,
   lotTimingViolationAgainstSale,
+  saleModeAuctionTypeViolation,
 } from "@auction/validators";
 import { z } from "zod";
 
@@ -142,6 +143,17 @@ export function safeParseSaleSetupLotRowForApi(
           path: ["auctionType"],
         },
       ]),
+    };
+  }
+
+  const formatViolation = saleModeAuctionTypeViolation(
+    ctx.deliveryMode,
+    formParsed.data.auctionType as LotAuctionType,
+  );
+  if (formatViolation) {
+    return {
+      success: false as const,
+      error: new z.ZodError([{ code: "custom", message: formatViolation, path: ["auctionType"] }]),
     };
   }
 

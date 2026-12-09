@@ -139,6 +139,36 @@ describe("resolveFirstIncompleteStep", () => {
   });
 });
 
+describe("lot type in a room sale (lot row)", () => {
+  const ctx = (deliveryMode: "hybrid" | "online") => ({
+    timeZone: "Europe/London",
+    saleStartTime: instantFromDatetimeFormString("2030-01-01T09:00"),
+    saleEndTime: instantFromDatetimeFormString("2030-01-01T18:00"),
+    deliveryMode,
+    englishOnlyAuctionsLocked: false,
+  });
+  const row = {
+    ...emptySaleSetupLotRow("row-1"),
+    title: "Vase",
+    sellerLegalEntityId: sellerId,
+    categoryIds: [categoryId],
+    auctionType: "dutch" as const,
+    startingPrice: "100.00",
+    startTime: "2030-01-01T10:00",
+    endTime: "2030-01-01T11:00",
+  };
+
+  it("refuses a Dutch lot in a hybrid sale with a field error", () => {
+    const parsed = safeParseSaleSetupLotRowForApi(row, ctx("hybrid"));
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) expect(parsed.error.issues[0]?.path).toEqual(["auctionType"]);
+  });
+
+  it("allows a Dutch lot in an online sale", () => {
+    expect(safeParseSaleSetupLotRowForApi(row, ctx("online")).success).toBe(true);
+  });
+});
+
 describe("buildSaleSetupReadiness", () => {
   it("uses connect readiness label when connect is required", () => {
     const lot = draftLot({

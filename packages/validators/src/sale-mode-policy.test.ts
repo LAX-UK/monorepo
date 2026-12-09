@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  ROOM_SALE_HAMMER_ONLY_MESSAGE,
   getSaleModeCapabilities,
   isSaleroomDeliveryMode,
   isSaleroomGatedForOnlineBids,
+  saleModeAllowsAuctionType,
   saleModeAllowsBidding,
   saleModeAllowsOperatorBidding,
+  saleModeAuctionTypeViolation,
   saleModeBidChannels,
+  saleModeChangeViolation,
   saleModeEndsManually,
   saleModeInheritsLotTiming,
 } from "./sale-mode-policy.js";
@@ -63,5 +67,39 @@ describe("sale-mode-policy", () => {
     for (const mode of ["online", "onsite", "hybrid"] as const) {
       expect(saleModeEndsManually(mode)).toBe(isSaleroomDeliveryMode(mode));
     }
+  });
+
+  describe("room sales sell at the hammer", () => {
+    it("refuses Buy now and Dutch lots in onsite and hybrid sales only", () => {
+      for (const mode of ["onsite", "hybrid"] as const) {
+        expect(saleModeAllowsAuctionType(mode, "buy_it_now")).toBe(false);
+        expect(saleModeAllowsAuctionType(mode, "dutch")).toBe(false);
+        expect(saleModeAllowsAuctionType(mode, "english")).toBe(true);
+        expect(saleModeAllowsAuctionType(mode, "sealed")).toBe(true);
+      }
+      for (const type of ["english", "sealed", "buy_it_now", "dutch"] as const) {
+        expect(saleModeAllowsAuctionType("online", type)).toBe(true);
+      }
+    });
+
+    it("gives the field error only for a refused type", () => {
+      expect(saleModeAuctionTypeViolation("hybrid", "dutch")).toBe(ROOM_SALE_HAMMER_ONLY_MESSAGE);
+      expect(saleModeAuctionTypeViolation("hybrid", "english")).toBeNull();
+      expect(saleModeAuctionTypeViolation("online", "buy_it_now")).toBeNull();
+    });
+
+    it("names how many lots block a switch to a room sale", () => {
+      const lots = [
+        { auctionType: "english" },
+        { auctionType: "buy_it_now" },
+        { auctionType: "dutch" },
+      ] as const;
+      expect(saleModeChangeViolation("hybrid", lots)).toContain("2 lots are Buy now or Dutch lots");
+      expect(saleModeChangeViolation("onsite", [lots[1]])).toContain(
+        "1 lot is a Buy now or Dutch lot",
+      );
+      expect(saleModeChangeViolation("hybrid", [lots[0]])).toBeNull();
+      expect(saleModeChangeViolation("online", lots)).toBeNull();
+    });
   });
 });

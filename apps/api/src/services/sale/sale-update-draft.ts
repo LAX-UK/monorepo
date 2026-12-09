@@ -14,6 +14,7 @@ import {
   getSaleModeCapabilities,
   isSaleTimeZoneLocked,
   isValidHeroPresentationState,
+  saleModeChangeViolation,
 } from "@auction/validators";
 import type { updateSaleSchema } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
@@ -243,6 +244,13 @@ export async function updateDraftSale(
     normalized = { ...normalized, pressCoverage };
   }
   const nextDelivery = patch.deliveryMode ?? sale.deliveryMode;
+  if (nextDelivery !== sale.deliveryMode) {
+    const modeViolation = saleModeChangeViolation(
+      nextDelivery,
+      await deps.lotRepo.findBySaleId(saleId),
+    );
+    if (modeViolation) return err(new LotError(modeViolation, 422));
+  }
   const caps = getSaleModeCapabilities(nextDelivery);
   if (!caps.allowsStreamUrl) {
     normalized.streamUrl = null;

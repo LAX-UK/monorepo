@@ -162,6 +162,8 @@ export function AdminLotForm({
     shouldFocusError: false,
   });
   const auctionType = form.watch("auctionType");
+  const assignedSaleId = form.watch("saleId");
+  const saleDeliveryMode = (assignedSaleId && salesById.get(assignedSaleId)?.deliveryMode) || null;
   const wizardSteps = useMemo(() => buildLotSetupStepperViewModel(mode), [mode]);
   const lotStepFields = useMemo(
     () => buildLotStepFields(auctionType, { includeArtist: showArtistField }),
@@ -288,6 +290,7 @@ export function AdminLotForm({
                   form={form}
                   auctionTypeOptions={auctionTypeOptions}
                   englishOnlyAuctionsLocked={englishOnlyAuctionsLocked}
+                  saleDeliveryMode={saleDeliveryMode}
                 />
               </div>
               <div id="lot-edit-sale" className="scroll-mt-24">
@@ -357,6 +360,7 @@ export function AdminLotForm({
                         form={form}
                         auctionTypeOptions={auctionTypeOptions}
                         englishOnlyAuctionsLocked={englishOnlyAuctionsLocked}
+                        saleDeliveryMode={saleDeliveryMode}
                         onAuctionTypeChange={handleAuctionTypeChange}
                       />
                     ) : null}

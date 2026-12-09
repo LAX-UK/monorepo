@@ -11,6 +11,7 @@ import {
 } from "@/components/admin/forms/staff-form-fields";
 import { TimesZoneNote } from "@/components/admin/forms/times-zone-note";
 import { categoryPickerOptions } from "@/lib/admin/catalog/category-picker-options";
+import { lotAuctionTypeAvailability } from "@/lib/admin/lot-catalogue";
 import {
   artistOption,
   searchArtistOptions,
@@ -182,6 +183,7 @@ export function EditableLotRowForm({
             options={auctionTypeOptions.map((type) => ({
               value: type,
               label: lotAuctionTypeLabel(type),
+              ...lotAuctionTypeAvailability(ctx.deliveryMode, type),
             }))}
           />
           <StaffMoneyField {...f} name="startingPrice" label="Starting price" disabled={locked} />

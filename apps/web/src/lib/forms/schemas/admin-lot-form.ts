@@ -8,6 +8,7 @@ import {
   mediaReferenceSchema,
   moneyGte,
   moneyLt,
+  saleModeAuctionTypeViolation,
   updateLotSchema,
 } from "@auction/validators";
 import type { z } from "zod";
@@ -253,8 +254,21 @@ export function refineLotTimingForAssignedSale(
   });
 }
 
+/** A lot in a room sale sells at the hammer, so its type must be one the sale mode allows. */
+export function refineAuctionTypeForAssignedSale(
+  values: AdminLotFormValues,
+  salesById: ReadonlyMap<string, AdminLotFormSaleTiming>,
+  ctx: zod.RefinementCtx,
+) {
+  const sale = values.saleId ? salesById.get(values.saleId) : undefined;
+  if (!sale) return;
+  const message = saleModeAuctionTypeViolation(sale.deliveryMode, values.auctionType);
+  if (message) ctx.addIssue({ code: zod.ZodIssueCode.custom, message, path: ["auctionType"] });
+}
+
 export function buildAdminLotFormSchema(salesById: ReadonlyMap<string, AdminLotFormSaleTiming>) {
   return adminLotFormValuesSchema.superRefine((values, ctx) => {
+    refineAuctionTypeForAssignedSale(values, salesById, ctx);
     refineLotTimingForAssignedSale(values, salesById, ctx);
   });
 }

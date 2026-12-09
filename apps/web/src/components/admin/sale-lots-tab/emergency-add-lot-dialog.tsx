@@ -7,6 +7,7 @@ import {
 } from "@/components/admin/sale-lots-tab/lot-window-fields";
 import { searchAdminLegalEntitiesBrowseAction } from "@/lib/actions/admin-legal-entities-browse";
 import { adminAddLotToSaleResultAction } from "@/lib/actions/admin-sales";
+import { lotAuctionTypeAvailability } from "@/lib/admin/lot-catalogue";
 import { deliveryModeExplanation } from "@/lib/admin/sale-setup/field-copy";
 import { formatSaleSetupActionError } from "@/lib/admin/sale-setup/format-sale-setup-action-error";
 import {
@@ -151,8 +152,9 @@ export function EmergencyAddLotDialog({
       (englishOnlyAuctionsLocked ? (["english"] as const) : lotAuctionTypes).map((value) => ({
         value,
         label: AUCTION_TYPE_LABELS[value],
+        ...lotAuctionTypeAvailability(deliveryMode, value),
       })),
-    [englishOnlyAuctionsLocked],
+    [deliveryMode, englishOnlyAuctionsLocked],
   );
   const ctx = useMemo(
     () => ({ timeZone, saleStartTime, saleEndTime, deliveryMode, englishOnlyAuctionsLocked }),

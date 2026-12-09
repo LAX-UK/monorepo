@@ -1,4 +1,4 @@
-import type { SaleDeliveryMode } from "@auction/types";
+import type { LotAuctionType, SaleDeliveryMode } from "@auction/types";
 
 /** Single source of truth for what each sale delivery mode permits.
  * * Consumers (validators, services, route guards, UI gates) ask the policy
@@ -36,6 +36,9 @@ export type SaleBidChannelVisibility = {
   /** Telephone and absentee operator bids. */
   readonly phone: boolean;
 };
+
+/** The mode a sale gets when none is chosen (the column default). */
+export const DEFAULT_SALE_DELIVERY_MODE: SaleDeliveryMode = "onsite";
 
 const SALE_MODE_CAPABILITIES: Record<SaleDeliveryMode, SaleModeCapabilities> = {
   online: {
@@ -112,4 +115,40 @@ type SaleroomOnlineBidGatePick = {
 /** Hybrid sales gated behind clerk Go Live + on-block lot (default). */
 export function isSaleroomGatedForOnlineBids(sale: SaleroomOnlineBidGatePick): boolean {
   return sale.deliveryMode === "hybrid" && !sale.allowOnlineBidsBeforeGoLive;
+}
+
+/** Auction types that only work as a timed, per-lot format and so cannot run in a room. */
+const HAMMER_ONLY_EXCLUDED_AUCTION_TYPES: readonly LotAuctionType[] = ["buy_it_now", "dutch"];
+
+export const ROOM_SALE_HAMMER_ONLY_MESSAGE =
+  "Buy now and Dutch lots can't be used in a room sale. Lots in the room sell at the hammer.";
+
+/** Whether a lot of this auction type may belong to a sale of this mode. Room sales (onsite and hybrid) sell at the hammer only. */
+export function saleModeAllowsAuctionType(
+  mode: SaleDeliveryMode,
+  auctionType: LotAuctionType,
+): boolean {
+  return !(
+    SALE_MODE_CAPABILITIES[mode].endsManually &&
+    HAMMER_ONLY_EXCLUDED_AUCTION_TYPES.includes(auctionType)
+  );
+}
+
+/** The field error for a lot of this type in a sale of this mode, or null when it is allowed. */
+export function saleModeAuctionTypeViolation(
+  mode: SaleDeliveryMode,
+  auctionType: LotAuctionType,
+): string | null {
+  return saleModeAllowsAuctionType(mode, auctionType) ? null : ROOM_SALE_HAMMER_ONLY_MESSAGE;
+}
+
+/** The error for switching a sale to this mode while it holds lots the mode does not allow, or null when none. */
+export function saleModeChangeViolation(
+  mode: SaleDeliveryMode,
+  lots: ReadonlyArray<{ auctionType: LotAuctionType }>,
+): string | null {
+  const blocking = lots.filter((l) => !saleModeAllowsAuctionType(mode, l.auctionType)).length;
+  if (blocking === 0) return null;
+  const noun = blocking === 1 ? "lot is a Buy now or Dutch lot" : "lots are Buy now or Dutch lots";
+  return `${blocking} ${noun}. ${ROOM_SALE_HAMMER_ONLY_MESSAGE} Change their auction type before switching this sale to a room sale.`;
 }
