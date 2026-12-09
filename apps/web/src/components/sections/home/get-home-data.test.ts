@@ -379,6 +379,20 @@ describe("getHomeData lots section", () => {
     expect(data.sections.comingUp).toBeUndefined();
   });
 
+  it("a pinned live sale that closes last takes the first turn in Bid now", async () => {
+    const pinned = liveRow("c", "2026-11-28T12:00:00.000Z", 6);
+    serve(
+      [
+        liveRow("a", "2026-11-25T12:00:00.000Z", 6),
+        liveRow("b", "2026-11-26T12:00:00.000Z", 6),
+        { ...pinned, sale: { ...pinned.sale, homePinOrder: 1 } },
+      ],
+      { a: openLots("a", 6), b: openLots("b", 6), c: openLots("c", 6) },
+    );
+    const data = await getHomeData();
+    expect(pageIds(data).section[0]).toMatch(/^c-/);
+  });
+
   it("two coming sales of six lots: no hang, eight highlights from both, opening soonest first", async () => {
     serve(
       [

@@ -220,15 +220,15 @@ describe("lotPoolSaleIds", () => {
   };
 
   it("draws the live state from the soonest-closing sales, at most four", () => {
-    expect(lotPoolSaleIds(state)).toEqual(["l1", "l2", "l3", "l4"]);
+    expect(lotPoolSaleIds(state, [])).toEqual(["l1", "l2", "l3", "l4"]);
   });
 
   it("draws highlights from the coming sales", () => {
-    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] })).toEqual(["c1", "c2"]);
+    expect(lotPoolSaleIds({ ...state, sections: ["highlights"] }, [])).toEqual(["c1", "c2"]);
   });
 
   it("reads nothing in a state without a lots section", () => {
-    expect(lotPoolSaleIds({ ...state, sections: ["selling"] })).toEqual([]);
+    expect(lotPoolSaleIds({ ...state, sections: ["selling"] }, [])).toEqual([]);
   });
 
   it("takes a pinned live sale first even when it closes last, inside the four", () => {

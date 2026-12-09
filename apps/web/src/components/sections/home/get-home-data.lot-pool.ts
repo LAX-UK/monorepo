@@ -150,7 +150,7 @@ export function lotPoolSaleIds(
     liveSaleIds: readonly string[];
     comingUpSaleIds: readonly string[];
   },
-  pinnedSaleIds: readonly string[] = [],
+  pinnedSaleIds: readonly string[],
 ): string[] {
   const { sales } = HOME_SECTION_LIMITS.lotPool;
   if (state.sections.includes("bidNow")) {
