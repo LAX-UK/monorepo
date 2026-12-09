@@ -24,6 +24,16 @@ describe("StatusBadge", () => {
     expect(badge()).toHaveClass("rounded-[var(--lax-radius-badge,9999px)]");
   });
 
+  it("centres its label and any inline countdown on one line", () => {
+    render(
+      <StatusBadge>
+        Live <time>2h 3m</time>
+      </StatusBadge>,
+    );
+    const label = screen.getByText("2h 3m").parentElement as HTMLElement;
+    expect(label).toHaveClass("inline-flex", "items-center");
+  });
+
   it("never changes the case or spacing of its label", () => {
     render(<StatusBadge>Under review</StatusBadge>);
     const { className } = badge();

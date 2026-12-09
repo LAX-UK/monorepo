@@ -12,6 +12,7 @@ import { CatalogArtistViewClient } from "@/components/sections/artists/catalog-a
 import type { ArtistDirectoryPreset } from "@/lib/artists/directory-presets";
 import { artistDirectoryWithQuery } from "@/lib/artists/directory-url";
 import { loadArtistDirectoryPage } from "@/lib/artists/load-artist-directory-page";
+import { MARKETING_CATALOG_PT } from "@/lib/marketing/chrome";
 import { SELL_A_WORK_LABEL } from "@/lib/marketing/sell-flow-copy";
 import { breadcrumbJsonLd, itemListJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import { artistPath } from "@/lib/seo/url";
@@ -127,6 +128,7 @@ export async function ArtistsDirectoryShell({ preset, searchParams }: ArtistsDir
   return (
     <MarketingDirectory
       as="div"
+      className={MARKETING_CATALOG_PT}
       railLabel="Artist directory filters"
       jsonLd={
         <>

@@ -147,7 +147,7 @@ export function MarketingDirectory({
       {...(Tag === "main" ? { id: "main-content" } : {})}
       className={cn(
         "bg-page-bg pb-[var(--page-bottom-padding,4rem)] text-on-surface dark:bg-background",
-        MARKETING_CATALOG_PT,
+        Tag === "main" && MARKETING_CATALOG_PT,
         "overflow-x-clip",
         className,
       )}
