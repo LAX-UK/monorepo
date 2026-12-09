@@ -1,16 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const captureMessage = vi.fn();
+const captureException = vi.fn();
 const getClient = vi.fn();
-vi.mock("@sentry/nextjs", () => ({ captureMessage, getClient }));
+vi.mock("@sentry/nextjs", () => ({ captureException, getClient }));
 
 const {
   HYDRATION_DIAGNOSTIC_MARKER,
   HYDRATION_DIAGNOSTIC_TITLE,
   buildHydrationDiagnosticPayload,
   installHydrationDiagnostic,
-  isHydrationDiagnosticEnabled,
   reportHydrationDiagnostic,
+  routeForFingerprint,
 } = await import("./hydration-diagnostic");
 
 const page = { pathname: "/results", readyState: "interactive", suspenseIds: ["S:2"] };
@@ -24,19 +26,17 @@ function optionsPassedTo(hydrateRoot: ReturnType<typeof vi.fn>): WrappedOptions 
   return (hydrateRoot.mock.calls[0] as unknown[])[2] as WrappedOptions;
 }
 
-describe("isHydrationDiagnosticEnabled", () => {
-  it("is on for the test host only", () => {
-    expect(isHydrationDiagnosticEnabled("https://test.lax.bid")).toBe(true);
-    expect(isHydrationDiagnosticEnabled("https://test.lax.bid/")).toBe(true);
-    expect(isHydrationDiagnosticEnabled("https://lax.bid")).toBe(false);
-    expect(isHydrationDiagnosticEnabled("https://www.lax.bid")).toBe(false);
-    expect(isHydrationDiagnosticEnabled("http://127.0.0.1:3000")).toBe(false);
-  });
+afterEach(() => vi.restoreAllMocks());
 
-  it("is off when the origin is missing or not a URL", () => {
-    expect(isHydrationDiagnosticEnabled(undefined)).toBe(false);
-    expect(isHydrationDiagnosticEnabled("")).toBe(false);
-    expect(isHydrationDiagnosticEnabled("not a url")).toBe(false);
+describe("production gate", () => {
+  it("installs only for the exact test origin, inline so production drops it", () => {
+    const source = readFileSync(path.join(__dirname, "../../../instrumentation-client.ts"), "utf8");
+    expect(source).toContain('process.env.NEXT_PUBLIC_WEB_ORIGIN === "https://test.lax.bid"');
+    expect(source).toMatch(
+      /=== "https:\/\/test\.lax\.bid"\) \{[^}]*require\("\.\/src\/lib\/observability\/hydration-diagnostic"\)/s,
+    );
+    expect(source).not.toMatch(/^import .*hydration-diagnostic/m);
+    expect(source).not.toMatch(/^import .*react-dom\/client/m);
   });
 });
 
@@ -58,6 +58,20 @@ describe("buildHydrationDiagnosticPayload", () => {
     expect(payload.componentStack.slice(0, 2)).toEqual(["at div", "at n (<anonymous>)"]);
   });
 
+  it("keeps real production frame shapes", () => {
+    const stack =
+      "\n    at div (<anonymous>)\n    at Kx (https://test.lax.bid/_next/static/chunks/x.js:1:2)";
+    const payload = buildHydrationDiagnosticPayload(
+      new Error("e"),
+      { componentStack: stack },
+      page,
+    );
+    expect(payload.componentStack).toEqual([
+      "at div (<anonymous>)",
+      "at Kx (https://test.lax.bid/_next/static/chunks/x.js:1:2)",
+    ]);
+  });
+
   it("falls back to the info digest, and tolerates a missing stack and non-Error values", () => {
     const payload = buildHydrationDiagnosticPayload("boom", { digest: "d1" }, page);
     expect(payload).toMatchObject({ message: "boom", digest: "d1", componentStack: [] });
@@ -65,15 +79,36 @@ describe("buildHydrationDiagnosticPayload", () => {
   });
 });
 
+describe("routeForFingerprint", () => {
+  it("replaces long or numeric-heavy segments and keeps short words", () => {
+    expect(routeForFingerprint("/results")).toBe("/results");
+    expect(routeForFingerprint("/lots/0123456789abcdef0123")).toBe("/lots/:id");
+    expect(routeForFingerprint("/auctions/123456/lots")).toBe("/auctions/:id/lots");
+  });
+});
+
 describe("reportHydrationDiagnostic", () => {
-  const payload = buildHydrationDiagnosticPayload(new Error("e"), undefined, page);
+  const frames = [
+    "at div (<anonymous>)",
+    "at Kx (https://test.lax.bid/_next/static/chunks/x.js:1:2)",
+  ];
+  const payload = buildHydrationDiagnosticPayload(
+    new Error("e"),
+    { componentStack: `\n    ${frames.join("\n    ")}` },
+    page,
+  );
   beforeEach(() => vi.clearAllMocks());
 
-  it("sends one grouped Sentry event with the payload as extra data", () => {
+  it("sends a synthetic exception whose stack holds the frames, plus extra data", () => {
     getClient.mockReturnValue({});
     vi.spyOn(console, "error").mockImplementation(() => {});
     reportHydrationDiagnostic(payload);
-    expect(captureMessage).toHaveBeenCalledWith(HYDRATION_DIAGNOSTIC_TITLE, {
+    const [error, options] = captureException.mock.calls[0] as [Error, Record<string, unknown>];
+    expect(error).toBeInstanceOf(Error);
+    expect(error.name).toBe("HydrationDiagnostic");
+    expect(error.message).toBe(`${HYDRATION_DIAGNOSTIC_TITLE}: e`);
+    expect(error.stack).toBe(`HydrationDiagnostic: ${error.message}\n${frames.join("\n")}`);
+    expect(options).toEqual({
       level: "warning",
       tags: { diagnostic: "hydration" },
       fingerprint: ["hydration-diagnostic", "/results"],
@@ -86,7 +121,7 @@ describe("reportHydrationDiagnostic", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     reportHydrationDiagnostic(payload);
     expect(log).toHaveBeenCalledWith(HYDRATION_DIAGNOSTIC_MARKER, JSON.stringify(payload));
-    expect(captureMessage).not.toHaveBeenCalled();
+    expect(captureException).not.toHaveBeenCalled();
   });
 });
 
@@ -128,5 +163,30 @@ describe("installHydrationDiagnostic", () => {
     client.hydrateRoot("c", "child", { onRecoverableError: next });
     optionsPassedTo(hydrateRoot).onRecoverableError("e");
     expect(next).toHaveBeenCalledWith("e", undefined);
+  });
+
+  it("passes options through untouched when there is no callback or no options", () => {
+    const hydrateRoot = vi.fn();
+    const client = { hydrateRoot };
+    installHydrationDiagnostic(client, vi.fn(), () => page);
+    const options = { identifierPrefix: "p" };
+    client.hydrateRoot("c", "child", options);
+    client.hydrateRoot("c", "child");
+    expect(hydrateRoot.mock.calls[0]).toEqual(["c", "child", options]);
+    expect((hydrateRoot.mock.calls[0] as unknown[])[2]).toBe(options);
+    expect(hydrateRoot.mock.calls[1]).toEqual(["c", "child", undefined]);
+  });
+
+  it("does nothing when hydrateRoot is missing", () => {
+    const client: { hydrateRoot?: unknown } = {};
+    expect(() => installHydrationDiagnostic(client)).not.toThrow();
+    expect(client.hydrateRoot).toBeUndefined();
+  });
+
+  it("leaves a read-only export alone without throwing", () => {
+    const hydrateRoot = vi.fn();
+    const client = Object.freeze({ hydrateRoot });
+    expect(() => installHydrationDiagnostic(client)).not.toThrow();
+    expect(client.hydrateRoot).toBe(hydrateRoot);
   });
 });

@@ -1,9 +1,4 @@
 import * as Sentry from "@sentry/nextjs";
-import ReactDOMClient from "react-dom/client";
-import {
-  installHydrationDiagnostic,
-  isHydrationDiagnosticEnabled,
-} from "./src/lib/observability/hydration-diagnostic";
 import {
   createWebClientSentryOptions,
   enableBrowserTracingOnNavigation,
@@ -15,8 +10,12 @@ if (clientDsn) {
 }
 
 // TEMPORARY test-only diagnostic for hydration error #418; remove with hydration-diagnostic.ts.
-if (isHydrationDiagnosticEnabled(process.env.NEXT_PUBLIC_WEB_ORIGIN)) {
-  installHydrationDiagnostic(ReactDOMClient);
+// The literal comparison is inlined at build time, so production bundles drop the whole branch.
+if (process.env.NEXT_PUBLIC_WEB_ORIGIN === "https://test.lax.bid") {
+  // A synchronous require keeps the branch removable in production.
+  require("./src/lib/observability/hydration-diagnostic").installHydrationDiagnostic(
+    require("react-dom/client"),
+  );
 }
 
 /**

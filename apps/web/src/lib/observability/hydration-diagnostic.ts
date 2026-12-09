@@ -1,25 +1,23 @@
 /**
  * TEMPORARY test-only diagnostic: remove once the React hydration error #418 on test.lax.bid is
- * fixed (tracked in the PR that added this file; delete this file, its test, and the lines that
- * use it in `instrumentation-client.ts`).
+ * fixed (tracked in the PR that added this file; delete this file, its test, and the gated block
+ * in `instrumentation-client.ts`).
  *
  * Next 15.5 hands React's recoverable-error callback only the error and drops `errorInfo`, so the
  * component stack never reaches Sentry. This wraps the `onRecoverableError` option of `hydrateRoot`
- * to read the stack first, then calls Next's own callback unchanged. It does nothing unless the
- * build's public origin is the test host, so production never registers the wrapper.
+ * to read the stack first, then calls Next's own callback unchanged. It is installed only when the
+ * build's public origin is the test host (checked inline in `instrumentation-client.ts`, so the
+ * production bundle drops it).
  *
  * Only the route path, the error text, the component stack and the ids of Suspense swaps are
  * captured: no cookies, no query string, no user data.
  */
 import * as Sentry from "@sentry/nextjs";
 
-/** Public hostnames that run the diagnostic. The build bakes the origin in per deployment. */
-const DIAGNOSTIC_HOSTS: ReadonlySet<string> = new Set(["test.lax.bid"]);
-
 /** Marker used in the console fallback line. */
 export const HYDRATION_DIAGNOSTIC_MARKER = "[hydration-diagnostic]";
 
-/** Sentry issue title (the message), for searching after deploy. */
+/** Sentry issue title prefix, for searching after deploy. */
 export const HYDRATION_DIAGNOSTIC_TITLE = "Hydration diagnostic (test only): recoverable error";
 
 const MAX_STACK_FRAMES = 20;
@@ -31,16 +29,6 @@ type HydrateRootOptions = { onRecoverableError?: RecoverableErrorHandler } & Rec
   unknown
 >;
 type HydrateRoot = (container: unknown, children: unknown, options?: HydrateRootOptions) => unknown;
-
-/** True only when the public origin baked into this build is a diagnostic host. */
-export function isHydrationDiagnosticEnabled(publicOrigin: string | undefined): boolean {
-  if (!publicOrigin) return false;
-  try {
-    return DIAGNOSTIC_HOSTS.has(new URL(publicOrigin).hostname.toLowerCase());
-  } catch {
-    return false;
-  }
-}
 
 export type HydrationDiagnosticPage = {
   pathname: string;
@@ -101,39 +89,66 @@ function readPage(): HydrationDiagnosticPage {
   };
 }
 
+/** Replaces long opaque path segments (tokens, ids) so one route groups into one issue. */
+export function routeForFingerprint(route: string): string {
+  return route
+    .split("/")
+    .map((segment) => (segment.length >= 16 || /\d{5,}/.test(segment) ? ":id" : segment))
+    .join("/");
+}
+
+/**
+ * The component stack as an exception, so Sentry resolves the frames with the release's source
+ * maps (a stack kept in `extra` stays minified).
+ */
+function syntheticError(payload: HydrationDiagnosticPayload): Error {
+  const error = new Error(`${HYDRATION_DIAGNOSTIC_TITLE}: ${payload.message}`);
+  error.name = "HydrationDiagnostic";
+  error.stack = `${error.name}: ${error.message}\n${payload.componentStack.join("\n")}`;
+  return error;
+}
+
 /** Sends the payload to Sentry when a client exists; always leaves a marked console line. */
 export function reportHydrationDiagnostic(payload: HydrationDiagnosticPayload): void {
   console.error(HYDRATION_DIAGNOSTIC_MARKER, JSON.stringify(payload));
   if (!Sentry.getClient()) return;
-  Sentry.captureMessage(HYDRATION_DIAGNOSTIC_TITLE, {
+  Sentry.captureException(syntheticError(payload), {
     level: "warning",
     tags: { diagnostic: "hydration" },
-    fingerprint: ["hydration-diagnostic", payload.route],
+    fingerprint: ["hydration-diagnostic", routeForFingerprint(payload.route)],
     extra: { ...payload },
   });
 }
 
 /**
  * Wraps `hydrateRoot` on the given react-dom client module so its `onRecoverableError` option also
- * reports. A failure inside the diagnostic never reaches the app: Next's callback always runs.
+ * reports. A failure inside the diagnostic never reaches the app: Next's callback always runs, and
+ * an unpatchable module is left alone.
  */
 export function installHydrationDiagnostic(
-  reactDomClient: { hydrateRoot: unknown },
+  reactDomClient: { hydrateRoot?: unknown },
   report: (payload: HydrationDiagnosticPayload) => void = reportHydrationDiagnostic,
   readPageFacts: () => HydrationDiagnosticPage = readPage,
 ): void {
+  if (typeof reactDomClient.hydrateRoot !== "function") return;
   const original = reactDomClient.hydrateRoot as HydrateRoot;
   const patched: HydrateRoot = (container, children, options) => {
     const next = options?.onRecoverableError;
+    // Without a callback React's own default reporting applies; do not replace it.
+    if (!next) return original(container, children, options);
     const wrapped: RecoverableErrorHandler = (error, info) => {
       try {
         report(buildHydrationDiagnosticPayload(error, info, readPageFacts()));
       } catch {
         // The diagnostic must never change how the app recovers.
       }
-      next?.(error, info);
+      next(error, info);
     };
     return original(container, children, { ...options, onRecoverableError: wrapped });
   };
-  reactDomClient.hydrateRoot = patched;
+  try {
+    reactDomClient.hydrateRoot = patched;
+  } catch {
+    // A read-only export: leave hydration untouched.
+  }
 }
