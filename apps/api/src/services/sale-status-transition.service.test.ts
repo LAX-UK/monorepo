@@ -384,7 +384,7 @@ describe("SaleStatusTransitionService.markOnsiteSaleEnded", () => {
     return { svc, saleRepo, lotRepo, jobScheduler };
   }
 
-  it("settles lots being bid on through the lot settlement, not by closing them itself", async () => {
+  it("closes lots being bid on unsold through the lot settlement, not by closing them itself", async () => {
     const window = saleWindow();
     const settlement = { closeActiveLotsUnsold: vi.fn().mockResolvedValue(1) };
     const { svc, saleRepo, lotRepo } = serviceFor(

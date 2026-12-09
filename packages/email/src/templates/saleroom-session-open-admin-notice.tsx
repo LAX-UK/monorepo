@@ -10,8 +10,9 @@ export const subject = (vars: TemplateVarsByName["saleroom-session-open-admin-no
 
 /**
  * Tells staff that a saleroom session is still open after its sale should have ended and nothing
- * has happened in the room for hours. Lots still open will not close on their timer until the
- * session is closed. Nothing is closed automatically.
+ * has happened in the room for hours. Lots still open will not close on their timer: staff end
+ * the sale (open lots then close unsold) or, once every lot is done, close the session. Nothing is
+ * closed automatically.
  */
 export default function SaleroomSessionOpenAdminNoticeEmail(
   vars: TemplateVarsByName["saleroom-session-open-admin-notice"],
@@ -28,8 +29,9 @@ export default function SaleroomSessionOpenAdminNoticeEmail(
       <TextBlock>Hello {recipientFirstName ?? "team"},</TextBlock>
       <TextBlock>
         Nothing has happened in the room for {idleHours} hours and the sale was due to end at{" "}
-        {saleEndDisplay}. Lots still open will not close on their timer until the session is closed.
-        It has not been closed for you.
+        {saleEndDisplay}. Lots still open will not close on their timer. To finish the sale, use End
+        sale in the sale's admin page: lots not sold in the room then close unsold. Once every lot
+        is done, the session can be closed from the clerk console. Nothing has been closed for you.
       </TextBlock>
       <FactCard
         rows={[
@@ -39,7 +41,7 @@ export default function SaleroomSessionOpenAdminNoticeEmail(
       />
       <TextBlock>
         <Link href={consoleUrl} style={{ color: COLORS.link, textDecoration: "underline" }}>
-          Open the clerk console to close the session
+          Open the clerk console
         </Link>
       </TextBlock>
     </Layout>

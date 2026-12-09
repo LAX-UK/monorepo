@@ -80,7 +80,9 @@ describe("ClerkSessionToolbar", () => {
       expect(screen.queryByRole("button", { name: "Close session" })).not.toBeInTheDocument();
       expect(
         screen.getByText(
-          "Use Pause for a break. To end the sale early, use End sale in the sale's admin page.",
+          livePhase === "paused"
+            ? "Resume when the room is ready. To end the sale early, use End sale in the sale's admin page."
+            : "Use Pause for a break. To end the sale early, use End sale in the sale's admin page.",
         ),
       ).toBeInTheDocument();
     },

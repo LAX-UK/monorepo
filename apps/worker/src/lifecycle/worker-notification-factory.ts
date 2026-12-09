@@ -61,6 +61,22 @@ export class WorkerNotificationFactory {
     };
   }
 
+  /**
+   * For a bidder on a lot that closed with no winner. Same type as `createLost`, so it follows the
+   * same preference and shows in the same place; only the words differ.
+   */
+  createUnsold(lot: Lot, bidderId: string, legalEntityId: string | null): CreateNotificationRow {
+    return {
+      userId: bidderId,
+      type: "lot_lost",
+      title: "Lot did not sell",
+      message: `The lot "${lot.title}" did not sell.`,
+      lotId: lot.id,
+      legalEntityId,
+      meta: { lotTitle: lot.title, outcome: "unsold" },
+    };
+  }
+
   createEndingSoon(lot: Lot, userId: string, legalEntityId: string | null): CreateNotificationRow {
     return {
       userId,

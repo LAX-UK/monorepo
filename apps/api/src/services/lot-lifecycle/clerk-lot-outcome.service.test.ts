@@ -124,9 +124,10 @@ describe("ClerkLotOutcomeService", () => {
           .mockResolvedValue([{ userId: "u1", legalEntityId: null }]),
         clearWinningBid,
       } as unknown as IBidRepository;
+      const stageDispatch = vi.fn().mockResolvedValue(undefined);
       const { clerkOutcomes } = createClerkOutcomeStack({
         repos: createFactory(lots, bids),
-        notificationOutbox: { stageDispatch: vi.fn().mockResolvedValue(undefined) },
+        notificationOutbox: { stageDispatch },
       });
 
       await expect(
@@ -134,6 +135,17 @@ describe("ClerkLotOutcomeService", () => {
       ).resolves.toBe(1);
 
       expect(lots.setWinner).not.toHaveBeenCalled();
+      expect(stageDispatch).not.toHaveBeenCalledWith(
+        expect.objectContaining({ idempotencyKey: expect.stringContaining("lot_won:") }),
+        expect.anything(),
+      );
+      expect(stageDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "u1",
+          payload: expect.objectContaining({ message: 'The lot "Lot" did not sell.' }),
+        }),
+        expect.anything(),
+      );
       expect(clearWinningBid).toHaveBeenCalledWith("a1");
       expect(lots.updateStatus).toHaveBeenCalledTimes(1);
       expect(lots.updateStatus).toHaveBeenCalledWith("a1", "ended");

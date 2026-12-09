@@ -176,7 +176,10 @@ export function SaleDetailShell({
   const saleActions = useSaleActions({ canManageSales }, { afterDelete, onConnectRequired });
   const atgActions = useSaleAtgActions();
 
-  const onBlockLot = roomCurrentLotId ? lots.find((l) => l.id === roomCurrentLotId) : undefined;
+  // The lot on the block closes unsold at End sale only while it is open for bids.
+  const onBlockLot = roomCurrentLotId
+    ? lots.find((l) => l.id === roomCurrentLotId && l.status === "active")
+    : undefined;
   const target: SaleActionTarget = {
     id: saleId,
     title: sale.title,
@@ -351,7 +354,15 @@ export function SaleDetailShell({
           roomSessionLeftOpen || notice ? (
             <>
               {roomSessionLeftOpen ? (
-                <RoomSessionOpenBanner saleId={saleId} leftOpen={roomSessionLeftOpen} />
+                <RoomSessionOpenBanner
+                  saleId={saleId}
+                  leftOpen={roomSessionLeftOpen}
+                  lotsStillOpen={
+                    sale.status !== "ended" &&
+                    lots.some((l) => l.status === "scheduled" || l.status === "active")
+                  }
+                  surface="sale"
+                />
               ) : null}
               {notice ? (
                 <Notice

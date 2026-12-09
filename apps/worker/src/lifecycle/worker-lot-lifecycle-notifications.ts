@@ -144,7 +144,9 @@ export class WorkerLotLifecycleNotifications implements ILotLifecycleNotificatio
         {
           userId: uid,
           payload: notificationRowToPayload(
-            this.factory.createLost(params.lot, uid, legalEntityId),
+            params.winnerId
+              ? this.factory.createLost(params.lot, uid, legalEntityId)
+              : this.factory.createUnsold(params.lot, uid, legalEntityId),
           ),
           idempotencyKey: `lot_lost:${params.lot.id}:${uid}`,
         },

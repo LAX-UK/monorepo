@@ -8,7 +8,10 @@ import {
   clerkPause,
   clerkResume,
 } from "@/features/saleroom/lib/clerk-commands.client";
-import type { ClerkLivePhase } from "@/features/saleroom/lib/clerk-live-phase";
+import {
+  type ClerkLivePhase,
+  clerkPhaseHasLotsToOffer,
+} from "@/features/saleroom/lib/clerk-live-phase";
 import { resolveClerkSessionControls } from "@/features/saleroom/lib/clerk-session-controls";
 import type { ActionResult } from "@/lib/forms/form-result";
 import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-status";
@@ -28,8 +31,9 @@ type Props = {
 };
 
 /** Said in place of Close session while the sale still has lots to offer. */
-const CLOSE_NOT_OFFERED_NOTE =
-  "Use Pause for a break. To end the sale early, use End sale in the sale's admin page.";
+const END_EARLY_NOTE = "To end the sale early, use End sale in the sale's admin page.";
+const CLOSE_NOT_OFFERED_NOTE = `Use Pause for a break. ${END_EARLY_NOTE}`;
+const CLOSE_NOT_OFFERED_PAUSED_NOTE = `Resume when the room is ready. ${END_EARLY_NOTE}`;
 
 /**
  * Takes the room live, pauses and resumes it, and closes it once every lot is done (until then
@@ -70,9 +74,7 @@ export function ClerkSessionToolbar({
     [confirmFromServer],
   );
   const concluded = livePhase === "concluded";
-  // Every phase of a running room that is not yet concluded still has lots to offer.
-  const lotsStillOpen =
-    livePhase === "betweenLots" || livePhase === "selling" || livePhase === "paused";
+  const lotsStillOpen = clerkPhaseHasLotsToOffer(livePhase);
 
   // The sale has ended and its room is closed: there is nothing left to control, and the alert
   // above says so. Offering Go live here would only be refused.
@@ -155,7 +157,9 @@ export function ClerkSessionToolbar({
           </StaffButton>
         ) : null}
         {lotsStillOpen ? (
-          <p className="text-staff-sm text-staff-muted">{CLOSE_NOT_OFFERED_NOTE}</p>
+          <p className="text-staff-sm text-staff-muted">
+            {livePhase === "paused" ? CLOSE_NOT_OFFERED_PAUSED_NOTE : CLOSE_NOT_OFFERED_NOTE}
+          </p>
         ) : null}
       </section>
       {confirm.dialog}

@@ -18,6 +18,7 @@ import { useClerkConsoleModel } from "@/features/saleroom/hooks/use-clerk-consol
 import { useClerkLotRosterSync } from "@/features/saleroom/hooks/use-clerk-lot-roster-sync";
 import { useClerkPaddleRoster } from "@/features/saleroom/hooks/use-clerk-paddle-roster";
 import { clerkLotSnapshot } from "@/features/saleroom/lib/clerk-commands.client";
+import { clerkPhaseHasLotsToOffer } from "@/features/saleroom/lib/clerk-live-phase";
 import { ClerkRoomRecheckContext } from "@/features/saleroom/lib/clerk-room-recheck";
 import { useClerkLotLiveBidState } from "@/hooks/use-clerk-lot-live-price";
 import type { AdminSaleroomLeftOpen } from "@/lib/data/http/admin-saleroom.types";
@@ -205,6 +206,8 @@ function ClerkConsoleInner({
                 <RoomSessionOpenBanner
                   saleId={saleId}
                   leftOpen={leftOpen}
+                  lotsStillOpen={clerkPhaseHasLotsToOffer(model.session.livePhase)}
+                  surface="console"
                   onClosed={() => void resyncFromServer()}
                 />
               ) : null}

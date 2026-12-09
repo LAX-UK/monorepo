@@ -42,6 +42,9 @@ export function resolveEndedBanner(params: {
     if (noSaleReason === "clerk_passed") {
       return "You had the high bid, but this lot was passed by the auctioneer.";
     }
+    if (noSaleReason === "sale_ended") {
+      return "You had the high bid, but the sale ended before this lot was sold.";
+    }
     if (noSaleReason === "no_bids") {
       return "This lot closed with no bids.";
     }
@@ -50,6 +53,8 @@ export function resolveEndedBanner(params: {
   switch (noSaleReason) {
     case "clerk_passed":
       return "This lot was passed — no sale.";
+    case "sale_ended":
+      return "The sale has ended and this lot did not sell.";
     case "no_bids":
       return "This lot closed with no bids.";
     case "reserve_not_met":

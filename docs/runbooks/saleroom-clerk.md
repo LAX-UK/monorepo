@@ -87,7 +87,7 @@ Use the telephone line selector when a confirmed/in-progress booking exists for 
 
 - **Hammer (sold)** — settles the current lot using normal bid rules; cancels that lot's scheduled jobs.
 - **No sale** — ends the lot without a winner.
-- **Close session** — ends the saleroom session and finalizes any still-active lots on the sale.
+- **Close session** — ends the saleroom session. It is offered only once every lot is done (or the sale has ended); while lots are open, use **Pause** for a break, or **End sale** in the sale's admin page to finish early. End sale closes every lot not hammered in the room as unsold, whatever bids it holds.
 
 ## Error codes
 
@@ -115,12 +115,12 @@ Use the telephone line selector when a confirmed/in-progress booking exists for 
 
 **Who sees it.** The banner shows to everyone who can run the saleroom (`auction.manage`, `saleroom.operate` or `platform.admin.full`) because they can close the session, while the email goes only to staff with `auction.manage` and the ops inbox.
 
-**What it means.** The sale's room session is **live** or **paused**, the sale's planned end time has passed, and nothing has happened in the room (no opened, advanced, hammer, no-sale, pause, resume or close event) for 2 hours or more. While a session is live or paused the timed close skips the sale's lots, so any lot still open stays open until the session is closed. Nothing closes the session for you.
+**What it means.** The sale's room session is **live** or **paused**, the sale's planned end time has passed, and nothing has happened in the room (no opened, advanced, hammer, no-sale, pause, resume or close event) for 2 hours or more. While a session is live or paused the timed close skips the sale's lots, so any lot still open stays open until the sale is ended. Nothing closes the session for you.
 
 **What to do.**
 
 1. Open the clerk console (**Admin → Saleroom → [sale]**) or the sale page and check whether the room really is finished.
-2. If it is, use **Close session** in the banner (the same button and confirmation as in the console's session controls). Lots still open then end on the next lifecycle tick, within seconds.
+2. If it is, and lots are still open, use **End sale** on the sale page: every lot not hammered closes unsold and the room closes with the sale. If every lot is done, use **Close session** in the banner (the same button and confirmation as in the console's session controls).
 3. If the room is still running, carry on: the banner goes away on the console as soon as the live feed shows anything happening in the room (and on the sale page at the next refresh), and nothing is closed.
 4. If the lots should not end (the sale was extended), move the sale's end time first in **Edit sale**, then leave the session open.
 

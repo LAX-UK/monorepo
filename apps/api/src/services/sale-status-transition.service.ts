@@ -18,7 +18,7 @@ import { LotStatusAdminService } from "./lot-status-admin.service.js";
 
 const MAX_END_ATTEMPTS = 5;
 
-/** Rolls back the sale-end transaction when a lot went on the block after it was last settled. */
+/** Rolls back the sale-end transaction when a lot went on the block after the open lots were last closed. */
 class SaleEndLotStillOpen extends Error {}
 
 export class SaleStatusTransitionService implements ISaleStatusTransitionService {
@@ -97,10 +97,12 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
     }
 
     if (this.transactionRunner && this.lotLifecycleRecording) {
-      // Lots being bid on settle through the same path as a normal close (lot lock, winner or no
-      // sale, notices, invoice staging). Lots that never opened are closed as no sale under their
-      // row lock, in the same transaction that ends the sale. A lot that goes on the block in
-      // between is seen as active under that lock: the transaction rolls back and it is settled.
+      // Only the clerk's hammer sells a lot in the room, so every lot still open when the sale
+      // ends closes as no sale, whatever bids it holds (no winner, no invoice; notices staged).
+      // Lots being bid on close through the lot settlement under their row lock. Lots that never
+      // opened are closed as no sale in the same transaction that ends the sale. A lot that goes
+      // on the block in between is seen as active under that lock: the transaction rolls back
+      // and it is closed on the next attempt.
       for (let attempt = 0; attempt < MAX_END_ATTEMPTS; attempt++) {
         if (!this.lotSettlement) throw new Error("sale_status_transition_lot_settlement_required");
         await this.lotSettlement.closeActiveLotsUnsold(saleId, {
@@ -117,7 +119,7 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
               const row = await lotRepo.findByIdForUpdate(l.id);
               if (!row || isClosedLotStatus(row.status)) continue;
               // A draft lot never went on the block (e.g. its jobs failed to schedule); it has
-              // nothing to settle and is left as it is, as in the non-transactional path.
+              // nothing to close and is left as it is, as in the non-transactional path.
               if (row.status === "draft") continue;
               if (row.status !== "scheduled") throw new SaleEndLotStillOpen();
               await lotRepo.updateStatus(row.id, "ended");

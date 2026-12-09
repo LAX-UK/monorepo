@@ -76,7 +76,7 @@ export class ClerkLotOutcomeService {
       winnerId: null,
       voided: false,
       winningBid: null,
-      trigger: "clerk_no_sale",
+      trigger: options.recordTrigger ?? "clerk_no_sale",
       hadBids,
     });
     return true;
