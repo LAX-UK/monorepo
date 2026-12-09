@@ -376,6 +376,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "saleroom.display.overlay_set",
   "saleroom.display.paired",
   "saleroom.display.revoked",
+  "saleroom.sale_past_planned_end",
   "saleroom.session_left_open",
   "source_of_funds.document_downloaded",
   "source_of_funds.document_reviewed",
@@ -503,6 +504,16 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
    * Written by the worker's sweep at most once a day per session; the fan-out emails staff who
    * manage auctions and the ops inbox. Ids, a sale title and times only.
    */
+  /**
+   * An onsite or hybrid sale past its planned end with lots still open and no room running. Room
+   * sales never close lots by the clock. Written by the worker's sweep once per sale; the fan-out
+   * emails staff who manage auctions and the ops inbox. Ids, a sale title, a count and a time only.
+   */
+  "saleroom.sale_past_planned_end": {
+    producers: ["apps/worker"],
+    consumers: ["notification_fanout"],
+    piiClassification: "none",
+  },
   "saleroom.session_left_open": {
     producers: ["apps/worker"],
     consumers: ["notification_fanout"],

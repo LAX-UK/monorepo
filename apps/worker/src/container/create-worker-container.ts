@@ -86,6 +86,7 @@ import { UnsoldFollowUpOpener } from "../projectors/unsold-follow-up.js";
 import { DrizzleLaxAuctionsMergeAccountReader } from "../repositories/drizzle-lax-auctions-merge-account.reader.js";
 import { DrizzleWebPublicCacheReader } from "../repositories/drizzle-web-public-cache.reader.js";
 import { RetentionHoldAlerts } from "../retention/kyc-retention-hold-alert.js";
+import { DomainEventSalePastPlannedEndAlerts } from "../saleroom/sale-past-planned-end-alerts.js";
 import { DomainEventSaleroomSessionOpenAlerts } from "../saleroom/saleroom-session-open-alerts.js";
 import { ShopIdentityProjectionService } from "../services/shop-identity-projection.service.js";
 import { registerAccountingWorkers } from "../workers/register-accounting-workers.js";
@@ -592,6 +593,12 @@ export function createWorkerContainer(): WorkerContainer {
     alerts: new DomainEventSaleroomSessionOpenAlerts(
       repositories.transactionRunner,
       repositories.saleroomSessionOpenSweepReader,
+      repositories.domainEventSink,
+    ),
+    salePastPlannedEndReader: repositories.salePastPlannedEndReader,
+    salePastPlannedEndAlerts: new DomainEventSalePastPlannedEndAlerts(
+      repositories.transactionRunner,
+      repositories.salePastPlannedEndReader,
       repositories.domainEventSink,
     ),
   });

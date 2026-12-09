@@ -1805,3 +1805,7 @@ export type {
   ISaleroomSessionOpenSweepReader,
   SaleroomSessionOpenCandidate,
 } from "./saleroom-session-open-sweep.reader.js";
+export type {
+  ISalePastPlannedEndReader,
+  SalePastPlannedEndCandidate,
+} from "./sale-past-planned-end.reader.js";

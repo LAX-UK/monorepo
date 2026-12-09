@@ -7,6 +7,7 @@ const names = [
   "staff-role-changed",
   "marketing-enquiry-alert",
   "saleroom-session-open-admin-notice",
+  "sale-past-planned-end-admin-notice",
 ] as const;
 
 type AdminTemplateName = (typeof names)[number];
@@ -22,6 +23,16 @@ type AdminTemplateVars = {
     saleEndDisplay: string;
     sessionStatus: "live" | "paused";
     /** The clerk console, where the session is closed. */
+    consoleUrl: string;
+  };
+  /** A room sale past its planned end with lots still open; sent to staff and the ops inbox. */
+  "sale-past-planned-end-admin-notice": {
+    recipientFirstName?: string | null;
+    saleTitle: string;
+    openLots: number;
+    /** The sale's planned end, already formatted in London time. */
+    saleEndDisplay: string;
+    /** The clerk console, where the room is run or the sale ended. */
     consoleUrl: string;
   };
   /** A contact form message, sent to the staff enquiry inbox. */
@@ -95,6 +106,7 @@ export const adminTemplates = {
     "staff-role-changed": "live",
     "marketing-enquiry-alert": "snapshot",
     "saleroom-session-open-admin-notice": "live",
+    "sale-past-planned-end-admin-notice": "live",
   },
 } satisfies TemplateDomainSlice<AdminTemplateName, AdminTemplateVars>;
 

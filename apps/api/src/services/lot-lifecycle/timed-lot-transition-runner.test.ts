@@ -260,7 +260,7 @@ describe("TimedLotTransitionRunner", () => {
     expect(onLotActivated).not.toHaveBeenCalled();
   });
 
-  it("skips timed close when lot is under a live clerk session", async () => {
+  it("skips timed close for a lot of a sale that only the room closes", async () => {
     const lot = baseLot({
       endTime: new Date(Date.now() - 60_000),
     });
@@ -289,7 +289,7 @@ describe("TimedLotTransitionRunner", () => {
     const saleroomSessionLookup = {
       shouldSkipAntiSnipeForLot: vi.fn(),
       shouldEnforceOnBlockGateForLot: vi.fn(),
-      isLotUnderLiveClerkSession: vi.fn().mockResolvedValue(true),
+      isLotClosedByRoomOnly: vi.fn().mockResolvedValue(true),
     };
 
     const { timedRunner } = createTimedRunnerStack({
@@ -299,7 +299,61 @@ describe("TimedLotTransitionRunner", () => {
 
     await timedRunner.runTransitions(new Date());
     expect(lots.updateStatus).not.toHaveBeenCalled();
-    expect(saleroomSessionLookup.isLotUnderLiveClerkSession).toHaveBeenCalledWith("a1");
+    expect(saleroomSessionLookup.isLotClosedByRoomOnly).toHaveBeenCalledWith("a1");
+  });
+
+  it("closes an online sale's lot on time when the lookup says the room does not close it", async () => {
+    const lot = baseLot({ endTime: new Date(Date.now() - 60_000) });
+    const lots = {
+      findScheduledToActivate: vi.fn().mockResolvedValue([]),
+      findActivePastEnd: vi.fn().mockResolvedValue([lot]),
+      findActiveByEndTimeBetween: vi.fn().mockResolvedValue([]),
+      findByIdForUpdate: vi.fn().mockResolvedValue(lot),
+      updateStatus: vi.fn(),
+      setWinner: vi.fn(),
+      findActiveDutchLots: vi.fn().mockResolvedValue([]),
+    } as unknown as ILotRepository;
+    const bids = {
+      listForLotSettlement: vi.fn().mockResolvedValue([]),
+      listDistinctBidderIds: vi.fn().mockResolvedValue([]),
+      listDistinctBidderAccounts: vi.fn().mockResolvedValue([]),
+    } as unknown as IBidRepository;
+    const saleroomSessionLookup = {
+      shouldSkipAntiSnipeForLot: vi.fn(),
+      shouldEnforceOnBlockGateForLot: vi.fn(),
+      isLotClosedByRoomOnly: vi.fn().mockResolvedValue(false),
+    };
+    const { timedRunner } = createTimedRunnerStack({
+      repos: createFactory(lots, bids),
+      saleroomSessionLookup,
+    });
+
+    await timedRunner.runTransitions(new Date());
+
+    expect(lots.updateStatus).toHaveBeenCalledWith("a1", "ended");
+  });
+
+  it("leaves a room sale's lot open when its end job fires, and consumes the job", async () => {
+    const now = new Date("2026-12-01T10:00:00Z");
+    const lot = baseLot({ status: "active", endTime: new Date(now.getTime() - 1_000) });
+    const lots = {
+      findById: vi.fn().mockResolvedValue(lot),
+      findByIdForUpdate: vi.fn().mockResolvedValue(lot),
+      updateStatus: vi.fn(),
+      setWinner: vi.fn(),
+    } as unknown as ILotRepository;
+    const saleroomSessionLookup = {
+      shouldSkipAntiSnipeForLot: vi.fn(),
+      shouldEnforceOnBlockGateForLot: vi.fn(),
+      isLotClosedByRoomOnly: vi.fn().mockResolvedValue(true),
+    };
+    const { timedRunner } = createTimedRunnerStack({
+      repos: createFactory(lots, {} as unknown as IBidRepository),
+      saleroomSessionLookup,
+    });
+
+    expect(await timedRunner.processEndJob("a1", now)).toEqual({});
+    expect(lots.updateStatus).not.toHaveBeenCalled();
   });
 
   describe("processEndJob", () => {

@@ -128,6 +128,11 @@ const PROBES: Probes = {
     lockSession: () => r.lockSession(NIL),
     alertedOn: () => r.alertedOn(NIL, "2026-01-01"),
   }),
+  salePastPlannedEndReader: (r) => ({
+    listCandidates: () => r.listCandidates({ endedBefore: now, limit: 1 }),
+    lockSale: () => r.lockSale(NIL),
+    alerted: () => r.alerted(NIL),
+  }),
   complianceRecipientReader: (r) => ({ listRecipients: () => r.listRecipients() }),
   mediaAssetProcessorRepo: (r) => ({
     upsertProcessed: () =>

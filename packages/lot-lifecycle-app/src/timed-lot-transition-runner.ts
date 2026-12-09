@@ -57,9 +57,10 @@ export class TimedLotTransitionRunner {
     }
   }
 
+  /** Room sales close only at the clerk's word, never by the clock; online sales close on time. */
   private async shouldSkipTimedCloseForLot(lotId: string): Promise<boolean> {
     if (!this.saleroomSessionLookup) return false;
-    return this.saleroomSessionLookup.isLotUnderLiveClerkSession(lotId);
+    return this.saleroomSessionLookup.isLotClosedByRoomOnly(lotId);
   }
 
   async runDutchDecrements(now: Date = new Date()): Promise<void> {

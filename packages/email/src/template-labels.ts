@@ -9,6 +9,7 @@ export const EMAIL_TEMPLATE_LABELS: Readonly<Record<TemplateName, string>> = {
   "admin-impersonation-notice": "Staff access to your account",
   "lot-voided-anti-shilling-admin": "Lot voided alert (staff)",
   "saleroom-session-open-admin-notice": "Room session left open (staff)",
+  "sale-past-planned-end-admin-notice": "Room sale past its planned end (staff)",
   "staff-role-expired": "Staff role expired",
   "staff-role-changed": "Staff role changed",
   "marketing-enquiry-alert": "New enquiry alert (staff)",

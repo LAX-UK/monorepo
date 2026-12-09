@@ -1,5 +1,7 @@
 import {
   SALEROOM_SESSION_LEFT_OPEN_EVENT,
+  SALE_PAST_PLANNED_END_EVENT,
+  type SalePastPlannedEndPayload,
   type SaleroomSessionLeftOpenPayload,
   type UnappliedMoneyPayload,
   isDemoSeedEvent,
@@ -41,6 +43,7 @@ import { fanoutPaymentFailed } from "./notification-fanout/payment-failed-fanout
 import { fanoutPayoutInitiated } from "./notification-fanout/payout-fanout.js";
 import { fanoutProxyCancelled } from "./notification-fanout/proxy-fanout.js";
 import { fanoutSaleCancelled } from "./notification-fanout/sale-cancelled-fanout.js";
+import { fanoutSalePastPlannedEnd } from "./notification-fanout/sale-past-planned-end-fanout.js";
 import { fanoutSaleroomSessionLeftOpen } from "./notification-fanout/saleroom-session-open-fanout.js";
 import { fanoutPayoutTransferBlocked } from "./notification-fanout/transfer-blocked-fanout.js";
 import {
@@ -275,6 +278,16 @@ export async function processNotificationFanout(options: {
           eventId: row.id,
           sessionId: row.aggregateId,
           payload: row.payload as SaleroomSessionLeftOpenPayload,
+        });
+      }
+      if (row.eventType === SALE_PAST_PLANNED_END_EVENT) {
+        await fanoutSalePastPlannedEnd({
+          staffOpsRecipientReader: ctx.staffOpsRecipientReader,
+          emailService,
+          adminEmailAddress: ctx.adminEmailAddress,
+          webOrigin: ctx.webOrigin,
+          eventId: row.id,
+          payload: row.payload as SalePastPlannedEndPayload,
         });
       }
       if (row.eventType === "payout.clawback_required") {
