@@ -115,8 +115,10 @@ const BADGE_LABEL: Partial<Record<LotLifecycleKind, BadgeLabel>> = {
   scheduled: ({ startsAt, now, timeZone = LONDON_TIME_ZONE }) =>
     startsAt ? `Opens ${formatLotDay(startsAt, now, timeZone)}` : null,
   // The sale day, or "Today" once it is the sale day: the room is where the lot is bid on.
-  inRoomUpcoming: ({ startsAt, now, timeZone = LONDON_TIME_ZONE }) =>
-    startsAt ? `In the room · ${formatInRoomDay(startsAt, now, timeZone)}` : null,
+  inRoomUpcoming: ({ startsAt, now, timeZone = LONDON_TIME_ZONE }) => {
+    const day = startsAt ? formatInRoomDay(startsAt, now, timeZone) : "";
+    return day ? `In the room · ${day}` : null;
+  },
 };
 
 function badgeOf(input: LotPageViewInput): LotBadgeCopy {

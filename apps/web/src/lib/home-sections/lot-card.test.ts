@@ -40,4 +40,27 @@ describe("homeLotCard", () => {
   it("carries the in-room tag, so the card offers no web bid, as on the sale page", () => {
     expect(homeLotCard(lot({ inRoomOnly: true }), null, {}, now).inRoomOnly).toBe(true);
   });
+
+  it("gives an open in-room lot a room line and no clock", () => {
+    const card = homeLotCard(lot({ inRoomOnly: true, status: "scheduled" }), null, {}, now);
+    expect(card.inRoomLine).toMatch(/^In the room · /);
+    expect(card.line).toMatchObject({ time: "none", startsAt: null, endsAt: null });
+  });
+
+  it("gives an ended in-room lot its result and no room line", () => {
+    const card = homeLotCard(lot({ inRoomOnly: true, status: "ended" }), null, {}, now);
+    expect(card.inRoomOnly).toBe(true);
+    expect(card.inRoomLine).toBeUndefined();
+  });
+
+  it("leaves a lot run on ATG with only its ATG line", () => {
+    const card = homeLotCard(
+      lot({ inRoomOnly: true, atgSaleState: "live", atgClosed: false }),
+      null,
+      {},
+      now,
+    );
+    expect(card.inRoomLine).toBeUndefined();
+    expect(card.line).toMatchObject({ value: "On LAX Auctions", external: true });
+  });
 });

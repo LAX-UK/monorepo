@@ -208,11 +208,13 @@ sale is only coming up the page draws no hang: the lots section and the Coming u
 lots. A section with nothing to show is removed, never emptied.
 
 The lots pool is picked round robin across the sales, soonest first, with at most 3 lots per
-department. It is cut to whole rows of 4 up to 8 lots (dropped when fewer than 4 remain) and draws
-from at most 4 sales. A lot of an in-room-only sale (a delivery mode that takes no web bid) has no
-Bid button and no clock. Its card says "In the room now" while the sale's `inRoomNow` flag is set
-(room session live or paused), otherwise "In the room · Sat 12 Dec", the day worded as the lot
-page words it. A hybrid sale's lots keep their Bid button and clock.
+department while other departments still have lots. It is cut to whole rows of 4 up to 8 lots
+(dropped when fewer than 4 remain) and draws from at most 4 sales. A lot of an in-room-only sale
+(a delivery mode that takes no web bid) has no Bid button and no clock. Its card says "In the room
+now" while the sale's `inRoomNow` flag is set (room session live or paused), otherwise "In the room
+· Sat 12 Dec", the day worded as the lot page words it. A hybrid sale's lots keep their Bid button
+and clock. Ended lots and lots run on ATG get no room line. Known gap: the For you row reads lots
+without their sale, so it says "In the room" and never "In the room now".
 
 ## 7. Edge cases each PR proves with screenshots
 

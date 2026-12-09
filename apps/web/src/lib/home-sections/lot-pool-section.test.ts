@@ -39,8 +39,7 @@ describe("buildLotPoolSection in-room line", () => {
   it("says 'In the room', not 'now', for an active room sale before its session starts", () => {
     const sale = hangSale({ id: "room", deliveryMode: "onsite", status: "active" });
     const card = poolOf("bidNow", sale, [lotOf("room", { status: "active" })])?.lots[0];
-    expect(card?.inRoomLine).toMatch(/^In the room · /);
-    expect(card?.inRoomLine).not.toContain("now");
+    expect(card?.inRoomLine).toBe("In the room · Sat 12 Dec");
   });
 
   it("says 'In the room now' once the sale's room session is live", () => {

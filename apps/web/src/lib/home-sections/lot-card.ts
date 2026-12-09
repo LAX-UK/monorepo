@@ -18,9 +18,7 @@ export type ArtistNames = Readonly<Record<string, string>>;
  */
 export function homeLotCard(
   lot: WithSaleZone<Lot>,
-  sale:
-    | (Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers"> & Partial<Pick<Sale, "inRoomNow">>)
-    | null,
+  sale: Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers" | "inRoomNow"> | null,
   artistNames: ArtistNames,
   now: Date,
   treatments: LotMediaTreatmentIndex = {},
@@ -28,6 +26,8 @@ export function homeLotCard(
   const timeZone = lot.timeZone ?? LONDON_TIME_ZONE;
   const label = hangLabelModel(lot, { sale, timeZone, now });
   const line = lotCardLineModel(lot, now, { premiumSale: sale });
+  // An open in-room lot has no clock. An ended one shows its result and an ATG one its ATG line.
+  const roomLot = lot.inRoomOnly === true && lot.status !== "ended" && !isAtgRunLot(lot);
   return {
     id: lot.id,
     href: lotPath(lot),
@@ -42,9 +42,9 @@ export function homeLotCard(
     // An ended lot's result, read through the shared outcome helper.
     ...(lot.status === "ended" ? lotOutcomeFields(lot) : {}),
     // A room sale takes no web bid, so its card has no clock: it says where the lot is sold.
-    ...(lot.inRoomOnly
+    ...(lot.inRoomOnly ? { inRoomOnly: true as const } : {}),
+    ...(roomLot
       ? {
-          inRoomOnly: true as const,
           inRoomLine: homeInRoomLine({
             inRoomNow: sale?.inRoomNow === true,
             startsAt: line.startsAt,
@@ -56,6 +56,6 @@ export function homeLotCard(
     ...(lot.timeZone ? { timeZone: lot.timeZone } : {}),
     lotLabel: label.eyebrow,
     estimate: lotEstimateLine(lot),
-    line: lot.inRoomOnly ? { ...line, time: "none", startsAt: null, endsAt: null } : line,
+    line: roomLot ? { ...line, time: "none", startsAt: null, endsAt: null } : line,
   };
 }
