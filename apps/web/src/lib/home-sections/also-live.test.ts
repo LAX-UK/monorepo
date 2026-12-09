@@ -129,8 +129,27 @@ describe("buildAlsoLive", () => {
   it("holds no lots: a row is the sale alone", () => {
     const vm = build(live(2));
     expect(Object.keys(vm?.rows[0] ?? {}).sort()).toEqual(
-      ["bidding", "close", "href", "id", "image", "meta", "title"].sort(),
+      ["bidding", "close", "href", "id", "image", "meta", "roomLine", "title"].sort(),
     );
+  });
+
+  it("words a sale held in the room alone as its lot cards do, never with a clock", () => {
+    const start = new Date(NOW.getTime() + 2 * DAY);
+    const vm = build([
+      liveSale("lead", DAY),
+      liveSale("room", 2 * DAY, { sale: { deliveryMode: "onsite", startTime: start } }),
+      liveSale("now", 3 * DAY, { sale: { deliveryMode: "onsite", inRoomNow: true } }),
+    ]);
+    expect(vm?.rows[0]?.close).toBeNull();
+    expect(vm?.rows[0]?.roomLine).toMatch(/^In the room · /);
+    expect(vm?.rows[1]?.close).toBeNull();
+    expect(vm?.rows[1]?.roomLine).toBe("In the room now");
+  });
+
+  it("gives a sale that takes web bids a close line and no room line", () => {
+    const vm = build(live(2));
+    expect(vm?.rows[0]?.close).not.toBeNull();
+    expect(vm?.rows[0]?.roomLine).toBeNull();
   });
 
   it("sends registration to the sale page's register section, never to account creation", () => {
@@ -176,6 +195,15 @@ describe("buildAlsoLive", () => {
 
   it("is absent when the other live sale did not load", () => {
     expect(buildAlsoLive({ liveSaleIds: ["a", "b"] }, [liveSale("a", DAY)], NOW, ["a"])).toBeNull();
+  });
+});
+
+describe("every live sale on the cover", () => {
+  it("draws no Also live, so the hang is drawn", () => {
+    const sales = live(2);
+    const state = { liveSaleIds: ["s1", "s2"] };
+    expect(buildAlsoLive(state, sales, NOW, ["s1", "s2"])).toBeNull();
+    expect(alsoLiveShows(state, sales, ["s1", "s2"])).toBe(false);
   });
 });
 

@@ -102,8 +102,8 @@ round the row. Ended lots offer no Quick look or heart.
 With two or more live sales the cover leads with one, and "Also live" lists the others as compact rows. A row is a single line of content beside a small picture, so the section is short and the first lot card of "Bid now" starts within the second screen on a phone. It replaces the earlier row of tall live sale cards, each with its own lot strip. One live sale shows no "Also live"; the "In this sale" hang stays.
 
 - **Which sales.** The live sales the cover does not show, soonest close first, at most two. Sales the cover shows (the lead and any pinned slide) are left out.
-- **Heading link.** With more live sales than the cover and the rows hold (four or more in all) the heading links to "All live sales (n)", the calendar's Live tab. With three or fewer there is no link.
-- **What a row shows,** in this order: the cover as a small 4:5 picture (76px wide on a phone, 120px from 768px), the neutral Live badge, the title (two lines at most; the row's one link, stretched over the row by `CardLink`), how the sale is held with its lot count (the words Coming up uses), the close line by the shared rule (`SaleCloseLine`, never reworded), the primary "View lots", and a second action by viewer and sale (the table below). A sale with no cover is the text alone. No lots, bid totals, Quick look or heart.
+- **Heading link.** With more live sales than the cover and the rows hold the heading links to "All live sales (n)", the calendar's Live tab. With three or fewer there is no link.
+- **What a row shows,** in this order: the cover as a small 4:5 picture (76px wide on a phone, 120px from 768px), the neutral Live badge, the title (two lines at most; the row's one link, stretched over the row by `CardLink`), how the sale is held with its lot count (the words Coming up uses), the close line by the shared rule (`SaleCloseLine`, never reworded), the primary "View lots", and a second action by viewer and sale (the table below). A sale held in the room alone shows no clock: its line is "In the room now" or "In the room · Sat 12 Dec", by the same rule as its lot cards (`homeInRoomLine`), and no second action. The cover is shown whole on the mat, never cropped, and a long date wraps rather than being cut. A sale with no cover is the text alone. No lots, bid totals, Quick look or heart.
 - **Second action** (`liveCardAction`), first match wins:
 
   | Viewer and sale | Second action |
@@ -119,6 +119,7 @@ With two or more live sales the cover leads with one, and "Also live" lists the 
   The registration is read in the browser after the page renders (`useCoverViewer`), so the cached page is the same for everyone; until it is known the visitor's action shows.
 - **Sales run on ATG.** The close line and "Bid on LAX Auctions" come from the same helpers as the cover; the row uses no LAX Bid wording of its own.
 - **Layout.** Two rows sit side by side from 768px; one row takes the left half; on a phone they stack. Nothing scrolls sideways at 320px.
+- **All live sales on the cover.** If staff pin every live sale to the cover, there is no "Also live" and the hang is drawn.
 - **Lots.** The rows hold no lots, so the lots a live sale's strip used to take stay in the pool for "Bid now". Each lot still appears once on the page.
 - **Section order (live, 2 or more sales):** Also live, Bid now, For you, Coming up, Recent results, Departments, Selling, Alerts (`HOME_SECTION_ORDER`).
 - **Budget.** The rows are server components. The ticking close line and the second action are the client code the live cards already used; nothing is added.

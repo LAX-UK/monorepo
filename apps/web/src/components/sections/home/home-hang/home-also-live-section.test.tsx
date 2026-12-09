@@ -17,6 +17,7 @@ const row = (id: string) => ({
   meta: "Online · 8 lots",
   image: null,
   close: null,
+  roomLine: null,
   bidding: { kind: "web" as const, registerHref: `/sales/${id}#register-to-bid` },
 });
 const vm = (n: number, allLive: AlsoLiveVM["allLive"] = null): AlsoLiveVM => ({

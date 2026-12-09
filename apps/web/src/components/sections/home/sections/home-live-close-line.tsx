@@ -10,8 +10,15 @@ import { Suspense, lazy } from "react";
  * client navigation before it has, the same line is drawn from the server's words, so nothing
  * blanks or moves when the clock takes over.
  */
-export function StaticCloseLine({ close }: { close: SaleCloseView }) {
-  return <SaleCloseLineView text={close.text} icon={close.icon} tone={close.tone ?? "calm"} />;
+export function StaticCloseLine({ close, wrap }: { close: SaleCloseView; wrap?: boolean }) {
+  return (
+    <SaleCloseLineView
+      text={close.text}
+      icon={close.icon}
+      tone={close.tone ?? "calm"}
+      {...(wrap ? { wrap } : {})}
+    />
+  );
 }
 
 // If the code cannot be fetched (offline, a stale deploy), the page keeps the server's line.
@@ -22,10 +29,10 @@ const TickingCloseLine = lazy(() =>
 );
 
 /** A live card's close line, by the one close-line rule, ticking once its code has loaded. */
-export function HomeLiveCloseLine({ close }: { close: SaleCloseView }) {
+export function HomeLiveCloseLine({ close, wrap }: { close: SaleCloseView; wrap?: boolean }) {
   return (
-    <Suspense fallback={<StaticCloseLine close={close} />}>
-      <TickingCloseLine close={close} />
+    <Suspense fallback={<StaticCloseLine close={close} {...(wrap ? { wrap } : {})} />}>
+      <TickingCloseLine close={close} {...(wrap ? { wrap } : {})} />
     </Suspense>
   );
 }

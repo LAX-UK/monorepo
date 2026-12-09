@@ -13,7 +13,7 @@ export type HomePageData = {
   homeState: HomeStateResult;
   /** The works hung under the hero; `null` when fewer than two have photographs. */
   hang: HomeHangVM | null;
-  /** Two or more live sales: a tab per sale, each with its hang. Replaces `hang` when set. */
+  /** Two or more live sales: the ones the cover does not show, as compact rows. Replaces `hang` when set. */
   alsoLive: AlsoLiveVM | null;
   /** The cover slides, built for a visitor who is not signed in. */
   cover: HomeCover;

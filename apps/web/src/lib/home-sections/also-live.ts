@@ -2,12 +2,14 @@ import { atgBidHref } from "@/lib/catalog/atg-bid-link";
 import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
 import type { HangSale } from "@/lib/hang/home-hang";
 import { deliveryLine } from "@/lib/home-sections/coming-up";
+import { homeInRoomLine } from "@/lib/home-sections/in-room-line";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import type { LiveCardBidding } from "@/lib/home-sections/live-card-action";
 import type { HomeCardImage, HomeLink } from "@/lib/home-sections/types";
 import { formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
 import { type SaleCloseView, saleCloseView } from "@/lib/time/sale-close";
+import { LONDON_TIME_ZONE } from "@auction/datetime";
 import type { HomeStateResult } from "@auction/domain";
 import type { Sale } from "@auction/types";
 
@@ -25,6 +27,11 @@ export type AlsoLiveRow = {
    * has nothing to say.
    */
   close: SaleCloseView | null;
+  /**
+   * What a sale held in the room alone says in place of a clock ("In the room now", "In the room ·
+   * Sat 12 Dec"), by the same rule as its lot cards. Then `close` is `null`.
+   */
+  roomLine: string | null;
   /** How the sale takes bids: what the row's second action can be. */
   bidding: LiveCardBidding;
 };
@@ -91,6 +98,8 @@ export function buildAlsoLive(
     const sale = atgDisplaySale(entry.sale, now);
     const cover = sale.coverSlotAssets?.default;
     const typeLabel = deliveryLine(sale);
+    const bidding = biddingOf(sale);
+    const inRoomOnly = bidding.kind === "in-room";
     return [
       {
         id: sale.id,
@@ -99,8 +108,16 @@ export function buildAlsoLive(
         meta:
           entry.lotCount > 0 ? `${typeLabel} · ${formatSaleLotsLabel(entry.lotCount)}` : typeLabel,
         image: cover ? { src: cover.src, alt: cover.alt, focal: cover.focal } : null,
-        close: saleCloseView(sale, now),
-        bidding: biddingOf(sale),
+        close: inRoomOnly ? null : saleCloseView(sale, now),
+        roomLine: inRoomOnly
+          ? homeInRoomLine({
+              inRoomNow: sale.inRoomNow === true,
+              startsAt: sale.startTime.toISOString(),
+              now,
+              timeZone: sale.timeZone || LONDON_TIME_ZONE,
+            })
+          : null,
+        bidding,
       },
     ];
   });

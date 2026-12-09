@@ -28,6 +28,7 @@ describe("HomeAlsoLiveRow", () => {
         external: false,
       },
     },
+    roomLine: null,
     bidding: { kind: "web", registerHref: "/sales/winter#register-to-bid" },
   };
   const renderRow = (over: Partial<AlsoLiveRow> = {}, canParticipate = true, signedIn = false) =>
@@ -66,11 +67,30 @@ describe("HomeAlsoLiveRow", () => {
     expect(screen.queryByText(/£/)).toBeNull();
   });
 
-  it("shows the cover to the point staff chose, as a 4:5 picture", () => {
+  it("shows the cover whole on a 4:5 mat, never cropped", () => {
     const { container } = renderRow();
     const img = container.querySelector("img") as HTMLImageElement;
-    expect(img.style.objectPosition).toBe("25% 75%");
+    expect(img).toHaveClass("object-contain", "p-2");
     expect(container.querySelector(".lax-card-media")).toHaveClass("aspect-[4/5]");
+  });
+
+  it("lets a long close line wrap, so a date is never cut", () => {
+    const { container } = renderRow();
+    expect(container.querySelector("[data-also-live-row] span.truncate")).toBeNull();
+  });
+
+  it("says what an in-room-only sale says on its lot cards, with no clock", () => {
+    renderRow({ bidding: { kind: "in-room" }, close: null, roomLine: "In the room · Sat 12 Dec" });
+    expect(screen.getByText("In the room · Sat 12 Dec")).toBeTruthy();
+    expect(screen.queryByText(/Closes/)).toBeNull();
+  });
+
+  it("draws no action slot when there can be no second action", () => {
+    const room = renderRow({ bidding: { kind: "in-room" } });
+    expect(room.container.querySelector("[data-testid='also-live-action']")).toBeNull();
+    room.unmount();
+    const staff = renderRow({}, false, true);
+    expect(staff.container.querySelector("[data-testid='also-live-action']")).toBeNull();
   });
 
   it("is the text alone with no cover", () => {
