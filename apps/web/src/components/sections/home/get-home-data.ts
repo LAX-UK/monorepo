@@ -132,7 +132,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   ]);
   // The lots section draws from several sales; the Coming up cards' preview strips read theirs.
   // Both are read in the same parallel read as the rest.
-  const poolSaleIds = lotPoolSaleIds(homeState);
+  const poolSaleIds = lotPoolSaleIds(homeState, homePinnedSaleIds(allSales));
   const readForPage = new Set([...pageSaleIds, ...notableSaleIds]);
   const stripSaleIds = planComingUpStripReads(homeState, [...readForPage, ...poolSaleIds]);
   const sideSaleIds = new Set([

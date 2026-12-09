@@ -396,7 +396,7 @@ describe("getHomeData lots section", () => {
     expect(section.slice(0, 2)).toEqual(["x-1", "y-0"]);
     expect(section.filter((id) => id.startsWith("x"))).toHaveLength(4);
     expect(data.sections.highlights?.heading).toBe("Highlights from coming sales");
-    expect(data.sections.highlights?.subtitle).toBe("From the next sales, opening soonest first");
+    expect(data.sections.highlights?.subtitle).toBe("From the sales coming up");
     expect(data.sections.highlights?.seeAll).toBeUndefined();
     // Under four lots are left for each sale's strip, so the rows show without one.
     expect(strips).toEqual([]);

@@ -21,7 +21,7 @@ type PoolCopy = {
 const POOL_COPY: Record<LotPoolKind, PoolCopy> = {
   bidNow: {
     heading: "Bid now",
-    subtitle: "From every sale open for bidding, closing soonest first",
+    subtitle: "From the sales open for bidding",
     seeAll: (liveLotCount) => ({
       href: LIVE_LOTS_HREF,
       label: `All live lots (${liveLotCount()})`,
@@ -29,7 +29,7 @@ const POOL_COPY: Record<LotPoolKind, PoolCopy> = {
   },
   highlights: {
     heading: "Highlights from coming sales",
-    subtitle: "From the next sales, opening soonest first",
+    subtitle: "From the sales coming up",
     // The Coming up section below already links to the auction calendar.
     seeAll: null,
   },

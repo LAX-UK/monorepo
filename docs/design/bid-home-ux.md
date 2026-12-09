@@ -199,7 +199,7 @@ drawn from several sales and names each lot's sale when the lots come from more 
 sale is only coming up the page draws no hang: the lots section and the Coming up strips show its
 lots. A section with nothing to show is removed, never emptied.
 
-The lots pool is picked round robin across the sales, soonest first, with at most 3 lots per
+The lots pool is picked round robin across the sales: pinned sales first in pin order, then soonest first, with at most 3 lots per
 department while other departments still have lots. It is cut to whole rows of 4 up to 8 lots
 (dropped when fewer than 4 remain) and draws from at most 4 sales. A lot of an in-room-only sale
 (a delivery mode that takes no web bid) has no Bid button and no clock. Its card says "In the room

@@ -134,4 +134,13 @@ describe("pickLotPool", () => {
     expect(ids.slice(0, 2)).toEqual(["x-1", "y-1"]);
     expect(bySale(ids)).toEqual({ x: 4, y: 4 });
   });
+
+  it("keeps the department cap when a pinned sale of one department takes the first turns", () => {
+    // The pinned sale comes first in the order given and is all watches; the other has art.
+    const ids = pick([saleWith("pin", 12, "watches"), saleWith("b", 12, "art")]);
+    const watches = ids.filter((id) => id.startsWith("pin-"));
+    expect(ids[0]).toBe("pin-1");
+    expect(watches.length).toBeLessThanOrEqual(3);
+    expect(ids).toHaveLength(8);
+  });
 });

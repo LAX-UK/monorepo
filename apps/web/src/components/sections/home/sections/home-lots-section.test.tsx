@@ -30,7 +30,7 @@ const card = (n: number) => ({
 });
 const rail = (count: number): HomeLotRail => ({
   heading: "Bid now",
-  subtitle: "From every sale open for bidding, closing soonest first",
+  subtitle: "From the sales open for bidding",
   seeAll: { href: "/sales?tab=live", label: "All live lots (13)" },
   lots: Array.from({ length: count }, (_, i) => card(i + 1)),
 });
