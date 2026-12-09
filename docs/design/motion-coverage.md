@@ -1,0 +1,709 @@
+# Motion coverage, phase 2 (proposal)
+
+Status: design proposal, waiting for approval. Builds on the approved motion system in [motion.md](motion.md) and changes none of its rules.
+
+## In short
+
+The motion system is in place: one token set, motion on the shared overlays (menus, dialogs, sheets, tooltips, toasts), card hover and press, skeletons, image fades and progress bars. What is left is mostly what sits **outside the kit components that carry the motion**. These parts still open, change or appear at once, or run on their own hard-coded timings:
+
+- disclosures and accordions;
+- tab content;
+- notices and form errors;
+- hand-styled links and hover states;
+- the phone bottom sheet;
+- a few lot-page details.
+
+This proposal covers them with ten moves (MC1–MC10). Each move is a shared-kit change first, so every product that uses the component picks it up, then a short per-product sweep for the hand-built parts.
+
+Nothing in it adds route JavaScript, touches Lenis, animates layout, or changes the live saleroom.
+
+Page transitions stay off for now. View transitions are now stable in React 19.3, and Next.js 16.5 uses them with no configuration, but lax runs Next 15.5.29, where they are an experimental flag that the Next.js docs say is not for production. They wait for a separate Next 16 upgrade (MC10).
+
+Two of the findings are bugs against approved rules, and the first PR fixes them:
+
+- **Focus rings animate.** Every element with `transition-colors` fades its focus outline in over 150ms, because Tailwind's colour transition includes `outline-color`. This was measured on test, on the header links of `/contact`. The approved rule is that focus rings never animate.
+- **Closed FAQ answers are missing from the page HTML.** On test `/sell` there are six closed FAQ items, and the server HTML has an empty `hidden` region for each one. Search engines and find-in-page never see those answers.
+
+## 1. What shipped (motion phase 1)
+
+| PR | Title | Shipped |
+|---|---|---|
+| #1470 | 1/8 tokens, compositor-only check, motion-check helper | Tokens in `packages/branding/public/lax-system.css`, staff scope, `--motion-*` aliases, compositor lint, Playwright motion helpers |
+| #1475 | 2/8 view transitions scoped by kind | Theme circle wipe theme-only; Bid lot image morph 360ms; Bid admin cross-fade at staff timing; reduced motion skips |
+| #1476 | 3/8 menus, dialogs, sheets, tooltips, toasts | `packages/ui/src/lax/motion.css`, driven by `data-lax-motion` + Radix `data-state`; Sonner on tokens; staff fade-only via `:root:has([data-lax-density="staff"])` |
+| #1486 | 4/8 hover and press | `hover-press.css` (`lax-card*`, `lax-press`), mouse-only card lift/zoom, press 0.98, `transition-all` removed |
+| #1485 | 5/8 loading | `.lax-skeleton` (150ms delay, opacity pulse), shaped loading screens |
+| #1502 | 6/8 first screen | No first-screen image fades; lax art hero visible at start; sign-in blink fixed; `will-change` only while running |
+| #1501 | 7/8 staff tools | Row stagger removed; staff timings on tabs and panels |
+| #1641 | Tailwind default reads the tokens | Bare `transition-*` = `--lax-motion-hover` + `--lax-ease-out` |
+| #1643 | Editorial tokens, reduced motion at token level | `--lax-motion-settle/reveal/reveal-slow`, `--lax-ease-decelerate` |
+| #1644 | One kit `ProgressBar` | Fill slides with `transform` |
+| 8/8 | Page transitions | **Not shipped.** Waits for a Next upgrade (Q2) |
+
+### Planned in motion.md but not shipped
+
+- **Tab content fade.** The spec says "Tabs: content fades 150ms". Only one place has it: Bid admin's sale cover slots (`apps/web/src/components/admin/sale-cover/sale-cover-tab.tsx`). The kit `Tabs` (`packages/ui/src/lax/tab-panels.tsx:148`), `TabsContent` (`packages/ui/src/components/ui/tabs.tsx`) and the marketing underline tabs panel carry no `tabpanel` marker.
+- **The literal-duration guard covers only part of the repo.** `motion-literals.test.ts` runs on `packages/ui` alone. There are 49 Tailwind literals (`duration-150`, `duration-[1200ms]`, `ease-out`) in apps/web, marketing-ui and staff-ui, and about 15 CSS literals in marketing-ui, legal, Shop and the hosted sign-in.
+- **Staff default timing.** The TCM-20 note in motion.md says a bare `transition-*` in staff tools runs at 150ms, not the staff 100ms, and that this is still open.
+
+## 2. Coverage audit
+
+Method:
+
+- Code search over every app and shared package. Tests, specs and e2e are excluded.
+- `T` uses the motion tokens, either directly or through the kit or the Tailwind default.
+- `A` is ad hoc: its own literal timing, or a library's built-in timing.
+- `N` has none: the element switches at once where the rules expect motion.
+- `rule` means no motion, by an approved rule.
+
+Regex counts are counts of occurrences, not elements. Section 2.3 explains how to read them, and the appendix lists every file.
+
+### 2.1 Kit components (what each product inherits)
+
+| Component | Status | Where |
+|---|---|---|
+| Dialog, Sheet, Drawer, scrim | T | `packages/ui/src/lax/dialog.tsx:105`, `components/ui/sheet.tsx:18,51`, `lax/drawer.tsx:82` |
+| DropdownMenu, Menu, SelectMenu, Select, Popover, HoverCard | T | `components/ui/dropdown-menu.tsx:43,61` (Menu wraps it), `components/ui/select.tsx:75` |
+| Tooltip | T | `components/ui/tooltip.tsx:21` |
+| Search palette, staff command palette | T | `lax/search-palette.tsx` |
+| Toasts (Sonner) | T | `lax/motion.css` Sonner block |
+| Button hover + press | T | `lax/button-variants.ts`, `lax/hover-press.css` |
+| Cards (`lax-card*`) | T | `lax/hover-press.css` |
+| Skeleton, MediaImage fade, ProgressBar, live dot | T | `skeleton.css`, `image-fade.css`, `progress-bar.tsx`, `live-dot.css` |
+| Switch, Checkbox, FilterChip, pagination, list and record rows | T (Tailwind default) | `components/ui/switch.tsx:16,24`, `lax/checkbox.tsx:26`, `lax/filter-chip-class.ts` |
+| Staff sidebar names, header surface, mega-menu | T | `staff-ui/src/theme.css:418`, `marketing-header.css:89,137` |
+| **Accordion** | **N** (dead classes) | `components/ui/accordion.tsx:68` uses `animate-accordion-up/down`. No keyframes exist (tw-animate-css is not installed), so it opens at once. Only the chevron moves (`:53`, token). |
+| **Collapsible** | **N** | `components/ui/collapsible.tsx` |
+| **Tab panels** | **N** (planned) | `lax/tab-panels.tsx:148`, `components/ui/tabs.tsx`, `marketing-ui/src/marketing-underline-tabs-panel.tsx` |
+| **Notice, Alert** | **N** | `lax/notice.tsx`, `components/ui/alert.tsx` |
+| **Error summary, field errors** | **N** | `lax/error-summary.tsx`, `lax/field-row.tsx` |
+| **Phone bottom sheet** | **A** (library) | `components/ui/bottom-sheet.tsx:5`. vaul 1.1.2 has a fixed 500ms `cubic-bezier(.32,.72,0,1)`, a permanent `will-change: transform` and no reduced-motion rule. |
+| Carousel | A (library) | `components/ui/carousel.tsx:3`. Embla scrolls in JavaScript (its own `duration: 25`). |
+| Countdown colour | A | `components/ui/countdown.tsx:110-112` times a colour change with the editorial `--motion-duration-lg` (520ms). Editorial tokens are for reveals only. |
+| Staff data table row hover | A | `staff-ui/src/data/data-table.tsx:917` (`duration-100` literal) |
+| Underline tab, read more, product door, footer chevron | A | `marketing-underline-tab.ts:3`, `marketing-read-more.tsx:73`, `product-doors/marketing-product-door.tsx:66,92,109`, `marketing-footer-section.tsx:70` (200ms literals) |
+| Marketing buttons and legal pages CSS | A | `marketing-ui.css:328`, `legal/legal.css:55,304,370,534` (`150ms ease`) |
+| Hosted sign-in (auth domain) | A / N | `packages/auth/src/hosted-auth/styles.ts:452`: one `150ms ease` on the input border. Its other 9 `:hover` rules switch at once, and buttons have no press. |
+| **Focus ring** | **bug** | `lax/theme.css:156-168` draws the ring as an outline. Every `transition-colors` element also transitions `outline-color`, so the ring fades in over 150ms. Measured on test. |
+
+### 2.2 Element families by product
+
+Key: T tokens · A ad hoc · N none · rule = no motion by an approved rule · – not present.
+
+| Family | lax bid public | Bid client workspace | Bid admin | lax account | Sign-in (hosted + Bid task pages) | lax shop | lax art | LAX Admin |
+|---|---|---|---|---|---|---|---|---|
+| Buttons (kit) | T | T | T (colour only) | T | T / hosted A | T, plus 14 raw `<button>` N | T | T (colour only) |
+| Hand-styled links, hover (files with no transition) | N 32 | N 11 | N 13 | N 3 | N 2 + hosted 9 rules | N 4 | N 22 | N 5 |
+| Menus, popovers, tooltips (kit) | T 115 uses | T 24 | T 11 | T 10 | T 4 | T 18 | T 6 | T 17 |
+| Hand-rolled disclosures (`aria-expanded`) | N 9 | N 3 | N 3 | N 3 | – | N 4 | N 4 | N 2 |
+| Dialogs, sheets | T | T | T (fade) | T | T | T | T | T (fade) |
+| Phone bottom sheet (vaul) | A (quick look, gallery, category picker) | A (wizard) | – | – | – | – | – | – |
+| Tab content | N | N | N (1 slot T) | N | – | – | N | N |
+| Tab underline | rule (instant) | rule | rule | rule | – | – | rule | rule |
+| Accordions, `<details>` | N 11 | N 4 | – | – | – | N 2 | N 7 | – |
+| Toasts | T | T | T | T | – | T | T | T |
+| Notices, inline banners | N 58 | N 62 | N 353 | N 24 | N 10 | – | N 8 | N 117 |
+| Form errors, error summary | N 21 | N 7 | N 13 | N 1 | N 5 | N 2 | N 5 | – |
+| Cards, lot cards | T (`lax-card`, 101) | T | rule (tint) | T | – | T (own 4px lift on tokens) | T / editorial | rule |
+| Images | T (`MediaImage`, 42) | T 17 | rule | – | T 3 | T (own) | T (own) | rule |
+| Carousels, rails | A (embla) / native scroll | – | – | – | – | native scroll | native scroll | – |
+| Filter chips and rows | T 11 | – | – | T | – | N (link groups) | N (link groups) | – |
+| Pagination, load more | T | – | – | – | – | T | – | – |
+| Skeleton, then content | T, content at once (rule) | T | T | T | T | T | T | T |
+| `loading.tsx` per page | 150 / 235 (all of Bid) | (in Bid) | (in Bid) | **0 / 20** | (in Bid) | 10 / 39 | 9 / 44 | **3 / 51** |
+| Route change | T (lot morph, admin fade) | – | T (fade) | N | N | N | N | N |
+| Header on scroll | T | – | – | – | – | T | T | – |
+| Phone tab bar | T + A (`duration-150`) | T | – | T | – | T | T | – |
+| Account menu, switcher | T menu, A switcher (`duration-150`) | A | – | T | – | T | T | T |
+| Quick look | T dialog, A phone sheet, A thumbs `duration-300`, A meta stagger 60–300ms | – | – | – | – | – | – | – |
+| Countdown | rule (digits), A colour 520ms, A `max-width` slot | – | – | – | – | – | – | – |
+| Bid confirmation | T dialog, N state change | – | – | – | – | – | – | – |
+| Live states | T dot; N price change; saleroom rule | – | – | – | – | – | – | – |
+| Row hover | T | T | A (literal 100) + T (150, should be 100) | T | – | – | – | A + T |
+| Focus ring | bug (fades 150ms) | bug | bug | bug | bug | bug | bug | bug |
+| Command palette | T | T | T | – | – | – | – | T |
+| Staff tables, side panels | – | – | T (side panel fade), no row motion (rule) | – | – | – | – | T |
+
+### 2.3 Counts and how to read them
+
+- **Hover states.** We counted class strings that contain `hover:`. In Bid public, 42 of 121 include a transition. At file level, 141 files have hover styles and no transition anywhere in the file (lower bound per product in the table).
+  - Many of these really do switch at once: hover underlines and colour changes on hand-styled links.
+  - Some are false hits: `hover:bg-transparent` cancels, or a class merged into a kit Button that already transitions.
+  - Each sweep PR checks element by element.
+- **Literal timings.**
+  - 49 Tailwind literals: apps/web 32, marketing-ui 12, staff-ui 5.
+  - About 15 CSS literals outside the token files: marketing-ui.css, legal.css, Shop `commerce.css:1309`, the hosted sign-in, and staff `theme.css:410` (`2s ease-out`).
+  - The reduced-motion `0.01ms` and `0s` overrides are legitimate and stay.
+- **Layout animations that break the compositor rule.**
+  - `apps/web/src/components/marketing/countdown-fade-slot.tsx` animates `max-width`. It is used in 4 places.
+  - `apps/web/src/components/lot-page/lot-fact.tsx:73` fades `background-color` over a literal 1200ms.
+- **Dead motion code (defined, never used).** Bid's `tokens-utilities.css` and `tokens-motion.css` hold:
+  - `outbid-shake`, `sold-stamp-in`, `accent-pulse`, `artwork-bid-flash`, `dashboard-fade-in`;
+  - `.tick-value`, `.section-enter`, `.quick-look-deck-enter-*`;
+  - the kit's `animate-accordion-*` classes.
+- **Wait screens.** Only 3 of LAX Admin's 51 pages have a `loading.tsx`, and none of lax account's 20 do. A slow page there shows nothing until the server answers, so a press can look unanswered.
+
+## 3. Best practice we follow
+
+1. **Purpose, brevity, restraint.**
+   - Apple's guidance: "Add motion purposefully… Don't add motion for the sake of adding motion."
+   - "Aim for brevity and precision in feedback animations."
+   - "In apps, generally avoid adding motion to UI interactions that occur frequently."
+   - "Let people cancel motion."
+
+   This is why staff tools stay calm and every move here is feedback, not decoration.
+2. **Tokens with enter slower than exit.** Material's motion system pairs decelerate curves for entering with accelerate curves for leaving, from a duration scale. LAX already does this (`--lax-ease-out` arriving, `--lax-ease-in` leaving, exit shorter than enter).
+3. **Compositor only.** Animate `transform` and `opacity`. Lighthouse flags animations that trigger style, layout or paint as non-composited; they can jank and can add to CLS. Layout properties also put work on the main thread, which hurts INP. So no `height`, `max-width` or `grid-template-rows` animation, and the disclosures below fade content in while the height switches at once.
+4. **INP.** A press must paint within 200ms. CSS motion starts on the compositor after the state change paints, so it adds no long task. We add no JavaScript to start or watch animations.
+5. **CLS.** Motion never moves neighbours after first paint. Entry movement is a 4px `transform`, which does not count as a layout shift.
+6. **SEO.**
+   - Everything indexable is in the server HTML at rest. Motion is CSS only, so crawlers and JS-off visitors get the final state.
+   - No animation on the LCP element or first-screen images.
+   - Closed disclosure content must still be in the HTML. Use `hidden="until-found"` so find-in-page can reveal it.
+7. **Reduced motion.** `prefers-reduced-motion: reduce`, and Bid's in-app switch:
+   - public products keep fades of 150ms or less and lose all movement;
+   - staff tools and lax account go instant (MO13).
+8. **Lists.** For product lists, Baymard recommends that hovering any part of a list item activates the whole item's hover state, and it prefers "Load more" with lazy loading. We keep the approved rules: hover on the whole card, no animation on list load, sort or filter, and Load more shows progress only.
+9. **Entry and exit for top-layer elements.**
+   - `@starting-style` and `transition-behavior: allow-discrete` have been Baseline since August 2024: Chrome and Edge 117, Firefox 129, Safari 17.4/17.5.
+   - The shorthand form `transition: … allow-discrete` is the one to use.
+   - We use them only for elements that enter from `display: none` and that the kit does not already animate through Radix `data-state` (hand-rolled disclosures, native `<dialog>` or `popover` if they appear).
+   - Older browsers simply show the element at once, which is the right fallback.
+10. **View transitions.**
+    - Same-document view transitions are Baseline Newly available since October 2025 (Firefox 144). Cross-document transitions are still partial in Firefox.
+    - React 19.3 made `<ViewTransition>` stable. Next.js 16.5's guide says it works in the App Router with no configuration, and `<Link transitionTypes>` tags navigations.
+    - On Next 15.5 it needs `experimental.viewTransition` and `unstable_ViewTransition`, and the Next.js docs call it "not recommended for production".
+    - Limits from the Next.js guide:
+      - browser Back and Forward do not animate;
+      - a morph forms only when the destination is prefetched;
+      - the transition overlay captures pointer events unless set to `pointer-events: none`.
+
+References:
+
+- Apple HIG, Motion: https://developer.apple.com/design/human-interface-guidelines/motion
+- Material motion, duration and easing: https://m1.material.io/motion/duration-easing.html
+- Lighthouse, non-composited animations: https://developer.chrome.com/docs/lighthouse/performance/non-composited-animations
+- web.dev, entry animations in Baseline: https://web.dev/blog/baseline-entry-animations
+- web.dev, same-document view transitions Baseline: https://web.dev/blog/same-document-view-transitions-are-now-baseline-newly-available
+- caniuse, cross-document view transitions: https://caniuse.com/cross-document-view-transitions
+- React 19.3: https://react.dev/blog/2026/09/09/react-19-3
+- Next.js view transitions guide (16.5): https://nextjs.org/docs/app/guides/view-transitions
+- Next.js 15 `viewTransition` flag: https://nextjs.org/docs/15/app/api-reference/config/next-config-js/viewTransition
+- Baymard, list item hover: https://baymard.com/blog/list-items-hover-and-hit-area
+- Baymard, load more: https://baymard.com/guidelines/501-load-more-product-loading-schema
+
+## 4. The moves
+
+Every move:
+
+- uses only existing tokens (MC8 asks about one new one);
+- adds no route JavaScript;
+- leaves Lenis, the live saleroom and the clerk console alone;
+- carries the MO14 proof (section 7).
+
+"Public" means lax bid, lax shop, lax art and lax account. lax account follows public timings but goes instant under reduced motion. "Staff" means Bid admin and LAX Admin.
+
+### MC1. Guardrails and two rule fixes (recommended)
+
+- **Covers:**
+  - Focus rings, which stop animating. Keep `outline-color: var(--lax-focus)` set at rest on focusable elements, so focusing switches only the outline style, which is discrete and does not transition.
+  - Closed disclosure content goes into the HTML (see MC3).
+  - The literal-duration test runs across `apps/*/src`, marketing-ui, staff-ui, shop-portal and the hosted sign-in. It starts with an allowlist of today's offenders, and the allowlist may only shrink.
+  - The compositor lint also rejects `max-width`, `max-height`, `height`, `width` and `background-color` transitions with literal timings.
+  - Dead motion code is deleted (section 2.3).
+- **Tokens:** none new.
+- **Per product:** all; no visible change except the focus ring, which now appears at once everywhere.
+- **Risk:** low. The focus change needs a screenshot check of every focus style (rings, inset rows, cells).
+- **Proof:** a resting screenshot diff equal to before, a focus-visible screenshot set, and `document.getAnimations()` empty on focus.
+
+### MC2. Hover and press everywhere (recommended)
+
+- **Covers:**
+  - Links and text buttons: colour and `text-decoration-color` on `--lax-motion-hover`. Underline lines themselves cannot transition and stay instant.
+  - Nav items, rows, filter link groups, the account switcher, the phone tab bar.
+  - lax shop's 14 hand-built buttons (quantity stepper, basket, checkout, framing, search) use the kit Button, or `lax-press` where they are button-shaped. Text-shaped ones do not press.
+  - Hosted sign-in buttons and links.
+  - Every literal in section 2.3 becomes a token.
+- **Tokens:** `--lax-motion-hover`, `--lax-motion-press`, `--lax-ease-out`. Staff use 100ms colour only, with no press or lift.
+- **Per product:**
+  - public: colour + press;
+  - lax art: the same on controls, with editorial reveals untouched;
+  - hosted sign-in: tokens copied into its standalone stylesheet from `lax-system.css` (a drift test keeps them equal);
+  - staff: colour only.
+- **Risk:** low. Many files are touched, but each change is one class.
+- **Proof:** hover recordings per product; no change at rest; the literal list shrinks to zero.
+
+### MC3. Disclosures and accordions (recommended)
+
+- **Covers:**
+  - The kit Accordion and Collapsible, marketing read-more, FAQ blocks, and hand-rolled `aria-expanded` sections (now on the kit Collapsible).
+  - The content fades in and rises 4px over `--lax-motion-enter`.
+  - The height switches at once, with no height animation.
+  - Closing is instant.
+  - The chevron keeps its token turn.
+  - Closed content is rendered in the HTML with `hidden="until-found"`, so crawlers and find-in-page see it.
+- **Tokens:** `--lax-motion-enter`, `--lax-ease-out`. Staff fade only at staff timing.
+- **Per product:** public, as above; lax art the same; staff fade only.
+- **Risk:** low–medium. Rendering closed content adds HTML weight on FAQ pages (text only). Check that Radix's version supports `hiddenUntilFound`; otherwise use `forceMount` plus the attribute in the kit.
+- **Proof:** an SEO HTML diff (expected: the answers are now present), CLS 0 on open, and a reduced-motion fade only.
+
+### MC4. Notices and form errors (recommended)
+
+- **Covers:**
+  - The error summary, field error lines, and `role="alert"` notices that appear after an action (save, submit, bid blocked).
+  - They fade in and rise 4px over `--lax-motion-enter`.
+  - Info notices that are in the page from the start do not animate.
+  - The field border turns red on the hover token, as it already does.
+  - The space for the error is taken at once (the frames show this), so nothing slides.
+- **Tokens:** `--lax-motion-enter`, `--lax-ease-out`. Staff and lax account: fade only, and instant under reduced motion.
+- **Per product:** all products. Bid admin (353 notices) and LAX Admin (117) get the staff fade only for alerts raised by an action.
+- **Risk:** low.
+- **Proof:** a frame strip (section 5), focus still moves to the summary at once, and the screen-reader announcement is unchanged.
+
+### MC5. Tab content (recommended; finishes the approved spec)
+
+- **Covers:** the kit `Tabs` (tab panels), `TabsContent`, the marketing underline tabs panel and `ReviewSplitPane`. Each gets the existing `data-lax-motion="tabpanel"` marker, so the new panel fades over the enter token. The underline stays instant, and staff tab triggers keep `transition: none`.
+- **Tokens:** `--lax-motion-enter`.
+- **Per product:** all; staff run at 150ms.
+- **Risk:** low. Radix's first-mount guard keeps page load still.
+- **Proof:** tab-switch recording, and no animation on first paint.
+
+### MC6. Phone bottom sheet on tokens (recommended)
+
+- **Covers:** the vaul bottom sheet (the quick look on phones, gallery "View all", the category picker, the submission wizard). Its open and close run on `--lax-motion-panel` / `--lax-motion-panel-exit` with `--lax-ease-emphasize`, through scoped kit CSS that outranks vaul's built-in 500ms. Drag-to-dismiss stays. Under reduced motion it gets a fade only, which vaul does not do today outside Bid. `will-change` applies only while open.
+- **Tokens:** `--lax-motion-panel`, `--lax-motion-panel-exit`, `--lax-ease-emphasize`, `--lax-motion-fade`.
+- **Per product:** lax bid public and the client workspace, where vaul is used.
+- **Risk:** medium. vaul also sets inline transitions while dragging, so the override must not fight the drag. A device test is needed.
+- **Proof:** a 375 recording open, close and drag; INP on open; reduced motion.
+
+### MC7. Waiting for a page (recommended)
+
+- **Covers:**
+  - Segment-level `loading.tsx` screens, shaped like their page, for LAX Admin (3 of 51 today) and lax account (0 of 20). They use the kit skeleton with its 150ms delay, so fast pages never flash.
+  - The skeleton-to-content handoff stays instant (approved rule MO12).
+  - No route progress bar and no `useLinkStatus` hint, because both need client JavaScript.
+- **Tokens:** `--lax-motion-skeleton-delay`, `--lax-motion-pulse`.
+- **Per product:** LAX Admin and lax account.
+- **Risk:** low. Each loading screen must match its page's layout, or CLS appears on swap.
+- **Proof:** CLS 0 on swap, and Lighthouse unchanged (loading screens are server components, so no JavaScript).
+
+### MC8. Lot page feedback (recommended, timed lots only)
+
+- **Covers:**
+  - A new high bid gets one tint that fades out on an opacity layer (compositor), replacing `lot-fact.tsx`'s 1200ms `background-color` fade.
+  - Countdown colour changes use `--lax-motion-hover`, not the editorial 520ms.
+  - `CountdownFadeSlot` stops animating `max-width`: it fades only, and reserves or collapses its space at once.
+  - Inside the bid dialog, the "placed" state fades in over the enter token.
+  - Digits never animate.
+  - No shake, no stamp.
+  - The live saleroom, the display board and the clerk console are untouched (Q5 of motion.md).
+- **Tokens:** `--lax-motion-enter`, `--lax-motion-hover`, plus one tint length (question 3).
+- **Per product:** lax bid lot page and lot cards.
+- **Risk:** medium, because it touches money UI. The `aria-live` text stays the source of truth.
+- **Proof:** a bid recording at 4x CPU, INP, the reduced-motion static tint, and no layout shift.
+
+### MC9. Staff calm pass (recommended)
+
+- **Covers:**
+  - The staff scope re-declares `--default-transition-duration: var(--lax-motion-hover)`, so staff hover runs at 100ms as specified (closes the TCM-20 gap).
+  - The data table's `duration-100` and the 150ms literals in staff-ui become tokens.
+  - The returned-row tint's `2s ease-out` reads a token.
+  - Side panels and the command palette stay as they are (already on staff tokens).
+- **Tokens:** staff `--lax-motion-hover`, plus the tint length from question 3.
+- **Per product:** Bid admin, LAX Admin.
+- **Risk:** low; a slight visible speed-up of staff hovers.
+- **Proof:** staff e2e screenshots, and reduced motion instant.
+
+### MC10. Page transitions (decision; recommended: wait for the upgrade)
+
+Options:
+
+- **A (recommended).** After a separate, approved Next 16.5 upgrade:
+  - replace Bid's hand-rolled `startViewTransition` router (`apps/web/src/lib/view-transition-runtime.ts`, `view-transition-link.tsx`) with React `<ViewTransition>`;
+  - use `default="none"` everywhere, with one content cross-fade on `--lax-motion-page` (140 out / 200 in);
+  - keep the header and tab bar anchored, keep the lot image morph, and set `pointer-events: none` on the overlay;
+  - nothing under reduced motion;
+  - back and forward do not animate, which is browser and React behaviour.
+  - It ships only if the build's route JS table shows no growth against the upgraded baseline.
+- **B.** Turn on `experimental.viewTransition` on Next 15.5 now. Not recommended: the Next.js docs mark it experimental and not for production.
+- **C.** Cross-document `@view-transition`. Not applicable: the App Router navigates in-page, and approved MO6 says no.
+- **D.** Never add page transitions.
+
+Why A:
+
+- The Next 16 upgrade changes Turbopack (the default build), request APIs and middleware. That resets the route-JS baselines, and it belongs to its own project after the release.
+- The simulated frames (section 5) show that a whole-page cross-fade reads muddy midway. So, if adopted, it should be fast and content-only, with the header still.
+
+## 5. Demos
+
+The demos were captured on test (lax bid, 10 Dec, seed data) with Playwright Chromium (`waitUntil: "load"`, motion allowed). The proposed CSS was injected at capture time. Frames were frozen with the Web Animations API at 0, 50, 100 and 260 ms. The review page holds the images; this doc lists what they show.
+
+1. **FAQ accordion, `/sell`.**
+   - Today the answer appears at once, and only the chevron turns.
+   - Proposed (MC3): the answer fades and rises 4px over 200ms, and the height is taken at once.
+   - Shown at 1440 light and dark, and at 375.
+2. **Form errors, `/contact`, empty submit.**
+   - Today the summary and field errors appear at once.
+   - Proposed (MC4): they fade and rise 4px over 200ms, and the space is reserved from the first frame.
+   - Shown at 1440 light and dark, and at 375.
+3. **Page change, Results to a sale (simulated).**
+   - Two real pages composited at the page-token weights, with the header anchored.
+   - This is for the MC10 decision only, not a build.
+4. **Focus ring.**
+   - Measured, not injected. On `/contact`, tabbing through the header links runs an `outline-color` transition of 0.15s on each link.
+
+## 6. Open questions (defaults apply if not answered)
+
+1. **Accordion closing:** instant, or a 140ms fade-out?
+   - Default: **instant**. Height cannot animate, so a fading close would leave an empty gap that then jumps.
+2. **Closed FAQ answers in the HTML** with `hidden="until-found"`?
+   - Default: **yes**. This is an SEO and find-in-page gain, at the cost of a little more HTML.
+3. **Tint length for "new high bid" and "returned row":** add one token `--lax-motion-highlight` (public 1200ms, staff 2000ms), or reuse `--lax-motion-reveal` (520ms)?
+   - Default: **add the one token**. Today both are literals, and the rule is that only tokens give durations.
+4. **Dead motion code** (outbid shake, sold stamp and others):
+   - Default: **delete**. A later design can bring a cue back on purpose.
+5. **Next 16.5 upgrade:**
+   - Default: **raise it as its own project after the release**. Page transitions (MC10) follow it.
+6. **Staff hover default from 150ms to 100ms**, as motion.md specifies?
+   - Default: **yes**.
+7. **Phone bottom sheet:** override vaul's timing (keeping drag), or replace it with the kit Sheet from the bottom (losing drag)?
+   - Default: **override, keep drag**.
+8. **Hosted sign-in:** copy the motion tokens into its standalone stylesheet, with a drift test?
+   - Default: **yes**. It cannot load `lax-system.css`.
+
+## 7. PR plan
+
+Kit first, then products, two at a time. Every PR carries the MO14 proof:
+
+- **Route JS:** the base-vs-head table shows no growth and no new route. Motion PRs do not use the 1 KB allowance.
+- **Lighthouse mobile** (4x CPU, slow 4G, median of 5), before and after the test deploy, on the pages listed in motion.md: LCP within 100ms/5%, CLS ≤ 0.1 and not higher.
+- **INP:** the scripted open, press and switch paint within 200ms, with no new frames over 50ms.
+- **Reduced motion:** screenshots and scripts, no movement.
+- **SEO:** server HTML text and the `<a href>` list are identical (MC3 adds the closed answers, by design). JS-off at rest equals JS-on.
+- **Resting screenshots** at 1440 and 375, light and dark, are unchanged. Recordings of the moving states go in the PR.
+- **Lenis config** is in no diff.
+
+| # | PR | Moves | Runs with |
+|---|---|---|---|
+| 1 | Kit: guardrails, focus ring fix, dead motion code removed | MC1 | alone (first) |
+| 2 | Kit: disclosures and closed content in HTML | MC3 | 3 |
+| 3 | Kit: notices and form errors | MC4 | 2 |
+| 4 | Kit: tab panels fade | MC5 | 5 |
+| 5 | Kit: hover tokens in marketing-ui and staff-ui, staff default 100ms | MC2 (kit), MC9 | 4 |
+| 6 | Phone bottom sheet on tokens | MC6 | 7 |
+| 7 | lax bid public and client workspace sweep (hover, literals, hand-rolled disclosures) | MC2, MC3 | 6 |
+| 8 | lax shop, lax art and hosted sign-in sweep | MC2 | 9 |
+| 9 | Loading screens for LAX Admin and lax account; staff literals | MC7, MC9 | 8 |
+| 10 | Lot page feedback | MC8 | alone |
+| 11 | Page transitions | MC10 | after the Next 16.5 upgrade, if approved |
+
+## Appendix
+
+Full file lists behind the counts in section 2.
+
+### A1. Files with hover styles and no transition at all (hover snaps; lower bound)
+
+**lax bid public** (32)
+
+- `apps/web/src/components/sections/artwork/redesign/condition-report-request-form.tsx`
+- `apps/web/src/components/sections/sales/sales-calendar-while-you-wait.tsx`
+- `apps/web/src/components/sections/press/press-day-media-rail.tsx`
+- `apps/web/src/components/sections/press/press-hub-hero.tsx`
+- `apps/web/src/components/sections/press/press-page-toolbar.tsx`
+- `apps/web/src/components/sections/saleroom/saleroom-hero-toolbar.tsx`
+- `apps/web/src/components/sections/saleroom/saleroom-how-to-bid-strip.tsx`
+- `apps/web/src/components/sections/saleroom/saleroom-overview-facts.tsx`
+- `apps/web/src/components/sections/saleroom/day-gallery/day-gallery-overflow-tile.tsx`
+- `apps/web/src/components/sections/artists/artist-directory-lots-link.tsx`
+- `apps/web/src/components/sections/artists/artist-related-directory-section.tsx`
+- `apps/web/src/components/organisation-team/invite-members-dialog.tsx`
+- `apps/web/src/components/forms/category-picker.tsx`
+- `apps/web/src/components/layout/footer-link.tsx`
+- `apps/web/src/components/layout/view-as-client/view-as-client-banner.tsx`
+- `apps/web/src/components/layout/account-switcher/account-restore-hop.tsx`
+- `apps/web/src/components/gallery/parts/thumb-pile-3-plus-n.tsx`
+- `apps/web/src/components/pay/pay-page.tsx`
+- `apps/web/src/components/pay/pay-lots-panel.tsx`
+- `apps/web/src/components/lot-page/lot-identity.tsx`
+- `apps/web/src/components/lot-page/lot-text-link.ts`
+- `apps/web/src/components/lot-page/closing-refresh.tsx`
+- `apps/web/src/components/lot-page/lot-media/angles-view.tsx`
+- `apps/web/src/components/lot-page/lot-media/lot-media-parts.tsx`
+- `apps/web/src/components/lot-page/lot-media/side-by-side-view.tsx`
+- `apps/web/src/components/marketing/sale-type-explainer.tsx`
+- `apps/web/src/components/marketing/marketing-mobile-back-link.tsx`
+- `apps/web/src/components/marketing/deferred-live-iframe.tsx`
+- `apps/web/src/components/marketing/marketing-detail-wayfinding.tsx`
+- `apps/web/src/components/marketing/sale-stream-preview.tsx`
+- `apps/web/src/components/marketing/marketing-breadcrumb.tsx`
+- `apps/web/src/components/private-sales/enquiry-confidentiality.tsx`
+
+**lax bid client workspace** (11)
+
+- `apps/web/src/app/(client)/purchases/collect/page.tsx`
+- `apps/web/src/app/(client)/organisation/page.tsx`
+- `apps/web/src/components/organisation-home/home-needs-you.tsx`
+- `apps/web/src/components/workspace/workspace-top-bar.tsx`
+- `apps/web/src/components/workspace/workspace-back-link.tsx`
+- `apps/web/src/components/dashboard/submission-lot-ready-checklist.tsx`
+- `apps/web/src/components/dashboard/purchases/purchase-invoice-card.tsx`
+- `apps/web/src/components/dashboard/primitives/breadcrumbs.tsx`
+- `apps/web/src/components/dashboard/primitives/workspace-page-header.tsx`
+- `apps/web/src/components/dashboard/list/payments-mobile-list.tsx`
+- `apps/web/src/components/dashboard/submission-wizard/wizard-footer.tsx`
+
+**Bid admin** (13)
+
+- `apps/web/src/components/admin/sale-cover/cover-slot-tabs.tsx`
+- `apps/web/src/components/admin/sale-cover/lot-photo-dialog.tsx`
+- `apps/web/src/components/admin/catalog/catalog-breadcrumbs.tsx`
+- `apps/web/src/components/admin/catalog/catalog-kpi-period-toggle.tsx`
+- `apps/web/src/components/admin/unlinked-originals/unlinked-originals-list.tsx`
+- `apps/web/src/components/admin/saleroom-hub-board/saleroom-hub-live-grid.tsx`
+- `apps/web/src/components/admin/sale-detail/sale-atg-card.tsx`
+- `apps/web/src/components/admin/staff/staff-editable-title.tsx`
+- `apps/web/src/components/admin/purchase-problems/purchase-problem-sections.tsx`
+- `apps/web/src/components/admin/event-rsvps/onsite-event-detail.tsx`
+- `apps/web/src/components/admin/failed-jobs/failed-job-view.tsx`
+- `apps/web/src/components/admin/onboarding/onboarding-issues-staff-list.tsx`
+- `apps/web/src/components/admin/compliance-sof-board/sof-evidence-reviewer.tsx`
+
+**lax account** (3)
+
+- `apps/account/src/components/selling/selling-payouts.tsx`
+- `apps/account/src/components/selling/selling-parts.tsx`
+- `apps/account/src/components/shell/account-frame.tsx`
+
+**Sign-in and task pages (Bid)** (2)
+
+- `apps/web/src/components/auth/auth-layout.tsx`
+- `apps/web/src/components/task/task-route-header.tsx`
+
+**lax shop** (4)
+
+- `apps/shop/src/app/base.css`
+- `apps/shop/src/app/artists/[slug]/page.tsx`
+- `apps/shop/src/components/catalogue-list.tsx`
+- `apps/shop/src/components/catalogue/shop-edition-card.tsx`
+
+**lax art** (22)
+
+- `apps/art/src/app/for-artists/apply/page.tsx`
+- `apps/art/src/app/account/page.tsx`
+- `apps/art/src/app/artworks/[slug]/page.tsx`
+- `apps/art/src/components/editorial/art-venue-related-links.tsx`
+- `apps/art/src/components/editorial/editorial-block-renderer.tsx`
+- `apps/art/src/components/artwork/art-shop-editions.tsx`
+- `apps/art/src/components/artwork/art-artwork-breadcrumb.tsx`
+- `apps/art/src/components/artwork/art-artwork-artist-summary.tsx`
+- `apps/art/src/components/artwork/art-artwork-conversations.client.tsx`
+- `apps/art/src/components/artwork/art-artwork-mobile-gallery.client.tsx`
+- `apps/art/src/components/artist-application/artist-application-form.client.tsx`
+- `apps/art/src/components/search/art-search-results.tsx`
+- `apps/art/src/components/search/art-search-browse-card.tsx`
+- `apps/art/src/components/exhibition/art-exhibition-artists.tsx`
+- `apps/art/src/components/exhibition/art-exhibition-contact-links.tsx`
+- `apps/art/src/components/art-hub/art-hub-film.tsx`
+- `apps/art/src/components/catalogue/art-artwork-card.tsx`
+- `apps/art/src/components/catalogue/art-artwork-list.tsx`
+- `apps/art/src/components/artist/art-artist-sell-note.tsx`
+- `apps/art/src/components/artist/art-artist-hero.tsx`
+- `apps/art/src/components/help/art-help-article.tsx`
+- `apps/art/src/components/help/art-help-index.tsx`
+
+**LAX Admin** (5)
+
+- `apps/shop-admin/src/components/leads/lead-detail-view.tsx`
+- `apps/shop-admin/src/components/artwork-consignor/consignor-section.client.tsx`
+- `apps/shop-admin/src/components/production/framing-due-list.client.tsx`
+- `apps/shop-admin/src/components/delivery-quotes/delivery-quotes-view.client.tsx`
+- `apps/shop-admin/src/components/from-zoho/link-to-zoho-dialog.client.tsx`
+
+**Kit: packages/ui** (12)
+
+- `packages/ui/src/lax/toaster.tsx`
+- `packages/ui/src/lax/switch.tsx`
+- `packages/ui/src/lax/global-error-page.tsx`
+- `packages/ui/src/lax/list-toolbar.tsx`
+- `packages/ui/src/lax/global-error-page-colors.ts`
+- `packages/ui/src/time/zone-list.tsx`
+- `packages/ui/src/components/ui/data-table.tsx`
+- `packages/ui/src/components/ui/combobox.tsx`
+- `packages/ui/src/components/ui/calendar.tsx`
+- `packages/ui/src/components/ui/table-skeleton.tsx`
+- `packages/ui/src/components/ui/page-header.tsx`
+- `packages/ui/src/components/ui/selection-summary-strip.tsx`
+
+**Kit: packages/staff-ui** (15)
+
+- `packages/staff-ui/src/forms/entity-multi-picker.tsx`
+- `packages/staff-ui/src/forms/media-grid.tsx`
+- `packages/staff-ui/src/forms/form-section.tsx`
+- `packages/staff-ui/src/forms/rich-text-field.tsx`
+- `packages/staff-ui/src/forms/sortable-list.tsx`
+- `packages/staff-ui/src/forms/date-input.tsx`
+- `packages/staff-ui/src/primitives/choice.tsx`
+- `packages/staff-ui/src/display/staff-chip.tsx`
+- `packages/staff-ui/src/display/copy-button.tsx`
+- `packages/staff-ui/src/display/text-link.tsx`
+- `packages/staff-ui/src/display/status-details.tsx`
+- `packages/staff-ui/src/display/checklist.tsx`
+- `packages/staff-ui/src/data/cells.tsx`
+- `packages/staff-ui/src/data/related-records-section.tsx`
+- `packages/staff-ui/src/data/views-menu.tsx`
+
+**Kit: packages/marketing-ui** (22)
+
+- `packages/marketing-ui/src/marketing-faq-accordion.tsx`
+- `packages/marketing-ui/src/marketing-horizontal-rail.tsx`
+- `packages/marketing-ui/src/marketing-account-entry.tsx`
+- `packages/marketing-ui/src/marketing-filter-link-groups.tsx`
+- `packages/marketing-ui/src/marketing-compact-footer.tsx`
+- `packages/marketing-ui/src/marketing-footer-link.ts`
+- `packages/marketing-ui/src/marketing-page-title.tsx`
+- `packages/marketing-ui/src/marketing-follow-row.tsx`
+- `packages/marketing-ui/src/marketing-artist-summary.tsx`
+- `packages/marketing-ui/src/split-filter-sheet.tsx`
+- `packages/marketing-ui/src/marketing-gallery-team-band.tsx`
+- `packages/marketing-ui/src/marketing-artist-feature.tsx`
+- `packages/marketing-ui/src/marketing-step-card.tsx`
+- `packages/marketing-ui/src/catalog-active-filter-chips.tsx`
+- `packages/marketing-ui/src/marketing-enquiry-list-item.tsx`
+- `packages/marketing-ui/src/marketing-reveal-carousel.tsx`
+- `packages/marketing-ui/src/marketing-detail-accordion.tsx`
+- `packages/marketing-ui/src/hang/marketing-hang-label.tsx`
+- `packages/marketing-ui/src/hang/marketing-hang.tsx`
+- `packages/marketing-ui/src/header/use-fine-pointer-hover.ts`
+- `packages/marketing-ui/src/header/marketing-header-search.tsx`
+- `packages/marketing-ui/src/cover/cover-on-image.ts`
+
+### A2. Hand-rolled disclosures (`aria-expanded` outside the kit overlays)
+
+**lax bid public**: `apps/web/src/components/sections/artwork/redesign/lot-condition-report-card.tsx:104`, `apps/web/src/components/sections/artwork/online/user-bids-history.tsx:38`, `apps/web/src/components/sections/saleroom/saleroom-overview-terms.tsx:30`, `apps/web/src/components/layout/shell-user-menu.tsx:150`, `apps/web/src/components/layout/site-header-chrome.tsx:225`, `apps/web/src/components/layout/view-as-client/view-as-client-menu.tsx:57`, `apps/web/src/components/lot-page/lot-bid-history.tsx:39`, `apps/web/src/components/marketing/venue-map-card.tsx:70`, `apps/web/src/components/private-sales/enquiring-as-card.tsx:57`
+
+**lax bid client workspace**: `apps/web/src/components/organisation-home/home-needs-you.tsx:196`, `apps/web/src/components/workspace/workspace-tab-bar.tsx:117`, `apps/web/src/components/workspace/phone-account-button.tsx:36`
+
+**Bid admin**: `apps/web/src/components/admin/admin-technical-id-disclosure.tsx:37`, `apps/web/src/components/admin/seller-proceeds/finance-rule-notice.tsx:38`, `apps/web/src/components/admin/failed-jobs/failed-job-view.tsx:60`
+
+**lax account**: `apps/account/src/components/signed-in-devices-list.client.tsx:206`, `apps/account/src/components/sign-in-methods-list.client.tsx:55`, `apps/account/src/components/holding-group.client.tsx:45`
+
+**lax shop**: `apps/shop/src/app/header.css:30`, `apps/shop/src/components/checkout/checkout-order-summary.tsx:82`, `apps/shop/src/components/header/shop-header.client.tsx:174`, `apps/shop/src/components/header/shop-header.client.tsx:194`
+
+**lax art**: `apps/art/src/components/artwork/art-artwork-mobile-gallery.client.tsx:52`, `apps/art/src/components/exhibition/art-exhibition-works.client.tsx:41`, `apps/art/src/components/header/art-header.client.tsx:195`, `apps/art/src/components/header/art-account-entry.tsx:130`
+
+**LAX Admin**: `apps/shop-admin/src/test/radix-stubs.tsx:55`, `apps/shop-admin/src/components/from-zoho/bulk-link-dialog.client.tsx:177`
+
+**Kit: packages/ui**: `packages/ui/src/lax/list-toolbar.tsx:71`, `packages/ui/src/lax/search-palette.tsx:156`, `packages/ui/src/time/time-chip.tsx:65`, `packages/ui/src/components/ui/async-combobox.tsx:252`, `packages/ui/src/components/ui/combobox.tsx:78`, `packages/ui/src/components/ui/date-time-picker.tsx:132`
+
+**Kit: packages/staff-ui**: `packages/staff-ui/src/forms/entity-picker.tsx:176`, `packages/staff-ui/src/shell/staff-shell.tsx:194`, `packages/staff-ui/src/data/filter-sheet.tsx:175`
+
+**Kit: packages/marketing-ui**: `packages/marketing-ui/src/marketing-read-more.tsx:62`, `packages/marketing-ui/src/marketing-footer-section.tsx:57`, `packages/marketing-ui/src/header/marketing-header-search.tsx:511`, `packages/marketing-ui/src/header/marketing-header-search.tsx:539`, `packages/marketing-ui/src/header/marketing-phone-menu.tsx:161`, `packages/marketing-ui/src/header/marketing-mobile-nav-drawer.tsx:120`, `packages/marketing-ui/src/header/marketing-header-mega-nav.tsx:309`
+
+### A3. Accordion, collapsible and `<details>` users (open and close at once today)
+
+**lax bid public**: `apps/web/src/components/ui/collapsible-section.tsx:22`, `apps/web/src/components/ui/collapsible-section.tsx:38`, `apps/web/src/components/sections/sales/sales-filter-sidebar.tsx:71`, `apps/web/src/components/sections/sales/sales-filter-sidebar.tsx:78`, `apps/web/src/components/sections/saleroom/saleroom-overview-terms.tsx:42`, `apps/web/src/components/sections/saleroom/saleroom-overview-terms.tsx:49`, `apps/web/src/components/marketing/sell-journey/sell-photos-section.tsx:26`, `apps/web/src/components/marketing/sell-journey/sell-photos-section.tsx:27`, `apps/web/src/components/marketing/sell-journey/sell-photos-section.tsx:37`, `apps/web/src/components/marketing/sell-journey/sell-prepare-section.tsx:35`, `apps/web/src/components/marketing/sell-journey/sell-prepare-section.tsx:37`
+
+**lax bid client workspace**: `apps/web/src/components/organisation-home/home-role-guide.tsx:19`, `apps/web/src/components/organisation-home/home-role-guide.tsx:28`, `apps/web/src/components/dashboard/submission-wizard/steps/review-step.tsx:141`, `apps/web/src/components/dashboard/submission-wizard/steps/review-step.tsx:142`
+
+**lax shop**: `apps/shop/src/components/artwork/artwork-more-about.client.tsx:25`, `apps/shop/src/components/catalogue/artwork-catalogue-filter-body.tsx:84`
+
+**lax art**: `apps/art/src/components/editorial/editorial-block-renderer.tsx:178`, `apps/art/src/components/editorial/editorial-block-renderer.tsx:181`, `apps/art/src/components/search/art-search-filters.client.tsx:177`, `apps/art/src/components/search/art-search-filters.client.tsx:183`, `apps/art/src/components/search/art-search-filters.client.tsx:200`, `apps/art/src/components/search/art-search-filters.client.tsx:216`, `apps/art/src/components/catalogue/artwork-catalogue-filter-body.tsx:83`
+
+**Kit: packages/marketing-ui**: `packages/marketing-ui/src/marketing-filter-facet-group.tsx:27`, `packages/marketing-ui/src/marketing-detail-accordion.tsx:34`, `packages/marketing-ui/src/marketing-detail-accordion.tsx:36`, `packages/marketing-ui/src/legal/legal-toc.tsx:101`, `packages/marketing-ui/src/legal/legal-toc.tsx:102`
+
+### A4. Phone bottom sheet (vaul, 500ms library timing) users
+
+**lax bid public**: `apps/web/src/components/sections/saleroom/day-gallery/day-gallery-view-all-sheet.tsx`, `apps/web/src/components/forms/category-picker.tsx`, `apps/web/src/components/gallery/parts/view-all-sheet.tsx`, `apps/web/src/components/marketing/lot-quick-look/lot-quick-look-dialog.tsx`
+
+**lax bid client workspace**: `apps/web/src/components/dashboard/submission-wizard/wizard-header-actions.tsx`
+
+**Kit: packages/ui**: `packages/ui/src/index.ts`, `packages/ui/src/components/ui/responsive-picker-shell.tsx`, `packages/ui/src/components/ui/bottom-sheet.tsx`, `packages/ui/src/components/ui/wizard-progress.tsx`
+
+**Kit: packages/marketing-ui**: `packages/marketing-ui/src/marketing-side-sheet.tsx`, `packages/marketing-ui/src/split-filter-sheet.tsx`
+
+### A5. Tailwind duration and easing literals outside packages/ui
+
+- `apps/web/src/components/collect/collect-collector-panel.tsx:21`
+- `apps/web/src/components/collect/collect-day-picker.tsx:16`
+- `apps/web/src/components/collect/collect-time-picker.tsx:16`
+- `apps/web/src/components/dashboard/notifications/notification-row.tsx:95`
+- `apps/web/src/components/gallery/parts/gallery-hero.tsx:102`
+- `apps/web/src/components/gallery/parts/gallery-hero.tsx:140`
+- `apps/web/src/components/layout/account-switcher/account-switcher-list.tsx:57`
+- `apps/web/src/components/layout/account-switcher/account-switcher.tsx:44`
+- `apps/web/src/components/layout/account-switcher/desktop-account-face.tsx:33`
+- `apps/web/src/components/layout/header-search.tsx:108`
+- `apps/web/src/components/layout/shell-user-menu.tsx:170`
+- `apps/web/src/components/layout/theme-toggle.tsx:58`
+- `apps/web/src/components/lot-page/lot-fact.tsx:73`
+- `apps/web/src/components/lot-page/lot-wayfinding.tsx:62`
+- `apps/web/src/components/marketing/countdown-fade-slot.tsx:17`
+- `apps/web/src/components/marketing/kbd-hint.tsx:11`
+- `apps/web/src/components/marketing/lot-quick-look/quick-look-dialog-sections.tsx:192`
+- `apps/web/src/components/organisation-home/home-activity.tsx:33`
+- `apps/web/src/components/organisation-home/home-first-run.tsx:99`
+- `apps/web/src/components/organisation-home/home-notices.tsx:12`
+- `apps/web/src/components/organisation-home/home-role-guide.tsx:20`
+- `apps/web/src/components/organisation-home/home-role-guide.tsx:22`
+- `apps/web/src/components/organisation-home/home-section.tsx:30`
+- `apps/web/src/components/organisation-home/home-section.tsx:66`
+- `apps/web/src/components/organisation-home/home-shortcuts.tsx:30`
+- `apps/web/src/components/organisation-home/home-upcoming-sales.tsx:57`
+- `apps/web/src/components/private-sales/enquiry-upload-field.tsx:130`
+- `apps/web/src/components/sections/artists/artist-sticky-follow.tsx:49`
+- `apps/web/src/components/sections/saleroom/day-gallery/day-media-thumbnail.tsx:105`
+- `apps/web/src/components/sections/sales/featured-auction-card.tsx:20`
+- `apps/web/src/components/workspace/workspace-nav-list.tsx:38`
+- `apps/web/src/features/saleroom/components/display/saleroom-display-board.tsx:160`
+- `packages/marketing-ui/src/header/header-chrome-tone.ts:80`
+- `packages/marketing-ui/src/marketing-bottom-tab-bar.tsx:118`
+- `packages/marketing-ui/src/marketing-editorial-list-row.tsx:59`
+- `packages/marketing-ui/src/marketing-footer-section.tsx:70`
+- `packages/marketing-ui/src/marketing-list-toolbar.tsx:76`
+- `packages/marketing-ui/src/marketing-read-more.tsx:73`
+- `packages/marketing-ui/src/marketing-sub-nav-anchor.tsx:230`
+- `packages/marketing-ui/src/marketing-underline-tab.ts:3`
+- `packages/marketing-ui/src/product-doors/marketing-product-door.tsx:109`
+- `packages/marketing-ui/src/product-doors/marketing-product-door.tsx:66`
+- `packages/marketing-ui/src/product-doors/marketing-product-door.tsx:92`
+- `packages/marketing-ui/src/theme/marketing-theme-toggle.tsx:51`
+- `packages/staff-ui/src/data/data-table.tsx:917`
+- `packages/staff-ui/src/display/image-gallery.tsx:108`
+- `packages/staff-ui/src/forms/file-dropzone.tsx:87`
+- `packages/staff-ui/src/shell/nav-scroll-area.tsx:22`
+- `packages/staff-ui/src/shell/sidebar-nav.tsx:81`
+
+### A6. CSS transition and animation lines with literal times (includes the legitimate reduced-motion `0.01ms` overrides)
+
+- `apps/account/src/app/globals.css:172`
+- `apps/account/src/app/globals.css:174`
+- `apps/shop/src/app/commerce.css:1309`
+- `apps/web/src/app/globals.css:431`
+- `apps/web/src/app/globals.css:433`
+- `apps/web/src/app/globals.css:442`
+- `apps/web/src/app/globals.css:444`
+- `apps/web/src/styles/tokens-motion.css:101`
+- `apps/web/src/styles/tokens-motion.css:113`
+- `apps/web/src/styles/tokens-motion.css:116`
+- `apps/web/src/styles/tokens-motion.css:119`
+- `apps/web/src/styles/tokens-motion.css:122`
+- `apps/web/src/styles/tokens-motion.css:125`
+- `packages/marketing-ui/src/marketing-ui.css:89`
+- `packages/marketing-ui/src/marketing-ui.css:328`
+- `packages/marketing-ui/src/marketing-ui.css:414`
+- `packages/marketing-ui/src/marketing-ui.css:418`
+- `packages/marketing-ui/src/marketing-ui.css:459`
+- `packages/marketing-ui/src/legal/legal.css:55`
+- `packages/marketing-ui/src/legal/legal.css:304`
+- `packages/marketing-ui/src/legal/legal.css:370`
+- `packages/marketing-ui/src/legal/legal.css:534`
+- `packages/staff-ui/src/theme.css:410`
+- `packages/staff-ui/src/theme.css:444`
+- `packages/staff-ui/src/theme.css:445`
+- `packages/ui/src/lax/theme.css:206`
+- `packages/ui/src/lax/theme.css:207`
+- `packages/ui/src/lax/image-fade.css:40`
+- `packages/ui/src/lax/image-fade.css:52`
+- `packages/ui/src/lax/skeleton.css:42`
+- `packages/ui/src/lax/skeleton.css:53`
+- `packages/ui/src/lax/motion.css:160`
