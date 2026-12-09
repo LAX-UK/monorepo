@@ -4,12 +4,16 @@ import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import { HomeSection } from "./home-section";
 
-/** Columns from `lg`, spelled out so Tailwind keeps them. */
+/**
+ * Columns on a wide screen, spelled out so Tailwind keeps them. Four figures go four across only
+ * from `xl`: below it a four-across cell is too narrow for a full amount in the figure face
+ * (about 176px at 1024px against the 236px that 28px needs), so they stay two across.
+ */
 const WIDE: Record<number, string> = {
   1: "lg:grid-cols-1",
   2: "lg:grid-cols-2",
   3: "lg:grid-cols-3",
-  4: "lg:grid-cols-4",
+  4: "xl:grid-cols-4",
 };
 
 /**
@@ -43,14 +47,14 @@ export function HomeAtAGlance({ tiles }: { tiles: readonly DashboardTileView[] }
           >
             <MetricCell
               Link={Link}
-              // Phones: 16px padding and a 24/32 figure, so a full amount fits half the width.
+              // Phones: 16px padding, and the kit steps the figure down so a full amount fits half the width.
               className="min-h-28 w-full max-sm:[&>dl]:!px-4 max-sm:[&>dl]:!py-4 lg:min-h-32"
               item={{
                 id: tile.id,
                 label: tile.label,
                 value:
                   tile.figures.length > 0 ? (
-                    <span className="flex flex-col max-sm:text-lax-24">
+                    <span className="flex flex-col">
                       {tile.figures.map((figure) => (
                         <span key={figure}>{figure}</span>
                       ))}

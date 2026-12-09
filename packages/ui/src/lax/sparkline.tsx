@@ -3,14 +3,6 @@ import { cn } from "../lib/utils.js";
 
 export type MetricTone = "neutral" | "positive" | "attention" | "critical";
 
-/** The line colour for each tone; the area under it is the same colour, faded. */
-export const sparklineToneClass: Record<MetricTone, string> = {
-  neutral: "text-lax-muted",
-  positive: "text-lax-success-dot",
-  attention: "text-lax-warning-dot",
-  critical: "text-lax-danger-dot",
-};
-
 /** Fewer points than this is not a trend. */
 const MIN_POINTS = 2;
 
@@ -43,18 +35,18 @@ export function sparklinePoints(
 
 /**
  * A small line chart of a recent series, for a metric cell: a 1.5px line, a soft fill under it and
- * the latest point marked. Decorative; the cell states the number and its change in words.
+ * the latest point marked, all in ink. A metric's tone is not drawn here: the cell shows it on the
+ * change chip, the icon and the top bar, and says it in words. Decorative; the cell states the
+ * number and its change in words.
  * Renders nothing for fewer than two points, so a metric without history keeps its space.
  */
 export function Sparkline({
   values,
-  tone = "neutral",
   width = 80,
   height = 24,
   className,
 }: {
   values: readonly number[];
-  tone?: MetricTone;
   width?: number;
   height?: number;
   className?: string;
@@ -75,8 +67,7 @@ export function Sparkline({
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
-      data-tone={tone}
-      className={cn("block shrink-0 overflow-visible", sparklineToneClass[tone], className)}
+      className={cn("block shrink-0 overflow-visible text-lax-fg", className)}
     >
       <defs>
         <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">

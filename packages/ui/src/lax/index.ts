@@ -95,9 +95,14 @@ export { Skeleton } from "./skeleton.js";
 export { FactList } from "./fact-list.js";
 export type { Fact } from "./fact-list.js";
 export { MetricCell, MetricCellSkeleton, MetricDelta, isLongMetricValue } from "./metric-cell.js";
-export type { Metric, MetricCellItem, MetricComparison } from "./metric-cell.js";
+export type {
+  Metric,
+  MetricCellItem,
+  MetricComparison,
+  MetricFigureSize,
+} from "./metric-cell.js";
 export { metricChange } from "./metric-change.js";
-export { Sparkline, SparklineSkeleton, sparklinePoints, sparklineToneClass } from "./sparkline.js";
+export { Sparkline, SparklineSkeleton, sparklinePoints } from "./sparkline.js";
 export type { MetricTone } from "./sparkline.js";
 export {
   MappedStatusBadge,

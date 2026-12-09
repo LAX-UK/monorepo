@@ -6,7 +6,7 @@ Both tools are built on `@auction/staff-ui` and look and behave the same.
 - **Who it is for:** staff who work in these tools all day, such as fulfilment, finance, catalogue,
   editorial, compliance and auction operations. They are experts and repeat the same tasks hundreds
   of times. The design should be calm, dense, keyboard-first and predictable.
-- **Fixed constraints:** Outfit for the interface and Montserrat for page titles only. Primary buttons are
+- **Fixed constraints:** Outfit for the interface and Montserrat for page titles and headline figures in metric cells. Primary buttons are
   neutral ink (black in light mode). Product accents appear only on the tool tile and the
   active-nav bar.
 - **Kit:** `packages/staff-ui` (`@auction/staff-ui`). Each rule records what the kit provides.
@@ -1270,7 +1270,7 @@ on `:focus-visible` only.**
 | **13/20** | Default UI text: tables, menus, nav |
 | 14/20 | Form values, panel body, section titles |
 | 16/24 | Panel and dialog titles (Outfit, semibold) |
-| 20/28 | Page titles (Montserrat, the only Montserrat in the tools) |
+| 20/28 | Page titles and headline figures in metric cells (Montserrat, the only Montserrat in the tools) |
 
 - **Rule:**
   - Weights are 400, 500 and 600 only.
@@ -1501,7 +1501,7 @@ badge text.**
 - **Kit:** `MET`. `MetricStrip`: at most four metrics in one bordered row, the period stated
   above it. Each cell has a label with an optional 14px icon, the value, and only when the data
   exists a change chip (arrow, percentage and a spoken sentence, so colour is never the only cue)
-  and a sparkline, coloured by the metric's tone (neutral, positive, attention, critical). A
+  and a sparkline in ink; tone on the change chip, icon and top bar (neutral, positive, attention, critical). A
   metric with `href` makes the whole cell the link to the list behind it. `StatGrid` uses the same
   cell on record pages.
 - **Sources:** [polaris-details] [wcag-use-of-color]
