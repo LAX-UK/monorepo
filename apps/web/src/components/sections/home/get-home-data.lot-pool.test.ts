@@ -5,8 +5,10 @@ import {
   homePinnedSaleIds,
   lotPoolSaleIds,
   pinnedFirst,
+  placedPoolTrace,
   planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
+import type { LotPoolTrace } from "@/lib/home-sections/lot-pool";
 import type { Lot } from "@auction/types";
 import { describe, expect, it } from "vitest";
 
@@ -273,5 +275,30 @@ describe("pinnedFirst", () => {
 
   it("places an id repeated in either list once", () => {
     expect(pinnedFirst(["a", "b", "b"], ["b", "b"])).toEqual(["b", "a"]);
+  });
+});
+
+describe("placedPoolTrace", () => {
+  const trace: LotPoolTrace = {
+    taken: new Map([
+      ["lot-0", { saleId: "s", featuredRank: 1, passedOverForBalance: false }],
+      ["lot-1", { saleId: "s", passedOverForBalance: false }],
+      ["lot-2", { saleId: "s", featuredRank: 2, passedOverForBalance: false }],
+      ["lot-3", { saleId: "s", passedOverForBalance: true }],
+    ]),
+    leftOut: [{ saleId: "s", lotId: "lot-9", featuredRank: 3, reason: { kind: "notReached" } }],
+  };
+
+  it("keeps every reason when the rail shows what the pool took", () => {
+    expect(placedPoolTrace(trace, lots(4))).toEqual(trace);
+  });
+
+  it("drops the lots the allocation did not place, and reports a dropped featured lot as trimmed", () => {
+    const placed = placedPoolTrace(trace, lots(2));
+    expect([...placed.taken.keys()]).toEqual(["lot-0", "lot-1"]);
+    expect(placed.leftOut).toEqual([
+      { saleId: "s", lotId: "lot-9", featuredRank: 3, reason: { kind: "notReached" } },
+      { saleId: "s", lotId: "lot-2", featuredRank: 2, reason: { kind: "rowTrim" } },
+    ]);
   });
 });
