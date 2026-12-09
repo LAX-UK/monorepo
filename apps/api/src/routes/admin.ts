@@ -6,10 +6,10 @@ import { createAdminIdempotency } from "../middleware/admin-idempotency.js";
 import { createDangerousStaffActionGate } from "../middleware/dangerous-staff-action-gate.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import {
+  requireAdminShell,
   requireFinanceAccess,
   requirePlatformShell,
   requireSaleroomOperate,
-  requireStaffSession,
 } from "../middleware/require-capability.js";
 import { createRequireRecentStaffAuth } from "../middleware/require-recent-staff-auth.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
@@ -209,8 +209,8 @@ export function createAdminRoutes(
 
   // Saved list views: any staff member keeps their own views for the lists they can open (the
   // service checks each list), including finance-only staff who fail the platform shell.
-  finance.use("/saved-views", requireStaffSession);
-  finance.use("/saved-views/*", requireStaffSession);
+  finance.use("/saved-views", requireAdminShell);
+  finance.use("/saved-views/*", requireAdminShell);
   attachAdminSavedViewRoutes(finance, container.admin.savedViews);
 
   // Payments are a finance screen: finance fails the platform shell, so these mount here.

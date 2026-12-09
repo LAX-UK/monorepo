@@ -13,6 +13,7 @@ type Session = { role: "staff" | "client"; staffRoles?: StaffRoles };
 const finance: Session = { role: "staff", staffRoles: normalizeStaffRoles(["finance"]) };
 const specialist: Session = { role: "staff", staffRoles: normalizeStaffRoles(["cataloguer"]) };
 const client: Session = { role: "client" };
+const noRoles: Session = { role: "staff", staffRoles: normalizeStaffRoles([]) };
 
 /** The real admin router, so the shell gates in front of the saved-views routes are exercised. */
 function setup(session: Session) {
@@ -76,8 +77,11 @@ describe("saved views through the admin router", () => {
     expect((await call("GET", "?listKey=bid-admin.payments")).status).toBe(403);
   });
 
-  it("refuses a client on every verb", async () => {
-    const { call } = setup(client);
+  it.each([
+    ["a client", client],
+    ["staff with no roles", noRoles],
+  ])("refuses %s on every verb", async (_label, session) => {
+    const { call } = setup(session);
     const results = await Promise.all([
       call("GET", "?listKey=bid-admin.payments"),
       call("POST", "", { listKey: "bid-admin.payments", label: "x", query: "" }),
