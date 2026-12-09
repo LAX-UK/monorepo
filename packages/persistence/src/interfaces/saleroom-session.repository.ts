@@ -28,8 +28,10 @@ export interface ISaleroomSessionRepository {
     clerkUserId: string;
     startedAt: Date;
   }): Promise<void>;
-  markPaused(sessionId: string): Promise<void>;
-  markResumed(sessionId: string): Promise<void>;
+  /** Pauses a live session. `changed` is false when it was not live: nothing was written. */
+  markPaused(sessionId: string): Promise<{ changed: boolean }>;
+  /** Resumes a paused session. `changed` is false when it was not paused: nothing was written. */
+  markResumed(sessionId: string): Promise<{ changed: boolean }>;
   setCurrentLot(sessionId: string, lotId: string): Promise<void>;
   /**
    * Takes `lotId` off the block only if it is still the session's current lot (compare-and-clear).
@@ -40,7 +42,8 @@ export interface ISaleroomSessionRepository {
     input: { sessionId: string; lotId: string },
     tx?: Database,
   ): Promise<{ cleared: boolean }>;
-  markEnded(sessionId: string, endedAt: Date): Promise<void>;
+  /** Ends a session that is not already ended. `changed` is false when it already was. */
+  markEnded(sessionId: string, endedAt: Date): Promise<{ changed: boolean }>;
   clearDisplayOverlay(saleId: string): Promise<{ cleared: boolean }>;
   appendEvent(input: {
     sessionId: string;

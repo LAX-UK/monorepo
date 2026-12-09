@@ -15,6 +15,15 @@ type LiveSession = NonNullable<
   Awaited<ReturnType<SaleroomSessionContext["sessionRepo"]["findBySaleId"]>>
 >;
 
+/** The refusal for a control used on a sale that is not running: nothing in its room can change. */
+function saleNotActiveRefusal(saleStatus: string): SaleroomServiceError {
+  return {
+    message: saleStatus === "ended" ? "This sale has ended" : "This sale is not active",
+    status: 409,
+    code: "sale_not_active",
+  };
+}
+
 export class SaleroomSessionControlService implements ISaleroomSessionControlService {
   constructor(
     private readonly ctx: SaleroomSessionContext,
@@ -33,9 +42,7 @@ export class SaleroomSessionControlService implements ISaleroomSessionControlSer
         status: 400,
       });
     }
-    if (sale.status !== "active") {
-      return err({ message: "Sale must be active to open the saleroom", status: 400 });
-    }
+    if (sale.status !== "active") return err(saleNotActiveRefusal(sale.status));
 
     const session = await this.ctx.sessionRepo.upsertPending(input.saleId, input.actorUserId);
     if (session.status === "live") {
@@ -74,12 +81,16 @@ export class SaleroomSessionControlService implements ISaleroomSessionControlSer
     saleId: string;
     actorUserId: string;
   }): Promise<Result<{ sessionId: string }, SaleroomServiceError>> {
+    const refusal = await this.refusalWhenSaleNotActive(input.saleId);
+    if (refusal) return err(refusal);
     const session = await this.ctx.sessionRepo.findBySaleId(input.saleId);
     if (!session) return err({ message: "Saleroom session not found", status: 404 });
     if (session.status !== "live") {
       return err({ message: "Saleroom must be live to pause", status: 400 });
     }
-    await this.ctx.sessionRepo.markPaused(session.id);
+    const { changed } = await this.ctx.sessionRepo.markPaused(session.id);
+    // The room moved on between the read and the write (it was closed or paused already).
+    if (!changed) return err({ message: "Saleroom must be live to pause", status: 409 });
     await this.appendEventAndPublish(
       session,
       input.saleId,
@@ -95,12 +106,16 @@ export class SaleroomSessionControlService implements ISaleroomSessionControlSer
     saleId: string;
     actorUserId: string;
   }): Promise<Result<{ sessionId: string }, SaleroomServiceError>> {
+    const refusal = await this.refusalWhenSaleNotActive(input.saleId);
+    if (refusal) return err(refusal);
     const session = await this.ctx.sessionRepo.findBySaleId(input.saleId);
     if (!session) return err({ message: "Saleroom session not found", status: 404 });
     if (session.status !== "paused") {
       return err({ message: "Session is not paused", status: 400 });
     }
-    await this.ctx.sessionRepo.markResumed(session.id);
+    const { changed } = await this.ctx.sessionRepo.markResumed(session.id);
+    // A Resume that raced a close finds the room ended and must not revive it.
+    if (!changed) return err({ message: "Session is not paused", status: 409 });
     await this.appendEventAndPublish(
       session,
       input.saleId,
@@ -117,15 +132,12 @@ export class SaleroomSessionControlService implements ISaleroomSessionControlSer
     lotId: string;
     actorUserId: string;
   }): Promise<Result<{ sessionId: string; currentLotId: string }, SaleroomServiceError>> {
+    const refusal = await this.refusalWhenSaleNotActive(input.saleId);
+    if (refusal) return err(refusal);
     const session = await this.ctx.sessionRepo.findBySaleId(input.saleId);
     if (!session) return err({ message: "Saleroom session not found; go live first", status: 404 });
     if (session.status !== "live") {
       return err({ message: "Saleroom must be live to advance lots", status: 400 });
-    }
-
-    const saleRow = await this.ctx.saleRepo.findById(input.saleId);
-    if (!saleRow || (saleRow.status !== "active" && saleRow.status !== "scheduled")) {
-      return err({ message: "This sale has ended; lots cannot be put on the block", status: 400 });
     }
 
     const lotRow = await this.ctx.lotRepo.findById(input.lotId);
@@ -197,9 +209,14 @@ export class SaleroomSessionControlService implements ISaleroomSessionControlSer
   }): Promise<Result<{ sessionId: string }, SaleroomServiceError>> {
     const session = await this.ctx.sessionRepo.findBySaleId(input.saleId);
     if (!session) return err({ message: "Saleroom session not found", status: 404 });
-    await this.ctx.sessionRepo.markEnded(session.id, new Date());
+    // The cleanup comes first and every step of it is safe to repeat, so a close that failed part
+    // way can be finished by closing again. The session is marked ended last: until then the room
+    // still reads as open and the close can be retried, and only the close that changes the row
+    // tells anybody, so two closes at once publish once.
     await this.ctx.telephoneBidBookingService?.closeAllOpenForSale(input.saleId);
     await this.ctx.lotLifecycle.finalizeActiveLotsPastEnd(input.saleId);
+    const { changed } = await this.ctx.sessionRepo.markEnded(session.id, new Date());
+    if (!changed) return ok({ sessionId: session.id });
     await this.appendEventAndPublish(
       session,
       input.saleId,
@@ -210,6 +227,13 @@ export class SaleroomSessionControlService implements ISaleroomSessionControlSer
       null,
     );
     return ok({ sessionId: session.id });
+  }
+
+  /** The refusal for a control used on a sale that is not running, or null when it may go on. */
+  private async refusalWhenSaleNotActive(saleId: string): Promise<SaleroomServiceError | null> {
+    const sale = await this.ctx.saleRepo.findById(saleId);
+    if (!sale) return { message: "Sale not found", status: 404 };
+    return sale.status === "active" ? null : saleNotActiveRefusal(sale.status);
   }
 
   private async resolveLotOutcome(

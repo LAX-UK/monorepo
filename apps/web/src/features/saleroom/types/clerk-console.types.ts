@@ -27,6 +27,8 @@ export type ClerkPhaseLayoutConfig = {
   defaultToolsTab: ClerkToolsTab;
   reserveDockSpace: boolean;
   stickySessionToolbar: boolean;
+  /** The sale has ended: the console is a read-only record, with no lot controls or display tools. */
+  readOnly: boolean;
 };
 
 export type ClerkAlertDefinition = {

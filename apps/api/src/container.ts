@@ -123,6 +123,7 @@ import { LaxAuctionsSignInService } from "./services/lax-auctions/lax-auctions-s
 import { EnsurePersonalLegalEntityService } from "./services/legal-entity/ensure-personal-legal-entity.service.js";
 import { NotificationAccountMuteService } from "./services/notifications/notification-account-mute.service.js";
 import { EmailPurchaseProblemNotices } from "./services/purchase-problems/purchase-problem-notices.js";
+import { SaleEndRoomCloser } from "./services/saleroom/sale-end-room-closer.service.js";
 import { TwoFactorPolicyService } from "./services/security/two-factor-policy.service.js";
 import { SessionRevocationService } from "./services/session-revocation.service.js";
 import { StaffStepUpService } from "./services/staff-step-up.service.js";
@@ -360,6 +361,7 @@ export function createContainer(env: Env): Container {
     saleResultsSummaryService: catalog.saleResultsSummaryService,
     repoFactory: repos.repoFactory,
     saleroomService: biddingSaleroom.saleroomService,
+    saleEndRoomCloser: new SaleEndRoomCloser(biddingSaleroom.saleroomService, createAppLogger(env)),
     saleBiddersService: catalog.saleBiddersService,
     categoryService: catalog.categoryService,
     pressArchiveReadService: catalog.pressArchiveReadService,

@@ -11,11 +11,11 @@ function mockSessionRepo(
     findStatusSummariesBySaleIds: vi.fn().mockResolvedValue([]),
     upsertPending: vi.fn(),
     markLive: vi.fn(),
-    markPaused: vi.fn(),
-    markResumed: vi.fn(),
+    markPaused: vi.fn().mockResolvedValue({ changed: true }),
+    markResumed: vi.fn().mockResolvedValue({ changed: true }),
     setCurrentLot: vi.fn(),
     clearCurrentLotIfCurrent: vi.fn().mockResolvedValue({ cleared: true }),
-    markEnded: vi.fn(),
+    markEnded: vi.fn().mockResolvedValue({ changed: true }),
     clearDisplayOverlay: vi.fn().mockResolvedValue({ cleared: false }),
     appendEvent: vi.fn(),
     listRecentEvents: vi.fn().mockResolvedValue([]),
@@ -667,5 +667,182 @@ describe("SaleroomService.publishClerkPaddleBidSummary", () => {
         leaderPaddleNumber: 205,
       }),
     );
+  });
+});
+
+describe("SaleroomService.closeSession", () => {
+  const liveSession = { id: "session-1", saleId: "sale-1", status: "live", currentLotId: null };
+
+  it("ends the session, closes telephone bookings and publishes the closed event", async () => {
+    const sessionRepo = mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(liveSession) });
+    const telephoneBidBookingService = { closeAllOpenForSale: vi.fn().mockResolvedValue(0) };
+    const { service, redisPublish } = createService({
+      sessionRepo,
+      telephoneBidBookingService,
+      lotLifecycle: { finalizeActiveLotsPastEnd: vi.fn() },
+    });
+
+    const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+
+    expect(result.isOk()).toBe(true);
+    expect(sessionRepo.markEnded).toHaveBeenCalledWith("session-1", expect.any(Date));
+    expect(telephoneBidBookingService.closeAllOpenForSale).toHaveBeenCalledWith("sale-1");
+    expect(redisPublish).toHaveBeenCalledWith(
+      "sale:sale-1:saleroom",
+      expect.stringContaining('"kind":"closed"'),
+    );
+  });
+
+  it("tells nobody again for a session that is already ended, but still repeats the cleanup", async () => {
+    const sessionRepo = mockSessionRepo({
+      findBySaleId: vi.fn().mockResolvedValue({ ...liveSession, status: "ended" }),
+      markEnded: vi.fn().mockResolvedValue({ changed: false }),
+    });
+    const telephoneBidBookingService = { closeAllOpenForSale: vi.fn().mockResolvedValue(0) };
+    const { service, redisPublish } = createService({
+      sessionRepo,
+      telephoneBidBookingService,
+      lotLifecycle: { finalizeActiveLotsPastEnd: vi.fn() },
+    });
+
+    const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+
+    expect(result.isOk()).toBe(true);
+    expect(telephoneBidBookingService.closeAllOpenForSale).toHaveBeenCalledWith("sale-1");
+    expect(sessionRepo.appendEvent).not.toHaveBeenCalled();
+    expect(redisPublish).not.toHaveBeenCalled();
+  });
+
+  it("can be finished by closing again after the cleanup failed part way", async () => {
+    const sessionRepo = mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(liveSession) });
+    const closeAllOpenForSale = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("database unavailable"))
+      .mockResolvedValue(0);
+    const { service, redisPublish } = createService({
+      sessionRepo,
+      telephoneBidBookingService: { closeAllOpenForSale },
+      lotLifecycle: { finalizeActiveLotsPastEnd: vi.fn() },
+    });
+    const close = () => service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+
+    await expect(close()).rejects.toThrow("database unavailable");
+    // The room is still open, so nobody was told it closed and it can be closed again.
+    expect(sessionRepo.markEnded).not.toHaveBeenCalled();
+    expect(redisPublish).not.toHaveBeenCalled();
+
+    expect((await close()).isOk()).toBe(true);
+    expect(closeAllOpenForSale).toHaveBeenCalledTimes(2);
+    expect(sessionRepo.markEnded).toHaveBeenCalledTimes(1);
+    expect(redisPublish).toHaveBeenCalledTimes(1);
+  });
+
+  it("publishes once when two closes race and only one changes the row", async () => {
+    const sessionRepo = mockSessionRepo({
+      findBySaleId: vi.fn().mockResolvedValue(liveSession),
+      markEnded: vi
+        .fn()
+        .mockResolvedValueOnce({ changed: true })
+        .mockResolvedValueOnce({ changed: false }),
+    });
+    const { service, redisPublish } = createService({
+      sessionRepo,
+      telephoneBidBookingService: { closeAllOpenForSale: vi.fn().mockResolvedValue(0) },
+      lotLifecycle: { finalizeActiveLotsPastEnd: vi.fn() },
+    });
+    const input = { saleId: "sale-1", actorUserId: "staff-1" };
+    await Promise.all([service.closeSession(input), service.closeSession(input)]);
+    expect(redisPublish).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a sale with no session as not found", async () => {
+    const { service } = createService({
+      sessionRepo: mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(null) }),
+    });
+    const result = await service.closeSession({ saleId: "sale-1", actorUserId: "staff-1" });
+    expect(result.isErr() && result.error.status).toBe(404);
+  });
+});
+
+describe("SaleroomService Pause and Resume", () => {
+  it.each(["onsite", "hybrid"])(
+    "still pass the guard on an active %s sale",
+    async (deliveryMode) => {
+      const saleRepo = {
+        findById: vi.fn().mockResolvedValue({ id: "sale-1", status: "active", deliveryMode }),
+      };
+      const live = { id: "session-1", saleId: "sale-1", status: "live", currentLotId: null };
+      const input = { saleId: "sale-1", actorUserId: "staff-1" };
+
+      const pausing = createService({
+        saleRepo,
+        sessionRepo: mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(live) }),
+      });
+      expect((await pausing.service.pause(input)).isOk()).toBe(true);
+
+      const resuming = createService({
+        saleRepo,
+        sessionRepo: mockSessionRepo({
+          findBySaleId: vi.fn().mockResolvedValue({ ...live, status: "paused" }),
+        }),
+      });
+      expect((await resuming.service.resume(input)).isOk()).toBe(true);
+    },
+  );
+
+  it("do not publish when the room changed under them", async () => {
+    const sessionRepo = mockSessionRepo({
+      findBySaleId: vi.fn().mockResolvedValue({
+        id: "session-1",
+        saleId: "sale-1",
+        status: "paused",
+        currentLotId: null,
+      }),
+      markResumed: vi.fn().mockResolvedValue({ changed: false }),
+    });
+    const { service, redisPublish } = createService({ sessionRepo });
+    const result = await service.resume({ saleId: "sale-1", actorUserId: "staff-1" });
+    expect(result.isErr() && result.error.status).toBe(409);
+    expect(sessionRepo.appendEvent).not.toHaveBeenCalled();
+    expect(redisPublish).not.toHaveBeenCalled();
+  });
+});
+
+describe("SaleroomService controls on a sale that has ended", () => {
+  const room = { id: "session-1", saleId: "sale-1", status: "paused", currentLotId: null };
+  const endedSale = { id: "sale-1", status: "ended", deliveryMode: "onsite" };
+  const input = { saleId: "sale-1", actorUserId: "staff-1" };
+
+  async function refusedWith(
+    run: (s: ReturnType<typeof createService>["service"]) => Promise<unknown>,
+  ) {
+    const sessionRepo = mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(room) });
+    const { service, redisPublish } = createService({
+      sessionRepo,
+      saleRepo: { findById: vi.fn().mockResolvedValue(endedSale) },
+    });
+    const result = (await run(service)) as { isErr(): boolean; error: unknown };
+    expect(result.isErr()).toBe(true);
+    expect(result.error).toMatchObject({ status: 409, message: "This sale has ended" });
+    expect(sessionRepo.markPaused).not.toHaveBeenCalled();
+    expect(sessionRepo.markResumed).not.toHaveBeenCalled();
+    expect(sessionRepo.upsertPending).not.toHaveBeenCalled();
+    expect(sessionRepo.setCurrentLot).not.toHaveBeenCalled();
+    expect(redisPublish).not.toHaveBeenCalled();
+  }
+
+  it("refuses Go live with a 409", () => refusedWith((s) => s.goLive(input)));
+  it("refuses Pause with a 409", () => refusedWith((s) => s.pause(input)));
+  it("refuses Resume with a 409", () => refusedWith((s) => s.resume(input)));
+  it("refuses Advance with a 409", () =>
+    refusedWith((s) => s.advanceToLot({ ...input, lotId: "lot-1" })));
+
+  it("says a sale that is not running is not active, rather than ended", async () => {
+    const { service } = createService({
+      sessionRepo: mockSessionRepo({ findBySaleId: vi.fn().mockResolvedValue(room) }),
+      saleRepo: { findById: vi.fn().mockResolvedValue({ id: "sale-1", status: "scheduled" }) },
+    });
+    const result = await service.resume(input);
+    expect(result.isErr() && result.error.message).toBe("This sale is not active");
   });
 });

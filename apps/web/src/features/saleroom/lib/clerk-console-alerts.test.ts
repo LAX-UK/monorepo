@@ -19,6 +19,17 @@ describe("buildClerkConsoleAlertDefinitions", () => {
     expect(alerts.some((a) => a.key === "paddles")).toBe(true);
   });
 
+  it("says the sale ended, and drops the check-in prompt, once the sale has ended", () => {
+    const alerts = buildClerkConsoleAlertDefinitions({
+      paddleRosterEmpty: true,
+      saleStatus: "ended",
+      livePhase: "ended",
+      pendingTelForLot: 0,
+      selfServiceConflict: false,
+    });
+    expect(alerts.map((a) => a.key)).toEqual(["sale-ended"]);
+  });
+
   it("shows pre-sale alert only for draft or scheduled sales", () => {
     const draft = buildClerkConsoleAlertDefinitions({
       paddleRosterEmpty: false,

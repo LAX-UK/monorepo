@@ -28,8 +28,8 @@ type Props = {
 };
 
 /**
- * Takes the room live, pauses and resumes it, and closes it. Once the sale is running the bar
- * stays under the top bar while the page scrolls, so Pause is always in reach.
+ * Takes the room live, pauses and resumes it, and closes it. It is empty once the sale has ended. Once the sale is running the
+ * bar stays under the top bar while the page scrolls, so Pause is always in reach.
  */
 export function ClerkSessionToolbar({
   saleId,
@@ -64,6 +64,10 @@ export function ClerkSessionToolbar({
     [confirmFromServer],
   );
   const concluded = livePhase === "concluded";
+
+  // The sale has ended and its room is closed: there is nothing left to control, and the alert
+  // above says so. Offering Go live here would only be refused.
+  if (livePhase === "ended") return null;
 
   return (
     <div

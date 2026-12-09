@@ -67,7 +67,13 @@ vi.mock("@/features/saleroom/components/clerk-console/clerk-secondary-tools-rail
   ),
 }));
 vi.mock("@/features/saleroom/components/clerk-console/clerk-console-alerts-panel", () => ({
-  ClerkConsoleAlertsPanel: () => null,
+  ClerkConsoleAlertsPanel: ({ alerts }: { alerts: { key: string; title: string }[] }) => (
+    <ul>
+      {alerts.map((alert) => (
+        <li key={alert.key}>{alert.title}</li>
+      ))}
+    </ul>
+  ),
 }));
 vi.mock("@/features/saleroom/components/clerk-console/clerk-session-bar", () => ({
   ClerkSessionBar: () => <div data-testid="session-bar" />,
@@ -193,6 +199,52 @@ describe("SaleroomClerkConsole left-open banner", () => {
     feed.status = "paused";
     rerender(renderConsole());
     expect(screen.queryByTestId("left-open-banner")).toBeNull();
+    feed.status = null;
+  });
+});
+
+describe("SaleroomClerkConsole once the sale has ended", () => {
+  const endedConsole = () => (
+    <SaleroomClerkConsole
+      saleId="sale-1"
+      saleTitle="Evening sale"
+      saleStatus="ended"
+      initial={sessionSnapshot("ended")}
+      lots={lots}
+    />
+  );
+
+  it("shows a read-only record, not the setup controls", () => {
+    feed.events = [];
+    feed.status = null;
+    refresh.mockClear();
+    render(endedConsole());
+
+    expect(screen.getByText("Sale ended")).toBeInTheDocument();
+    expect(screen.queryByText("Check in bidders before going live")).toBeNull();
+    expect(screen.queryByTestId("tools-rail")).toBeNull();
+    expect(screen.queryByTestId("display-control-panel")).toBeNull();
+    expect(screen.getByTestId("activity-log")).toBeInTheDocument();
+  });
+
+  it("reads the page again when the room closes while the console is open", () => {
+    feed.events = [];
+    feed.status = null;
+    const live = () => (
+      <SaleroomClerkConsole
+        saleId="sale-1"
+        saleTitle="Evening sale"
+        saleStatus="active"
+        initial={sessionSnapshot("live", "lot-1")}
+        lots={lots}
+      />
+    );
+    const { rerender } = render(live());
+    refresh.mockClear();
+
+    feed.status = "ended";
+    rerender(live());
+    expect(refresh).toHaveBeenCalled();
     feed.status = null;
   });
 });

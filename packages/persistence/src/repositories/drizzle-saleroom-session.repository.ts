@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { saleroomEvent, saleroomSession } from "@auction/db/schema";
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import type {
   ISaleroomSessionRepository,
   SaleroomEventKind,
@@ -79,18 +79,24 @@ export class DrizzleSaleroomSessionRepository implements ISaleroomSessionReposit
       .where(eq(saleroomSession.id, input.sessionId));
   }
 
-  async markPaused(sessionId: string): Promise<void> {
-    await this.db
+  // The status moves are conditional updates: Postgres re-checks the WHERE after taking the row
+  // lock, so of two commands racing (Resume against a close) only the first changes the row.
+  async markPaused(sessionId: string): Promise<{ changed: boolean }> {
+    const [row] = await this.db
       .update(saleroomSession)
       .set({ status: "paused", updatedAt: new Date() })
-      .where(eq(saleroomSession.id, sessionId));
+      .where(and(eq(saleroomSession.id, sessionId), eq(saleroomSession.status, "live")))
+      .returning({ id: saleroomSession.id });
+    return { changed: Boolean(row) };
   }
 
-  async markResumed(sessionId: string): Promise<void> {
-    await this.db
+  async markResumed(sessionId: string): Promise<{ changed: boolean }> {
+    const [row] = await this.db
       .update(saleroomSession)
       .set({ status: "live", updatedAt: new Date() })
-      .where(eq(saleroomSession.id, sessionId));
+      .where(and(eq(saleroomSession.id, sessionId), eq(saleroomSession.status, "paused")))
+      .returning({ id: saleroomSession.id });
+    return { changed: Boolean(row) };
   }
 
   async setCurrentLot(sessionId: string, lotId: string): Promise<void> {
@@ -116,8 +122,8 @@ export class DrizzleSaleroomSessionRepository implements ISaleroomSessionReposit
     return { cleared: Boolean(row) };
   }
 
-  async markEnded(sessionId: string, endedAt: Date): Promise<void> {
-    await this.db
+  async markEnded(sessionId: string, endedAt: Date): Promise<{ changed: boolean }> {
+    const [row] = await this.db
       .update(saleroomSession)
       .set({
         status: "ended",
@@ -125,7 +131,9 @@ export class DrizzleSaleroomSessionRepository implements ISaleroomSessionReposit
         currentLotId: null,
         updatedAt: new Date(),
       })
-      .where(eq(saleroomSession.id, sessionId));
+      .where(and(eq(saleroomSession.id, sessionId), ne(saleroomSession.status, "ended")))
+      .returning({ id: saleroomSession.id });
+    return { changed: Boolean(row) };
   }
 
   async clearDisplayOverlay(saleId: string): Promise<{ cleared: boolean }> {

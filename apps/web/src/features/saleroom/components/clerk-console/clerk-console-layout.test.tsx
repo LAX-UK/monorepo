@@ -36,6 +36,22 @@ describe("ClerkConsoleLayout", () => {
     expect(screen.getByTestId("session-bar").closest(".hidden")).toBeNull();
   });
 
+  it("shows an ended sale as a record: the lots and the activity, with no lot on the block", () => {
+    render(
+      <ClerkConsoleLayout
+        slots={slots}
+        phaseLayout={CLERK_PHASE_LAYOUT.ended}
+        showActionBar={false}
+      />,
+    );
+
+    // No "needs a larger screen" notice: there is no floor left to run.
+    expect(screen.queryByText(/Live clerking needs a screen/)).toBeNull();
+    expect(screen.queryByTestId("on-block")).toBeNull();
+    expect(screen.getByTestId("runway")).toBeInTheDocument();
+    expect(screen.getByTestId("tools")).toBeInTheDocument();
+  });
+
   it("puts the lot on the block before the runway", () => {
     renderLayout();
 
