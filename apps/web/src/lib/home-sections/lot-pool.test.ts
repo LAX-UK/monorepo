@@ -166,12 +166,21 @@ describe("pickLotPoolTraced", () => {
   const traced = (sales: LotPoolSale[], claimed: string[] = []) =>
     pickLotPoolTraced({ sales, claimed: new Set(claimed), departmentOf });
 
-  it("returns the lots pickLotPool returns, in the same order", () => {
+  it("returns the picked lots in order, featured first and departments balanced", () => {
     const sales = [
       saleWith("a", 12, (i) => (i % 2 ? "art" : "watches"), { featuredLotIds: ["a-9"] }),
       saleWith("b", 7, "books"),
     ];
-    expect(traced(sales).lots.map((lot) => lot.id)).toEqual(pick(sales));
+    expect(traced(sales).lots.map((lot) => lot.id)).toEqual([
+      "a-9",
+      "b-1",
+      "a-1",
+      "b-2",
+      "a-2",
+      "b-3",
+      "a-3",
+      "a-4",
+    ]);
   });
 
   it("says where a featured lot stood in the sale's list", () => {
@@ -215,6 +224,15 @@ describe("pickLotPoolTraced", () => {
     expect(trace.taken.has("b-3")).toBe(false);
     expect(trace.leftOut).toEqual([
       { saleId: "b", lotId: "b-3", featuredRank: 3, reason: { kind: "rowTrim" } },
+    ]);
+  });
+
+  it("reports belowMinimum, not rowTrim, for a featured lot in a pool too small to show", () => {
+    const sale = saleWith("a", 3, "art", { featuredLotIds: ["a-2"] });
+    const { lots, trace } = traced([sale]);
+    expect(lots).toEqual([]);
+    expect(trace.leftOut).toEqual([
+      { saleId: "a", lotId: "a-2", featuredRank: 1, reason: { kind: "belowMinimum" } },
     ]);
   });
 

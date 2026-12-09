@@ -8,6 +8,7 @@ import {
   hangIsDrawn,
   homePinnedSaleIds,
   lotPoolSaleIds,
+  placedPoolTrace,
   planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type {
@@ -229,6 +230,9 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
     jsonLdListFallback,
     upcomingSales,
     salesLoaded,
-    trace: { claimedBy: claimedBySlot(allocated, cover.lots), pool: poolTrace },
+    trace: {
+      claimedBy: claimedBySlot(allocated, cover.lots),
+      pool: poolTrace && placedPoolTrace(poolTrace, allocated.rail),
+    },
   };
 }

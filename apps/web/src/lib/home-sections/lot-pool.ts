@@ -74,6 +74,7 @@ export type LotPoolLeftOut = {
   reason:
     | { kind: "departmentCap"; department: string }
     | { kind: "rowTrim" }
+    | { kind: "belowMinimum" }
     | { kind: "notReached" };
 };
 
@@ -108,8 +109,37 @@ export function pickLotPoolTraced({ sales, claimed, departmentOf }: LotPoolInput
   );
   const taken = takeInTurn(queues, max, perDepartment, departmentOf);
   const whole = Math.floor(taken.length / row) * row;
-  const kept = whole >= min ? taken.slice(0, whole) : [];
+  const belowMinimum = whole < min;
+  const kept = belowMinimum ? [] : taken.slice(0, whole);
+  return {
+    lots: kept.map(({ lot }) => lot),
+    trace: explainLotPool({ sales, taken, kept, remaining: queues, belowMinimum, departmentOf }),
+  };
+}
 
+type LotPoolPick = {
+  sales: readonly LotPoolSale[];
+  /** Every lot taken in turn, before the section was cut to whole rows. */
+  taken: readonly Taken[];
+  /** The lots the section shows. */
+  kept: readonly Taken[];
+  /** The queues after the picking: the lots nobody took. */
+  remaining: readonly (readonly Lot[])[];
+  /** Too few lots were taken to make a row, so the section is empty. */
+  belowMinimum: boolean;
+  departmentOf: (lot: Lot) => string;
+};
+
+/** Says why the pool took each lot it shows, and why it left out each eligible featured lot. */
+function explainLotPool({
+  sales,
+  taken,
+  kept,
+  remaining,
+  belowMinimum,
+  departmentOf,
+}: LotPoolPick): LotPoolTrace {
+  const { perDepartment } = HOME_SECTION_LIMITS.lotPool;
   const takes = new Map<string, LotPoolTake>();
   for (const { lot, queueIndex, passedOver } of kept) {
     const { sale } = sales[queueIndex] as LotPoolSale;
@@ -121,15 +151,14 @@ export function pickLotPoolTraced({ sales, claimed, departmentOf }: LotPoolInput
   }
   const shownFromDepartment = (department: string) =>
     kept.filter(({ lot }) => departmentOf(lot) === department).length;
-  const leftOutOf = (lot: Lot, queueIndex: number, trimmed: boolean): LotPoolLeftOut[] => {
+  const leftOutOf = (lot: Lot, queueIndex: number, wasTaken: boolean): LotPoolLeftOut[] => {
     const { sale } = sales[queueIndex] as LotPoolSale;
     const featuredRank = featuredRankOf(sale, lot.id);
     if (featuredRank === undefined) return [];
     const department = departmentOf(lot);
-    const capped = shownFromDepartment(department) >= perDepartment;
-    const reason: LotPoolLeftOut["reason"] = trimmed
-      ? { kind: "rowTrim" }
-      : capped
+    const reason: LotPoolLeftOut["reason"] = wasTaken
+      ? { kind: belowMinimum ? "belowMinimum" : "rowTrim" }
+      : shownFromDepartment(department) >= perDepartment
         ? { kind: "departmentCap", department }
         : { kind: "notReached" };
     return [{ saleId: sale.id, lotId: lot.id, featuredRank, reason }];
@@ -137,12 +166,12 @@ export function pickLotPoolTraced({ sales, claimed, departmentOf }: LotPoolInput
   const leftOut = [
     ...taken
       .filter((entry) => !kept.includes(entry))
-      .flatMap((e) => leftOutOf(e.lot, e.queueIndex, true)),
-    ...queues.flatMap((queue, queueIndex) =>
+      .flatMap((entry) => leftOutOf(entry.lot, entry.queueIndex, true)),
+    ...remaining.flatMap((queue, queueIndex) =>
       queue.flatMap((lot) => leftOutOf(lot, queueIndex, false)),
     ),
   ];
-  return { lots: kept.map(({ lot }) => lot), trace: { taken: takes, leftOut } };
+  return { taken: takes, leftOut };
 }
 
 /** The lots of the lots section: `pickLotPoolTraced` without the reasons. */

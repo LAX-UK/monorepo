@@ -30,6 +30,7 @@ vi.mock("@/lib/data/http/watchlist.server", () => ({
 
 import { buildHomeComposition } from "./build-home-composition";
 import { getHomeData } from "./get-home-data";
+import type { HomeComposition } from "./get-home-data.types";
 
 const NOW = new Date("2026-11-24T12:00:00.000Z");
 
@@ -190,6 +191,197 @@ const fixtures: Record<string, () => Fixture> = {
   }),
 };
 
+/** Between seasons, the ended sales the home page reads for its results. */
+const endedFor = (name: string): SaleListRow[] =>
+  name === "between seasons"
+    ? [
+        endedRow("autumn", "2026-07-20T18:00:00.000Z", 30),
+        endedRow("spring", "2026-03-20T18:00:00.000Z", 30),
+      ]
+    : [];
+
+type PageLotIds = Pick<HomeComposition, "cover" | "hang" | "alsoLive" | "sections">;
+
+/** The lot ids each place on the page shows, in order. */
+function lotIdsBySection({ cover, hang, alsoLive, sections }: PageLotIds) {
+  const ids = (lots: readonly { id: string }[] | undefined) => (lots ?? []).map((l) => l.id);
+  return {
+    cover: ids(cover.lots),
+    hang: (hang?.works ?? []).map((work) => work.lotId),
+    alsoLiveSales: (alsoLive?.rows ?? []).map((row) => row.id),
+    bidNow: ids(sections.bidNow?.lots),
+    highlights: ids(sections.highlights?.lots),
+    topLotsOfSale: ids(sections.topLotsOfSale?.lots),
+    notableResults: ids(sections.notableResults?.lots),
+    comingUpStrips: (sections.comingUp?.rows ?? []).map((row) => ids(row.strip?.lots)),
+  };
+}
+
+/** What each fixture showed before the composition was split out of `getHomeData`. */
+const EXPECTED_LOT_IDS: Record<string, ReturnType<typeof lotIdsBySection>> = {
+  "two live sales, mixed departments, three coming": {
+    cover: ["lead-0"],
+    hang: [],
+    alsoLiveSales: ["other"],
+    bidNow: ["lead-1", "other-0", "lead-2", "other-1", "lead-3", "other-2", "lead-4", "other-3"],
+    highlights: [],
+    topLotsOfSale: [],
+    notableResults: [],
+    comingUpStrips: [
+      ["n1-0", "n1-1", "n1-2", "n1-3"],
+      ["n2-0", "n2-1", "n2-2", "n2-3"],
+    ],
+  },
+  "three live sales with featured lots and a pin": {
+    cover: ["a-0"],
+    hang: [],
+    alsoLiveSales: ["a", "b"],
+    bidNow: ["c-0", "a-9", "b-2", "c-1", "a-4", "b-0", "c-2", "a-1"],
+    highlights: [],
+    topLotsOfSale: [],
+    notableResults: [],
+    comingUpStrips: [],
+  },
+  "one live sale, no featured lots": {
+    cover: ["solo-0"],
+    hang: [
+      "solo-1",
+      "solo-2",
+      "solo-3",
+      "solo-4",
+      "solo-5",
+      "solo-6",
+      "solo-7",
+      "solo-8",
+      "solo-9",
+      "solo-10",
+      "solo-11",
+      "solo-12",
+    ],
+    alsoLiveSales: [],
+    bidNow: [
+      "solo-13",
+      "solo-14",
+      "solo-15",
+      "solo-16",
+      "solo-17",
+      "solo-18",
+      "solo-19",
+      "solo-20",
+    ],
+    highlights: [],
+    topLotsOfSale: [],
+    notableResults: [],
+    comingUpStrips: [["n1-0", "n1-1", "n1-2", "n1-3"]],
+  },
+  "one live sale, one featured lot": {
+    cover: ["solo-0"],
+    hang: [
+      "solo-1",
+      "solo-2",
+      "solo-3",
+      "solo-4",
+      "solo-5",
+      "solo-6",
+      "solo-7",
+      "solo-8",
+      "solo-9",
+      "solo-10",
+      "solo-11",
+      "solo-12",
+    ],
+    alsoLiveSales: [],
+    bidNow: [
+      "solo-20",
+      "solo-13",
+      "solo-14",
+      "solo-15",
+      "solo-16",
+      "solo-17",
+      "solo-18",
+      "solo-19",
+    ],
+    highlights: [],
+    topLotsOfSale: [],
+    notableResults: [],
+    comingUpStrips: [],
+  },
+  "a featured lot that is no longer on sale": {
+    cover: ["solo-0"],
+    hang: [
+      "solo-1",
+      "solo-2",
+      "solo-3",
+      "solo-4",
+      "solo-5",
+      "solo-6",
+      "solo-7",
+      "solo-8",
+      "solo-9",
+      "solo-10",
+      "solo-11",
+      "solo-12",
+    ],
+    alsoLiveSales: [],
+    bidNow: [
+      "solo-13",
+      "solo-14",
+      "solo-15",
+      "solo-16",
+      "solo-17",
+      "solo-18",
+      "solo-19",
+      "solo-20",
+    ],
+    highlights: [],
+    topLotsOfSale: [],
+    notableResults: [],
+    comingUpStrips: [],
+  },
+  "coming sales only": {
+    cover: ["n1-0"],
+    hang: [],
+    alsoLiveSales: [],
+    bidNow: [],
+    highlights: ["n1-1", "n2-0", "n1-2", "n2-1", "n1-3", "n2-2", "n1-4", "n2-3"],
+    topLotsOfSale: [],
+    notableResults: [],
+    comingUpStrips: [[], []],
+  },
+  "between seasons": {
+    cover: [],
+    hang: [
+      "autumn-0",
+      "spring-0",
+      "autumn-1",
+      "spring-1",
+      "autumn-2",
+      "spring-2",
+      "autumn-3",
+      "spring-3",
+      "autumn-4",
+      "spring-4",
+      "autumn-5",
+      "spring-5",
+    ],
+    alsoLiveSales: [],
+    bidNow: [],
+    highlights: [],
+    topLotsOfSale: [],
+    notableResults: [
+      "autumn-6",
+      "spring-6",
+      "autumn-7",
+      "spring-7",
+      "autumn-8",
+      "spring-8",
+      "autumn-9",
+      "spring-9",
+    ],
+    comingUpStrips: [],
+  },
+};
+
 function serve({ rows, lots }: Fixture, ended: SaleListRow[] = []) {
   fetchHomeSales.mockReset().mockImplementation(async (q) => (q.status === "ended" ? ended : rows));
   fetchHomeLots.mockReset().mockImplementation(async (q) => lots[q.saleId ?? ""] ?? []);
@@ -212,18 +404,14 @@ describe("buildHomeComposition", () => {
   describe("matches the public page, section by section", () => {
     for (const [name, make] of Object.entries(fixtures)) {
       it(name, async () => {
-        const fixture = make();
-        const ended =
-          name === "between seasons"
-            ? [
-                endedRow("autumn", "2026-07-20T18:00:00.000Z", 30),
-                endedRow("spring", "2026-03-20T18:00:00.000Z", 30),
-              ]
-            : [];
-        serve(fixture, ended);
+        serve(make(), endedFor(name));
         const composition = await buildHomeComposition(NOW);
         const page = await getHomeData();
 
+        // The expected ids are literals, taken from the page as it was before the composition
+        // was split out, so the refactor is checked against the old output.
+        expect(lotIdsBySection(page)).toEqual(EXPECTED_LOT_IDS[name]);
+        expect(lotIdsBySection(composition)).toEqual(EXPECTED_LOT_IDS[name]);
         expect(page.homeState).toEqual(composition.homeState);
         expect(page.cover).toEqual(composition.cover);
         expect(page.hang).toEqual(composition.hang);

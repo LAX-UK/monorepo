@@ -1,6 +1,7 @@
 import type { HangSale } from "@/lib/hang/home-hang";
 import { alsoLiveShows } from "@/lib/home-sections/also-live";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
+import type { LotPoolTrace } from "@/lib/home-sections/lot-pool";
 import type { HomeStateResult } from "@auction/domain";
 import { allocateHomeLots } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
@@ -108,6 +109,33 @@ function place(input: HomePageLotsInput): PlacedLots {
  */
 export function claimedLotIds(placed: PlacedLots, coverLots: readonly Lot[]): Set<string> {
   return new Set([...coverLots, ...Object.values(placed).flat()].map((lot) => lot.id));
+}
+
+/**
+ * The pool's reasons, kept to the lots the rail really shows. The allocation may place fewer lots
+ * than the pool picked; a featured lot it dropped is reported as trimmed, not as taken.
+ */
+export function placedPoolTrace(trace: LotPoolTrace, railLots: readonly Lot[]): LotPoolTrace {
+  const placed = new Set(railLots.map((lot) => lot.id));
+  const trimmed = [...trace.taken].filter(([id]) => !placed.has(id));
+  return {
+    taken: new Map([...trace.taken].filter(([id]) => placed.has(id))),
+    leftOut: [
+      ...trace.leftOut,
+      ...trimmed.flatMap(([lotId, take]) =>
+        take.featuredRank === undefined
+          ? []
+          : [
+              {
+                saleId: take.saleId,
+                lotId,
+                featuredRank: take.featuredRank,
+                reason: { kind: "rowTrim" as const },
+              },
+            ],
+      ),
+    ],
+  };
 }
 
 /** The place on the page that took a lot. */
