@@ -559,13 +559,13 @@ describe("hosted colour rule", () => {
   });
 });
 
-describe("Shop Admin hosted login", () => {
+describe("Shop admin hosted login", () => {
   it("renders staff-only login chrome with logo and tagline", () => {
     const view = hostedAuthViewFromSearch(shopAdminSearch, shopCapabilities);
     const html = buildHostedLoginHtml(view);
     expect(html).toContain("/hosted-auth/lockups/lax-account.svg");
     expect(html).toContain("brand-tagline");
-    expect(html).toContain("Shop Admin");
+    expect(html).toContain("Shop admin");
     expect(html).toContain("Staff sign-in for lax shop admin.");
     expect(html).not.toContain("to continue to");
     expect(html).toContain("staff-access-note");

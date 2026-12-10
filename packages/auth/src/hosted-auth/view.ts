@@ -48,7 +48,7 @@ function trimOrigin(origin: string): string {
 const PRODUCT_CONTACT_PATH = "/contact";
 
 /**
- * The contact page of the product the person came from. Shop Admin is lax shop's staff side, so it
+ * The contact page of the product the person came from. Shop admin is lax shop's staff side, so it
  * uses Shop's. lax account has no signed-out contact page of its own and, like its Help page, uses
  * the family contact page on Bid, which is also the fallback when the product is unknown.
  */
@@ -135,7 +135,7 @@ export type HostedProductBackLink = {
   label: string;
 };
 
-/** Shop Admin has no signed-out page, so a back link would loop straight back to sign-in. */
+/** Shop admin has no signed-out page, so a back link would loop straight back to sign-in. */
 export function resolveHostedProductBackLink(view: HostedAuthView): HostedProductBackLink | null {
   const { flow, capabilities } = view;
   if (flow.product === "bid" && flow.context === "auctions") {

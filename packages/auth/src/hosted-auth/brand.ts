@@ -41,7 +41,7 @@ const PRODUCT_BRANDS: Partial<Record<RegisteredOidcClientId, HostedBrandProfile>
   },
   [REGISTERED_OIDC_CLIENT_IDS.LAX_SHOP_ADMIN]: {
     productName: HOSTED_COPY.products.shopAdmin,
-    tagline: "Shop Admin",
+    tagline: "Shop admin",
     chip: { label: HOSTED_COPY.products.shopAdmin, product: "shop" },
   },
   [REGISTERED_OIDC_CLIENT_IDS.LAX_ART_WEB]: {

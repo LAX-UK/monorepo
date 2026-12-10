@@ -678,7 +678,11 @@ h1 {
   font-weight: 500;
 }
 
-/* A link never breaks inside itself, so "Privacy notice" or "Create account" stays whole. */
+/* A link never breaks inside itself, so "Privacy notice" or "Create account" stays whole., and a product name never breaks across lines. */
+[data-product] {
+  white-space: nowrap;
+}
+
 .text-link,
 .links a {
   color: var(--color-link);

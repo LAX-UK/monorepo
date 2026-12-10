@@ -34,7 +34,7 @@ function phoneAndSignUp(view: HostedAuthView): string {
   // A re-check confirms the person already signed in: never offer a new account.
   if (view.flow.reauth) return "";
   if (view.flow.audience === "staff") {
-    return `<p class="links-secondary staff-access-note">Access is limited to lax staff accounts. Ask a Shop administrator if you need access.</p>`;
+    return `<p class="links-secondary staff-access-note">Access is limited to lax staff accounts. Ask an administrator if you need access.</p>`;
   }
   const signUp = `<p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.noAccount)} ${accountSwitchAnchor("Create account", "/sign-up", view.flow)}</p>`;
   return `<div class="links links--stacked" data-login-chrome="footer">${signUp}</div>

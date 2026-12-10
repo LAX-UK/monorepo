@@ -72,7 +72,7 @@ export function productName(product: HostedNamedProduct, label: string): string 
  * customer product, so the page says nothing it cannot back up.
  */
 export function contextLine(chip: HostedProductChip | null, context: HostedContext | null): string {
-  // Shop Admin wears the Shop colour but is staff-only: it has no customer reason to name.
+  // Shop admin wears the Shop colour but is staff-only: it has no customer reason to name.
   if (!chip || chip.label === HOSTED_COPY.products.shopAdmin) return "";
   const words = contextWords(chip.product, context);
   if (!words) return "";

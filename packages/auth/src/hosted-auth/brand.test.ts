@@ -13,8 +13,8 @@ describe("selectHostedBrand", () => {
     expect(brand.chip).toEqual({ label, product });
   });
 
-  it("keeps the Shop Admin tagline", () => {
-    expect(selectHostedBrand("lax-shop-admin").tagline).toBe("Shop Admin");
+  it("keeps the Shop admin tagline", () => {
+    expect(selectHostedBrand("lax-shop-admin").tagline).toBe("Shop admin");
   });
 
   it("shows no chip for Account itself or for unknown clients", () => {
