@@ -1,6 +1,7 @@
 "use client";
 
 import { useReportRouteError } from "@/lib/observability/use-report-route-error";
+import { BID_MARK } from "@auction/branding/bid-mark";
 import { readLaxTheme } from "@auction/marketing-ui/theme/lax-theme";
 import { GlobalErrorPage } from "@auction/ui/lax/global-error-page";
 import { useLayoutEffect, useState } from "react";
@@ -28,6 +29,7 @@ export default function GlobalError({
   return (
     <GlobalErrorPage
       product="bid"
+      mark={BID_MARK}
       reset={reset}
       scheme={scheme}
       htmlClassName={`${montserrat.variable} ${outfit.variable}`}

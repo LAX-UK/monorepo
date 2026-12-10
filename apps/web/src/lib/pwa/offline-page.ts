@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
+  BID_MARK,
   FONT_STACK_BODY,
   FONT_STACK_HEADING,
-  LAX_MARK,
   LAX_MARK_INK,
   LAX_MARK_MIST,
   LAX_PRODUCT_NAMES,
@@ -67,16 +67,20 @@ const STYLES = [
   "a:focus-visible{outline:2px solid var(--fg);outline-offset:2px}",
 ].join("\n");
 
+/** Bid's own mark (the A holds the gavel), 28px tall; the width follows its proportions. */
+const MARK_HEIGHT = 28;
+const MARK_WIDTH = Math.round((MARK_HEIGHT * BID_MARK.width) / BID_MARK.height);
+
 const mark = [
-  `<svg viewBox="${LAX_MARK.viewBox}" width="58" height="28" aria-hidden="true" focusable="false">`,
-  `<g fill="var(--mark-ink)">${LAX_MARK.ink.map((d) => `<path d="${d}"/>`).join("")}</g>`,
-  `<g fill="var(--mark-mist)">${LAX_MARK.mist.map((d) => `<path d="${d}"/>`).join("")}</g>`,
+  `<svg viewBox="${BID_MARK.viewBox}" width="${MARK_WIDTH}" height="${MARK_HEIGHT}" aria-hidden="true" focusable="false">`,
+  `<g fill="var(--mark-ink)">${BID_MARK.ink.map((d) => `<path d="${d}"/>`).join("")}</g>`,
+  `<g fill="var(--mark-mist)">${BID_MARK.mist.map((d) => `<path d="${d}"/>`).join("")}</g>`,
   "</svg>",
 ].join("");
 
 /**
  * The page Bid's service worker shows when a page is opened with no connection (CSW-59), in the
- * look of the shared crash page: the plain LAX mark, what happened, and "Try again". It is one
+ * look of the shared crash page: Bid's own mark, what happened, and "Try again". It is one
  * static file with everything inline (fonts too), since nothing else can load offline. "Try again" is a link
  * to the address it stands in for (an empty href), so it needs no script.
  */
