@@ -25,6 +25,9 @@ import type { UserRole } from "@auction/types";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 
+// The masthead date is taken per request, so the page must never be statically cached.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = metadataForPrivate(
   "Overview",
   "The work waiting on you, your role's numbers and recent activity.",
@@ -40,6 +43,7 @@ export default async function AdminHomePage({
 }: {
   searchParams: Promise<{ period?: string; assignment?: string; area?: string; item?: string }>;
 }) {
+  const now = new Date();
   const sp = await searchParams;
   const periodDays = parseAdminKpiPeriod(sp.period);
   const assignment = parseWorkAssignment(sp.assignment);
@@ -75,6 +79,7 @@ export default async function AdminHomePage({
 
   return (
     <PersonalDashboard
+      now={now}
       title={showGreeting ? greeting(user.name) : "Overview"}
       actorUserId={user.id}
       staffRoles={staffRoles}
