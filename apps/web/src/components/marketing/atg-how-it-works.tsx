@@ -16,7 +16,7 @@ const ExplainerPanel = dynamic(
     import("@/components/marketing/sale-type-explainer").then((m) => m.SaleFormatExplainerPanel),
   {
     ssr: false,
-    loading: () => <p className="m-0 text-lax-13 leading-5 text-lax-muted">Loading</p>,
+    loading: () => <output className="block text-lax-13 leading-5 text-lax-muted">Loading</output>,
   },
 );
 
@@ -35,7 +35,9 @@ export function AtgHowItWorks({ label }: { label: string }) {
           type="button"
           variant="ghost"
           className={cn(
-            "h-auto min-h-0 w-fit p-0 in-data-[lax-density=client]:px-0 hover:bg-transparent active:bg-transparent",
+            // A text link that opens a popover: no fill in any state (open, hover, pressed) and
+            // no press scale, so it reads as the link it is.
+            "h-auto min-h-0 w-fit p-0 in-data-[lax-density=client]:px-0 hover:bg-transparent active:bg-transparent data-[state=open]:bg-transparent active:animate-none!",
             LOT_TEXT_LINK,
           )}
         >

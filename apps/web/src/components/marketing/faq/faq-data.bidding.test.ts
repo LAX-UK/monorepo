@@ -8,6 +8,8 @@ import {
   formatPremiumMoney,
   formatPremiumPercent,
 } from "@auction/validators";
+import { render } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { faqItems } from "./faq-data";
 
@@ -78,5 +80,15 @@ describe("faq buyer's premium copy", () => {
     expect(item.body).toBe(
       'Some lax bid sales take their bids on ATG, our partner auction platform. These sales carry a "Bidding on ATG \u2197" label. When you choose to bid, you go to auctions.lax.bid, our ATG bidding site, and sign in with your lax account. You don\'t need a new account. You register for the sale and place your bids there. Its terms and charges are shown on the sale page. After the sale closes, the results appear here on lax bid. All other sales take their bids here on lax bid, so they carry no label.',
     );
+  });
+
+  it("draws the answer as three paragraphs with the site's arrow, and keeps the plain text apart", () => {
+    const item = findFaq("bidding-on-atg");
+    const { container } = render(createElement("div", null, item.bodyNode));
+    expect(container.querySelectorAll("p")).toHaveLength(3);
+    const arrow = container.querySelector("p svg");
+    expect(arrow?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.textContent).not.toContain("\u2197");
+    expect(item.body).toContain("\u2197");
   });
 });

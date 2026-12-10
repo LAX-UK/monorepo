@@ -51,7 +51,7 @@ export type SaleCalendarCardVM = {
 /** The pill field of a sale list row, only when the sale has one. */
 function statePillOf(
   row: SaleListRow,
-  now: Date = new Date(),
+  now: Date,
 ): { statePill: AtgSalePill } | Record<string, never> {
   const statePill = atgSalePill(row.sale, now);
   return statePill ? { statePill } : {};
@@ -60,8 +60,8 @@ function statePillOf(
 /** What a sale run on the partner platform adds to its card: the state pill and the marker chip. */
 function partnerFactsOf(
   row: SaleListRow,
+  now: Date,
 ): { statePill?: AtgSalePill; platformMarker?: string } | Record<string, never> {
-  const now = new Date();
   const platformMarker = atgPhaseMarker(atgSalePhase(row.sale, now));
   return { ...statePillOf(row, now), ...(platformMarker ? { platformMarker } : {}) };
 }
@@ -88,7 +88,8 @@ function deriveCategoryLabel(sale: Sale): string | undefined {
 
 export function mapSaleToCalendarCardVM(row: SaleListRow): SaleCalendarCardVM {
   const { lots, lotCount } = row;
-  const sale = atgDisplaySale(row.sale);
+  const now = new Date();
+  const sale = atgDisplaySale(row.sale, now);
   const start = toDisplayDate(sale.startTime);
   const end = toDisplayDate(sale.endTime);
   const dateRangeLabel = formatDateRange(start, end, LONDON_TIME_ZONE);
@@ -123,7 +124,7 @@ export function mapSaleToCalendarCardVM(row: SaleListRow): SaleCalendarCardVM {
     ...(countdownEndIso ? { countdownEndIso } : {}),
     ...(categoryLabel ? { categoryLabel } : {}),
     ...(resultsSummary ? { resultsSummary } : {}),
-    ...partnerFactsOf(row),
+    ...partnerFactsOf(row, now),
   };
 }
 
@@ -227,7 +228,8 @@ export type SaleAgendaItemVM = {
 
 export function mapSaleToAgendaItemVM(row: SaleListRow): SaleAgendaItemVM {
   const { lotCount } = row;
-  const sale = atgDisplaySale(row.sale);
+  const now = new Date();
+  const sale = atgDisplaySale(row.sale, now);
   const start = toDisplayDate(sale.startTime);
   const countdownEndIso = toSaleCountdownEndIso(sale);
   const startIso = toOptionalIsoString(sale.startTime) ?? "";
@@ -247,7 +249,7 @@ export function mapSaleToAgendaItemVM(row: SaleListRow): SaleAgendaItemVM {
     locationLabel: saleVenueLabel(sale),
     ...(endTimeIso ? { endTimeIso } : {}),
     ...(countdownEndIso ? { countdownEndIso } : {}),
-    ...statePillOf(row),
+    ...statePillOf(row, now),
   };
 }
 
@@ -256,7 +258,8 @@ export function mapSaleToAuctionRowVM(
   opts: { showRegisterButton: boolean },
 ): SaleAuctionRowVM {
   const { lotCount } = row;
-  const sale = atgDisplaySale(row.sale);
+  const now = new Date();
+  const sale = atgDisplaySale(row.sale, now);
   const { lead, rest } = buildRowScheduleParts(sale);
   const startIso = toOptionalIsoString(sale.startTime);
   const itemsLabel = formatSaleLotsLabel(lotCount);
@@ -280,6 +283,6 @@ export function mapSaleToAuctionRowVM(
     deliveryMode: sale.deliveryMode,
     ...(endTimeIso ? { endTimeIso } : {}),
     ...(countdownEndIso ? { countdownEndIso } : {}),
-    ...partnerFactsOf(row),
+    ...partnerFactsOf(row, now),
   };
 }

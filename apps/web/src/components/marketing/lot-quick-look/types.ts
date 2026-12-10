@@ -46,6 +46,8 @@ export type LotQuickLookVM = {
   estimateValue?: string;
   currentBidLabel?: string;
   currentBidValue?: string;
+  /** The bid line names the partner's site ("On ATG"), so it carries the outbound arrow. */
+  currentBidOutbound?: true;
   medium?: string | null;
   images?: string[];
   dimensions?: string | null;
