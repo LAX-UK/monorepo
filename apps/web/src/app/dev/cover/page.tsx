@@ -1,3 +1,4 @@
+import { BidHeroSignal } from "@/components/layout/bid-hero-signal";
 import { isCoverFixtureReviewAvailable } from "@/lib/marketing-cover/cover-fixture-review";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import {
@@ -53,6 +54,7 @@ export default async function CoverFixturePage({ searchParams }: Props) {
                   slides={fixture.slides}
                   label={fixture.label}
                   priority={only === fixture.id}
+                  headerSignal={<BidHeroSignal />}
                 />
               </div>
             ))}
