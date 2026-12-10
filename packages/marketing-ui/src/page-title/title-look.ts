@@ -1,0 +1,85 @@
+import { MARKETING_PAGE_SHELL } from "@auction/branding";
+
+/**
+ * The classes of each page-title look, in one table so a new look is a new entry, not another
+ * branch in the component. Every class is written out in full so the Tailwind scanner finds it.
+ *
+ * `photo` and `object` describe a title with a live picture. When the picture cannot load, the
+ * picture island renders a `[data-title-picture-failed]` marker instead of the picture, and the
+ * `has-[...]` / `group-has-[...]` classes below turn the band into the plain title: no scrim, no
+ * white type, plain height. A title with no picture never gets these looks (it renders `plain`).
+ */
+export type TitleLookName = "plain" | "photo" | "object";
+
+export type TitleLookStyles = {
+  /** The band itself. */
+  root: string;
+  /** The column that holds the text (and, for `object`, the picture beside it). */
+  content: string;
+  breadcrumb: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  meta: string;
+  actions: string;
+};
+
+const FAILED = "[data-title-picture-failed]";
+
+const PLAIN_TITLE =
+  "max-w-[800px] text-balance font-headline text-[length:var(--text-display-lg)] font-semibold leading-[1.2] text-on-surface";
+
+export const PLAIN_DENSITY = {
+  standard: "min-h-[240px] lg:min-h-[300px] py-8",
+  compact: "pt-10 pb-6 lg:pt-14 lg:pb-8",
+} as const;
+
+export const TITLE_LOOKS: Record<TitleLookName, TitleLookStyles> = {
+  plain: {
+    root: "relative isolate flex flex-col justify-center overflow-hidden",
+    content: "flex w-full flex-col gap-6 sm:gap-8",
+    breadcrumb: "font-body text-xs leading-5 text-on-surface-variant",
+    eyebrow: "max-w-[570px] font-label text-sm leading-5 text-on-surface-variant",
+    title: PLAIN_TITLE,
+    subtitle: "max-w-[600px] font-body text-base leading-6 text-on-surface sm:text-xl sm:leading-7",
+    meta: "flex max-w-[600px] flex-col gap-1 font-body text-sm leading-6 sm:text-base",
+    actions: "flex flex-wrap gap-3",
+  },
+  photo: {
+    root: `relative isolate flex items-center overflow-hidden bg-[var(--title-picture-bg,var(--color-brand-obsidian,#000))] text-[color:var(--color-hero-foreground,#fff)] min-h-[20rem] md:min-h-[31.25rem] has-[${FAILED}]:min-h-[240px] has-[${FAILED}]:bg-transparent has-[${FAILED}]:text-on-surface lg:has-[${FAILED}]:min-h-[300px]`,
+    content: `${MARKETING_PAGE_SHELL} flex flex-col items-center gap-4 py-16 text-center group-has-[${FAILED}]/title:gap-6 group-has-[${FAILED}]/title:py-8`,
+    breadcrumb: `font-body text-xs leading-5 group-has-[${FAILED}]/title:text-on-surface-variant`,
+    eyebrow: `max-w-[570px] font-label text-sm leading-5 group-has-[${FAILED}]/title:text-on-surface-variant`,
+    title: `max-w-[800px] text-balance font-headline text-[length:var(--text-title-section)] font-medium leading-tight group-has-[${FAILED}]/title:text-[length:var(--text-display-lg)] group-has-[${FAILED}]/title:font-semibold group-has-[${FAILED}]/title:leading-[1.2]`,
+    subtitle: `max-w-xl font-body text-sm leading-6 md:text-base group-has-[${FAILED}]/title:max-w-[600px] group-has-[${FAILED}]/title:text-base sm:group-has-[${FAILED}]/title:text-xl sm:group-has-[${FAILED}]/title:leading-7`,
+    meta: "flex max-w-[600px] flex-col gap-1 font-body text-sm leading-6 sm:text-base",
+    actions: "flex flex-wrap justify-center gap-3 pt-2",
+  },
+  object: {
+    root: `relative isolate overflow-hidden bg-[var(--lax-paper,#f6f4ee)] py-8 text-on-surface md:py-14 has-[${FAILED}]:bg-transparent`,
+    content: `${MARKETING_PAGE_SHELL} grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,440px)] md:gap-14 group-has-[${FAILED}]/title:md:grid-cols-1 group-has-[${FAILED}]/title:text-center`,
+    breadcrumb: "font-body text-xs leading-5 text-on-surface-variant",
+    eyebrow: "max-w-[570px] font-label text-sm leading-5 text-on-surface-variant",
+    title: `${PLAIN_TITLE} leading-[1.15]`,
+    subtitle: "max-w-[600px] font-body text-base leading-6 text-on-surface-variant",
+    meta: "flex max-w-[600px] flex-col gap-1 font-body text-sm leading-6 text-on-surface-variant",
+    actions: "flex flex-wrap gap-3 pt-2",
+  },
+};
+
+/** Alignment of the text column in each look. `photo` is always centred. */
+export const TITLE_ALIGN = {
+  center: "items-center text-center",
+  start: "items-start text-start",
+} as const;
+
+export type TitleAlign = keyof typeof TITLE_ALIGN;
+
+/** Pulls a hero up under the fixed header; dropped with the picture, so the plain title is not. */
+export const UNDER_HEADER = `-mt-[calc(var(--header-height)+env(safe-area-inset-top,0px))] pt-[calc(var(--header-height)+env(safe-area-inset-top,0px)+2rem)] has-[${FAILED}]:mt-0 has-[${FAILED}]:pt-0`;
+
+/** The picture frames: the photo fills the band, the object sits whole on the mat. */
+export const PHOTO_FRAME = "absolute inset-0 -z-10";
+export const PHOTO_SCRIM = "absolute inset-0 bg-[var(--color-scrim-hero-mid,rgb(0_0_0/0.4))]";
+export const OBJECT_FRAME =
+  "relative h-[300px] w-full md:h-[440px] [&_img]:drop-shadow-[0_18px_24px_rgb(0_0_0/0.12)]";
