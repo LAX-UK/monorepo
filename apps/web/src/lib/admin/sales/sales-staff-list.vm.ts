@@ -154,8 +154,8 @@ export function salesViews(lenses: readonly CatalogSegmentItem[]): StaffDataView
 }
 
 export const SALE_DELIVERY_FILTERS = [
-  { value: "online", label: "Online" },
-  { value: "onsite", label: "Onsite" },
+  { value: "online", label: deliveryModeShortLabel("online") },
+  { value: "onsite", label: deliveryModeShortLabel("onsite") },
 ] as const;
 
 /**

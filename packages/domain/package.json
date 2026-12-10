@@ -12,6 +12,14 @@
     "./cover": {
       "types": "./dist/cover.d.ts",
       "default": "./dist/cover.js"
+    },
+    "./sale-words": {
+      "types": "./dist/sale-words.d.ts",
+      "default": "./dist/sale-words.js"
+    },
+    "./sale-staff-words": {
+      "types": "./dist/sale-staff-words.d.ts",
+      "default": "./dist/sale-staff-words.js"
     }
   },
   "scripts": {

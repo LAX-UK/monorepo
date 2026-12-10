@@ -10,18 +10,13 @@ import {
   formatWeekday,
   toDate,
 } from "@auction/datetime";
-import type { Lot, Sale, SaleDeliveryMode } from "@auction/types";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
+import type { Lot, Sale } from "@auction/types";
 
 /** The order the Sales view is in, said out loud. */
 export const RESULTS_SORT_LABEL = "Newest first";
 
 const MAX_COVERS = 2;
-
-const DELIVERY_LABEL: Record<SaleDeliveryMode, string> = {
-  online: "online",
-  hybrid: "online and in the room",
-  onsite: "in the room",
-};
 
 export type ResultsCover = { url: string; alt: string };
 
@@ -79,7 +74,7 @@ function endedAt(row: SaleListRow): Date | null {
 }
 
 function endedLabel(sale: Sale, ended: Date | null, now: Date): string {
-  const mode = DELIVERY_LABEL[sale.deliveryMode] ?? "";
+  const mode = SALE_FORMAT_WORDS[sale.deliveryMode]?.results ?? "";
   if (!ended) return mode ? `Ended · ${mode}` : "Ended";
   const when = `${formatWeekday(ended, LONDON_TIME_ZONE)} ${formatDayMonth(ended, LONDON_TIME_ZONE, now)}`;
   return mode ? `Ended ${when} · ${mode}` : `Ended ${when}`;

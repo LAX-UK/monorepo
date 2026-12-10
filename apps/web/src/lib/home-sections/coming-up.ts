@@ -15,6 +15,7 @@ import {
   formatWeekday,
   toDate,
 } from "@auction/datetime";
+import { saleFormatHomeLine } from "@auction/domain/sale-words";
 import type { Lot, Sale } from "@auction/types";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -22,10 +23,7 @@ const HOUR_MS = 60 * 60 * 1000;
 export const CONSIGN_HREF = "/sell";
 
 export function deliveryLine(sale: Sale): string {
-  if (sale.deliveryMode === "online") return "Online";
-  const place = sale.locationCity?.trim();
-  if (sale.deliveryMode === "hybrid") return "Online and in the room";
-  return place ? `In the room, ${place}` : "In the room";
+  return saleFormatHomeLine(sale.deliveryMode, sale.locationCity);
 }
 
 function consignmentDeadline(sale: Sale, now: Date): Date | null {
