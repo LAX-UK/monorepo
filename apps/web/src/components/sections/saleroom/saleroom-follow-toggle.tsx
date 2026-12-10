@@ -15,7 +15,7 @@ type Props = {
   /** Where signing in leads back to. */
   loginNextPath: string;
   /** The action's words before it is on; once on, the button reads "Following". */
-  label?: string;
+  label: string;
   /** The button's look: secondary unless a list asks for something quieter. */
   variant?: ButtonProps["variant"];
   size?: ButtonProps["size"];
@@ -32,7 +32,7 @@ export function SaleroomFollowToggle({
   initialFollowing,
   isAuthenticated,
   loginNextPath,
-  label = "Follow sale",
+  label,
   variant,
   size,
   names,
@@ -61,7 +61,7 @@ export function SaleroomFollowToggle({
       <ButtonLink
         {...shared}
         href={buildHostedLoginStartHref({ next: loginNextPath })}
-        icon={<Bell aria-hidden />}
+        icon={<Bell />}
       >
         {label}
       </ButtonLink>
@@ -73,7 +73,7 @@ export function SaleroomFollowToggle({
       {...shared}
       loading={busy}
       aria-pressed={following}
-      icon={following ? <BellRing aria-hidden /> : <Bell aria-hidden />}
+      icon={following ? <BellRing /> : <Bell />}
       onClick={() => void toggle()}
     >
       {following ? "Following" : label}

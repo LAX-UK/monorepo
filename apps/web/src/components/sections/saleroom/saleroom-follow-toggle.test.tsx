@@ -110,6 +110,7 @@ describe("SaleroomFollowToggle", () => {
         initialFollowing={false}
         isAuthenticated
         loginNextPath="/sales/x"
+        label="Follow sale"
         variant="ghost"
         size="sm"
       />,
