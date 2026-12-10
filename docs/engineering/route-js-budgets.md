@@ -333,8 +333,18 @@ Thresholds tried on the same tree (Home, sales list, sale page, lot page, about)
 494.5, 470.6, 352.9; 7 000 gave 399.5, 445.9, 499.1, 470.9, 353.8; 5 000 gave 400.1, 446.1, 497.3,
 472.6, 354.6. A lower threshold splits more, and each extra start-up file compresses on its own, so
 small pages grow again; 10 000 was the lowest for every tracked route except Home, where 7 000 was
-0.1 KB lower and every other route was larger. The largest account page
-moved by +0.4 KB (543.8 to 544.2), the checkout group by -2.9 and the listing group by -5.6.
+0.1 KB lower and every other route was larger.
+
+**The trade.** 31 of the 117 routes in `apps/web` got larger, 86 smaller. Every public Bid page
+shrank; the routes that grew are signed-in and task pages, plus the two error pages, because their
+own chunks lost modules they used to carry a private copy of and now fetch a shared chunk instead.
+The largest growers, in KB gzip: organisations +3.05, team +2.32, client home +2.09, onboarding
+organisation steps +1.5 to +1.8, verify identity +1.5, checkout and pay about +1.3 to +1.4,
+`_not-found` and account suspended about +1.3. All of them are far under their group budgets (the
+largest account page is still 544 KB against 620; the account group's largest route moved +0.4).
+Public pages lose 1.8 to 11.8 KB each, which is where first-time visitors land, so the trade is
+accepted: a little more for a few signed-in pages, noticeably less for the public ones. The checkout
+group's largest route fell 2.9 KB and the listing group's 5.6 KB.
 
 Only the Home ratchet was recorded from this change (399.7 KB); the other tracked routes are now
 below their ratchets and can be lowered with `--write-baseline`.
