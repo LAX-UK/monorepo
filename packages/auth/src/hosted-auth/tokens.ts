@@ -16,15 +16,6 @@ export const HOSTED_AUTH_TOKENS = {
    * (`--color-cta-bg` in apps/account). Obsidian text on it is 8.4:1; it stands 7.4:1 off the page.
    */
   ctaOnDark: "#14b8a6",
-  /**
-   * LAX Bid's navy and its dark-surface value (PRODUCT_ACCENTS.bid and PRODUCT_ACCENTS_ON_DARK.bid),
-   * used only to set Bid's name in the one-account note. Nothing else on these pages is navy.
-   */
-  productBid: "#091f5b",
-  productBidOnDark: "#a5b7e9",
-  /** LAX Shop's aubergine and its dark-surface value (PRODUCT_ACCENTS.shop), for Shop's name only. */
-  productShop: "#5a2a5c",
-  productShopOnDark: "#d6a8d4",
   white: "#ffffff",
   lightCream: "#f2f1df",
   /** Brand ink (`--brand-ink`): links, which stay neutral and underlined. */

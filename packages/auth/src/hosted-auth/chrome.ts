@@ -62,13 +62,14 @@ export function hostedHeader(input: { assetSuffix: string; tagline: string | nul
     </header>`;
 }
 
+/** A product's name in text: plain, in the surrounding colour and weight; the attribute only marks it. */
 export function productName(product: HostedNamedProduct, label: string): string {
-  return `<span class="product-name product-name--${product}">${escapeHostedHtml(label)}</span>`;
+  return `<span data-product="${product}">${escapeHostedHtml(label)}</span>`;
 }
 
 /**
- * "to bid at LAX Bid", under the heading, naming what the account is for. The product name keeps
- * its own colour. Empty without a customer product, so the page says nothing it cannot back up.
+ * "to bid at lax bid", under the heading, naming what the account is for. Empty without a
+ * customer product, so the page says nothing it cannot back up.
  */
 export function contextLine(chip: HostedProductChip | null, context: HostedContext | null): string {
   // Shop Admin wears the Shop colour but is staff-only: it has no customer reason to name.
@@ -93,7 +94,7 @@ const BID_CONTEXT_LINES = {
   auctions: HOSTED_COPY.contextLines.auctions,
 } as const;
 
-/** LAX Auctions keeps Bid's colour but names itself. */
+/** LAX Auctions is Bid's family but names itself. */
 function contextProductLabel(chip: HostedProductChip, context: HostedContext | null): string {
   return chip.product === "bid" && context === "auctions"
     ? HOSTED_COPY.products.auctions

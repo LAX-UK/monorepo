@@ -1,5 +1,5 @@
 import type { LaxBrandProduct } from "./brand-identity.js";
-import { LAX_PRODUCT_NAMES } from "./legal-entity.js";
+import { LAX_PRODUCT_NAMES } from "./product-names.js";
 
 /** Last resort for local scripts/tests — never production (avoids wrong logos in staging/test). */
 const DEV_FALLBACK_EMAIL_SITE_URL = "http://localhost:3000";
@@ -36,7 +36,7 @@ export const EMAIL_ACCOUNT_LOCKUP_URL_2X = `${EMAIL_SITE_URL}/email/lax-account-
 /** Display size in email HTML; the source images are 280x78 and 560x156. */
 export const EMAIL_ACCOUNT_LOCKUP_DISPLAY_WIDTH = 140;
 export const EMAIL_ACCOUNT_LOCKUP_DISPLAY_HEIGHT = 39;
-export const EMAIL_ACCOUNT_LOCKUP_ALT = "LAX Account";
+export const EMAIL_ACCOUNT_LOCKUP_ALT = LAX_PRODUCT_NAMES.account;
 
 export const EMAIL_LOGO_ALT = LAX_PRODUCT_NAMES.bid;
 

@@ -15,9 +15,9 @@ const textOf = (html: string) => rawTextOf(html).replaceAll("&#x27;", "'");
 const FULL = "https://test.lax.bid/contact?intent=data-copy";
 const ALL_PRODUCTS: SubjectExportProduct[] = ["account", "bid", "shop"];
 const PRODUCTS = [
-  { product: "account", name: "LAX Account", state: "done", label: "Done" },
-  { product: "bid", name: "LAX Bid", state: "retrying", label: "Trying again" },
-  { product: "shop", name: "LAX Shop and lax.art", state: "waiting", label: "Waiting" },
+  { product: "account", name: "lax account", state: "done", label: "Done" },
+  { product: "bid", name: "lax bid", state: "retrying", label: "Trying again" },
+  { product: "shop", name: "lax shop and lax art", state: "waiting", label: "Waiting" },
 ] as const;
 
 const render = (
@@ -39,7 +39,7 @@ describe("DataExportPanel", () => {
   it("A offers one request and the always-present full-copy link", () => {
     const html = render({ kind: "ready_to_request", limited: null, included: ALL_PRODUCTS });
     const text = textOf(html);
-    expect(text).toContain("LAX Account");
+    expect(text).toContain("lax account");
     expect(text).toContain("Request your data");
     expect(html).toContain(`href="${FULL}"`);
     expect(text).toContain("Request a full copy");
@@ -49,9 +49,9 @@ describe("DataExportPanel", () => {
     const text = textOf(
       render({ kind: "ready_to_request", limited: null, included: ["account", "bid"] }),
     );
-    expect(text).toContain("LAX Account");
-    expect(text).toContain("LAX Bid");
-    expect(text).not.toContain("LAX Shop");
+    expect(text).toContain("lax account");
+    expect(text).toContain("lax bid");
+    expect(text).not.toContain("lax shop");
     expect(text).not.toContain("saved works");
   });
 

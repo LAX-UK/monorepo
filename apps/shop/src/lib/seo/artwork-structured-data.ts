@@ -9,6 +9,8 @@ import { FULFILMENT_SURCHARGE_PENCE } from "@auction/shop-domain";
 
 const SCHEMA = "https://schema.org";
 const SHOP_NAME = LAX_PRODUCT_NAMES.shop;
+/** How the shop was written before the family named itself in lower case; kept so searches for it still match. */
+const SHOP_FORMER_NAMES = ["LAX Shop"] as const;
 /** The company that sells Shop editions. */
 const SELLER_LEGAL_NAME = legalEntityFor("shop").name;
 
@@ -42,7 +44,12 @@ function offer(artwork: PublicArtworkDetail, url: string): JsonLd | undefined {
     },
     availability: `${SCHEMA}/${soldOut ? "SoldOut" : "InStock"}`,
     itemCondition: `${SCHEMA}/NewCondition`,
-    seller: { "@type": "Organization", name: SHOP_NAME, legalName: SELLER_LEGAL_NAME },
+    seller: {
+      "@type": "Organization",
+      name: SHOP_NAME,
+      alternateName: SHOP_FORMER_NAMES,
+      legalName: SELLER_LEGAL_NAME,
+    },
     shippingDetails: {
       "@type": "OfferShippingDetails",
       shippingRate: {

@@ -140,9 +140,7 @@ describe("auth HTTP app composition", () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain("/hosted-auth/lockups/lax-account.svg");
-    expect(html).toContain(
-      'to buy at <span class="product-name product-name--shop">LAX Shop</span>',
-    );
+    expect(html).toContain('to buy at <span data-product="shop">lax shop</span>');
     expect(html).toContain("/hosted-auth/favicons/favicon.ico");
     expect(html).toContain("Sign in");
     expect(html).toContain("field-control");
@@ -160,11 +158,11 @@ describe("auth HTTP app composition", () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain("/hosted-auth/lockups/lax-account.svg");
-    expect(html).toContain('to bid at <span class="product-name product-name--bid">LAX Bid</span>');
+    expect(html).toContain('to bid at <span data-product="bid">lax bid</span>');
     expect(html).toContain('class="brand-logo only-dark"');
     expect(html).toContain("/hosted-auth/lockups/lax-account-dark.svg");
     expect(html).toContain("product-back-link");
-    expect(html).toContain("Back to LAX Bid");
+    expect(html).toContain("Back to lax bid");
   });
 
   it("serves lockups and self-hosted fonts from the issuer", async () => {

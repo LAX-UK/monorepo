@@ -40,9 +40,6 @@ const DARK_TOKENS = `
     --color-disabled-fg: ${t.darkDisabledFg};
     --color-disabled-bg: ${t.darkDisabledBg};
     --color-disabled-border: ${t.darkDisabledBorder};
-    --color-product-bid: ${t.productBidOnDark};
-    --color-product-shop: ${t.productShopOnDark};
-    --color-product-art: ${t.darkText};
     color-scheme: dark;`;
 
 /**
@@ -96,9 +93,6 @@ ${fontFace("Outfit", HOSTED_FONT_FILES.outfit)}
   --color-disabled-fg: ${t.disabledFg};
   --color-disabled-bg: ${t.disabledBg};
   --color-disabled-border: ${t.disabledBorder};
-  --color-product-bid: ${t.productBid};
-  --color-product-shop: ${t.productShop};
-  --color-product-art: ${t.text};
   --auth-column: 28rem;
   --radius: 0.375rem;
   --control-min: 2.75rem;
@@ -705,22 +699,6 @@ h1 {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-min);
-}
-
-.product-name {
-  font-weight: 500;
-}
-
-.product-name--bid {
-  color: var(--color-product-bid);
-}
-
-.product-name--shop {
-  color: var(--color-product-shop);
-}
-
-.product-name--art {
-  color: var(--color-product-art);
 }
 
 .status-error,

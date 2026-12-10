@@ -76,8 +76,8 @@ describe("resolveHostedProductBackLink", () => {
       }),
     );
 
-  it("goes back to LAX Bid by default", () => {
-    expect(link(bid)).toEqual({ href: "http://localhost:3000", label: "Back to LAX Bid" });
+  it("goes back to lax bid by default", () => {
+    expect(link(bid)).toEqual({ href: "http://localhost:3000", label: "Back to lax bid" });
   });
 
   it("goes back to LAX Auctions when the person came from it", () => {

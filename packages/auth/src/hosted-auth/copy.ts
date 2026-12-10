@@ -7,13 +7,13 @@
  * produces the code. Never write "authenticator" as a noun on its own.
  */
 export const HOSTED_COPY = {
-  accountName: "LAX Account",
+  accountName: "lax account",
   /** The one-account promise, as LAX Account words it. */
   oneAccountTitle: "One account for all of LAX",
   oneAccountLead: "Sign in once to manage your details, security and works across",
-  /** The product names the promise lists, each set in its own product's colour. */
-  oneAccountProducts: { bid: "LAX Bid", shop: "LAX Shop", art: "lax.art" },
-  /** Quiet line under the heading when the person came from a product: "to continue to LAX Bid". */
+  /** The product names the promise lists, each set in plain text. */
+  oneAccountProducts: { bid: "lax bid", shop: "lax shop", art: "lax art" },
+  /** Quiet line under the heading when the person came from a product: "to continue to lax bid". */
   continueTo: "to continue to",
   /** The page headings: the account is named in words, whichever product the person came from. */
   titles: { signIn: "Sign in to LAX Account", signUp: "Create your LAX Account" },
@@ -34,7 +34,7 @@ export const HOSTED_COPY = {
    * drifts from the registry.
    */
   accountOperators:
-    "LAX Account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
+    "lax account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
   footer: { privacy: "Privacy notice", help: "Help" },
   /** Sign-in and sign-up cross-links and the create button, naming the service in words. */
   accountLinks: {
@@ -56,12 +56,12 @@ export const HOSTED_COPY = {
   },
   theme: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
   products: {
-    bid: "LAX Bid",
-    /** The white-label auction site: Bid's family, so it wears Bid's colour. */
+    bid: "lax bid",
+    /** The white-label auction site: Bid's family, so its name matches Bid's. */
     auctions: "LAX Auctions",
-    shop: "LAX Shop",
+    shop: "lax shop",
     shopAdmin: "LAX Shop Admin",
-    art: "lax.art",
+    art: "lax art",
   },
   twoStep: {
     name: "two-step verification",

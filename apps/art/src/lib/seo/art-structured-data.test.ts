@@ -24,6 +24,14 @@ describe("Art structured data", () => {
     });
   });
 
+  it("names the gallery as the family does and keeps its former name for searches", () => {
+    const [organization, gallery] = artSiteJsonLd(SITE);
+    for (const entry of [organization, gallery]) {
+      expect(entry).toMatchObject({ name: "lax art" });
+      expect(entry?.alternateName).toContain("lax.art");
+    }
+  });
+
   it("publishes the gallery's opening hours, phone and contact address on the gallery entry", () => {
     const gallery = artSiteJsonLd(SITE)[1];
     expect(gallery).toMatchObject({
@@ -84,7 +92,7 @@ describe("Art structured data", () => {
       price: "450.00",
       priceCurrency: "GBP",
       availability: "https://schema.org/SoldOut",
-      seller: { name: "lax.art", legalName: "London Art Exchange Ltd" },
+      seller: { name: "lax art", legalName: "London Art Exchange Ltd" },
     });
   });
 

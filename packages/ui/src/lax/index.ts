@@ -13,13 +13,22 @@ export { PlainLink } from "./link.js";
 export type { LinkComponent, LinkProps } from "./link.js";
 export { TextLink } from "./text-link.js";
 export type { TextLinkProps } from "./text-link.js";
+export { InlineTextLink } from "./inline-text-link.js";
+export type { InlineTextLinkProps } from "./inline-text-link.js";
 export { Button } from "./button.js";
 export { ButtonLink } from "./button-link.js";
 export type { ButtonLinkProps } from "./button-link.js";
 export { buttonVariants } from "./button-variants.js";
 export type { ButtonProps } from "./button.js";
 export { ReasonTooltip, Tooltip, TooltipProvider } from "./tooltip.js";
-export { fieldBox, pageTitleClass, readOnlyBox, textLinkClass, tooltipClass } from "./styles.js";
+export {
+  fieldBox,
+  pageTitleClass,
+  readOnlyBox,
+  textLinkClass,
+  textLinkInlineClass,
+  tooltipClass,
+} from "./styles.js";
 export { Kbd, ShortcutKeys } from "./kbd.js";
 export { shortcutKeyCaps } from "./shortcut-key-caps.js";
 export { KeyboardShortcutsDialog } from "./shortcuts-dialog.js";

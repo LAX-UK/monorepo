@@ -22,6 +22,8 @@ import {
 } from "@auction/shop-contracts";
 
 export const ART_SITE_NAME = LAX_PRODUCT_NAMES.art;
+/** How the gallery was written before the family named itself in lower case; kept so searches for it still match. */
+const ART_FORMER_NAMES = ["lax.art"] as const;
 const ART_SITE_DESCRIPTION =
   "London Art Exchange gallery: original paintings, prints and sculpture from emerging and established artists.";
 const SCHEMA = "https://schema.org";
@@ -61,7 +63,7 @@ export function artSiteJsonLd(siteUrl: URL): JsonLd[] {
   const shared = {
     name: ART_SITE_NAME,
     legalName: operator.name,
-    alternateName: [operator.tradingName],
+    alternateName: [operator.tradingName, ...ART_FORMER_NAMES],
     url,
     description: ART_SITE_DESCRIPTION,
     logo,

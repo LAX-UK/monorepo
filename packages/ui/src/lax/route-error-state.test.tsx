@@ -29,7 +29,7 @@ describe("RouteErrorState", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(ERROR_STATE_COPY.error.description)).toBeInTheDocument();
     const retry = screen.getByRole("button", { name: "Try again" });
-    const home = screen.getByRole("link", { name: "Go to the LAX Shop home page" });
+    const home = screen.getByRole("link", { name: "Go to the lax shop home page" });
     expect(home).toHaveAttribute("href", "/");
     expect(retry.compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -180,7 +180,7 @@ describe("RouteErrorState", () => {
     expect(retry).toHaveAttribute("data-product-action", "primary");
     fireEvent.click(retry);
     expect(reset).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("link", { name: "Go to the lax.art home page" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to the lax art home page" })).toHaveAttribute(
       "data-product-action",
       "secondary",
     );
@@ -193,7 +193,7 @@ describe("RouteErrorState", () => {
       </a>
     );
     render(<RouteErrorState error={routeError()} reset={vi.fn()} product="bid" Link={Link} />);
-    expect(screen.getByRole("link", { name: "Go to the LAX Bid home page" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to the lax bid home page" })).toHaveAttribute(
       "data-app-link",
     );
   });

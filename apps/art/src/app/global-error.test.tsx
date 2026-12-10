@@ -30,14 +30,14 @@ async function axeViolations() {
   return results.violations.map((v) => `${v.id}: ${v.help}`);
 }
 
-describe("lax.art global error", () => {
-  it("is the shared crash page for lax.art, in British English with the app's fonts", () => {
+describe("lax art global error", () => {
+  it("is the shared crash page for lax art, in British English with the app's fonts", () => {
     loadPage();
     expect(document.documentElement.getAttribute("lang")).toBe("en-GB");
     expect(document.documentElement.className).toContain("font-m font-o");
     expect(document.body.hasAttribute("data-lax-global-error")).toBe(true);
     expect(document.querySelector("h1")?.textContent).toBe("Something went wrong");
-    expect(document.body.textContent).toContain("We couldn’t load lax.art.");
+    expect(document.body.textContent).toContain("We couldn’t load lax art.");
   });
 
   it("keeps a plain main landmark, a retry and a way home", () => {
@@ -46,7 +46,7 @@ describe("lax.art global error", () => {
     expect(main?.getAttribute("role")).toBeNull();
     expect(main?.querySelector("button")?.textContent).toBe("Try again");
     const home = main?.querySelector("a");
-    expect(home?.textContent).toBe("Go to the lax.art home page");
+    expect(home?.textContent).toBe("Go to the lax art home page");
     expect(home?.getAttribute("href")).toBe("/");
   });
 

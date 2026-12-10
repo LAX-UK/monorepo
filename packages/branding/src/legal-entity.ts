@@ -2,8 +2,6 @@ import type { LaxBrandProduct } from "./brand-identity.js";
 import { LAX_PRODUCT_NAMES } from "./product-names.js";
 import type { PostalAddressInput } from "./structured-data.js";
 
-export { LAX_PRODUCT_NAMES };
-
 /**
  * The companies behind the LAX products. Each product names its own operator in footers,
  * policies, structured data, emails and receipts; LAX Account is provided by both.

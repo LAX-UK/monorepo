@@ -96,7 +96,7 @@ describe.skipIf(!DATABASE_URL)("sign-up legal acceptance", () => {
     expect(terms).toMatchObject({
       origin: "provided",
       choice: "accepted",
-      product: "lax.art",
+      product: "lax art",
       company: "London Art Exchange Ltd",
       version: LEGAL_DOCUMENT_SETS["london-art-exchange"].terms.version,
     });

@@ -6,7 +6,6 @@ import {
   PRODUCT_ACCENTS,
   PRODUCT_ACCENTS_ON_DARK,
 } from "../src/brand-identity.js";
-import { legalOperatorSentence } from "../src/legal-entity.js";
 
 /**
  * The issuer's hosted pages (`packages/auth`) may not import this package, so they carry
@@ -58,13 +57,6 @@ describe("hosted auth images", () => {
   });
 });
 
-describe("hosted auth copy", () => {
-  it("names the companies behind LAX Account as the legal-entity registry does", async () => {
-    const { HOSTED_COPY } = await import("../../auth/src/hosted-auth/copy.js");
-    expect(HOSTED_COPY.accountOperators).toBe(legalOperatorSentence("account"));
-  });
-});
-
 describe("hosted auth fonts", () => {
   const source = new URL("../fonts/", import.meta.url);
   const copies = new URL("fonts/", hostedAssets);
@@ -85,18 +77,10 @@ describe("hosted auth accents", () => {
       accent: t.accent,
       accentOnDark: t.accentOnDark,
       ctaOnDark: t.ctaOnDark,
-      productBid: t.productBid,
-      productBidOnDark: t.productBidOnDark,
-      productShop: t.productShop,
-      productShopOnDark: t.productShopOnDark,
     }).toEqual({
       accent: PRODUCT_ACCENTS.account,
       accentOnDark: PRODUCT_ACCENTS_ON_DARK.account,
       ctaOnDark: ACCOUNT_CTA_ON_DARK,
-      productBid: PRODUCT_ACCENTS.bid,
-      productBidOnDark: PRODUCT_ACCENTS_ON_DARK.bid,
-      productShop: PRODUCT_ACCENTS.shop,
-      productShopOnDark: PRODUCT_ACCENTS_ON_DARK.shop,
     });
   });
 });

@@ -18,7 +18,7 @@ function expectSharedParts(rendered: { html: string; text: string }) {
     expect(body).toContain("Secure your account");
   }
   expect(rendered.html).toContain("lax-account-lockup");
-  expect(rendered.html).toContain('alt="LAX Account"');
+  expect(rendered.html).toContain('alt="lax account"');
 }
 
 describe("LAX Account security emails", () => {
@@ -270,7 +270,7 @@ describe("LAX Account deletion emails", () => {
       expect(body).toContain("https://account.lax.bid/account/security/delete");
     }
     expect(rendered.text).toContain("In 7 days");
-    expect(rendered.html).toContain('alt="LAX Account"');
+    expect(rendered.html).toContain('alt="lax account"');
   });
 
   it("renders the hold with every reason and the date it will be checked again", async () => {

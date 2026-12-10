@@ -30,9 +30,7 @@ export function PortfolioEmptyState({
         illustration="frame"
         className={EMPTY_STATE}
         headingLevel="h2"
-        title={
-          <ProductText text={`Works you buy on ${offeredNames} appear here`} weight="inherit" />
-        }
+        title={<ProductText text={`Works you buy on ${offeredNames} appear here`} />}
         description="Once you have bought or consigned a work, you'll see it here with what you paid and its documents."
         actions={
           products.length > 0 ? (

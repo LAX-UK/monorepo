@@ -34,13 +34,13 @@ describe("Bid global error", () => {
     expect(reportRouteError).toHaveBeenCalledWith(error);
   });
 
-  it("is the shared crash page for LAX Bid, in British English with the app's fonts", () => {
+  it("is the shared crash page for lax bid, in British English with the app's fonts", () => {
     loadPage();
     expect(document.documentElement.getAttribute("lang")).toBe("en-GB");
     expect(document.documentElement.className).toContain("font-m font-o");
     expect(document.body.hasAttribute("data-lax-global-error")).toBe(true);
     expect(document.querySelector("h1")?.textContent).toBe("Something went wrong");
-    expect(document.body.textContent).toContain("We couldn’t load LAX Bid.");
+    expect(document.body.textContent).toContain("We couldn’t load lax bid.");
   });
 
   it("keeps a plain main landmark, a retry and a way home instead of 'Back to gallery'", () => {
@@ -50,7 +50,7 @@ describe("Bid global error", () => {
     expect(main?.getAttribute("role")).toBeNull();
     expect(main?.querySelector("button")?.textContent).toBe("Try again");
     const home = main?.querySelector("a");
-    expect(home?.textContent).toBe("Go to the LAX Bid home page");
+    expect(home?.textContent).toBe("Go to the lax bid home page");
     expect(home?.getAttribute("href")).toBe("/");
     expect(document.body.textContent).not.toContain("Back to gallery");
   });

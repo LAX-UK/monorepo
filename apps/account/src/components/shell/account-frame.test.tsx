@@ -84,10 +84,10 @@ describe("AccountFrame signed in", () => {
 
   it("shows the product bar with Account as the current product", () => {
     expect(html).toContain('aria-label="LAX family"');
-    for (const label of ["lax.art", "LAX Shop", "lax.bid", "LAX Account"]) {
+    for (const label of ["lax art", "lax shop", "lax bid", "lax account"]) {
       expect(html).toContain(label);
     }
-    expect(html).toMatch(/aria-current="true"[^>]*>LAX Account</);
+    expect(html).toMatch(/aria-current="true"[^>]*>lax account</);
   });
 
   it("wears the Account Centre lockup, a theme toggle and the avatar menu", () => {
@@ -138,7 +138,7 @@ describe("AccountFrame signed in", () => {
     expect(html).toContain('aria-label="Open menu"');
     const sheet = html.slice(html.indexOf('data-testid="menu-sheet"'));
     expect(sheet).toContain("Personal details");
-    expect(sheet).toContain("lax.bid");
+    expect(sheet).toContain("lax bid");
     expect(sheet).toContain("Sign out");
   });
 
@@ -160,7 +160,7 @@ describe("AccountFrame signed in", () => {
       "Cookie settings",
     ])
       expect(footer).toContain(name);
-    expect(footer).toContain("LAX Account is provided by London Auction Xchange LTD");
+    expect(footer).toContain("lax account is provided by London Auction Xchange LTD");
   });
 });
 
@@ -224,11 +224,11 @@ describe("AccountFrame back to product", () => {
     const html = renderToStaticMarkup(
       <AccountFrame
         {...base}
-        backToProduct={{ id: "shop", label: "Back to LAX Shop", href: "https://shop.lax.bid" }}
+        backToProduct={{ id: "shop", label: "Back to lax shop", href: "https://shop.lax.bid" }}
       />,
     );
     expect(html).toContain('href="https://shop.lax.bid"');
-    expect(html).toContain("Back to LAX Shop");
+    expect(html).toContain("Back to lax shop");
   });
 
   it("shows nothing when no product is known", () => {

@@ -126,7 +126,7 @@ function main() {
   }
   if (product.length > 0) {
     console.error(
-      `Write the gallery as lax.art; use LAX_PRODUCT_NAMES:\n  ${product.join("\n  ")}`,
+      `Write the gallery as "lax art"; use LAX_PRODUCT_NAMES:\n  ${product.join("\n  ")}`,
     );
   }
   const wrong = [...findViolations(WRONG_COMPANY_NAME), ...findFileViolations(WRONG_COMPANY_NAME)];

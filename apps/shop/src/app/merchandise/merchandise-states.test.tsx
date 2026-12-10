@@ -29,7 +29,7 @@ describe("merchandise error", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reset).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("link", { name: "Go to the LAX Shop home page" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to the lax shop home page" })).toHaveAttribute(
       "href",
       "/",
     );

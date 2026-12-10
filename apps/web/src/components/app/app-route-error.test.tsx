@@ -17,7 +17,7 @@ describe("AppRouteError", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to the LAX Bid home page" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Go to the lax bid home page" })).toHaveAttribute(
       "href",
       "/",
     );

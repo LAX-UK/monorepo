@@ -10,7 +10,7 @@ describe("renderEmail", () => {
       submissionUrl: "https://lax.bid/selling/consignments/abc",
       unsubscribeUrl: "https://lax.bid/unsubscribe",
     });
-    expect(rendered.subject).toBe("An update on your LAX Bid consignment");
+    expect(rendered.subject).toBe("An update on your lax bid consignment");
     expect(rendered.html).toContain("Your specialist confirmed what happens next");
     expect(rendered.text).toContain("will be relisted with a reserve of £4,000.");
     expect(rendered.html).toContain("https://lax.bid/selling/consignments/abc");
@@ -452,7 +452,7 @@ describe("renderEmail", () => {
     expect(rendered.html).toMatch(/https?:\/\/.+\/email\/lax-account-lockup\.png/);
     expect(rendered.html).not.toContain("lax-logo.png");
     expect(rendered.text).toContain(
-      "LAX Account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
+      "lax account is provided by London Auction Xchange LTD and London Art Exchange Ltd.",
     );
   });
 
@@ -461,7 +461,7 @@ describe("renderEmail", () => {
       verificationUrl: "https://account.lax.bid/verify",
       product: "shop",
     });
-    expect(shop.text).toContain("LAX Shop is operated by London Art Exchange Ltd.");
+    expect(shop.text).toContain("lax shop is operated by London Art Exchange Ltd.");
     expect(shop.text).not.toContain("London Auction Xchange LTD");
 
     const bid = await renderEmail("reset-password", {
@@ -470,7 +470,7 @@ describe("renderEmail", () => {
       expirationMinutes: 60,
       product: "bid",
     });
-    expect(bid.text).toContain("LAX Bid is operated by London Auction Xchange LTD.");
+    expect(bid.text).toContain("lax bid is operated by London Auction Xchange LTD.");
   });
 
   it("names each product's own company on product mail", async () => {
@@ -492,7 +492,7 @@ describe("renderEmail", () => {
     expect(shop.text).toContain("London Art Exchange Ltd. All rights reserved.");
     expect(shop.text).not.toContain("London Auction Xchange LTD");
     expect(shop.html).toContain("/email/lax-shop-lockup.png");
-    expect(shop.html).toContain('alt="LAX Shop"');
+    expect(shop.html).toContain('alt="lax shop"');
     expect(shop.html).not.toContain("lax-logo.png");
 
     const art = await renderEmail("art-general-enquiry-alert", {
@@ -500,7 +500,7 @@ describe("renderEmail", () => {
       buyerEmail: "ada@example.com",
       message: "Saturday?",
     });
-    expect(art.text).toContain("lax.art is operated by London Art Exchange Ltd.");
+    expect(art.text).toContain("lax art is operated by London Art Exchange Ltd.");
   });
 
   it("renders payout transfer failed with fact card fields", async () => {
