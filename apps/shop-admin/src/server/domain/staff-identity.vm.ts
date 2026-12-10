@@ -24,3 +24,9 @@ export function readIdTokenIdentity(idToken: string | null | undefined): StaffId
 export function staffDisplayName(identity: StaffIdentity, roleLabel: string): string {
   return identity.name ?? identity.email ?? roleLabel;
 }
+
+/** The Overview title: "Good day, Ruth" from the first word of the name, else plain "Overview". */
+export function overviewTitle(identity: StaffIdentity): string {
+  const first = identity.name?.trim().split(/\s+/)[0];
+  return first ? `Good day, ${first}` : "Overview";
+}
