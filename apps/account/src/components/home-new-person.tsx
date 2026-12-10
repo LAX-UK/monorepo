@@ -1,6 +1,7 @@
 import type { AccountProductVm } from "@/server/domain/account-products.vm";
 import { ButtonLink, EmptyState } from "@auction/ui/lax";
 import { EMPTY_STATE } from "./account-ui";
+import { ProductText } from "./product-name";
 
 /** Home for someone with no works yet: where to start, with the three products as the actions. */
 export function HomeNewPerson({
@@ -17,7 +18,11 @@ export function HomeNewPerson({
       className={EMPTY_STATE}
       headingLevel="h2"
       title="Start your collection"
-      description={`Works you buy on ${offeredNames} appear here, with what you paid and their documents.`}
+      description={
+        <ProductText
+          text={`Works you buy on ${offeredNames} appear here, with what you paid and their documents.`}
+        />
+      }
       actions={
         products.length > 0 ? (
           <>

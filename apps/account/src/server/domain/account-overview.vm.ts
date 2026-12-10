@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import {
   LAX_STAFF_PLATFORMS_CLAIM,
   type LaxStaffPlatformsClaim,
@@ -35,7 +36,7 @@ export function buildAccountOverview(
   const phone = text(claims.phone_number);
   const acr = text(claims.acr) ?? sessionAcr;
   return {
-    displayName: name ?? email ?? "Your lax account",
+    displayName: name ?? email ?? `Your ${LAX_PRODUCT_NAMES.account}`,
     name,
     email,
     emailVerified: claims.email_verified === true,

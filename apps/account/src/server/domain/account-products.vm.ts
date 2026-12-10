@@ -51,7 +51,7 @@ export function buildProductHrefs(
 
 /**
  * The home page of each product this environment offers, ready for copy that links the first
- * mention of a product (PN13). A product that is not offered, or has no URL, has no entry, so its
+ * mention of a product (docs/design/product-names.md). A product that is not offered, or has no URL, has no entry, so its
  * name stays plain text.
  */
 export function buildOfferedProductHrefs(

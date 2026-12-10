@@ -1,4 +1,5 @@
 import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
+import { cn } from "@auction/ui";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { Fragment, type ReactNode } from "react";
 
@@ -26,7 +27,7 @@ export function ProductName({
   className?: string;
 }) {
   return (
-    <span data-product={product} className={className}>
+    <span data-product={product} className={cn("whitespace-nowrap", className)}>
       {children}
     </span>
   );
@@ -39,7 +40,7 @@ export function ProductName({
  */
 export function ProductLink({ product, href }: { product: NamedProduct; href: string }) {
   return (
-    <InlineTextLink href={href} data-product={product}>
+    <InlineTextLink href={href} data-product={product} className="whitespace-nowrap">
       {LAX_PRODUCT_NAMES[product]}
     </InlineTextLink>
   );
@@ -49,8 +50,10 @@ const PRODUCTS = Object.keys(LAX_PRODUCT_NAMES) as NamedProduct[];
 const PRODUCT_OF = new Map<string, NamedProduct>(
   PRODUCTS.map((product) => [LAX_PRODUCT_NAMES[product], product]),
 );
+// A name followed by " admin" ("lax shop admin", "lax bid admin") is a different thing, not a mention
+// of the product, so it is left as plain text.
 const NAME_PATTERN = new RegExp(
-  `\\b(${PRODUCTS.map((product) => LAX_PRODUCT_NAMES[product].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  `\\b(${PRODUCTS.map((product) => LAX_PRODUCT_NAMES[product].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b(?! admin\\b)`,
   "g",
 );
 

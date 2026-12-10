@@ -15,13 +15,12 @@ import {
   parseDataExportResume,
 } from "@/server/domain/data-export-routes";
 import { buildDataExportPageVm, coveredDataExportProducts } from "@/server/domain/data-export.vm";
-import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: productPageTitle("account", "Download your data") };
+export const metadata: Metadata = { title: "Download your data" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

@@ -6,20 +6,18 @@ import { PortfolioMoney } from "@/components/portfolio-money";
 import { PortfolioNotices } from "@/components/portfolio-notices";
 import { loadMoneyEntries } from "@/server/application/load-portfolio-data";
 import { getLaxAccountContainer } from "@/server/container";
-import { buildOfferedProductHrefs } from "@/server/domain/account-products.vm";
 import { acrossProducts, productNamesSentence } from "@/server/domain/offered-products";
 import { buildSourceNotices } from "@/server/domain/portfolio-composition";
 import { buildMoneyPage } from "@/server/domain/portfolio-money-page.vm";
 import { type PortfolioSearchParams, parseMoneyQuery } from "@/server/domain/portfolio-query";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
-import { productPageTitle } from "@auction/branding";
 import { EmptyState } from "@auction/ui/lax/empty-state";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: productPageTitle("account", "Money") };
+export const metadata: Metadata = { title: "Money" };
 
 /** Totals per business and currency, then every payment line in a ledger. Read-only. */
 export default async function PortfolioMoneyPage({
@@ -34,9 +32,8 @@ export default async function PortfolioMoneyPage({
 
   const filter = parseMoneyQuery(params);
   const page = buildMoneyPage(loaded.rows, filter, loaded.complete);
-  const { config, offered } = getLaxAccountContainer();
+  const { offered, productHrefs } = getLaxAccountContainer();
   const { products } = offered;
-  const productHrefs = buildOfferedProductHrefs(config, products);
 
   return (
     <AccountShell width="wide">

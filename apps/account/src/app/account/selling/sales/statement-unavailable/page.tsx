@@ -3,12 +3,11 @@ import { SellingPageHeader, openSellingPage } from "@/components/selling/selling
 import { SellingLoadError } from "@/components/selling/selling-parts";
 import { salesStatementCsvHref } from "@/server/domain/selling/selling-routes";
 import { parseSalesPeriod } from "@/server/domain/selling/selling-sales.vm";
-import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: productPageTitle("account", "Statement unavailable") };
+export const metadata: Metadata = { title: "Statement unavailable" };
 
 /**
  * Where a sales statement download that failed lands: inside Selling, with its header and tabs,

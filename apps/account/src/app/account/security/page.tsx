@@ -21,7 +21,6 @@ import {
   signInMethodFacts,
 } from "@/server/domain/account-sign-in-methods.vm";
 import { signedInProductNames } from "@/server/domain/offered-products";
-import { productPageTitle } from "@auction/branding";
 import {
   ACCOUNT_SIGN_IN_METHOD_PROVIDER_PARAM,
   ACCOUNT_SIGN_IN_METHOD_RETURN_PARAM,
@@ -31,7 +30,7 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: productPageTitle("account", "Password and security") };
+export const metadata: Metadata = { title: "Password and security" };
 
 type SecurityPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

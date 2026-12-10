@@ -1,6 +1,7 @@
 "use client";
 
 import type { AccountNavItemVm } from "@/server/domain/account-nav.vm";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import {
   LaxFamilyMenuLinks,
@@ -56,7 +57,7 @@ export function AccountMenuSheet({
           <div className="min-w-0">
             <DrawerTitle className="truncate text-sm">{viewer.displayName}</DrawerTitle>
             <DrawerDescription className="truncate text-xs">
-              {viewer.name && viewer.email ? viewer.email : "lax account"}
+              {viewer.name && viewer.email ? viewer.email : LAX_PRODUCT_NAMES.account}
             </DrawerDescription>
           </div>
         </div>

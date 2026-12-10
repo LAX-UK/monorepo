@@ -12,14 +12,13 @@ import {
   buildDataExportRowSubtitle,
 } from "@/server/domain/data-export.vm";
 import { productNamesSentence } from "@/server/domain/offered-products";
-import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: productPageTitle("account", "Notifications and privacy"),
+  title: "Notifications and privacy",
 };
 
 /** Notifications and privacy (Figma 956:14309). */

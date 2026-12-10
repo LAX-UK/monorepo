@@ -9,14 +9,13 @@ import {
 import { loadEditionsSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
-import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: productPageTitle("account", "Editions you can sell on lax shop"),
+  title: "Editions you can sell on lax shop",
 };
 
 async function EditionsSection({ handle }: { handle: SessionHandle }) {

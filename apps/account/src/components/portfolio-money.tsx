@@ -22,6 +22,7 @@ import {
   type MoneySummaryCardVm,
 } from "@/server/domain/portfolio-money-page.vm";
 import { safeDeepLink } from "@/server/domain/safe-deep-link";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import {
   LAX_BUSINESS_KEYS,
   type LaxBusinessKey,
@@ -48,8 +49,8 @@ import { FilterToolbar } from "./filter-toolbar.client";
 import { type ProductHrefs, ProductLink, ProductName } from "./product-name";
 
 const BUSINESS_NAMES: Record<LaxBusinessKey, string> = {
-  lax_bid: "lax bid",
-  lax_art: "lax art",
+  lax_bid: LAX_PRODUCT_NAMES.bid,
+  lax_art: LAX_PRODUCT_NAMES.art,
 };
 
 export const MONEY_SEPARATION_NOTE =
@@ -85,7 +86,7 @@ function EntryProduct({ entry }: { entry: LaxMoneyEntryV1 }) {
 
 /**
  * The products joined with a dot: "lax shop · lax art". Each name goes to its product when this
- * environment has a home page for it (PN13); otherwise it is plain text.
+ * environment has a home page for it (docs/design/product-names.md); otherwise it is plain text.
  */
 function ProductList({
   products,

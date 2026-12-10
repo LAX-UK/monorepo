@@ -6,13 +6,12 @@ import { DownloadBeforeDeletePrompt } from "@/components/download-before-delete-
 import { loadAccountSession } from "@/server/application/load-account-session";
 import { buildDeletionPageVm } from "@/server/domain/account-deletion.vm";
 import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
-import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: productPageTitle("account", "Delete your account") };
+export const metadata: Metadata = { title: "Delete your account" };
 
 /**
  * Delete your account. Every visit asks Identity, which asks each product what the person still

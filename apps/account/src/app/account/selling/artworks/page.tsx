@@ -5,13 +5,12 @@ import { SellingListSkeleton, SellingLoadError } from "@/components/selling/sell
 import { loadArtistSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
-import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: productPageTitle("account", "Your artworks") };
+export const metadata: Metadata = { title: "Your artworks" };
 
 async function ArtistSection({ handle }: { handle: SessionHandle }) {
   const loaded = await loadArtistSection(handle);

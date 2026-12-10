@@ -10,13 +10,12 @@ import { loadSalesSection } from "@/server/application/load-selling-sections";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import { type SalesPeriod, parseSalesPeriod } from "@/server/domain/selling/selling-sales.vm";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
-import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: productPageTitle("account", "Sales") };
+export const metadata: Metadata = { title: "Sales" };
 
 async function SalesSection({ handle, period }: { handle: SessionHandle; period: SalesPeriod }) {
   const loaded = await loadSalesSection(handle, period);

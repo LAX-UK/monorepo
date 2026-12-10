@@ -8,6 +8,7 @@ import {
   legalOperatorSentence,
   siteCopyrightYear,
 } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import {
   EssentialCookiesDialog,
@@ -141,7 +142,7 @@ export function AccountFrame({
       {/* The one place content reserves the docked tab bar's height (--lax-bottom-bar-space). */}
       <MarketingBottomBarSpace />
       {showMenu ? <AccountBottomTabBar items={nav} /> : null}
-      <EssentialCookiesDialog productName="lax account" />
+      <EssentialCookiesDialog productName={LAX_PRODUCT_NAMES.account} />
     </div>
   );
 }

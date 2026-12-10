@@ -5,6 +5,7 @@ import { startAccountLogin } from "./application/start-account-login";
 import { createVisitorSignInGuard } from "./application/visitor-sign-in-guard";
 import type { LaxAccountConfig } from "./config";
 import { loadLaxAccountConfig } from "./config";
+import { buildOfferedProductHrefs } from "./domain/account-products.vm";
 import { type OfferedProducts, resolveOfferedProducts } from "./domain/offered-products";
 import { createAccountTokenEndpoint } from "./infrastructure/account-token-endpoint";
 import { createExchangeResourceTokenProvider } from "./infrastructure/exchange-resource-token-provider";
@@ -32,6 +33,8 @@ export type LaxAccountContainer = {
   config: LaxAccountConfig;
   /** The products live in this environment, resolved once from the explicit setting. */
   offered: OfferedProducts;
+  /** The home page of each offered product, for copy that links a product's first mention. */
+  productHrefs: ReturnType<typeof buildOfferedProductHrefs>;
   cookies: AccountCookiePolicy;
   sessions: SessionStore;
   /** Per-visitor budgets for the sign-in routes. */
@@ -71,6 +74,7 @@ export function createLaxAccountContainer(config: LaxAccountConfig): LaxAccountC
   return {
     config,
     offered,
+    productHrefs: buildOfferedProductHrefs(config, offered.products),
     cookies: accountCookiePolicy(config.publicOrigin),
     sessions,
     visitorSignIn: createVisitorSignInGuard(

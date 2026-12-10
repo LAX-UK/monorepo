@@ -5,13 +5,12 @@ import { loadAccountSession } from "@/server/application/load-account-session";
 import { getLaxAccountContainer } from "@/server/container";
 import { buildAccountLinks } from "@/server/domain/account-links";
 import { ACCOUNT_ROUTES, buildHelpGroups } from "@/server/domain/account-settings.vm";
-import { productPageTitle } from "@auction/branding";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: productPageTitle("account", "Help") };
+export const metadata: Metadata = { title: "Help" };
 
 export default async function HelpPage() {
   const session = await loadAccountSession();

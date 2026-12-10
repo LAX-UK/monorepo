@@ -9,17 +9,15 @@ import {
   loadPayoutsSection,
 } from "@/server/application/load-selling-sections";
 import { getLaxAccountContainer } from "@/server/container";
-import { buildOfferedProductHrefs } from "@/server/domain/account-products.vm";
 import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
 import type { SessionHandle } from "@/server/ports/portfolio-gateway";
-import { productPageTitle } from "@auction/branding";
 import { Skeleton } from "@auction/ui/components/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: productPageTitle("account", "Payouts") };
+export const metadata: Metadata = { title: "Payouts" };
 
 async function PayoutAccountSection({ handle }: { handle: SessionHandle }) {
   const loaded = await loadPayoutAccountSection(handle);
@@ -65,7 +63,7 @@ export default async function SellingPayoutsPage() {
   const opened = await openSellingPage("payouts");
   if ("instead" in opened) return opened.instead;
   const { handle } = opened.ready;
-  const { config, offered } = getLaxAccountContainer();
+  const { productHrefs } = getLaxAccountContainer();
   return (
     <AccountShell width="wide">
       <SellingPageHeader
@@ -73,7 +71,7 @@ export default async function SellingPayoutsPage() {
         tool="payouts"
         title="Payouts"
         description="Where lax pays you for sales on lax shop and lax art, and every payout made or due."
-        productHrefs={buildOfferedProductHrefs(config, offered.products)}
+        productHrefs={productHrefs}
       />
       <Suspense fallback={<PayoutAccountSkeleton />}>
         <PayoutAccountSection handle={handle} />
