@@ -180,7 +180,12 @@ describe("buildAlsoLive", () => {
   });
 
   it("gives a sale run on ATG the pill for where it stands, and every other sale none", () => {
-    const atg = { sale: { sellingPlatform: "atg" as const } };
+    const owned = {
+      sellingPlatform: "atg" as const,
+      atgDistribution: "public_marketplace" as const,
+      status: "draft" as const,
+    };
+    const atg = { sale: owned };
     const vm = build([liveSale("lead", DAY), liveSale("a", 2 * DAY, atg)]);
     expect(vm?.rows[0]?.pill).toBeNull();
     expect(vm?.rows[1]?.pill).toEqual({ label: "Live on ATG", dot: true });
@@ -193,7 +198,7 @@ describe("buildAlsoLive", () => {
 
     const closed = build([
       liveSale("lead", DAY),
-      liveSale("a", -60_000, { sale: { sellingPlatform: "atg", atgBiddingClosed: true } }),
+      liveSale("a", -60_000, { sale: { ...owned, atgBiddingClosed: true } }),
     ]);
     expect(closed?.rows.find((r) => r.id === "a")?.pill).toEqual({
       label: "Bidding closed",

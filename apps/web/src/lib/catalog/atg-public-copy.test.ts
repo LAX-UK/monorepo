@@ -114,7 +114,7 @@ describe("the lot panel's words", () => {
 
   it("open before the sale opens: the lot says when bidding opens, then the platform's name", () => {
     const copy = atgPanelCopy("before", sale, now, { result: open, hammerText: null });
-    expect(copy.text).toMatch(new RegExp(`on ${ATG.name}\\.`));
+    expect(copy.text).toContain(`on ${ATG.firstMention}.`);
     expect(copy.button).toBe(ATG.register);
   });
 

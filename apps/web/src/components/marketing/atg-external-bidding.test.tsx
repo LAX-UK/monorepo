@@ -170,7 +170,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
       "before opening",
       beforeOpen,
       liveSale,
-      /Bidding opens Sun 29 Nov, 18:00 GMT on ATG\./,
+      /Bidding opens Sun 29 Nov, 18:00 GMT on ATG, our partner auction platform\./,
       "Register on ATG",
     ],
     [
