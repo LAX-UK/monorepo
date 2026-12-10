@@ -1,6 +1,5 @@
 export { emailSubjects } from "./email-subjects.js";
 export * from "./brand-identity.js";
-export * from "./display-type.js";
 export * from "./marketing-chrome.js";
 export * from "./lax-social-links.js";
 export * from "./email.js";

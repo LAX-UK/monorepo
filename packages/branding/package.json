@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./display-type": {
+      "types": "./dist/display-type.d.ts",
+      "default": "./dist/display-type.js"
+    },
     "./product-names": {
       "types": "./dist/product-names.d.ts",
       "default": "./dist/product-names.js"

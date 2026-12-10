@@ -578,7 +578,6 @@ export {
   type MarketingPageTitleChip,
   type MarketingPageTitleCredit,
   type MarketingPageTitleProps,
-  TITLE_ACTION_CLASS,
 } from "./marketing-page-title.js";
 export {
   MarketingSubNav,

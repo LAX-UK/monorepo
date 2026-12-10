@@ -19,7 +19,6 @@ import { TitleText } from "./page-title/title-text.js";
 
 export type { MarketingPageTitleChip } from "./page-title/title-chip.js";
 export type { MarketingPageTitleCredit } from "./page-title/title-credit.js";
-export { TITLE_ACTION_CLASS } from "./page-title/title-action-class.js";
 
 type MarketingPageTitleContent = {
   title: string;
@@ -32,7 +31,7 @@ type MarketingPageTitleContent = {
   meta?: readonly string[] | undefined;
   /**
    * Controls under the text (e.g. a Follow button or links). On a picture they inherit the
-   * band's colour; give kit buttons `TITLE_ACTION_CLASS` so they read on every look.
+   * band's colour; give kit buttons `TITLE_ACTION_CLASS` (from `@auction/marketing-ui/page-title/title-action-class`) so they read on every look.
    */
   actions?: ReactNode;
   /**
