@@ -20,5 +20,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run build --filter=@auction/web --concurrency=2
+      - run: pnpm turbo run build --filter="@auction/web^..." --concurrency=2
+      - run: pnpm --filter @auction/web exec next build
       - run: node scripts/tmp-home-analyze.mjs
