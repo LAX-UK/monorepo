@@ -30,7 +30,9 @@ async function shoot(name, url, { vp, scheme, full = false, css, clip }) {
       localStorage.setItem("lax-theme", s);
     } catch {}
   }, scheme);
-  await page.goto(`${base}${url}`, { waitUntil: "load" });
+  const response = await page.goto(`${base}${url}`, { waitUntil: "load" });
+  if (!response || response.status() >= 400)
+    throw new Error(`${url} answered ${response?.status()}`);
   if (scheme === "dark") {
     await page.evaluate(() => {
       document.documentElement.classList.add("dark");
@@ -50,9 +52,9 @@ async function shoot(name, url, { vp, scheme, full = false, css, clip }) {
 if (mode === "art") {
   for (const vp of Object.keys(VIEWPORTS)) {
     for (const scheme of SCHEMES) {
-      await shoot("paintings-old", "/dev/title-compare?which=old", { vp, scheme });
-      await shoot("paintings-new", "/dev/title-compare?which=new", { vp, scheme });
-      await shoot("looks", "/dev/title-compare?which=looks", { vp, scheme, full: true });
+      await shoot("paintings-old", "/dev/title-old", { vp, scheme });
+      await shoot("paintings-new", "/dev/title-new", { vp, scheme });
+      await shoot("looks", "/dev/title-looks", { vp, scheme, full: true });
     }
   }
 } else {

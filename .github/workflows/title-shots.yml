@@ -127,7 +127,7 @@ jobs:
           PORT=3003 pnpm --filter @auction/auth-app start > /tmp/art-logs/auth.log 2>&1 &
           PORT=3051 pnpm --filter @auction/shop-identity start > /tmp/art-logs/art-identity.log 2>&1 &
           PORT=3011 pnpm --filter @auction/shop-api start > /tmp/art-logs/shop-api.log 2>&1 &
-          pnpm --filter @auction/art start > /tmp/art-logs/art.log 2>&1 &
+          CARD_FIXTURE_REVIEW=1 pnpm --filter @auction/art start > /tmp/art-logs/art.log 2>&1 &
           npx --yes wait-on http://localhost:3003/health/live http://localhost:3051/health/ready http://localhost:3011/health/ready http://localhost:3050/health/live --timeout 120000
       - name: Shoot
         run: node scripts/title-shots/shoot.mjs art http://localhost:3050 /tmp/shots-art apps/art
