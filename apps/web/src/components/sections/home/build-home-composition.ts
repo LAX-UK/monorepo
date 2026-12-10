@@ -34,6 +34,7 @@ import { departmentKeyOf } from "@/lib/home-sections/departments";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import { notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { type LotPoolTrace, pickLotPoolTraced } from "@/lib/home-sections/lot-pool";
+import { lotIdsOf } from "@/lib/home-sections/sale-picture";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { type HomeSaleFacts, liveCardSaleIds, resolveHomeState } from "@auction/domain";
@@ -191,7 +192,12 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
     notableRow: HOME_SECTION_LIMITS.notableResults.row,
   });
   const hang = buildHomeHang(hangPlan, allocated.hang, now);
-  const alsoLive = buildAlsoLive(homeState, loaded, now, coverIds);
+  const placedLotIds = claimedLotIds(allocated, cover.lots);
+  // Read after the lots sections, so a row's lead-lot picture is never a lot already shown.
+  const alsoLive = buildAlsoLive(homeState, loaded, now, {
+    coverSaleIds: coverIds,
+    claimed: placedLotIds,
+  });
 
   const artistNames = await cachedResolveArtistNames([
     ...allocated.rail.map((lot) => lot.artistId),
@@ -204,7 +210,10 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
     rows,
     lotsBySale,
     placed: { rail: allocated.rail, notable: allocated.notable },
-    claimedLotIds: claimedLotIds(allocated, cover.lots),
+    claimedLotIds: new Set([
+      ...placedLotIds,
+      ...lotIdsOf(alsoLive?.rows.map((row) => row.picture) ?? []),
+    ]),
     comingUpLots: sideLots,
     artistNames,
     ...extras,

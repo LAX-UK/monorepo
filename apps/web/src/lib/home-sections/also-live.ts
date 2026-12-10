@@ -5,7 +5,8 @@ import { deliveryLine } from "@/lib/home-sections/coming-up";
 import { homeInRoomLine } from "@/lib/home-sections/in-room-line";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import type { LiveCardBidding } from "@/lib/home-sections/live-card-action";
-import type { HomeCardImage, HomeLink } from "@/lib/home-sections/types";
+import { type SalePicture, pickSalePicture, saleRowCover } from "@/lib/home-sections/sale-picture";
+import type { HomeLink } from "@/lib/home-sections/types";
 import { formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
 import { type SaleCloseView, saleCloseView } from "@/lib/time/sale-close";
@@ -20,8 +21,8 @@ export type AlsoLiveRow = {
   title: string;
   /** "Online · 12 lots", "Online and in the room · 40 lots". */
   meta: string;
-  /** The sale's cover; null when staff set none, and the row then has no picture. */
-  image: HomeCardImage | null;
+  /** The sale's cover, else its lead lot, else none (the row then draws the placeholder). */
+  picture: SalePicture;
   /**
    * What the sale says about its close, by the one close-line rule. `null` when a sale run on ATG
    * has nothing to say.
@@ -77,17 +78,26 @@ export function alsoLiveShows(
   return otherLiveSaleIds(state, loaded, coverSaleIds).length > 0;
 }
 
+/** What the rest of the page has already placed, which the section must not repeat. */
+export type AlsoLiveScope = {
+  /** The sales the cover shows; they are not rows. */
+  coverSaleIds: readonly string[];
+  /** Lots already placed on the page; a row's lead-lot picture is never one of them. */
+  claimed: ReadonlySet<string>;
+};
+
 /**
  * The "Also live" section for two or more live sales: a compact row for each live sale the cover
  * does not show, soonest close first, at most two. The rows hold no lots (the lots section carries
- * them). When more live sales remain than the rows hold, the heading links to all of them. `null`
+ * them), so a row without a cover takes its lead lot from the lots the page has not placed
+ * (`claimed`). When more live sales remain than the rows hold, the heading links to all of them. `null`
  * when the cover shows every live sale, so a single live sale keeps its "In this sale" hang.
  */
 export function buildAlsoLive(
   state: LiveState,
   loaded: readonly HangSale[],
   now: Date,
-  coverSaleIds: readonly string[],
+  { coverSaleIds, claimed }: AlsoLiveScope,
 ): AlsoLiveVM | null {
   const others = otherLiveSaleIds(state, loaded, coverSaleIds);
   if (others.length === 0) return null;
@@ -96,7 +106,6 @@ export function buildAlsoLive(
     const entry = byId.get(id);
     if (!entry) return [];
     const sale = atgDisplaySale(entry.sale, now);
-    const cover = sale.coverSlotAssets?.default;
     const typeLabel = deliveryLine(sale);
     const bidding = biddingOf(sale);
     const inRoomOnly = bidding.kind === "in-room";
@@ -107,7 +116,12 @@ export function buildAlsoLive(
         title: sale.title,
         meta:
           entry.lotCount > 0 ? `${typeLabel} · ${formatSaleLotsLabel(entry.lotCount)}` : typeLabel,
-        image: cover ? { src: cover.src, alt: cover.alt, focal: cover.focal } : null,
+        picture: pickSalePicture({
+          cover: saleRowCover(sale),
+          lots: entry.lots,
+          featuredLotIds: sale.featuredLotIds,
+          claimed,
+        }),
         close: inRoomOnly ? null : saleCloseView(sale, now),
         roomLine: inRoomOnly
           ? homeInRoomLine({

@@ -283,6 +283,31 @@ describe("getHomeData lots section", () => {
     expectEachLotOnce(data);
   });
 
+  it("an Also live lead-lot picture is not repeated as a department tile", async () => {
+    // The other sale has no cover and five lots in one department: the section takes four of
+    // them, so the row's picture is the fifth, which that department's tile would pick next.
+    const slugs = DEPARTMENTS.map((d) => d.slug)
+      .filter((slug) => slug !== "sculpture")
+      .slice(0, 5);
+    const lead = slugs.flatMap((slug, di) =>
+      openLots("lead", 6, slug).map((lot) => ({ ...lot, id: `lead-${di}-${lot.lotNumber}` })),
+    );
+    serve(
+      [
+        liveRow("lead", "2026-11-25T12:00:00.000Z", 30),
+        liveRow("other", "2026-11-26T12:00:00.000Z", 5),
+      ],
+      { lead, other: openLots("other", 5, "sculpture") },
+    );
+    const data = await getHomeData();
+    const picture = data.alsoLive?.rows[0]?.picture;
+    if (picture?.kind !== "lot") throw new Error("expected a lead-lot picture");
+    const tiles = data.sections.departments ?? [];
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(tiles.map((tile) => tile.imageUrl)).not.toContain(picture.src);
+    expectEachLotOnce(data);
+  });
+
   it("three live sales of forty lots: eight lots across the three, soonest close first", async () => {
     serve(
       [
