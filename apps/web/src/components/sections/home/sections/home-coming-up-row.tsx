@@ -14,7 +14,7 @@ import { HomeSaleRow } from "./home-sale-row";
 function ComingUpWhen({ row }: { row: HomeComingUpRow }) {
   const { time } = row;
   return (
-    <p className="m-0 font-body text-lax-13 font-medium leading-5 text-on-surface">
+    <p className="m-0 text-balance font-body text-lax-13 font-medium leading-5 text-on-surface">
       <time dateTime={row.startsAt}>{row.when}</time>
       {time ? (
         <span className="block text-on-surface-variant xl:inline">
@@ -32,7 +32,8 @@ function ComingUpWhen({ row }: { row: HomeComingUpRow }) {
  * One coming-up sale as the shared sale row: its picture, the date line, the title (the row's
  * one link), how the sale is held, and Remind me (with "Consign a work" before a catalogue).
  * Both controls are raised above the row's link, never inside it. Remind me is pulled left by
- * its padding so its bell lines up with the text above.
+ * its padding so its bell lines up with the text above (a little less on a phone, where the
+ * picture is close and the focus ring needs room).
  */
 export function HomeComingUpRowItem({
   row,
@@ -52,7 +53,7 @@ export function HomeComingUpRowItem({
       }
       actions={
         <>
-          <CardLinkRaised className="-ml-2.5">
+          <CardLinkRaised className="-ml-2 md:-ml-2.5">
             <HomeSaleRemind
               saleId={row.id}
               saleTitle={row.title}
