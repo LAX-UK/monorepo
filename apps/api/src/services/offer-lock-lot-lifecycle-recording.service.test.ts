@@ -113,7 +113,7 @@ describe("OfferLockLotLifecycleRecording.recordPublished", () => {
     await expect(refusal).rejects.toBeInstanceOf(LotError);
     await expect(refusal).rejects.toMatchObject({
       message:
-        "This artwork is live on lax.art. Take it off lax.art first, or use Offer at auction to move it.",
+        "This artwork is live on lax art. Take it off lax art first, or use Offer at auction to move it.",
       status: 409,
       code: "artwork_offered_elsewhere",
     });

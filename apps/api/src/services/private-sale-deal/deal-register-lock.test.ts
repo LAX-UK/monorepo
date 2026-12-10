@@ -54,8 +54,8 @@ describe("ArtworkRegisterDealLock", () => {
 
   it("refuses an artwork live on lax.art or in a Bid sale, in the register's words", async () => {
     for (const [state, kind, phrase] of [
-      ["lax_art", "shop_artwork", "lax.art"],
-      ["bid_sale", "bid_lot", "LAX Bid"],
+      ["lax_art", "shop_artwork", "lax art"],
+      ["bid_sale", "bid_lot", "lax bid"],
     ] as const) {
       const { lock } = memoryRegister(entryWith({ state, ref: { kind, id: "x" } } as never));
       const error = await lock.offer("reg-1", "deal-1", "staff:u").catch((e) => e);
