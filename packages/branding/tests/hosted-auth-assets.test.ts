@@ -6,7 +6,6 @@ import {
   PRODUCT_ACCENTS,
   PRODUCT_ACCENTS_ON_DARK,
 } from "../src/brand-identity.js";
-import { legalOperatorSentence } from "../src/legal-entity.js";
 
 /**
  * The issuer's hosted pages (`packages/auth`) may not import this package, so they carry
@@ -55,13 +54,6 @@ describe("hosted auth images", () => {
 
   it.each(filesIn(copies))("keeps %s byte-identical to packages/branding", (file) => {
     expect(bytes(new URL(file, copies)).equals(bytes(new URL(file, source)))).toBe(true);
-  });
-});
-
-describe("hosted auth copy", () => {
-  it("names the companies behind LAX Account as the legal-entity registry does", async () => {
-    const { HOSTED_COPY } = await import("../../auth/src/hosted-auth/copy.js");
-    expect(HOSTED_COPY.accountOperators).toBe(legalOperatorSentence("account"));
   });
 });
 

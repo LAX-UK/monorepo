@@ -98,21 +98,24 @@ describe("ProductText with link: first", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("renders no link inside another link or a button", () => {
+  it("renders no link inside a link or a button when told the text is interactive", () => {
     const { container } = render(
       <div>
-        <p>
-          {withProductNames("lax bid, lax shop, lax art and lax account", {
+        <a href="/somewhere">
+          {withProductNames("lax bid and lax shop", {
             link: "first",
             hrefs: HREFS,
+            interactive: true,
           })}
-        </p>
+        </a>
+        <button type="button">
+          {withProductNames("lax art", { link: "first", hrefs: HREFS, interactive: true })}
+        </button>
       </div>,
     );
     expect(container.querySelectorAll("a a, button a, a button").length).toBe(0);
-    for (const link of container.querySelectorAll("a")) {
-      expect(link.children.length).toBe(0);
-    }
+    expect(container.querySelectorAll("a").length).toBe(1);
+    expect(container.querySelectorAll("[data-product]").length).toBe(3);
   });
 
   it("passes composed content through unchanged", () => {

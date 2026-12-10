@@ -1,15 +1,15 @@
-import { LAX_PRODUCT_NAMES, type LaxBrandProduct } from "@auction/branding";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import { InlineTextLink } from "@auction/ui/lax/inline-text-link";
 import { Fragment, type ReactNode } from "react";
 
 /** The LAX products Account names. */
-export type NamedProduct = LaxBrandProduct;
+export type NamedProduct = keyof typeof LAX_PRODUCT_NAMES;
 
 /**
  * Where each product's home page is, for the products this environment offers and has a URL for.
- * A product that is missing (Account itself, or a product not offered here) is never linked.
+ * Account never links to itself, so it has no entry; a product not offered here is left out.
  */
-export type ProductHrefs = Readonly<Partial<Record<NamedProduct, string>>>;
+export type ProductHrefs = Readonly<Partial<Record<Exclude<NamedProduct, "account">, string>>>;
 
 /**
  * A product's name in text: plain, in the surrounding colour and weight. The element only marks
@@ -62,8 +62,12 @@ export function productOfName(name: string): NamedProduct | null {
 /** How a block of copy links the products it names. */
 export type ProductLinking =
   | { link?: undefined }
-  /** The first mention of each product that has a home page becomes a link; repeats stay plain. */
-  | { link: "first"; hrefs: ProductHrefs };
+  /**
+   * The first mention of each product that has a home page becomes a link; repeats stay plain.
+   * Pass `interactive` when the text sits inside a link or a button: a link there would nest, so
+   * the names stay plain.
+   */
+  | { link: "first"; hrefs: ProductHrefs; interactive?: boolean };
 
 /**
  * Plain copy with every full product name ("lax bid", "lax shop", "lax art", "lax account") set
@@ -83,7 +87,12 @@ export function ProductText({ text, ...linking }: { text: string } & ProductLink
         const key = `${index}`;
         if (!product) return <Fragment key={key}>{part}</Fragment>;
         const href =
-          linking.link === "first" && !linked.has(product) ? linking.hrefs[product] : null;
+          linking.link === "first" &&
+          !linking.interactive &&
+          product !== "account" &&
+          !linked.has(product)
+            ? linking.hrefs[product]
+            : null;
         if (!href) {
           return (
             <ProductName key={key} product={product}>

@@ -13,7 +13,7 @@ export const HOSTED_COPY = {
   oneAccountLead: "Sign in once to manage your details, security and works across",
   /** The product names the promise lists, each set in plain text. */
   oneAccountProducts: { bid: "lax bid", shop: "lax shop", art: "lax art" },
-  /** Quiet line under the heading when the person came from a product: "to continue to LAX Bid". */
+  /** Quiet line under the heading when the person came from a product: "to continue to lax bid". */
   continueTo: "to continue to",
   /** The page headings: the account is named in words, whichever product the person came from. */
   titles: { signIn: "Sign in to LAX Account", signUp: "Create your LAX Account" },
@@ -57,7 +57,7 @@ export const HOSTED_COPY = {
   theme: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
   products: {
     bid: "lax bid",
-    /** The white-label auction site: Bid's family, so it wears Bid's colour. */
+    /** The white-label auction site: Bid's family, so its name matches Bid's. */
     auctions: "LAX Auctions",
     shop: "lax shop",
     shopAdmin: "LAX Shop Admin",
