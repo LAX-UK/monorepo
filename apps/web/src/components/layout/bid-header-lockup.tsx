@@ -2,10 +2,12 @@ import { FOCUS_RING } from "@/lib/marketing/chrome";
 import { LaxLockup } from "@auction/marketing-ui/lax-lockup";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
+import { BidMark } from "./bid-mark";
 
 /**
- * LAX Bid's header lockup. Below 1024px, where the bar is the slim 56px one, it is the LAX mark
- * (28px) with the ".BID" tag, not the gavel on its own; from 1024px it is the full Bid lockup, 40px tall. The lockup takes its colour
+ * LAX Bid's header lockup. Below 400px it is Bid's mark alone (the A holds the gavel), 28px; from
+ * 400px to 1024px, where the bar is the slim 56px one, Bid's mark with the ".BID" tag; from 1024px
+ * the full Bid lockup, 40px tall. The lockup takes its colour
  * from the text: on the page it follows the theme, and in a header that sits over a hero
  * photograph (`data-header-tone="on-dark"` on the header, which carries `group/header`) it is
  * white. It needs no tone prop, so the server draws it and the phone menu shows the same one.
@@ -23,8 +25,8 @@ export function BidHeaderLockup({ onNavigate }: { onNavigate?: () => void }) {
       {...(onNavigate ? { onClick: onNavigate } : {})}
     >
       {/* h-7 is LOCKUP_HEIGHTS.phoneMark (28px) and h-10 is LOCKUP_HEIGHTS.desktopBid (40px). */}
-      {/* Below 400px the bare mark leaves room for the attention chip; the tag returns from 400px. */}
-      <LaxLockup kind="mark" className="block h-7 w-auto min-[400px]:hidden" />
+      {/* Below 400px Bid's bare mark leaves room for the attention chip; the tag returns from 400px. */}
+      <BidMark className="block h-7 w-auto min-[400px]:hidden" />
       <LaxLockup kind="bid-compact" className="hidden h-7 w-auto min-[400px]:block lg:hidden" />
       <LaxLockup kind="bid" className="hidden h-10 w-auto lg:block" />
     </Link>
