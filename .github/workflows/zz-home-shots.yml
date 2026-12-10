@@ -1,0 +1,40 @@
+name: zz-home-shots
+on:
+  push:
+    branches: [perf/home-js-headroom]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [head, base]
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      NEXT_PUBLIC_SENTRY_DSN_WEB: https://budget@sentry.invalid/1
+      ROUTE_JS_SIZE_BUILD: "1"
+      NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      NEXT_PUBLIC_API_URL: https://test-api.lax.bid
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: matrix.variant == 'base'
+        run: |
+          git fetch --depth=1 origin main
+          git show origin/main:apps/web/next.config.ts > apps/web/next.config.ts
+      - run: pnpm turbo run build --filter="@auction/web^..." --concurrency=2
+      - run: pnpm --filter @auction/web exec next build
+      - run: |
+          cp -r apps/web/public apps/web/.next/standalone/apps/web/public
+          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
+          tar czf "$RUNNER_TEMP/web-${{ matrix.variant }}.tgz" -C apps/web/.next standalone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-${{ matrix.variant }}
+          path: ${{ runner.temp }}/web-${{ matrix.variant }}.tgz
+          retention-days: 2
