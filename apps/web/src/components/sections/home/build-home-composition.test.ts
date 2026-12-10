@@ -1,4 +1,5 @@
 import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
+import { lotIdsOf } from "@/lib/home-sections/sale-picture";
 import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
 import { DEPARTMENTS } from "@auction/domain";
 import type { Category, Lot, Sale } from "@auction/types";
@@ -213,7 +214,7 @@ function lotIdsBySection({ cover, hang, alsoLive, sections }: PageLotIds) {
     highlights: ids(sections.highlights?.lots),
     topLotsOfSale: ids(sections.topLotsOfSale?.lots),
     notableResults: ids(sections.notableResults?.lots),
-    comingUpStrips: (sections.comingUp?.rows ?? []).map((row) => ids(row.strip?.lots)),
+    comingUpPictures: lotIdsOf((sections.comingUp?.rows ?? []).map((row) => row.picture)),
   };
 }
 
@@ -227,10 +228,7 @@ const EXPECTED_LOT_IDS: Record<string, ReturnType<typeof lotIdsBySection>> = {
     highlights: [],
     topLotsOfSale: [],
     notableResults: [],
-    comingUpStrips: [
-      ["n1-0", "n1-1", "n1-2", "n1-3"],
-      ["n2-0", "n2-1", "n2-2", "n2-3"],
-    ],
+    comingUpPictures: ["n1-0", "n2-0"],
   },
   "three live sales with featured lots and a pin": {
     cover: ["a-0"],
@@ -240,7 +238,7 @@ const EXPECTED_LOT_IDS: Record<string, ReturnType<typeof lotIdsBySection>> = {
     highlights: [],
     topLotsOfSale: [],
     notableResults: [],
-    comingUpStrips: [],
+    comingUpPictures: [],
   },
   "one live sale, no featured lots": {
     cover: ["solo-0"],
@@ -272,7 +270,7 @@ const EXPECTED_LOT_IDS: Record<string, ReturnType<typeof lotIdsBySection>> = {
     highlights: [],
     topLotsOfSale: [],
     notableResults: [],
-    comingUpStrips: [["n1-0", "n1-1", "n1-2", "n1-3"]],
+    comingUpPictures: ["n1-0"],
   },
   "one live sale, one featured lot": {
     cover: ["solo-0"],
@@ -304,7 +302,7 @@ const EXPECTED_LOT_IDS: Record<string, ReturnType<typeof lotIdsBySection>> = {
     highlights: [],
     topLotsOfSale: [],
     notableResults: [],
-    comingUpStrips: [],
+    comingUpPictures: [],
   },
   "a featured lot that is no longer on sale": {
     cover: ["solo-0"],
@@ -336,7 +334,7 @@ const EXPECTED_LOT_IDS: Record<string, ReturnType<typeof lotIdsBySection>> = {
     highlights: [],
     topLotsOfSale: [],
     notableResults: [],
-    comingUpStrips: [],
+    comingUpPictures: [],
   },
   "coming sales only": {
     cover: ["n1-0"],
@@ -346,7 +344,7 @@ const EXPECTED_LOT_IDS: Record<string, ReturnType<typeof lotIdsBySection>> = {
     highlights: ["n1-1", "n2-0", "n1-2", "n2-1", "n1-3", "n2-2", "n1-4", "n2-3"],
     topLotsOfSale: [],
     notableResults: [],
-    comingUpStrips: [[], []],
+    comingUpPictures: ["n1-5", "n2-4"],
   },
   "between seasons": {
     cover: [],
@@ -378,7 +376,7 @@ const EXPECTED_LOT_IDS: Record<string, ReturnType<typeof lotIdsBySection>> = {
       "autumn-9",
       "spring-9",
     ],
-    comingUpStrips: [],
+    comingUpPictures: [],
   },
 };
 

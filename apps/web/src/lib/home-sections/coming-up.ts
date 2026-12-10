@@ -1,20 +1,12 @@
 import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
-import { buildLotStrip } from "@/lib/home-sections/lot-strip";
+import { pickSalePicture, saleRowCover } from "@/lib/home-sections/sale-picture";
 import type { HomeComingUp, HomeComingUpRow } from "@/lib/home-sections/types";
 import { coverTimeLeft } from "@/lib/marketing-cover/cover-time";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { salePath } from "@/lib/seo/url";
-import {
-  LONDON_TIME_ZONE,
-  calendarYear,
-  formatDate,
-  formatDayMonthOnly,
-  formatTimeWithZone,
-  formatWeekday,
-  toDate,
-} from "@auction/datetime";
+import { LONDON_TIME_ZONE, formatDate, formatWhen, toDate } from "@auction/datetime";
 import type { Lot, Sale } from "@auction/types";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -33,29 +25,15 @@ function consignmentDeadline(sale: Sale, now: Date): Date | null {
   return deadline && deadline.getTime() > now.getTime() ? deadline : null;
 }
 
-/** The calendar date: day and month, weekday and time beneath, the year only when it is not this year's. */
-function dates(sale: Sale, now: Date): Pick<HomeComingUpRow, "dateMain" | "dateSub" | "startsAt"> {
-  const start = sale.startTime;
-  const year = calendarYear(start, LONDON_TIME_ZONE);
-  const when = [
-    formatWeekday(start, LONDON_TIME_ZONE),
-    formatTimeWithZone(start, LONDON_TIME_ZONE),
-    year === calendarYear(now, LONDON_TIME_ZONE) ? null : String(year),
-  ].filter((part): part is string => part !== null);
-  return {
-    dateMain: formatDayMonthOnly(start, LONDON_TIME_ZONE),
-    dateSub: when.join(" · "),
-    startsAt: start.toISOString(),
-  };
-}
-
 /**
- * What the date block does not say: how long to go. Nothing beyond a week (the date is enough),
- * days and hours within it, seconds in the final hour, "Live now" once the start has passed.
+ * What the date line does not say: how long to go. Nothing beyond a week (the date is enough),
+ * days and hours within it, seconds in the final hour, "Opening now" once the start has passed.
+ * A sale run on the partner platform says nothing here: its clock is theirs.
  */
 function timeFor(sale: Sale, now: Date): HomeComingUpRow["time"] {
+  if (sale.sellingPlatform === "atg") return null;
   const ms = sale.startTime.getTime() - now.getTime();
-  if (ms <= 0) return { text: "Live now" };
+  if (ms <= 0) return { text: "Opening now" };
   const left = coverTimeLeft(ms);
   if (!left) return null;
   if (ms >= HOUR_MS) return { text: `Opens in ${left}` };
@@ -65,14 +43,12 @@ function timeFor(sale: Sale, now: Date): HomeComingUpRow["time"] {
   };
 }
 
-/** What the strip draws from: the lots the page read for each coming-up sale, and the lots taken. */
+/** What each row's picture draws from. */
 export type ComingUpLots = {
-  /** The lots read for a sale; a sale not in it gets no strip (never a guess from its preview). */
+  /** The lots read for a sale; a sale not in it has no lead lot (never a guess from its preview). */
   lotsBySale?: ReadonlyMap<string, readonly Lot[]>;
-  /** Ids the cover, hang and rails already placed: each lot appears once on the page. */
+  /** Ids the cover, hang, rails and Also live pictures already placed: each lot appears once. */
   claimed?: ReadonlySet<string>;
-  /** Names a lot's department for the strip's per-department cap. */
-  departmentOf?: (lot: Lot) => string;
 };
 
 function rowFor(row: SaleListRow, now: Date, pool: ComingUpLots): HomeComingUpRow {
@@ -87,31 +63,25 @@ function rowFor(row: SaleListRow, now: Date, pool: ComingUpLots): HomeComingUpRo
     .filter((part): part is string => part !== null)
     .join(" · ");
   const consign = hasLots || !deadline ? null : { href: CONSIGN_HREF, label: "Consign a work" };
-  // A strip comes only from a full read of the sale: when the read failed there is no strip, not
-  // one ranked among the few lots the sales list previews.
-  const lots = pool.lotsBySale?.get(sale.id);
   return {
     id: sale.id,
     href: salePath(sale),
     title: sale.title,
     meta,
+    when: formatWhen(sale.startTime, LONDON_TIME_ZONE, now),
+    startsAt: sale.startTime.toISOString(),
+    picture: pickSalePicture({
+      cover: saleRowCover(sale),
+      lots: pool.lotsBySale?.get(sale.id) ?? [],
+      featuredLotIds: sale.featuredLotIds,
+      claimed: pool.claimed ?? new Set(),
+    }),
     time: timeFor(sale, now),
     consign,
-    strip:
-      hasLots && lots
-        ? buildLotStrip({
-            sale,
-            lots,
-            lotCount: row.lotCount,
-            claimed: pool.claimed ?? new Set(),
-            departmentOf: pool.departmentOf ?? ((lot) => lot.categoryId),
-          })
-        : null,
-    ...dates(sale, now),
   };
 }
 
-/** The sales still to come, soonest first, as a calendar. `null` when none. */
+/** The sales still to come, soonest first, as compact sale rows. `null` when none. */
 export function buildComingUp(
   rows: readonly SaleListRow[],
   saleIds: readonly string[],

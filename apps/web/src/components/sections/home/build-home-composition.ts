@@ -9,7 +9,7 @@ import {
   homePinnedSaleIds,
   lotPoolSaleIds,
   placedPoolTrace,
-  planComingUpStripReads,
+  planComingUpPictureReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type {
   HomeComposition,
@@ -122,18 +122,18 @@ export async function buildHomeComposition(now: Date): Promise<HomeComposition> 
     ...liveCardSaleIds(homeState.liveSaleIds),
     ...(sellingSaleId ? [sellingSaleId] : []),
   ]);
-  // The lots section draws from several sales; the Coming up cards' preview strips read theirs.
+  // The lots section draws from several sales; the Coming up rows read theirs for their pictures.
   // Both are read in the same parallel read as the rest.
   const poolSaleIds = lotPoolSaleIds(homeState, homePinnedSaleIds(allSales));
   const readForPage = new Set([...pageSaleIds, ...notableSaleIds]);
-  const stripSaleIds = planComingUpStripReads(homeState, [...readForPage, ...poolSaleIds]);
+  const pictureSaleIds = planComingUpPictureReads(homeState, [...readForPage, ...poolSaleIds]);
   const sideSaleIds = new Set([
-    ...stripSaleIds,
+    ...pictureSaleIds,
     ...poolSaleIds.filter((id) => !readForPage.has(id)),
   ]);
   const loadedAll = await getHomeHangSales([...readForPage, ...sideSaleIds], rows);
   const extras = await extrasRead;
-  // The sales read only for the strips or the lots section stay out of the maps the other
+  // The sales read only for the Coming up pictures or the lots section stay out of the maps the other
   // sections draw from, so the departments' pictures and the cover see the same sales as before.
   const loaded = loadedAll.filter((entry) => !sideSaleIds.has(entry.sale.id));
   const sideLots = new Map(

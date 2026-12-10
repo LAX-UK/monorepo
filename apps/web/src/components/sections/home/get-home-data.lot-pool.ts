@@ -105,7 +105,7 @@ function place(input: HomePageLotsInput): PlacedLots {
 /**
  * The ids of every lot the page placed: the cover's, and each slot `allocateHomePageLots` filled.
  * It reads the slots off the result, so a section added to the allocation is claimed without
- * anyone remembering to list it. The Coming up strips leave these lots out (each lot appears once).
+ * anyone remembering to list it. The Coming up pictures leave these lots out (each lot appears once).
  */
 export function claimedLotIds(placed: PlacedLots, coverLots: readonly Lot[]): Set<string> {
   return new Set([...coverLots, ...Object.values(placed).flat()].map((lot) => lot.id));
@@ -161,10 +161,10 @@ export function claimedBySlot(
 }
 
 /**
- * The sales whose lots the Coming up strips need read: the first `comingUp.max` coming-up sales,
+ * The sales whose lots the Coming up pictures need read (a row without a cover shows a lead lot): the first `comingUp.max` coming-up sales,
  * only while the section shows, and none the page already reads (no sale is read twice).
  */
-export function planComingUpStripReads(
+export function planComingUpPictureReads(
   state: { sections: readonly string[]; comingUpSaleIds: readonly string[] },
   alreadyReadSaleIds: Iterable<string>,
 ): string[] {

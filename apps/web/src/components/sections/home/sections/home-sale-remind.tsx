@@ -4,14 +4,15 @@ import { SaleroomFollowToggle } from "@/components/sections/saleroom/saleroom-fo
 import { fetchSaleFollowing } from "@/lib/data/http/sale-follow.client";
 import { useEffect, useState } from "react";
 
-type Props = { saleId: string; saleHref: string; signedIn: boolean };
+type Props = { saleId: string; saleTitle: string; saleHref: string; signedIn: boolean };
 
 /**
- * "Remind me" on a coming-up sale: the sale page's own follow control, so a reminder is the
- * same thing wherever it is set. The home page is cached for everyone, so whether this person
- * already follows is read in the browser; signed out, the control leads to sign in and back.
+ * "Remind me" on a coming-up sale: the sale page's own follow control, quiet (ghost, small) so
+ * it sits in a sale row, and named for its sale. The home page is cached for everyone, so
+ * whether this person already follows is read in the browser; signed out, the control leads to
+ * sign in and back.
  */
-export function HomeSaleRemind({ saleId, saleHref, signedIn }: Props) {
+export function HomeSaleRemind({ saleId, saleTitle, saleHref, signedIn }: Props) {
   const [following, setFollowing] = useState<boolean | null>(signedIn ? null : false);
 
   useEffect(() => {
@@ -32,6 +33,9 @@ export function HomeSaleRemind({ saleId, saleHref, signedIn }: Props) {
       isAuthenticated={signedIn}
       loginNextPath={saleHref}
       label="Remind me"
+      variant="ghost"
+      size="sm"
+      saleTitle={saleTitle}
     />
   );
 }

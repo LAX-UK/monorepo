@@ -36,11 +36,11 @@ test.describe("Coming up row link @optin", () => {
   });
 
   // The second row is the plain one; the first offers Consign a work.
-  const ROW = "[data-coming-up-row] >> nth=1";
+  const ROW = "[data-sale-row] >> nth=1";
 
   const TARGETS: { name: string; point: (page: Page) => Promise<{ x: number; y: number }> }[] = [
-    { name: "the date", point: (p) => pointOf(p, `${ROW} >> text=Tue · 18:00 GMT`) },
-    { name: "the meta text", point: (p) => pointOf(p, `${ROW} >> text=In the room, London`) },
+    { name: "the date", point: (p) => pointOf(p, `${ROW} >> text=Wed 16 Dec, 18:00 GMT`) },
+    { name: "the meta text", point: (p) => pointOf(p, `${ROW} >> text=Online and in the room`) },
     { name: "the row padding", point: (p) => pointOf(p, ROW, 6) },
     { name: "the title", point: (p) => pointOf(p, `${ROW} >> a`) },
   ];
@@ -52,18 +52,14 @@ test.describe("Coming up row link @optin", () => {
     });
   }
 
-  test("a click on a lot picture in the strip opens the sale", async ({ page }) => {
-    await page.goto("/dev/coming-up?only=2");
-    await clickAt(
-      page,
-      await pointOf(page, "[data-coming-up-row] >> nth=0 >> [data-lot-preview-thumb]"),
-    );
-    await expect(page).toHaveURL(/\/sales\/fixture-sale-1$/, { timeout: NAVIGATION_TIMEOUT });
+  test("a click on the sale's picture opens the sale", async ({ page }) => {
+    await clickAt(page, await pointOf(page, `${ROW} >> img`));
+    await expect(page).toHaveURL(new RegExp(`${SALE}$`), { timeout: NAVIGATION_TIMEOUT });
   });
 
   test("Consign a work opens the consign page, not the sale", async ({ page }) => {
     await page
-      .locator("[data-coming-up-row] >> nth=0")
+      .locator("[data-sale-row] >> nth=0")
       .getByRole("link", { name: /Consign/ })
       .click();
     await page.waitForURL(/\/sell/, { timeout: NAVIGATION_TIMEOUT });
@@ -72,7 +68,10 @@ test.describe("Coming up row link @optin", () => {
 
   test("Remind me, signed out, leads to sign in and does not open the sale", async ({ page }) => {
     const login = page.waitForRequest(/\/api\/auth\/login/);
-    await page.locator(`${ROW} >> text=Remind me`).click();
+    await page
+      .locator(ROW)
+      .getByRole("link", { name: "Remind me about Modern & Contemporary" })
+      .click();
     const request = new URL((await login).url());
     expect(request.searchParams.get("next")).toBe(SALE);
     expect(request.pathname).not.toBe(SALE);
@@ -80,8 +79,8 @@ test.describe("Coming up row link @optin", () => {
 
   test("Remind me, signed in, is a button that does not open the sale", async ({ page }) => {
     await page.goto("/dev/coming-up?only=consign&signedIn=1");
-    const remind = page.locator("[data-coming-up-row] >> nth=1").getByRole("button", {
-      name: /Remind me/,
+    const remind = page.locator("[data-sale-row] >> nth=1").getByRole("button", {
+      name: "Remind me about Modern & Contemporary",
     });
     await remind.click();
     await page.waitForTimeout(500);
