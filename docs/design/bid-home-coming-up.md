@@ -57,10 +57,10 @@ Hover today: only the title underlines.
 | Approved | When | Change | Decision |
 |---|---|---|---|
 | Calendar rows with a large date column (#1970) | 8 Dec (HL5) | Compact sale rows, two per line | CU1, CU2, CU5 |
-| Lot strip on Coming up, desktop only | 24 Nov (H6), kept 8 Dec | Strip removed; the sale picture replaces it | CU7 |
+| Lot strip on Coming up, desktop only | 24 Nov (H6), kept 8 Dec | Strip removed; the sale picture replaces it. While sales are live, coming sales' lots no longer appear on the home page | CU7 |
 | Staff home preview lists the Coming up strip | 9 Dec (featuring) | Preview names the row's picture source | CU7 |
 | Also live cover shown whole on the mat | 8 Dec | Covers fill the frame at the focal point, both sections | CU4 |
-| Also live without a cover is text alone | 8 Dec | Lead lot, then hatch, both sections | CU3 |
+| Also live without a cover is text alone; its rows hold no lots | 8 Dec | Lead lot (taken after the lots section, so each lot still appears once), then hatch, both sections | CU3 |
 
 ## 4. Directions
 
@@ -78,7 +78,7 @@ The Also live row with a date line where Also live has its Live badge. Rows at 1
 
 ### B. Next sale featured, the rest as rows
 
-A wide card for the soonest sale (3:2 cover, large title, four lots, View sale, Remind me), then rows three per line. Rows at 1440: 669px; at 375: 1,065px. In the upcoming state the cover hero already shows this sale (`comingUpSaleIds[0]`), so it would appear twice in a row; and it brings back the tall sale card that lots-first removed.
+A wide card for the soonest sale (3:2 cover, large title, four lots, View sale, Remind me), then rows three per line. Rows at 1440: 669px; at 375: 1,085px. In the upcoming state the cover hero already shows this sale (`comingUpSaleIds[0]`), so it would appear twice in a row; and it brings back the tall sale card that lots-first removed.
 
 | 1440 light | 375 light |
 |---|---|
@@ -101,7 +101,7 @@ Dark: [1440](assets/bid-home-coming-up/m-C-1440-dark.png), [375](assets/bid-home
 | | A | B | C |
 |---|---|---|---|
 | Rows, 4 sales, 1440 | 368px | 669px | 557px |
-| Rows, 4 sales, 375 | 708px | 1,065px | 536px, one in view |
+| Rows, 4 sales, 375 | 708px | 1,085px | 536px, one in view |
 | Fits lots first | Yes | Partly | Partly |
 | Same anatomy as Also live | Yes | Rows only | No |
 | Upcoming state | Fine | Next sale shown twice | Fine |
@@ -111,12 +111,12 @@ Dark: [1440](assets/bid-home-coming-up/m-C-1440-dark.png), [375](assets/bid-home
 
 ## 5. The recommended row
 
-1. **Card.** 1px `--lax-line` border, `rounded-lax-card` (12px), 12px padding, surface. Hover: `MARKETING_CARD_LIFT` and the title underline. 16px gap.
+1. **Card.** 1px `--lax-line` border, `rounded-lax-card` (12px), 12px padding, surface, 16px gap. Mouse hover is `MARKETING_CARD_LIFT` (`hover-press.css`): 1px rise over `--lax-motion-lift`, a 1px ring at 20% ink, picture zoom 1.02 over `--lax-motion-media`, title underline.
 2. **Picture.** 4:5, `rounded-lax-badge` (4px); 120px from 1024px, 96px from 768px, 76px below. Staff cover fills the frame at its focal point; a fallback lot is shown whole on the mat; then the hatch. `alt=""`.
 3. **Date line.** Outfit 13/20 medium, ink: `formatWhen` ("Sun 13 Dec, 10:00 GMT"; "Mon 4 Jan 2027, 05:00 GMT"). Within 7 days a muted suffix "· Opens in 3 days 10 hours" (`coverTimeLeft`), ticking "Opens in 42:09" in the final hour (`CoverTimeLine`). Below 768px the suffix takes its own line, without the dot.
 4. **Title.** Montserrat 18/28 medium (16/24 below 768px), two lines at most. The row's one link (`CardLink`).
 5. **Meta.** Outfit 13/20, muted, unchanged words: "Online and in the room · 6 lots".
-6. **Remind me.** Kit `ghost` button, size `sm` (32px; 44px on touch via `lax-target`), bell 16px, inside `CardLinkRaised`, pulled 10px left so the bell lines up with the text. Accessible name "Remind me about {sale}".
+6. **Remind me.** Kit `ghost` button, size `sm` (32px), bell 16px, inside `CardLinkRaised`, pulled 10px left so the bell lines up with the text; `lax-target` raises it to 44px for touch. Today's button measures 44px in Chromium at 1440, so PR 2 confirms the desktop height; with no border it stays quiet either way. Accessible name "Remind me about {sale}".
 
 ## 6. States
 
@@ -124,7 +124,7 @@ Dark: [1440](assets/bid-home-coming-up/m-C-1440-dark.png), [375](assets/bid-home
 |---|---|
 | One sale | Left half, as Also live |
 | Three sales | Third row on the left of the second line |
-| No cover | Lead lot whole on the mat; else the hatch ("No image" at 120px only); a failed image shows the hatch with no label |
+| No cover | Lead lot whole on the mat, taken only from lots the sections above left; else the hatch ("Auction cover", `PLACEHOLDER_LABELS.saleCover`, at 120px only); a failed image shows the hatch with no label |
 | Long title | Two lines, then an ellipsis; full title is the link name |
 | Another year | "Mon 4 Jan 2027, 05:00 GMT" |
 | Reminder set | "Following", ringing bell, `aria-pressed="true"` |
@@ -132,7 +132,7 @@ Dark: [1440](assets/bid-home-coming-up/m-C-1440-dark.png), [375](assets/bid-home
 | Final hour | Suffix ticks each second |
 | Start passed before refresh | "· Opening now" |
 | No lots, consignments open | Meta names the deadline; Remind me and "Consign a work" |
-| Sale run on the partner platform | Date line without a ticking suffix |
+| Sale run on the partner platform | Date line without a suffix, even within 7 days |
 | Mixed departments | Covers crop at their focal point; neutral wording |
 | No coming sales | Section not drawn |
 
@@ -141,8 +141,10 @@ Dark: [1440](assets/bid-home-coming-up/m-C-1440-dark.png), [375](assets/bid-home
 ![Reminder set](assets/bid-home-coming-up/st-5.png)
 ![Final hour, start passed](assets/bid-home-coming-up/st-6.png)
 ![No lots yet](assets/bid-home-coming-up/st-7.png)
-![Hover and focus](assets/bid-home-coming-up/st-8.png)
+![Hover, and focus on Remind me](assets/bid-home-coming-up/st-8.png)
 ![Mixed departments, sample values](assets/bid-home-coming-up/st-10.png)
+![Sale bidding on the partner platform](assets/bid-home-coming-up/st-10b.png)
+![Cover filled at the focal point (left) and whole on the mat (right)](assets/bid-home-coming-up/st-10c.png)
 
 | Phone, long title, final hour | Phone, reminder set, no picture, consign |
 |---|---|
@@ -158,7 +160,7 @@ Dark: [1440](assets/bid-home-coming-up/m-C-1440-dark.png), [375](assets/bid-home
 | Meta | Online and in the room · 6 lots (unchanged rules) |
 | No lots | Online · consignments close 9 Jan 2027; link "Consign a work" |
 | Remind me | Remind me / Following; names "Remind me about {sale}" / "Following {sale}" |
-| Hatch label | No image (120px frames only) |
+| Hatch label | Auction cover (120px frames only) |
 
 ## 8. Accessibility, speed, motion
 
@@ -166,7 +168,8 @@ Dark: [1440](assets/bid-home-coming-up/m-C-1440-dark.png), [375](assets/bid-home
 - 44px targets on touch; `<ul>` of `<article>`, `<h3>` titles, `<time datetime>`.
 - 4 pictures instead of 16, `bidCardSrcSet`, `sizes="(min-width: 1024px) 120px, (min-width: 768px) 96px, 76px"`, lazy; below the fold, never the LCP; fixed 4:5 boxes, no layout shift.
 - No new client code: rows stay server components; the final-hour tick and Remind me are existing islands. ItemList data (H12) and `revalidate = 60` unchanged.
-- Motion: the kit card lift only (`--lax-motion-hover`, `--lax-ease-out`), instant under reduced motion; no entrance reveal; Lenis untouched.
+- Motion: the kit card hover only (`hover-press.css`): 1px lift over `--lax-motion-lift`, picture zoom 1.02 over `--lax-motion-media`, `--lax-ease-out`, mouse only; reduced motion drops the lift and zoom, the underline stays. No entrance reveal; Lenis untouched.
+- Contrast: muted 13px text 6.6:1 on white, 7.2:1 on `#181a1a`.
 
 ## 9. Decisions
 
@@ -174,11 +177,11 @@ Dark: [1440](assets/bid-home-coming-up/m-C-1440-dark.png), [375](assets/bid-home
 |---|---|---|---|
 | CU1 | Direction | A, sale rows | B featured + rows; C cover cards |
 | CU2 | Layout | Two per line from 768px, up to 4 sales | One full-width row per line |
-| CU3 | Picture fallback | Cover → lead lot → hatch, in Coming up and Also live | Text alone (Also live today); hatch only |
+| CU3 | Picture fallback | Cover → lead lot (taken after the lots section, each lot once) → hatch, in Coming up and Also live | Text alone (Also live today); hatch only |
 | CU4 | Cover in the frame | Fill at the staff focal point; fallback lots whole on the mat; same in Also live | Whole on the mat for covers too |
 | CU5 | Date | One date line in the one date style | Small date stamp left of the picture |
 | CU6 | Countdown | Muted suffix on the date line within 7 days; rule unchanged | Countdown on every row; none on home |
-| CU7 | Lot strip | Removed; staff preview names the picture source | Keep a 4-lot strip from 1024px without "+N" |
+| CU7 | Lot strip | Removed; staff preview names the picture source. Cost: while sales are live, coming sales' lots leave the home page | Keep a 4-lot strip from 1024px without "+N" |
 | CU8 | Remind me | Kit ghost sm with bell, under the meta line, sale in its name | Secondary sm; icon-only bell |
 | CU9 | Remind me icon | Plain bell when off, ringing bell when on, in the shared toggle | Leave as is; "Reminder on" wording |
 | CU10 | Shared row | One app-level sale row for Also live and Coming up | Two components |
