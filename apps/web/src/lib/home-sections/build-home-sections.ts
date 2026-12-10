@@ -1,7 +1,7 @@
 import { buildAlerts } from "@/lib/home-sections/alerts";
 import { buildHomeArtists } from "@/lib/home-sections/artists";
 import { buildComingUp } from "@/lib/home-sections/coming-up";
-import { buildDepartments, departmentKeyOf } from "@/lib/home-sections/departments";
+import { buildDepartments } from "@/lib/home-sections/departments";
 import type { ArtistNames } from "@/lib/home-sections/lot-card";
 import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { type LotPoolKind, buildLotPoolSection } from "@/lib/home-sections/lot-pool-section";
@@ -9,6 +9,7 @@ import { type LotRailKind, buildLotRail } from "@/lib/home-sections/lot-rail";
 import { buildNotableResults } from "@/lib/home-sections/notable-results";
 import { buildPress } from "@/lib/home-sections/press";
 import { buildResultsBand } from "@/lib/home-sections/results-band";
+import { lotIdsOf } from "@/lib/home-sections/sale-picture";
 import { buildSelling } from "@/lib/home-sections/selling";
 import type { HomeSections } from "@/lib/home-sections/types";
 import type { SaleListRow } from "@/lib/sale-list-row";
@@ -33,7 +34,7 @@ export type HomeSectionsSource = {
   placed: { rail: readonly Lot[]; notable: readonly Lot[] };
   /** Ids of every lot the page placed (the cover and each allocated slot), so no card repeats one. */
   claimedLotIds?: ReadonlySet<string>;
-  /** Lots read only for the Coming up strips and the lots section (never read per card). */
+  /** Lots read only for the Coming up pictures and the lots section (never read per card). */
   comingUpLots?: ReadonlyMap<string, readonly Lot[]>;
   artistNames: ArtistNames;
   categories: readonly Category[];
@@ -167,18 +168,16 @@ const comingUp: Builder<"comingUp"> = (source) =>
   buildComingUp(source.rows, source.state.comingUpSaleIds, source.now, {
     lotsBySale: new Map([...source.lotsBySale, ...(source.comingUpLots ?? [])]),
     claimed: source.claimedLotIds ?? new Set(),
-    departmentOf: departmentKeyOf(source.categories),
   });
 
 /**
- * The lots the page has placed (the lots sections, the Coming up strips, the Also live pictures):
+ * The lots the page has placed (the lots sections, the Coming up and Also live pictures):
  * the Departments tiles must not repeat their pictures.
  */
 function shownLotIds(source: HomeSectionsSource): ReadonlySet<string> {
   const rows = source.state.sections.includes("comingUp") ? (comingUp(source)?.rows ?? []) : [];
-  const stripIds = rows.flatMap((row) => row.strip?.lots.map((lot) => lot.id) ?? []);
   return new Set([
-    ...stripIds,
+    ...lotIdsOf(rows.map((row) => row.picture)),
     ...source.placed.rail.map((lot) => lot.id),
     ...(source.claimedLotIds ?? []),
   ]);

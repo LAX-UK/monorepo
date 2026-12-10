@@ -1,3 +1,4 @@
+import type { SalePicture } from "@/lib/home-sections/sale-picture";
 import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import type { ResultsRowVM } from "@/lib/marketing/results-page.vm";
 import type { DepartmentDisplayStyle, HomeSectionId, HomeSellingSource } from "@auction/domain";
@@ -59,40 +60,32 @@ export type HomeCardImage = {
   aspect: number;
 };
 
-/** What the date block does not say: how long to go; counts every second in the final hour. */
+/**
+ * What the date line does not say: how long to go, worded without its lead dot (the row draws
+ * it). Counts every second in the final hour.
+ */
 export type HomeComingUpTime = { text: string; tick?: { endsAt: string; template: string } };
 
-/** One lot picture in a card's preview strip. */
-export type HomeStripLot = {
-  id: string;
-  src: string;
-  /** The lot's page and name, when the tile is its own link (a live sale's strip). */
-  href?: string;
-  label?: string;
-};
-
-/** A sale card's lot preview strip (spec H6): the pictures, and how many more lots there are. */
-export type HomeLotStrip = { lots: HomeStripLot[]; moreCount: number };
-
-/** One sale in the Coming up calendar. */
+/** One sale in Coming up, as the shared sale row draws it. */
 export type HomeComingUpRow = {
   id: string;
   href: string;
-  /** "24 Dec": the day and month, always. */
-  dateMain: string;
-  /** "Thu · 10:00 GMT", with the year after it ("Mon · 10:00 GMT · 2027") when it is not this year. */
-  dateSub: string;
+  /** "Sun 13 Dec, 10:00 GMT", the one date style, with the year when it is not this year's. */
+  when: string;
   /** The start as an ISO instant, for the date's `<time>`. */
   startsAt: string;
   title: string;
   /** "In the room, London · 6 lots". */
   meta: string;
-  /** How long to go: nothing beyond a week; days and hours within it; seconds in the final hour. */
+  /** The sale's cover, else its lead lot, else none (the row then draws the placeholder). */
+  picture: SalePicture;
+  /**
+   * How long to go: nothing beyond a week; days and hours within it; seconds in the final hour;
+   * "Opening now" once the start has passed. `null` for a sale run on the partner platform.
+   */
   time: HomeComingUpTime | null;
   /** Where "Consign a work" leads, for a sale with no lots yet and a consignment deadline ahead. */
   consign: HomeLink | null;
-  /** A few of the sale's lots; null unless the catalogue is out and enough lots have a photo. */
-  strip?: HomeLotStrip | null;
 };
 
 export type HomeComingUp = {

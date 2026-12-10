@@ -6,7 +6,7 @@ import {
   lotPoolSaleIds,
   pinnedFirst,
   placedPoolTrace,
-  planComingUpStripReads,
+  planComingUpPictureReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type { LotPoolTrace } from "@/lib/home-sections/lot-pool";
 import type { Lot } from "@auction/types";
@@ -172,23 +172,23 @@ describe("claimedLotIds", () => {
   });
 });
 
-describe("planComingUpStripReads", () => {
+describe("planComingUpPictureReads", () => {
   const state = { sections: ["comingUp"], comingUpSaleIds: ["a", "b", "c", "d"] };
 
   it("reads the strip sales only while Coming up shows", () => {
-    expect(planComingUpStripReads({ ...state, sections: ["selling"] }, [])).toEqual([]);
+    expect(planComingUpPictureReads({ ...state, sections: ["selling"] }, [])).toEqual([]);
   });
 
   it("reads at most the section's maximum, and never a sale the page already reads", () => {
-    expect(planComingUpStripReads(state, [])).toEqual(["a", "b", "c", "d"]);
-    expect(planComingUpStripReads(state, new Set(["b"]))).toEqual(["a", "c", "d"]);
+    expect(planComingUpPictureReads(state, [])).toEqual(["a", "b", "c", "d"]);
+    expect(planComingUpPictureReads(state, new Set(["b"]))).toEqual(["a", "c", "d"]);
     expect(
-      planComingUpStripReads({ ...state, comingUpSaleIds: ["a", "b", "c", "d", "e"] }, []),
+      planComingUpPictureReads({ ...state, comingUpSaleIds: ["a", "b", "c", "d", "e"] }, []),
     ).toEqual(["a", "b", "c", "d"]);
   });
 
   it("reads a sale once", () => {
-    expect(planComingUpStripReads({ ...state, comingUpSaleIds: ["a", "a", "b"] }, [])).toEqual([
+    expect(planComingUpPictureReads({ ...state, comingUpSaleIds: ["a", "a", "b"] }, [])).toEqual([
       "a",
       "b",
     ]);

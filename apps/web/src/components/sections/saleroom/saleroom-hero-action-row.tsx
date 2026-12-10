@@ -165,6 +165,8 @@ export function SaleroomHeroActionRow({
         />
         {actions.follow ? (
           <SaleroomFollowToggle
+            // The viewer's answer arrives after the page; remount so the toggle starts from it.
+            key={String(initialFollowing)}
             saleId={saleId}
             loginNextPath={saleHref}
             initialFollowing={initialFollowing}
