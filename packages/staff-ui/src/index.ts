@@ -182,8 +182,8 @@ export {
 export { loadFailedTitle } from "./display/load-failed.js";
 export { RouteErrorState } from "./display/route-error-state.js";
 export type { RouteErrorStateProps } from "./display/route-error-state.js";
-export { DashboardEyebrow } from "@auction/ui/lax";
-export type { DashboardEyebrowProps } from "@auction/ui/lax";
+export { DashboardEyebrow } from "@auction/ui/lax/dashboard-eyebrow";
+export type { DashboardEyebrowProps } from "@auction/ui/lax/dashboard-eyebrow";
 export { METRIC_STRIP_MAX, MetricStrip } from "./display/metric-strip.js";
 export {
   MetricCell,
