@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { StaffMarkKind } from "./staff-mark.js";
 
 export type StaffNavCountTone = "neutral" | "attention" | "warning" | "danger";
 
@@ -29,8 +30,10 @@ export type StaffNavGroup = {
 /** One staff tool a person can switch to. Only list tools the person can open. */
 export type StaffProduct = {
   id: "lax-admin" | "bid-admin";
+  /** Which mark the tool wears: Bid admin has Bid's own (the A holds the gavel), lax admin the plain one. */
+  mark: StaffMarkKind;
   name: string;
-  /** The name set beside the LAX mark, which already says LAX ("Admin" for lax admin). */
+  /** The name set beside the mark; lax admin's mark already says LAX ("Admin" for lax admin). */
   markName: string;
   /** What it manages, under the name in the switcher. */
   description: string;

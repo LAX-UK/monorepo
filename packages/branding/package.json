@@ -17,6 +17,10 @@
       "types": "./dist/lockup/lax-mark.d.ts",
       "default": "./dist/lockup/lax-mark.js"
     },
+    "./bid-mark": {
+      "types": "./dist/lockup/bid-mark.d.ts",
+      "default": "./dist/lockup/bid-mark.js"
+    },
     "./og-fonts": {
       "types": "./dist/og-fonts.d.ts",
       "default": "./dist/og-fonts.js"

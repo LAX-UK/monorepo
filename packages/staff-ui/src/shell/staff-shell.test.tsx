@@ -84,6 +84,7 @@ const product = {
   id: "lax-admin" as const,
   name: "lax admin",
   markName: "Admin",
+  mark: "lax" as const,
   description: "Shop",
   href: "/",
 };
@@ -258,7 +259,14 @@ describe("StaffShell", () => {
   });
 
   it("carries Bid's product into the phone drawer, so its active-nav bar is navy there too", () => {
-    const bid = { id: "bid-admin" as const, name: "Bid admin", description: "Bid", href: "/admin" };
+    const bid = {
+      id: "bid-admin" as const,
+      name: "Bid admin",
+      markName: "Bid admin",
+      mark: "bid" as const,
+      description: "Bid",
+      href: "/admin",
+    };
     renderShell("/orders/123", vi.fn(), { current: bid });
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
     const drawer = screen.getByTestId("drawer");
