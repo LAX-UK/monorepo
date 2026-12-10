@@ -29,11 +29,14 @@ function optionsPassedTo(hydrateRoot: ReturnType<typeof vi.fn>): WrappedOptions 
 afterEach(() => vi.restoreAllMocks());
 
 describe("production gate", () => {
-  it("installs only for the exact test origin, inline so production drops it", () => {
+  it("installs only for the exact test origin, on an always-inlined flag so other builds drop it", () => {
+    const config = readFileSync(path.join(__dirname, "../../../next.config.ts"), "utf8");
+    expect(config).toContain(
+      'HYDRATION_DIAGNOSTIC: process.env.NEXT_PUBLIC_WEB_ORIGIN === "https://test.lax.bid" ? "1" : "0"',
+    );
     const source = readFileSync(path.join(__dirname, "../../../instrumentation-client.ts"), "utf8");
-    expect(source).toContain('process.env.NEXT_PUBLIC_WEB_ORIGIN === "https://test.lax.bid"');
     expect(source).toMatch(
-      /=== "https:\/\/test\.lax\.bid"\) \{[^}]*require\("\.\/src\/lib\/observability\/hydration-diagnostic"\)/s,
+      /process\.env\.HYDRATION_DIAGNOSTIC === "1"\) \{[^}]*require\("\.\/src\/lib\/observability\/hydration-diagnostic"\)/s,
     );
     expect(source).not.toMatch(/^import .*hydration-diagnostic/m);
     expect(source).not.toMatch(/^import .*react-dom\/client/m);

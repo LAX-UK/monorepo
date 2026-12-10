@@ -10,8 +10,9 @@ if (clientDsn) {
 }
 
 // TEMPORARY test-only diagnostic for hydration error #418; remove with hydration-diagnostic.ts.
-// The literal comparison is inlined at build time, so production bundles drop the whole branch.
-if (process.env.NEXT_PUBLIC_WEB_ORIGIN === "https://test.lax.bid") {
+// HYDRATION_DIAGNOSTIC is always inlined at build time (next.config.ts `env`), so every build other
+// than test drops the whole branch, including builds where the web origin is not set.
+if (process.env.HYDRATION_DIAGNOSTIC === "1") {
   // A synchronous require keeps the branch removable in production.
   require("./src/lib/observability/hydration-diagnostic").installHydrationDiagnostic(
     require("react-dom/client"),
