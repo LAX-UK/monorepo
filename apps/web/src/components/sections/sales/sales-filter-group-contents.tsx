@@ -6,6 +6,7 @@ import type { SalesFacetCounts } from "@/lib/marketing/sales-calendar-facets";
 import type { CalendarSalesUrlState } from "@/lib/marketing/sales-calendar-params";
 import { calendarSalesHrefFromState } from "@/lib/marketing/sales-calendar-params";
 import type { SalesFilterSidebarGroupValue } from "@/lib/marketing/sales-filter-sidebar-catalog";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 
 const MONTHS = [
   { n: 1, label: "January" },
@@ -98,8 +99,8 @@ export function SalesFilterGroupContents({
         <>
           {(
             [
-              ["online", "Online", facets?.delivery.online],
-              ["onsite", "In-person", facets?.delivery.onsite],
+              ["online", SALE_FORMAT_WORDS.online.label, facets?.delivery.online],
+              ["onsite", SALE_FORMAT_WORDS.onsite.label, facets?.delivery.onsite],
             ] as const
           ).map(([mode, label, count]) => (
             <FilterCheckbox

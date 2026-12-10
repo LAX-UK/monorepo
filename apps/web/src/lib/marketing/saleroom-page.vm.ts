@@ -65,6 +65,7 @@ import type { PublicSaleroomSessionStatus } from "@/lib/saleroom/public-session-
 import { salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { LotMediaTreatmentIndex } from "@auction/domain";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 import type { Lot, Sale } from "@auction/types";
 import {
   formatPostalAddressLines,
@@ -242,8 +243,8 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
     ? {
         ...heroBase,
         endTime: null,
-        // A sale run on ATG is an online timed sale whatever its LAX record says: never "In-person".
-        formatLabel: "Online",
+        // A sale run on ATG is an online timed sale whatever its LAX record says: never a room sale.
+        formatLabel: SALE_FORMAT_WORDS.online.label,
         placeLabel: null,
         deliveryMode: "online" as const,
         external: atgHero,

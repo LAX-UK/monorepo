@@ -5,11 +5,9 @@ import {
   getOnlineCloseStepDescription,
   getSaleTypePresentation,
 } from "@/lib/sale-type-presentation";
+import { type SaleBiddingPlatform, isPartnerBiddingPlatform } from "@auction/domain/sale-words";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
 import { isSaleroomDeliveryMode, isSaleroomGatedForOnlineBids } from "@auction/validators";
-
-/** Where a sale is bid on: LAX's own bidding, or the partner platform that runs it. */
-export type SaleBiddingPlatform = "lax" | "atg";
 
 export type SaleFormatExplainerContext = {
   deliveryMode: SaleDeliveryMode;
@@ -111,7 +109,7 @@ function shouldIncludeStep(
 export function resolveSaleFormatExplainer(
   ctx: SaleFormatExplainerContext,
 ): SaleFormatExplainerViewModel {
-  if (ctx.platform === "atg") {
+  if (isPartnerBiddingPlatform(ctx.platform)) {
     return { mode: "online", ...ATG_EXPLAINER };
   }
 
