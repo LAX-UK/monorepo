@@ -20,7 +20,7 @@ export type SaleFormatExplainerContext = {
   /** Omitted means LAX's own bidding. */
   platform?: SaleBiddingPlatform;
   /** Where a room sale is held, for its one line. */
-  venue?: string | null;
+  venue?: string | null | undefined;
   saleEndTime?: Date | string | null;
   streamUrl?: string | null;
   allowOnlineBidsBeforeGoLive?: boolean;
