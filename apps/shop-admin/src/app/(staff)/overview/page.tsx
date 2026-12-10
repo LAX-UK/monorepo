@@ -2,25 +2,38 @@ import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { fetchAdminJson, loadAdminSession } from "@/server/application/load-admin-data";
 import { loadEnquirySummary } from "@/server/application/load-enquiry-summary";
 import { loadRegisterQueueCounts } from "@/server/application/load-register-queue-counts";
+import { loadStaffIdentity } from "@/server/application/load-staff-identity";
 import { buildAdminNavGroups } from "@/server/domain/admin-nav.vm";
 import {
   buildOverviewTiles,
   buildWelcomeSections,
   overviewNeedsAttention,
 } from "@/server/domain/overview.vm";
+import { overviewTitle } from "@/server/domain/staff-identity.vm";
 import type { AdminOverviewKpis } from "@auction/shop-contracts";
-import { AttentionList, LinkList, PageHeader, type StaffLinkComponent } from "@auction/staff-ui";
+import {
+  AttentionList,
+  DashboardEyebrow,
+  LinkList,
+  PageHeader,
+  type StaffLinkComponent,
+} from "@auction/staff-ui";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+
+// The masthead date is taken per request, so the page must never be statically cached.
+export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Overview" };
 
 const NextLink: StaffLinkComponent = Link;
 
 export default async function OverviewPage() {
-  const [kpisResult, sessionResult] = await Promise.all([
+  const now = new Date();
+  const [kpisResult, sessionResult, identity] = await Promise.all([
     fetchAdminJson<AdminOverviewKpis>("overview/kpis"),
     loadAdminSession(),
+    loadStaffIdentity(),
   ]);
   if (kpisResult.status === "unauthorized" || sessionResult.status === "unauthorized") {
     redirect("/login");
@@ -52,10 +65,13 @@ export default async function OverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Overview"
-        description="What needs attention across lax.art and LAX Shop."
-      />
+      <div className="flex flex-col gap-1">
+        <DashboardEyebrow date={now} />
+        <PageHeader
+          title={overviewTitle(identity)}
+          description="What needs attention across lax.art and LAX Shop."
+        />
+      </div>
       {tiles.length > 0 ? (
         <AttentionList
           Link={NextLink}
