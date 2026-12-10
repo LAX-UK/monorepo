@@ -69,7 +69,7 @@ describe("sales export", () => {
       id: "lax",
       status: "scheduled",
       state: "Upcoming",
-      sellsOn: "lax.bid",
+      sellsOn: "lax bid",
     });
   });
 
