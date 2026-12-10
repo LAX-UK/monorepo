@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAccountProducts as build,
+  buildOfferedProductHrefs,
   buildProductHrefs,
   productsInCardOrder,
 } from "./account-products.vm";
@@ -46,5 +47,18 @@ describe("buildAccountProducts", () => {
     );
     expect(buildProductHrefs(products)).toEqual({ bid: "https://lax.bid" });
     expect(buildProductHrefs([])).toEqual({});
+  });
+
+  it("gives the home page of each offered product that has an address", () => {
+    const config = {
+      bidPublicUrl: "https://lax.bid",
+      shopPublicUrl: "https://shop.lax.bid",
+      laxArtPublicUrl: undefined,
+    };
+    expect(buildOfferedProductHrefs(config, ["bid", "shop", "art"])).toEqual({
+      bid: "https://lax.bid",
+      shop: "https://shop.lax.bid",
+    });
+    expect(buildOfferedProductHrefs(config, ["shop"])).toEqual({ shop: "https://shop.lax.bid" });
   });
 });

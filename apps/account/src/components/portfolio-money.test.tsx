@@ -4,18 +4,20 @@ import { describe, expect, it, vi } from "vitest";
 import { ART_BUSINESS, moneyEntry } from "../server/domain/portfolio-fixtures.test-util";
 import { buildMoneyPage } from "../server/domain/portfolio-money-page.vm";
 import { MONEY_SEPARATION_NOTE, PortfolioMoney } from "./portfolio-money";
+import type { ProductHrefs } from "./product-name";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 type Entry = ReturnType<typeof moneyEntry>;
 
-function render(entries: Entry[], filter = {}) {
+function render(entries: Entry[], filter = {}, productHrefs: ProductHrefs = {}) {
   return renderToStaticMarkup(
     <PortfolioMoney
       page={buildMoneyPage(entries, filter, true)}
       filter={filter}
       action="/account/portfolio/money"
       totalCount={entries.length}
+      productHrefs={productHrefs}
     />,
   );
 }
@@ -76,7 +78,7 @@ describe("PortfolioMoney", () => {
 
   it("shows each payment line once, in the ledger, not again under its business", () => {
     const html = render(entries);
-    expect(html.match(/Open in LAX Bid/g)).toHaveLength(6);
+    expect(html.match(/Open in lax bid/g)).toHaveLength(6);
     expect(html.match(/<caption/g)).toHaveLength(1);
     expect(html).toContain('id="ledger"');
   });
@@ -90,7 +92,7 @@ describe("PortfolioMoney", () => {
   it("lays the phone ledger out as compact rows: amount, product and type, date, status", () => {
     const html = render(entries);
     expect(html).toContain('aria-label="Ledger"');
-    expect(textOf(html)).toContain("LAX Bid · Owed by you");
+    expect(textOf(html)).toContain("lax bid · Owed by you");
     expect(html).toContain("1 Mar 2026");
   });
 
@@ -106,7 +108,7 @@ describe("PortfolioMoney", () => {
       moneyEntry({ id: "bad", href: "javascript:alert(1)", direction: "fee" }),
     ]);
     expect(html).toContain('href="https://shop.lax.art/orders/1"');
-    expect(html).toContain("Open in lax.art");
+    expect(html).toContain("Open in lax art");
     expect(html).not.toContain("javascript:");
     expect(html).toContain("No link");
   });
@@ -156,27 +158,64 @@ describe("PortfolioMoney ledger product column", () => {
     expect(html).toContain('class="block text-xs text-on-surface-variant">London Art Exchange Ltd');
   });
 
-  it("says LAX Shop and links to LAX Shop for a Shop payment", () => {
+  it("says lax shop and links to lax shop for a Shop payment", () => {
     const text = textOf(render(ledgerEntries));
-    expect(text).toContain("Open in LAX Shop");
-    expect(text).toContain("Open in lax.art");
-    expect(text).toContain("Open in LAX Bid");
+    expect(text).toContain("Open in lax shop");
+    expect(text).toContain("Open in lax art");
+    expect(text).toContain("Open in lax bid");
   });
 
   it("names the products each business covers under its summary card title", () => {
     const html = render(ledgerEntries);
-    expect(textOf(html)).toContain("LAX Shop · lax.art");
+    expect(textOf(html)).toContain("lax shop · lax art");
   });
 
   it("reads an entry without a product as its business's product", () => {
     const text = textOf(render([moneyEntry({ business: ART_BUSINESS })]));
-    expect(text).toContain("Open in lax.art");
-    expect(text).not.toContain("Open in LAX Shop");
+    expect(text).toContain("Open in lax art");
+    expect(text).not.toContain("Open in lax shop");
   });
 
   it("puts the product first on a phone row", () => {
     const html = render(ledgerEntries);
     const phoneRows = html.slice(html.indexOf('aria-label="Ledger"'));
-    expect(phoneRows).toMatch(/data-product="shop"[^>]*>LAX Shop<\/span> · Paid/);
+    expect(phoneRows).toMatch(/data-product="shop"[^>]*>lax shop<\/span> · Paid/);
+  });
+});
+
+describe("PortfolioMoney product lines link to the products", () => {
+  const hrefs = { bid: "https://lax.bid", shop: "https://shop.lax.art", art: "https://lax.art" };
+  const ledgerEntries = [
+    moneyEntry({ id: "bid" }),
+    moneyEntry({ id: "shop", business: ART_BUSINESS, product: "shop" }),
+  ];
+
+  function summaryLines(html: string): string[] {
+    const cards = html.slice(
+      html.indexOf('aria-label="Totals by business"'),
+      html.indexOf('id="ledger"'),
+    );
+    return cards.match(/<p class="text-sm text-on-surface-variant">.*?<\/p>/g) ?? [];
+  }
+
+  it("links each product on a business card, each name to its own home page", () => {
+    const [bidLine, artLine] = summaryLines(render(ledgerEntries, {}, hrefs));
+    expect(bidLine).toContain('href="https://lax.bid"');
+    expect(artLine).toContain('href="https://shop.lax.art"');
+    expect(artLine).toContain('href="https://lax.art"');
+    expect(textOf(artLine ?? "")).toBe("lax shop · lax art");
+  });
+
+  it("leaves a product with no home page as plain text", () => {
+    const [bidLine, artLine] = summaryLines(render(ledgerEntries, {}, { bid: "https://lax.bid" }));
+    expect(bidLine).toContain("<a ");
+    expect(artLine).not.toContain("<a ");
+    expect(artLine).toContain('data-product="shop"');
+  });
+
+  it("keeps the ledger's product cell plain, because each row already has its own link", () => {
+    const html = render(ledgerEntries, {}, hrefs);
+    const ledger = html.slice(html.indexOf('id="ledger"'));
+    expect(ledger).not.toMatch(/<a [^>]*data-product=/);
   });
 });

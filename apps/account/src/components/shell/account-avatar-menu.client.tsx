@@ -8,7 +8,7 @@ import { SignOutForm } from "./sign-out-form";
 
 /**
  * The avatar in the header opens the person's name, email and Sign out, the same entry the other
- * LAX headers keep for the account. The popover moves focus inside and closes on Escape.
+ * lax headers keep for the account. The popover moves focus inside and closes on Escape.
  */
 export function AccountAvatarMenu({ viewer }: { viewer: AccountViewer }) {
   return (

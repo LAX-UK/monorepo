@@ -20,7 +20,7 @@ export type CollectionVm = {
 };
 
 export const PAID_SO_FAR_NOTE =
-  "What you've paid across LAX, in the currency you paid. Not a valuation.";
+  "What you've paid across lax, in the currency you paid. Not a valuation.";
 
 function totalDueNote(inReview: number): string | null {
   return inReview > 0 ? `Includes ${inReview} on hold.` : null;

@@ -14,7 +14,7 @@ const render = (initialName: string | null) =>
       initialName={initialName}
       maxLength={200}
       returnTo="/account/profile"
-      products="LAX Bid, LAX Shop and lax.art"
+      products="lax bid, lax shop and lax art"
     />,
   );
 
@@ -35,7 +35,7 @@ describe("PersonalNameForm", () => {
 
   it("says where the name is used", () => {
     expect(textOf(render("Ada"))).toContain(
-      "Your name is shared with LAX Bid, LAX Shop and lax.art.",
+      "Your name is shared with lax bid, lax shop and lax art.",
     );
   });
 });

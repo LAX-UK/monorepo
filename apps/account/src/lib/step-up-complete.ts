@@ -65,10 +65,10 @@ export function stepUpCompleteScript(answer: StepUpAnswer = "ok"): string {
  * person is confirmed. The Account page behind the window says what happened.
  */
 const PAGE_COPY: Record<StepUpAnswer, { title: string; lead: string }> = {
-  ok: { title: "You can close this window", lead: "Carry on in LAX Account." },
+  ok: { title: "You can close this window", lead: "Carry on in lax account." },
   signed_out: {
     title: "You can close this window",
-    lead: "You're signed out of LAX Account. Go back to it to sign in again.",
+    lead: "You're signed out of lax account. Go back to it to sign in again.",
   },
 };
 
@@ -81,14 +81,14 @@ export function stepUpCompleteHtml(answer: StepUpAnswer = "ok"): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>LAX Account</title>
+<title>lax account</title>
 <script src="${scriptPath(answer)}" defer></script>
 </head>
 <body>
 <main>
 <h1>${copy.title}</h1>
 <p>${copy.lead}</p>
-<p><a href="/account">Back to LAX Account</a></p>
+<p><a href="/account">Back to lax account</a></p>
 </main>
 </body>
 </html>

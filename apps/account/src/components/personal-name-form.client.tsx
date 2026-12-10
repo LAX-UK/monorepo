@@ -18,7 +18,7 @@ type PersonalNameFormProps = {
   /** The person's name now; null when they have not set one. */
   initialName: string | null;
   maxLength: number;
-  /** The products the name is shared with here, as a phrase: "LAX Bid and LAX Shop". */
+  /** The products the name is shared with here, as a phrase: "lax bid and lax shop". */
   products: string;
   /** Where to come back to after a fresh sign-in, which renaming may require. */
   returnTo: string;

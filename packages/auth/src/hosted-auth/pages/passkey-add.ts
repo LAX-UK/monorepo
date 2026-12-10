@@ -14,14 +14,14 @@ export { HOSTED_PASSKEY_ADD_SCRIPT } from "../scripts.js";
 const COPY = PASSKEY_COPY.add;
 
 export type HostedAddPasskeyInput = {
-  /** LAX Account's Security page: where Cancel and Back lead, and nowhere else. */
+  /** lax account's Security page: where Cancel and Back lead, and nowhere else. */
   returnUrl: string;
   /** The same page told a passkey was added, where Save leads (it shows the confirmation). */
   savedReturnUrl?: string;
 };
 
 /**
- * The issuer's page for making a passkey, reached from LAX Account's one-time hand-off. A passkey
+ * The issuer's page for making a passkey, reached from lax account's one-time hand-off. A passkey
  * belongs to this address, so it is made here and never on a product's own page. States: ready,
  * waiting for the device, saved (name it), and the ways it stops; the script shows each.
  */

@@ -6,15 +6,15 @@ describe("selectHostedBrand", () => {
     ["lax-bid-web", "lax bid", "bid"],
     ["lax-shop-web", "lax shop", "shop"],
     ["lax-art-web", "lax art", "art"],
-    ["lax-shop-admin", "LAX Shop Admin", "shop"],
+    ["lax-shop-admin", "lax shop admin", "shop"],
   ])("names the destination of %s as %s, in the %s colour", (clientId, label, product) => {
     const brand = selectHostedBrand(clientId);
     expect(brand.productName).toBe(label);
     expect(brand.chip).toEqual({ label, product });
   });
 
-  it("keeps the Shop Admin tagline", () => {
-    expect(selectHostedBrand("lax-shop-admin").tagline).toBe("Shop Admin");
+  it("keeps the Shop admin tagline", () => {
+    expect(selectHostedBrand("lax-shop-admin").tagline).toBe("Shop admin");
   });
 
   it("shows no chip for Account itself or for unknown clients", () => {

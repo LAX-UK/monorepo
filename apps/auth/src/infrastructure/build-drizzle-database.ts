@@ -52,7 +52,7 @@ export function buildDrizzleDatabase(
     const consent = wrapOAuthConsentUpsertAdapter(inner(options) as never, consentStore) as never;
     const stored = events ? wrapPasskeyAddedAdapter(consent, { db, events }) : consent;
     const limited = wrapPasskeyLimitAdapter(stored as never);
-    // A new user and the records that belong to it (the Terms it accepted, a LAX Auctions joined
+    // A new user and the records that belong to it (the Terms it accepted, a lax auctions joined
     // event) commit together or not at all.
     return wrapUserCreationRecordsAdapter(limited as never, {
       db,

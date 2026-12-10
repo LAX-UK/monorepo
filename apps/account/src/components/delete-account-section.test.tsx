@@ -61,8 +61,8 @@ describe("DeleteAccountSection", () => {
     const vm = {
       kind: "blocked" as const,
       groups: [
-        { product: "bid" as const, label: "LAX Bid", blockers: [BID] },
-        { product: "shop" as const, label: "LAX Shop and lax.art", blockers: [SHOP] },
+        { product: "bid" as const, label: "lax bid", blockers: [BID] },
+        { product: "shop" as const, label: "lax shop and lax art", blockers: [SHOP] },
       ],
       unreachable: [],
     };
@@ -70,8 +70,8 @@ describe("DeleteAccountSection", () => {
     it("lists every blocker under its product, each linking into that product", () => {
       const html = render(vm);
       expect(html).toContain("You can&#x27;t delete your account yet");
-      expect(textOf(html).indexOf("LAX Bid")).toBeLessThan(
-        textOf(html).indexOf("LAX Shop and lax.art"),
+      expect(textOf(html).indexOf("lax bid")).toBeLessThan(
+        textOf(html).indexOf("lax shop and lax art"),
       );
       expect(html).toContain(BID.message);
       expect(html).toContain(`href="${BID.href}"`);
@@ -89,21 +89,21 @@ describe("DeleteAccountSection", () => {
     it("shows a blocker with no page as plain text", () => {
       const html = render({
         ...vm,
-        groups: [{ product: "bid", label: "LAX Bid", blockers: [{ ...BID, href: null }] }],
+        groups: [{ product: "bid", label: "lax bid", blockers: [{ ...BID, href: null }] }],
       });
       expect(html).toContain(BID.message);
       expect(html).not.toContain(`href="${BID.href}"`);
     });
 
     it("says which product could not be checked, so there may be more to do", () => {
-      const html = render({ ...vm, unreachable: ["LAX Shop and lax.art"] });
+      const html = render({ ...vm, unreachable: ["lax shop and lax art"] });
       expect(html).toContain("We couldn&#x27;t check everything");
-      expect(textOf(html)).toContain("LAX Shop and lax.art just now");
+      expect(textOf(html)).toContain("lax shop and lax art just now");
     });
   });
 
   it("asks the person to try again when a product could not be asked, and offers no delete button", () => {
-    const html = render({ kind: "check_failed", unreachable: ["LAX Shop and lax.art"] });
+    const html = render({ kind: "check_failed", unreachable: ["lax shop and lax art"] });
     expect(html).toContain("We couldn&#x27;t finish checking your account");
     expect(html).toContain("nothing has changed");
     expect(html).not.toContain("Delete my account");

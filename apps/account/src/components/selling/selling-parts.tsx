@@ -61,11 +61,11 @@ export { SellingTabs } from "./selling-tabs.client";
 export function SellingLoadError({
   title,
   retryHref,
-  description = "LAX Shop didn't answer in time. Nothing has changed; please try again in a moment.",
+  description = "lax shop didn't answer in time. Nothing has changed; please try again in a moment.",
 }: {
   title: string;
   retryHref: string;
-  /** What went wrong, in one or two sentences. Defaults to LAX Shop not answering. */
+  /** What went wrong, in one or two sentences. Defaults to lax shop not answering. */
   description?: string;
 }) {
   return (

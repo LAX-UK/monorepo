@@ -53,7 +53,7 @@ export type PasskeyAddView = {
   showSaved(passkey: CreatedPasskey, syncNote: string): void;
   nameError(message: string | null): void;
   saving(saving: boolean): void;
-  /** Back to LAX Account's Security page, where the new passkey is listed. */
+  /** Back to lax account's Security page, where the new passkey is listed. */
   leave(): void;
 };
 

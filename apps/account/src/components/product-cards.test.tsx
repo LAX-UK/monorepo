@@ -58,7 +58,7 @@ describe("ProductCards", () => {
     const html = renderToStaticMarkup(
       <ProductCards products={PRODUCTS} summaries={buildProductSummaries([])} />,
     );
-    expect(html).toContain("Your LAX products");
+    expect(html).toContain("Your lax products");
     for (const name of ["lax art", "lax shop", "lax bid"]) {
       expect(html).toContain(`alt="${name}"`);
       expect(html).toContain(`aria-label="Open ${name}"`);

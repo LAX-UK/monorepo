@@ -17,7 +17,7 @@ describe("buildAttentionRows", () => {
         text: "Pay for Green Line",
         workTitle: "Green Line",
         owed: null,
-        productLabel: "LAX Bid",
+        productLabel: "lax bid",
         href: "https://lax.bid/purchases/checkout/1",
         external: true,
       },

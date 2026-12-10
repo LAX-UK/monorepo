@@ -132,7 +132,7 @@ export function buildPasskeysRow(input: {
   isLastMethod: boolean;
   onlyMethodReason: string;
   now: Date;
-  /** Where removing a passkey signs other devices out of, e.g. "LAX Account and LAX Bid". */
+  /** Where removing a passkey signs other devices out of, e.g. "lax account and lax bid". */
   signedOutOf: string;
 }): PasskeysRowVm {
   const { passkeys, hasPassword, providers, isLastMethod, onlyMethodReason, now, signedOutOf } =

@@ -34,7 +34,7 @@ const google = (blockedReason: string | null) =>
     blockedReason,
     confirm: {
       title: "Remove Google sign-in?",
-      body: "You'll no longer be able to sign in to LAX with Google.",
+      body: "You'll no longer be able to sign in to lax with Google.",
       confirmLabel: "Remove Google",
     },
   }) as const;
@@ -165,7 +165,7 @@ describe("SignInMethodsSection", () => {
             available: { google: true, apple: false, ...available },
           },
         },
-        "LAX Account and LAX Bid",
+        "lax account and lax bid",
       );
 
     it("draws the Security card exactly as it was before passkeys, whatever the account holds", () => {

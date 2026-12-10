@@ -8,7 +8,7 @@ import { Button } from "@auction/ui/lax";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-/** Withdraws a request LAX has not answered yet, after a confirmation. */
+/** Withdraws a request lax has not answered yet, after a confirmation. */
 export function WithdrawRequestButton({
   requestId,
   artworkTitle,
@@ -61,7 +61,7 @@ export function WithdrawRequestButton({
             if (!pending) setConfirming(open);
           },
           title: "Withdraw this request?",
-          body: `LAX won't review your request for ${artworkTitle}. You can send a new one at any time.`,
+          body: `lax won't review your request for ${artworkTitle}. You can send a new one at any time.`,
           confirmLabel: "Withdraw request",
           cancelLabel: "Keep request",
           tone: "warning",

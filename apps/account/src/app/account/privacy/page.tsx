@@ -17,7 +17,9 @@ import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Notifications and privacy · LAX Account" };
+export const metadata: Metadata = {
+  title: "Notifications and privacy",
+};
 
 /** Notifications and privacy (Figma 956:14309). */
 export default async function PrivacyPage() {

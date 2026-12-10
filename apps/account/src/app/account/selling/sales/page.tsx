@@ -15,7 +15,7 @@ import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Sales · LAX Account" };
+export const metadata: Metadata = { title: "Sales" };
 
 async function SalesSection({ handle, period }: { handle: SessionHandle; period: SalesPeriod }) {
   const loaded = await loadSalesSection(handle, period);
@@ -27,7 +27,7 @@ async function SalesSection({ handle, period }: { handle: SessionHandle; period:
   return <SellingSales page={loaded.view} />;
 }
 
-/** The sales statement: each edition sold, the LAX fees, what the person is paid, and when. */
+/** The sales statement: each edition sold, the lax fees, what the person is paid, and when. */
 export default async function SellingSalesPage({
   searchParams,
 }: {
@@ -42,7 +42,7 @@ export default async function SellingSalesPage({
         ready={opened.ready}
         tool="sales"
         title="Sales"
-        description="Each edition you sold, the LAX fees, what you're paid and when."
+        description="Each edition you sold, the lax fees, what you're paid and when."
       />
       <Suspense
         key={period}

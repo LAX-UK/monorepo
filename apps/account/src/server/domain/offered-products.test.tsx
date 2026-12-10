@@ -24,25 +24,25 @@ describe("offered products", () => {
   });
 
   it("lists names the way a sentence does, for one, two and three products", () => {
-    expect(productNamesSentence(["bid"])).toBe("LAX Bid");
-    expect(productNamesSentence(["bid", "shop"])).toBe("LAX Bid and LAX Shop");
-    expect(productNamesSentence(["bid", "shop", "art"])).toBe("LAX Bid, LAX Shop and lax.art");
-    expect(productNamesSentence(["bid", "shop", "art"], "or")).toBe("LAX Bid, LAX Shop or lax.art");
+    expect(productNamesSentence(["bid"])).toBe("lax bid");
+    expect(productNamesSentence(["bid", "shop"])).toBe("lax bid and lax shop");
+    expect(productNamesSentence(["bid", "shop", "art"])).toBe("lax bid, lax shop and lax art");
+    expect(productNamesSentence(["bid", "shop", "art"], "or")).toBe("lax bid, lax shop or lax art");
   });
 
   it("says across only for two or more products, and shared by or used by likewise", () => {
-    expect(acrossProducts(["bid"])).toBe("on LAX Bid");
-    expect(acrossProducts(["bid", "shop"])).toBe("across LAX Bid and LAX Shop");
-    expect(sharedByProducts(["bid"])).toBe("used by LAX Bid");
+    expect(acrossProducts(["bid"])).toBe("on lax bid");
+    expect(acrossProducts(["bid", "shop"])).toBe("across lax bid and lax shop");
+    expect(sharedByProducts(["bid"])).toBe("used by lax bid");
     expect(sharedByProducts(["bid", "shop", "art"])).toBe(
-      "shared by LAX Bid, LAX Shop and lax.art",
+      "shared by lax bid, lax shop and lax art",
     );
   });
 
   it("names where a sign-out reaches", () => {
-    expect(signedInProductNames(["bid"])).toBe("LAX Account and LAX Bid");
+    expect(signedInProductNames(["bid"])).toBe("lax account and lax bid");
     expect(signedInProductNames(["bid", "shop", "art"])).toBe(
-      "LAX Account, LAX Bid, LAX Shop and lax.art",
+      "lax account, lax bid, lax shop and lax art",
     );
   });
 });
@@ -77,7 +77,7 @@ describe("what a person is told, by environment", () => {
     return { composed, built, html, text, calls: fetchImpl.mock.calls.length };
   }
 
-  it("shows no warning and no retry when only LAX Bid is offered", async () => {
+  it("shows no warning and no retry when only lax bid is offered", async () => {
     const { composed, built, html, calls } = await notices(BID_ONLY, false);
     expect(built).toEqual([]);
     expect(composed.complete).toBe(true);
@@ -90,7 +90,7 @@ describe("what a person is told, by environment", () => {
     const { composed, text } = await notices(ALL, false);
     expect(composed.unavailable).toEqual(["shop"]);
     expect(composed.complete).toBe(false);
-    expect(text).toContain("LAX Shop and lax.art money details are unavailable right now");
+    expect(text).toContain("lax shop and lax art money details are unavailable right now");
     expect(text).toContain("Try again");
   });
 

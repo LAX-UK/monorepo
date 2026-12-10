@@ -21,7 +21,7 @@ import {
 } from "./helpers/throwaway-person";
 
 /**
- * Plans X-08, X-06 and I-14 on LAX Account: changing the email address needs a recent sign-in.
+ * Plans X-08, X-06 and I-14 on lax account: changing the email address needs a recent sign-in.
  * With an older one the page asks "Confirm it's you"; cancelling leaves nothing changed, and
  * confirming in the small sign-in window lets the same action go through. Links go to the new and
  * the current address, the address switches only after both are opened, and from then on only the

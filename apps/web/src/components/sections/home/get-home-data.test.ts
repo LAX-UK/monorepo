@@ -1,4 +1,5 @@
 import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
+import { lotIdsOf } from "@/lib/home-sections/sale-picture";
 import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
 import { DEPARTMENTS } from "@auction/domain";
 import type { Category, Lot, Sale } from "@auction/types";
@@ -221,13 +222,11 @@ describe("getHomeData lots section", () => {
   const pageIds = (data: Awaited<ReturnType<typeof getHomeData>>) => ({
     hang: data.hang?.works.map((work) => work.lotId) ?? [],
     section: (data.sections.bidNow ?? data.sections.highlights)?.lots.map((lot) => lot.id) ?? [],
-    strips: (data.sections.comingUp?.rows ?? []).flatMap(
-      (row) => row.strip?.lots.map((lot) => lot.id) ?? [],
-    ),
+    pictures: lotIdsOf((data.sections.comingUp?.rows ?? []).map((row) => row.picture)),
   });
   const expectEachLotOnce = (data: Awaited<ReturnType<typeof getHomeData>>) => {
-    const { hang, section, strips } = pageIds(data);
-    const all = [...coverLots.map((lot) => lot.id), ...hang, ...section, ...strips];
+    const { hang, section, pictures } = pageIds(data);
+    const all = [...coverLots.map((lot) => lot.id), ...hang, ...section, ...pictures];
     expect(new Set(all).size).toBe(all.length);
   };
   const serve = (rows: SaleListRow[], lots: Record<string, Lot[]>) => {
@@ -246,7 +245,7 @@ describe("getHomeData lots section", () => {
     coverLots = [];
   });
 
-  it("two live sales (6 and 7 lots), three coming: no hang, one Also live row, eight lots from both, strips kept", async () => {
+  it("two live sales (6 and 7 lots), three coming: no hang, one Also live row, eight lots from both, a lead-lot picture on each coming row", async () => {
     serve(
       [
         liveRow("lead", "2026-11-25T12:00:00.000Z", 6),
@@ -276,10 +275,10 @@ describe("getHomeData lots section", () => {
       href: "/sales?tab=live",
       label: "All live lots (13)",
     });
-    // The coming sales are untouched: each row keeps its strip.
+    // The coming sales are untouched: each row keeps a lead-lot picture.
     const rows = data.sections.comingUp?.rows ?? [];
     expect(rows).toHaveLength(3);
-    expect(rows.every((row) => (row.strip?.lots.length ?? 0) >= 4)).toBe(true);
+    expect(rows.every((row) => row.picture.kind === "lot")).toBe(true);
     expectEachLotOnce(data);
   });
 
@@ -429,7 +428,7 @@ describe("getHomeData lots section", () => {
     const data = await getHomeData();
     expect(data.homeState.state).toBe("upcoming");
     expect(data.hang).toBeNull();
-    const { section, strips } = pageIds(data);
+    const { section, pictures } = pageIds(data);
     expect(section).toHaveLength(8);
     // The cover took x-0.
     expect(section.slice(0, 2)).toEqual(["x-1", "y-0"]);
@@ -437,8 +436,8 @@ describe("getHomeData lots section", () => {
     expect(data.sections.highlights?.heading).toBe("Highlights from coming sales");
     expect(data.sections.highlights?.subtitle).toBe("From the sales coming up");
     expect(data.sections.highlights?.seeAll).toBeUndefined();
-    // Under four lots are left for each sale's strip, so the rows show without one.
-    expect(strips).toEqual([]);
+    // Each row's picture is a lot the sections left, never one they took.
+    expect(pictures).toEqual(["x-5", "y-4"]);
     expectEachLotOnce(data);
   });
 
@@ -458,7 +457,7 @@ describe("getHomeData lots section", () => {
     );
     const data = await getHomeData();
     expect(data.sections.highlights).toBeUndefined();
-    expect(pageIds(data).strips).toEqual([]);
+    expect(pageIds(data).pictures).toEqual(["x-1", "y-0"]);
   });
 
   it("just ended with two coming sales: the results hang, then eight highlights", async () => {

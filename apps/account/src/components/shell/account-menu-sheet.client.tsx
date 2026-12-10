@@ -1,6 +1,7 @@
 "use client";
 
 import type { AccountNavItemVm } from "@/server/domain/account-nav.vm";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import {
   LaxFamilyMenuLinks,
@@ -17,7 +18,7 @@ import { SignOutForm } from "./sign-out-form";
 
 /**
  * The phone version of the left menu: a drawer opened from the header. It holds the person, the
- * same seven destinations, the other LAX products (the product bar is hidden on a phone) and
+ * same seven destinations, the other lax products (the product bar is hidden on a phone) and
  * Sign out. It closes when a destination is chosen.
  */
 export function AccountMenuSheet({
@@ -56,7 +57,7 @@ export function AccountMenuSheet({
           <div className="min-w-0">
             <DrawerTitle className="truncate text-sm">{viewer.displayName}</DrawerTitle>
             <DrawerDescription className="truncate text-xs">
-              {viewer.name && viewer.email ? viewer.email : "LAX Account"}
+              {viewer.name && viewer.email ? viewer.email : LAX_PRODUCT_NAMES.account}
             </DrawerDescription>
           </div>
         </div>

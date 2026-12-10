@@ -48,3 +48,15 @@ export function buildProductHrefs(
 ): Partial<Record<AccountProductId, string>> {
   return Object.fromEntries(products.map((product) => [product.id, product.href]));
 }
+
+/**
+ * The home page of each product this environment offers, ready for copy that links the first
+ * mention of a product (docs/design/product-names.md). A product that is not offered, or has no URL, has no entry, so its
+ * name stays plain text.
+ */
+export function buildOfferedProductHrefs(
+  config: Pick<LaxAccountConfig, "bidPublicUrl" | "shopPublicUrl" | "laxArtPublicUrl">,
+  offered: readonly LaxProductId[],
+): Partial<Record<AccountProductId, string>> {
+  return buildProductHrefs(buildAccountProducts(config, offered));
+}

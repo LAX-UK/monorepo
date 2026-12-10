@@ -19,7 +19,7 @@ const NOTICES: Readonly<Record<string, SignInNoticeVm>> = {
   login_required: {
     tone: "info",
     title: "Your sign-in expired",
-    message: "Sign in again to keep managing your LAX Account.",
+    message: "Sign in again to keep managing your lax account.",
     canRetry: true,
     offerContact: false,
   },
@@ -41,7 +41,7 @@ const NOTICES: Readonly<Record<string, SignInNoticeVm>> = {
   account_suspended: {
     tone: "error",
     title: "This account is suspended",
-    message: "You can't sign in to LAX Account while it is suspended.",
+    message: "You can't sign in to lax account while it is suspended.",
     canRetry: false,
     offerContact: true,
   },

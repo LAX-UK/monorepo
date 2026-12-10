@@ -26,9 +26,9 @@ import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Home · LAX Account" };
+export const metadata: Metadata = { title: "Home" };
 
-/** LAX Account Home: a greeting, what needs you, the collection, the products, the Security Checkup and any launch links. */
+/** lax account Home: a greeting, what needs you, the collection, the products, the Security Checkup and any launch links. */
 export default async function AccountOverviewPage() {
   const session = await loadAccountSession({
     withLiveSecurity: true,

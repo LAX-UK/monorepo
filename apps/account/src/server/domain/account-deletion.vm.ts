@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format-date";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import {
   ACCOUNT_DELETION_CONFIRMATION_PHRASE,
   ACCOUNT_DELETION_GRACE_DAYS,
@@ -10,17 +11,17 @@ import {
 } from "@auction/identity-contracts";
 
 const PRODUCT_LABELS: Record<DeletionEligibilityProduct, string> = {
-  bid: "LAX Bid",
-  shop: "LAX Shop and lax.art",
+  bid: LAX_PRODUCT_NAMES.bid,
+  shop: `${LAX_PRODUCT_NAMES.shop} and ${LAX_PRODUCT_NAMES.art}`,
 };
 
 /** What a person signs in to in each product Identity reports on. */
 const SIGN_IN_NAMES: Record<DeletionEligibilityProduct, readonly string[]> = {
-  bid: ["LAX Bid"],
-  shop: ["LAX Shop", "lax.art"],
+  bid: [LAX_PRODUCT_NAMES.bid],
+  shop: [LAX_PRODUCT_NAMES.shop, LAX_PRODUCT_NAMES.art],
 };
 
-/** The products Identity asked about, as "LAX Bid" or "LAX Bid, LAX Shop or lax.art". */
+/** The products Identity asked about, as "lax bid" or "lax bid, lax shop or lax art". */
 function signInNames(reported: AccountDeletionStatus["products"]): string {
   const names = reported.flatMap((entry) => SIGN_IN_NAMES[entry.product]);
   if (names.length <= 1) return names.join("");

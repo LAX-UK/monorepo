@@ -1,12 +1,13 @@
 import { formatDate } from "@/lib/format-date";
+import { LAX_PRODUCT_NAMES } from "@auction/branding/product-names";
 import type { PortalPayout, PortalSaleStatement } from "@auction/shop-contracts";
 import { type PayoutStatusVm, describePayoutStatus } from "./selling-payout-status";
 
 /** Shop's sales channels, as a seller would say where the edition sold. */
 export const SALE_CHANNEL_LABELS: Record<PortalSaleStatement["channel"], string> = {
-  direct: "LAX Shop",
-  third_party: "Sold outside LAX",
-  original: "lax.art",
+  direct: LAX_PRODUCT_NAMES.shop,
+  third_party: "Sold outside lax",
+  original: LAX_PRODUCT_NAMES.art,
 };
 
 export const SALES_PERIODS = ["all", "this-tax-year", "last-tax-year", "last-12-months"] as const;
@@ -106,7 +107,7 @@ export function buildSaleRows(
       edition: sale.editionNumber != null ? `Edition ${sale.editionNumber}` : null,
       soldOn: formatDate(sale.soldAt),
       soldAtIso: sale.soldAt,
-      channel: SALE_CHANNEL_LABELS[sale.channel] ?? "LAX",
+      channel: SALE_CHANNEL_LABELS[sale.channel] ?? "lax",
       salePricePence: sale.grossPence,
       feesPence: sale.feesPence,
       netPence: sale.netPence,
@@ -167,7 +168,7 @@ const CSV_HEADER = [
   "Edition",
   "Where it sold",
   "Sale price (GBP)",
-  "LAX fees (GBP)",
+  "lax fees (GBP)",
   "Net to you (GBP)",
   "Payout",
 ];

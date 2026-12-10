@@ -44,9 +44,9 @@ const input = (patch: Partial<AlertsPageInput> = {}): AlertsPageInput => ({
 });
 
 describe("alerts page", () => {
-  it("lists LAX Bid, LAX Shop and lax.art in that order, every topic with a title", () => {
+  it("lists lax bid, lax shop and lax art in that order, every topic with a title", () => {
     const page = buildAlertsPage(input());
-    expect(page.sections.map((s) => s.label)).toEqual(["LAX Bid", "LAX Shop", "lax.art"]);
+    expect(page.sections.map((s) => s.label)).toEqual(["lax bid", "lax shop", "lax art"]);
     expect(page.sections[0]?.rows.map((r) => r.title)).toEqual([
       "New sales",
       "Artists you follow",
@@ -60,7 +60,7 @@ describe("alerts page", () => {
 
   it("says where the emails go, with the address masked", () => {
     expect(buildAlertsPage(input()).description).toBe(
-      "Alert emails from LAX Bid, LAX Shop and lax.art, sent to m•••@example.com. At most one email a day from each.",
+      "Alert emails from lax bid, lax shop and lax art, sent to m•••@example.com. At most one email a day from each.",
     );
     expect(buildAlertsPage(input({ email: null })).description).not.toContain("sent to");
     expect(maskAlertEmail("nope")).toBe("•••");
@@ -71,7 +71,7 @@ describe("alerts page", () => {
     expect(bid?.rows.map((r) => r.emailOn)).toEqual([true, false, false]);
   });
 
-  it("shows the two lax.art and LAX Shop topics from Shop's one answer", () => {
+  it("shows the two lax art and lax shop topics from Shop's one answer", () => {
     const [, shop, art] = buildAlertsPage(input()).sections;
     expect(shop?.rows).toMatchObject([{ topic: "shop.releases", emailOn: true }]);
     expect(art?.rows).toMatchObject([{ topic: "art.followed_artists", emailOn: false }]);
@@ -83,7 +83,7 @@ describe("alerts page", () => {
     expect(bid?.state).toBe("ready");
     expect(shop).toMatchObject({
       state: "unavailable",
-      unavailableMessage: "We couldn't load LAX Shop alerts. Try again.",
+      unavailableMessage: "We couldn't load lax shop alerts. Try again.",
       rows: [],
     });
     expect(art?.state).toBe("unavailable");
@@ -104,7 +104,7 @@ describe("alerts page", () => {
     ).toBeNull();
   });
 
-  it("counts the editions a person is waiting for in LAX Shop", () => {
+  it("counts the editions a person is waiting for in lax shop", () => {
     const note = buildAlertsPage(input()).sections[1]?.note;
     expect(note?.text).toContain("2 editions are available again");
     expect(note?.link).toEqual({ href: links.shopWaiting, label: "View" });
@@ -129,13 +129,13 @@ describe("alerts page", () => {
     expect(alertRefusalMessage("no_account")).toContain("Sign in again");
   });
 
-  describe("when only LAX Bid is offered", () => {
+  describe("when only lax bid is offered", () => {
     const bidOnly = input({
       products: ["bid"],
       reads: { bid: reads.bid, shop: { status: "not_offered" } },
     });
 
-    it("shows only the Bid section, with no unavailable Shop or lax.art card", () => {
+    it("shows only the Bid section, with no unavailable Shop or lax art card", () => {
       const page = buildAlertsPage(bidOnly);
       expect(page.sections.map((section) => section.id)).toEqual(["bid"]);
       expect(page.sections.some((section) => section.state === "unavailable")).toBe(false);
@@ -143,7 +143,7 @@ describe("alerts page", () => {
 
     it("names only the offered products", () => {
       expect(buildAlertsPage(bidOnly).description).toContain(
-        "Alert emails from LAX Bid, sent to m•••@example.com. At most one email a day.",
+        "Alert emails from lax bid, sent to m•••@example.com. At most one email a day.",
       );
       expect(buildAlertsPage(input()).description).toContain("At most one email a day from each.");
     });

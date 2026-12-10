@@ -42,9 +42,13 @@ describe("Account root layout", () => {
     expect(html).toContain('data-testid="density-provider" data-density="client"');
   });
 
+  it("adds the product to every page title once, through the template", () => {
+    expect(metadata.title).toEqual({ default: "lax account", template: "%s · lax account" });
+  });
+
   it("describes Account without naming products, so it needs no runtime configuration", () => {
     expect(metadata.description).toBe(
-      "One LAX Account for every LAX product. Manage your details, password and two-step verification.",
+      "One lax account for every lax product. Manage your details, password and two-step verification.",
     );
   });
 

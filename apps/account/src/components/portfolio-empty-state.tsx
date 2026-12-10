@@ -5,7 +5,7 @@ import { ButtonLink, EmptyState } from "@auction/ui/lax";
 import { ProductText } from "./product-name";
 
 export const NO_DOCUMENTS_NOTE =
-  "Invoices appear here once a sale is invoiced. Certificates and other documents appear when the seller or LAX adds them.";
+  "Invoices appear here once a sale is invoiced. Certificates and other documents appear when the seller or lax adds them.";
 
 /**
  * Explains an empty or thin portfolio. A new collector is pointed at each product, someone who
@@ -21,7 +21,7 @@ export function PortfolioEmptyState({
   kind: EmptyStateKind;
   products: AccountProductVm[];
   payHref: string | null;
-  /** The products offered in this environment, as a phrase: "LAX Bid and LAX Shop". */
+  /** The products offered in this environment, as a phrase: "lax bid and lax shop". */
   offeredNames: string;
 }) {
   if (kind === "new_collector") {

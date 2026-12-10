@@ -123,7 +123,7 @@ function isCreated(data: unknown): data is { passkey: CreatedPasskey } {
 
 /**
  * Makes a passkey on this device. The issuer only answers when the browser holds the one-time
- * permission the hand-off from LAX Account gives; without it every step is refused as expired.
+ * permission the hand-off from lax account gives; without it every step is refused as expired.
  */
 export async function createPasskey(
   runtime: PasskeyRuntime,

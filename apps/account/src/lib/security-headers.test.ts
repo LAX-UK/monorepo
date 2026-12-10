@@ -62,7 +62,7 @@ describe("securityHeaders", () => {
 });
 
 describe("transport security", () => {
-  it("pins HTTPS in production like the other LAX hosts", () => {
+  it("pins HTTPS in production like the other lax hosts", () => {
     const production = securityHeaders({ development: false, imageOrigins: [] });
     expect(value(production, "Strict-Transport-Security")).toBe(
       "max-age=63072000; includeSubDomains; preload",

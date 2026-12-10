@@ -34,10 +34,10 @@ export async function createBackupCodes(
 }
 
 /**
- * Server-only counterpart of Better Auth's `/two-factor/generate-backup-codes`, for LAX Account.
+ * Server-only counterpart of Better Auth's `/two-factor/generate-backup-codes`, for lax account.
  *
  * The stock endpoint authenticates with the issuer's browser cookie and the person's password.
- * LAX Account holds neither: it acts for a person with its own client credentials, and the issuer
+ * lax account holds neither: it acts for a person with its own client credentials, and the issuer
  * route in front of this proves a recent sign-in instead. This endpoint has no HTTP route, so it
  * cannot be reached except through that route.
  *

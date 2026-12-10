@@ -1,4 +1,4 @@
-import { laxFaviconMetadataIcons } from "@auction/branding";
+import { laxFaviconMetadataIcons, productTitleTemplate } from "@auction/branding";
 import { BOTTOM_BAR_TOAST_MOBILE_OFFSET } from "@auction/marketing-ui/bottom-bar/bottom-toast-offset";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { LaxDensityProvider, Toaster, laxDensityAttributes } from "@auction/ui/lax";
@@ -9,9 +9,9 @@ import { montserrat, outfit } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LAX Account",
+  title: productTitleTemplate("account"),
   description:
-    "One LAX Account for every LAX product. Manage your details, password and two-step verification.",
+    "One lax account for every lax product. Manage your details, password and two-step verification.",
   icons: laxFaviconMetadataIcons(),
   robots: { index: false, follow: false },
 };

@@ -156,7 +156,7 @@ describe("AccountMenuSheet", () => {
       return frames.length;
     });
     renderMenu(
-      <nav aria-label="LAX Account shortcuts" data-testid="tab-bar">
+      <nav aria-label="lax account shortcuts" data-testid="tab-bar">
         <button type="button" onClick={openAccountMenu}>
           More
         </button>

@@ -14,7 +14,7 @@ import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Your artist application · LAX Account" };
+export const metadata: Metadata = { title: "Your artist application" };
 
 async function ApplicationSection({ handle }: { handle: SessionHandle }) {
   const loaded = await loadApplicationSection(handle);

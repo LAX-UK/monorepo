@@ -18,7 +18,7 @@ bindSocialCallbackError(auth);
 bindPasskeySignIn(auth);
 const root = document.getElementById("login-root");
 // Google and Apple can create the account here, so they carry the statement the page showed and,
-// on LAX Auctions, where the person came from; email and password sign-in does not.
+// on lax auctions, where the person came from; email and password sign-in does not.
 bindSocialSignIn(auth, () => ({
   ...legalAcceptanceFields(root?.dataset.legalProduct),
   ...signUpViaFields(root?.dataset.signUpVia),

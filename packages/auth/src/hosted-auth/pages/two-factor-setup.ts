@@ -29,7 +29,7 @@ function setupDescription(
   requiredBy: TwoFactorSetupRequiredBy | null,
 ): string {
   if (requiredBy === "staff") {
-    return `LAX requires ${HOSTED_COPY.twoStep.name} for staff accounts. Add an ${HOSTED_COPY.twoStep.app} to continue.`;
+    return `lax requires ${HOSTED_COPY.twoStep.name} for staff accounts. Add an ${HOSTED_COPY.twoStep.app} to continue.`;
   }
   if (requiredBy === "org" && view.capabilities.passkeysEnabled) {
     return PASSKEY_COPY.twoStepSetup.orgOffer;
@@ -38,7 +38,7 @@ function setupDescription(
     return `Your organisation requires ${HOSTED_COPY.twoStep.name}. Add an ${HOSTED_COPY.twoStep.app} to continue.`;
   }
   return view.flow.audience === "staff"
-    ? `LAX Shop Admin and other staff tools require ${HOSTED_COPY.twoStep.name} on your ${HOSTED_COPY.accountName}.`
+    ? `lax shop admin and other staff tools require ${HOSTED_COPY.twoStep.name} on your ${HOSTED_COPY.accountName}.`
     : `Add an ${HOSTED_COPY.twoStep.app} so signing in to your ${HOSTED_COPY.accountName} needs a second step.`;
 }
 
@@ -60,7 +60,7 @@ function continueHref(view: HostedAuthView): string {
 
 /**
  * A passkey meets an organisation's two-step rule on its own, so a person who signs in without a
- * password is offered one here instead of being left to guess. Passkeys are made in LAX Account.
+ * password is offered one here instead of being left to guess. Passkeys are made in lax account.
  */
 function passkeyOffer(view: HostedAuthView, requiredBy: TwoFactorSetupRequiredBy | null): string {
   const accountOrigin = view.capabilities.accountOrigin?.replace(/\/$/, "");
@@ -124,9 +124,9 @@ function requiredByNotice(requiredBy: readonly TwoFactorSetupRequiredBy[]): stri
   const org = requiredBy.includes("org");
   const who =
     staff && org
-      ? "LAX staff policy and your organisation"
+      ? "lax staff policy and your organisation"
       : staff
-        ? "LAX staff policy"
+        ? "lax staff policy"
         : "your organisation";
   return `<p class="auth-hint" id="manage-required-by"><strong>Required by ${who}.</strong> It can't be turned off while this applies.</p>`;
 }
@@ -154,7 +154,7 @@ export function buildHostedTwoFactorManageHtml(
       </form>`;
   return buildHostedAuthHtml({
     title: `${HOSTED_COPY.twoStep.title} is on`,
-    description: `You'll be asked for a code from your ${HOSTED_COPY.twoStep.app} when you sign in. Lost your device? Use a backup code, or contact LAX support to reset it safely.`,
+    description: `You'll be asked for a code from your ${HOSTED_COPY.twoStep.app} when you sign in. Lost your device? Use a backup code, or contact lax support to reset it safely.`,
     ...viewChrome(view),
     body: `<div class="auth-stack">
       ${turnOff}

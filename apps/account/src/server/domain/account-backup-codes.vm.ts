@@ -51,7 +51,7 @@ export const BACKUP_CODES_FILENAME = "lax-account-backup-codes.txt";
 export function formatBackupCodesFile(codes: readonly string[], createdAt: Date): string {
   const date = formatDate(createdAt);
   return [
-    "LAX Account backup codes",
+    "lax account backup codes",
     `Created ${date}`,
     "",
     "Each code works once, in place of the code from your authenticator app.",

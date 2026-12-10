@@ -26,11 +26,11 @@ describe("buildDeletionPageVm", () => {
   it("names the products Identity reported on in the sign-in consequence", () => {
     const both = buildDeletionPageVm(status({}));
     expect(both.kind === "eligible" && both.consequences).toContain(
-      "You won't be able to sign in to LAX Bid, LAX Shop or lax.art with this account again.",
+      "You won't be able to sign in to lax bid, lax shop or lax art with this account again.",
     );
     const bidOnly = buildDeletionPageVm(status({ products: [clear("bid")] }));
     expect(bidOnly.kind === "eligible" && bidOnly.consequences).toContain(
-      "You won't be able to sign in to LAX Bid with this account again.",
+      "You won't be able to sign in to lax bid with this account again.",
     );
   });
 
@@ -76,8 +76,8 @@ describe("buildDeletionPageVm", () => {
       expect(vm).toEqual({
         kind: "blocked",
         groups: [
-          { product: "bid", label: "LAX Bid", blockers: [BID_BLOCKER] },
-          { product: "shop", label: "LAX Shop and lax.art", blockers: [SHOP_BLOCKER] },
+          { product: "bid", label: "lax bid", blockers: [BID_BLOCKER] },
+          { product: "shop", label: "lax shop and lax art", blockers: [SHOP_BLOCKER] },
         ],
         unreachable: [],
       });
@@ -101,7 +101,7 @@ describe("buildDeletionPageVm", () => {
           ],
         }),
       );
-      expect(vm).toMatchObject({ kind: "blocked", unreachable: ["LAX Shop and lax.art"] });
+      expect(vm).toMatchObject({ kind: "blocked", unreachable: ["lax shop and lax art"] });
     });
   });
 
@@ -109,7 +109,7 @@ describe("buildDeletionPageVm", () => {
     const vm = build(
       status({ products: [clear("bid"), { product: "shop", state: "unavailable", blockers: [] }] }),
     );
-    expect(vm).toEqual({ kind: "check_failed", unreachable: ["LAX Shop and lax.art"] });
+    expect(vm).toEqual({ kind: "check_failed", unreachable: ["lax shop and lax art"] });
   });
 
   it("never offers deletion when any product is silent", () => {

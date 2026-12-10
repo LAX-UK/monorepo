@@ -44,13 +44,13 @@ export type SellingApplicationVm =
 
 const dateOrNull = (value: string | null) => (value ? formatDate(value) : null);
 
-/** Where an artist starts an application: lax.art's apply form, or null when lax.art is not configured. */
+/** Where an artist starts an application: lax art's apply form, or null when lax art is not configured. */
 export function artistApplyHref(artPublicUrl: string | undefined): string | null {
   return artPublicUrl ? `${artPublicUrl}/for-artists/apply` : null;
 }
 
 /**
- * The Selling area's view of an artist application. Writing and answering happen on lax.art,
+ * The Selling area's view of an artist application. Writing and answering happen on lax art,
  * where the form is, so the action leads there; an accepted artist goes on to their artworks.
  */
 export function buildSellingApplication(
@@ -77,7 +77,7 @@ export function buildSellingApplication(
       case "declined":
         return state.next === "start" ? toApply("Start a new application", "primary") : null;
       default:
-        return toApply("See it on lax.art", "secondary");
+        return toApply("See it on lax art", "secondary");
     }
   })();
 
