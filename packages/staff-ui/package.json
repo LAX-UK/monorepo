@@ -28,6 +28,7 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
+    "@auction/branding": "workspace:*",
     "@auction/datetime": "workspace:*",
     "@auction/identity-contracts": "workspace:*",
     "@auction/ui": "workspace:*",

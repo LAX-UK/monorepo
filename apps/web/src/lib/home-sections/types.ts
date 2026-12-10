@@ -51,7 +51,13 @@ export type HomeLotRail = {
 };
 
 /** A sale's staff-chosen cover as a card shows it: the file and the point that stays in frame. */
-export type HomeCardImage = { src: string; alt: string; focal: { x: number; y: number } };
+export type HomeCardImage = {
+  src: string;
+  alt: string;
+  focal: { x: number; y: number };
+  /** Width over height of the file, so a card can size what it asks the server for. */
+  aspect: number;
+};
 
 /** What the date block does not say: how long to go; counts every second in the final hour. */
 export type HomeComingUpTime = { text: string; tick?: { endsAt: string; template: string } };

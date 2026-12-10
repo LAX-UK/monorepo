@@ -36,6 +36,7 @@ const payment: AdminWorkItem = {
 
 function props(overrides: Partial<PersonalDashboardProps> = {}): PersonalDashboardProps {
   return {
+    now: new Date("2026-12-09T10:00:00.000Z"),
     title: "Good day, Sam",
     actorUserId: "user-1",
     staffRoles: ["administrator"],
@@ -75,6 +76,15 @@ function renderDashboard(overrides?: Partial<PersonalDashboardProps>) {
 }
 
 describe("PersonalDashboard", () => {
+  it("shows the London day above the title, and the metric strip at the display size", () => {
+    renderDashboard({ now: new Date("2026-12-09T23:30:00.000Z") });
+    expect(screen.getByText("Wednesday 9 December")).toBeInTheDocument();
+    const heading = screen.getByRole("heading", { level: 1, name: "Good day, Sam" });
+    expect(heading).toBeInTheDocument();
+    const strip = screen.getByRole("region", { name: "Your numbers" });
+    expect(strip.innerHTML).toContain("@min-[12rem]:text-lax-24");
+  });
+
   it("puts the work first, then the numbers, then recent activity", () => {
     renderDashboard();
     const work = screen.getByRole("region", { name: "Your work" });
