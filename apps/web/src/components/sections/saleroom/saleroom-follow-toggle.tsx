@@ -25,12 +25,6 @@ type Props = {
   saleTitle?: string;
 };
 
-/** The control's accessible name: the visible words, then the sale they are about. */
-function controlName(label: string, following: boolean, saleTitle: string | undefined) {
-  if (!saleTitle) return undefined;
-  return following ? `Following ${saleTitle}` : `${label} about ${saleTitle}`;
-}
-
 /**
  * Follow a sale to hear when it opens or closes. The bell is plain while a reminder is off and
  * rings once it is on; a visitor's reminder is never on, so a visitor sees the plain bell.
@@ -63,6 +57,13 @@ export function SaleroomFollowToggle({
     }
   }, [busy, following, saleId]);
 
+  // The accessible name: the visible words, then the sale they are about.
+  const name = saleTitle
+    ? following
+      ? `Following ${saleTitle}`
+      : `${label} about ${saleTitle}`
+    : undefined;
+
   if (!isAuthenticated) {
     return (
       <ButtonLink
@@ -70,7 +71,7 @@ export function SaleroomFollowToggle({
         size={size}
         href={buildHostedLoginStartHref({ next: loginNextPath })}
         icon={<Bell aria-hidden />}
-        aria-label={controlName(label, false, saleTitle)}
+        aria-label={name}
       >
         {label}
       </ButtonLink>
@@ -83,7 +84,7 @@ export function SaleroomFollowToggle({
       size={size}
       loading={busy}
       aria-pressed={following}
-      aria-label={controlName(label, following, saleTitle)}
+      aria-label={name}
       icon={following ? <BellRing aria-hidden /> : <Bell aria-hidden />}
       onClick={() => void toggle()}
     >
