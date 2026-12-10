@@ -1,0 +1,306 @@
+name: Temporary family screenshots
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  shots-bid:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      CI: "true"
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      REDIS_URL: redis://127.0.0.1:6379
+      BETTER_AUTH_SECRET: ci-auth-secret-at-least-sixteen-characters
+      AUTH_DEK_KEY: "0707070707070707070707070707070707070707070707070707070707070707"
+      CHECK_IN_TOKEN_SECRET: ci-api-token-secret-at-least-sixteen-characters
+      IDENTITY_MACHINE_CLIENT_ID: api-service
+      IDENTITY_MACHINE_CLIENT_SECRET: ci-identity-machine-secret-at-least-32
+      API_PUBLIC_URL: http://localhost:3001
+      OIDC_ISSUER_URL: http://localhost:3003
+      OIDC_INTERNAL_BASE_URL: http://localhost:3003
+      OIDC_CLIENT_SECRET_LAX_BID_WEB: ci-bid-web-client-secret-at-least-32
+      BID_BFF_SESSION_ENCRYPTION_KEY: "0808080808080808080808080808080808080808080808080808080808080808"
+      OIDC_CLIENT_ID: lax-shop-web
+      OIDC_CLIENT_SECRET: ci-shop-identity-client-secret-at-least-32
+      OIDC_REDIRECT_URI: http://localhost:3010/auth/callback
+      OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:3020/signed-out
+      SHOP_STOREFRONT_URL: http://localhost:3020
+      SESSION_SECRET: ci-shop-identity-session-secret-at-least-32
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      SHOP_API_BASE_URL: http://localhost:3011
+      SHOP_API_PUBLIC_BASE_URL: http://localhost:3011
+      SHOP_API_BFF_TOKEN: ci-shop-api-bff-token-at-least-32-characters
+      LAX_SHOP_STOREFRONT_URL: http://localhost:3020
+      LAX_BID_PUBLIC_URL: http://localhost:3000
+      AUTH_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      SHOP_APP_DB_PASSWORD: postgres
+      WORKER_APP_DB_PASSWORD: postgres
+      WEB_ORIGIN: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_AUTH_URL: http://localhost:3003
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      ALLOW_HTTP_COOKIES: "true"
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      # development: API boot does not require CRON_INTERNAL_SECRET (gitleaks flags dummy secrets).
+      # Rollout flags below are explicit so APP_ENV fallback is unused in this gate.
+      APP_ENV: development
+      STRICT_BID_ELIGIBILITY_ENABLED: "false"
+      KYC_ONBOARDING_ENABLED: "false"
+      FULL_BUYER_ONBOARDING_ENABLED: "false"
+      MARKETING_PROMPTS_ENABLED: "false"
+      ADMIN_KPI_TREND_ANCHOR: "2026-08-25T12:00:00.000Z"
+      # Both shop-apis here run the scheduler's alert digest task. The release-alert send log's
+      # fixture releases (seed:release-alert-sends) hold their Sending and Not sent yet states only
+      # while it sends nothing, so the mode is pinned rather than left to the default; the send
+      # log e2e refuses to run in CI under any other mode.
+      ALERTS_SEND_MODE: "off"
+      PLAYWRIGHT_E2E: "1"
+      PLAYWRIGHT_BASE_URL: http://localhost:3000
+      PLAYWRIGHT_STAFF_EMAIL: admin@lax.bid
+      PLAYWRIGHT_STAFF_PASSWORD: Password123!
+      PLAYWRIGHT_CATALOGUE_MANAGER_EMAIL: staff-catalogue@lax.bid
+      PLAYWRIGHT_CATALOGUE_MANAGER_PASSWORD: Password123!
+      PLAYWRIGHT_BUYER_EMAIL: estate-owner@lax.bid
+      PLAYWRIGHT_BUYER_PASSWORD: Password123!
+      PLAYWRIGHT_CLIENT_EMAIL: user1@lax.bid
+      PLAYWRIGHT_CLIENT_PASSWORD: Password123!
+      PLAYWRIGHT_UNAPPROVED_EMAIL: gallery-finance@lax.bid
+      PLAYWRIGHT_UNAPPROVED_PASSWORD: Password123!
+      PLAYWRIGHT_INCOMPLETE_EMAIL: viewer@lax.bid
+      PLAYWRIGHT_INCOMPLETE_PASSWORD: Password123!
+      PLAYWRIGHT_ZERO_LOT_EMAIL: apple-test@lax.bid
+      PLAYWRIGHT_ZERO_LOT_PASSWORD: Password123!
+      PLAYWRIGHT_ORG_EMAIL: estate-owner@lax.bid
+      PLAYWRIGHT_ORG_PASSWORD: Password123!
+      PLAYWRIGHT_FINANCE_EMAIL: accountant@lax.bid
+      PLAYWRIGHT_FINANCE_PASSWORD: Password123!
+      PLAYWRIGHT_READONLY_EMAIL: staff-readonly@lax.bid
+      PLAYWRIGHT_READONLY_PASSWORD: Password123!
+      PLAYWRIGHT_OPERATIONS_EMAIL: staff-operations@lax.bid
+      PLAYWRIGHT_OPERATIONS_PASSWORD: Password123!
+      SHOP_PORTAL_OWNERSHIP_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Install pinned Chromium
+        run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - name: Migrate and seed
+        run: |
+          pnpm --filter @auction/db... build
+          pnpm --filter @auction/db db:migrate
+          pnpm --filter @auction/db db:seed:local
+          DATABASE_URL_OWNER="$DATABASE_URL" pnpm --filter @auction/db db:roles
+          DATABASE_URL_AUTH="$DATABASE_URL" \
+            OIDC_CLIENT_IDS=lax-bid-web,lax-shop-web,lax-shop-admin \
+            OIDC_CLIENT_SECRET_LAX_BID_WEB="$OIDC_CLIENT_SECRET_LAX_BID_WEB" \
+            OIDC_CLIENT_SECRET_LAX_SHOP_WEB="$OIDC_CLIENT_SECRET" \
+            OIDC_CLIENT_SECRET_LAX_SHOP_ADMIN="ci-shop-admin-client-secret-at-least-32-chars" \
+            pnpm --filter @auction/db db:configure-oidc-clients
+      - name: Build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: >-
+          pnpm turbo run build
+          --filter=@auction/api
+          --filter=@auction/auth-app
+          --filter=@auction/shop-identity
+          --filter=@auction/web
+          --filter=@auction/shop-api
+          --filter=@auction/shop
+          --filter=@auction/shop-admin
+      - name: Start stack
+        run: |
+          mkdir -p /tmp/e2e-logs
+          PORT=3001 pnpm --filter @auction/api start > /tmp/e2e-logs/api.log 2>&1 &
+          PORT=3003 pnpm --filter @auction/auth-app start > /tmp/e2e-logs/auth.log 2>&1 &
+          PORT=3010 pnpm --filter @auction/shop-identity start > /tmp/e2e-logs/shop-identity.log 2>&1 &
+          PORT=3011 pnpm --filter @auction/shop-api start > /tmp/e2e-logs/shop-api.log 2>&1 &
+          pnpm --filter @auction/shop start > /tmp/e2e-logs/shop.log 2>&1 &
+          PORT=3000 node scripts/ci/start-e2e-web.mjs > /tmp/e2e-logs/web.log 2>&1 &
+          npx --yes wait-on http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live http://localhost:3010/health/ready http://localhost:3011/health/ready http://localhost:3020 --timeout 120000
+      - name: Start LAX Admin
+        run: scripts/ci/start-lax-admin-stack.sh
+      - name: Capture
+        env:
+          SHOT_SET: bid
+          SHOTS_DIR: /tmp/family-shots
+        run: node scripts/ci/tmp-family-shots/shoot.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: family-shots-bid
+          path: /tmp/family-shots
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: family-shots-bid-logs
+          path: /tmp/e2e-logs
+          retention-days: 3
+
+  shots-account:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      CI: "true"
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      REDIS_URL: redis://127.0.0.1:6379
+      BETTER_AUTH_SECRET: ci-auth-secret-at-least-sixteen-characters
+      AUTH_DEK_KEY: "0707070707070707070707070707070707070707070707070707070707070707"
+      CHECK_IN_TOKEN_SECRET: ci-api-token-secret-at-least-sixteen-characters
+      IDENTITY_MACHINE_CLIENT_ID: api-service
+      IDENTITY_MACHINE_CLIENT_SECRET: ci-identity-machine-secret-at-least-32
+      API_PUBLIC_URL: http://localhost:3001
+      OIDC_ISSUER_URL: http://localhost:3003
+      OIDC_INTERNAL_BASE_URL: http://localhost:3003
+      # Account is the lax-account-web client; the shop-api values mirror the Art gate.
+      OIDC_CLIENT_ID: lax-account-web
+      OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB: ci-account-web-client-secret-at-least-32
+      LAX_ACCOUNT_PUBLIC_ORIGIN: http://localhost:3040
+      LAX_ACCOUNT_SESSION_ENCRYPTION_KEY: ci-account-session-key-0123456789abcdef
+      LAX_BID_API_URL: http://localhost:3001
+      LAX_SHOP_API_URL: http://localhost:3011
+      LAX_BID_PUBLIC_URL: http://localhost:3000
+      LAX_SHOP_PUBLIC_URL: http://localhost:3020
+      LAX_ART_PUBLIC_URL: http://localhost:3050
+      DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
+      SHOP_API_BASE_URL: http://localhost:3011
+      SHOP_API_PUBLIC_BASE_URL: http://localhost:3011
+      # The sign-in service asks LAX Shop whether a person may be deleted; without this address the
+      # deletion page can only say it could not check (apps/account/e2e/account-deletion.spec.ts).
+      SHOP_API_INTERNAL_BASE_URL: http://localhost:3011
+      SHOP_API_BFF_TOKEN: ci-shop-api-bff-token-at-least-32-characters
+      AUTH_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      SHOP_APP_DB_PASSWORD: postgres
+      WORKER_APP_DB_PASSWORD: postgres
+      ALLOW_HTTP_COOKIES: "true"
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      APP_ENV: development
+      SHOP_PORTAL_OWNERSHIP_ENABLED: "true"
+      # With payouts off LAX Shop flags its portfolio read as partial (sales are not read), and
+      # Account then rightly says some works are "not shown yet" instead of showing the new-person
+      # state. The gate runs with the whole read on so the empty states can be asserted.
+      SHOP_PAYOUTS_ENABLED: "true"
+      # Payouts need a VAT policy to start (the standard rate, in basis points).
+      SHOP_VAT_STANDARD_RATE_BP: "2000"
+      PLAYWRIGHT_E2E: "1"
+      PLAYWRIGHT_BASE_URL: http://localhost:3040
+      # Charlotte Hayes: Bid works from the demo seed plus one Shop edition seeded below.
+      ACCOUNT_E2E_COLLECTOR_EMAIL: collector@lax.bid
+      ACCOUNT_E2E_COLLECTOR_PASSWORD: Password123!
+      # Check accounts (db:seed:check-accounts): a person with no works, payments or alerts in any
+      # product, and one only the signed-in devices journeys use.
+      ACCOUNT_E2E_EMPTY_EMAIL: check-new-person@lax.bid
+      ACCOUNT_E2E_EMPTY_PASSWORD: Password123!
+      ACCOUNT_E2E_DEVICES_EMAIL: check-devices@lax.bid
+      ACCOUNT_E2E_DEVICES_PASSWORD: Password123!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Install pinned Chromium
+        run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - name: Migrate and seed
+        run: |
+          pnpm --filter @auction/db... build
+          pnpm --filter @auction/db db:migrate
+          pnpm --filter @auction/db db:seed:local
+          pnpm --filter @auction/db db:seed:demo-full
+          pnpm --filter @auction/db db:seed:check-accounts
+          DATABASE_URL_OWNER="$DATABASE_URL" pnpm --filter @auction/db db:roles
+          DATABASE_URL_AUTH="$DATABASE_URL" \
+            OIDC_CLIENT_IDS=lax-account-web \
+            pnpm --filter @auction/db db:configure-oidc-clients
+      - name: Build Account stack
+        run: >-
+          pnpm turbo run build
+          --filter=@auction/auth-app
+          --filter=@auction/api
+          --filter=@auction/shop-api
+          --filter=@auction/account
+      - name: Seed the collector's Shop edition
+        env:
+          SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID: 9de00000-0000-4000-8000-000000000001
+          SHOP_ACCEPTANCE_PORTAL_DISPLAY_NAME: Charlotte Hayes
+        run: |
+          pnpm --filter @auction/shop-api seed:catalogue
+          pnpm --filter @auction/shop-api seed:acceptance-portal
+      - name: Start stack
+        run: |
+          mkdir -p /tmp/account-e2e-logs
+          PORT=3003 pnpm --filter @auction/auth-app start > /tmp/account-e2e-logs/auth.log 2>&1 &
+          PORT=3001 pnpm --filter @auction/api start > /tmp/account-e2e-logs/api.log 2>&1 &
+          PORT=3011 pnpm --filter @auction/shop-api start > /tmp/account-e2e-logs/shop-api.log 2>&1 &
+          pnpm --filter @auction/account start > /tmp/account-e2e-logs/account.log 2>&1 &
+          npx --yes wait-on http://localhost:3003/health/live http://localhost:3001/health/live http://localhost:3011/health/ready http://localhost:3040/health/live --timeout 120000
+      - name: Capture
+        env:
+          SHOT_SET: account
+          SHOTS_DIR: /tmp/family-shots
+        run: node scripts/ci/tmp-family-shots/shoot.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: family-shots-account
+          path: /tmp/family-shots
+          retention-days: 7
