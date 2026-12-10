@@ -8,7 +8,12 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
 
-const files = ["src/routes/artists.ts", "src/routes/venues.ts", "src/routes/home.ts"];
+const files = [
+  "src/routes/artists.ts",
+  "src/routes/venues.ts",
+  "src/routes/home.ts",
+  "src/routes/page-covers.ts",
+];
 
 const ALLOWED_CONTAINER_KEYS = new Set(["catalogRoutes", "userSuspensionChecker"]);
 

@@ -47,6 +47,8 @@ import {
   MARKETING_EVENTS_REPLAY_ACCESS,
   MLRO_DECISION_ACCESS,
   ONBOARDING_QUEUES_ACCESS,
+  PAGE_COVERS_ACCESS,
+  PAGE_COVERS_READ_ACCESS,
   PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
   PLATFORM_ADMIN_ACCESS,
   PRIVATE_SALE_DEALS_MANAGE_ACCESS,
@@ -257,6 +259,9 @@ export const requireSavedRepliesManage = createRequireAccess(
   CONSIGNMENT_SAVED_REPLIES_MANAGE_ACCESS,
 );
 export const requireCategoriesRead = createRequireAccess(CATEGORIES_READ_ACCESS);
+/** The cover pictures of the Bid content pages: opened by catalogue editors and read-only staff. */
+export const requirePageCoversRead = createRequireAccess(PAGE_COVERS_READ_ACCESS);
+export const requirePageCoversWrite = createRequireAccess(PAGE_COVERS_ACCESS);
 export const requireConditionReportsRead = createRequireAccess(CONDITION_REPORTS_READ_ACCESS);
 export const requireQrCodesRead = createRequireAccess(QR_CODES_READ_ACCESS);
 

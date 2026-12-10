@@ -26,6 +26,7 @@ import type {
   LotLifecycleTimelineEvent,
 } from "../../lot-lifecycle-query.service.js";
 import type { LotTransitionOrchestrator } from "../../lot-transition-orchestrator.js";
+import type { PageCoverService } from "../../page-cover/page-cover.service.js";
 import type { QrCodeAnalyticsService } from "../../qr-code-analytics.service.js";
 import type { QrCodeService } from "../../qr-code.service.js";
 import type { SaleCoverService } from "../../sale-cover/sale-cover.service.js";
@@ -156,6 +157,8 @@ export interface IAdminConditionReportsApplicationService {
 export type AdminCatalogRouteServices = {
   catalog: IAdminCatalogApplicationService;
   /** Cover slots, featured lots, subtitle, home pins and the home selling band's still picture. */
+  /** The cover pictures staff choose for the Sell, About and Private sales pages. */
+  pageCovers: Pick<PageCoverService, "list" | "set" | "clear" | "publicCovers">;
   saleCover: Pick<
     SaleCoverService,
     | "getView"

@@ -162,6 +162,12 @@ export const CATEGORIES_ACCESS: CapabilityRequirement = {
 };
 export const CATEGORIES_READ_ACCESS: CapabilityRequirement = readOrWrite(CATEGORIES_ACCESS);
 
+/** The cover pictures of the Sell, About and Private sales pages: catalogue editors and admins. */
+export const PAGE_COVERS_ACCESS: CapabilityRequirement = {
+  anyOf: ["catalogue.write", "platform.admin.full"],
+};
+export const PAGE_COVERS_READ_ACCESS: CapabilityRequirement = readOrWrite(PAGE_COVERS_ACCESS);
+
 export const VENUES_ACCESS: CapabilityRequirement = {
   anyOf: ["auction.manage", "catalogue.write", "platform.admin.full"],
 };

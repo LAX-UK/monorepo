@@ -31,6 +31,7 @@ import type {
 } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import type { IMediaAssetEnricher } from "../interfaces/media-asset-enricher.js";
+import { storedPictureSize } from "../stored-picture-size.js";
 
 export type SaleCoverError = {
   status: 404 | 409 | 422;
@@ -354,26 +355,10 @@ export class SaleCoverService {
     });
   }
 
-  private async storedSize(
+  private storedSize(
     key: string,
   ): Promise<Result<{ width: number; height: number }, SaleCoverError>> {
-    if (key.startsWith("http://") || key.startsWith("https://")) {
-      return err({
-        status: 422,
-        code: "image_not_stored",
-        message: "Cover pictures must be uploaded to LAX.",
-      });
-    }
-    const found = await this.deps.media.lookupByKeys([key]);
-    const record = found.values().next().value;
-    if (!record) {
-      return err({
-        status: 409,
-        code: "image_processing",
-        message: "That picture is still being processed. Try again in a moment.",
-      });
-    }
-    return ok({ width: record.width, height: record.height });
+    return storedPictureSize(this.deps.media, key);
   }
 }
 
