@@ -86,9 +86,13 @@ export function deliveryModeExplanation(mode: SaleDeliveryMode): string {
   return "Live event at a venue. All lots share this sale’s opening and closing times.";
 }
 
-/** Under the format field: the wording bidders see for the chosen format. */
-export function deliveryModePublicHint(mode: SaleDeliveryMode): string {
-  return `Bidders see this sale as “${SALE_FORMAT_WORDS[mode].label}”.`;
+/**
+ * Under the format field: the wording bidders see for the chosen format. A sale ATG runs always
+ * reads as online on the public pages, whatever its format here.
+ */
+export function deliveryModePublicHint(mode: SaleDeliveryMode, runsOnAtg = false): string {
+  const shown = runsOnAtg ? "online" : mode;
+  return `Bidders see this sale as “${SALE_FORMAT_WORDS[shown].label}”.`;
 }
 
 export function deliveryModeLabel(mode: SaleDeliveryMode): string {

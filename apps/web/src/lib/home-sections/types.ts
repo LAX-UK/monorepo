@@ -75,7 +75,7 @@ export type HomeComingUpRow = {
   /** The start as an ISO instant, for the date's `<time>`. */
   startsAt: string;
   title: string;
-  /** "In the room, London · 6 lots". */
+  /** "In the room · London · 6 lots". */
   meta: string;
   /** The sale's cover, else its lead lot, else none (the row then draws the placeholder). */
   picture: SalePicture;

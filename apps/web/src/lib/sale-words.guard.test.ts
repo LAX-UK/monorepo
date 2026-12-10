@@ -38,7 +38,13 @@ const NEEDLES = [
 
 /** Every wording in the platform table. */
 const PLATFORM_NEEDLES = [
-  ...new Set(Object.values(SALE_PLATFORM_WORDS).flatMap((words) => Object.values(words))),
+  ...new Set(
+    Object.values(SALE_PLATFORM_WORDS).flatMap((words) =>
+      Object.entries(words)
+        .filter(([role]) => role !== "name")
+        .map(([, value]) => value),
+    ),
+  ),
 ];
 
 /**
@@ -97,13 +103,13 @@ function offendersIn(files: string[], needles: string[]): string[] {
   });
 }
 
-describe("sale format words", () => {
+describe("sale format words (public and staff)", () => {
   it("are written only in the shared table", () => {
     expect(offendersIn(surfaceFiles(), NEEDLES)).toEqual([]);
   });
 });
 
-describe("sale platform words", () => {
+describe("sale platform words (public pages)", () => {
   it("are written only in the shared table, on the public pages", () => {
     const publicFiles = surfaceFiles().filter(
       (file) => file.startsWith(WEB_SOURCE) && !STAFF_CODE.test(file),

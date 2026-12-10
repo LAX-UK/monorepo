@@ -83,7 +83,7 @@ export async function assertOnsiteSaleOpen(
   }
   if (!isSaleroomDeliveryMode(saleRow.deliveryMode)) {
     return telephoneBookingErr(
-      "Telephone bidding is only available for in-person and hybrid sales",
+      "Telephone bidding is only available for sales held in the room",
       400,
       "onsite_sale_required",
     );

@@ -95,7 +95,7 @@ function lotsPhrase(count: number): string {
 function factLine(sale: BidCoverSaleVM): string {
   return (
     sale.subtitle?.trim() ||
-    `${SALE_FORMAT_WORDS[sale.deliveryMode].cover} · ${lotsPhrase(sale.lotCount)}`
+    `${SALE_FORMAT_WORDS[sale.deliveryMode].label} · ${lotsPhrase(sale.lotCount)}`
   );
 }
 

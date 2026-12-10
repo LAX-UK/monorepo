@@ -13,8 +13,8 @@ export type SaleFormatWords = {
   /** Help popover title and calendar row title. */
   title: string;
   icon: SaleFormatIcon;
-  /** The home cover's format line. */
-  cover: string;
+  /** One line on how the sale runs; "{venue}" is the place of a room sale (see `saleFormatOneLine`). */
+  oneLine: string;
   /** The home rows' format line; a room sale adds its place after it. */
   home: string;
   /** Mid-sentence on the results page: "in the room". */
@@ -26,7 +26,7 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     label: "Online",
     title: "Online auction",
     icon: "Laptop",
-    cover: "Online, timed",
+    oneLine: "Timed. Each lot closes at its own time.",
     home: "Online",
     results: "online",
   },
@@ -34,7 +34,8 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     label: "In the room",
     title: "Auction in the room",
     icon: "MapPin",
-    cover: "In the room",
+    oneLine:
+      "Live with an auctioneer in {venue}. Bid in person, by telephone or with an absentee bid.",
     home: "In the room",
     results: "in the room",
   },
@@ -42,15 +43,24 @@ export const SALE_FORMAT_WORDS: Readonly<Record<SaleDeliveryMode, SaleFormatWord
     label: "In the room and online",
     title: "Auction in the room and online",
     icon: "MapPin",
-    cover: "In the room and online",
+    oneLine:
+      "Live with an auctioneer in {venue}. Bid in the room, or live online as each lot is offered.",
     home: "In the room and online",
     results: "in the room and online",
   },
 };
 
-/** The home rows' format line: "Online", "In the room and online", "In the room, London". */
+/** The home rows' format line: "Online", "In the room and online", "In the room · London". */
 export function saleFormatHomeLine(mode: SaleDeliveryMode, place?: string | null): string {
   const line = SALE_FORMAT_WORDS[mode].home;
   const where = place?.trim();
-  return mode === "onsite" && where ? `${line}, ${where}` : line;
+  return mode === "onsite" && where ? `${line} · ${where}` : line;
+}
+
+const VENUE_PHRASE = " in {venue}";
+
+/** A format's one line, naming the venue of a room sale; with no venue it reads without the place. */
+export function saleFormatOneLine(mode: SaleDeliveryMode, venue?: string | null): string {
+  const where = venue?.trim();
+  return SALE_FORMAT_WORDS[mode].oneLine.replace(VENUE_PHRASE, where ? ` in ${where}` : "");
 }

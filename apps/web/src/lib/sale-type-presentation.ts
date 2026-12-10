@@ -1,5 +1,9 @@
 import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
-import { SALE_FORMAT_WORDS, type SaleFormatIcon } from "@auction/domain/sale-words";
+import {
+  SALE_FORMAT_WORDS,
+  type SaleFormatIcon,
+  saleFormatOneLine,
+} from "@auction/domain/sale-words";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
 import {
   formatAntiSnipingClosingRuleParagraph,
@@ -68,7 +72,7 @@ const PRESENTATION_STRATEGY: Record<SaleDeliveryMode, SaleTypePresentation> = {
     key: "online",
     label: SALE_FORMAT_WORDS.online.label,
     title: SALE_FORMAT_WORDS.online.title,
-    tagline: "Bid online from anywhere",
+    tagline: saleFormatOneLine("online"),
     description: `This is a digital-only timed auction. Bidding takes place entirely online. Each lot has its own closing time, often staggered in catalogue order. Set a confidential maximum bid and the platform bids the minimum increment needed to keep you leading, when auto-bid is enabled for the lot. ${ANTI_SNIPE_RULE}`,
     iconName: SALE_FORMAT_WORDS.online.icon,
     howToTakePart: [
@@ -95,7 +99,7 @@ const PRESENTATION_STRATEGY: Record<SaleDeliveryMode, SaleTypePresentation> = {
     key: "onsite",
     label: SALE_FORMAT_WORDS.onsite.label,
     title: SALE_FORMAT_WORDS.onsite.title,
-    tagline: "Attend the physical saleroom",
+    tagline: saleFormatOneLine("onsite"),
     description: `This is a live saleroom event at the listed venue. ${getOnsiteNoWebBiddingNote()}`,
     iconName: SALE_FORMAT_WORDS.onsite.icon,
     howToTakePart: [
@@ -129,9 +133,9 @@ const PRESENTATION_STRATEGY: Record<SaleDeliveryMode, SaleTypePresentation> = {
     key: "hybrid",
     label: SALE_FORMAT_WORDS.hybrid.label,
     title: SALE_FORMAT_WORDS.hybrid.title,
-    tagline: "Bid online or in the saleroom",
+    tagline: saleFormatOneLine("hybrid"),
     description:
-      "This sale supports online timed bidding and in-room participation. Register to bid on the website, or collect a paddle at reception and bid live in the saleroom. Telephone and absentee instructions are also available before lots open.",
+      "This sale supports online bidding and in-room participation. Register to bid on the website, or collect a paddle at reception and bid live in the saleroom. Telephone and absentee instructions are also available before lots open.",
     iconName: SALE_FORMAT_WORDS.hybrid.icon,
     howToTakePart: [
       {

@@ -16,6 +16,18 @@ describe("resolveSaleFormatExplainer", () => {
     expect(vm.steps.every((s) => s.title !== "Bid online or in the room")).toBe(true);
   });
 
+  it("words the tagline from the format, naming the venue of a room sale", () => {
+    expect(resolveSaleFormatExplainer({ deliveryMode: "online" }).tagline).toBe(
+      "Timed. Each lot closes at its own time.",
+    );
+    expect(resolveSaleFormatExplainer({ deliveryMode: "onsite", venue: "London" }).tagline).toBe(
+      "Live with an auctioneer in London. Bid in person, by telephone or with an absentee bid.",
+    );
+    expect(resolveSaleFormatExplainer({ deliveryMode: "hybrid" }).tagline).toBe(
+      "Live with an auctioneer. Bid in the room, or live online as each lot is offered.",
+    );
+  });
+
   it("online close step includes sale end date when provided", () => {
     const vm = resolveSaleFormatExplainer({
       deliveryMode: "online",

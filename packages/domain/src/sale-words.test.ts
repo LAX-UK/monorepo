@@ -6,6 +6,7 @@ import {
   SALE_PLATFORM_WORDS,
   isPartnerBiddingPlatform,
   saleFormatHomeLine,
+  saleFormatOneLine,
   salePlatformWords,
 } from "./sale-words.js";
 
@@ -36,7 +37,7 @@ describe("saleFormatHomeLine", () => {
   });
 
   it("names a room sale with its place when it has one", () => {
-    expect(saleFormatHomeLine("onsite", " London ")).toBe("In the room, London");
+    expect(saleFormatHomeLine("onsite", " London ")).toBe("In the room · London");
     expect(saleFormatHomeLine("onsite", "  ")).toBe("In the room");
     expect(saleFormatHomeLine("onsite", null)).toBe("In the room");
   });
@@ -47,12 +48,12 @@ describe("saleFormatHomeLine", () => {
 });
 
 describe("format vocabulary", () => {
-  it("words each format once, the same on the label, the cover and the home rows", () => {
+  it("words each format once, the same on the label and the home rows", () => {
+    expect(SALE_FORMAT_WORDS.online.label).toBe("Online");
     expect(SALE_FORMAT_WORDS.onsite.label).toBe("In the room");
     expect(SALE_FORMAT_WORDS.hybrid.label).toBe("In the room and online");
-    for (const mode of ["onsite", "hybrid"] as const) {
-      expect(SALE_FORMAT_WORDS[mode].cover).toBe(SALE_FORMAT_WORDS[mode].label);
-      expect(SALE_FORMAT_WORDS[mode].home).toBe(SALE_FORMAT_WORDS[mode].label);
+    for (const mode of saleDeliveryModes) {
+      expect(SALE_FORMAT_WORDS[mode].home, mode).toBe(SALE_FORMAT_WORDS[mode].label);
     }
   });
 
@@ -60,6 +61,32 @@ describe("format vocabulary", () => {
     expect(SALE_FORMAT_WORDS.online.icon).toBe("Laptop");
     expect(SALE_FORMAT_WORDS.onsite.icon).toBe("MapPin");
     expect(SALE_FORMAT_WORDS.hybrid.icon).toBe("MapPin");
+  });
+});
+
+describe("saleFormatOneLine", () => {
+  it("says an online sale is timed", () => {
+    expect(saleFormatOneLine("online", "London")).toBe("Timed. Each lot closes at its own time.");
+  });
+
+  it("names the venue of a room sale", () => {
+    expect(saleFormatOneLine("onsite", " London ")).toBe(
+      "Live with an auctioneer in London. Bid in person, by telephone or with an absentee bid.",
+    );
+    expect(saleFormatOneLine("hybrid", "London")).toBe(
+      "Live with an auctioneer in London. Bid in the room, or live online as each lot is offered.",
+    );
+  });
+
+  it("reads without the place when a room sale has no venue", () => {
+    for (const venue of [undefined, null, "  "]) {
+      expect(saleFormatOneLine("onsite", venue)).toBe(
+        "Live with an auctioneer. Bid in person, by telephone or with an absentee bid.",
+      );
+    }
+    for (const mode of saleDeliveryModes) {
+      expect(saleFormatOneLine(mode)).not.toContain("{venue}");
+    }
   });
 });
 
@@ -72,6 +99,8 @@ describe("SALE_PLATFORM_WORDS", () => {
 
   it("names ATG in text and sends the bidder to the partner site", () => {
     const atg = SALE_PLATFORM_WORDS.atg;
+    expect(atg.name).toBe("ATG");
+    expect(atg.marker).toBe("Bidding on ATG");
     expect(atg.live).toBe("Live on ATG");
     expect(atg.bid).toBe("Bid on ATG");
     expect(atg.firstMention).toBe("ATG, our partner auction platform");

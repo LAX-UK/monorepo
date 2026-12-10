@@ -10,6 +10,7 @@ import {
   type SaleBiddingPlatform,
   type SaleFormatIcon,
   isPartnerBiddingPlatform,
+  saleFormatOneLine,
 } from "@auction/domain/sale-words";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
 import { isSaleroomDeliveryMode, isSaleroomGatedForOnlineBids } from "@auction/validators";
@@ -18,6 +19,8 @@ export type SaleFormatExplainerContext = {
   deliveryMode: SaleDeliveryMode;
   /** Omitted means LAX's own bidding. */
   platform?: SaleBiddingPlatform;
+  /** Where a room sale is held, for its one line. */
+  venue?: string | null;
   saleEndTime?: Date | string | null;
   streamUrl?: string | null;
   allowOnlineBidsBeforeGoLive?: boolean;
@@ -141,7 +144,7 @@ export function resolveSaleFormatExplainer(
   return {
     mode: base.key,
     title: base.title,
-    tagline: base.tagline,
+    tagline: saleFormatOneLine(ctx.deliveryMode, ctx.venue),
     description: resolvedDescription,
     steps,
     footnotes,
@@ -161,6 +164,7 @@ export function saleFormatExplainerContextFromSale(
     | "deliveryMode"
     | "endTime"
     | "streamUrl"
+    | "locationCity"
     | "allowOnlineBidsBeforeGoLive"
     | "status"
     | "sellingPlatform"
@@ -172,6 +176,7 @@ export function saleFormatExplainerContextFromSale(
   return {
     deliveryMode: publicSale.deliveryMode,
     platform: isAtgReadOnlyCatalogSale(publicSale) ? "atg" : "lax",
+    venue: publicSale.locationCity,
     saleEndTime: publicSale.endTime,
     streamUrl: publicSale.streamUrl,
     allowOnlineBidsBeforeGoLive: publicSale.allowOnlineBidsBeforeGoLive,

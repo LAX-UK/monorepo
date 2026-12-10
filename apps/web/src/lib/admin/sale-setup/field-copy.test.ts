@@ -11,6 +11,10 @@ describe("deliveryModePublicHint", () => {
     );
   });
 
+  it("says an ATG sale shows as online whatever its format", () => {
+    expect(deliveryModePublicHint("hybrid", true)).toBe("Bidders see this sale as “Online”.");
+  });
+
   it("has a hint for every format", () => {
     for (const mode of saleDeliveryModes) expect(deliveryModePublicHint(mode)).toBeTruthy();
   });

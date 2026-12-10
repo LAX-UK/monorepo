@@ -5,6 +5,7 @@
 export {
   SALE_FORMAT_WORDS,
   saleFormatHomeLine,
+  saleFormatOneLine,
   type SaleFormatIcon,
   type SaleFormatWords,
 } from "./sale-format-words.js";

@@ -9,7 +9,9 @@ export type PartnerBiddingPlatform = Exclude<SaleBiddingPlatform, "lax">;
  * the platform's name itself.
  */
 export type SalePlatformWords = {
-  /** The neutral outlined chip that says where the sale is bid on. */
+  /** The bare name, for sentences the short forms below do not cover. */
+  name: string;
+  /** The neutral outlined chip that says where the sale is bid on; the arrow is an icon the chip adds. */
   marker: string;
   /** The first time a page mentions the platform, so a reader learns what it is. */
   firstMention: string;
@@ -27,16 +29,20 @@ export type SalePlatformWords = {
   address: string;
 };
 
+/** The partner platform's name: every wording below is built from it, so it is typed once. */
+const ATG_NAME = "ATG";
+
 export const SALE_PLATFORM_WORDS: Readonly<Record<PartnerBiddingPlatform, SalePlatformWords>> = {
   atg: {
-    marker: "Bidding on ATG ↗",
-    firstMention: "ATG, our partner auction platform",
-    live: "Live on ATG",
-    bid: "Bid on ATG",
-    register: "Register on ATG",
-    on: "On ATG",
-    sold: "Sold on ATG",
-    address: "You'll go to auctions.lax.bid, our ATG bidding site.",
+    name: ATG_NAME,
+    marker: `Bidding on ${ATG_NAME}`,
+    firstMention: `${ATG_NAME}, our partner auction platform`,
+    live: `Live on ${ATG_NAME}`,
+    bid: `Bid on ${ATG_NAME}`,
+    register: `Register on ${ATG_NAME}`,
+    on: `On ${ATG_NAME}`,
+    sold: `Sold on ${ATG_NAME}`,
+    address: `You'll go to auctions.lax.bid, our ${ATG_NAME} bidding site.`,
   },
 };
 
