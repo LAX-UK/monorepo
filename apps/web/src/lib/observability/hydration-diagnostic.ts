@@ -6,8 +6,8 @@
  * Next 15.5 hands React's recoverable-error callback only the error and drops `errorInfo`, so the
  * component stack never reaches Sentry. This wraps the `onRecoverableError` option of `hydrateRoot`
  * to read the stack first, then calls Next's own callback unchanged. It is installed only when the
- * build's public origin is the test host (checked inline in `instrumentation-client.ts`, so the
- * production bundle drops it).
+ * build's public origin is the test host (the always-inlined `HYDRATION_DIAGNOSTIC` flag from
+ * `next.config.ts`, checked in `instrumentation-client.ts`, so every other bundle drops it).
  *
  * Only the route path, the error text, the component stack and the ids of Suspense swaps are
  * captured: no cookies, no query string, no user data.
