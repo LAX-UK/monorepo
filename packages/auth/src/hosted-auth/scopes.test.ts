@@ -10,7 +10,7 @@ describe("describeHostedScopes", () => {
       "See your name",
       "See your email address",
       "Keep you signed in",
-      "Use LAX Admin",
+      "Use lax admin",
     ]);
   });
 

@@ -1,7 +1,7 @@
 /**
- * Light and dark for the hosted pages, as LAX Account does it: a saved choice wins, otherwise the
+ * Light and dark for the hosted pages, as lax account does it: a saved choice wins, otherwise the
  * system setting decides. The choice is kept per origin (no theme preference is shared across
- * LAX origins), under the key Account uses so the two behave alike.
+ * lax origins), under the key Account uses so the two behave alike.
  */
 export const HOSTED_THEME_STORAGE_KEY = "lax-account-theme";
 

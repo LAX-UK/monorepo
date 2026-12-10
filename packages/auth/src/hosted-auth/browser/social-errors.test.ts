@@ -5,7 +5,7 @@ describe("socialErrorMessage", () => {
   it("maps known OAuth callback codes", () => {
     expect(socialErrorMessage("access_denied")).toContain("cancelled");
     expect(socialErrorMessage("account_not_linked")).toBe(
-      "There's already a LAX Account for this email. Sign in the way you usually do.",
+      "There's already a lax account for this email. Sign in the way you usually do.",
     );
   });
 

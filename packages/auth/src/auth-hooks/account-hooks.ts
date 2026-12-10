@@ -35,9 +35,9 @@ function rawAdapter(context: EndpointContext) {
 }
 
 const NOT_LINKED_MESSAGE =
-  "There is already a LAX Account for this email. Sign in the way you usually do.";
+  "There is already a lax account for this email. Sign in the way you usually do.";
 const STAFF_MESSAGE = "Staff accounts cannot sign in with Google or Apple.";
-const LINK_NOT_FROM_ACCOUNT_MESSAGE = "Add Google or Apple from LAX Account, under Security.";
+const LINK_NOT_FROM_ACCOUNT_MESSAGE = "Add Google or Apple from lax account, under Security.";
 
 export function buildAccountDatabaseHooks(deps: AuthHookDeps) {
   /**

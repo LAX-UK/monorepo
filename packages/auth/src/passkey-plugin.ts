@@ -60,7 +60,7 @@ function refuseUnverified(): never {
  *  - a browser that is signed in as one person is refused another person's passkey.
  *
  * Better Auth's list, rename and delete endpoints are switched off (see
- * `DISABLED_AUTH_ENDPOINT_PATHS`): naming and removal go through LAX Account's own routes, which
+ * `DISABLED_AUTH_ENDPOINT_PATHS`): naming and removal go through lax account's own routes, which
  * check the last-method rule and end other sessions. Creation is gated by the issuer's one-time
  * hand-off in the request handler, not here.
  */
