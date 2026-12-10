@@ -33,6 +33,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: workspaceRoot,
   poweredByHeader: false,
+  // TEMPORARY, with the hydration diagnostic in instrumentation-client.ts. `env` values are always
+  // inlined, so builds for any other origin (and builds with no origin, such as the route
+  // JavaScript size check) drop the diagnostic branch entirely.
+  env: {
+    HYDRATION_DIAGNOSTIC: process.env.NEXT_PUBLIC_WEB_ORIGIN === "https://test.lax.bid" ? "1" : "0",
+  },
   reactStrictMode: true,
   transpilePackages: [
     "@auction/api",
