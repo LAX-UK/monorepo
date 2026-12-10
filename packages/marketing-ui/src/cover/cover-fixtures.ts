@@ -127,6 +127,7 @@ const ALERT = { action: "#notify", fieldLabel: "Your email address" } as const;
 
 const BETWEEN: CoverSlide = {
   id: "between",
+  textFirstOnPhone: true,
   time: "Between sales",
   title: "The winter season is in preparation",
   fact: "New sales are announced here first. Consign by Fri 4 Dec for February.",

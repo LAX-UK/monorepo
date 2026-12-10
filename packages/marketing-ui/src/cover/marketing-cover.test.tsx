@@ -8,6 +8,7 @@ import {
   SHOP_COVER_FIXTURES,
 } from "./cover-fixtures.js";
 import { neutralCoverSlide } from "./cover-neutral.js";
+import { HEADER_BAND_FADE } from "./cover-slide.js";
 import { MarketingCover } from "./marketing-cover.js";
 
 const fixture = (list: readonly CoverFixture[], id: string): CoverFixture => {
@@ -283,7 +284,8 @@ describe("phone order", () => {
   function ordered(textFirstOnPhone: boolean) {
     const base = fixture(BID_COVER_FIXTURES, "between").slides[0];
     if (!base) throw new Error("fixture");
-    const slide = textFirstOnPhone ? { ...base, textFirstOnPhone } : base;
+    const { textFirstOnPhone: _flag, ...rest } = base;
+    const slide = textFirstOnPhone ? { ...rest, textFirstOnPhone } : rest;
     const { container } = render(<MarketingCover label="Featured sales" slides={[slide]} />);
     return {
       heading: screen.getByRole("heading", { level: 1 }),
@@ -297,6 +299,33 @@ describe("phone order", () => {
     const { heading, email, sell, media } = ordered(true);
     expect(media).not.toBeNull();
     for (const node of [heading, email, sell]) expect(precedes(node, media)).toBe(true);
+  });
+
+  it("under a transparent header, starts the picture below the type and clears the header's fade", () => {
+    const base = fixture(BID_COVER_FIXTURES, "between").slides[0];
+    if (!base) throw new Error("fixture");
+    const { container } = render(
+      <MarketingCover
+        label="Featured sales"
+        headerSignal={<span data-testid="signal" />}
+        slides={[{ ...base, textFirstOnPhone: true }]}
+      />,
+    );
+    const root = container.querySelector("[data-cover-mode]");
+    expect(root?.className).toContain(`max-md:pt-[calc(var(--header-height)+${HEADER_BAND_FADE})]`);
+    expect(container.querySelector("[data-cover-media]")?.className).not.toContain(
+      "calc(340px+var(--header-height))",
+    );
+  });
+
+  it("ignores the flag for a type-only slide", () => {
+    const base = fixture(BID_COVER_FIXTURES, "no-images").slides[0];
+    if (!base) throw new Error("fixture");
+    const { container } = render(
+      <MarketingCover label="Featured sales" slides={[{ ...base, textFirstOnPhone: true }]} />,
+    );
+    expect(container.querySelector("[data-cover-media]")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
   });
 
   it("keeps the picture first otherwise", () => {

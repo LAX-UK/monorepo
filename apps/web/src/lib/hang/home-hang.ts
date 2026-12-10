@@ -57,15 +57,16 @@ export function hangSaleIds(state: HomeHangState): string[] {
 }
 
 /** What each home state hangs. Between seasons the cover is not the sale the row comes from. */
-const HANG_KIND_BY_STATE: Readonly<Record<HomeHangState["state"], HomeHangVM["kind"]>> = {
+const HANG_KIND_BY_STATE: Readonly<
+  Record<Exclude<HomeHangState["state"], "upcoming">, HomeHangVM["kind"]>
+> = {
   live: "inSale",
   justEnded: "soldInSale",
-  upcoming: "recentlySold", // never drawn: an upcoming sale has no hang
   recentResults: "soldInSale",
   betweenSeasons: "recentlySold",
 };
 
-export function hangKind(state: HomeHangState["state"]): HomeHangVM["kind"] {
+export function hangKind(state: Exclude<HomeHangState["state"], "upcoming">): HomeHangVM["kind"] {
   return HANG_KIND_BY_STATE[state];
 }
 

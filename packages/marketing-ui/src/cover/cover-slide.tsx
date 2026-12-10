@@ -80,7 +80,7 @@ function groundFor(media: CoverMedia | null): Ground {
 }
 
 /** Steady for the header, then a short fade into the picture. */
-const HEADER_BAND_FADE = "2.75rem";
+export const HEADER_BAND_FADE = "2.75rem";
 const HEADER_BAND_STYLE: CSSProperties = {
   height: `calc(var(--header-height) + ${HEADER_BAND_FADE})`,
   backgroundImage: `linear-gradient(to bottom, rgb(0 0 0 / 0.6) 0, rgb(0 0 0 / 0.6) var(--header-height), transparent calc(var(--header-height) + ${HEADER_BAND_FADE}))`,
@@ -417,7 +417,10 @@ export function CoverSlideView({
           : "md:h-[640px] min-[1600px]:h-[720px]",
         ground.mode === "type" && "md:bg-surface-container-low",
         // A type-only slide has no picture to carry the header's height on a phone.
-        underHeader && (ground.mode === "type" || textFirst) && "max-md:pt-[var(--header-height)]",
+        underHeader && ground.mode === "type" && "max-md:pt-[var(--header-height)]",
+        // Type first on a phone: clear the header and its fade (HEADER_BAND_FADE, written out so
+        // Tailwind sees the class), so the band never lies over the label.
+        underHeader && textFirst && "max-md:pt-[calc(var(--header-height)+2.75rem)]",
       )}
       style={vars}
       {...(group

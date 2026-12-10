@@ -217,6 +217,21 @@ describe("getHomeData recent results", () => {
     expect(notable.filter((id) => elsewhere.includes(id))).toEqual([]);
   });
 
+  it("draws the notable results from the other sales in the band, never the cover's own", async () => {
+    const { sections } = await getHomeData();
+    const notable = sections.notableResults?.lots.map((lot) => lot.id) ?? [];
+    expect(notable.length).toBeGreaterThanOrEqual(4);
+    expect(notable.some((id) => id.startsWith("autumn-"))).toBe(false);
+  });
+
+  it("removes the notable results when the cover's sale is the only one in the band", async () => {
+    const rows = [endedSale("autumn", "2026-11-20T18:00:00.000Z", 40, 40)];
+    fetchHomeSales.mockReset().mockImplementation(async (q) => (q.status === "ended" ? rows : []));
+    const data = await getHomeData();
+    expect(data.homeState.state).toBe("recentResults");
+    expect(data.sections.notableResults).toBeUndefined();
+  });
+
   it("calls the hang under the cover's own sale Sold in this sale", async () => {
     const data = await getHomeData();
     expect(data.hang?.title).toBe("Sold in this sale");
