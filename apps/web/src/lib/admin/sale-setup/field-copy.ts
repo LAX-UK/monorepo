@@ -1,3 +1,4 @@
+import { SALE_FORMAT_STAFF_WORDS } from "@auction/domain/sale-staff-words";
 import type { SaleDeliveryMode } from "@auction/types";
 import type { SaleSetupStepId } from "./sale-setup-step-ids";
 
@@ -85,14 +86,7 @@ export function deliveryModeExplanation(mode: SaleDeliveryMode): string {
 }
 
 export function deliveryModeLabel(mode: SaleDeliveryMode): string {
-  switch (mode) {
-    case "online":
-      return "Online (interactive bidding)";
-    case "hybrid":
-      return "Hybrid (in-room + live online bidding)";
-    case "onsite":
-      return "Onsite (read-only marketing)";
-  }
+  return SALE_FORMAT_STAFF_WORDS[mode].staffSetup;
 }
 
 export function saleSavedMessage(nextStep: SaleSetupStepId): string {

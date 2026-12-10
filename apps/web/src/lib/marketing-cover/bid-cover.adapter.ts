@@ -1,5 +1,6 @@
 import { bidCoverSrcSet } from "@/lib/media/bid-image-src-set";
 import { COVER_PLATE_MIN_LONG_SIDE } from "@auction/domain/cover";
+import { SALE_FORMAT_WORDS } from "@auction/domain/sale-words";
 import { photoFromCover } from "@auction/marketing-ui/cover/cover-photo";
 import type {
   CoverFilm,
@@ -74,12 +75,6 @@ export type BidCoverSaleVM = {
   externalPill?: { label: string; closed: boolean };
 };
 
-const DELIVERY_LABEL: Record<SaleDeliveryMode, string> = {
-  online: "Online, timed",
-  onsite: "In the room",
-  hybrid: "In the room and online",
-};
-
 const BADGE: Record<CoverSaleStatus, string> = {
   active: "Live",
   scheduled: "Upcoming",
@@ -99,7 +94,8 @@ function lotsPhrase(count: number): string {
 /** One sentence: the subtitle if staff wrote one, otherwise how it is held and how many lots. */
 function factLine(sale: BidCoverSaleVM): string {
   return (
-    sale.subtitle?.trim() || `${DELIVERY_LABEL[sale.deliveryMode]} · ${lotsPhrase(sale.lotCount)}`
+    sale.subtitle?.trim() ||
+    `${SALE_FORMAT_WORDS[sale.deliveryMode].cover} · ${lotsPhrase(sale.lotCount)}`
   );
 }
 
