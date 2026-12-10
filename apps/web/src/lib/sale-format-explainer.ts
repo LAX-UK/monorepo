@@ -164,13 +164,13 @@ export function saleFormatExplainerContextFromSale(
     | "deliveryMode"
     | "endTime"
     | "streamUrl"
-    | "locationCity"
     | "allowOnlineBidsBeforeGoLive"
     | "status"
     | "sellingPlatform"
     | "atgAuctionState"
     | "atgDistribution"
-  >,
+  > &
+    Partial<Pick<Sale, "locationCity">>,
 ): SaleFormatExplainerContext {
   const publicSale = atgPublicSale(sale);
   return {
