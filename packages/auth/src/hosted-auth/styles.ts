@@ -63,9 +63,9 @@ const GALLERY_POSITION = HOSTED_GALLERY_POSITION;
 const GALLERY_URL = `${HOSTED_IMAGE_BASE_PATH}/${HOSTED_GALLERY_IMAGE}?v=${HOSTED_AUTH_ASSET_VERSION}`;
 
 /**
- * Issuer-hosted credential CSS. Every hosted page is the LAX Account, so the accent is its
- * teal for all products; navy is LAX Bid's and never appears here (LAX colour rule).
- * The frame, fields and buttons follow LAX Account's signed-out page and forms (`SignInSplit`,
+ * Issuer-hosted credential CSS. Every hosted page is the lax account, so the accent is its
+ * teal for all products; navy is lax bid's and never appears here (LAX colour rule).
+ * The frame, fields and buttons follow lax account's signed-out page and forms (`SignInSplit`,
  * `FIELD` and the Account button in apps/account) so the whole sign-in flow is one family.
  * Served at `/hosted-auth.css` so CSP can stay `style-src 'self'`.
  * Selectors are scoped to semantic classes so utility controls never inherit CTAs.
@@ -96,7 +96,7 @@ ${fontFace("Outfit", HOSTED_FONT_FILES.outfit)}
   --auth-column: 28rem;
   --radius: 0.375rem;
   --control-min: 2.75rem;
-  /* Outfit sets the interface and Montserrat the titles, as in every LAX product. */
+  /* Outfit sets the interface and Montserrat the titles, as in every lax product. */
   --font-heading: ${t.fontHeading};
   --font-body: ${t.fontBody};
   --font-supporting: ${t.fontSupporting};
@@ -243,7 +243,7 @@ body {
   color: var(--color-on-surface);
 }
 
-/* The panel's gutters step up at 768px, as every LAX page's do. */
+/* The panel's gutters step up at 768px, as every lax page's do. */
 @media (min-width: 48rem) {
   .auth-header,
   .auth-main,
@@ -401,7 +401,7 @@ h1 {
   gap: 1.5rem;
 }
 
-/* Fields: LAX Account's field style (label above a 44px box with a 3:1 edge). */
+/* Fields: lax account's field style (label above a 44px box with a 3:1 edge). */
 
 .field {
   display: flex;

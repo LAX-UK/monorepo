@@ -11,7 +11,7 @@ describe("contextLine", () => {
     [null, null, ""],
     ["lax-bid-web", null, "to bid at lax bid"],
     ["lax-bid-web", "sell", "to send your work to lax bid specialists"],
-    ["lax-bid-web", "auctions", "to bid on LAX Auctions"],
+    ["lax-bid-web", "auctions", "to bid on lax auctions"],
     ["lax-shop-web", null, "to buy at lax shop"],
     ["lax-shop-web", "sell", "to buy at lax shop"],
     ["lax-art-web", null, "to enquire and follow artists on lax art"],
@@ -31,8 +31,8 @@ describe("contextLine", () => {
 describe("hosted titles", () => {
   it("name the account in words", () => {
     expect(HOSTED_COPY.titles).toEqual({
-      signIn: "Sign in to LAX Account",
-      signUp: "Create your LAX Account",
+      signIn: "Sign in to lax account",
+      signUp: "Create your lax account",
     });
   });
 });

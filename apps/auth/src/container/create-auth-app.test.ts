@@ -132,7 +132,7 @@ describe("auth HTTP app composition", () => {
     expect(paths).toContain("/hosted-auth/favicons/favicon-32x32.png");
   });
 
-  it("renders the LAX Account frame and Shop chip for a validated Shop authorization query", async () => {
+  it("renders the lax account frame and Shop chip for a validated Shop authorization query", async () => {
     const app = buildApp();
     const query =
       "response_type=code&client_id=lax-shop-web&redirect_uri=http://localhost:3010/auth/callback&scope=openid&state=abc&nonce=def&code_challenge=challenge&code_challenge_method=S256";
@@ -152,7 +152,7 @@ describe("auth HTTP app composition", () => {
     expect(html).not.toContain('params.get("callbackURL")');
   });
 
-  it("renders the same LAX Account frame for Bid, naming Bid as the destination", async () => {
+  it("renders the same lax account frame for Bid, naming Bid as the destination", async () => {
     const app = buildApp();
     const response = await app.request("https://auth.test/login?client_id=lax-bid-web");
     expect(response.status).toBe(200);

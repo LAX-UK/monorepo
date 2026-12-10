@@ -34,7 +34,7 @@ function phoneAndSignUp(view: HostedAuthView): string {
   // A re-check confirms the person already signed in: never offer a new account.
   if (view.flow.reauth) return "";
   if (view.flow.audience === "staff") {
-    return `<p class="links-secondary staff-access-note">Access is limited to LAX staff accounts. Ask a Shop administrator if you need access.</p>`;
+    return `<p class="links-secondary staff-access-note">Access is limited to lax staff accounts. Ask a Shop administrator if you need access.</p>`;
   }
   const signUp = `<p class="links-secondary">${escapeHostedHtml(HOSTED_COPY.accountLinks.noAccount)} ${accountSwitchAnchor("Create account", "/sign-up", view.flow)}</p>`;
   return `<div class="links links--stacked" data-login-chrome="footer">${signUp}</div>
@@ -114,7 +114,7 @@ function combinedBody(view: HostedAuthView): string {
 }
 
 /**
- * LAX Account asked for a fresh sign-in, but the issuer could not fix the person (no session, or
+ * lax account asked for a fresh sign-in, but the issuer could not fix the person (no session, or
  * nothing to confirm with): the ordinary form, still titled "Confirm it's you" with the reason,
  * and without sign-up. Account's callback still accepts only the person already signed in there.
  */
@@ -140,7 +140,7 @@ export function buildHostedLoginHtml(view: HostedAuthView = hostedAuthViewFromSe
   // Staff sign-in names its tool in the lead; customers are told where they are heading.
   const lead =
     view.flow.audience === "staff"
-      ? { description: "Staff sign-in for LAX Shop Admin.", showDestination: false }
+      ? { description: "Staff sign-in for lax shop admin.", showDestination: false }
       : { contextLine: contextLine(view.brand.chip, view.flow.context) };
   return buildHostedAuthHtml({
     title: HOSTED_COPY.titles.signIn,

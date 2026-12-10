@@ -13,7 +13,7 @@ export type HostedAuthCapabilities = {
   artOrigin: string;
   shopAdminOrigin: string;
   bidOrigin: string;
-  /** LAX Auctions, when single sign-on is on: where "Back to LAX Auctions" goes. */
+  /** lax auctions, when single sign-on is on: where "Back to lax auctions" goes. */
   auctionsOrigin?: string;
   accountOrigin?: string;
   /** Passkeys are on: the sign-in pages offer them. Off unless the environment turns them on. */
@@ -48,8 +48,8 @@ function trimOrigin(origin: string): string {
 const PRODUCT_CONTACT_PATH = "/contact";
 
 /**
- * The contact page of the product the person came from. Shop Admin is LAX Shop's staff side, so it
- * uses Shop's. LAX Account has no signed-out contact page of its own and, like its Help page, uses
+ * The contact page of the product the person came from. Shop Admin is lax shop's staff side, so it
+ * uses Shop's. lax account has no signed-out contact page of its own and, like its Help page, uses
  * the family contact page on Bid, which is also the fallback when the product is unknown.
  */
 export function hostedContactUrl(

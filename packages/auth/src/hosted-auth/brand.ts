@@ -8,14 +8,14 @@ import { HOSTED_COPY } from "./copy.js";
 /** A product that sets its own name in its own colour on the hosted pages. */
 export type HostedNamedProduct = "bid" | "shop" | "art";
 
-/** The destination product, named in a quiet line under the heading ("to continue to LAX Bid"). */
+/** The destination product, named in a quiet line under the heading ("to continue to lax bid"). */
 export type HostedProductChip = {
   label: string;
   product: HostedNamedProduct;
 };
 
 export type HostedBrandProfile = {
-  /** The product the user is heading to; the LAX Account when the client is Account itself or unknown. */
+  /** The product the user is heading to; the lax account when the client is Account itself or unknown. */
   productName: string;
   tagline: string | null;
   /** Null for Account itself and for unknown clients: there is no other product to name. */

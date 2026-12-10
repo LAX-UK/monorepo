@@ -14,7 +14,7 @@ function commaList(val: unknown): unknown {
 }
 
 /**
- * Environment for signing people in to LAX Auctions (the auction platform's white-label site)
+ * Environment for signing people in to lax auctions (the auction platform's white-label site)
  * with their LAX account. Off unless `ATG_SSO_ENABLED=true`; when on, the secret, issuer,
  * tenant and identity URL are required so a half-configured service refuses to start.
  */

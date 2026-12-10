@@ -121,7 +121,7 @@ describe("issuer-hosted credential HTML", () => {
 
     it("explains that support resets two-step after checking identity, with the contact page of the product the person came from", () => {
       const html = buildHostedTwoFactorHelpHtml(hostedAuthViewFromSearch(shopSearch));
-      expect(html).toContain("LAX support can reset two-step verification for you");
+      expect(html).toContain("lax support can reset two-step verification for you");
       expect(html).toContain("check it's really you");
       expect(html).toContain('id="two-factor-help-contact" href="http://localhost:3020/contact">');
       expect(html).toContain('alt="lax account"');
@@ -150,7 +150,7 @@ describe("issuer-hosted credential HTML", () => {
       expect(html).toContain('src="/hosted-account-chooser.js');
     });
 
-    it("keeps the shared hosted shell: LAX Account lockup and status region", () => {
+    it("keeps the shared hosted shell: lax account lockup and status region", () => {
       const html = buildHostedAccountChooserHtml(input);
       expect(html).toContain('alt="lax account"');
       expect(html).toContain('id="error"');
@@ -172,7 +172,7 @@ describe("issuer-hosted credential HTML", () => {
   it("explains who requires two-step verification on forced setup", () => {
     const view = hostedAuthViewFromSearch(shopSearch);
     expect(buildHostedTwoFactorSetupHtml(view, "staff")).toContain(
-      "LAX requires two-step verification for staff accounts.",
+      "lax requires two-step verification for staff accounts.",
     );
     expect(buildHostedTwoFactorSetupHtml(view, "org")).toContain(
       "Your organisation requires two-step verification.",
@@ -235,21 +235,21 @@ describe("issuer-hosted credential HTML", () => {
     expect(HOSTED_AUTH_STYLES).toContain("--control-min: 2.75rem");
   });
 
-  it("widens the panel gutters at 768px, where every LAX page's gutters step up", () => {
+  it("widens the panel gutters at 768px, where every lax page's gutters step up", () => {
     const gutterRule =
       /@media \(min-width: (\S+)\) \{\s*\.auth-header,\s*\.auth-main,\s*\.auth-footer \{\s*padding-left: 2\.5rem/;
     expect(HOSTED_AUTH_STYLES.match(gutterRule)?.[1]).toBe("48rem");
   });
 
-  it("wears the LAX Account lockup and names the Shop as the destination for lax-shop-web", () => {
+  it("wears the lax account lockup and names the Shop as the destination for lax-shop-web", () => {
     const view = hostedAuthViewFromSearch(shopSearch, shopCapabilities);
     const html = buildHostedLoginHtml(view);
     expect(html).toContain("/hosted-auth/lockups/lax-account.svg");
-    expect(html).toContain("<h1>Sign in to LAX Account</h1>");
+    expect(html).toContain("<h1>Sign in to lax account</h1>");
     expect(html).toContain(
       '<p class="destination">to buy at <span data-product="shop">lax shop</span></p>',
     );
-    expect(textOf(html)).toContain("One account for all of LAX");
+    expect(textOf(html)).toContain("One account for all of lax");
     expect(html).toContain("Continue with Google");
     expect(html).toContain('class="btn-mark"');
     expect(html).toContain('class="btn-label"');
@@ -338,10 +338,10 @@ describe("issuer-hosted credential HTML", () => {
 });
 
 describe("one-account message", () => {
-  it("carries LAX Account's promise and product marks on sign-in and sign-up", () => {
+  it("carries lax account's promise and product marks on sign-in and sign-up", () => {
     const view = hostedAuthViewFromSearch(shopSearch, shopCapabilities);
     for (const html of [buildHostedLoginHtml(view), buildHostedSignUpHtml(view)]) {
-      expect(textOf(html)).toContain("One account for all of LAX");
+      expect(textOf(html)).toContain("One account for all of lax");
       expect(textOf(html)).toContain(
         "Sign in once to manage your details, security and works across lax bid, lax shop and lax art.",
       );
@@ -355,8 +355,8 @@ describe("one-account message", () => {
 
   it("is left out of staff sign-in and of every other page", () => {
     const staff = buildHostedLoginHtml(hostedAuthViewFromSearch(shopAdminSearch, shopCapabilities));
-    expect(staff).not.toContain("One account for all of LAX");
-    expect(buildHostedForgotPasswordHtml()).not.toContain("One account for all of LAX");
+    expect(staff).not.toContain("One account for all of lax");
+    expect(buildHostedForgotPasswordHtml()).not.toContain("One account for all of lax");
   });
 });
 
@@ -471,7 +471,7 @@ describe("sign-up agreement and links", () => {
   ])("links the Terms and Privacy notice of the company behind %s", (search, terms, privacy) => {
     const html = buildHostedSignUpHtml(hostedAuthViewFromSearch(search, shopCapabilities));
     expect(textOf(html)).toContain(
-      "By creating a LAX Account you agree to the Terms and Privacy notice.",
+      "By creating a lax account you agree to the Terms and Privacy notice.",
     );
     expect(html).toContain(`<a class="text-link" href="${terms}">Terms</a>`);
     expect(html).toContain(`<a class="text-link" href="${privacy}">Privacy notice</a>`);
@@ -479,14 +479,14 @@ describe("sign-up agreement and links", () => {
 
   it("names the account in the title and says what it is for", () => {
     const shop = buildHostedSignUpHtml(hostedAuthViewFromSearch(shopSearch, shopCapabilities));
-    expect(shop).toContain("<h1>Create your LAX Account</h1>");
+    expect(shop).toContain("<h1>Create your lax account</h1>");
     expect(textOf(shop)).toContain("to buy at lax shop");
     const alone = buildHostedSignUpHtml();
-    expect(alone).toContain("<h1>Create your LAX Account</h1>");
+    expect(alone).toContain("<h1>Create your lax account</h1>");
     expect(alone).not.toContain('class="destination"');
   });
 
-  it("words selling as sending work to LAX Bid specialists", () => {
+  it("words selling as sending work to lax bid specialists", () => {
     const sell = buildHostedSignUpHtml(
       hostedAuthViewFromSearch(`${bidAuthorize}&hosted_context=sell`, shopCapabilities),
     );
@@ -515,7 +515,7 @@ describe("sign-up agreement and links", () => {
   it("offers Sign in with the verb as the link, mirroring sign-in's Create account", () => {
     const html = buildHostedSignUpHtml(hostedAuthViewFromSearch(shopSearch, shopCapabilities));
     expect(html).toContain(
-      'Already have a LAX Account? <a class="text-link" href="/login?client_id=lax-shop-web">Sign in</a>',
+      'Already have a lax account? <a class="text-link" href="/login?client_id=lax-shop-web">Sign in</a>',
     );
   });
 });
@@ -538,7 +538,7 @@ describe("hosted colour rule", () => {
     expect(HOSTED_AUTH_STYLES).toContain("--color-ring: #181a1a");
     expect(HOSTED_AUTH_STYLES).toContain("--color-ring: #ededeb");
     expect(HOSTED_AUTH_STYLES).toContain("--color-link: #191919");
-    // Text, muted text and status colours are the LAX system's, as on LAX Account (TCM-4, TCM-5).
+    // Text, muted text and status colours are the lax system's, as on lax account (TCM-4, TCM-5).
     expect(HOSTED_AUTH_STYLES).toContain("--color-on-surface: #181a1a");
     expect(HOSTED_AUTH_STYLES).toContain("--color-on-surface: #ededeb");
     expect(HOSTED_AUTH_STYLES).toContain("--color-on-surface-variant: #5b5e5e");
@@ -566,26 +566,26 @@ describe("Shop Admin hosted login", () => {
     expect(html).toContain("/hosted-auth/lockups/lax-account.svg");
     expect(html).toContain("brand-tagline");
     expect(html).toContain("Shop Admin");
-    expect(html).toContain("Staff sign-in for LAX Shop Admin.");
+    expect(html).toContain("Staff sign-in for lax shop admin.");
     expect(html).not.toContain("to continue to");
     expect(html).toContain("staff-access-note");
     expect(html).not.toContain("Continue with Google");
     expect(html).not.toContain("Email me a sign-in link instead");
     expect(html).not.toContain("Sign in with phone number");
-    expect(html).not.toContain("Don't have a LAX Account?");
-    expect(html).toContain("<title>Sign in to LAX Account</title>");
+    expect(html).not.toContain("Don't have a lax account?");
+    expect(html).toContain("<title>Sign in to lax account</title>");
   });
 });
 
 describe("create-account naming (CSW-111)", () => {
   it("names the action 'Create account' on sign-in and on its own button", () => {
     const login = buildHostedLoginHtml(hostedAuthViewFromSearch(shopSearch, shopCapabilities));
-    expect(login).toMatch(/Don&#39;t have a LAX Account\? <a [^>]*>Create account<\/a>/);
+    expect(login).toMatch(/Don&#39;t have a lax account\? <a [^>]*>Create account<\/a>/);
     expect(login).not.toContain(">Sign up<");
     const signUp = buildHostedSignUpHtml(hostedAuthViewFromSearch(shopSearch, shopCapabilities));
     expect(signUp).toMatch(
       /<button [^>]*data-loading-label="Creating account…"[^>]*>Create account<\/button>/,
     );
-    expect(signUp).not.toContain("Create LAX Account");
+    expect(signUp).not.toContain("Create lax account");
   });
 });
