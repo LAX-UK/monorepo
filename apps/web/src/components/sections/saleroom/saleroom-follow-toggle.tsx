@@ -6,7 +6,7 @@ import { toggleSaleFollow } from "@/lib/data/http/sale-follow.client";
 import { Button, type ButtonProps } from "@auction/ui/lax/button";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { Bell, BellRing } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 type Props = {
   saleId: string;
@@ -44,16 +44,15 @@ export function SaleroomFollowToggle({
   }, [initialFollowing]);
   const [busy, setBusy] = useState(false);
 
-  const toggle = useCallback(async () => {
-    if (busy) return;
+  // The button ignores presses while it is busy, so a repeat press never reaches here.
+  async function toggle() {
     setBusy(true);
     try {
-      const ok = await toggleSaleFollow(saleId, following);
-      if (ok) setFollowing(!following);
+      if (await toggleSaleFollow(saleId, following)) setFollowing(!following);
     } finally {
       setBusy(false);
     }
-  }, [busy, following, saleId]);
+  }
 
   if (!isAuthenticated) {
     return (
