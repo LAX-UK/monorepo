@@ -20,6 +20,7 @@ import type { AdminWorkItemDomain } from "@/lib/data/http/admin-work-items.schem
 import {
   type AttentionItem,
   AttentionList,
+  DashboardEyebrow,
   type Metric,
   MetricStrip,
   Notice,
@@ -35,6 +36,8 @@ const NextLink: StaffLinkComponent = Link;
 
 export type PersonalDashboardProps = {
   title: string;
+  /** The request's moment, taken once on the server; the masthead shows its London day. */
+  now: Date;
   actorUserId: string;
   staffRoles: StaffRoles | undefined;
   widgets: readonly DashboardWidgetState[];
@@ -83,25 +86,28 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={props.title}
-        description="The work waiting on you, then the numbers and what changed."
-        primaryAction={
-          <StaffButton asChild variant="primary">
-            <Link href={props.primaryAction.href}>{props.primaryAction.label}</Link>
-          </StaffButton>
-        }
-        secondaryActions={
-          <>
-            {props.quickLink ? (
-              <StaffButton asChild>
-                <Link href={props.quickLink.href}>{props.quickLink.label}</Link>
-              </StaffButton>
-            ) : null}
-            <CustomisePanel widgets={props.widgets} staffRoles={props.staffRoles} />
-          </>
-        }
-      />
+      <div className="flex flex-col gap-1">
+        <DashboardEyebrow date={props.now} />
+        <PageHeader
+          title={props.title}
+          description="The work waiting on you, then the numbers and what changed."
+          primaryAction={
+            <StaffButton asChild variant="primary">
+              <Link href={props.primaryAction.href}>{props.primaryAction.label}</Link>
+            </StaffButton>
+          }
+          secondaryActions={
+            <>
+              {props.quickLink ? (
+                <StaffButton asChild>
+                  <Link href={props.quickLink.href}>{props.quickLink.label}</Link>
+                </StaffButton>
+              ) : null}
+              <CustomisePanel widgets={props.widgets} staffRoles={props.staffRoles} />
+            </>
+          }
+        />
+      </div>
 
       {props.loadWarning ? (
         <Notice tone="warning" title="Some of Overview could not load">
@@ -154,6 +160,7 @@ export function PersonalDashboard(props: PersonalDashboardProps) {
           action={<MetricsPeriodMenu current={props.periodDays} />}
           items={props.metrics}
           Link={NextLink}
+          figureSize="display"
         />
       ) : null}
 
