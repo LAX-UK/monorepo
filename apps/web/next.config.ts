@@ -146,6 +146,9 @@ const nextConfig: NextConfig = {
   webpack(config, { isServer, dev }) {
     // CI size-measurement builds only: settles webpack ties in a fixed order (see the plugin).
     addSizeBuildDeterminism(config, { isServer, dev });
+    if (!isServer && !dev && process.env.EXP_MIN_SIZE) {
+      config.optimization.splitChunks.minSize = Number(process.env.EXP_MIN_SIZE);
+    }
     if (!isServer && !dev) {
       addShellRoutesChunk(config);
       addToShellRoutesChunk(config, "shellSession", SHELL_SESSION_MODULES);

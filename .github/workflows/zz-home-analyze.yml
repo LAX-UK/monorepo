@@ -5,6 +5,10 @@ on:
 jobs:
   analyze:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        min_size: ["", "10000", "5000"]
     env:
       NODE_OPTIONS: --max-old-space-size=6144
       NEXT_PUBLIC_SENTRY_DSN_WEB: https://budget@sentry.invalid/1
@@ -12,6 +16,7 @@ jobs:
       NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       ANALYZE: "true"
       ANALYZE_MODE: json
+      EXP_MIN_SIZE: ${{ matrix.min_size }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,4 +27,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run build --filter="@auction/web^..." --concurrency=2
       - run: pnpm --filter @auction/web exec next build
+      - run: node scripts/check-route-js-budget.mjs --app apps/web
       - run: node scripts/tmp-home-analyze.mjs
